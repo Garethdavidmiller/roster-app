@@ -15,11 +15,12 @@ import { GLOSSARY, GLOSSARY_GROUPS, GLOSSARY_TITLE, glossaryLabel, mentionsGloss
 describe('the words', () => {
     test('the words, each once, under their headings, in the order a newcomer meets them', () => {
         // The owner's six (26 Nov 2026); the badges, grades and pay words the pages use without explaining (28 Nov 2026);
-        // then, from the Glossary's audit the same day, the words still missing and four headings to find them under.
+        // then, from the Glossary's audit the same day, the words still missing and four headings to find them under. Four more
+        // on 23 Dec 2026 (owner: quality over quantity): the words the pages used most and never explained.
         assert.deepEqual(GLOSSARY_GROUPS, ['Days on your calendar', 'Pay', 'Grades and rosters', 'Travel']);
-        assert.deepEqual(GLOSSARY.map(g => g.term), ['Early, Late, Night', 'Turn', 'RD', 'RDW', 'Sunday', 'AL', 'Absent', 'Spare',
-            'Other', 'Swap', 'BH', 'Christmas leave', 'Lieu day', 'Pay cut-off', 'Year to Date', 'HPP', 'Back pay', 'London Allowance',
-            'Tax code', 'NI', 'Pension', 'Student loan', 'CEA', 'CES', 'Dispatcher', 'Bilingual contract', 'Link', 'Cover week', 'FIP']);
+        assert.deepEqual(GLOSSARY.map(g => g.term), ['Early, Late, Night', 'Turn', 'RD', 'RDW', 'Sunday', 'Overtime', 'AL', 'Absent', 'Spare',
+            'Other', 'Swap', 'BH', 'Christmas leave', 'Lieu day', 'Pay cut-off', 'Basic pay', 'Taxable Pay', 'Year to Date', 'HPP', 'Back pay', 'London Allowance',
+            'Tax code', 'NI', 'Pension', 'Student loan', 'CEA', 'CES', 'Dispatcher', 'Bilingual contract', 'Week number', 'Link', 'Cover week', 'FIP']);
         for (const g of GLOSSARY) assert.ok(GLOSSARY_GROUPS.includes(g.group), `${g.term}: a heading the panel draws`);
         // Each heading's words sit together, so the panel's order is the list's order.
         const seen = GLOSSARY.map(g => g.group).filter((h, i, all) => h !== all[i - 1]);
@@ -98,6 +99,7 @@ describe('mentionsGlossaryTerm — which panels end with the link', () => {
         ['RD', ['Early, Late and RD', 'a rest day in the range']],
         ['RDW', ['Shows as RDW 1.25 on your payslip', 'Use Rest Day Working']],
         ['Sunday', ['Sundays are not contracted', 'leave on a Sunday', 'a Sunday worked']],
+        ['Overtime', ['your overtime']],
         ['AL', ['Record AL here', 'Annual Leave you have booked']],
         ['Absent', ['Record Absent']],
         ['Spare', ['A Spare week']],
@@ -106,6 +108,8 @@ describe('mentionsGlossaryTerm — which panels end with the link', () => {
         ['Christmas leave', ['Changed from Christmas leave']],
         ['Lieu day', ['a day in lieu']],
         ['Pay cut-off', ['the pay cut-off', 'Pay cut-off dates']],
+        ['Basic pay', ['above your basic pay', 'at your basic rate']],
+        ['Taxable Pay', ['the Taxable Pay on it']],
         ['Year to Date', ['Your Year to Date figures', 'year to date']],
         ['HPP', ['HPP is paid', 'your Holiday Pay Premium']],
         ['Back pay', ['Pay Rise Back Pay']],
@@ -118,6 +122,7 @@ describe('mentionsGlossaryTerm — which panels end with the link', () => {
         ['CES', ['or a CES']],
         ['Dispatcher', ['A Dispatcher’s days', 'the dispatchers']],
         ['Bilingual contract', ['not the bilingual contract']],
+        ['Week number', ['your week number', 'You are on Week 6']],
         ['Link', ['Until the new link starts', 'today’s link beside the proposals', 'the link it would replace']],
         ['Cover week', ['a cover week falls']],
         ['FIP', ['Book your FIP trip']],

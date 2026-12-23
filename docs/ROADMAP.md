@@ -104,34 +104,23 @@ admin's beta, then open to the same audience since v27.28 (`PAGE_POLICIES.select
 
 **What remains is decisions, not code:**
 
-- **The Links Selector's start day**, set with the link's (`STARTS`, provisionally 17 January 2027). The selector and
-  New CEA Link lead to each other since v27.30, and a two-week Calendar notice (28 Nov – 11 Dec 2026) said what it is
-  (App Notices keeps it); **no permanent way to it from the Calendar's own screen** (owner, 28 Nov 2026).
+- **The Links Selector's start day**, set with the link's (`START_DAY`, provisionally 17 January 2027). **No permanent
+  way to the Selector from the Calendar's own screen** (owner, 28 Nov 2026).
 - **The choice — made: Balanced V6** (`CHOSEN` in `newlink-config.js`). When, and what it switched:
   `DECISIONS.md` → The vote's result. **Still to do: put it on the roster** — the start day, who starts on
   which week, then the 26-week rotation in `roster-cycle-data.js` and each normal-contract CEA's
   `rosterChanges` — live before the first roster upload for the week the link starts.
-- **A controlled source for the company hard limits** — Gareth: the policy's title, clause, staff group
-  and effective date (`POLICY_SOURCE_CONFIRMED`, `link-designer-limits.js` in the `Linksdesigner` repository's `engine/`).
-  Then, whether the other limits in that family (turn length, rest between turns, weekly hours) become
-  hard limits rather than advisory rows.
 - **The run cap's weight** — a shorter longest run against fewer full weekends off, a question for the
   room, and for the next link.
 - Smaller, with no trigger yet: nobody has said whether other grades cover the 05:55
   first departure and the post-midnight last trains, which would settle whether those ends are gaps.
 
-### The new design (Satin) — on every device, the previous design gone from every page
-**Status:** Committed — on by default since v28.77 (a switch until then, v28.36–v28.76), on every device since v29.17 (the switch retired) · **Owner:** the owner, page by page
+### The design (Satin) — one thing owed
+**Status:** Committed — live on every page since v29.17; the previous design's last machinery went on 23 Dec 2026 (owner) and
+is kept at the tag `legacy-design-final` · **Owner:** the owner
 
-Every app page wears it — the Calendar, Admin, Settings, the Links Selector, New CEA Link, Pay and Operations — with the menu and every pop-up, the sign-in screens and the guides; the welcome email is in its frame.
-Larger screens have their own layout since v28.63 — the menu a rail, the Calendar's buttons a dock, the sheet centred,
-the type a step up, and Windows' emoji drawn in Noto Color Emoji. Satin 1.1 (v30.50) says what is seen first, and since v30.60
-a colour means the same on every page. Its rules are
-`design/satin/SATIN_DESIGN_LANGUAGE.md`; each page's Satin is its own stylesheet's since its move. **Satin only**
-(`docs/SATIN_ONLY_PLAN.md`) — legacy is preserved at a tag, and every page draws itself in Satin since v29.47 (16 Dec 2026).
-Next: the shared machinery goes, **from 6 January 2027** — the owner's three-week settling window — if no complaint about a
-moved page is open. Still owed: a screen-reader pass.
-`KNOWN_LIMITATIONS.md` says what a member meets meanwhile.
+Its rules are `design/satin/SATIN_DESIGN_LANGUAGE.md`; §13 lists what is not designed yet. **Still owed: a read-through with a
+screen reader** on an iPhone: Safari's engine runs its tests in CI, but nobody has heard it.
 
 ### Roster import — let the PDF's own grid decide the day
 **Status:** Committed — phases 1 and 2 shipped, phase 3 not started · **Owner:** Gareth · **Proof:** `experiments/roster-pdf-geometry/` · **Code:** `functions/roster-geometry.js`, `functions/roster-prompt.js` · **Contract:** `.claude/rules/roster-import.md`
@@ -198,14 +187,6 @@ C5 is close.
 
 ## NEXT — likely, but a trigger is required
 
-### Turning GitHub Pages off
-**Status:** Committed — on **Sunday 31 January 2027** (owner, 23 Dec 2026) · **Owner:** Gareth
-
-The address campaign is over: the app has opened on no device at the mirror since 18 Dec 2026
-(`mirror-gate.js`). What is left is turning Pages off, which ends the last header-less copy and its
-residual gaps (`KNOWN_LIMITATIONS.md` → "GitHub Pages mirror — CSP via"). The steps, and the one thing that
-breaks if forgotten (Pay figures not yet moved): OPERATIONS_REFERENCE.md → "The Pages mirror — closed".
-
 ### Travel links — easier to find
 **Status:** Idea · **Owner:** Gareth · **Trigger:** six weeks of tap counts (Operations → Usage) · **Review:** early February 2027
 
@@ -261,12 +242,8 @@ decisions, not explanations.
 distinction; the story is in git), and it settled what the pass actually does:
 **carry the fact to the point of use; do not write it again somewhere new.** The Pay Calculator
 Guide already had the fact, stated perfectly, and it did not help, because a guide has to be OPENED
-and the member was reading the form. **Next subjects, in order of evidence: HPP and back pay** (both
-already carry the "nobody told me this exists" shape) — but wait for a real report rather than
-picking one. **HPP and back pay moved first** (v27.38, owner): their card headers now say what the money IS,
-not only when it comes. **The roster's own words have a glossary** (v26.89, `glossary.js`; audited and grown to
-29 words under four headings in v27.39 — days, pay, grades and rosters, travel): one line each, reached from the
-drawer and from the foot of any `?` panel that uses one — the point of use, as this item asks.
+and the member was reading the form. **The roster's own words have a glossary** (`glossary.js`),
+reached from the drawer and from the foot of any `?` panel that uses one — the point of use, as this item asks.
 
 **Method, per surface.** Read it as a first-time colleague and answer: what terminology does this
 screen assume · what important thing can only be found by somebody who already knows its name · what
@@ -274,19 +251,15 @@ is the collapsed/header copy teaching · is every acronym expanded on first mean
 screen say what / why / what next · can the task be finished without opening a guide, and if a guide
 is opened, can somebody with zero prior knowledge build the mental model there. Score **usability**
 and **learnability** separately (CLAUDE.md → *"Plain English that TEACHES"*); they are different
-numbers and this app needs both. Beyond the candidate subjects below, the surfaces worth that read are
+numbers and this app needs both. Beyond the next subject below, the surfaces worth that read are
 Pay (HPP · back pay · Year to Date · pension · payslip line names), FIP (Card vs coupons vs operator
 vs reservations), Railcards (the railcard's discount vs the ticket's validity vs what staff actually
 do), Rangers & Rovers (valid at Marylebone vs valid elsewhere), Admin (base roster vs recorded change) and Settings
 (password, work email, install, notifications).
 
-**Candidate next subjects**, for the owner to order: a FIP coupon (what one is, how you get one,
-where it works and where it does not — the guide has the depth; the missing thing may be the
-"start here" ladder above it); HPP (one sentence at the point where hours are entered, since the
-premium is built from them); back pay (what "backdated to 1 April" means on the payslip it lands on). **HPP and
-back pay have since been rebuilt to teach in place** (the Pay Calculator's evolution plan, v29.77 and v29.79: each card
-says what the money is, where its figure comes from and which payslip carries it): a report from a colleague now
-decides whether either needs more, so the FIP coupon is the open candidate.
+**Next: a FIP coupon** — what one is, how you get one, where it works and where it does not. The guide has the depth;
+the missing thing may be the "start here" step above it. HPP and back pay now teach in place, so only a colleague's
+report reopens them.
 
 ### Booked leave when a link changes (Balanced V6)
 **Status:** Conditional — built, and used once the moves are in the roster · **Owner:** Gareth · **Trigger:** the new link's start day and each colleague's starting line
@@ -351,18 +324,29 @@ each its own release:
 5. **One shared helper that page alone called:** `promptDialog` (`overlay.js`). Remove it, or keep it for the next page that
    needs one. `openOptionSheet` (`select-sheet.js`) stays: every drop-down in the app opens through it; only its `export` is unused.
 
+### Four small ideas from the link design move
+**Status:** Idea · **Owner:** Gareth · **Trigger:** none; each waits for somebody to want it
+
+- **A date on every pause:** after 60 days a paused feature comes back, moves out or goes.
+- **Judge the other links** — CES, Dispatcher and bilingual — for rest and fatigue, as a new CEA design is judged.
+- **How is the link doing?** Six months in, what Balanced V6 promised against how it went: totals only, never by name.
+- **Keep the timetable files** the train figures came from, so the next timetable is measured, not typed.
+
+What link design itself still has open is on the `Linksdesigner` repository's first page.
+
 ### Files and folders — the app in a folder of its own
 **Status:** Planned (owner, 23 Dec 2026) · **Owner:** Gareth · **Trigger:** Balanced V6 is on the roster, and GitHub Pages is off
 (steps 1 and 3) · **Review:** 31 March 2027
 
-The names are right (a prefix like `paycalc-` does a folder's job, and `FILE_INDEX.md` routes); the top folder is not: 414
-files, about 395 of them the app's, among the tools and settings. In order, each its own release:
+The names are right (a prefix like `paycalc-` does a folder's job, and `FILE_INDEX.md` routes); the top folder is not: over 400
+files, nearly all the app's, among the tools and settings. In order, each its own release:
 
 1. **The app in `app/`**, and `hosting.public` pointed at it. Today everything is published unless `firebase.json`'s `ignore`
    list names it, so a new private file could go public by mistake; then only what is inside is. No web address changes and
    the app's own imports stand; the paths in tests, scripts, workflows and `.claude/rules` globs move. After Pages, which
    publishes from the top folder.
-2. **`docs/links-26` to the Link Designer's repository** — 38 MB of the 86 (`LINK_DESIGNER_MOVE_PLAN.md`, already agreed).
+2. **`docs/links-26` to the Link Designer's repository** — 38 MB of the 86 (owner, 22 Dec 2026), with `docs/links-bilingual`,
+   whose tooling reads its `maths/`.
 3. **The Calendar's `index-*.css` files take the `calendar-` prefix** its code has. With step 1.
 4. **Finished plans to `docs/archive/`, spent `experiments/` deleted** — each checked first: tests and rules cite some.
 
@@ -488,28 +472,6 @@ Native, native platform development and the then-current alternatives if the tri
 reached** — a 2026 implementation preference must not become a 2028 architectural requirement.
 Distribution costs an Apple Developer account ($99/year) and Google Play ($25) whatever is chosen.
 
-### Split the largest page controllers — each when it is next changed
-**Status:** Conditional — the first seams are out: `paycalc-app.js`'s pricing (`pricePayslip`, `paycalc-calc.js`, v26.42) and `admin-app.js`'s week-grid Save (`collectWeekRows`, `admin-week-collect.js`, v26.44) · **Trigger:** the next change to that page's rules (a wiring-only edit, like v26.16's to `paycalc-app.js` or v26.19's to `admin-app.js`, is not one) · **Owner:** the developer · **Review:** at that change, not before
-
-**Why:** an external review (10 Nov 2026) named `admin-app.js` and `paycalc-app.js` (1,729 and 1,597
-lines when it measured them), with a page since removed, as the files where one edit is hardest to
-review. Each mixes the page's wiring, its drawing and its rules, so a change to one part is read
-beside all the rest, and a rule can only be tested by standing the whole page up.
-
-**Why not now:** moving working code with no change behind it puts risk on staff for nothing they
-would see, and the browser suite proves what a page does, not how its code is arranged. A split is
-safest made inside a change that needs it, and tested by it. The reviewer advised the same.
-
-**How:** the pattern is already in the repo. The rules move to a pure module tested in Node, and the
-page keeps the wiring (`pdf-viewer-core.js`, `calendar-access-core.js`, `paycalc-calc.js`). One
-seam per change, not a rewrite; `FILE_INDEX.md` changes in the same commit (`npm run
-generate:copies`; the pre-commit hook enforces it).
-
-**Success:** the touched file is smaller, what moved has Node tests of its own, and no browser test
-had to change.
-
-**Progress:** Admin, Calendar and Pay were split at v27.72 and v27.83, and Pay again at v30.54, with no behaviour change.
-
 ### Build tooling — trigger-based; no action currently
 **Status:** Conditional · **Do nothing until a trigger occurs**
 
@@ -537,11 +499,8 @@ Load time on staff phones is measured and is deliberately **not** a trigger (the
 output close to what you write today. The workflow change is `npm run build` before the Hosting
 deploy, pointing at `dist/`. Cloud Functions stay separate.
 
-**And the measurement that says "not yet":** the calendar is the slowest page, ~85% of loads
-sub-second. Under 6× CPU throttle FCP moved only 272 → 360ms — eager JS execution is ~18ms, so the
-cost is **fetching** the module graph, not parsing it. **Lazy-loading modules was measured and
-rejected** — it reduces execution cost, and execution is not the bottleneck. The decision:
-`DECISIONS.md` → "What ROADMAP_HISTORY.md held that still binds" → Load speed. Do not re-propose without new evidence.
+**Lazy-loading modules was measured and rejected**: `DECISIONS.md` → "What ROADMAP_HISTORY.md held that still binds" →
+Load speed. Do not re-propose without new evidence.
 
 ---
 
@@ -571,10 +530,8 @@ utility, and would need the governance gate answered before it changed.
 
 | Watch | Because | Where |
 |---|---|---|
-| Override document count | An archive strategy must land before ~5,000 docs | `MAINTENANCE_CALENDAR.md` |
 | `npm audit --omit=dev` in `functions/` | The weekly `functions-audit.yml` fails only on a high or critical finding (`scripts/audit-functions-deps.sh`), and its root-tree job is report-only, so moderate drift does **not** fail CI — it is caught only by looking | `SECURITY_RELEASE_PLAN.md` → A1 |
 | App Speed card — the **Usable** milestone | The first figure that describes what a member actually waits for. The two older milestones cannot: "First appears" is the splash painting, and "Code loaded" fires while the Calendar can still be blank. Watch this one, not those | Operations → App Speed |
-| App Speed card, calendar tail | Load time on staff phones — an input to the build-step question, deliberately not a trigger (`DECISIONS.md` → "No build step"); `LATENCY.md` → Phase 3 holds the reading that would justify acting | This file → Build tooling |
 | App Speed card — **Own roster** (`rosterSnapshot`) | Whether a returning member's open now SHOWS a roster well inside a second. The own-roster copy (`CALENDAR_DATA.md` 17) is the identity round trip's answer, and this milestone measures it directly; the decision record is `DECISIONS.md` → "The own-roster copy" | Operations → App Speed |
 
 ---

@@ -194,15 +194,6 @@ do not switch to the expression tab.
 **5. HTTP action body** — it cannot reference a Compose action by name inside its own inputs; always
 prepare the value in a separate Compose action first.
 
-### Firestore Security Rules — `huddles` collection
-
-**Read requires access, write is admin-only.** A read needs a bound member identity or the admin claim;
-the client also refuses the read at source while locked (`calendar-doc-access.js`). Browser writes (the
-manual admin upload in `huddle.js`) need the admin claim, and the rule shape-validates them (`hasOnly`
-fields, a bounded date, `fileType in ['pdf','docx']`, a 250,000-character `htmlContent` cap, an
-admin-only delete). `ingestHuddle` uses the Admin SDK, which bypasses rules. `storage.rules` requires the
-admin claim for Huddle file writes. **The live `firestore.rules` is the authority — don't quote it here.**
-
 ### Huddle notification tap behaviour
 
 **The route.** On a notification tap the service worker's `notificationclick` **re-bases the payload's
@@ -492,23 +483,7 @@ read its header before relying on this summary:
    blank tab closes and a lightbox says so (with a retry message on a failure).
 5. Rapid repeat taps are ignored while a fetch is in flight (`_docFetching`).
 
-### Security
-
-| Operation | Requirement |
-|-----------|-------------|
-| Reads | Require access, as the Huddle does: a bound member identity or the admin claim. The client refuses at source behind a sign-in (`calendar-doc-access.js`). Files open via a short-lived `getDocumentUrl` URL — used only when the path it signed matches the document on screen — falling back to the stored `storageUrl`, a tokenised bearer URL (ARCHITECTURE.md EXC-007). |
-| Writes | `request.auth.token.admin == true` (admin claim only) |
-| Storage create/update | Rules enforce PDF or Word (.docx) MIME type + ≤20 MB per file |
-| Storage delete | Admin-only; MIME/size checks omitted (no `request.resource` on delete) |
-
-### Firestore / Storage paths
-
-| Resource | Path |
-|----------|------|
-| Circular Firestore doc | `circulars/{YYYY-MM-DD}` |
-| Circular Storage file | `circulars/{YYYY-MM-DD}-{uploadId}.{ext}` (`ext` = pdf or docx; versioned suffix) |
-| Newsletter Firestore doc | `newsletters/{YYYY-MM-DD}` |
-| Newsletter Storage file | `newsletters/{YYYY-MM-DD}-{uploadId}.{ext}` (`ext` = pdf or docx; versioned suffix) |
+**Fields, access and paths:** `docs/DATA_MODEL.md` → circulars.
 
 ## Document links — replacing every old copy
 
@@ -652,7 +627,7 @@ failed read of that collection leaves the section off rather than failing the ca
 ## The Error Log card — one row a fault (v28.80)
 
 The same page and message are **one row**, saying how often and by how many people ("Seen 3 times · 2 people"),
-with the devices and, from v28.80, where it ran — the GitHub Pages copy, the previous design, the installed app,
+with the devices and, from v28.80, where it ran — the GitHub Pages copy, the installed app,
 during start-up (the record's `context`). **Resolve on the row resolves every report of it**; a resolved fault
 that comes back is a new row. Details folds each report's time, person, device and version, and the stack (line numbers
 are the published file's: `strip-comments.mjs --line`). Copy
@@ -692,8 +667,7 @@ Scheduler → the job named after the function → Pause) stops it everywhere, b
 Functions deploy re-creates it. To end it for good, remove `sendErrorLogNotification` from the builder's
 return in `documents.js` and from `functions-surface.test.mjs`, and deploy.
 
-**What it costs.** Nothing once the timetable reminder's job is gone (retired 14 Dec 2026): it is one of two
-Cloud Scheduler jobs, and three are free per billing account — about $0.10 a month while it was the fourth. Its 96 runs a day sit far inside the
+**What it costs.** Nothing: it is one of two Cloud Scheduler jobs, and three are free per billing account. Its 96 runs a day sit far inside the
 free allowances. Rules: `functions/error-log-notice.js`; sender: `functions/error-log-notify.js`; its
 record: DATA_MODEL.md → `errorLogNotice`.
 
@@ -727,7 +701,7 @@ before it releases anything, but a merge can skip what only the pull request's C
    `visual-webkit` (report-only by design). Whether the iPhone's `webkit (mobile-safari…)` entries gate
    merging is your call: the deploy runs a few Safari tests, not that lane (DECISIONS.md → "A few Safari
    tests gate the release"). **Never add the desktop `webkit (webkit, n/5)`
-   checks**: they run only nightly
+   checks**, nor `webkit-changed` (it runs on pull requests only): the first run only nightly
    on `main` (`webkit-nightly.yml`), never on a pull request, so a required one would never report and would
    block every merge.
 2. **Require approval for outside contributors — made 10 Nov 2026.** Settings → Actions → General →
@@ -778,13 +752,12 @@ workflow, from `main`; it publishes the newest commit Hosting released, never ma
 
 **Turning Pages off — on 31 January 2027** (owner, 23 Dec 2026). In one change, in this order:
 
-1. ~~Move the New link PDFs into a served folder~~ — done 20 Dec 2026 (`newlink-pack/`, `PACK_BASE`).
-2. **Turn off Pages** (Settings → Pages) and delete `.github/workflows/deploy-mirror.yml` and `.nojekyll` in
+1. **Turn off Pages** (Settings → Pages) and delete `.github/workflows/deploy-mirror.yml` and `.nojekyll` in
    the same change (the workflow fails, by design, when it cannot read the Pages setting).
-3. **Remove the address** from the API-key referrer allowlist (`garethdavidmiller.github.io/*`), from
-   `ADMIN_FUNCTION_ORIGINS` (`functions/index.js`) and from the CSP's `connect-src` in `firebase.json`
-   (`npm run generate:copies` writes every page's copy).
-4. **Delete who came in that way**: `old-address.js` and its callers, `OLD_PAY_SAVED`, and the install notice's
+2. **Remove the address** from the API-key referrer allowlist (`garethdavidmiller.github.io/*`) and from
+   `ADMIN_FUNCTION_ORIGINS` (`functions/index.js`). The CSP does not name it. **Leave `myb-roster.firebaseapp.com` in the
+   CSP**: the New CEA Link PDFs are read from there.
+3. **Delete who came in that way**: `old-address.js` and its callers, `OLD_PAY_SAVED`, and the install notice's
    `installNoticeOld*` lines.
 
 **Silent if forgotten:** Pay Calculator figures still at the mirror go with it, so the Move Your Pay Data
@@ -1020,8 +993,7 @@ taken from next year's allowance.
 **Step 3, the Save.** Under each person who needs a look:
 
 - **A rest day is asked about**: "Was it a swapped working day?" — *Use a leave day* or *Rest day — nothing
-  recorded*. Nothing is pre-chosen; an unanswered rest day is not saved. (Admin asked the
-  same until 30 Nov 2026; its range card now skips rest days and its week grid warns instead.)
+  recorded*. Nothing is pre-chosen; an unanswered rest day is not saved.
 - **Sheet leave on a day the app draws as an absence** (owner, 29 Nov 2026) is asked the same way: "Was it
   leave?" — *Yes, leave — uses a leave day* writes leave over the absence, as Admin's leave card would;
   *No, keep the absence* writes nothing.
@@ -1107,26 +1079,11 @@ PIN's value anywhere** — not in a doc, a commit, a ticket or a test.
 
 ---
 
-## Overtime Availability — ARCHIVED
-
-Archived on 4 December 2026, its data deleted on 19 December: `docs/archive/OVERTIME_AVAILABILITY.md`.
-
----
-
 ## "The app looks different" — the new design
 
-The new design (Satin) is on **every device**, and since 13 December 2026 it **cannot be turned off**: the switch that
-was in Settings is gone (owner: "The new design is reliable"). Nothing anybody has recorded changes with it. A colleague
-who asks for the previous design back: until Part 3 of `SATIN_ONLY_PLAN.md` it is a revert of each page's move and of
-2.0, which returns the switch and every device's own earlier choice (the plan's settling window says what each costs); the
-previous design is kept for good at the tag `legacy-design-final`.
-`KNOWN_LIMITATIONS.md` → The new design.
-
-## The Trains page's timetables
-
-Retired with the page on 20 Dec 2026 (DECISIONS.md → "The Trains page retired"): nothing is imported any more, and the
-one-off timetable push and the three timetable notices are gone too. In git: `git log -- docs/timetable-dec26`. One thing
-stays: `timetable-soon-2026`'s done key, with its end in `FOLLOWED_ENDS` (`calendar-notices.js`), because later notices name it.
+The design (Satin) is on **every device** and cannot be turned off (owner, 13 December 2026). Nothing anybody has recorded
+changed with it. The previous design is out of the code; it is kept for good at the tag `legacy-design-final`, and what
+bringing it back would take is `docs/archive/legacy-design/README.md`.
 
 ## The new link page
 
@@ -1238,9 +1195,5 @@ released first and the leave put right straight after, well before the start day
 
 ### Who can open the Links Selector
 
-The Links Selector (`links-selector.html`) is **open** to the New CEA Link page's audience since v27.28 (owner, 28 Nov
-2026): the page and its 🗓️ drawer pill admit exactly whom New CEA Link admits, through `PAGE_POLICIES.selector.role`
-in `auth-policy.js`. There is no switch (the one in `CONFIG` was retired on 19 Dec 2026): narrowing it is a change to
-that role, with the "who it admits" tests in `nav-gates.test.mjs` and `e2e/links-selector.spec.js`. Whoever the page
-refuses is told why by who they are (`refusalWords`). Nothing server-side moves either way: the page reads no Firestore of its own. When the new link's start day is agreed: `MAINTENANCE_CALENDAR.md`'s start-day row. When the link is brought into the roster (above), the page stays a preview of
-the PROPOSALS, so retire it or point it at the chosen design then.
+The same people as New CEA Link, through `PAGE_POLICIES.selector` in `auth-policy.js`; there is no switch. It is a preview
+of the PROPOSALS, so once the link is in the roster (above), retire it or point it at the chosen design.

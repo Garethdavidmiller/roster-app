@@ -301,7 +301,7 @@ export async function openGuideLink(page, label) {
  * @param {import('@playwright/test').Page} page
  */
 export async function openReference(page) {
-    // On a computer a Satin page's menu is the rail, always open (every card page's since Admin's move, SATIN_ONLY_PLAN.md 2.9).
+    // On a computer a Satin page's menu is the rail, always open (every card page's since Admin's move).
     // And a drawer already open is not opened again (test audit, 21 Dec 2026): the burger sits under the open drawer's dim,
     // so a second press is intercepted — a second `openGuideLink` with the drawer up failed there, idempotent in name only.
     const burger = page.locator('#navMenuBtn');

@@ -2,7 +2,9 @@
 
 *Written 13 December 2026, while the legacy design still ran beside Satin (v29.14), for a reader who has only this
 page: most likely a future Claude Code session asked to bring the old look back. The plan it belongs to is
-`docs/SATIN_ONLY_PLAN.md` (Part 1). Not version-stamped; not a runtime asset.*
+`docs/SATIN_ONLY_PLAN.md` (Part 1; `git show 9cb51ba7c:docs/SATIN_ONLY_PLAN.md`).
+**Part 3 was done on 23 December 2026**, early, at the owner's word: the last row of the table under "How to bring it back"
+is the one that applies now. Not version-stamped; not a runtime asset.*
 
 **The owner, 10 December 2026:** "it is really important that legacy design is preserved in history, in case people
 really hate the new design and demand for legacy to be brought back. This is very unlikely."
@@ -48,11 +50,11 @@ published addresses.
 - **The switch** — `satin-flag.js` (`satinWanted`), `satin-early.js` (the early start), the Settings card
   (`settings.html` → the New Satin Design card, `settings-app.js`), and the flag checks in 16 other modules (`grep -l "satinWanted\|satin-flag" *.js`).
 - **What exists only because of Satin** is marked `SATIN-MOVE` in the legacy files (`test/satin-move-marks.test.mjs`
-  lists them by page).
+  listed them by page).
 
 ## How to bring it back
 
-Which way depends on how far the removal (`SATIN_ONLY_PLAN.md`, Parts 2 and 3) has gone. **Every way ends with
+Which way depends on how far the removal (the plan's Parts 2 and 3) has gone. **Every way ends with
 `npm run bump`**: a revert also undoes the version number, and a number lower than `main`'s is refused by CI and never
 reaches a phone. Revert every step FIRST and bump ONCE, at the end: a bump between two
 reverts makes the next revert conflict on the version number alone (keep the newer number; nothing else in those two

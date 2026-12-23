@@ -10,7 +10,7 @@
  * on-screen keyboard, no home-screen app — those need a device, and the audit's report says so.
  *
  * Each page is read signed in as the person it is for (a member, or the admin), in Satin — every page's only design since
- * the Calendar's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.11), which took the last "today's design" run with it — and
+ * the Calendar's move to Satin only, which took the last "today's design" run with it — and
  * the controls behind it are opened: the drawer on every page, and the page's own sheet or picker where it has one.
  * On each, what an iPhone shows badly and a test can see:
  *   · the page pushed sideways (a horizontal scroll a thumb finds by accident);

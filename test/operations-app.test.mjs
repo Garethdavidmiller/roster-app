@@ -78,7 +78,6 @@ mock.module('../operations-tips.js', { namedExports: { CARD_TIPS: {} } });
 mock.module('../sw-register.js', { namedExports: { registerServiceWorker: record('registerServiceWorker'), reloadWhenNotBusy: (/** @type {() => boolean} */ busy) => busy() } });
 mock.module('../slow-save.js', { namedExports: { writesInFlight: () => state.writes } });
 mock.module('../doc-upload.js', { namedExports: { docUploadInFlight: () => state.upload } });
-mock.module('../satin-dress-cards.js', { namedExports: { startSatinPage: noop } });
 mock.module('../operations-status-chips.js', { namedExports: { initStatusChips: () => chips } });
 
 /** @type {Record<string, Function[]>} */

@@ -27,25 +27,6 @@ keep any durable lesson in the module header or contract that owns it, and any d
   navy shadow tint — are a ratchet that may only go down (`RGB_BASELINE` in `css-hex-parity.test.mjs`).
 - **The Link Designer page is gone; its saved designs are still in the database** (owner, 23 Dec 2026). Operations → Saved
   link designs downloads them; what waits is `ROADMAP.md` → "Link Designer: close the back end".
-- **The Links Selector is open to the New CEA Link page's audience** (owner, 28 Nov 2026; `PAGE_POLICIES.selector`, `auth-policy.js`),
-  and the day it draws the new link from, Sunday 17 January 2027, is PROVISIONAL: what to set when the day is
-  agreed is `MAINTENANCE_CALENDAR.md`'s start-day row.
-
-## The new design (Satin) is every page's only design; its run-time machinery waits for Part 3
-
-- **What happens.** Every device wears Satin, and since 2.0 of `docs/SATIN_ONLY_PLAN.md` (13 December 2026) nobody can
-  turn it off: the switch in Settings is gone (`satin-flag.js`). Since the Calendar's move (2.11, 15 December 2026) every
-  page draws itself in Satin, on a phone, a tablet and a computer: the previous design is no longer in the code. What
-  still runs at run time is the shared machinery (`satin-dress-cards.js`, `satin-common.js`: the menu as a rail, Satin's
-  paper masthead, a few shared marks), which Part 3 folds into the pages.
-- **Who notices.** Nobody, as a limitation: it changes how pages look, never what they show or who may see it. A card
-  page waits behind Satin's loading sheet until drawn (`markPageDrawn`), at most 3s.
-- **Workaround.** None for staff. The previous design is kept for good at the tag `legacy-design-final`
-  (`docs/archive/legacy-design/README.md`); until Part 3, reverting the page moves and 2.0 brings it back with its switch,
-  and a device that had turned it off keeps its old choice (`myb_satin_calendar` = `'0'`, unread since 2.0, never deleted).
-- **Planned.** Part 3, no sooner than three weeks after the Calendar's move (`SATIN_ONLY_PLAN.md` → the settling window).
-  `design/satin/SATIN_DESIGN_LANGUAGE.md` is the design; §13 lists what is not designed yet. iPhone Safari's engine
-  runs its tests in CI, but nobody has read it through with a screen reader. `ROADMAP.md` → The new design.
 
 ## A searchable dropdown shows fewer matches above a phone keyboard — an owner decision (29 Nov 2026)
 
@@ -94,7 +75,7 @@ release meanwhile.
 
 The iPhone's Safari jobs (`webkit (mobile-safari…)`) run in branch CI (`e2e.yml`); desktop Safari runs
 only nightly on `main` (`webkit-nightly.yml`, since 29 Nov 2026), so a fault only a Mac shows is found
-the next morning. Neither is in `deploy-hosting.yml`, because every release would wait for its slowest
+the next morning; a browser test the pull request changed runs there before merging (`webkit-changed`). Neither is in `deploy-hosting.yml`, because every release would wait for its slowest
 shard and a WebKit-only flake would keep staff on a stale version. Since 17 Nov 2026 the deploy's
 `safari` job runs every page opening and the signed-in journeys' iPhone half instead (DECISIONS.md → "A
 few Safari tests gate the release"). Merging with `webkit` red and the rest green is designed behaviour
@@ -138,7 +119,9 @@ Nobody is told in any of these; the later save simply stands.
 - **Duplicates from before the fixed ids** clear only when that day is next saved or deleted from Admin
   (the week editor, a range, either Saved Changes delete, or a Recorded Annual Leave / Absence row's ✕);
   an import is never treated as a duplicate. On the capped All-staff list an old day may not be loaded,
-  so select the member first. None has been counted (see "Duplicate Firestore override documents").
+  so select the member first. None has been counted. The cache keeps a manual
+  change over an import, and otherwise the newest (`shouldReplaceOverride`, `override-utils.js`); an import
+  duplicate is cleaned up in the Firebase console.
 
 ## Admin's Save may miss the first tap after typing a time — seen only under iPhone emulation
 
@@ -292,13 +275,6 @@ of the dialog, the drawer and the guard on Safari's engine.
 
 The deployed exception and what closes it are `ARCHITECTURE.md` → EXC-007. While it is open:
 
-- **A permanent tokenised URL bypasses the rules.** Members open documents through a short-lived signed
-  URL from `getDocumentUrl` (used only when it names the file on screen — `resolveDocumentOpenUrl`),
-  falling back to the stored permanent `storageUrl` (owner decision, DECISIONS.md). Anyone who ever
-  held a permanent URL keeps access until the object is deleted or its key rotated. The owner rotated
-  every key on 27 Nov 2026, so only a link handed out since then still opens; another press of
-  Operations → Document links (OPERATIONS_REFERENCE.md → "Document links — replacing every old copy")
-  ends those too.
 - **The signed URL depends on one IAM grant** (`roles/iam.serviceAccountTokenCreator` on the runtime
   service account, on itself — RECOVERY_RUNBOOK.md → 5b). Without it every call answers 503 and nobody
   notices, because every open falls back. **Check:** open a document and look for
@@ -315,8 +291,6 @@ The deployed exception and what closes it are `ARCHITECTURE.md` → EXC-007. Whi
   (Firestore is deleted first, so nobody sees it, and it still serves its URL); the Huddle sweep
   retries once (`sweepHuddleOrphans`), the other sweep has no such step, and only a Document links run
   switches an orphan's link off. **Planned home:** a scheduled Function.
-- **Microsoft reads the Word documents.** `officeViewerUrl` (`storage-utils.js`) hands the SIGNED URL to
-  Office Online, which fetches it server-side — kept by owner decision (AUTH_AND_SESSIONS.md → "The document files (E6)", 19 Sep 2026).
 
 ### Real payslip figures stay in git HISTORY (owner decision, recorded not accepted)
 
@@ -444,12 +418,8 @@ member using it at least every two months never signs in again; a browser tab or
 fixed 60 days. **Do not restore an inactivity cutoff** on the assumption it was load-bearing. `session.test.mjs` pins the properties;
 `createdAt` is no second clock, only compared with the member's last reset (`sessionPredatesReset`).
 
-- **What reads FROM this number:** nothing on the Usage card any more. Its "People using the app" counts
-  each account's last token REFRESH (Firebase's `lastRefreshTime`, read by `getSignInStats`), which every
-  open after an hour away renews, so a long session no longer hides a daily user (19 Dec 2026 — it replaced
-  "Accounts that have signed in", which counted sign-ins and was capped by this 60-day clock). Do not count
-  active people from `lastSignInTime` again. The forced password step does not read it either: it asks on
-  an ordinary open too (AUTH_AND_SESSIONS.md → "The forced password overlay").
+- **Never count active people from `lastSignInTime`**: a long session hides a daily user (`getSignInStats`
+  reads `lastRefreshTime`).
 - **Who notices:** a LEAVER whose device holds a session keeps the signed-in *UI* for up to 60 days —
   in the installed app, 60 days from the last renewal, which stops within the hour of their account being
   disabled (a renewal needs a token the server issued within the hour).
@@ -467,12 +437,10 @@ from iPhones, rather than diagnose it. **The cause is NOT Safari's seven-day rul
 storage together, so its victim arrives signed out); the likelier route is an IndexedDB read that fails in
 a hidden page — unconfirmed on a device.
 
-### The four v11 security tasks — task #1 still binds; the other three are history
+### Task #1 — every domain the app is served from must be in the API-key referrer allowlist
 
-**Task #1 — every domain the app is served from must be in the GCP API-key referrer allowlist**, and in
-`ADMIN_FUNCTION_ORIGINS` in `functions/index.js` in the same change. The one copy of the rule is `CLAUDE.md`
-→ Project identity. **Who notices:** nobody on screen; `live-health.yml` on its next run. Tasks #2–#4
-shipped (`git show 28b217d0:docs/ROADMAP_HISTORY.md`).
+The rule and its twin, `ADMIN_FUNCTION_ORIGINS`: `CLAUDE.md` → Project identity. **Who notices:** nobody on
+screen; `live-health.yml` on its next run.
 
 ### Deep-review residuals (July 2026) — accepted / inherent, not code-fixable
 
@@ -641,23 +609,6 @@ overrides without a size limit and is not cleared on a member switch — a switc
 reads are by DATE for every member and `fetchedMonths` is keyed by month. It grows with the months
 visited in a session: unbounded in principle, small in practice. Nobody notices; no fix planned.
 
-### An override still carries a `note` field that nothing writes and nothing reads
-
-Every override write sends `note: ''`; nothing offers or displays it (owner decision: unused, and free
-text about a named colleague is a GDPR exposure). **The field stays on the write on purpose:**
-`firestore.rules` requires `note is string`, so a client that stopped sending it would permission-deny
-**every override write on every device**. Retiring it is a three-push, backend-first sequence whose two
-rules clauses fail in OPPOSITE directions — the order is beside `buildOverrideWrite` in
-`override-utils.js` and in `docs/DATA_MODEL.md` → overrides. Low priority; cheap only while somebody
-remembers the ordering.
-
-### Duplicate Firestore override documents
-
-Where one member and date have several override documents, the cache keeps a manual change over an
-import, and otherwise the newest (`shouldReplaceOverride`, `override-utils.js`). Nothing logs them.
-**Workaround:** clean up at source in the Firebase Console; manual duplicates also clear when Admin next
-saves or deletes that day ("Two editors on one day", above).
-
 ### Deleting an AL doc destroys the swap evidence it carried
 
 Leave written over a swapped-in day is the only record of the swap (`replacedType`). Cancelling that
@@ -809,17 +760,6 @@ cheap HTML marker was removed — it made every bump touch ~8 files) or per-load
 a self-heal reload (a reload-loop hazard), both in the highest-outage-risk file. Revisit only if a real
 mixed-version incident is seen.
 
-### Dual hosting: web.app is canonical; the github.io mirror still publishes, and opens the app on no device
-
-- **`https://myb-roster.web.app`** (+ `myb-roster.firebaseapp.com`) — Firebase Hosting, **canonical**:
-  the URL for any new install and the origin in notification payloads (`STAFF_SITE_URL`).
-- **`https://garethdavidmiller.github.io/roster-app/`** — the GitHub Pages mirror (note the sub-path), closed
-  after 17 Dec 2026 but still published: what it serves, and turning Pages off, are OPERATIONS_REFERENCE.md →
-  "The Pages mirror — closed". It serves no redirects and no HTTP headers.
-
-**Its address must stay in the GCP API-key referrer allowlist** until Pages is turned off — dropping it
-silently breaks all Firebase Auth there (task #1 above).
-
 ### ⚠️ The installed PWA masks live-site breakage — verify the URLs, not your phone
 
 An installed PWA launches, and updates, from its service-worker cache even when the **live deployment is
@@ -839,19 +779,6 @@ every installed phone fine).
 - **A deploy-ignore pattern must never match a file the app imports at runtime.** That outage was a
   `**/*.mjs` in `firebase.json`'s hosting `ignore` dropping `purify.es.mjs`. No test guards this
   direction: when adding a runtime asset with a test-like extension, check every `ignore` glob.
-
----
-
-## Huddle ingest
-
-### Power Automate HTTP connector is Premium
-
-The flow needs the Premium **HTTP** connector; "Send an HTTP request (Office 365)" does not work here.
-
-### File type detection uses filename extension, not Content-Type
-
-Power Automate sends `text/plain` for PDF and DOCX alike, so `ingestHuddle` reads the type from the
-`X-Huddle-Filename` extension.
 
 ---
 
@@ -911,13 +838,6 @@ measured), a scanned sheet (no text layer), and a grid read that never settles w
 the upload proceeds as before the check, the Functions log says "the sheet's own week was not checked",
 and only the admin catches a whole week out.
 
-### Cloud Function staff list is generated from `roster-data.js` — regenerate it in the same commit
-
-`parseRosterPDF` matches names against `functions/roster-members.json`, generated from `teamMembers` by
-`npm run generate:copies` and carrying no "do not edit" marker; never hand-edit it.
-`sw-asset-check.test.mjs` fails on drift, so a starter or leaver means editing `roster-member-data.js`
-and regenerating in the same commit (the `/new-starter` and `/leaver` skills include it).
-
 ---
 
 ## Test coverage gaps
@@ -969,11 +889,6 @@ already gone; and the service worker's cache and update checks.
 - **`console.warn` reaches DevTools, not the Error Log**, which records only what escapes (an uncaught
   error or unhandled rejection) and the slow-save notices (`error-reporter.js`).
 
-## Time-boxed maintenance (deadlines, not bugs)
-
-Every dated obligation lives in **`MAINTENANCE_CALENDAR.md`**, each with a warning point earlier than its
-deadline. This heading is a signpost for readers arriving from an old link.
-
 ---
 
 ## Whole-app audit — deferred findings (v17.54)
@@ -1008,16 +923,9 @@ from the repository:
 
 Running Set up accounts promptly for a new starter is still good practice, but no longer the control.
 
-## The new link page — three constraints
+## An iPhone on iOS 16.4–17.3 cannot draw the New CEA Link PDFs in the app
 
-- **Its PDFs are copies.** Firebase serves `newlink-pack/` (since 20 Dec 2026), copies of the originals
-  under `docs/links-26/`, which it does not serve; a changed pack file is copied across by hand and
-  `newlink-config.test.mjs` fails until it is (OPERATIONS_REFERENCE.md → "The new link page").
-- **Its audience is written twice.** `newlink-config.js` → `audienceNames()` says who the page is for, and
-  `auth-policy.js` → `newlinkAudience` is the gate, because `newlink-boundary.test.mjs` keeps the page's
-  modules out of every roster page. `newlink-config.test.mjs` holds them equal, so setting `AUDIENCE` to
-  the 26 means changing the role with it (OPERATIONS_REFERENCE.md → "The new link page").
-- **An iPhone on iOS 16.4–17.3 cannot draw the pack's PDFs in the app** (owner, 2 Dec 2026, moving the viewer to
-  PDF.js 6.5.438, whose legacy build needs Safari 17.4). It is told so before anything loads and pointed to
-  "Open the PDF on its own", or, installed from the mirror where that link would trap it, to the phone's
-  browser (`libraryCanRun` / `unsupportedText`, `pdf-viewer-core.js`). The rest of the app still supports 16.4.
+The viewer moved to PDF.js 6.5.438 (owner, 2 Dec 2026), whose legacy build needs Safari 17.4. Such a phone is
+told so before anything loads and pointed to "Open the PDF on its own", or, installed from the mirror where
+that link would trap it, to the phone's browser (`libraryCanRun` / `unsupportedText`, `pdf-viewer-core.js`).
+The rest of the app still supports 16.4.

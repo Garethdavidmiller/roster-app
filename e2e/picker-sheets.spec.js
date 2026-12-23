@@ -29,7 +29,7 @@ const OPEN = 'matrix(1, 0, 0, 1, 0, 0)';
  */
 /** @type {Picker[]} */
 const PICKERS = [
-    // Every page is Satin only (SATIN_ONLY_PLAN.md), so every picker is held to the Calendar's day sheet in Satin —
+    // Every page is Satin only, so every picker is held to the Calendar's day sheet in Satin —
     // the first two rows being the day sheet itself, and the leave sheet beside it.
     {
         name: 'the Calendar\'s day panel',
@@ -377,7 +377,7 @@ test('picker sheet: a long list’s "more below" fade is the sheet’s own colou
     expect(g.mask).toBe('none');
     expect(g.pos).toBe('sticky');
     // Into the sheet's OWN ground, whatever it is: white in today's design, Satin's paper (`--surface`) since the shared
-    // layer's move to Satin only (SATIN_ONLY_PLAN.md 2.10). The colour is read off the sheet, so a fade that forks from it fails.
+    // layer's move to Satin only. The colour is read off the sheet, so a fade that forks from it fails.
     expect(g.fade.startsWith('linear-gradient(rgba(0, 0, 0, 0), '), `a fade from clear: ${g.fade}`).toBe(true);
     expect(g.fade.endsWith(`, ${g.ground})`), `the fade (${g.fade}) ends in the sheet's ground, ${g.ground}`).toBe(true);
 });

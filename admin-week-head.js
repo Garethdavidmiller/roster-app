@@ -3,9 +3,8 @@
  * admin-week-head.js — what Admin's week heading does as the page lives: the hairline under it while it is stuck, the
  * name and "This week" kept on one line, and "Apply to multiple days at once" folded until it is wanted.
  *
- * Owns three run-time decisions the markup cannot make, each from what the screen is NOW (Satin is the page's only
- * design: docs/SATIN_ONLY_PLAN.md 2.9). admin.html carries every element they act on; admin.css draws each state. It
- * writes no data, and moves nothing.
+ * Owns three run-time decisions the markup cannot make, each from what the screen is NOW. admin.html
+ * carries every element they act on; admin.css draws each state. It writes no data, and moves nothing.
  *
  * ── THE NAME AND "THIS WEEK" SHARE ONE LINE (owner decision) ──
  * Between the arrows a long name and its "● This week" may not fit (a 23-letter name needs ~306px where a 412px

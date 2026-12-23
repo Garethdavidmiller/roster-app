@@ -33,7 +33,7 @@ test.use(DESK ? { isMobile: false, hasTouch: false, deviceScaleFactor: 1 } : { i
 
 /** @param {import('@playwright/test').Page} page */
 const switchOn = page => page.addInitScript(() => {
-    localStorage.setItem('myb_satin_calendar', '1');
+    localStorage.setItem('1');
     localStorage.setItem('myb_links_selector_welcome_seen', '1');
     localStorage.setItem('myb_notif_prompt_done', '1');
 });
@@ -199,7 +199,7 @@ const statesAndTargets = page => page.evaluate(() => {
         }
         for (const k of sayers) if (!looks.has(k) && odd.length) chosen.push({ group: name(g), item: `${name(k)} "${label(k)}"`, says: true, fill: 0, cues: ['SAYS chosen but does not look it'] });
     }
-    // Targets — satin-checks.mjs's walk (the hit area along both centre lines).
+    // Targets — the walk (the hit area along both centre lines).
     const small = [];
     for (const el of document.querySelectorAll('button, a[href], select:not(.fieldpick-native), input:not([type="hidden"]), [role="button"], [role="tab"], [tabindex="0"]')) {
         const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw || !visible(el)) continue;

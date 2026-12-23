@@ -542,7 +542,7 @@ test('the install notice, then the Team View notice — one a load, past the ret
 });
 
 // THE NOTICE SAYS 👥 TEAM IS IN THE BAR AT THE FOOT OF THE CALENDAR (owner, 10 Dec 2026: "The who's on with me app notice
-// will need updating for the Satin design"). Since the Calendar's move to Satin only (SATIN_ONLY_PLAN.md 2.11) that is
+// will need updating for the Satin design"). Since the Calendar's move to Satin only that is
 // where it is on every device, so the notice says it in one wording, with nothing switched by design.
 test('Team View notice: its button opens Team Week View, and it fits the smallest phone without scrolling (owner, 27 Nov 2026)', async ({ page }) => {
     // Last in the queue: with every notice before it answered, a member on the roster gets it on 27 November. Its
@@ -803,7 +803,7 @@ test('History notice: a tap on its photo shows it whole over the notice — Esca
     expect(await img.getAttribute('src')).toContain('images/notices/balcombe-street-full.webp');
     await expect(page.locator('#photoViewerCaption')).toContainText('Oxyman');
     await expect(page.locator('#photoViewerCaption a')).toHaveCount(2);
-    // Satin's (SATIN_ONLY_PLAN.md 2.10): the photo on paper, as everything that floats is — the paper 16px from each edge,
+    // Satin's: the photo on paper, as everything that floats is — the paper 16px from each edge,
     // the photo inset by its 10px. (Today's photo stood bare, itself 16px from the edges.)
     const r = await img.evaluate(i => { const b = i.getBoundingClientRect(), p = /** @type {Element} */ (i.closest('.photo-viewer-content')).getBoundingClientRect();
         return { l: p.left, r: innerWidth - p.right, il: b.left - p.left, ir: p.right - b.right, w: b.width, h: b.height }; });

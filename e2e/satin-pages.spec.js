@@ -1,11 +1,11 @@
 // @ts-check
 /**
  * satin-pages.spec.js — the new design (Satin) on the rest of the pages that were designed (owner, 7 Dec 2026: "make
- * the rest of the currently designed work live"): Admin, Settings and the Links Selector (satin-dress-cards.js), the menu,
- * pop-ups and sign-in screens every page shares (satin-common.js), and the guides (their own markup since v29.24). The Calendar's own
+ * the rest of the currently designed work live"): Admin, Settings and the Links Selector, the menu,
+ * pop-ups and sign-in screens every page shares (page-shell.js), and the guides (their own markup since v29.24). The Calendar's own
  * tests are satin-calendar.spec.js.
  *
- * What it must never do, first (every page is Satin only since docs/SATIN_ONLY_PLAN.md Part 2; there is no "off"):
+ * What it must never do, first:
  *   · A page's own controls are MOVED, never replaced — so each one still does what it did: Admin's Today, the
  *     Selector's views and arrows, a guide's back link and PDF button with their own labels.
  *   · The SIGN-IN screen wears it too, before anybody is signed in.
@@ -13,7 +13,7 @@
  *     shown, announced as the page's navigation and never hidden from a screen reader — and the burger gives way to it.
  *     The tests that measure the PHONE's layout still run on the phone project only.
  */
-import { test, expect, appTab, freshBrowser, withOtherStaff, withInventedMember } from './fixtures.js';
+import { test, expect, appTab, withOtherStaff, withInventedMember } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { deadSpace } from './satin-space.js';
 import { typeCensus } from './satin-type.js';
@@ -48,25 +48,6 @@ const ORANGE = /** @type {const} */ ([15, 50]), GREEN = /** @type {const} */ ([8
 const within = (hue, [from, to]) => hue >= from && hue <= to;
 /** Was this module downloaded on this page? @param {import('@playwright/test').Page} page @param {string} file */
 const loaded = (page, file) => page.evaluate(f => performance.getEntriesByType('resource').some(e => e.name.endsWith(`/${f}`)), file);
-
-// EVERY DEVICE, NO SWITCH (SATIN_ONLY_PLAN.md 2.0; owner, 13 Dec 2026: "The new design is reliable"). A device that had
-// turned the old switch off still holds '0' under its key, and wears Satin all the same. The suite's own default is the
-// previous design (fixtures.js), so this runs on a context of its own, as a real device does.
-test('satin pages: every device wears Satin — one whose old switch was off included', async ({ browser }, info) => {
-    const { context, page } = await freshBrowser(browser, info);
-    await seedSession(page, ADMIN);
-    await page.goto('/admin.html');
-    await expect(page.locator('body'), 'no key: Satin').toHaveClass(/satinadmin/);
-    await page.evaluate(() => localStorage.setItem('myb_satin_calendar', '0'));
-    await page.reload();
-    await expect(page.locator('#thisWeekBtn')).toBeVisible();
-    await expect(page.locator('body'), 'the old switch\'s "off": Satin all the same').toHaveClass(/satinadmin/);
-    expect(await page.evaluate(() => localStorage.getItem('myb_satin_calendar')), 'and the old answer is kept, for a revert').toBe('0');
-    await context.close();
-});
-
-// ("Off, Admin is today's" went with Admin's move to Satin only, docs/SATIN_ONLY_PLAN.md 2.9: no card page has a previous
-// design left, and the Calendar's went at 2.11.)
 
 test('satin pages: a computer wears it, with the menu as a rail beside the page — shown, and never hidden from a screen reader', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'the rail is a computer\'s (the end of shared-cards.css, from RAIL_MIN_WIDTH)');
@@ -240,7 +221,7 @@ test('satin pages: the Links Selector refusing a colleague is dressed, and the d
     await expect(page.locator('#calendarDisplay .role-card')).toBeVisible();
     await expect(page.locator('#calendarDisplay .role-card .sp-door-head')).toHaveCount(1);
     // Where 400ms guessed (test audit, gaps closed 22 Dec 2026): the dress runs on every change to the page, and once more
-    // as the page says it is drawn (satin-common.js → watch). That, and nothing still moving, is the last run a refusal
+    // as the page says it is drawn (page-shell.js → watch). That, and nothing still moving, is the last run a refusal
     // causes; the round trips that ask for it bring every console line written before them.
     await drawn(page);
     expect(failed, 'a dress failure on the refusal').toEqual([]);
@@ -771,7 +752,7 @@ test('satin pages: Admin wears it, and its moved controls still act', async ({ p
     await seedSession(page, ADMIN);
     await page.goto('/admin.html');
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
-    expect(await loaded(page, 'satin-dress-cards.js')).toBe(true);
+    expect(await loaded(page, 'page-shell.js')).toBe(true);
     // Who and Today join the week's quiet line — moved, with their ids.
     await expect(page.locator('.week-nav > .sp-sub #thisWeekBtn')).toHaveCount(1);
     await expect(page.locator('.week-nav > .sp-sub #fieldMemberTrigger')).toHaveCount(1);
@@ -1151,7 +1132,7 @@ test('satin pages: New CEA Link — the card page with its own tiles, choices an
 
 // NEW CEA LINK'S OTHER STATES (owner, 8 Dec 2026: "Are all states … rendered in … satin"): its sign-in door named
 // "Calendar" with the 📅 tile, and its "not for you" card wore the Calendar's gold, until the door knew the page
-// (satin-common.js → PAGE_DOOR); the pack's PDF viewer was today's full-screen navy bar until it became a sheet.
+// (page-shell.js → PAGE_DOOR); the pack's PDF viewer was today's full-screen navy bar until it became a sheet.
 test('satin pages: New CEA Link\'s sign-in names the page, and a pack file opens in a sheet', async ({ page }, info) => {
     onPhone(info);
     await page.goto('/newlink.html');
@@ -1811,7 +1792,7 @@ test('satin pages: Pay — the card page: the payslip between its arrows, and th
     await page.clock.setFixedTime(new Date('2026-11-07T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
-    // Satin only since 2.8 (SATIN_ONLY_PLAN.md): the half that read today's page with the switch off went with it.
+    // Satin only since 2.8: the half that read today's page with the switch off went with it.
     await page.goto('/paycalc.html');
     await expect(page.locator('body')).toHaveClass(/satinpay/);
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
@@ -2177,9 +2158,6 @@ test('satin pages: every card page opens the same way — its name in one place,
     await expect.poll(() => q.evaluate(b => `${Math.round(b.getBoundingClientRect().width)} ${getComputedStyle(b).backgroundColor === 'rgba(0, 0, 0, 0)' ? 'empty' : 'filled'} ${getComputedStyle(b).boxShadow}`), { message: 'the Links Selector\'s ?' }).toBe('28 filled none');
 });
 
-// ("Every card page's sections are as tall as today's" went with Admin's move to Satin only, docs/SATIN_ONLY_PLAN.md
-// 2.9: Admin was the last card page with today's design to measure against.)
-
 // ONE READING RHYTHM (owner, 10 Dec 2026: "Operations still seems more compact than anything else in satin"; asked which
 // way, "meet in the middle"). Operations' words ran at 1.3, the other pages' at 1.45-1.6, a page head's line at 1.2 — so
 // one page read tight and the rest loose. Wherever words run to a second line on a card page, they run at 1.4. A control
@@ -2187,7 +2165,7 @@ test('satin pages: every card page opens the same way — its name in one place,
 test('satin pages: one reading rhythm — every card page\'s words that run to a second line run at 1.4', async ({ page }, info) => {
     onPhone(info);
     await seedSession(page, ADMIN);
-    await page.addInitScript(() => { localStorage.setItem('myb_satin_calendar', '1'); localStorage.setItem('myb_notif_prompt_done', '1'); });
+    await page.addInitScript(() => { localStorage.setItem('myb_notif_prompt_done', '1'); });
     await stubUsageReads(page);   // Usage and App Speed draw their notes only over figures
     for (const url of ['/operations.html', '/settings.html', '/admin.html', '/newlink.html', '/paycalc.html']) {
         await page.goto(url);
@@ -2484,7 +2462,7 @@ test('satin pages: Operations wears it — its head, tile, labels and strip; its
         w.__E2E = Object.assign(w.__E2E || {}, { docsByPath: { resetRequests: [
             { id: 'S. Siexample', memberName: 'S. Siexample', requestedAt: Date.now() - 3600e3, count: 2, provisioned: true }] } });
     });
-    // Satin only since 2.5 (SATIN_ONLY_PLAN.md): the half that read today's page with the switch off went with it.
+    // Satin only since 2.5: the half that read today's page with the switch off went with it.
     await page.goto('/operations.html');
     await expect(page.locator('#huddleUploadCard')).toBeVisible();
     await expect(page.locator('body')).toHaveClass(/satinops/);
@@ -2757,7 +2735,7 @@ test('satin pages: the season\'s two cards are today\'s, part for part', async (
         }
         return out;
     }, PROPS);
-    // ONE LOAD, SINCE THE CALENDAR'S MOVE TO SATIN ONLY (SATIN_ONLY_PLAN.md 2.11): no device draws the previous design, so
+    // ONE LOAD, SINCE THE CALENDAR'S MOVE TO SATIN ONLY: no device draws the previous design, so
     // "today's" is read with Satin's page classes taken off the body — the rules the season keeps are the previous
     // design's own, which never ask for them — and Satin's with them put back.
     await page.goto('/');
@@ -3074,7 +3052,6 @@ test('satin pages: the date picker — a chosen week is a white band, the quick 
     onPhone(info);
     await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
     await seedSession(page, ADMIN);
-    // (Today's design drew no quick choices; Admin has none of today's left since 2.9, SATIN_ONLY_PLAN.md.)
     await page.goto('/admin.html');
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await page.locator('#weekNavLabel').click();
@@ -3147,57 +3124,52 @@ test('satin pages: New CEA Link\'s head says which proposal was chosen, and from
     expect(await page.evaluate(() => import('./newlink-config.js').then(m => m.pageLine())), 'the line comes from the page\'s own words').toBe(decided);
 });
 
-// THE LOADING SHEET ON EVERY CARD PAGE (owner, 9 Dec 2026: "the splash and loading screens need giving the highly
-// designed cohesive satin design"; the 10 Dec check found today's page showed for 1–2.7s first on a slow phone). Until
-// Satin's first class reaches <body>, the page waits behind Satin's sheet, never today's design — and if Satin never
-// comes, today's page shows by itself after 3s. Staged on every engine by taking Satin's classes off a dressed page:
-// the wait's rule matches again, so its 3s starts again, exactly as on a load where Satin is late.
-test('satin pages: a card page waits behind Satin\'s loading sheet, never today\'s design, and never for good', async ({ page }, info) => {
+// THE LOADING SHEET ON EVERY CARD PAGE (owner, 9 and 10 Dec 2026). A page waits behind the sheet until it says it is drawn
+// (`html.page-drawn`), never showing bare headings that then fill in — and never for good: with no script at all, CSS alone
+// shows the page after 3s. Every script refused, so nothing but the markup and the stylesheet can be drawing it.
+for (const url of ['/admin.html', '/settings.html', '/links-selector.html', '/newlink.html', '/paycalc.html', '/operations.html']) {
+    test(`satin pages: ${url} waits behind the loading sheet from its first paint, with no script, and never for good`, async ({ page }, info) => {
+        onPhone(info);
+        await page.route('**/*.js', route => route.abort());
+        await page.goto(url, { waitUntil: 'commit' });
+        const read = () => page.evaluate(() => {
+            // ANY part of the page showing: a page keeps some of itself back until it knows who is signed in, whatever the sheet does.
+            const shown = [...document.body.children].some(e => getComputedStyle(e).visibility === 'visible' && getComputedStyle(e).display !== 'none' && e.tagName !== 'SCRIPT');
+            return { shown, sheet: getComputedStyle(document.body, '::before').backgroundColor, up: getComputedStyle(document.body, '::before').visibility };
+        });
+        await page.waitForLoadState('domcontentloaded');
+        const waiting = await read();
+        expect(waiting.shown, 'the page is held back, every part of it').toBe(false);
+        expect(waiting.up, 'behind the sheet').toBe('visible');
+        expect(waiting.sheet, 'which is drawn').not.toBe('rgba(0, 0, 0, 0)');
+        // Polled past the 3s, not slept.
+        await expect.poll(async () => { const r = await read(); return [r.shown, r.up]; }, { message: 'never a blank page', timeout: 6000 }).toEqual([true, 'hidden']);
+    });
+}
+
+test('satin pages: the loading sheet goes the moment the page says it is drawn', async ({ page }, info) => {
     onPhone(info);
-    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
-    await seedMemberSession(page, 'G. Miller');
-    await page.goto('/settings.html');   // Trains until it was retired (20 Dec 2026); any card page waits the same way
-    await expect(page.locator('body')).toHaveClass(/satinsettings/);
-    await expect(page.locator('html'), 'marked before the first paint: Satin is on, and this page waits').toHaveClass(/\bsatin-early\b.*\bsatin-wait\b|\bsatin-wait\b.*\bsatin-early\b/);
-    const kept = await page.evaluate(() => { const c = document.body.className; document.body.className = c.split(/\s+/).filter(x => !x.includes('satin')).join(' '); return c; });
-    const waiting = await page.evaluate(() => ({
-        main: getComputedStyle(/** @type {Element} */ (document.querySelector('main'))).visibility,
-        header: getComputedStyle(/** @type {Element} */ (document.querySelector('header, .app-header'))).visibility,
-        sheet: getComputedStyle(document.body, '::before').backgroundColor,
-    }));
-    expect(waiting.main, 'today\'s page is not shown while Satin is on its way').toBe('hidden');
-    expect(waiting.header, 'nor today\'s header').toBe('hidden');
-    expect(waiting.sheet, 'the sheet about to arrive is drawn').not.toBe('rgba(0, 0, 0, 0)');
-    // Satin never comes: today's page shows by itself, from CSS alone, after 3s — polled past it, not slept.
-    await expect.poll(() => page.locator('main').evaluate(e => getComputedStyle(e).visibility), { message: 'never a blank page', timeout: 6000 }).toBe('visible');
-    // Satin comes: the sheet goes.
-    await page.evaluate(c => { document.body.className = c; }, kept);
-    expect(await page.evaluate(() => getComputedStyle(document.body, '::before').content), 'the sheet goes when the page comes').toBe('none');
-    // Off: no satin-early, no Satin module, nothing waits — held by test/satin-early.test.mjs.
+    await page.route('**/*.js', route => route.abort());
+    await page.goto('/settings.html', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => document.documentElement.classList.add('page-drawn'));
+    expect(await page.evaluate(() => getComputedStyle(document.body, '::before').content), 'no sheet').toBe('none');
 });
 
-// ("On a load where Satin is late, the card page waits behind the sheet until it comes" went with Admin's move to Satin
-// only, docs/SATIN_ONLY_PLAN.md 2.9: no card page waits for a dress any more, since each draws Satin in its own markup.
-// The rule that holds a page behind the sheet, and lets it show after 3s, is still held by the test above.)
-
-// SATIN DOES NOT WAIT FOR THE PAGE'S OWN SCRIPT (owner, 10 Dec 2026: "Can we fix this?"). It used to be started by the
-// page's app module, after its whole graph and Firebase — 13–16 seconds on a slow phone, so the sheet gave up and
-// today's design showed first. satin-boot.js starts it from satin-early.js instead: with the page's own module held
-// back for good, the page is still dressed in Satin, its head drawn and the loading sheet gone. Chromium only, as above.
-test('satin pages: Satin dresses a card page while the page\'s own script is still on its way', async ({ page, browserName }, info) => {
+// WHAT EVERY PAGE SHARES DOES NOT WAIT FOR THE PAGE'S OWN SCRIPT (owner, 10 Dec 2026: "Can we fix this?"). Started by the
+// page's app module it came after the whole graph and Firebase, 13–16 seconds on a slow phone. The page's head starts it
+// (page-shell.js, the GENERATED early start): with the page's own module held back for good, the shell has still run.
+// Chromium only: a held module can only be staged there.
+test('satin pages: the shell starts on a card page while the page\'s own script is still on its way', async ({ page, browserName }, info) => {
     test.skip(browserName !== 'chromium', 'a held module can only be staged on Chromium (see above)');
     onPhone(info);
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
     await seedMemberSession(page, 'G. Miller');
-    // Settings, a card page Satin dresses (satin-boot.js → BOOT_PAGES); Trains until it was retired, 20 Dec 2026.
     await page.route('**/settings-app.js', () => new Promise(() => {}));   // never comes
     await page.goto('/settings.html', { waitUntil: 'commit' });
-    await expect(page.locator('body'), 'dressed without the page\'s own script').toHaveClass(/satinsettings/);
-    await expect(page.locator('main > .sp-page-head .sp-door-title')).toHaveText('Settings');
-    // SINCE v28.77 THE SHEET WAITS FOR THE PAGE, NOT ONLY FOR THE DESIGN (the speed audit, 10 Dec 2026): lifted the moment
-    // Satin dressed, it showed bare headings that the page then filled in, everything below moving down at once. With
-    // the page's own script never coming, nothing is drawn, so the sheet holds — and its own 3s still ends it, so a
-    // script that never arrives never strands anyone (perf-reporter.js → markPageDrawn; "does not move once it is shown").
+    await expect(page.locator('.app-header h1 .sp-w1'), 'the masthead\'s name is set in its two weights').toHaveCount(1);
+    await expect(page.locator('.pr-mast'), 'the printout\'s masthead is built').toHaveCount(1);
+    // THE SHEET WAITS FOR THE PAGE, NOT ONLY FOR THE SHELL: with the page's own script never coming, nothing is drawn, so
+    // the sheet holds — and its own 3s still ends it (perf-reporter.js → markPageDrawn; "does not move once it is shown").
     expect(await page.evaluate(() => getComputedStyle(document.body, '::before').content), 'premise: the sheet holds while nothing is drawn').not.toBe('none');
     await page.waitForFunction(() => getComputedStyle(document.body, '::before').visibility === 'hidden', null, { timeout: 5000 });
     // The masthead, not <main>: the page itself shows only when its own script has checked who is signed in (`auth-ready`).
@@ -3279,11 +3251,11 @@ test('satin pages: Pay\'s share bar gives each part its own colour, never gold, 
 // ── NOTHING MOVES ONCE IT IS DRAWN (the speed audit, 10 Dec 2026) ─────────────────────────────────────────────
 // Measured on a phone-speed CPU (4×): the Satin Calendar's month and header jumped 0.34–0.52 as Satin re-dressed a month
 // the page had already painted, and Admin's week jumped 0.55 (both designs) when its many-days panel appeared above it.
-// "Poor" is 0.25. The two causes: the dress waited a frame (satin-common.js → watch), and the panel was hidden while
+// "Poor" is 0.25. The two causes: the shell waited a frame (page-shell.js → watch), and the panel was hidden while
 // the week loaded (admin-week-editor.js). Read as the browser's own layout-shift entries; a phone-speed CPU is needed
 // to see them, and only Chromium can be slowed, so WebKit skips. The Calendar's jump could not be staged here (it needs a
 // phone's network as well as its CPU, experiments/perf/journeys.mjs); its fixes are held by the early-start tests
-// (test/satin-early.test.mjs) and the splash tests below, each mutation-checked.
+// (test/page-shell.test.mjs) and the splash tests below, each mutation-checked.
 const layoutShift = () => { /** @type {any} */ (window).__shift = 0; new PerformanceObserver(l => { for (const e of /** @type {any[]} */ (l.getEntries())) if (!e.hadRecentInput) /** @type {any} */ (window).__shift += e.value; }).observe({ type: 'layout-shift', buffered: true }); };
 /** @param {import('@playwright/test').Page} page */
 const phoneCpu = async (page) => { const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); };
@@ -3309,7 +3281,7 @@ test('the Admin week does not jump when it loads: the many-days panel holds its 
 // on a Satin phone"). On a return visit the Calendar draws the member's own stored month at once (#calendarSnapshot) and
 // the splash lifts on it. While Satin was a dress, the splash also waited for it, and with the dress fetched by `import()`
 // the splash outlasted the copy: seen on 0 of 7 return visits (the speed audit, 10 Dec 2026). Since the Calendar's move to
-// Satin only (SATIN_ONLY_PLAN.md 2.11) the copy is drawn in Satin by the render code and the splash waits for nothing. This
+// Satin only the copy is drawn in Satin by the render code and the splash waits for nothing. This
 // pins what the member sees: the splash lifts while the copy is on screen, in Satin, a frame or so after it is drawn.
 test('satin pages: the Calendar\'s instant copy is seen on a Satin phone — the splash lifts on it, in Satin, heading and days', async ({ page, browserName }, info) => {
     test.skip(browserName !== 'chromium', 'only Chromium can run at a phone\'s speed (see above)');
@@ -3338,7 +3310,7 @@ test('satin pages: the Calendar\'s instant copy is seen on a Satin phone — the
                 t.splash = performance.now();
                 t.splashFrame = w.__frames;
                 t.copyUp = !!document.getElementById('calendarSnapshot');
-                t.dressed = document.body.dataset.satinPage === 'calendar';
+                t.dressed = document.body.dataset.printMast === '1';
                 // THE COPY ITSELF, not only the page's flag: while Satin was a dress, the flag was set while the copy stayed
                 // undressed, its title broken over two lines and every day without its shift (owner, pull-to-refresh on a
                 // Samsung, 11 Dec 2026). Read as the first frame without the splash is shown: a task queued now runs once
@@ -3353,7 +3325,7 @@ test('satin pages: the Calendar\'s instant copy is seen on a Satin phone — the
                     t.name = copy?.querySelector('.sp-ghost[data-slot="name"] .fieldpick-face')?.textContent ?? '';
                 }, 0);
             }
-        }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-satin-page'] });
+        }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-print-mast'] });
     }, ADMIN);
     await phoneCpu(page);
     await page.goto('/');

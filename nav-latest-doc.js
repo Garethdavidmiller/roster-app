@@ -51,8 +51,7 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
         // one no longer on the page, and closing "the open drawer" then would close the new one's state under
         // it (Escape stopped working). A rebuild removes the old element.
         // A RAIL (nav-rail.js) is the open surface while it stands and nothing is over it, though it never "opens": as the
-        // drawer alone, a refused or failed tap on a computer answered nothing at all (found on the Calendar's move to
-        // Satin only, SATIN_ONLY_PLAN.md 2.11; e2e/calendar-access.spec.js → "the drawer refuses a Circular tap").
+        // drawer alone, a refused or failed tap on a computer answered nothing at all (e2e/calendar-access.spec.js → "the drawer refuses a Circular tap").
         const railStands = isNavRail() && !document.querySelector('.lb-overlay.open');
         if (!(isPanelOpen() || railStands) || panel.isConnected === false) return;
         _closePanelVisualOnly();

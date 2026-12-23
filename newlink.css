@@ -2,7 +2,7 @@
    newlink.css — page styles for newlink.html (the guide to the new link)
    =========================================================================
    Loaded after shared.css, which supplies the cards' headers, chevrons, the header chrome and every design token used
-   below. The page is drawn in the new design (Satin) only, since 13 Dec 2026: its look on screen is the Satin block at the
+   below. The page's look on screen is the Satin block at the
    end of this file. The rules before it are what still matters underneath — layout, the states, and what PAPER prints,
    which is still these rules (Satin's paper, at the very end, changes the cards and the header and nothing else).
    THE CONTROLS ARE BUTTONS THAT LOOK LIKE BUTTONS (owner, 2 Nov 2026, of another page's tabs: "they lack pop — don't
@@ -489,16 +489,12 @@ body {
     .pdf-viewer { display: none !important; }
 }
 
-/* ══ THE NEW DESIGN (Satin) — New CEA Link's own, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.3, 13 Dec 2026) ══
- * What was newlink-satin.css, joined from design/satin/newlink/ (screen.css and print.css), now this page's own rules,
- * in the same order and so the same cascade: it loaded straight after this file. The `body.satinnewlink` and
- * `body.satinadmin` prefixes are kept (as Settings and the Links Selector kept theirs): the page's markup carries the
- * classes, and the card pages' shared recipe (the end of shared-cards.css) is scoped the same way, as it stayed when the shared layer
- * moved (step 10). Screen first; then New CEA Link on Satin's paper, which changes how a sheet looks, never what prints (the
- * print rules above still decide that).
+/* ══ SATIN — New CEA Link's own rules ══
+ * `body.satinnewlink` and `body.satinadmin` are on the page's markup; the card pages' shared recipe (the end of
+ * shared-cards.css) is scoped the same way. Screen first; then paper, which changes how a sheet looks, never what prints
+ * (the print rules above decide that).
  */
 @media screen {
-    /* ── was design/satin/newlink/screen.css (Satin's rules, this page's own since its move) ── */
     body.satinnewlink main.app { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 4px 0 6px; box-shadow: var(--shadow-3); }
     body.satinnewlink #nlStatusCard { border-top: 0; }
     body.satinnewlink .card-collapsible-body > .card-body { padding: 2px 0 8px; }

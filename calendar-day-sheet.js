@@ -72,8 +72,7 @@ export function liftDayAboveSheet(cell, overlay, panel) {
  * given does it fall back to the sheet's words. Guessed from words alone, a Training day on a rest day ("Training —
  * Rest Day Working") turned RDW pink over a green cell, and a value the app cannot read turned green over a grey one.
  * One function for the Calendar and the Links Selector, whose copies of the word list had already drifted apart.
- * Since the Calendar's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.11) each panel sets it as it opens; Satin's dress
- * set it before (satin-common.js).
+ * Each panel sets it as it opens.
  * @param {Element|null} cell the tapped day, if any
  * @param {string} words the sheet's shift words
  * @returns {string} early, late, night, spare, rdw, al, sick, other, rest or unknown

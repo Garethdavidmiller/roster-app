@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, isTouchProject, openGuideLink, paintedColour, paintedContrast, scaleText, seedMemberSession, seedSession } from './helpers.js';
 import { GUIDE_PAGES, cardGuides } from '../scripts/app-pages.mjs';
-import { RAIL_MIN_WIDTH } from '../satin-common.js';
+import { RAIL_MIN_WIDTH } from '../page-shell.js';
 import { hoverFaults, still } from './hover-faults.js';
 
 // ── FIP GUIDE (fip-guide.html) — jump-to-open + malformed-hash safety ──────────────
@@ -2987,7 +2987,7 @@ test('fip: a link to a card near the end lights its own section\'s chip, through
     await expect(page.locator('.chip-bar .chip[aria-current]')).toHaveCount(1);
 });
 
-// A GUIDE IS SATIN FROM ITS FIRST PAINT, WITH NO SCRIPT AT ALL (Satin only, docs/SATIN_ONLY_PLAN.md 2.7, v29.24). Until the
+// A GUIDE IS SATIN FROM ITS FIRST PAINT, WITH NO SCRIPT AT ALL (Satin only, v29.24). Until the
 // move a module dressed each guide once the page was parsed, so on a Back press or a slow connection the guide showed in the
 // previous design first, and the head held its contents back for up to 3 seconds while it waited (the second Satin sweep,
 // 11 Dec 2026). The masthead, the door and the body class are the guide's markup now: with every script refused, the guide is
@@ -3000,7 +3000,6 @@ for (const { file } of GUIDE_PAGES) {
         await page.route('**/*.js', route => route.abort());
         await page.goto(`/${file}`);
         await expect(page.locator('body')).toHaveClass(/\bsatinguide\b/);
-        await expect(page.locator('html')).not.toHaveClass(/satin-early/);
         await expect(page.locator('.page-header')).toBeVisible();
         await expect(page.locator('.page-header .sp-gbrand'), 'the bar is the app\'s').toBeVisible();
         await expect(page.locator('.page-header .sp-gprint'), 'the paper banner waits for paper').toBeHidden();

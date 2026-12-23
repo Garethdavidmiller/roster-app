@@ -68,7 +68,7 @@ test('calendar: a legend that wraps at 1024px wraps into EVEN lines', async ({ p
 // size (v22.62) — the mobile project is 393px and the baselines 390px, so every automated eye sat just above the
 // threshold; then it wrapped 4 + 1, a lone Pay reading as a fault (v22.83); then Android's text size needed a compact
 // tier (v22.87); then "Display size" took an older phone to 320–333px, where it wrapped at the default size.
-// Since the Calendar's move to Satin only (SATIN_ONLY_PLAN.md 2.11) the five are Satin's bar at the foot of the screen,
+// Since the Calendar's move to Satin only the five are Satin's bar at the foot of the screen,
 // five equal columns each a tile over its word, so there is no wrap to shape and no compact tier to stamp. What those
 // widths taught is still pinned, on the rendered geometry: one row of five, none off the screen, every target 44px tall
 // or more, each word whole on one line and on the screen; to 1.75× text each word inside its own column, and at 2× —

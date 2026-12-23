@@ -194,7 +194,7 @@ export const NO_CONNECTION_RETRY_MS = /** @type {const} */ ([15_000, 30_000, 60_
  * dropped signal is not a sign-out, so it leads with no password (owner decision). It is the login family's card
  * (`.cal-lock-card`, shared-login.css): the state as its heading where the others carry the app's name, who it is for,
  * one line of explanation, the family's full-width navy act, and the family's quiet way out beneath it. In Satin its
- * head is the Calendar's door head (satin-common.js → `dressDoorHeads`): the gold 📅 tile, this title,
+ * head is the Calendar's door head (page-shell.js → `dressDoorHeads`): the gold 📅 tile, this title,
  * "Calendar · <name>".
  *
  * It TRIES AGAIN BY ITSELF: on its own spaced timer (`NO_CONNECTION_RETRY_MS`), when the browser comes back online,

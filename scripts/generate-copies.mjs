@@ -337,18 +337,47 @@ const PRELOADS_BEGIN = '<!-- GENERATED module preloads: npm run generate:copies 
     + 'from firebase-client.js and this page\'s imports. Never edit them by hand. -->';
 const PRELOADS_END = '<!-- END GENERATED module preloads -->';
 
+const EARLY_BEGIN = '<!-- GENERATED early start: npm run generate:copies writes every line down to the END marker, from '
+    + 'page-shell.js and its imports. What every page shares starts here, before this page\'s own script and Firebase '
+    + '(page-shell.js says why). Never edit them by hand. -->';
+const EARLY_END = '<!-- END GENERATED early start -->';
+
+/**
+ * THE EARLY START (page-shell.js): the script tag and a preload for each module it imports, all at high priority, or the
+ * browser would find those only once page-shell.js had arrived, behind everything else the head asks for. Every page
+ * with a boot shim has one; the Calendar's coordinator imports the shell itself.
+ * @param {Reader} read @param {import('./app-pages.mjs').AppPage} page @returns {string[]} the tags, or none
+ */
+export function earlyStart(read, page) {
+    if (!page.boot) return [];
+    const graph = [...staticLocalGraph(read, 'page-shell.js')].filter(f => f !== 'page-shell.js').sort();
+    return ['<script type="module" async src="./page-shell.js" fetchpriority="high"></script>',
+        ...graph.map(f => `<link rel="modulepreload" href="./${f}" fetchpriority="high">`)];
+}
+
+/** @param {Reader} read @returns {Owned} */
+function earlyStarts(read) {
+    return APP_PAGES.filter(page => page.boot).map(page => [page.file, replaceOne(read(page.file),
+        /^([ \t]*)<!-- GENERATED early start[^\n]*-->\n[\s\S]*?^[ \t]*<!-- END GENERATED early start -->/m,
+        m => [EARLY_BEGIN, ...earlyStart(read, page), EARLY_END].map(l => m[1] + l).join('\n'),
+        page.file, 'GENERATED early start region')]);
+}
+
 /** @param {Reader} read @returns {Owned} */
 function modulePreloads(read) {
     const { version, modules } = firebaseSdk(read);
     const sdk = modules.map(m => `<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/${version}/${m}.js" crossorigin>`);
     return APP_PAGES.map(page => {
-        const tags = [...sdk, ...(page.preloads ? localPreloads(read, page).map(f => `<link rel="modulepreload" href="./${f}">`) : [])];
+        // Not one the early start hints already.
+        const early = earlyStart(read, page).join('\n');
+        const local = page.preloads ? localPreloads(read, page).filter(f => !early.includes(`href="./${f}"`)) : [];
+        const tags = [...sdk, ...local.map(f => `<link rel="modulepreload" href="./${f}">`)];
         const out = replaceOne(read(page.file),
             /^([ \t]*)<!-- GENERATED module preloads[^\n]*-->\n[\s\S]*?^[ \t]*<!-- END GENERATED module preloads -->/m,
             m => [PRELOADS_BEGIN, ...tags, PRELOADS_END].map(l => m[1] + l).join('\n'),
             page.file, 'GENERATED module preloads region');
-        // A hint outside the markers is a hand-kept list again, checked by nothing.
-        const all = (out.match(/rel="modulepreload"/g) || []).length;
+        // A hint outside the two generated regions is a hand-kept list again, checked by nothing.
+        const all = (out.match(/rel="modulepreload"/g) || []).length - earlyStart(read, page).filter(t => t.startsWith('<link')).length;
         if (all !== tags.length) {
             throw new Error(`${page.file}: ${all - tags.length} <link rel="modulepreload"> outside its GENERATED region — `
                 + 'delete it, or set `preloads` on the page in scripts/app-pages.mjs');
@@ -418,10 +447,7 @@ export function appModules(read) {
         ...(page.boot ? [page.boot] : []),
         ...[...read(page.file).matchAll(/<script[^>]*\bsrc="\.\/([^"]+\.m?js)"/g)].map(m => m[1]),
     ]);
-    // A classic script cannot import, so one that ADDS a module to the page names it as `x.src = './y.js'`
-    // (satin-early.js adds satin-boot.js on a Satin device): that module is an entry too, or it is never cached.
-    const added = [...new Set(entries)].flatMap(f => [...read(f).matchAll(/\.src\s*=\s*'\.\/([^']+\.m?js)'/g)].map(m => m[1]));
-    return [...localModuleGraph(read, [...entries, ...added], { dynamic: true })].sort();
+    return [...localModuleGraph(read, entries, { dynamic: true })].sort();
 }
 
 /**
@@ -941,6 +967,7 @@ export const COPIES = Object.freeze(/** @type {Array<[string, (read: Reader) => 
     ['mammoth-version', mammothPins],   // before csp-meta, which copies the header it writes
     ['csp-meta', cspMeta],
     ['sdk-version', sdkVersion],         // before module-preloads, which reads the version it writes
+    ['early-start', earlyStarts],
     ['module-preloads', modulePreloads],
     ['stylesheets', stylesheets],
     ['sw-app-files', swAppFiles],

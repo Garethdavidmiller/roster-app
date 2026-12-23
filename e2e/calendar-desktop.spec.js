@@ -329,10 +329,6 @@ test('desktop: the cells and the Team week read at desktop sizes, and nothing is
 
 // CAL7 — the header logo is a Tab stop, and so is the ✕ on each glass panel; none had a ring of its
 // own, so each fell back to the shared navy one — on navy. They wear the light ring now.
-// (CAL7 — "the header logo wears the light focus ring, and the glass panels' ✕ the gold one" — went with the Calendar's
-// move to Satin only, 2.11: on a computer the header is the rail's and the panels are white, and satin-pages.spec.js →
-// "every focus ring stands out from its surface" holds the rail's, the bar's and every pop-up's ✕ ring against its own
-// surface.)
 
 // CAL8 — in Team view the toggle wore the chosen gold and announced "pressed" while its word named
 // the OTHER view. It is an action in both views: navy, never pressed, named for where it goes.

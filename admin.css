@@ -8,16 +8,11 @@
    the page against): the link order IS the cascade, as the one file's line order was, so never reorder them,
    and move rules between them only as whole blocks. Not `@import`: that fetches the parts one after another. */
 
-/* ══ THE NEW DESIGN (Satin) — Admin's own, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.9, 15 Dec 2026) ══════
- * What was design/satin/admin/screen.css, joined into shared-satin.css straight after the card pages' shared recipe, now
- * this page's own rules. They OPEN the page's first part, not close its last (as Operations' and Pay's did): every app
- * page loads shared-satin.css BEFORE its own sheets, so here they keep the place they had — after the recipe, before
- * every rule of today's design below and in admin-bulk … admin-staged.css — and the cascade is unchanged. The only
- * rules they now follow instead of precede are the rest of shared-satin.css — since 2.10 the end of shared-cards.css — (the computer's layout, the emoji, `hidden`
- * still hides, the phone's sheets), none of which shares a selector's weight and a property with one of these.
- * `body.satinadmin` is kept: every card page wears it (the shared recipe is scoped to it, and stayed so when the shared layer moved,
- * step 10), and admin.html carries it. Screen only: Admin's printouts are Satin's paper, from the shared masthead.
- * The reasoning behind each rule is design/satin/admin/screen.css's, in git history (deleted at 2.9).
+/* ══ SATIN — Admin's own rules ══
+ * They OPEN the page's first part: straight after the card pages' shared recipe (the end of shared-cards.css), before every
+ * rule below and in admin-bulk … admin-staged.css, which is the cascade they were written for. `body.satinadmin` is on
+ * every card page's markup, and the shared recipe is scoped to it. Screen only: Admin prints a note, under the shared
+ * masthead (print-masthead.js).
  */
 @media screen {
     /* Beside the rail (Satin's shared layer, the end of shared-cards.css: from 1200px), Admin's three bars stand under the

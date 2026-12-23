@@ -42,7 +42,7 @@ const HTML = `<div id="exampleOverlay" class="lb-overlay" role="dialog" aria-mod
 for (const desk of [false, true]) for (const where of ['calendar', 'admin']) {
     test(`form dialog — ${where}, ${desk ? 'computer' : 'phone'}`, async ({ page }) => {
         await page.setViewportSize(desk ? { width: 1366, height: 900 } : { width: 390, height: 844 });
-        await page.addInitScript(() => localStorage.setItem('myb_satin_calendar', '1'));
+        await page.addInitScript(() => localStorage.setItem('1'));
         if (where === 'calendar') {
             await seedCalendarMember(page, CONFIG.ADMIN_NAMES[0]); await suppressCalendarNotices(page); await page.goto('/');
         } else {

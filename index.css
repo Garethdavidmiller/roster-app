@@ -150,8 +150,8 @@
             align-items: center;
             flex-shrink: 0;
         }
-        /* The five actions (Team · AL · Travel · Admin · Pay) are the bar's since the Calendar's move to Satin only
-           (docs/SATIN_ONLY_PLAN.md 2.11): index.html draws them there, and the end of index-loading.css styles them. */
+        /* The five actions (Team · AL · Travel · Admin · Pay) are the bar's: index.html draws them
+           there, and the end of index-loading.css styles them. */
 
         .controls .control-group--stacked {
             flex-direction: column;

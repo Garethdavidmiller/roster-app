@@ -46,7 +46,7 @@ nothing**: an installed app opens from its own saved copy even when the live sit
 ## Every month
 
 - **On the 1st:** remove any app notice posted more than 180 days ago. Ask Claude to run `/new-notice`,
-  which holds the list of live notices.
+  which holds the list of live notices. A test blocks every release once one is overdue.
 - **Glance at the Error Log** and the **App Speed** card on Operations.
 
 ---
@@ -91,7 +91,7 @@ These need your Google, Firebase or GitHub account, so Claude cannot do them for
 - **Secrets** (the Huddle password, the Anthropic key, the notification key) live in Firebase Secret
   Manager. Never paste one into a chat or a file.
 - **Turning off the GitHub Pages address** — the app has not opened there since 18 December 2026; Pages
-  itself stays until you decide; all that is still used there is the way to move old Pay Calculator figures. `OPERATIONS_REFERENCE.md` → "The Pages mirror — closed".
+  itself goes on 31 January 2027; all that is still used there is the way to move old Pay Calculator figures. `OPERATIONS_REFERENCE.md` → "The Pages mirror — closed".
 - **Backups and the restore drill:** `RECOVERY_RUNBOOK.md` → "Before you need it — set these up now".
 - **The retired staff PIN:** its secret was destroyed on 26 November 2026; what is left is optional (`OPERATIONS_REFERENCE.md` → "The staff PIN (retired)").
 

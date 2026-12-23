@@ -1,5 +1,5 @@
 /**
- * satin-calendar.spec.js — Satin, the Calendar's only design since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.11,
+ * satin-calendar.spec.js — Satin, the Calendar's only design,
  * 15 Dec 2026). It began as a switch in Settings (7 Dec 2026), was on by default from v28.77, and from 2.0 was on every
  * device with no switch; at 2.11 the page began to draw itself in Satin — its markup, its own rules, its render code —
  * and the dress that restyled it after it was drawn went.
@@ -18,8 +18,6 @@ import { seedCalendarMember, seedMemberSession, isTouchProject, waitForOverlayAt
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const COLLEAGUE = /** @type {string} */ (teamMembers.find(m => !m.hidden && m.role === 'CEA' && !CONFIG.ADMIN_NAMES.includes(m.name))?.name);
-/** The old switch's key: a device that turned Satin off still holds '0', and nothing reads it (SATIN_ONLY_PLAN.md 2.0). */
-const KEY = 'myb_satin_calendar';
 /** The tests that measure the phone's layout run on the phone projects; a computer's is tested on its own.
  *  @param {import('@playwright/test').TestInfo} info */
 const onPhone = info => test.skip(!isTouchProject(info), 'these measure the phone\'s layout; a computer\'s is tested on its own');
@@ -258,18 +256,6 @@ test('satin: a printout shows each day\'s badge, never the bar or the words draw
     await expect(page.locator('.calendar-day .shift-badge').first()).toBeVisible();
 });
 
-// NO SWITCH (SATIN_ONLY_PLAN.md 2.0, 13 Dec 2026): the Settings card that turned Satin off is gone, and a Calendar whose
-// device had turned it off wears Satin all the same.
-test('satin: Settings has no design switch, and the Calendar wears Satin where the old switch was off', async ({ page }) => {
-    await seedCalendarMember(page, ADMIN);
-    await page.addInitScript(k => localStorage.setItem(k, '0'), KEY);
-    await page.goto('/settings.html');
-    await expect(page.locator('#settingsSummary')).toBeVisible();
-    await expect(page.locator('#satinCard, #satinToggle')).toHaveCount(0);
-    await openCalendar(page);
-    await expect(page.locator('body')).toHaveClass(/satinpage/);
-});
-
 // TEAM WEEK VIEW: TODAY'S GOLD EDGES STAY UNDER THE NAMES (owner, 8 Dec 2026, with a photo: "the two gold lines scroll
 // through the names when you scroll the days"). They had been lifted above the sticky names so the left one showed on a
 // table that opened with today a couple of pixels under them; now they sit under the names as every cell does, and the
@@ -453,7 +439,7 @@ test('satin: the launch splash wears it from its first frame, on a phone or a co
     await page.goto('/', { waitUntil: 'commit' });
     await expect(page.locator('#splash-icon')).toBeVisible();
     const look = () => page.evaluate(() => ({
-        early: !!document.querySelector('script[src*="satin-early"]'),
+        early: !!document.querySelector('script[src*="page-shell"]'),
         tile: getComputedStyle(/** @type {Element} */ (document.getElementById('splash-icon'))).width,
         w2: getComputedStyle(/** @type {Element} */ (document.querySelector('#splash-title .splash-w2'))).fontWeight,
         bar: getComputedStyle(/** @type {Element} */ (document.querySelector('#splash-bar > span'))).backgroundColor,

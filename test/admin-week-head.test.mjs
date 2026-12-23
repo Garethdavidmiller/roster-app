@@ -3,7 +3,7 @@
 /**
  * admin-week-head.test.mjs — Admin's week heading, as admin.html draws it and admin-week-head.js keeps it.
  *
- * Since Admin's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.9) the page's MARKUP carries what Satin's dress used to
+ * Since Admin's move to Satin only the page's MARKUP carries what Satin's dress used to
  * add at run time — the week's quiet line, "Back to this week" by name, the bulk bar's folding title — and
  * admin-week-head.js decides only what depends on the screen. What this holds, on the real markup in a real DOM:
  *   1. the quiet line holds the member's select, then the way back to now, named by the words it shows (WCAG 2.5.3);

@@ -6,10 +6,10 @@
 
 > ## ⚠️ THIS IS A WORK IN PROGRESS, NOT A SPECIFICATION
 >
-> **Nothing here is a definitive reading of the workbook.** It is what one session worked out by
-> reading the file for an afternoon, and the owner has confirmed only some of it. Several
-> statements below will turn out to be wrong. Treat every one as a starting point to be checked
-> against the file in front of you, never as a fact you can quote back.
+> **Nothing here is a definitive reading of the workbook.** It is what the sessions since 8 Sep 2026
+> have worked out from each upload, and the owner has confirmed part of it (each claim's marker says
+> which). Treat the rest as a starting point to be checked against the file in front of you, never as a
+> fact you can quote back.
 >
 > **It is meant to get better every time the workbook is uploaded.** The owner uploads it into a
 > session, asks questions of it, and the answers to those questions are what turns an
@@ -270,7 +270,8 @@ full**, so there was no slot to write the name in. It is deducted from Remaining
 appearing in the calendar.
 
 **Where the dates live — and the trap.** Each column-E value carries a **threaded comment naming the
-date(s)**. The comment count matches the value in every case checked. [measured]
+date(s)**. The comment usually accounts for the value; the exceptions are §8
+defects 5, 7 and 11, and the day counted twice, below. [measured]
 
 > **`openpyxl` DOES show these — the earlier note here was wrong.** [measured, 14 Sep 2026,
 > openpyxl 3.1.5] `cell.comment.text` returns Excel's legacy placeholder *and then the body*, as
@@ -422,7 +423,7 @@ wbf = openpyxl.load_workbook(path)                   # formulas — needed for t
 for the date gives you "Thursday". **A fresh container may not have `openpyxl`** — `pip install
 openpyxl` first; it is not a project dependency and should not become one.
 
-Threaded comments (the part `openpyxl` hides):
+Threaded comments, read from the XML (the cross-check on `cell.comment.text`, §5):
 
 ```python
 import glob, zipfile, xml.etree.ElementTree as ET
@@ -558,10 +559,8 @@ drops people.
 > as evidence in the question it asks. **Never file a tag under somebody on the slot column alone.**
 >
 > Two more spellings that break an exact match: the in-sheet double spelling above, and one cell
-> that reads **`N/A <I> <Surname> NA`** with the state repeated. **And the order can turn round**
-> [measured, 30 Nov 2026]: on the 27 Nov copy one member's November tags read **`<I> <Surname> N/A`**,
-> the state LAST, while their earlier tags put it first. **Match loosely, then confirm by
-> slot column.**
+> that reads **`N/A <I> <Surname> NA`** with the state repeated. And the order can turn round
+> (below). **Match loosely, then confirm by slot column.**
 >
 > **Still the same eight in the 6 Nov file** [measured, 14 Nov 2026]: the same three first names,
 > and the slot column gives the same three members. **Run the method; do not ask the owner who they
@@ -576,7 +575,7 @@ drops people.
 > examples encourage — files it as a **booked day**, and the answer gains a day the member never
 > took, **on a Sunday**, the one day that cannot hold annual leave. It happened in this session.
 >
-> A second member's tag has the same shape (recorded below). **Test for the state ANYWHERE in the
+> A second member's tag has the same shape. **Test for the state ANYWHERE in the
 > cell, not at the start** — and cross-check the count against the row's `COUNTIF`, which looks for
 > the exact `Surname . I` string and is therefore immune: it counted correctly while the scan
 > reported one day too many.
@@ -593,23 +592,15 @@ initial from the app's with the same surname [measured].
 > name. Every one asked so far was one person, so treat an initial-only mismatch as the
 > same person to CONFIRM with the owner, never as two people and never as a match made silently.
 
-> **One of the three is the SAME PERSON — owner-confirmed, 14 Sep 2026.** Only the INITIAL
-> disagrees. A known-as/legal-first-name difference is therefore the likeliest reading for the
-> other two rows as well, rather than an error.
->
-> **The owner's explanation is deliberately not written here.** It is personal, and a document the
-> Pages mirror serves at HTTP 200 is no place for it. The per-person evidence went from this section
-> for the same reason: it was for an identity question that is now answered, and it was never the
-> point.
+> **The owner's explanation is deliberately not written here:** it is personal, and the Pages mirror
+> serves this file.
 
 **Management accounts are absent from the workbook, correctly** — they hold no roster line, so they
 have no quota slots. Do not read their absence as a gap.
 
 **The free-text Sunday tags are not a name source.** They are typed by hand and drift wildly —
 first-name-only forms, nicknames, and misspellings all appear. Use them to *locate* a Sunday inside
-a block, never to identify a person. **The WORD ORDER varies too** [measured, 14 Sep 2026]: two
-tags read `<I> <Surname> N/A`, where every other tag puts `N/A` first. A mechanical scan must not
-assume the `N/A <name>` shape — match the surname anywhere in the cell.
+a block, never to identify a person.
 
 ---
 
@@ -889,7 +880,7 @@ nothing under the AL to say the day was contracted.
 **Those three dates needed no fixing** — the swap was already recorded under them. The recipe below
 is for a swap that was never recorded at all.
 
-**Fixing such a date is ONE re-save of the AL** [v23.75]. Pick AL on the date in Change a Shift: nothing
+**Fixing such a date is ONE re-save of the AL.** Pick AL on the date in Change a Shift: nothing
 on the day says the member was contracted, so the row WARNS (`restDayLeaveDates` in
 `al-swapped-days.js`). Press **Use a leave day** and Save, and the write stamps
 `replacedType: 'shift'` (`replacedTypeForSwap`), which makes the day count:
@@ -899,9 +890,7 @@ on the day says the member was contracted, so the row WARNS (`restDayLeaveDates`
 | AL alone, on a rest-day base (what is on record now) | `null` | **no** |
 | …the AL re-saved with **Use a leave day** | `'shift'` | **yes** ✓ |
 
-Until it is pressed, Save refuses the day; the leave range card skips it (30 Nov 2026). (Before v23.75: nothing
-asked, so it took two writes in order — the swapped-in SHIFT first, then the AL again over it, which
-carried `replacedType: 'shift'` forward. Recording only the AL again changed nothing.)
+Until it is pressed, Save refuses the day; the leave range card skips it (30 Nov 2026).
 
 **WHAT THE ONE-DAY GAP ACTUALLY WAS** [measured, 14 Sep 2026, from the app's own recorded-dates
 card]. The app holds **28** days for that member and reads **4 remaining**; the workbook holds 28
@@ -1027,23 +1016,13 @@ them change what a figure MEANS, so an unanswered one is not a tidiness problem.
 
 ---
 
-## 11 · If this ever becomes an uploader
+## 11 · The uploader
 
-**It is now built** (owner, 14 Nov 2026): **`docs/DECISIONS.md` → The annual leave uploader**. The Operations card
-**Annual Leave sheet** checks a leave file made by `scripts/make-leave-file.mjs` against the app and
-shows each person's differences and why. From v26.13 it can also **Save**: for each person the admin
-confirms, one at a time, it adds the leave the app lacks and, since 29 Nov 2026, removes leave the app
-holds that the sheet lacks where the sheet could have held it (the sheet is the highest authority;
-`al-leave-compare.js` → "App-only leave"). It never writes a Sunday or Christmas, and never puts back
-leave cancelled in the app since. Every Save is
-recorded so it can be undone. What had to be true first, and how each is answered:
-
-- **The identity join:** the name map is carried in the leave file, and a name that does not match
-  is asked about, never guessed.
-- **Column E:** read by §5's method, and a row it cannot read is refused by name.
-- **What an import does:** adds missing leave, and removes leave the sheet lacks, person by person,
-  for the people the admin confirms; a rest day on the sheet is asked about in Admin's own words, never assumed (`al-leave-plan.js`'s
-  header).
+**Built** (owner, 14 Nov 2026): Operations → **Annual Leave sheet** checks a leave file made by
+`scripts/make-leave-file.mjs` against the app, says where the two disagree and why, and, for each person
+the admin confirms, adds and removes leave to match the sheet. What was decided and why:
+`docs/DECISIONS.md` → The annual leave uploader. How to run it: OPERATIONS_REFERENCE.md → "Checking the
+clerks' leave sheet against the app".
 
 ---
 
@@ -1073,7 +1052,6 @@ belongs above instead, where every reader gets it, and it goes in without a name
 | Date | General learning (no names) |
 |---|---|
 | 29 Nov 2026 | A Dispatcher's allowance on the sheet includes the days in lieu the clerks credit; the app now reads that figure (`lieuDays`) instead of counting bank holidays worked (§9, §10 question 4; owner). |
-| 30 Nov 2026 | A Sunday tag can put the state last (`<I> <Surname> N/A`) as well as first (§7). |
 | 3 Dec 2026 | Column E can count a dated day the grid also holds, so the sheet's Remaining is a day low (§5). On the 3 Dec copy, five of six rows with undated column-E days stand at exactly 0 remaining, and three of them carry no comment at all. Why is a question for the clerks (§10). |
 | 3 Dec 2026 | A typed Used is counted from the grid (owner). A first-name tag's answer lives only in the leave file's `nameMap`, so a lost leave file means asking again: keep the leave file with the workbook. |
 | 3 Dec 2026 | The script answers both rulings as questions and carries them in the leave file (version 2); it settles an early-January date by its comment's `dT` (§6). |

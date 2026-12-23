@@ -366,7 +366,7 @@ test('nav drawer: every pill label starts on the same x, including the current p
 
     const xs = await page.evaluate(() => [...document.querySelectorAll('.nav-panel-pill')].map(p => {
         // The label's text, wherever the pill keeps it: Satin puts the emoji on a tile and the words in a span beside it
-        // (satin-common.js `dressMenu`), so the first text outside the tile, not the pill's own first child.
+        // (page-shell.js `dressMenu`), so the first text outside the tile, not the pill's own first child.
         const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT,
             { acceptNode: n => (n.textContent.trim() && !n.parentElement.closest('.sp-ico') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) });
         const tn = walker.nextNode();
@@ -447,7 +447,6 @@ test('about: a bug report says which address, design and screen, and quotes the 
     };
     const before = await bodyNow();
     expect(before).toContain(`Address: ${new URL(page.url()).host}\n`);
-    expect(before).toContain('\nDesign: Satin\n');
     expect(before).toContain('Online: yes\n');
     expect(before).toContain('Screen: 390 × 844\n');
     expect(before, 'a page with no error says so, which is a finding too').toContain('Last error on this page: none\n');

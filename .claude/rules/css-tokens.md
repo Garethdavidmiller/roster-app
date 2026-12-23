@@ -5,12 +5,13 @@ paths:
 
 # CSS token and surface rules
 
-**`shared.css`, `index.css` and `admin.css` are each SEVEN files, `operations.css` SIX, `paycalc.css` NINE, and
-`settings.css`, `links-selector.css` and `newlink.css` ONE**, listed in cascade order once, in `STYLESHEET_PARTS` (`scripts/app-pages.mjs`); each keeps its own name for the
+**An app stylesheet may be several files**, listed in cascade order once, in `STYLESHEET_PARTS` (`scripts/app-pages.mjs`); each keeps its own name for the
 first part (`:root` stays in `shared.css`). A page links every part, in order and side by side — the link order IS the cascade, so a rule
 moved between parts can change what wins (app pages' links are generated). Below, "shared.css" means the sheet.
 
 > *(base)*: Satin overrides it on every app page; `SATIN_DESIGN_LANGUAGE.md` wins there.
+> **Which role takes which corner, size, weight or space is that guide's §4–§7.** This file holds the tokens, how they
+> work and what the tests refuse.
 
 ## Three-surface model
 
@@ -23,8 +24,8 @@ Depth comes from three layered surfaces, defined in `shared.css :root`:
 **On the NAVY canvas the third rung is a white overlay, not an off-white fill** — `--on-navy-raised`
 (white 9%), `--on-navy-hairline` (white 12%) and `--on-navy-raised-strong` (white 16%, the
 pressed/hover rung above it), with `--on-navy-muted` (0.70) and `--on-navy-faint` (0.55) for text, and
-`--on-glass-muted` (0.65) for secondary text on the see-through glass panels, all in `shared.css :root` (a card surface would be a hole punched in the navy). The drawer's pills and the
-calendar's install/notification prompt strips use them — never a local copy of the literals.
+`--on-glass-muted` (0.65) for secondary text on the see-through glass panels, all in `shared.css :root` (a card surface would be a hole punched in the navy). The masthead's ☰, the bottom
+bars and the navy banners' quiet acts use them — never a local copy of the literals.
 
 Form fields rest on `--field-bg` (= sunken) and **brighten to `white` on `:focus-visible`**. **Focus rules use the literal value `white`, NOT `var(--surface)`** —
 focus must always reach the true white ceiling above the card surface. Card backgrounds use
@@ -60,27 +61,24 @@ KNOWN_LIMITATIONS.md → "Samsung Internet’s Dark mode repaints the app dark".
 (optional `.card-year-chip` context chip → Tips/Help `?` button → collapse arrow). `.card-year-chip`
 names the card's tax year / balance / count even while collapsed (`:empty` hides it); `.field-eyebrow`
 is the shared micro field label ("Grade", "Tax code", …), in sentence case like every label. Every card-bearing app page uses it
-(`cardPageFiles` in `scripts/app-pages.mjs`); the calendar has no cards. The old
-`.card-collapsible-header` is **retired**; only `.card-collapsible-body` (show/hide) and
-`.collapse-chevron` remain.
+(`cardPageFiles` in `scripts/app-pages.mjs`); the calendar has no cards.
 
-- **Header context chips** go only where a card is often COLLAPSED and has one clear datum (Admin's
-  leave chip, `2026: N left`, with `.al-left-chip` low/none recolours, and the Saved Changes count; Operations' Error
-  Log and reset-request counts, `.errorlog-count-chip`, orange; Settings carries its
-  own) — never on default-open cards.
+- **A header context chip** says a folded card's one datum or state (Satin §6.1, §6.9); an open card drops its
+  chip, but for the Error Log's and reset requests' counts (`.errorlog-count-chip`).
 - **Card titles are `h2` on every page, and every card title leads with an emoji** — both enforced by
   `card-header-parity.test.mjs`. There is no `h3` in the shared title selector, so a stray `h3` looks
   wrong at once (axe's heading-order rule is best-practice, not WCAG A/AA, so the gate would not see a
   broken outline).
 - **No tile behind the emoji, and do not bring one back to "add colour"** (owner decision, confirmed by
   side-by-side screenshots; shared.css → "NO ICON TILE" has why). The page's colour goes on what you
-  have CHOSEN instead (below).
+  have CHOSEN instead (below). **The exception is a card that shows a status**: Settings, Operations and Pay lead each
+  section with its status tile (Satin §3.4 rule 7).
 - **The emoji is the heading's FIRST element, `<span aria-hidden="true">`**
   (`card-header-parity.test.mjs` convention 3), and **a wrapped title hangs from it**: the h2 is a flex
   row (`align-items: baseline`, `gap: 0.25em`), so the emoji stays on the FIRST line and a second line
   starts under the words. ONLY where the emoji is the title's sole element — a title holding a second
-  element ("Link design — `<span>`26`</span>` lines") stays inline (shared.css → "A WRAPPED TITLE HANGS
-  FROM ITS EMOJI"). `card-header-parity.test.mjs` holds the markup (the e2e walk went at Satin's 2.9).
+  element stays inline (shared.css → "A WRAPPED TITLE HANGS
+  FROM ITS EMOJI"). `card-header-parity.test.mjs` holds the markup.
 - **The gap is a space, measured.** A space in Inter 700 at 14px is 3.19px; 0.25em is 3.5px. Pay's
   "🏖️ Holiday Pay Premium (HPP)" title fits one line at 360px and wraps at 340px (8 Dec 2026),
   so a wider gap, a wider header chip or a bigger title size spends that line.
@@ -133,7 +131,7 @@ live in `shared.css :root` and **must be used, never restated**:
 | Token | Value | Use |
 |-------|-------|-----|
 | `--focus-outline` | `2px solid var(--primary-blue)` | The default — light surfaces (cards, prose, fields) |
-| `--focus-outline-gold` | `2px solid var(--accent-gold)` | The navy drawer and other dark surfaces only |
+| `--focus-outline-gold` | `2px solid var(--accent-gold)` | A surface that stays navy only (the drawer is white: the navy ring) |
 | `--focus-outline-light` | `2px solid rgba(255,255,255,.85)` | The darkest fills (burger, guide header) |
 | `--focus-ring` | `0 0 0 4px var(--focus-ring-color)` | The 4px glow a FIELD adds beneath its outline |
 
@@ -188,7 +186,7 @@ would change meaning, not tidy it.
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--radius-button` | 12px | every action button; a TAB is a button (`.ty-tab`, Team View's `.grade-tab`; a Satin segment is 10px); a SHOW-MORE is a button (Pay's `.show-more-btn`); the Calendar's controls and Team View's arrows; the leave panel's two links (`.al-lb-link`); Admin's week navigation |
+| `--radius-button` | 12px | every action button; a TAB is a button (`.ty-tab`, Team View's `.grade-tab`; a Satin segment is 10px); a SHOW-MORE is a button (Pay's `.show-more-btn`); the leave panel's two links (`.al-lb-link`) |
 | `--radius-field` | `= --radius-button` | every text field, select and picker trigger that sits on a card |
 | `--radius-xs` | 6px | the smallest things: a day bar's cell, a skeleton's block, a line of text that is a button |
 | `--field-border` | `1.5px solid var(--border-control)` | the field's edge: 3:1 on any ground it stands on (WCAG 1.4.11) |
@@ -198,12 +196,10 @@ as assembled rather than designed. A field that is the second half of another (S
 wears the same edge, or the join it exists to hide shows.
 
 **Use the tokens, never a literal**: `css-scale-parity.test.mjs` refuses a corner literal a token
-names (12px offers both `--radius-button` and `--radius`). Where a corner drifted it is pinned too: the Calendar's two pairs of arrows (`calendar-controls-parity.test.mjs` 9), and Pay's show-more buttons
+names (12px offers both `--radius-button` and `--radius`). Where a corner drifted it is pinned too: Pay's show-more buttons
 (`e2e/paycalc-calendar-fill.spec.js`).
 
 ## Overlay sizing — two sizes, one cap, one idiom
-
-(`--modal-compact` went at 2.10: Satin sizes About and App Notices.)
 
 | Token | Value | Use |
 |-------|-------|-----|
@@ -239,8 +235,8 @@ month panels. Pinned by `e2e/picker-sheets.spec.js` (each against the day sheet,
 
 ## Spacing — `--space-*` is a card rhythm, NOT a general scale
 
-`shared.css :root` defines `--space-2/3/4/5` (8/12/16/24px). In `shared.css` they name two
-things — the card-body padding, and the nav-drawer gaps. `newlink.css`, `admin.css` and `paycalc.css` use them in a
+`shared.css :root` defines `--space-2/3/4/5` (8/12/16/24px). In `shared.css` they name the card-body
+padding, the notices' and the nav drawer's. Page sheets use them in a
 rule or two, so **changing a `--space-*`
 value moves those pages too**. The app has no general spacing scale.
 
@@ -256,7 +252,8 @@ that deserves a name gets its own token (the `--type-badge` precedent), never be
 
 One type scale in `shared.css :root`: `--type-micro` 10px · `--type-badge` 11px (badges and dense rows)
 · `--type-small` 12px · `--type-label` 13px (dense row text) · `--type-body` 14px · `--type-button` 15px
-(primary action buttons) · `--type-medium` 16px · `--type-large` 18px · `--type-title` 20px · `--type-xl` 24px.
+(primary action buttons) · `--type-medium` 16px · `--type-large` 18px · `--type-title` 20px · `--type-xl` 24px. Beside the rail
+(1200px and up) micro to button step up (`shared.css`; Satin §8).
 
 The card pages (every page in `cardPageFiles`) use **identical sizes for the same conceptual
 element**:
@@ -342,7 +339,8 @@ editing tokens, edit the `oklch`/`color-mix` values in `shared.css`, not these h
 All colour values must be in CSS variables in `:root` — never hardcode hex (enforced by
 `css-hex-parity.test.mjs`). **And a page-local token that mirrors an app colour must FORWARD it
 (`var(--orange)`), not restate its value** — a restated copy drifts measurably from the token it
-claims to mirror. `guide-colour-parity.test.mjs` asserts the forwarding for the guides.
+claims to mirror. The guides cannot forward (they load no `shared.css`): `guide-colour-parity.test.mjs` pins their brand
+hex to the table above.
 
 ## The orange family — a deliberate split
 
@@ -352,12 +350,12 @@ at WCAG AA (2.15:1), so darker variants exist for those duties:
 | Token | L | Duty |
 |-------|---|------|
 | `--orange` (bright) | 77% | Ambient/identity colour only: **Operations page identity** (nav pill, ops notice badge), the paycalc Saturday pay badge's border |
-| `--orange-deep` | 54% | Fill carrying **white text**: Pay's rostered-Saturday day chip (`.roster-day-chip--sat`, matching its orange rate badge; owner, 3 Dec 2026 — the OT chip wears `--ot`, as its badge does) |
+| `--orange-deep` | 54% | *(base)* Fill carrying **white text**: Pay's rostered-Saturday day chip (`.roster-day-chip--sat`, matching its orange rate badge; owner, 3 Dec 2026 — the OT chip wears `--ot`, as its badge does) |
 | `--orange-text` | 44% | Darkened orange **text on white / `--orange-light`**: `.badge-sat` text, and Pay's "From your calendar" warnings (the base-only badge, a differing row's total and arrow, the `.conf-possible` chips) — the analogue of `--rdw-text`/`--other-text`/`--absence-text` |
 | `--early-cell` / `--early-cell-border` | = `--orange-light` / `--orange` | **Early-shift CALENDAR surfaces only** *(base)* (month-grid cell tint + border, legend swatch, Team-View cell + key dot, print rule) — the original bright amber, possible because the cell has no white text (dark date number). Named tokens so it stays a one-line lever. |
-| `--early-badge` | 57% | **☀️ Early BADGE fill only** (`.badge-early`, screen + print; white text). The BRIGHTEST true orange that still clears WCAG AA under white text — L57% at the original hue = **4.64:1** (owner); above ~L57% white text fails (a brighter badge would need dark text). |
+| `--early-badge` | 57% | *(base)* **☀️ Early BADGE fill only** (`.badge-early`, screen + print; white text). The BRIGHTEST true orange that still clears WCAG AA under white text — L57% at the original hue = **4.64:1** (owner); above ~L57% white text fails (a brighter badge would need dark text). |
 
-**Rules:** never put white text on `--orange` (use `--orange-deep`/`--early-badge`); never use
+**Rules** (on screen Satin draws each badge as a tint with `--orange-text` words)**:** never put white text on `--orange` (use `--orange-deep`/`--early-badge`); never use
 `--orange` as text on a light surface (use `--orange-text`). The Early **badge** is the max-brightness
 white-text orange — do not lighten it further. The Early cell, the Operations accent and the paycalc
 Saturday pay badge share the one bright orange; the badge keeps its own token because white text caps
@@ -407,15 +405,14 @@ the choice, so one screen never shows two colours for one idea.
   leave's swapped-day answer, Operations' enter (green) and skip (grey). Each is
   named, with its reason, in `page-identity-parity.test.mjs` → `MEANING`.
 - **A tick box, a radio and the option row built round one keep their own recipe** — the box's mark
-  carries the state (`.bp-mode-opt`/`.hpp-mode-opt`). A RING on a coloured chip is a marker,
-  not a fill, and stays navy.
+  carries the state (`.bp-mode-opt`/`.hpp-mode-opt`).
 - **Small text inside a chosen fill is re-measured on the new colour** — a tint of white that passes on
   navy can fail on a lighter accent. Every ink-on-accent pair is AA: 5.19:1 (New CEA Link's teal, the
   lowest) to 10.5:1 (gold).
 - **Hover never repaints a chosen control.** Every hover rule on a choosable control either excludes
   the chosen state (`:not([aria-pressed="true"])`, `:not(.active)`, `:not(.is-current)`) or loses to the
-  chosen rule on order at equal specificity — check it: `.picker-opt:hover:not(:disabled)` is (0,3,0)
-  and beats `.is-current` at (0,2,0). `e2e/picker-sheets.spec.js` drives that sheet.
+  chosen rule on order at equal specificity — check it: `.picker-opt:hover:not(:disabled)`, at (0,3,0),
+  once beat `.is-current` at (0,2,0). `e2e/picker-sheets.spec.js` drives that sheet.
 - **A control that turns DARK when chosen animates its text with its fill** — the rule "A colour may
   not transition independently of the ground behind it", below. `e2e/axe.spec.js` → `scan()` waits for
   running CSS transitions, so no scan can catch this: it is checked by reading the `transition` line.
@@ -461,7 +458,7 @@ to the ring and the focus pair rather than refusing it.
 **Two content-width tokens, single-sourced in `shared.css :root` — never hardcode a page width:**
 - `--page-max-width` (1400px) — **calendar only**: its 7-column month grid and the Team Week View
   matrix genuinely use the space.
-- `--content-max-width` (1100px) — **every other page**: forms and prose stay a comfortable width and
+- `--content-max-width` (1100px; 1320px beside the rail from 1600px, Satin §8) — **every other page**: forms and prose stay a comfortable width and
   the app does not re-lay-out on every desktop hop.
 - **Below 1024px every sub-page is ONE column, `--tablet-max-width` (720px)** (owner, 1 Dec 2026), so
   ☰ stands still on a hop. A page's column and `.app-header` read `--sub-page-max-width`,
@@ -481,8 +478,7 @@ not shrink the page back. Two ways, both in the app:
 **Capping the inner panel is NOT a third way:** a capped, left-aligned form inside the 1100px band puts
 a navy void down the right; a narrow column only reads as deliberate when it is the whole page.
 
-**Reading measure:** on desktop, full-width **prose** (card descriptions/`.hint`, disclaimers, notes,
-generator intro) is capped with `max-width: ~64–72ch` at the `min-width: 1024px` breakpoint so text does
+**Reading measure:** on desktop, full-width **prose** (card descriptions/`.hint`, disclaimers, notes) is capped with `max-width: ~64–72ch` at the `min-width: 1024px` breakpoint so text does
 not run past the ~75ch comfortable ceiling. Forms, tables, grids and data-viz keep the full column;
 data-viz bar charts (`.usage-bars`/`.speed-rows`) are capped (~540px) so bars stay comparable.
 - **A `ch` is not a character** (measured): it is the width of a zero, so 64–72ch holds about 80–94
@@ -583,9 +579,8 @@ Safari draws a 1.5px border at full width and Chromium's test browser rounds it 
 
 Centred text is fine for a line or two and works against the reader beyond that — every line starts at
 a different x. **A one-time notice is left-aligned throughout** — badge, title, date and body
-(`.notice-head { align-items: flex-start }`, `shared.css`; the new-notice skill's template says the same).
-The About panel and the drawer's App Notices panel keep a CENTRED masthead over their own short rows: a
-different family. (`.lightbox-privacy`, the note in the Pay Calculator's About panel, is left-aligned with it: paycalc-satin.css.)
+(`.notice-head { align-items: flex-start }`, `shared.css`; the new-notice skill's template says the same). So are the
+About and App Notices panels.
 
 **A link in prose** — an explainer or a Tips panel — is navy at 600 with a 2px underline offset
 (`#tipsLightboxContent a, .card-explainer a`, in `shared.css`), as the guides' links are — never the
@@ -695,13 +690,10 @@ holds them. Each recipe's reasoning is beside it in `shared.css`:
   sign-in overlay and the Settings account card (the UA background is itself `!important`). **The
   `:focus-visible` half must restate `--focus-ring`**, or the field loses its only focus indicator.
 - **`::selection`** — one rule, `color-mix(in srgb, var(--accent-gold) 35%, transparent)`, that **sets
-  no `color`**, so one tint serves both surface families: 10.2:1 for dark text on a card, 7.3:1 for
-  white on the navy drawer (measured).
+  no `color`**, so one tint serves both surface families: 10.2:1 for dark text on a card (measured).
 - **`::placeholder`** — `--text-light` with `opacity: 1` (Firefox adds its own opacity). 5.4:1 on
   `--field-bg`, 6.0:1 on the focused white.
-- **`caret-color`** — `--primary-blue` on `input, textarea, select`, **bare, where every skin rule in
-  `shared.css` carries the two `:not()`s**: `input:not([type="checkbox"]):not([type="radio"])` is
-  (0,2,1), which BEATS `.nav-gs-input` at (0,1,0) and would paint navy over the drawer's gold caret.
+- **`caret-color`** — `--primary-blue` on `input, textarea, select`.
 - **Dictionary underlines** — `spellcheck="false"` on `<body>`, once per served page: no field takes
   prose (hours, minutes, rates, money, times, a tax code, names, an address), and it inherits to
   fields built in JS. The three legacy redirect stubs have no fields and are
@@ -760,8 +752,9 @@ rather than being cut. Beside the rail, from 1200px, the header is clipped out o
 banner and `<h1>`. Pinned by `e2e/pages.spec.js` → "every sub-page header keeps the app's name whole".
 
 The Calendar's full-bleed `.header` (`index.css`) is separate, but **from 768px up it draws the same
-header**; only the width differs (`--page-max-width`). Below 768px, and on a phone on its side, it keeps
-its own compact header (owner, 8 Nov 2026) — do not re-propose matching it there.
+header**; only the width differs (`--page-max-width`). *(base)* Below 768px, and on a phone on its side, it keeps
+its own compact header (owner, 8 Nov 2026) — do not re-propose matching it there. In Satin the masthead is one 56px
+recipe on every page and at every width (Satin §7.2).
 Pinned by `e2e/calendar-desktop.spec.js` → "from 768px the Calendar's header is every other page's header",
 which compares the computed metrics with Settings' at 768, 800 and 1366px.
 

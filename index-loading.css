@@ -363,7 +363,7 @@
         #calLockWhy, #calNoConnWhy { margin: 0 0 18px; }
 
         /* The lock card is not part of a printed roster. (Nor is the member last chosen on this device: a locked
-           page's masthead names nobody — satin-common.js, printDocument.) */
+           page's masthead names nobody — print-masthead.js, printDocument.) */
         @media print {
             .cal-lock { display: none !important; }
         }
@@ -380,17 +380,13 @@
         #calendarDisplay[hidden],
         #calendarLegend[hidden] { display: none !important; }
 
-/* ══ THE NEW DESIGN (Satin) — the Calendar's own, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.11, 15 Dec 2026) ══
- * What was index-satin.css, written by design/satin/join-satin.py from design/satin/index/, now this sheet's own rules.
- * They CLOSE index.css's last part, as Operations' and Pay's rules close theirs: index-satin.css was linked straight after
- * this file, on the Calendar and on the Links Selector (which loads every part of index.css to draw the month), so the
- * cascade is unchanged. The `body.satin*` and `sp*` prefixes are kept: index.html and links-selector.html carry the classes
- * in their markup (`satinpage`, `satinday`, `satinteam` and `spbar` are both pages'; `spsub`, `satinal` and `satinonwith`
- * the Calendar's alone), and Part 3 renames them. Screen first; then what a printout never shows; then Satin's paper.
- * The reasoning behind each rule is in the files of design/satin/index/, in git history (deleted at 2.11).
+/* ══ SATIN — the Calendar's own rules ══
+ * They CLOSE index.css's last part, on the Calendar and on the Links Selector, which loads every part of index.css to draw
+ * the month. Both pages' markup carries `satinpage`, `satinday`, `satinteam` and `spbar`; `spsub`, `satinal` and
+ * `satinonwith` are the Calendar's alone. Screen first; then what a printout never shows; then Satin's paper.
  */
 @media screen {
-    /* ── was design/satin/index/calendar.css ── */
+    /* ── THE MONTH ── */
     body.satinpage { background: var(--primary-blue); }
     body.satinpage .header { margin-bottom: 0; padding: 12px 16px 16px; gap: 12px; display: flex; align-items: center; }
     body.satinpage .header > .header-right:empty { display: none; }
@@ -640,7 +636,7 @@
         body.satinpage .calendar-pending:not(.calendar-pending--failed) .cp-card::after { animation: none; background-position: 40px 0, 0 0; }
     }
     body.satinpage .calendar-pending-retry { width: 100%; min-height: 44px; margin-top: 14px; border-radius: var(--radius-button); background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; box-shadow: none; }
-    /* ── was design/satin/index/team.css ── */
+    /* ── TEAM VIEW ── */
     body.satinteam .team-view-container { background: var(--surface); border: 0; box-shadow: none; margin: 0; padding: 12px 10px 8px; }
     body.satinteam .grade-tabs { background: var(--surface-sunken); border-radius: var(--radius-button); padding: 3px; gap: 2px; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinteam .grade-tab { padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; box-shadow: none; }
@@ -723,7 +719,7 @@
     body.satinteam .tv-key-dot--absent { --k: var(--absence); }
     body.satinteam .tv-key-dot--other { --k: var(--other); }
     body.satinteam .tv-key-dot--rest { background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
-    /* ── was design/satin/index/day.css ── */
+    /* ── THE DAY PANEL ── */
     body.satinday #dayDetailLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
     body.satinday #dayDetailContent { --k: var(--border-mid); --ink: var(--text-mid); }
     body.satinday #dayDetailContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); gap: 8px; }
@@ -823,7 +819,7 @@
     body.satinday #dayDetailClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: 50%; }
     body.satinday #dayDetailContent { --sheet-pad-x: 20px; padding-inline: 20px; }
     body.satinday .day-detail-actions > .day-detail-pay-btn, body.satinday .day-detail-actions > .day-detail-leave-btn, body.satinday .day-detail-actions > .day-detail-absence-btn, body.satinday .day-detail-actions > .day-detail-team-btn { flex: 1 1 100%; }
-    /* ── was design/satin/index/leave.css ── */
+    /* ── THE LEAVE SHEET ── */
     body.satinal #alLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
     body.satinal #alLightboxContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; align-items: center; text-align: left; }
     body.satinal #alLightboxContent > * { grid-column: 1 / -1; }
@@ -882,7 +878,7 @@
     body.satinal .al-lb-actions .sp-tile { width: 32px; height: 32px; border-radius: 10px; font-size: var(--type-medium); }
     body.satinal #alLightboxClose { z-index: 2; }
     body.satinal #alLightboxClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: 50%; }
-    /* ── was design/satin/index/onwith.css ── */
+    /* ── WHO YOU'RE ON WITH ── */
     body.satinonwith .tv-onwith { margin: 0 0 10px; padding: 2px 4px 14px; background: none; border: 0; border-radius: 0; border-bottom: 1px solid var(--border-light); }
     body.satinonwith .tv-onwith-head { align-items: center; }
     body.satinonwith .tv-onwith-title { letter-spacing: -0.02em; line-height: 1.2; color: var(--primary-blue); gap: 0; }
@@ -990,7 +986,7 @@
     body.satinsel .sp-page-head { display: none !important; }
 }
 
-/* Satin's paper (was design/satin/index/print.css): the month (the Calendar and the Links Selector) and Team week.
+/* Satin's paper: the month (the Calendar and the Links Selector) and Team week.
  * SATIN ON PAPER (owner, 11 Dec 2026, approving the print prototype; experiments/print/ holds the capture spec that drew
  * every sheet). Outside the screen block. It changes HOW a printout looks, never WHAT prints: index-print.css still decides
  * what is hidden, the breaks and the paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.

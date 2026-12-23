@@ -8,7 +8,7 @@
  */
 import { expect, withRosterRows } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, waitForReadsToLand } from './helpers.js';
-import { RAIL_MIN_WIDTH } from '../satin-common.js';
+import { RAIL_MIN_WIDTH } from '../page-shell.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
 
 // AN INVENTED MEMBER, SERVED INTO THE ROSTER FILE FOR ONE TEST (withRosterRows, fixtures.js). A test that puts leave,
@@ -20,7 +20,7 @@ export const inventedCea = (currentWeek = 1) => inventedRow({ currentWeek });
 export const serveInventedMember = (page, member) => withRosterRows(page, [member]);
 
 /** Keep the menu a DRAWER — a dialog over the page — for a test about what stacks over what. Satin stands it beside the
- *  page as a rail from RAIL_MIN_WIDTH (satin-common.js), so a computer's window is narrowed just under it; a phone is
+ *  page as a rail from RAIL_MIN_WIDTH (page-shell.js), so a computer's window is narrowed just under it; a phone is
  *  left as it is. Call BEFORE the page opens. @param {import('@playwright/test').Page} page */
 export async function drawerAsDialog(page) {
     const size = page.viewportSize();

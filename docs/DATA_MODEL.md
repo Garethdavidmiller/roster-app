@@ -167,27 +167,9 @@ notifyClaimedAt Firestore server timestamp — this row's request is SENDING the
              claims and the rest coalesce; deleted when the send ends, and ignored once older than
              `ADMIN_NOTIFY_CLAIM_MS`, so a sender that died cannot hold the queue.
 ```
-**Doc ID = the member name, deliberately:** the collection can never exceed the roster size, so
-flooding a public endpoint is impossible BY CONSTRUCTION rather than by rate limiting.
-Read: admin only. **Create/update: DENIED to every client, including the admin** — the only writer is
-the `requestPasswordReset` Cloud Function via the Admin SDK, because the member who needs this has
-forgotten their password and so has no Firebase identity to write with. Delete: admin only (clearing
-an actioned row).
-No free text is ever stored — an unauthenticated endpoint writing caller-controlled strings into an admin
-UI is an injection surface for no benefit; the name comes from the server-owned `activeMembers` list,
-never the request body, which is what makes it safe for the card to render.
-Written by: the `requestPasswordReset` function. Read/cleared by: `getResetRequests` / `clearResetRequest`
-in `firebase-client.js`, called from `operations-accounts.js`'s **Password Reset Requests** card. The member's
-end is the login overlay's "Can't get in?" link (`requestPasswordReset` in `firebase-client.js` — the one
-caller there that sends NO auth token).
-**Admin notification:** a genuinely-RECORDED request (never a throttled repeat — the throttle is the
-notification's rate limit too) pushes `🙋 Reset requests — N waiting` to the admin, deep-linking to
-`operations.html#reset-requests`. It goes through `sendTargetedPush`, **not** `fanOutPush` (a lockout
-broadcast to all staff would be a leak): filtered by the `owner` uid, failing closed at every step, with
-deliberately **no fall-back-to-everyone branch** (`functions/push.js` header). Accepted cost: an admin
-subscription record with no `owner` gets no push until it is re-saved (toggling the bell off and on
-does it). The push can never fail the request — the row is the doorbell, the push a courtesy on top.
-`.claude/rules/notifications.md` owns the payload rules.
+Read and delete: the admin (`getResetRequests` / `clearResetRequest`, `firebase-client.js`). Create and update: no client,
+the admin included; the only writer is the `requestPasswordReset` function. Why, and the admin's push:
+`AUTH_AND_SESSIONS.md` → "The reset-request queue".
 
 **pushSubscriptions**
 ```
@@ -232,9 +214,8 @@ message      Error message string — capped at 300 chars
 stack        Stack trace string — capped at 800 chars
 appVersion   APP_VERSION string at time of capture
 userAgent    navigator.userAgent — capped at 150 chars
-context      OPTIONAL (v28.78) — where and how the page ran: address label, design, installed app, and whether
-             it was caught before the page's sign-in settled (≤ 120 chars). Accepted by the rules one release
-             before the client writes it; a record without it (an older client) still passes
+context      OPTIONAL (v28.78) — where and how the page ran: address label, installed app, and whether
+             it was caught before the page's sign-in settled (≤ 120 chars); absent on an older record
 timestamp    Firestore server timestamp (when the RECORD was written; an error caught before sign-in settled is
              written when it does) — the rules require `== request.time`
 resolved     boolean — false on create (the rules require it); set to true by admin to dismiss
@@ -302,24 +283,21 @@ removed           Optional list of "Name|YYYY-MM-DD" — the days this Save REMO
                   removed nothing
 fromAbsence       Optional list of "Name|YYYY-MM-DD" — the days among `added` where the Save wrote leave over an
                   ABSENCE the admin answered was leave (owner, 29 Nov 2026), so its undo puts the absence back
-                  rather than leave the day empty. Never longer than added. Accepted by the rules from v27.53;
-                  written on every log by the release after, `[]` when there are none (absent on an older
+                  rather than leave the day empty. Never longer than added. `[]` when there are none (absent on an older
                   log, whose undo deletes every day it added)
 removedReplaced   Optional list of "Name|YYYY-MM-DD|<type>" — the days among `removed` whose leave had been recorded
                   over a swapped or changed day, with the type it replaced (owner, 29 Nov 2026), so the undo puts
-                  the leave back with it. Never longer than removed. Accepted by the rules from v27.56; written
-                  on every log by the release after, `[]` when there are none (absent on an older log, whose
+                  the leave back with it. Never longer than removed. `[]` when there are none (absent on an older log, whose
                   undo puts every removed day back as plain leave). `<type>` is the replacedType of the leave
                   record that won the day; an entry the undo cannot parse is ignored
 fromShift         Optional list of "Name|YYYY-MM-DD|<value>" — the days among `added` where the Save wrote leave over a
                   SHIFT the admin answered was leave, with the shift's value (owner, 29 Nov 2026), so the undo puts
-                  the shift back. Never longer than added. Accepted by the rules from v27.56; written on every
-                  log by the release after, `[]` when there are none (absent on an older log, whose undo deletes
+                  the shift back. Never longer than added. `[]` when there are none (absent on an older log, whose undo deletes
                   every day it added). The undo treats an entry that does not parse, or whose value is not
                   HH:MM-HH:MM, as no entry
 allowances        Optional list of "Name|YYYY|<old>|<new>" — each allowance the Save set from the sheet (owner,
                   30 Nov 2026; `alAllowances` below), <old> empty where the app had no stored figure, so the undo
-                  puts the old one back. At most 400. Accepted by the rules from v27.62
+                  puts the old one back. At most 400.
 startedAt         Optional timestamp, when the Save began; the undo goes from it where earlier than savedAt
 undoneAt          Firestore server timestamp — set once, by an undo; absent until then
 undoneBy          the admin's own name, set with undoneAt
@@ -396,7 +374,6 @@ Every surface that shows an allowance reads it ahead of `proRatedAL`/`lieuDays` 
 the member's own). **Write and delete**: the admin alone, `setBy` the writer's own bound name.
 **Written by the leave sheet's Save** (Operations → Annual Leave sheet), for the people ticked, where
 the sheet's figure differs; its Undo puts back the figure each log's `allowances` records.
-**Accepted by the rules from v27.62; written by the page from the release after.**
 
 **analytics** — anonymous usage counters; **no member identity is ever stored**
 ```
@@ -409,7 +386,7 @@ counters** — `huddle`, `circular`, `newsletter`, one `guide-*` id per `NAV_GUI
 `NAV_TRAVEL_SITES` link (the Travel websites, counted on the tap in the Travel sheet: four from 20 Dec 2026, `train-disruptions` and `train-tfl` from 21 Dec), and `travel-sheet`, that sheet opening from the Calendar bar's 🚆 or the drawer (from 21 Dec). The
 authoritative list is `pvCountIds()` in `firestore.rules`, judged against the ids a write adds or
 changes — so an id can come off it as soon as no client writes it (the month's document keeps the old
-key, untouched: older months' `trains`, the Trains page's, retired 20 Dec 2026, stays as history). Extend it when adding a page or a guide: `firestore-contract-parity.test.mjs` checks it
+key, untouched: older months' `trains` (the Trains page's, retired 20 Dec 2026) and `links` (the Link Designer's, 23 Dec 2026) stay as history). Extend it when adding a page or a guide: `firestore-contract-parity.test.mjs` checks it
 against the app both ways, so a missing id is a test failure rather than a silently dropped counter. A
 page id also needs an entry in `PAGE_META` (`operations-reports.js`), or BOTH reporting cards print the
 bare id and a generic 📄; `page-contract-parity.test.mjs` fails on either omission. Opens are

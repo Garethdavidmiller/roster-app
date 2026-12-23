@@ -61,12 +61,6 @@ reportWork('the roster upload', rosterUploadWork);
  * call), so a test can import this module WITHOUT running it. The login and forbidden paths return early.
  */
 export function init() {
-    // SATIN ONLY since 2.5 (docs/SATIN_ONLY_PLAN.md): the page's markup carries its head, classes and each section's datum
-    // on its hint, and its stylesheet the rules. What every card page shares is still started by satin-dress-cards.js until
-    // the shared layer moves (step 10); where satin-early.js has already started it, this call does nothing. `init` runs
-    // again after an in-place sign-in: the start is once only.
-    import('./satin-dress-cards.js').then(m => m.startSatinPage('ops')).catch(err => console.error('[satin] could not start:', err));
-
     // Register the service worker UNCONDITIONALLY, before the access gate: a signed-out or non-admin
     // visit returns early below and would otherwise never register or update it.
     // An update reload waits, asked at the moment of reloading, for what a reload loses: whatever a card reports

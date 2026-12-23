@@ -79,10 +79,9 @@ does (nothing here is scheduled; the owner decides what is worth doing and when)
 |---|---|---|---|
 | 1 | **C6 — one-time recovery/activation codes** | The biggest remaining weakness: recovery makes the surname valid again | The C5 decision; activating a new starter with no seeded surname |
 | 2 | **Keep converting personal devices** | Everything needed exists; it is a campaign, not a build | Moves the migration figure toward whatever C5 needs |
-| 3 | ~~**F — step-up for sensitive admin actions**~~ | **Declined** (owner, 27 Nov 2026) — DECISIONS.md → "No password check before admin actions" | — |
-| 4 | **C5 — retire the surname entirely** | The milestone; two routes, an **open owner decision** | Removes a whole credential class |
-| 5 | **C2 — verified work-email recovery** | Needs a mail relay, and C6 first, so it is a SECOND route | The admin route becomes true break-glass |
-| 6 | **Passkeys** | Excellent fit; one origin since 18 Dec 2026. Not planned | — |
+| 3 | **C5 — retire the surname entirely** | The milestone; two routes, an **open owner decision** | Removes a whole credential class |
+| 4 | **C2 — verified work-email recovery** | Needs a mail relay, and C6 first, so it is a SECOND route | The admin route becomes true break-glass |
+| 5 | **Passkeys** | Excellent fit; one origin since 18 Dec 2026. Not planned | — |
 | — | **Entra / Microsoft SSO** | Only if Chiltern formally adopts the app (ROADMAP.md → the governance gate) | Supersedes most of this list |
 
 **Keep converting personal devices** needs no notice: the sign-in card is the only way in since the
@@ -371,7 +370,6 @@ only conclude "proceed".
 | Email relay — Power Automate or Firebase Trigger Email | C2 | Power Automate already exists (the Huddle ingest) |
 | Code expiry and retry policy | C2 | A 10-minute expiry and a 3-attempt lockout is the documented default |
 | reCAPTCHA Enterprise provider | D1/D2 | Required before App Check can attest |
-| Disable the Anonymous provider | — | Overtaken: nothing signs in anonymously, so it is a Console step that waits on nothing |
 
 ---
 
@@ -379,8 +377,7 @@ only conclude "proceed".
 
 - **Do not** retire the surname (C5) before the ≥90% metric, and do not build to either C5 route on
   the strength of this file — the owner decides.
-- **Do not** wire a reset to an unverified work email (invariant 15). Step-up for admin actions was
-  declined (DECISIONS.md); if it is ever reopened, never on a client timer (invariant 16).
+- **Do not** wire a reset to an unverified work email (invariant 15).
 - **Do not** ship E3 as if it were security — without the read rule the data is unchanged — and do
   not flip the front door and the rules in one step.
 - **Do not** bundle client preparation into the rules change it prepares for; it soaks on its own.

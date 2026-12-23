@@ -13,7 +13,7 @@ import { seedSession, seedMember, seedMemberSession, seedCalendarMember, isTouch
     openRosterReview, stubUsageReads, stubPerfReads, clickInView, openCardTips } from './helpers.js';
 import { openAbout } from './calendar-helpers.js';
 import { APP_PAGES as APP_PAGES_LIST, GUIDE_PAGES } from '../scripts/app-pages.mjs';
-import { RAIL_MIN_WIDTH } from '../satin-common.js';
+import { RAIL_MIN_WIDTH } from '../page-shell.js';
 
 // A CARD PAGE TO HOST A SHARED PART (the drawer, About, App Notices, a picker sheet): Admin, in Satin since its move (2.9),
 // as every card page is. (Until then it was TODAYS_HOST, the last card page on today's design.)
@@ -48,10 +48,6 @@ const countPopstates = (page) => page.evaluate(() => {
 /** The traversals that have landed since `countPopstates`. @param {import('@playwright/test').Page} page */
 const popstates = (page) => page.evaluate(() => /** @type {any} */ (window).__e2ePops);
 
-// (The walk that stood here went with Admin's move to Satin only, SATIN_ONLY_PLAN.md 2.9: it held today's card titles on the
-// pages still drawing them, and none is left. Satin sets a card's emoji its own way — it stands 5px out of its title's box
-// on every card page, which is Satin's to hold: SATIN_ONLY_PLAN.md 2.9's report.)
-
 
 // ── The boot placeholder (v20.80) ───────────────────────────────────────────────────────────────
 
@@ -84,7 +80,7 @@ for (const [label, url, appJs] of [
         await page.goto(url);
         await expect(page.locator('.container')).toBeVisible({ timeout: 15000 });
         await expect(page.locator('#bootPlaceholder')).toBeHidden();
-        // Every page is Satin only (SATIN_ONLY_PLAN.md Part 2), and draws no header on a computer: the rail is its way round.
+        // Every page draws no header on a computer: the rail is its way round.
         const railed = (page.viewportSize()?.width ?? 0) >= RAIL_MIN_WIDTH;
         await expect(page.locator(railed ? 'body.sp-rail #navPanel' : '.app-header'), 'the header arrives with the page').toBeVisible();
     });
@@ -98,7 +94,7 @@ for (const [label, url, appJs] of [
         await expect(page.locator('.container')).toBeVisible({ timeout: 15000 });
         for (const width of [375, 767, 768, 1023, 1024, 1280, 1920]) {
             await page.setViewportSize({ width, height: 800 });
-            // The rail follows the window's width a frame later (satin-common.js → railWhenWide, a media-query listener).
+            // The rail follows the window's width a frame later (page-shell.js → railWhenWide, a media-query listener).
             const railed = width >= RAIL_MIN_WIDTH;
             await expect(page.locator('body.sp-rail')).toHaveCount(railed ? 1 : 0);
             const m = await page.evaluate(() => {
@@ -606,28 +602,17 @@ test('the menu button ☰ takes a tap anywhere in a 44px square round its centre
 // where every page's header shares one band, it is centred on the header: measured against the WINDOW's
 // centre, so the Calendar is held to the same place. Below 1024px a page's header can be far narrower,
 // and centred there, large text ran into the badge; the second test holds that line.
-// ("From 1024px the app's name sits at the window's centre on every page, clear of ☰ and the badge" went with the
-// Calendar's move to Satin only, SATIN_ONLY_PLAN.md 2.11: it measured the headers still on today's design, the Calendar's
-// last; every page now draws Satin's masthead, and from the rail's width the rail instead, held by satin-pages.spec.js.)
-// ("Below 1024px the app's name keeps to the room between ☰ and the badge" went with Admin's move to Satin only,
-// SATIN_ONLY_PLAN.md 2.9: it measured Admin's header, the last sub-page header on today's design; Satin's masthead is held
-// by satin-pages.spec.js → "every masthead is 56px with the 40px menu circle".)
 
 // ── BELOW 1024px EVERY SUB-PAGE IS ONE COLUMN (owner, 1 Dec 2026) ─────────────────────────────────
 // Settings and Overtime sat in a 560/600px column, Pay in 480/720px and the rest spanned the window, so
 // ☰ jumped by up to 120px on a hop. One token, `--sub-page-max-width` (shared.css), now sizes every
 // sub-page's column and its header; the Calendar keeps its own header (css-tokens.md).
-// ("Below 1024px ☰ and the page badge stand in the same place on every sub-page" went at 2.9, as it said it would: every
-// sub-page draws Satin's masthead, held by satin-pages.spec.js.)
-
-// ("On a phone the app's name stops short of the badge" went with Admin's move to Satin only, SATIN_ONLY_PLAN.md 2.9: no
-// card page shows its badge's words any more.)
 
 test('no card\'s chip covers its title in larger text, on any card page', async ({ page }) => {
     // A header's actions cluster (chip, `?`, arrow) keeps its width, so under a phone's larger text the
     // title block shrank beneath it: Settings' "🔑 Password" read "Pas" under "Using surname" at 320px
     // from 1.15 times, and Admin's "2026: 32 left" sat on "Record Annual Leave" at 1.5 times. Satin's
-    // header grid now gives a chip the hint's row, or the title's when it fits (satin-common.js →
+    // header grid now gives a chip the hint's row, or the title's when it fits (page-shell.js →
     // chipsBesideTitles); the shared sheet's 18em container query went at the whole-app check (18 Dec
     // 2026), when no chip was left where it looked. Text is SCALED, not the viewport
     // narrowed — Android enlarges fonts and leaves the screen alone (the `@layout` tests below say why).
@@ -643,7 +628,7 @@ test('no card\'s chip covers its title in larger text, on any card page', async 
             await waitForPageSettled(page);
             await scaleText(page, k);
             // A phone's larger text is set before the page draws, so Satin's pills are placed at that size; scaled here
-            // afterwards, the resize the page listens for asks it again (satin-common.js → chipsBesideTitlesOnResize).
+            // afterwards, the resize the page listens for asks it again (page-shell.js → chipsBesideTitlesOnResize).
             await page.evaluate(() => window.dispatchEvent(new Event('resize')));
             await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
             const found = await page.evaluate(() => [...document.querySelectorAll('.card-header-toggle, .card-header--row')]
@@ -669,10 +654,6 @@ test('no card\'s chip covers its title in larger text, on any card page', async 
         expect(chips, `at ${width}px no card header with a chip was measured — this proves nothing`).toBeGreaterThanOrEqual(8);
     }
 });
-
-// ("A card header's hint runs its full width under a chip" went with Admin's move to Satin only, SATIN_ONLY_PLAN.md 2.9:
-// it held today's header on the pages still drawing it, and none is left. Satin leads a hint's line with its chip:
-// satin-pages.spec.js → "a section's chip survives the page rewriting its hint".)
 
 // ── A PAGE'S FIELD RULES STAY ON THE PAGE (css-admin-ops-1 and -5, Nov 2026) ────────────────────────
 // Admin and Operations style their fields BY ELEMENT, and those rules were unscoped, so they reached
@@ -708,10 +689,6 @@ test('drawer: the guide search box looks the same on every card page while it is
 
 // (The sign-in and set-password screens' sideways scroll on every page is auth.spec.js's: "the sign-in screens never
 // scroll sideways", under each page's own rules and under an injected by-element one.)
-
-// ("Every card page puts its first card the same distance under the header, at 1366" went with Admin's move to Satin
-// only, SATIN_ONLY_PLAN.md 2.9: at 1366 every card page stands beside Satin's rail with no header, and each opens on its
-// name at one height: satin-pages.spec.js → "every card page opens the same way".)
 
 // ── THE ABOUT PANEL IS ONE DESIGN ON EVERY PAGE (desktop audit, Nov 2026) ───────────────────────
 // It was assembled from mismatched parts: Print a 20px pill above 10px rows; Print before the links on
@@ -802,7 +779,7 @@ test('on a touch screen About\'s rows and the sign-in card\'s way back are each 
     await context.close();
 });
 
-// ── THE DRAWER'S PANELS SET THEIR LINES LEFT (Satin; SATIN_ONLY_PLAN.md 2.10) ─────────────────────────────────────────
+// ── THE DRAWER'S PANELS SET THEIR LINES LEFT (Satin) ─────────────────────────────────────────
 // Today's design centred the short text of the drawer's two panels — App Notices' empty "…appear / here." and a refused
 // Circular's "…Weekly Retail / Circular." — and balanced it, so no word sat alone on a last line (polish pass, 29 Nov
 // 2026). Satin sets them LEFT, under a left title, and a left-aligned line wraps plainly (SATIN_DESIGN_LANGUAGE.md §5:
@@ -932,7 +909,7 @@ async function tabToRing(page, selector, presses = 10) {
     throw new Error(`Tab never reached ${selector}`);
 }
 
-// SATIN'S SHEETS ARE PAPER (SATIN_ONLY_PLAN.md 2.10): App Notices, the one-time notices and About were the opaque navy
+// SATIN'S SHEETS ARE PAPER: App Notices, the one-time notices and About were the opaque navy
 // sheet in today's design, ringed in gold; in Satin they are paper, ringed in navy — the ring each surface's own.
 test('keyboard focus is visible on the shared pop-ups: Satin\'s paper, ringed in navy', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -944,8 +921,6 @@ test('keyboard focus is visible on the shared pop-ups: Satin\'s paper, ringed in
         { id: 'timetable-2026', title: 'A new timetable starts on 13 December', section: 'Trains', date: '21 Oct 2026', body: 'Some trains leave Marylebone at different times.', archivedAt: new Date().toISOString() },   // stamped now: a fixed date ages out of the 180-day archive and the list comes up empty (App Notices review)
     ])));
 
-    // (The sub-page header logo's light ring went with Admin's move to Satin only, 2.9: no sub-page draws today's header.
-    // Satin's masthead rings: satin-pages.spec.js → "every focus ring stands out from its surface".) The drawer,
     // App Notices and About: the Calendar's, as staff see it.
     await openSharedLayer(page);
     const light = await ringColourOf(page, '--focus-outline-light');
@@ -1008,7 +983,7 @@ test('App Notices: a long archive is reached and scrolled from the keyboard, wit
     await expect(page.locator('#navNoticesClose'), 'it opens with the ✕ focused').toBeFocused();
     const list = page.locator('#navNoticesList');
     expect(await list.evaluate(el => el.scrollHeight > el.clientHeight), 'premise: fourteen notices overflow the panel').toBe(true);
-    // Satin's paper takes the navy ring (today's navy sheet took gold), since the shared layer's move (SATIN_ONLY_PLAN.md 2.10).
+    // Satin's paper takes the navy ring (today's navy sheet took gold), since the shared layer's move.
     const navy = await ringColourOf(page, '--focus-outline');
     expect(await tabToRing(page, '#navNoticesList'), 'Tab reaches the list, ringed in navy on the paper')
         .toEqual({ style: 'solid', width: '2px', colour: navy });
@@ -1050,7 +1025,7 @@ test('App Notices: an empty archive shows its message, with no empty list left i
         const heading = /** @type {HTMLElement} */ (panel.querySelector(':scope > .nav-notices-intro'));
         const message = /** @type {HTMLElement} */ (document.getElementById('navNoticesEmpty'));
         return { hidden: list.hidden, boxes: list.getClientRects().length, gap: parseFloat(getComputedStyle(panel).rowGap),
-                 // Satin's intro keeps a margin of its own under it (SATIN_ONLY_PLAN.md 2.10), on top of the column's gap.
+                 // Satin's intro keeps a margin of its own under it, on top of the column's gap.
                  margin: parseFloat(getComputedStyle(heading).marginBottom),
                  under: message.offsetTop - (heading.offsetTop + heading.offsetHeight) };
     });
@@ -2227,7 +2202,7 @@ for (const width of [320, 360, 430]) {
 }
 
 // NEW CEA LINK'S NAME ON A PHONE (owner, 28 Nov 2026: "Can you just call it Links on smaller devices rather than just the
-// emoji. Larger devices can have the full name"). Satin only since 2.3 (SATIN_ONLY_PLAN.md): the masthead carries the
+// emoji. Larger devices can have the full name"). Satin only since 2.3: the masthead carries the
 // page's tile alone, so the page's whole name is its head's title, at every width.
 // (Trains joined at 2.4, and left with its page, 20 Dec 2026.)
 // ("…and the app's name stays whole" left these ten in the test audit, 22 Dec 2026: the name has room to spare at every

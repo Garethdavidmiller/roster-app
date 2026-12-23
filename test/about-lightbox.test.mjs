@@ -207,7 +207,6 @@ test('the bug report goes to the support address, names the app and version, and
     assert.deepEqual(auto.slice(4), [
         'Installed app: no',
         'Address: myb-roster.web.app',
-        'Design: Satin',
         'Online: yes',
         'Screen: 412 × 915',
         'Last error on this page: TypeError: x is undefined (at 22:05)',

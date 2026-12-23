@@ -66,7 +66,7 @@ import { initCalendarTooltip, initCalendarKeyboard, initCalendarShortcuts } from
 
 import { setStatus } from './status-text.js';
 import { signOutAndLeave, reloadIfRestoredForSomeoneElse, rebaseRestoreGuard } from './page-session.js';
-import { startSatinPage } from './satin-dress-cards.js';
+import './page-shell.js';   // starts itself: the menu, the pop-ups and the printed masthead, before the first month is drawn
 import { initMonthHeads } from './calendar-month-head.js';
 import { initTravelSheet } from './travel-sheet.js';
 // ── THE CALENDAR ACCESS BOOTSTRAP ───────────────────────────────────────────────────────────────
@@ -191,13 +191,6 @@ function changeMonth(delta) {
     dismissSwipeHint();
 }
 
-// THE NEW DESIGN IS THE CALENDAR'S OWN (docs/SATIN_ONLY_PLAN.md 2.11): index.html carries the body classes,
-// the masthead and the bar; index-loading.css the rules; the render code the month's heading and each day's face. What
-// still runs here is what the page decides as it lives: the real ‹ › and name picker in the month on screen
-// (calendar-month-head.js), and what every page shares — the menu as a rail on a wide screen, Satin's paper, the shared
-// pop-ups' marks — started by satin-dress-cards.js until Part 3. Both before the first month is drawn, and before the
-// splash lifts (below), so nothing is drawn one way and redrawn another.
-try { startSatinPage('calendar'); } catch (err) { console.error('[satin] could not start:', err); }
 // Held, not looked up again: on this month its heading has no place for it, so it is out of the page.
 const _backToNow = document.getElementById('backToNow');
 initMonthHeads({
@@ -645,7 +638,7 @@ function stampPrintDate() {
     // First run: don't stamp a default member onto the print header — this also runs on `beforeprint`, and
     // would re-add the name showFirstRunPrompt() cleared. (H1)
     // A LOCKED page keeps the attribute and prints no name: the masthead reads it only on an unlocked page
-    // (satin-common.js, printDocument), pinned by e2e/print.spec.js → "a locked Calendar is not headed with a member's name".
+    // (print-masthead.js, printDocument), pinned by e2e/print.spec.js → "a locked Calendar is not headed with a member's name".
     if (isFirstRun()) { header.removeAttribute('data-member-name'); return; }
     header.setAttribute('data-member-name', (/** @type {any} */ (getCurrentMember())).name);
 }

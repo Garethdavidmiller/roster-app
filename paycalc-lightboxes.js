@@ -23,6 +23,8 @@ import { NOTICE_HPP_KEY, hppActualKey, hasPendingLegacyMigration, resolveLegacyM
 import { getLoggedMember } from './paycalc-settings.js';
 import { premiumStillToEstimate } from './paycalc-hpp-reads.js';
 import { showPremiumCard } from './paycalc-money-banner.js';
+import { hppLeadYear } from './paycalc-hpp.js';
+import { viewedPeriod } from './paycalc-periods.js';
 import { TAX_YEARS } from './paycalc-calc.js';
 
 import { setStatus } from './status-text.js';
@@ -94,8 +96,8 @@ export function initPaycalcLightboxes() {
   //  · It runs from its posting day to Friday 15 January 2027, the payday itself (owner decision). The start is checked too,
   //    so a clock set before it cannot raise it.
   //  · A one-off: every answer sets the flag — the ✕, the backdrop, Escape and the button (no "Not now", owner decision).
-  // Its button opens the premium card on THIS payslip: every payslip in its window leads with 2025/26, and both boxes it
-  // names are on that card. paycalc-notice-order.test.mjs and paycalc-hpp.test.mjs pin its dates to the payslip grid.
+  // Its button opens the premium card on THIS payslip, so it waits, unflagged, for one whose card leads with 2025/26 — a
+  // link to a 2027/28 payslip leads with 2026/27, and neither box it names is there. paycalc-notice-order.test.mjs and paycalc-hpp.test.mjs pin its dates to the payslip grid.
   // @removeAfter 2027-06-21 the holiday pay premium notice (hpp_2526, run 2, posted 23 Dec 2026), 180 days on — /new-notice's retire checklist
   const showHppNotice = (function () {
     const NOTICE_DATE = '23 Dec 2026';
@@ -135,7 +137,7 @@ export function initPaycalcLightboxes() {
     // Once the close has LANDED (its history step included): the card scrolls and takes focus, and the close gives focus
     // back to the page as it goes.
     document.getElementById('noticeHppGo')?.addEventListener('click', () => { notice.close().then(showPremiumCard); });
-    return () => openNoticeIfClear(notice);
+    return () => { if (hppLeadYear(viewedPeriod())?.label === TAX_YEAR) openNoticeIfClear(notice); };
   })();
 
   // ONE opener for the page's notices — the premium notice alone now; a notice added later joins it here, in its

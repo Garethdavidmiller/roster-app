@@ -33,7 +33,7 @@ tell: it checks that a live region exists, not that anybody heard it.
 
 Every state the spec drives passes on both projects (Desktop Chrome + Pixel 5), and the gate is part
 of `npm run test:e2e` — a new WCAG A/AA violation fails the suite. `npm run test:a11y` runs it
-standalone (chromium). One documented per-page exclusion remains (calendar `.other-month`; see #2).
+standalone (chromium).
 
 **A green a11y scan is a statement about the state that was scanned, not about the page.** If a
 surface only appears under a condition — a bank holiday, an error, a populated list, an armed button,
@@ -124,7 +124,7 @@ life it was never scanned; scanned by hand it had 8 `color-contrast` violations 
 **The lesson is about diagnosis:** the failures all pointed at `.shift-badge`, but measured on their
 own all nine badges clear AA (Early is the floor at 4.65:1). Every failure came from an **ancestor
 `opacity`**, which axe composites and no colour choice can survive. Recolouring the badge would have
-changed the Calendar, the admin grid, Overtime and the guides, and would not have worked. The dims
+changed the Calendar, the admin grid and the guides, and would not have worked. The dims
 became cues that cost no contrast; the reasoning an editor needs is `operations-roster.css` → the dims note.
 
 **What the spec does.** Two tests drive the real upload and scan **four** states — the default
@@ -216,8 +216,7 @@ owner put them back (23 Dec 2026): do not reopen it without asking them. A scree
 
 ## Waived rules
 
-No blanket rule waivers. One targeted per-page **element exclusion**: calendar `.other-month` (faint,
-`aria-hidden` adjacent-month day numbers — see #2), on the Calendar and on the Links Selector, which draws its grid. When accepting anything else, add a `GLOBAL_WAIVERS`
+No blanket rule waivers, and one element exclusion (#2). When accepting anything else, add a `GLOBAL_WAIVERS`
 entry or a page `exclude` in `axe.spec.js` **with a one-line reason**, and record it here.
 
 **In CI:** the axe `@a11y` spec runs as part of `npm run test:e2e`, and the `smoke`

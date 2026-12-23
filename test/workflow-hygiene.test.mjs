@@ -2762,7 +2762,9 @@ describe('a stalled apt mirror costs a retry, not the job (23–24 Oct 2026)', (
                         faults.push(`${name}: its ${limit} minutes leave no room inside the job's ${jobLimit} — the job would be cancelled before the step could fail by name`);
                     }
                     if (field(step, 'continue-on-error') !== null) faults.push(`${name}: must FAIL the job on a stall, not continue past it`);
-                    if (field(step, 'if') !== null) faults.push(`${name}: must run on every path — a cache hit and a cache miss both need the libraries (has if: ${field(step, 'if')})`);
+                    // One `if` is allowed: the very one the job's tests run under, so the libraries are there whenever they are.
+                    const testsIf = stepsOf(job.src).filter(s => /npm run test:/.test(s)).map(s => field(s, 'if'));
+                    if (field(step, 'if') !== null && !(testsIf.length && testsIf.every(v => v === field(step, 'if')))) faults.push(`${name}: must run on every path — a cache hit and a cache miss both need the libraries (has if: ${field(step, 'if')})`);
                     const browser = /^ {10}browser:[ \t]*(\S+)/m.exec(step)?.[1] ?? null;
                     if (!/^(chromium|webkit)$/.test(browser ?? '')) faults.push(`${name}: must name its browser (with: browser: chromium | webkit; has ${browser})`);
                     bounded += 1;

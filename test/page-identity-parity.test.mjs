@@ -62,7 +62,7 @@ const WORN_DIFFERENTLY = 'admin.html';
  * range picker's chosen days are the colour of what is being recorded. A selector here that stops existing fails the test.
  */
 const SECTION_SCOPES = {
-    // Satin's, Admin's own since 2.9 (SATIN_ONLY_PLAN.md): the leave card's picker in leave's teal, the absence card's in
+    // Satin's, Admin's own since 2.9: the leave card's picker in leave's teal, the absence card's in
     // absence's grey — the colours the days will wear on the Calendar.
     'admin.css': ['body.satinadmin #book-annual-leave', 'body.satinadmin #record-sick-days'],
 };
@@ -139,7 +139,7 @@ test('shared.css\'s About badge reads the page\'s tokens, and the picker\'s curr
     assert.equal(declared(shared, '.lightbox-badge', 'color'), 'var(--page-accent-text)');
     assert.match(declared(shared, '.lightbox-badge', 'background') ?? '', /var\(--page-accent\)/);
     // A picker sheet's current row. Today's design drew it a pale tint of the page's colour, its tick that colour as text
-    // (v25.16); since the shared layer's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.10) only Satin's is left, in the
+    // (v25.16); only Satin's is left, in the
     // block that closes shared-cards.css, on every page: RAISED PAPER marked by a navy line, the tick navy — Satin says a
     // choice that way, gold being only where you are (MEANING's Satin entries, below, and satin-pages.spec.js).
     const satin = read('shared-cards.css').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -276,7 +276,7 @@ const MEANING = {
         'an answer about ANNUAL LEAVE (use a leave day on this rest day? which year\'s allowance?), in leave\'s own colour': [
             '.leaveyear-opt[aria-pressed="true"]',
         ],
-        // Satin's own since 2.9 (SATIN_ONLY_PLAN.md), opening admin.css: the same meanings, said Satin's way.
+        // Satin's own since 2.9, opening admin.css: the same meanings, said Satin's way.
         'Satin: the filter or row you picked is RAISED PAPER or a pale tint (a navy LINE marks it, never a navy fill — the solid navy of a button that acts)': [
             'body.satinadmin .day-row.active .overwrite-badge',
         ],
@@ -307,7 +307,7 @@ const MEANING = {
         ],
         // The legacy fills of an Other flavour, an answer and a blocked answer went on 16 Dec 2026 (the Operations
         // drawing audit): Satin's rules below restated every one of them, so none had painted anything since 2.5.
-        // Satin's own since 2.5 (SATIN_ONLY_PLAN.md), at the end of operations-reports.css: the same meanings, said Satin's way.
+        // Satin's own since 2.5, at the end of operations-reports.css: the same meanings, said Satin's way.
         'Satin: a reading or a period you picked is RAISED PAPER in a sunken track, as the grade tabs — a leave answer\'s words in leave\'s colour': [
             'body.satinops .speed-toggle-btn--on', 'body.satinops .roster-choice-btn.is-chosen',
             'body.satinops .roster-choice-btn--skip.is-chosen', 'body.satinops .roster-choice-btn[data-swap].is-chosen',
@@ -322,7 +322,7 @@ const MEANING = {
         ],
     },
     'index.css': {
-        // THE NEW DESIGN (Satin; satin-flag.js; on every device since 13 Dec 2026). Satin's language says a choice
+        // Satin's language says a choice
         // differently, by design (design/satin/SATIN_DESIGN_LANGUAGE.md): gold
         // is only where you are, so what you PICKED is quieter.
         'Satin: the grade you picked is RAISED PAPER in a sunken track — the tab row is one control, and the tab you are on rises out of it': [

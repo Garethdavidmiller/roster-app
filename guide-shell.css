@@ -488,17 +488,14 @@ body.satinguide .sp-gprint { display: none; }
 input::placeholder { color: var(--placeholder); opacity: 1; }
 input, textarea, select { caret-color: var(--navy); }
 
-/* ══ THE NEW DESIGN (Satin) — the guides' own, since their move to Satin only (docs/SATIN_ONLY_PLAN.md 2.7, 14 Dec 2026) ══
-   Joined until v29.23 into guide-satin.css by design/satin/join-satin.py from design/satin/guide/ (screen and paper) and
-   the emoji's design/satin/shared/emoji.css (its copy here is the guides' own, as they load no shared.css); the commented sources are in git history and on the `legacy-design-final` tag. Every
-   guide now wears `satinguide` in its markup, so these rules hold from the first paint, and the rule that held a guide's
-   contents back until satin-dress-guides.js dressed it is gone with that module. They keep their `body.satinguide`
-   prefix, as the shared layer's rules kept theirs when it moved (plan step 10), and stay at the END of this sheet, after today's rules they restyle.
+/* ══ SATIN — the guides' own rules ══
+   Every guide wears `satinguide` in its markup, so they hold from the first paint. They stay at the END of this sheet,
+   after the rules they restyle; the emoji block is the guides' own copy, as they load no shared.css.
    SCREEN: re-points this sheet's own colour names to Satin's meanings, and draws the masthead, the door, the sheet,
    the chips, cards, boxes, tags and shift badges as the app's. PAPER (the `@media print` block at the end) recolours only,
    never a size, a margin or a padding: the Staff & Admin Guide prints on exactly two sheets (e2e/print.spec.js). */
 @media screen {
-    /* ── the guides' screen (design/satin/guide/screen.css until v29.24) ── */
+    /* ── the guides' screen ── */
     body.satinguide { --sg-surface: oklch(98% 0.004 250deg); --sg-sunken: oklch(96.3% 0.006 250deg); --sg-hair: oklch(93.1% 0 0); --sg-rest-edge: oklch(84.5% 0 0); --sg-orange: oklch(77.0% 0.1741 64.1deg); --sg-orange-text: oklch(44.0% 0.1741 64.1deg); --sg-green: oklch(48.5% 0.145 144.2deg); --sg-green-text: oklch(42.5% 0.1159 144.3deg); --sg-red: oklch(56.8% 0.2002 26.4deg); --sg-mid: oklch(45.0% 0 0); --sg-ink: oklch(32.1% 0 0); --sg-light: oklch(50.0% 0 0); --sg-shadow-1: 0 1px 2px rgba(0,22,48,0.08), 0 2px 8px rgba(0,22,48,0.10); --bg: var(--sg-surface); --rule: var(--sg-hair); --border: var(--sg-hair); --text: var(--sg-ink); --mid: var(--sg-mid); --light: var(--sg-light); --amber: var(--sg-orange-text); --amber-bg: color-mix(in oklab, var(--sg-orange) 10%, white); --amber-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --green: var(--sg-green-text); --green-bg: color-mix(in oklab, var(--sg-green) 9%, white); --green-bdr: color-mix(in oklab, var(--sg-green) 34%, white); --red: color-mix(in oklch, var(--sg-red) 82%, black); --red-bg: color-mix(in oklch, var(--sg-red) 10%, white); --red-bdr: color-mix(in oklab, var(--sg-red) 40%, white); --info-bg: color-mix(in oklab, var(--navy) 5%, white); --navy-bg: color-mix(in oklab, var(--navy) 5%, white); --tip-bg: color-mix(in oklab, var(--navy) 5%, white); --tip-border: color-mix(in oklab, var(--navy) 18%, white); --tip-strong: var(--navy); --yellow-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --blue-bdr: color-mix(in oklab, var(--navy) 18%, white); --warn-text: var(--sg-orange-text); --shadow-card: none; background: var(--sg-surface); }
     body.satinguide .page-header { border-bottom: 0; gap: 12px; }
     body.satinguide .page-header::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 24px; pointer-events: none; background: radial-gradient(circle at 100% 100%, transparent 23.5px, var(--navy) 24px) left top / 24px 24px no-repeat, radial-gradient(circle at 0 100%, transparent 23.5px, var(--navy) 24px) right top / 24px 24px no-repeat; }

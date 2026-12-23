@@ -12,7 +12,7 @@ A file stays here only while something live still reads it:
 
 - **`OVERTIME_AVAILABILITY.md`** — the archived Overtime page's design and the way back; cited by
   `firestore.rules` and `overtime.html`.
-- **`legacy-design/`** — how to bring back the design before Satin (`docs/SATIN_ONLY_PLAN.md` Part 1),
+- **`legacy-design/`** — how to bring back the design before Satin (`git show 9cb51ba7c:docs/SATIN_ONLY_PLAN.md`, Part 1),
   kept at the tag `legacy-design-final`.
 
 **Not kept current, not stamped, not capped** (`doc-size-ratchet.test.mjs` leaves this folder out). When

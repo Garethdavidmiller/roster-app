@@ -495,7 +495,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                     // first column a partial column somewhere is unavoidable; on the far side, away from
                     // today, is the better trade.
                     tableWrap.scrollLeft = cellLeft - wrapLeft - nameWidth;
-                    // A table drawn with GAPS between its cells (the new design's border-spacing, under the names'
+                    // A table drawn with GAPS between its cells (`border-spacing`, under the names'
                     // paper) keeps that gap between the names and today, so today's own gold edge is never under
                     // the names (owner decision: the edge had been lifted above them, and then scrolled across
                     // the names). Measured once the names have stuck.
