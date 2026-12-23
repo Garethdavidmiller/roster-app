@@ -62,7 +62,6 @@ export const CAPS = {
     'operations-errors.js':              49,
     'paycalc-backpay.js':                78,
     'paycalc-price-and-paint.js':              59,
-    'paycalc-hpp.js':                    36,
     'paycalc-roster-hint.js':            31,
     'paycalc-roster-suggestions.js':     79,
     'paycalc-transfer.js':               31,

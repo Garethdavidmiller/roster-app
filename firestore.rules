@@ -17,7 +17,7 @@ rules_version = '2';
 //
 // Whenever a rule changes, re-read the file against its comments, collection by collection, and
 // restamp the line below with the release that carries the change.
-// Last swept 23 Dec 2026 (on v30.63): `leaveMoves` takes `left`, read against its comments and DATA_MODEL.md; before that,
+// Last swept 23 Dec 2026 (on v30.64): `leaveMoves` takes `left`, read against its comments and DATA_MODEL.md; before that,
 // on 22 Dec (v30.58), the one block added since, `leaveMoves`, read against its comments, DATA_MODEL.md and its
 // client writer (al-line-move-save.js); before that,
 // on 21 Dec (v30.43), every tier read goes through `isAdmin`/`isManager`/`isLinksWriter`, and
