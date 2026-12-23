@@ -12,7 +12,7 @@
 import { test, withRosterRows } from '../../e2e/fixtures.js';
 import { lineMoveFixture, MOVE_TODAY } from '../../e2e/line-move-fixture.js';
 import { CONFIG } from '../../roster-data.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, stubPerfReads, stubUsageReads, openRosterReview, openDesignSheet, asMirrorGate } from '../../e2e/helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, stubPerfReads, stubUsageReads, openRosterReview, asMirrorGate } from '../../e2e/helpers.js';
 import { deadSpace } from '../../e2e/satin-space.js';
 import { legacyResidue } from '../../e2e/satin-residue.js';
 import { typeCensus } from '../../e2e/satin-type.js';
@@ -76,12 +76,6 @@ const newlink = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME
 
 /** Tick a day and give it a type. @type {(p: Page, date: string, type: string) => Promise<void>} */
 const typed = async (p, date, type) => { await p.locator(`#day-cb-${date}`).check({ force: true }); await p.waitForTimeout(200); await p.locator(`.day-row[data-date="${date}"] .pill-${type}`).click(); await p.waitForTimeout(450); };
-/** The Link Designer with one saved design, so its checks have something to say. */
-const designer = async (/** @type {Page} */ p) => {
-    await p.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [{ id: 'd1', name: 'Example link', status: 'draft', createdAt: 1750000000000, createdBy: 'S. Siexample', updatedAt: 1750000000000, updatedBy: 'S. Siexample',
-        patterns: Object.fromEntries(Array.from({ length: 26 }, (_, i) => [i + 1, i % 5 === 4 ? Object.fromEntries(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map(d => [d, 'SPARE'])) : { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20', wed: '06:20-14:20', thu: '14:00-22:30', fri: '14:00-22:30', sat: 'RD' }])) }] }; });
-    await seedSession(p, ADMIN); await on(p); await p.goto('/link-designer.html'); await p.locator('#designFaceName').waitFor(); await p.waitForTimeout(1200);
-};
 /** "Booked leave on a new line", checked, every fold open: invented people (line-move-fixture.js). */
 const lineMove = async (/** @type {Page} */ p) => {
     const fx = lineMoveFixture();
@@ -154,10 +148,6 @@ const STATES = {
     'ops-line-move': async p => { await lineMove(p); },
     'ops-line-move-saved': async p => { await lineMove(p); await p.locator('.line-move-save').first().click(); await p.waitForTimeout(800); await p.locator('#lineMoveCard details').evaluateAll(ds => ds.forEach(d => { /** @type {HTMLDetailsElement} */ (d).open = true; })); },
     'ops-signin': async p => { await on(p); await p.goto('/operations.html'); await p.locator('#loginCard').waitFor(); },
-    // ── The Link Designer ──
-    'designer': designer,
-    'designer-all-open': async p => { await designer(p); await p.evaluate(() => { for (const c of document.querySelectorAll('.collapse-chevron[aria-expanded="false"]')) if (c.checkVisibility()) /** @type {HTMLElement} */ (c).click(); }); await p.waitForTimeout(900); },
-    'designer-sheet': async p => { await designer(p); await openDesignSheet(p); },
     // ── The guides ──
     'guide-fip': async p => { await on(p); await p.goto('/fip-guide.html'); await p.waitForTimeout(600); },
     'guide-rangers': async p => { await on(p); await p.goto('/rangers-guide.html'); await p.waitForTimeout(600); },

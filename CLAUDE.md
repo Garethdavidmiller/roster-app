@@ -142,7 +142,7 @@ discussion" decisions that bind only that area. A decision that binds more than 
 | `css-tokens.md` | surfaces, colour, type, motion, spacing, focus, the app-drawn controls | every `*.css` |
 | `guide-pages.md` | the guide pages | the guide pages |
 | `notifications.md` | the push notification language and the single builder | the push senders, `notif.js`, `notif-card*.js`, `service-worker.js` |
-| `operations.md` | the Operations page | `operations*` · `al-leave-*` · `e2e/operations.spec.js` |
+| `operations.md` | the Operations page | `operations*` · `al-leave-*` · `al-line-move*` · `e2e/operations*.spec.js` |
 | `staff-copy.md` | the owner's standard for words that teach, and the reasons behind the wording conventions below | every page's HTML · `*-words.js` · `*-tips.js` · `*-render.js` · the notices |
 
 **Any UI change — a screen, pop-up, control or style: read `design/satin/SATIN_DESIGN_LANGUAGE.md` §0 BEFORE building** (the token, class and helper for each role; the component to reuse; worked examples) **and finish with its §0.4 definition of done** (screenshots against the nearest example, and on the 412px reference phone at 1.15× and 1.3× text for the SPACE it spends — §0.4 step 5). Its rules live there alone.

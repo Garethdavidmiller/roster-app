@@ -878,7 +878,7 @@ Admin's recipe whole, its head "Pay Calculator" (§6.2); what only Pay has is in
 - **Each rate row is a tile in its rate's hue** (8% fill, 34% edge); a row with no rate keeps the neutral edge. Its description runs the
   tile's full width under the boxes. The rate is a 7px chip in its **kind's** tint: RDW raspberry for Rest Day Working, a worked Sunday and
   Boxing Day; Overtime the shift change's indigo; Peer Training Other's green; a Saturday orange; a bank holiday teal.
-- **The hours and minutes boxes** are the app's field: sunken, the 2px edge, 16px ink.
+- **The hours and minutes boxes** are the app's field: sunken, the 1.5px edge, 16px ink.
 - **Gold means it came from your calendar** — the one gold that is not "now" (owner, 16 Dec 2026). A figure the calendar gave is a gold
   tint with a deeper gold edge, saved or not; **one not yet saved takes a dashed edge on the same gold** (§6; `.roster-unsaved`, one
   derivation, `paycalc-calendar-figures.js`). The dash survives High Contrast; paper prints the figure bare.
@@ -1120,9 +1120,8 @@ What a dialog, a label or a card's inside takes is §0.1. Held by `e2e/satin-pag
   name line runs the sheet's full width; `stackNameLines` (`calendar-month-head.js`) compares the parts' widths with the line's on every
   draw and resize, and only where they cannot fit do the weeks stand under the name, centred, without the "·".
 - **Columns of names grow in `em`**, not px, and hold a name on ONE line. **Team's is the exception** (owner, 9 Dec 2026): 88px with 12px
-  names, a longer one ending in "…", so three days fit beside it on a phone; on a computer its names stand whole. **"Who's on with me" is
-  the other way round** (owner, 16 Dec 2026): its job is to name who you are on with, so a long name takes a second line
-  (`index-team.css` → `.tv-onwith-name`).
+  names, a longer one taking a second line (never "…": accessibility, 22 Dec 2026), so three days fit beside it on a phone; on a computer
+  the column is 108px. **"Who's on with me" wraps too** (owner, 16 Dec 2026; `index-team.css` → `.tv-onwith-name`).
 - **A bar of words and buttons wraps when it runs out of room** (Admin's Unsaved bar: the words keep an `8em` floor, so at the normal size it
   is one line, and at large text the buttons drop beneath the words).
 - **Check 320px, 375px, ×1.3 text and a 667px-tall screen** before calling anything done — and **2× text**, Android's largest, through
@@ -1275,7 +1274,6 @@ For a whole new screen. A new control on an existing screen needs only §0.
 | Coloured initials in the name picker | a colour from the letters of a name means nothing, and the initials repeat the name beside them |
 | Full-width navy pills for Pay's Earlier and Later | "very dated": they are the arrow circles |
 | Solid navy arrow circles | as loud as Save, on every page that has a date (1.1; §4.2) |
-| Team's long names on two lines | "squished onto two lines" |
 
 ---
 

@@ -171,8 +171,8 @@ Three ways to fix one. Reach for the first:
 makes the text say what the screen does. Ask axe's own functions inside the page when reading the rule
 says it should already pass.
 
-**States the gate had not scanned** — the Team view and both armed bulk deletes (the five-second
-confirm held open) — are scanned now. The Team view's scan also found `scrollable-region-focusable`
+**States the gate had not scanned** — the Team view and both armed bulk
+deletes — are scanned now. The Team view's scan also found `scrollable-region-focusable`
 on a phone: `#gradeTabPanel` scrolls sideways below desktop width, so it is a tab stop (`tabindex="0"`,
 as the ARIA tabs pattern advises) with an inset focus ring, and the page's arrow shortcut leaves the
 focused panel's ← → alone — a scan cannot see that, so `e2e/calendar-team-view.spec.js` → "→ on the

@@ -22,7 +22,7 @@ const DESK = !!process.env.DESK;
 test.use(DESK ? { isMobile: false, hasTouch: false, deviceScaleFactor: 1 } : { isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
 
 const PAGES = ['/', '/admin.html', '/settings.html', '/paycalc.html', '/newlink.html', '/operations.html',
-    '/links-selector.html?proposal=LC-26-T10&line=7', '/link-designer.html'];
+    '/links-selector.html?proposal=LC-26-T10&line=7'];
 const only = process.env.PG?.split(',');
 
 for (const url of PAGES) {

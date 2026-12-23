@@ -31,7 +31,7 @@ once step 2's functions deploy has finished.
 
 ## Step 2 — Regenerate `functions/roster-members.json`, ship it, and wait for the functions deploy (ALWAYS — including Management)
 
-- [ ] Run `npm run generate:roster-members` — regenerates `functions/roster-members.json` from `roster-data.js`. **In the same commit as the `roster-member-data.js` change**; the sync is verified by `generated-copies.test.mjs` (it is the same command as `npm run generate:copies`).
+- [ ] Run `npm run generate:copies` — regenerates `functions/roster-members.json` from `roster-data.js`. **In the same commit as the `roster-member-data.js` change**; the sync is verified by `generated-copies.test.mjs`.
 - [ ] Bump the version, push, and once it is on `main` **wait for Deploy Firebase Functions to finish green** — step 3 reads what it deploys.
 
 That file carries several things, two of which a new starter depends on, which is why this step is unconditional — Management included, because skipping it for them is the direction that costs an outage:
@@ -107,8 +107,8 @@ has no idea any of it is there; the only thing that closes that gap is somebody 
 
 Copy the file into the email body as HTML and work through the checklist in its opening comment.
 The general template carries the placeholders (preferred name, roster name, grade, surname password)
-and two either/or blocks — a new-starter vs existing-staff opening, and a Pay Calculator
-section that differs by grade. **That second one is the one that goes out wrong**: the calculator is
+and three choices — the opening, What it does, and the Pay Calculator section for the
+grade. **The last is the one that goes out wrong**: the calculator is
 built on the CEA and CES hourly rates, so the positive version promises a Dispatcher something that
 cannot work.
 

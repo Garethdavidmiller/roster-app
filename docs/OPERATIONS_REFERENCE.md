@@ -772,7 +772,7 @@ failure on the shared `deploy-failure` issue. It stands down if Pages is switche
 branch, which is what the root `.nojekyll` is for. By hand: Actions → "Deploy GitHub Pages mirror" → Run
 workflow, from `main`; it publishes the newest commit Hosting released, never main's tip.
 
-**Turning Pages off — the owner's, no deadline.** In one change, in this order:
+**Turning Pages off — on 31 January 2027** (owner, 23 Dec 2026). In one change, in this order:
 
 1. ~~Move the New link PDFs into a served folder~~ — done 20 Dec 2026 (`newlink-pack/`, `PACK_BASE`).
 2. **Turn off Pages** (Settings → Pages) and delete `.github/workflows/deploy-mirror.yml` and `.nojekyll` in

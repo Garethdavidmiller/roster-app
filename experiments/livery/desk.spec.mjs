@@ -28,7 +28,6 @@ const PAGES = [
     ['newlink', '/newlink.html'],
     ['selector', '/links-selector.html?proposal=LC-26-T10&line=7'],
     ['operations', '/operations.html'],
-    ['linkdesigner', '/link-designer.html'],
     ['guide', '/staff-guide.html'],
     ['about', '/', async p => { await p.evaluate(() => { const o = document.getElementById('iconLightbox'); o?.classList.add('visible', 'open'); }); await p.waitForTimeout(700); }],
     ['menu', '/', async p => { if (await p.locator('#navMenuBtn').isVisible()) await p.locator('#navMenuBtn').click(); await p.waitForTimeout(700); }],

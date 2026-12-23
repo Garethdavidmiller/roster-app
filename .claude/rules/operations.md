@@ -7,14 +7,14 @@ paths:
   - "test/operations-*.test.mjs"
   - "al-leave-*.js"
   - "al-line-move*.js"
-  - "test/al-leave-*.test.mjs"
+  - "test/al-l*.test.mjs"
   - "test/leave-file-*.test.mjs"
-  - "e2e/operations.spec.js"
+  - "e2e/operations*.spec.js"
 ---
 # Operations page — area decisions
 
 The Operations page is `operations.html`, `operations.css` and the `operations-*.js` modules, plus the
-Annual Leave sheet's pure modules (`al-leave-*.js`). It is the ADMIN's page: everything on it is an app
+Annual Leave sheet's and booked-leave cards' pure modules (`al-leave-*.js`, `al-line-move*.js`). It is the ADMIN's page: everything on it is an app
 or account matter, so its copy says "the admin" (CLAUDE.md → Staff-facing wording conventions). Written
 24 Nov 2026 from what the modules' own headers already decided — they keep the reasoning, this file
 routes to it. The working procedures (how to run a reset, a leave sheet, a rotation) are

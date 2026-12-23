@@ -517,6 +517,11 @@ can create and compare designs. All four were checked first.
 - **Not chosen:** leaving it until February (the cost ran on for no gain once the archive was proved), or keeping the page
   and removing only its tests (code nobody tests is worse than none).
 
+## Releases stay as frequent as they are (owner, 23 Dec 2026)
+
+An outside review, and a session since, advised batching releases, because each one updates every installed device. **Declined.**
+What softens a release stays: the reload waits until the page is hidden, and "After a release" on App Speed times it. Do not re-propose.
+
 ## "Fill from calendar": five behaviours that stay (owner, 22 Dec 2026)
 
 The Pay review asked; the owner's answer to all five was "stay as is". Do not re-raise them as faults.

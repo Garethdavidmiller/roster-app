@@ -15,7 +15,7 @@ A livery is a train's colour scheme. This one gives the roster its own.
 > photograph and measure the real pages: the guide's §10 lists them, and only those are kept working. The rest drew Satin
 > over the previous design from source files that went when each page moved, so they no longer run (21 Dec 2026):
 > `satinpage`, `calstates`, `teamsatin`, `daysatin`, `alsatin`, `onwith`, `navpanel`, `overlays`, `viewers`, `admin`,
-> `adminstates`, `settingssatin`, `selectorsatin`, `newlinksatin` and `paysatin`, with `satin-checks.mjs`' `SATIN_*` switches.
+> `adminstates`, `settingssatin`, `selectorsatin`, `newlinksatin`, `paysatin` and `ldsatin` (its page has gone), with `satin-checks.mjs`' `SATIN_*` switches.
 
 ## Run it
 

@@ -19,7 +19,7 @@
  */
 
 /** The comment lines that open and close the generated region. */
-export const EXPORTS_START = '<!-- exports:start — written by `npm run generate:file-index` from the code; never edit by hand -->';
+export const EXPORTS_START = '<!-- exports:start — written by `npm run generate:copies` from the code; never edit by hand -->';
 export const EXPORTS_END = '<!-- exports:end -->';
 
 /** A generated export line. */
