@@ -63,6 +63,11 @@
  * out here from shared.css and compared, and each size, corner and line height is held to
  * SATIN_DESIGN_LANGUAGE.md §6.13.
  *
+ * A Satin colour can still be the WRONG one: an Early drawn in Late's blue passes a palette. So the last test holds each
+ * coloured thing to its meaning (owner, 23 Dec 2026) — a day in the example week to its kind's colour, emoji and word,
+ * and a row, a section or a note to the page or status it names. The email had lost nearly all its colour with every
+ * value in it still Satin's, which is what that test is for.
+ *
  * ── WHAT IT CANNOT SEE ──────────────────────────────────────────────────────────────────────────
  *
  * Whether the wording is RIGHT, only that the five copies agree. The header comments, which differ
@@ -72,7 +77,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
-import { CONFIG, gradeForRole } from '../roster-data.js';
+import { CONFIG, gradeForRole, shiftBadgeParts } from '../roster-data.js';
 import { WELCOME_TEMPLATE as GENERAL, WELCOME_COPIES as COPIES, OTHER_STAFF } from '../scripts/generate-copies.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -171,11 +176,14 @@ test('the card fits a phone, and classic Outlook still gets 600px, in all five f
         assert.deepEqual(tooWide, [], `${file} has something fixed wider than a ${PHONE}px phone`);
         // Classic Outlook ignores max-width, so the card sits inside a table only Outlook reads.
         const mso = raw.match(/<!--\[if mso\]>[\s\S]*?<!\[endif\]-->/g) || [];
-        assert.equal(mso.length, 2, `${file} should open and close Outlook's 600px wrapper, once each`);
+        // The example week inside it has Outlook's own row of seven cells, so the wrapper is the first and the last.
+        const forOutlook = mso.join('');
+        for (const tag of ['table', 'tr', 'td']) assert.equal(forOutlook.split(`<${tag}`).length, forOutlook.split(`</${tag}>`).length,
+            `${file}: what only Outlook reads opens and closes a different number of <${tag}>s`);
         assert.match(mso[0], /<table\b[^>]*width="600"/, `${file}: Outlook's wrapper should hold the card at 600px`);
-        assert.match(mso[1], /<\/td><\/tr><\/table>/, `${file}: Outlook's wrapper should close after the card`);
+        assert.match(mso[mso.length - 1], /<\/td><\/tr><\/table>/, `${file}: Outlook's wrapper should close after the card`);
         const at = raw.search(/<table\b[^>]*max-width:600px/);   // the card's tag, not a header's mention
-        assert.ok(raw.indexOf(mso[0]) < at && at < raw.indexOf(mso[1]), `${file}: Outlook's wrapper should surround the card`);
+        assert.ok(raw.indexOf(mso[0]) < at && at < raw.lastIndexOf(mso[mso.length - 1]), `${file}: Outlook's wrapper should surround the card`);
         // The big one-word box may wrap when it must.
         for (const [label, slot] of [['password', '{{PASSWORD}}']]) {
             const box = seen.match(new RegExp(`<div\\b[^>]*>${slot.replace(/[{}]/g, '\\$&')}</div>`));
@@ -229,17 +237,34 @@ function rgbOf([L, a, b]) {
 /** `color-mix(in oklab, var(token) N%, white)`. @param {string} token @param {number} n */
 const tint = (token, n) => rgbOf(labOf(token).map((v, i) => v * n / 100 + (i ? 0 : 1 - n / 100)));
 
+/** Two tokens mixed in OKLAB: `color-mix(in oklab, var(a) N%, var(b))`. @param {string} a @param {number} n @param {string} b */
+const mixed = (a, n, b) => rgbOf(labOf(a).map((v, i) => v * n / 100 + labOf(b)[i] * (1 - n / 100)));
+/** Whether a typed hex is this colour, to a rounding. @param {string} hex @param {number[]} rgb */
+const isColour = (hex, rgb) => rgb.every((c, i) => Math.abs(c - parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16)) <= 1);
+/** The kinds of day the example week draws: the token of each, and its ink (§3.2). Rest is outlined, so it has neither. */
+const LATE_INK = mixed('--blue-sky', 78, '--primary-blue');
+/** @type {Record<string, { k: string, ink: number[] }>} */
+const KINDS = {
+    'badge-early': { k: '--orange', ink: rgbOf(labOf('--orange-text')) },
+    'badge-late':  { k: '--blue-sky', ink: LATE_INK },
+    'badge-al':    { k: '--al', ink: rgbOf(labOf('--al-text')) },
+    'badge-rdw':   { k: '--rdw', ink: rgbOf(labOf('--rdw-text')) },
+};
+
 test('every colour, size, corner and line height is Satin\'s, in all five files', () => {
     const navy = '--primary-blue';
     const muted = +(sharedCss.match(/--on-navy-muted:\s*rgba\(255, 255, 255, ([\d.]+)\)/)?.[1] ?? NaN);
     /** @type {Record<string, number[]>} */
     const palette = {
         'white': [255, 255, 255],
-        ...Object.fromEntries([navy, '--text-dark', '--text-mid', '--surface', '--border-light', '--orange-text']
+        ...Object.fromEntries([navy, '--text-dark', '--text-mid', '--surface', '--border-light', '--border-mid', '--orange-text',
+            '--al-text', '--rdw-text', '--accent-gold', '--success-text']
             .map(t => [t, rgbOf(labOf(t))])),
         ...Object.fromEntries([4, 5, 7, 13].map(n => [`navy ${n}%`, tint(navy, n)])),
-        ...Object.fromEntries([['--orange', 10], ['--orange', 40], ['--accent-gold', 16], ['--accent-gold', 46], ['--green', 16], ['--green', 46]]
+        ...Object.fromEntries([['--orange', 10], ['--orange', 40], ['--green', 10], ['--green', 38],
+            ...['--orange', '--blue-sky', '--al', '--rdw', '--accent-gold', '--green', '--indigo'].flatMap(t => [[t, 16], [t, 46]])]
             .map(([t, n]) => [`${t} ${n}%`, tint(/** @type {string} */ (t), /** @type {number} */ (n))])),
+        'Late\'s ink': LATE_INK,
         '--on-navy-muted over navy': rgbOf(labOf(navy)).map(c => c * (1 - muted) + 255 * muted),
         'the button\'s dark-mode ring (§6.13)': [0x4a, 0x6a, 0x8c],
     };
@@ -259,9 +284,62 @@ test('every colour, size, corner and line height is Satin\'s, in all five files'
             ['corner', /border-radius:([^;"]+)/g, ['24px 24px 0 0', '14px', '12px', '10px', '7px']],
         ])) assert.deepEqual(found(re).filter(v => !(/** @type {readonly string[]} */ (allowed)).includes(v)), [],
             `${file} has a ${what} that is not one of §6.13's`);
-        // Words that run to a second line run at 1.4; a title or the password is one line, set closer.
-        for (const m of html.matchAll(/font-size:(\d+)px;line-height:([\d.]+);(?![^"]*font-weight:700)/g)) {
+        // Words that run to a second line run at 1.4; a title, the password, or a day's word and times (11 and 12px/600) is
+        // one line, set closer.
+        for (const m of html.matchAll(/font-size:(\d+)px;line-height:([\d.]+);(?![^"]*font-weight:700)(?!font-weight:600;color:#\w{6};(?:padding:2px|white-space:nowrap))/g)) {
             if (m[1] !== '16') assert.equal(m[2], '1.4', `${file}: ${m[1]}px words are set at ${m[2]}, and Satin's reading line is 1.4`);
+        }
+    }
+});
+
+test('every coloured thing wears the colour of what it means, in all five files', () => {
+    const navyTile = [tint('--primary-blue', 5), tint('--primary-blue', 13)];
+    const tile = (/** @type {string} */ t) => [tint(t, 16), tint(t, 46)];
+    /** Each row, section and device the email names, and the page (or none, the navy tile) its tile stands for. */
+    const TILES = {
+        '📅': tile('--accent-gold'), '🏖️': tile('--al'), '👥': tile('--blue-sky'), '💷': tile('--green'), '⚙️': tile('--indigo'),
+        '📋': navyTile, '📘': navyTile, '📲': navyTile, '🗂️': navyTile, '📱': navyTile, '🍎': navyTile, '💻': navyTile,
+    };
+    for (const file of [GENERAL, ...Object.keys(COPIES)]) {
+        const html = read(file).replace(/^<!--[\s\S]*?-->/, '');
+        // ── the example week, day by day: what the app itself would call each one
+        const days = [...html.matchAll(/<!-- (\w{3}): ([^,]+?)(, with today's ring)? -->([\s\S]*?)<\/div><!--\[if mso\]>/g)];
+        assert.deepEqual(days.map(d => d[1]), ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], `${file}: the example week is not a week`);
+        assert.deepEqual(days.filter(d => d[3]).length, 1, `${file}: one day of the example week is today`);
+        for (const [, name, word, today, cell] of days) {
+            const times = [...cell.matchAll(/>(\d\d:\d\d)</g)].map(m => m[1]);
+            const code = { Rest: 'RD', AL: 'AL', RDW: 'RDW' }[word] ?? times.join('-');
+            const badge = shiftBadgeParts(code);
+            assert.ok(cell.includes(`>${badge.word}<`), `${file}, ${name}: ${code} is "${badge.word}" in the app`);
+            const box = /background:(#\w{6});border:(\d)px solid (#\w{6});border-radius:10px/.exec(cell);
+            assert.ok(box, `${file}, ${name}: its tile was not read`);
+            const ink = /font-weight:600;color:(#\w{6});padding:2px/.exec(cell)?.[1] ?? '#000000';
+            const kind = KINDS[badge.cls];
+            // Rest is outlined, on the sheet's own paper, and says no emoji: the month's own cell.
+            const fill = kind ? tint(kind.k, 16) : rgbOf(labOf('--surface'));
+            const edge = today ? rgbOf(labOf('--accent-gold')) : kind ? tint(kind.k, 46) : rgbOf(labOf('--border-mid'));
+            assert.ok(isColour(box[1], fill), `${file}, ${name}: ${word}'s fill is ${box[1]}, not its kind's`);
+            assert.ok(isColour(box[3], edge), `${file}, ${name}: its edge is ${box[3]}, not ${today ? "today's gold" : `${word}'s`}`);
+            assert.equal(box[2], today ? '2' : '1', `${file}, ${name}: a ring for today and a hairline for the rest`);
+            assert.ok(isColour(ink, kind ? kind.ink : rgbOf(labOf('--text-mid'))), `${file}, ${name}: ${word} is written in ${ink}`);
+            assert.equal(cell.includes(badge.emoji), Boolean(kind), `${file}, ${name}: ${badge.emoji} is ${word}'s mark in the app`);
+        }
+        // ── the tiles
+        const seen = [...html.matchAll(/background:(#\w{6});border:1px solid (#\w{6});border-radius:10px;font-size:16px;line-height:1\.3;">([^<]+)</g)];
+        assert.ok(seen.length >= 9, `${file}: its tiles were not read`);
+        for (const [, fill, edge, emoji] of seen) {
+            const want = TILES[/** @type {keyof typeof TILES} */ (emoji)];
+            assert.ok(want, `${file}: ${emoji} has no meaning recorded here, so nobody has said what colour it should be`);
+            assert.ok(isColour(fill, want[0]) && isColour(edge, want[1]), `${file}: ${emoji} is on ${fill}/${edge}, not its own page's colour`);
+        }
+        // ── the notes: a warning says ⚠ in orange, good news ✓ in green
+        for (const [what, mark, token, edge, ink] of /** @type {const} */ ([
+            ['a warning', '&#9888;', '--orange', 40, '--orange-text'], ['good news', '&#10003;', '--green', 38, '--success-text'],
+        ])) {
+            const boxes = [...html.matchAll(new RegExp(`background:(#\\w{6});border:1px solid (#\\w{6});border-radius:10px;">\\s*<tr><td[^>]*>\\s*<strong style="color:(#\\w{6});">${mark}`, 'g'))];
+            assert.ok(boxes.length, `${file} has no box for ${what}, or not in the form this reads`);
+            for (const b of boxes) assert.ok(isColour(b[1], tint(token, 10)) && isColour(b[2], tint(token, edge)) && isColour(b[3], rgbOf(labOf(ink))),
+                `${file}: ${what} is drawn in ${b.slice(1, 4).join(' ')}`);
         }
     }
 });
