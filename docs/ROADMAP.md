@@ -399,6 +399,23 @@ each its own release:
 5. **Two shared helpers that page alone called:** `promptDialog` (`overlay.js`) and `openOptionSheet` (`select-sheet.js`).
    Remove them, or keep them for the next page that needs one.
 
+### Files and folders — the app in a folder of its own
+**Status:** Planned (owner, 23 Dec 2026) · **Owner:** Gareth · **Trigger:** Balanced V6 is on the roster, and GitHub Pages is off
+(steps 1 and 3) · **Review:** 31 March 2027
+
+The names are right (a prefix like `paycalc-` does a folder's job, and `FILE_INDEX.md` routes); the top folder is not: 414
+files, about 395 of them the app's, among the tools and settings. In order, each its own release:
+
+1. **The app in `app/`**, and `hosting.public` pointed at it. Today everything is published unless `firebase.json`'s `ignore`
+   list names it, so a new private file could go public by mistake; then only what is inside is. No web address changes and
+   the app's own imports stand; the paths in tests, scripts, workflows and `.claude/rules` globs move. After Pages, which
+   publishes from the top folder.
+2. **`docs/links-26` to the Link Designer's repository** — 38 MB of the 86 (`LINK_DESIGNER_MOVE_PLAN.md`, already agreed).
+3. **The Calendar's `index-*.css` files take the `calendar-` prefix** its code has. With step 1.
+4. **Finished plans to `docs/archive/`, spent `experiments/` deleted** — each checked first: tests and rules cite some.
+
+**Not a folder per page:** well over a thousand imports would change, for nothing a member of staff would see.
+
 ### Calendar export — WebCal subscription
 **Status:** Conditional · **Trigger:** at least a few staff ask · **Effort:** small-to-medium (not "~1 day")
 
