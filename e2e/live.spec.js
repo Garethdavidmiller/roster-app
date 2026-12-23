@@ -187,7 +187,7 @@ test('live: pages · a computer is sent to "We\'ve moved"', async ({ page }) => 
     const go = await page.locator('#mmGo').getAttribute('href');
     console.log(`  pages · computer: HTTP ${resp?.status()} · mode ${direct ? 'DIRECT' : 'RELAYED'} · landed ${new URL(page.url()).pathname} · button ${go} · console errors ${errs.length}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('We’ve moved');
-    expect(go).toBe('https://myb-roster.web.app/admin.html');
+    expect(go).toBe('https://myb-roster.web.app/admin.html?from=old');   // it says who came in this way (old-address.js)
     expect(errs, 'console errors on the moved page').toEqual([]);
 });
 
@@ -207,7 +207,7 @@ for (const target of TARGETS) test.describe(target.phone ? 'on a phone' : 'on a 
             console.log(`  ${target.name} (closed): HTTP ${resp?.status()} · mode ${direct ? 'DIRECT' : 'RELAYED'} · landed ${new URL(page.url()).pathname} · button ${go} · console errors ${errs.length}`);
             await expect(page.getByRole('heading', { level: 1 })).toHaveText('We’ve moved');
             await expect(page.locator('#mmPhone')).toBeVisible();
-            expect(go).toBe(`${FIREBASE}/${asked}`);
+            expect(go).toBe(`${FIREBASE}/${asked}?from=old`);
             expect(errs, 'console errors on the moved page').toEqual([]);
             return;
         }
