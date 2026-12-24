@@ -177,7 +177,7 @@
     margin-bottom: 12px;
   }
 
-  /* ── THE ? PANELS ── the shared Tips panel (#tipsLightbox, shared.css → "Tips lightbox content"), raised
+  /* ── THE ? PANELS ── the shared Tips panel (#tipsLightbox, shared-cards.css → "Tips lightbox content"), raised
      for this page as the sheet it replaced was; nothing of its look is restated here. */
   #tipsLightbox { z-index: var(--z-notice); }
 

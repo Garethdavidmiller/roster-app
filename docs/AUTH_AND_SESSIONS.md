@@ -362,7 +362,7 @@ locks out the middle tier.
 
 - **The `manager` bypass is load-bearing** — managers book leave, absence and shifts on behalf every day — and so is `admin`
   (on-behalf bookings, every `source: 'roster_import'` row). **Never grant managers `admin: true`**: it reaches the
-  master-admin-only collections the tier exists to deny. A manager's token carries `manager` only after Set up accounts and a
+  admin-only collections the tier exists to deny. A manager's token carries `manager` only after Set up accounts and a
   token refresh.
 - **The server-owned lists carry all three tiers** (`functions/roster-members.json`, generated from `roster-data.js` — B4), so
   a tampered client payload cannot promote itself. Count tiers from that file: managers carry `hidden: true`, so the visible

@@ -984,6 +984,7 @@ describe('what replacing would do, in a member’s words', () => {
     test('the receipt counts the payslips and names the copy, and holds none of its own', () => {
         assert.equal(receiptLine({ periods: 1 }, '2026-10-03T10:00:00Z'), 'Your figures are here: 1 payslip, from the copy saved on 3 October 2026. You can delete that file or message now.');
         assert.equal(receiptLine({ periods: 0 }, undefined), 'Your copy is restored. You can delete that file or message now.');
+        assert.equal(receiptLine({ periods: 0 }, '2026-10-03T10:00:00Z'), 'Your copy, saved on 3 October 2026, is restored. You can delete that file or message now.');
     });
 
     test('a file with nothing of ours in it says what to look for', () => {

@@ -49,7 +49,7 @@ export const PREMIUM_NOTICE = {
         id: 'hpp_2526_2', section: 'Pay', date: '25 Dec 2026',   // the same id on a new day replaces the earlier record (notice-archive.js)
         title: 'Get your premium estimate right',
         body: 'Your 15\u00a0January\u00a02027 payslip carries the 2025/26 Holiday Pay Premium. A rough estimate of it is too '
-            + 'high until last January’s is taken out, by about £8 for every £100 of that one. On the Pay page (☰\u00a0then 💷\u00a0Pay), open 🏖️\u00a0Holiday Pay '
+            + 'high until January\u00a02026’s is taken out, by about £8 for every £100 of that one. On the Pay page (☰\u00a0then 💷\u00a0Pay), open 🏖️\u00a0Holiday Pay '
             + 'Premium and fill in the box called Holiday Pay Premium on your 16\u00a0January\u00a02026 payslip, with the figure from that '
             + 'payslip. Not made one yet? Choose Rough estimate there, and type the Year to Date Taxable Pay from your '
             + '13\u00a0March\u00a02026 payslip first.',   // no name or date breaks
