@@ -19,7 +19,8 @@ import { domFrom, installDom } from './fake-dom.mjs';
 const { store: _ls, refuse: { read: _failRead } } = installMemoryStorage();
 // session.js and paycalc-roster-suggestions.js reach firebase-client.js, which Node cannot load (paycalc-year-card.test.mjs).
 /** How often the pass asked who is signed in. */ let _whoAsked = 0;
-mock.module('../session.js', { namedExports: { getSession: () => { _whoAsked++; return null; } } });
+/** @type {{ name: string }|null} */ let _who = null;
+mock.module('../session.js', { namedExports: { getSession: () => { _whoAsked++; return _who; } } });
 mock.module('../paycalc-roster-suggestions.js', {
     namedExports: { getOverridesFetchState: () => 'loaded', resetOverrides: () => {}, getRosterSuggestion: () => null,
         fetchOverridesForPeriod: async () => 'loaded' },
@@ -29,6 +30,7 @@ const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycal
 const { createCalculate } = await import('../paycalc-price-and-paint.js');
 const { SK, ytdSrcKey } = await import('../paycalc-migrations.js');
 const { TAX_YEARS, firstPNumOf } = await import('../paycalc-calc.js');
+const { teamMembers } = await import('../roster-member-data.js');
 const { setUnread, unreadNow } = await import('../paycalc-store.js');
 
 const TY26 = /** @type {any} */ (TAX_YEARS.find((/** @type {any} */ t) => t.label === '2026/27'));
@@ -59,6 +61,47 @@ test('one pass asks storage who is signed in once, however many payslips it pric
     _whoAsked = 0;
     assert.equal(calculate(), true);
     assert.equal(_whoAsked, 1);
+});
+
+// THE FORM REACHES THE FIGURE. payslipGross is tested on its own (paycalc-calc.test.mjs); what only the pass can lose is
+// what it hands over: a row, the payslip's own bank holiday or Boxing Day, the rate, or a joiner's share. £21.49 an hour,
+// £286.10 London Allowance, worked by hand.
+describe('the pass prices what is on the form, for the payslip on screen and the member signed in', () => {
+    const type = (/** @type {Record<string, string>} */ boxes) => {
+        for (const [id, v] of Object.entries(boxes)) /** @type {HTMLInputElement} */ (doc.getElementById(id)).value = v;
+    };
+    const show = (/** @type {number} */ nth) => {
+        /** @type {HTMLElement} */ (doc.getElementById('periodSelect')).innerHTML = `<option value="${firstPNumOf(TY26) + nth}" selected>x</option>`;
+    };
+    const grossShown = () => doc.querySelector('#summary [data-row="sum-total"] .val')?.textContent;
+    const EVERY_ROW = { satH: '5', bhH: '7', bhOtH: '3', otH: '2', rdwH: '8', sunH: '6', boxH: '9', otherAdj: '25' };
+
+    test('every row, Peer Training and a deduction, on the payslip holding Christmas', () => {
+        show(10); type(EVERY_ROW);
+        /** @type {HTMLElement} */ (doc.getElementById('peerVal')).textContent = '2';
+        const minus = createCalculate({ adjNegative: () => true, ytdRead: () => true, becomeUnread: () => {} });
+        assert.equal(minus(), true);
+        // 128h basic + 5, 7, 3, 2 and 8h × 1.25 + 6h × 1.5 + 9h × 3 + 2 days × 2h = 199.25h × £21.49, + £286.10 − £25.
+        assert.equal(grossShown(), '£4,542.98');
+    });
+
+    test('the same rows on the payslip before it: no bank holiday or Boxing Day, so those hours pay nothing', () => {
+        show(9); type(EVERY_ROW);
+        assert.equal(calculate(), true);
+        // 135h basic + 5, 2 and 8h × 1.25 + 6h × 1.5 = 162.75h × £21.49, + £286.10 + £25.
+        assert.equal(grossShown(), '£3,808.60');
+    });
+
+    test('somebody who started on the Monday halfway through the payslip is priced on half of it', () => {
+        const joiner = { ...teamMembers[0], name: 'I. Nvented', role: 'CEA', startDate: new Date(2026, 10, 30), rosterChanges: undefined };
+        teamMembers.push(/** @type {any} */ (joiner)); _who = { name: joiner.name };
+        try {
+            _ls.set(`myb_pc_${joiner.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_grade`, 'cea');
+            show(9);
+            assert.equal(calculate(), true);
+            assert.equal(grossShown(), '£1,647.35');   // 14 days of 28 (calcProRateFactor)
+        } finally { teamMembers.pop(); _who = null; }
+    });
 });
 
 describe('the pass prices on nothing it could not read', () => {

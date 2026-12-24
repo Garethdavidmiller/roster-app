@@ -3,7 +3,7 @@
 // Run with: node scripts/run-tests.mjs test/paycalc-calc.test.mjs
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fmt } from '../paycalc-format.js';
 import {
@@ -14,7 +14,6 @@ import {
   readTaxCode, pricePayslip, takeHomeInputs, periodInTaxYear, payslipGross,
 } from '../paycalc-calc.js';
 import { parseSmartFloatOrNull } from '../number-utils.js';
-import { publicNames } from './lib/source-scan.mjs';
 // Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 // ── THE REAL PAYSLIP FIXTURE IS OPTIONAL, AND ITS ABSENCE IS LOUD ──────────────────────
@@ -862,30 +861,6 @@ describe("calculate()'s own lines — a joiner's payslip, and the rows a payslip
     approx(peer.gross, 3294.70 + 85.96, 'and it is in the gross');
     approx(payslipGross(DEC18, TY2627, { ...lookups, peerDays: 0, otherAdj: -25 }).gross, 3294.70 - 25, 'a deduction typed as the adjustment');
     approx(payslipGross(DEC18, TY2627, { ...lookups, peerDays: 2, otherAdj: 12.5 }).gross, 3294.70 + 85.96 + 12.5, 'both together');
-  });
-
-  test('calculate() hands payslipGross the page\'s own lookups', () => {
-    // The page's half of the rules above: what it hands over is the real thing, so a stand-in (a factor of 1, a
-    // full 140 hours, a check that always says yes, a typed rate) cannot take its place. Held by the functions'
-    // exported names; what the pass calls its own variables is its business.
-    const src = readFileSync(new URL('./paycalc-price-and-paint.js', REPO_ROOT_URL), 'utf8');
-    const app = publicNames(src);
-    const call = /=\s*payslipGross\(\s*([\w$]+)\s*,\s*([\w$]+)\s*,\s*\{([^{}]*)\}\s*\)/.exec(app);
-    assert.ok(call, 'calculate() no longer prices the payslip on screen through payslipGross');
-    const [, payslip, taxYear, handed] = call;
-    const given = Object.fromEntries(handed.split(',').map(s => s.trim()).filter(Boolean)
-      .map(s => { const [key, value = key] = s.split(/\s*:\s*/); return [key, value]; }));
-    const { rate, peerDays, otherAdj, ...lookups } = given;
-    assert.deepEqual(lookups, { hours: 'hhmmDec', hasBankHoliday: 'hasBankHoliday', hasBoxingDay: 'hasBoxingDay',
-      getProRateFactor: 'getProRateFactor', getEffectiveContr: 'getEffectiveContr' }, 'a lookup is not the page\'s own');
-    /** The expression a variable of the pass is declared with; '' for anything but a declared name. @param {string} name */
-    const from = (name) => (/^[\w$]+$/.test(name) && new RegExp(`\\bconst\\s+${name}\\s*=\\s*([^;]+);`).exec(app)?.[1]) || '';
-    assert.match(from(payslip), /^periodByNum\(/, 'the payslip on screen');
-    assert.match(from(taxYear), /^taxYearForPeriod\(/, 'and its own tax year');
-    const settled = /^Math\.max\(\s*0\s*,\s*([\w$]+)\s*\)$/.exec(from(rate))?.[1] ?? '';
-    assert.match(from(settled), /^periodRate\([^()]*\)\.rate$/, 'the rate is not the one the settings give this payslip');
-    assert.match(from(peerDays), /getElementById\(\s*['"]peerVal['"]\s*\)/, 'the Peer Training days are not the stepper\'s');
-    assert.match(from(otherAdj), /^readOtherAdj\(/, 'the adjustment is not the form\'s');
   });
 });
 
