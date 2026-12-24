@@ -1,5 +1,3 @@
-
-
 # The new CEA link — its page, and bringing it into the roster
 
 *Not version-stamped; not a runtime asset.*
@@ -61,13 +59,12 @@ release:
 2. **Its length and reference Sunday** in `CONFIG` (`roster-data.js`): a `…_ROSTER_WEEKS` equal to the design's number of
    lines, and a `…_ROSTER_REFERENCE_DATE` at noon on a Sunday — the start Sunday is simplest — each classified in
    `public-data-classification.test.mjs`.
-3. **The type, everywhere the five are named today:** `getWeekNumberForDate` (length and reference Sunday) and
-   `getRosterForMember` (table, length, week prefix) in `roster-data.js`, and the member check in `calendar-member.js` (its
-   "Unknown rosterType" list). **An unknown type falls through to `main` silently**, drawing today's link under the new
-   name.
+3. **The type:** one row in `ROSTER_TYPES` (`roster-data.js`: table, length, week prefix, reference Sunday), and the member
+   check in `calendar-member.js` (`CYCLE_WEEKS`, and its "Unknown rosterType" words). **An unknown type falls through to `main`
+   silently**, drawing today's link under the new name.
 4. **The moves.** For each colleague on the owner's list (by CONTRACT, not line: a normal CEA contract on the bilingual link
    moves too; the CEA on a fixed pattern holds one of the 26 lines but keeps the fixed hours, Monday to Friday for now
-   (owner, 24 Dec 2026), so their row needs no entry unless that changes: ask again before the start)), ADD a `rosterChanges` entry
+   (owner, 24 Dec 2026), so their row needs no entry unless that changes: ask again before the start), ADD a `rosterChanges` entry
    `{ from: <start Sunday>, rosterType: '<new type>', currentWeek: <their line> }` after any existing ones. With the
    reference Sunday set to the start Sunday, `currentWeek` is simply their starting line (it is REFERENCE-ANCHORED:
    `.claude/rules/roster-data.md`).

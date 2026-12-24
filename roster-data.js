@@ -420,13 +420,12 @@ export function getSpecialDayBadges(date) {
 export function validateRosterPatterns(rosters = { weeklyRoster, bilingualRoster, fixedRoster, cesRoster, dispatcherRoster }) {
     const isRange = (/** @type {string} */ v) => { const [s, e, more] = String(v).split('-'); return more === undefined && isClockTime(s) && isClockTime(e ?? '') && s !== e; };
     const VALID_KEYWORDS = new Set(['RD', 'OFF', 'SPARE']);
-    const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
     const isBareFlavour = (/** @type {string} */ v) => Object.prototype.hasOwnProperty.call(OTHER_FLAVOURS, v);
     let errors = 0;
 
     for (const [rosterName, roster] of Object.entries(rosters)) {
         for (const [week, days] of Object.entries(roster)) {
-            for (const day of DAYS) {
+            for (const day of DAY_KEYS) {
                 const shift = /** @type {Record<string, any>} */ (days)[day];
                 if (shift === undefined) {
                     console.error(`[roster-data] validateRosterPatterns: ${rosterName} week ${week} is missing day '${day}'`);
@@ -571,6 +570,24 @@ export function getShiftBadge(timeStr, opts = /** @type {{showTime?: boolean, me
 // ── ROSTER LOOKUP ──
 
 /**
+ * EVERY ROSTER TYPE, ONE ROW EACH: its table, how many weeks it turns through, the words before its week number, and the
+ * Sunday a member's `currentWeek` counts from. A new type is a row here (docs/NEW_LINK_START.md → "When the new link
+ * starts"). `fixed` never turns, so it has no reference Sunday.
+ * @typedef {{ type: string, data: any, cycleLength: number, weekPrefix: string, referenceSunday?: Date }} RosterType
+ * @type {Readonly<Record<string, RosterType>>}
+ */
+const ROSTER_TYPES = Object.freeze({
+    main:       { type: 'main',       data: weeklyRoster,     cycleLength: CONFIG.MAIN_ROSTER_WEEKS,       weekPrefix: 'CEA Week',      referenceSunday: CONFIG.MAIN_ROSTER_REFERENCE_DATE },
+    bilingual:  { type: 'bilingual',  data: bilingualRoster,  cycleLength: CONFIG.BILINGUAL_ROSTER_WEEKS,  weekPrefix: 'BL Week',       referenceSunday: CONFIG.BILINGUAL_ROSTER_REFERENCE_DATE },
+    ces:        { type: 'ces',        data: cesRoster,        cycleLength: CONFIG.CES_ROSTER_WEEKS,        weekPrefix: 'CES Week',      referenceSunday: CONFIG.CES_ROSTER_REFERENCE_DATE },
+    dispatcher: { type: 'dispatcher', data: dispatcherRoster, cycleLength: CONFIG.DISPATCHER_ROSTER_WEEKS, weekPrefix: 'Dispatch Week', referenceSunday: CONFIG.DISPATCHER_ROSTER_REFERENCE_DATE },
+    fixed:      { type: 'fixed',      data: fixedRoster,      cycleLength: 1,                              weekPrefix: '' },
+});
+
+/** A type nobody knows reads as `main`; calendar-member.js reports one at start-up. @param {TeamMember} member */
+const rosterTypeOf = (member) => ROSTER_TYPES[member.rosterType] ?? ROSTER_TYPES.main;
+
+/**
  * A member's effective rosterType/currentWeek for a date, applying `rosterChanges`: the member unchanged, or a shallow
  * copy with the LATEST change whose `from` (midnight, inclusive) ≤ date overlaid, whatever the array's order (ascending
  * is still the authoring rule). A change's `currentWeek` is REFERENCE-ANCHORED (.claude/rules/roster-data.md). Only the
@@ -604,19 +621,9 @@ export function resolveMemberRoster(member, date) {
 export function getWeekNumberForDate(date, member) {
     if (!member) return 1; // safety fallback — should always be provided
     member = resolveMemberRoster(member, date);
-    const rosterType = member.rosterType || 'main';
+    const { cycleLength, referenceSunday } = rosterTypeOf(member);
     // Fixed rosters don't rotate: `currentWeek` selects the pattern (roster-cycle-data.js).
-    if (rosterType === 'fixed') return member.currentWeek || 1;
-
-    const cycleLength = rosterType === 'bilingual'   ? CONFIG.BILINGUAL_ROSTER_WEEKS
-                      : rosterType === 'ces'         ? CONFIG.CES_ROSTER_WEEKS
-                      : rosterType === 'dispatcher'  ? CONFIG.DISPATCHER_ROSTER_WEEKS
-                      : CONFIG.MAIN_ROSTER_WEEKS;
-
-    const referenceSunday = rosterType === 'bilingual'  ? CONFIG.BILINGUAL_ROSTER_REFERENCE_DATE
-                          : rosterType === 'ces'        ? CONFIG.CES_ROSTER_REFERENCE_DATE
-                          : rosterType === 'dispatcher' ? CONFIG.DISPATCHER_ROSTER_REFERENCE_DATE
-                          : CONFIG.MAIN_ROSTER_REFERENCE_DATE;
+    if (!referenceSunday) return member.currentWeek || 1;
 
     // Noon, against DST
     const noon = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0);
@@ -632,20 +639,14 @@ export function getWeekNumberForDate(date, member) {
  * The member's roster table and how it cycles.
  * @param {TeamMember|null|undefined} member  teamMembers entry
  * @param {Date}   [date]  applies any `rosterChanges` in force on it
- * @returns {{ type: string, data: any, cycleLength: number, weekPrefix: string }}
+ * @returns {RosterType}
  */
 export function getRosterForMember(member, date) {
     if (!member) {
         console.error('[roster-data] getRosterForMember called with null/undefined member');
-        return { type: 'main', data: weeklyRoster, cycleLength: CONFIG.MAIN_ROSTER_WEEKS, weekPrefix: 'CEA Week' };
+        return ROSTER_TYPES.main;
     }
-    if (date) member = resolveMemberRoster(member, date);
-    const t = member.rosterType || 'main';
-    if (t === 'fixed')      return { type: 'fixed',      data: fixedRoster,      cycleLength: 1,                           weekPrefix: '' };
-    if (t === 'ces')        return { type: 'ces',        data: cesRoster,        cycleLength: CONFIG.CES_ROSTER_WEEKS,      weekPrefix: 'CES Week' };
-    if (t === 'dispatcher') return { type: 'dispatcher', data: dispatcherRoster, cycleLength: CONFIG.DISPATCHER_ROSTER_WEEKS, weekPrefix: 'Dispatch Week' };
-    if (t === 'bilingual')  return { type: 'bilingual',  data: bilingualRoster,  cycleLength: CONFIG.BILINGUAL_ROSTER_WEEKS,  weekPrefix: 'BL Week' };
-    return { type: 'main', data: weeklyRoster, cycleLength: CONFIG.MAIN_ROSTER_WEEKS, weekPrefix: 'CEA Week' };
+    return rosterTypeOf(date ? resolveMemberRoster(member, date) : member);
 }
 
 /**
