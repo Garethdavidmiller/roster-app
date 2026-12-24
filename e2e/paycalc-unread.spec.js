@@ -97,18 +97,16 @@ test('paycalc: a payslip whose saved entries could not be read says so, shows no
     await page.evaluate(() => window.dispatchEvent(new StorageEvent('storage', { key: null })));   // another tab's prompt
     const clear = page.locator('#clearBtn');   // and Clear, its lock taken off, taps through to the delete
     await clear.evaluate((b) => { /** @type {HTMLButtonElement} */ (b).disabled = false; });
-    // The two taps ONE SECOND APART ON THE PAGE'S OWN CLOCK, however slow the runner (test audit, 22 Dec 2026). This
-    // was a real 700 ms sleep between taps on a clock that ran on: past the double-tap guard (paycalc-clear-confirm.js
-    // rule 2), but on a loaded runner the armed three seconds could run out before the second tap landed, and the
-    // label read below then failed with nothing wrong. Paused, only `runFor` moves the page's timers and its
-    // `performance.now()`, as in e2e/paycalc-saving.spec.js; the fixed day is put back after, for the rest of the test.
+    // The two taps ONE SECOND APART ON THE PAGE'S OWN CLOCK, however slow the runner: past the double-tap guard
+    // (paycalc-clear-confirm.js rule 2). Paused, only `runFor` moves the page's timers and its `performance.now()`, as in
+    // e2e/paycalc-saving.spec.js; the fixed day is put back after, for the rest of the test.
     await page.clock.pauseAt(new Date(DAY.getTime() + 60_000));
     await clear.click();
     await expect(clear).toHaveText(/Select again/);
     await page.clock.runFor(1000);
     await clear.click();
     // Read at once, not polled: the confirming tap disarms the button BEFORE the delete runs, so the idle label proves
-    // the tap reached the delete. One swallowed by the guard would leave the countdown up, and "untouched" below vacuous.
+    // the tap reached the delete. One swallowed by the guard would leave "Select again" up, and "untouched" below vacuous.
     expect(await clear.textContent(), 'the second tap confirmed the clear').toBe('Clear all entries');
     await page.clock.setFixedTime(DAY);   // timers run again, on the day the payslip was opened
     expect(await storedRaw(page), 'the stored figures are untouched').toBe(JSON.stringify(SAVED));
@@ -228,8 +226,9 @@ test('paycalc: a status read that fails after a save that read back says what wa
     // nothing (review of Release 6). Its reads are told by the function on the stack (`_paintSaveStatus`).
     await page.evaluate((k) => {
         const get = Storage.prototype.getItem;
+        /** @type {any} */ (window).__refused = 0;
         Storage.prototype.getItem = function (key) {
-            if (key === k && /_paintSaveStatus/.test(new Error().stack ?? '')) throw new DOMException('busy', 'UnknownError');
+            if (key === k && /_paintSaveStatus/.test(new Error().stack ?? '')) { /** @type {any} */ (window).__refused++; throw new DOMException('busy', 'UnknownError'); }
             return get.call(this, key);
         };
         /** @type {any} */ (window).__getItem = get;
@@ -237,6 +236,8 @@ test('paycalc: a status read that fails after a save that read back says what wa
     await page.locator('#sunH').fill('2');
     await expect.poll(async () => JSON.parse(await storedRaw(page) ?? 'null')?.sunH).toBe(2);
     await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    // Told by a function's NAME, so one renamed would refuse nothing and leave this passing for ever.
+    expect(await page.evaluate(() => /** @type {any} */ (window).__refused), 'premise: the status line’s reads were refused').toBeGreaterThan(0);
     await page.evaluate(() => { Storage.prototype.getItem = /** @type {any} */ (window).__getItem; });
 });
 
@@ -251,8 +252,10 @@ test('paycalc: a refused read of the calendar figures counts nothing as unsaved,
     expect(await page.locator('#hoursCard input.roster-suggested').count(), 'premise: gold figures on screen').toBeGreaterThan(0);
     await page.evaluate((k) => {   // every read the derivation makes fails from here
         const get = Storage.prototype.getItem;
+        const refused = /** @type {any} */ (window).__refused = { markUnsavedCalendarFigures: 0, unsavedCalendarCats: 0 };
         Storage.prototype.getItem = function (key) {
-            if (key === k && /markUnsavedCalendarFigures|unsavedCalendarCats/.test(new Error().stack ?? '')) throw new DOMException('busy', 'UnknownError');
+            const by = key === k ? (new Error().stack ?? '').match(/markUnsavedCalendarFigures|unsavedCalendarCats/)?.[0] : null;
+            if (by) { refused[by]++; throw new DOMException('busy', 'UnknownError'); }
             return get.call(this, key);
         };
     }, KEY);
@@ -261,6 +264,9 @@ test('paycalc: a refused read of the calendar figures counts nothing as unsaved,
     await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
     await expect(page.locator('#hoursCard input.roster-unsaved')).toHaveCount(0);
     await expect(page.locator('#rosterRows .roster-row--unsaved')).toHaveCount(0);
+    // Told by name, as above: both readers must have been refused, or this proves nothing about the one that was not.
+    const refused = await page.evaluate(() => /** @type {any} */ (window).__refused);
+    for (const [by, n] of Object.entries(refused)) expect(n, `premise: ${by}’s read was refused`).toBeGreaterThan(0);
 });
 
 test('paycalc: switching to a payslip whose read fails is the same: said, no estimate, nothing written, and Try again', async ({ page }) => {

@@ -18,15 +18,19 @@ import { LONG_SERVING, PAY_2026_27_DAY, PT_QUIET, AUDIT_DAY, payPageReady } from
 // Whole-app review, Oct 2026: a SETTING change (the loan plan, the pension scheme) ran the payslip's
 // autosave, which writes the whole form — the calendar's display-only suggestion with it (invariant 11:
 // viewing never persists) — and wrote over saved entries that could not be read.
-const changeSettings = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(() => {
-    const fire = (/** @type {string} */ id, /** @type {(el: any) => void} */ set) => {
-        const el = /** @type {any} */ (document.getElementById(id));
-        set(el); el.dispatchEvent(new Event('change', { bubbles: true }));
-    };
-    fire('studentLoan', el => { el.value = 'plan2'; });
-    fire('pgLoanCheck', el => { el.checked = true; });
-    fire('pensionOptOutCheck', el => { el.checked = true; });
-});
+const changeSettings = async (/** @type {import('@playwright/test').Page} */ page) => {
+    await payPageReady(page);   // the page's listeners are on: a change nothing heard would write nothing, and prove nothing
+    await page.evaluate(() => {
+        const fire = (/** @type {string} */ id, /** @type {(el: any) => void} */ set) => {
+            const el = /** @type {any} */ (document.getElementById(id));
+            set(el); el.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        fire('studentLoan', el => { el.value = 'plan2'; });
+        fire('pgLoanCheck', el => { el.checked = true; });
+        fire('pensionOptOutCheck', el => { el.checked = true; });
+    });
+    expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_sl')), 'premise: the settings were heard, and saved').toBe('plan2');
+};
 test('paycalc: changing a setting never saves the calendar\'s suggestion as entered hours', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-10-22T09:00:00Z'));
     await seedSession(page);
@@ -225,7 +229,8 @@ test('paycalc: "This tax year so far" says what is in and what is not in one qui
     const line = block.locator('.yearso-line');
     await expect(block.locator('.yearso-head')).toHaveText('This tax year so far');
     await expect(line).toHaveText('0 of 10 paid payslips entered. Not entered yet: 10 Apr, 8 May, 5 Jun, 3 Jul and 6 more. Fill these from your calendar');
-    await expect(block.locator('.yearso-count'), 'no count pill: the count is in the line').toHaveCount(0);
+    // The heading and the line are all there is: no count pill, no list, no button of its own (each was once here).
+    expect(await block.evaluate(b => [...b.children].map(c => c.className.split(' ').pop()))).toEqual(['yearso-head', 'yearso-line']);
     const act = line.locator('#fillYearBtn');
     await expect(act).toHaveText('Fill these from your calendar');
     const m = await act.evaluate(el => {
