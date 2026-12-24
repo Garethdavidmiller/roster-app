@@ -49,31 +49,40 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 const css = sheetFiles('index.css').map(f => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8')).join('\n')
     .replace(/\/\*[\s\S]*?\*\//g, '');
 
-/** Every `selector { body }` pair in the sheet, media blocks flattened. */
-function rules(/** @type {string} */ text) {
-    const out = [];
-    const re = /([^{}]+)\{([^{}]*)\}/g;
-    let m;
-    while ((m = re.exec(text))) {
-        const selector = m[1].trim().split('\n').pop()?.trim() ?? '';
-        if (selector.startsWith('@')) continue;
-        out.push({ selector, body: m[2] });
+/**
+ * Every style rule with the at-rules it sits inside, outermost first, its selector list whole: the member
+ * select's own rule is one of a list written over two lines.
+ */
+function nestedRules(/** @type {string} */ text) {
+    /** @type {{ selector: string, body: string, at: string[] }[]} */ const out = [];
+    /** @type {string[]} */ const open = [];
+    let start = 0;
+    for (let i = 0; i < text.length; i++) {
+        if (text[i] === '}') { open.pop(); start = i + 1; continue; }
+        if (text[i] !== '{') continue;
+        const prelude = text.slice(start, i).trim();
+        start = i + 1;
+        if (prelude.startsWith('@')) { open.push(prelude); continue; }
+        const end = text.indexOf('}', i);
+        out.push({ selector: prelude.replace(/\s+/g, ' '), body: text.slice(i + 1, end), at: [...open] });
+        i = end;
+        start = end + 1;
     }
     return out;
 }
-const RULES = rules(css);
+const NESTED = nestedRules(css).filter(r => !r.at.some(a => a.startsWith('@keyframes')));
+/** The selectors a rule lists, one by one. */
+const selectorsOf = (/** @type {{ selector: string }} */ r) => r.selector.split(',').map(s => s.trim());
 
 test('1. every control-group MODIFIER is written under `.controls`, so no bare rule can outrank it', () => {
-    const offenders = RULES
-        .filter(r => /\.control-group--/.test(r.selector))
-        .flatMap(r => r.selector.split(',').map(s => s.trim()))
-        .filter(s => /\.control-group--/.test(s) && !/(^|\s)\.controls \.control-group--/.test(s));
+    const modifiers = NESTED.flatMap(selectorsOf).filter(s => /\.control-group--/.test(s));
+    assert.ok(modifiers.length >= 1, 'premise: the sheet has a modifier');
+    const offenders = modifiers.filter(s => !/(^|\s)\.controls \.control-group--/.test(s));
     assert.deepEqual(offenders, [], `unprefixed modifier rule(s): ${offenders.join(' | ')}`);
 });
 
 test('2. no rule declares `gap` on a control group — it is `--cg-gap`, set, never `gap`, declared', () => {
-    const groupRules = RULES.filter(r => /(^|[\s,])\.control-group(--[\w-]+)?\s*$/.test(r.selector)
-        || /^\.controls \.control-group(--[\w-]+)?$/.test(r.selector));
+    const groupRules = NESTED.filter(r => selectorsOf(r).some(s => /(^|[\s>])\.control-group(--[\w-]+)?$/.test(s)));
     assert.ok(groupRules.length >= 3, 'the base rule and the modifiers are all present');
     const base = groupRules.find(r => r.selector === '.control-group');
     assert.ok(base, 'the base .control-group rule exists');
@@ -84,8 +93,9 @@ test('2. no rule declares `gap` on a control group — it is `--cg-gap`, set, ne
 });
 
 test('3. the member select carries no max-width under its group (the cyclic-percentage case)', () => {
-    const offenders = RULES.filter(r => /control-group--stacked\s+select/.test(r.selector) && /max-width/.test(r.body));
-    assert.deepEqual(offenders.map(r => r.selector), []);
+    const rules = NESTED.filter(r => selectorsOf(r).some(s => /control-group--stacked\s+select/.test(s)));
+    assert.ok(rules.length >= 1, 'premise: the select is styled under its group');
+    assert.deepEqual(rules.filter(r => /max-width/.test(r.body)).map(r => r.selector), []);
 });
 
 // A grid since Satin, so nothing wraps out of it: the title's own column takes the width the two arrows leave, and may
@@ -123,29 +133,6 @@ test('6. no keyframe animates a custom property, in any stylesheet', () => {
 
 // ── THE SCALES (whole-app review, 10 Nov 2026) ───────────────────────────────────────────────────────
 
-/**
- * Every style rule with the at-rules it sits inside, outermost first, its selector list whole. `rules()`
- * above flattens media blocks, which is right for 1–6 and wrong where the CONTEXT is the point (a print
- * block, a hover gate).
- */
-function nestedRules(/** @type {string} */ text) {
-    /** @type {{ selector: string, body: string, at: string[] }[]} */ const out = [];
-    /** @type {string[]} */ const open = [];
-    let start = 0;
-    for (let i = 0; i < text.length; i++) {
-        if (text[i] === '}') { open.pop(); start = i + 1; continue; }
-        if (text[i] !== '{') continue;
-        const prelude = text.slice(start, i).trim();
-        start = i + 1;
-        if (prelude.startsWith('@')) { open.push(prelude); continue; }
-        const end = text.indexOf('}', i);
-        out.push({ selector: prelude.replace(/\s+/g, ' '), body: text.slice(i + 1, end), at: [...open] });
-        i = end;
-        start = end + 1;
-    }
-    return out;
-}
-const NESTED = nestedRules(css).filter(r => !r.at.some(a => a.startsWith('@keyframes')));
 /** One declared value, or undefined. */
 const declared = (/** @type {string} */ body, /** @type {string} */ prop) =>
     new RegExp(`(?:^|[\\s;])${prop}\\s*:\\s*([^;]+)`).exec(body)?.[1].trim();
@@ -240,7 +227,7 @@ test('10. no literal z-index reaches the overlay bands — those are the --z-* s
 // The body's padding is where the notch and the home bar are kept clear. A screen breakpoint that restates
 // it must restate the insets too: the desktop block's plain `padding: 16px` dropped all four.
 test('11. every screen breakpoint that restates the body\'s padding keeps the safe-area insets', () => {
-    const body = NESTED.filter(r => r.selector === 'body' && !r.at.some(a => /\bprint\b/.test(a)));
+    const body = NESTED.filter(r => selectorsOf(r).some(s => /^(?:html )?body[^\s>+~]*$/.test(s)) && !r.at.some(a => /\bprint\b/.test(a)));
     const sides = ['top', 'right', 'bottom', 'left'];
     /** @type {string[]} */ const lost = [];
     for (const r of body) {
