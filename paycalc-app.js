@@ -61,7 +61,7 @@ import { initPaycalcLightboxes, initPaycalcAbout } from './paycalc-lightboxes.js
 import { HM_PAIRS } from './paycalc-format.js';
 import { paintPayslipHeader, buildTyTabs, stampPaycalcPrintLine, periodFace, drawNowDot } from './paycalc-payslip-header.js';
 import { initYearCard } from './paycalc-year-card.js';
-import { wireIosTap, commitFocusedField, paintHoursWarning, paintMoneyWarning, wireMoneyBoxesLeft, MONEY_BOXES } from './paycalc-inputs.js';
+import { wireIosTap, commitFocusedField, paintHoursWarning, minutesTextReads, MINUTES_UNREADABLE, paintMoneyWarning, wireMoneyBoxesLeft, MONEY_BOXES } from './paycalc-inputs.js';
 import { emptyPeriodData, readFormData, writeFormData, planSettingWrite } from './paycalc-form-data.js';
 import { planPeriodSave, periodSaveQuestion, fieldsOfUnits, formChangedSince } from './paycalc-period-merge.js';
 import { initTransferCard } from './paycalc-transfer-card.js';
@@ -378,24 +378,32 @@ export function init() {
       calculate();
     }
 
-    // ── ANOTHER TAB WROTE (one listener: two would each run on another tab's clear(), `key: null`).
+    // ── ANOTHER PAGE WROTE (one listener: two would each run on another tab's clear(), `key: null`). Another tab, whose
+    // writes arrive as `storage` events; or a LATER page of this tab, where Back brings this one back as it was left: a
+    // kept page is frozen and hears none of them, so its return reads everything again, as a clear() does.
     // A SETTING, or this year's Year to Date figures: read them again. Every settings save writes EVERY setting from
     // this tab's screen, so a stale tab would write its old tax code and figures over the new ones. `again`: no grade
     // question mid-visit. When it does NOT re-read is `settingsReread` (paycalc-save-line.js). A re-read reloads the
     // payslip too.
     // THE PAYSLIP ON SCREEN: brought up to date now where nothing this tab changed is in the way. Only a prompt:
     // `_savePeriod` checks storage itself, as a tab can miss the event.
-    window.addEventListener('storage', (e) => {
+    // ANY OTHER PAY FIGURE of this member's (the premium, back pay, another payslip's hours): the cards and the take-home
+    // are worked out again from what is stored, and the payslip on screen is left alone.
+    /** @param {string|null} key */
+    const _writtenElsewhere = (key) => {
       if (_asking) return;
       const pNum = currentPeriodNum(), p = periodByNum(pNum);
       const ty = p ? taxYearForPeriod(p) : null;
       const watched = [...Object.values(SK), ...(ty ? [ytdPayKey(ty), ytdTaxKey(ty), ytdSrcKey(ty)] : [])];
-      if (settingsReread({ key: e.key, watched, unread: !!unreadNow(), lineText: _line.text })) {
+      if (settingsReread({ key, watched, unread: !!unreadNow(), lineText: _line.text })) {
         if (loadSettings({ again: true })) for (const repaint of Object.values(_sheets)) repaint();
         onPeriodChange();
         return;
       }
-      if (e.key !== null && e.key !== periodKey(pNum)) return;
+      if (key !== null && key !== periodKey(pNum)) {
+        if (key.startsWith(pcPrefix()) && !unreadNow() && syncBackPayForViewedYear()) calculate();
+        return;
+      }
       const disk = lsGetChecked(periodKey(pNum));
       if (!disk.ok) return;                 // unread is not "cleared"
       const diskRaw = disk.value;
@@ -411,7 +419,9 @@ export function init() {
       runCalcBackPay();
       calculate();
       updateRosterHint();
-    });
+    };
+    window.addEventListener('storage', (e) => _writtenElsewhere(e.key));
+    window.addEventListener('pageshow', (e) => { if (e.persisted) _writtenElsewhere(null); });
     /** A SETTING changed: carry only `fields` into this payslip's saved entries, then re-price (`autosave` would save
      *  the calendar's suggestion too). A write that reads back moves `_base`, or the next merge takes this tab's
      *  setting for another tab's.
@@ -555,7 +565,7 @@ export function init() {
     // unreadable box takes its line down. LAST, the calendar figures not saved (owner decision;
     // paycalc-calendar-figures.js), re-derived once every path that changes a box or storage has run, and the
     // welcome's list, which names what Settings shows.
-    const calculate = () => { for (const { hId } of HM_PAIRS) paintHoursWarning(hId); for (const id of MONEY_BOXES) paintMoneyWarning(id); _priced = _priceAndPaint();
+    const calculate = () => { for (const { hId, mId } of HM_PAIRS) { paintHoursWarning(hId); paintHoursWarning(mId, minutesTextReads, MINUTES_UNREADABLE); } for (const id of MONEY_BOXES) paintMoneyWarning(id); _priced = _priceAndPaint();
       const pNum = currentPeriodNum(); _unsavedShown = markUnsavedCalendarFigures(pNum);
       _paintSaveStatus(/** @type {HTMLElement} */ (document.getElementById('saveStatus')), pNum); paintWelcomeFor(viewedPeriod()); };
 

@@ -20,6 +20,7 @@ import { getPeriods, periodByNum, payslipMayBeInHand } from './paycalc-periods.j
 import { fmt, fdList, fdLong } from './paycalc-format.js';
 import { formatISO } from './date-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
+import { parseSmartFloatOrNull } from './number-utils.js';
 import { hppPayslipForTaxYear, periodsInTaxYear } from './paycalc-hpp-schedule.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
@@ -88,7 +89,8 @@ function _hoursBasis(r) {
 /** Why there is no figure yet, said for the source chosen. @param {HppFigure} r @param {Date} now @returns {string} */
 function _noneBasis(r, now) {
   const y = r.ty.label;
-  if (r.choice === 'exact') return `Type your ${y} figure below.`;
+  if (r.choice === 'exact') return String(r.exactRaw ?? '').trim() !== '' && parseSmartFloatOrNull(r.exactRaw) === 0
+    ? 'A figure of £0 adds nothing. If you expect a premium, type it below.' : `Type your ${y} figure below.`;
   if (r.choice === 'ytd') return _ytdRefusal(r, now);
   const h = r.hours;
   if (h.pCount > 0) return `No overtime, Rest Day Working or other extra pay in the ${h.pCount} ${y} payslip${h.pCount === 1 ? '' : 's'} entered.`;
@@ -136,14 +138,15 @@ function _knownBasis(r, isLead, now) {
   return r.source === 'ytd' ? _ytdBasis(r, isLead, now) : _hoursBasis(r);
 }
 
-/** The warnings a figure carries: payslips not read, a choice not read, and, when partial, the figure the January
+/** The warnings a figure carries: payslips not read (too low from the hours; too high from the Year to Date, which takes
+ *  each payslip's Peer Training, adjustment and pension out), a choice not read, and, when partial, the figure the January
  *  payslip uses instead. @param {HppFigure} r @param {boolean} isLead @param {Date} now @returns {string} HTML */
 function _warnings(r, isLead, now) {
   let html = '';
   const s = r.hours.skipped.length;   // named, or the member must open every payslip of the year to find it
-  if (s && r.choice === 'hours' && !r.hasActual) {
+  if (s && r.choice !== 'exact' && !r.hasActual) {
     const advice = skippedAdvice({ unread: r.hours.unread, damaged: s - r.hours.unread });
-    html += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn’t read ${s} saved payslip${s > 1 ? 's' : ''} (${fdList(r.hours.skipped.map(n => /** @type {Period} */ (periodByNum(n)).payday))}), so ${r.hours.pCount ? 'this may be too low' : 'no premium could be calculated'} — ${advice}.</span>`;
+    html += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn’t read ${s} saved payslip${s > 1 ? 's' : ''} (${fdList(r.hours.skipped.map(n => /** @type {Period} */ (periodByNum(n)).payday))}), so ${r.choice === 'ytd' ? 'this may be too high' : r.hours.pCount ? 'this may be too low' : 'no premium could be calculated'} — ${advice}.</span>`;
   }
   if (r.damaged) {
     html += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Your saved choice of where this figure comes from couldn’t be read, so this shows the estimate from your hours. ${r.stored > 0

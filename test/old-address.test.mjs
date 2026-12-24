@@ -18,7 +18,7 @@ const at = (/** @type {string} */ href) => {
         history: { state: { a: 1 }, replaceState: (/** @type {any} */ s, /** @type {string} */ _t, /** @type {URL} */ u) => { assert.deepEqual(s, { a: 1 }); g.window.location.href = String(u); } } };
 };
 at('https://myb-roster.web.app/');
-const { cameFromOldAddress, answeredOldAddress, notePayCopySaved } = await import('../old-address.js');
+const { cameFromOldAddress, answeredOldAddress, notePayCopySaved, payFiguresArrived } = await import('../old-address.js');
 
 beforeEach(() => store.clear());
 
@@ -53,5 +53,15 @@ test('a pay copy is noted at the old address only', () => {
     notePayCopySaved(true);
     assert.equal(store.get('myb_old_pay_saved'), '1');
     notePayCopySaved(true, 'started');
-    assert.equal(store.get('myb_old_pay_saved'), '1', 'a second download does not undo a copy known to be saved');
+    assert.equal(store.get('myb_old_pay_saved'), 'started', 'a later download, perhaps a colleague’s, asks again');
+});
+
+test('figures restored here are no longer said to be at the old address, and nobody else is told anything', () => {
+    at('https://myb-roster.web.app/?from=old-pay');
+    cameFromOldAddress();
+    payFiguresArrived();
+    assert.deepEqual(cameFromOldAddress(), { pay: false }, 'the arrival itself is kept: the notice has more to say');
+    store.clear();
+    payFiguresArrived();
+    assert.equal(store.size, 0);
 });

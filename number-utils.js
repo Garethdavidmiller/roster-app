@@ -5,7 +5,8 @@
  */
 
 /**
- * A typed figure as a number; 0 for empty or unparseable. The one reader for paycalc-app.js numVal() and the HPP rate,
+ * A typed figure as a number; 0 for empty or unparseable. The one reader behind `numVal` (paycalc-inputs.js)
+ * and every money box's store and price,
  * which must agree with calculate()'s.
  * @param {string|null|undefined} v
  * @returns {number}

@@ -34,16 +34,20 @@ export function cameFromOldAddress() {
     return kept ? { pay: kept === 'old-pay' } : null;
 }
 
+/** Their pay figures were restored here from a backup, so the notice must not say they have not moved. */
+export function payFiguresArrived() { if (lsGet(ARRIVED_KEY) === 'old-pay') lsSet(ARRIVED_KEY, 'old'); }
+
 /** The notice was answered: say no more of it until the next arrival. */
 export function answeredOldAddress() { lsDel(ARRIVED_KEY); }
 
 /**
  * A pay backup was made. AT THE OLD ADDRESS that is what “We’ve moved” was asking for; anywhere else, nothing.
  * A DOWNLOAD ONLY STARTS: the page never learns whether the file arrived, so it is `started`, which changes what that
- * page asks. Only a copy known to have landed ('1') ends the reminder at the new address.
+ * page asks. Only a copy known to have landed ('1') ends the reminder at the new address. THE LATEST COPY SPEAKS: the note
+ * is the browser's, not a member's, so one colleague's saved copy must not silence the reminder over the next one's.
  * @param {boolean} atOldAddress notif.js → onPagesMirror, handed in: importing it here would bring Firebase
  * @param {'1'|'started'} [how]
  */
 export function notePayCopySaved(atOldAddress, how = '1') {
-    if (atOldAddress && lsGet(OLD_PAY_SAVED) !== '1') lsSet(OLD_PAY_SAVED, how);
+    if (atOldAddress) lsSet(OLD_PAY_SAVED, how);
 }

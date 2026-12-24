@@ -787,6 +787,11 @@ describe('one figure per tax year, from storage, and one year per block (Release
         paintAt(t, NOV17, 58);
         assert.equal(_els.hppAmount.textContent, 'Not estimated yet');
         assert.equal(_els.hppBasis.textContent, 'Type your 2025/26 figure below.');
+        for (const [exact, line] of [['0', 'A figure of £0 adds nothing. If you expect a premium, type it below.'], ['12abc', 'Type your 2025/26 figure below.']]) {
+            _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'exact', exact })); calcHPP();
+            assert.equal(_els.hppBasis.textContent, line, `typed ${exact}`);
+        }
+        _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'exact', exact: '' })); calcHPP();
         assert.equal(_els.hppExactWrap.hidden, false);
         assert.equal(_els.hppExactLabel.textContent, 'Holiday Pay Premium figure for 2025/26');
         assert.equal(_ls.get(hppEstKey(TY25)), undefined, 'nothing stored for the January payslip');
@@ -830,6 +835,27 @@ describe('one figure per tax year, from storage, and one year per block (Release
         assert.ok(fromStorage.estimate > 0, 'precondition: 2025/26\'s own Taxable Pay prices a premium');
         assert.equal(_els.hppAmount.textContent, fmtPounds(fromStorage.estimate));
         assert.equal(_ls.get(hppEstKey(TY25)), fromStorage.estimate.toFixed(2));
+    });
+
+    // It takes each payslip's Peer Training, added adjustment and pension OUT of the year's Taxable Pay, so one it could not
+    // read is counted as premium pay: £416.21 became £506.64, said nothing, and was stored over the right figure.
+    test('the rough route with a payslip it could not read: named, said to be too high, and never stored', (t) => {
+        _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'ytd', exact: '' }));
+        _ls.set(ytdSrcKey(TY25), '49'); _ls.set(ytdPayKey(TY25), '43000');
+        saveHours(45, { peer: 10, otherAdj: '600', pension: 0 });
+        const whole = hppFigureFor(TY25);
+        assert.equal(whole.partial, false, 'premise: every payslip read');
+        _ls.set(hppEstKey(TY25), whole.estimate.toFixed(2));
+        for (const spoil of [() => _ls.set(periodKey(45), '{"satH":'), () => _fail.add(periodKey(45))]) {
+            spoil();
+            _resetDom(); paintAt(t, NOV17, 58); t.mock.timers.reset();
+            const r = hppFigureFor(TY25);
+            assert.ok(r.estimate > whole.estimate, 'premise: what it could not take out is counted as premium');
+            assert.equal(r.partial, true);
+            assert.equal(_ls.get(hppEstKey(TY25)), whole.estimate.toFixed(2), 'the complete figure was overwritten');
+            assert.match(_els.hppBasis.textContent, /Couldn’t read 1 saved payslip \(.*\), so this may be too high/);
+        }
+        _fail.clear();
     });
 
     test('two years, two sources: opening a 2026/27 payslip again moves neither; each block writes ITS year only', (t) => {

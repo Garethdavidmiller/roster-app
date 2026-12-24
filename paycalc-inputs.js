@@ -43,6 +43,11 @@ export function hoursTextReads(raw) {
 /** What an unreadable hours box says under it, in the Tax Code box's style. */
 export const HOURS_UNREADABLE = '⚠ Hours need a number like 7, 7.5 or 7:30';
 
+/** The minutes box beside it, by the same rule: read whole or not at all, or "3O" is saved as 3 minutes. PURE.
+ *  @param {string} raw @returns {boolean} */
+export const minutesTextReads = raw => /^\d*$/.test(String(raw ?? '').trim());
+export const MINUTES_UNREADABLE = '⚠ Minutes need a whole number, 0 to 59';
+
 /**
  * What an hours box holding MORE than whole hours means, as hours + minutes, or null for whole hours or nothing. PURE.
  *  - a decimal: "7.5" or, from a decimal-comma keypad, "7,5" → 7h 30m;
@@ -67,7 +72,7 @@ export function hoursTextToHM(raw) {
 /**
  * An hours/minutes pair as whole hours + minutes. A decimal or clock time still in the hours box is read as the blur
  * split will write it, the minutes box REPLACED; otherwise "7.5" prices and saves 7h. An unreadable hours box gives NO
- * hours, never `parseInt`'s truncation, and its minutes box still reads. The ONE reader for the price and the stored
+ * hours, never `parseInt`'s truncation, and its minutes box still reads; an unreadable minutes box gives no minutes. The ONE reader for the price and the stored
  * figure (paycalc-form-data.js).
  * @param {string} hId @param {string} mId
  * @returns {{ h: number, m: number }}
@@ -75,7 +80,8 @@ export function hoursTextToHM(raw) {
 export function hmPair(hId, mId) {
   const raw = /** @type {HTMLInputElement} */ (document.getElementById(hId))?.value ?? '';
   const hm = hoursTextToHM(raw);
-  return hm ?? { h: hoursTextReads(raw) ? intVal(hId) : 0, m: intVal(mId) };
+  const mins = /** @type {HTMLInputElement} */ (document.getElementById(mId))?.value ?? '';
+  return hm ?? { h: hoursTextReads(raw) ? intVal(hId) : 0, m: minutesTextReads(mins) ? intVal(mId) : 0 };
 }
 
 /**
@@ -187,13 +193,14 @@ export function paintTaxCodeWarning({ code, recognised }) {
  *
  * Painted before every price, so a payslip loaded, cleared or filled over a box takes its line down with it. Writes
  * only on a change, so a screen reader hears it once.
- * @param {string} hId the hours box's id
+ * @param {string} hId the hours box's id; or its minutes box's, with the reader and the words that are the minutes' own
+ * @param {(raw: string) => boolean} [reads] @param {string} [words]
  * @returns {void}
  */
-export function paintHoursWarning(hId) {
+export function paintHoursWarning(hId, reads = hoursTextReads, words = HOURS_UNREADABLE) {
   const input = document.getElementById(hId);
   if (!input) return;
-  const show = !hoursTextReads(/** @type {HTMLInputElement} */ (input).value);
+  const show = !reads(/** @type {HTMLInputElement} */ (input).value);
   const id = `${hId}Unreadable`;
   let warn = document.getElementById(id);
   if (!warn) {
@@ -207,7 +214,7 @@ export function paintHoursWarning(hId) {
     input.setAttribute('aria-describedby', [...named, id].join(' '));
   }
   if (show === warn.classList.contains('show')) return;
-  if (show) setStatus(warn, HOURS_UNREADABLE);
+  if (show) setStatus(warn, words);
   else warn.textContent = '';
   warn.classList.toggle('show', show);
 }
