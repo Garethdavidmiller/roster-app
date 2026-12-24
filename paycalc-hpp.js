@@ -161,8 +161,7 @@ export function restoreHppState(ty, block = 'lead') {
  * the confirm box while anything is unread; `ytdRead` false is the viewed year's Year to Date pair unread.
  * @param {{ hold?: boolean, ytdRead?: boolean }} [o]
  * @returns {{ leadTy: TaxYear|null, lead: HppFigure|null }} the lead year and its figure as the card shows them, which
- * the
- *   "Coming up" row reads (paycalc-lumps-coming.js), so the two cannot disagree
+ *   the "Coming up" row reads (paycalc-lumps-coming.js), so the two cannot disagree
  */
 export function calcHPP({ hold = false, ytdRead = true } = {}) {
   const viewedP = getPeriods().find(/** @param {Period} x */ x => x.num === currentPeriodNum());
