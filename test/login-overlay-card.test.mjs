@@ -84,7 +84,7 @@ mock.module('../warm-connections.js', { namedExports: { warmSignInConnections: (
 
 const { store } = installMemoryStorage();
 const { initLoginOverlay } = await import('../login-overlay.js');
-const { teamMembers } = await import('../roster-data.js');
+const { teamMembers, getMembersForGrade } = await import('../roster-data.js');
 const { PW_FORCE_PENDING_PREFIX } = await import('../storage-keys.js');
 
 const GRADE = 'Dispatcher';
@@ -193,6 +193,7 @@ describe('the modal card and the inline card', () => {
         assert.equal(inline.overlay.getAttribute('role') ?? null, null, 'an inline card is no dialog — and no landmark: the slot it stands in is the page\'s main part (calendar-lock-slot.js)');
         assert.equal(inline.overlay.hasAttribute('aria-modal'), false);
         assert.equal(inline.overlay.classList.contains('visible'), true);
+        assert.equal(inline.overlay.classList.contains('login-overlay--inline'), true, 'dismissLoginOverlay reads this to leave the page\'s scroll lock alone');
         assert.equal(locks, 1, 'an inline card locked the page it sits in');
     });
 
@@ -306,6 +307,7 @@ describe('the modal card and the inline card', () => {
         const lines = [...card.$('#loginAbout').querySelectorAll('p.login-about-line')].map(p => p.textContent);
         assert.deepEqual(lines, ['What this page is.', 'Who it is for.']);
         assert.equal(card.$('.login-about-link').getAttribute('href'), './paycalc-guide.html');
+        assert.equal(card.$('.login-about-link').textContent, 'Read the guide');
         assert.equal(card.$('#loginFootnote').textContent, 'A footnote.');
         assert.equal(card.overlay.getAttribute('aria-describedby'), 'loginAbout', 'the dialog is not described by its explanation');
         const off = mount({ about: { lines: ['x'], link: { href: 'https://example.com/', label: 'Away' } } });
@@ -325,6 +327,9 @@ describe('the modal card and the inline card', () => {
         release();
         await turns();
         assert.equal(link.hasAttribute('aria-disabled'), false, 'the link stayed marked dead after the attempt');
+        const later = new Event('click', { cancelable: true });
+        link.dispatchEvent(later);
+        assert.equal(later.defaultPrevented, false, 'the guide would not open once the attempt had answered');
         assert.equal(card.back.classList.contains('login-back--busy'), false, 'the Back link stayed busy after the attempt');
         assert.equal(card.back.hasAttribute('aria-disabled'), false);
     });
@@ -368,6 +373,20 @@ describe('what a sign-in that cannot start says', () => {
         assert.equal(named.error.textContent, 'Enter your password.');
         assert.equal(named.caret(), 'loginPassword', 'the caret was not sent to the empty password');
         assert.deepEqual(signIns, [], 'a sign-in went out without everything it needs');
+    });
+
+    test('a new grade offers that grade\'s names alone, with the caret on them; no grade offers none', () => {
+        const names = (/** @type {any} */ card) => [...card.name.options].map((/** @type {any} */ o) => o.value).filter(Boolean);
+        const card = mount({ presetName: A });
+        assert.ok(names(card).includes(A), 'premise: the Dispatchers are listed');
+        card.grade.value = 'CEA';
+        card.grade.dispatchEvent(new Event('change'));
+        assert.deepEqual(names(card), getMembersForGrade('CEA').map((/** @type {any} */ m) => m.name), 'the last grade\'s names were left in the list');
+        assert.equal(card.caret(), 'loginNameTrigger', 'the caret was not taken on to the name');
+        card.grade.value = '';
+        card.grade.dispatchEvent(new Event('change'));
+        assert.deepEqual(names(card), []);
+        assert.equal(card.name.disabled, true, 'an empty name list was offered');
     });
 
     test('a new grade empties the name and the password', () => {
@@ -420,6 +439,7 @@ describe('the Show button', () => {
         assert.equal(card.password.type, 'text');
         assert.equal(card.toggle.textContent, 'Hide');
         assert.equal(card.toggle.getAttribute('aria-label'), 'Hide password');
+        assert.equal(card.caret(), 'loginPassword', 'the member was taken out of the box they were typing in');
         card.toggle.dispatchEvent(new Event('click'));
         assert.equal(card.password.type, 'password');
         assert.equal(card.toggle.textContent, 'Show');
@@ -537,6 +557,23 @@ describe('the wrong-password lock — three strikes, thirty seconds, one person'
         await attempt(card, 'b-2');
         await attempt(card, 'b-3');
         assert.equal(card.submit.textContent, 'Try again in 30 seconds', 'B\'s three failures did not lock B');
+    });
+
+    test('one person\'s lock lifting takes nothing from the next: their streak stands, and so does their sign-in in flight', async () => {
+        const card = mount({ presetName: A });
+        for (const pw of ['a-1', 'a-2', 'a-3']) await attempt(card, pw);
+        card.pick(B);
+        await attempt(card, 'b-1');
+        await attempt(card, 'b-2');
+        mock.timers.tick(10_000);   // so that A's lock lifts well before the app would end B's own attempt
+        const release = hold();
+        card.password.value = 'b-3';
+        card.send();
+        mock.timers.tick(20_000);   // A's lock lifts
+        assert.equal(card.submit.disabled, true, 'A\'s lock lifting woke the button under B\'s sign-in');
+        release();
+        await turns();
+        assert.equal(card.submit.textContent, 'Try again in 30 seconds', 'A\'s lock lifting wiped B\'s two failures');
     });
 
     test('a connection failure is not a wrong password: the password stays, nothing is counted, no lock', async () => {
@@ -662,17 +699,19 @@ describe('the reset request', () => {
         assert.equal(card.reset.disabled, false);
     });
 
-    test('an answer that lands after the card has moved to somebody else is not written under their name', async () => {
-        /** @type {() => void} */ let land = () => {};
-        resetImpl = () => new Promise(r => { land = () => r(); });
-        const card = mount({ presetName: A });
-        click(card);
-        await until(() => resetRequests.length > 0);
-        assert.deepEqual(resetRequests, [A], 'premise: the request is out');
-        card.pick(B);
-        land();
-        await turns();
-        assert.equal(card.resetStatus.textContent, '', '"Request sent" told B they had filed what A filed');
-        assert.equal(card.reset.hidden, false);
-    });
+    for (const [answers, refuse] of /** @type {const} */ ([['a receipt', false], ['a refusal', true]])) {
+        test(`${answers} that lands after the card has moved to somebody else is not written under their name`, async () => {
+            /** @type {() => void} */ let land = () => {};
+            resetImpl = () => new Promise((yes, no) => { land = () => (refuse ? no(new Error('Server responded 404: {}')) : yes()); });
+            const card = mount({ presetName: A });
+            click(card);
+            await until(() => resetRequests.length > 0);
+            assert.deepEqual(resetRequests, [A], 'premise: the request is out');
+            card.pick(B);
+            land();
+            await turns();
+            assert.equal(card.resetStatus.textContent, '', 'B was told the answer to what A had filed');
+            assert.equal(card.reset.hidden, false);
+        });
+    }
 });
