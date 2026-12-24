@@ -517,7 +517,8 @@ function _clearRows() {
 
 /**
  * Every exit with NO lump draws the card the same way. One helper, because an exit that forgot a line would leave an
- * earlier render's £ on screen.
+ * earlier render's £ on screen. The paid-in selector is offered as it is beside a lump: with an award not decided yet it
+ * is the only way to unlock "Enter the amount from your payslip" (`_offerManual`).
  * @param {BpPass} pass @param {BpCardState} state @param {string} [notice]
  * @returns {BpResult}
  */
@@ -526,7 +527,7 @@ function _noLump(pass, state, notice) {
   _noLedger(pass);
   _clearRows();
   _display('backPayTotal', 'none');
-  _display('backPayPeriodWrap', 'none');
+  _offerPaidIn(pass);
   const noticeEl = _card('backPayNotice');
   noticeEl.hidden = !notice;
   if (notice) setStatus(noticeEl, notice);
@@ -681,7 +682,9 @@ export function calcBackPay() {
   // CEA's, a guess (invariant 13). Every surface that states a rate or an estimate is hidden, not only the total.
   if (!grade) {
     for (const id of ['bpRatesLine', 'bpEstimateNote', 'bpRateField', 'bpLondonField', 'bpRisePctField', 'bpOrderWarn']) _display(id, 'none');
-    return _noLump(pass, 'no-figures', `ℹ️ No back pay estimate: in the months the ${ty.label} award covers, the roster lists you in a grade this calculator has no rates for.`);
+    const none = _noLump(pass, 'no-figures', `ℹ️ No back pay estimate: in the months the ${ty.label} award covers, the roster lists you in a grade this calculator has no rates for.`);
+    _display('backPayPeriodWrap', 'none');   // no payslip of theirs carries a lump the card can price
+    return none;
   }
   const allLocked = _applyRateLocks(ty, grade);
   const rates = _typedRates();

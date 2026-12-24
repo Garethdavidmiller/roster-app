@@ -724,6 +724,17 @@ export { TOUCH_PROJECTS };
 export const isTouchProject = (info) => TOUCH_PROJECTS.includes(info.project.name);
 
 /**
+ * A pop-up OPEN AND STILL, ready to be measured. Its transition starts a frame after it is visible, so "no animation
+ * running" alone is also true just before it begins, and the panel is then measured at its opening scale (seen on
+ * Safari, 24 Dec 2026).
+ * @param {import('@playwright/test').Locator} panel  the overlay's own panel
+ */
+export async function panelAtRest(panel) {
+    await expect.poll(() => panel.evaluate(el => !!el.closest('.lb-overlay.open') && el.getAnimations().length === 0),
+        { message: 'the panel has finished opening' }).toBe(true);
+}
+
+/**
  * WAIT UNTIL THE PAGE SAYS IT HAS SETTLED, rather than sleeping a fixed time after `goto` (test
  * audit, 7 Nov 2026).
  *

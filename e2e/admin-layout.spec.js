@@ -8,7 +8,7 @@
  * stay there.
  */
 import { test, expect } from './fixtures.js';
-import { seedSession, clickInView, seedMemberSession, isTouchProject, scaleText, pastDoubleTap, clippedText } from './helpers.js';
+import { seedSession, clickInView, seedMemberSession, isTouchProject, scaleText, pastDoubleTap, clippedText, panelAtRest } from './helpers.js';
 import { teamMembers, getBaseShift } from '../roster-data.js';
 import { deskAdmin, unfoldBulkBar } from './admin-helpers.js';
 
@@ -59,7 +59,7 @@ test('a tips panel with more below the fold says so, and stops saying it at the 
             // the still block's own band under the title: what the tips scroll beneath
             bandUnderTitle: Math.round(/** @type {Element} */ (el.querySelector('.tips-lb-top')).getBoundingClientRect().bottom - t.bottom) };
     });
-    await expect.poll(() => panel.evaluate(el => el.getAnimations().length), { message: 'the panel has finished opening' }).toBe(0);
+    await panelAtRest(panel);
     const atRest = await head();
     await panel.evaluate(el => { el.scrollTop = el.scrollHeight; });
     // And it goes once there is nothing more to read — a fade that never clears is a panel that
@@ -100,6 +100,18 @@ test('admin: the leave-left chip in the card header is readable when only a few 
     await expect(chip, 'premise: 1–5 days left').toHaveClass(/\bbalance-low\b/);
     const ratio = await chip.evaluate(textContrast);
     expect(ratio, '"2026: N left" at a low balance is under the 4.5:1 text floor').toBeGreaterThanOrEqual(4.5);
+    // The colour itself, for the two balances that need one: the rules named the chip where it used to stand, and it stayed
+    // leave's green at nothing left and at days over (24 Dec 2026).
+    const inks = await chip.evaluate(el => {
+        const ink = () => getComputedStyle(el).color;
+        const probe = document.createElement('i');
+        document.body.append(probe);
+        const token = (/** @type {string} */ t) => { probe.style.color = `var(${t})`; return getComputedStyle(probe).color; };
+        const low = ink();
+        el.classList.replace('balance-low', 'balance-none');
+        return { low, none: ink(), wantLow: token('--orange-text'), wantNone: token('--error-text') };
+    });
+    expect({ low: inks.low, none: inks.none }).toEqual({ low: inks.wantLow, none: inks.wantNone });
 });
 
 // Staging a saved change's removal puts "Removing" in the badge beside its date, in the badge's own

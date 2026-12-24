@@ -4,7 +4,7 @@
  *
  * Not the card (paycalc-backpay.js) or which figure sits in which box (paycalc-backpay-state.js). Its own module
  * because the HPP rough estimate needs `awardLumpNonPremium` (owner decision) and paycalc-backpay.js already
- * imports paycalc-hpp.js: a cycle otherwise.
+ * imports the premium's reads: a cycle otherwise.
  */
 
 import { RATE_125, RATE_150, RATE_300, capHours, awardFromForYear } from './paycalc-calc.js';

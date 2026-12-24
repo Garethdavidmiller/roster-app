@@ -263,7 +263,7 @@ const MEANING = {
     },
     'operations.css': {
         'an answer about ANNUAL LEAVE (was this day swapped?), in leave\'s own colour, as on Admin': [
-            '.roster-entry-swap-btn.is-on', '.roster-entry-swap-btn.is-on',
+            '.roster-entry-swap-btn.is-on',
         ],
         // The legacy fills of an Other flavour, an answer and a blocked answer went on 16 Dec 2026 (the Operations
         // drawing audit): Satin's rules below restated every one of them, so none had painted anything since 2.5.
@@ -292,7 +292,7 @@ const MEANING = {
     'shared.css': {
         // The new design's pop-ups and card pages (the Satin block that closes shared-cards.css since 2.10), on every page.
         'Satin: the row, week, date or filter you picked is RAISED PAPER or a pale tint (a navy LINE marks it, never a navy fill — the solid navy of a button that acts); today inside a picked week a GOLD ring, since gold is now': [
-            '.picker-opt.is-current', '.picker-opt.is-current', '.dp-week .dp-day.dp-inweek:not(.dp-off)', '.dp-week .dp-day.dp-inweek:not(.dp-off)', '.dp-day.dp-sel', '.dp-day.dp-sel', '.dp-week .dp-day.dp-inweek.dp-sel', '.dp-week .dp-day.dp-inweek.dp-sel', '.dp-week .dp-day.dp-inweek.dp-today', '.dp-week .dp-day.dp-inweek.dp-today',
+            '.picker-opt.is-current', '.dp-week .dp-day.dp-inweek:not(.dp-off)', '.dp-day.dp-sel', '.dp-week .dp-day.dp-inweek.dp-sel', '.dp-week .dp-day.dp-inweek.dp-today',
         ],
         // Admin's own (a shift type, the edited row, leave's answers, the leave year) left with its rules for admin.css at 2.9.
     },

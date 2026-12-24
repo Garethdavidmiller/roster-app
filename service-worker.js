@@ -6,7 +6,7 @@
 //   Anything under docs/ or newlink-pack/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '30.85';
+const APP_VERSION = '30.86';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: assets, notification icons and URLs resolve against
@@ -351,6 +351,7 @@ const APP_FILES = [
     'paycalc-hpp-card.js',
     'paycalc-hpp-confirm.js',
     'paycalc-hpp-reads.js',
+    'paycalc-hpp-rough.js',
     'paycalc-hpp-schedule.js',
     'paycalc-hpp-view.js',
     'paycalc-hpp.js',

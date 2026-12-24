@@ -51,7 +51,6 @@ function someone(what, fits, among = teamMembers.filter(m => !m.hidden)) {
 const onARoleList = name => [...CONFIG.ADMIN_NAMES, ...(CONFIG.MANAGER_NAMES || []), ...(CONFIG.NEWLINK_PREVIEW || [])].includes(name);
 const CEA        = someone('CEA on a normal contract', m => m.role === 'CEA' && !m.bilingualContract && !m.managerOnly && !onARoleList(m.name) && !m.startDate);
 const BILINGUAL  = someone('CEA on a bilingual contract', m => m.role === 'CEA' && m.bilingualContract && !onARoleList(m.name));
-const DISPATCHER = 'D. Miexample';
 const OTHER      = someone('Other Staff login', isOtherStaff, teamMembers);   // a login with no line is hidden from every picker
 const NO_LINE    = someone('manager login with no line', m => m.managerOnly && !isOtherStaff(m) && !hasTeamGradeLine(m) && canOpenSelector(m.name), teamMembers);
 const LOGINS     = [...teamMembers.filter(m => !m.hidden).map(m => m.name), OTHER, NO_LINE];

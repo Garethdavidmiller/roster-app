@@ -27,7 +27,7 @@ import { localName } from './lib/source-scan.mjs';
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
-const { registerServiceWorker, reloadWhileHidden, reloadWhenNotBusy, reloadForUpdate, lazyImport, hasPendingUpdate, _resetForTest } = await import('../sw-register.js');
+const { registerServiceWorker, reloadWhileHidden, reloadWhenNotBusy, lazyImport, hasPendingUpdate, _resetForTest } = await import('../sw-register.js');
 const { trackBackgroundWrite, backgroundWritesInFlight } = await import('../claim-retry.js');
 import { readFileSync } from 'node:fs';
 import { domFrom, installDom } from './fake-dom.mjs';
@@ -508,12 +508,12 @@ describe('the update-reload marker', () => {
         } finally { h.restore(); }
     });
 
-    test('a beforeReload that reloads through reloadForUpdate writes it as it reloads', async () => {
+    test('a beforeReload that reloads through reloadWhenNotBusy writes it as it reloads', async () => {
         // The branch a naive placement misses: every page with a beforeReload owns its reload, so the
-        // marker is written by whichever helper it reloads through — here, links' confirm path.
+        // marker is written by whichever helper it reloads through.
         const h = makeHarness({ hasRegistration: true, controlled: true });
         try {
-            registerServiceWorker({ beforeReload: () => reloadForUpdate() });
+            registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(() => false) });
             await h.flush();
             h.fireControllerChange();
             assert.equal(h.state.reloads, 1);
@@ -521,11 +521,11 @@ describe('the update-reload marker', () => {
         } finally { h.restore(); }
     });
 
-    test('reloadForUpdate writes the marker BEFORE it reloads', () => {
+    test('reloadWhenNotBusy writes the marker BEFORE it reloads', () => {
         const h = makeHarness({ hasRegistration: true, controlled: true });
         try {
             /** @type {boolean|null} */ let stampedFirst = null;
-            reloadForUpdate(() => { stampedFirst = h.store.has(KEY); });
+            reloadWhenNotBusy(() => false, () => { stampedFirst = h.store.has(KEY); });
             assert.equal(stampedFirst, true, 'the reload is the last thing the page does — the stamp cannot come after it');
         } finally { h.restore(); }
     });
@@ -1005,15 +1005,15 @@ describe('a write no page started holds every update reload', () => {
         } finally { await w.land(); h.restore(); }
     });
 
-    test('reloadForUpdate (Link Designer, its question answered): held while the write is out — and two releases arm ONE reload', async () => {
+    test('a page with nothing of its own to wait for: held while the write is out — and two releases arm ONE reload', async () => {
         const h = makeHarness({ hasRegistration: true, controlled: true });
         const w = backgroundWrite();
         try {
-            registerServiceWorker({ beforeReload: () => reloadForUpdate() });   // Link Designer with nothing unsaved
+            registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(() => false) });
             await h.flush();
             h.fireControllerChange();
-            assert.equal(h.state.reloads, 0, 'Reload was the answer, but the password write is still on its way');
-            h.fireControllerChange();                 // Link Designer's beforeReload runs on EVERY update
+            assert.equal(h.state.reloads, 0, 'the password write is still on its way');
+            h.fireControllerChange();                 // a beforeReload runs on EVERY update
             h.setVisibility('hidden');
             assert.equal(h.state.reloads, 0, 'hidden, and the write still on its way');
             h.setVisibility('visible');
@@ -1034,13 +1034,11 @@ describe('a write no page started holds every update reload', () => {
             await h.flush();
             h.fireControllerChange();
             assert.equal(h.state.reloads, 1, 'the default path reloads at once, as before');
-            reloadForUpdate();
-            assert.equal(h.state.reloads, 2, 'reloadForUpdate reloads at once, as before');
             reloadWhenNotBusy(() => false);
-            assert.equal(h.state.reloads, 3, 'an idle page reloads at once, as before');
+            assert.equal(h.state.reloads, 2, 'an idle page reloads at once, as before');
             h.setVisibility('hidden');
             reloadWhileHidden();
-            assert.equal(h.state.reloads, 4, 'a hidden Calendar reloads at once, as before');
+            assert.equal(h.state.reloads, 3, 'a hidden Calendar reloads at once, as before');
         } finally { await w.land(); h.restore(); }
     });
 

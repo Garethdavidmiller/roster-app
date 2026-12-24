@@ -23,7 +23,6 @@ import { readFileSync, readdirSync } from 'node:fs';
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const shell = readFileSync(new URL('./guide-shell.css', REPO_ROOT_URL), 'utf8');
-const doc   = readFileSync(new URL('./guide-doc.css', REPO_ROOT_URL), 'utf8');
 
 /** Extract a token's value from a stylesheet. @param {string} css @param {string} token */
 function tokenValue(css, token) {

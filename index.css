@@ -94,7 +94,6 @@
             cursor: pointer;
             pointer-events: auto;
             transition: transform var(--dur-fast) var(--ease-standard);
-            /* Subtle ring — matches the sub-page header logos (shared.css .app-icon, v16.73). */
             /* Held, it opens iOS's image menu over the page (shared.css .app-icon has why). */
             -webkit-touch-callout: none;
             -webkit-user-select: none;
@@ -327,13 +326,6 @@
             .calendar-container:active { cursor: default; }
         }
         
-        .calendar-header {
-            flex-direction: row;
-            justify-content: center;
-            /* The net that stops the heading splitting: what does not fit drops beneath, whole. */
-            flex-wrap: wrap;
-        }
-
         .month-year {
             font-weight: 700;
             color: var(--primary-blue);
@@ -415,12 +407,6 @@
            that mechanism is incidental: scoping the tooltip's listeners to the grid would strand the tip. */
         body.lb-open #calTooltip { display: none; }
         @media print { #calTooltip { display: none !important; } }
-
-        /* today must come AFTER shift colour rules — equal specificity means
-           last rule wins, and blue should always override the shift colour */
-        .calendar-day.today {
-            --today-scale: 1.02;   /* 1.01 on a desktop — the ≥1024px block */
-        }
 
         /* The corner markers. Each keeps its own rule for its `content` — day-detail-explains.test.mjs
            reads the emoji from them. */

@@ -141,7 +141,6 @@
     }
     @media print { .bd-btn { align-items: center; justify-content: center; gap: 0.25em;   /* the printed button is still this rule's: Satin's is for the screen */ } }
     .bd-btn:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
-   /* turned over by shared.css → .disclosure-arrow */
     /* A containing block, so the clip reaches a picker's 1px select (select-sheet-parity contract 12;
        `.collapsible-body`, below, has the measurement). */
     .bd-body { position: relative; max-height: 0; overflow: hidden; transition: max-height var(--dur-slower) var(--ease-standard); padding: 0; }
@@ -193,6 +192,5 @@
         width: 100%;
     }
     .show-more-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-   /* turned over by shared.css → .disclosure-arrow */
     .hours-extra { display: none; }
     .hours-extra.open { display: block; }

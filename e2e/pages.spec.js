@@ -9,7 +9,7 @@
  * the operations specs, settings.spec.js and guides.spec.js, moved test for test and unchanged.
  */
 import { test, expect, freshBrowser, withInventedMember } from './fixtures.js';
-import { seedSession, seedMember, seedMemberSession, seedCalendarMember, isTouchProject, scaleText, tooWide, clippedText, waitForPageSettled,
+import { seedSession, seedMember, seedMemberSession, seedCalendarMember, isTouchProject, scaleText, tooWide, clippedText, waitForPageSettled, panelAtRest,
     openRosterReview, stubUsageReads, stubPerfReads, clickInView, openCardTips } from './helpers.js';
 import { openAbout } from './calendar-helpers.js';
 import { APP_PAGES as APP_PAGES_LIST, GUIDE_PAGES } from '../scripts/app-pages.mjs';
@@ -471,7 +471,7 @@ for (const [width, height] of [[1280, 593], [1366, 650]]) {
             else { await openMenu(page); await page.locator('#navPanelBrand').click(); }
             const panel = page.locator('#iconLightboxContent');
             await expect(panel).toBeVisible();
-            await expect.poll(() => panel.evaluate(el => el.getAnimations().length), 'the panel settles').toBe(0);
+            await panelAtRest(panel);
             const fit = await panel.evaluate(el => ({ inner: el.scrollHeight - el.clientHeight, bottom: Math.round(el.getBoundingClientRect().bottom) }));
             expect(fit.inner, `About scrolls ${fit.inner}px inside itself (${url})`).toBeLessThanOrEqual(1);
             expect(fit.bottom, `About runs past the window (${url})`).toBeLessThanOrEqual(height);
@@ -494,7 +494,7 @@ test('a long panel keeps its ✕ in reach as it scrolls, and pinning it moves no
     await page.locator('.title-icon').first().click();
     const panel = page.locator('#iconLightboxContent');
     await expect(panel).toBeVisible();
-    await expect.poll(() => panel.evaluate(el => el.getAnimations().length), 'the panel settles').toBe(0);
+    await panelAtRest(panel);
     const where = () => panel.evaluate(el => {
         const p = el.getBoundingClientRect(), x = /** @type {HTMLElement} */ (el.querySelector(':scope > .lb-close')).getBoundingClientRect();
         const logo = /** @type {HTMLElement} */ (el.querySelector('img')).getBoundingClientRect();
@@ -1098,7 +1098,7 @@ test('Tips: a long panel title stays clear of the panel\'s ✕ on a small phone'
     // Measured AT REST: the panel opens with a scale that overshoots (about 1.01x) before it settles, and a box
     // measured mid-way is scaled while its padding is not, so a frame of the opening read 0.3px past the ✕ (CI,
     // 14 Dec 2026). At rest the room ends level with the ✕'s target.
-    await page.waitForFunction(() => document.getElementById('tipsLbTitle')?.closest('.lb-content')?.getAnimations().length === 0);
+    await panelAtRest(page.locator('.lb-content:has(#tipsLbTitle)'));
     const m = await page.evaluate(() => {
         const title = /** @type {HTMLElement} */ (document.getElementById('tipsLbTitle'));
         const range = document.createRange();

@@ -72,7 +72,7 @@ describe('a touch-only test runs on every touch engine', () => {
                             'if (testInfo.project.name === `mobile-chrome`) {',
                             "test.skip('mobile-chrome' !== info.project.name, 'x')",
                             "test.skip(info.project.name != 'mobile-safari')",
-                            "test.skip(!['mobile-chrome', 'mobile-chrome'].includes(info.project.name))"]) {
+                            "test.skip(!['mobile-chrome', 'mobile-safari'].includes(info.project.name))"]) {
             assert.ok(NAMES_ONE_TOUCH_PROJECT.test(gate), `not seen: ${gate}`);
         }
         assert.ok(!NAMES_ONE_TOUCH_PROJECT.test("test.skip(!isTouchProject(info), 'needs a real coarse pointer')"));

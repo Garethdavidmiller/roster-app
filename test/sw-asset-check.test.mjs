@@ -588,7 +588,7 @@ test('functions/roster-members.json matches active staff in roster-data.js', asy
     // reading of the rules the lists follow, so a bug in the generator cannot pass for a current file.
 });
 
-test('no unused CSS custom properties defined in :root', () => {
+test('no unused CSS custom properties', () => {
     const cssFiles = readdirSync(ROOT).filter(f => f.endsWith('.css'));
     const cssText = Object.fromEntries(cssFiles.map(f => [f, readFileSync(join(ROOT, f), 'utf8')]));
 
@@ -614,26 +614,13 @@ test('no unused CSS custom properties defined in :root', () => {
         return gs.length ? gs : [APP_GROUP.concat(file)];
     };
 
-    // Walk :root { } blocks PER FILE and collect (file, token) definitions.
-    // :root bodies never contain nested { } (they are flat property lists).
+    // Every definition PER FILE, wherever it is set: read from `:root` alone, thirteen set on a component and read by
+    // nothing went unseen (24 Dec 2026).
     /** @type {Array<{file: string, token: string}>} */
     const defined = [];
     for (const f of cssFiles) {
-        const css = cssText[f];
-        let idx = 0;
-        while (idx < css.length) {
-            const rootPos = css.indexOf(':root', idx);
-            if (rootPos === -1) break;
-            const openBrace = css.indexOf('{', rootPos);
-            if (openBrace === -1) break;
-            const closeBrace = css.indexOf('}', openBrace);
-            if (closeBrace === -1) break;
-            const block = css.slice(openBrace + 1, closeBrace);
-            const propRe = /(--[\w-]+)\s*:/g;
-            let m;
-            while ((m = propRe.exec(block)) !== null) defined.push({ file: f, token: m[1] });
-            idx = closeBrace + 1;
-        }
+        const css = cssText[f].replace(/\/\*[\s\S]*?\*\//g, '');
+        for (const m of css.matchAll(/[{;]\s*(--[\w-]+)\s*:/g)) defined.push({ file: f, token: m[1] });
     }
 
     // Tokens intentionally defined but not yet referenced via var() in CSS — none today. An entry
@@ -648,16 +635,18 @@ test('no unused CSS custom properties defined in :root', () => {
 
     // Every (file, token) definition must appear in a var() call within a stylesheet it is
     // actually linked with. Same-named tokens in unlinked files no longer count as usage.
+    const scripts = readdirSync(ROOT).filter(f => f.endsWith('.js')).map(f => readFileSync(join(ROOT, f), 'utf8')).join('\n');
     const dead = defined
         .filter(({ file, token }) => {
             if (ALLOWED_DEAD_TOKENS.has(token)) return false;
             const linked = new Set(groupsFor(file).flat());
-            return ![...linked].some(f => cssText[f] && cssText[f].includes(`var(${token})`));
+            return ![...linked].some(f => cssText[f] && new RegExp(`var\\(${token}\\s*[,)]`).test(cssText[f]))
+                && !scripts.includes(`getPropertyValue('${token}')`);
         })
         .map(({ file, token }) => `${token} (${file})`);
     assert.deepEqual(
         dead, [],
-        `CSS custom properties defined in :root but never referenced via var() in any linked stylesheet:\n  ${dead.join('\n  ')}`
+        `CSS custom properties defined but never read, by var() in any linked stylesheet or by a script:\n  ${dead.join('\n  ')}`
     );
 });
 

@@ -147,27 +147,22 @@
 @media (hover: hover) and (pointer: fine) { #tipsLightboxContent a:hover, .card-explainer a:hover { text-decoration-thickness: 2px; } }
 
 /* A NOTE INSIDE A CARD — `.note-box`, one recipe, four tones (Pay's `.note` is a label's aside). A short
-   status or caution set apart from the card's prose: a 3px bar down the left in the tone's colour, a
-   tint behind it, the words in an ink that reads. The page's own class says what the note IS (and keeps a margin, a weight or a size where the note
+   status or caution set apart from the card's prose: a tint of the tone's colour with a hairline of it
+   round the edge, the words dark. The drawing is in Satin's screen block, below; here is what paper needs too. The page's own class says what the note IS (and keeps a margin, a weight or a size where the note
    needs one); this says how a note LOOKS, so every note in the app is drawn the same way. Tones:
-     info  (the default) — navy bar on the sunken surface: a fact about what is on screen
-     gold  — a gold bar: worth knowing, not wrong (Pay's back-pay notice, New link's lead)
+     info  (the default) — navy: a fact about what is on screen
+     gold  — drawn as info: worth knowing, not wrong (Pay's back-pay notice, New link's lead)
      amber — a caution: something to check before trusting what follows
      error — something did not work, and the note says what still does
-   The ink stays dark on every tone: the BAR and the TINT carry the tone, never the words (amber words
-   on amber read louder than the headline they qualified). A page may retone through the three
-   custom properties (Pay's live Year to Date note goes green) but never redraws the box. */
+   The ink stays dark on every tone: the TINT and its edge carry the tone, never the words (amber words
+   on amber read louder than the headline they qualified). A tone sets `--note-tone`, `--note-wash` and
+   `--note-edge`, and never redraws the box. */
 .note-box {
-    --note-ground: var(--surface-sunken);
-    --note-ink:    var(--text-mid);
     margin: 0;
     font-size: var(--type-small);
     line-height: 1.5;
     text-wrap: var(--wrap-prose);
 }
-@media print { .note-box--gold { --note-tone: var(--accent-gold); } }
-.note-box--amber { --note-ground: color-mix(in oklch, var(--warning-amber) 10%, white); --note-ink: var(--text-dark); }
-.note-box--error {     --note-ground: var(--error-bg);                                  --note-ink: var(--text-dark); }
 .note-box[hidden] { display: none; }
 
 /* A label over nothing says nothing: Settings' "Your data" goes with the Pay card it introduces when the
@@ -500,6 +495,7 @@ label.field-eyebrow { display: block; }
        card is in the page, not over it. Held by e2e/auth.spec.js → "nothing behind the sign-in card can be reached". */
     body:is(.card-page, .roster-page):has(:is(#loginOverlay:not(.login-overlay--inline), #pwForceOverlay).visible) :is(main, nav:not(#navPanel), #stickyTotal, .sp-page-head, #calendarLegend) { visibility: hidden; }
     #loginCard, #pwForceContent, .cal-lock-card, .role-card { width: 100%; max-width: none; margin: 0; box-sizing: border-box; display: block; background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3); padding: 16px 16px 18px; text-align: left; color: var(--text-dark); }
+    main > .role-card { box-shadow: none; }   /* it IS the sheet it stands on: a shadow there drew a grey rim under it */
     #loginCard > img, #pwForceContent > img, .cal-lock-card > img, .role-card > img, #loginCard > .login-app-name, .cal-lock-card > .login-app-name, #loginCard > .login-subtitle, .role-card-icon { display: none; }
     .sp-door-head { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: center; }
     .sp-door-head > .sp-ptile { grid-row: 1 / span 2; width: 48px; height: 48px; border-radius: 10px; font-size: var(--type-xl); }

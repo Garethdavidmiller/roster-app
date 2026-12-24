@@ -114,7 +114,7 @@
        (8–14% toward white) were so pale the month read as near-uniform off-white, especially on
        the dense 390px grid. Hues are unchanged (the legend stays valid) — only saturation. */
     --orange:       oklch(77.0% 0.1741 64.1deg);
-    /* Darkened orange TEXT for use on white/--orange-light tints (clears WCAG AA 4.5:1) — the
+    /* Darkened orange TEXT for use on white and on its own pale tints (clears WCAG AA 4.5:1) — the
        orange-family analogue of --rdw-text/--other-text/--absence-text. Used by paycalc's Saturday
        badge so its text keeps the category's orange coding instead of falling back to navy. */
     --orange-text:  oklch(44.0% 0.1741 64.1deg);
@@ -237,10 +237,6 @@
     /* Roster conflict text */
     --conflict-strong: oklch(41.6% 0.0924 66.4deg);
 
-    /* Roster pre-fill suggestion highlight (pay calculator) */
-
-    /* Admin override list */
-
     /* ── Admin row / nav state backgrounds ──────────────────────── */
     --week-current-bg:        color-mix(in oklch, var(--accent-gold) 22%, white); /* today's gold, as the Calendar marks today (was a light blue) */
 
@@ -343,11 +339,6 @@
     --type-title:  20px;   /* the Calendar's month, the door's "Sign in" (a card page's name, a week, a payslip: --type-large) */
     --type-xl:     24px;
 
-    /* Letter-tracking, em-based so it scales WITH the size — px tracking does
-       not: a -0.5px value that's right at 24px is too tight at the 16px
-       narrow override. Adopt on display headings in place of ad-hoc px.
-       The big bespoke £ numerals keep their own hand-tuned px tracking. */
-
     /* ── Elevation ────────────────────────────────────────────────
        ONE material at three heights: a two-layer, navy-tinted shadow
        (a tight contact edge + a soft ambient) at EVERY level, so cards,
@@ -412,9 +403,6 @@
     /* TEXT on the navy canvas — for anything outside the white cards (Settings' section labels): an
        on-WHITE colour such as `--text-mid` fails contrast there. The drawer aliases these. */
     --on-navy-muted:    rgba(255, 255, 255, 0.70);   /* secondary text */
-    /* Secondary text on the SEE-THROUGH glass panels (day detail, Tips' and About's quiet lines), whose
-       ground is whatever page is under the dimmer: 0.65 keeps 4.5:1 over a light page there, where 0.55
-       measured 4.3–4.4:1 and 0.5 ~3.8:1. On solid navy it reads 7.6:1. */
     /* A page's colour lifted so it reads as TEXT on the navy (a pill's shade is a fill under white text). Each page had
        one for its section name in the App Notices archive, gone with today's archive at the shared layer's move to
        Satin only (2.10); History's is a notice's series line (index-panels.css). */

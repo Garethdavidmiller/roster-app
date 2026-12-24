@@ -32,7 +32,6 @@
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { ROTATING_LINES } from '../newlink-proposals.js';
 import { RESET_BTN_LABEL } from '../login-markup.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).

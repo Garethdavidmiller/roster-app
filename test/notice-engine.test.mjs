@@ -15,7 +15,7 @@ const page = new NoticePage(mock);
 let passwordStep = false;
 mock.module('../password-force.js', { namedExports: { passwordStepMayBeDue: () => passwordStep } });
 let owed = 'estimate', leads = '2025/26';
-mock.module('../paycalc-hpp-reads.js', { namedExports: { premiumStillToEstimate: () => owed } });
+mock.module('../paycalc-hpp-rough.js', { namedExports: { premiumStillToEstimate: () => owed } });
 mock.module('../paycalc-hpp.js', { namedExports: { hppLeadYear: () => ({ label: leads }) } });
 mock.module('../paycalc-periods.js', { namedExports: { viewedPeriod: () => ({}) } });
 mock.module('../paycalc-migrations.js', { namedExports: { NOTICE_HPP_KEY: 'hpp_shown', hppActualKey: ty => `actual_${ty.label}` } });
