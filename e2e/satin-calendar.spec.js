@@ -336,6 +336,7 @@ test('satin: Team Week View\'s head is a ruled edge the rows pass under, with no
         };
     });
     expect(head.spacing, 'premise: Satin\'s tiles stand apart').toBeGreaterThan(0);
+    expect(head.cells.length, 'premise: a head cell a day').toBe(7);
     for (const c of head.cells) {
         expect(c.z, 'a head cell is above the sticky names, so its edge is not painted under them').toBeGreaterThan(head.bodyName);
         // Three shadows: paper over the gaps beside and below, paper over the gap above, the hairline at the foot.
@@ -365,7 +366,7 @@ test('satin: a long name keeps its weeks beside it, and where it cannot, they st
     await page.setViewportSize({ width: 375, height: 812 });
     await openCalendar(page);
     await expect.poll(async () => (await line()).weeksText, { message: 'premise: the weeks are drawn' }).toMatch(/Week/);
-    expect(await line(), `${longest}: one line at 375px, the dot between`).toMatchObject({ sameLine: true, dotShown: true });
+    expect((await line()).sameLine && (await line()).dotShown, `the ${longest.length}-letter name: one line at 375px, the dot between`).toBe(true);
     await page.setViewportSize({ width: 320, height: 700 });
     await expect.poll(async () => (await line()).sameLine, { message: 'at 320px the weeks go under the name' }).toBe(false);
     // Polled: the stacking is measured on the frame after the screen changes size.

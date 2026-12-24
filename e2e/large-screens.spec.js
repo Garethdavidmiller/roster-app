@@ -57,6 +57,7 @@ test('calendar: the dock keeps its rounded shape on a window under 500px tall (a
     await page.locator('.calendar-day:not(.other-month)').first().waitFor();
     const look = () => page.locator('.sp-bar').evaluate(b => { const s = getComputedStyle(b); return [s.borderRadius, s.borderTopWidth, s.boxShadow]; });
     const tall = await look();
+    expect(parseFloat(tall[0]), 'premise: it has a rounded shape to keep').toBeGreaterThan(8);
     await page.setViewportSize({ width: 1180, height: 420 });
     expect(await look()).toEqual(tall);
 });

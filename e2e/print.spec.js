@@ -1118,8 +1118,8 @@ test('a filled pay estimate prints on two sheets, settings beside the result @pr
 });
 
 // New link printed "The 26 weeks" and its colour key alone at the foot of a sheet, the grid after it
-// on the next: the heading and key must go with it. Asserted through the cascade under print media, as the
-// Link Designer card-break test is: a sheet count would move with every edit to the page above.
+// on the next: the heading and key must go with it. Asserted through the cascade under print
+// media: a sheet count would move with every edit to the page above.
 test('New link: the 26 weeks heading and key print with the first grid @print', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.goto('/newlink.html');
