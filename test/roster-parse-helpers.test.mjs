@@ -72,6 +72,7 @@ describe('fileSignatureMatches', () => {
             [docx, 'docx', true, 'real DOCX (ZIP) bytes claimed as docx'],
             [pdf, 'docx', false, 'PDF bytes claimed as docx'],
             [docx, 'pdf', false, 'DOCX bytes claimed as pdf'],
+            ...[0, 1, 2, 3].map(i => /** @type {[any, string, boolean, string]} */ ([Buffer.from(docx.map((b, k) => (k === i ? b + 1 : b))), 'docx', false, `DOCX byte ${i} wrong`])),
             [Buffer.alloc(0), 'pdf', false, 'an empty buffer'],
             [Buffer.from([0x25, 0x50]), 'pdf', false, 'a too-short buffer'],
             [Buffer.from([0, 1, 2, 3, 4]), 'pdf', false, 'random bytes'],
@@ -116,6 +117,7 @@ describe('normaliseShift', () => {
             ['RD RD', 'UNKNOWN|RD RD', 'two rows in one'], ['RD AL', 'UNKNOWN|RD AL', 'two answers'], ['RD 0600', 'UNKNOWN|RD 0600', 'a time'], ['RD RDW', 'UNKNOWN|RD RDW', 'overtime'], ['CEA 3', 'UNKNOWN|CEA 3', 'a duty alone'],
             ['24:00-10:00', 'UNKNOWN|24:00-10:00', 'out-of-range hour only → UNKNOWN'],
             ['06:60-10:00', 'UNKNOWN|06:60-10:00', 'out-of-range minute only → UNKNOWN'],
+            ['16:00-24:30', 'UNKNOWN|16:00-24:30', 'a FINISH that is no time of day, though the hours add up'],
             ['RDW 25:00-30:00', 'UNKNOWN|RDW 25:00-30:00', 'RDW with out-of-range time → UNKNOWN (surfaced, not a bogus shift)'],
             ['   ', 'RD', 'whitespace-only string → RD (genuinely blank, not flagged)'],
             // Punctuated paper-roster codes strip to canonical (v16.83) — and dot-stripping never swallows a dotted time.
@@ -590,6 +592,10 @@ describe('buildSafeEntries', () => {
         assert.equal(entries[0].memberName, 'G. Miller');
         assert.equal(entries[0].shifts['2026-03-30'], '05:30-11:30');
         assert.equal(entries[0].shifts['2026-03-29'], 'RD');
+        // A row that is no row at all loses itself, not everybody else's week with it.
+        const junk = /** @type {any[]} */ ([null, 'G. Miller', { Sun: 'RD' }, { memberName: '  ', Sun: 'RD' }]);
+        const both = buildSafeEntries([...junk, { memberName: 'G. Miller', Mon: '05:30-11:30', Tue: 'RD', Wed: 'RD', Thu: 'RD', Fri: 'RD', Sat: 'RD' }], HEADERS, DATES);
+        assert.deepEqual(both.map(e => [e.memberName, e.shifts['2026-03-30']]), [['G. Miller', '05:30-11:30']]);
     });
     test('a member listed TWICE keeps the FIRST row — a repeat never replaces a real week (test audit, Nov 2026)', () => {
         // A two-page roster can list somebody on both pages, and a model can invent a row. Without
