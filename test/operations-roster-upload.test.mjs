@@ -33,7 +33,7 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 let   _idTokenRefreshes = 0;
 let   _refreshShouldFail = false;     // model getIdToken(true) failing (offline/flaky)
 let   _commitBehavior   = () => {};   // called on each batch.commit(); may throw
-const _batchOps         = [];         // one ops-array per COMMITTED writeBatch() or transaction
+const _batchOps         = [];         // one ops-array per writeBatch() BUILT, and per transaction COMMITTED
 // The import's checked save (v25.92). What a transaction READS is the SERVER's copy, which may differ
 // from what the review loaded — that difference is the whole point, so it has a seam of its own.
 const _serverDocs       = new Map();  // id → the record as the server holds it now
@@ -167,7 +167,7 @@ describe('shiftValueToOverrideType — training (OTHER_DAYS.md)', () => {
         }
     });
 
-    test('Sunday training → correction (layer 1 of the Sunday block — never written as training)', () => {
+    test('Sunday training → correction (layer 4 of the Sunday block — never written as training)', () => {
         for (const v of ['TRG', 'TRG RDW', 'IND', 'ASSESS']) {
             assert.equal(shiftValueToOverrideType(v, SUN), 'correction', v);
         }
@@ -1910,12 +1910,12 @@ describe('detectShiftedRow', () => {
 // What each direction costs:
 //
 //   RAISING IT halves the witness, silently. MEASURED over the real roster with every member's week
-//     left-shifted: 25 of 44 rows are detected at a bar of three, and 14 at four. The breaker needs
+//     left-shifted (24 Dec 2026): 23 of 45 rows are detected at a bar of three, and 12 at four. The breaker needs
 //     THREE suspects to refuse a read, so roughly halving per-member detection roughly halves the
 //     chance a genuinely misread week is refused at all — and every row of an unrefused read stays
 //     TICKED, so the default action on it is to save a week onto the wrong days for real staff.
 //
-//   LOWERING IT starts refusing honest reads. At two, 35 of those 44 would be called suspect on a
+//   LOWERING IT starts refusing honest reads. At two, 32 of those 45 would be called suspect on a
 //     week that was read perfectly, and there is deliberately no per-row override and no "save
 //     anyway": the roster would be three coincidences away from an import nobody can complete.
 //
@@ -1965,7 +1965,7 @@ describe('detectShiftedRow — the improvement bar, from both sides', () => {
                 for (const m of at3) {
                     assert.equal(detectShiftedRow(m, shiftedRead(m, off), DATES), verdict,
                         `${m.name} lines up 3 days better one day out and must be flagged — this is the `
-                        + 'case a bar of four throws away, and it is ~44% of everything the detector sees');
+                        + 'case a bar of four throws away, and it is about half of everything the detector sees');
                 }
             });
 
@@ -1975,7 +1975,7 @@ describe('detectShiftedRow — the improvement bar, from both sides', () => {
                 for (const m of at2) {
                     // These all match seven of seven at ±1, so the `>= 5` floor is not what refuses
                     // them — the improvement bar is, and only the bar. That is what gives this case
-                    // teeth against a bar of two, which would call 35 of 44 honest rows suspect.
+                    // teeth against a bar of two, which would call 32 of 45 honest rows suspect.
                     assert.equal(detectShiftedRow(m, shiftedRead(m, off), DATES), null,
                         `${m.name} improves by only 2 — a pattern that simply resembles its neighbour `
                         + 'is not evidence of a misread, and treating it as such refuses good reads');
@@ -1986,9 +1986,9 @@ describe('detectShiftedRow — the improvement bar, from both sides', () => {
 
     test('the bar leaves the witness covering most of the roster, not a third of it', () => {
         // The SENSITIVITY itself, rather than one row. Stated as a SHARE so a new starter or a rota
-        // edit cannot fail it on arithmetic: measured today it is 25 of 44 (57%) at a bar of three,
-        // 14 of 44 (32%) at four, 35 of 44 (80%) at two. The floor sits between the first two — a
-        // bar of four cannot reach it, and today's bar clears it comfortably.
+        // edit cannot fail it on arithmetic: on 24 Dec 2026 it is 23 of 45 (51%) at a bar of three,
+        // 12 of 45 (27%) at four, 32 of 45 (71%) at two. The floor sits between the first two: a
+        // bar of four cannot reach it, and today's bar clears it.
         const detected = ROSTER.filter(m => detectShiftedRow(m, shiftedRead(m, 1), DATES)).length;
         assert.ok(detected / ROSTER.length >= 0.4,
             `only ${detected} of ${ROSTER.length} left-shifted weeks are detected. The breaker needs `
@@ -2315,10 +2315,10 @@ describe('unreadableTagClass — the chip style on an unreadable row', () => {
 // holds MONDAY's real value — which matches the base roster at offset +1, so it is a positive
 // contributor to exactly the score that identifies the drift. Flagging it deleted that.
 //
-// MEASURED over the whole 44-member roster, every row left-shifted: 14 members are detected without
-// the flag and 12 with it. Two detections lost. With a batch threshold of three, losing two can
-// take a read from REFUSED to accepted — which is the hazard, and it is why the fix was to remove
-// the preprocessing rather than to loosen the detector.
+// MEASURED over the whole roster, every row left-shifted (24 Dec 2026): 23 members are detected
+// without the flag and 16 with it. With a batch threshold of three, losing any can take a read
+// from REFUSED to accepted — which is the hazard, and it is why the fix was to remove the
+// preprocessing rather than to loosen the detector.
 describe('a flagged Sunday is drift evidence deleted', () => {
     const DATES = ['2026-08-02', '2026-08-03', '2026-08-04', '2026-08-05', '2026-08-06', '2026-08-07', '2026-08-08'];
     /** `m`'s own base pattern read one day out — the shape a collapsed blank Sunday produces. */
@@ -2610,7 +2610,7 @@ describe('a shifted read fails closed', () => {
         return Object.fromEntries(DATES.map((d, i) => [d, getBaseShift(m, dts[i])]));
     };
     /**
-     * The members whose drift is DETECTABLE at all — 13 of the 20 main-roster lines.
+     * The members whose drift is DETECTABLE at all — most of the main-roster lines, never all of them.
      *
      * Not cherry-picking: `detectShiftedRow` is deliberately conservative, because a member whose
      * pattern looks similar on adjacent days scores the same at every offset and must stay silent
