@@ -281,6 +281,8 @@ test('operations: resets alone show one item, and the strip never renders a zero
     const strip = page.locator('#attentionStrip');
     await expect(strip).toBeVisible();
     await expect(strip.getByRole('link', { name: 'Password resets: 1 waiting' })).toBeVisible();
+    // The Error Log has answered, with none: until it has, its item is missing whatever the strip does with a zero.
+    await expect(page.locator('#errorLogContent')).toContainText('No errors recorded');
     await expect(strip.locator('a[href="#error-log"]')).toHaveCount(0);
 });
 

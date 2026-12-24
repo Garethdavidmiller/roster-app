@@ -223,10 +223,14 @@ test('operations deep link only ever opens — a repeat tap does not close the c
 
     // Tapping the notification while Operations is ALREADY open re-navigates the existing client, so
     // only hashchange fires. A toggle here would close the card the admin was sent to look at.
-    await page.evaluate(() => {
-        location.hash = '';
-        location.hash = '#reset-requests';
-    });
+    // The tap is followed some tasks later, so it is waited for (the card's list is read again, after the card is
+    // opened): asked at once, "open" is what the card already was.
+    await expect(page.locator('#resetRequestsContent')).toContainText('No outstanding requests');
+    const reads = () => page.evaluate(() => (/** @type {any} */ (window).__E2E.docReadLog || [])
+        .filter((/** @type {any} */ q) => /resetRequests/.test(q.collection)).length);
+    const before = await reads();
+    await page.evaluate(() => { location.hash = '#reset-requests'; });
+    await expect.poll(reads, { message: 'the tap was never followed' }).toBeGreaterThan(before);
     await expect(page.locator('#resetRequestsBody')).toHaveClass(/\bopen\b/);
 });
 
@@ -597,6 +601,10 @@ test('operations account status: after a work email is saved and removed, focus 
     await mine.locator('.email-set-btn--remove').click();                // removes
     await expect(mine.locator('.email-set-btn').first()).toHaveText('Set email');
     await expect(mine.locator('.email-set-btn').first(), 'after a removal, focus is on the member’s own Set email').toBeFocused();
+    // What was written, and whose record went: this member's, and nobody else's.
+    expect(await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; return {
+        saved: (e.setWrites || []).map((/** @type {any} */ w) => [w.path, w.data.memberName, w.data.workEmail]), removed: e.deletedPaths };
+    })).toEqual({ saved: [[`staffContact/${name}`, name, 'test.person@chilternrailways.co.uk']], removed: [`staffContact/${name}`] });
 });
 
 test('operations account status: a work-email Remove of unknown outcome says so, and stays off', async ({ page }) => {
@@ -1046,7 +1054,7 @@ for (const [label, answer, title, says, never] of /** @type {Array<[string, any,
         { ...LANDED, notified: false, lostDevice: true, pushReleased: 2 }, 'Password reset — tell them yourself',
         ['was reset to their surname', 'signed out on every device, the lost phone included', 'notifications are now off on every device',
             'No reset notice was sent. Tell', 'their surname signs in to their account — on the lost phone too'],
-        /No reset notice reached|COULDN’T/],
+        /No reset notice reached|couldn’t/],
     ['a lost-phone reset whose notifications could not be switched off says so, and to reset again with the box ticked',
         { ...LANDED, notified: false, lostDevice: true, pushReleaseFailed: true }, 'Password reset — notifications still on',
         ['couldn’t be switched off', 'Reset again with the box ticked', 'No reset notice was sent'], /notifications are now off/],
@@ -1197,9 +1205,8 @@ test('operations: a reset whose server never answers is not reported as a failur
 
 test('operations: no account-status name is truncated at phone width', async ({ page }) => {
     /*
-     * The NAME is what identifies a row on a 51-row list, and at 375px it was the element being
-     * cut — "C. Francisco-C…", "R. Forrester-Bla…", "L. Atrakimavici…" — while a chip reading the
-     * same fifteen characters ("Surname default") on every unmigrated row kept its full width
+     * The NAME is what identifies a row on a long list, and at 375px it was the element being
+     * cut, while a chip reading the same fifteen characters ("Surname default") on every unmigrated row kept its full width
      * (v21.72). Truncating the one unique thing to make room for the one identical thing is
      * exactly backwards, and no behavioural test could see it: every assertion about this card
      * passed throughout, because the DOM text was always complete. Only the pixels were wrong.

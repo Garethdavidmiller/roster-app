@@ -5,6 +5,13 @@ import { test, expect, withInventedMember } from './fixtures.js';
 import { seedSession, openRosterReview, ROSTER_REVIEW_DATES, ROSTER_REVIEW_PARSE } from './helpers.js';
 import { teamMembers, getBaseShift } from '../roster-data.js';
 
+/** Every record a Save wrote, as [member, date, type, value], in date order: a right value on the wrong person, day or
+ *  type is the failure this page exists to stop, so all four are read together.
+ *  @param {import('@playwright/test').Page} page */
+const recordsWritten = page => page.evaluate(() => (/** @type {any} */ (window).__E2E?.batchWrites || [])
+    .map((/** @type {any} */ w) => [w.memberName, w.date, w.type, w.value]).sort((/** @type {string[]} */ a, /** @type {string[]} */ b) => (a[1] < b[1] ? -1 : 1)));
+const ME = 'G. Miller';
+
 // ── The week the roster form offers first (owner, 10 Nov 2026; import-client-3) ─────────────────
 // The rule is unit-tested (operations-roster-upload.test.mjs → defaultWeekEnding). This is the wiring: on
 // a Thursday — the day the final roster is released — the form offers the FOLLOWING week.
@@ -174,8 +181,8 @@ test('operations: a roster save still sending keeps its button, whatever is touc
     await save.click({ force: true });
     await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseCommits());
     await expect(page.locator('#rosterApplyFeedback')).toContainText('Done — 3 changes applied');
-    expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length),
-        'one save, so one copy of each row').toBe(3);
+    expect(await recordsWritten(page), 'one save, so one copy of each row').toEqual([
+        [ME, '2026-08-02', 'rdw', '08:00-16:00'], [ME, '2026-08-03', 'shift', '06:00-14:00'], [ME, '2026-08-08', 'annual_leave', 'AL']]);
     await expect(page.locator('#rosterChangeList')).toHaveJSProperty('inert', false);
 });
 
@@ -227,7 +234,11 @@ test('operations: a roster Save over a day changed since the read is refused, na
     await conflict.locator('.roster-choice-btn[data-pick="pdf"]').click();
     await page.locator('#rosterApplyBtn').click();
     await expect(page.locator('#rosterApplyFeedback')).toContainText('Done — 4 changes applied');
-    expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchDeletes || []).filter((/** @type {string} */ p) => /\/m1$/.test(p)).length)).toBe(1);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.batchDeletes)).toEqual(['overrides/m1']);
+    // The PDF's own week, day by day: a worked Sunday is rest-day working, and Tuesday is the roster's 13:00–21:00.
+    expect(await recordsWritten(page)).toEqual([
+        [ME, '2026-08-02', 'rdw', '08:00-16:00'], [ME, '2026-08-03', 'shift', '06:00-14:00'],
+        [ME, '2026-08-04', 'shift', '13:00-21:00'], [ME, '2026-08-08', 'annual_leave', 'AL']]);
 });
 
 // v25.94 (the 13 Nov review): the refusal's redraw put EVERY row back to its default, so a row the admin
@@ -263,9 +274,8 @@ test('operations: a refused roster Save keeps every answer but the changed day\'
     await expect(save).toHaveText(/Save 3 changes/);
     await save.click();
     await expect(page.locator('#rosterApplyFeedback')).toContainText('Done — 3 changes applied');
-    const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).map((/** @type {any} */ w) => w.date));
-    expect(written, 'the Monday the admin left out is not written').not.toContain('2026-08-03');
-    expect(written, 'the answered Friday is').toContain('2026-08-07');
+    expect(await recordsWritten(page), 'the answered Friday is written; the Monday left out, and the Tuesday kept, are not').toEqual([
+        [ME, '2026-08-02', 'rdw', '08:00-16:00'], [ME, '2026-08-07', 'annual_leave', 'AL'], [ME, '2026-08-08', 'annual_leave', 'AL']]);
 });
 
 // …and Skip all, which belongs to a PERSON rather than a row: the page presses it again after the
@@ -471,8 +481,8 @@ test('operations: a flagged roster cell can be resolved from the review table', 
     // read, on the day picked (audit, 22 Dec 2026): the value alone matched a pick written as an ordinary shift,
     // and a rest day worked is paid at another rate.
     const picked = await page.evaluate(() => (/** @type {any} */ (window).__E2E?.batchWrites || [])
-        .filter((/** @type {any} */ w) => w.date === '2026-08-06').map((/** @type {any} */ w) => [w.type, w.value, w.source]));
-    expect(picked, 'the picked reading is what is written for its day').toEqual([['rdw', '14:30-22:00', 'roster_import']]);
+        .filter((/** @type {any} */ w) => w.date === '2026-08-06').map((/** @type {any} */ w) => [w.memberName, w.type, w.value, w.source]));
+    expect(picked, 'the picked reading is what is written for its day').toEqual([[ME, 'rdw', '14:30-22:00', 'roster_import']]);
 });
 
 // "Skip all" must skip the row the admin was LEAST sure about (v21.94).
@@ -827,7 +837,7 @@ test('operations: leave the roster prints on a rest day is a ticked change, writ
     await expect(page.locator('#rosterApplyFeedback')).toContainText('Done —', { timeout: 15000 });
     const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || [])
         .filter((/** @type {any} */ w) => w.date === '2026-08-05'));
-    expect(written).toMatchObject([{ type: 'annual_leave', value: 'AL', replacedType: 'shift', source: 'roster_import' }]);
+    expect(written).toMatchObject([{ memberName: ME, type: 'annual_leave', value: 'AL', replacedType: 'shift', source: 'roster_import' }]);
 });
 
 test('operations: a later roster showing that rest day as rest removes the import\'s leave, and writes nothing there', async ({ page }) => {
@@ -843,7 +853,7 @@ test('operations: a later roster showing that rest day as rest removes the impor
     await page.locator('#rosterApplyBtn').click();
     await expect(page.locator('#rosterApplyFeedback')).toContainText('Done —', { timeout: 15000 });
     const deletes = await page.evaluate(() => /** @type {any} */ (window).__E2E.batchDeletes || []);
-    expect(deletes.some((/** @type {string} */ d) => d.endsWith('imp-al')), 'the import\'s leave is cancelled').toBe(true);
+    expect(deletes, 'the import\'s leave is cancelled, and nothing entered by hand goes with it').toEqual(['overrides/imp-al']);
     const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || [])
         .filter((/** @type {any} */ w) => w.date === '2026-08-05'));
     expect(written, 'no rest-day record is written over a base rest day').toEqual([]);
@@ -880,9 +890,7 @@ test('operations: a Christmas-week roster leaves 25 and 26 December unticked, an
     await expect(save).toHaveText(/Save 2 changes/);
     await save.click();
     await expect(page.locator('#rosterApplyFeedback')).toContainText('Done — 2 changes applied');
-    const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || [])
-        .map((/** @type {any} */ w) => [w.date, w.value]).sort());
-    expect(written).toEqual([['2026-12-22', shifts['2026-12-22']], ['2026-12-26', '13:30-21:00']]);
+    expect(await recordsWritten(page)).toEqual([[ME, '2026-12-22', 'shift', shifts['2026-12-22']], [ME, '2026-12-26', 'shift', '13:30-21:00']]);
 });
 
 // ── A DAY THE IMPORT DECLINED TO RECORD MUST STILL APPEAR (v23.97) ────────────────────────────
@@ -975,7 +983,7 @@ test('operations: a rest-day absence answered "swapped" is written as a swapped-
     await saveBtn.click();
     await expect.poll(() => page.evaluate(() => (window.__E2E?.batchWrites || []).length)).toBe(before + 1);
     const writes = await page.evaluate(() => (window.__E2E?.batchWrites || []).filter(w => w.date === '2026-08-05'));
-    expect(writes.map(w => [w.type, w.value, w.replacedType])).toEqual([['sick', 'SICK', 'shift']]);
+    expect(writes.map(w => [w.memberName, w.type, w.value, w.replacedType])).toEqual([[ME, 'sick', 'SICK', 'shift']]);
 });
 
 // ── AN ABSENCE OVER SOMETHING ENTERED BY HAND IS SHOWN, AND THE ENTRY IS KEPT (owner, 23 Dec 2026) ──
@@ -1000,7 +1008,8 @@ test('operations: an absence on a rest day holding leave entered by hand is show
     await page.locator('#rosterApplyBtn').click();
     await expect(page.locator('#rosterApplyFeedback')).toContainText('Done —');
     const deleted = await page.evaluate(() => /** @type {any} */ (window).__E2E?.batchDeletes || []);
-    expect(deleted.some((/** @type {string} */ p) => p.endsWith('/hand-al')), 'the leave was deleted').toBe(false);
+    expect(deleted, 'the leave was deleted').toEqual([]);
+    expect((await recordsWritten(page)).filter((/** @type {string[]} */ w) => w[1] === '2026-08-05'), 'an answer taken back still wrote the day').toEqual([]);
 });
 
 // ── RE-UPLOADING THE SAME ROSTER MUST NOT DELETE AN ANSWERED SWAP (Oct 2026 production review) ──
@@ -1020,7 +1029,7 @@ test('operations: re-uploading a roster leaves an already-recorded swapped absen
     await page.locator('#rosterApplyBtn').click();
     await expect.poll(() => page.evaluate(() => (window.__E2E?.batchWrites || []).length)).toBeGreaterThan(0);
     const deleted = await page.evaluate(() => window.__E2E?.batchDeletes || []);
-    expect(deleted.some(p => p.endsWith('/imp-swap')), 'the confirmed absence was deleted').toBe(false);
+    expect(deleted, 'the confirmed absence was deleted').toEqual([]);
 });
 
 // ── THE REVIEW ON A PHONE (v24.90, owner's screenshot) ───────────────────────────────────────
@@ -1184,6 +1193,7 @@ test('operations: an unreadable cell can be answered in the review, and the entr
     const written = await page.evaluate(() =>
         (/** @type {any} */ (window).__E2E?.batchWrites || []).filter(/** @param {any} w */ w => w.date === '2026-08-05'));
     expect(written.length, 'the entered day must be written exactly once').toBe(1);
+    expect(written[0].memberName).toBe(ME);
     expect(written[0].value).toBe('06:00-14:00');
     expect(written[0].type).toBe('shift');
     expect(written[0].source).toBe('roster_import');
@@ -1207,7 +1217,7 @@ test('operations: entry times typed without a colon are shaped into real times a
     await expect(page.locator('#rosterApplyFeedback')).toContainText(/Done — \d+ changes? applied/);
     const written = await page.evaluate(() =>
         (/** @type {any} */ (window).__E2E?.batchWrites || []).filter(/** @param {any} w */ w => w.date === '2026-08-05'));
-    expect(written.map(/** @param {any} w */ w => w.value)).toEqual(['06:00-14:00']);
+    expect(written.map(/** @param {any} w */ w => [w.memberName, w.type, w.value])).toEqual([[ME, 'shift', '06:00-14:00']]);
 });
 
 test('operations: an entered RDW is written as RDW, not as an ordinary shift', async ({ page }) => {
@@ -1229,6 +1239,7 @@ test('operations: an entered RDW is written as RDW, not as an ordinary shift', a
     const written = await page.evaluate(() =>
         (/** @type {any} */ (window).__E2E?.batchWrites || []).filter(/** @param {any} w */ w => w.date === '2026-08-05'));
     expect(written.length).toBe(1);
+    expect(written[0].memberName).toBe(ME);
     expect(written[0].type, 'a rest day worked must not be saved as an ordinary shift').toBe('rdw');
     // The stored value is the bare time — the RDW-ness lives in `type`, as it does everywhere else.
     expect(written[0].value).toBe('09:00-17:00');
@@ -1268,7 +1279,7 @@ test('operations: an absence entered on a rest day and answered "Rest day" is an
 });
 
 test('operations: the entry control never offers a type Sunday forbids', async ({ page }) => {
-    // Sunday is uncontracted, so AL, Absent and a plain Shift may never be written to one — the
+    // Sunday is uncontracted, so AL, Absent, an Other day and a plain Shift may never be written to one — the
     // numbered enforcement layers say so, and this control consults that list rather than keeping
     // a copy of its own. RDW is the type that BELONGS on a Sunday and must stay available.
     await seedSession(page, 'G. Miller');
@@ -1279,7 +1290,7 @@ test('operations: the entry control never offers a type Sunday forbids', async (
     });
     const row = page.locator('.roster-change-row', { hasText: 'SMUDGE' });
     await row.locator('.roster-choice-btn--enter').click();
-    for (const label of ['AL', 'Absent', 'Shift']) {
+    for (const label of ['AL', 'Absent', 'Shift', 'Other']) {
         await expect(row.locator('.roster-entry-pill', { hasText: new RegExp(`^${label}$`) }))
             .toBeDisabled();
     }
@@ -1379,8 +1390,8 @@ test('operations: an options row lights only the answer Save will write, and Ski
     await page.locator('#rosterApplyBtn').click();
     await expect(page.locator('#rosterApplyFeedback')).toContainText('Done — 4 changes applied');
     const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || [])
-        .filter((/** @type {any} */ w) => w.date === '2026-08-07').map((/** @type {any} */ w) => [w.type, w.value]));
-    expect(written).toEqual([['annual_leave', 'AL']]);
+        .filter((/** @type {any} */ w) => w.date === '2026-08-07').map((/** @type {any} */ w) => [w.memberName, w.type, w.value]));
+    expect(written).toEqual([[ME, 'annual_leave', 'AL']]);
 });
 
 // Whole-app fix, Nov 2026 (import-client-14): the editor is redrawn on every press inside it, and the

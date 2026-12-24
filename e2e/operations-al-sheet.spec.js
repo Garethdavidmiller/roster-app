@@ -29,10 +29,8 @@ const memberReads = page => page.evaluate(() => (/** @type {any} */ (window).__E
 
 test('operations annual leave sheet: each person is checked against their own records, day by day, and nothing is saved', async ({ page }) => {
     const errors = collectFatalErrors(page);
-    // THE COPY'S AGE IS COUNTED FROM A FIXED NOON (audit, 22 Dec 2026). The fixture saves its copy 48 hours before
-    // "now", and the card counts LONDON days: in the hour after midnight on the two nights after the clocks go
-    // forward, 48 hours back is three London days back, and the "(2 days ago)" below read "(3 days ago)"
-    // (leaveFileAgeDays, worked for 29 and 30 March 2027). From noon it is two days on every day of the year.
+    // THE COPY'S AGE IS COUNTED FROM A FIXED NOON (audit, 22 Dec 2026). The fixture and the card both count LONDON days
+    // back from today, so a run that crossed midnight between making the file and checking it would read "(3 days ago)" below.
     const noon = new Date();
     noon.setUTCHours(12, 0, 0, 0);
     await page.clock.setFixedTime(noon);

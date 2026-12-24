@@ -31,8 +31,8 @@ for (const [card, file, words] of [['circularUpload', 'circularFileInput', 'Circ
 // as the Huddle card does (whole-app check, 10 Nov 2026; cal-docs NAA 5). It said "…then check whether
 // it saved", with nowhere named.
 // The Newsletter's ☰ button offers an issue for six weeks from its date (newsletter-recency.js, owner,
-// 14 Nov 2026), so an older issue is nowhere on the menu: its #newsletter link still opens the latest
-// issue, and that is where the admin is sent. The date is the one the upload is filed under.
+// 14 Nov 2026), so an older issue is nowhere on the menu, and the admin is told to upload it again if unsure (below).
+// The date is the one the upload is filed under.
 /** Set an upload card's (hidden, picker-driven) date field to `iso`. */
 const setUploadDate = (/** @type {import('@playwright/test').Page} */ page, /** @type {string} */ prefix, /** @type {string} */ iso) =>
     page.evaluate(([p, d]) => {

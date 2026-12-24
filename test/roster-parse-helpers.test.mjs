@@ -1128,8 +1128,6 @@ describe('a correctly read week is never moved by the Sunday repair', () => {
     });
 });
 
-// ── isPayCutoffDay ────────────────────────────────────────────────────────────
-
 // ── THE FAILURE THE THREE CHANNELS CANNOT SEE ───────────────────────────────────────────────
 //
 // The row read, `sundayScan` and `columnScan` all come from ONE model call looking at ONE PDF.
@@ -2430,8 +2428,8 @@ describe('a physically blank weekday never becomes a rest day', () => {
     });
 
     // NO CASE HERE FOR "THE MODEL IGNORES THE INSTRUCTION". It was written, and it asserted a
-    // cross-check that has since been removed as unsound — see the long note in
-    // applyColumnScanCrossCheck. The residual is real on the PDF path: if the model writes "RD" for
+    // cross-check that has since been removed as unsound — see the note on
+    // `readMemberColumns` in functions/roster-parse-helpers.js. The residual is real on the PDF path: if the model writes "RD" for
     // a physically empty weekday, nothing downstream can tell that from a printed RD, and the day is
     // imported as a rest day. (A grid read has no model to ignore anything: the empty cell itself is the
     // question — functions/roster-grid-read.js.) It is recorded in
@@ -2607,7 +2605,8 @@ describe('summariseAccountGaps', () => {
         test('a renamed member whose claim still derives this address is NOT `other-member`', () => {
             const users = allGood().map(u => u.displayName === 'B. Toexample'
                 ? { ...u, customClaims: { ...u.customClaims, name: 'B Toexample', member: 'B Toexample' } } : u);
-            assert.notEqual(summariseAccountGaps(users, CFG).setUp[0]?.why, 'other-member');
+            assert.deepEqual(summariseAccountGaps(users, CFG).setUp, [{ name: 'B. Toexample', why: 'claims' }],
+                'theirs under an older spelling: Set up accounts re-stamps it');
         });
 
         test('a leaver whose account is still enabled', () => {
