@@ -234,6 +234,7 @@ function rowHtml(day, isToday, badgeHTML) {
     const timeBox = (/** @type {string} */ cls, /** @type {string} */ label) => `<input type="text" class="time-input ${cls}" inputmode="numeric" placeholder="HH:MM" maxlength="5" tabindex="-1" aria-label="${label} time (HH:MM)" aria-describedby="${timeErrId}">`;
     // Today's number is in the navy pill, as on the Calendar (admin.css, `.sp-today-num`). The overwrite badge is
     // drawn empty: `prefillRow` writes its words before the row is painted.
+    // The rest-day warning (`col-al-swap`) is never pre-pressed, and Save refuses the day until it is accepted (owner).
     return `
             <div class="col-check">
                 <input type="checkbox" class="day-cb" id="day-cb-${dateISO}" aria-label="${name} ${number} ${month}">
@@ -257,7 +258,6 @@ function rowHtml(day, isToday, badgeHTML) {
             </div>
             <div class="col-rd-hint" hidden>${xmasDue ? `The station is closed on ${xmasDay} — use <strong>RDW</strong> if this day was worked`
                 : `On ${their} roster this is a rest day — if ${they} worked it, choose <strong>RDW</strong> (Rest Day Working)`}</div>
-            <!-- Rest-day warning (owner, 30 Nov 2026): never pre-pressed, and Save refuses the day until it is accepted. -->
             <div class="col-al-swap" role="group" aria-label="Leave on a rest day" hidden>
                 <span class="al-swap-q">${restDayWarning(existing?.type === 'correction' && !baseIsRest, their)}</span>
                 <span class="al-swap-opts"><button type="button" class="al-swap-btn" data-swap="yes" aria-pressed="false">${USE_A_LEAVE_DAY}</button></span>

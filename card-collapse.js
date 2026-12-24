@@ -108,12 +108,15 @@ export function markFoldedRows(root = document) {
     }));
     /** The next thing drawn on that side. @param {Element} c @param {'previousElementSibling'|'nextElementSibling'} side */
     const beside = (c, side) => { let n = c[side]; while (n && !drawn(n)) n = n[side]; return /** @type {HTMLElement|null} */ (n); };
-    for (const c of cards) {
+    // Every card is measured before any is marked: a mark then a measurement makes the browser lay the page out again.
+    const marks = cards.map(c => {
         const is = folded.has(c);
-        const ends = { 'is-folded': is, 'is-folded-first': is && !folded.has(/** @type {HTMLElement} */ (beside(c, 'previousElementSibling'))),
-                       'is-folded-last': is && !folded.has(/** @type {HTMLElement} */ (beside(c, 'nextElementSibling'))) };
-        for (const [cls, on] of Object.entries(ends)) if (c.classList.contains(cls) !== on) c.classList.toggle(cls, on);
-    }
+        return { 'is-folded': is, 'is-folded-first': is && !folded.has(/** @type {HTMLElement} */ (beside(c, 'previousElementSibling'))),
+                 'is-folded-last': is && !folded.has(/** @type {HTMLElement} */ (beside(c, 'nextElementSibling'))) };
+    });
+    cards.forEach((c, i) => {
+        for (const [cls, on] of Object.entries(marks[i])) if (c.classList.contains(cls) !== on) c.classList.toggle(cls, on);
+    });
 }
 
 /**
