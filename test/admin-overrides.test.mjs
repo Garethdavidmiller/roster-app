@@ -1032,7 +1032,7 @@ describe('validateShiftRules', () => {
             [[{ date: '2026-06-15', value: '07:00-19:00', type: 'shift' }], 'exactly 12h shift is allowed'],
             // effectiveEnd = 06:00+24h offset = 1800; start = 1320; duration = 480 = 8h.
             [[{ date: '2026-06-15', value: '22:00-06:00', type: 'shift' }], 'overnight shift 22:00-06:00 is 8h and passes in isolation'],
-        ])) assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), [], why);
+        ])) assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), { errors: [], broken: [] }, why);
     });
 
     test('over 12h is one error — a shift, an rdw (not fixed) and timed training (not a NaN no-op)', () => {
@@ -1041,7 +1041,7 @@ describe('validateShiftRules', () => {
             ['07:00-20:00', 'rdw', /13 hours long/],
             ['TRG RDW 06:00-19:00', 'other', null],
         ]) {
-            const errors = validateShiftRules([{ date: '2026-06-15', value, type }], 'NONEXISTENT');
+            const { errors } = validateShiftRules([{ date: '2026-06-15', value, type }], 'NONEXISTENT');
             assert.equal(errors.length, 1, `${type} ${value}`);
             if (hours) assert.match(errors[0], hours, `${type} ${value}`);
             if (type !== 'rdw') assert.match(errors[0], /the longest allowed is 12 hours/, `${type} ${value}`);
@@ -1053,7 +1053,7 @@ describe('validateShiftRules', () => {
         // Current 07:00-15:00: startMins = 420. gap = 420+1440-1320 = 540 = 9h.
         setAllOverrides([{ memberName: 'NONEXISTENT', date: '2026-06-14', value: '14:00-22:00' }]);
         const toSave = [{ date: '2026-06-15', value: '07:00-15:00', type: 'shift' }];
-        const errors = validateShiftRules(toSave, 'NONEXISTENT');
+        const { errors } = validateShiftRules(toSave, 'NONEXISTENT');
         assert.equal(errors.length, 1);
         assert.match(errors[0], /only 9 hours’ rest/);
         assert.match(errors[0], /there must be at least 12 hours’ rest$/);
@@ -1064,7 +1064,7 @@ describe('validateShiftRules', () => {
         // Current 07:00-15:00: startMins = 420. gap = 420+1440-840 = 1020 = 17h.
         setAllOverrides([{ memberName: 'NONEXISTENT', date: '2026-06-14', value: '05:00-14:00' }]);
         const toSave = [{ date: '2026-06-15', value: '07:00-15:00', type: 'shift' }];
-        assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), []);
+        assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT').errors, []);
     });
 
     test('short rest gap to next-day shift in same batch → both entries flag an error', () => {
@@ -1073,8 +1073,26 @@ describe('validateShiftRules', () => {
             { date: '2026-06-15', value: '14:00-22:00', type: 'shift' },
             { date: '2026-06-16', value: '07:00-15:00', type: 'shift' },
         ];
-        const errors = validateShiftRules(toSave, 'NONEXISTENT');
+        const { errors } = validateShiftRules(toSave, 'NONEXISTENT');
         assert.equal(errors.length, 2);
+    });
+
+    // THROUGH THE SAVED RECORDS (owner, 24 Dec 2026): the run is read either side of the save, a record this save removes
+    // is not in it, and both rules' answers come back together.
+    test('a 14th day in a row, read from the records; one of them removed in the same save ends the run', () => {
+        const days = Array.from({ length: 13 }, (_, i) => ({ id: `r${i + 1}`, memberName: 'NONEXISTENT', date: `2026-06-${String(i + 1).padStart(2, '0')}`, value: '14:00-22:00' }));
+        setAllOverrides([...days, { id: 'other', memberName: 'G. Miller', date: '2026-06-15', value: '14:00-22:00' }]);
+        const toSave = [{ date: '2026-06-14', value: '14:00-22:00', type: 'rdw' }];
+        const { errors, broken } = validateShiftRules(toSave, 'NONEXISTENT');
+        assert.equal(errors.length, 1);
+        assert.match(errors[0], /: 14 days at work in a row — the most allowed is 13$/);
+        assert.deepEqual(broken, ['run']);
+        assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT', ['r7']).errors, []);
+        // A day the records already hold at work adds none: its time may be put right inside a run that long.
+        setAllOverrides([...days, { ...days[0], id: 'r14', date: '2026-06-14' }]);
+        assert.deepEqual(validateShiftRules([{ date: '2026-06-07', value: '14:00-21:30', type: 'shift' }], 'NONEXISTENT').errors, []);
+        setAllOverrides(days);
+        assert.deepEqual(validateShiftRules([{ ...toSave[0], value: '07:00-15:00' }], 'NONEXISTENT').broken, ['rest', 'run']);
     });
 
 });

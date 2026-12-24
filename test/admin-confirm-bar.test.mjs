@@ -141,6 +141,43 @@ describe('Save anyway', () => {
         assert.deepEqual(t.saved, []);
     });
 
+    // THE WEEK'S OVERRIDE (owner, 24 Dec 2026) hands no batch: its whole save, run again.
+    it('an override wears its own button, waits for a save still sending, and leaves the next question "Save anyway"', async () => {
+        for (const busy of [true, false]) {
+            const t = setUp({ busy });
+            let ran = 0;
+            t.els.receipt.textContent = 'Saved';
+            t.bar.show({ msg: 'Override this rule?', sub: '', yes: 'Override and save', owner: 'week', resume: async () => { ran++; } });
+            assert.equal(t.els.anyway.textContent, 'Override and save');
+            assert.equal(t.els.sub.tabIndex, -1, 'words that fit are not a stop');
+            await t.els.anyway.press();
+            assert.deepEqual([ran, visible(t.els), t.said.length], busy ? [0, true, 1] : [1, false, 0]);
+            t.ask();
+            assert.equal(t.els.anyway.textContent, 'Save anyway');
+        }
+    });
+    it('a Cancel says what the question gave it to say, once the bar is down; a later question does not inherit it', async () => {
+        const t = setUp();
+        /** @type {boolean[]} */ const up = [];
+        const q = { msg: 'Override?', sub: '', owner: /** @type {const} */ ('week'), resume: () => {} };
+        t.els.sub.scrollHeight = 90; t.els.sub.clientHeight = 40;
+        t.bar.show({ ...q, onCancel: () => { up.push(visible(t.els)); } });
+        assert.equal(t.els.sub.tabIndex, 0, 'warnings that scroll are reached by the keyboard');
+        await t.els.cancel.press();
+        assert.deepEqual(up, [false]);
+        t.bar.show(q);
+        await t.els.cancel.press();
+        assert.equal(up.length, 1);
+    });
+    it('an override that leads to the allowance question leaves the keyboard on it', async () => {
+        const t = setUp();
+        t.els.receipt.textContent = 'Saved';
+        t.bar.show({ msg: 'Override?', sub: '', owner: 'week', resume: async () => { t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } }); } });
+        await t.els.anyway.press();
+        assert.ok(visible(t.els));
+        assert.equal(page.active, t.els.anyway);
+    });
+
     it('a second press, or a press after the bar went, does nothing', async () => {
         const t = setUp();
         t.ask();

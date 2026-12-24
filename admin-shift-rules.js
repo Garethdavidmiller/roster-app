@@ -1,12 +1,23 @@
 // @ts-check
 /**
- * admin-shift-rules.js — the two rules a shift change must not break, and the days that take no change at all,
+ * admin-shift-rules.js — the three rules a shift change must not break, and the days that take no change at all,
  * decided without a DOM.
  *
  * ── IT DECIDES; THE CALLER PAINTS ──
- * A maximum shift length and a minimum rest gap are the only checks between a saved override and somebody being
- * rostered a duty they may not legally work. What comes back is both the sentences and the dates that failed, so the
- * caller marks exactly those rows: re-deriving them is how message and highlight disagree.
+ * A longest shift, a shortest rest and a longest run of days are the only checks between a saved override and somebody
+ * being rostered a duty they should not work. What comes back is the sentences, the dates that failed, so the caller
+ * marks exactly those rows (re-deriving them is how message and highlight disagree), and WHICH rules broke.
+ *
+ * ── TWO OF THE THREE THE ADMIN MAY OVERRIDE ──
+ * Too little rest, and too many days in a row, may be saved by the admin (`CONFIG.ADMIN_NAMES`) after reading the
+ * warning; managers and staff are refused (owner decision). The longest shift is refused to everybody. Who is asking is
+ * admin-week-save-flow.js's; `canOverride` here says only which rules allow it.
+ *
+ * ── DAYS IN A ROW (`checkDaysInARow`) ──
+ * A day at work is a shift, RDW or an Other day (`isWorkedShift`). A Spare day not yet given a shift is NOT counted:
+ * counted, the ordinary roster itself runs to 14 days and more, and nobody could save a change beside a Spare week.
+ * Only a save that puts work on a day that had none is refused: a new finish time inside a run already saved makes it
+ * no longer. Like the rest rule, it is asked of what is SAVED; removing a change, and the roster PDF, are not asked.
  *
  * ── THE ADJACENT DAY IS RESOLVED BY THE CALLER, ON PURPOSE ──
  * `checkShiftRules` never reads a cache; it asks `resolveShift(dateISO)`. The caller knows whether the cache holds
@@ -36,13 +47,19 @@
  */
 
 import { parseOtherValue, isRestShift, isBeforeMemberStart, christmasDayName } from './override-utils.js';
-import { CONFIG } from './roster-data.js';
+import { CONFIG, isWorkedShift } from './roster-data.js';
 import { formatISO, parseISODate, sundayOf } from './date-format.js';
 
 /** Maximum length of a single shift. */
 const MAX_SHIFT_MINS = 12 * 60;
 /** Minimum rest between the end of one shift and the start of the next. */
 const MIN_REST_MINS = 12 * 60;
+/** The most days at work in a row (owner decision). */
+const MAX_DAYS_IN_A_ROW = 13;
+
+/** @typedef {'length'|'rest'|'run'} ShiftRule */
+/** May the admin save past these broken rules? Never past the longest shift. @param {ShiftRule[]} broken @returns {boolean} */
+export const canOverride = (broken) => broken.length > 0 && !broken.includes('length');
 
 /** @param {string} timeStr @returns {number} */
 export function parseMinutes(timeStr) {
@@ -115,14 +132,16 @@ function restGapLine(day, gap, side, other) {
  * @param {(dateISO: string) => string} args.baseShiftFor  base roster shift on any date
  * @param {(dateISO: string) => string} args.formatDate    display form for a message
  * @param {(dateISO: string, delta: number) => string} args.shiftDate  date arithmetic, ±1 day
- * @returns {{ errors: string[], failedDates: string[] }} `failedDates` is deduplicated: one row can break both
- *   neighbours' gaps, and both sentences are worth saying
+ * @returns {{ errors: string[], failedDates: string[], broken: ShiftRule[] }} `failedDates` is deduplicated: one row can
+ *   break both neighbours' gaps, and both sentences are worth saying
  */
 export function checkShiftRules({ toSave, isFixedType, resolveShift, baseShiftFor, formatDate, shiftDate }) {
     /** @type {string[]} */ const errors = [];
     /** @type {string[]} */ const failedDates = [];
-    const fail = (/** @type {string} */ date, /** @type {string} */ msg) => {
+    /** @type {Set<ShiftRule>} */ const broken = new Set();
+    const fail = (/** @type {ShiftRule} */ rule, /** @type {string} */ date, /** @type {string} */ msg) => {
         if (!failedDates.includes(date)) failedDates.push(date);
+        broken.add(rule);
         errors.push(msg);
     };
 
@@ -143,7 +162,7 @@ export function checkShiftRules({ toSave, isFixedType, resolveShift, baseShiftFo
 
         const duration = endMins - startMins;
         if (duration > MAX_SHIFT_MINS) {
-            fail(date, `${formatDate(date)}: shift is ${hoursWords(duration)} long — the longest allowed is ${hoursWords(MAX_SHIFT_MINS)}`);
+            fail('length', date, `${formatDate(date)}: shift is ${hoursWords(duration)} long — the longest allowed is ${hoursWords(MAX_SHIFT_MINS)}`);
             return;                                   // an over-long shift is the finding; stop here
         }
 
@@ -155,17 +174,58 @@ export function checkShiftRules({ toSave, isFixedType, resolveShift, baseShiftFo
             if (delta === -1) {
                 const prevEnd = effectiveEndMins(adjStart, adjEnd);
                 const gap = startMins + 24 * 60 - prevEnd;
-                if (gap < MIN_REST_MINS) fail(date, restGapLine(formatDate(date), gap, 'after', formatDate(adjISO)));
+                if (gap < MIN_REST_MINS) fail('rest', date, restGapLine(formatDate(date), gap, 'after', formatDate(adjISO)));
             } else {
                 const nextStart = parseMinutes(adjStart);
                 const gap = nextStart + 24 * 60 - endMins;
-                if (gap < MIN_REST_MINS) fail(date, restGapLine(formatDate(date), gap, 'before', formatDate(adjISO)));
+                if (gap < MIN_REST_MINS) fail('rest', date, restGapLine(formatDate(date), gap, 'before', formatDate(adjISO)));
             }
         });
     });
 
-    return { errors, failedDates };
+    return { errors, failedDates, broken: [...broken] };
 }
+
+/**
+ * Check that no save leaves more than `MAX_DAYS_IN_A_ROW` days at work in a row (header). One sentence for a run, however
+ * many of its days are in the save.
+ * @param {object} args
+ * @param {Array<{ date: string }>} args.toSave
+ * @param {(dateISO: string) => string} args.resolveShift  the shift on any date once this save is in
+ * @param {(dateISO: string) => string} args.shiftBefore   the shift on any date as it stands now
+ * @param {(dateISO: string) => string} args.formatDate
+ * @param {(dateISO: string, delta: number) => string} args.shiftDate
+ * @returns {{ errors: string[], failedDates: string[], broken: ShiftRule[] }} `failedDates`: the days this save adds
+ */
+export function checkDaysInARow({ toSave, resolveShift, shiftBefore, formatDate, shiftDate }) {
+    /** @type {string[]} */ const errors = [];
+    /** @type {string[]} */ const failedDates = [];
+    const added = new Set(toSave.map(e => e.date).filter(d => isWorkedShift(resolveShift(d)) && !isWorkedShift(shiftBefore(d))));
+    /** The last day at work from `date`, one way. A year is the most it walks: a pattern with no rest day never ends.
+     *  @param {string} date @param {number} step */
+    const edge = (date, step) => {
+        let at = date;
+        for (let n = 0; n < 366 && isWorkedShift(resolveShift(shiftDate(at, step))); n++) at = shiftDate(at, step);
+        return at;
+    };
+    for (const date of [...added].sort()) {
+        if (!added.has(date)) continue;               // already in a run said below
+        const from = edge(date, -1), to = edge(date, 1);
+        /** @type {string[]} */ const run = [from];
+        while (run[run.length - 1] !== to) run.push(shiftDate(run[run.length - 1], 1));
+        const mine = run.filter(d => added.delete(d));
+        if (run.length <= MAX_DAYS_IN_A_ROW) continue;
+        failedDates.push(...mine);
+        const start = from.slice(0, 4) === to.slice(0, 4) ? formatDate(from).replace(/ \d{4}$/, '') : formatDate(from);   // the year once
+        errors.push(`${start} to ${formatDate(to)}: ${run.length} days at work in a row — the most allowed is ${MAX_DAYS_IN_A_ROW}`);
+    }
+    return { errors, failedDates, broken: errors.length ? ['run'] : [] };
+}
+
+/** The override question. The usual sentences go under it, so it does not repeat them. A name
+ *  is never split over two lines.
+ *  @param {string} memberName @param {ShiftRule[]} broken @returns {string} */
+export const overrideHeadline = (memberName, broken) => `Override ${new Set(broken).size > 1 ? 'these rules' : 'this rule'} for ${memberName.replace(/ /g, '\u00a0')}?`;
 
 // ── THE CONFIGURED YEARS ARE THE EDGE OF THE WEEK GRID ──
 // Admin's arrows, swipe, date picker and `?date=` stop at CONFIG.MIN_YEAR–MAX_YEAR, as the Calendar and the
