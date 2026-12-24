@@ -16,7 +16,7 @@
 //      page (v24.61, iOS audit B3: the 2s race used to serve "Offline" to an online member).
 //   2. Nothing cached + no network → the synthesised page, naming the page asked for, never cached.
 //   3. Nothing cached + a 4xx/5xx → the SERVER's answer, not "Offline" about a device that is online.
-//   4. A failing navigation preload on a miss → the worker's own fetch, not the offline page.
+//   4. A page that answered inside the 2s race → all of it, not cut off while it is still arriving.
 //   5. Something to fall back to + a hung network → the cached fallback at the 2s race.
 //   6. The page itself cached → served at once; nothing is fetched and the copy is never rewritten.
 //   7. A JS module or the manifest this release lacks → the NEWEST older release's copy, never the oldest.
@@ -102,7 +102,7 @@ const RECENT_CACHE = 'myb-roster-v2.00';
  * allows the worker to leave the request to the browser, reported as `{ answered: false }`.
  * @param {{ cached?: Record<string, string>, older?: Record<string, string>, recent?: Record<string, string>, brokenCache?: boolean,
  *           network: (req: Request, signal?: AbortSignal) => Promise<Response>,
- *           preload?: Promise<Response|undefined>, path: string, mode?: string, destination?: string, scope?: string, unanswered?: boolean,
+ *           path: string, mode?: string, destination?: string, scope?: string, unanswered?: boolean,
  *           method?: string }} o
  * @returns {Promise<any>}
  */
@@ -142,7 +142,6 @@ async function navigate(o) {
     const waits = /** @type {Promise<any>[]} */ ([]);
     listeners.fetch({
         request: { url: `${origin}${o.path}`, method: o.method ?? 'GET', headers: new Headers(), mode: o.mode ?? 'navigate', destination: o.destination ?? 'document', credentials: 'same-origin' },
-        preloadResponse: o.preload,
         respondWith: (/** @type {Promise<Response>} */ p) => { responded = p; },
         waitUntil: (/** @type {Promise<any>} */ p) => { waits.push(p); },
     });
@@ -185,7 +184,7 @@ async function fetchSdkModule(o) {
     /** @type {Promise<Response>|null} */
     let responded = null;
     listeners.fetch({
-        request: new Request(SDK_MODULE), preloadResponse: undefined,
+        request: new Request(SDK_MODULE),
         respondWith: (/** @type {Promise<Response>} */ p) => { responded = p; },
         waitUntil() {},
     });
@@ -300,20 +299,10 @@ describe('service worker — a navigation with NOTHING cached (v24.61)', () => {
         assert.equal(res.type, 'error', `answered ${res.status} with: ${body.slice(0, 60)}`);
     });
 
-    test('a failing navigation PRELOAD falls through to the worker\'s own fetch — online stays online', async () => {
-        const { res, body, fetches } = await navigate({
-            path: '/operations.html',
-            preload: Promise.reject(new TypeError('preload failed')),
-            network: async () => ok('<h1>Operations</h1>'),
-        });
-        assert.equal(res.status, 200);
-        assert.match(body, /Operations/);
-        assert.equal(fetches.length, 1, 'the worker fetched for itself');
-    });
-
     test('a page fetched on a miss is cached under its BARE path, for the next open', async () => {
-        const { stores, settle } = await navigate({ path: '/paycalc.html?payday=2026-10-28', network: async () => ok('<h1>Pay</h1>') });
+        const { stores, settle, fetchModes } = await navigate({ path: '/paycalc.html?payday=2026-10-28', network: async () => ok('<h1>Pay</h1>') });
         await settle();
+        assert.deepEqual(fetchModes, ['no-cache'], 'past the HTTP cache, which can hold last release\'s page');
         await after(20, () => {});
         const keys = [.../** @type {Map<string, Response>} */ (stores.get(CACHE)).keys()];
         assert.ok(keys.includes(`${ORIGIN}/paycalc.html`), `cached keys: ${keys.join(', ')}`);
@@ -321,49 +310,10 @@ describe('service worker — a navigation with NOTHING cached (v24.61)', () => {
     });
 });
 
-describe('service worker — a MISS answered by navigation preload (same-day bug check)', () => {
-    test('the preload is SERVED, but what is STORED is the worker\'s own no-cache fetch', async () => {
-        // A preload uses the navigation's own cache mode, so on the Pages mirror it can be last
-        // release's page from the HTTP cache; stored, it would stay for the whole version.
-        const { body, stores, fetchModes, settle } = await navigate({
-            path: '/admin.html',
-            preload: Promise.resolve(ok('<h1>OLD release</h1>')),
-            network: async () => ok('<h1>NEW release</h1>'),
-        });
-        assert.match(body, /OLD release/, 'the member is not kept waiting for a second fetch');
-        await settle();
-        const stored = await stores.get(CACHE)?.get(`${ORIGIN}/admin.html`)?.clone().text();
-        assert.match(String(stored), /NEW release/, 'the version cache holds the fresh page, never the preload');
-        assert.ok(fetchModes.includes('no-cache'), 'and it was fetched past the HTTP cache');
-    });
-});
-
-describe('service worker — a preload that lands AFTER the 2 s race (v25.06, whole-app review)', () => {
-    test('still stores the worker\'s own fresh fetch, not nothing', async () => {
-        // The store fetch reused `freshReq`, whose signal the race had just aborted — so it rejected at
-        // once and the "a late one still refreshes the cache" promise in the header was not kept.
-        // The fallback is the guide's copy in an OLDER release's cache: a race needs something to serve.
-        const { body, stores } = await navigate({
-            path: '/staff-guide.html',
-            older: { './staff-guide.html': '<h1>last release\'s guide</h1>' },
-            preload: after(250, () => ok('<h1>late preload</h1>')),
-            network: async (_req, signal) => {
-                if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
-                return ok('<h1>fresh guide</h1>');
-            },
-        });
-        assert.match(body, /last release's guide/, 'the race serves the fallback');
-        await new Promise(r => setTimeout(r, 600));   // the preload lands, the store runs
-        const stored = await stores.get(CACHE)?.get(`${ORIGIN}/staff-guide.html`)?.clone().text();
-        assert.match(String(stored), /fresh guide/, 'the late answer must reach the cache for the next open');
-    });
-});
-
 describe('service worker — a MISS whose fresh fetch is not a page', () => {
     test('a 200 that is not HTML (an interstitial, a JSON error) is never stored under the page', async () => {
         const { stores, settle } = await navigate({
             path: '/settings.html',
-            preload: Promise.resolve(ok('<h1>Settings</h1>')),
             network: async () => new Response('{"error":1}', { status: 200, headers: { 'content-type': 'application/json' } }),
         });
         await settle();
@@ -519,9 +469,8 @@ describe('service worker — an old address is redirected to where its page live
 
 describe('service worker — the page itself cached', () => {
     test('served at once, and a network copy NEVER rewrites it (Oct 2026 production review)', async () => {
-        // The background rewrite was how a previous release got into the new cache — a preload the
-        // browser answered from its HTTP cache (the Pages mirror sends max-age=600) — and how a new
-        // release got into an old worker's cache. Within a version the page cannot change.
+        // The background rewrite was how a previous release got into the new cache (the Pages mirror sends
+        // max-age=600), and how a new release got into an old worker's cache. Within a version the page cannot change.
         const { body, settle, stores } = await navigate({
             path: '/settings.html',
             cached: { './settings.html': '<h1>this release</h1>' },
@@ -545,17 +494,6 @@ describe('service worker — the page itself cached', () => {
         });
         assert.match(body, /this release/);
         assert.deepEqual(fetches, [], 'its JS/CSS twin fetches nothing on a hit; neither does the page');
-    });
-
-    test('nor waits on a navigation preload: a dead signal cannot hold the worker on a held page', async () => {
-        const { body, settle } = await navigate({
-            path: '/', cached: { './index.html': '<h1>this release</h1>' },
-            preload: new Promise(() => {}),   // the network never answers
-            network: () => new Promise(() => {}),
-        });
-        assert.match(body, /this release/);
-        const settled = await Promise.race([settle().then(() => true), after(200, () => false)]);
-        assert.equal(settled, true, 'the fetch event was kept open by a network request nobody reads');
     });
 });
 

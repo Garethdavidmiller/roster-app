@@ -66,11 +66,10 @@ place in `service-worker.js`; this file keeps the decisions and the reason each 
 - **A cached file is never re-fetched or rewritten.** A background refresh using the page's cache mode
   stored the PREVIOUS release's modules in the NEW cache on the Pages mirror (`max-age=600`). A miss is
   fetched `cache: 'no-cache'`.
-- **Navigation Preload stays OFF** (with HTML never re-fetched it was a wasted request on every open),
-  and **an `opaqueredirect` is passed straight through** so the browser follows it — treating it as a
-  broken response would send installed launches down the cache fallback. Navigations are cached under
-  the bare path and redirected responses re-wrapped (`unredirect` — Firebase 301s `/index.html` → `/`);
-  `start_url` and the Calendar shortcut point at `./`.
+- **Navigation Preload stays OFF** (with HTML never re-fetched it was a wasted request on every open), and nothing reads
+  a preload answer. Navigations are cached under the bare path; the worker's own fetch FOLLOWS a redirect, and what came
+  that way is re-wrapped (`unredirect` — Firebase 301s `/index.html` → `/`), because a browser refuses a redirected
+  response for a navigation. `start_url` and the Calendar shortcut point at `./`.
 - **Cache-first:** icons, fonts, `manifest.json`, and the SDK in its own cache. The vendored PDF.js
   takes this branch too, unprecached, so **each build lives in `pdfjs/<version>/` and a new one goes
   into a new folder**: a file here is matched by ADDRESS in any version's cache, so new bytes under an
