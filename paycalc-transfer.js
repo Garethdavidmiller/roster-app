@@ -10,7 +10,7 @@
  */
 
 import { DEVICE_KEYS, memberSlug, PAY_DATA_GENERATION, keyOwnerSlug } from './paycalc-migrations.js';
-import { inventoryOf, keysWithFigures, damagedEntries, classifyPayKey, describePayKey } from './paycalc-inventory.js';
+import { inventoryOf, inventoryLines, keysWithFigures, damagedEntries, classifyPayKey, describePayKey, KEY_KINDS } from './paycalc-inventory.js';
 import { teamMembers } from './roster-data.js';
 import { formatISO } from './date-format.js';
 import { periodByNum, payslipPeriodNum } from './paycalc-periods.js';
@@ -29,6 +29,9 @@ const NOT_ON_ROSTER = "That backup was saved under a name this device doesn’t 
 function _rosterName(slug) {
     return teamMembers.find(m => memberSlug(m.name) === slug)?.name ?? 'someone else';
 }
+
+/** How every backup's filename starts, as a member is told to look for it. */
+export const FILE_STEM = 'myb-pay-backup';
 
 /** Schema version. Bump when the blob's SHAPE changes; a newer blob is refused by an older app. */
 export const BACKUP_VERSION = 1;
@@ -239,7 +242,11 @@ export function validateBackup(text, { currentSlug }) {
     try {
         blob = JSON.parse(String(text));
     } catch {
-        return refuse("That doesn’t look like a backup file — it couldn’t be read.");
+        // OURS, AND CUT SHORT: a long message is split or has its quotes changed on the way, and "not a backup file" sends
+        // somebody holding the right one to look for another.
+        return refuse(String(text).includes(BACKUP_FORMAT)
+            ? 'That is a pay backup, but it arrived cut short or altered. Make the copy again and send it as a file — pasted text can lose its end.'
+            : `That doesn’t look like a backup file — it couldn’t be read. Look for one whose name starts ${FILE_STEM}.`);
     }
     const unreadable = fileRefusal(blob) ?? contentsRefusal(blob.data);
     if (unreadable) return refuse(unreadable);
@@ -291,6 +298,81 @@ export function rekeyEntries(entries, fromSlug, toSlug) {
     return out;
 }
 
+/** Entries the app keeps for itself, the premium it works out (`keepYearFigure`) among them: losing one loses nothing typed. */
+const HOUSEKEEPING = /^(setup.*|snap_\d+|ytd_src_.*|hpp_est_.*|grade_(from|kept|note))$/;
+
+/** Is this only the app's own mark? A premium's choice is, until it is not the default or holds a typed figure.
+ *  @param {string} tail @param {string} value */
+function isHousekeeping(tail, value) {
+    if (!tail.startsWith('hpp_mode_')) return HOUSEKEEPING.test(tail);
+    try { const s = JSON.parse(value); return !s.exact && (s.mode ?? 'hours') === 'hours'; } catch { return false; }
+}
+
+/**
+ * What replacing `here` with `arriving` would do, as a member would say it: the entries they would LOSE, and those that
+ * would CHANGE to the copy's. Two inventories side by side made them find the missing payslip themselves.
+ * @param {Record<string,string>} here @param {Record<string,string>} arriving both under `prefix`
+ * @param {string} prefix `pcPrefix()`
+ * @returns {{ same: boolean, empty: boolean, lost: string[], changed: string[] }} `same`: every entry already matches;
+ *   `empty`: nothing here that anybody entered. Payslips newest first, then the rest in the card's own order
+ */
+export function restoreChanges(here, arriving, prefix) {
+    const tailOf = (/** @type {string} */ k) => k.slice(prefix.length);
+    const mine = keysWithFigures(Object.keys(here), prefix, k => here[k]).filter(k => !isHousekeeping(tailOf(k), here[k]));
+    const has = (/** @type {string} */ k) => Object.prototype.hasOwnProperty.call(arriving, k);
+    const rank = (/** @type {string} */ k) => KEY_KINDS.findIndex(kind => kind.id === classifyPayKey(tailOf(k)).kind);
+    const periodOf = (/** @type {string} */ k) => classifyPayKey(tailOf(k)).period ?? 0;
+    const names = (/** @type {string[]} */ keys) => [...new Set(keys
+        .sort((a, b) => rank(a) - rank(b) || periodOf(b) - periodOf(a))
+        .map(k => { const n = nameOfEntry(k, prefix).replace(/^the /, ''); return n.charAt(0).toUpperCase() + n.slice(1); }))];
+    const all = new Set([...Object.keys(here), ...Object.keys(arriving)]);
+    return {
+        same: [...all].every(k => here[k] === arriving[k]),
+        empty: !mine.length,
+        lost: names(mine.filter(k => !has(k))),
+        changed: names(mine.filter(k => has(k) && arriving[k] !== here[k])),
+    };
+}
+
+/** "saved on 3 October 2026", or '' for a copy whose date cannot be read. @param {unknown} exportedAt */
+export function savedOn(exportedAt) {
+    const d = new Date(typeof exportedAt === 'string' ? exportedAt : NaN);
+    return Number.isNaN(d.getTime()) ? '' : `saved on ${fdLong(d)}`;
+}
+
+/** Up to five as bullets, then how many more. @param {string[]} items */
+const bullets = (items) => [...items.slice(0, 5), ...(items.length > 5 ? [`and ${items.length - 5} more`] : [])].map(i => `• ${i}`).join('\n');
+
+/**
+ * The words of "Replace your pay data?". THE DECISION LEADS, THE DETAIL FOLLOWS: the dialog scrolls, so what would be
+ * lost, and any damage, must not sit below the fold.
+ * @param {{ changes: ReturnType<typeof restoreChanges>, exportedAt: unknown, inventory: ReturnType<typeof inventoryOf>,
+ *           damagedNote: string, undoable: boolean }} o @returns {string}
+ */
+export function replaceQuestion({ changes, exportedAt, inventory, damagedNote, undoable }) {
+    const { lost, changed } = changes, when = savedOn(exportedAt);
+    return [
+        `This copy${when ? ` was ${when}. It` : ''} replaces what is on this device${undoable
+            ? ', and you can undo it until you close the app.'
+            : ', and that can’t be undone. To keep a copy first, choose Cancel and save one.'}`,
+        lost.length ? `You would lose, because the copy doesn’t have ${lost.length === 1 ? 'it' : 'them'}:\n${bullets(lost)}` : '',
+        damagedNote.trim(),
+        changed.length ? `These would change to what the copy says:\n${bullets(changed)}` : '',
+        lost.length || changed.length ? '' : 'Nothing you have entered here would be lost.',
+        `The copy holds:\n${inventoryLines(inventory).map(l => `• ${l}`).join('\n')}`,
+    ].filter(Boolean).join('\n\n');
+}
+
+/**
+ * The line the page shows once it has reloaded, where "Restored" was gone in under a second.
+ * @param {{ periods: number }} inventory @param {unknown} exportedAt @returns {string}
+ */
+export function receiptLine(inventory, exportedAt) {
+    const n = inventory?.periods ?? 0, when = savedOn(exportedAt);
+    return `${n > 0 ? `Your figures are here: ${plural(n, 'payslip')}` : 'Your copy is restored'}${when ? `, from the copy ${when}` : ''}. `
+        + 'You can delete that file or message now.';
+}
+
 /**
  * The line a restore ends on. A backup can hold no payslips, and "Restored 0 payslips" reads as a restore that did
  * nothing, so that one says what it was.
@@ -308,7 +390,7 @@ export function restoredLine(inventory) {
  */
 export function backupFilename(member, when) {
     const day = when instanceof Date ? formatISO(when) : String(when).slice(0, 10);
-    return `myb-pay-backup-${memberSlug(member) || 'device'}-${day}.json`;
+    return `${FILE_STEM}-${memberSlug(member) || 'device'}-${day}.json`;
 }
 
 /**

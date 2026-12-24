@@ -367,6 +367,7 @@ const APP_FILES = [
     'paycalc-period-merge.js',
     'paycalc-periods.js',
     'paycalc-price-and-paint.js',
+    'paycalc-restore-note.js',
     'paycalc-result-headline.js',
     'paycalc-role-card.js',
     'paycalc-roster-hint.js',

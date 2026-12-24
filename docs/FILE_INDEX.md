@@ -411,6 +411,7 @@ roster-app/
 ├── paycalc-inventory.js ← what a stored pay key IS
 ├── paycalc-transfer.js ← the BACKUP FORMAT; `validateBackup` is the TRUST BOUNDARY
 ├── paycalc-transfer-card.js ← the "Move Your Pay Data" card. Restore REPLACES, never merges
+├── paycalc-restore-note.js ← what a restore leaves for the next page: its receipt, and the undo
 ├── paycalc-calc.js ← the pay maths: tax, NI, loans, gross, grades, tax years
 ├── paycalc-price-and-paint.js ← the ONE price-and-paint pass (`createCalculate`)
 ├── paycalc-card-inputs.js ← what each back-pay and premium control re-runs
@@ -747,6 +748,7 @@ roster-app/
 │   ├── paycalc-grade.test.mjs ← which grade each day was worked under
 │   ├── paycalc-pension.test.mjs ← the timeline and its parse boundary
 │   ├── paycalc-inventory.test.mjs ← every key builder in the tree, both ways
+│   ├── paycalc-restore-note.test.mjs ← a restore's receipt and undo: one member's, one tab's
 │   ├── paycalc-transfer.test.mjs ← the backup's trust boundary and round trip
 │   ├── typecheck-scope.test.mjs ← what `npm run typecheck` covers
 │   ├── lint-scope.test.mjs ← each file linted in its own environment; skips without ESLint
@@ -1364,6 +1366,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-period-merge.js` — `PERIOD_UNITS` · `planPeriodSave` · `formChangedSince` · `fieldsOfUnits` · `unitValueText` · `periodSaveQuestion`
 - `paycalc-periods.js` — `CONFIG` · `getPeriods` · `periodByNum` · `payslipPeriodNum` · `computeEarliestVisiblePNum` · `payslipsShownTo` · `setEarliestVisiblePeriod` · `getEarliestVisiblePNum` · `visiblePeriods` · `isTaxYearVisible` · `todaysPeriodNum` · `currentTaxYear` · `taxYearBegun` · `currentPeriodNum` · `viewedPeriod` · `hasBoxingDay` · `bhsForYear` · `hasBankHoliday` · `CONDITIONAL_ROWS` · `updateBhRows` · `_setSelectPeriod` · `appendPayslipOptions` · `offerRecordedPayslip` · `periodLinkMissNote` · `periodPaidInMonth` · `buildPeriodSelect` · `payslipMayBeInHand` · `ytdSourceOffered` · `ytdAutoSource` · `ytdSourceToStamp` · `YTD_SRC_EARLY` · `ytdSourceAfterRetype` · `ytdAnchorStatus` · `buildYtdSourceSelect` · `buildBackPayPeriodSelect` · `updateTyTabs` · `taxYearTabTarget` · `todaysVisiblePeriodNum` · `jumpToTaxYear` · `prevPeriod` · `nextPeriod` · `ytdHelpsNextPayslip` · `ytdUpdateFrom`
 - `paycalc-price-and-paint.js` — `createCalculate`
+- `paycalc-restore-note.js` — `dropHeld` · `holdBefore` · `noteRestored` · `restoreNoteFor`
 - `paycalc-result-headline.js` — `headlineLabels` · `renderResultHeadline` · `renderUnpricedPayslip` · `renderActualCheck` · `wireActualCheckSpeech` · `renderYtdLine` · `wireYtdLine`
 - `paycalc-role-card.js` — `PAYCALC_GUIDE_URL` · `unsupportedRoleCopy` · `paintRoleCard` · `PAYCALC_SIGN_IN_ABOUT`
 - `paycalc-roster-hint.js` — `_confBadge` · `snapKey` · `recordCalendarFigures` · `_restoreRosterSuggested` · `updateRosterHint` · `updateJoinerNotice` · `toggleRosterDays` · `clearRosterSuggestedAll` · `_applyRosterSuggestion` · `fillCategoryFromRoster` · `refreshFromCalendarInBackground` · `fillFromRoster`
@@ -1374,7 +1377,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-sticky-total.js` — `stickyBarShows` · `scrollToClearBar` · `initPaycalcStickyTotal`
 - `paycalc-store.js` — `setUnread` · `unreadNow` · `paySet` · `payDel` · `paySetVerified` · `payDelVerified` · `paySetBothVerified`
 - `paycalc-transfer-card.js` — `initTransferCard`
-- `paycalc-transfer.js` — `BACKUP_FORMAT` · `BACKUP_VERSION` · `KEY_RE` · `selectBackupKeys` · `collectBackupEntries` · `unreadableBackupLine` · `summarise` · `buildBackup` · `validateBackup` · `rekeyEntries` · `restoredLine` · `backupFilename` · `applyRestore`
+- `paycalc-transfer.js` — `BACKUP_FORMAT` · `FILE_STEM` · `BACKUP_VERSION` · `KEY_RE` · `selectBackupKeys` · `collectBackupEntries` · `unreadableBackupLine` · `summarise` · `buildBackup` · `validateBackup` · `rekeyEntries` · `restoreChanges` · `savedOn` · `replaceQuestion` · `receiptLine` · `restoredLine` · `backupFilename` · `applyRestore`
 - `paycalc-unread.js` — `UNREAD_LINE` · `SETTINGS_UNREAD_LINE` · `HPP_UNREAD_LINE` · `unreadPart` · `unreadLine` · `unreadNote` · `notSavedWhileUnread` · `skippedAdvice` · `UNREAD_INERT` · `UNREAD_DISABLED` · `paintUnread`
 - `paycalc-welcome.js` — `WELCOME_GLOSS` · `welcomeDefaults` · `readWelcomeSettings` · `paintWelcomeDefaults` · `confirmFromWelcome` · `clearWelcomeWarning` · `clearWelcomeLine`
 - `paycalc-year-card.js` — `initYearCard` · `renderYearCard` · `runFillForYear`

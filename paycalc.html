@@ -161,6 +161,7 @@
   <link rel="modulepreload" href="./paycalc-period-merge.js">
   <link rel="modulepreload" href="./paycalc-periods.js">
   <link rel="modulepreload" href="./paycalc-price-and-paint.js">
+  <link rel="modulepreload" href="./paycalc-restore-note.js">
   <link rel="modulepreload" href="./paycalc-result-headline.js">
   <link rel="modulepreload" href="./paycalc-role-card.js">
   <link rel="modulepreload" href="./paycalc-roster-hint.js">
@@ -1237,51 +1238,67 @@
     <div class="card-header card-header-toggle" id="payTransferToggle">
       <div>
         <h2><span aria-hidden="true">💾</span> Move Your Pay Data</h2>
-        <span class="hint">Keep a copy, or move it to a new phone or web address</span>
+        <span class="hint">Keep a copy, or move it to a new phone</span>
       </div>
       <div class="card-header-actions">
         <span class="collapse-chevron" id="payTransferChevron">▾</span>
       </div>
     </div>
     <div class="card-body collapsible-body" id="payTransferBody">
-      <!-- Says only what the header hint does not: WHY this is done by hand, which is a privacy decision and not an
-           oversight. -->
-      <p class="card-explainer">Your pay figures are kept <strong>in this browser on this device</strong>, never on the server — so unlike the rest of the app, they don’t follow your account. Save a copy before you switch phone or web address.</p>
-      <!-- THE IPHONE'S TWO COPIES (the iPhone audit, 7 Nov 2026). On an iPhone a Home Screen app
-           keeps its storage apart from Safari's, so figures saved in one are not in the other, and
-           Safari deletes a site's storage after about a week of use without a visit; Android shares
-           one store between its browser and the installed app. Said here, on the card that fixes
-           it, and nowhere as a one-off notice (DECISIONS.md, "Pay-data transfer notice"). -->
-      <p class="card-explainer">On an iPhone, Safari and the Home Screen app keep separate copies, and Safari can clear its copy after about a week without a visit — so save a copy here, or keep using the roster from the Home Screen.</p>
+      <!-- What the restore before this load did, and the way back from it (paycalc-restore-note.js). First, because the
+           page has just reloaded onto it. -->
+      <div class="pt-receipt" id="ptReceipt" hidden>
+        <p class="pt-status pt-status--ok" id="ptReceiptLine" role="status"></p>
+        <button type="button" class="btn-action btn-secondary" id="ptUndo" hidden>Undo — put back what was here</button>
+      </div>
+      <!-- WHY this is done by hand: a privacy decision, not an oversight. -->
+      <p class="card-explainer">Your pay figures are kept <strong>in this browser on this device</strong>, never on the server, so they don’t follow you to a new phone by themselves.</p>
+      <!-- An iPhone's own words, shown only there: its Home Screen app keeps storage apart from Safari's, and Safari
+           deletes a site's after about a week of use without a visit. Android shares one store between the two. -->
+      <p class="card-explainer" id="ptIphone" hidden>On an iPhone, Safari and the Home Screen app keep separate copies, and Safari can clear its copy after about a week without a visit. Use the Home Screen app for your pay. If you have figures in Safari, save a copy there and restore it in the app.</p>
 
-      <div class="sec-hd first">Save a copy</div>
-      <p class="pt-summary" id="ptSummary"></p>
-      <ul class="pt-inventory" id="ptInventory" hidden></ul>
-      <p class="card-explainer">The file is <strong>readable text</strong>. It holds your hours, tax code, pension and Year to Date figures &mdash; and, for any payslip you have checked against the real one, the <strong>Taxable Pay, pension, tax, National Insurance and take-home</strong> printed on it. Keep it private and delete old copies.</p>
-      <div class="pt-actions">
-        <button type="button" class="btn-action btn-primary" id="ptDownload">Download backup</button>
-        <button type="button" class="btn-action btn-secondary" id="ptCopy">Copy as text</button>
+      <!-- Gone where there is nothing to save, so a new phone opens on the half it needs. -->
+      <div id="ptSavePart">
+        <div class="sec-hd first">Save a copy</div>
+        <p class="pt-summary" id="ptSummary"></p>
+        <ul class="pt-inventory" id="ptInventory" hidden></ul>
+        <div class="pt-actions">
+          <!-- Android's share sheet, where the phone will send a text file; an iPhone's is Download's own
+               (paycalc-transfer-card.js). -->
+          <button type="button" class="btn-action btn-primary" id="ptShare" hidden>Send a copy</button>
+          <button type="button" class="btn-action btn-primary" id="ptDownload">Download backup</button>
+          <button type="button" class="btn-action btn-secondary" id="ptCopy">Copy as text</button>
+        </div>
+        <!-- The SAVE half's own feedback line, beside its buttons: at the foot of the card it sat a screen below them. -->
+        <p class="pt-status" id="ptSaveStatus" role="status" aria-live="polite" tabindex="-1"></p>
+        <!-- At the old address only, after a download: the page cannot see a file arrive (paycalc-transfer-card.js). -->
+        <button type="button" class="btn-action btn-secondary" id="ptGotFile" hidden>I’ve got the file</button>
+        <p class="pt-private">🔒 <span>Treat the copy <strong>like a payslip</strong>: anyone who opens it can read your tax code, hours and pay.</span></p>
+        <div class="pt-steps-title">Moving to a new phone</div>
+        <ol class="pt-steps" id="ptSteps">
+          <li>On this phone, select <strong id="ptStepSave">Download backup</strong> and <span id="ptStepHow">email the file to yourself</span>.</li>
+          <li><span id="ptStepWhere">On the new phone</span>, sign in and open the Pay page, then <strong>💾&nbsp;Move Your Pay Data</strong>.</li>
+          <li>Select <strong>Restore from a file</strong> and choose the copy.</li>
+        </ol>
       </div>
-      <!-- The SAVE half's own feedback line. One status at the foot of the card sat a screen below the button on a phone,
-           so pressing Download appeared to do nothing. Two live regions are safe because one action writes exactly
-           one. -->
-      <p class="pt-status" id="ptSaveStatus" role="status" aria-live="polite" tabindex="-1"></p>
-      <!-- At the old address only, after a download: the page cannot see a file arrive (paycalc-transfer-card.js). -->
-      <button type="button" class="btn-action btn-secondary" id="ptGotFile" hidden>I’ve got the file</button>
 
-      <!-- A heading of its own, because this half is destructive: "replaces, does not merge" sits directly under it. -->
-      <div class="sec-hd">Restore a backup</div>
-      <p class="card-explainer">Restoring <strong>replaces</strong> what is on this device — it does not merge.</p>
-      <div class="pt-actions">
-        <button type="button" class="btn-action btn-secondary" id="ptRestore">Restore from a file</button>
+      <!-- A part of its own, because this half is destructive: "replaces" sits directly under its title. -->
+      <div id="ptRestorePart">
+        <div class="sec-hd" id="ptRestoreTitle">Restore a backup</div>
+        <p class="card-explainer" id="ptRestoreWhy">Restoring <strong>replaces</strong> what is on this device — it does not merge. You see what would change first.</p>
+        <p class="card-explainer" id="ptRestoreNew" hidden>There are no pay figures on this device yet. Have a copy from your old phone? Choose it here — its name starts <strong class="pt-name">myb-pay-backup</strong>.</p>
+        <div class="pt-actions">
+          <button type="button" class="btn-action btn-secondary" id="ptRestore">Restore from a file</button>
+        </div>
+        <input type="file" id="ptFile" accept="application/json,text/plain,.json,.txt" hidden>
+        <details class="pt-paste-fold" id="ptPasteFold">
+          <summary>Copied it as text instead?</summary>
+          <label class="pt-paste-label" for="ptPaste">Paste the copied backup</label>
+          <textarea id="ptPaste" class="pt-paste" rows="3" spellcheck="false" autocomplete="off" placeholder="Paste here…"></textarea>
+          <button type="button" class="btn-action btn-secondary" id="ptPasteGo">Restore from pasted text</button>
+        </details>
+        <p class="pt-status" id="ptStatus" role="status" aria-live="polite"></p>
       </div>
-      <input type="file" id="ptFile" accept="application/json,.json" hidden>
-      <label class="pt-paste-label" for="ptPaste">Or paste a copied backup</label>
-      <textarea id="ptPaste" class="pt-paste" rows="3" spellcheck="false" autocomplete="off" placeholder="Paste here…"></textarea>
-      <div class="pt-actions">
-        <button type="button" class="btn-action btn-secondary" id="ptPasteGo">Restore from pasted text</button>
-      </div>
-      <p class="pt-status" id="ptStatus" role="status" aria-live="polite"></p>
     </div>
   </div>
 

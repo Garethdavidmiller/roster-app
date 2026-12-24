@@ -477,7 +477,8 @@ payslip kept its old pension figure.
 (`collectBackupEntries`, `paycalc-transfer.js`); if any fails, no file or copy is offered and the card names what could not be
 read, payslips by payday first. A restore reads every original it will touch before its first write and stops, writing nothing,
 if one cannot be read; its rollback puts each original back and is verified by checked reads, and anything it cannot confirm is
-reported as part-restored, never as "nothing was changed" (`applyRestore`).
+reported as part-restored, never as "nothing was changed" (`applyRestore`). The question names what would be lost and changed
+(`restoreChanges`), and what was here is held for an undo until the tab closes (`paycalc-restore-note.js`).
 
 ## Payslip identity — dates first, and a month's payslip
 

@@ -79,8 +79,8 @@ export const CARD_TIPS = {
                 { icon: '🔒', html: 'That is deliberate: <strong>pay data is never sent to the server</strong>. So moving it to a new phone is something you do yourself, below.' },
             ]},
             { heading: 'Moving it', items: [
-                { icon: '📄', html: 'The button opens the <strong>pay calculator</strong>, where you can download a backup or copy it as text — the controls live there because that is where the data is.' },
-                { icon: '⚠️', html: 'Restoring <strong>replaces</strong> what is on the device — it does not merge. Take a backup of the new device first if it already has figures on it.' },
+                { icon: '📄', html: 'The button opens the <strong>pay calculator</strong>, where you save a copy, send it to yourself and restore it on the new phone. The steps are on the card.' },
+                { icon: '⚠️', html: 'Restoring <strong>replaces</strong> what is on the device — it does not merge. You see what would be lost first, and can undo it until you close the app.' },
                 { icon: '🙋', html: 'A backup belongs to the member who made it. Restoring somebody else’s is refused, because staff share devices.' },
             ]},
         ],
