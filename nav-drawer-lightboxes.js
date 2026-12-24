@@ -188,7 +188,7 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
                 item.appendChild(header);
                 item.appendChild(titleEl);
                 item.appendChild(bodyEl);
-                // "READ IN FULL" (owner decision): a notice that can be shown again says so in gold at its foot, and
+                // "READ IN FULL" (owner decision): a notice that can be shown again says so at its foot, and
                 // the WHOLE card takes the tap. The button is what a keyboard and a screen reader reach, named with its
                 // notice, since several cards carry the same words.
                 if (canReadAgain && readAgain && noticeReadsAgain(n.id)) {

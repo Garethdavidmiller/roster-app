@@ -68,4 +68,4 @@ Calendar
 ## A proof that is not a CI gate
 
 Whether the local Firestore cache serves reads the rules would deny can only be measured in a real browser. It was, in
-August 2026: **it does**, which is why invariant 3 exists (`git show 01ec1a5be2:experiments/firestore-offline-proof/README.md`).
+August 2026, on SDK 12.16.0: **it does**, which is why invariant 3 exists (`git show 01ec1a5be2:experiments/firestore-offline-proof/README.md`).

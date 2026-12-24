@@ -597,7 +597,8 @@ browser restart, a rules tightening and the loss of the network, in any combinat
 server read of the same query is refused. A listener under denied rules emits the cached snapshot
 first and only then errors, and **a denied listen does not evict the cache**. Two limits: it ran on
 the emulator, so it is strong evidence rather than proof of production; and after a browser restart
-a cache read can return nothing, with no error, for two to three seconds (measured in a container).
+a cache read can return nothing, with no error, for two to three seconds (measured in a container). It was measured on
+SDK 12.16.0 in August 2026 and not since: re-run it from git before resting a new design on it.
 
 So **closing a read rule protects the devices that had not already cached the data, and nothing
 else** — which is what `calendar-overrides.js`'s own access gate exists for. And the 60-day expiry is
