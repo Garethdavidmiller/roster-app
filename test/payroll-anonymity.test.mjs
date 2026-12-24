@@ -41,9 +41,12 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { repoFiles } from '../scripts/repo-files.mjs';
 import { teamMembers } from '../roster-data.js';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
 /** Payroll vocabulary. Deliberately broad — a false positive costs one reworded comment. */
 const PAYROLL = /student\s*loan|\bplan\s*[1245]\b|postgrad|taxable pay|tax paid|payslip|pension|\bYTD\b|year to date|net pay|take[- ]home|national insurance|£\s?\d/i;
@@ -253,64 +256,11 @@ const SKIP_EXT = /\.(png|pdf|woff2|ico|jpg|jpeg|webp|zip)$/i;
 const SKIP_DIR = /^docs\/links-26\//;
 
 /**
- * Directories a WALK must not descend into. `git ls-files` excludes these for free; a filesystem
- * walk has to be told. They are either not tracked (node_modules, run artefacts) or not files
- * (.git itself), so skipping them cannot hide a tracked leak.
+ * The scannable text files the repository tracks. In an unzipped copy with no git index, `repoFiles` reads the folder
+ * instead, and more widely: it may scan an untracked stray, where missing a tracked file would cost what this protects.
+ * @param {{ allowGit?: boolean }} [opts] `allowGit: false` forces the unzipped copy's way, for the tests below
  */
-const UNTRACKED_DIRS = new Set([
-    '.git', 'node_modules', 'test-results', 'playwright-report', 'coverage', '.firebase',
-]);
-
-/**
- * ── WHY THIS IS NOT JUST `git ls-files` (v24.13) ────────────────────────────────────────────────
- *
- * It was, and that broke an explicit repository promise. `npm test` is supposed to run on a bare
- * checkout — README states it, `test:nodeps` gates it in CI, and an external reviewer verifies each
- * release by unzipping the GitHub archive and running the estate. A ZIP has no `.git`, so this
- * suite died with `fatal: not a git repository` and took the whole hygiene lane red with it —
- * 3,263 of 3,264 passing, the one failure being the guard itself rather than anything it guards.
- *
- * CI never saw it, because CI clones. That is the same shape as the defect this release already
- * fixed in the roster importer: a path nobody executes cannot fail, and the environment that would
- * have shown it is the one nobody runs.
- *
- * `git ls-files` stays the PREFERRED answer, because "tracked" is exactly the question — the Pages
- * mirror publishes the tracked tree and nothing else. The walk is the fallback, and it is
- * deliberately WIDER than git: it may scan an untracked stray, which costs a reworded line, where
- * missing a tracked file would cost the thing this guard exists to prevent. The superset property
- * is asserted below rather than assumed.
- *
- * @param {{ allowGit?: boolean }} [opts] — `allowGit: false` forces the archive path, for the test
- *        that proves the fallback works without having to delete a `.git` directory to find out.
- * @returns {string[]} repo-relative paths, scannable text files only
- */
-function listFiles({ allowGit = true } = {}) {
-    const keep = (/** @type {string} */ f) => !SKIP_EXT.test(f) && !SKIP_DIR.test(f);
-    if (allowGit) {
-        try {
-            return execFileSync('git', ['ls-files'], {
-                encoding: 'utf8',
-                stdio: ['ignore', 'pipe', 'ignore'],   // a missing .git must not print to the run
-            }).split('\n').filter(Boolean).filter(keep);
-        } catch {
-            // No git metadata (an unzipped archive) or no git binary. Fall through to the walk.
-        }
-    }
-    /** @type {string[]} */
-    const out = [];
-    (function walk(/** @type {string} */ dir) {
-        for (const entry of readdirSync(dir, { withFileTypes: true })) {
-            const rel = dir === '.' ? entry.name : `${dir}/${entry.name}`;
-            if (entry.isDirectory()) {
-                if (UNTRACKED_DIRS.has(entry.name)) continue;
-                walk(rel);
-            } else if (entry.isFile()) {
-                out.push(rel);
-            }
-        }
-    })('.');
-    return out.filter(keep).sort();
-}
+const listFiles = (opts) => repoFiles(ROOT, opts).filter(f => !SKIP_EXT.test(f) && !SKIP_DIR.test(f));
 
 const TRACKED = listFiles();
 

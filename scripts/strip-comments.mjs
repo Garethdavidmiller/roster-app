@@ -37,8 +37,8 @@ import { brotliCompressSync } from 'node:zlib';
 import { isDeepStrictEqual } from 'node:util';
 import { pathToFileURL } from 'node:url';
 
-/** A served file is one at the repository's root; these are there and are not ours to edit, or are not served. */
-const LEFT_ALONE = new Set(['purify.es.mjs', 'eslint.config.js']);
+/** A served file is one at the repository's root; this one is there and is not served. */
+const LEFT_ALONE = new Set(['eslint.config.js']);
 
 /** The app's own scripts, stylesheets and pages, from the list of files git tracks. @param {string[]} tracked */
 export const servedSources = (tracked) => tracked.filter(f => /^[^/]+\.(?:js|css|html)$/.test(f) && !LEFT_ALONE.has(f));

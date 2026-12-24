@@ -16,7 +16,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
-import { planIndex, planFileIndex, headerSummary, diskOf } from '../scripts/generate-file-index.mjs';
+import { planIndex, planFileIndex, headerSummary, diskOf, untrackedModules } from '../scripts/generate-file-index.mjs';
 import { renderExports, modulePaths, esmExports, EXPORT_LINE, EXPORTS_START, EXPORTS_END } from '../scripts/module-exports.mjs';
 
 /** A small index in the real one's shape. */
@@ -288,4 +288,8 @@ test('a checkout lists the files git tracks: a scratch module nobody added is no
     const disk = diskOf(dir);
     assert.deepEqual(disk.rootModules, ['ls.js'], 'tracked, at the root: not the untracked one, nor one in a folder');
     assert.deepEqual(disk.functionsModules, ['index.js']);
+    assert.deepEqual(untrackedModules(dir), ['scratch.js', 'functions/scratch.js'], 'but it is named, so its missing row is no surprise');
+    // DELETED, NOT YET STAGED (audit, 24 Dec 2026): git still lists it, and reading its header stopped the generator dead.
+    rmSync(join(dir, 'ls.js'));
+    assert.deepEqual(diskOf(dir).rootModules, []);
 });

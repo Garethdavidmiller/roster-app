@@ -6,6 +6,7 @@ paths:
   - "functions/reset-request-rules.js"
   - "functions/error-log-*.js"
   - "functions/documents.js"
+  - "functions/huddle-ingest.js"
   - "functions/pay-reminder.js"
   - "functions/auth-endpoints.js"
   - "functions/reset-request.js"

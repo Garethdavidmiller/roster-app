@@ -25,6 +25,10 @@ paths:
   - "firestore.rules"
   - "test/surname-parity.test.mjs"
   - "functions/auth-endpoints.js"
+  - "functions/account-*.js"
+  - "functions/request-helpers.js"
+  - "functions/reset-request*.js"
+  - "storage.rules"
   - "functions/member-identity.js"
   - "functions/roster-parse-helpers.js"
 ---
