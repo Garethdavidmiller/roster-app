@@ -8,8 +8,9 @@
  *
  *  · FOR WHOEVER HAS AN ALLOWANCE FOR 2027 (`entitlementFor`). Refused → unflagged: the flag is the DEVICE's, and the
  *    next person signed in here may be somebody it is for.
- *  · ONLY A COLLEAGUE THE NEW LINK IS FOR IS TOLD TO CHECK AGAIN (`isNormalCeaContract`): for everybody else nothing
- *    moves and the line would only worry them.
+ *  · ONLY A COLLEAGUE WHOSE REST DAYS THE NEW LINK MOVES IS TOLD TO CHECK AGAIN: on a normal CEA contract
+ *    (`isNormalCeaContract`) and not on a fixed pattern, which keeps its days (owner, 24 Dec 2026). For everybody else
+ *    the line would only worry them.
  *  · IT SAYS "AGREED", because the app records leave and asks nobody for it; and "once your new shifts show on the
  *    Calendar", not "when the link starts", because the start day is not agreed and this is something the reader can
  *    see.
@@ -24,7 +25,7 @@ import { isNormalCeaContract } from './auth-policy.js';
 import { passwordStepMayBeDue } from './password-force.js';
 import { entitlementFor } from './al-entitlement.js';
 import { NESTED_DEEP_LINKS } from './admin-deep-link.js';
-import { teamMembers } from './roster-data.js';
+import { teamMembers, resolveMemberRoster } from './roster-data.js';
 
 const CHECK_AGAIN = 'The new link, Balanced&nbsp;V6, will change your rest days. Once your new shifts show on the Calendar, <strong>check each holiday again</strong> and adjust any days that need it.';
 
@@ -41,9 +42,9 @@ export const LEAVE_NOTICE = {
     record: {
         id: 'leave-2027', section: 'Admin', date: '23 Dec 2026',
         title: 'Record your 2027 leave',
-        body: 'Agreed leave for 2027 goes in 🏖️\u00a0Record Annual Leave on the Admin page (☰\u00a0then 📝\u00a0Admin). Moving to '
-            + 'Balanced\u00a0V6, the new CEA link? Once your new shifts show on the Calendar, check each holiday again, because '
-            + 'your rest days will have changed.',
+        body: 'Agreed leave for 2027 goes in 🏖️\u00a0Record Annual Leave on the Admin page (☰\u00a0then 📝\u00a0Admin). Are your '
+            + 'rest days changing with Balanced\u00a0V6, the new CEA link? Once your new shifts show on the Calendar, check each '
+            + 'holiday again.',
     },
 };
 
@@ -57,8 +58,9 @@ export function showLeaveNotice({ member, openLeaveCard }) {
     if (location.hash.slice(1) in NESTED_DEEP_LINKS || passwordStepMayBeDue(member)) return false;
     const row = teamMembers.find(m => m.name === member && !m.hidden);
     if (!row || entitlementFor(row, 2027) === null) return false;
+    const restDaysMove = isNormalCeaContract(member) && resolveMemberRoster(row, new Date()).rosterType !== 'fixed';
     return openNoticeIfClear(noticeCard(LEAVE_NOTICE, {
-        row: () => ({ words: LEAVE_NOTICE.words.filter(w => w !== CHECK_AGAIN || isNormalCeaContract(member)) }),
+        row: () => ({ words: LEAVE_NOTICE.words.filter(w => w !== CHECK_AGAIN || restDaysMove) }),
         go: card => afterTheClose(card, openLeaveCard),
     }));
 }

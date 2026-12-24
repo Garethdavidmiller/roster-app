@@ -25,7 +25,7 @@ const { noticeCardHtml, mountNoticeCard } = await import('../notice-card.js');
 const { openNoticeIfClear } = await import('../overlay.js');
 const { showLeaveNotice, LEAVE_NOTICE } = await import('../admin-notice.js');
 const { showPremiumNotice } = await import('../paycalc-notice.js');
-const { teamMembers } = await import('../roster-data.js');
+const { teamMembers, resolveMemberRoster } = await import('../roster-data.js');
 const { serveInventedRows, inventedRow } = await import('../test-fixtures/invented-members.mjs');
 serveInventedRows(teamMembers, [inventedRow({ name: 'T. Rainer', role: 'Trainer' })]);   // a grade the leave rules hold no figure for
 const { entitlementFor } = await import('../al-entitlement.js');
@@ -147,16 +147,20 @@ describe('Admin\'s notice, record your 2027 leave', () => {
     const openLeaveCard = mock.fn();
     const ask = (member, store) => { page.load(store); return showLeaveNotice({ member, openLeaveCard }); };
     const member = fits => teamMembers.find(m => !m.hidden && fits(m)).name;
-    const CEA = member(m => isNormalCeaContract(m.name) && entitlementFor(m, 2027) !== null);
+    const pattern = m => resolveMemberRoster(m, new Date(2026, 11, 24, 12)).rosterType;
+    const CEA = member(m => isNormalCeaContract(m.name) && pattern(m) !== 'fixed' && entitlementFor(m, 2027) !== null);
+    const FIXED = member(m => isNormalCeaContract(m.name) && pattern(m) === 'fixed');
     const CES = member(m => m.role === 'CES' && entitlementFor(m, 2027) !== null);
     beforeEach(() => { globalThis.location = { hash: '' }; });
 
-    test('for whoever has a 2027 allowance; only a colleague the new link is for is told to check again', () => {
+    test('for whoever has a 2027 allowance; only a colleague whose rest days the new link moves is told to check again', () => {
         assert.equal(ask(CEA), true);
         assert.match(page.words('leaveNotice'), /Balanced V6, will change your rest days\. .*check each holiday again/);
-        assert.equal(ask(CES), true);
-        assert.doesNotMatch(page.words('leaveNotice'), /Balanced/);
-        assert.match(page.words('leaveNotice'), /record it now/);
+        for (const name of [CES, FIXED]) {
+            assert.equal(ask(name), true);
+            assert.doesNotMatch(page.words('leaveNotice'), /Balanced/);
+            assert.match(page.words('leaveNotice'), /record it now/);
+        }
         for (const name of [null, 'Not On The Roster', 'T. Rainer']) assert.deepEqual([ask(name), page.flags], [false, []], String(name));
     });
     test('not once answered, nor after 31 January', () => {
