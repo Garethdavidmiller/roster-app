@@ -1,8 +1,8 @@
 // @ts-check
 /**
  * page-shell.js — what every app page shares AROUND its own content: the menu (a rail beside the page on a wide
- * screen), the pop-ups, the sign-in cards, a sub-page's masthead, the pills beside section titles, and the watcher
- * that keeps them right as the page draws. print-masthead.js is started here. The guides have their own shell.
+ * screen), the pop-ups, the sign-in cards, the pills beside section titles, and the watcher that keeps them right as
+ * the page draws. print-masthead.js is started here. The guides have their own shell.
  *
  * THE PAGE NAMES ITSELF AND NOTHING ELSE STARTS THIS: `<body data-app-page="paycalc">` (ids: scripts/app-pages.mjs).
  * A document that names no page — a guide, a unit test — is left alone. A page may use `watch` for a rule of its own.
@@ -84,14 +84,6 @@ export function watch(dress) {
 
 /** Dispatched on `document` by perf-reporter.js → markPageDrawn; named in both, held equal by a unit test. */
 export const PAGE_DRAWN_EVENT = 'myb:page-drawn';
-
-/** A sub-page's masthead: the app's name in two weights. */
-function dressSubMasthead() {
-    const h1 = document.querySelector('.app-header h1');
-    if (!h1 || h1.querySelector('.sp-w1')) return;
-    // A real space, not only a margin, else the name is spoken and copied as "MaryleboneRoster".
-    h1.replaceChildren(el('span', 'sp-w1', 'Marylebone'), ' ', el('span', 'sp-w2', 'Roster'));
-}
 
 /**
  * THE DATUM BESIDE ITS TITLE WHERE IT FITS (owner decision: cards no taller than before Satin). The headers are tried
@@ -236,7 +228,6 @@ function dressDoorHeads() {
 }
 
 function start() {
-    dressSubMasthead();
     chipsBesideTitlesOnResize();
     railWhenWide();
     startPrintMasthead();
