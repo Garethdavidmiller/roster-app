@@ -224,12 +224,13 @@ export async function saveRosterWrites(toWrite, currentUser, shown = new Map()) 
 
 /**
  * What the admin is told when a Save was refused because days changed after the read. `redrawn`: the review was read
- * again and shows those days as they are now; otherwise it closed, and reading the roster again is the way back.
+ * again and shows those days as they are now, `left` of its changes still to save (none, where another admin has uploaded
+ * the same sheet); otherwise it closed, and reading the roster again is the way back.
  * @param {Array<{ memberName: string, date: string }>} days
- * @param {{ savedEarlier?: boolean, redrawn?: boolean }} [opts]
+ * @param {{ savedEarlier?: boolean, redrawn?: boolean, left?: number }} [opts]
  * @returns {string}
  */
-export function refusalLine(days, { savedEarlier = false, redrawn = false } = {}) {
+export function refusalLine(days, { savedEarlier = false, redrawn = false, left = 1 } = {}) {
     const name = (/** @type {{ memberName: string, date: string }} */ d) =>
         `${d.memberName} on ${formatWeekdayDate(parseISODate(d.date))}`;
     const shown = days.slice(0, 4).map(name);
@@ -239,6 +240,6 @@ export function refusalLine(days, { savedEarlier = false, redrawn = false } = {}
     const one = days.length <= 1;
     const lead = savedEarlier ? 'Part of the roster was saved, but not the rest' : 'Nothing was saved';
     return `${lead}: ${list} changed after the roster was read. `
-        + (redrawn ? `The review now shows ${one ? 'that day' : 'those days'} as ${one ? 'it is' : 'they are'} — check, then save again.`
+        + (redrawn ? `The review now shows ${one ? 'that day' : 'those days'} as ${one ? 'it is' : 'they are'}${left ? ' — check, then save again.' : ', and nothing is left to save.'}`
             : 'Read the roster again to see the latest, then save again.');
 }

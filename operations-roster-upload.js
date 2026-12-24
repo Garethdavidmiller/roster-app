@@ -532,7 +532,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                     for (const member of skipped) {   // pressed again, so a row that changed under it is skipped too
                         /** @type {HTMLElement|null} */ (changeList.querySelector(`.roster-skip-all-btn[data-member="${CSS.escape(member)}"]`))?.click();
                     }
-                    applyFeedback.textContent = refusalLine(_applyErr.days, { savedEarlier: _applyErr.savedEarlier, redrawn: true });
+                    applyFeedback.textContent = refusalLine(_applyErr.days, { savedEarlier: _applyErr.savedEarlier, redrawn: true, left: collectRosterWrites(_cellStates).length });
                 } catch {
                     reviewSection.classList.remove('visible');
                     _parsedResult = null;

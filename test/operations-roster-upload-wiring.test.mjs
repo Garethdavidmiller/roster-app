@@ -783,11 +783,19 @@ describe('a Save the server refused or never confirmed', () => {
         weekRecords = [{ id, ...theirs }];
         await tap($('#rosterApplyBtn'));
         assert.equal(committed.length, 0, 'the same day was written a second time');
-        assert.match($('#rosterApplyFeedback').textContent, /^Nothing was saved: .+ changed after the roster was read\./);
+        assert.match($('#rosterApplyFeedback').textContent, /^Nothing was saved: .+ changed after the roster was read\. The review now shows that day as it is — check, then save again\.$/);
         assert.equal($('#rosterApplyBtn').textContent, 'Save 1 change');
-        getDocsImpl = () => { throw new Error('no answer'); };   // the check is best-effort: a Save that only adds still goes
+        weekRecords.push(manual('theirs-2', A, THU, { source: 'roster_import', value: NEW_TIME }));   // …and the rest of the sheet
         await tap($('#rosterApplyBtn'));
-        assert.deepEqual(sets().map(r => [r.memberName, r.date]), [[A.name, THU]]);
+        assert.match($('#rosterApplyFeedback').textContent, / as it is, and nothing is left to save\.$/);
+        assert.equal($('#rosterApplyBtn').disabled, true);
+    });
+
+    test('…and with no answer to that check, a Save that only adds still goes', async () => {
+        await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
+        getDocsImpl = () => { throw new Error('no answer'); };
+        await tap($('#rosterApplyBtn'));
+        assert.deepEqual(sets().map(r => [r.memberName, r.date]), [[A.name, TUE]]);
     });
 
     test('…and when the week cannot be read again, the review closes and says read the roster again', async () => {
