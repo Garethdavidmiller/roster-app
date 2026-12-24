@@ -31,7 +31,7 @@ import { setStatus } from './status-text.js';
 import { confirmDialog } from './overlay.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE, UNCONFIRMED_LINE, signedOutLine } from './claim-retry.js';
 import { driftCopy, stopCopy, geometryCopy, defaultWeekEnding, memberOnReview } from './roster-alignment.js';
-import { saveRosterWrites, IMPORT_CHANGED_CODE, refusalLine } from './roster-import-save.js';
+import { saveRosterWrites, refuseIfUploadedSince, IMPORT_CHANGED_CODE, refusalLine } from './roster-import-save.js';
 
 /** @typedef {import('./roster-review-states.js').CellState} CellState */
 
@@ -494,6 +494,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         lockForSave(true);
 
         try {
+            await refuseIfUploadedSince(_cellStates, _shown, () => fetchOverridesForWeek(_parsedResult.dates));
             const refused = await saveRosterWrites(toWrite, currentUser, _shown);
             const applied = toWrite.length - refused;
 

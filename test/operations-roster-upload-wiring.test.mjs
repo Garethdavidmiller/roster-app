@@ -776,6 +776,20 @@ describe('a Save the server refused or never confirmed', () => {
         assert.deepEqual(deletes(), []);
     });
 
+    test('the other admin uploaded the same week since the read: no day is saved twice, and only what they did not write is offered', async () => {
+        await read(parseOf([row(A, { [TUE]: NEW_TIME, [THU]: NEW_TIME })]));
+        const { id, ...theirs } = manual('theirs', A, TUE, { source: 'roster_import', value: NEW_TIME });
+        serverDocs.set(id, theirs);
+        weekRecords = [{ id, ...theirs }];
+        await tap($('#rosterApplyBtn'));
+        assert.equal(committed.length, 0, 'the same day was written a second time');
+        assert.match($('#rosterApplyFeedback').textContent, /^Nothing was saved: .+ changed after the roster was read\./);
+        assert.equal($('#rosterApplyBtn').textContent, 'Save 1 change');
+        getDocsImpl = () => { throw new Error('no answer'); };   // the check is best-effort: a Save that only adds still goes
+        await tap($('#rosterApplyBtn'));
+        assert.deepEqual(sets().map(r => [r.memberName, r.date]), [[A.name, THU]]);
+    });
+
     test('…and when the week cannot be read again, the review closes and says read the roster again', async () => {
         weekRecords = [manual('hand-1', A, TUE)];
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));

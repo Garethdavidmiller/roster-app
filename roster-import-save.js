@@ -33,9 +33,10 @@
  * import's. If they have not drained in time the part ends before its transaction starts. Nothing was sent, so that
  * error is NOT `partialCommit` on the first part, and the review stays open.
  *
- * ── WHAT IT DOES NOT SEE ──
- * A second IMPORT of the same week at the same time: its random ids cannot be looked up in a transaction without a
- * query. Only the admin imports, so this is two tabs of one person (KNOWN_LIMITATIONS.md).
+ * ── ANOTHER UPLOAD OF THE SAME WEEK ──
+ * There are two admins, and a second upload's records take ids of their own, which a transaction cannot look up. So the
+ * card asks as Save is pressed (`refuseIfUploadedSince`), or every day would be saved twice. Two Saves within the
+ * same few seconds still miss each other (KNOWN_LIMITATIONS.md).
  *
  * Pure of the DOM. Tests: operations-roster-upload.test.mjs (the save) and e2e/operations-roster.spec.js (a colleague's
  * edit, end to end).
@@ -91,6 +92,28 @@ export function importReplacedType({ replacedFrom, type, swapped = false, baseSh
     const handEvidence = !!evidence && isContractedWorkOverride(contractEvidence(evidence), baseShift) !== null;
     if (type === 'annual_leave' && !handEvidence && (isRestShift(baseShift) || superseded)) return replacedTypeForSwap(evidence, type);
     return replacedTypeOnWrite(evidence, type, swapped);
+}
+
+/**
+ * The days some records are for, each once, in date order: what a refusal names.
+ * @param {Array<{ memberName: string, date: string }>} records @returns {Array<{ memberName: string, date: string }>}
+ */
+function daysOf(records) {
+    const byDay = new Map(records.map(({ memberName, date }) => [`${memberName}|${date}`, { memberName, date }]));
+    return [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date) || a.memberName.localeCompare(b.memberName));
+}
+
+/**
+ * Refuse the Save, naming the days, where another upload has written any reviewed day since the review was read (header).
+ * With no answer from the server it goes on: a Save that only adds is held on the device, as ever.
+ * @param {{ has(key: string): boolean }} reviewed the review's rows, keyed `member|date`
+ * @param {Map<string, any>} shown every record the review loaded, by id
+ * @param {() => Promise<any[]>} readWeek the week's records as they are held now
+ */
+export async function refuseIfUploadedSince(reviewed, shown, readWeek) {
+    const now = globalThis.navigator?.onLine === false ? [] : await readWeek().catch(() => []);
+    const days = daysOf(now.filter(r => r.source === 'roster_import' && !shown.has(r.id) && reviewed.has(`${r.memberName}|${r.date}`)));
+    if (days.length) throw Object.assign(new Error('the week was uploaded again after the read'), { code: IMPORT_CHANGED_CODE, days });
 }
 
 /**
@@ -177,12 +200,8 @@ export async function saveRosterWrites(toWrite, currentUser, shown = new Map()) 
                     const snaps = await Promise.all(deletes.map(({ id }) => tx.get(doc(db, COLLECTIONS.overrides, id))));
                     const changed = deletes.filter((d, i) => snaps[i].exists() && !sameOverrideRecord(shown.get(d.id), snaps[i].data()));
                     if (changed.length) {
-                        const seen = new Set();
-                        const days = changed.filter(d => !seen.has(`${d.memberName}|${d.date}`) && seen.add(`${d.memberName}|${d.date}`))
-                            .map(({ memberName, date }) => ({ memberName, date }))
-                            .sort((a, b) => a.date.localeCompare(b.date) || a.memberName.localeCompare(b.memberName));
                         throw Object.assign(new Error('a day changed after the roster was read'),
-                            { code: IMPORT_CHANGED_CODE, days, savedEarlier: committed > 0 });
+                            { code: IMPORT_CHANGED_CODE, days: daysOf(changed), savedEarlier: committed > 0 });
                     }
                     apply(tx);
                 });

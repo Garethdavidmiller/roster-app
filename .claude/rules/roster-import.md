@@ -47,7 +47,8 @@ whose header carries the reasoning. Each part that DELETES a record is one trans
 adds stays a plain batch, because a manual record outranks an import. A refusal re-reads the week and
 redraws the review rather than closing it, and **every row the re-read leaves unchanged keeps the
 admin's answers, Skip all included** (`carryReviewAnswers`): reset to their defaults, a second Save
-wrote rows the admin had unticked. **Do not mint the new records' ids inside the transaction** — a
+wrote rows the admin had unticked. Another admin's upload of the week since the read is refused the same way
+(`refuseIfUploadedSince`). **Do not mint the new records' ids inside the transaction** — a
 re-run would write a second copy of every row — and do not turn a deleting part back into a batch. A
 deleting part waits for this device's own unsent saves before its transaction (`whenOwnWritesSentFor` — online it asks every record the part deletes or writes first, and waits only for one still queued),
 and one that gives up has sent nothing, so it is not `partialCommit`. The review's week read holds a
