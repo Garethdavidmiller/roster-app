@@ -22,7 +22,7 @@
 import { escapeHtml } from './html-utils.js';
 import { parseISODate } from './date-format.js';
 import { isBeforeMemberStart, christmasDayName } from './override-utils.js';
-import { isChristmasClosureDate } from './christmas-leave.js';
+import { isChristmasClosureDate, isChristmasLeaveDay } from './christmas-leave.js';
 import { createRangeBookingSection } from './admin-range-booking.js';
 import { getAllOverrides } from './admin-overrides.js';
 import { projectAbsenceRange, lieuGoesWords, alsoNote, replacedWords } from './admin-al-projection.js';
@@ -122,7 +122,10 @@ export function initSickSection({
             const rest     = left.length - xmas.length - early;
             const days     = [...new Set(xmas.map(christmasDayName))];
             const replaced = replacedWords({ writing: absence.writing, ovByDate: memberOvByDate, type: 'sick' });
-            const parts    = [...replaced.map(w => keepWholeHtml(w)), ...(rest > 0 ? [`${rest} rest day${rest > 1 ? 's' : ''} skipped`] : []),
+            // An absence over work on Christmas Day or Boxing Day puts the day back; it never shows as Absent (owner).
+            const back     = absence.writing.filter((/** @type {string} */ d) => christmasDayName(d))
+                .map((/** @type {string} */ d) => `${christmasDayName(d)} goes back to ${isChristmasLeaveDay(memberObj, parseISODate(d)) ? 'Annual Leave' : 'a rest day'}`);
+            const parts    = [...replaced.map(w => keepWholeHtml(w)), ...back, ...(rest > 0 ? [`${rest} rest day${rest > 1 ? 's' : ''} skipped`] : []),
                 ...(early > 0 ? [`${early} day${early > 1 ? 's' : ''} skipped before the start date`] : []),
                 ...(sundayNote ? [sundayNote] : []), ...(days.length ? [`${days.join(' and ')} skipped`] : []),
                 ...restDayHeldWords(kept, memberOvByDate),

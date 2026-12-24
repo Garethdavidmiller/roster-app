@@ -305,7 +305,8 @@ describe('the admin is asked, and an override runs the whole save again', () => 
 });
 
 describe('Save refuses an absence on Christmas Day or Boxing Day (owner, 16 Dec 2026)', () => {
-    // Real `checkDayRules`: as the Absence card skips both days, the grid refuses them, before any wait.
+    // Real `checkDayRules`: as the Absence card skips both days, the grid refuses them. Asked once the records are in,
+    // because work recorded there makes the difference (owner, 24 Dec 2026).
     for (const date of ['2026-12-25', '2026-12-26']) {
         it(date, async () => {
             collected = [{ memberName: WHO, date, type: 'sick', value: 'SICK' }];
@@ -315,9 +316,20 @@ describe('Save refuses an absence on Christmas Day or Boxing Day (owner, 16 Dec 
             assert.equal(errors.length, 1);
             assert.match(errors[0], /^Can’t save — .*an absence cannot be recorded on (Christmas|Boxing) Day$/);
             assert.equal(committed.length, 0);
-            assert.deepEqual(order, ['released'], 'refused before the waits: never held, nothing read (the finally only releases)');
+            assert.ok(order.indexOf('records ready') !== -1 && !order.includes('rules') && order.at(-1) === 'released', order.join(', '));
         });
     }
+
+    it('over work recorded on Boxing Day it is saved: the page\'s own records are asked', async () => {
+        collected = [{ memberName: WHO, date: '2026-12-26', type: 'sick', value: 'SICK' }];
+        figures.release('loaded'); figState = 'loaded';
+        DAY_MAP.set('2026-12-26', { type: 'rdw', value: '07:00-15:00' });
+        try {
+            const { save, errors } = build();
+            await save();
+            assert.deepEqual([errors, committed.length], [[], 1]);
+        } finally { DAY_MAP.delete('2026-12-26'); }
+    });
 
     it('an absence on Christmas Eve is saved', async () => {
         collected = [{ memberName: WHO, date: '2026-12-24', type: 'sick', value: 'SICK' }];

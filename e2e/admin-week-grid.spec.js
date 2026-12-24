@@ -1513,6 +1513,29 @@ test('admin: an absence picked on Christmas Day is refused at Save, and nothing 
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), 'nothing written').toBe(0);
 });
 
+// …UNLESS IT TAKES RECORDED WORK OFF (owner, 24 Dec 2026: "Absence on boxing day would just revert it to AL or rest day"). By both
+// ways in, for somebody due in on Boxing Day and somebody not: the absence is saved, and the receipt says what the day goes back to.
+for (const due of [true, false]) test(`admin: an absence over a worked Boxing Day is saved, and the day goes back to ${due ? 'leave' : 'rest'}`, async ({ page }) => {
+    let week = 0;
+    for (let w = 1; !week; w++) if (isChristmasLeaveDay(inventedCea(w), new Date(2026, 11, 26, 12)) === due) week = w;
+    const who = inventedCea(week);
+    await serveInventedMember(page, who);
+    await page.addInitScript(name => {
+        const w = /** @type {any} */ (window);
+        w.__E2E = { ...(w.__E2E || {}), docs: [{ id: 'bx', memberName: name, date: '2026-12-26', type: 'rdw', value: '07:00-15:00', note: '', source: 'manual' }] };
+    }, who.name);
+    await adminOnWeek(page, who.name, '2026-12-21');
+    const boxing = page.locator('.day-row[data-date="2026-12-26"]');
+    await unfoldBulkBar(page);
+    await boxing.locator('.day-cb').click();
+    await page.locator('#bulkTypePills .pill-sick').click();
+    await page.locator('#bulkApplyBtn').click();
+    await expect(boxing.locator('.type-pill-btn[data-type="sick"]'), 'Apply takes it, as Save does').toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#saveBtn').click();
+    await expect(page.locator('#formFeedback .save-receipt li')).toContainText(due ? 'the Calendar shows Christmas leave here' : 'doesn’t show an absence on a rest day', { timeout: 10000 });
+    await expect.poll(() => page.evaluate(() => ((/** @type {any} */ (window)).__E2E.batchWrites || []).map((/** @type {any} */ b) => [b.date, b.type]))).toEqual([['2026-12-26', 'sick']]);
+});
+
 // LEAVE STAGED ONLY ON CHRISTMAS DAY IS NAMED, NEVER "0 CHANGES SAVED" (audit, 18 Dec 2026). For a member due at work
 // there, the leave is shown from the pattern and never written (`planAlWeekSave` leaves it alone), so the save writes
 // nothing — and must still say what happened to the day. The days left alone travel to the commit beside the batch;

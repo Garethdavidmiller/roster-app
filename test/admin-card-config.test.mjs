@@ -169,6 +169,11 @@ describe('the Absence card', () => {
             const html = cfg.renderReady({ member: person.name, dates: ['2026-12-26'], memberObj: person, memberOvByDate: ovByDate, rangeStr: '26 Dec',
                 projection: cfg.project({ member: person.name, dates: ['2026-12-26'], memberObj: person, ovByDate }) });
             assert.match(html, /Boxing Day recorded as absent, so the extra day of leave earned by working it is taken back/);
+            assert.match(html, /Boxing Day goes back to Annual Leave/);
+            // Not due in, the same overtime goes back to rest (owner, 24 Dec 2026).
+            const off = /** @type {any} */ ({ name: 'Z. Invented', role: 'CEA', rosterType: 'fixed', currentWeek: 1 });
+            assert.match(cfg.renderReady({ member: off.name, dates: ['2026-12-26'], memberObj: off, memberOvByDate: ovByDate, rangeStr: '26 Dec',
+                projection: cfg.project({ member: off.name, dates: ['2026-12-26'], memberObj: off, ovByDate }) }), /Boxing Day goes back to a rest day/);
         });
     });
 });

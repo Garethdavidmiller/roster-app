@@ -476,6 +476,8 @@ describe('isOverrideDisplaySuppressed', () => {
         [{ type: 'sick' }, 'OFF', false, undefined, true,  'sick on an OFF base'],
         [{ type: 'sick' }, W,     true,  undefined, true,  'sick on ANY Sunday even with a worked base'],
         [{ type: 'sick' }, W,     false, undefined, false, 'sick on a worked weekday base is NOT suppressed'],
+        // On 25/26 December an absence takes the work off and the day goes back to leave or rest, whatever it replaced (owner, 24 Dec 2026).
+        [{ type: 'sick', replacedType: 'shift' }, 'RD', false, true, true, 'sick over a worked Boxing Day saved as a shift'],
         // annual_leave + other: suppressed on any Sunday only
         [{ type: 'annual_leave' }, 'RD', true,  undefined, true,  'annual_leave on a Sunday (legacy backstop)'],
         [{ type: 'annual_leave' }, W,    false, undefined, false, 'annual_leave on a weekday is NOT suppressed'],

@@ -36,7 +36,7 @@
  *     (`isBeforeMemberStart`), so it would be receipted and then invisible for ever;
  *   · an Other day on Christmas Day or Boxing Day (owner decision);
  *   · a Spare turn on either, even in a usually Spare week (owner decision);
- *   · an absence on either, as the Absence card skips both (owner decision).
+ *   · an absence on either, unless it takes recorded work off (`isChristmasWorkRecord`; owner decision).
  * The first three are refused at the grid's pills too, as a Sunday's are; this is the backstop at Save. The absence
  * is refused ONLY at Save, because the pill is how one already saved there is removed.
  *
@@ -48,6 +48,7 @@
 
 import { parseOtherValue, isRestShift, isBeforeMemberStart, christmasDayName } from './override-utils.js';
 import { CONFIG, isWorkedShift } from './roster-data.js';
+import { isChristmasWorkRecord } from './christmas-leave.js';
 import { formatISO, parseISODate, sundayOf } from './date-format.js';
 
 /** Maximum length of a single shift. */
@@ -283,10 +284,11 @@ export function sameWeek(a, b) {
 
 /**
  * The staged changes that may not be saved on their day at all (header). Same shape as `checkShiftRules`.
- * @param {{ toSave: Array<{ date: string, type: string }>, member: any, formatDate: (iso: string) => string }} args
+ * @param {{ toSave: Array<{ date: string, type: string }>, member: any, formatDate: (iso: string) => string,
+ *   ovByDate: Map<string, any> }} args  `ovByDate` the member's saved records by date
  * @returns {{ errors: string[], failedDates: string[] }}
  */
-export function checkDayRules({ toSave, member, formatDate }) {
+export function checkDayRules({ toSave, member, formatDate, ovByDate }) {
     /** @type {string[]} */ const errors = [];
     /** @type {string[]} */ const failedDates = [];
     for (const { date, type } of toSave) {
@@ -295,7 +297,7 @@ export function checkDayRules({ toSave, member, formatDate }) {
             : type === 'spare_shift' && christmasDayName(date) ? `a Spare turn cannot be recorded on ${christmasDayName(date)}`
             // The station is closed, and for a member due at work the Calendar shows the day as leave never counted
             // (header; owner decision).
-            : type === 'sick' && christmasDayName(date) ? `an absence cannot be recorded on ${christmasDayName(date)}` : '';
+            : type === 'sick' && christmasDayName(date) && !isChristmasWorkRecord(date, ovByDate.get(date)) ? `an absence cannot be recorded on ${christmasDayName(date)}` : '';
         if (!why) continue;
         if (!failedDates.includes(date)) failedDates.push(date);
         errors.push(`${formatDate(date)}: ${why}`);

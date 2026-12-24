@@ -56,11 +56,6 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         const { toDelete, errors, swapAnswers } = collected;
 
         if (errors.length)                    return showError("Can’t save — " + errors.join(' · '));
-        // Before the start date; an Other day, a Spare turn or an absence on Christmas Day or Boxing Day
-        // (admin-shift-rules.js). After the collector: it reads the member.
-        const dayRules = checkDayRules({ toSave, member: teamMembers.find(m => m.name === memberName), formatDate: formatDisplay });
-        dayRules.failedDates.forEach(d => weekGrid.querySelector(`.day-row[data-date="${d}"]`)?.classList.add('row-error'));
-        if (dayRules.errors.length)           return showError("Can’t save — " + dayRules.errors.join(' · '));
         if (!toSave.length && !toDelete.length) return showError('No changes to save.');
 
         // IN FLIGHT and the week held, before the waits (header).
@@ -69,6 +64,13 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         await whenAllowanceFigures();   // bounded; the allowance check must not run on figures still on their way
         // …and refuse unless THIS MEMBER's records were read (header).
         if (!hasOverrideAuthorityFor(memberName)) return showError(unreadLine(loadFailedFor(memberName), { act: 'save' }));
+
+        // Before the start date; an Other day, a Spare turn or an absence on Christmas Day or Boxing Day
+        // (admin-shift-rules.js). Here, because an absence there turns on the saved records.
+        const dayRules = checkDayRules({ toSave, member: teamMembers.find(m => m.name === memberName), formatDate: formatDisplay,
+            ovByDate: buildMemberDateMap(memberName) });
+        dayRules.failedDates.forEach(d => weekGrid.querySelector(`.day-row[data-date="${d}"]`)?.classList.add('row-error'));
+        if (dayRules.errors.length)           return showError("Can’t save — " + dayRules.errors.join(' · '));
 
         // THE SHIFT RULES: the longest shift, the shortest rest between two, the most days in a row (admin-shift-rules.js).
         const rules = validateShiftRules(toSave, memberName, toDelete);

@@ -571,6 +571,28 @@ describe('manual mode returns what the member typed, and nothing else', () => {
         assert.equal(els.backPayNotice.textContent, '');
     });
 
+    test('text that is no figure keeps the last one the box was left with, priced and saved; a blank clears it', () => {
+        openCard({ mode: 'manual' });
+        restoreBpState();                                     // wires the card's listeners, as the page does at start
+        const leave = (/** @type {string} */ v) => { els.bpManualAmt.value = v; cardEvent('input', true); cardEvent('change', true); return calcBackPay().bpAmount; };
+        const saved = () => JSON.parse(_ls.get(bpKey(TY)) ?? '{}').manual;
+        assert.equal(leave('402.75'), 402.75);
+        els.bpManualAmt.value = '900';                        // a figure on the way: priced, but not left yet
+        cardEvent('input', true);
+        assert.equal(calcBackPay().bpAmount, 900);
+        for (const junk of ['900abc', '.', '4o2']) {
+            assert.equal(leave(junk), 402.75, junk);
+            assert.equal(saved(), '402.75', junk);
+        }
+        assert.equal(leave(''), 0);
+        assert.equal(saved(), '');
+        // Another card's figure is never kept for this one: a restored card brings its own, or none.
+        leave('402.75');
+        _ls.set(bpKey(TY), JSON.stringify({ year: TY.label, grade: 'cea', mode: 'manual', manual: '', paidIn: String(PAID_IN), inc: '' }));
+        restoreBpState();
+        assert.equal(leave('abc'), 0);
+    });
+
     test('a typed figure with no payslip to put it on is reported as landing nowhere', () => {
         // The manual branch is where the figure is a real number the member typed rather than something
         // the app computed, so a gate that stopped reading would put a stated £ on whatever payslip is open.

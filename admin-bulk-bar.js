@@ -14,10 +14,10 @@
 
 import { teamMembers, getBaseShift } from './roster-data.js';
 import { isSunday, parseISODate } from './date-format.js';
-import { isRestShift, isForbiddenOnSunday, isBeforeMemberStart } from './override-utils.js';
+import { isRestShift, isForbiddenOnSunday, isBeforeMemberStart, isChristmasOrBoxingDay } from './override-utils.js';
 import { isWorkingDate } from './al-entitlement.js';
 import { formatDisplay } from './admin-period-dates.js';
-import { isChristmasClosureDate } from './christmas-leave.js';
+import { isChristmasWorkRecord } from './christmas-leave.js';
 import { TYPES } from './admin-shift-types.js';
 import { bulkApplyWaitingFor, bulkSkippedLine } from './admin-bulk-apply.js';
 import { _activateRow, _deactivateRow } from './admin-week-row-state.js';
@@ -62,10 +62,11 @@ function _leftAloneBy(type) {
     const member = teamMembers.find(m => m.name === name);
     const map    = member && type === 'sick' ? _deps.memberDateMap(name) : null;
     return d => !member ? '' : isBeforeMemberStart(member, parseISODate(d)) ? 'start'
-        : !map || isWorkingDate(member, d, map) ? ''
+        : !map ? ''
         // Christmas Day and Boxing Day first, as themselves; then rest by the base roster, or set as rest by a SAVED
         // change.
-        : isChristmasClosureDate(d) ? 'christmas'
+        : isChristmasOrBoxingDay(d) ? (isChristmasWorkRecord(d, map.get(d)) ? '' : 'christmas')
+        : isWorkingDate(member, d, map) ? ''
         : isRestShift(getBaseShift(member, parseISODate(d))) ? 'rest' : 'setRest';
 }
 

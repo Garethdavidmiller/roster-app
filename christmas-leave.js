@@ -84,6 +84,16 @@ export function isUncountedChristmasLeave(shift, dateStr, christmasLeave) {
 }
 
 /**
+ * Does `record` put the member to WORK on Christmas Day or Boxing Day? The only day there an absence may be recorded
+ * on: it takes the work off, and the day goes back to Annual Leave or a rest day, never Absent (owner, 24 Dec 2026).
+ * The one answer for the week grid's Save, Apply and the Absence card. An Other day there is never drawn, so is not work.
+ * @param {string} dateStr ISO `YYYY-MM-DD` @param {{ type: string, value: string }|null|undefined} record the day's winning record @returns {boolean}
+ */
+export function isChristmasWorkRecord(dateStr, record) {
+    return isChristmasOrBoxingDay(dateStr) && !!record && record.type !== 'other' && isWorkedShift(record.value);
+}
+
+/**
  * The allowance a day in lieu for working Boxing Day `year` goes to when December leave does not need it: the NEXT
  * year's (owner decision; the clerk: valid for a year). Where it IS spent is `boxingDayLieuYear`. The same for every
  * grade (owner decision).
