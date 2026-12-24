@@ -570,6 +570,11 @@ describe('operations-tips.js — the leave sheet panel reads LEAVE_FILE_MAX_AGE_
     });
 });
 
+test('admin-tips.js — the rest and days-in-a-row line follows the rules Save applies', async () => {
+    const text = JSON.stringify(await tipsWith('admin-tips.js', 'admin-shift-rules.js', { LIMIT_WORDS: { rest: '11 hours’ rest', run: '9 days in a row' } }));
+    assert.match(text, /less than <strong>11 hours’ rest<\/strong>.*more than <strong>9 days in a row<\/strong>/);
+});
+
 // ── THE LEAVE SHEET'S SAVE SAYS WHAT IT WRITES OVER (30 Nov 2026) ────────────────────────────────
 // The panel said the Save "never writes over a shift or work recorded there" after the Save had begun to ask
 // before writing leave over a shift or an absence (al-leave-plan.js → `isShiftQuestion`, `isAbsenceQuestion`).
