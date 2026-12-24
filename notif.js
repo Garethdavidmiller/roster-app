@@ -31,9 +31,6 @@ const SUB_ENDPOINT_KEY  = 'myb_push_saved_endpoint'; // the endpoint the server 
 const SUB_OWNER_KEY     = 'myb_push_saved_owner';    // the uid the server record was last saved under
 const USER_OFF_KEY      = 'myb_notif_user_off';   // device-level: the member pressed Disable here
 
-/** Record which account the server record was just saved under. */
-function _rememberOwner() { const uid = currentAuthUid(); if (uid) lsSet(SUB_OWNER_KEY, uid); }
-
 /** Did the member switch notifications off on this device, rather than lose them? */
 export function notifOffByChoice() {
     return lsGet(USER_OFF_KEY) === '1';
@@ -71,18 +68,22 @@ export function notifSupported() {
 }
 
 /**
- * `serviceWorker.ready` pends for ever when SW registration fails (e.g. private browsing on some Android builds), so it
- * is raced against a timeout, or the buttons sit on "Turning on…".
+ * `p`, given up on after `ms`: rejects with `late`, or resolves undefined where there is no `late`.
+ * @template T @param {Promise<T>} p @param {number} ms @param {string} [late] @returns {Promise<T|undefined>}
  */
-function swReady() {
+function within(p, ms, late) {
     /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
-    return Promise.race([
-        navigator.serviceWorker.ready,
-        new Promise((_, reject) => {
-            timer = setTimeout(() => reject(new Error('SW not ready')), 8000);
-        }),
-    ]).finally(() => clearTimeout(timer));
+    const limit = new Promise((/** @type {(v?: undefined) => void} */ resolve, reject) => {
+        timer = setTimeout(() => (late ? reject(new Error(late)) : resolve()), ms);
+    });
+    return Promise.race([p, limit]).finally(() => clearTimeout(timer));
 }
+
+/**
+ * `serviceWorker.ready` pends for ever when SW registration fails (e.g. private browsing on some Android builds), so it
+ * is given a limit, or the buttons sit on "Turning on…".
+ */
+const swReady = () => /** @type {Promise<ServiceWorkerRegistration>} */ (within(navigator.serviceWorker.ready, 8000, 'SW not ready'));
 
 /** Convert the URL-safe base64 VAPID key to the Uint8Array the Push API expects. */
 function vapidKey() {
@@ -99,13 +100,16 @@ function vapidKey() {
  */
 const SAVE_LIMIT_MS = 15_000;
 
-/** `savePushSubscription`, refused after `SAVE_LIMIT_MS`. @param {PushSubscription} sub */
-function saveWithinLimit(sub) {
-    /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
-    return Promise.race([
-        savePushSubscription(sub),
-        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('push/save-timeout')), SAVE_LIMIT_MS); }),
-    ]).finally(() => clearTimeout(timer));
+/**
+ * Save the server record, and note what was saved: the next check then has nothing to save again.
+ * @param {PushSubscription} sub
+ */
+async function saveRecord(sub) {
+    await within(savePushSubscription(sub), SAVE_LIMIT_MS, 'push/save-timeout');
+    lsSet(SUB_RESAVE_KEY, String(Date.now()));
+    lsSet(SUB_ENDPOINT_KEY, sub.endpoint);
+    const uid = currentAuthUid();
+    if (uid) lsSet(SUB_OWNER_KEY, uid);
 }
 
 /** Subscribe via the service worker, persist to Firestore, record the VAPID fingerprint. */
@@ -113,7 +117,7 @@ async function subscribe() {
     const reg  = await swReady();
     const sub  = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey() });
     try {
-        await saveWithinLimit(sub);
+        await saveRecord(sub);
     } catch (err) {
         // Not persisted (a keyless PushSubscription on some Android builds, or a Firestore rejection). Roll back the
         // BROWSER subscription so the device reads 'off-lapsed' and can retry, or it reads 'on' for ever with no server
@@ -122,8 +126,6 @@ async function subscribe() {
         throw err;
     }
     lsSet(VAPID_VER_KEY, VAPID_FINGERPRINT);
-    lsSet(SUB_ENDPOINT_KEY, sub.endpoint);
-    _rememberOwner();
     lsSet(PROMPT_DISMISSED, '1');
     lsDel(USER_OFF_KEY);   // a later loss is a lapse, not the old choice
     return sub;
@@ -177,10 +179,7 @@ export async function getNotifState() {
                 // The throttle is stamped only on success, so a failed save retries next load. TIME-LIMITED: with no
                 // connection the write never settles, and the bell and the Calendar's renewal would wait with it.
                 try {
-                    await saveWithinLimit(sub);
-                    lsSet(SUB_RESAVE_KEY, String(Date.now()));
-                    lsSet(SUB_ENDPOINT_KEY, sub.endpoint);
-                    _rememberOwner();
+                    await saveRecord(sub);
                 } catch (e) {
                     if (/** @type {{ message?: string }|null|undefined} */ (e)?.message === 'push/subscription-missing-keys') {
                         // STRUCTURAL failure: a keyless subscription (some Android builds) can never receive pushes.
@@ -359,19 +358,11 @@ export async function releaseDevicePush(timeoutMs = 1500) {
             released = true;
         }
     })().catch(e => console.warn('[Notifications] Sign-out release failed (non-fatal):', /** @type {{ message?: string }|null|undefined} */ (e)?.message));
-    /** @type {ReturnType<typeof setTimeout>|undefined} */
-    let timer;
-    await Promise.race([work, new Promise(r => { timer = setTimeout(r, timeoutMs); })]);
-    clearTimeout(timer);
+    await within(work, timeoutMs);
     // THE TIME BOX EXPIRED BEFORE THE BROWSER NAMED THE SUBSCRIPTION (a service worker slow to wake): the page is about
     // to leave with nothing in hand to drop. So wait a little longer for the lookup alone, which needs no network.
     // (`work` awaits `found` first, so `sub` is set by the time this wait ends.)
-    if (!sub && !released) {
-        /** @type {ReturnType<typeof setTimeout>|undefined} */
-        let t1;
-        await Promise.race([found.catch(() => null), new Promise(r => { t1 = setTimeout(r, SUB_LOOKUP_GRACE_MS); })]);
-        clearTimeout(t1);
-    }
+    if (!sub && !released) await within(found.catch(() => null), SUB_LOOKUP_GRACE_MS);
     // THE TIME BOX EXPIRED WITH A SUBSCRIPTION IN HAND AND ITS RECORD NOT CONFIRMED GONE. A delete still in flight
     // cannot be trusted to land: the sign-out that follows takes away the identity the rule needs, and the departing
     // member's targeted notices would keep arriving here. So drop the browser subscription, as a refused delete does.
@@ -379,9 +370,6 @@ export async function releaseDevicePush(timeoutMs = 1500) {
     if (sub && !released) {
         const dropping = /** @type {PushSubscription} */ (sub).unsubscribe()
             .catch(e => console.warn('[Notifications] Sign-out could not drop the subscription:', /** @type {{ message?: string }|null|undefined} */ (e)?.message));
-        /** @type {ReturnType<typeof setTimeout>|undefined} */
-        let t2;
-        await Promise.race([dropping, new Promise(r => { t2 = setTimeout(r, 500); })]);
-        clearTimeout(t2);
+        await within(dropping, 500);
     }
 }

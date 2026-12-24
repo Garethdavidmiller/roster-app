@@ -115,8 +115,7 @@ function _report(err, src = '', early = false) {
             return;
         }
         if (!diagnostic) _written++;
-        const stack      = (err instanceof Error ? (err.stack ?? '') : '').slice(0, 800);
-        _write(message, stack, early);
+        _write(message, stackText.slice(0, 800), early);
     } catch {
         // Never surface a secondary error from the reporter.
     }

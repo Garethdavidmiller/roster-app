@@ -347,6 +347,13 @@ describe('enableNotifications', () => {
         assert.deepEqual(_saved, ['https://fcm.googleapis.com/push/ABC-new'], 'the subscription just made is the one saved');
         assert.equal(_ls.get('myb_notif_prompt_done'), '1');
     });
+    test('turning on saves the record once: the next check has nothing to save again', async () => {
+        const { registration, newSub } = setupEnv({ permission: 'granted' });
+        assert.equal(await enableNotifications(), 'on');
+        registration.pushManager.getSubscription = async () => /** @type {any} */ (newSub);   // the browser now holds it
+        assert.equal(await getNotifState(), 'on');
+        assert.equal(_saveCalls, 1);
+    });
     test('user grants the prompt → "on"', async () => {
         setupEnv({ permission: 'default', requestResult: 'granted' });
         assert.equal(await enableNotifications(), 'on');

@@ -132,7 +132,7 @@ export function notifCardWords(d) {
  * @returns {{ text: string } | { lead: string, route: string, tail: string }}
  */
 function blockedSteps(d) {
-        // An installed app's permission is under the name under its icon; Android's `short_name` is the same name.
+    // An installed app's permission is under the name under its icon; Android's `short_name` is the same name.
     const app = d.appLabel ? `${d.appLabel} (the name under its icon)` : 'this app by the name under its icon';
     if (d.ios) {
         return { text: `On iPhone or iPad: open Settings → Notifications, find ${app}, and turn on Allow Notifications.${COME_BACK}` };
