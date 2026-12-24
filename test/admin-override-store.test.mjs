@@ -82,8 +82,8 @@ let _allowanceHandler = async () => [];
  *  with no stamp and flags `hasPendingWrites` (block 8b). */
 function snapOf(rows) {
     // `fromCache` on the rows is Firestore's own mark on a read the SERVER did not answer.
-    return { size: rows.length, metadata: { fromCache: !!(/** @type {any} */ (rows)).fromCache }, forEach: (/** @type {any} */ fn) => rows.forEach(({ _pending, ...r }) => fn({
-        id: r.id, metadata: { hasPendingWrites: !!_pending },
+    return { size: rows.length, metadata: { fromCache: !!(/** @type {any} */ (rows)).fromCache }, forEach: (/** @type {any} */ fn) => rows.forEach(({ _pending, id, ...r }) => fn({   // `data()` carries no id, as Firestore's does not
+        id, metadata: { hasPendingWrites: !!_pending },
         data: (/** @type {any} */ o) => (_pending && o?.serverTimestamps === 'estimate' ? { ...r, createdAt: { toDate: () => _pending.estimate } } : r),
     })) };
 }
