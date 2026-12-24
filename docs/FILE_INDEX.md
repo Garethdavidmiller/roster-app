@@ -1188,11 +1188,11 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-initial-fetch.js` — `initInitialFetch`
 - `calendar-keyboard.js` — `initCalendarTooltip` · `initCalendarKeyboard` · `initCalendarShortcuts`
 - `calendar-legend.js` — `legendVisibility` · `onDispatcherRosterIn` · `legendShown` · `createLegend`
-- `calendar-lock-cards.js` — `initLockCards` · `hideLockPanel` · `signInInFlight` · `afterSignInSettles` · `dismissSignInForm` · `showSignInPanel` · `SIGN_IN_UNAVAILABLE_LINE` · `NO_CONNECTION_TITLE` · `NO_CONNECTION_LINE` · `STILL_NO_CONNECTION_TITLE` · `STILL_NO_CONNECTION_LINE` · `STILL_CONNECTING_TITLE` · `STILL_CONNECTING_LINE` · `STILL_CONNECTING_AGAIN_LINE` · `noConnectionWords` · `NO_CONNECTION_RETRY_MS` · `showNoConnectionPanel` · `showMemberPanel`
+- `calendar-lock-cards.js` — `initLockCards` · `hideLockPanel` · `signInInFlight` · `afterSignInSettles` · `dismissSignInForm` · `showSignInPanel` · `SIGN_IN_UNAVAILABLE_LINE` · `NO_CONNECTION_RETRY_MS` · `showNoConnectionPanel` · `showMemberPanel`
 - `calendar-lock-slot.js` — `mountLockCard` · `unmountLockCard` · `snapshotInSlot` · `lockCardId` · `armSkeleton` · `showBootSkeleton` · `setWorkspaceHidden`
 - `calendar-member-messages.js` — `staleMemberLine` · `showStaleMemberBanner` · `showFirstRunPrompt`
 - `calendar-member.js` — `takeStaleMemberName` · `getDefaultMemberIndex` · `isFirstRun` · `getSelectedMemberIndex` · `rebaseSelectionOnSignIn` · `_resetSelectionFallbackForTest` · `saveSelectedMember` · `populateTeamMemberDropdown` · `getCurrentMember` · `validateTeamMembers`
-- `calendar-month-head.js` — `ghost` · `fillHeading` · `placeMonthControls` · `nameTheCopy` · `stackNameLines` · `initMonthHeads`
+- `calendar-month-head.js` — `ghost` · `placeMonthControls` · `initMonthHeads`
 - `calendar-month-jump.js` — `initMonthJump`
 - `calendar-month-nav.js` — `monthAtBoundary` · `adminDateFor` · `updateNavButtonState` · `paintEndButton` · `pulseToday` · `announceMonthChange`
 - `calendar-notice-list.js` — `CALENDAR_NOTICES` · `REVISED_RECORDS`
@@ -1222,7 +1222,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `doc-dates.js` — `DOC_DATE_KEYS` · `recordDocDate` · `noteUploaded` · `HUDDLE_NEXT_DAY_FROM_HOUR` · `HUDDLE_FLOW_UPLOADER` · `huddleForDate` · `huddleReplaceQuestion` · `docDate` · `HUDDLE_FORM_KEY` · `recordHuddleForm` · `huddleOpensAsFile` · `docDateLabel` · `checkLatest`
 - `doc-retention.js` — `pruneOldDocs`
 - `doc-upload.js` — `MAX_UPLOAD_MB` · `docUploadInFlight` · `isPdfFile` · `isDocxFile` · `initDocUploadCard`
-- `doc-viewer-common.js` — `SAVED_COPY_WORDS` · `savedCopyNote` · `takeCarriedTap` · `carryTapAcrossUnload` · `consumeHashEntry`
+- `doc-viewer-common.js` — `savedCopyNote` · `takeCarriedTap` · `carryTapAcrossUnload` · `consumeHashEntry`
 - `document-url.js` — `DOCUMENT_URL_ENDPOINT` · `DOCUMENT_URL_TIMEOUT_MS` · `requestSignedDocumentUrl`
 - `documents-client.js` — `assertFileSignature` · `buildDocumentClient`
 - `drawer-drag.js` — `DRAWER_SLOP_PX` · `drawerGesture` · `drawerDragOutcome` · `wireDrawerDrag`
@@ -1416,7 +1416,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `storage-keys.js` — `SELECTED_MEMBER` · `TEAM_VIEW` · `CALENDAR_SNAPSHOT` · `NOTIF_PROMPT_DONE` · `PW_FORCE_PENDING_PREFIX` · `SW_UPDATE_RELOAD` · `SELECTOR_CHOICE` · `SELECTOR_WELCOME_SEEN` · `OLD_PAY_SAVED`
 - `storage-utils.js` — `isSafeStorageUrl` · `isDocxUpload` · `officeViewerUrl` · `SIGNED_URL_MARGIN_MS` · `resolveDocumentOpenUrl` · `sixMonthCutoffISO` · `legacyDocPath` · `versionedDocPath` · `uploadMimeType`
 - `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `registerServiceWorker`
-- `team-overlap.js` — `DAY_MINUTES` · `MAX_DUTY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`
+- `team-overlap.js` — `DAY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`
 - `tips-lightbox.js` — `GLOSSARY_KEY` · `openGlossary` · `initTipsLightbox`
 - `travel-sheet.js` — `TRAVEL_SHEET_OPEN_ID` · `TRAVEL_SHEET_HTML` · `travelRow` · `openTravelSheet` · `initTravelSheet` · `_resetTravelSheetForTest`
 - `two-tap.js` — `whenLeft` · `sayArmed` · `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm` · `focusStillWith`

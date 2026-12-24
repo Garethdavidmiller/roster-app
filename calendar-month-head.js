@@ -52,7 +52,7 @@ export function ghost(real, slot) {
  * @param {Element} heading a `.calendar-header`
  * @param {MonthControls} o
  */
-export function fillHeading(heading, o) {
+function fillHeading(heading, o) {
     for (const slot of heading.querySelectorAll('.sp-slot[data-slot]')) {
         const name = /** @type {HTMLElement} */ (slot).dataset.slot ?? '';
         const real = /** @type {HTMLElement|null|undefined} */ (/** @type {Record<string, HTMLElement|null|undefined>} */ (o)[name]);
@@ -107,7 +107,7 @@ export function placeMonthControls(o) {
  * would read "Choose your name" over the member's own month. The days carry whose it is.
  * @param {Element} copy `#calendarSnapshot`
  */
-export function nameTheCopy(copy) {
+function nameTheCopy(copy) {
     const who = copy.querySelector('.calendar-day[data-detail-who]')?.getAttribute('data-detail-who');
     if (!who) return;
     for (const face of copy.querySelectorAll('.sp-ghost[data-slot="name"] :is(.fieldpick-face, .fieldpick-sizer)')) {
@@ -119,7 +119,7 @@ export function nameTheCopy(copy) {
  * Stack each name's line that cannot fit (see the header).
  * @param {Element|null} root the month panels' parent
  */
-export function stackNameLines(root) {
+function stackNameLines(root) {
     for (const s of root?.querySelectorAll('.calendar-header .sp-sub') ?? []) {
         if (!s.clientWidth) continue;   // a hidden panel: nothing to measure
         const parts = [...s.children].filter(c => c instanceof HTMLElement && getComputedStyle(c).display !== 'none' && c.textContent?.trim());
