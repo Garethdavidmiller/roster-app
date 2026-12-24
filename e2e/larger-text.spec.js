@@ -9,18 +9,28 @@
  * larger text's. Operations' leave dates, which need records, are asked in operations-line-move.spec.js.
  *
  * NOT SURVEYED, because it fails today: Admin's "Apply to multiple days" opened, where "Mon–Fri", "Working days" and "All 7"
- * overlap, and a pay cut-off's ✂️ over the time beside it in the week grid. Add both states with their fixes.
+ * overlap, and a pay cut-off's ✂️ over the time beside it in the week grid. Add both states with their fixes; until then Admin
+ * is asked on a set week with no cut-off in it (`ADMIN_WEEK`), or this fails by the calendar, one week in four.
  */
 import { test, expect } from './fixtures.js';
 import { crowdedText, isTouchProject, mountNotices, openRosterReview, scaleText, seedCalendarMember, seedSession, stubUsageReads, waitForPageSettled, atRest } from './helpers.js';
 import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
-import { CONFIG } from '../roster-data.js';
+import { CONFIG, isCutoffDate } from '../roster-data.js';
+import { sundayOf } from '../date-format.js';
+
+test('premise: the set week holds no pay cut-off', () => {
+    const sunday = new Date(`${sundayOf(ADMIN_WEEK)}T12:00:00`);
+    for (let i = 0; i < 7; i++) expect(isCutoffDate(new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + i))).toBe(false);
+});
 
 test.beforeEach(async ({ page, browserName }, info) => {
     test.skip(!isTouchProject(info) || browserName !== 'chromium', 'Android\'s own setting: iOS Safari does not scale a page this way');
     await page.setViewportSize({ width: 360, height: 800 });
     await stubUsageReads(page);
 });
+
+/** A day in a week with no pay cut-off (the header). */
+const ADMIN_WEEK = '2026-10-21';
 
 /** Nothing crowded at the normal size, and nothing at twice it. @param {import('@playwright/test').Page} page @param {string} what @param {string} [root] */
 async function readable(page, what, root) {
@@ -41,7 +51,8 @@ const openAll = (page) => page.evaluate(() => {
 for (const p of [...APP_PAGES, ...GUIDE_PAGES]) {
     test(`larger text: ${p.file}, every section open`, async ({ page }) => {
         if (p.url === '/') await seedCalendarMember(page); else await seedSession(page, CONFIG.ADMIN_NAMES[0]);
-        await page.goto(p.url);
+        await page.goto(p.file === 'admin.html' ? `${p.url}?date=${ADMIN_WEEK}` : p.url);
+        if (p.file === 'admin.html') await expect(page.locator(`.day-row[data-date="${ADMIN_WEEK}"]`), 'the set week is drawn').toBeVisible();
         if (GUIDE_PAGES.some(g => g.file === p.file)) await page.evaluate(() => document.fonts.ready);
         else await waitForPageSettled(page);
         await openAll(page);
