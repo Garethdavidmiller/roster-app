@@ -31,8 +31,9 @@ import { escapeHtml } from './html-utils.js';
 import { createCalendarHeader, createDayCell, cellFace, drawCellFace, dayCellParts, dayCellName, dayMarkers } from './calendar-renderer.js';
 import { shiftWords, splitShiftLine, CHRISTMAS_LEAVE_WORDS, COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 import { ROTATING_LINES } from './newlink-proposals.js';
-import { dayOn, rosterDayOn, monthLines, isCoverLine, tableRows, countedDates, dayTotals, totalsWords, totalsRows, monthParam, dayKind } from './links-selector-core.js';
-import { DAY_NAMES as SHORT_DAY_NAMES, DAY_NAMES_FULL as FULL_DAY_NAMES, isSameDay } from './date-format.js';
+import { dayOn, rosterDayOn, monthLines, isCoverLine, tableRows, countedDates, dayTotals, totalsWords, totalsRows, monthParam } from './links-selector-core.js';
+import { DAY_NAMES as SHORT_DAY_NAMES, DAY_NAMES_FULL as FULL_DAY_NAMES, isSameDay, formatISO } from './date-format.js';
+import { christmasDayName } from './override-utils.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** No member is drawn, so no `permanentShift` forces a badge: every worked day wears its time's own kind. */
@@ -107,9 +108,9 @@ function totalsBlock(what, dates, year, firstMonth, totals, startLine) {
  */
 function cellName(date, shift, christmasLeave, markers) {
     const isWorkedDay = isWorkedShift(shift);
-    const { badgeWord, timeShown } = dayCellParts(shift, undefined, isWorkedDay, '');
+    const { badge, timeShown } = dayCellParts(shift, undefined, isWorkedDay, '');
     return dayCellName({
-        weekday: FULL_DAY_NAMES[date.getDay()], day: date.getDate(), badgeWord, timeShown,
+        weekday: FULL_DAY_NAMES[date.getDay()], day: date.getDate(), badgeWord: badge.word, timeShown,
         fullWords: christmasLeave ? CHRISTMAS_LEAVE_WORDS : shiftWords(shift, NO_MEMBER, false),
         markers, monthYear: `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`,
     });
@@ -198,7 +199,7 @@ function proposalCell(date, { shift, line, christmasLeave }, { proposalName, cov
     const split = splitShiftLine(words);
     cell.dataset.detailShiftWords = split.words;
     if (split.time) cell.dataset.detailShiftTime = split.time;
-    if (christmasLeave) cell.dataset.detailChristmas = String(d);
+    if (christmasLeave) cell.dataset.detailChristmas = christmasDayName(formatISO(date)) ?? '';
     if (markers.length) cell.dataset.detailMarkers = JSON.stringify(markers);
     for (const mark of /** @type {(keyof typeof MARK_CLASS)[]} */ (Object.keys(MARK_CLASS))) if (marks[mark]) cell.classList.add(MARK_CLASS[mark]);
     cell.innerHTML = createDayCell(date, shift, undefined, isWorkedDay, '');
@@ -283,7 +284,7 @@ const TOTAL_FILL = Object.freeze(/** @type {Record<string, string>} */ ({ early:
 
 /**
  * One column of a side-by-side table: a proposal from the chosen week, or the reader's own roster today, whose row
- * (`member`) decides a worked day's kind (`dayKind`).
+ * (`member`) decides a worked day's kind (`getShiftClass`).
  * @typedef {{ name: string, kind: 'proposal'|'mine', chosen?: boolean, member?: TeamMember|null,
  *   dayAt: (date: Date) => import('./links-selector-core.js').SelectorDay, isCover?: (line: number) => boolean }} TableColumn
  */
@@ -298,7 +299,7 @@ const TOTAL_FILL = Object.freeze(/** @type {Record<string, string>} */ ({ early:
 function tableCell(day, date, cover, member = null) {
     if (day.blank) return { html: '', cls: '', label: '' };
     const { shift, christmasLeave } = day;
-    const cls = TV_CLASS[/** @type {keyof typeof TV_CLASS} */ (dayKind(shift, member))] ?? '';
+    const cls = TV_CLASS[/** @type {keyof typeof TV_CLASS} */ (getShiftClass(shift, member))] ?? '';
     if (shift === 'RD' || shift === 'OFF') return { html: '–', cls, label: 'Rest day' };
     if (shift === 'SPARE') return { html: '📋 Spare', cls, label: cover ? 'Spare, a cover week' : 'Spare day' };
     if (shift === 'AL') return { html: '🏖️ AL', cls, label: christmasLeave ? CHRISTMAS_LEAVE_WORDS : 'Annual Leave' };

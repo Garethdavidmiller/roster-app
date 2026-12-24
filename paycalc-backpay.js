@@ -8,7 +8,7 @@
  * (paycalc-backpay-accrual.js, imported from there by everyone).
  */
 
-import { parseSmartFloat } from './number-utils.js';
+import { parseSmartFloat, moneyTextComplete } from './number-utils.js';
 import {
   getTaxYearForOffset, taxYearForPeriod, awardRatesFor, awardFromForYear, offsetOf, firstPNumOf, lastPNumOf,
 } from './paycalc-calc.js';
@@ -168,6 +168,7 @@ export function prefillBackPay() {
     for (const el of [oldRateEl, newRateEl, oldLondonEl, newLondonEl, pctEl0]) if (el) el.value = '';
     const manualEl = document.getElementById('bpManualAmt');
     if (manualEl) /** @type {HTMLInputElement} */ (manualEl).value = '';
+    _manualKept = '';
     // The OPT-IN tick too: it is one shared checkbox, so a year with NO saved blob would inherit a lump never
     // opted into.
     const _tick = /** @type {HTMLInputElement|null} */ (document.getElementById('bpIncludeTick'));
@@ -249,6 +250,18 @@ function _adoptNewerSave() {
   else if (action === 'removed') { _bpSeen.set(key, null); _bpTouched.delete(awardTy.label); }
 }
 
+// THE PAYSLIP'S FIGURE IS KEPT WHILE ITS BOX CANNOT BE READ (owner, 24 Dec 2026), as the confirmed premium is: "4o2.75"
+// left in the box neither takes the lump out of the take-home nor saves over it. Only a blank clears it. What is kept
+// moves when the box is LEFT, never per keystroke, or typing "402.75abc" would keep 402.75.
+/** The last figure the box was left with, or was filled with from the saved card. */
+let _manualKept = '';
+
+/** The payslip's figure as the card prices and saves it: the box's text, or the kept one while that is no figure. */
+function _manualText() {
+  const text = _box('bpManualAmt')?.value ?? '';
+  return moneyTextComplete(text) ? text : _manualKept;
+}
+
 /** Note the member changing the card, the banner's tick included. Capture phase, so it runs before the coordinator's
  *  listener recomputes and saves. Only BUBBLING events count: the app's own `_setSelectPeriod` announces with a
  *  non-bubbling `input`, which would otherwise be mistaken for the member. */
@@ -262,6 +275,7 @@ function _trackMemberEdits() {
     const label = viewedAwardTaxYear().label;
     _bpTouched.add(label);
     _bpDirty.add(label);
+    if (e.type === 'change') _manualKept = _manualText();
     if (_bpCorruptYear === label) _bpCorruptYear = null;   // they are re-checking
   };
   card.addEventListener('input', mark, true);
@@ -279,7 +293,7 @@ function _saveBpState() {
     const v = /** @param {string} id */ (id) => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '';
     const text = JSON.stringify({
       year: awardTy.label, grade: awardGrade(awardTy), mode: _bpMode(),
-      ...readBpFields(v),
+      ...readBpFields(id => (id === 'bpManualAmt' ? _manualText() : v(id))),
       paidIn: v('backPayPeriod'),
       inc:  /** @type {HTMLInputElement|null} */ (document.getElementById('bpIncludeTick'))?.checked ? '1' : '',
     });
@@ -327,6 +341,7 @@ export function restoreBpState() {
   for (const { id, value } of bpFieldWrites(s)) {
     const _el = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
     if (_el) _el.value = value;
+    if (id === 'bpManualAmt') _manualKept = value;
   }
   // Saved under another grade: its figure in a box this grade has NO record for is that other grade's, so it is
   // blanked. calcBackPay writes the record into the rest.
@@ -604,7 +619,7 @@ function _estimate({ ty, from, pNum }, { oldRate, newRate, oldLondon, newLondon,
  * @param {BpPass} pass @param {BpEstimate|null} est @returns {BpResult}
  */
 function _typedLump(pass, est) {
-  const amount = parseSmartFloat(_box('bpManualAmt')?.value || '');
+  const amount = parseSmartFloat(_manualText());
   // No notice: the story and the box's own hint already say what to enter.
   if (!(amount > 0)) return _noLump(pass, 'manual-empty');
   // Reachable only with the paid-in payslip in hand (`_offerManual`), so it is set.

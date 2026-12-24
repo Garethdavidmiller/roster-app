@@ -92,7 +92,7 @@ test('what stays the same does', () => {
         assert.equal(Math.round(+c.f.daysYear), 219);
         assert.equal(c.f.leaveFour, '14');
     }
-    assert.deepEqual([...CHANGES.same], ['35 hours a week, so the same basic pay.', 'About 219 days at work a year.', 'Four full weeks off, Sunday to Saturday, from 14 days’ leave.']);
+    assert.deepEqual([...CHANGES.same], ['35 hours a week, so the same basic pay.', 'About 219 contracted days at work a year, Monday to Saturday.', 'Four full weeks off, Sunday to Saturday, from 14 days’ leave.']);
 });
 
 test('the six short answers say what the figures under them say', () => {

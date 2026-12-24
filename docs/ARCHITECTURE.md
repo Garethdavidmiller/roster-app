@@ -25,6 +25,7 @@ changed once.
 |---|---|---|
 | **Arriving from outside** | `README.md` | What the app is, and which checks run with nothing installed — the front door, not a summary of this table |
 | **Repository conventions** | `CLAUDE.md` | Version bumping, architecture decisions, wording conventions, change impact |
+| **Where a decision is made** | `DECISION_MAP.md` | One row a decision: the function that makes it, the files that ask it, the test that catches it wrong, and where the reason is. Held to the code by `decision-map.test.mjs` |
 | **File routing** | `FILE_INDEX.md` | The ONE catalogue `CLAUDE.md` points to rather than carries: which file a task needs, what every FILE is (one line each), and every module's generated exports |
 | **Authentication & sessions** | `AUTH_AND_SESSIONS.md` | Session ↔ identity ↔ claim, the invariants across them, the client's auth architecture (the two pure layers, degraded state, reads vs writes), and the shipped design decisions behind the sign-in, the passwords, the claim tiers and the read closure |
 | **Security work still to do** | `SECURITY_RELEASE_PLAN.md` | The canonical status of every security track, and the design and ORDER of the work not yet built — recovery codes, step-up, email recovery, App Check, the rest of Track E. Holds the one open decision about what retiring the surname should MEAN |
@@ -112,8 +113,8 @@ every pointer still lands.
         selector
 ```
 
-A reading map, not the import graph — `ls.js` imports only `display-mode.js`, `override-utils.js` imports only three
-modules (`clock-input.js`, `leave-year.js`, `other-day.js`), and `roster-data.js` itself imports `override-utils.js`.
+A reading map, not the import graph — `ls.js` imports only `display-mode.js`, `override-utils.js` imports only small
+modules with no page or network in them, and `roster-data.js` itself imports `override-utils.js`.
 
 Three edits reach further than they look, and each has a row in `CLAUDE.md` → *Change impact*:
 `resolveEffectiveShift` (every surface that shows a shift), the auth modules (all six sign-in

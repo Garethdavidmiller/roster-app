@@ -5,7 +5,7 @@
  *
  * WHY THIS EXISTS (v24.96, the 72-hour review). calendar-notices.test.mjs replaces the whole of
  * install-prompt.js with a mock, so its install-notice matrix proves what the notice DOES with a route
- * and nothing about how the route is DECIDED — and its decisive guard, `isStandalonePWA()` (no notice
+ * and nothing about how the route is DECIDED — and its decisive guard, `isStandalone()` (no notice
  * inside the installed app), had no test anywhere: deleting it left every suite green. This file imports
  * the real module under a window it controls, fires the browser's offer at it, and pins the guard where
  * it lives. (Its Pages-mirror guard went with the mirror: from 18 Dec 2026 mirror-gate.js sends every
@@ -39,13 +39,11 @@ function installFakeBrowser() {
     globalThis.localStorage = /** @type {any} */ ({ getItem: () => null, setItem() {}, removeItem() {} });
 }
 installFakeBrowser();
-// notif.js imports firebase-client.js, which loads the Firebase SDK from gstatic — not importable in
-// Node. install-prompt.js takes two platform reads from it, each answered from the same knobs. The
-// guard this file pins is the CALL in install-prompt.js (deleting it still fails here); the reads
-// themselves are notif.js's, and notif.test.mjs pins those.
-mock.module('../notif.js', { namedExports: {
+// install-prompt.js takes two platform reads, each answered from the same knobs. The guard this file pins is the CALL in
+// install-prompt.js (deleting it still fails here); the reads themselves are display-mode.test.mjs's.
+mock.module('../display-mode.js', { namedExports: {
     isIOS: () => browser.ios,
-    isStandalonePWA: () => browser.standalone,
+    isStandalone: () => browser.standalone,
 } });
 const { installRoute, initInstallPrompt, promptInstall, yieldToInstallNotice, releaseInstallNoticeYield, installNoticeHasTheVisit } = await import('../install-prompt.js');
 

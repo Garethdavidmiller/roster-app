@@ -652,7 +652,7 @@ const _currentUser = () => {
     if (e2e.authUser) return {
         uid: 'test', isAnonymous: false, email: e2e.authUserEmail,
         getIdToken: () => Promise.resolve('e2e-token'),
-        getIdTokenResult: () => Promise.resolve({ token: 'e2e-token', claims: { admin: true } }),
+        getIdTokenResult: () => Promise.resolve({ token: 'e2e-token', claims: { admin: true }, issuedAtTime: new Date().toUTCString() }),
     };
     return null;
 };

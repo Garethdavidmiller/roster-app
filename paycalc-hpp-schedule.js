@@ -2,7 +2,7 @@
 /**
  * paycalc-hpp-schedule.js — WHICH payslip carries WHICH tax year's Holiday Pay Premium.
  *
- * Pure: no DOM, no storage, no imports; the caller passes the period grid and the tax-year table in. Not the HPP AMOUNT
+ * Pure: no DOM, no storage; the caller passes the period grid and the tax-year table in. Not the HPP AMOUNT
  * (paycalc-hpp.js), the opt-in tick, or any rendering.
  *
  *   A tax year's Holiday Pay Premium is paid on the FIRST JANUARY PAYSLIP OF THE FOLLOWING TAX
@@ -12,6 +12,7 @@
  * silently dropped. So the rule lives here once. Its two directions are inverses, which the test asserts against the
  * REAL tax-year table.
  */
+import { offsetOf, pNumAt } from './paycalc-calc.js';
 
 /**
  * The periods belonging to a tax year's own window (its 13 payslips).
@@ -23,7 +24,7 @@
 export function periodsInTaxYear(ty, periods) {
     if (!ty || !Array.isArray(periods)) return [];
     return periods.filter(p => {
-        const o = p.num - 48;   // ANCHOR_PNUM (paycalc-calc.js), written out: this module imports nothing
+        const o = offsetOf(p.num);
         return o >= ty.first && o <= ty.last;
     });
 }
@@ -137,6 +138,6 @@ export function hppLeadTaxYear(p, periods, taxYears, { eligible = () => true } =
 /** The last payslip a premium's year keeps the lead to (rule 2); no end while the table does not hold that year yet.
  *  @param {{ num: number }} carrier @param {Array<{ first: number, last: number }>} taxYears */
 function _leadHoldEnd(carrier, taxYears) {
-    const own = taxYears.find(t => carrier.num - 48 >= t.first && carrier.num - 48 <= t.last);
-    return own ? own.last + 48 : Infinity;
+    const own = taxYears.find(t => offsetOf(carrier.num) >= t.first && offsetOf(carrier.num) <= t.last);
+    return own ? pNumAt(own.last) : Infinity;
 }

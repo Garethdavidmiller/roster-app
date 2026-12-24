@@ -22,7 +22,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ANSWERS, ABSENCE_ANSWERS, SHIFT_ANSWERS, isShiftQuestion, REPLACED_ANSWERS, isReplacedQuestion, dayKey, parseDayKey, writableDate, questionsFor, planPerson,
     writesFor, saveTotals, recordsAfter, saveRefusal, oldestSaveableYear,
-    questionKinds, carryAnswers, ANSWERS_BY_KIND, removableDate, saveParts, januaryDays } from '../al-leave-plan.js';
+    questionKinds, carryAnswers, ANSWERS_BY_KIND, WRITING_ANSWERS, removableDate, saveParts, januaryDays } from '../al-leave-plan.js';
 import { LOG_MAX_DAYS, LOG_MAX_ALLOWANCES, HELD_STATES, judgeUploads, logLists, logFields, planUndo, landedWrites, changedDays, logCounts,
     logBegan, uploadLogYears, oldestKeptLogYear } from '../al-leave-log.js';
 import { receiptWords, savedCounts } from '../al-leave-words.js';
@@ -1465,6 +1465,22 @@ describe('answers kept across a new check (30 Nov 2026): only for the same quest
         assert.deepEqual([...questionKinds(person)].sort(), [[REST, 'swap'], [WORK, 'absence'], [WORK2, 'shift|06:20-14:20']].sort(),
             'a day with no question has no kind, so no answer can be carried to it');
         assert.deepEqual(Object.keys(ANSWERS_BY_KIND).sort(), ['absence', 'replaced', 'shift', 'swap']);
+    });
+
+    // The card asks about unsaved work from the same list, so an answer that writes and is not on it could be lost unasked.
+    test('WRITING_ANSWERS is exactly the answers a Save writes for', () => {
+        const day = /** @type {Record<string, any>} */ ({
+            swap: [REST, [leave(CEA, REST)], []], absence: [WORK, [leave(CEA, WORK)], [absentAt(WORK)]], shift: [WORK, [leave(CEA, WORK)], [shiftAt(WORK)]],
+            replaced: [WORK, [leave(CEA, WORK2)], [rec(CEA, WORK, 'annual_leave', 'AL', { id: manualOverrideId(CEA.name, WORK), replacedType: 'shift' })]],
+        });
+        for (const [kind, all] of Object.entries(ANSWERS_BY_KIND)) {
+            const [date, sheet, records] = day[kind], person = compare(CEA, sheet, records);
+            assert.equal(questionKinds(person).get(date)?.split('|')[0], kind, `premise: a ${kind} question`);
+            for (const a of all) {
+                assert.equal(plan(person, records, { answers: new Map([[date, a]]) }).writes.some((/** @type {any} */ w) => w.date === date),
+                    WRITING_ANSWERS.includes(a), `${kind}: ${a}`);
+            }
+        }
     });
 
     test('"Yes, leave" said of an absence does not carry to a shift recorded on the day since, nor to a different shift', () => {

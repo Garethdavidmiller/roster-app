@@ -1162,7 +1162,7 @@ describe('parseRosterPDF refuses a body it cannot read and an answer it cannot p
     }
 
     test('a PDF over the 20 MB limit is refused (413) before the model is asked, though its base64 fits the body cap', async () => {
-        // The raw-body cap (28 MB of base64) is the looser of the two, so a decoded PDF just over 20 MB reaches
+        // The raw-body cap (the file cap in base64, and a little over) is the looser of the two, so a decoded PDF just over 20 MB reaches
         // this check — and only this check stands between it and the model.
         build();
         const pdf = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(20 * 1024 * 1024 + 1024, 0x20)]);

@@ -786,11 +786,11 @@ test('paycalc: the calendar rows fit a 360px phone when the hours differ, longes
 // The owner's phone (16 Dec 2026): "Bank Holiday Rostered 8h 30m 1 day" ran its "1 day" UNDER the ✓. The → or ✓ is
 // out of the flow at the row's right, and Satin's padding had dropped the room kept for it, so a row whose words
 // just fit one line painted its last word beneath the glyph. Nothing above saw it: a word under the glyph is inside
-// the row (no overflow) and the glyph itself stays in place. So every line of the row's text is measured against
-// the glyph, across the phone widths where a long label just fits, with the rows unfilled (→) and matched (✓).
+// the row (no overflow) and the glyph itself stays in place. So every line of the row's text is held short of the
+// glyph's column, across the phone widths where a long label just fits, with the rows unfilled (→) and matched (✓).
 test('paycalc: no word in a calendar row runs under its → or ✓, at any phone width', async ({ page }, info) => {
     test.skip(!isTouchProject(info), 'a phone');
-    // 26 widths × 3 states is 78 relayouts, measured line by line: about 18s on a CI runner, so the default 30s left
+    // 31 widths × 6 states is 186 relayouts, measured line by line: about 18s on a CI runner, so the default 30s left
     // no room for a slow one — a runner 1.65× slower overall (a 17-minute shard against 10) ran it to 33s twice
     // (20 Dec 2026). The sweep is the point, so it keeps every width and gets the budget it needs.
     test.setTimeout(60_000);
@@ -815,14 +815,15 @@ test('paycalc: no word in a calendar row runs under its → or ✓, at any phone
             const range = document.createRange();
             range.selectNodeContents(n);
             for (const r of range.getClientRects()) {
-                const sameLine = r.bottom > glyph.top + 1 && r.top < glyph.bottom - 1;
-                if (sameLine && r.right > glyph.left - 2) hits.push(`${row.getAttribute('data-cat')} "${n.textContent.trim()}" ends ${Math.round(r.right - glyph.left + 2)}px into the glyph's space`);
+                // On EVERY line, not only the glyph's: where the glyph stands is a matter of the font and of what else is in
+                // the row, and "Calendar: 8h 30m" ran past it unseen until a chip 1px taller moved the → down onto it.
+                if (r.right > glyph.left - 2) hits.push(`${row.getAttribute('data-cat')} "${n.textContent.trim()}" ends ${Math.round(r.right - glyph.left + 2)}px into the glyph's space`);
             }
         }
         return hits;
     }));
     const sweep = async (/** @type {string} */ state) => {
-        for (let width = 340; width <= 440; width += 4) {
+        for (let width = 320; width <= 440; width += 4) {
             await page.setViewportSize({ width, height: 800 });
             expect(await clashes(), `${state} rows at ${width}px`).toEqual([]);
         }

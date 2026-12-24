@@ -76,7 +76,7 @@ export const COLLECTIONS = {
 // In storage-utils.js so Node can test them (this module loads the SDK from gstatic). Openers call
 // resolveDocumentOpenUrl, which applies the .docx wrap.
 import { isSafeStorageUrl, isDocxUpload, resolveDocumentOpenUrl, legacyDocPath, versionedDocPath, uploadMimeType } from './storage-utils.js';
-import { fetchWithTimeout } from './fetch-timeout.js';
+import { fetchWithTimeout, serverError } from './fetch-timeout.js';
 import { requestSignedDocumentUrl } from './document-url.js';
 import { functionUrl } from './function-url.js';
 export { isSafeStorageUrl, resolveDocumentOpenUrl };
@@ -553,7 +553,7 @@ export async function getSignInStats() {
         method:  'GET',
         headers: { 'Authorization': `Bearer ${token}` },
     }, 65_000);
-    if (!r.ok) { const e = await r.text(); throw new Error(`Server responded ${r.status}: ${e}`); }
+    if (!r.ok) throw serverError(r.status, await r.text());
     return r.json();
 }
 
@@ -585,6 +585,18 @@ export async function clearResetRequest(memberName) {
     await writeWithClaimRetry(() => deleteDoc(doc(db, COLLECTIONS.resetRequests, memberName)));
 }
 
+/**
+ * THE CLOCK A CLEAN-UP DELETES BY: when this session's ID token was issued, by the token service's clock and never this
+ * device's, which a wrong date would have delete live records. No user, no token or no readable time → null: delete nothing.
+ * @returns {Promise<number|null>}
+ */
+export async function trustedNow() {
+    try {
+        const at = Date.parse((await auth.currentUser?.getIdTokenResult())?.issuedAtTime ?? '');
+        return Number.isFinite(at) ? at : null;
+    } catch { return null; }
+}
+
 // ---- The error log and the usage/speed counters ----
 // The I/O lives in analytics-client.js, whose header has the two properties every function there keeps.
 const _analytics = buildAnalyticsClient({
@@ -594,12 +606,7 @@ const _analytics = buildAnalyticsClient({
         serverTimestamp, increment, deleteField, FieldPath,
     },
     writeWithClaimRetry, appVersion: APP_VERSION,
-    // The prunes' clock: when this session's ID token was issued, by the token service's clock — never this device's.
-    // No user or no token → null, and nothing is pruned.
-    trustedNow: async () => {
-        const t = await auth.currentUser?.getIdTokenResult();
-        return t ? Date.parse(t.issuedAtTime) : null;
-    },
+    trustedNow,
 });
 
 export const logClientError      = _analytics.logClientError;

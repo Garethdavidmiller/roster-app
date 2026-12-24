@@ -2,8 +2,9 @@
 /**
  * al-allowance-read.js — reads the allowances stored from the clerks' sheet (Firestore `alAllowances`) into
  * al-allowance-figures.js, where `getALEntitlement` finds them. The Calendar's leave panel reads a member's
- * own; Admin reads everybody's (`ADMIN_YEARS`), because its leave cards can be pointed at anybody; the leave
- * sheet on Operations calls `readAllowanceRows` itself (operations-al-sheet.js).
+ * own; Admin reads everybody's (`ADMIN_YEARS`), because its leave cards can be pointed at anybody. The two leave
+ * cards on Operations WRITE against the figures, so each refuses to go on without them: the leave sheet calls
+ * `readAllowanceRows` itself, and the new-line card `requireAllowanceFigures`.
  *
  * ── FIRESTORE IS AN ENHANCEMENT HERE TOO ──
  * `loadAllowanceFigures` never throws, and waits at most `waitMs` before letting the surface draw with what it
@@ -42,6 +43,15 @@ export async function readAllowanceRows(scope) {
     /** @type {any[]} */ const rows = [];
     snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => rows.push({ ...d.data(), id: d.id }));
     return rows;
+}
+
+/**
+ * Read and use everybody's stored figures, or throw as `readAllowanceRows` does: for a card about to write leave against
+ * them, which has no "not checked" to show.
+ * @returns {Promise<void>}
+ */
+export async function requireAllowanceFigures() {
+    setAllowanceFigures(await readAllowanceRows({ years: [...ADMIN_YEARS] }), { years: [...ADMIN_YEARS] });
 }
 
 /**

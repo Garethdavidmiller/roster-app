@@ -282,6 +282,7 @@ function enteredMinutes(cat) {
 function rowLook(r, estimateH, unsaved) {
   const entered  = enteredMinutes(r.cat);
   const calendar = fmtH(r.h, r.m);
+  const whole    = (/** @type {string} */ hours) => hours.replace(' ', '\u00a0');   // at larger text the words around it may wrap, "16h 30m" never
   const days     = `<span>${r.count === 1 ? '1 day' : `${r.count} days`}</span>`;
   const conf     = _confBadge(r.cat, r.fromOv, estimateH);
   const confHtml = conf ? `<span class="conf-badge ${conf.cls}">${conf.text}</span>` : '';
@@ -290,8 +291,8 @@ function rowLook(r, estimateH, unsaved) {
   if (entered === null) return { state: '', total: calendar, meta: days + confHtml, mark: arrow, action: 'fill these hours from your calendar' };
   if (entered !== r.h * 60 + r.m) return {
     state: ' roster-row--differs',
-    total: `${fmtH(Math.floor(entered / 60), entered % 60).replace(' ', '\u00a0')} entered`,   // at larger text "entered" may wrap, "16h 30m" never
-    meta: `<span>Calendar: ${calendar}</span>${confHtml}`,
+    total: `${whole(fmtH(Math.floor(entered / 60), entered % 60))} entered`,
+    meta: `<span>Calendar: ${whole(calendar)}</span>${confHtml}`,
     mark: '<span class="roster-cat-arrow roster-cat-arrow--differs" aria-hidden="true">→</span>',
     action: 'use the calendar values',
   };

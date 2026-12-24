@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { movingWords, headline, holidayWords, allowanceWords, movePills, saveWords, savedWords, keptWords, undoAsk, undoneWords,
-    changedWords, clerksList, dayWords, KIND_WORDS, tileDates } from '../al-line-move-words.js';
+    changedWords, clerksList, KIND_WORDS, tileDates } from '../al-line-move-words.js';
+import { dayLabel } from '../al-leave-words.js';
 
 const NAME = 'Z. Invented';
 const move = (more = {}) => ({ name: NAME, from: '2027-01-17', holidays: [], add: [], back: [], marked: [], held: [], beside: [], left: [], leaving: [], years: [], ...more });
@@ -20,7 +21,7 @@ test('who is moving, and how many need a look', () => {
 });
 
 test('a person: the holiday, the allowance either side, and the pills', () => {
-    assert.equal(holidayWords({ start: '2027-02-08', end: '2027-02-08' }), dayWords('2027-02-08'));
+    assert.equal(holidayWords({ start: '2027-02-08', end: '2027-02-08' }), dayLabel('2027-02-08'));
     assert.equal(holidayWords({ start: '2027-02-08', end: '2027-02-12' }), 'Mon 8 February 2027 to Fri 12 February 2027');
     assert.equal(allowanceWords(move({ add: [{}], years: [{ year: 2026, before: 1, after: 1 }, { year: 2027, before: 14, after: 12 }, { year: 2028, before: null, after: null }] })),
         '2026: 1 day left, no change · 2027: 12 days left, was 14', 'a year with no known allowance is not guessed');

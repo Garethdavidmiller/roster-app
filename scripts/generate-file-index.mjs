@@ -204,11 +204,19 @@ function filesIn(root, dir) {
         try {
             // `--deduplicate`: mid-merge, git lists a file in conflict once per side, and each would get a line.
             const out = execFileSync('git', ['ls-files', '--deduplicate', '--', dir ? `${dir}/` : '.'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-            return out.split('\n').filter(Boolean).map(p => (dir ? p.slice(dir.length + 1) : p)).filter(p => !p.includes('/'));
+            // The index still lists a file deleted but not yet staged: its row goes with the file.
+            return out.split('\n').filter(Boolean).map(p => (dir ? p.slice(dir.length + 1) : p)).filter(p => !p.includes('/') && existsSync(join(root, dir, p)));
         } catch { /* git cannot say: every file there */ }
     }
     return existsSync(join(root, dir)) ? readdirSync(join(root, dir)) : [];
 }
+
+/** Modules on disk that git does not track yet, so they have no row: for the generator to name. @param {string} root @returns {string[]} */
+export const untrackedModules = (root) => /** @type {Array<[string, (f: string) => boolean]>} */ ([['', isRootModule], ['functions', isFunctionsModule]])
+    .flatMap(([dir, is]) => {
+        const known = new Set(filesIn(root, dir));
+        return readdirSync(join(root, dir)).filter(f => is(f) && !known.has(f)).map(f => (dir ? `${dir}/${f}` : f));
+    });
 
 /** The repository as it is on disk. @param {string} root */
 export function diskOf(root) {

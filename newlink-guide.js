@@ -39,7 +39,7 @@ export const CHANGES = Object.freeze({
     whyLates: 'On weekdays the busiest time for trains is 17:00 to 19:00. From Monday to Saturday three people close the station, where today it is two.',
     same: Object.freeze([
         '35 hours a week, so the same basic pay.',
-        'About 219 days at work a year.',
+        'About 219 contracted days at work a year, Monday to Saturday.',
         'Four full weeks off, Sunday to Saturday, from 14 days’ leave.',
     ]),
 });

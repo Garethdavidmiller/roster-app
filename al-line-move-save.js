@@ -17,10 +17,10 @@
  * is has nothing to take back: with its record undone, the card asks about it again.
  *
  * ── KEPT FOR A YEAR ── A record names a colleague against their leave, so each confirmation clears those of moves over
- * a year old. Nothing here quotes a name into the console.
+ * a year old, by the server's clock. Nothing here quotes a name into the console.
  */
 
-import { db, collection, query, where, getDocs, doc, writeBatch, serverTimestamp, writeWithClaimRetry, COLLECTIONS } from './firebase-client.js';
+import { db, collection, query, where, getDocs, doc, writeBatch, serverTimestamp, writeWithClaimRetry, trustedNow, COLLECTIONS } from './firebase-client.js';
 import { buildOverrideWrite } from './override-utils.js';
 import { dayKey, removeFor, writeFor } from './al-leave-plan.js';
 import { planUndo } from './al-leave-log.js';
@@ -28,7 +28,7 @@ import { CACHED_READ, STORE_UNLOADED } from './al-leave-save.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { NO_SERVER_CODES } from './claim-retry.js';
 import { APP_VERSION } from './roster-data.js';
-import { formatISO, parseISODate } from './date-format.js';
+import { formatISO } from './date-format.js';
 
 /** @typedef {import('./al-line-move.js').LineMove} LineMove */
 /** @typedef {import('./al-leave-plan.js').PlannedWrite} PlannedWrite */
@@ -150,7 +150,9 @@ export async function undoMove({ record, records, undoneBy }) {
 /** Clear the records of moves over a year old (header). Housekeeping: a failure is tried again next time. */
 async function clearOldRecords() {
     try {
-        const day = parseISODate(formatISO(new Date()));
+        const now = await trustedNow();
+        if (now === null) return;
+        const day = new Date(now);
         const before = formatISO(new Date(day.getFullYear(), day.getMonth(), day.getDate() - KEEP_DAYS));
         const snap = await getDocs(query(collection(db, COLLECTIONS.leaveMoves), where('moveFrom', '<', before)));
         if (snap?.metadata?.fromCache) return;

@@ -315,7 +315,7 @@
 
     /* ── Typography scale ─────────────────────────────────────────
        16px form input size is intentional — iOS zooms inputs < 16px. */
-    --type-micro:  10px;
+    --type-micro:  10px;   /* paper, and the month cell's corner emoji: never words on a screen (css-scale-parity) */
     --type-badge:  11px;   /* badges + dense rows; nothing staff read is smaller */
     --type-small:  12px;
     --type-label:  13px;   /* dense row text */

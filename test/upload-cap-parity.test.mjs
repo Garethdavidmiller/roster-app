@@ -100,3 +100,11 @@ describe('the Huddle HTML cap — one number on both conversion paths', () => {
         assert.ok(browserChars() <= Number(rules[1]), `huddle.js keeps HTML up to ${browserChars()} chars, above the rules' ${rules[1]}`);
     });
 });
+
+// THE REQUEST BODY HOLDS A FILE AT THE CAP. Base64 is four bytes for three; a body cap typed on its own (28 MB) held exactly
+// 21 MB of file, so raising MAX_UPLOAD_MB past that would have refused the automatic Huddle and nothing would have said why.
+test('the request-body cap is worked out from the file cap', () => {
+    const from = /const MAX_RAW_BODY_BYTES\s*=\s*Math\.ceil\(MAX_FILE_BYTES \/ 3\) \* 4 \+ ([\d *]+);/.exec(FUNCTION);
+    assert.ok(from, 'functions/index.js types MAX_RAW_BODY_BYTES instead of deriving it from MAX_FILE_BYTES');
+    assert.ok(bytes(from[1]) >= 1024 * 1024, 'room for the JSON round the file');
+});

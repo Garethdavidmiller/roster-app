@@ -118,15 +118,20 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
         reportSetting('work-email', 'ok', '✓ Saved');
     }
 
-    function clearSavedState() {
+    /** Nothing is saved. @param {boolean} [quiet] leave the feedback line as it is */
+    function clearSavedState(quiet = false) {
         savedEmail = '';
-        setFeedback('', '');
+        if (!quiet) setFeedback('', '');
         if (removeBtn) removeBtn.hidden = true;
         if (hintEl) hintEl.textContent = WHY_HINT;
         reportSetting('work-email', 'action', 'Not saved');
     }
 
-    setFeedback('Checking for a saved email…', '');
+    const CHECKING = 'Checking for a saved email…';
+    setFeedback(CHECKING, '');
+    // THE ANSWER TO A SAVE OUTRANKS THIS READ'S: a Save pressed while it is out has put its own words on the line (why it
+    // was refused, or that its outcome is not known), and the read landing must not wipe them.
+    const saveHasSpoken = () => feedback.textContent !== CHECKING;
     // Through the claim retry: a token minted before this member's `name` claim existed is refused until it
     // refreshes, which would say "Couldn’t check" for a saved email.
     sessionReady.then(() => withClaimRetry(() => getStaffContact(member))).then(data => {
@@ -139,16 +144,16 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
         } else if (data?.workEmail && userHasTyped) {
             // Typing began before the load finished: keep it, and give no "✓ Saved", which would answer a Save
             // they have not pressed. But an address IS saved, so the card says which and offers Remove.
-            setFeedback('', '');
+            if (!saveHasSpoken()) setFeedback('', '');
             markSaved(data.workEmail);
         } else {
-            clearSavedState();
+            clearSavedState(saveHasSpoken());
         }
     }).catch(err => {
         console.warn('[staffContact] Load failed:', err);
         // As above: a save made while this read was out is newer than its failure.
         if (userSaved) return;
-        setFeedback('Couldn’t check your saved email — check your connection.', 'err');
+        if (!saveHasSpoken()) setFeedback('Couldn’t check your saved email — check your connection.', 'err');
         // NOT 'action': nothing was learnt, so it is neither a to-do nor done. `error` opens the card and holds
         // back "all set".
         reportSetting('work-email', 'error', 'Couldn’t check');

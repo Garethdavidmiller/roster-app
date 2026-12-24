@@ -260,7 +260,7 @@
   @container (max-width: 22em) {
     .roster-row-icon { grid-row: 1 / span 3; }
     .roster-row-meta { grid-column: 2 / -1; grid-row: 3; }
-    .roster-row-meta > span.roster-row-unsaved { white-space: normal; }   /* at 2× on 320px even its own line is too short */
+    .roster-row-meta > span:not(.conf-badge) { white-space: normal; }   /* at 2× on 320px even its own line is too short: "Calendar: 8h 30m" ran past the → */
     .roster-row-total { white-space: normal; }   /* "16h 30m entered" at 2×: "entered" takes the next line (the hours keep a no-break space) */
   }
   @container (min-width: 32em) {
@@ -283,7 +283,7 @@
   .roster-cat-arrow--differs { color: var(--orange-text); }
   /* The chip WRAPS inside its ~110px column (`white-space: normal`): with `nowrap` the longest ran off the
      card, failing nothing. Pinned by e2e/paycalc-calendar-fill.spec.js ("chip wraps inside its row"). */
-  .conf-badge { display: inline-block; font-size: var(--type-micro); padding: 1px 5px; border-radius: 3px; font-weight: 600; vertical-align: middle; line-height: 1.6; white-space: normal; }
+  .conf-badge { display: inline-block; font-size: var(--type-badge); padding: 1px 5px; border-radius: 3px; font-weight: 600; vertical-align: middle; line-height: 1.6; white-space: normal; }
   .conf-recorded { background: var(--conf-recorded-bg); color: var(--conf-recorded-text); }
   .conf-possible { background: var(--conf-possible-bg); color: var(--conf-possible-text); }
   .roster-card-note { margin: 0 0 8px; color: var(--text-mid); font-size: var(--type-small); }

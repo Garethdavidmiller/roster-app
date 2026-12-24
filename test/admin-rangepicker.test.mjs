@@ -305,6 +305,15 @@ test('a swipe that starts and snaps back tells the page of no new year; a month 
         afterTheSwipeSettles(t);
         prev.click();   // CONTROL: into December of the year before
         assert.equal(years.length, 1);
+        // …and A SWIPE that turns the month does tell the card, once: no redraw runs on this path to do it.
+        const next = fakeDoc.getElementById('alRpNext');
+        next.click();
+        assert.ok(label.textContent.startsWith('January'), 'premise: back on that January');
+        years.length = 0;
+        dragAcross(grid, 'touch');
+        afterTheSwipeSettles(t);
+        assert.ok(label.textContent.startsWith('December'), 'premise: the swipe turned the month');
+        assert.deepEqual(years, [Number(label.textContent.split(' ')[1])]);
     }, { onViewYearChange: (/** @type {number} */ y) => years.push(y) });
 });
 

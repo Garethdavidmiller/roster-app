@@ -331,5 +331,11 @@ test('paycalc: "7h30" in an hours box prices nothing, is never truncated, and sa
     await page.locator('#otH').fill('7:30');
     await expect(warn, 'once it reads, the line goes').toBeHidden();
     await expect(page.locator('#netDisplay')).not.toHaveText(/** @type {string} */ (blank));
+    // The minutes box beside it: the letter O for a nought was saved as 3 minutes.
+    await page.locator('#otH').fill('7');                         // whole hours: a clock time would rewrite the minutes box
+    await page.locator('#otM').fill('3O');
+    await expect(page.locator('#otMUnreadable')).toHaveText('⚠ Minutes need a whole number, 0 to 59');
+    await page.locator('#otM').fill('30');
+    await expect(page.locator('#otMUnreadable')).toBeHidden();
     expect(errors).toHaveLength(0);
 });

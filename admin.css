@@ -276,6 +276,7 @@
     .al-banner.al-banner-low .stat-remaining .stat-val { color: var(--orange-text); }
     .al-banner.al-banner-warning .stat-remaining .stat-val { color: var(--error-text); }
     .al-banner .stat-lbl { font-size: var(--type-small); font-weight: 600; line-height: 1.25; color: var(--text-mid); white-space: nowrap; letter-spacing: -0.005em; text-align: center; }
+    /* WRAPS, as the Calendar's twin does, or the card cuts the banner. Quieter by size and colour, never a fade. */
     .al-banner .stat-breakdown:not([hidden]) { display: block; margin-top: 2px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; text-align: center; white-space: normal; }
     body #stagedBar { flex-wrap: wrap; row-gap: 8px; }
     #change-shift .card-header--row { padding-bottom: 2px; }
@@ -426,8 +427,6 @@
         .al-banner[hidden] { display: none !important; }
         /* Each of the four; the row they share, and when it folds two by two, are above (`.al-banner-numbers`). */
         .al-banner-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 2px; min-width: 0; }
-        /* WRAPS, as the Calendar's twin does, or the card cuts the banner. Quieter by size and colour, never a fade. */
-        .al-banner-stat .stat-breakdown { font-size: var(--type-micro); line-height: 1.25; text-align: center; color: var(--text-mid); }
         /* `.fieldpick` is select-sheet.js's trigger button: a class cannot inherit an element selector,
            so every rule a <select> relies on names it too. THE PAGE'S OWN FIELDS ONLY (Nov 2026): bare,
            these five rules out-ranked fields the page hosts but does not own — the drawer's search went

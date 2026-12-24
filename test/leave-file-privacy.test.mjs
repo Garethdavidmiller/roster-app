@@ -39,6 +39,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { LEAVE_FILE_FORMAT } from '../al-leave-file.js';
 import { isOutsideRepo } from '../scripts/make-leave-file.mjs';
+import { repoFiles } from '../scripts/repo-files.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -108,8 +109,8 @@ test('every file the script’s usage line names is one .gitignore excludes', { 
     for (const name of named) assert.notEqual(git(['check-ignore', '-q', '--no-index', '--', name]), null, `git would track ${name}`);
 });
 
-test('no TRACKED file is a real leave file', { skip: !inCheckout && 'git is not available here' }, () => {
-    const tracked = (git(['ls-files', '-z']) ?? '').split('\0').filter(Boolean);
+test('no TRACKED file is a real leave file', () => {
+    const tracked = repoFiles(ROOT);
     assert.ok(tracked.length > 200, `only ${tracked.length} tracked files listed — the listing is broken`);
     // Built from the constant, so neither needle is written out in this file.
     const marker = new RegExp(`"format"\\s*:\\s*"${LEAVE_FILE_FORMAT.replace(/[-]/g, '\\-')}"`);

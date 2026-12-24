@@ -206,14 +206,14 @@ describe('ABSENCE copy is the one that still skips, and must not be swept with t
     });
 
     // `absenceHiddenDates` (al-swapped-days.js) leaves a rest day's RDW or leave alone only where the absence would
-    // not show — leave that used a leave day (`replacedType: 'shift'`) shows it, and work that earned a day in lieu
-    // is taken back (`lowersAllowance`), so both are written. "Is left as it is", flat, told the manager otherwise.
+    // not show — leave that used a leave day (`replacedType: 'shift'`) shows it, and work on Boxing Day
+    // goes back to leave or rest (`isChristmasWorkRecord`; owner, 24 Dec 2026), so both are written. "Is left as it is", flat, told the manager otherwise.
     test('a rest day holding RDW or leave is left alone USUALLY — and the tips name the two that are recorded', () => {
         const item = sick.split('\n').find(l => l.includes('Rest Day Working or leave'));
         assert.ok(item, 'the Record Absence tip about a rest day holding RDW or leave is no longer in this block');
         assert.doesNotMatch(item, /Rest Day Working or leave is left as it is/, 'states the rule with no exception');
-        assert.match(item, /leave on a rest day that used a leave day/, 'the leave that is recorded over is not named');
-        assert.match(item, /worked Boxing Day that earned a day of leave in lieu/, 'the work that loses its day in lieu is not named');
+        assert.match(item, /leave on a rest day that used a leave day/i, 'the leave that is recorded over is not named');
+        assert.match(sick, /down to work <strong>Boxing Day<\/strong>[^\n]*goes back to Annual Leave, or to a rest day/, 'what an absence does to a worked Boxing Day is not said');
     });
 });
 

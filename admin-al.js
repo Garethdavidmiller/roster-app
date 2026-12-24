@@ -5,15 +5,13 @@
 // those rules. Page handles arrive through `initALSection(deps)`, to avoid circular imports.
 
 import { escapeHtml } from './html-utils.js';
-import { parseISODate } from './date-format.js';
 import { christmasDayName } from './override-utils.js';
-import { fmtPeriodDate } from './admin-period-dates.js';
+import { fmtPeriodDate, keepWholeHtml } from './admin-period-dates.js';
 import { getAllOverrides } from './admin-overrides.js';
 import { createRangeBookingSection } from './admin-range-booking.js';
-import { projectAlBooking, bookingOverage, lieuGoesWords, yearShiftWords, alsoNote, rangeSkippedDays, bookingTally } from './admin-al-projection.js';
+import { projectAlBooking, bookingOverage, lieuGoesWords, yearShiftWords, alsoNote, rangeSkippedDays, bookingTally, replacedWords } from './admin-al-projection.js';
 import { spareShiftNote, spareDaysOf, spareWeekDaysOf } from './admin-al-spare-note.js';
 import { SPARE_WEEK_MAX_DAYS } from './al-entitlement.js';
-import { roleOn } from './roster-roles.js';
 
 const esc = escapeHtml;
 
@@ -105,7 +103,7 @@ export function initALSection({
     /**
      * The 🏖️ ready-state preview. IT DESCRIBES THE SAVE, NOT THE ROSTER: every count comes from `projection`, the
      * one the save writes. Days that cost nothing are named apart from the total, and the rest days skipped are
-     * NAMED, not only counted (owner decision). `projection` is always given, with counts even when no member is
+     * NAMED, not only counted (owner decision). `projection` is always given, its lists empty when no member is
      * resolved.
      * @param {{ member: string, dates: string[], memberObj: any, memberOvByDate: Map<string, any>|null,
      *   rangeStr: string, projection?: any, sundays?: string[], sundayNote?: string }} ctx
@@ -123,13 +121,13 @@ export function initALSection({
         // Spare line counts; a day already booked is not charged again.
         const spareCounted = [...new Set([...spareWeek.dates, ...spareDays])];
         const spareCharged = Math.max(0, spareCounted.filter(d => projection.consuming.includes(d) && !held.has(d)).length - capFreed);
-        const c = projection.counts;
         const heldNote = held.size ? `${held.size} already booked` : '';
         const days = (/** @type {number} */ n) => `${n}${held.size ? ' new' : ''} day${n === 1 ? '' : 's'}`;
         // By the years that RISE: a day given back to one year does not cancel a day taken from another.
         const charged = tally.charged ?? 0;
         const label = charged === 0 ? 'No days' : days(charged);
-        const parts = heldNote ? [heldNote] : [];
+        const parts = [...(heldNote ? [heldNote] : []),
+            ...replacedWords({ writing: projection.writing, ovByDate: memberOvByDate, type: 'annual_leave' }).map(w => keepWholeHtml(w))];
         const shift = yearShiftWords(projection.byYear);
         if (shift) parts.push(shift);
         // Written but not charged: RDW, or a Spare day past its week's four (owner decision). A worked Boxing Day is
@@ -151,19 +149,15 @@ export function initALSection({
         if (kept.length > 0)   parts.push(`${kept.length} rest day${kept.length > 1 ? 's' : ''} not counted, the leave already recorded there stays: ${named(kept)}`);
         if (beforeStart > 0)   parts.push(`${beforeStart} day${beforeStart > 1 ? 's' : ''} skipped before the start date`);
         if (sundayNote)        parts.push(sundayNote);
-        if (c.christmas > 0) {
+        if (projection.christmas.length > 0) {
             const names = [.../** @type {Set<string>} */ (new Set(projection.christmas.map(christmasDayName)))];
             parts.push(`${names.join(' and ')}, never counted`);
         }
         const restNote = alsoNote(parts);
-        // By the grade held ON THE DAY, as the cap reads it: today's `role` would leave the week capped with no line
-        // saying why.
-        const isSpareRole = !!memberObj && dates.some(d => ['CEA', 'CES'].includes(String(roleOn(memberObj, parseISODate(d)))));
         // Wording: admin-al-spare-note.js's header. Upright, not italic: a long italic sentence is hard to read on a
         // phone.
-        const noteText  = isSpareRole
-            ? spareShiftNote(spareDays.length, dates.length, spareCharged,
-                { days: spareCounted.length, weeks: spareWeek.weeks, held: spareCounted.filter(d => held.has(d)).length }) : '';
+        const noteText  = spareShiftNote(spareDays.length, dates.length, spareCharged,
+                { days: spareCounted.length, weeks: spareWeek.weeks, held: spareCounted.filter(d => held.has(d)).length });
         const spareNote = noteText ? `<br>${esc(noteText)}` : '';
         return `🏖️ <strong>${label}</strong> of Annual Leave for <span class="keep-whole">${esc(member)}</span>: ${rangeStr}${restNote}${spareNote}`;
     }

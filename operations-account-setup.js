@@ -12,7 +12,7 @@
 import { escapeHtml } from './html-utils.js';
 import { auth, getAccountSetupGaps } from './firebase-client.js';
 import { sessionReady, getFirebaseAuthError, restoreFirstAuthUser } from './session.js';
-import { fetchWithTimeout, isFetchTimeout, serverRefusal } from './fetch-timeout.js';
+import { fetchWithTimeout, isFetchTimeout, serverRefusal, serverAnswer } from './fetch-timeout.js';
 import { endpointSentence, isMarkup } from './operations-reset.js';
 import { functionUrl } from './function-url.js';
 import { reportWork } from './unsaved-work.js';
@@ -46,11 +46,11 @@ function gapsFailureLine(err) {
     if (err === NO_ADMIN_HERE) return 'Couldn’t check the accounts — your admin sign-in could not be confirmed on this device. Sign out, sign back in, then try again.';
     const refused = serverRefusal(err);
     if (refused) return `Couldn’t check the accounts: ${isMarkup(refused.reason) ? `the server answered ${refused.status}` : refused.reason.trim().replace(/[.\s]+$/, '')}.`;
-    const answered = /^Server responded (5\d\d): ([\s\S]*)$/.exec(String(err?.message ?? ''));
+    const answered = serverAnswer(err);
     if (answered) {
-        const line = endpointSentence(answered[2]);
+        const line = endpointSentence(answered.body);
         return line ? `Couldn’t check the accounts: ${line.replace(/[.\s]+$/, '')}.`
-            : `Couldn’t check the accounts: the server answered ${answered[1]}. Try again in a few minutes.`;
+            : `Couldn’t check the accounts: the server answered ${answered.status}. Try again in a few minutes.`;
     }
     return 'Couldn’t check the accounts — check your connection.';
 }

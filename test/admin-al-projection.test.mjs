@@ -94,8 +94,8 @@ describe('projectAlBooking — a declared swap reaches every layer', () => {
             swapAnswers: new Map([[SAT, true]]),
         });
         assert.deepEqual(p.consuming.sort(), [SAT, MON].sort());
-        assert.equal(p.counts.consuming, 2);
-        assert.equal(p.counts.skipped, 0, 'nothing may say "skipped" about a day Save will count');
+        assert.equal(p.consuming.length, 2);
+        assert.equal(p.skipped.length, 0, 'nothing may say "skipped" about a day Save will count');
         assert.deepEqual(p.answeredFree, [], 'nor "answered free"');
         assert.deepEqual(p.writing.sort(), [SAT, MON].sort(), 'it is written');
         // And the v23.78 rule — the one this replaces — still says the opposite about that day,
@@ -122,21 +122,21 @@ describe('projectAlBooking — a declared swap reaches every layer', () => {
             swapAnswers: new Map([[SAT, false]]),
         });
         assert.deepEqual(p.writing, [MON], 'only the contracted day is written');
-        assert.equal(p.counts.writing, 1);
+        assert.equal(p.writing.length, 1);
         assert.deepEqual(p.skipped.sort(), [SAT, SUN].sort(), 'both free days are written nowhere');
         assert.deepEqual(p.freeWritten, [], 'nothing here is written free of charge');
         // …and the answer is told apart from the Sunday nobody was asked about (`answeredFree`, below).
         assert.deepEqual(p.consuming, [MON], 'the free answer costs nothing');
         assert.deepEqual(p.answeredFree, [SAT]);
-        assert.equal(p.counts.answeredFree, 1);
-        assert.equal(p.counts.skipped, 2);
+        assert.equal(p.answeredFree.length, 1);
+        assert.equal(p.skipped.length, 2);
         for (const d of p.answeredFree) assert.equal(p.consuming.includes(d), false);
     });
 
     test('no member, no projection — and no throw', () => {
         const p = projectAlBooking({ member: null, dates: [MON] });
-        assert.equal(p.counts.writing, 0);
-        assert.equal(p.counts.asked, 0);
+        assert.equal(p.writing.length, 0);
+        assert.equal(p.asked.length, 0);
     });
 });
 
@@ -150,7 +150,7 @@ describe('alreadyBooked — leave written again is not a new day (review, Nov 20
         const p = projectAlBooking({ member: fixedCea, dates: [MON, TUE, WED], ovByDate });
         assert.deepEqual(p.consuming, [MON, TUE, WED], 'the over-allowance check is unchanged: every day still costs');
         assert.deepEqual(p.alreadyBooked, [MON, TUE]);
-        assert.equal(p.counts.alreadyBooked, 2);
+        assert.equal(p.alreadyBooked.length, 2);
     });
 
     test('a rest day whose free leave is answered SWAPPED is a new day spent, not one already booked', () => {
@@ -373,7 +373,7 @@ describe('answeredFree — the half of `skipped` that is an ANSWER (v23.88, exte
         const p = projectAlBooking({ member: fixedCea, dates: [SUN], ovByDate: NO_OV, swapAnswers: new Map() });
         assert.deepEqual(p.asked, []);
         assert.deepEqual(p.skipped, [SUN]);
-        assert.equal(p.counts.writing, 0);
+        assert.equal(p.writing.length, 0);
         assert.deepEqual(p.answeredFree, [], 'a day nobody was asked about is not an answer');
     });
 
@@ -409,7 +409,7 @@ describe('Christmas Day and Boxing Day — never asked, never written, named as 
         // it — so a Christmas day must be in it, or the grid would write leave the range card skips.
         assert.deepEqual(p.answeredFree, [XMAS, BOXING]);
         assert.ok(p.christmas.every(d => p.skipped.includes(d)), 'a SUBSET of skipped — the preview subtracts it');
-        assert.equal(p.counts.christmas, 2);
+        assert.equal(p.christmas.length, 2);
     });
 
     test('work already recorded there is replaced at no cost — the leave is still written', () => {
@@ -488,7 +488,7 @@ describe('the day in lieu reaches the over-entitlement warning (v25.37)', () => 
         const { proj } = rangeCard([...recorded, worked], ['2026-12-26', used[32]]);
         assert.deepEqual(proj.lieuLost, ['2026-12-26']);
         assert.ok(proj.freeWritten.includes('2026-12-26'), 'premise: the leave itself costs nothing');
-        assert.equal(proj.counts.lieuLost, 1);
+        assert.equal(proj.lieuLost.length, 1);
     });
 
     test('a Boxing Day with no work on record loses nothing, so it is not named', () => {

@@ -20,7 +20,7 @@ import { escapeHtml as esc } from './html-utils.js';
 // miss.
 import { proposalDisplayName, proposalsAtoZ, DAYS, DAY_SHORT, DAY_LONG, isCoverWeek, startMinutes, classifyShift } from './newlink-proposals.js';
 import { SUNDAY_OVERTIME_WORDS } from './shift-words.js';
-import { startIsPast } from './newlink-config.js';
+import { linkStarted } from './newlink-config.js';
 
 /**
  * THE WAY TO THE LINKS SELECTOR (owner decision), which draws the new link on DATES. It takes the sheet code as
@@ -99,8 +99,10 @@ export function renderStatus({ chosen, starts = null, timetable = null, today = 
     // The two words after the preposition are held together, else at 390px "1" is stranded.
     const held = (/** @type {string} */ words) => esc(words).replace(/^(in|on) (\S+) /, '$1 $2\u00a0');
     const when = from && !reached(starts) ? `<strong>It starts ${held(from)}.</strong> Today’s link carries on until then. ${timetableLine}.` : '';
-    // "starts" through a month whose day is unknown, "started" once that month (or the set day) is past.
-    const began = from && reached(starts) ? `<strong>It ${startIsPast(/** @type {string} */ (starts), /** @type {string} */ (today)) ? 'started' : 'starts'} ${held(from)}.</strong>` : '';
+    // A month whose day is not agreed "starts" through that month; once it is over, all that is known is that no day is set.
+    const overdue = !linkStarted(starts, today) && reached(starts) && /** @type {string} */ (today).slice(0, 7) > /** @type {string} */ (starts);
+    const began = !from || !reached(starts) ? '' : overdue ? '<strong>The start day is not agreed yet.</strong> Today’s link carries on until it is.'
+        : `<strong>It ${linkStarted(starts, today) ? 'started' : 'starts'} ${held(from)}.</strong>`;
     return `<p class="nl-callout note-box note-box--gold">${when}${began} Nothing on this page changes your roster.</p>
     ${weeksShape(chosen)}`;
 }
@@ -299,9 +301,9 @@ export function renderAllWeeks(proposals, chosen, opts = {}) {
 /**
  * The key ABOVE the weeks, before 26 rows of them. Sunday's being overtime is said here, beside the Sunday shifts.
  * A Night swatch only where a proposal has a night, so the key never explains an unused colour.
- * @param {ReadonlyArray<Proposal>} [proposals]
+ * @param {ReadonlyArray<Proposal>} [proposals] @param {{ started?: boolean }} [o] whether the link has started
  */
-export function renderWeeksKey(proposals = []) {
+export function renderWeeksKey(proposals = [], { started = false } = {}) {
     const night = proposals.some(p => Object.values(p.patterns).some(r => DAYS.some(d => dutyKind(r[d]) === 'night')));
     const late = night ? 'Late — starts from 11:00 to 20:59' : 'Late — starts at 11:00 or after';
     return `<ul class="nl-key">
@@ -311,7 +313,7 @@ export function renderWeeksKey(proposals = []) {
         <li><span class="nl-swatch nl-d--rest" aria-hidden="true"></span>RD — rest day</li>
         <li><span class="nl-swatch nl-d--cover" aria-hidden="true"></span>Cover week — its shifts are set later</li>
     </ul>
-    <p class="nl-note">${SUNDAY_OVERTIME_WORDS} Who starts on which week is decided later.</p>`;
+    <p class="nl-note">${SUNDAY_OVERTIME_WORDS}${started ? '' : ' Who starts on which week is decided later.'}</p>`;
 }
 
 /** Beneath the grid, for a reader holding a printed sheet. */

@@ -6,7 +6,7 @@
 // embeds APP_VERSION.
 
 /** Single source of truth for the app version. `npm run bump next` writes it, never by hand. */
-export const APP_VERSION = '30.95';
+export const APP_VERSION = '30.96';
 
 // ── CONFIGURATION ──
 
@@ -504,9 +504,10 @@ export const SHIFT_KIND_LABELS = Object.freeze({ early: 'Early shift', late: 'La
 /**
  * The day-cell CSS class for a shift value.
  * @param {string} timeStr  Shift value (e.g. "RD", "06:00-14:00")
+ * @param {Partial<TeamMember>|null} [member]  its `permanentShift` forces a worked time's class, as `getShiftKind` honours it
  * @returns {string}  CSS class name
  */
-export function getShiftClass(timeStr) {
+export function getShiftClass(timeStr, member) {
     if (timeStr === 'RD' || timeStr === 'OFF') return 'rest-day';
     if (timeStr === 'SPARE') return 'spare-day';
     if (timeStr === 'RDW')   return 'rdw-day';
@@ -518,8 +519,7 @@ export function getShiftClass(timeStr) {
         console.warn(`[roster-data] Unknown shift value: "${timeStr}" — rendered as unknown-day`);
         return 'unknown-day';
     }
-    if (isNightShift(timeStr)) return 'night-shift';
-    return isEarlyShift(timeStr) ? 'early-shift' : 'late-shift';
+    return `${getShiftKind(timeStr, member)}-shift`;
 }
 
 /**

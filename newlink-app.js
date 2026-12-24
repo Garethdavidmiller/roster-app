@@ -167,7 +167,6 @@ function renderStatic() {
     setHTML('nlCommonList', renderChanges(CHANGES, newShiftTimes(WINNER, TODAY_TIMES)));
     setHTML('nlDifferList', renderDiffers({ differs: DIFFERS, rule: DIFFER_RULE, glance: glanceFile(PACK), base: PACK_BASE }));
     setText('nlWeeksTitle', weeksTitle([WINNER]));
-    setHTML('nlWeeksKey', renderWeeksKey([WINNER]));
     setHTML('nlDaysBar', renderDays());
     setHTML('nlSheetNote', renderSheetNote());
     // The new link's own files, and the rules; the other two's go with the record.
@@ -308,6 +307,7 @@ function wireChoices(cards) {
         setHTML('nlPersonaPanel', renderPersonas(PERSONAS, GUIDE_COLUMNS, persona));
     };
     const drawWeeks = () => {
+        setHTML('nlWeeksKey', renderWeeksKey([WINNER], { started: weeksStarted }));
         setHTML('nlWeeksPanel', `<div class="nl-weeks-one is-chosen" data-weeks="${WINNER.id}" tabindex="-1">${renderWeeks(WINNER, { calendar: calendarLinks, winner: WINNER.id, started: weeksStarted, halves: true })}</div>`);
         setHTML('nlWeeksTabs', renderWeeksTabs(OTHERS, design));
         setHTML('nlOtherWeeks', renderAllWeeks(OTHERS, design, { winner: WINNER.id }));

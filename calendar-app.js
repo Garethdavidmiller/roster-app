@@ -45,7 +45,7 @@ import { buildCalendarContainer, buildRenderErrorPanel, RENDER_FAILED_WORDS, set
 import { clearSnapshot } from './calendar-snapshot.js';
 import { createOwnCopy } from './calendar-own-copy.js';
 import { initMonthJump } from './calendar-month-jump.js';
-import { updateNavButtonState, pulseToday, announceMonthChange, adminDateFor } from './calendar-month-nav.js';
+import { updateNavButtonState, pulseToday, announceMonthChange, adminDateFor, payMonthFor } from './calendar-month-nav.js';
 import { showStaleMemberBanner, showFirstRunPrompt } from './calendar-member-messages.js';
 import { initSwipeHint, dismissSwipeHint } from './calendar-swipe-hint.js';
 import { createFirstGrant } from './calendar-first-grant.js';
@@ -386,13 +386,12 @@ document.getElementById('nextMonth')?.addEventListener('click', (e) => {
     announceMonthChange();
 });
 
-// Pay button — opens the calculator on the payslip PAID in the month on screen, or, in the current month once its
+// Pay button — opens the calculator on the payslip PAID in the month on screen (Team View's week has one too: `payMonthFor`), or, in the current month once its
 // payday has been paid, the next one (`periodPaidInMonth`, paycalc-periods.js). DELIBERATELY NOT `navigateToPaycalc`,
 // nor gated by `personalActionsAllowed`: it names no member and no day, and paycalc opens on the reader's OWN data or
 // its own sign-in.
 document.getElementById('payBtn')?.addEventListener('click', () => {
-    const m = String(getDisplayMonth() + 1).padStart(2, '0');
-    window.location.href = `./paycalc.html?month=${getDisplayYear()}-${m}`;
+    window.location.href = `./paycalc.html?month=${payMonthFor(getDisplayYear(), getDisplayMonth(), new Date(), teamView.weekShown())}`;
 });
 
 

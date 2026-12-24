@@ -28,8 +28,9 @@
  */
 
 import { lsGet, lsSet, lsDel, lsKeys, lsGetChecked, lsKeysChecked } from './ls.js';
-import { isIOS, onPagesMirror } from './notif.js';
-import { notePayCopySaved } from './old-address.js';
+import { onPagesMirror } from './notif.js';
+import { isIOS } from './display-mode.js';
+import { notePayCopySaved, payFiguresArrived } from './old-address.js';
 import { pcPrefix, memberSlug } from './paycalc-migrations.js';
 import { getLoggedMember } from './paycalc-settings.js';
 
@@ -339,6 +340,7 @@ export function initTransferCard() {
             return;
         }
 
+        payFiguresArrived();
         status(restoredLine(res.inventory), 'ok');
         setTimeout(() => window.location.reload(), 800);
     }

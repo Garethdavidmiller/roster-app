@@ -2,31 +2,37 @@
 // @lane unit
 /**
  * links-selector-core.test.mjs — the Links Selector's rules (links-selector-core.js).
- * Run: node scripts/run-tests.mjs test/links-selector-core.test.mjs
+ * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/links-selector-core.test.mjs
  *
  * The page puts the new link on DATES, so the one thing it must never get wrong is which line a date falls on: a week off
  * by one would show a colleague somebody else's line and call it theirs. These pin the rotation against every proposal's
  * own grid (the rules serve any design), the blank days before the start, Christmas, and a choice from the address or
  * the device that names nothing.
  */
-import { test } from 'node:test';
+import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { STARTS, FIRST_MONTH, LAST_MONTH, startDate, lineOn, dayOn, isCoverLine, lineOptions,
-    monthLines, inRange, openingMonth, stepMonth, initialChoice, choiceQuery, MONTH_PARAM, monthParam, parseMonthParam, shiftTypesInMonth, hasBlankDays, ignoredWords, refusalWords,
-    tableRows, VIEW_PARAM, MINE_VIEW, MONTH_VIEW, YEAR_VIEW, rosterDayOn, shiftTypesInYear,
-    countedDates, dayTotals, totalsWords, totalsRows, dayKind, WEEK_WHY, preferenceAsk } from '../links-selector-core.js';
 import { readFileSync } from 'node:fs';
 import { teamMembers, getBaseShift, isOtherStaff } from '../roster-data.js';
-import { START_DAY, chosenProposal } from '../newlink-config.js';
+import { START_DAY as REAL_START } from '../newlink-config.js?real';
+import { withExampleStart } from '../test-fixtures/new-link-start.mjs';
 import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
 import { DAYS, ROTATING_LINES } from '../newlink-proposals.js';
+
+// The arithmetic, on an example start: the real day is a setting, and moving it is not a fault here.
+const provisional = mock.module('../newlink-config.js', { namedExports: await withExampleStart() });
+const { START_DAY, chosenProposal } = await import('../newlink-config.js');
+const { STARTS, FIRST_MONTH, LAST_MONTH, startDate, lineOn, dayOn, isCoverLine, lineOptions,
+    monthLines, inRange, openingMonth, stepMonth, initialChoice, choiceQuery, MONTH_PARAM, monthParam, parseMonthParam, shiftTypesInMonth, hasBlankDays, ignoredWords, refusalWords,
+    tableRows, VIEW_PARAM, MINE_VIEW, MONTH_VIEW, YEAR_VIEW, rosterDayOn, shiftTypesInYear,
+    countedDates, dayTotals, totalsWords, totalsRows, WEEK_WHY, preferenceAsk } = await import('../links-selector-core.js');
 
 const day = (/** @type {number} */ y, /** @type {number} */ m, /** @type {number} */ d) => new Date(y, m - 1, d);
 /** The new link, as the page reads it. */
 const WON = chosenProposal();
 
 test('the start is a Sunday, the one setting the New CEA Link page reads too', () => {
-    assert.equal(startDate().getDay(), 0, `${STARTS} is not a Sunday — a link turns on a Sunday`);
+    const [y, m, d] = REAL_START.split('-').map(Number);
+    assert.equal(new Date(y, m - 1, d).getDay(), 0, `${REAL_START} is not a Sunday — a link turns on a Sunday`);
     assert.equal(STARTS, START_DAY, 'the Selector dates the link from newlink-config.js → START_DAY');
     assert.deepEqual({ ...FIRST_MONTH }, { year: startDate().getFullYear(), month: startDate().getMonth() });
     assert.deepEqual({ ...LAST_MONTH }, { year: startDate().getFullYear() + 1, month: 11 }, 'it runs to the end of the following year');
@@ -462,12 +468,7 @@ test('a roster\'s OFF day is a rest day, and a Saturday and Sunday OFF a weekend
 });
 
 test('a member\'s fixed early or late wins over a worked day\'s time, as on their Calendar; a proposal is read by its times', () => {
-    assert.equal(dayKind('14:00-22:00'), 'late-shift');
-    assert.equal(dayKind('14:00-22:00', { permanentShift: 'early' }), 'early-shift');
-    assert.equal(dayKind('06:20-14:20', { permanentShift: 'late' }), 'late-shift');
-    // never a day that is not a timed shift
-    for (const shift of ['RD', 'OFF', 'SPARE', 'AL', 'RDW']) assert.equal(dayKind(shift, { permanentShift: 'late' }), dayKind(shift), shift);
-    // and the totals count what the column draws
+    // The kind itself is getShiftClass's (roster-data.test.mjs); the totals count what the column draws.
     const t = dayTotals(() => ({ blank: false, shift: '14:00-22:00', line: 0, christmasLeave: false }), [day(2027, 2, 8)], { permanentShift: 'early' });
     assert.equal(t.early, 1);
     assert.equal(t.late, 0);
@@ -537,5 +538,13 @@ test('the ? panel, opened on a page left open, no longer asks for a week after t
     assert.doesNotMatch(said(), /Prefer a week/, 'the day after the last');
     assert.match(said(), /Not on your roster yet/);
     t.mock.timers.setTime(+new Date(2027, 5, 1));
-    assert.match(said(), /The new link has started/);
+    assert.doesNotMatch(said(), /has started/, 'the date alone starts nothing: nobody has agreed the day');
+    provisional.restore();
+    mock.module('../newlink-config.js', { namedExports: await withExampleStart(true) });
+    const agreed = await import(new URL('../links-selector-tips.js?agreed', import.meta.url).href);
+    const now = () => agreed.CARD_TIPS.selector.sections.flatMap((/** @type {any} */ s) => s.items).map((/** @type {any} */ i) => i.html).join(' ');
+    t.mock.timers.setTime(+new Date(2027, 0, 16));
+    assert.match(now(), /Not on your roster yet/, 'the day before an agreed start');
+    t.mock.timers.setTime(+new Date(2027, 0, 17));
+    assert.match(now(), /The new link has started/);
 });

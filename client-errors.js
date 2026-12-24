@@ -9,6 +9,13 @@
 
 import { NAV_PAGES } from './nav-destinations.js';
 
+/**
+ * How much of an error is kept, in characters: the one place to change it. firestore.rules → clientErrors refuses a
+ * record with any field longer, and the writer swallows a refusal, so a cap raised here alone would silence the Error
+ * Log: rules first, in their own push (firestore-contract-parity.test.mjs holds the two equal).
+ */
+export const ERROR_CAPS = Object.freeze({ memberName: 100, page: 100, message: 300, stack: 800, userAgent: 150, context: 120 });
+
 /** Origins the app's OWN dependencies load from — a crash inside those is a real failure. */
 const APP_SCRIPT_ORIGINS = ['www.gstatic.com', 'cdn.jsdelivr.net'];
 

@@ -135,7 +135,7 @@ const ANY_CEILINGS = {
     'paycalc-year-card.js':               4,
     'paycalc-ytd-card.js':                1,
     'pdf-viewer.js':                      5,
-    'perf-reporter.js':                   6,
+    'perf-reporter.js':                   5,
     'perf-stats.js':                      1,
     'print-guard.js':                     1,
     'roster-cell-rules.js':               2,

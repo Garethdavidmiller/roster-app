@@ -209,7 +209,7 @@ test('operations #reset-requests deep link opens and scrolls to the queue card',
     const body = page.locator('#resetRequestsBody');
     await expect(body).toHaveClass(/\bopen\b/);
     // The chevron must AGREE with the class — opening by class alone leaves a screen reader told the
-    // card is still collapsed (A11Y_BASELINE.md v18.68).
+    // card is still collapsed (A11Y_BASELINE.md → "Guarded by convention").
     await expect(page.locator('#resetRequestsChevron')).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator('#resetRequestsCard')).toBeInViewport();
 });
@@ -739,7 +739,7 @@ test('operations account status: every row button\'s name holds its visible word
         const plan = plans.shift();
         if (plan === 'hold') return;
         return route.fulfill({ status: Number(plan), contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-            body: JSON.stringify(plan === 200 ? { revoked: true, stamped: true, notified: true } : { error: 'Reset failed' }) });
+            body: JSON.stringify(plan === 200 ? { revoked: true, notified: true } : { error: 'Reset failed' }) });
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -805,7 +805,7 @@ test('operations account status: a reset that lands keeps focus on that row\'s R
     await page.route(/getAccountSetupGaps|getSignInStats/, route => route.abort('failed'));   // hermetic
     await page.route('**/resetMemberPassword', route => route.fulfill({
         status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-        body: JSON.stringify({ revoked: true, stamped: true, notified: true }),
+        body: JSON.stringify({ revoked: true, notified: true }),
     }));
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -966,7 +966,7 @@ for (const [label, o, says, button] of /** @type {Array<[string, any, string[], 
         { status: 503, answer: { error: 'Could not record the reset, so nothing was changed — try again' } },
         ['The reset didn’t go through', 'nothing was changed'], 'Try again'],
     ['a reset that took an account back says to run Set up accounts',
-        { answer: { revoked: true, stamped: true, notified: true, takenBack: true } },
+        { answer: { revoked: true, notified: true, takenBack: true } },
         ['Account taken back — run Set up accounts', 'Run Set up accounts next'], null],
 ])) {
     test(`operations: ${label}`, async ({ page }) => {
@@ -1010,7 +1010,7 @@ async function pressReset(page, row, { lost = false } = {}) {
     if (lost) await dialog.getByRole('checkbox', { name: LOST_PHONE.label }).check();
     await dialog.locator('.dialog-btn-confirm').click();
 }
-const LANDED = { ok: true, revoked: true, stamped: true, notified: true };
+const LANDED = { ok: true, revoked: true, notified: true };
 
 test('operations: Reset asks about a lost phone, unticked, and asks the server for it only when ticked', async ({ page }) => {
     const { sent, row, name } = await openForReset(page, { answer: LANDED });
@@ -1080,7 +1080,7 @@ for (const [label, answer, title, says, never] of /** @type {Array<[string, any,
 // and the failed sign-out itself is not the open door it read as — the password change ends those sign-ins within the
 // hour, so the line says so and offers the reset that ends them now.
 test('operations: a reset whose sign-out failed still says nobody told them, and that those sign-ins end within the hour', async ({ page }) => {
-    const { row, name } = await openForReset(page, { answer: { ok: true, revoked: false, revokeFailed: true, stamped: true, notified: false } });
+    const { row, name } = await openForReset(page, { answer: { ok: true, revoked: false, revokeFailed: true, notified: false } });
     await pressReset(page, row);
     const dialog = page.locator('.lb-overlay.open');
     await expect(dialog.locator('.dialog-title')).toHaveText('Password reset — not signed out yet');
@@ -1093,7 +1093,7 @@ test('operations: a reset whose sign-out failed still says nobody told them, and
 // beside "OK" — and beside a reset that had already happened, Cancel read as a way to undo it. And once it was read,
 // focus went back to the button that opened it, which the list had re-drawn by then, so it fell to the page.
 test('operations: a reset\'s report has one button, OK — and closing it returns focus to that row\'s Reset', async ({ page }) => {
-    const { row, name } = await openForReset(page, { answer: { ok: true, revoked: true, stamped: true, notified: false } });
+    const { row, name } = await openForReset(page, { answer: { ok: true, revoked: true, notified: false } });
     await row.locator('.btn-acct-reset').focus();
     await page.keyboard.press('Enter');
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();       // the question: Reset

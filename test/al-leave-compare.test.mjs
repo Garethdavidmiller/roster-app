@@ -395,7 +395,7 @@ describe('the no-record branch IS the Admin leave card’s own answer (projectAl
                 const p = projectAlBooking({ member: m, dates: [d], ovByDate: new Map() });
                 const want = p.asked.includes(d) ? 'rest-day'
                     : p.consuming.includes(d) ? 'not-in-app'
-                    : isBeforeMemberStart(m, parseISODate(d)) ? 'before-start' : `unexpected (${JSON.stringify(p.counts)})`;
+                    : isBeforeMemberStart(m, parseISODate(d)) ? 'before-start' : `unexpected (${JSON.stringify(p)})`;
                 assert.equal(stateOf(res, d), want, `${m.name} ${d} (${pat(m, d)})`);
                 tally[want] = (tally[want] ?? 0) + 1;
             }

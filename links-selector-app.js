@@ -191,7 +191,7 @@ function wireDayPanel(el) {
         glyph.textContent = d.detailShiftValue ? shiftBadgeParts(d.detailShiftValue).emoji : '';
         glyph.hidden = !glyph.textContent;
         const xmas = el('dayDetailChristmas');
-        const xmasDay = d.detailChristmas === '25' ? 'Christmas Day' : d.detailChristmas === '26' ? 'Boxing Day' : '';
+        const xmasDay = d.detailChristmas;
         xmas.textContent = xmasDay ? christmasDueLine(xmasDay) : '';
         xmas.hidden = !xmasDay;
         const cover = el('selectorCoverLine');
@@ -220,7 +220,7 @@ function wireDayPanel(el) {
         openCell?.classList.remove('dd-open-day');
         openCell = cell;
         cell.classList.add('dd-open-day');
-        el('dayDetailContent').dataset.kind = daySheetKind(cell, d.detailShiftWords || '');
+        el('dayDetailContent').dataset.kind = daySheetKind(cell);
         dayLb.open();
     };
 }

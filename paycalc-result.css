@@ -92,7 +92,7 @@
     /* A loan's £0 explainer: information, not a deduction — muted, not red, and smaller so the WHY
        fits on a phone. */
     .sum-row.sum-sl-zero .lbl { color: var(--text-light); font-size: var(--type-small); }
-    .sum-est { font-size: var(--type-micro); font-weight: 400; color: var(--text-light); margin-left: 4px; }
+    .sum-est { font-size: var(--type-badge); font-weight: 400; color: var(--text-light); margin-left: 4px; }
     /* Green "included on this payslip" banners — back pay (on its paid-in period) and HPP (on the
        January period it lands). Shared styling so the two read as one pattern. */
     .bp-active-banner, .hpp-active-banner { padding: 8px 12px;

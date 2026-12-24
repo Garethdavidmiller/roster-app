@@ -71,7 +71,7 @@ export function contractEvidence(ov) {
 /**
  * Display-suppression rule (CLAUDE.md "Sundays are non-contracted", layer 5) — SINGLE SOURCE for the calendar renderer,
  * Team Week View and month legend. True when an override must NOT replace the base shift: `sick` on a rest-day base
- * (unless it replaced contracted work) or any Sunday; `annual_leave` / `other` on any Sunday (legacy data);
+ * (unless it replaced contracted work), any Sunday, or 25/26 December, where the day goes back to leave or rest (owner); `annual_leave` / `other` on any Sunday (legacy data);
  * `spare_shift` and `other` on 25/26 December in any year (owner decision). `rdw`, `correction` and `shift` never.
  * Takes booleans, not the date, so this module needs no roster-data import (a cycle); both REQUIRED, so an omission
  * fails the typecheck.
@@ -84,7 +84,7 @@ export function contractEvidence(ov) {
 export function isOverrideDisplaySuppressed(override, baseShift, sunday, christmasDay) {
     switch (override.type) {
         // A swapped-in day the absence replaced shows it; `replacedType` is its only record.
-        case 'sick':         return sunday || (isRestShift(baseShift)
+        case 'sick':         return sunday || christmasDay === true || (isRestShift(baseShift)
             && isContractedWorkOverride(override.replacedType ? { type: override.replacedType } : null) !== true);
         case 'annual_leave': return sunday;
         // Owner decision: "yes", exactly as a Spare there.

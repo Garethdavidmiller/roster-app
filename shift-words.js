@@ -72,7 +72,8 @@ export function splitShiftLine(text) {
 
 /**
  * WHAT A COVER WEEK IS, after its own lead-in ("A cover week: …"): one sentence for every surface that explains a cover
- * week's spare day (the Links Selector and New CEA Link), so the pages cannot drift into two explanations.
+ * week's spare day (the Links Selector, New CEA Link and the Glossary), so they cannot drift into two explanations. New CEA
+ * Link's "How it works" says it at more length, once (newlink-render.js).
  */
 export const COVER_WEEK_WORDS = 'four shifts between Monday and Saturday, set nearer the time, to cover leave and absence.';
 

@@ -293,6 +293,15 @@ A pattern SPARE on 25 or 26 December is a REST DAY (`isChristmasLeaveDay`); a Sp
 whose `christmasDay` input every caller must pass) but Admin still draws it so it can be removed. Held by
 `christmas-leave.test.mjs` and the roster-cell, upload and Admin tests.
 
+**An absence on Boxing Day puts the day back; it never shows as Absent** (owner, 24 Dec 2026): to Annual Leave for somebody due
+in, to a rest day for somebody not, and any day in lieu goes. An absence is taken there only over recorded work, by every
+route (`isChristmasWorkRecord`, `christmas-leave.js`), and Christmas Day follows the same rule.
+
+## The payslip's back pay is kept while its box can't be read (owner, 24 Dec 2026)
+
+Text that is no figure keeps the last one the box was left with, in the take-home and in storage; only a blank clears it, as
+the confirmed premium does. Held by `paycalc-backpay.test.mjs` and `e2e/paycalc-money-boxes.spec.js`.
+
 ## An "Other staff" login: the staff PIN's view under a person's own name (owner, 23 Nov 2026)
 
 A grade ("Other Staff") for people with no roster and no rights: a **plain member** account, not a new claim tier — what it

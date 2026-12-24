@@ -53,11 +53,12 @@
  */
 
 import { db, collection, query, where, getDocs, doc, runTransaction, writeBatch, serverTimestamp, writeWithClaimRetry,
-    COLLECTIONS } from './firebase-client.js';
+    trustedNow, COLLECTIONS } from './firebase-client.js';
 import { buildOverrideWrite, chunkByWrites } from './override-utils.js';
 import { overrideFromSnapshot } from './override-compare.js';
+import { formatISO, londonDate } from './date-format.js';
 import { saveParts, dayKey } from './al-leave-plan.js';
-import { planUndo, uploadLogYears } from './al-leave-log.js';
+import { planUndo, uploadLogYears, oldestKeptLogYear } from './al-leave-log.js';
 import { allowanceDocId, parseAllowanceEntry, undoAllowanceStep } from './al-allowance-figures.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE, NO_SERVER_CODES as NO_SERVER } from './claim-retry.js';
@@ -301,12 +302,15 @@ export async function writeUploadLog(id, fields) {
 }
 
 /**
- * Delete every upload log of a year before `keepFrom` (the card passes `oldestKeptLogYear`). Housekeeping: a failure
- * is tried again on the next Save, and a read from the cache deletes nothing.
- * @param {number} keepFrom @returns {Promise<number>} how many were deleted
+ * Delete every upload log no saveable sheet's check still reads (al-leave-log.js → `oldestKeptLogYear`), by the server's
+ * clock. Housekeeping: a failure is tried again on the next Save, and a read from the cache deletes nothing.
+ * @returns {Promise<number>} how many were deleted
  */
-export async function pruneUploadLogs(keepFrom) {
+export async function pruneUploadLogs() {
     try {
+        const now = await trustedNow();
+        if (now === null) return 0;
+        const keepFrom = oldestKeptLogYear(formatISO(londonDate(now)));
         const snap = await getDocs(query(collection(db, COLLECTIONS.alUploads), where('year', '<', keepFrom)));
         if (snap?.metadata?.fromCache) return 0;
         /** @type {string[]} */ const ids = [];

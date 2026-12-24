@@ -43,7 +43,7 @@ doc.activeElement = doc.body;
 /** @type {any} */ (globalThis).document = doc;
 
 const { reportHeading, metaFor, OPEN_META, PAGE_META, monthLabel, cardLoadError, keepPlace } = await import('../operations-reports.js');
-const { NAV_GUIDES, NAV_TRAVEL_SITES } = await import('../nav-destinations.js');
+const { NAV_INFORMATION, NAV_GUIDES, NAV_TRAVEL_SITES } = await import('../nav-destinations.js');
 
 test('a heading is the rank the caller states, with the class that rank wears', () => {
     const section = reportHeading(3, '🔑', 'Signing in');
@@ -74,16 +74,14 @@ test('metaFor reads a table\'s own entries only', () => {
     assert.equal(metaFor(PAGE_META, undefined), null);
 });
 
-test('every guide row in OPEN_META is the drawer\'s own icon and label — and the three documents keep theirs', () => {
+test('every guide, Travel link and document in OPEN_META is the drawer\'s own icon and label', () => {
     for (const g of NAV_GUIDES) assert.deepEqual(OPEN_META[g.openId], { emoji: g.icon, label: g.label }, g.openId);
     const guides = Object.keys(OPEN_META).filter(id => id.startsWith('guide-'));
     assert.deepEqual(guides.sort(), NAV_GUIDES.map(g => g.openId).sort());
     // The Travel links the same way: each row the drawer's own, and no row the drawer does not draw.
     for (const l of NAV_TRAVEL_SITES) assert.deepEqual(OPEN_META[l.openId], { emoji: l.icon, label: l.label }, l.openId);
     assert.deepEqual(Object.keys(OPEN_META).filter(id => id.startsWith('train-')).sort(), NAV_TRAVEL_SITES.map(l => l.openId).sort());
-    assert.deepEqual(OPEN_META.huddle, { emoji: '📋', label: 'Daily Huddle' });
-    assert.deepEqual(OPEN_META.circular, { emoji: '📰', label: 'Weekly Retail Circular' });
-    assert.deepEqual(OPEN_META.newsletter, { emoji: '🗞️', label: 'Marylebone Newsletter' });
+    for (const d of NAV_INFORMATION) assert.deepEqual(OPEN_META[d.id], { emoji: d.icon, label: d.label }, d.id);
 });
 
 test('monthLabel: the month and year, the month alone, and anything else as it came', () => {

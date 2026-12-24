@@ -394,7 +394,7 @@ describe('the estimate badge reaches the rendered row', () => {
         // …and the row sets the two figures side by side: the member's as entered, the calendar's as the
         // calendar's. With the entered figure printed under "Calendar:" too, the class above still matched.
         assert.match(String(_els.rosterRows.innerHTML), /<span class="roster-row-total">8h entered<\/span>/);
-        assert.match(String(_els.rosterRows.innerHTML), /<span>Calendar: 7h 30m<\/span>/);
+        assert.match(String(_els.rosterRows.innerHTML), /<span>Calendar: 7h\u00a030m<\/span>/);
     });
 
     // The row read the boxes with a parseInt of its own: "7h30" was a green ✓ against 7h while the price read nothing.

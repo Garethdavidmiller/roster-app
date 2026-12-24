@@ -184,3 +184,25 @@ test('every remote origin the app loads is permitted by the CSP', () => {
         `App contacts these hosts but the CSP does not permit them (sign-ins/loads will silently fail):\n  ${missing.join('\n  ')}`
     );
 });
+
+// ── THE OTHER HEADERS, AND THE ONE DATABASE INDEX (audit, 24 Dec 2026) ──────────────────────────
+// Each of these could be switched off with every lane green, and none shows on a screen.
+test('the security headers beside the CSP, and the service worker never held in a cache', () => {
+    /** @type {Array<{ source: string, headers: Array<{ key: string, value: string }> }>} */
+    const rows = JSON.parse(readFileSync(join(ROOT, 'firebase.json'), 'utf8')).hosting.headers;
+    const of = (/** @type {string} */ source) => Object.fromEntries((rows.find(r => r.source === source)?.headers ?? []).map(h => [h.key, h.value]));
+    const all = of('**');
+    assert.deepEqual([all['Strict-Transport-Security'], all['X-Frame-Options'], all['X-Content-Type-Options'], all['Referrer-Policy']],
+        ['max-age=31536000; includeSubDomains', 'DENY', 'nosniff', 'strict-origin-when-cross-origin']);
+    // A held service worker is an app that cannot be updated: every release depends on this one file being asked for afresh.
+    assert.match(of('/service-worker.js')['Cache-Control'] ?? '', /no-store/);
+});
+
+test('the database index the leave panel and the pay roster-assist ask by is declared: one name, a range of dates', () => {
+    const { indexes, fieldOverrides } = JSON.parse(readFileSync(join(ROOT, 'firestore.indexes.json'), 'utf8'));
+    assert.deepEqual(indexes.map((/** @type {any} */ i) => [i.collectionGroup, i.fields.map((/** @type {any} */ f) => f.fieldPath)]), [['overrides', ['memberName', 'date']]]);
+    for (const f of ['calendar-al-lightbox.js', 'paycalc-roster-suggestions.js']) {
+        assert.match(readFileSync(join(ROOT, f), 'utf8'), /where\('memberName', '==', \w+\),\s*where\('date', '>=',/, `${f} no longer asks by name and dates — is the index still needed?`);
+    }
+    assert.deepEqual(fieldOverrides.map((/** @type {any} */ o) => [o.collectionGroup, o.fieldPath, o.indexes]), [['analytics', 'samples', []]], 'App Speed\'s samples stay out of the indexes');
+});

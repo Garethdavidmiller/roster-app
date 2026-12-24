@@ -192,14 +192,14 @@ describe('checkDayRules — before the start date, and an Other day on Christmas
     const fmt = (/** @type {string} */ d) => d;
 
     test('a change before the start date is refused; on the start date and after it is not', () => {
-        const { errors, failedDates } = checkDayRules({ member: starter, formatDate: fmt, toSave: [
+        const { errors, failedDates } = checkDayRules({ member: starter, formatDate: fmt, ovByDate: new Map(), toSave: [
             { date: '2026-06-02', type: 'correction' }, { date: '2026-06-03', type: 'shift' }, { date: '2026-06-04', type: 'annual_leave' }] });
         assert.deepEqual(failedDates, ['2026-06-02']);
         assert.deepEqual(errors, ['2026-06-02: before the start date, so a change here would never show on the Calendar']);
     });
 
     test('an Other day on Christmas Day or Boxing Day is refused, in any year; work there, and Christmas Eve, are not (owner, 21 Nov 2026)', () => {
-        const { errors, failedDates } = checkDayRules({ member: { name: 'Any' }, formatDate: fmt, toSave: [
+        const { errors, failedDates } = checkDayRules({ member: { name: 'Any' }, formatDate: fmt, ovByDate: new Map(), toSave: [
             { date: '2026-12-26', type: 'other' }, { date: '2031-12-26', type: 'other' }, { date: '2026-12-25', type: 'other' },
             { date: '2026-12-26', type: 'rdw' }, { date: '2026-12-24', type: 'other' }] });
         assert.deepEqual(failedDates, ['2026-12-26', '2031-12-26', '2026-12-25']);
@@ -210,7 +210,7 @@ describe('checkDayRules — before the start date, and an Other day on Christmas
 
     test('a Spare turn on Christmas Day or Boxing Day is refused, in any year (owner, 19 Nov 2026)', () => {
         // "Christmas days and Boxing days cannot be spare days even if they fall in a usually spare week."
-        const { errors, failedDates } = checkDayRules({ member: { name: 'Any' }, formatDate: fmt, toSave: [
+        const { errors, failedDates } = checkDayRules({ member: { name: 'Any' }, formatDate: fmt, ovByDate: new Map(), toSave: [
             { date: '2026-12-25', type: 'spare_shift' }, { date: '2027-12-26', type: 'spare_shift' },
             { date: '2026-12-24', type: 'spare_shift' }, { date: '2026-12-27', type: 'spare_shift' }] });
         assert.deepEqual(failedDates, ['2026-12-25', '2027-12-26']);
@@ -219,9 +219,9 @@ describe('checkDayRules — before the start date, and an Other day on Christmas
     });
 
     // The Absence card skips both days ("Christmas Day and Boxing Day skipped", admin-sick.js); the grid's Save
-    // refuses them the same way (owner, 16 Dec 2026). A removal is not in `toSave`, so a saved one can still go.
+    // refuses them the same way (owner, 16 Dec 2026), unless the absence takes recorded WORK off (owner, 24 Dec 2026). A removal is not in `toSave`, so a saved one can still go.
     test('an absence on Christmas Day or Boxing Day is refused, in any year; the days around them are not', () => {
-        const { errors, failedDates } = checkDayRules({ member: { name: 'Any' }, formatDate: fmt, toSave: [
+        const { errors, failedDates } = checkDayRules({ member: { name: 'Any' }, formatDate: fmt, ovByDate: new Map(), toSave: [
             { date: '2026-12-25', type: 'sick' }, { date: '2029-12-26', type: 'sick' },
             { date: '2026-12-24', type: 'sick' }, { date: '2026-12-27', type: 'sick' }, { date: '2026-12-26', type: 'annual_leave' }] });
         assert.deepEqual(failedDates, ['2026-12-25', '2029-12-26']);
@@ -229,8 +229,15 @@ describe('checkDayRules — before the start date, and an Other day on Christmas
                                   '2029-12-26: an absence cannot be recorded on Boxing Day']);
     });
 
+    test('an absence over WORK recorded on Boxing Day is taken: the day goes back to leave or rest; over leave or an Other day it is refused', () => {
+        const over = (/** @type {any} */ rec) => checkDayRules({ member: { name: 'Any' }, formatDate: fmt, ovByDate: new Map([['2026-12-26', rec]]),
+            toSave: [{ date: '2026-12-26', type: 'sick' }] }).errors.length;
+        assert.deepEqual([{ type: 'rdw', value: '07:00-15:00' }, { type: 'shift', value: '07:00-15:00' }].map(over), [0, 0]);
+        assert.deepEqual([{ type: 'annual_leave', value: 'AL' }, { type: 'correction', value: 'RD' }, { type: 'other', value: 'TRG 09:00-17:00' }].map(over), [1, 1, 1]);
+    });
+
     test('a member with no start date, and an ordinary week, refuse nothing', () => {
-        assert.deepEqual(checkDayRules({ member: { name: 'Any' }, formatDate: fmt, toSave: [{ date: '2026-06-01', type: 'shift' }] }),
+        assert.deepEqual(checkDayRules({ member: { name: 'Any' }, formatDate: fmt, ovByDate: new Map(), toSave: [{ date: '2026-06-01', type: 'shift' }] }),
             { errors: [], failedDates: [] });
     });
 });
