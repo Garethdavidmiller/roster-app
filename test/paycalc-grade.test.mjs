@@ -204,6 +204,15 @@ describe('what the roster says, in words — the line under the Grade box', () =
         ]);
         assert.equal(rosterGradeLine(s), 'The roster lists you as CEA until 21 November 2026, then CES from 22 November 2026.');
     });
+    test('three stretches: the middle one says when it began and when it ended', () => {
+        const s = [
+            { role: 'CEA', grade: 'cea', from: YEAR[0], until: new Date(2026, 5, 6) },
+            { role: 'CES', grade: 'ces', from: new Date(2026, 5, 7), until: new Date(2026, 10, 21) },
+            { role: 'CEA', grade: 'cea', from: new Date(2026, 10, 22), until: YEAR[1] },
+        ];
+        assert.equal(rosterGradeLine(s), 'The roster lists you as CEA until 6 June 2026, then CES from 7 June 2026 until 21 November 2026, '
+            + 'then CEA from 22 November 2026.');
+    });
     test('no change in the span is one grade, without dates', () => {
         assert.equal(rosterGradeLine(rosterStretches(steadyRow, YEAR[0], YEAR[1])), 'The roster lists you as CEA.');
     });
@@ -280,5 +289,17 @@ describe('a payslip this calculator cannot price', () => {
         assert.equal(unpricedPayslipLine({ stretches, start, cutoff, nearest: new Date(2026, 9, 30) }),
             'No estimate for this payslip. From Sun 22 November 2026 the roster lists you as Management, and this calculator '
             + 'only has rates for CEA and CES. The nearest payslip it can estimate is the one paid Fri 30 October 2026.');
+    });
+    // The other two shapes of "when": a move OUT of the unpriced role part-way, and a spell of it inside the payslip.
+    // With "Until" said as "From", the line named the days the calculator CAN price, and every Pay suite was green.
+    test('a move out of an unpriced role says until when, and a spell inside the payslip gives both its days', () => {
+        const NO_RATES = ' the roster lists you as Management, and this calculator only has rates for CEA and CES.';
+        const unpriced = (/** @type {Date} */ from, /** @type {Date} */ until) => ({ role: 'Management', grade: null, from, until });
+        const ces = (/** @type {Date} */ from, /** @type {Date} */ until) => ({ role: 'CES', grade: 'ces', from, until });
+        assert.equal(unpricedPayslipLine({ start, cutoff, stretches: [unpriced(start, new Date(2026, 10, 21)), ces(new Date(2026, 10, 22), cutoff)] }),
+            `No estimate for this payslip. Until Sat 21 November 2026${NO_RATES}`);
+        assert.equal(unpricedPayslipLine({ start, cutoff, stretches: [ces(start, new Date(2026, 10, 7)),
+            unpriced(new Date(2026, 10, 8), new Date(2026, 10, 14)), ces(new Date(2026, 10, 15), cutoff)] }),
+            `No estimate for this payslip. From Sun 8 November 2026 to Sat 14 November 2026${NO_RATES}`);
     });
 });

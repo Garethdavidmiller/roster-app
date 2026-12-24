@@ -472,7 +472,7 @@ describe('computeSL', () => {
   // the block above does not exercise, and the reason is an accident of whose payslips we hold:
   // The reference member is on Plan 1, and Plan 1's 2025/26 periodic threshold is 26065/13 = £2005.00 EXACTLY.
   // Flooring an exact penny changes nothing, so every real-payslip assertion passes with the floor
-  // deleted. Seven of the nine plan/year thresholds in the table are NOT exact.
+  // deleted. Only Plan 1's and Plan 2's 2025/26 thresholds divide exactly; every other one in the table does not.
   //
   // What a wrong answer costs, and the two directions are not equal:
   //   · WITHOUT the floor the raw 1/13th is a hair HIGHER than the published penny threshold, so the
@@ -1008,7 +1008,7 @@ describe('computeTax', () => {
   });
 
   test('1257L: sacGross below PA → 0 tax', () => {
-    // PA = 12570/13 ≈ 967.69
+    // PA = 12570/13 ≈ 966.92
     const { tax } = computeTax(800, '1257L', T25);
     assert.equal(tax, 0);
   });
@@ -1125,7 +1125,7 @@ describe('computeTax', () => {
   });
 
   test('50% cap: an extreme K code is capped at half the period pay (non-cumulative)', () => {
-    // K9999 on £3000: uncapped tax ≈ £3798 (> the whole payment); reg 23 caps it at 50% = £1500.
+    // K9999 on £3000: uncapped tax ≈ £3,749.64 (> the whole payment); reg 23 caps it at 50% = £1500.
     const { tax } = computeTax(3000, 'K9999', T25);
     assert.equal(tax, 1500, 'tax deducted cannot exceed 50% of the period pay');
   });
@@ -1202,7 +1202,7 @@ describe('computeTax', () => {
 
   // FIGURES THAT DO NOT FIT THE CODE ARE NOT USED (owner decision). The same over-collection out of
   // figures the code could never have produced — three periods at 20% on everything (an emergency BR
-  // code) entered against 1257L — used to read as a refund of £580.60 and no tax at all. Worked out
+  // code) entered against 1257L — used to read as a refund of £174.20 and no tax at all. Worked out
   // the normal way, 1257L takes £1,219.40 by period 3, not £1,800: the pair did not come from 1257L.
   test('Year to Date figures over what the code takes are not used — this payslip is taxed on its own', () => {
     const r = computeTax(3000, '1257L', T25, { ytdPay: 9000, ytdTax: 1800, periodN: 4 });
@@ -1304,7 +1304,7 @@ describe('computeTax', () => {
 
   // ── THE HALF-FILLED YEAR TO DATE PAIR ────────────────────────────────────────────────────────
   //
-  // `calculate()` (paycalc-app.js) reads the two boxes INDEPENDENTLY, so "Taxable Pay typed, Tax
+  // `calculate()` (paycalc-price-and-paint.js) reads the two boxes INDEPENDENTLY, so "Taxable Pay typed, Tax
   // Paid still blank" is an ordinary keystroke-by-keystroke state rather than an exotic one — the
   // comment above that read says the guard exists for exactly it. The gate here is
   // `ytdPay != null && ytdTax != null`; weaken the `&&` to `||` and the cumulative path runs with

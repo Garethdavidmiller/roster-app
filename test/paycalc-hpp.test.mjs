@@ -194,7 +194,7 @@ function reset() {
     _resetDom();
 }
 
-/** The two tax years the grid holds, from the REAL table. */
+/** The two tax years these cases are about, from the REAL table. */
 const TY25 = /** @type {any} */ (PERIOD_CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === '2025/26'));
 const TY26 = /** @type {any} */ (PERIOD_CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === '2026/27'));
 /** A period of the real grid by number. @param {number} n */
@@ -1520,8 +1520,11 @@ describe('a calculation held by an unread read stores and deletes no premium', (
 
     test('Enter the figure yourself, held: the figure typed is not stored until a read has worked', (t) => {
         held26(t, 'exact');
+        _ls.set(hppModeKey(TY26), JSON.stringify({ mode: 'exact', exact: '400' }));   // typed; it was left empty here, so nothing typed was tested
         whileUnread(() => calcHPP({ hold: true }));
         assert.equal(_ls.get(hppEstKey(TY26)), '150.00');
+        calcHPP();
+        assert.equal(_ls.get(hppEstKey(TY26)), '400.00', 'premise: not held, the typed figure is stored');
     });
 
     test('From my payslips, held: the estimate is shown and not stored', (t) => {
@@ -1618,6 +1621,9 @@ describe('a Taxable Pay figure a fraction of a penny under the expected pay is n
         runYtd(t, carrier.num, String(carrier.num - 1), typed);
         assert.doesNotMatch(blockEl('basis').textContent, /looks lower/);
         assert.equal(blockEl('amount').textContent, '£0.00');
+        t.mock.timers.reset();
+        runYtd(t, carrier.num, String(carrier.num - 1), typed - 0.01);
+        assert.match(blockEl('basis').textContent, /looks lower/, 'a whole penny under is lower: the tolerance is for the fraction alone');
     });
 });
 

@@ -25,7 +25,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DEVICE_KEYS, RETIRED_DEVICE_KEYS } from '../paycalc-migrations.js';
 import { TAX_YEARS } from '../paycalc-calc.js';
 // The shape `paycalc-transfer.js` accepts — ITS regex, imported, so what is checked is what the backup uses.
-import { KEY_RE } from '../paycalc-transfer.js';
+import { KEY_RE, selectBackupKeys } from '../paycalc-transfer.js';
 
 const SOURCES = readdirSync('.').filter(f => f.endsWith('.js') && !f.endsWith('.test.mjs'));
 const ALL_SRC = SOURCES.map(f => readFileSync(f, 'utf8')).join('\n');
@@ -92,9 +92,11 @@ describe('hardcoded myb_pc_ keys must be declared device-level', () => {
     test('a retired device key is still excluded from a backup', () => {
         // The other half of DEVICE_KEYS' job. Carrying a retired flag to a fresh device would
         // re-apply a decision made on the old one — the same reason `ns_migrated` is excluded.
-        for (const k of RETIRED_DEVICE_KEYS) {
-            assert.ok(DEVICE_KEYS.has(k), `${k} must remain in DEVICE_KEYS while it exists in the wild`);
-        }
+        // Asked of the backup's own key selection, over the unnamespaced prefix these flags sit under. It compared
+        // the retired list with a set built from it, which nothing could fail (24 Dec 2026).
+        assert.ok(RETIRED_DEVICE_KEYS.size > 0, 'premise: there are retired flags on devices');
+        assert.deepEqual(selectBackupKeys([...RETIRED_DEVICE_KEYS, 'myb_pc_p16'], 'myb_pc_'), ['myb_pc_p16'],
+            'only the payslip is carried: a flag in the list is a decision made on the old device');
     });
 });
 
