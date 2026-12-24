@@ -961,6 +961,9 @@ describe('what replacing would do, in a member’s words', () => {
         assert.equal(changes({ p52: H(1), setup: '1' }, { p52: H(1), setup: '1' }).same, true);
         assert.equal(changes({ p52: H(1) }, { p52: H(2) }).same, false);
         assert.equal(changes({ p52: H(1) }, { p52: H(1), p53: H(1) }).same, false, 'the copy holds one more');
+        // The page writes these again on its next load, so the copy just restored is still the same copy…
+        assert.equal(changes({ p52: H(1), setup_years_migrated: '1', hpp_est_2026_27: '3.10' }, { p52: H(1) }).same, true);
+        assert.equal(changes({ p52: H(1), ytd_src_2026_27: '53' }, { p52: H(1), ytd_src_2026_27: '52' }).same, false, '…but which payslip is a choice');
     });
 
     test('what the app writes for itself is not a loss: a phone holding only that is empty', () => {
