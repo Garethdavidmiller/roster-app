@@ -788,7 +788,7 @@ export function pickConflict(s, pick) {
  * @returns {boolean}
  */
 export function reviewAnswered(states, defaults) {
-    const answersOf = (/** @type {CellState|undefined} */ s) => rowText(ANSWER_FIELDS.map(f => /** @type {any} */ (s)?.[f] ?? null));
+    const answersOf = (/** @type {CellState|undefined} */ s) => rowText(ANSWER_FIELDS.map(f => /** @type {Record<string, unknown>|undefined} */ (s)?.[f] ?? null));
     return [...states].some(([key, s]) => answersOf(s) !== answersOf(defaults.get(key)));
 }
 

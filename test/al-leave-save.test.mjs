@@ -26,7 +26,7 @@ import { getBaseShift, isBankHoliday } from '../roster-data.js';
 import { parseISODate, isSunday } from '../date-format.js';
 import { comparePerson } from '../al-leave-compare.js';
 import { planPerson, dayKey } from '../al-leave-plan.js';
-import { logFields, logLists, oldestKeptLogYear } from '../al-leave-log.js';
+import { logFields, logLists } from '../al-leave-log.js';
 import { oldestSaveableYear } from '../al-leave-plan.js';
 import { manualOverrideId } from '../override-id.js';
 import { buildOverrideWrite } from '../override-utils.js';
@@ -72,6 +72,8 @@ let txUpdates = [];
  *  discards is a harness that cannot see"). @type {Array<{ key: string, data: any, committed: boolean }>} */
 let batchSets = [];
 let autoIds = 0;
+/** The clean-ups' clock (firebase-client.js → trustedNow). @type {number|null} */
+let serverNow = Date.now();
 
 /** @param {Function} fn */
 async function runTx(fn) {
@@ -155,6 +157,7 @@ mock.module('../firebase-client.js', {
             try { return await fn(); } catch (err) { if (/** @type {any} */ (err)?.code !== 'permission-denied') throw err; return fn(); }
         },
         whenOwnWritesSentFor: async () => true,
+        trustedNow: async () => serverNow,
     },
 });
 mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve(true) } });
@@ -238,7 +241,7 @@ const colleague = (m, date, type = 'shift', value = '06:00-14:00') => () =>
 beforeEach(() => {
     server.clear(); versions.clear(); commits = []; reads = []; batchSets = []; txUpdates = [];
     txRuns = 0; betweenReadAndCommit = null; landsUnanswered = 0; txFails = null; writeFails = null; cached = false;
-    txFailOn = null; batchFails = null;
+    txFailOn = null; batchFails = null; serverNow = Date.now();
 });
 
 test('the premises: the found days are what their names say', () => {
@@ -514,32 +517,47 @@ describe('the upload log', () => {
     });
 
     test('logs from before the year kept are deleted, and a read from the cache deletes nothing', async () => {
+        serverNow = Date.parse('2027-06-01T12:00:00Z');
         for (const [id, year] of [['a', 2024], ['b', 2025], ['c', 2026]]) serverWrite(`alUploads/${id}`, { year });
         cached = true;
-        assert.equal(await pruneUploadLogs(2025), 0);
+        assert.equal(await pruneUploadLogs(), 0);
         assert.equal(server.size, 3);
         cached = false;
-        assert.equal(await pruneUploadLogs(2025), 1);
+        assert.equal(await pruneUploadLogs(), 1);
+        assert.deepEqual([...server.keys()].sort(), ['alUploads/b', 'alUploads/c']);
+    });
+
+    // The rule analytics-client.js states: a clean-up never deletes by this device's clock (audit, 24 Dec 2026).
+    test('a device whose clock is years ahead deletes nothing early, and with no server time nothing goes at all', async (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2030-06-01T12:00:00Z') });
+        for (const [id, year] of [['a', 2024], ['b', 2025], ['c', 2026]]) serverWrite(`alUploads/${id}`, { year });
+        serverNow = null;
+        assert.equal(await pruneUploadLogs(), 0);
+        assert.equal(server.size, 3);
+        serverNow = Date.parse('2027-06-01T12:00:00Z');
+        assert.equal(await pruneUploadLogs(), 1);
         assert.deepEqual([...server.keys()].sort(), ['alUploads/b', 'alUploads/c']);
     });
 
     test('THE PRUNE THE CARD RUNS KEEPS EVERY LOG THE OLDEST SAVEABLE SHEET READS — the first Save of a new year deleted them (audit, 16 Dec 2026)', async () => {
         // On 10 January 2027 the 2026 sheet can still be saved, and its check reads the 2025 logs, which protect
-        // its first January days. The card prunes with `oldestKeptLogYear`; with the saveable year it lost them.
+        // its first January days. Pruned by the saveable year, it lost them.
         const today = '2027-01-10';
+        serverNow = Date.parse(`${today}T12:00:00Z`);
         for (const [id, year] of [['y2023', 2023], ['y2024', 2024], ['y2025', 2025], ['y2026', 2026], ['y2027', 2027]]) {
             serverWrite(`alUploads/${id}`, { year });
         }
-        assert.equal(await pruneUploadLogs(oldestKeptLogYear(today)), 2);
+        assert.equal(await pruneUploadLogs(), 2);
         assert.deepEqual((await readUploadLogs(oldestSaveableYear(today))).map(l => l.id).sort(), ['y2025', 'y2026'],
             'everything the oldest saveable sheet’s check reads is still there');
         assert.deepEqual([...server.keys()].sort(), ['alUploads/y2025', 'alUploads/y2026', 'alUploads/y2027']);
     });
 
     test('a stale-claim refusal retried sends a FRESH batch: the one that was refused cannot commit again (review, 15 Nov 2026)', async () => {
+        serverNow = Date.parse('2027-06-01T12:00:00Z');
         for (const [id, year] of [['a', 2023], ['b', 2024], ['c', 2026]]) serverWrite(`alUploads/${id}`, { year });
         batchFails = { code: 'permission-denied', times: 1 };
-        assert.equal(await pruneUploadLogs(2025), 2);
+        assert.equal(await pruneUploadLogs(), 2);
         assert.deepEqual([...server.keys()], ['alUploads/c']);
         assert.equal(batchFails.times, 0, 'the premise: the first commit was refused');
     });
@@ -1340,6 +1358,19 @@ describe('booked leave on a new line: one person, one transaction', () => {
         await save();
         await new Promise(r => { setTimeout(r, 0); });
         assert.deepEqual([server.has('leaveMoves/old'), server.has('leaveMoves/recent')], [false, true]);
+    });
+
+    test('…by the server\'s clock: on a device a year ahead, or with no server time, a recent record and its Undo stay', async () => {
+        const real = Date.now(), before = plus(new Date(real).toISOString().slice(0, 10), -500);
+        for (const [what, at, gone] of /** @type {const} */ ([['a year behind this device', real - 365 * 86_400_000, false], ['none', null, false], ['the same day', real, true]])) {
+            server.clear();
+            serverNow = at;
+            serverWrite('leaveMoves/one', { moveFrom: before });
+            booked();
+            assert.equal((await save()).ok, true);
+            await new Promise(r => { setTimeout(r, 0); });
+            assert.equal(!server.has('leaveMoves/one'), gone, `server time: ${what}`);
+        }
     });
 
     test('a day left as it is must still be as the check read it: two admins never get a receipt for a day the other changed', async () => {

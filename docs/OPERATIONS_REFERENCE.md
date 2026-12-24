@@ -161,7 +161,7 @@ Design and accepted risks: `AUTH_AND_SESSIONS.md` → "The reset-request queue".
    account yet* or *Account disabled*), then clears the row. **A request proves nothing about who sent it** — confirm
    with the member first.
 5. **The member is told, on their own devices** (above), opening `settings.html` at the Password card. In the
-   response, read **`notified`** beside `revoked` and `stamped`: the password has already changed, so a push failure
+   response, read **`notified`** beside `revoked`: the password has already changed, so a push failure
    never means the reset failed.
 
    **A lost or stolen phone: tick the box.** "Their phone is lost or stolen" (unticked by default) sends no notice —

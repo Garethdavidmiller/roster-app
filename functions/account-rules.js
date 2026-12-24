@@ -17,16 +17,15 @@ const { jsonBodyOf } = require('./request-helpers');
 /**
  * Parse a setupRosterAuth request's ACTION flags only: member and role lists are server-owned.
  * FAILS SAFE: a flag is on only for the boolean `true`. `confirmUids` is the dry run's `orphanUids` sent back
- * (`sweepAgainstPreview`): `null` when ABSENT (an older client), and a malformed one is an EMPTY list — disable
- * nobody, never everybody.
+ * (`sweepAgainstPreview`): one absent or malformed is an EMPTY list — disable nobody, never everybody.
  * @param {any} reqBody  req.body, in any shape the runtime hands over
  * @param {any} rawBody  req.rawBody (Buffer/string)
- * @returns {{ removeOrphans: boolean, confirmOrphanRemoval: boolean, confirmUids: string[]|null }}
+ * @returns {{ removeOrphans: boolean, confirmOrphanRemoval: boolean, confirmUids: string[] }}
  */
 function parseSetupActionFlags(reqBody, rawBody) {
     const body = jsonBodyOf(reqBody, rawBody);
     const sent = body.confirmUids;
-    const confirmUids = sent === undefined ? null : [...new Set((Array.isArray(sent) ? sent : [])
+    const confirmUids = [...new Set((Array.isArray(sent) ? sent : [])
         .filter((u) => typeof u === 'string' && u !== '' && u.length <= 128))];
     return { removeOrphans: body.removeOrphans === true, confirmOrphanRemoval: body.confirmOrphanRemoval === true, confirmUids };
 }

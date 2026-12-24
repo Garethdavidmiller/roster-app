@@ -675,7 +675,7 @@ test('an admin reset: the member\'s next load does not sign itself back in with 
     await ops.locator(`.acct-row[data-member="${MEMBER}"] .btn-acct-reset`).click();
     await clickDialogConfirm(ops);   // "Reset password?" → Reset
     expect(await (await answered).json(), 'reset, stamped first, and the member\'s other sessions revoked')
-        .toMatchObject({ ok: true, member: MEMBER, stamped: true, revoked: true });
+        .toMatchObject({ ok: true, member: MEMBER, revoked: true });
     const status = (await readCollection('passwordStatus')).find((d) => d._id === MEMBER);
     expect(Date.parse(status?.resetAt), 'the reset is stamped after the phone\'s session began').toBeGreaterThan(before.createdAt);
     expectNothingLeftForGoogle(ops);

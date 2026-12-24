@@ -172,7 +172,7 @@ const RELOAD_SKEW_MS = 1000;
 /** When this load started, on the wall clock. @returns {number} */
 export function loadStartEpoch() {
     try {
-        const o = /** @type {any} */ (performance).timeOrigin;
+        const o = performance.timeOrigin;
         if (typeof o === 'number' && o > 0) return o;
         return Date.now() - (typeof performance.now === 'function' ? performance.now() : 0);
     } catch { return Date.now(); }

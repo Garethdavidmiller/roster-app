@@ -53,7 +53,7 @@ mock.module('../firebase-client.js', { namedExports: {
     },
     serverTimestamp: () => ({ toMillis: () => Date.now() }), deleteField: () => undefined,
     whenOwnWritesSentFor: async () => true, whenOwnWritesSent: async () => true,
-    writeWithClaimRetry: async (/** @type {Function} */ fn) => fn(),
+    writeWithClaimRetry: async (/** @type {Function} */ fn) => fn(), trustedNow: async () => Date.now(),
 } });
 mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve(), getSession: () => ({ name: 'G. Miller' }) } });
 mock.module('../overlay.js', { namedExports: { confirmDialog: async () => true, isOverlayOpen: () => false } });

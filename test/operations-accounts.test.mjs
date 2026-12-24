@@ -109,7 +109,7 @@ mock.module('../firebase-client.js', { namedExports: {
     saveStaffContact: (/** @type {any[]} */ ...a) => { written.push(['save', ...a]); return saveNext ? saveNext.promise : Promise.resolve(); },
     deleteStaffContact: (/** @type {any[]} */ ...a) => { written.push(['remove', ...a]); return removeNext ? removeNext.promise : Promise.resolve(); },
     resetMemberPassword: (/** @type {any[]} */ ...a) => { written.push(['reset', ...a]);
-        return resetNext ? resetNext.promise : Promise.resolve({ revoked: true, stamped: true, notified: true }); },
+        return resetNext ? resetNext.promise : Promise.resolve({ revoked: true, notified: true }); },
     getResetRequests: async () => { requestReads += 1; const r = typeof requestsNext === 'function' ? requestsNext() : requestsNext; if (r instanceof Error) throw r; return r; },
     clearResetRequest: async () => {},
 } });
@@ -201,7 +201,7 @@ describe('an answer that lands while the grade filter hides the member is said w
         const pressed = rowOf().querySelector('.btn-acct-reset').fire('click');
         await drain();
         await chooseGrade(OTHER_GRADE);
-        resetNext.resolve({ revoked: true, stamped: true, notified: true });
+        resetNext.resolve({ revoked: true, notified: true });
         await pressed; await drain();
         assert.match(note().textContent, /is waiting on their row/);
         await chooseGrade('');
@@ -264,7 +264,7 @@ describe('an answer that lands while the grade filter hides the member is said w
         await chooseGrade('');
         assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Resetting…', 'a redraw mid-reset drew a Reset ready to press');
         assert.equal(rowOf().querySelector('.btn-acct-reset').disabled, true);
-        resetNext.resolve({ revoked: true, stamped: true, notified: true });
+        resetNext.resolve({ revoked: true, notified: true });
         await pressed; await drain();
         assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Reset ✓');
     });
@@ -283,7 +283,7 @@ describe('the page\'s re-read waits for what is still out', () => {
         assert.equal(rowOf(), before, 'the list was redrawn under a reset still being sent');
         assert.ok(workHeld().some(w => w.name === 'a password reset' && w.state === 'saving'), 'its answer is on this card alone: an update\'s reload waits for it');
         assert.match(rowOf().querySelector('.acct-pw').textContent, /Own/);
-        resetNext.resolve({ revoked: true, stamped: true, notified: true });
+        resetNext.resolve({ revoked: true, notified: true });
         await pressed; await drain();
         assert.equal(rowOf().querySelector('.acct-pw').textContent, 'Default');
         assert.ok(!workHeld().some(w => w.name === 'a password reset'), 'answered, it holds nothing');

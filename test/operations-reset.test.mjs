@@ -22,7 +22,7 @@ import { buildAccountCalls } from '../account-calls.js';
 import { createRowLedger, paintReset } from '../operations-account-row.js';
 
 const NAME = 'A. Member';
-const LANDED = Object.freeze({ success: true, revoked: true, stamped: true, notified: true });
+const LANDED = Object.freeze({ success: true, revoked: true, notified: true });
 /** What firebase-client.js's resetMemberPassword throws for a non-2xx answer. */
 const answered = (/** @type {number} */ status, /** @type {string} */ body) => new Error(`Server responded ${status}: ${body}`);
 

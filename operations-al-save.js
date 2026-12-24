@@ -62,7 +62,7 @@
  */
 import { planPerson, saveTotals, recordsAfter, saveRefusal, parseDayKey, isAbsenceQuestion, isShiftQuestion,
     isReplacedQuestion, questionKinds, carryAnswers, januaryDays, ANSWERS_BY_KIND, WRITING_ANSWERS } from './al-leave-plan.js';
-import { judgeUploads, logLists, logFields, landedWrites, changedDays, logCounts, landedAllowances, oldestKeptLogYear } from './al-leave-log.js';
+import { judgeUploads, logLists, logFields, landedWrites, changedDays, logCounts, landedAllowances } from './al-leave-log.js';
 import { readAllowanceRows } from './al-allowance-read.js';
 import { withStoredAllowance } from './al-allowance-figures.js';
 import { saveLeavePlans, readMemberRecords, newUploadLogId, writeUploadLog, pruneUploadLogs, undoUpload, preloadSaveStore,
@@ -617,7 +617,7 @@ async function runSave(ctx) {
  * @returns {Promise<string[]>}
  */
 async function recordSave(ctx, { id, startedAt, chosen, reread, exclude, attempted, unconfirmed, allowanceRows }) {
-    const { file, people, hooks } = ctx;
+    const { file, people } = ctx;
     const savedBy = /** @type {string} */ (ctx.me);
     const mine = { plans: chosen, recordsByName: reread, savedBy, uploadId: id, exclude, attempted, unconfirmed, allowanceRows };
     if (!landedWrites(mine).size && !landedAllowances(mine).length) return [];
@@ -632,8 +632,7 @@ async function recordSave(ctx, { id, startedAt, chosen, reread, exclude, attempt
         _pending.push({ digest: file.digest, id, plans: chosen, me: savedBy, exclude, attempted, unconfirmed, startedAt });
         return changedDays(lists) ? [SAVE_WORDS.notRecordedYet] : [];
     }
-    // Every log the oldest saveable sheet's check still reads is kept (al-leave-log.js → `oldestKeptLogYear`).
-    void pruneUploadLogs(oldestKeptLogYear(hooks.today()));
+    void pruneUploadLogs();
     return changedDays(lists) ? [SAVE_WORDS.recorded] : [];
 }
 

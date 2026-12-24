@@ -177,9 +177,9 @@ export function isFetchTimeout(/** @type {unknown} */ err) {
  */
 export const serverError = (status, body) => new Error(`Server responded ${status}: ${body}`);
 
-/** @param {any} err @returns {{ status: number, body: string }|null} */
+/** @param {unknown} err @returns {{ status: number, body: string }|null} */
 export function serverAnswer(err) {
-    const m = /^Server responded (\d{3}): ([\s\S]*)$/.exec(String(err?.message ?? ''));
+    const m = /^Server responded (\d{3}): ([\s\S]*)$/.exec(String(/** @type {{ message?: unknown }|null|undefined} */ (err)?.message ?? ''));
     return m ? { status: Number(m[1]), body: m[2] } : null;
 }
 

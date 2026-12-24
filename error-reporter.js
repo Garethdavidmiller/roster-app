@@ -32,7 +32,7 @@ import { APP_VERSION } from './roster-data.js';
 import { logClientError, auth } from './firebase-client.js';
 import { lsGet } from './ls.js';
 import { AUTH_KEY } from './session.js';
-import { shouldReport, DIAGNOSTIC_PREFIX, errorContext, isMidLoadUpdateError } from './client-errors.js';
+import { ERROR_CAPS, shouldReport, DIAGNOSTIC_PREFIX, errorContext, isMidLoadUpdateError } from './client-errors.js';
 import { originLabel } from './usage-stats.js';
 import { SLOW_SAVE_EVENT } from './slow-save.js';
 import { isStandalone } from './display-mode.js';
@@ -115,7 +115,7 @@ function _report(err, src = '', early = false) {
             return;
         }
         if (!diagnostic) _written++;
-        _write(message, stackText.slice(0, 800), early);
+        _write(message, stackText.slice(0, ERROR_CAPS.stack), early);
     } catch {
         // Never surface a secondary error from the reporter.
     }
@@ -135,15 +135,15 @@ function _write(message, stack, early = false) {
         let memberName = 'unknown';
         try {
             const name = JSON.parse(lsGet(AUTH_KEY) ?? 'null')?.name;
-            if (typeof name === 'string' && name) memberName = name.slice(0, 100);
+            if (typeof name === 'string' && name) memberName = name.slice(0, ERROR_CAPS.memberName);
         } catch { /* corrupt blob → 'unknown', still report */ }
-        const page       = (location.pathname.replace(/^.*\//, '') || 'index.html').slice(0, 100);
+        const page       = (location.pathname.replace(/^.*\//, '') || 'index.html').slice(0, ERROR_CAPS.page);
 
         let context = '';
         // An update that arrived mid-load is labelled, not dropped (isMidLoadUpdateError).
         try { context = errorContext({ address: originLabel(location.hostname), installed: isStandalone(), early, midLoad: isMidLoadUpdateError(message) }); }
         catch { /* a record without its context is still a record */ }
-        logClientError({ memberName, page, message: message.slice(0, 300), stack, appVersion: APP_VERSION, userAgent: navigator.userAgent.slice(0, 150), context });
+        logClientError({ memberName, page, message: message.slice(0, ERROR_CAPS.message), stack, appVersion: APP_VERSION, userAgent: navigator.userAgent.slice(0, ERROR_CAPS.userAgent), context });
     } catch {
         // Never surface a secondary error from the reporter.
     }

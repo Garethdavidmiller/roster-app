@@ -441,7 +441,7 @@ export async function initAccountStatus() {
         const outcome = resetOutcome(name, result, { lostDevice });
         if (outcome) {
             console.warn('[Operations] resetMemberPassword partial for', name,
-                         { revoked: result?.revoked, stamped: result?.stamped, notified: result?.notified, lostDevice: result?.lostDevice });
+                         { revoked: result?.revoked, notified: result?.notified, lostDevice: result?.lostDevice });
             report(name, outcome);   // the reset itself already succeeded
         }
         // Reset SUCCEEDED, and the receipt is KEPT for a row the filter hid. The status re-read is best-effort: if it
