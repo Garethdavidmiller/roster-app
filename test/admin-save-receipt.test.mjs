@@ -174,6 +174,7 @@ test('dayWords and changeWords say a day the way a member reads it', async () =>
     assert.equal(dayWords('RD'), 'Rest day');
     assert.equal(dayWords('OFF'), 'Rest day');
     assert.equal(dayWords('AL'), 'Annual Leave');
+    assert.equal(dayWords('SPARE'), 'Spare');
     assert.equal(dayWords('SICK'), 'Absent', 'never "sick" in staff copy');
     assert.equal(dayWords('RDW 09:00-17:00'), 'RDW 09:00–17:00');
     assert.equal(dayWords('TRG 09:00-17:00'), 'Training 09:00–17:00');
