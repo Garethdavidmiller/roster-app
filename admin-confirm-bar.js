@@ -49,11 +49,8 @@
  *   | { batch?: undefined, owner: Exclude<BarOwner, 'week'>, resume: () => void })} BarQuestion
  */
 /** What the bar says when the booking now fits. "Go ahead", not "record it": a delete asks this bar too. */
-const RECHECK_FITS = Object.freeze({ msg: 'Now checked against the clerks’ leave sheet: within the allowance',
+const RECHECK_FITS = Object.freeze({ msg: 'Checked again: this is now within the allowance',
     sub: 'Select Save anyway to go ahead, or Cancel.' });
-/** …and when the leave ON RECORD changed: never claim a check of the sheet that did not happen. */
-const RECHECK_FITS_RECORDS = Object.freeze({ msg: 'Checked again on the leave now on record: within the allowance',
-    sub: RECHECK_FITS.sub });
 
 /**
  * Build the bar's controller and wire its two buttons.
@@ -73,7 +70,7 @@ const RECHECK_FITS_RECORDS = Object.freeze({ msg: 'Checked again on the leave no
  *     no button on a tap). `beforeShow` — an earlier success line's fade must not take the question down.
  *     `keyTarget` — where Escape is heard. `receipt` — the week grid's receipt line.
  * @returns {{ show: (q: BarQuestion) => void,
- *            hide: (onlyFor?: BarOwner) => void, owner: () => BarOwner|null, recheck: (cause?: 'figures'|'records') => void }}
+ *            hide: (onlyFor?: BarOwner) => void, owner: () => BarOwner|null, recheck: () => void }}
  */
 export function createConfirmBar(deps) {
     const { bar, msgEl, subEl, saveAnywayBtn, cancelBtn } = deps;
@@ -155,14 +152,13 @@ export function createConfirmBar(deps) {
     }, true);
 
     /** Ask the showing question again and say its answer. A bar that is down, or whose asker handed no re-check, is
-     *  left as it is. `cause` only chooses the words for "now fits". @param {'figures'|'records'} [cause] */
-    function recheck(cause = 'figures') {
+     *  left as it is. */
+    function recheck() {
         if (!again) return;
         let q;
         try { q = again(); } catch (err) { console.error('[Admin] re-check failed:', err); return; }
-        const fits = cause === 'records' ? RECHECK_FITS_RECORDS : RECHECK_FITS;
-        msgEl.textContent = q ? q.headline : fits.msg;
-        subEl.textContent = q ? q.detail : fits.sub;
+        msgEl.textContent = q ? q.headline : RECHECK_FITS.msg;
+        subEl.textContent = q ? q.detail : RECHECK_FITS.sub;
     }
 
     return { show, hide, owner: () => owner, recheck };

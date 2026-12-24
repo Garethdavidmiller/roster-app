@@ -248,14 +248,14 @@ const {
     validateShiftRules,
     buildMemberDateMap,
     isWorkingDate,
-    setAllOverrides: _setCacheOnly,
     getAllOverrides,
     recordRangeOverrides,
     executeSave,
     loadOverrides,
     _hasStagedEdits,
 } = await import('../admin-overrides.js');
-// A test seam the app never asks, so it is imported from its own module, not the Change-a-Shift surface.
+// Test seams the app never asks, so they are imported from their own module, not the Change-a-Shift surface.
+const { setAllOverrides: _setCacheOnly } = await import('../admin-override-store.js');
 const { isOverrideCacheLoaded } = await import('../admin-override-store.js');
 
 /**

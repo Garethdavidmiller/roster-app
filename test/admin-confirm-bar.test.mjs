@@ -215,27 +215,13 @@ describe('a question asked on figures the page had not got is asked again when t
         assert.deepEqual([t.els.msg.textContent, t.els.sub.textContent], ['Over by 1', '23 of 22']);
         answer = null;
         t.bar.recheck();
-        assert.equal(t.els.msg.textContent, 'Now checked against the clerks’ leave sheet: within the allowance');
+        assert.equal(t.els.msg.textContent, 'Checked again: this is now within the allowance',
+            'the figures arriving and the records changing (owner, 16 Dec 2026) both ask again, so the words claim neither');
         assert.equal(t.els.sub.textContent, 'Select Save anyway to go ahead, or Cancel.');
         assert.ok(visible(t.els), 'the bar stays: nothing is saved that was not pressed for');
         assert.equal(t.saved.length, 0);
         await t.els.anyway.press();
         assert.equal(t.saved.length, 1, 'and the press saves the held batch');
-    });
-
-    // Owner, 16 Dec 2026: a question up while the leave ON RECORD changes (a range booked, a day deleted) is asked again
-    // too — and when it now fits, the bar must not claim a check of the clerks' sheet that did not happen.
-    it('asked again because the RECORDS changed: a booking that now fits says so in words of its own', () => {
-        const t = setUp();
-        /** @type {any} */ let answer = { headline: 'Over by 2', detail: '34 of 32' };
-        t.bar.show({ msg: 'Over by 3', sub: '35 of 32', batch: { toSave: [1], toDelete: [] }, recheck: () => answer });
-        t.bar.recheck('records');
-        assert.deepEqual([t.els.msg.textContent, t.els.sub.textContent], ['Over by 2', '34 of 32']);
-        answer = null;
-        t.bar.recheck('records');
-        assert.equal(t.els.msg.textContent, 'Checked again on the leave now on record: within the allowance');
-        assert.equal(t.els.sub.textContent, 'Select Save anyway to go ahead, or Cancel.');
-        assert.ok(visible(t.els), 'still held: nothing is saved that was not pressed for');
     });
 
     it('a bar that is down, or asked with no re-check, is left alone', () => {
@@ -258,7 +244,7 @@ describe('a question asked on figures the page had not got is asked again when t
         const t = setUp();
         t.bar.show({ msg: 'Over by 1', sub: '33 of 32', batch: { toSave: [{ date: '2026-11-02' }], toDelete: [] },
             recheck: () => { throw new Error('the records changed shape'); } });
-        assert.doesNotThrow(() => t.bar.recheck('records'));
+        assert.doesNotThrow(() => t.bar.recheck());
         assert.deepEqual([t.els.msg.textContent, t.els.sub.textContent], ['Over by 1', '33 of 32'], 'the question is as it was asked');
         assert.ok(visible(t.els), 'and still up');
         assert.equal(logged.mock.callCount(), 1, 'the failure is logged for the developer, not shown');

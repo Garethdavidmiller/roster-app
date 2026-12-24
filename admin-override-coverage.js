@@ -120,3 +120,21 @@ export function mergeCappedRead(docs, fresh, members) {
         && String(d.date ?? '') <= oldest);
     return [...fresh, ...kept];
 }
+
+/** A failed read's way back: Saved Changes' ↻ Try again, never a reload, which throws away what is staged in the week
+ *  grid. */
+const RETRY_LINE = 'Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again.';
+
+/**
+ * Why nothing can be saved, or said, about a member whose records have not been read: offline, a failed read, or one
+ * still out. ONE set of words for the week grid and both range cards.
+ * @param {boolean} failed did their last load fail (`loadFailedFor`)?
+ * @param {{ act?: string, preview?: boolean }} [o] `act`: what to do again once connected. `preview`: a line that
+ *   redraws itself when the read lands, so it asks nothing of the reader.
+ * @returns {string}
+ */
+export function unreadLine(failed, { act = 'try again', preview = false } = {}) {
+    if (globalThis.navigator?.onLine === false) return `You’re offline, so this member’s saved changes can’t be checked — reconnect, then ${act}.`;
+    if (failed) return RETRY_LINE;
+    return preview ? 'Loading this member’s saved changes…' : 'Still loading this member’s saved changes — try again in a moment.';
+}

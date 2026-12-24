@@ -25,6 +25,7 @@ const page = { inFlight: false, weekHeld: false };
 /** The allowance wait, released by hand. @type {{ promise: Promise<any>, release: (v?: any) => void }} */ let figures;
 /** @type {any[][]} */ let committed = [];
 /** Whether this member's records were read. */ let authority = true;
+/** Whether their last read failed. */ let loadFailed = false;
 /** What each planning of the batch was handed. @type {any[]} */ let planned = [];
 /** The allowance figures' state as the planner is asked it. @type {'loaded'|'checking'|'stale'|'unchecked'} */ let figState = 'checking';
 /** The member's day map and the collected rest-day answers: the planner must be handed THESE, not copies or blanks. */
@@ -69,6 +70,7 @@ mock.module('../admin-overrides.js', {
 mock.module('../admin-override-store.js', {
     namedExports: {
         allowanceFiguresState: () => figState,
+        loadFailedFor: () => loadFailed,
         allowanceFiguresHeld: () => false,
         whenAllowanceFigures: () => { order.push('waiting for the allowance'); return figures.promise; },
     },
@@ -102,7 +104,7 @@ function build() {
 }
 
 beforeEach(() => {
-    order = []; committed = []; figures = held(); authority = true; planned = []; figState = 'checking';
+    order = []; committed = []; figures = held(); authority = true; loadFailed = false; planned = []; figState = 'checking';
     ruleErrors = []; ruleCalls = []; changedUnder = []; plan = { skipped: [], keptLeave: [], overage: null }; asked = [];
     collected = [{ memberName: WHO, date: '2026-12-08', type: 'annual_leave', value: 'AL' }];
     page.inFlight = false; page.weekHeld = false;
@@ -135,6 +137,15 @@ describe('Save holds the week still from the press', () => {
         assert.equal(committed.length, 0, 'nothing written');
         assert.equal(page.weekHeld, false, 'the week is live again');
         assert.equal(page.inFlight, false);
+    });
+
+    // Audit, 24 Dec 2026: a read that had FAILED was called "Still loading… try again in a moment", which no moment cures.
+    it('a member whose read failed is told how to read them again, not to wait', async () => {
+        const { save, errors } = build();
+        authority = false; loadFailed = true;
+        figures.release('unchecked');
+        await save();
+        assert.match(errors[0], /^Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again\./);
     });
 });
 

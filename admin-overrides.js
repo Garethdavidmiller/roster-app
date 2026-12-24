@@ -10,11 +10,10 @@
 
 import { teamMembers, getBaseShift } from './roster-data.js';
 import { parseISODate } from './date-format.js';
-import { shouldReplaceOverride, buildOverrideWrite, buildOverrideCacheRecord, nextLeaveYear, chunkByWrites,
-         parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
+import { winnersByDate, buildOverrideWrite, buildOverrideCacheRecord, nextLeaveYear, chunkByWrites } from './override-utils.js';
 import { manualOverrideId } from './override-id.js';
 import { db, doc, serverTimestamp, auth, writeWithClaimRetry, COLLECTIONS } from './firebase-client.js';
-import { saveFailureMessage } from './claim-retry.js';
+import { saveFailureMessage, SIGNED_OUT_LINE } from './claim-retry.js';
 import { sessionReady } from './session.js';
 import { replacedTypeOnWrite, rangeWriteDates } from './al-swapped-days.js';
 import { rangeSundayCorrections } from './admin-al-projection.js';
@@ -24,21 +23,21 @@ import { withSlowSaveNotice } from './slow-save.js';
 import { drawnRecords, drawnDays, sendingEntries } from './admin-week-row-state.js';
 import { formatDisplay, namedDays, addDays } from './admin-period-dates.js';
 import { initOwnWrite, syncWeekAfterOwnWrite } from './admin-own-write.js';
-import { TYPES, PILL_TYPES } from './admin-shift-types.js';
+import { TYPES, PILL_TYPES, rowValueText } from './admin-shift-types.js';
+import { unreadLine } from './admin-override-coverage.js';
 import { initSavedChanges, renderTable, resetTableMemberFilter } from './admin-saved-changes.js';
 import { initWeekEditor, renderWeekGrid, buildWeekGridInto, updateWeekNavLabel, updateSaveBtn,
          resetStagedRows, _hasStagedEdits, setSaveInFlight, isSaveInFlight, sendingDays, NOT_ON_ROSTER_LINE } from './admin-week-editor.js';
 import { resetBulkPills, bulkWorkOnScreen } from './admin-bulk-bar.js';
 import { stagedDayChanges } from './admin-day-change.js';
-export { TYPES, PILL_TYPES, renderTable, resetTableMemberFilter,
-         renderWeekGrid, buildWeekGridInto, updateWeekNavLabel, updateSaveBtn, resetBulkPills, _hasStagedEdits, setSaveInFlight, isSaveInFlight, sendingDays,
+export { PILL_TYPES, renderTable, resetTableMemberFilter,
+         renderWeekGrid, updateWeekNavLabel, updateSaveBtn, resetBulkPills, _hasStagedEdits, setSaveInFlight, isSaveInFlight, sendingDays,
          NOT_ON_ROSTER_LINE };
 // All but `isOverrideCacheLoaded`, a test seam nothing in the app asks.
-import { initOverrideStore, getAllOverrides, setAllOverrides, removeFromCache, mergeWritten,
+import { initOverrideStore, getAllOverrides, removeFromCache, mergeWritten,
          whenOverridesReady, whenLoadSettled, hasOverrideAuthorityFor,
          loadOverrides, ensureMemberLoaded, idsReplacedBy, withManualDuplicates, commitChecked } from './admin-override-store.js';
-export { initOverrideStore, getAllOverrides, setAllOverrides, removeFromCache,
-         whenOverridesReady, whenLoadSettled, hasOverrideAuthorityFor,
+export { getAllOverrides, removeFromCache, whenOverridesReady, hasOverrideAuthorityFor,
          loadOverrides, ensureMemberLoaded };
 
 let _currentUser      = '';
@@ -57,13 +56,7 @@ let _markChanged      = () => {};
  * @returns {Map<string, any>}
  */
 export function buildMemberDateMap(memberName) {
-    const map = new Map();
-    for (const o of getAllOverrides()) {
-        if (o.memberName !== memberName) continue;
-        const existing = map.get(o.date);
-        if (!existing || shouldReplaceOverride(existing, o)) map.set(o.date, o);
-    }
-    return map;
+    return winnersByDate(getAllOverrides(), memberName);
 }
 
 // Re-exported so every call site is unchanged.
@@ -183,9 +176,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
 
     const blocked = await writeBlock(/** @type {string[]} */ ([...new Set([memberName, ...toSave.map(e => e.memberName)].filter(Boolean))]));
     if (blocked) {
-        _showError(blocked === 'auth/session-expired' ? "You’ve been signed out — please sign in again."
-            : globalThis.navigator?.onLine === false ? "You’re offline, so this member’s saved changes can’t be checked — reconnect, then save."
-            : "Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again.");
+        _showError(blocked === 'auth/session-expired' ? SIGNED_OUT_LINE : unreadLine(true, { act: 'save' }));
         // Before the try/finally, so the button is restored here.
         if (saveBtn) { saveBtn.textContent = 'Save changes'; }
         setSaveInFlight(false);
@@ -240,11 +231,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
             // An Other day's value is raw grammar (`TRG RDW 09:00-17:00`): name it by its full word.
             describe: e => {
                 if (TYPES[e.type]?.fixed) return TYPES[e.type].label;
-                if (e.type === 'other') {
-                    const o = parseOtherValue(e.value);
-                    const word = OTHER_FLAVOURS[o?.flavour ?? '']?.full ?? 'Other';
-                    return [word, o?.rdw ? 'RDW' : '', o?.time || ''].filter(Boolean).join(' ');
-                }
+                if (e.type === 'other') return rowValueText(e.type, e.value) || 'Other';
                 return `${TYPES[e.type]?.label ?? e.type}${e.value ? ' ' + e.value : ''}`;
             },
         });
@@ -288,13 +275,8 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
 export function getEffectiveShift(memberName, dateISO, batch, toDelete = []) {
     const inBatch = batch.find(e => e.date === dateISO);
     if (inBatch) return inBatch.value;
-    let best = null;
-    for (const o of getAllOverrides()) {
-        if (o.memberName !== memberName || o.date !== dateISO) continue;
-        if (toDelete.includes(o.id)) continue;
-        if (!best || shouldReplaceOverride(best, o)) best = o;
-    }
-    if (best) return best.value;
+    const saved = winnersByDate(getAllOverrides().filter(o => o.date === dateISO && !toDelete.includes(o.id)), memberName).get(dateISO);
+    if (saved) return saved.value;
     const member = teamMembers.find(m => m.name === memberName);
     return member ? getBaseShift(member, parseISODate(dateISO)) : 'RD';
 }

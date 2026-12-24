@@ -25,6 +25,7 @@ mock.module('../firebase-client.js', {
 mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve() } });
 /** What the planner answers, and every question it was asked. @type {any} */ let _overage = null;
 /** @type {any[]} */ let _planned = [];
+let _figures = 'loaded';
 mock.module('../admin-al-week-save.js', {
     namedExports: { planAlDelete: (/** @type {any} */ args) => { _planned.push(args); return _overage; } },
 });
@@ -66,7 +67,7 @@ function held() {
 
 function build({ sessionReady = Promise.resolve(), signedIn = () => true, cleared = () => /** @type {string[]} */ ([]) } = {}) {
     return createPeriodDelete({
-        getOverrides: () => overrides, members: [{ name: WHO }], isRestGap: () => false, isRead: () => true,
+        getOverrides: () => overrides, members: [{ name: WHO }], isRestGap: () => false, isRead: () => true, figuresState: () => _figures, figuresHeld: () => _figures === 'stale',
         showConfirm: (q) => { confirms.push(q); },
         sessionReady, signedIn,
         commit: (shown) => { commits.push(shown); order.push('commit'); return commit(shown); },
@@ -78,6 +79,7 @@ function build({ sessionReady = Promise.resolve(), signedIn = () => true, cleare
 }
 
 beforeEach(() => {
+    _figures = 'loaded';
     overrides = [leave('2026-11-02'), leave('2026-11-03')];
     order = []; commits = []; confirms = []; toasts = []; _planned = []; _overage = null;
     commit = async () => {};
@@ -176,17 +178,20 @@ describe('a period delete', () => {
     });
 
     // As the week grid's save asks it: on the clerks' figures as the page holds them, and asked again when they
-    // arrive (admin-confirm-bar.js → `recheck`). This page has read none, so the real store says they are unchecked.
+    // arrive (admin-confirm-bar.js → `recheck`). Here the page holds an earlier read of them, and the latest by the re-check.
     it('asks on the clerks\' figures as the page holds them, and hands the bar the same question as its re-check', async () => {
         _overage = { headline: 'Q. Tester’s 2027 allowance couldn’t be checked against the clerks’ leave sheet', detail: 'By the app’s own figure' };
+        _figures = 'stale';
         const del = build(), fb = fakeEl(), btn = fakeEl();
         await del('annual_leave', WHO, '2026-11-02', '2026-11-03', fb, btn, 2, { resume: () => {} });
-        assert.deepEqual(_planned.map(p => [p.figuresUnchecked, p.figuresLastChecked]), [[true, false]], 'nothing read: unchecked');
+        assert.deepEqual(_planned.map(p => [p.figuresUnchecked, p.figuresLastChecked]), [[true, true]], 'an earlier read: unchecked, and last checked');
         const recheck = confirms[0].recheck;
         assert.equal(typeof recheck, 'function', 'the bar is handed a re-check');
         overrides = [...overrides, leave('2026-11-04')];   // the cache moved on while the bar was up
+        _figures = 'loaded';
         _overage = null;
         assert.equal(recheck(), null, 'its answer is the planner\'s, asked again');
+        assert.equal(_planned[1].figuresUnchecked, false, 'on the figures held by then');
         assert.deepEqual(_planned[1].rows.map((/** @type {any} */ o) => o.date), ['2026-11-02', '2026-11-03'], 'about the rows shown at the tap');
         assert.equal(_planned[1].overrides, overrides, 'against the records the page holds now');
         assert.deepEqual(commits, [], 'a re-check deletes nothing');

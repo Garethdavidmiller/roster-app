@@ -25,8 +25,8 @@ import { isBeforeMemberStart, christmasDayName } from './override-utils.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
 import { createRangeBookingSection } from './admin-range-booking.js';
 import { getAllOverrides } from './admin-overrides.js';
-import { projectAbsenceRange, lieuGoesWords, alsoNote } from './admin-al-projection.js';
-import { formatDisplay, namedDays } from './admin-period-dates.js';
+import { projectAbsenceRange, lieuGoesWords, alsoNote, replacedWords } from './admin-al-projection.js';
+import { formatDisplay, namedDays, keepWholeHtml } from './admin-period-dates.js';
 import { TYPES } from './admin-shift-types.js';
 
 const esc = escapeHtml;
@@ -104,10 +104,9 @@ export function initSickSection({
         // one working day is left alone records nothing, and Save is off. And the allowance they leave the member, by
         // the one rule (header).
         project: ({ member, dates, memberObj, ovByDate }) => {
-            const absence = projectAbsenceRange({ member: memberObj, memberName: member, overrides: getAllOverrides(), ovByDate, dates,
+            return projectAbsenceRange({ member: memberObj, memberName: member, overrides: getAllOverrides(), ovByDate, dates,
                 // Only 'loaded' is trusted: otherwise a day in lieu taken back is warned about.
                 figuresUnchecked: !!allowance && allowance.state() !== 'loaded', figuresLastChecked: !!allowance?.held?.() });
-            return { ...absence, counts: { writing: absence.writing.length } };
         },
         renderReady: ({ member, dates, memberObj, memberOvByDate, rangeStr, projection: absence, sundays = [], sundayNote = '' }) => {
             // The count and the days left alone are read from the writer's own rule, never recounted here.
@@ -122,7 +121,8 @@ export function initSickSection({
             const early    = left.filter(d => !xmas.includes(d) && isBeforeMemberStart(memberObj, parseISODate(d))).length;
             const rest     = left.length - xmas.length - early;
             const days     = [...new Set(xmas.map(christmasDayName))];
-            const parts    = [...(rest > 0 ? [`${rest} rest day${rest > 1 ? 's' : ''} skipped`] : []),
+            const replaced = replacedWords({ writing: absence.writing, ovByDate: memberOvByDate, type: 'sick' });
+            const parts    = [...replaced.map(w => keepWholeHtml(w)), ...(rest > 0 ? [`${rest} rest day${rest > 1 ? 's' : ''} skipped`] : []),
                 ...(early > 0 ? [`${early} day${early > 1 ? 's' : ''} skipped before the start date`] : []),
                 ...(sundayNote ? [sundayNote] : []), ...(days.length ? [`${days.join(' and ')} skipped`] : []),
                 ...restDayHeldWords(kept, memberOvByDate),

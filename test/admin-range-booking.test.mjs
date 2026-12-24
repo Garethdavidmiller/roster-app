@@ -628,7 +628,7 @@ describe('what the admin is told', () => {
 
     test('Change a Shift jumps to the first day WRITTEN, not to a rest day the range started on', async () => {
         _restDays = new Set(['2026-10-03', '2026-10-04']);
-        for (const cfg of [{}, { project: () => ({ writing: ['2026-10-05', '2026-10-06'], counts: { writing: 2 } }) }]) {   // Absent's card, then leave's
+        for (const cfg of [{}, { project: () => ({ writing: ['2026-10-05', '2026-10-06'] }) }]) {   // Absent's card, then leave's
             _els = {};
             const { section, calls } = wire({ cfg });
             setRange(section, '2026-10-03', '2026-10-06');
@@ -680,11 +680,11 @@ describe('D. the range asks no rest-day question', () => {
     test('Save stays off when every day resolves to nothing written (review A2)', () => {
         // A rest day holding an absence passes `isWorkingDate` (its value is not a rest value), so the old
         // "any working day?" test armed Save for a range the projection writes nothing on.
-        let writing = 0;
-        const { section } = wire({ cfg: { project: () => ({ counts: { writing } }) } });
+        /** @type {string[]} */ let writing = [];
+        const { section } = wire({ cfg: { project: () => ({ writing }) } });
         setRange(section, REST, REST);
         assert.equal(el('alSaveBtn').disabled, true, 'nothing written: nothing to record');
-        writing = 1;
+        writing = [REST];
         section.updatePreview();
         assert.equal(el('alSaveBtn').disabled, false, 'one day written: one to record');
     });
@@ -741,6 +741,20 @@ describe('the receipt names the rest days it left alone', () => {
         assert.match(fb.textContent, new RegExp(`${rest} — rest day — no leave needed, nothing to record`),
             "the skipped day must be named, in the week grid's own words");
         assert.doesNotMatch(fb.textContent, new RegExp(`${work} — rest day`), 'the recorded day is not a rest day');
+    });
+
+    // Audit, 24 Dec 2026: a range replaced an absence, a training day or booked leave with no word, before or after.
+    test('a record the booking REPLACES is named in the receipt; the shift an upload put there is not', async () => {
+        const { work, rest } = /** @type {any} */ (pair);
+        const record = async (/** @type {any} */ ov) => {
+            _ovMap = new Map([[work, { id: 'old1', date: work, ...ov }]]);
+            const { section } = wire(realAlCfg);
+            setRange(section, work, rest);
+            await save();
+            return el('alFeedback').textContent;
+        };
+        assert.match(await record({ type: 'sick', value: 'SICK', source: 'manual' }), /Absent replaced on /);
+        assert.doesNotMatch(await record({ type: 'shift', value: '09:00-17:00', source: 'roster_import' }), /replaced/);
     });
 
     test('a rest day that ALREADY held leave is named as kept, not as clear (v23.93 wording)', async () => {
@@ -993,7 +1007,7 @@ describe('I. a message on the feedback line is never taken down by an earlier on
 
     test('a fade started elsewhere on the same line does not hide a receipt that names days', async () => {
         const { fadeFeedback } = await import('../feedback-line.js');
-        const { section } = wire({ cfg: { project: () => ({ counts: { writing: 1 }, answeredFree: ['2026-10-06'] }) } });
+        const { section } = wire({ cfg: { project: () => ({ writing: ['2026-10-05'], answeredFree: ['2026-10-06'] }) } });
         fadeFeedback(el('alFeedback'), 'feedback', 6000);    // the list below reported a delete
         setRange(section, '2026-10-05', '2026-10-06');
         await save();                                         // a receipt with a named day: no fade

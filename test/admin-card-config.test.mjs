@@ -166,6 +166,32 @@ describe('the Absence card', () => {
     });
 });
 
+// Audit, 24 Dec 2026: a range over days already changed replaced them and said nothing. Both cards name them beside Save.
+describe('a range over days that already hold something', () => {
+    const fixedCea = /** @type {any} */ ({ name: 'F. Fixture', role: 'CEA', rosterType: 'fixed', currentWeek: 1 });
+    const DATES = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'];   // Monday to Friday
+    const rec = (/** @type {string} */ type, /** @type {string} */ value, source = 'manual') => ({ memberName: 'F. Fixture', type, value, source });
+    const held = new Map([[DATES[0], rec('annual_leave', 'AL')], [DATES[1], rec('sick', 'SICK')],
+        [DATES[2], rec('other', 'TRG 09:00-17:00')], [DATES[3], rec('shift', '10:00-18:00')],
+        [DATES[4], rec('shift', '12:00-19:00', 'roster_import')]]);
+    const preview = (/** @type {any} */ cfg) => cfg.renderReady({ member: 'F. Fixture', dates: DATES, memberObj: fixedCea, memberOvByDate: held, rangeStr: '',
+        projection: cfg.project({ member: 'F. Fixture', dates: DATES, memberObj: fixedCea, ovByDate: held }) }).replace(/<[^>]+>/g, '');
+
+    test('the Absence card names the leave, the training day and the changed shift it replaces', () => {
+        const said = preview(sickCfg());
+        assert.match(said, /Annual Leave replaced on Mon 30 Nov/);
+        assert.match(said, /Training 09:00–17:00 replaced on Wed 2 Dec/);
+        assert.match(said, /Changed shift replaced on Thu 3 Dec/);
+        assert.doesNotMatch(said, /Tue 1 Dec|Fri 4 Dec/, 'not the day already absent, nor the shift an upload put there');
+    });
+
+    test('the leave card names the absence instead, and not the day already booked', () => {
+        const said = preview(alCfg());
+        assert.match(said, /Absent replaced on Tue 1 Dec/);
+        assert.doesNotMatch(said, /Annual Leave replaced/);
+    });
+});
+
 describe('the leave card', () => {
     test('writes annual leave', () => {
         const cfg = alCfg();

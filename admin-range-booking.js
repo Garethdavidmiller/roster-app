@@ -21,30 +21,15 @@ import { dayKindOn } from './christmas-leave.js';
 import { recordRangeOverrides, formatDisplay, buildMemberDateMap, isWorkingDate, isSaveInFlight, setSaveInFlight,
          hasOverrideAuthorityFor, getAllOverrides } from './admin-overrides.js';
 import { loadFailedFor, DELETE_REFUSED } from './admin-override-store.js';
+import { unreadLine } from './admin-override-coverage.js';
 import { keepWholeHtml, receiptListNode } from './admin-period-dates.js';
 import { buildRangePicker, getDateRange } from './admin-rangepicker.js';
 import { buildSaveReceipt } from './admin-save-receipt.js';
-import { rangeSundayCorrections, yearShiftWords, sundayShiftWords, bookingTally } from './admin-al-projection.js';
+import { rangeSundayCorrections, yearShiftWords, sundayShiftWords, bookingTally, replacedWords } from './admin-al-projection.js';
 import { holdFeedback, fadeFeedback } from './feedback-line.js';
 import { clearedDaysLine, withClearedDays } from './admin-own-write.js';
 import { setStatus } from './status-text.js';
-import { unconfirmedWriteLine, saveFailureMessage, signedOutLine, SIGNED_OUT_CODE } from './claim-retry.js';
-/** A failed read's way back: Saved Changes' ↻ Try again, never a reload, which throws away what is staged in the week
- *  grid. */
-const RETRY_LINE = 'Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again.';
-
-/**
- * Why a card cannot yet say anything about `member`'s records, in the week grid's words. The PREVIEW redraws itself
- * when the read lands, so it asks nothing of the reader; a refused click is told to press again.
- * @param {string} member @param {{ preview?: boolean }} [o] @returns {string}
- */
-function unreadLine(member, { preview = false } = {}) {
-    return globalThis.navigator?.onLine === false
-        ? "You’re offline, so this member’s saved changes can’t be checked — reconnect, then try again."
-        : loadFailedFor(member) ? RETRY_LINE
-            : preview ? "Loading this member’s saved changes…"
-            : "Still loading this member’s saved changes — try again in a moment.";
-}
+import { unconfirmedWriteLine, saveFailureMessage, signedOutLine, SIGNED_OUT_CODE, SIGNED_OUT_LINE } from './claim-retry.js';
 
 /** What a failed save says, by what went wrong. @param {unknown} err @returns {string} */
 function rangeFailureLine(err) {
@@ -59,8 +44,8 @@ function rangeFailureLine(err) {
         ? '⚠ Someone else has changed a day in this range, so it stopped part-way — some days are saved. The saved changes list has been refreshed; check it before trying again.'
         : '⚠ The connection dropped part-way — some days may already be saved. The saved changes list has been refreshed; check it before trying again.';
     // The records were never read, so recordRangeOverrides refused to write against an empty cache.
-    if (e.message === 'cache/load-failed') return `⚠ ${RETRY_LINE}`;
-    if (e.message === 'auth/session-expired') return "⚠ You’ve been signed out — please sign in again.";
+    if (e.message === 'cache/load-failed') return `⚠ ${unreadLine(true)}`;
+    if (e.message === 'auth/session-expired') return `⚠ ${SIGNED_OUT_LINE}`;
     // The week grid's own wording: `permission-denied` is a sign-in problem, not the connection.
     return '⚠ ' + saveFailureMessage(err);
 }
@@ -143,7 +128,7 @@ function writtenLines(receipt, planned, { sundayCount, cleared = [] }) {
  * @param {Function} [cfg.afterSave] After a successful save.
  * @param {(ctx: { member: string, dates: string[], memberObj: any, ovByDate: Map<string, any>|null })
  *   => any} [cfg.project]
- *   WHAT THIS SAVE WILL DO, given the stored state. Handed to `renderReady` as `projection`; its `counts.writing`
+ *   WHAT THIS SAVE WILL DO, given the stored state. Handed to `renderReady` as `projection`; its `writing`
  *   decides whether Save has anything to record. Omitted, the rest-day count decides.
  * @param {(ctx: { projection: any, memberObj: any, ovByDate: Map<string, any>|null, sundays: string[] })
  *   => { skipped: string[], keptLeave: string[] }} [cfg.skippedDays]
@@ -220,7 +205,7 @@ export function createRangeBookingSection(cfg) {
         const workDays = dates.length - restCount;
         const projection = cfg.project ? cfg.project({ member, dates, memberObj, ovByDate }) : null;
         // A rest day holding an absence passes `isWorkingDate` but is skipped, so the projection's answer wins.
-        const toWrite = projection ? projection.counts.writing : workDays;
+        const toWrite = projection ? projection.writing.length : workDays;
         // Only ever alongside a day of the booking.
         const sundays = toWrite > 0 ? rangeSundayCorrections({ dates, memberObj, ovByDate }) : [];
         // For Change a Shift to show once saved: a range can start on a rest day the week before.
@@ -240,7 +225,7 @@ export function createRangeBookingSection(cfg) {
         if (rangeErr) { _setError(rangeErr); return; }
         // NO FIGURES FROM RECORDS THAT HAVE NOT BEEN READ (admin-override-coverage.js): an unread member's empty
         // slice would count no leave taken and skip a swapped-in day. The Save click refuses in the same state.
-        if (!hasOverrideAuthorityFor(member)) { _setEmpty(unreadLine(member, { preview: true })); return; }
+        if (!hasOverrideAuthorityFor(member)) { _setEmpty(unreadLine(loadFailedFor(member), { preview: true })); return; }
 
         const fromDisp = formatDisplay(dates[0]);
         const toDisp   = formatDisplay(dates[dates.length - 1]);
@@ -262,8 +247,8 @@ export function createRangeBookingSection(cfg) {
     }
 
     /**
-     * The days this save changes or leaves alone that its headline does not say, as receipt lines: the rest days
-     * skipped (.claude/rules/admin.md → "AL on a rest day"), named differently where leave already stands, the worked
+     * The days this save changes or leaves alone that its headline does not say, as receipt lines: what it replaced
+     * (`replacedWords`), the rest days skipped (.claude/rules/admin.md → "AL on a rest day"), named differently where leave already stands, the worked
      * Sundays set as rest days, and a card's own (`cfg.leftAloneLines`).
      *
      * From the SAME plan the click checked, and built BEFORE the write: "already holding leave" is a fact about the
@@ -280,7 +265,8 @@ export function createRangeBookingSection(cfg) {
         const lines = (/** @type {any} */ args) => buildSaveReceipt({ toSave: [], removed: [], memberName: member,
             formatDate: formatDisplay, describe: () => 'Sunday, set as a rest day', ...args }).lines;
         return {
-            leftAlone: [...(skipped.length ? lines({ skipped, keptLeave, fromRange: true }) : []), ...(cfg.leftAloneLines?.(plan.projection, plan.ovByDate) ?? [])],
+            leftAlone: [...replacedWords({ writing: plan.projection?.writing ?? [], ovByDate: plan.ovByDate, type: cfg.overrideType }),
+                ...(skipped.length ? lines({ skipped, keptLeave, fromRange: true }) : []), ...(cfg.leftAloneLines?.(plan.projection, plan.ovByDate) ?? [])],
             sundays: plan.sundays.length ? lines({ toSave: plan.sundays.map(date => ({ date, type: 'correction', value: 'RD' })) }) : [],
         };
     }
@@ -431,7 +417,7 @@ export function createRangeBookingSection(cfg) {
         if (!member || !dates || !dates.length) return;
 
         // Not on a record that has not been read (header).
-        if (!hasOverrideAuthorityFor(member)) { _say('error', `⚠ ${unreadLine(member)}`); return; }
+        if (!hasOverrideAuthorityFor(member)) { _say('error', `⚠ ${unreadLine(loadFailedFor(member))}`); return; }
         // NOR ON AN ALLOWANCE STILL BEING READ, which can arrive after the records: wait, bounded, locked as a save
         // is, then go on only for the member and range still on screen.
         const waited = cfg.allowance?.state() === 'checking';

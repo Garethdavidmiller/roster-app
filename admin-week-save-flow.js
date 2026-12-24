@@ -16,7 +16,8 @@
 import { teamMembers } from './roster-data.js';
 import { executeSave, validateShiftRules, formatDisplay, setSaveInFlight, whenOverridesReady, hasOverrideAuthorityFor,
     buildMemberDateMap, getAllOverrides, refusedLine } from './admin-overrides.js';
-import { allowanceFiguresState, allowanceFiguresHeld, whenAllowanceFigures } from './admin-override-store.js';
+import { allowanceFiguresState, allowanceFiguresHeld, whenAllowanceFigures, loadFailedFor } from './admin-override-store.js';
+import { unreadLine } from './admin-override-coverage.js';
 import { _syncAlSwap } from './admin-week-row-state.js';
 import { checkDayRules } from './admin-shift-rules.js';
 import { collectWeekRows, restDayRefusal } from './admin-week-collect.js';
@@ -58,9 +59,7 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         await whenOverridesReady();
         await whenAllowanceFigures();   // bounded; the allowance check must not run on figures still on their way
         // …and refuse unless THIS MEMBER's records were read (header).
-        if (!hasOverrideAuthorityFor(memberName)) return showError(globalThis.navigator?.onLine === false
-            ? "You’re offline, so this member’s saved changes can’t be checked — reconnect, then save."
-            : "Still loading this member’s saved changes — try again in a moment.");
+        if (!hasOverrideAuthorityFor(memberName)) return showError(unreadLine(loadFailedFor(memberName), { act: 'save' }));
 
         // THE 12-HOUR RULES: the longest shift and the shortest rest between two (admin-shift-rules.js).
         const ruleErrors = validateShiftRules(toSave, memberName, toDelete);
