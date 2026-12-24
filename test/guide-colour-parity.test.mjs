@@ -9,10 +9,8 @@
 //     so). If the brand tokens ever change, or a typo lands in the shell, the guides silently
 //     stop matching the app. This test pins them to the brand hex documented in
 //     .claude/rules/css-tokens.md → "Brand colours".
-//  2. guide-doc.css carries a full second shift-type palette (--sb-*). Its VALUES intentionally
-//     diverge from the app tokens (deep print-friendly shades — accepted drift, see the colours
-//     review; RDW excepted, held to the app's raspberry below), but the SET must stay complete: a missing entry would silently unstyle a shift
-//     badge in the printed guides.
+//  2. guide-shell.css draws the Staff Guide's badge key with COPIES of the app's shift colours (`.sb-*`), so the key
+//     names the badges the app draws. A copy is what stops matching, so each is held to the app's own token here.
 //
 // Part of `npm run test:hygiene`. Value changes here should be deliberate: if the brand hex
 // genuinely changes, update css-tokens.md's table AND this test in the same commit.
@@ -91,19 +89,18 @@ test('the legacy redirect stubs use the brand colours and the app\'s font stack'
     }
 });
 
-// RDW's print red (#c0392b) was not a deeper raspberry but another colour, so the Staff Guide's badge key showed
-// a red RDW badge the app never draws (28 Nov 2026). The guides cannot read shared.css, so the value is copied —
-// and held to the app's token here.
-test('guide-doc\'s RDW badge is the app\'s RDW colour', () => {
+// The guides cannot read shared.css, so the key's colours are copied — and held to the app's here, type by type. RDW was
+// once a print red (#c0392b): not a deeper raspberry but another colour, so the key showed a badge the app never draws
+// (28 Nov 2026). Each type's pair is the one the app's badge names (shared-cards.css → `.shift-badge.badge-*`).
+test('the Staff Guide\'s badge key wears the app\'s shift colours, type by type', () => {
     const app = readFileSync(new URL('./shared.css', REPO_ROOT_URL), 'utf8');
-    assert.ok(tokenValue(app, '--rdw'), 'shared.css has no --rdw this test can read');
-    assert.equal(tokenValue(doc, '--sb-rdw'), tokenValue(app, '--rdw'));
+    const PAIRS = { early: ['--orange', '--orange-text'], late: ['--blue-sky', null], night: ['--night', '--night'], spare: ['--purple', '--purple'],
+        rdw: ['--rdw', '--rdw-text'], al: ['--al', '--al-text'], absent: ['--absence', '--absence-text'], shift: ['--ot', '--ot-text'], other: ['--other', '--other-text'] };
+    for (const [type, [fill, ink]] of Object.entries(PAIRS)) {
+        const body = shell.match(new RegExp(`\\.sb-${type} \\{([^}]*)\\}`))?.[1] ?? '';
+        assert.ok(tokenValue(app, String(fill)), `premise: shared.css declares ${fill}`);
+        assert.equal(tokenValue(body, '--k'), tokenValue(app, String(fill)), `.sb-${type} is not the app's ${fill}`);
+        if (ink) assert.equal(tokenValue(body, '--ink'), tokenValue(app, ink), `.sb-${type}'s words are not the app's ${ink}`);
+    }
+    assert.match(shell, /\.sb-rest \{[^}]*background: white/, 'a rest day is an outline, as in the app');
 });
-
-test('guide-doc defines the complete --sb-* shift palette', () => {
-    const REQUIRED = ['early', 'late', 'night', 'rest', 'spare', 'rdw', 'al', 'absent', 'other'];
-    const missing = REQUIRED.filter(k => !tokenValue(doc, `--sb-${k}`));
-    assert.deepEqual(missing, [],
-        `guide-doc.css is missing --sb-* shift tokens: ${missing.join(', ')}`);
-});
-

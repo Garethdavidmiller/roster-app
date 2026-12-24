@@ -40,7 +40,6 @@
             font-family: var(--font-sans);
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
-            background: var(--primary-blue);
             min-height: 100vh;  /* Fallback for browsers without dvh support */
             min-height: 100svh;
             min-height: 100dvh; /* dvh avoids mobile browser chrome layout jump; overrides vh in modern browsers */
@@ -49,7 +48,6 @@
             /* Safe area insets through max(), so a notch or home bar never covers content; env() is 0 on
                other devices. Every screen breakpoint below that restates `padding` restates the max() too. */
             padding-top:    max(20px, env(safe-area-inset-top));
-            padding-bottom: max(20px, env(safe-area-inset-bottom));
             padding-left:   max(20px, env(safe-area-inset-left));
             padding-right:  max(20px, env(safe-area-inset-right));
             overflow-x: hidden; /* iOS 15 fallback */
@@ -66,10 +64,8 @@
             flex-direction: column;
         }
 
-        .header {
-            position: relative;
-        }
-        .header-right { display: flex; justify-content: flex-end; align-items: center; margin-left: auto; }
+        .header { position: relative; margin-bottom: 0; padding: 12px 16px 16px; gap: 12px; display: flex; align-items: center; padding-top: 8px; padding-bottom: 8px; }
+        .header-right { justify-content: flex-end; align-items: center; margin-left: auto; }
 
         .header h1 {
             left: 50%;
@@ -78,22 +74,41 @@
             color: white;
             margin: 0;
             font-weight: 700;
+            position: static;
+            transform: none;
+            width: auto;
+            max-width: none;
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-align: left;
+            font-size: var(--type-large);
+            letter-spacing: -0.02em;
+            line-height: 1.1;
         }
 
         .title-icon {
-            height: 32px;
-            width: 32px;
-            border-radius: 7px;
             object-fit: cover;
             cursor: pointer;
             pointer-events: auto;
             transition: transform var(--dur-fast) var(--ease-standard);
             /* Subtle ring — matches the sub-page header logos (shared.css .app-icon, v16.73). */
-            box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.22);
             /* Held, it opens iOS's image menu over the page (shared.css .app-icon has why). */
             -webkit-touch-callout: none;
             -webkit-user-select: none;
             user-select: none;
+            width: 34px;
+            height: 34px;
+            box-sizing: content-box;
+            padding: 5px;
+            margin: -5px;
+            border-radius: 15px;
+            box-shadow: none;
+            outline: 1px solid var(--on-navy-hairline);
+            outline-offset: -5px;
+            filter: drop-shadow(0 2px 4px color-mix(in srgb, black 35%, transparent));
         }
 
         @media (hover: hover) and (pointer: fine) {
@@ -101,8 +116,6 @@
         }
 
         .title-icon:active { transform: scale(var(--press-scale)); }
-        /* A Tab stop (it opens About) on the navy header: the burger's light ring, not the navy fallback. */
-        .title-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
 
         /* TODAY CELL PULSE — an animated gold glow only. No transform: scale: an enlarged cell overlapped its grid neighbours
            mid-animation, which read as jitter on mobile. THE SHADOW ITSELF IS ANIMATED, never a custom property it reads: Safari
@@ -127,16 +140,11 @@
         }
 
         .controls {
-            display: flex;
             flex-direction: column;
         }
 
         .controls-row {
-            display: flex;
-            gap: 8px;
-            align-items: center;
             justify-content: center;
-            width: 100%;
         }
 
         .control-group {
@@ -157,10 +165,10 @@
             flex-direction: column;
             align-items: center;
             --cg-gap: 2px;
-            /* THE MEMBER SELECT GIVES WAY, NOT THE MONTH ARROWS (at 320px the arrows hung off the edges):
-               the dropdown already ellipsises a long name. `min-width: 0` is the load-bearing half: a
-               flex item's default `min-width: auto` floors it at its min-content. */
-            flex-shrink: 1;
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            justify-content: flex-start;
         }
         /* THE SELECT MUST FOLLOW THE GROUP, or it overflows both arrows. `align-self: stretch`, NOT `max-width:
            100%` (a percentage against a shrink-to-fit parent resolves as `none` — calendar-controls-parity 3). One
@@ -195,9 +203,7 @@
         /* The bar's buttons (Team, AL, Travel, Admin, Pay) are `nav.sp-bar`'s, styled in index-loading.css. */
 
         .swipe-hint {
-            /* On the navy body canvas — on-navy (light) text, not the card greys. */
-            text-align: center; font-size: var(--type-badge); color: var(--on-navy-muted);
-            padding: 2px 12px 8px; opacity: 1;
+            /* On the navy body canvas — on-navy (light) text, not the card greys. */ opacity: 1;
             transition: opacity var(--dur-slower) var(--ease-standard);   /* calendar-swipe-hint.js reads this back (`dismissSwipeHint`), and hides the line once it has run */
             pointer-events: none; -webkit-user-select: none; user-select: none;
         }
@@ -212,37 +218,71 @@
            (`install-prompt.js`: only one is ever on screen). Its surface and colours are Satin's, index-loading.css. */
         .top-prompt {
             /* ── The one flag JS reads off this rule: these strips are MOBILE-ONLY, and `install-prompt.js`
-               must know before `preventDefault()` on `beforeinstallprompt`, or a desktop gets no offer at all.
-               One custom property both sides read, not the breakpoint written twice. */
+            must know before `preventDefault()` on `beforeinstallprompt`, or a desktop gets no offer at all.
+            One custom property both sides read, not the breakpoint written twice. */
             --prompt-available: 1;
-            display: flex; justify-content: space-between;
+            display: flex;
+            justify-content: space-between;
+            margin: 0;
+            padding: 16px 16px 14px;
+            border: 0;
+            border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+            background: var(--surface);
+            box-shadow: none;
+            color: var(--text-dark);
+            font-size: var(--type-label);
+            line-height: 1.4;
+            flex-wrap: wrap;
+            gap: 12px 8px;
+            align-items: stretch;
         }
         /* `min-width: 0` so a long line WRAPS instead of forcing the flex row wider than the page —
            the iOS variant below is two lines and would otherwise push the dismiss off the edge. */
-        .top-prompt-text { min-width: 0; }
+        .top-prompt-text { min-width: 0; flex: 1 1 100%; color: var(--text-dark); text-wrap: pretty; }
         /* The iOS second line: what to actually tap. `display: block` is what makes it a line of its own, which is exactly
            the trap page-visibility-parity.test.mjs guards — hence the companion `[hidden]` rule. */
-        .top-prompt-steps { display: block; }
+        .top-prompt-steps { display: block; margin-top: 4px; color: var(--text-mid); font-size: var(--type-small); }
         .top-prompt-steps[hidden] { display: none; }
         .top-prompt-action {
             cursor: pointer;
-            touch-action: manipulation; font-family: inherit; flex-shrink: 0;
+            touch-action: manipulation;
+            font-family: inherit;
             transition: transform var(--dur-fast) var(--ease-standard);
+            order: 2;
+            background: var(--primary-blue);
+            color: white;
         }
         .top-prompt-action:active { transform: scale(var(--press-scale)); }
         .top-prompt-dismiss {
-            border: none; font-family: inherit;
+            border: none;
+            font-family: inherit;
             cursor: pointer;
-            touch-action: manipulation; flex-shrink: 0; line-height: 1;
+            touch-action: manipulation;
+            flex-shrink: 0;
+            line-height: 1;
             min-height: 44px;
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            border-radius: 50%;
+            align-self: flex-start;
+            background: color-mix(in oklab, var(--primary-blue) 7%, white);
+            color: var(--primary-blue);
+            font-size: var(--type-body);
+            order: 1;
+            position: relative;
         }
         /* The notification strip's "Not now" (owner, 26 Nov 2026): a WORD, not a ✕, because it retires the
            offer for good and a ✕ reads as "hide this for now". A quiet text button. */
         .top-prompt-later {
             font-family: inherit;
             cursor: pointer;
-            touch-action: manipulation; flex-shrink: 0; white-space: nowrap;
+            touch-action: manipulation;
+            white-space: nowrap;
             align-self: center;
+            order: 1;
+            background: color-mix(in oklab, var(--primary-blue) 7%, white);
+            color: var(--primary-blue);
         }
 
         .controls select:focus-visible, .controls .fieldpick:focus-visible, .controls button:focus-visible {
@@ -250,14 +290,10 @@
             outline-offset: 2px;
             box-shadow: var(--focus-ring);
         }
-        /* Brighten the field to white when active (selects only — buttons keep their fill) */
-        .controls select:focus-visible,
-        .controls .fieldpick:focus-visible { background-color: white; }
 
         #calendarDisplay {
             position: relative;
             overflow: hidden; /* Clips incoming panel during slide — essential for Google Calendar effect */
-            border-radius: var(--radius-lg); /* Match calendar-container so overflow:hidden clips cleanly at the card edge */
             touch-action: pan-y; /* Must be on the actual event target (not just the child) for iOS Safari gesture arbitration */
         }
 
@@ -267,11 +303,9 @@
             position: absolute;
             top: 0;
             left: 0;
-            width: 100%;
         }
 
         .calendar-container {
-            box-shadow: var(--shadow-2);
             width: 100%;
             /* Note: transform transition is set entirely by the swipe JS (TRANSITION constant).
                No static transition here — it would conflict with pointerdown setting transition:'none'. */
@@ -301,44 +335,45 @@
         }
 
         .month-year {
-            font-size: var(--type-xl);
             font-weight: 700;
             color: var(--primary-blue);
-            letter-spacing: var(--track-tight);  /* em-based: right at 24/26/28px AND at the 16px narrow override (was -0.5px, too tight when small) */
         }
         /* A step larger from 480px (owner, 29 Nov 2026: titles a step larger, at 700 not 800): 26px here, 28px from
            1024px. A phone keeps 24px — at 25 or 26 the longest week note dropped beneath the widest month at 360
            and 375px (e2e/calendar-phone-layout.spec.js), and that line is held deliberately (above). */
-        @media (min-width: 480px) { .month-year { font-size: 26px; } }
 
         .week-info {
-            font-size: var(--type-small);   /* was --type-label; the 1px is what keeps a 360px phone on one line */
-            color: var(--text-light);
-            font-weight: 400;
             white-space: nowrap;            /* the note moves beneath whole, or not at all — it never breaks mid-phrase */
+            font-weight: 600;
+            color: var(--text-mid);
+            margin: 1px 0 0;
         }
 
         .calendar-grid {
             display: grid;
             grid-template-columns: repeat(7, 1fr);
             width: 100%;
+            gap: 4px;
         }
 
         .day-header {
             text-align: center;
             border-radius: var(--radius-sm);
-            letter-spacing: 0.5px;
+            background: none;
+            color: var(--text-light);
             box-shadow: none;
+            font-size: var(--type-badge);
+            font-weight: 600;
+            letter-spacing: 0;
+            padding: 0 0 4px;
         }
+        @media print { .day-header { letter-spacing: 0.5px; box-shadow: none; display: block !important; visibility: visible !important; margin: 0 !important; background: white !important; color: var(--pr-navy) !important; font-size: 8.5pt !important; font-weight: 700 !important; padding: 2px 4px 4px !important; text-align: left !important; border: 0 !important; border-bottom: 1.5pt solid var(--pr-navy) !important; border-radius: 0 !important; } }
 
         .calendar-day {
             transition: transform var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard);
-            box-shadow: none;
-            display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: flex-start;
-            text-align: center;
             touch-action: manipulation;
         }
 
@@ -381,64 +416,10 @@
         body.lb-open #calTooltip { display: none; }
         @media print { #calTooltip { display: none !important; } }
 
-        .calendar-day.early-shift {
-            background: var(--early-cell);
-            border-color: var(--early-cell-border);
-        }
-
-        .calendar-day.late-shift {
-            background: var(--blue-light);
-            border-color: var(--blue-sky);
-        }
-
-        .calendar-day.night-shift {
-            background: var(--night-cell-bg);
-            border-color: var(--night-cell-border);
-        }
-
-        .calendar-day.spare-day {
-            background: var(--purple-light);
-            border-color: var(--purple);
-        }
-
-        .calendar-day.rdw-day {
-            background: var(--rdw-light);
-            border-color: var(--rdw);
-        }
-
-        .calendar-day.al-day {
-            background: var(--al-light);
-            border-color: var(--al);
-        }
-
-        .calendar-day.sick-day {
-            background: var(--absence-light);
-            border-color: var(--absence);
-        }
-
-        .calendar-day.other-day {
-            background: var(--other-light);
-            border-color: var(--other);
-        }
-
-        .calendar-day.unknown-day {
-            background: var(--bg-faint);
-            border-color: var(--border-mid);
-        }
-
         /* today must come AFTER shift colour rules — equal specificity means
            last rule wins, and blue should always override the shift colour */
         .calendar-day.today {
-            border-color: var(--primary-blue);
-            border-width: 3px;
-            background: var(--accent-gold);
-            box-shadow: 0 3px 10px var(--gold-glow), 0 0 0 1px var(--primary-blue);
             --today-scale: 1.02;   /* 1.01 on a desktop — the ≥1024px block */
-            transform: scale(var(--today-scale));
-        }
-
-        .calendar-day.today .day-number {
-            color: var(--primary-blue);
         }
 
         /* The corner markers. Each keeps its own rule for its `content` — day-detail-explains.test.mjs
@@ -477,17 +458,9 @@
             line-height: 1;
         }
 
-        .day-number {
-            font-weight: 700;
-            font-size: var(--type-title);
-            color: var(--text-dark);
-            margin-bottom: 8px;
-            text-align: center;
-            width: 100%;
-        }
+        @media print { .day-number { text-align: center; width: 100%; display: block !important; visibility: visible !important; margin: 0 !important; padding: 0 !important; } }
 
         .shift-badge {
-            display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 4px;
@@ -518,7 +491,6 @@
         }
 
         .legend {
-            box-shadow: var(--shadow-2);
             /* A BALANCED wrap at every width (desktop and print had it first; a phone left "💷 Payday" alone on a
                line of its own — 5 Dec 2026). Flex wraps greedily, so the keys are atomic inline boxes in a centred
                block with `text-wrap: balance`, their margins the gaps; `font-size: 0` drops the source whitespace
@@ -549,17 +521,5 @@
             flex-shrink: 0;
         }
 
-        /* Legend colour variants */
-        .legend-color.early   { background: var(--early-cell); border-color: var(--early-cell-border); }
-        .legend-color.late    { background: var(--blue-light);   border-color: var(--blue-sky); }
-        .legend-color.spare   { background: var(--purple-light); border-color: var(--purple); }
-        .legend-color.rdw     { background: var(--rdw-light);    border-color: var(--rdw); }
-        .legend-color.al      { background: var(--al-light);      border-color: var(--al); }
-        .legend-color.sick    { background: var(--absence-light);    border-color: var(--absence); }
-        .legend-color.other     { background: var(--other-light);         border-color: var(--other); }
-        .legend-color.night   { background: var(--night-cell-bg); border-color: var(--night-cell-border); }
-
-        .legend-text {
-            font-weight: 600;
-            white-space: nowrap;
-        }
+        .legend-text { white-space: nowrap; font-size: var(--type-small); font-weight: 600; color: var(--text-mid); }
+        @media print { .legend-text { font-weight: 600; font-size: inherit !important; color: inherit !important; } }

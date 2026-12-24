@@ -41,19 +41,19 @@ named here, or cited from the code, does not exist.
 §1–§13 say what Satin *is*; this section says what to *type*: which token, class or helper carries each role, which
 component to reuse, two worked examples, how to prove the result, and what to do when nothing fits.
 
-**One markup, two layers of stylesheet.** Write ordinary app markup with the shared classes below; the stylesheets draw
-it. The layer every page shares — the pop-ups, the menu, the sign-in screens, the card recipe — is the Satin block that
-closes `shared-cards.css`; "the shared Satin block" below means that. What only one page draws is at the end of that
-page's own sheet (the Calendar's is `index-loading.css`).
+**One markup, one layer of styling.** Write ordinary app markup with the shared classes below; the stylesheets draw it.
+A selector is written plainly (`.card-header`, never behind a page's class), and a thing is styled in ONE rule: to change
+how it looks, change that rule — do not add a second one after it. What every page shares — the pop-ups, the menu, the
+sign-in screens, the card recipe — is in `shared-cards.css`; "the shared Satin block" below means that. What only one page
+draws is in that page's own sheet (the Calendar's is `index-loading.css`).
+
+A page's `<body>` says which KIND of page it is, for the few things the two kinds draw differently. Reach for these only
+when a plain class cannot say it; a single page's own exception uses `body[data-app-page="…"]`, which every app page carries.
 
 | Body class | Worn by |
 |---|---|
-| `satinnav` | every app page: the menu |
-| `satinpage` | the Calendar, the Links Selector (with `satinsel`) |
-| `satinadmin` | every card page; with `satinpay`, `satinsettings`, `satinops` or `satinnewlink` for the page's own rules |
-| `satinmast` | every page but the Calendar: the sub-pages' masthead |
-| `satinteam`, `satinday`, `satinal`, `satinonwith` | the pages that draw Team's tiles, the day sheet, the leave sheet, "Who's on with me" |
-| `satinguide` | the guides |
+| `roster-page` | the Calendar and the Links Selector: a month of days |
+| `card-page` | every page made of cards: Admin, the Pay Calculator, Operations, Settings, New CEA Link |
 | `page-waits` | every app page but the Calendar: it waits behind the loading sheet until it is drawn (§6.8) |
 
 **One theme, light.** There is no dark mode. The screen design is wrapped in `@media screen`; paper has its own block
@@ -132,7 +132,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 | A one-line answer | a name, a label | **`promptDialog({ title, message, defaultValue, maxLength, confirmLabel })`** | no page asks one today; the helper is kept and tested (`overlay.test.mjs`) |
 | **A form of several fields** | edit a few related values | static markup from the shared dialog parts + `createLightbox()` — §0.3 A | `experiments/livery/form-dialog.spec.mjs` renders it |
 | A sheet on a phone | a picker or a form from the foot | add `lb-sheet` to the overlay and `<button class="lb-sheet-grab" tabindex="-1" aria-hidden="true">`, then **`wireSheetDrag({ handle, panel, close })`** ([`sheet-drag.js`](../../sheet-drag.js)) | `#monthJumpOverlay` |
-| The close ✕ | leave an information pop-up | `<button class="lb-close" type="button" aria-label="Close">✕</button>`, the panel's first child. **A dialog that asks has no ✕**: Cancel is its way out | any notice in `index.html` |
+| The close ✕ | leave an information pop-up | `<button class="lb-close" type="button" aria-label="Close">✕</button>`, the panel's first child. **A dialog that asks has no ✕**: Cancel is its way out | any notice ([`notice-card.js`](../../notice-card.js)) |
 | **A dropdown** | choose one of a list | a `<select>` as the value holder + **`enhanceSelect(select, { title, placeholder, createLightbox })`** or **`initSelectSheets([{ id, title }], { createLightbox })`** ([`select-sheet.js`](../../select-sheet.js)). The select is hidden behind a `button.fieldpick` that takes the select's own classes (so `.dialog-input` carries over) and its label. The OS's popup is never shown (CLAUDE.md) | [`calendar-app.js`](../../calendar-app.js) (the name picker); [`operations-app.js`](../../operations-app.js) (`rosterType`) |
 | A list without a `<select>` | the same sheet from code | **`openOptionSheet(opts)`** (`select-sheet.js`) | no page opens one today; the helper is kept and tested (`select-sheet.test.mjs`) |
 | **A date** | pick a day or a week | `<input type="date">` + **`initDatePickers([ids])`** — it hides the input behind a `button.date-trigger`, a compact pill with 📅 that keeps its own width, and titles the picker "Choose a date" — or **`openDatePicker(input, { title, week })`** from your own trigger for a title of your own ([`date-picker.js`](../../date-picker.js)) | [`operations-app.js`](../../operations-app.js) (the Huddle date); [`admin-app.js`](../../admin-app.js) ("Jump to a week") |
@@ -791,7 +791,7 @@ It lives in the shared Satin block, and a pop-up has no rules of its own: that i
 
 **THE ONE EXCEPTION: an occasion notice keeps its own dark card** (owner, 9 and 10 Dec 2026). Christmas and the New Year wear
 `.notice-lb-content--christmas` and `--newyear` on a dark, blurred backdrop, never Satin's paper: every Satin notice rule
-excludes them, and `e2e/satin-pages.spec.js` → "the season's two cards are today's" holds each part. A future occasion notice
+excludes them, and `e2e/satin-pages.spec.js` → "the season's two cards keep their own dark look" holds them. A future occasion notice
 joins the same way — its own modifier class, added to each `:not(…)` and to that test.
 
 **Rules the pop-ups and the pages share**
@@ -845,7 +845,7 @@ week does not jump when the script folds it.
 
 ### 6.3 The guides: the same values, through their own names
 
-The guides load no app stylesheet, so Satin reaches them at the end of `guide-shell.css` (`body.satinguide`, screen only — their
+The guides load no app stylesheet, so Satin reaches them at the end of `guide-shell.css` (screen only — their
 paper is recoloured, never re-spaced, §6.12): their palette names (`--amber-bg`, `--green-bg`, `--info-bg` …) point at Satin's
 meanings and mixes, so all of them change together. The recipe — masthead, head, chips, headings, cards and their tints — is
 `.claude/rules/guide-pages.md` → "Unified guide shell". The glossary is the shared Tips panel (§6.1).

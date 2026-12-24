@@ -15,7 +15,7 @@
 
 /* AN ALIAS OF A SHELL TOKEN IS DECLARED ON `body`, NEVER ON `:root` (guides audit, 16 Dec 2026). A custom property
    is resolved where it is declared, so `--green-text: var(--green)` on :root took the PRE-Satin #2e7d32 for good:
-   Satin re-points --green, --red, --amber-bg and --info-bg on `body.satinguide` (guide-shell.css), below :root.
+   Satin re-points --green, --red, --amber-bg and --info-bg on `body` (guide-shell.css), below :root.
    The "FIP Card 75%" tag came out at 4.49:1, Satin's green fill under the old green ink — the trap
    rangers-guide.css documents beside .pill-checked. Declared on body, each alias reads Satin's value on screen
    and the shell's own on paper, where Satin's tokens do not apply. */
@@ -26,7 +26,6 @@ body {
        and banner, the blue of the document guides' info boxes. The yellow box was ringed in a dark gold,
        the heaviest edge on any guide, and the blue was a second, brighter blue. */
     --yellow-bg:  var(--amber-bg);
-    --yellow-bdr: color-mix(in srgb, var(--amber) 30%, transparent);   /* the Rangers note's edge, before v25.84 */
     --blue-bg:    var(--info-bg);   /* guide-shell.css: the document guides' info blue */
 }
 
@@ -34,10 +33,8 @@ body {
    lives in guide-shell.css. Page-specific styles only below. */
 body {
     font-family: var(--font-sans);   /* Inter — shared @font-face in guide-shell.css (v18.79) */
-    font-size: 15px;
     line-height: 1.55;
     color: var(--text);
-    background: var(--bg);
 }
 
 /* ── Content wrapper ─────────────────────── */
@@ -52,11 +49,10 @@ body {
    (.btn-*, .cf-popular a, .country-jump a) still wins with its own colour and decoration. */
 /* A number in the text that you can tap to call stays on one line: split at a space, it reads as two
    numbers (10 Nov 2026). Inline links only — the classed call button wraps its words as a button must. */
-a[href^="tel:"]:not([class]) { white-space: nowrap; }
+a[href^="tel:"]:not([class]) { white-space: nowrap; position: relative; }
 /* …AND A NUMBER IN A LINE IS STILL SOMETHING A THUMB DIALS (test audit, 22 Dec 2026): as plain words it was 16px tall. The
    reach is an empty box above and below the number, which takes no room, so no line moves and the keyboard's ring stays
    round the digits. Positioned, so the line beneath does not take the tap back. */
-a[href^="tel:"]:not([class]) { position: relative; }
 a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -14px 0; }
 
 /* ── Section label ───────────────────────── */
@@ -70,12 +66,16 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 
 /* ── Plain card ──────────────────────────── */
 .card {
-    background: var(--white);
-    border-radius: 12px;
     /* guide-shell.css's --shadow-card, the guides' one card lift (it was a 12px blur here, 10px elsewhere) */
-    box-shadow: var(--shadow-card);
     margin-bottom: 10px;
 }
+@media print { .card {
+    background: var(--white);
+    border-radius: 12px;
+    /* Remove box shadows throughout */
+    box-shadow: none;
+    border: 1px solid var(--border);
+} }
 .card-pad { padding: 14px 16px; }
 
 /* ── Two-column cards ────────────────────── */
@@ -90,7 +90,8 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
    app took its tiles away (owner, v25.16: css-tokens.md → "No tile behind the emoji"). The emoji now leads
    its title as it does on every app card, and a title that wraps hangs from it. */
 .two-up .card h3 { display: flex; align-items: baseline; gap: 0.25em; margin-bottom: 4px; }   /* size and colour on screen: guide-shell.css → "ONE sub-heading" */
-.two-up .card p { font-size: 12px; color: var(--mid); line-height: 1.45; }
+.two-up .card p { line-height: 1.45; }
+@media print { .two-up .card p { font-size: 12px; color: var(--mid); } }
 /* One column on a phone (polish round 2). Side by side at 390 each card was 174px wide — about 22
    characters of 12px text a line, and 506px tall — so "What you get", the page's teaching opener,
    read as two narrow ribbons. Screen only: the printed A4 sheet has the width for the pair. */
@@ -130,7 +131,8 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
    The child combinator is what makes it precise: the title is a direct child of the <li>, the body
    emphasis sits inside the <span>. */
 .steps li > strong { display: block; font-size: 14px; font-weight: 700; margin-bottom: 2px; }
-.steps li span { font-size: 13px; color: var(--mid); }
+.steps li span { font-size: 13px; }
+@media print { .steps li span { color: var(--mid); } }
 .steps li span strong { color: var(--text); }
 /* A LONG ADDRESS BREAKS RATHER THAN WIDENS THE PAGE (guides audit, 16 Dec 2026). Under Android's largest text (2×) on a
    360px phone "rail@ffestiniogtravel.com" ran 27px past the edge and the whole page scrolled sideways. An emphasised
@@ -140,15 +142,17 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 
 /* ── Info / warning boxes ────────────────── */
 .box {
-    border-radius: 8px;
     padding: 11px 13px;
     font-size: 13px;
     line-height: 1.5;
     margin-bottom: 10px;
 }
-.box-yellow { background: var(--yellow-bg); border: 1px solid var(--yellow-bdr); }
-.box-red    { background: var(--red-bg);    border: 1px solid var(--red-bdr); }
-.box-blue   { background: var(--blue-bg);   border: 1px solid var(--blue-bdr); }
+@media print {
+    .box { border-radius: 8px; }
+    .box-yellow { background: var(--yellow-bg); border: 1px solid var(--yellow-bdr); }
+    .box-red { background: var(--red-bg); border: 1px solid var(--red-bdr); }
+    .box-blue { background: var(--blue-bg); border: 1px solid var(--blue-bdr); }
+}
 /* A FULL OUTLINE, NO LEFT EDGE, unlike every other guide's note (5 Dec 2026): on this page an edge marks a
    source conflict (`.fip-unresolved`, below), so an edged note would read as one (guide-pages.md → FIP guide). */
 /* Only the FIRST strong is the box title (block). Later strongs are mid-sentence emphasis —
@@ -161,7 +165,7 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
    label, not a red box: a red box on this page means "FIP is not valid here", which is an answer, and
    this is the one place the page cannot give one. Same idea as the Rangers guide's .rr-unresolved.
    guide-sources.test.mjs requires the class on every block citing a Conflict row. */
-.fip-unresolved { background: var(--red-bg); border: 1px solid var(--red-bdr); border-left: 4px solid var(--red-text); }
+@media print { .fip-unresolved { background: var(--red-bg); border: 1px solid var(--red-bdr); border-left: 4px solid var(--red-text); } }
 .fip-unresolved strong:first-child { color: var(--red-text); }
 
 /* The banner a page with a provisional claim carries above its chip bar is guide-shell.css's — the
@@ -212,11 +216,11 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
     border-bottom: 1px solid var(--border);
 }
 .fip-table th {
-    font-size: 11px;
     font-weight: 700;
     color: var(--mid);
     background: var(--bg);
 }
+@media print { .fip-table th { font-size: 11px; } }
 .fip-table tbody tr:last-child td { border-bottom: 0; }
 .fip-table td:first-child { font-weight: 700; white-space: nowrap; }
 .t-yes  { color: var(--green-text); font-weight: 700; }
@@ -349,10 +353,9 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
 .tag {
     display: inline-block;
     padding: 3px 9px;
-    border-radius: 12px;
     font-size: 11px;
-    font-weight: 700;
 }
+@media print { .tag { border-radius: 12px; font-weight: 700; } }
 .tag-yes  { background: var(--green-bg);  color: var(--green-text); }
 .tag-no   { background: var(--red-bg);   color: var(--red-text); }
 .tag-warn { background: var(--yellow-bg); color: var(--warn-text); }
@@ -437,8 +440,10 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
    the ✗ tag already carries the "not available" signal, so the content stays fully readable. */
 .not-fip-header { display: flex; justify-content: space-between; align-items: center; }
 .not-fip-name   { font-size: 15px; font-weight: 600; color: var(--mid); }
-.not-fip-desc   { font-size: 13px; color: var(--mid); margin-top: 6px; margin-bottom: 0; }
-.section-intro  { font-size: 13px; color: var(--mid); margin-bottom: 12px; }
+.not-fip-desc   { font-size: 13px; margin-top: 6px; margin-bottom: 0; }
+@media print { .not-fip-desc { color: var(--mid); } }
+.section-intro  { margin-bottom: 12px; }
+@media print { .section-intro { font-size: 13px; color: var(--mid); } }
 .page-intro     { font-size: 14px; line-height: 1.6; margin-bottom: 16px; }
 .sub-label      { font-size: 11px; font-weight: 700;
                   color: var(--light); margin: 0 0 8px; }
@@ -482,6 +487,9 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     background: var(--field-bg);
     color: var(--text);
     transition: background-color 0.12s, border-color 0.12s;
+    text-overflow: ellipsis;
+    -webkit-appearance: none;
+    appearance: none;
 }
 /* The app's field, focused: it fills in white, its edge turns navy and a soft ring goes round it (v25.84). */
 .cf-input:focus-visible { outline: none; background-color: var(--white); border-color: var(--navy); box-shadow: var(--focus-ring); }
@@ -490,7 +498,6 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
 /* The placeholder was cut mid-glyph at phone width ("— e.g. S" at 390px, measured: 418px of text
    in a 282px field). It is now short enough to fit at 390 whole (polish round 2), and the ellipsis
    stays as the safety net for a narrower phone or a larger text setting (v24.30 polish). */
-.cf-input { text-overflow: ellipsis; }
 .cf-input::placeholder { text-overflow: ellipsis; }
 /* TWO CLEAR BUTTONS, ONE FIELD. `type="search"` makes WebKit and Chromium draw their own cancel
    glyph at the right edge — exactly where `.cf-clear` below already sits, in the app's own style
@@ -498,7 +505,6 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
    in a different grey, doing the same job. Ours stays because it is reachable (a 30px circle, with
    a 44px hit area under a finger — the touch block below), and can say what it does; the UA's is drawn and cannot be told
    anything. `type="search"` itself is kept for the keyboard's Search key on iOS. */
-.cf-input { -webkit-appearance: none; appearance: none; }
 .cf-input::-webkit-search-cancel-button,
 .cf-input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
 .cf-clear {
@@ -527,14 +533,10 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
    navy is the colour of a button that does something, and a chip only takes you somewhere. */
 .cf-popular a, .country-jump a {
     font-size: 12px; font-weight: 600;
-    background: var(--white); border: 1px solid var(--border); border-radius: 99px;   /* the shell's .chip literal */
     text-decoration: none; color: var(--navy); white-space: nowrap; touch-action: manipulation;
     transition: border-color 0.15s, box-shadow 0.15s;
 }
 .cf-popular a { padding: 6px 10px; }
-@media (hover: hover) and (pointer: fine) {
-    .cf-popular a:hover, .country-jump a:hover { border-color: var(--navy); box-shadow: 0 1px 4px rgba(0, 30, 60, 0.12); }
-}
 .cf-popular a:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 /* "No country card matches" IS A STATUS, NOT A NOTE (Nov 2026). It sat after every country chip, ~350px
    under the field — behind a phone's keyboard while the reader was still typing — and in the amber of the
@@ -542,9 +544,7 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
    under the field, in the info blue of the page's other "here is where you are" boxes (full outline, as
    this page's notes have — an edge here marks an unresolved source). */
 .cf-nomatch {
-    font-size: 13px; color: var(--text);
-    background: var(--blue-bg); border: 1px solid var(--blue-bdr);
-    border-radius: 8px; padding: 10px 12px; margin: 8px 0 0;
+    font-size: 13px; color: var(--text); padding: 10px 12px; margin: 8px 0 0;
 }
 
 /* ── Country jump list ───────────────────── */
@@ -576,7 +576,6 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     .steps li > span { display: block; max-width: 64ch; }
     .foot-disclaimer { margin-inline: auto; }
 }
-
 
 /* ── Print ───────────────────────────────── */
 @media print {
@@ -657,7 +656,11 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     body[data-print-filtered] > .content > *:not([id^="country-"]):not(.fip-filter-print) { display: none !important; }
     body[data-print-filtered]:not(:has([id^="country-"]:not([hidden]) .fip-unresolved)) > .source-banner { display: none !important; }
 
-    body { background: white; font-size: 13px; }
+    body {
+        --yellow-bdr: color-mix(in srgb, var(--amber) 30%, transparent);   /* the Rangers note's edge, before v25.84 */
+        background: white;
+        font-size: 13px;
+    }
 
     .content { max-width: 100%; padding: 0 0 16px; }
 
@@ -676,9 +679,6 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     summary { display: block !important; padding: 7px 12px 5px; font-size: 14px; }
     summary .chevron { display: none; }
 
-    /* Remove box shadows throughout */
-    .card { box-shadow: none; border: 1px solid var(--border); }
-
     /* Keep tag/box colours — they carry semantic meaning in a reference doc */
     .tag-yes, .tag-no, .tag-warn, .tag-note,
     .box-yellow, .box-red, .box-blue, .fip-unresolved, .source-banner {
@@ -686,7 +686,7 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     }
 
     /* Ensure expanded details don't clip content in print engines */
-    details { overflow: visible; }
+    details { overflow: visible; break-inside: auto; }
 
     /* ── WHAT MAY BREAK ACROSS A PAGE, AND WHAT MAY NOT (v23.27) ────────────────────────────
        This was `details, .card { break-inside: avoid }` — applied to everything, including the one
@@ -703,7 +703,6 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
        row — still may not. `break-after: avoid` on the summary is what keeps that honest: a country
        heading may never be the last thing on a page with its answer overleaf. */
     .card, .box, tr { break-inside: avoid; }
-    details { break-inside: auto; }
     details > summary { break-after: avoid; }
     /* A card's tags go with the words they sum up, and its "✓ Checked" line with the words it dates: Belgium printed its name and
        three tags alone at the foot of a sheet (print audit, 22 Dec 2026). */
@@ -721,12 +720,13 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
 
 /* Footer disclaimer text */
 .foot-disclaimer {
-    font-size: 11px;
     color: var(--light);
     text-align: center;
     margin-top: 20px;
     line-height: 1.6;
+    font-size: var(--type-small);
 }
+@media print { .foot-disclaimer { font-size: 11px; } }
 /* Its link is the shell's one link, navy (Nov 2026): grey, it read as part of the grey sentence. */
 
 /* ── PRINT THIS COUNTRY (v24.06) ─────────────────────────────────────────────
@@ -735,20 +735,12 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
 .btn-print-country {
     display: block;
     margin: 14px 0 0;
-    padding: 7px 12px;
     font: inherit;
     font-size: 13px;
-    color: var(--navy);
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 12px;
     cursor: pointer;
 }
 /* The page's own button recipe (.cf-popular, .country-jump): a hover only under a mouse, where it
    cannot stick after a tap, and the guide's navy ring for the keyboard — it had only the browser's. */
-@media (hover: hover) and (pointer: fine) {
-    .btn-print-country:hover { border-color: var(--navy); }
-}
 .btn-print-country:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 
 /* ── 44px UNDER A FINGER (Nov 2026) ───────────────────────────────────────────────────────────────
@@ -764,7 +756,7 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
        `display` outranks the browser's own [hidden] rule, and the finder hides the jump-list chip of every
        country it hides (the `.cf-clear[hidden]` note above). */
     .cf-popular a:not([hidden]), .country-jump a:not([hidden]) { display: inline-flex; align-items: center; gap: 0.25em; min-height: 44px; }
-    .btn-print-country { min-height: 44px; }   /* a <button> centres its words in its own height */
+   /* a <button> centres its words in its own height */
     .cf-clear::after { content: ""; position: absolute; inset: -7px; }
 }
 
@@ -779,6 +771,5 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     .two-up .card p, .section-intro { font-size: var(--type-body); color: var(--text); }
     /* Reading text in the text colour, as the shell says: the steps and the not-FIP descriptions were still grey (26 Nov 2026). */
     .steps li span, .not-fip-desc { color: var(--text); }
-    .foot-disclaimer { font-size: var(--type-small); }
     .content { padding-top: var(--guide-top); }
 }

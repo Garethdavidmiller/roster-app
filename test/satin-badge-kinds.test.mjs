@@ -23,7 +23,7 @@ test('shared-header.css still names the shift kinds this test reads', () => {
 
 // The card pages' family is read from BOTH sheets: the kinds every card page shows are shared, and Rest's is Admin's
 // week alone (admin.css; elsewhere a Rest badge keeps the tile's plain default).
-for (const [file, family] of [['index-loading.css', 'body.satinday .ddc-badge'], ['shared-cards.css admin.css', 'body.satinadmin .shift-badge']]) {
+for (const [file, family] of [['index-loading.css', '.ddc-badge'], ['shared-cards.css admin.css', '.shift-badge']]) {
     test(`${family} dresses every kind of shift badge`, () => {
         const css = file.split(' ').map(read).join('\n');
         const esc = family.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

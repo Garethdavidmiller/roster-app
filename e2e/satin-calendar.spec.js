@@ -29,7 +29,6 @@ test('satin: every colleague\'s Calendar is Satin, as the admin\'s is', async ({
     onPhone(info);
     await seedMemberSession(page, COLLEAGUE);
     await openCalendar(page);
-    await expect(page.locator('body')).toHaveClass(/satinpage/);
     await expect(page.locator('.sp-bar #travelBtn')).toHaveCount(1);
 });
 
@@ -42,7 +41,6 @@ test('satin: an Other Staff login\'s first visit shows the name picker it asks f
     await page.addInitScript(() => localStorage.removeItem('myb_roster_selected_member'));
     await page.goto('/');
     await expect(page.locator('.first-run-prompt')).toBeVisible();
-    await expect(page.locator('body')).toHaveClass(/satinpage/);
     const picker = page.locator('#teamMemberSelectTrigger, .controls .fieldpick').first();
     await expect(picker, 'the picker the prompt points at is on screen').toBeVisible();
     await expect(page.locator('#prevMonth'), 'the month arrows stay hidden: no roster to page through yet').toBeHidden();
@@ -120,7 +118,6 @@ test('satin: a computer wears it — the menu a rail, the bar a dock under the m
     await page.setViewportSize({ width: 1366, height: 768 });
     await seedCalendarMember(page, ADMIN);
     await openCalendar(page);
-    await expect(page.locator('body')).toHaveClass(/satinpage/);
     await expect(page.locator('body')).toHaveClass(/sp-rail/);
     await expect(page.locator('#navPanel')).toBeVisible();
     await expect(page.locator('#navPanel')).toHaveAttribute('role', 'navigation');
@@ -190,7 +187,6 @@ test('satin: the Calendar wears it, and every control in the month\'s heading an
     onPhone(info);
     await seedCalendarMember(page, ADMIN);
     await openCalendar(page);
-    await expect(page.locator('body')).toHaveClass(/satinpage/);
     // The bar holds the Calendar's own five buttons, with their ids.
     for (const id of ['teamViewBtn', 'alBtn', 'travelBtn', 'adminBtn', 'payBtn']) await expect(page.locator(`.sp-bar #${id}`)).toHaveCount(1);
     // The real arrows and name picker sit in the month's heading; the days have Satin's layout.
@@ -233,7 +229,6 @@ test('satin: at the last month the moved › says it goes no further', async ({ 
     onPhone(info);
     await seedCalendarMember(page, ADMIN);
     await openCalendar(page);
-    await expect(page.locator('body')).toHaveClass(/satinpage/);
     const next = page.locator('#nextMonth');
     for (let i = 0; i < 60 && (await next.getAttribute('aria-disabled')) !== 'true'; i++) {
         const before = (await page.locator('.month-year').textContent())?.trim() ?? '';
@@ -249,7 +244,6 @@ test('satin: a printout shows each day\'s badge, never the bar or the words draw
     onPhone(info);
     await seedCalendarMember(page, ADMIN);
     await openCalendar(page);
-    await expect(page.locator('body')).toHaveClass(/satinpage/);
     await page.emulateMedia({ media: 'print' });
     await expect(page.locator('.sp-bar')).toBeHidden();
     await expect(page.locator('.calendar-day .sf-body').first()).toBeHidden();
@@ -465,7 +459,6 @@ for (const width of [375, 320]) test(`satin: the Satin skeleton is the sheet abo
     }, undefined, { timeout: 2000 });
     await page.goto('/index.html');
     await expect(page.locator('#calendarBooting')).toBeVisible({ timeout: 6000 });
-    await expect(page.locator('body')).toHaveClass(/satinpage/);
     const boot = { sheet: await box('.cal-boot-card'), cell: await box('.cal-boot-cell'), last: await box('.cal-boot-cell:nth-child(7)') };
     await expect(page.locator('.calendar-grid .calendar-day').first()).toBeVisible({ timeout: 15_000 });
     const real = { sheet: await box('.calendar-container'), cell: await box('.calendar-grid .calendar-day'), last: await box('.calendar-grid .calendar-day:nth-child(14)') };   // the grid's first 7 are the day letters
@@ -487,7 +480,6 @@ for (const [state, setup] of /** @type {const} */ ([['checking', { docsDelayMs: 
         await seedCalendarMember(page);
         await page.addInitScript((s) => { window.__E2E = Object.assign(window.__E2E || {}, s); }, setup);
         await page.goto('/');
-        await expect(page.locator('body')).toHaveClass(/satinpage/);
         const panel = page.locator('.calendar-pending');
         await expect(panel).toBeVisible();
         // December 2026: Tuesday the 1st to Thursday the 31st — two spaces, 31 days, and the five weeks filled out.

@@ -38,8 +38,8 @@ function splitPrinted(s) {
  * @returns {{ tool: string, title: string, sub: string, printed: string } | null} null where no masthead prints
  */
 function printDocument(doc = document) {
-    const b = doc.body;
-    if (b.classList.contains('satinsel')) {   // before the Calendar: the Selector wears .satinpage too
+    const b = doc.body, page = b.dataset.appPage;
+    if (page === 'selector') {
         const { before, printed } = splitPrinted(words(doc.getElementById('selectorPrintChoice')));
         // "Balanced V6 (MB-26-V6 · 1818a1c2), the year 2027 · …": the name, then the reference and the rest (leading
         // separators dropped). Compare names no proposal, so its first phrase is the title and the rest the line beneath.
@@ -48,7 +48,7 @@ function printDocument(doc = document) {
         const [title, ...rest] = before.split(' · ');
         return { tool: 'Links Selector', title: title.trim(), sub: rest.join(' · '), printed };
     }
-    if (b.classList.contains('satinpage')) {
+    if (page === 'calendar') {
         const header = doc.querySelector('.header');
         const printed = header?.getAttribute('data-print-date') || stampNow();
         if (b.classList.contains('team-view-active')) {
@@ -63,14 +63,14 @@ function printDocument(doc = document) {
     // Admin, Settings and Operations print a note, not the page (`.print-notice`; the end of shared-cards.css): the masthead
     // names the page, and the note says the rest.
     const notice = doc.querySelector('body > .print-notice');
-    if (notice && b.classList.contains('satinadmin')) {
+    if (notice) {
         return { tool: '', title: words(notice.querySelector('.print-notice-page')), sub: '', printed: stampNow() };
     }
-    if (b.classList.contains('satinpay')) {
+    if (page === 'paycalc') {
         const { before, printed } = splitPrinted(doc.querySelector('.app-header')?.getAttribute('data-print-line') || '');
         return { tool: 'Pay Calculator', title: 'Pay estimate', sub: before, printed: printed || stampNow() };
     }
-    if (b.classList.contains('satinnewlink')) {
+    if (page === 'newlink') {
         const head = doc.querySelector('.sp-page-head'), tool = 'New CEA Link';
         return { tool, title: words(head?.querySelector('.sp-door-title')) || tool, sub: words(head?.querySelector('.sp-door-line')), printed: stampNow() };
     }

@@ -172,7 +172,6 @@ async function settled(page, sel) {
                     if (!(await page.locator('tr.tv-my-row').count())) await page.locator('#teamViewBtn').click();
                 }
                 await page.locator(p.drawn).first().waitFor({ state: 'visible', timeout: 20_000 });
-                await expect(page.locator('body'), 'premise: the page wears Satin').toHaveClass(/satin/);
                 // Fonts in, two frames for the page's own placing, and nothing still moving: awaited, where a 400ms sleep
                 // guessed it (test audit, 22 Dec 2026) — on a loaded runner a guess reads a page half way through a slide.
                 await page.evaluate(() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))));

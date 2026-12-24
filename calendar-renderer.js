@@ -321,8 +321,8 @@ export function getSwipeDirection(/** @type {number} */ startX, /** @type {numbe
  * THE MONTH'S SHAPE, EMPTY (owner decision: "Turn the prototypes into reality"). Under the message sits a ghost of
  * the month — its weekday row and one empty tile a day, the month's own weeks — with NO times, words or numbers in it:
  * what the month will look like, never what it holds. The page keeps the month's height while it waits, so nothing
- * jumps when the month arrives, and the message is a card over the ghost (index-loading.css, the `body.satinpage
- * .cp-ghost` / `.cp-card` rules). The ghost is `aria-hidden`: a screen reader hears the message alone.
+ * jumps when the month arrives, and the message is a card over the ghost (index-loading.css, the `.cp-ghost` and
+ * `.cp-card` rules). The ghost is `aria-hidden`: a screen reader hears the message alone.
  *
  * @param {'loading'|'unavailable'} display
  * @param {() => void} [onRetry]  omit to draw no button (see buildCalendarContainer's opts)

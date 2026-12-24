@@ -173,8 +173,26 @@ const goTo = (which) => {
     openCard(cardId, bodyId, toggleId, { smooth: true, focusId });
 };
 
-/** The premium card, opened at part 1 with focus there (the notice's button, paycalc-lightboxes.js). */
-export const showPremiumCard = () => goTo('hpp');
+/** The box for last January's premium while it waits for its figure — what the premium notice sends a reader with a rough
+ *  estimate for — or null. @returns {HTMLInputElement|null} */
+export function premiumBoxWaiting() {
+    const box = /** @type {HTMLInputElement|null} */ (document.getElementById('hppBeforeIn'));
+    return box && !box.value && document.getElementById('hppBeforeField')?.hidden === false ? box : null;
+}
+
+/** The premium card, from the notice's button (paycalc-notice.js): on that box while it waits, else at part 1, with focus there. */
+export function showPremiumCard() {
+    const body = /** @type {HTMLElement} */ (document.getElementById('hppCardBody'));
+    const opening = !body.classList.contains('open');
+    goTo('hpp');
+    const box = premiumBoxWaiting();
+    if (!box) return;
+    const show = () => box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // The card slides open, so the box is not where it will be until that ends; with no slide it is there already.
+    if (opening) body.addEventListener('transitionend', function ended(e) { if (e.target === body) { body.removeEventListener('transitionend', ended); show(); } });
+    show();
+    box.focus({ preventScroll: true });
+}
 
 /**
  * A link to ANOTHER payslip's Year to Date card (`./paycalc.html?payday=<date>#payslipCard`, written by the premium

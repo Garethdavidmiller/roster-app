@@ -755,28 +755,24 @@ for (const [status, words] of /** @type {const} */ ([
 // it — a textContent round trip would bring it back flattened, and nothing else would notice.
 test('reset request link: the line breaks after the question, and still does after a send', async ({ page }) => {
     await page.route('**/requestPasswordReset', route => route.abort());
-    // Admin, Satin only since 2.9 as every card page: Satin draws this link as a chip, which marks it as a link where today's
-    // design underlined it, so the underline is asked of today's card alone (the Calendar's front door, below).
     await page.goto('/admin.html');
     const btn = page.locator('#loginResetRequest');
-    /** @returns {Promise<{ n: number, q: number, ask: number, underlined: boolean }>} */
+    /** @returns {Promise<{ n: number, q: number, ask: number, chip: boolean }>} */
     const layout = () => btn.evaluate(b => {
         const [q, ask] = [...b.querySelectorAll('.login-reset-clause')];
         return {
             n: b.querySelectorAll('.login-reset-clause').length,
             q: q ? Math.round(q.getBoundingClientRect().top) : -1,
             ask: ask ? Math.round(ask.getBoundingClientRect().top) : -1,
-            // A decoration does not propagate into an atomic inline — the link's underline has to
-            // be restated on the span, or the thing that marks it as a link disappears (today's design). Satin's chip
-            // is the mark instead.
-            underlined: !!ask && (getComputedStyle(ask).textDecorationLine.includes('underline') || document.body.className.includes('satin')),
+            // What marks the request as something to press: a filled chip, tall enough for a thumb.
+            chip: !!ask && getComputedStyle(ask).backgroundColor !== 'rgba(0, 0, 0, 0)' && ask.getBoundingClientRect().height >= 44,
         };
     });
     const check = async (/** @type {string} */ when) => {
         const l = await layout();
         expect(l.n, `${when}: the label must be the two clauses`).toBe(2);
         expect(l.ask, `${when}: "Ask the admin…" must start its own line, below the question`).toBeGreaterThan(l.q);
-        expect(l.underlined, `${when}: the request clause must keep the link underline`).toBe(true);
+        expect(l.chip, `${when}: the request clause must be drawn as a chip to press`).toBe(true);
     };
     await expect(btn).toBeVisible();
     await check('on arrival');

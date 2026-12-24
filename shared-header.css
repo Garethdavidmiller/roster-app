@@ -9,44 +9,45 @@
    ============================================================ */
 .app-header {
     /* The page's column, at every width (--sub-page-max-width): the burger sits over the cards'
-       edge, and in one place on every page. A page adds only its margin below. `width`, because
-       auto margins shrink a flex item to its content (the Links Selector's header is one). */
+    edge, and in one place on every page. A page adds only its margin below. `width`, because
+    auto margins shrink a flex item to its content (the Links Selector's header is one). */
     width: 100%;
-    box-sizing: border-box;
     max-width: var(--sub-page-max-width);
-    margin-inline: auto;
-    padding: 14px 18px;
     display: flex;
+    gap: 12px;
+    padding: 12px 16px 16px;
+    margin: 0;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    min-height: 56px;
+    box-sizing: border-box;
     align-items: center;
-    gap: 8px;
 }
 
 /* Logo + title group — flex:1 fills the space beside the burger. */
 .app-header-brand {
     flex: 1;
-    min-width: 0;
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 10px;
-    overflow: hidden;
     /* Room for the logo's focus ring and hover grow, which `overflow: hidden` would clip; the margin
-       hands the 4px back. Vertical only — sideways the box would overlap the burger. */
+    hands the 4px back. Vertical only — sideways the box would overlap the burger. */
     padding-block: 4px;
     margin-block: -4px;
+    justify-content: flex-start;
+    min-width: 0;
+    gap: 5px;
+    margin-left: -5px;
+    overflow: clip;
+    overflow-clip-margin: 4px;
 }
 
 .app-header img, .app-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius-sm);
     cursor: pointer;
     flex-shrink: 0;
     object-fit: cover;
     pointer-events: auto;
     /* Subtle ring: the icon's own dark tile nearly vanished against the navy
        header — a faint white ring anchors it without competing with the title. */
-    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.22);
     /* IT IS A CONTROL, NOT A PICTURE. On a sub-page this logo is the
        installed app's way back to the calendar — iOS gives a home-screen app no Back — and holding it
        opened iOS's image menu (Save to Photos, Copy, Share) over the page instead. No callout, and no
@@ -58,10 +59,10 @@
 }
 /* The logo is a control: the burger's light ring, not the fallback's navy
    on navy, and the Calendar's own logo's grow and press (`.title-icon`, index.css). */
-.app-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
     .app-icon:hover { transform: scale(1.12); }
 }
+.app-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
 .app-icon:active { transform: scale(var(--press-scale)); }
 /* Reduced motion: the grow is decoration that exists to move, so it goes rather than snapping; the press is
    already neutral through `--press-scale`. */
@@ -71,15 +72,16 @@
 }
 
 .app-header h1 {
-    font-size: var(--type-title);   /* a step above --type-large (owner, 29 Nov 2026) */
     font-weight: 700;
     color: white;
     margin: 0;
-    letter-spacing: -0.3px;
-    line-height: 1.2;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: var(--type-large);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    text-align: left;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
     min-width: 0;
 }
 
@@ -93,30 +95,9 @@
     line-height: 1;
 }
 
-@media (max-width: 480px) {
-    .app-header {
-        padding: 10px 12px;
-    }
-    .app-header-brand { gap: 6px; }
-    .app-header h1 {
-        font-size: var(--type-button);
-    }
-}
-
-@media (max-width: 340px) { .app-header { padding-inline: 10px; gap: 0; } .app-header-brand { gap: 4px; margin-inline-end: 6px; } }
-/* ── Shared header: desktop (≥ 768px) ── */
-@media (min-width: 768px) {
-    .app-header {
-        padding: 16px 20px;
-    }
-    /* Room to spare from here: lift the phone's ellipsis and always show the whole title. */
-    .app-header-brand { gap: 14px; }
-    .app-header h1 { font-size: 22px; overflow: visible; text-overflow: clip; }
-    .app-icon,
-    .app-header img { width: 40px; height: 40px; }
-}
+@media (max-width: 340px) { .app-header-brand { margin-inline-end: 6px; } }
 @media (min-width: 1024px) {
-    .app-header { position: relative; min-height: 72px; }
+    .app-header { position: relative; }
 }
 
 /* ---- Utility ---- */
@@ -156,15 +137,5 @@
 @media print {
     .badge-rest, .badge-early, .badge-late, .badge-night, .badge-spare, .badge-rdw, .badge-al,
     .badge-sick, .badge-other, .badge-unknown { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .badge-rest  { background: var(--charcoal)  !important; color: white !important; }
     .badge-early { background: var(--early-badge) !important; color: white !important; }
-    .badge-late  { background: var(--blue-sky)  !important; color: white !important; }
-    .badge-spare { background: var(--purple)    !important; color: white !important; }
-    .badge-rdw   { background: var(--rdw)       !important; color: white !important; }
-    .badge-al    { background: var(--al)        !important; color: white !important; }
-    .badge-sick  { background: var(--absence)   !important; color: white !important; }
-    .badge-other   { background: var(--other)       !important; color: white !important; }
-    /* Keeps its screen treatment for the same reason badge-night does: an outlined badge survives a
-       black-and-white printer, where a filled amber one would not read as different from Late. */
-    .badge-unknown { background: white !important; color: var(--warning-amber) !important; }
 }

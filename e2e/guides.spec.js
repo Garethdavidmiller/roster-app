@@ -2999,7 +2999,6 @@ for (const { file } of GUIDE_PAGES) {
     test(`guides: ${file} wears Satin with every script refused`, async ({ page }) => {
         await page.route('**/*.js', route => route.abort());
         await page.goto(`/${file}`);
-        await expect(page.locator('body')).toHaveClass(/\bsatinguide\b/);
         await expect(page.locator('.page-header')).toBeVisible();
         await expect(page.locator('.page-header .sp-gbrand'), 'the bar is the app\'s').toBeVisible();
         await expect(page.locator('.page-header .sp-gprint'), 'the paper banner waits for paper').toBeHidden();

@@ -38,6 +38,12 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr));
     margin-top: 3px;
+    gap: 12px 4px;
+    padding: 3px;
+    border-radius: var(--radius-button);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--border-light);
+    font-size: var(--type-badge);
 }
 /* FOUR OPTIONS ARE TWO BY TWO (5 Dec 2026). In the wide desktop column three tracks fit, so the fourth,
    "Neither — enter it", took a row alone. A track's minimum is at least half the row less half the gap, so
@@ -55,7 +61,6 @@
 }
 /* The swapped-day question's answer in a guarded row — leave's colour, as in the hand-entry box and on Admin
    (v25.21). A blocked row's rule in operations-reports.css still wins: it names this selector too. */
-.roster-choice-btn[data-swap] { color: var(--al-deep); border-color: color-mix(in oklch, var(--al-deep) 38%, transparent); }
 .roster-choice-btn[data-swap].is-chosen { border-color: var(--al-deep); }
 /* A chosen answer — Skip included — is Satin's raised paper in its track (the end of operations-reports.css):
    on a flagged row Skip is the DEFAULT, and a green default once read as "this will be saved" when it means
@@ -72,7 +77,6 @@
    every row sat at .35 and the scan came back clean, in violations and in `incomplete` alike.
    So this one is held by the opacity contract in `e2e/axe.spec.js` rather than by the scan. */
 .section-skipped .roster-change-row { pointer-events: none; }
-.section-skipped .roster-skip-all-btn { border-color: var(--primary-blue); }
 .roster-no-changes {
     padding: 18px; text-align: center;
     font-size: var(--type-label); font-weight: 600;
@@ -92,8 +96,12 @@
    hunting for a tick that is deliberately absent. */
 .roster-change-row.roster-change-guarded {
     /* A COLUMN, each part on its own line (the "Your choice" card's shape): nothing shares a line
-       with the badge, so no text size can draw it over the tag. */
-    flex-direction: column; align-items: stretch; gap: 6px;
+    with the badge, so no text size can draw it over the tag. */
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    border-left: 0;
+    background: var(--surface-sunken);
 }
 .roster-guard-said { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .roster-guard-lab {
@@ -108,31 +116,32 @@
 .roster-guard-val.is-recorded .shift-badge { filter: none; }
 .roster-guard-note {
     margin: 0;
-    font-size: var(--type-small); line-height: 1.4; color: var(--text-mid);
+    font-size: var(--type-small); color: var(--text-mid);
 }
 /* No tick, so no action: a flat label rather than the tappable-looking pills the other rows use —
    "Will clear" included, which says what the answer does, not a control. "Not recorded" is this
    label on every row that says it, an unreadable one answered "rest day" too (Nov 2026: scoped to
    the guarded row, the same words were 9.5px dark there and 11px light here). */
 .roster-change-guarded .act-clear,
-.act-none {
-    font-size: var(--type-badge); color: var(--text-light); white-space: nowrap;
-}
+.act-none { color: var(--text-light); white-space: nowrap; }
 
 /* ── A CHANGED DAY: THE NEW VALUE MAY RUN UNDER THE TAG ────────────────────────────────────────
    The tag shares the FIRST line with what the day was; the new value — what will be written — takes
    the second line at full width, so large text cannot push it to a third. A REMOVE row's note takes a
    third line. `display: contents` lifts the values into this grid. */
 .roster-change-row.roster-change-diff {
-    display: grid; align-items: center;
+    display: grid;
+    align-items: center;
     grid-template-columns: auto auto minmax(0, 1fr) auto;
     grid-template-areas: "tick day from act" "tick day to to" "tick day note note";
     row-gap: 2px;
+    column-gap: 8px;
+    padding-inline: 10px;
 }
 .roster-change-diff > .roster-tick { grid-area: tick; }
 .roster-change-diff > .roster-chg-day { grid-area: day; }
 .roster-change-diff > .roster-chg-vals { display: contents; }
-.roster-change-diff .roster-from-val { grid-area: from; }
+.roster-change-diff .roster-from-val { grid-area: from; display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 0; }
 .roster-change-diff .roster-to-val { grid-area: to; }
 .roster-change-diff .roster-remove-note { grid-area: note; }
 .roster-change-diff > .roster-act { grid-area: act; }
@@ -142,15 +151,21 @@
 /* …and once you have entered the shift it is good news. */
 .roster-change-row:has(.roster-choice-btn--enter.is-chosen) .roster-unread-head .roster-remove-note { color: var(--success-text); }
 .roster-cancel-btn {
-    display: block; width: 100%; padding: 11px; cursor: pointer;
-    margin-top: 10px; font-family: inherit;
+    display: block;
+    width: 100%;
+    padding: 11px;
+    cursor: pointer;
+    margin-top: 10px;
+    font-family: inherit;
     transition: border-color var(--dur-med), color var(--dur-med);
-}
-/* When the read is refused, the remedy stops being the quiet secondary. DECLARED AFTER
-   `.roster-cancel-btn`, and load-bearing: both are single classes, so the later one wins. */
-.roster-cancel-btn--primary {
-    border-color: var(--primary-blue);
-    font-weight: 700;
+    min-height: 44px;
+    border: 0;
+    border-radius: var(--radius-button);
+    box-shadow: none;
+    background: color-mix(in oklab, var(--primary-blue) 7%, white);
+    color: var(--primary-blue);
+    font-size: var(--type-button);
+    font-weight: 600;
 }
 /* `display: block` above out-ranks `[hidden]`: the Annual Leave sheet's Clear hides until a check shows. */
 .roster-cancel-btn[hidden] { display: none; }
@@ -179,7 +194,6 @@
     background-repeat: no-repeat;
     background-size: 0.75em auto;   /* its own 12px on a 16px field, in em so it grows with the phone's text (polish review, 26 Nov 2026) */
     background-position: right 10px center;
-    padding-right: 30px;
 }
 :where(.container) select:focus-visible, :where(.container) .fieldpick:focus-visible, :where(.container) input:not([type="checkbox"]):not([type="radio"]):focus-visible {
     border-color: var(--primary-blue);
@@ -202,7 +216,6 @@
         /* A 440px left column lets the wordy upload cards' hints settle to two lines; the right column
            still lands ~636px, the wider of the two (the desktop-columns e2e asserts it). */
         grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
-        column-gap: 24px;
         align-items: start;
     }
     /* Cap the measure on card descriptions and note prose so they don't run ~105ch in the
@@ -231,6 +244,7 @@
         display: flex;
         flex-direction: column;
         min-width: 0;
+        gap: 0;
     }
     .ops-left-column  { grid-column: 1; }
     .ops-right-column { grid-column: 2; }

@@ -13,6 +13,12 @@
            the other two rise to meet it, and on a phone the count takes its own line rather than
            competing for width with three controls. */
         .list-toolbar {
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 12px;
+            background: none;
+            border: 0;
+            padding: 2px 16px 0;
             display: flex;
             flex-wrap: wrap;
         }
@@ -23,8 +29,16 @@
            line?" flips back and forth as the viewport grows, and a breakpoint that answered it at
            768px was still answering for 1280px, where the card is narrower than it is on a phone.
            One line for the count, one for the two scope controls, everywhere. */
-        .list-count { white-space: nowrap; flex: 1 0 100%; }
+        .list-count { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; white-space: nowrap; flex: 1 0 100%; }
         .btn-bulk-delete {
+            padding: 0 16px;
+            border: 0;
+            border-radius: var(--radius-button);
+            background: var(--error-red);
+            color: white;
+            font-size: var(--type-label);
+            font-weight: 700;
+            min-height: 44px;
             font-family: inherit;
             cursor: pointer;
             white-space: nowrap;
@@ -85,6 +99,14 @@
            horizontal pair of 44px glyph squares (✎ · ✕), the same recipe as the recorded-dates
            list's ✕, and the row is as tall as the taller of its text and one control: ~60px. */
         .override-card {
+            background: white;
+            box-shadow: inset 0 0 0 1px var(--border-light);
+            border: 0;
+            border-radius: 10px;
+            margin: 0;
+            align-items: center;
+            padding: 6px 6px 6px 12px;
+            min-height: 52px;
             display: flex;
             gap: 10px;
         }
@@ -109,10 +131,10 @@
         }
         .oc-body { flex: 1; min-width: 0; }
         .oc-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-        .oc-date   { white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .oc-date   { color: var(--primary-blue); font-weight: 700; font-size: var(--type-body); white-space: nowrap; font-variant-numeric: tabular-nums; }
         .oc-member { font-size: var(--type-label); color: var(--text-mid); }
-        .oc-detail { display: flex; flex-wrap: wrap; }
-        .oc-actions { display: flex; flex-direction: row; align-items: center; flex-shrink: 0; }
+        .oc-detail { align-items: center; gap: 4px 8px; margin-top: 2px; display: flex; flex-wrap: wrap; }
+        .oc-actions { gap: 8px; display: flex; flex-direction: row; align-items: center; flex-shrink: 0; }
         .override-state { padding: 16px 4px; text-align: center; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
 
         /* Loading skeleton: three shimmer rows shaped like the override cards they
@@ -134,7 +156,7 @@
         @media (prefers-reduced-motion: reduce) {
             .skeleton-row { animation: none; background: var(--surface-sunken); }
         }
-        .override-selectall { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+        .override-selectall { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 
         .list-type-pill {
             display: inline-block;
@@ -142,15 +164,11 @@
             white-space: nowrap;
         }
 
-        .lpill-spare_shift  { background: var(--purple-light); color: var(--purple);   }
-        .lpill-shift        { background: var(--ot-light);     color: var(--ot);       }
-        .lpill-rdw          { background: var(--rdw-light);    color: var(--rdw-text); }
-        .lpill-annual_leave { background: var(--al-light);     color: var(--al-deep);  }
-        .lpill-sick         { background: var(--absence-light); color: var(--absence); }
-        .lpill-correction   { background: white;               color: var(--text-mid); }
-        .lpill-other     { background: var(--other-light);    color: var(--other);      }
         /* Small tag shown on overrides written by the weekly PDF upload */
         .source-pill {
+            order: 2;
+            font-size: var(--type-badge);
+            font-weight: 600;
             display: inline-block;
             padding: 1px 5px;
             border-radius: var(--radius-sm);
@@ -167,7 +185,19 @@
            now share one vocabulary for "act on this row". */
         .btn-edit,
         .btn-delete {
-            align-items: center;
+            width: 36px;
+            height: 36px;
+            min-width: 0;
+            min-height: 0;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            position: relative;
+            display: grid;
+            place-items: center;
+            background: color-mix(in oklab, var(--primary-blue) 7%, white);
+            color: var(--primary-blue);
+            font-size: var(--type-body);
             justify-content: center;
             font-family: inherit;
             line-height: 1;
@@ -179,7 +209,12 @@
         .btn-edit:focus-visible,
         .btn-delete:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         .btn-delete.confirming {
-            font-size: var(--type-badge);
+            width: auto;
+            padding: 0 12px;
+            border-radius: var(--radius-pill);
+            background: var(--error-bg);
+            color: var(--error-text);
+            box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
             font-weight: 700;
             animation: pulse-confirm 0.35s var(--ease-standard);
         }

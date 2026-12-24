@@ -111,6 +111,9 @@ export function mountNoticeCard(n) {
     overlay.className = 'lb-overlay';
     for (const [k, v] of Object.entries({ role: 'dialog', 'aria-label': n.record.title, 'aria-modal': 'true' })) overlay.setAttribute(k, v);
     overlay.innerHTML = noticeCardHtml(n);
-    document.body.append(overlay);
+    // BEFORE the page's own pop-ups, not after them: they share one layer, so the later in the page is drawn on top, and a
+    // Circular opened from its notification while a notice is up must be drawn over the notice.
+    const first = document.querySelector('body > .lb-overlay');
+    if (first) first.before(overlay); else document.body.append(overlay);
     return overlay;
 }

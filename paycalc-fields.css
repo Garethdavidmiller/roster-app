@@ -15,7 +15,7 @@
      phone side by side with 19px to spare. Still em, so larger text stacks it sooner (css-tokens.md → "ask the box").
      At 22.5em (16px) a 375px phone once clipped by 33px in CI's browser. */
   #payslipCardBody { container: pc-ytd / inline-size; }
-  @container pc-ytd (max-width: 28.5em) { #payslipCardBody .field-pair { flex-direction: column; align-items: stretch; gap: 12px; } }
+  @container pc-ytd (max-width: 28.5em) { #payslipCardBody .field-pair { flex-direction: column; align-items: stretch; } }
 
   /* Growing column inside a field-pair or pfx-row */
   .field-col {
@@ -27,12 +27,6 @@
     display: flex; align-items: center;
     font-size: var(--type-large); color: var(--text-light); flex-shrink: 0;
   }
-
-  .section-subhead {
-    font-size: var(--type-small); font-weight: 700; color: var(--text-mid);
-    border-bottom: 1px solid var(--border-light); padding-bottom: 5px; margin-bottom: 10px;
-  }
-
 
   #taxCode { text-transform: uppercase; }
 
@@ -88,9 +82,8 @@
   .actuals-textarea { width: 100%; font-family: inherit; font-size: var(--type-medium); box-sizing: border-box;
     resize: none; field-sizing: content; min-height: 6lh; max-height: 40vh; overflow: auto;
     /* The app's field, not the browser's bare box. */
-    padding: 10px 12px; border: var(--field-border); border-radius: var(--radius-field); background: var(--field-bg); color: var(--text-dark); }
-  .actuals-status { font-size: var(--type-small); min-height: 18px; margin: 6px 0; color: var(--on-navy-muted); }   /* on navy: was dark grey */
-
+    padding: 10px 12px; color: var(--text-dark); }
+  .actuals-status { font-size: var(--type-small); min-height: 18px; margin: 6px 0; color: var(--text-mid); }   /* on navy: was dark grey */
 
 /* ── Back up your pay data ── deliberately plain, a safety net most staff open once: .btn-action and
    .card-explainer give it the app's focus rings and press feedback. */
@@ -104,7 +97,6 @@
    belong to. `hidden` still hides it — page-visibility-parity would fail on a `display:` here. */
 .pt-inventory {
     list-style: none;
-    margin: 0 0 12px;
     padding: 0;
     font-size: var(--type-small);
     color: var(--text-mid);
@@ -112,13 +104,11 @@
 .pt-inventory li {
     padding-left: 14px;
     position: relative;
-    line-height: 1.5;
 }
 .pt-inventory li::before {
     content: '·';
     position: absolute;
     left: 4px;
-    color: var(--accent-gold);
 }
 /* Its buttons are a wrapping row in Satin (below, `#payTransferCard .pt-actions`), which clears the shared
    `.btn-action + .btn-action { margin-top: 8px }` so the row's gap is the only space between them. */
@@ -126,14 +116,8 @@
 /* The card's two halves are divided by their `.sec-hd` eyebrows alone — a rule as well would be two
    dividers doing one job. They need more air above than the Hours card's: here a heading follows
    prose, there a field row. */
-#payTransferBody .sec-hd { margin-top: 6px; margin-bottom: 10px; }
+#payTransferBody .sec-hd { margin-bottom: 10px; }
 #payTransferBody .sec-hd.first { margin-top: 0; }
-.pt-paste-label {
-    display: block;
-    font-size: var(--type-small);
-    color: var(--text-mid);
-    margin-bottom: 6px;
-}
 .pt-paste {
     width: 100%;
     box-sizing: border-box;
@@ -210,17 +194,9 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
 /* 24px tall at least — WCAG 2.2's tap-target floor, which pages.spec.js enforces on a phone; at
    12px type and this padding it drew 23px. */
 .check-more-btn {
-    background: none;
-    border: none;
-    padding: 6px 0 2px;
-    min-height: 24px;
     font-family: var(--font-sans);
-    font-size: var(--type-small);
-    font-weight: 600;
-    color: var(--text-light);
     cursor: pointer;
 }
-@media (hover: hover) and (pointer: fine) { .check-more-btn:hover { color: var(--primary-blue); } }
 .check-more-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;

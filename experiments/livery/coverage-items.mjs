@@ -1,5 +1,6 @@
 // EVERY POP-UP, by name, and what opens it: coverage.spec.mjs photographs each on a phone, a tablet and a computer, and
 // sizes.spec.mjs through every window size.
+import { mountNotices } from '../../e2e/helpers.js';
 import { wait, calendar, admin, settings, pay, ops, selector, newlink } from './openers.mjs';
 
 /** @typedef {import('@playwright/test').Page} Page */
@@ -43,8 +44,8 @@ export const ITEMS = [
     ['calendar-team-week', 'Team View: the week jump', async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table'); await tap(p, '#tvWeekJump'); }],
     ['calendar-huddle', 'Calendar: #huddle (the Daily Huddle viewer)', async p => { await calendar(p); await p.evaluate(() => { location.hash = '#huddle'; }); await wait(p, 900); }],
     ['calendar-circular', 'Calendar: #circular (the Weekly Retail Circular viewer)', async p => { await calendar(p); await p.evaluate(() => { location.hash = '#circular'; }); await wait(p, 900); }],
-    ['calendar-notice', 'Calendar: a one-time notice (Christmas, shown directly)', async p => { await calendar(p); await show(p, 'christmasNoticeLb'); await wait(p); }],
-    ['calendar-notice-std', 'Calendar: an ordinary one-time notice (Team View, shown directly)', async p => { await calendar(p); await show(p, 'teamNoticeLb'); await wait(p); }],
+    ['calendar-notice', 'Calendar: a one-time notice (Christmas, shown directly)', async p => { await calendar(p); await mountNotices(p, 'index.html'); await show(p, 'christmasNoticeLb'); await wait(p); }],
+    ['calendar-notice-std', 'Calendar: an ordinary one-time notice (Team View, shown directly)', async p => { await calendar(p); await mountNotices(p, 'index.html'); await show(p, 'teamNoticeLb'); await wait(p); }],
     ['calendar-photo', 'Calendar: a history notice\'s photo viewer (shown directly)', async p => { await calendar(p); await show(p, 'photoViewerLb'); await wait(p); }],
     ['menu', 'The ☰ menu (the rail on a computer)', async p => { await calendar(p); await menu(p); }],
     ['menu-notices', 'Menu → App Notices', async p => { await calendar(p); await menu(p); await tap(p, '.nav-panel-link--notices'); }],
@@ -61,7 +62,7 @@ export const ITEMS = [
     // ── Pay ──
     ['pay-period-sheet', 'Pay: the payslip picker', async p => { await pay(p); await tap(p, '#periodSelectTrigger'); }],
     ['pay-grade-sheet', 'Pay: Your Settings → grade picker', async p => { await pay(p); await openSection(p, 'settingsCard'); await wait(p); await tap(p, '#settingsCard .fieldpick'); }],
-    ['pay-notice', 'Pay: the Holiday Pay Premium notice (shown directly)', async p => { await pay(p); await show(p, 'noticeHppLightbox'); await wait(p); }],
+    ['pay-notice', 'Pay: the Holiday Pay Premium notice (shown directly)', async p => { await pay(p); await mountNotices(p, 'paycalc.html'); await show(p, 'hppNoticeLb'); await wait(p); }],
     ['pay-data-owner', 'Pay: whose pay data (shown directly)', async p => { await pay(p); await show(p, 'dataOwnerLightbox'); await wait(p); }],
     ['pay-actuals', 'Pay: import payslip actuals (shown directly)', async p => { await pay(p); await show(p, 'actualsLightbox'); await wait(p); }],
     ['pay-restore-confirm', 'Pay: Restore a backup (its confirm)', async p => { await pay(p);

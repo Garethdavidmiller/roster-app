@@ -627,11 +627,11 @@ test.describe('Windows High Contrast — the Calendar', () => {
 
         // Today is ringed, and an ordinary day is not.
         const grid = page.locator('.calendar-grid').first();
-        const today = await drawnBy(page, grid, 'body.satinpage .calendar-day.today { outline: none !important; }');
+        const today = await drawnBy(page, grid, 'body .calendar-day.today { outline: none !important; }');
         expect(today, `Today has ${today} px of ring under forced colours — it paints like any other day`).toBeGreaterThan(100);
-        const others = await drawnBy(page, grid, 'body.satinpage .calendar-day:not(.today) { outline: none !important; }');
+        const others = await drawnBy(page, grid, '.calendar-day:not(.today) { outline: none !important; }');
         expect(others, `an ordinary day has ${others} px of ring — every day would read as today`).toBeLessThan(4);
-        const key = await drawnBy(page, page.locator('.legend-color.today'), 'body.satinpage .legend-color.today { border-style: none !important; }');
+        const key = await drawnBy(page, page.locator('.legend-color.today'), '.legend-color.today { border-style: none !important; }');
         expect(key, `the legend's Today key has ${key} px under forced colours — a blank key`).toBeGreaterThan(20);
 
         // The filler days keep no edge, so they do not read as days of this month.
@@ -643,13 +643,13 @@ test.describe('Windows High Contrast — the Calendar', () => {
         const sheet = page.locator('#dayDetailContent');
         await expect(sheet).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
         await stillPage(page);
-        const edge = await drawnBy(page, sheet, 'body.satinday #dayDetailContent { border-style: none !important; }');
+        const edge = await drawnBy(page, sheet, '#dayDetailContent { border-style: none !important; }');
         expect(edge, `the day sheet has ${edge} px of edge under forced colours — it stands on the page with none`).toBeGreaterThan(200);
-        const card = await drawnBy(page, page.locator('#dayDetailShift'), 'body.satinday .day-detail-shift { border-style: none !important; }');
+        const card = await drawnBy(page, page.locator('#dayDetailShift'), '.day-detail-shift { border-style: none !important; }');
         expect(card, `the shift card has ${card} px of edge under forced colours`).toBeGreaterThan(200);
         const onWithBtn = page.locator('#dayDetailTeamBtn');
         await expect(onWithBtn).toBeVisible();
-        const btn = await drawnBy(page, onWithBtn, 'body.satinday .day-detail-team-btn { border-style: none !important; }');
+        const btn = await drawnBy(page, onWithBtn, '.day-detail-team-btn { border-style: none !important; }');
         expect(btn, `"Who’s on with me" has ${btn} px of edge under forced colours — a button that reads as words`).toBeGreaterThan(200);
 
         // The "On with" card it opens is no box in Satin — a hairline under it, which the theme keeps.
@@ -657,17 +657,17 @@ test.describe('Windows High Contrast — the Calendar', () => {
         const onWith = page.locator('#tvOnWith');
         await expect(onWith).toBeVisible();
         await stillPage(page);
-        const hairline = await drawnBy(page, onWith, 'body.satinonwith .tv-onwith { border-style: none !important; }');
+        const hairline = await drawnBy(page, onWith, '.tv-onwith { border-style: none !important; }');
         expect(hairline, `the On-with card's hairline has ${hairline} px under forced colours`).toBeGreaterThan(100);
 
         // Team View's today column, back on this week.
         await page.locator('#tvBackToNow').click();
         await expect(page.locator('.team-table thead .tv-today-col')).toBeVisible();
         await stillPage(page);
-        const head = await drawnBy(page, page.locator('.team-table thead .tv-today-col'), 'body.satinteam .team-table thead .tv-today-col { border-style: none !important; }');
+        const head = await drawnBy(page, page.locator('.team-table thead .tv-today-col'), '.team-table thead .tv-today-col { border-style: none !important; }');
         expect(head, `Team View's today head has ${head} px of ring under forced colours`).toBeGreaterThan(40);
         const column = await drawnBy(page, page.locator('.team-table').first(),
-            'body.satinteam .team-table tbody td.tv-today-col::before, body.satinteam .team-table tbody td.tv-today-col::after { display: none !important; }');
+            '.team-table tbody td.tv-today-col::before, .team-table tbody td.tv-today-col::after { display: none !important; }');
         expect(column, `Team View's today column has ${column} px of band under forced colours`).toBeGreaterThan(100);
 
         // The leave sheet (the bar's AL opens it from Team View as from the month).
@@ -675,7 +675,7 @@ test.describe('Windows High Contrast — the Calendar', () => {
         const leave = page.locator('#alLightboxContent');
         await expect(leave).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
         await stillPage(page);
-        const leaveEdge = await drawnBy(page, leave, 'body.satinal #alLightboxContent { border-style: none !important; }');
+        const leaveEdge = await drawnBy(page, leave, '#alLightboxContent { border-style: none !important; }');
         expect(leaveEdge, `the leave sheet has ${leaveEdge} px of edge under forced colours`).toBeGreaterThan(200);
     });
 });
@@ -698,13 +698,13 @@ test.describe('Windows High Contrast — Pay\'s states keep their edges', () => 
         const box = (/** @type {string} */ id) => page.locator(`#${id}`);
         await expect(box('satH'), 'premise: the calendar\'s Saturday, not saved').toHaveClass(/roster-suggested.*roster-unsaved|roster-unsaved.*roster-suggested/);
         await expect(box('otH'), 'premise: Overtime is a plain box').not.toHaveClass(/roster-suggested/);
-        const asPlain = 'body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]) { border-style: solid !important; border-width: 1.5px !important; }';
+        const asPlain = '.hhmm-field input:not([type="checkbox"]):not([type="radio"]) { border-style: solid !important; border-width: 1.5px !important; }';
         await stillPage(page);
         const plain = await drawnBy(page, box('otH'), asPlain);
         expect(plain, 'premise: a typed box already wears the plain edge — the rule changes nothing there').toBeLessThan(10);
         const dashed = await drawnBy(page, box('satH'), asPlain);
         expect(dashed, `the calendar's figure not saved differs from a typed one by ${dashed} px — its dash is gone`).toBeGreaterThan(20);
-        const row = await drawnBy(page, page.locator('.roster-row--unsaved').first(), 'body.satinpay .roster-row--unsaved { border-style: none !important; }');
+        const row = await drawnBy(page, page.locator('.roster-row--unsaved').first(), '.roster-row--unsaved { border-style: none !important; }');
         expect(row, `the calendar row not saved has ${row} px of edge`).toBeGreaterThan(200);
 
         // Typing anything into the payslip keeps the calendar's figures with it (paycalc.md, "Viewing a payslip never saves
@@ -742,7 +742,7 @@ test.describe('Windows High Contrast — Pay\'s states keep their edges', () => 
 // THE CARD PAGES AND THE CALENDAR'S OWN BUTTONS (the stylesheet audit, 22 Dec 2026). Satin gives a button a fill on `border: 0`, and
 // the theme drops the fill: Admin's Save, type pills, day rows, ✎ and ✕, both buttons on the Unsaved bar, every act on
 // Settings, New CEA Link's names, tiles and "Back to…", and the Calendar's arrows, leave links and Try again were loose
-// words. And the ☰ was a blank circle on every page but the Calendar, whose repair named `satinpage` alone. Each edge is
+// words. And the ☰ was a blank circle on every page but the Calendar, whose repair named the Calendar alone. Each edge is
 // taken off by a style rule and the pixels that moved are counted (`drawnBy`), so a border another rule removes fails here.
 test.describe('Windows High Contrast — the card pages keep their buttons', () => {
     /**
@@ -885,7 +885,7 @@ test('high contrast: folded sections keep their list\'s edge and the lines betwe
     await expect(rows.first()).toBeVisible();
     await expectForced(page);
     for (const [what, sel] of /** @type {const} */ ([['the first of a list', '.is-folded-first'], ['the last', '.is-folded-last:not(.is-folded-first)']])) {
-        const edge = await drawnBy(page, page.locator(sel).first(), 'body.satinadmin .is-folded { border-style: none !important; }');
+        const edge = await drawnBy(page, page.locator(sel).first(), '.is-folded { border-style: none !important; }');
         expect(edge, `${what} has ${edge} px of edge under forced colours`).toBeGreaterThan(200);
     }
 });

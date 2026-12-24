@@ -1098,7 +1098,7 @@ test('a filled pay estimate prints on two sheets, settings beside the result @pr
     await page.setViewportSize({ width: 1366, height: 900 });
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
-        for (const k of ['myb_pc_hpp_notice_2526_3_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup'])
+        for (const k of ['myb_pc_hpp_notice_2526_4_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup'])
             localStorage.setItem(k, '1');
     });
     await page.goto('/paycalc.html');
@@ -1220,7 +1220,6 @@ test('satin paper: a month opens with the masthead — the member, the roster we
     await seedMember(page, 'G. Miller');
     await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { authUser: true }); });
     await page.goto('/index.html');
-    await expect(page.locator('body')).toHaveClass(/satinpage/);
     await expect(page.locator('.calendar-day:not(.other-month)').first()).toBeVisible();
     await expect(page.locator('.pr-mast')).toBeAttached();
     await expect(page.locator('.pr-mast'), 'never on screen').toBeHidden();
@@ -1244,7 +1243,6 @@ test('satin paper: Team week is one landscape sheet headed by its week and grade
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { authUser: true }); });
     await page.goto('/index.html');
-    await expect(page.locator('body')).toHaveClass(/satinpage/);
     await page.locator('#teamViewBtn').click();
     await expect(page.locator('.team-week-text').first()).toBeVisible();
     await expect.poll(async () => (await readMast(page)).tool).toBe('Team week');
@@ -1278,11 +1276,10 @@ test('satin paper: the fullest pay estimate is a ledger on two sheets — earnin
     await page.setViewportSize({ width: 1366, height: 900 });
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
-        for (const k of ['myb_pc_hpp_notice_2526_3_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup'])
+        for (const k of ['myb_pc_hpp_notice_2526_4_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup'])
             localStorage.setItem(k, '1');
     });
     await page.goto('/paycalc.html');
-    await expect(page.locator('body')).toHaveClass(/satinpay/);
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     // Paid 15 January 2027: Christmas, Boxing Day and the New Year bank holiday — every pay line there is.
     await page.evaluate(() => { const s = /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect'));
@@ -1320,7 +1317,6 @@ test('satin paper: the fullest pay estimate is a ledger on two sheets — earnin
 test('satin paper: the Staff & Admin Guide still prints on two sheets, its banner navy on white @print', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
     await page.goto('/staff-guide.html');
-    await expect(page.locator('body')).toHaveClass(/satinguide/);
     const banner = await inPrint(page, () => getComputedStyle(/** @type {Element} */ (document.querySelector('.guide-header'))).backgroundColor);
     expect(banner, 'white paper, not a navy block').toBe('rgb(255, 255, 255)');
     await page.evaluate(() => document.fonts.ready);
@@ -1337,7 +1333,6 @@ for (const [file, name] of /** @type {const} */ ([['admin.html', 'Admin'], ['set
         test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
         await seedSession(page, 'G. Miller');
         await page.goto('/' + file);
-        await expect(page.locator('body')).toHaveClass(/satinadmin/);
         await expect(page.locator('.print-notice'), 'never on screen').toBeHidden();
         expect(await readMast(page)).toEqual({ shown: true, tool: '', title: name, sub: '', printed: true });
         const paper = await inPrint(page, () => {
