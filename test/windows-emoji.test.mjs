@@ -6,7 +6,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
 const { isWindows, emojiOnWindows, warmEmojiFont, notoEmojiUrls, NOTO_EMOJI_SUBSETS } = await import('../windows-emoji.js');
 
@@ -84,3 +84,15 @@ test('the warm-up asks for nothing offline, or where the person asked to save da
     assert.equal(asked.length, 0);
 });
 
+test('no stylesheet names a font stack of its own: one that did drew that emoji in Windows\' own set', () => {
+    // `html.sp-win` puts the set into `--font-sans` alone, so a rule with its own list of faces never meets it (the About
+    // panel's badge did, beside a drawer drawn in the app's). `monospace` is the Error Log's stack trace.
+    const own = [];
+    for (const f of readdirSync(new URL('../', import.meta.url)).filter(f => f.endsWith('.css'))) {
+        const css = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@font-face\s*\{[^}]*\}/g, '');
+        for (const m of css.matchAll(/font-family:\s*([^;}]+)/g)) {
+            if (!/^(inherit|monospace|var\(--font-sans\b.*\))( !important)?$/.test(m[1].trim())) own.push(`${f}: ${m[1].trim()}`);
+        }
+    }
+    assert.deepEqual(own, []);
+});

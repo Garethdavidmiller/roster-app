@@ -83,12 +83,9 @@
     min-width: 0;
 }
 
-/* Small inline glyph before badge text (About's badge, a notice's) — the SAME emoji the page wears on its drawer
-   pill, so the badge and the pill you tapped carry one mark. font-style: normal against an inherited italic; a system
-   stack so a glyph with a text form still gets the platform's colour emoji. */
+/* Small inline glyph before About's badge text: the SAME emoji the page wears on its drawer pill, in the page's own font
+   stack, so on Windows both are drawn in the app's emoji set (a stack of its own here drew the badge's in Windows' own). */
 .badge-glyph {
-    font-style: normal;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-size: 0.9em;
     line-height: 1;
 }
