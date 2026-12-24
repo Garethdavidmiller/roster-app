@@ -49,7 +49,7 @@ import { updateNavButtonState, pulseToday, announceMonthChange, adminDateFor, pa
 import { showStaleMemberBanner, showFirstRunPrompt } from './calendar-member-messages.js';
 import { initSwipeHint, dismissSwipeHint } from './calendar-swipe-hint.js';
 import { createFirstGrant } from './calendar-first-grant.js';
-import { getDisplayMonth, getDisplayYear, setDisplayMonth, setDisplayYear, changeDisplay, persistViewedMonth, watchLocalDate } from './calendar-state.js';
+import { getDisplayMonth, getDisplayYear, getLinkedDate, setDisplayMonth, setDisplayYear, changeDisplay, persistViewedMonth, watchLocalDate } from './calendar-state.js';
 import { initSwipeHandler, isSwipeCooldown, isSwipeGestureActive, abandonPendingGesture } from './calendar-swipe.js';
 import { createRedrawScheduler } from './calendar-redraw.js';
 import { initCalendarLightboxes } from './calendar-al-lightbox.js';
@@ -122,6 +122,7 @@ const teamView = initTeamView({
     ownName: () => (getAccessType() === 'named' ? getSession()?.name : null),
     renderCalendar,
     getDisplayedMonth: () => ({ month: getDisplayMonth(), year: getDisplayYear() }),
+    openOn: getLinkedDate(),
     onMonthRead: _repaintAfterMonthRead,   // a read Team View starts may land after it has been left
     _pushOverlayState,
     _clearOverlayHistory,

@@ -482,13 +482,6 @@ const ENTRIES = [
 
     // ── WHAT A DAY IS SHOWN AS (calendar-renderer.js, christmas-leave.js) ──────────────────────
     {
-        id: 'calendar-sunday-suppression',
-        file: 'calendar-renderer.js',
-        find: 'resolveDayShift(override, baseShift, isSunday(iso), christmasDue, isChristmasOrBoxingDay(iso));',
-        replace: 'resolveDayShift(override, baseShift, false, christmasDue, isChristmasOrBoxingDay(iso));',
-        breaks: 'a legacy Sunday leave or absence record is drawn on the Calendar — a day nobody can be on leave',
-    },
-    {
         id: 'day-shift-suppression',
         file: 'christmas-leave.js',
         find: 'return { ...resolveEffectiveShift(override, baseShift, sunday, christmasDay), christmasLeave: false };',
@@ -496,18 +489,18 @@ const ENTRIES = [
         breaks: 'every surface that draws a day shows a Sunday leave or absence record',
     },
     {
-        id: 'legend-sunday-suppression',
-        file: 'calendar-overrides.js',
-        find: 'const { shift } = resolveDayShift(ov, baseShift, isSunday(dateStr), isChristmasLeaveDay(member, date), isChristmasOrBoxingDay(dateStr));',
-        replace: 'const { shift } = resolveDayShift(ov, baseShift, false, isChristmasLeaveDay(member, date), isChristmasOrBoxingDay(dateStr));',
-        breaks: 'the month legend lights "Annual Leave" for a legacy Sunday record the grid does not draw',
+        id: 'day-shown-sunday',
+        file: 'christmas-leave.js',
+        find: 'getBaseShift(member, date), isSunday(iso),',
+        replace: 'getBaseShift(member, date), false,',
+        breaks: 'the Calendar, Team View and the legend all show a legacy Sunday leave record — a day nobody can be on leave',
     },
     {
-        id: 'legend-before-start',
-        file: 'calendar-overrides.js',
-        find: 'const ov = isBeforeMemberStart(member, date) ? null',
-        replace: 'const ov = false ? null',
-        breaks: 'a new starter\'s legend counts a record dated before they joined',
+        id: 'day-shown-before-start',
+        file: 'christmas-leave.js',
+        find: 'isBeforeMemberStart(member, date) ? null : record ?? null',
+        replace: 'record ?? null',
+        breaks: 'a record dated before a new starter joined is drawn in Team View and counted in the legend',
     },
     {
         id: 'base-shift-christmas',

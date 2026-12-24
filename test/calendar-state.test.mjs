@@ -155,6 +155,7 @@ describe('restoreViewedMonth', () => {
             const m = await import('../calendar-state.js?restore=date-param');
             assert.deepEqual({ month: m.getDisplayMonth(), year: m.getDisplayYear() }, { month: 2, year: 2029 },
                 'the month the link named must open, even though it is in the future');
+            assert.deepEqual(m.getLinkedDate(), new Date(2029, 2, 10), 'and the day, for Team View\'s week');
             assert.deepEqual(replaced, ['https://x.test/#huddle'], 'the parameter is honoured once, and only it is removed');
         } finally {
             delete /** @type {any} */ (globalThis).location;
@@ -176,15 +177,15 @@ describe('restoreViewedMonth', () => {
             'a stored month beyond the last roster year was restored');
     });
 
-    test('a ?date= outside MIN_YEAR..MAX_YEAR is refused, and the stored month opens instead', async () => {
+    test('a ?date= outside MIN_YEAR..MAX_YEAR is refused, and the stored month opens instead — the first and last day are inside', async () => {
         // The link path honours FUTURE months, so its own bounds are the only thing that can refuse
         // one — and neither was tested: deleting either left the file green.
-        for (const [date, tag] of [['2031-03-10', 'date-above-max'], ['2023-03-10', 'date-below-min']]) {
+        for (const [date, tag, month, year] of /** @type {[string, string, number, number][]} */ ([['2031-03-10', 'date-above-max', 5, 2026], ['2023-03-10', 'date-below-min', 5, 2026],
+            ['2030-12-31', 'date-last', 11, 2030], ['2024-01-01', 'date-first', 0, 2024]])) {
             /** @type {any} */ (globalThis).location = { search: `?date=${date}`, href: `https://x.test/?date=${date}` };
             /** @type {any} */ (globalThis).history = { state: null, replaceState() {} };
             try {
-                assert.deepEqual(await restoreWith(5, 2026, tag), { month: 5, year: 2026 },
-                    `?date=${date} opened a month with no roster year behind it`);
+                assert.deepEqual(await restoreWith(5, 2026, tag), { month, year }, `?date=${date} opened the wrong month`);
             } finally {
                 delete /** @type {any} */ (globalThis).location;
                 delete /** @type {any} */ (globalThis).history;
@@ -314,6 +315,7 @@ describe('addMonths', () => {
     test('rolls the year at December↔January, clamps at the year limits, and rolls a delta beyond ±1', () => {
         const cases = { 'rolls the year forward/back across the December↔January boundary': [[11, 2026, 1, 0, 2027], [0, 2026, -1, 11, 2025]],
             'clamps at MAX_YEAR December and MIN_YEAR January': [[11, 2030, 1, 11, 2030], [0, 2024, -1, 0, 2024]],
+            'steps a month at a time INSIDE the first and last years': [[5, 2030, 1, 6, 2030], [5, 2024, -1, 4, 2024]],
             'rolls correctly for a delta larger than one (robustness beyond ±1) — Nov + 3, Feb − 3': [[10, 2026, 3, 1, 2027], [1, 2026, -3, 10, 2025]] };
         for (const [title, rows] of Object.entries(cases)) {
             for (const [m, y, d, wm, wy] of rows) assert.deepEqual(addMonths(m, y, d), { month: wm, year: wy }, `${title}: ${m}/${y} by ${d}`);
@@ -381,7 +383,7 @@ describe('watchLocalDate', () => {
         let calls = 0;
         watchLocalDate(() => { calls++; }, r.env);
         const armed = r.timer();
-        assert.ok(armed && armed.ms > 0 && armed.ms <= 2 * 60 * 1000, `timer armed for ${armed?.ms}ms, not the coming midnight`);
+        assert.equal(armed?.ms, 61_000, 'one second past the coming midnight, never a second from now and again');
         r.set('2026-09-27T00:00:01'); r.fireTimer();
         assert.equal(calls, 1);
         assert.ok(r.timer(), 'the timer re-arms for the following midnight');

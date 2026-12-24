@@ -1282,6 +1282,14 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
         await expect(page.locator('.calendar-day.today')).toHaveAttribute('data-detail-day', /^Wednesday 10 March/);
         await page.clock.runFor(2 * 60 * 1000);
         await expect(page.locator('.calendar-day.today')).toHaveAttribute('data-detail-day', /^Thursday 11 March/);
+        // …and with a day's panel open over it: never redrawn under the panel, but as soon as it has gone.
+        await page.clock.fastForward('23:58:00');
+        await page.locator('.calendar-day.today').click();
+        await page.clock.runFor(2 * 60 * 1000);
+        await expect(page.locator('.calendar-day.today'), 'not under the panel').toHaveAttribute('data-detail-day', /^Thursday 11 March/);
+        await page.keyboard.press('Escape');
+        await page.clock.runFor(3000);
+        await expect(page.locator('.calendar-day.today')).toHaveAttribute('data-detail-day', /^Friday 12 March/);
     });
 
     test('on a phone the views are the bar at the foot of the screen, and a tap there changes the view', async ({ page }) => {
