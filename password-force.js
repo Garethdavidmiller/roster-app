@@ -80,18 +80,15 @@ function _mount() {
     el.setAttribute('aria-label', 'Set your own password');
     // No ✕, no backdrop-close, no Escape handler — mandatory by construction. A deliberate exception to
     // createLightbox (CLAUDE.md): every dismissal path it provides is one this overlay must not have.
+    // "IF you haven't chosen your own": it also opens when the server has lost the record, and must not tell somebody
+    // with their own password that it is their surname.
+    // THE FORM IS FOR THE PASSWORD MANAGER, as the sign-in card's is (login-markup.js): never submitted anywhere, no
+    // submit button, and the escape sits outside it.
     el.innerHTML = `
         <div id="pwForceContent">
             <img src="icon-v2-192.png" alt="" aria-hidden="true">
             <div class="login-app-name">Set your own password</div>
-            <!-- Conditional on purpose: this opens when the server has no record of the member's own password,
-                 and a lost record would otherwise tell somebody with their own password that it is their surname. -->
             <div class="login-subtitle">If you haven’t chosen your own password yet, it is your surname, which anyone who knows your name could guess. Choose one only you know — you’ll need it the next time you sign in on any device.</div>
-            <!-- A REAL FORM, FOR THE PASSWORD MANAGER — the sign-in card's shape
-                 and its display:contents class (login-overlay.js). With no form and no username,
-                 iCloud Keychain filed the new password under nobody. The username is the member's
-                 roster name, set as the overlay opens. It is never submitted anywhere: every submit
-                 is cancelled, it has no submit button, and the escape sits outside it. -->
             <form id="pwfForm" class="login-form" action="#" method="post" novalidate>
             <input type="text" id="pwfUsername" name="username" class="visually-hidden" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
             <div class="login-field">

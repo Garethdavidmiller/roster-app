@@ -6,10 +6,15 @@
  * WHAT it draws is DATA (nav-destinations.js, filtered by `visiblePills`), and the drawer's SHAPE (four zones, one pill
  * per row, Reference expanded, `aria-expanded` the fold's only state) is argued in nav-panel.js's header.
  *
- * Two rules that live in THIS file:
+ * What lives in THIS file:
  *   · the member's name and initials go in by `textContent`, never into the template (XSS);
  *   · every id the wiring looks up is written here: one renamed here is a control nav-panel.js, nav-bell.js or
- *     nav-guide-fold.js silently stops wiring.
+ *     nav-guide-fold.js silently stops wiring;
+ *   · no comment goes inside the template: it is a string, so every page would download it and add it to the drawer;
+ *   · "Latest", not "Today" (a weekly circular and a monthly newsletter) nor "Information" (every row is);
+ *   · Reference folds TWO siblings, the search zone and the guide list, so its `aria-controls` names both;
+ *   · its count is worked out, never typed, and shows only while folded (shared-nav.css): closed, "Reference ▾" alone
+ *     reads as a section that failed to draw. The + 2 are the glossary and App Notices.
  */
 
 import { notifSupported } from './notif.js';
@@ -109,42 +114,21 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
             <div class="nav-panel-body">
                 <div class="nav-panel-pills">${pills}</div>
                 <div class="nav-panel-section">
-                    <!-- "Latest", not "Today" or "Information": TODAY over a weekly circular and a
-                         monthly newsletter is wrong for two of three, and every drawer item is
-                         information. "Latest" is true of all three and needs no idiom. -->
                     <p class="nav-panel-section-heading">Latest</p>
                     ${infoLinks}
                 </div>
                 <div class="nav-panel-section" id="navTravelSites">
-                    <!-- Under Latest: the railway, and the Tube, as they are running NOW, for anyone signed in (Other Staff
-                         included). Its one row opens the Travel sheet, whose sites each leave the app. -->
                     <p class="nav-panel-section-heading">Travel</p>
                     <ul class="nav-panel-links">${liveLinks}</ul>
                 </div>
                 <div class="nav-panel-section">
-                    <!-- EXPANDED BY DEFAULT (owner): a collapsed section is one you have to know is
-                         there, and the guides are what a reader does not know to look for. Still a
-                         real toggle. The measurements are nav-panel.js's header. It folds TWO
-                         siblings, the search zone (the results list lives inside it) and the guide
-                         list (nav-guide-fold.js), so aria-controls names both. -->
                     <button type="button" class="nav-panel-guides-toggle" id="navGuidesToggle"
                             aria-expanded="true" aria-controls="navGuideSearchZone navGuidesList">
                         <span class="nav-panel-guides-heading">Reference</span>
-                        <!-- The COLLAPSED header's count (css-tokens.md: a chip goes where a card is
-                             often collapsed): closed, "Reference ▾" alone reads as a section that
-                             failed to render. Open, the rows are the count, so the CSS hides it there
-                             (shared.css has why it is not branched here). Derived, never typed: a
-                             guide added to NAV_GUIDES must not leave a stale number behind it. The two
-                             are the glossary and App Notices, which join the guides below. -->
                         <span class="nav-panel-guides-count" aria-hidden="true">${NAV_GUIDES.length + 2}</span>
                         <span class="nav-panel-guides-arrow" aria-hidden="true">▾</span>
                     </button>
                     <div id="navGuideSearchZone">
-                        <!-- Cross-guide search. The box is a dumb input until first focus:
-                             nav-guide-search.js and the generated index load lazily then, so the
-                             drawer costs every page boot nothing for it. Results render into the
-                             list below as ordinary guide links — the delegated handler in nav-panel.js gives
-                             them counting, ?from= and the history dance with no second copy. -->
                         <input id="navGuideSearchInput" class="nav-gs-input" type="search"
                                enterkeyhint="search" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none"
                                placeholder="Search the guides…" aria-label="Search all the guides">
