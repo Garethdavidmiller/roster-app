@@ -64,6 +64,14 @@ describe('knowledge is monotonic, because these fetches race', () => {
         noteKnowledge(JAN, 'authoritative'); assert.equal(knowledgeOf(JAN), 'authoritative');
     });
 
+    test('a failed read cannot take away a saved copy already on screen', () => {
+        // Holding real data beats holding none: the labelled copy stays, and the failure panel never replaces it.
+        noteKnowledge(JAN, 'cached');
+        noteKnowledge(JAN, 'error');
+        assert.equal(knowledgeOf(JAN), 'cached');
+        assert.equal(decideDisplay(knowledgeOf(JAN)), 'stale');
+    });
+
     test('error outranks unknown, so a failed month keeps its retry', () => {
         // Both mean "not current", but only one is actionable. If a later no-op could downgrade a
         // failed month to `unknown`, its Retry would silently become a wait state.
@@ -149,8 +157,11 @@ describe('a view is only as trustworthy as its least-known month', () => {
         noteKnowledge(FEB, 'error');
         // FEB was already authoritative, so the monotonic rule protects it — the range stays good.
         assert.equal(worstKnowledge([JAN, FEB]), 'authoritative');
-        // A month that has NEVER succeeded does spoil it.
-        assert.equal(worstKnowledge([JAN, FEB, MAR]), 'unknown');
+        // A month that has NEVER succeeded does spoil it, over a saved copy too.
+        noteKnowledge(MAR, 'error');
+        assert.equal(worstKnowledge([JAN, FEB, MAR]), 'error');
+        forget(FEB); noteKnowledge(FEB, 'cached');
+        assert.equal(worstKnowledge([FEB, MAR]), 'error');
     });
 
     test('a cached month drags an authoritative range down to stale, not to loading', () => {

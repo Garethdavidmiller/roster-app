@@ -62,12 +62,12 @@ globalThis.document = /** @type {any} */ ({
     querySelectorAll: () => cells,
     // What the page shortcuts look for: an open lightbox or the drawer (by selector), the Huddle viewer.
     querySelector: (/** @type {string} */ sel) => (doc.open.includes(sel) ? {} : null),
-    getElementById: (/** @type {string} */ id) => ({ click: () => clicked.push(id),
+    getElementById: (/** @type {string} */ id) => (doc.gone.includes(id) ? null : { click: () => clicked.push(id),
         classList: { contains: (/** @type {string} */ c) => c === 'visible' && doc.open.includes(`#${id}`) } }),
     createElement: () => tip,
     body: { appendChild() {} },
 });
-doc = { activeElement: null, open: [] };
+doc = { activeElement: null, open: [], gone: [] };
 // A device whose PRIMARY pointer is fine and hovers — a touchscreen laptop reports its trackpad.
 globalThis.window = /** @type {any} */ ({ matchMedia: () => ({ matches: true }), innerWidth: 1280, innerHeight: 800 });
 
@@ -146,8 +146,10 @@ describe('the arrows step through the focused day\'s own month, never a month pa
     test('→ on the month\'s last day goes nowhere, though the parked next month\'s days are in the page', async () => {
         const { domFrom } = await import('./fake-dom.mjs');
         const days = (/** @type {number} */ n, /** @type {number} */ from) => Array.from({ length: n }, (_, i) => `<div class="calendar-day" tabindex="-1" data-n="${from + i}"></div>`).join('');
+        // The days of the next month that fill the last week's row: in this month's own grid, and never a stop.
+        const filler = '<div class="calendar-day other-month" tabindex="-1"></div>'.repeat(5);
         const { document: page } = domFrom('<main id="calendarDisplay">'
-            + `<div class="calendar-container"><div class="calendar-grid">${days(30, 0)}</div></div>`
+            + `<div class="calendar-container"><div class="calendar-grid">${days(30, 0)}${filler}</div></div>`
             + `<div class="calendar-container carousel-panel"><div class="calendar-grid">${days(31, 100)}</div></div></main>`);
         const all = /** @type {any[]} */ ([...page.querySelectorAll('.calendar-day')]);
         for (const c of all) c.focus = () => { doc.activeElement = c; };
@@ -155,7 +157,7 @@ describe('the arrows step through the focused day\'s own month, never a month pa
         const last = all[29];
         last.setAttribute('tabindex', '0');
         doc.activeElement = last;
-        assert.equal(press('ArrowRight'), false, 'off the edge of the month: the key is left to the page');
+        assert.equal(press('ArrowRight'), false, 'off the edge of the month, the row\'s filler days included: the key is left to the page');
         assert.ok(doc.activeElement === last, 'focus did not step into a month nobody can see');
         assert.ok(all.slice(30).every(c => c.getAttribute('tabindex') === '-1'));
         assert.equal(press('ArrowLeft'), true);
@@ -168,6 +170,16 @@ describe('PageUp / PageDown jump a month through the same buttons a pointer uses
         assert.equal(press('PageDown'), true);
         assert.equal(press('PageUp'), true);
         assert.deepEqual(clicked, ['nextMonth', 'prevMonth']);
+    });
+
+    test('a redraw takes the buttons out of the page for a moment: a key pressed then still moves the month', () => {
+        press('PageDown'); press('PageUp');   // each has been found once
+        clicked = [];
+        doc.gone = ['prevMonth', 'nextMonth'];
+        try {
+            press('PageDown'); press('PageUp');
+            assert.deepEqual(clicked, ['nextMonth', 'prevMonth'], 'the key was swallowed while the month was redrawn');
+        } finally { doc.gone = []; }
     });
 });
 
@@ -294,6 +306,19 @@ describe('the hover tooltip is a MOUSE\'s preview, never a finger\'s', () => {
         assert.equal(tip.hidden, false);
         assert.equal(tip.style.left, '614px', 'the tip stayed where the last move left it');
         assert.equal(tip.style.top, '316px');
+    });
+
+    test('a move onto another day changes the line to that day\'s, and the tip stays inside the window', () => {
+        const other = { dataset: { tooltip: 'Annual Leave' } };
+        const onOther = { closest: (/** @type {string} */ sel) => (sel === '.calendar-day[data-tooltip]' ? other : null) };
+        const move = (/** @type {any} */ e) => { for (const fn of docListeners.mousemove || []) fn(e); };
+        pointer('mouse');
+        over(onDay);
+        assert.equal(tip.textContent, day.dataset.tooltip, 'premise');
+        // No mouseover: a month change draws a new grid under a pointer that then moves.
+        move({ target: onOther, clientX: 1270, clientY: 790 });
+        assert.equal(tip.textContent, 'Annual Leave', 'the last month\'s line stood over this month\'s day');
+        assert.deepEqual([tip.style.left, tip.style.top], ['1152px', '768px'], 'drawn past the edge of the window');
     });
 
     test('the pointer leaving the window takes the tip down; moving between days inside it does not (the audit\'s D10)', () => {

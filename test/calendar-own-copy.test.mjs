@@ -97,6 +97,7 @@ describe('createOwnCopy — save and snapshotFor, wired as the page wires them',
     /** When the server answered each month (calendar-overrides.js → `monthAnsweredAt`). @type {Map<string, number>} */
     const answered = new Map();
     /** @type {any[]} */ const built = [];
+    /** The App Speed moments the page was told of. @type {string[]} */ const marked = [];
     const copy = createOwnCopy({
         sessionName: () => world.session,
         accessType: () => world.access,
@@ -106,7 +107,7 @@ describe('createOwnCopy — save and snapshotFor, wired as the page wires them',
         monthKey,
         answeredAt: (key) => answered.get(key),
         buildCalendarContainer: (...args) => { built.push(args); return /** @type {any} */ ({ querySelector: () => null }); },
-        markMilestone: () => {},
+        markMilestone: (id) => { marked.push(id); },
     });
     const stored = () => JSON.parse(store.get(CALENDAR_SNAPSHOT) ?? 'null');
 
@@ -209,13 +210,18 @@ describe('createOwnCopy — save and snapshotFor, wired as the page wires them',
         try {
             for (const member of [visible, ...unseen]) {
                 const name = /** @type {any} */ (member).name;
-                store.clear(); built.length = 0;
+                store.clear(); built.length = 0; marked.length = 0;
                 Object.assign(world, { session: name, shown: name });
                 saveSnapshotMonths(name, { [thisMonth]: [] });
                 const painted = copy.paintBeforeGrant();
                 if (member === visible) {
                     assert.equal(painted, true, 'guard: a visible member\'s copy is painted');
                     assert.equal(built.length, 1);
+                    const [month, year, opts] = built[0];
+                    assert.deepEqual([month, year], [now.getMonth(), now.getFullYear()], 'the month the page opens on');
+                    assert.equal(opts.member, member, 'drawn for the member signed in');
+                    assert.deepEqual([...opts.snapshot], [], 'from their stored copy, which says nothing changed: undefined would draw the live cache');
+                    assert.deepEqual(marked, ['rosterSnapshot'], 'the moment they first see their shifts is the App Speed card\'s');
                     // …and only as the reader's OWN view (test audit, 22 Dec 2026; CALENDAR_DATA.md 17): with a
                     // colleague's name picked on this device, or Team View saved as open, the page about to open is
                     // not their calendar, and nothing held this paint to that.
@@ -230,6 +236,7 @@ describe('createOwnCopy — save and snapshotFor, wired as the page wires them',
                 } else {
                     assert.equal(painted, false, 'a hidden or manager-only member\'s copy was painted');
                     assert.equal(built.length, 0, 'their calendar was drawn');
+                    assert.deepEqual(marked, []);
                     assert.equal(store.get(CALENDAR_SNAPSHOT), undefined, 'and their copy was kept');
                 }
             }
