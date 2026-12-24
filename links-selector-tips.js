@@ -20,11 +20,10 @@
  *    after the link has started.
  */
 
-import { ROTATING_LINES } from './newlink-proposals.js';
+import { ROTATING_LINES, proposalDisplayName } from './newlink-proposals.js';
 import { startDate, preferenceAsk, WEEK_WHY } from './links-selector-core.js';
 import { STARTS, linkStarted, startQualifier, chosenProposal } from './newlink-config.js';
 import { formatISO, formatDayMonthYear, DAY_NAMES_FULL } from './date-format.js';
-import { proposalDisplayName } from './newlink-proposals.js';
 import { COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 
 const START = startDate();
