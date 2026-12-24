@@ -460,7 +460,8 @@ export function computeGross(i) {
  * The hours a payslip COUNTS, from its boxes or its saved entries: bank holiday and Boxing Day hours only in a payslip
  * holding those days, as a save can restore figures into hidden rows. The ONE gate, for the gross, the Holiday Pay
  * Premium and back pay alike.
- * @param {any} p @param {(hId: string, mId: string) => number} hours one row's hours, by its two field ids
+ * @param {import('./paycalc-periods.js').Period} p
+ * @param {(hId: string, mId: string) => number} hours one row's hours, by its two field ids
  * @param {{ hasBankHoliday: (p: any) => boolean, hasBoxingDay: (p: any) => boolean }} days
  */
 export function countedHours(p, hours, { hasBankHoliday, hasBoxingDay }) {

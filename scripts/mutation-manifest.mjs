@@ -621,22 +621,22 @@ const ENTRIES = [
     {
         id: 'year-bank-holiday-hours',
         file: 'paycalc-calc.js',
-        find: "hasBh ? hours('bhH',   'bhM')   : 0;",
-        replace: "0;",
+        find: "hasBh ? hours('bhH', 'bhM') : 0,",
+        replace: "0,",
         breaks: 'the quarter on top for hours rostered on a bank holiday is left out, on the payslip and in the year so far',
     },
     {
         id: 'year-bank-holiday-overtime',
         file: 'paycalc-calc.js',
-        find: "hasBh ? hours('bhOtH', 'bhOtM') : 0;",
-        replace: "0;",
+        find: "hasBh ? hours('bhOtH', 'bhOtM') : 0,",
+        replace: "0,",
         breaks: 'bank-holiday overtime pay is left out, on the payslip and in the year so far',
     },
     {
         id: 'year-boxing-day-hours',
         file: 'paycalc-calc.js',
-        find: "hasBoxingDay(p)   ? hours('boxH',  'boxM')   : 0;",
-        replace: "0;",
+        find: "hasBoxingDay(p) ? hours('boxH', 'boxM') : 0,",
+        replace: "0,",
         breaks: 'Boxing Day pay is left out, on the payslip and in the year so far',
     },
     {
