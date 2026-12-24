@@ -352,7 +352,7 @@ describe('Settings: a fact the card stopped repeating still has a home', () => {
 
     test('a loan\'s every-payslip rule is said once a loan is chosen, and names the tick it sends you to', async () => {
         // Under the plan, every first visit read it and most members have no loan. #slPaidOffField
-        // shows only once a loan is chosen — the condition that puts the tick under Hours (`_anyLoan`).
+        // shows only once a loan is chosen — the condition that puts the tick under Hours.
         const field = block('slPaidOffField');
         const rule = /id="slEveryPayslip">([\s\S]*?)<\/div>/.exec(field)?.[1];
         assert.ok(rule, 'the every-payslip rule has left the block that shows only with a loan');

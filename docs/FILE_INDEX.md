@@ -95,7 +95,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | The rate, the grade, Pay settings | `paycalc-settings.js` · `paycalc-grade-setting.js` · `paycalc-grade.js` |
 | What each Pay control re-runs | `paycalc-hours-inputs.js` · `paycalc-settings-inputs.js` · `paycalc-card-inputs.js` |
 | Fill from calendar | `paycalc-roster-hint.js` · the engine `paycalc-roster-suggestions.js` |
-| Holiday Pay Premium | the figure `paycalc-hpp.js` · arithmetic `paycalc-hpp-reads.js` · what the card says `paycalc-hpp-view.js` · painted by `paycalc-hpp-card.js`, `paycalc-hpp-confirm.js` |
+| Holiday Pay Premium | the figure `paycalc-hpp.js` · arithmetic `paycalc-hpp-reads.js` · from Year to Date pay `paycalc-hpp-rough.js` · what the card says `paycalc-hpp-view.js` · painted by `paycalc-hpp-card.js`, `paycalc-hpp-confirm.js` |
 | Back pay | `paycalc-backpay.js` · the accrual `paycalc-backpay-accrual.js` · the payslip's figure `paycalc-backpay-ledger.js` |
 | The payslip header: Prev / Next, tax-year tabs, print line | `paycalc-payslip-header.js` |
 | The result card's HTML / pay formatters | `paycalc-breakdown.js` / `paycalc-format.js` |
@@ -389,6 +389,7 @@ roster-app/
 ├── paycalc-roster-hint.js ← the roster-assist bar and its fills
 ├── paycalc-hpp.js ← the Holiday Pay Premium: one figure per tax year, ONE writer
 ├── paycalc-hpp-reads.js ← its arithmetic and reads; writes nothing
+├── paycalc-hpp-rough.js ← the Holiday Pay Premium worked ROUGHLY from a year's Year to Date pay, and which source a year's figure comes from when nobody has chosen one.
 ├── paycalc-hpp-schedule.js ← which payslip carries which year's premium
 ├── paycalc-hpp-confirm.js ← the premium card's payslip figure beside the estimate
 ├── paycalc-hpp-card.js ← paints the premium card
@@ -1231,7 +1232,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `festive.js` — `FESTIVE_FROM` · `FESTIVE_UNTIL` · `londonDayKey` · `isFestive` · `markFestive`
 - `fetch-timeout.js` — `FETCH_TIMEOUT_CODE` · `FETCH_ABORTED_CODE` · `DEFAULT_FETCH_TIMEOUT_MS` · `fetchWithTimeout` · `fetchBytesWhileArriving` · `isFetchTimeout` · `serverRefusal`
 - `fip-guide.js` — none
-- `firebase-client.js` — `db` · `collection` · `query` · `where` · `orderBy` · `limit` · `getDocs` · `getDocsFromCache` · `getDoc` · `getDocFromCache` · `onSnapshot` · `addDoc` · `setDoc` · `deleteDoc` · `doc` · `serverTimestamp` · `writeBatch` · `runTransaction` · `deleteField` · `COLLECTIONS` · `isSafeStorageUrl` · `resolveDocumentOpenUrl` · `auth` · `authBootstrap` · `authReady` · `currentUserAfterBoot` · `signInWithEmailAndPassword` · `signOut` · `onAuthStateChanged` · `withClaimRetry` · `writeWithClaimRetry` · `whenOwnWritesSent` · `whenOwnWritesSentFor` · `normaliseSurname` · `nameToEmail` · `uploadHuddle` · `uploadCircular` · `uploadNewsletter` · `getLatestCircular` · `getLatestNewsletter` · `getLatestHuddle` · `getHuddleFiledOn` · `subscribeToLatestHuddle` · `currentAuthUid` · `savePushSubscription` · `deletePushSubscription` · `getStaffContact` · `saveStaffContact` · `deleteStaffContact` · `getAllStaffContacts` · `getPasswordStatus` · `probeResetAtMs` · `savePasswordSetAt` · `getAllPasswordStatus` · `reauthenticateWithPassword` · `changeOwnPassword` · `resetMemberPassword` · `getAccountSetupGaps` · `requestPasswordReset` · `fetchSignedDocumentUrl` · `getSignInStats` · `getResetRequests` · `clearResetRequest` · `logClientError` · `getClientErrors` · `resolveClientError` · `recordPageView` · `recordActiveAccount` · `recordPerfSample` · `getPerfStats` · `getUsageStats`
+- `firebase-client.js` — `db` · `collection` · `query` · `where` · `orderBy` · `limit` · `getDocs` · `getDocsFromCache` · `getDoc` · `onSnapshot` · `setDoc` · `deleteDoc` · `doc` · `serverTimestamp` · `writeBatch` · `runTransaction` · `COLLECTIONS` · `isSafeStorageUrl` · `resolveDocumentOpenUrl` · `auth` · `authBootstrap` · `authReady` · `currentUserAfterBoot` · `signInWithEmailAndPassword` · `signOut` · `onAuthStateChanged` · `withClaimRetry` · `writeWithClaimRetry` · `whenOwnWritesSent` · `whenOwnWritesSentFor` · `normaliseSurname` · `nameToEmail` · `uploadHuddle` · `uploadCircular` · `uploadNewsletter` · `getLatestCircular` · `getLatestNewsletter` · `getLatestHuddle` · `getHuddleFiledOn` · `subscribeToLatestHuddle` · `currentAuthUid` · `savePushSubscription` · `deletePushSubscription` · `getStaffContact` · `saveStaffContact` · `deleteStaffContact` · `getAllStaffContacts` · `getPasswordStatus` · `probeResetAtMs` · `savePasswordSetAt` · `getAllPasswordStatus` · `reauthenticateWithPassword` · `changeOwnPassword` · `resetMemberPassword` · `getAccountSetupGaps` · `requestPasswordReset` · `fetchSignedDocumentUrl` · `getSignInStats` · `getResetRequests` · `clearResetRequest` · `logClientError` · `getClientErrors` · `resolveClientError` · `recordPageView` · `recordActiveAccount` · `recordPerfSample` · `getPerfStats` · `getUsageStats`
 - `function-url.js` — `FUNCTIONS_BASE` · `functionUrl`
 - `glossary.js` — `GLOSSARY_GROUPS` · `GLOSSARY` · `glossaryLabel` · `GLOSSARY_TITLE` · `mentionsGlossaryTerm`
 - `guide-back.js` — none
@@ -1344,10 +1345,11 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-hours-inputs.js` — `createAdjSign` · `takeDownSatWarn` · `wireHoursInputs` · `wirePayslipExtras`
 - `paycalc-hpp-card.js` — `showTypedFigure` · `HPP_BLOCKS` · `setHppFillReceipt` · `renderHppLead` · `renderHppNext` · `toggleHppNext`
 - `paycalc-hpp-confirm.js` — `commitHppActual` · `renderHppConfirm`
-- `paycalc-hpp-reads.js` — `resolveHppForPeriod` · `readPayslipHpp` · `_decodeHours` · `savedPeriodPension` · `_varPayForPeriod` · `readHppState` · `_hoursEstimate` · `estimateToStore` · `priorHppToStore` · `premiumStillToEstimate` · `premiumSource`
+- `paycalc-hpp-reads.js` — `resolveHppForPeriod` · `readPayslipHpp` · `_decodeHours` · `savedPeriodPension` · `_varPayForPeriod` · `readHppState` · `_hoursEstimate` · `estimateToStore` · `priorHppToStore`
+- `paycalc-hpp-rough.js` — `hppFromYtdTaxable` · `knownYtdLumps` · `ytdRoughHpp` · `premiumStillToEstimate` · `premiumSource`
 - `paycalc-hpp-schedule.js` — `periodsInTaxYear` · `januaryPayslipInTaxYear` · `hppPayslipForTaxYear` · `hppTaxYearForPayslip` · `hppPaidInTaxYear` · `yearBefore` · `hppLeadTaxYear`
 - `paycalc-hpp-view.js` — `premiumNoteHtml` · `hppTileReading` · `premiumView` · `hppDifference` · `confirmView`
-- `paycalc-hpp.js` — `hppFromYtdTaxable` · `knownYtdLumps` · `hppFigureFor` · `keepYearFigure` · `hppLeadYear` · `hppBlockYear` · `applyHppMode` · `saveHppState` · `restoreHppState` · `calcHPP`
+- `paycalc-hpp.js` — `hppFigureFor` · `keepYearFigure` · `hppLeadYear` · `hppBlockYear` · `applyHppMode` · `saveHppState` · `restoreHppState` · `calcHPP`
 - `paycalc-inputs.js` — `numVal` · `pctVal` · `intVal` · `hoursTextReads` · `HOURS_UNREADABLE` · `hoursTextToHM` · `hmPair` · `hhmmDec` · `clampMins` · `_decHintEl` · `decimalHoursText` · `decPreview` · `paintTaxCodeWarning` · `paintHoursWarning` · `MONEY_BOXES` · `MONEY_UNREADABLE` · `MONEY_LEFT_ATTR` · `wireMoneyBoxesLeft` · `paintMoneyWarning` · `commitFocusedField` · `wireIosTap`
 - `paycalc-inventory.js` — `KEY_KINDS` · `isSavedPeriodShape` · `classifyPayKey` · `describePayKey` · `keysWithFigures` · `inventoryOf` · `damagedEntries` · `inventoryLines` · `inventorySummary`
 - `paycalc-lightboxes.js` — `initPaycalcAbout` · `initPaycalcLightboxes`
@@ -1413,7 +1415,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `status-text.js` — `STATUS_GLYPHS` · `splitStatusGlyph` · `setStatus` · `speakAfterMount` · `markFault`
 - `storage-keys.js` — `SELECTED_MEMBER` · `TEAM_VIEW` · `CALENDAR_SNAPSHOT` · `NOTIF_PROMPT_DONE` · `PW_FORCE_PENDING_PREFIX` · `SW_UPDATE_RELOAD` · `SELECTOR_CHOICE` · `SELECTOR_WELCOME_SEEN` · `OLD_PAY_SAVED`
 - `storage-utils.js` — `isSafeStorageUrl` · `isDocxUpload` · `officeViewerUrl` · `SIGNED_URL_MARGIN_MS` · `resolveDocumentOpenUrl` · `sixMonthCutoffISO` · `legacyDocPath` · `versionedDocPath` · `uploadMimeType`
-- `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `reloadForUpdate` · `registerServiceWorker`
+- `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `registerServiceWorker`
 - `team-overlap.js` — `DAY_MINUTES` · `MAX_DUTY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`
 - `tips-lightbox.js` — `GLOSSARY_KEY` · `openGlossary` · `initTipsLightbox`
 - `travel-sheet.js` — `TRAVEL_SHEET_OPEN_ID` · `TRAVEL_SHEET_HTML` · `travelRow` · `openTravelSheet` · `initTravelSheet` · `_resetTravelSheetForTest`

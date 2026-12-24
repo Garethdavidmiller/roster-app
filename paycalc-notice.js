@@ -22,7 +22,7 @@
 import { openNoticeIfClear } from './overlay.js';
 import { noticeCard, noticeIsDue, afterTheClose } from './notice-engine.js';
 import { NOTICE_HPP_KEY, hppActualKey } from './paycalc-migrations.js';
-import { premiumStillToEstimate } from './paycalc-hpp-reads.js';
+import { premiumStillToEstimate } from './paycalc-hpp-rough.js';
 import { hppLeadYear } from './paycalc-hpp.js';
 import { viewedPeriod } from './paycalc-periods.js';
 import { TAX_YEARS } from './paycalc-calc.js';
@@ -37,7 +37,7 @@ export const PREMIUM_NOTICE = {
     id: 'hppNotice', badge: '💷', tile: 'pay',
     doneKey: NOTICE_HPP_KEY, starts: new Date(2026, 11, 24), lastDay: '15 Jan 2027',   // owner decision: the premium's own payday
     words: [
-        'Your Holiday Pay Premium for 2025/26 is paid on <strong>15&nbsp;January&nbsp;2027</strong>. If you’ve made a rough estimate, it may be a little high: last January’s premium is still in it.',
+        'Your Holiday Pay Premium for 2025/26 is paid on <strong>15&nbsp;January&nbsp;2027</strong>. If you’ve made a rough estimate, it’s a little high until last January’s premium is taken out.',
         '<div class="payslip-peek" role="img" aria-label="Your 16 January 2026 payslip, with its Holiday Pay Premium line marked"><p class="payslip-peek-head"><span>Your payslip</span><span>16&nbsp;January&nbsp;2026</span></p>'
         + '<p class="payslip-peek-blank"></p><p class="payslip-peek-line"><span>Holiday Pay Premium</span><span>£&thinsp;?</span></p><p class="payslip-peek-blank"></p></div>',
         'Find this line and type its amount in. The calculator takes it out for you.',

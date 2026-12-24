@@ -80,7 +80,6 @@
         display: flex; flex-direction: column;
       }
       @media print { .pc-side { grid-row: 1; } }
-   /* flex `gap` owns the spacing (the `main > *` reset misses these nested cards) */
 
       /* The footer rows sit on the work columns too, so the page has the SAME two edges at the
          bottom as at the top. */

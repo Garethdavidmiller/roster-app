@@ -342,8 +342,7 @@
 
         /* ---- The day and leave panels as SHEETS on a phone: what is theirs alone (owner, 29 Nov 2026) ---- */
         /* The sheet itself is shared.css's `.lb-sheet`; this query is its breakpoint, asked again (sheet-drag.test.mjs
-           holds the two equal). Here: ONE GROUND for the day and leave sheets (owner, 29 Nov 2026) — near-opaque navy
-           glass, so text keeps AA — and the `--dd-lift` that raises the tapped day clear (calendar-day-sheet.js). */
+           holds the two equal). Here: the `--dd-lift` that raises the tapped day clear (calendar-day-sheet.js). */
         @media screen and (max-width: 600px) {
             body:has(> #dayDetailLightbox.lb-sheet.visible) > .container { transition: transform var(--dur-base) var(--ease-emphasized); }
             body:has(> #dayDetailLightbox.lb-sheet.open) > .container { transform: translateY(calc(-1 * var(--dd-lift, 0px))); }
@@ -360,8 +359,6 @@
         /* ---- Annual Leave lightbox (on a phone a sheet: above) ---- */
         #alLightboxContent {
             flex-direction: column;
-            /* Its surface is the opaque navy sheet (shared.css, owner 25 Nov 2026): a year's figures, not a
-            look at the day behind, so the month no longer shows through them. The day panel stays glass. */
             border-radius: var(--radius-panel);
             --sheet-pad-x: 20px;   /* its side padding, which the phone sheet's handle spans (above) */
             padding: 32px var(--sheet-pad-x) 28px;
@@ -465,9 +462,6 @@
             letter-spacing: -0.02em;
         }
         #alLbRemaining.low   { color: var(--orange-text); }
-   /* the id rule above outranks a class */
-        /* The on-navy muted token, not a local 0.6: over the glass a
-           phone paints, "Remaining" measured 4.14:1 at 0.6, under AA for 10px text. */
         .al-lb-lbl { font-weight: 600; color: var(--text-mid); font-size: var(--type-small); }
         /* 320px: four min-content cells at 10px labels overran the card by the width of the longest label
            (measured on a Dispatcher's breakdown). Tighter cell padding buys it back. (The labels lost their

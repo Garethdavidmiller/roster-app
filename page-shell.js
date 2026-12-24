@@ -32,12 +32,11 @@ export const RAIL_MIN_WIDTH = 1200;
 /**
  * On a wide screen the menu is a RAIL, always there down the left (owner decision). Asked of the WINDOW, not the
  * screen, on every change of width. `setNavRail` gives it the rail's role; a drawer built later asks for itself.
- * @param {Window} [win]
  */
-function railWhenWide(win = window) {
-    emojiOnWindows(win.document);
-    const mq = win.matchMedia(`(min-width: ${RAIL_MIN_WIDTH}px)`);
-    const apply = () => { win.document.body.classList.toggle('sp-rail', mq.matches); setNavRail(mq.matches); };
+function railWhenWide() {
+    emojiOnWindows(document);
+    const mq = window.matchMedia(`(min-width: ${RAIL_MIN_WIDTH}px)`);
+    const apply = () => { document.body.classList.toggle('sp-rail', mq.matches); setNavRail(mq.matches); };
     mq.addEventListener('change', apply);
     apply();
 }
@@ -198,9 +197,9 @@ const PAGE_DOOR = /** @type {Record<string, [string, string, string]>} */ ({
 /**
  * THE SIGN-IN CARDS' DOOR HEAD (SATIN_DESIGN_LANGUAGE.md §6.1): the page's tile beside the title, a quiet line under
  * it — for the sign-in card, "sign in again", the set-a-password step and a page's refusal card.
- * @param {string} [page] the page's key in PAGE_DOOR
  */
-function dressDoorHeads(page = document.body.dataset.appPage ?? 'calendar') {
+function dressDoorHeads() {
+    const page = document.body.dataset.appPage ?? 'calendar';   // the page's key in PAGE_DOOR
     const pageTile = (/** @type {string} */ emoji, /** @type {string} */ kind) => { const t = hide(el('span', 'sp-ptile', emoji)); t.dataset.page = kind; return t; };
     const door = (/** @type {Element|null} */ card, /** @type {HTMLElement} */ tile, /** @type {Element|null} */ title, /** @type {Element|null} */ line) => {
         if (!card || card.querySelector('.sp-door-head') || !title) return;

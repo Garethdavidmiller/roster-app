@@ -80,6 +80,7 @@ _members.push(...teamMembers);
 const { computeYearSoFar } = await import('../paycalc-year-summary.js');
 const { calcHPP, hppLeadYear } = await import('../paycalc-hpp.js');
 const { HPP_BLOCKS } = await import('../paycalc-hpp-card.js');
+const { premiumSource, ytdRoughHpp } = await import('../paycalc-hpp-rough.js');
 /** The id of `key` in the card's block that shows tax year `ty` for the payslip on screen (the lead block, or the
  *  one for the year after — Release 1). @param {keyof typeof HPP_BLOCKS.lead} key @param {any} ty */
 const hppIdFor = (key, ty) => HPP_BLOCKS[hppLeadYear(getPeriods().find((/** @type {any} */ p) => p.num === Number(_periodSelect.value)))?.label === ty.label ? 'lead' : 'next'][key];
@@ -319,6 +320,21 @@ describe('a member promoted OUT of a priced grade: CES payslips priced, the rest
             _members.splice(_members.indexOf(MANAGER), 1);
         }
     };
+
+    // The year ended, seven CES payslips entered and the year's Taxable Pay typed off its last one: the pay covers more
+    // payslips, but some are under the role with no rates, so nothing can come out of it — and the hours answer.
+    test('the premium stays on the payslips entered where the Taxable Pay covers one with no rate', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2027, 4, 1, 9) });
+        const own = getPeriods().filter((/** @type {any} */ p) => taxYearForPeriod(p).label === TY.label);
+        const priced = own.filter((/** @type {any} */ p) => p.num <= BEFORE.num).slice(1);
+        asManager(priced, () => {
+            _ls.set(ytdPayKey(TY), '60000.00'); _ls.set(ytdSrcKey(TY), String(own[own.length - 1].num));
+            try {
+                assert.ok(ytdRoughHpp(TY).unpriced, 'premise: the rough route refuses');
+                assert.equal(premiumSource(TY), 'hours', 'the figure from seven payslips was given up for none');
+            } finally { _ls.delete(ytdPayKey(TY)); _ls.delete(ytdSrcKey(TY)); }
+        });
+    });
 
     test('the CES payslip is priced at the CES rate; the two after the promotion have NO rate', () => {
         asManager([], () => {

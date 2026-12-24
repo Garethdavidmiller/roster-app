@@ -108,14 +108,11 @@ default) is the app's common form and is allowed; `index.css` is held to the rul
 **One overlay corner, `--radius-panel` (24px)**, on every pop-up and sheet: Satin's block in `shared-cards.css` draws it. The Pay
 Calculator's `?` panels ARE the shared Tips panel (owner, Nov 2026).
 
-**Within the glass family, five are SOLID** *(base)*: the one-time notices, the About panel, the drawer's
-App Notices and Coming Soon panels and the Calendar's leave panel share one opaque navy sheet
-(`.notice-lb-content, #iconLightboxContent, #navNoticesContent, #navComingSoonContent,
-#alLightboxContent` in shared.css — a panel that wants it joins the selector list, never copies it).
-The leave panel joined on the owner's word (25 Nov 2026): it is a year's figures, not a look at
-something on screen. On a phone, as a sheet, it takes the day sheet's ground (owner, 29 Nov 2026; index.css). Day detail stays see-through:
-it looks at the day still on screen. See-through, a notice's or About's contrast would depend on the page underneath (App
-Notices' section labels measured 3.0–3.4:1 over Admin's light cards).
+**Every pop-up is SOLID white paper** *(base)*, the Satin block in `shared-cards.css`: see-through, its contrast would depend
+on the page underneath. The two seasonal notices carry their own photograph instead. The one-time notices, About, the drawer's
+App Notices and Coming Soon panels and the Calendar's leave panel also share one edge and one ✕
+(`.notice-lb-content, #iconLightboxContent, …` in `shared-overlays.css`: a panel that wants it joins the selector list,
+never copies it).
 
 **An overlay never wears the card radius.** `--radius-lg` is `.card`'s radius, and sharing the card's
 silhouette flattens the layering an overlay depends on (the name makes it look like a panel radius).
@@ -572,7 +569,7 @@ Safari draws a 1.5px border at full width and Chromium's test browser rounds it 
 
 Centred text is fine for a line or two and works against the reader beyond that — every line starts at
 a different x. **A one-time notice is left-aligned throughout** — badge, title, date and body
-(`.notice-head { align-items: flex-start }`, `shared.css`; the new-notice skill's template says the same). So are the
+(`notice-card.js` draws every one). So are the
 About and App Notices panels.
 
 **A link in prose** — an explainer or a Tips panel — is navy at 600 with a 2px underline offset
@@ -618,9 +615,9 @@ already do. A button capped narrower than the field above it leaves every card e
 ## Notes, group labels and error words — one recipe each
 
 - **A note inside a card is `.note-box`** (shared.css), with a tone: info (default), `--gold`,
-  `--amber`, `--error`. The tint and its edge carry the tone (paper keeps a bar); the ink stays dark. The page's own class says
+  `--amber`, `--error`. The tint and its edge carry the tone; the ink stays dark. The page's own class says
   what the note is and keeps only a margin, weight or size; a retone goes through `--note-tone`,
-  `--note-ground`, `--note-ink`. (Pay's `.note` is a label's aside, not this.)
+  `--note-wash`, `--note-edge`. (Pay's `.note` is a label's aside, not this.)
 - **A group label is `.group-label`** (an h2; Settings and Operations) — in Satin a quiet label on the sheet.
 - **Error WORDS read `--error-text`**; `--error-red` is for borders, bars and fills
   (`css-scale-parity.test.mjs` refuses `color: var(--error-red)`).

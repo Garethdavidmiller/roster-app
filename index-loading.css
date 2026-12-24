@@ -218,17 +218,8 @@
            and 1366×900, one property per measurement; a phone's rows follow their shifts (70–92px), so it takes 88.
            Pinned by e2e/calendar-access.spec.js → "the grid lands where the skeleton drew it". */
         .cal-boot {
-            /* The real cells are WHITE on this canvas, so the ghost is white at low alpha. */
-            --boot-ghost-card: rgba(255, 255, 255, 0.05);   /* the white calendar card, fainter than what sits on it */
-            /* `.calendar-container`, then `.calendar-header`, `.day-header` and `.calendar-grid` */
-            --boot-card-pad: 8px 10px;
-            --boot-card-radius: 16px;
-            --boot-head-h: 40px;
-            --boot-after-head: 6px;
-            --boot-days-h: 23px;
-            --boot-gap: 2px;
-            --boot-row-h: 88px;
             padding: 0;
+            /* The real cells are pale on white, so the ghost is a breath of navy on the same surface. */
             --boot-ghost: color-mix(in oklab, var(--primary-blue) 7%, var(--surface));
         }
         .cal-boot-days,
@@ -249,28 +240,6 @@
         .cal-boot-cell:nth-child(7n+6) { animation-delay: 0.40s; }
         .cal-boot-cell:nth-child(7n)   { animation-delay: 0.48s; }
         @keyframes cal-boot-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.75; } }
-        /* A tablet (measured at 768px). */
-        @media (min-width: 481px) {
-            .cal-boot {
-                --boot-card-pad: 15px; --boot-card-radius: 18px;
-                --boot-head-h: 43px; --boot-after-head: 8px; --boot-days-h: 34px; --boot-gap: 4px; --boot-row-h: 80px;
-            }
-        }
-        /* Desktop: the grid is looser and taller (measured at 1366×900). */
-        @media (min-width: 1024px) {
-            .cal-boot {
-                --boot-card-pad: 14px 18px 18px;
-                --boot-head-h: 49px; --boot-after-head: 12px; --boot-days-h: 32px; --boot-gap: 10px; --boot-row-h: 98px;
-            }
-        }
-        /* …and a short desktop window's compact grid (measured at 1280×800; the block beside `.calendar-grid`). */
-        @media screen and (min-width: 1024px) and (max-height: 820px) {
-            .cal-boot {
-                --boot-card-pad: 8px 18px 10px;
-                --boot-head-h: 43px; --boot-after-head: 6px; --boot-days-h: 22px; --boot-gap: 5px; --boot-row-h: 91px;
-            }
-        }
-        /* …and a phone's: there the real cells and day heads have 6px corners (the ≤480px block). */
         /* A pulse is decoration; a resting shape still says "working" beside the live region. */
         @media (prefers-reduced-motion: reduce) {
             .cal-boot-cell { animation: none; opacity: 0.5; }
@@ -353,7 +322,7 @@
     .calendar-header { display: grid; align-items: center; gap: 6px; border-bottom: 0; margin: 4px 0 10px; padding: 0; }
     .calendar-header > .sp-title { display: flex; flex-direction: column; align-items: center; min-width: 0; }
     .month-year { line-height: 1.15; }
-    .calendar-header button#prevMonth, .calendar-header button#nextMonth, .calendar-header > button.sp-ghost[data-slot="prev"], .calendar-header > button.sp-ghost[data-slot="next"] { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); box-shadow: none; font-size: 22px; font-weight: 600; line-height: 1; }
+    .calendar-header button#prevMonth, .calendar-header button#nextMonth, .calendar-header > button.sp-ghost[data-slot="prev"], .calendar-header > button.sp-ghost[data-slot="next"] { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); box-shadow: none; font-size: var(--type-title); font-weight: 600; line-height: 1; }
     .calendar-day { --k: var(--border-mid); --ink: var(--text-dark); position: relative; display: block; min-height: 70px; padding: 0; overflow: hidden; text-align: center; background: color-mix(in oklab, var(--k) 16%, white); border: 1px solid color-mix(in oklab, var(--k) 46%, white); box-shadow: none; transform: none; }
     .calendar-day.early-shift { --k: var(--orange); --ink: var(--orange-text); }
     .calendar-day.late-shift { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
@@ -422,7 +391,6 @@
     .sp-sub .fieldpick .fieldpick-face { text-align: left; }
     .sp-sub .fieldpick .fieldpick-sizer { display: none; }
     .sp-sub .fieldpick .fieldpick-face::after { content: ''; display: inline-block; width: 0.75em; height: 0.75em; margin-left: 6px; vertical-align: -0.02em; background: var(--caret-chevron) no-repeat center / contain; }
-    .calendar-header button#prevMonth, .calendar-header button#nextMonth, body[data-app-page="calendar"] .calendar-header > button.sp-ghost[data-slot="prev"], body[data-app-page="calendar"] .calendar-header > button.sp-ghost[data-slot="next"] { width: 36px; height: 36px; font-size: var(--type-title); box-shadow: none; }
     body[data-app-page="calendar"] .legend { order: 2; }
     /* Equal columns until a word needs more: at 2× text Travel and Admin, the bar’s widest words, are 65–68px, over an equal column at 320px and within 2px of the next word at 360px on CI’s fonts. min-content widens only the column whose word needs it; the 3px each side keeps 6px between words, and the five still fit 320px (e2e/calendar-phone-layout.spec.js → the bar's five). */
     .sp-bar:not(.sp-selbar) { grid-template-columns: repeat(5, minmax(min-content, 1fr)); } body[data-app-page="calendar"] .sp-bar:not(.sp-selbar) > button { padding-inline: 3px; }
@@ -542,11 +510,10 @@
     @media (prefers-reduced-motion: reduce) {
         .calendar-pending:not(.calendar-pending--failed) .cp-card::after { animation: none; background-position: 40px 0, 0 0; }
     }
-    .calendar-pending-retry { width: 100%; min-height: 44px; margin-top: 14px; border-radius: var(--radius-button); background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; box-shadow: none; }
+    .calendar-pending-retry { width: 100%; margin-top: 14px; font-weight: 600; }
     /* ── TEAM VIEW ── */
     .team-view-container { background: var(--surface); border: 0; box-shadow: none; margin: 0; padding: 12px 10px 8px; }
     .grade-tab.active, .grade-tab[aria-pressed="true"], .grade-tab[aria-selected="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1); }
-    .btn-card-tips { border: 0; border-radius: 50%; color: var(--primary-blue); font-size: var(--type-body); width: 28px; height: 28px; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; position: relative; }
     .team-table-wrap { border: 0; box-shadow: none; background: none; }
     .team-table { border-collapse: separate; border-spacing: 2px; background: none; }
     .tv-day-num { width: fit-content; border-radius: var(--radius-pill); color: var(--primary-blue); font-weight: 700; }

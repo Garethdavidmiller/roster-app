@@ -3,16 +3,16 @@
  * paycalc-hpp-reads.js — what a tax year's Holiday Pay Premium IS on record, and the arithmetic that accrues it
  * (paycalc.md invariants 6 and 7). No DOM, and nothing here writes.
  *
- * Does NOT own the card, or when a figure is stored or deleted (paycalc-hpp.js, paycalc-hpp-confirm.js), or which
- * payslip carries a year's premium (paycalc-hpp-schedule.js, invariant 4). Apart from the card so the back-pay card,
+ * Does NOT own the card, or when a figure is stored or deleted (paycalc-hpp.js, paycalc-hpp-confirm.js), which payslip
+ * carries a year's premium (paycalc-hpp-schedule.js, invariant 4), or the rough route (paycalc-hpp-rough.js). Apart from the card so the back-pay card,
  * the year so far and the January notice can read it, and every WRITE stays where the unread holds are.
  */
 
 import { HPP_FRACTION, RATE_125, RATE_150, RATE_300, capHours } from './paycalc-calc.js';
-import { CONFIG, getPeriods, hasBankHoliday, hasBoxingDay, payslipMayBeInHand } from './paycalc-periods.js';
+import { CONFIG, getPeriods, hasBankHoliday, hasBoxingDay } from './paycalc-periods.js';
 import { getLoggedMember, settledRateFor, getEffectiveContr, getProRateFactor, joinerDefaultPension, isPensionOptedOut, isPeriodPriced } from './paycalc-settings.js';
-import { lsGet, lsGetChecked } from './ls.js';
-import { readSavedPeriod, hppEstKey, hppActualKey, hppIncKey, hppModeKey, ytdPayKey, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
+import { lsGetChecked } from './ls.js';
+import { readSavedPeriod, hppEstKey, hppActualKey, hppIncKey, hppModeKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
 import { formatISO } from './date-format.js';
 import { parseSmartFloatOrNull } from './number-utils.js';
 import { hppTaxYearForPayslip, periodsInTaxYear } from './paycalc-hpp-schedule.js';
@@ -209,59 +209,4 @@ export function estimateToStore(hpp) {
 export function priorHppToStore(raw) {
   const v = parseSmartFloatOrNull(raw);
   return v == null ? null : Math.max(0, v).toFixed(2);
-}
-
-/**
- * Is a tax year's premium still this member's to estimate? Read by the Pay page's January notice; 'none' or 'done'
- * retires it unseen.
- *  - 'none' — no payslip in the year: its last pay period closed before they started.
- *  - 'done' — a figure the member made: confirmed, typed in, or from the Year to Date pay on the year's LAST payslip
- *    (one from an earlier payslip covers part of the year, the low figure the notice is there to replace).
- *  - 'open' — anything else; an hours estimate from part of the year is no reason to stay quiet.
- * @param {TaxYear} ty  a CONFIG.TAX_YEARS entry @returns {'none'|'done'|'open'}
- */
-export function premiumStillToEstimate(ty) {
-  const own  = periodsInTaxYear(ty, getPeriods());
-  const last = own[own.length - 1];
-  if (!last || getProRateFactor(last) === 0) return 'none';
-  if (resolveHppForPeriod(lsGet(hppActualKey(ty)), null).hasActual) return 'done';
-  const s = readHppState(ty);
-  const wholeYear = (parseInt(lsGet(ytdSrcKey(ty)) ?? '', 10) || 0) >= last.num;
-  // A stored figure beside an EMPTY "Enter the figure yourself" box was never theirs.
-  const src = premiumSource(ty, s);
-  const theirs = (src === 'ytd' && wholeYear) || (src === 'exact' && _typedByMember(s));
-  return theirs && resolveHppForPeriod(null, lsGet(hppEstKey(ty))).amount > 0 ? 'done' : 'open';
-}
-
-/** Is there a figure in a year's "Enter the figure yourself" box, as its saved state holds it?
- *  @param {{ exact: string }} s  `readHppState`'s answer @returns {boolean} */
-function _typedByMember(s) {
-  return (parseSmartFloatOrNull(s.exact) ?? 0) > 0;
-}
-
-/**
- * Where a tax year's premium figure comes from: the member's saved choice, or 'unknown' when it is unreadable. With NO
- * choice it is their payslips ('hours'), except for a year that has ENDED, which wants the source that covers ALL of
- * it: its Year to Date pay ('ytd') while any payslip has no hours and either none has or the Taxable Pay held covers
- * more payslips than have hours. So one payslip filled in later never swaps the figure for that payslip's alone. A
- * payslip that cannot be read keeps 'hours', where the card says so.
- * @param {TaxYear} ty @param {ReturnType<typeof readHppState>} [s] @param {ReturnType<typeof _hoursEstimate>} [hours]
- * @returns {'hours'|'ytd'|'exact'|'unknown'}
- */
-export function premiumSource(ty, s = readHppState(ty), hours = undefined) {
-  if (s.damaged) return 'unknown';
-  if (s.mode) return s.mode;
-  const last = periodsInTaxYear(ty, getPeriods()).pop();
-  if (!last || !payslipMayBeInHand(last)) return 'hours';
-  const h = hours ?? _hoursEstimate(ty, getPeriods());
-  if (h.skipped.length > 0 || h.pCount >= h.total) return 'hours';
-  return h.pCount === 0 || _payHeldFor(ty) > h.pCount ? 'ytd' : 'hours';
-}
-
-/** How many of the year's payslips the Taxable Pay on record covers: those up to the one it was read off, or none where
- *  that is not known. @param {TaxYear} ty @returns {number} */
-function _payHeldFor(ty) {
-  if (!((parseSmartFloatOrNull(lsGet(ytdPayKey(ty)) ?? '') ?? 0) > 0)) return 0;
-  const from = parseInt(lsGet(ytdSrcKey(ty)) ?? '', 10) || 0;
-  return periodsInTaxYear(ty, getPeriods()).filter(p => p.num <= from).length;
 }

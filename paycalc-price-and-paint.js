@@ -29,7 +29,8 @@ import {
   getEffectiveContr, getLoggedMember, getProRateFactor, periodDefaultPension, unpricedLineFor, settingsRead, periodRate,
 } from './paycalc-settings.js';
 import { calcHPP } from './paycalc-hpp.js';
-import { readPayslipHpp, premiumSource, premiumStillToEstimate } from './paycalc-hpp-reads.js';
+import { readPayslipHpp } from './paycalc-hpp-reads.js';
+import { premiumSource, premiumStillToEstimate } from './paycalc-hpp-rough.js';
 import { hppPayslipForTaxYear } from './paycalc-hpp-schedule.js';
 import { viewedAwardTaxYear, bpState } from './paycalc-backpay.js';
 import { SK, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';

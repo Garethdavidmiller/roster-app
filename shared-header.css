@@ -46,8 +46,6 @@
     flex-shrink: 0;
     object-fit: cover;
     pointer-events: auto;
-    /* Subtle ring: the icon's own dark tile nearly vanished against the navy
-       header — a faint white ring anchors it without competing with the title. */
     /* IT IS A CONTROL, NOT A PICTURE. On a sub-page this logo is the
        installed app's way back to the calendar — iOS gives a home-screen app no Back — and holding it
        opened iOS's image menu (Save to Photos, Copy, Share) over the page instead. No callout, and no

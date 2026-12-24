@@ -66,7 +66,8 @@ release:
    "Unknown rosterType" list). **An unknown type falls through to `main` silently**, drawing today's link under the new
    name.
 4. **The moves.** For each colleague on the owner's list (by CONTRACT, not line: a normal CEA contract on the bilingual link
-   moves too; the `fixed` rows are the owner's call), ADD a `rosterChanges` entry
+   moves too; the CEA on a fixed pattern takes one of the 26 lines and drops down with it each week, on fixed hours
+   (owner, 24 Dec 2026: ask which days those hours fall on, and settle how the app draws them, before their move is written)), ADD a `rosterChanges` entry
    `{ from: <start Sunday>, rosterType: '<new type>', currentWeek: <their line> }` after any existing ones. With the
    reference Sunday set to the start Sunday, `currentWeek` is simply their starting line (it is REFERENCE-ANCHORED:
    `.claude/rules/roster-data.md`).

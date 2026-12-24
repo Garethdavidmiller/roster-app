@@ -303,8 +303,8 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    or tips, Print, the link rows, Report a bug (desktop audit).
    ============================================================ */
 
-/* Content card — layout only; structural rules from .lb-content. Its SURFACE is the opaque navy
-   sheet it shares with the one-time notices (v25.14 — see "THE OPAQUE NAVY SHEET" below). */
+/* Content card — layout only; structural rules from .lb-content. Its surface is the white paper
+   every pop-up shares (the Satin block in shared-cards.css). */
 #iconLightboxContent { max-height: var(--modal-max-h); display: flex; flex-direction: column; align-items: stretch; row-gap: 2px; padding: 20px 18px 18px; width: min(var(--modal-standard), var(--modal-cap)); }
 
 /* Enlarged app icon */
@@ -316,7 +316,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     color: white;
     font-weight: 700;
 }
-/* …but under 360px wide About's "Marylebone Roster" took two lines at 24px (measured at 320), so it keeps 22 there. */
 
 /* The page's badge — its drawer pill's emoji and name ("📝 Admin", "💷 Pay"; page-identity-parity),
    on a pale tint of the page's colour. THE TEXT IS --page-accent-text, NOT THE ACCENT: brand
@@ -715,10 +714,9 @@ button.lightbox-bug-link {
    .notice-head / .notice-main / .notice-actions. The card itself carries NO padding and NO gap:
    each zone owns its own. Two faults that are easy to reintroduce:
 
-   1. A SEE-THROUGH CARD. It sits on an OPAQUE --primary-blue base with a top-lit gradient, so it is
-      a sheet rather than a lighter patch of the dimmed page. Of the navy-glass family only day
-      detail stays see-through, deliberately: it is a look AT something behind it, while a notice is
-      an interruption (and About describes the app, not anything behind it).
+   1. A SEE-THROUGH CARD. A notice is an interruption, not a look AT something behind it, so its ground
+      is solid: white paper (the Satin block in shared-cards.css), or its own photograph on the two
+      seasonal cards.
 
    2. NO GROUPING. Space is tight WITHIN a zone and generous BETWEEN zones, with a hairline under
       the header — even spacing with no grouping is what "undesigned" looks like.
@@ -778,9 +776,9 @@ button.lightbox-bug-link {
 .card-year-chip[data-tone="action"],
 .card-year-chip[data-tone="blocked"] { color: var(--warning-amber); }
 
-/* THE OPAQUE NAVY SHEET — notices, About, App Notices and coming-soon (see-through labels failed AA), and the
-   leave panel (owner, 25 Nov 2026), which as a phone sheet wears the day sheet's ground instead (index.css).
-   One rule, so they cannot drift (point 1 above); a panel joins this list. */
+/* ONE EDGE AND ONE ✕ for the panels that open over a page — notices, About, App Notices, coming-soon and the
+   leave panel. One rule, so they cannot drift; a panel joins this list. Their white ground, and the ✕'s
+   colours on it, are the Satin block's in shared-cards.css; the two seasonal cards keep these. */
 .notice-lb-content,
 #iconLightboxContent,
 #navNoticesContent,

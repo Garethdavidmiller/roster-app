@@ -1027,6 +1027,7 @@ describe('an award whose months were all under a role with no rates is refused, 
         const out = calcBackPay();
         assert.deepEqual(out, { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded: false, state: 'no-figures', missing: 0 });
         assert.equal(els.backPayTotal.style.display, 'none', 'no total shown');
+        assert.equal(els.backPayPeriodWrap.style.display, 'none', 'no payslip of theirs to choose');
         assert.match(els.backPayNotice.textContent, /No back pay estimate: in the months the 2026\/27 award covers, the roster lists you in a grade this calculator has no rates for\./);
     });
     test('a card last drawn for a priced year keeps no rate and no £ once it shows the unpriced one', () => {
@@ -1517,6 +1518,20 @@ describe('a tax year with no award on record locks nothing, and its lump is an e
         assert.equal(els.backPayPeriodWrap.style.display, 'block', 'the one control that corrects it is hidden');
         els.backPayPeriod.value = String(YEAR_PERIODS[5].num);
         assert.equal(calcBackPay().state, 'computed');
+    }));
+    // 2027/28 opened with no rates on record: the paid-in payslip defaulted to one not yet in hand, "Enter the amount from
+    // your payslip" was locked because of it, and the selector that unlocks it was hidden until both rates were typed.
+    test('no rates typed yet: the selector is there, and the payslip in hand chosen in it unlocks the amount', (t) => rolledOver(() => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(YEAR_PERIODS[4].payday.getTime() + 864e5) });
+        openCard({ paidIn: YEAR_PERIODS[6].num });
+        for (const id of ['oldRate', 'newRateInput', 'oldLondon', 'newLondon']) els[id].value = '';
+        els.backPayPeriodWrap.style.display = 'none';
+        assert.equal(calcBackPay().state, 'no-figures');
+        assert.equal(els.bpModeManual.disabled, true, 'premise: that payslip is not in hand');
+        assert.equal(els.backPayPeriodWrap.style.display, 'block', 'the control that unlocks the amount is hidden');
+        els.backPayPeriod.value = String(YEAR_PERIODS[4].num);
+        calcBackPay();
+        assert.equal(els.bpModeManual.disabled, false);
     }));
     test('…and a decided award, whose payslip is on record, still hides it', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 2, 1, 9) });

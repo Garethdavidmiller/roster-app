@@ -99,7 +99,6 @@
   @media (hover: hover) and (pointer: fine) {
     .ty-tab:not(.active):hover { background: var(--bg-faint); border-color: var(--primary-blue); }
   }
-  /* Admin's 44px under a thumb (they drew 31–40px); AFTER every base rule it raises, or it loses. */
 
   /* ── SL SKIP + OTHER ADJ FIELDS ── */
   .toggle-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border-light); }

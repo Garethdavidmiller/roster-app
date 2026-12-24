@@ -364,10 +364,35 @@ test('the corner guard can see: a token value is refused, an off-scale corner an
     assert.ok(APP_CSS.length > 8, 'premise: the page list found the app\'s stylesheets');
 });
 
+/** Rules whose selector names a chip: badge, chip, pill or tag as a whole word of a class or id, so `.staged-bar` is not
+ *  one, nor is a rule about something INSIDE or beside a chip. @param {string} css @returns {{ sel: string, radius: string }[]} */
+function chipCorners(css) {
+    const out = [];
+    for (const m of stripComments(css).matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+        const radius = m[2].match(/border-radius\s*:\s*([^;}]+)/)?.[1]?.trim();
+        if (!radius) continue;
+        for (const sel of m[1].split(',').map(x => x.trim())) {
+            const last = sel.split(/[\s>+~]+/).pop() ?? '';
+            if (/[.#](?:[\w-]*-)?(?:badge|chip|pill|tag)(?![a-z])/.test(last)) out.push({ sel, radius });
+        }
+    }
+    return out;
+}
+const TOO_BIG = /var\(--radius-(?:panel|lg|md)\)/;
+
+// On a short element a panel's corner and a pill's look the same, which is why a wrong one goes unnoticed.
+test('no chip wears a panel\'s or a card\'s corner', () => {
+    const all = APP_CSS.flatMap(f => chipCorners(read(f)).map(c => ({ ...c, f })));
+    assert.ok(all.filter(c => c.radius === 'var(--radius-pill)').length >= 15, `premise: the scan reads the chips (${all.length})`);
+    assert.deepEqual(all.filter(c => TOO_BIG.test(c.radius)).map(c => `${c.f}: ${c.sel} ${c.radius}`), [], 'a chip takes --radius-pill');
+    assert.equal(chipCorners('.x-chip, .y-badge--gold { border-radius: var(--radius-panel); }').length, 2, 'the scan sees a chip');
+    assert.equal(chipCorners('.staged-bar { border-radius: var(--radius-panel); }').length, 0, 'and "tag" inside another word is not one');
+});
+
 // The shared pop-ups' corner is Satin's since 2.10, so the opposite mistake — a blanket find-and-replace that dragged the
 // panels' corner onto another token — is guarded where they are now drawn: every one of them, on every page class, wears
 // `--radius-panel` in the Satin block that closes shared-cards.css. (It counted `--radius-xl` uses, at least 8, until the
-// legacy corners Satin replaced were deleted at 2.10; the panels still on `--radius-xl` are DIALOG_PANELS, above.)
+// legacy corners Satin replaced were deleted at 2.10; and the token itself went once nothing wore it.)
 test('the shared pop-ups wear Satin\'s panel corner (the swap did not overreach)', () => {
     const css = read('shared-cards.css');
     const block = stripComments(css.slice(css.indexOf('/* ══ SATIN: the layer every app page shares')));
