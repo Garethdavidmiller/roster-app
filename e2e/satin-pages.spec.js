@@ -3336,7 +3336,7 @@ for (const [url, ready] of /** @type {const} */ ([['/index.html', '.calendar-day
         await seedMemberSession(page);
         await page.addInitScript(() => {
             window.__E2E = Object.assign(window.__E2E || {}, { authUser: true });
-            for (const k of ['myb_pc_hpp_notice_2526_4_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
+            for (const k of ['myb_pc_hpp_notice_2526_5_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
         });
         await page.goto(url);
         await expect(page.locator(ready).first()).toBeVisible();

@@ -1072,7 +1072,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await seedSession(page);
         await page.addInitScript(() => {
             localStorage.setItem('myb_pc_ns_migrated', '1');
-            localStorage.removeItem('myb_pc_hpp_notice_2526_4_shown');
+            localStorage.removeItem('myb_pc_hpp_notice_2526_5_shown');
         });
         await page.goto('/paycalc.html');
         await expect(page.locator('#hppNoticeLb.visible')).toBeVisible({ timeout: 15_000 });

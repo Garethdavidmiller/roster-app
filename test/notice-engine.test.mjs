@@ -192,7 +192,8 @@ describe('the Pay page\'s notice, check your premium estimate', () => {
     const showPremiumCard = mock.fn();
     let held = false;
     const ask = store => { page.load(store); return showPremiumNotice({ held, openPremiumCard: showPremiumCard }); };
-    beforeEach(() => { owed = 'estimate'; leads = '2025/26'; held = false; });
+    // A day inside its run, or every refusal below would pass because it was not due.
+    beforeEach(() => { owed = 'estimate'; leads = '2025/26'; held = false; mock.timers.setTime(+at(2026, 12, 29)); });
 
     test('for a member with a 2025/26 payslip, an estimate made or not, until the premium is confirmed; refused, it stays unflagged', () => {
         assert.equal(ask(), true);

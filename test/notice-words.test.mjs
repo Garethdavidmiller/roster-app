@@ -13,6 +13,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import '../test-fixtures/firebase-in-node.mjs';
 import { CALENDAR_NOTICES, REVISED_RECORDS } from '../calendar-notice-list.js';
 import { NOTICE_HPP_KEY } from '../paycalc-migrations.js';
+import { HPP_FRACTION } from '../paycalc-calc.js';
 import { noticeCardHtml } from '../notice-card.js';
 import { installNoticeFor } from '../install-notice.js';
 import { READ_AGAIN_IDS } from '../notice-archive.js';
@@ -209,6 +210,9 @@ describe('the words a notice borrows from where it points', () => {
         const same = n => [n.record.id, n.record.section, n.record.date, n.record.title, n.title, n.lastDay];   // the Pay page's says a little more
         assert.deepEqual(same(short), same(PREMIUM_NOTICE));
         assert.deepEqual(short.words, PREMIUM_NOTICE.words, 'one set of words, on both pages');
+        // How far out a rough estimate is: £1,500 left in is £115, which is not "a little" (owner, 24 Dec 2026).
+        const each = `about £${Math.round(HPP_FRACTION * 100)} for every £100 of that`;
+        for (const said of [short.words[0], short.record.body, PREMIUM_NOTICE.record.body]) assert.ok(said.includes(`by ${each}`) && !/a little/.test(said), said);
         // The payslip it draws is the one the card's box asks about, and marks the line the box is named after.
         assert.match(short.words[1], /<span>16&nbsp;January&nbsp;2026<\/span>[\s\S]*payslip-peek-line"><span>Holiday Pay Premium<\/span>/);
         assert.match(read('paycalc-hpp-view.js'), /label: `Holiday Pay Premium on \$\{on\}`/);

@@ -34,13 +34,13 @@ export const CALENDAR_NOTICE_FLAGS = Object.freeze([
     'myb_notice_christmas_carol_2026_done',   // the Christmas Carol history notice, 24 Dec 2026 – 31 Jan 2027
     'myb_notice_christmas_2026_2_done',         // a thought for Christmas, 22–27 Dec 2026, first in the queue
     'myb_notice_new_year_2027_done',          // a thought for the New Year, 05:00 31 Dec 2026 – 3 Jan 2027, second
-    'myb_notice_premium_2526_2_done',           // check your premium estimate, 24 Dec 2026 – 15 Jan 2027 (the Pay page's, in short)
+    'myb_notice_premium_2526_3_done',           // check your premium estimate, 25 Dec 2026 – 15 Jan 2027 (the Pay page's, in short)
     'myb_notice_train_sites_2026_done',       // Trains, now in the menu, 20 Dec 2026 – 31 Jan 2027, third
 ]);
 
 /** The other pages' notices and the panels that open by themselves on a first visit. */
 export const PAGE_NOTICE_FLAGS = Object.freeze([
-    'myb_pc_hpp_notice_2526_4_shown',           // the Pay page's premium notice, 24 Dec 2026 – 15 Jan 2027 (run 4)
+    'myb_pc_hpp_notice_2526_5_shown',           // the Pay page's premium notice, 25 Dec 2026 – 15 Jan 2027 (run 5)
     'myb_notice_leave_2027_done',             // Admin's 2027 leave notice, 23 Dec 2026 – 31 Jan 2027 (admin-notice.js)
     SELECTOR_WELCOME_SEEN,                    // the Links Selector's ? panel (links-selector.spec.js clears it for a first visit)
 ]);

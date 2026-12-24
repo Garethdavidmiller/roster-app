@@ -126,7 +126,7 @@ test('paycalc: a joiner is not pointed at a 2025/26 premium: the card leads with
 
 // The test below needs the Pay page's notice LIVE and owed — the second overlay the ownership prompt must keep off the
 // screen. Its clock is therefore the one the notice's own tests below open it on, never a date written twice: each run
-// of the notice moves its first day (24 Dec 2026 in run 4), and this one, still pinned to 20 Nov, had gone on passing
+// of the notice moves its first day (25 Dec 2026 in run 5), and this one, still pinned to 20 Nov, had gone on passing
 // with no notice that could open — both guards removed, "…and alone" stayed green (test audit, 24 Dec 2026).
 const HPP_NOTICE_DAY = new Date('2026-12-29T09:00:00Z');
 
@@ -140,7 +140,7 @@ test('paycalc: the data-ownership prompt opens for legacy data, and alone', asyn
         localStorage.removeItem('myb_pc_ns_migrated');
         // The premium notice is live and would otherwise be the second overlay. Left UNSET on
         // purpose — suppressing it here would be suppressing the thing under test.
-        localStorage.removeItem('myb_pc_hpp_notice_2526_4_shown');
+        localStorage.removeItem('myb_pc_hpp_notice_2526_5_shown');
     });
     await page.goto('/paycalc.html');
 
@@ -199,9 +199,9 @@ test('paycalc: the data-ownership prompt opens for legacy data, and alone', asyn
     // evidence that the suite stays green; it will.
 });
 
-// ── The Holiday Pay Premium notice (hpp_2526, run 4; owner, 24 Dec 2026) ─────────────────────────
+// ── The Holiday Pay Premium notice (hpp_2526, run 5; owner, 24 Dec 2026) ─────────────────────────
 // The Pay page's one notice, re-posted for every member with a 2025/26 payslip: a rough estimate made before the card asked
-// for last January's premium reads a little high, so they are asked back to take it out; and somebody with none is told where
+// for last January's premium reads too high, so they are asked back to take it out; and somebody with none is told where
 // to start. Its button opens the premium card where they are. Its wiring is pinned in paycalc-notice-order.test.mjs and its
 // dates in paycalc-hpp.test.mjs; these are the halves only a browser proves. Clock pinned inside its life (HPP_NOTICE_DAY, above).
 /** The established seed: a CEA with no start date, so employed the whole of 2025/26. */
@@ -225,11 +225,11 @@ async function payMemberWithNoNoticeAnswered(page, day, name = HPP_MEMBER, extra
         for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v);
     }, { n: name, kv: extra });
 }
-const HPP_FLAG = 'myb_pc_hpp_notice_2526_4_shown';
-/** A rough estimate of 2025/26 already made, from the Year to Date pay on that year's last payslip — and runs 1 to 3 of the notice
+const HPP_FLAG = 'myb_pc_hpp_notice_2526_5_shown';
+/** A rough estimate of 2025/26 already made, from the Year to Date pay on that year's last payslip — and runs 1 to 4 of the notice
  *  answered, as it is on every phone that made one. */
 const HAS_ESTIMATE = { myb_pc_gmiller_hpp_mode_2025_26: JSON.stringify({ mode: 'ytd', exact: '' }), myb_pc_gmiller_hpp_est_2025_26: '445.10',
-    myb_pc_gmiller_ytd_src_2025_26: '49', myb_pc_gmiller_ytd_pay_2025_26: '45000', myb_pc_hpp_notice_2526_shown: '1', myb_pc_hpp_notice_2526_2_shown: '1', myb_pc_hpp_notice_2526_3_shown: '1' };
+    myb_pc_gmiller_ytd_src_2025_26: '49', myb_pc_gmiller_ytd_pay_2025_26: '45000', myb_pc_hpp_notice_2526_shown: '1', myb_pc_hpp_notice_2526_2_shown: '1', myb_pc_hpp_notice_2526_3_shown: '1', myb_pc_hpp_notice_2526_4_shown: '1' };
 const hppFlag = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(k => localStorage.getItem(k), HPP_FLAG);
 
 test('paycalc: the Holiday Pay Premium notice opens on a clean device, alone, and its ✕ answers it for good (v26.22)', async ({ page }) => {
@@ -242,7 +242,7 @@ test('paycalc: the Holiday Pay Premium notice opens on a clean device, alone, an
     await expect(page.locator('.lb-overlay.visible'), 'exactly one overlay open').toHaveCount(1);
     // What it teaches: the premium, its year and payday, and the payslip and line the figure is on.
     const notice = page.locator('#hppNoticeContent');
-    for (const words of ['Holiday Pay Premium', '2025/26', '15 January 2027', '16 January 2026', 'No estimate yet?']) {
+    for (const words of ['Holiday Pay Premium', '2025/26', '15 January 2027', '16 January 2026', 'about £8 for every £100', 'No estimate yet?']) {
         await expect(notice).toContainText(words);
     }
     // Its ✕ answers it for good — its only close button (the "Not now" beside it did the same thing, owner,

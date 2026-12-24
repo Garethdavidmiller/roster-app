@@ -1,19 +1,19 @@
 // @ts-check
 /**
- * paycalc-notice.js — THE PAY PAGE'S ONE NOTICE: check your Holiday Pay Premium estimate (hpp_2526, run 4; owner).
+ * paycalc-notice.js — THE PAY PAGE'S ONE NOTICE: check your Holiday Pay Premium estimate (hpp_2526, run 5; owner).
  *
  * Owns: what it says, who it is for, and what its button does.
  * Does NOT own: the card (notice-card.js), its dates and answers (notice-engine.js), when the page lets a notice open
  *   (paycalc-app.js, last of all), nor the premium card it opens (`showPremiumCard`, paycalc-money-banner.js).
  *
- * WHY: the January 2027 payslip carries the 2025/26 premium, and an early rough estimate reads a little high, because
+ * WHY: the January 2027 payslip carries the 2025/26 premium, and an early rough estimate reads too high, because
  * that year's Taxable Pay holds the premium paid in January 2026. The card now asks for it (paycalc-hpp-card.js).
  *
  *  · It is for EVERY member with a 2025/26 payslip (owner decision), an estimate made or not — but not one whose
  *    premium is already confirmed off the payslip. For them it stays shut WITHOUT flagging: the flag is the DEVICE's,
  *    so it would take the notice from the next member signed in here.
- *  · Run 4 adds the way to put it right: which payslip, which line, and the box by its own name (owner). A revised
- *    notice is for everybody again, so each run has a flag of its own.
+ *  · Run 4 adds the way to put it right: which payslip, which line, and the box by its own name; run 5, how far out it is
+ *    (owner: £115 on £1,500 is not "a little"). A revised notice is for everybody again, so each run has a flag of its own.
  *  · Two cases, each led by its own question, so a reader finds theirs without reading the other: go back and adjust, or start.
  *  · Its button opens the premium card on THIS payslip, so it waits, unflagged, for one whose card leads with 2025/26:
  *    a 2027/28 payslip leads with 2026/27, and neither box it names is there.
@@ -31,13 +31,13 @@ import { lsGet } from './ls.js';
 /** The year whose premium it is about. */
 const TAX_YEAR = '2025/26';
 
-// @removeAfter 2027-06-22 the holiday pay premium notice (hpp_2526, run 4, posted 24 Dec 2026), 180 days on — /new-notice's retire checklist
+// @removeAfter 2027-06-23 the holiday pay premium notice (hpp_2526, run 5, posted 25 Dec 2026), 180 days on — /new-notice's retire checklist
 /** A date, and an emoji and its card's name, never break (&nbsp;). @type {import('./notice-card.js').Notice} */
 export const PREMIUM_NOTICE = {
     id: 'hppNotice', badge: '💷', tile: 'pay',
-    doneKey: NOTICE_HPP_KEY, starts: new Date(2026, 11, 24), lastDay: '15 Jan 2027',   // owner decision: the premium's own payday
+    doneKey: NOTICE_HPP_KEY, starts: new Date(2026, 11, 25), lastDay: '15 Jan 2027',   // owner decision: the premium's own payday
     words: [
-        'Your Holiday Pay Premium for 2025/26 is paid on <strong>15&nbsp;January&nbsp;2027</strong>. If you’ve made a rough estimate, it’s a little high until last January’s premium is taken out.',
+        'Your Holiday Pay Premium for 2025/26 is paid on <strong>15&nbsp;January&nbsp;2027</strong>. If you’ve made a rough estimate, it’s too high until last January’s premium is taken out: by about £8 for every £100 of that premium.',
         '<div class="payslip-peek" role="img" aria-label="Your 16 January 2026 payslip, with its Holiday Pay Premium line marked"><p class="payslip-peek-head"><span>Your payslip</span><span>16&nbsp;January&nbsp;2026</span></p>'
         + '<p class="payslip-peek-blank"></p><p class="payslip-peek-line"><span>Holiday Pay Premium</span><span>£&thinsp;?</span></p><p class="payslip-peek-blank"></p></div>',
         'Find this line and type its amount in. The calculator takes it out for you.',
@@ -46,10 +46,10 @@ export const PREMIUM_NOTICE = {
     go: { label: 'Put my estimate right&nbsp;&rarr;' },
     title: 'Get your premium estimate right',
     record: {
-        id: 'hpp_2526_2', section: 'Pay', date: '24 Dec 2026',   // the same id on a new day replaces the earlier record (notice-archive.js)
+        id: 'hpp_2526_2', section: 'Pay', date: '25 Dec 2026',   // the same id on a new day replaces the earlier record (notice-archive.js)
         title: 'Get your premium estimate right',
-        body: 'Your 15\u00a0January\u00a02027 payslip carries the 2025/26 Holiday Pay Premium. A rough estimate of it may be a '
-            + 'little high until last January’s is taken out. On the Pay page (☰\u00a0then 💷\u00a0Pay), open 🏖️\u00a0Holiday Pay '
+        body: 'Your 15\u00a0January\u00a02027 payslip carries the 2025/26 Holiday Pay Premium. A rough estimate of it is too '
+            + 'high until last January’s is taken out, by about £8 for every £100 of that one. On the Pay page (☰\u00a0then 💷\u00a0Pay), open 🏖️\u00a0Holiday Pay '
             + 'Premium and fill in the box called Holiday Pay Premium on your 16\u00a0January\u00a02026 payslip, with the figure from that '
             + 'payslip. Not made one yet? Choose Rough estimate there, and type the Year to Date Taxable Pay from your '
             + '13\u00a0March\u00a02026 payslip first.',   // no name or date breaks

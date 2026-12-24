@@ -74,7 +74,7 @@ test('paycalc: the Settings deep link lands on the backup card OPEN', async ({ p
 // The Calendar's Year to Date notice that first linked here was retired on 22 Nov 2026 with the October
 // timetable notice; the link it used, paycalc.html#payslipCard, is still the Pay page's own route to the
 // card (back pay's too). Clock pinned inside the Pay page's notice's life — the Holiday Pay Premium notice,
-// 24 Dec 2026 – 15 Jan 2027 (its fourth run) — so it does not silently retire
+// 25 Dec 2026 – 15 Jan 2027 (its fifth run) — so it does not silently retire
 // and leave this proving nothing.
 const PAY_NOTICE_DAY = new Date('2026-12-28T09:00:00Z');
 
@@ -88,7 +88,7 @@ test('paycalc: the Year to Date card\'s deep link lands on that card OPEN, and t
         localStorage.setItem('myb_pc_ns_migrated', '1');
         // The Pay page's own notice, UNSEEN — on a clean device it opens (paycalc-notices.spec.js
         // proves it). Arriving by this link must keep it off the card the link opened.
-        localStorage.removeItem('myb_pc_hpp_notice_2526_4_shown');
+        localStorage.removeItem('myb_pc_hpp_notice_2526_5_shown');
     });
     await watchNoticeDecision(page);
     await page.goto('/paycalc.html#payslipCard');
@@ -105,7 +105,7 @@ test('paycalc: the Year to Date card\'s deep link lands on that card OPEN, and t
     // without one.
     await noticeDecided(page);
     await expect(page.locator('#hppNoticeLb.visible')).toHaveCount(0);
-    expect(await page.evaluate(() => localStorage.getItem('myb_pc_hpp_notice_2526_4_shown'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('myb_pc_hpp_notice_2526_5_shown'))).toBeNull();
     await page.goto('/paycalc.html');
     await expect(page.locator('#hppNoticeLb.visible'), 'a load with no link gets it').toBeVisible();
 });

@@ -276,8 +276,8 @@ sheet's as LAST CHECKED (`allowanceFiguresState`, `admin-override-store.js`).
 
 ## The Pay page's second notice: estimate last year's Holiday Pay Premium before January (owner, 16 Nov 2026)
 
-`hpp_2526`, to 15 Jan 2027, re-posted 23 and 24 Dec 2026, each on a new flag for everybody with a 2025/26 payslip (owner): an early rough
-estimate reads high because that year's pay holds the premium paid the January before, so the card asks for that premium and
+`hpp_2526`, to 15 Jan 2027, re-posted 23, 24 and 25 Dec 2026, each on a new flag for everybody with a 2025/26 payslip (owner): an early rough
+estimate reads high as that year's pay holds the premium paid the January before, so the card asks for that premium and
 takes it out. Who sees it and when: `paycalc-notice.js`'s header.
 
 ## The guides read at the app's sizes, on screen only (owner, 16 Nov 2026)
