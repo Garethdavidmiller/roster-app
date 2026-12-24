@@ -170,6 +170,12 @@
         ]
       },
       {
+        "source": "/newlink-pack/*.mp4",
+        "headers": [
+          { "key": "Cache-Control", "value": "public, max-age=3600" }
+        ]
+      },
+      {
         "source": "/service-worker.js",
         "headers": [
           {
