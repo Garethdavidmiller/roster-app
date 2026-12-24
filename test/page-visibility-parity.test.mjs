@@ -458,15 +458,6 @@ test('…and on every hidden element, in markup or by script, the [hidden] rule 
     assert.deepEqual([...new Set(broken)], [], `\n  ${[...new Set(broken)].join('\n  ')}\n`);
 });
 
-test('the fixes that prompted this guard are still in place', () => {
-    // Named individually so that removing one fails HERE, with its history attached, rather than
-    // only inside the general sweep above where it would read as an anonymous regression.
-    // Each rule is read from the file of its split sheet it now lives in (STYLESHEET_PARTS, scripts/app-pages.mjs).
-    assert.match(stripCss(read('./index-loading.css')), /#calendarControls\[hidden\]/,
-        'the calendar controls fix (nav.controls rendered in full behind display:flex)');
-});
-
-
 // ── A page that hides its whole shell must say something meanwhile (v20.80) ─────────────────────
 
 /** Pages whose own stylesheets hide `.container` until a class arrives. */

@@ -89,8 +89,10 @@ describe('false reassurance — the silent failure', () => {
     });
 
     test('all set is reachable, and says so — the guard must not be a permanent hedge', () => {
+        // `install: 'n/a'` too (ALL_OK): an install that is only an OFFER, as on Android, is not a thing to finish.
         const s = summarise(ALL_OK);
         assert.equal(s.tone, 'all-set');
+        assert.equal(s.headline, '✓ You’re all set');
         assert.deepEqual(s.items, []);
     });
 
@@ -123,15 +125,7 @@ describe('false alarm — the noisy failure', () => {
         assert.deepEqual(s.items, ['Notifications are blocked on this device']);
     });
 
-    test('an install OFFER is not a thing to finish', () => {
-        // The Android/desktop case, and the reason `install` is 'n/a' almost everywhere. An
-        // install that changes nothing about whether this account works must not put a to-do in
-        // front of a member — that is the false alarm this whole block is about.
-        assert.equal(summarise(ALL_OK).tone, 'all-set');
-        assert.deepEqual(summarise(ALL_OK).items, []);
-    });
-
-    test('…but the iPhone install PREREQUISITE is named rather than hidden', () => {
+    test('the iPhone install PREREQUISITE is named rather than hidden', () => {
         // The other direction, and the reported defect (v22.39 external review): on an iPhone in a
         // browser, notifications are genuinely unavailable ('n/a') and the summary closed over it
         // with "✓ You're all set" — hiding the one instruction that would change the answer.
@@ -194,14 +188,8 @@ describe('the list itself', () => {
             CARD_ORDER.slice(0, n).forEach(id => { states[id] = 'action'; });
             const s = summarise(states);
             assert.equal(s.items.length, n);
-            assert.ok(s.headline.startsWith(n === 1 ? '1 thing' : `${n} things`),
-                `headline "${s.headline}" must state ${n}`);
+            assert.equal(s.headline, n === 1 ? '1 thing to finish' : `${n} things to finish`);
         }
-    });
-
-    test('one outstanding item is singular', () => {
-        // "1 things to finish" is the kind of thing a member notices and nothing else catches.
-        assert.equal(summarise({ ...ALL_OK, password: 'action' }).headline, '1 thing to finish');
     });
 
     test('every listed card has words to be listed WITH', () => {

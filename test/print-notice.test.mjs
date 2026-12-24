@@ -69,14 +69,16 @@ test('the key opens the note once — never the preview — and Admin\'s "Open t
     assert.equal(press(win, { key: 'p' }), false, 'a typed p is left alone');
 });
 
-test('Settings and Operations answer with OK alone', () => {
+test('Settings and Operations answer with OK alone, and it goes nowhere', async () => {
     for (const file of ['settings.html', 'operations.html']) {
-        const win = fakeWin();
+        const win = fakeWin(); win.location.parent = win;
         /** @type {any[]} */ const asked = [];
         refusePrintKey({ doc: /** @type {any} */ (fakeDoc(page(file))), win: /** @type {any} */ (win), confirmDialog: (o) => { asked.push(o); return Promise.resolve(true); } });
         press(win, { ctrlKey: true });
         assert.equal(asked[0].confirmLabel, 'OK', file);
         assert.equal(asked[0].cancelLabel, null, `${file}: a report, with one answer`);
+        await new Promise(r => setTimeout(r, 0));
+        assert.deepEqual(win.assigned, [], `${file}: OK took the member away from the page`);
     }
 });
 
