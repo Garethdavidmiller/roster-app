@@ -179,8 +179,9 @@ function dressViewers() {
     }
 }
 
-/** Each page's sign-in card, by the page's id: its emoji, its tile's colour and its name. */
-const PAGE_DOOR = /** @type {Record<string, [string, string, string]>} */ ({
+/** Each page's sign-in card, by the page's id: its emoji, its tile's colour and its name — the drawer pill's own, held
+ *  to them by page-shell.test.mjs rather than imported, as this module starts before any other. */
+export const PAGE_DOOR = /** @type {Record<string, [string, string, string]>} */ ({
     calendar: ['📅', 'calendar', 'Calendar'], admin: ['📝', 'admin', 'Admin'], settings: ['⚙️', 'settings', 'Settings'],
     selector: ['🗓️', 'selector', 'Links Selector'], newlink: ['🔁', 'newlink', 'New CEA Link'],
     paycalc: ['💷', 'pay', 'Pay Calculator'], operations: ['🔧', 'ops', 'Operations'],

@@ -1,6 +1,6 @@
 // @lane unit
 /**
- * doc-upload.js — the pure file-type gate (isPdfFile / isDocxFile), and the CARD itself, driven.
+ * doc-upload.js — the pure file-type gate (isPdfFile), and the CARD itself, driven.
  *
  * The file-type gate guards every Operations upload (Circular / Newsletter / Huddle): a regression
  * that mis-classifies a file would reject a valid upload or (worse) accept a wrong type past the
@@ -35,7 +35,7 @@ mock.module('../firebase-client.js', { namedExports: {
     getHuddleFiledOn: (/** @type {string} */ d) => _huddleEngine.client.getHuddleFiledOn(d),
 } });
 
-const { isPdfFile, isDocxFile, initDocUploadCard, docUploadInFlight } = await import('../doc-upload.js');
+const { isPdfFile, initDocUploadCard, docUploadInFlight } = await import('../doc-upload.js');
 const { initHuddleUpload } = await import('../huddle.js');
 const claim = await import('../claim-retry.js');
 const { buildDocumentClient } = await import('../documents-client.js');
@@ -46,23 +46,18 @@ const { collection, query, where, orderBy, limit, applyQuery } = await import('.
 const f = (/** @type {string} */ type, /** @type {string} */ name) => ({ type, name });
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-describe('isPdfFile / isDocxFile', () => {
-    // [the check, the file, expected, label] — a MIME type or the extension (case-insensitive, and it must END the name).
-    for (const [check, file, expected, label] of /** @type {Array<[(f: any) => boolean, any, boolean, string]>} */ ([
-        [isPdfFile, f('application/pdf', 'huddle'), true, 'PDF: accepts by MIME type'],
-        [isPdfFile, f('', 'Daily Huddle.pdf'), true, 'PDF: accepts by .pdf extension when the MIME is missing (some browsers)'],
-        [isPdfFile, f('application/octet-stream', 'plan.PDF'), true, 'PDF: accepts by a case-insensitive extension when the MIME is wrong'],
-        [isPdfFile, f(DOCX_MIME, 'circular.docx'), false, 'PDF: rejects a Word file'],
-        [isPdfFile, f('image/png', 'scan.png'), false, 'PDF: rejects an image'],
-        [isPdfFile, f('', 'notes.txt'), false, 'PDF: rejects a text file'],
-        [isPdfFile, f('', 'pdf-notes.docx'), false, 'PDF: does not accept a name that merely CONTAINS "pdf" (must END with .pdf)'],
-        [isDocxFile, f(DOCX_MIME, 'circular'), true, 'DOCX: accepts by the Word MIME type'],
-        [isDocxFile, f('', 'Retail Circular.docx'), true, 'DOCX: accepts by .docx extension when the MIME is missing'],
-        [isDocxFile, f('application/octet-stream', 'news.DOCX'), true, 'DOCX: accepts by a case-insensitive extension'],
-        [isDocxFile, f('application/pdf', 'huddle.pdf'), false, 'DOCX: rejects a PDF'],
-        [isDocxFile, f('', 'old.doc'), false, 'DOCX: legacy .doc is not .docx'],
+describe('isPdfFile', () => {
+    // [the file, expected, label] — a MIME type or the extension (case-insensitive, and it must END the name).
+    for (const [file, expected, label] of /** @type {Array<[any, boolean, string]>} */ ([
+        [f('application/pdf', 'huddle'), true, 'accepts by MIME type'],
+        [f('', 'Daily Huddle.pdf'), true, 'accepts by .pdf extension when the MIME is missing (some browsers)'],
+        [f('application/octet-stream', 'plan.PDF'), true, 'accepts by a case-insensitive extension when the MIME is wrong'],
+        [f(DOCX_MIME, 'circular.docx'), false, 'rejects a Word file'],
+        [f('image/png', 'scan.png'), false, 'rejects an image'],
+        [f('', 'notes.txt'), false, 'rejects a text file'],
+        [f('', 'pdf-notes.docx'), false, 'does not accept a name that merely CONTAINS "pdf" (must END with .pdf)'],
     ])) {
-        test(label, () => { assert.equal(check(file), expected); });
+        test(label, () => { assert.equal(isPdfFile(file), expected); });
     }
 });
 
@@ -228,7 +223,7 @@ describe('one upload at a time, per card (cal-docs-4, whole-app review 10 Nov 20
 });
 
 // ── WHAT A PICK LEAVES THE CARD AS (test audit, 22 Dec 2026) ──────────────────────────────────────────────────────────
-// `isPdfFile` and `isDocxFile` are tested above, and nothing drove the card's own use of them: with the type check, the
+// `isPdfFile` is tested above and `isDocxUpload` in storage-utils.test.mjs, and nothing drove the card's own use of them: with the type check, the
 // size check, or the lines that shut Upload after a refusal deleted from the `change` handler, this file passed. Through
 // the handler: what the admin reads, and whether Upload can be pressed.
 describe('a pick the card refuses leaves nothing to upload, and says why', () => {

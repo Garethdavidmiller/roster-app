@@ -28,7 +28,8 @@
  */
 
 import { lsGet, lsSet, lsDel, lsKeys, lsGetChecked, lsKeysChecked } from './ls.js';
-import { isIOS, onPagesMirror } from './notif.js';
+import { onPagesMirror } from './notif.js';
+import { isIOS } from './display-mode.js';
 import { notePayCopySaved, payFiguresArrived } from './old-address.js';
 import { pcPrefix, memberSlug } from './paycalc-migrations.js';
 import { getLoggedMember } from './paycalc-settings.js';

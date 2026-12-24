@@ -39,7 +39,7 @@
  *     by a one-line version.
  */
 import { lsGet, lsSet } from './ls.js';
-import { isIOS, isStandalonePWA } from './notif.js';
+import { isIOS, isStandalone } from './display-mode.js';
 
 /** One-off per device, like the notification prompt beside it. */
 const DISMISSED_KEY = 'myb_install_prompt_done';
@@ -77,7 +77,7 @@ function canBeSeen(strip) {
  * @returns {{ how: 'prompt'|'ios'|'menu' } | null}
  */
 export function installRoute() {
-    if (isStandalonePWA() || !window.matchMedia?.('(pointer: coarse)').matches) return null;
+    if (isStandalone() || !window.matchMedia?.('(pointer: coarse)').matches) return null;
     return { how: _offer ? 'prompt' : isIOS() ? 'ios' : 'menu' };
 }
 
@@ -145,7 +145,7 @@ export function initInstallPrompt({ accessReady, getAccessType }) {
     const strip = /** @type {HTMLElement} */ (document.getElementById('installPrompt'));
     if (!strip) return;
     if (lsGet(DISMISSED_KEY)) return;
-    if (isStandalonePWA()) return;
+    if (isStandalone()) return;
     if (!canBeSeen(strip)) return;   // desktop — leave Chrome's own offer alone
 
     const actionBtn  = document.getElementById('installPromptAction');

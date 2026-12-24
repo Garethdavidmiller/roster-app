@@ -35,8 +35,8 @@ mock.module('../firebase-client.js', {
     },
 });
 
-const { notifSupported, isIOS, getNotifState, peekNotifState, enableNotifications, disableNotifications,
-    notifOffByChoice, releaseDevicePush, isStandalonePWA, onPagesMirror } = await import('../notif.js');
+const { notifSupported, getNotifState, peekNotifState, enableNotifications, disableNotifications,
+    notifOffByChoice, releaseDevicePush, onPagesMirror } = await import('../notif.js');
 
 // ── Configurable browser environment ──────────────────────────────────────────
 /**
@@ -108,7 +108,7 @@ beforeEach(() => {
 // notifSupported reads `'Notification' in window` / `'serviceWorker' in navigator` / `'PushManager' in window`.
 // Our win/nav carry those; strip for the unsupported case.
 
-describe('notifSupported / isIOS', () => {
+describe('notifSupported', () => {
     test('supported when all push APIs present (non-iOS)', () => {
         setupEnv({ apis: true, ios: false });
         assert.equal(notifSupported(), true);
@@ -125,26 +125,9 @@ describe('notifSupported / isIOS', () => {
         setupEnv({ ios: true, standalone: true });
         assert.equal(notifSupported(), true);
     });
-    test('isIOS detects an iPhone user agent', () => {
-        setupEnv({ ios: true });
-        assert.equal(isIOS(), true);
-        setupEnv({ ios: false });
-        assert.equal(isIOS(), false);
-    });
 });
 
-// The app's ONE copy of each platform read (Nov 2026): install-prompt.js and the Settings card import
-// these rather than keeping their own, so a wrong answer here is wrong everywhere at once.
-describe('isStandalonePWA / onPagesMirror', () => {
-    test('the installed app is read from display-mode, and from iOS\'s own navigator.standalone', () => {
-        setupEnv({ standalone: true });
-        assert.equal(isStandalonePWA(), true);
-        setupEnv({ standalone: false });
-        assert.equal(isStandalonePWA(), false, 'a browser tab');
-        setupEnv({ ios: true, standalone: true });
-        /** @type {any} */ (window).matchMedia = () => ({ matches: false });   // an iOS that only sets navigator.standalone
-        assert.equal(isStandalonePWA(), true);
-    });
+describe('onPagesMirror', () => {
     test('the Pages mirror is the github.io host, and nothing else', () => {
         setupEnv({ hostname: 'garethdavidmiller.github.io' });
         assert.equal(onPagesMirror(), true);

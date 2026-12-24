@@ -39,8 +39,9 @@ export function isSafeStorageUrl(url) {
 }
 
 /**
- * Is this upload a Word (.docx) file? Extension OR the exact docx MIME, as the picker accepts (`isDocxFile`,
- * doc-upload.js): a .docx picked with no extension (cloud / Android pickers) must not be taken for a PDF.
+ * Is this upload a Word (.docx) file? Extension OR the exact docx MIME: a .docx picked with no extension (cloud / Android
+ * pickers) must not be taken for a PDF, and Android often reports a named one as application/zip or octet-stream. Asked by
+ * the card, the Huddle's converter and the upload itself, so all three agree.
  * @param {File} file
  * @returns {boolean}
  */

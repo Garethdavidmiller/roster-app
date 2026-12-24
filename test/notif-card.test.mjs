@@ -34,10 +34,9 @@ const env = {
     /** each peek waits on the next of these before it answers — with the state as it was when the peek STARTED @type {Promise<void>[]} */ peekHolds: [],
 };
 const announce = (/** @type {string} */ state) => { globalThis.document.dispatchEvent(new CustomEvent('myb:notif-changed', { detail: { state } })); return state; };
+mock.module('../display-mode.js', { namedExports: { isIOS: () => env.ios, isStandalone: () => env.standalone } });
 mock.module('../notif.js', { namedExports: {
     notifSupported: () => env.supported,
-    isIOS: () => env.ios,
-    isStandalonePWA: () => env.standalone,
     notifOffByChoice: () => env.offByChoice,
     peekNotifState: async () => { env.peeks++; const state = env.state; const hold = env.peekHolds.shift(); if (hold) await hold; return state; },
     getNotifState: async () => { env.gets++; return env.state; },

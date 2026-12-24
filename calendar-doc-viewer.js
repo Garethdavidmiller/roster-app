@@ -20,17 +20,17 @@ import { startDocTiming, NO_DOC_TIMING } from './perf-reporter.js';
 import { getSession } from './session.js';
 import { recordLatestNewsletter } from './newsletter-recency.js';
 import { recordDocDate } from './doc-dates.js';
+import { NAV_INFORMATION } from './nav-destinations.js';
 
 /**
- * Per-document config. The emoji is the feature's identity everywhere: drawer, Operations card and push.
+ * The documents this viewer opens (the Huddle has its own): each one's read, with its name, emoji and "none yet" words
+ * from the drawer's list, by id.
  * @type {Record<string, { emoji: string, label: string, fetch: () => Promise<any>, empty: string }>}
  */
-const DOCS = {
-    circular:   { emoji: '📰',  label: 'Weekly Retail Circular', fetch: getLatestCircular,
-                  empty: 'No Weekly Retail Circular has been uploaded yet — a new one usually arrives on a Friday.' },
-    newsletter: { emoji: '🗞️', label: 'Marylebone Newsletter',  fetch: getLatestNewsletter,
-                  empty: 'No Marylebone Newsletter has been uploaded yet.' },
-};
+const DOCS = Object.fromEntries(Object.entries({ circular: getLatestCircular, newsletter: getLatestNewsletter }).map(([id, fetch]) => {
+    const row = /** @type {typeof NAV_INFORMATION[number]} */ (NAV_INFORMATION.find(d => d.id === id));
+    return [id, { emoji: row.icon, label: row.label, fetch, empty: row.body }];
+}));
 
 /**
  * A document that IS uploaded but whose link this app will not open (`isSafeStorageUrl`). Never worded as `empty`,

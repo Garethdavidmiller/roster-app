@@ -8,7 +8,8 @@
  */
 
 import { uploadHuddle, getLatestHuddle, getHuddleFiledOn } from './firebase-client.js';
-import { initDocUploadCard, isDocxFile } from './doc-upload.js';
+import { initDocUploadCard } from './doc-upload.js';
+import { isDocxUpload } from './storage-utils.js';
 import { noteUploaded, huddleForDate, huddleReplaceQuestion } from './doc-dates.js';
 
 /** Inline-HTML cap for a converted DOCX — the SAME number, and the same `<=` boundary, as
@@ -52,7 +53,7 @@ function _loadMammoth() {
  * @returns {Promise<{ extraArgs?: any[], abortMsg?: string }>}
  */
 async function _convertHuddleDocx(file, { setBtnText }) {
-    if (!isDocxFile(file)) return { extraArgs: [null] }; // PDF → no inline HTML
+    if (!isDocxUpload(file)) return { extraArgs: [null] }; // PDF → no inline HTML
     if (file.size > MAX_DOCX_CONVERT_BYTES) return { extraArgs: [null] };
     setBtnText('Converting…');
     let htmlContent = null;

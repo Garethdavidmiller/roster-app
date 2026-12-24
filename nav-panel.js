@@ -317,7 +317,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     }
 
     const _openLatestDoc = createLatestDocOpener({
-        panel, isPanelOpen: () => _panelOpen, closePanel, _closePanelVisualOnly, _openComingSoon, _onCalendarPage,
+        panel, isPanelOpen: () => _panelOpen, closePanel, _closePanelVisualOnly, _openComingSoon,
         canReadDocuments, authReady, _usageId,
     });
 

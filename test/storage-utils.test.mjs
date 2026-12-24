@@ -79,6 +79,7 @@ describe('isDocxUpload', () => {
     test('false for a PDF, a name that only CONTAINS "docx", and application/zip', () => {
         assert.equal(isDocxUpload({ name: 'circular.pdf', type: 'application/pdf' }), false, 'false for a PDF (neither extension nor MIME matches)');
         assert.equal(isDocxUpload({ name: 'my.docx.pdf', type: 'application/pdf' }), false, 'false for a name that only CONTAINS "docx" mid-string');
+        assert.equal(isDocxUpload({ name: 'old.doc', type: '' }), false, 'nor the older .doc');
         assert.equal(isDocxUpload({ name: 'sheet', type: 'application/zip' }), false,
             'false for application/zip (we intentionally do NOT broaden to zip — would accept xlsx/pptx)');
     });

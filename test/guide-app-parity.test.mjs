@@ -116,8 +116,8 @@ const WINDOW_WORDS = `for ${{ 4: 'four', 5: 'five', 6: 'six', 8: 'eight' }[NEWSL
 /** The documents the menu's Latest section shows, from the drawer's own list (nav-destinations.js), in its
  *  order. The Newsletter is the one that comes and goes, so static copy must name it WITH its window. */
 function latestDocs() {
-    assert.ok(NAV_INFORMATION.length >= 3 && NAV_INFORMATION.some(l => l.newsletter), `NAV_INFORMATION holds ${NAV_INFORMATION.length} documents — re-read this test`);
-    return NAV_INFORMATION.map(l => (l.newsletter ? `${l.label} (${WINDOW_WORDS})` : l.label));
+    assert.ok(NAV_INFORMATION.length >= 3 && NAV_INFORMATION.some(l => l.id === 'newsletter'), `NAV_INFORMATION holds ${NAV_INFORMATION.length} documents — re-read this test`);
+    return NAV_INFORMATION.map(l => (l.id === 'newsletter' ? `${l.label} (${WINDOW_WORDS})` : l.label));
 }
 
 test('4. the Staff Guide\'s Latest tile names exactly the documents the menu shows', () => {

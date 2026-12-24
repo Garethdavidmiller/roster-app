@@ -9,7 +9,7 @@
  */
 
 import { getSession } from './session.js';
-import { isIOS, isStandalonePWA } from './notif.js';
+import { isIOS, isStandalone } from './display-mode.js';
 import { installNeed } from './settings-status.js';
 
 /**
@@ -46,7 +46,7 @@ export function initDeviceCard(/** @type {(state: import('./settings-status.js')
     // A card whose markup is missing must still report, or the summary says "Checking…" for ever.
     if (!row || !btn || !steps) { report('n/a'); return; }
 
-    const installed = isStandalonePWA();
+    const installed = isStandalone();
 
     // **The report is synchronous and definite, and that is load-bearing.** The summary waits on every card, so a
     // state that only arrived with `beforeinstallprompt` would leave a browser that never fires it on "Checking your
