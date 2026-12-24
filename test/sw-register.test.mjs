@@ -50,7 +50,7 @@ function makeHarness({ controlled = false, waiting = false, hasRegistration = co
     /** @type {Record<string, Function[]>} */
     const swListeners = {};
     const posted = /** @type {any[]} */ ([]);
-    const state = { reloads: 0, updates: 0, /** @type {Record<string, any>} */ cards: {} };
+    const state = { reloads: 0, updates: 0, open: /** @type {any} */ (null), /** @type {Record<string, any>} */ cards: {} };
     /** The registration's own listeners (`updatefound`), kept so a test can fire them. @type {Record<string, Function[]>} */
     const regListeners = {};
     const registration = {
@@ -96,6 +96,8 @@ function makeHarness({ controlled = false, waiting = false, hasRegistration = co
         visibilityState: 'visible',
         // The sign-in card and the set-password step, as `signInUnderWay` looks for them: none, unless a test puts one up.
         getElementById: (/** @type {string} */ id) => state.cards[id] ?? null,
+        // An open dialog or the open menu, as `beingRead` looks for one.
+        querySelector: () => state.open,
     });
     // A real 60-min interval would hold the test process open: kept here instead, for a test to fire.
     /** The intervals still running. @type {Map<number, { fn: Function, ms: number }>} */
@@ -687,6 +689,18 @@ describe('reloadWhenNotBusy — a release waits for the work, and asks again whe
             assert.equal(h.state.reloads, 1, 'and the listener is spent, not left behind');
             assert.equal((h.docListeners['visibilitychange'] || []).length, 0);
         } finally { h.restore(); }
+    });
+
+    test('a dialog or the menu open: not while they read it, but at the next hide', () => {
+        const h = makeHarness({ hasRegistration: true, controlled: true });
+        try {
+            _resetForTest();
+            h.state.open = {};
+            reloadWhenNotBusy(() => false);
+            assert.equal(h.state.reloads, 0, 'the page went from under an open dialog');
+            h.setVisibility('hidden');
+            assert.equal(h.state.reloads, 1, 'nobody is reading it now');
+        } finally { h.restore(); _resetForTest(); }
     });
 
     test('two releases during one busy spell arm ONE reload, not two (24-hour review)', () => {

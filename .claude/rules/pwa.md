@@ -46,6 +46,7 @@ place in `service-worker.js`; this file keeps the decisions and the reason each 
 - **An update's reload waits for a write no page started**: while the forced password change's write,
   or the record after a password change, is on its way (`backgroundWritesInFlight`, `write-gate.js`),
   every reload path in `sw-register.js` holds until the page is next hidden with nothing on its way.
+- **No update reload under an open dialog, panel or menu** (`beingRead`, `sw-register.js`): it waits for a hide.
 - **No update reload while the page is leaving** (owner, 26 Nov 2026: on Android a notification tap
   "almost always takes me to the calendar"): a reload started while a load is on its way CANCELS it, and
   a tap usually wakes a page a release claimed while it slept. So once the page tells a tap it is free
@@ -67,9 +68,8 @@ place in `service-worker.js`; this file keeps the decisions and the reason each 
   stored the PREVIOUS release's modules in the NEW cache on the Pages mirror (`max-age=600`). A miss is
   fetched `cache: 'no-cache'`.
 - **Navigation Preload stays OFF** (with HTML never re-fetched it was a wasted request on every open), and nothing reads
-  a preload answer. Navigations are cached under the bare path; the worker's own fetch FOLLOWS a redirect, and what came
-  that way is re-wrapped (`unredirect` — Firebase 301s `/index.html` → `/`), because a browser refuses a redirected
-  response for a navigation. `start_url` and the Calendar shortcut point at `./`.
+  a preload answer. Navigations are cached under the bare path; the worker's fetch FOLLOWS a redirect and re-wraps the
+  answer (`unredirect` — Firebase 301s `/index.html` → `/`), which a browser would refuse. `start_url` and the Calendar shortcut point at `./`.
 - **Cache-first:** icons, fonts, `manifest.json`, and the SDK in its own cache. The vendored PDF.js
   takes this branch too, unprecached, so **each build lives in `pdfjs/<version>/` and a new one goes
   into a new folder**: a file here is matched by ADDRESS in any version's cache, so new bytes under an

@@ -136,6 +136,12 @@ export function reloadWhileHidden(reload = () => window.location.reload()) {
 }
 
 /**
+ * Is somebody looking at an open dialog, panel or menu? A reload there takes it from under them, and leaves its step in
+ * Back with nothing to answer it.
+ */
+const beingRead = () => document.visibilityState === 'visible' && !!document.querySelector('.lb-overlay.visible, #navPanel.open');
+
+/**
  * Reload once nothing is in flight — now if the page is idle, otherwise the next time it is hidden AND idle. Not `{
  * once: true }`: hidden-while-busy would spend the one listener and the page would never reload. `isBusy` is asked
  * again at the moment of reloading, and a write no page started counts as busy whatever it says.
@@ -144,7 +150,7 @@ export function reloadWhileHidden(reload = () => window.location.reload()) {
  */
 export function reloadWhenNotBusy(isBusy, reload = () => window.location.reload()) {
     const busy = () => holdUpdateReload() || isBusy();
-    if (!busy()) { markUpdateReload(); reload(); return; }
+    if (!busy() && !beingRead()) { markUpdateReload(); reload(); return; }
     if (_busyReloadArmed) return;   // one armed reload serves every update that arrives while busy
     _busyReloadArmed = true;
     const onHidden = () => {
