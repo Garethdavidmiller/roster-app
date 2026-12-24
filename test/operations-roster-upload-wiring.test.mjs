@@ -409,13 +409,13 @@ describe('a tick, Skip all and a conflict choice reach the Save', () => {
         const r = rowOf(A, WED);
         assert.ok(r.classList.contains('roster-change-conflict'));
         assert.equal($('#rosterApplyBtn').textContent, 'Nothing to save', 'a conflict defaulted to the new roster');
-        assert.match($('#rosterOutcome').textContent, /1 day needs your choice — kept as you saved/);
+        assert.match($('#rosterOutcome').textContent, /1 day needs your choice — kept as saved/);
         await tap(r.querySelector('[data-pick="pdf"]'));
         assert.equal(r.querySelector('[data-pick="pdf"]').getAttribute('aria-pressed'), 'true');
         assert.equal(r.querySelector('[data-pick="manual"]').getAttribute('aria-pressed'), 'false');
         assert.ok(r.querySelector('.roster-cv-manual').classList.contains('cv-dim'), 'the value to be replaced is not dimmed');
         assert.ok(!r.querySelector('.roster-cv-pdf').classList.contains('cv-dim'));
-        assert.match($('#rosterOutcome').textContent, /1 switched to the new roster, 0 kept as you saved/);
+        assert.match($('#rosterOutcome').textContent, /1 switched to the new roster, 0 kept as saved/);
         await tap($('#rosterApplyBtn'));
         assert.deepEqual(deletes(), ['hand-1']);
         assert.deepEqual(sets().map(r2 => [r2.memberName, r2.date, r2.value, r2.source]), [[A.name, WED, NEW_TIME, 'roster_import']]);

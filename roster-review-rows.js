@@ -178,7 +178,7 @@ function unreadRow(a) {
 }
 
 /**
- * CONFLICT — something you recorded differs from the new roster. Defaults to keeping yours, which writes nothing. The
+ * CONFLICT — an entry made by hand differs from the new roster. Defaults to keeping it, which writes nothing. The
  * data-pick values 'manual'/'pdf' are what the save path reads.
  * @param {RowArgs} a @returns {RowDrawn}
  */

@@ -611,8 +611,8 @@ export function outcomeHtml(o) {
     if (o.conflictsTotal > 0) {
         const kept = o.conflictsTotal - o.conflictsSwitched;
         const detail = o.conflictsSwitched > 0
-            ? `${o.conflictsSwitched} switched to the new roster, ${kept} kept as you saved`
-            : 'kept as you saved — change below if needed';
+            ? `${o.conflictsSwitched} switched to the new roster, ${kept} kept as saved`
+            : 'kept as saved — change below if needed';
         lines.push(line('ro-choice', '?', o.conflictsTotal, `${o.conflictsTotal !== 1 ? 'days need' : 'day needs'} your choice — ${detail}`));
     }
     if (o.unreadable > 0) lines.push(line('ro-read', '⚠', o.unreadable, `cell${o.unreadable !== 1 ? 's' : ''} couldn’t be read — nothing saved`));

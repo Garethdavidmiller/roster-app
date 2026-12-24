@@ -1612,7 +1612,7 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
         assert.equal(outcomeHtml(zero), '', 'nothing to say is no summary at all');
         const html = outcomeHtml({ ...zero, updates: 1, clears: 2, conflictsTotal: 2, conflictsSwitched: 1, unreadable: 1, heldBack: 3, anySuspect: true });
         for (const words of ['<strong>1</strong> day will be updated', '<strong>2</strong> old entries will be cleared',
-            '<strong>2</strong> days need your choice — 1 switched to the new roster, 1 kept as you saved',
+            '<strong>2</strong> days need your choice — 1 switched to the new roster, 1 kept as saved',
             '<strong>1</strong> cell couldn’t be read — nothing saved',
             '<strong>3</strong> days held back — the week may be a day out', 'Ticked rows will save',
             'Rows flagged as possibly a day out start unticked']) {
