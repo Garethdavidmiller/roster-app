@@ -69,14 +69,14 @@ is the shared micro field label ("Grade", "Tax code", …), in sentence case lik
   wrong at once (axe's heading-order rule is best-practice, not WCAG A/AA, so the gate would not see a
   broken outline).
 - **No tile behind the emoji, and do not bring one back to "add colour"** (owner decision, confirmed by
-  side-by-side screenshots; shared.css → "NO ICON TILE" has why). The page's colour goes on what you
+  side-by-side screenshots; shared-cards.css → "NO ICON TILE" has why). The page's colour goes on what you
   have CHOSEN instead (below). **The exception is a card that shows a status**: Settings, Operations and Pay lead each
   section with its status tile (Satin §3.4 rule 7).
 - **The emoji is the heading's FIRST element, `<span aria-hidden="true">`**
   (`card-header-parity.test.mjs` convention 3), and **a wrapped title hangs from it**: the h2 is a flex
   row (`align-items: baseline`, `gap: 0.25em`), so the emoji stays on the FIRST line and a second line
   starts under the words. ONLY where the emoji is the title's sole element — a title holding a second
-  element stays inline (shared.css → "A WRAPPED TITLE HANGS
+  element stays inline (shared-cards.css → "A WRAPPED TITLE HANGS
   FROM ITS EMOJI"). `card-header-parity.test.mjs` holds the markup.
 - **The gap is a space, measured.** A space in Inter 700 at 14px is 3.19px; 0.25em is 3.5px. Pay's
   "🏖️ Holiday Pay Premium (HPP)" title fits one line at 360px and wraps at 340px (8 Dec 2026),
@@ -87,7 +87,7 @@ is the shared micro field label ("Grade", "Tax code", …), in sentence case lik
   `--type-body` in Satin (`shared-cards.css`), and it keeps its 44px target.
 - **Settings' status chips are coloured by their card's state** (`data-tone`), by the SAME
   declarations as the summary strip, so the two cannot disagree; notifications switched off on purpose
-  report `'plain'`, not `ok` (shared.css → "THE STATUS STRIP"). Pinned by
+  report `'plain'`, not `ok` (shared-overlays.css → "THE STATUS STRIP"). Pinned by
   `e2e/settings.spec.js`.
 
 **Do not re-create page-local copies of these classes** — a page-local copy silently keeps the old look
@@ -211,16 +211,16 @@ message would matter most.
 **One height cap, `--modal-max-h` (86dvh)**, for every panel — never a literal `vh`. **The token holds its own fallback** — `86vh` in `:root`, `86dvh` only under
 `@supports (height: 1dvh)` — because a `vh` line above a `var()` is no fallback: the `var()` always
 parses, and a `dvh` token in a browser without `dvh` makes the cap compute to `none`
-(`css-var-parity.test.mjs`). So a call site writes `max-height: var(--modal-max-h)` alone. **The one exception is a phone's bottom sheet** (`shared.css`, `.lb-sheet`): `85vh` then `85svh`, the small viewport, so a sheet standing on the bottom edge never resizes as the browser's bar comes and goes; it is one rule for every sheet. **One ✕ colour per surface family**: `.lb-close` reads `--lb-close-color` (light by
+(`css-var-parity.test.mjs`). So a call site writes `max-height: var(--modal-max-h)` alone. **The one exception is a phone's bottom sheet** (`shared-overlays.css`, `.lb-sheet`): `85vh` then `85svh`, the small viewport, so a sheet standing on the bottom edge never resizes as the browser's bar comes and goes; it is one rule for every sheet. **One ✕ colour per surface family**: `.lb-close` reads `--lb-close-color` (light by
 default; a navy panel sets `--lb-close-navy` on itself), so no ✕ is left to the browser. **A ✕ that is
 a direct child of a scrolling panel is pinned** by `createLightbox` (`pinCloseButton`, overlay.js —
-shared.css → "THE ✕ STAYS"): do not restate a panel's padding in CSS for it, it is measured.
+shared-overlays.css → "THE ✕ STAYS"): do not restate a panel's padding in CSS for it, it is measured.
 
 **Out of scope, deliberately:** the nav drawer (`min(288px, 80vw)` — a side panel, not a centred
 modal), the sign-in sheet (440px), and the Calendar's day and leave panels, which size themselves.
 
 **Six overlays are BOTTOM SHEETS on a phone; every other stays centred** (owner, 29 Nov 2026; the Travel sheet, 21 Dec 2026). The Calendar's day, leave and month panels, the Travel sheet (every drawer page), the dropdown lists
-(`select-sheet.js`) and the date picker wear `.lb-sheet` — ONE recipe in `shared.css` ("BOTTOM SHEETS ON A
+(`select-sheet.js`) and the date picker wear `.lb-sheet` — ONE recipe in `shared-overlays.css` ("BOTTOM SHEETS ON A
 PHONE"), whose `@media` is the breakpoint (index.css's sheet rules ask the same, `sheet-drag.test.mjs`), and ONE
 drag in `sheet-drag.js`, never a copy. At 600px and narrower: the bottom edge, full width, `--radius-panel` on
 top, a pointer-only handle (`aria-hidden`, `tabindex="-1"`) beside the one accessible close, the page dimmed not
@@ -246,7 +246,7 @@ that deserves a name gets its own token (the `--type-badge` precedent), never be
 
 ## Typography scale — shared `--type-*` tokens
 
-One type scale in `shared.css :root`: `--type-micro` 10px · `--type-badge` 11px (badges and dense rows)
+One type scale in `shared.css :root`: `--type-micro` 10px (paper, and the month cell's corner emoji) · `--type-badge` 11px (badges and dense rows)
 · `--type-small` 12px · `--type-label` 13px (dense row text) · `--type-body` 14px · `--type-button` 15px
 (primary action buttons) · `--type-medium` 16px · `--type-large` 18px · `--type-title` 20px · `--type-xl` 24px. Beside the rail
 (1200px and up) micro to button step up (`shared.css`; Satin §8).
@@ -640,7 +640,7 @@ different marks — what opens from both is a picker.
 
 `accent-color` only tints the OS's checkbox and radio (box, tick, press and animation stay the
 platform's, and Android's and iOS's differ), so the app draws them. The recipe and the reason for each
-rule below live in `shared.css` under "NATIVE CONTROLS THE APP DRAWS". A page must keep:
+rule below live in `shared-base.css` under "NATIVE CONTROLS THE APP DRAWS". A page must keep:
 
 - **Never set `width`, `height` or `accent-color` on a checkbox/radio** — the size is the recipe's,
   20px, 22px under a coarse pointer (the ROW is the touch target). Enforced by

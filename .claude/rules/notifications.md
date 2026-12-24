@@ -309,4 +309,4 @@ subscription reads as a LAPSE (`off-lapsed`, "have stopped") only when a fingerp
 plain off (`off-default`) when none is — so nothing may clear the key (`noSubState`).
 `fanOutPush` deletes a subscription ONLY on 410/404 (genuinely dead); a 401 is a VAPID-auth failure
 (server misconfiguration) and is logged, NOT deleted — deleting on 401 would wipe the whole
-collection on any VAPID key error (`functions/push.js` header).
+collection on any VAPID key error (`shouldDeleteSubscription`, `functions/push-guards.js`).

@@ -230,7 +230,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     margin-left: 6px;
     padding: 1px 7px;
     border-radius: var(--radius-pill);
-    font-size: var(--type-micro);
+    font-size: var(--type-badge);
     font-weight: 600;
     letter-spacing: 0;
     background: var(--nav-raised);

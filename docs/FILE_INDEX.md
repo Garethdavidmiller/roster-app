@@ -66,7 +66,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | One press of Save on Change a Shift | `admin-week-save-flow.js` (the order) · `admin-week-collect.js` (what is asked) · `admin-overrides.js` (the write) |
 | A save or delete must not overwrite a colleague's newer edit | `admin-override-store.js` (`commitIfUnchanged`) · `override-compare.js` · `admin-week-row-state.js` · `admin-own-write.js` · the roster import's: `roster-import-save.js` |
 | Booking annual leave / absence | `admin-al.js` / `admin-sick.js`, over `admin-range-booking.js` · the dates `admin-rangepicker.js` · the AL banner `admin-al-banner.js` |
-| Which leave days count, and what is left | `al-entitlement.js` (the whole allowance: `entitlementFor`) · the clerks' figures `al-allowance-state.js` |
+| Which leave days count (a Spare week's four days too), and what is left | `al-entitlement.js` (the whole allowance: `entitlementFor`; the Spare week: `pastSpareWeekCap`) · the clerks' figures `al-allowance-state.js` |
 | Christmas leave and the Boxing Day lieu day | `christmas-leave.js` |
 | WHICH YEAR'S ALLOWANCE a leave day spends | `leave-year.js` · Admin's panel `admin-leave-year.js`, its save `admin-leave-year-save.js` |
 | WHICH YEAR the Admin AL figures describe | `admin-al-year.js` |

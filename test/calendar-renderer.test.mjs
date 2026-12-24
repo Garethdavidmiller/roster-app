@@ -56,7 +56,7 @@ const { isWorkedShift: realIsWorkedShift } = await import('../roster-data.js?rea
 
 // ── The REAL override-utils, reached the same way ────────────────────────────
 //
-// `override-utils.js` imports nothing, so it loads in Node exactly as it ships. It used to be
+// `override-utils.js` imports nothing that needs a page, so it loads in Node exactly as it ships. It used to be
 // mocked as a page of hand-written COPIES — `resolveEffectiveShift`, `isOverrideDisplaySuppressed`,
 // `isOtherValue`, `parseOtherValue`, `OTHER_FLAVOURS` and `isRestShift` — which is the failure mode
 // CLAUDE.md names: a harness that RESTATES the rule cannot see the rule change. Two things it was

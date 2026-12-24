@@ -335,6 +335,12 @@ const LIVE_DOCS = ['./CLAUDE.md', './docs/ROADMAP.md', './docs/KNOWN_LIMITATIONS
     './docs/PAYCALC_REFERENCE.md',
     // PAYCALC_BACKPAY.md joined 29 Nov 2026, the day its sections were split out of PAYCALC_REFERENCE.md.
     './docs/PAYCALC_BACKPAY.md',
+    // What the owner reads away from the code, monthly or once a year, so a dead name there is met by nobody in passing
+    // (audit, 24 Dec 2026), and the skills. Out on purpose: SECURITY_RELEASE_PLAN names functions not written yet, and the
+    // two links folders are kept as they were.
+    ...['OWNER_GUIDE', 'MAINTENANCE_CALENDAR', 'RECOVERY_RUNBOOK', 'VALIDATION_REGISTER', 'OTHER_DAYS', 'PHONE_RELEASE_CHECKLIST',
+        'A11Y_BASELINE', 'BRASS_PLAN', 'LATENCY', 'AL_WORKBOOK', 'GUIDE_SOURCES'].map(n => `./docs/${n}.md`),
+    ...['al-workbook', 'leaver', 'new-notice', 'new-starter'].map(n => `./.claude/skills/${n}/SKILL.md`),
     // EVERY `.claude/rules/*.md`, READ FROM THE FOLDER (24 Nov 2026). The list was written out by hand, and
     // grew by whoever remembered — "a list that grew by whoever remembered" is the line above. Read from the
     // folder, a new rule file (operations.md, that day) is under this guard the moment it exists.
@@ -411,6 +417,7 @@ const EXTERNAL_VOCAB = new Set([
     'devDependency',  // npm
     '_headers',       // the Netlify/Cloudflare convention, named when comparing hosting platforms
     'auth_time',      // a Firebase ID-token claim the server reads; ours to consume, never to define
+    'principalSet',   // Google Cloud's word for who a deploy identity admits
 ]);
 
 test('no live doc names a symbol the source does not contain', () => {

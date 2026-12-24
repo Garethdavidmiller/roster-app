@@ -124,7 +124,7 @@ every period's result and breakdown line simply agrees with the payslip.**
   combined figure would destroy: typed-0 means "salary-sacrifice opt-out", and
   saved-value-equal-to-default self-heals to null so era changes propagate. A member
   entering pension+BRASS combined would fight the self-heal on every era step and lose the
-  opt-out signal. Most of the four historic money defects in paycalc-form-data.js's header came from
+  opt-out signal. Most of the historic money defects in paycalc-form-data.js's header came from
   that field — this would be another.
 - **Member-level storage under `pcPrefix()`** (a new `SK.brass` in paycalc-migrations.js): per
   member on shared devices, swept into the backup/restore file by `selectBackupKeys` with zero

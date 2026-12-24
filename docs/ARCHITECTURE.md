@@ -112,8 +112,8 @@ every pointer still lands.
         selector
 ```
 
-A reading map, not the import graph — `ls.js` imports only `display-mode.js`, `override-utils.js` imports only three
-modules (`clock-input.js`, `leave-year.js`, `other-day.js`), and `roster-data.js` itself imports `override-utils.js`.
+A reading map, not the import graph — `ls.js` imports only `display-mode.js`, `override-utils.js` imports only small
+modules with no page or network in them, and `roster-data.js` itself imports `override-utils.js`.
 
 Three edits reach further than they look, and each has a row in `CLAUDE.md` → *Change impact*:
 `resolveEffectiveShift` (every surface that shows a shift), the auth modules (all six sign-in
