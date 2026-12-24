@@ -123,7 +123,16 @@ describe('showStaleMemberBanner', () => {
         const banner = fakeBanner();
         showStaleMemberBanner('A. Leaver', 'B. Shown');
         assert.ok(banner.classList.contains('visible'));
+        assert.equal(banner.textContent, staleMemberLine({ staleName: 'A. Leaver', fallbackName: 'B. Shown' }));
         t.mock.timers.tick(30_000);
         assert.equal(banner.classList.contains('visible'), false);
+    });
+
+    test('it says what the page told it: the reader\'s own name, in Team View', (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const banner = fakeBanner();
+        showStaleMemberBanner('C. Reader', 'B. Shown', true, 'C. Reader');
+        assert.equal(banner.textContent, 'Your name is no longer in the roster — showing B.\u00a0Shown’s calendar. '
+            + 'Select 📅 Month, then choose a name from the list.');
     });
 });
