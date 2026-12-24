@@ -28,13 +28,6 @@ const signedOut = (page) => page.addInitScript(() => {
     window.__E2E = Object.assign(window.__E2E || {}, { authUser: false });
 });
 
-// ── THE NAME PICKER IS THE SAME WIDTH WHOEVER IS SELECTED (v23.39, owner report) ───────────────
-//
-// A `<select>` sizes to its WIDEST option, so the control never moved. The v23.33 trigger button
-// sized to the name it was showing, so switching member resized the control and re-centred the
-// whole row — `← Prev` and `Next →` sliding in and out under the reader's thumb. index.css called
-// that "the change not a regression"; the owner's call is that consistency is the point.
-//
 // THE FILTER ON A LONG SHEET (v23.68). The RULES are unit-tested in select-sheet.test.mjs and none
 // of them is repeated here; what only a browser answers is the wiring — that the box is rendered at
 // all, that typing reaches the list, that a filtered row still sets the value the consumer reads,
@@ -120,50 +113,46 @@ test('calendar: the name sheet offers a filter, and picking a filtered row still
     expect(await box.inputValue(), 'the filter must reset between opens').toBe('');
 });
 
-// Only a browser can see this: the DOM is identical at every width, so nothing but a measurement
-// across several selections can tell a stable control from a moving one. Asserted on the ROW as
-// well as the control, because the row re-centring is what a reader actually notices.
-test('calendar: the name picker does not change width when the member changes', async ({ page }) => {
+// ── CHOOSING ANOTHER NAME MOVES NEITHER MONTH ARROW (v23.39, owner report) ─────────────────────────────
+// The picker once sized to the name it was showing, in one centred row with Prev and Next, so both slid under the
+// reader's thumb as the member changed. IN SATIN (the Calendar's only design since 2.11) the arrows stand at the two
+// ends of the month's heading and the name on the line beneath, as wide as the name it holds (index-loading.css hides
+// its sizer there). So what is held is the thing the owner reported: the arrows, and the name on one line.
+// Each name is measured two frames after it is picked. Until 24 Dec 2026 it was measured in the same breath, while the
+// redraw had these controls out of the page: every box read 0, "one width, one place" was true of nothing at all, and
+// the width it claimed to hold had been following the name since the move to Satin.
+test('calendar: choosing another name moves neither month arrow, and the name keeps to one line', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
     await expect(page.locator('#teamMemberSelectTrigger')).toBeVisible();
 
-    const measured = await page.evaluate(() => {
-        const sel = /** @type {any} */ (document.getElementById('teamMemberSelect'));
-        const btn = /** @type {any} */ (document.getElementById('teamMemberSelectTrigger'));
-        const row = /** @type {any} */ (document.getElementById('navRow'));
-        /** @type {{name: string, btn: number, prevLeft: number}[]} */
+    const measured = await page.evaluate(async () => {
+        const sel = /** @type {HTMLSelectElement} */ (document.getElementById('teamMemberSelect'));
+        const box = (/** @type {string} */ id) => {
+            const r = /** @type {HTMLElement} */ (document.getElementById(id)).getBoundingClientRect();
+            return [r.left, r.top, r.width, r.height].map(Math.round);
+        };
+        /** @type {{ name: string, shown: string, arrows: string, height: number, width: number }[]} */
         const out = [];
-        for (const o of Array.from(sel.options)) {
-            const opt = /** @type {any} */ (o);
-            if (!opt.value) continue;               // skip the "— Choose your name —" placeholder
-            sel.value = opt.value;
+        for (const o of [...sel.options]) {
+            if (!o.value) continue;               // skip the "— Choose your name —" placeholder
+            sel.value = o.value;
             sel.dispatchEvent(new Event('change', { bubbles: true }));
-            out.push({
-                name: opt.textContent.trim(),
-                btn: Math.round(btn.getBoundingClientRect().width),
-                // HEIGHT as well as width. The sizer is an extra child of the button, and left in
-                // normal flow it forms its own line box — a 64px two-line control instead of 44px,
-                // measured. The one-cell grid is what collapses the two, so height is the
-                // assertion that guards it; width alone passes either way.
-                btnH: Math.round(btn.getBoundingClientRect().height),
-                // Where the row's first control STARTS — the thing that visibly slid about.
-                prevLeft: Math.round(row.firstElementChild.getBoundingClientRect().left),
-            });
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const [, , width, height] = box('teamMemberSelectTrigger');
+            out.push({ name: o.text.trim(), shown: document.querySelector('#teamMemberSelectTrigger .fieldpick-face')?.textContent?.trim() ?? '',
+                arrows: JSON.stringify([box('prevMonth'), box('nextMonth')]), height, width });
         }
         return out;
     });
 
     expect(measured.length, 'the picker should list the roster').toBeGreaterThan(5);
-    const widths = [...new Set(measured.map(m => m.btn))];
-    const lefts  = [...new Set(measured.map(m => m.prevLeft))];
-    expect(widths, `the control resized across ${measured.length} members: `
-        + measured.map(m => `${m.name}=${m.btn}px`).join(', ')).toHaveLength(1);
-    expect(lefts, 'the month arrows moved as the member changed').toHaveLength(1);
-    const heights = [...new Set(measured.map(m => m.btnH))];
-    expect(heights, 'the control should be one stable line').toHaveLength(1);
-    expect(heights[0], 'the hidden sizer must not push the control onto a second line')
-        .toBeLessThan(56);
+    expect(measured.filter(m => m.shown !== m.name).map(m => m.name), 'premise: each name was on screen when it was measured').toEqual([]);
+    expect(Math.min(...measured.map(m => m.width)), 'premise: the picker was in the page when it was measured').toBeGreaterThan(20);
+    const arrows = [...new Set(measured.map(m => m.arrows))];
+    expect(arrows, 'the month arrows moved as the member changed').toHaveLength(1);
+    expect(JSON.parse(arrows[0]).every((/** @type {number[]} */ b) => b[2] > 20), 'premise: and so were the arrows').toBe(true);
+    expect([...new Set(measured.map(m => m.height))], 'a name took a second line').toHaveLength(1);
 });
 
 test('calendar: a removed saved member falls back to the calendar + stale banner, NOT the first-run prompt', async ({ page }) => {
