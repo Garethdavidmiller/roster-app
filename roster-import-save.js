@@ -35,7 +35,7 @@
  *
  * ── WHAT IT DOES NOT SEE ──
  * A second IMPORT of the same week at the same time: its random ids cannot be looked up in a transaction without a
- * query. Only the admin imports, so this is two tabs of one person (KNOWN_LIMITATIONS.md).
+ * query. Only an admin imports, so it takes two of them at once, or two tabs of one (KNOWN_LIMITATIONS.md).
  *
  * Pure of the DOM. Tests: operations-roster-upload.test.mjs (the save) and e2e/operations-roster.spec.js (a colleague's
  * edit, end to end).

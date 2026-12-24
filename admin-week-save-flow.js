@@ -12,7 +12,7 @@
  * collected, or lost. The `finally` restores both on every exit. Nothing is planned for a member whose records were
  * not read: they read as an empty week, a rest gap missed and no leave taken.
  *
- * ONLY THE ADMIN MAY OVERRIDE the shortest rest and the most days in a row (owner decision; `canOverride`,
+ * ONLY THE MASTER ADMIN MAY OVERRIDE the shortest rest and the most days in a row (owner decision; `canOverride`,
  * admin-shift-rules.js). The page's bar asks, with the usual sentences and an "Override and save" button, and nothing is
  * held behind it: the press runs the WHOLE save again, handed the sentences that were read. A sentence that is not one of
  * those asks again, so nothing unread is ever overridden, and leave over the allowance is still its own question.
@@ -41,7 +41,7 @@ import { planAlWeekSave } from './admin-al-week-save.js';
  * @returns {() => Promise<void>}
  */
 export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeedback, askOverAllowance, mayOverride, askOverride }) {
-    /** @param {string[]} read the rule sentences the admin has read and overridden @returns {Promise<void>} */
+    /** @param {string[]} read the rule sentences the master admin has read and overridden @returns {Promise<void>} */
     const save = async (read) => {
         try {
         hideFeedback();

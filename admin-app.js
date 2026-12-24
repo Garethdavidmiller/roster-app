@@ -495,8 +495,8 @@ export function init() {
         const go = () => {
             // A hidden member is not in the dropdown; going on would edit whoever IS selected.
             if (!_setSelectValue(fieldMember, memberName)) {
-                // The admin is the one who puts a member back, so is not told to ask themselves.
-                showError(`${memberName} isn’t in the staff list (hidden or left) — can’t edit their entry here. Delete it from Saved Changes, or ${currentIsAdmin ? 'put the member back on the staff list first' : 'ask the admin to put the member back on the staff list'}.`);
+                // The staff list is in the code, so only the master admin can put a member back on it; no other admin.
+                showError(`${memberName} isn’t in the staff list (hidden or left) — can’t edit their entry here. Delete it from Saved Changes, or ${currentUser === CONFIG.MASTER_ADMIN ? 'put the member back on the staff list first' : `ask ${CONFIG.MASTER_ADMIN} to put the member back on the staff list`}.`);
                 return;
             }
             fieldDate.value   = date;

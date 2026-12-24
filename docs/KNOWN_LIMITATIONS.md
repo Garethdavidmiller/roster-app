@@ -154,8 +154,8 @@ cases where the later save simply stands.
 - **The week grid does not see an import that arrives after its row was drawn**: an import record has its own id, so a
   change staged on that day is saved over it without a warning — except a rest day whose rest-day warning was accepted
   first, which `planAlWeekSave` (`admin-al-week-save.js`) names.
-- **Two imports of the same week at the same time** do not see each other (import records take random ids). Only the
-  admin imports, so it is two tabs of one person.
+- **Two imports of the same week at the same time** do not see each other (import records take random ids), so a day can
+  hold two. Only an admin imports: two admins at once, or two tabs of one.
 - **Duplicates from before the fixed ids** clear only when that day is next saved or deleted from Admin; an import is never
   treated as a duplicate. On the capped All-staff list an old day may not be loaded, so select the member first. None has
   been counted. The cache keeps a manual change over an import, and otherwise the newest (`shouldReplaceOverride`,

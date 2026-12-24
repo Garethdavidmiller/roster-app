@@ -1210,8 +1210,10 @@ test('admin: a member who is neither admin nor manager is locked to their own na
 
 test('admin: ✏️ on a hidden member\'s Saved Changes row refuses, and the week stays on the member it was on', async ({ page }) => {
     const leaver = await withInventedMember(page, { name: 'L. Eaverexample', hidden: true });
+    // The last admin on the list: only the master admin can put somebody back, so anybody else is sent to them.
+    const by = CONFIG.ADMIN_NAMES[CONFIG.ADMIN_NAMES.length - 1];
     await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
-    await seedMemberSession(page, 'G. Miller');
+    await seedMemberSession(page, by);
     await page.addInitScript((name) => {
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.docs = [{ id: 'h1', memberName: name, date: '2026-08-10', type: 'annual_leave', value: 'AL', note: '', source: 'manual' }];
@@ -1224,5 +1226,6 @@ test('admin: ✏️ on a hidden member\'s Saved Changes row refuses, and the wee
     await waitForReadsToLand(page, 'the All staff read never landed');
     await clickInView(page.locator(`.btn-edit[data-member="${leaver}"]`).first());
     await expect(page.locator('#formFeedback')).toContainText(`${leaver} isn’t in the staff list (hidden or left)`);
+    await expect(page.locator('#formFeedback')).toContainText(by === CONFIG.MASTER_ADMIN ? 'or put the member back' : `or ask ${CONFIG.MASTER_ADMIN} to put the member back`);
     await expect(page.locator('#fieldMember'), 'the ✏️ went on to edit whoever was selected').toHaveValue('G. Miller');
 });
