@@ -64,4 +64,7 @@ test('the clerks’ list: each person once, in date order, and a day added then 
         'A. Placeholder (new line from Sun 17 January 2027)', 'Take off: Mon 8 February 2027', '',
         'Z. Invented (new line from Sun 17 January 2027)', 'Write in: Tue 9 February 2027, Mon 1 March 2027', 'Take off: Fri 12 February 2027'].join('\n'));
     assert.equal(clerksList([record(['2027-03-01'], []), record([], ['2027-03-01'])]), '', 'put back where it was: nothing to tell them');
+    // Records come newest first. The heading names the line they are on NOW, not one they have since left.
+    assert.match(clerksList([record(['2027-03-02'], [], { moveFrom: '2027-02-28' }), record(['2027-02-09'], [])]),
+        /^Z\. Invented \(new line from Sun 28 February 2027\)\n/);
 });
