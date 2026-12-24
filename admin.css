@@ -235,7 +235,8 @@
     .time-error-msg::before { content: '⚠ '; content: '⚠ ' / ''; }
     .feedback.success:not(:empty), .list-feedback.success:not(:empty) { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); border: 0; border-radius: 10px; color: var(--success-text); }
     .al-confirm-bar .al-confirm-icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 19px; flex: none; background: color-mix(in oklab, var(--orange) 14%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 46%, white); }
-    .al-confirm-bar .al-confirm-sub { color: var(--text-mid); font-size: var(--type-label); margin-bottom: 12px; }
+    /* An override's warnings stand on a line each; a week of them scrolls inside the bar, so its buttons stay on screen. */
+    .al-confirm-bar .al-confirm-sub { color: var(--text-mid); font-size: var(--type-label); margin-bottom: 12px; white-space: pre-line; max-height: 45dvh; overflow-y: auto; }
     .al-confirm-bar .btn-confirm-save, .al-confirm-bar .btn-confirm-cancel { min-height: 44px; padding: 0 18px; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; border: 0; }
     body #unsavedBanner { background: var(--primary-blue); color: white; border-radius: 0 0 var(--radius-panel) var(--radius-panel); box-shadow: var(--shadow-3); padding-bottom: 14px; gap: 10px; }
     .unsaved-discard-btn, .unsaved-keep-btn { flex: 1; min-height: 44px; border: 0; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; }

@@ -252,4 +252,6 @@ test('isSameDay: compares the calendar day only', () => {
     assert.equal(isSameDay(new Date(2026, 5, 15, 12), new Date(2026, 5, 15, 12)), true, 'same date returns true');
     assert.equal(isSameDay(new Date(2026, 5, 15, 12), new Date(2026, 5, 16, 12)), false, 'different dates return false');
     assert.equal(isSameDay(new Date(2026, 5, 15, 0, 0), new Date(2026, 5, 15, 23, 59)), true, 'same day different times return true');
+    assert.equal(isSameDay(new Date(2026, 5, 15), new Date(2026, 6, 15)), false, 'the same day of another month is another day');
+    assert.equal(isSameDay(new Date(2026, 5, 15), new Date(2027, 5, 15)), false, 'and of another year');
 });

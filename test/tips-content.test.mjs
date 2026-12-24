@@ -54,15 +54,16 @@ const WHERE_BUTTONS_ARE = {
     'calendar-tips.js':       { html: 'calendar-team-view.js', noCardHeading: true },
     // The Links Selector's one ? sits on its note strip, which has no card and so no heading: its title is the panel's own.
     'links-selector-tips.js': { html: 'links-selector.html', noCardHeading: true },
+    // Pay's panels are the same thing under a name of their own (HELP_CONTENT); a title there says more than its card's heading.
+    'paycalc-help.js':        { html: 'paycalc.html', noCardHeading: true },
 };
 /** @type {Array<{ js: string, html: string, noCardHeading?: boolean }>} */
-const PAGES = readdirSync(REPO_ROOT_URL).filter(f => /-tips\.js$/.test(f)).sort()
+const PAGES = readdirSync(REPO_ROOT_URL).filter(f => /-tips\.js$/.test(f) || f === 'paycalc-help.js').sort()
     .map(js => ({ js, html: js.replace(/-tips\.js$/, '.html'), .../** @type {Record<string, any>} */ (WHERE_BUTTONS_ARE)[js] }));
 
 describe('every tips module is checked', () => {
     test('the list is found from the repository, and every module in it is a page\'s, with the file its buttons are in', () => {
-        // A filter that found nothing would check nothing and pass: these seven are the ones there were when the list was found
-        // (eight, until the Trains page and its tips retired on 20 Dec 2026).
+        // A filter that found nothing would check nothing and pass: these are the ones there are today.
         for (const js of ['admin-tips.js', 'calendar-tips.js', 'links-selector-tips.js', 'newlink-tips.js',
             'operations-tips.js', 'settings-tips.js']) {
             assert.ok(PAGES.some(p => p.js === js), `${js} is not checked`);
@@ -76,7 +77,7 @@ const NOTIF_CARD_CORE = await import('../notif-card-core.js');
 
 /** @type {Record<string, any>} */
 const TIPS = {};
-for (const { js } of PAGES) TIPS[js] = (await import(`../${js}`)).CARD_TIPS;
+for (const { js } of PAGES) { const m = await import(`../${js}`); TIPS[js] = m.CARD_TIPS ?? m.HELP_CONTENT; }
 
 let fresh = 0;
 /**
@@ -97,43 +98,15 @@ function readWiredCards(file) {
     return [...html.matchAll(/class="[^"]*btn-card-tips[^"]*"[^>]*data-card="([^"]+)"/g)].map(m => m[1]);
 }
 
-// paycalc has the SAME contract under a different name. `HELP_CONTENT` (paycalc-help.js) is keyed by
-// each `.btn-card-tips`'s `data-card`, lives in a different file from its renderer, and a missing key
-// gives the same silently-inert button. It is rendered by the shared `initTipsLightbox`, so it is
-// held to the SAME shape as every CARD_TIPS block — `{ title, sections: [{ heading, items: [{ icon,
-// html }] }] }`. (The nav-panel arrays are deliberately NOT covered: they are module-internal constants
-// sitting directly above their own renderer, so an editor sees both at once — the cross-FILE
-// separation is what let the reset-requests bug through.)
-const { HELP_CONTENT } = await import('../paycalc-help.js');   // top level: .mjs allows it
+const HELP_CONTENT = TIPS['paycalc-help.js'];
 /** Every item's html in one entry, in order. @param {any} entry @returns {string[]} */
 const helpItems = entry => entry.sections.flatMap((/** @type {any} */ s) => s.items).map((/** @type {any} */ i) => i.html);
 
+// The shape of its panels, and each ? having one, are the loop's at the foot of this file, with every other page's.
 describe('paycalc-help.js — HELP_CONTENT', () => {
     const html = readFileSync('paycalc.html', 'utf8');
-    const wired = [...html.matchAll(/data-card="([^"]+)"/g)].map(m => m[1]);
 
-    test('every entry is in the shape the shared Tips panel renders', () => {
-        // The renderer does `for (const section of tips.sections)` and `for (const item of section.items)`.
-        const broken = [];
-        for (const [key, v] of Object.entries(HELP_CONTENT)) {
-            if (!v || typeof v.title !== 'string' || !Array.isArray(v.sections) || !v.sections.length) {
-                broken.push(`${key} has no title or no sections array`);
-                continue;
-            }
-            v.sections.forEach((/** @type {any} */ sec, /** @type {number} */ i) => {
-                if (!Array.isArray(sec.items) || !sec.items.length) { broken.push(`${key}.sections[${i}] has no items`); return; }
-                sec.items.forEach((/** @type {any} */ item, /** @type {number} */ j) => {
-                    if (typeof item.icon !== 'string' || !item.icon.trim() || typeof item.html !== 'string' || !item.html.trim()) {
-                        broken.push(`${key}.sections[${i}].items[${j}] is missing its icon or html`);
-                    }
-                });
-            });
-        }
-        assert.deepEqual(broken, [],
-            `paycalc-help.js: ${broken.join('; ')} — a wrong shape throws, or shows an empty row, the moment the ? is tapped.`);
-    });
-
-    test('every section has a short heading, as the other pages\' panels do', () => {
+    test('every section has a short heading', () => {
         const bare = Object.entries(HELP_CONTENT).flatMap(([k, v]) => v.sections
             .map((/** @type {any} */ s, /** @type {number} */ i) => [s.heading, `${k}.sections[${i}]`])
             .filter(([h]) => typeof h !== 'string' || !h.trim() || h.length > 40).map(([, at]) => at));
@@ -147,19 +120,6 @@ describe('paycalc-help.js — HELP_CONTENT', () => {
         for (const id of ['tipsLightbox', 'tipsLightboxContent', 'tipsLightboxClose', 'tipsLbTitle', 'tipsLbBody']) {
             assert.match(html, new RegExp(`id="${id}"`), `paycalc.html: #${id} is missing — initTipsLightbox returns early without it`);
         }
-    });
-
-    test('every ? button in paycalc.html has an entry', () => {
-        const missing = wired.filter(k => !(k in HELP_CONTENT));
-        assert.deepEqual(missing, [],
-            `paycalc.html: help button(s) with no HELP_CONTENT entry: ${missing.join(', ')} — the ` +
-            'renderer returns early, so the button is inert rather than broken.');
-    });
-
-    test('every entry is reachable from a button', () => {
-        const orphans = Object.keys(HELP_CONTENT).filter(k => !wired.includes(k));
-        assert.deepEqual(orphans, [],
-            `paycalc-help.js: entries no button opens: ${orphans.join(', ')}`);
     });
 
     test('the contracted-hours tip reads the grade table, so it follows a change of hours', async () => {

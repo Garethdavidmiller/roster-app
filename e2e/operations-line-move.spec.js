@@ -43,7 +43,9 @@ test('operations new line: with nobody moving, the card is not on the page', asy
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [] }; });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await expect(page.locator('#alSheetCard')).toBeVisible();
+    // The page has made its cards: this trigger is built AFTER this card is decided (operations-app.js), and the card is hidden
+    // in the page's own HTML, so asked any sooner it is hidden whoever is moving.
+    await expect(page.locator('#rosterTypeTrigger')).toBeAttached();
     await expect(page.locator('#lineMoveCard')).toBeHidden();
 });
 
@@ -88,7 +90,7 @@ test('operations new line: one person is put right, the clerks’ list says so, 
     await expect(page.locator('.al-sheet-overall')).toHaveText(headline(1, 3));
     const after = await records(page, 'overrides');
     const mine = after.filter((/** @type {any} */ r) => r.memberName === NAME);
-    for (const d of added) expect(mine.find((/** @type {any} */ r) => r.date === d)).toMatchObject({ id: manualOverrideId(NAME, d), type: 'annual_leave', changedBy: 'G. Miller' });
+    for (const d of added) expect(mine.find((/** @type {any} */ r) => r.date === d)).toMatchObject({ id: manualOverrideId(NAME, d), type: 'annual_leave', value: 'AL', changedBy: 'G. Miller' });
     for (const d of [...removed, ...both.move.beside]) expect(mine.some((/** @type {any} */ r) => r.date === d), `${d} holds nothing`).toBe(false);
     expect(after.filter((/** @type {any} */ r) => r.memberName !== NAME), 'nobody else is touched').toEqual(fx.records.filter(r => r.memberName !== NAME));
     const kept = await records(page, 'leaveMoves');
@@ -258,9 +260,10 @@ test('operations new line: no answer is never "nothing to do", and a lost answer
     await a.locator('.al-sheet-person-head').click();
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.txLoseAnswer = true; });
     await a.locator('.line-move-save').click();
-    // The write landed and its answer did not: the words must not say it failed, and the list shows them put right.
-    await expect(feedback).not.toContainText('Nothing was saved');
+    // The write landed and its answer did not: the list shows them put right, and the words must not say it failed — read
+    // once the list is redrawn, because until then the line still says "Saving".
     await expect(page.locator('.al-sheet-overall')).toHaveText(headline(1, 3));
+    await expect(feedback).not.toContainText('Nothing was saved');
     expect(await records(page, 'leaveMoves')).toHaveLength(1);
 });
 

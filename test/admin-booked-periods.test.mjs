@@ -198,6 +198,11 @@ function all(/** @type {any} */ el, /** @type {(e: any) => boolean} */ pred, /**
     return out;
 }
 
+/** `getEntries` as the page answers it: one member's records of one type, and nothing for any other question. A stand-in
+ *  that ignored what it was asked could not see the list drawn from another member's records, or the other list's. */
+const ownRows = (/** @type {() => any[]} */ rows) => (/** @type {string} */ name, /** @type {string} */ type) =>
+    rows().filter(e => e.memberName === name && e.type === type);
+
 describe('the Christmas row — every year already on screen, and a stored record deletable', () => {
     const XMAS = { '2026': ['2026-12-25', '2026-12-26'], '2027': ['2027-12-25'] };
     const setup = (/** @type {any[]} */ entries, /** @type {string|null} */ pinYear = null, preferred = '2026', read = true) => {
@@ -205,7 +210,7 @@ describe('the Christmas row — every year already on screen, and a stored recor
         /** @type {any[]} */ const deleted = [];
         const bp = createBookedPeriods({
             doc: { getElementById: (/** @type {string} */ id) => /** @type {any} */ (els)[id] || null, createElement: (/** @type {string} */ t) => new El(t), activeElement: null },
-            getEntries: () => entries, hasAuthority: () => read, memberFor: () => ({ name: 'X' }),
+            getEntries: ownRows(() => entries), hasAuthority: (/** @type {string} */ n) => read && n === 'X', memberFor: () => ({ name: 'X' }),
             isSunday: () => false, isRestGap: () => false,
             mergePeriods: (/** @type {string[]} */ dates) => dates.map(d => ({ start: d, end: d, count: 1 })),
             addDays: (/** @type {string} */ d) => d, memberDateMap: () => new Map(),
@@ -290,7 +295,7 @@ function renderList({ entries, counted, listed = null, rest = [], sundays = [], 
         createElement: (/** @type {string} */ t) => new El(t), get activeElement() { return _focusDoc.activeElement; } };
     const list = { entries };
     const bp = createBookedPeriods({
-        doc: /** @type {any} */ (doc), getEntries: () => list.entries, hasAuthority: () => true, memberFor: () => ({ name: 'X' }),
+        doc: /** @type {any} */ (doc), getEntries: ownRows(() => list.entries), hasAuthority: (/** @type {string} */ n) => n === 'X', memberFor: () => ({ name: 'X' }),
         isSunday: (/** @type {string} */ d) => sundays.includes(d), isRestGap: (/** @type {string} */ d) => rest.includes(d) || sundays.includes(d),
         mergePeriods: (/** @type {string[]} */ dates, /** @type {Function} */ gap, /** @type {Function} */ next) => {
             /** @type {any[]} */ const out = [];
@@ -306,7 +311,9 @@ function renderList({ entries, counted, listed = null, rest = [], sundays = [], 
         fmtDate: (/** @type {string} */ d) => d, fmtRange: (/** @type {string} */ a, /** @type {string} */ b) => `${a} – ${b}`,
         monthAbb: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
         onDelete: (/** @type {any[]} */ ...args) => { calls.push(args); return onDelete?.(...args); },
+        onRendered: (/** @type {string} */ boxId) => { drawn.push({ boxId, hidden: els.box.hidden }); },
     });
+    /** Each time the box was said to be drawn, and whether it was on screen by then. @type {any[]} */ const drawn = [];
     const cfg = { type: 'annual_leave', memberName: 'X', boxId: 'box', bodyId: 'body', feedbackId: 'fb',
         consumes: (/** @type {any} */ _m, /** @type {string} */ d) => counted.includes(d), countFn: (/** @type {number} */ n) => `${n} days`,
         countClass: 'al-period-count', preferredYear: year,
@@ -314,7 +321,7 @@ function renderList({ entries, counted, listed = null, rest = [], sundays = [], 
         ...(listed ? { listed: (/** @type {any} */ _m, /** @type {string} */ d) => /** @type {string[]} */ (listed).includes(d) } : {}) };
     bp.render(cfg);
     const xs = () => all(els.body, e => e.className.split(' ').includes('btn-period-delete'));
-    return { els, xs, calls, rerender: () => bp.render(cfg), list };
+    return { els, xs, calls, rerender: () => bp.render(cfg), list, bp, drawn };
 }
 /** A leave entry as the winner map hands it over. */
 const leaveOn = (/** @type {string} */ date, /** @type {any} */ over = {}) => ({ memberName: 'X', date, type: 'annual_leave', value: 'AL', ...over });
@@ -398,8 +405,9 @@ describe('the ✕, through the real pipeline, leaves nothing of the booking behi
         const bp = createBookedPeriods({
             doc: /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => /** @type {any} */ (els)[id] || null,
                 createElement: (/** @type {string} */ t) => new El(t), activeElement: null }),
-            getEntries: () => ovs, hasAuthority: () => true, memberFor: () => found.m,
-            memberDateMap: () => byDate,
+            getEntries: ownRows(() => ovs), hasAuthority: (/** @type {string} */ n) => n === found.m.name,
+            memberFor: (/** @type {string} */ n) => (n === found.m.name ? found.m : undefined),
+            memberDateMap: (/** @type {string} */ n) => (n === found.m.name ? byDate : new Map()),
             onDelete: (/** @type {string} */ type, /** @type {string} */ memberName, /** @type {string} */ start, /** @type {string} */ end) => {
                 deleted.push(ou.computePeriodDeleteIds(ovs, { type, memberName, start, end, isRestGap: (/** @type {string} */ d) => pd.isRestGap(d, found.m) }));
             },
@@ -524,6 +532,60 @@ describe('periodDelete — what a row\'s ✕ deletes, and the line that says so'
     });
 });
 
+// THE YEAR CHIPS, AND WHAT A TAP ON ONE LASTS (24 Dec 2026). `pin` was tested, as a link uses it; the tap itself, the
+// member change that forgets it and the chip's keyboard focus were not, and each line could go with this file green.
+describe('a year chip: a tap shows that year and stays there, until the member changes', () => {
+    const BOTH = [leaveOn('2026-11-02'), leaveOn('2027-03-01')];
+    const open = () => renderList({ entries: BOTH, counted: ['2026-11-02', '2027-03-01'] });
+    const chip = (/** @type {any} */ r, /** @type {string} */ y) => all(r.els.body, e => e.className.split(' ').includes('al-year-chip')).find(e => e.textContent === y);
+    const active = (/** @type {any} */ r) => all(r.els.body, e => e.className.split(' ').includes('is-active')).map(e => e.textContent);
+    const listed = (/** @type {any} */ r) => all(r.els.body, e => e.className === 'al-period-dates').map(e => e.textContent);
+
+    it('the tapped year\'s dates are listed, its chip pressed, and a later redraw keeps it', () => {
+        const r = open();
+        assert.deepEqual([active(r), listed(r)], [['2026'], ['2026-11-02']], 'premise: it opens on the banner\'s year');
+        chip(r, '2027').click();
+        assert.deepEqual([active(r), listed(r)], [['2027'], ['2027-03-01']]);
+        assert.deepEqual([chip(r, '2027').getAttribute('aria-pressed'), chip(r, '2026').getAttribute('aria-pressed')], ['true', 'false']);
+        r.rerender();
+        assert.deepEqual(active(r), ['2027'], 'a save or a delete threw the reader back to the banner\'s year');
+        r.bp.resetPinned();   // the member changed: the tap was not about this person
+        r.rerender();
+        assert.deepEqual(active(r), ['2026']);
+    });
+
+    it('a chip pressed from the keyboard keeps the keyboard, on the chip drawn in its place', () => {
+        const r = open();
+        const old = chip(r, '2027');
+        old.focus();
+        old.click();
+        assert.notEqual(chip(r, '2027'), old, 'premise: the redraw made new chips');
+        assert.equal(_focusDoc.activeElement, chip(r, '2027'), 'focus went with the old chip, to the top of the page');
+    });
+
+    it('the page is told each time a box is drawn, once it is on screen — and never for one that stays hidden', () => {
+        const r = open();
+        assert.deepEqual(r.drawn, [{ boxId: 'box', hidden: false }], 'a link to this list lands when it has a height');
+        r.list.entries = [];
+        r.rerender();
+        assert.equal(r.els.box.hidden, true, 'premise: nothing left to list');
+        assert.equal(r.drawn.length, 1);
+    });
+});
+
+describe('a booking cut at the year end says, in each half, where the rest of it is', () => {
+    it('the December half continues to 1 January, and the January half from 28 December, each with its year', () => {
+        const DAYS = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'];
+        const half = (/** @type {string} */ year) => {
+            const r = renderList({ entries: DAYS.map(d => leaveOn(d)), counted: DAYS, year });
+            const row = all(r.els.body, e => e.className === 'al-period-row')[0];
+            return [all(row, e => e.className === 'al-period-count')[0].textContent, all(row, e => e.className === 'al-period-cont').map(e => e.textContent)];
+        };
+        assert.deepEqual(half('2026'), ['4 days', ['→ continues to 2027-01-01 2027']]);
+        assert.deepEqual(half('2027'), ['1 days', ['← continued from 2026-12-28 2026']], 'a lone 1 January read as a one-day booking');
+    });
+});
+
 // TWO RUNS OF LEAVE EITHER SIDE OF A REST DAY THE MEMBER WORKED ARE TWO BOOKINGS (review, Nov 2026). The list
 // judged the day between by the base roster alone, so leave on either side of a rest day the member came in
 // for (Rest Day Working) read as one period — and its ✕ took both. The real merge and gap rule; an invented member,
@@ -555,8 +617,9 @@ describe('the list does not join two runs of leave across a rest day the member 
             createBookedPeriods({
                 doc: /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => /** @type {any} */ (els)[id] || null,
                     createElement: (/** @type {string} */ t) => new El(t), activeElement: null }),
-                getEntries: () => leave, hasAuthority: () => true, memberFor: () => found.m,
-                memberDateMap: () => byDate,
+                getEntries: ownRows(() => leave), hasAuthority: (/** @type {string} */ n) => n === found.m.name,
+                memberFor: (/** @type {string} */ n) => (n === found.m.name ? found.m : undefined),
+                memberDateMap: (/** @type {string} */ n) => (n === found.m.name ? byDate : new Map()),
                 onDelete: async (/** @type {string} */ _t, /** @type {string} */ _m, /** @type {string} */ start, /** @type {string} */ end) => { asked.push([start, end]); },
             }).render({ type: 'annual_leave', memberName: found.m.name, boxId: 'box', bodyId: 'body', feedbackId: 'fb',
                 consumes: consumesEntitlement, countFn: (/** @type {number} */ n) => `${n} days`, countClass: 'al-period-count', preferredYear: before.slice(0, 4) });

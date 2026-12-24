@@ -79,7 +79,7 @@ function makeEl(tag) {
         getAttribute(k)    { return _attrs[k] !== undefined ? _attrs[k] : null; },
         appendChild(c)     { _children.push(c); return c; },
         remove()           { this._removed = true; },
-        focus()            {},
+        focus()            { _focused.push(el); },
         addEventListener(evt, fn) {
             if (!_listeners[evt]) _listeners[evt] = [];
             _listeners[evt].push(fn);
@@ -110,6 +110,10 @@ function makeEl(tag) {
 }
 
 let _header, _calGrid, _docListeners, _headerPresent, _observers;
+/** Every element the module gave the keyboard's focus to, in order. @type {any[]} */
+let _focused = [];
+/** What a screen reader is told: the words in the module's own status line. */
+const said = () => _header._children.find(c => c.getAttribute('role') === 'status')?.textContent;
 
 /**
  * @param {{ header?: boolean }} [opts] header:false models FIRST RUN and TEAM VIEW — the two states
@@ -123,6 +127,7 @@ function setupDOM(opts = {}) {
     _docListeners = {};
     _headerPresent = withHeader;
     _observers = [];
+    _focused = [];
     global.document = {
         createElement: tag => makeEl(tag),
         getElementById: id  => id === 'calendarDisplay' ? _calGrid : null,
@@ -418,16 +423,17 @@ describe('the months either side of today, each on its own', () => {
 describe('success path', () => {
     test('in calendar view, renderCalendar() is called when the fetch resolves, and renderTeamView() is not', async () => {
         // The calendar-view mirror of the team-view test below.
-        let rendered = false, teamRendered = false;
+        let rendered = false, teamRendered = false, flagAtLastRender = true;
         initInitialFetch({
             isTeamViewMode: () => false,
-            renderCalendar: () => { rendered = true; },
+            renderCalendar: () => { rendered = true; flagAtLastRender = _fakeFetchInProgress; },
             renderTeamView: () => { teamRendered = true; },
         });
         await flushAsync();
         assert.equal(rendered, true, 'renderCalendar() called when fetch resolves and not in team view');
         assert.equal(teamRendered, false, 'renderTeamView() NOT called when in calendar view');
-        assert.ok(_progressHistory.includes(false), 'setInitialFetchInProgress(false) on success, in its `finally`');
+        assert.equal(flagAtLastRender, false,
+            'the success render ran with the first-load flag still up: a month outside the window would not read itself');
     });
 
     test('renderTeamView() IS called on success while in team view (v18.21 regression)', async () => {
@@ -469,6 +475,7 @@ describe('failure path', () => {
         assert.ok(chip, 'error chip should be created');
         assert.ok(chip._classes.has('sync-chip-error'));
         assert.equal(chip.disabled, false);
+        assert.deepEqual(_focused, [], 'a failure nobody asked for must not take the keyboard');
     });
 
     test('a failure from an EARLIER grant stands down — no chip, no released months, no lock', async (t) => {
@@ -871,20 +878,25 @@ describe('retry', () => {
     test('retry success: chip removed and renderCalendar called', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
-        let rendered = false;
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { rendered = true; } });
+        /** @type {boolean[]} */ const flagAtRender = [];
+        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { flagAtRender.push(_fakeFetchInProgress); } });
+        await flushAsync();        // the boot's read is out, and stays out
         t.mock.timers.tick(800);
         t.mock.timers.tick(9200);
 
         const chip = getSyncChip();
         assert.ok(chip?._classes.has('sync-chip-error'));
+        assert.match(said() ?? '', /^Couldn’t update shifts\./, 'the failure is spoken');
+        flagAtRender.length = 0;   // the deadline drew the failure; what follows is the retry's
 
         _fetchImpl = () => Promise.resolve();
         chip._fire('click');
+        assert.equal(said(), 'Retrying');
         await flushAsync();
 
         assert.equal(chip._removed, true, 'chip should be removed on retry success');
-        assert.equal(rendered, true, 'renderCalendar should be called on retry success');
+        assert.deepEqual(flagAtRender, [false], 'drawn once, with the first-load flag already down');
+        assert.equal(said(), 'Shifts updated', 'a reader who asked is told it worked');
     });
 
     test('retry failure: chip stays in error state with retry enabled', async (t) => {
@@ -902,6 +914,8 @@ describe('retry', () => {
         assert.ok(chip._classes.has('sync-chip-error'));
         assert.equal(chip.textContent, "⚠ Couldn’t update — try again");
         assert.equal(chip.disabled, false);
+        assert.deepEqual(_focused, [chip], 'the pressed control was disabled while it ran, which drops its focus: it has it back');
+        assert.match(said() ?? '', /^Still couldn’t update/);
     });
 
     // Regression: v13.97 — the original slow request could reject AFTER a retry
@@ -1038,6 +1052,14 @@ describe('retry', () => {
         chip._fire('click');
         await flushAsync(5);
         assert.equal(reads, 2, 'the returned control does not issue a read');
+
+        // The keyboard is given back to the chip only if nothing else has it: ten seconds on, the member may be elsewhere.
+        assert.deepEqual(_focused, [chip], 'nothing had the focus the disabled chip dropped');
+        _focused = [];
+        global.document.activeElement = makeEl('input');
+        t.mock.timers.tick(10_000);
+        assert.equal(chip.disabled, false, 'premise: the second limit passed');
+        assert.deepEqual(_focused, [], 'the limit pulled the keyboard away from where the member had moved to');
     });
 
     test('a retry answered after its limit still lands, and clears the chip', async (t) => {
@@ -1506,20 +1528,24 @@ describe('E1 — auth must not gate the cache paint', () => {
         t.mock.timers.tick(800);
         t.mock.timers.tick(9200);               // error chip appears
 
+        await flushAsync();
         const chip = getSyncChip();
         assert.ok(chip, 'the error chip should be present');
         // Phase 2's own auth wait is bounded by SYNC_TIMEOUT_MS, so by now it has already given up
         // waiting and attempted its read (v19.08 — that bound is what stops the fetch state leaking).
-        // Measure the RETRY specifically rather than a total, so this test tracks the retry path only.
+        // Flushed FIRST, so that read is behind `before` and only the RETRY's can follow it: counted
+        // without the flush, the boot's own late read was taken for the retry's.
         const before = serverCalls;
+        assert.equal(before, 1, 'premise: the boot has read');
         _fetchImpl = () => { serverCalls++; return Promise.resolve(); };   // retry would succeed
         chip._fire('click');
         await flushAsync();
         t.mock.timers.tick(2000);               // the bounded auth wait elapses
         await flushAsync(6);
 
-        assert.equal(serverCalls > before, true,
+        assert.equal(serverCalls, before + 1,
             'the retry must reach the read even though auth never settled — otherwise the chip is a dead end');
+        assert.equal(chip._removed, true, 'and its answer clears the chip');
     });
 
     test('phase 2 runs the authoritative read once auth resolves', async () => {

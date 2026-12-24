@@ -16,7 +16,7 @@
  * that is the whole point of the label. Nothing throws, the number is plausible, and the two differ
  * by real money — which is the only reason the actuals overlay exists at all.
  *
- * A STALE TARGET is how that happens in practice. Six DOM targets, two paths: leave one unwritten
+ * A STALE TARGET is how that happens in practice. Seven DOM targets, two paths: leave one unwritten
  * on one path and it keeps the previous render's value. Switching periods is enough to produce it.
  * So the renderer is asserted to write every target on BOTH paths, against a recording fake DOM —
  * a harness that only checked the values it expected could not see a target nobody wrote.

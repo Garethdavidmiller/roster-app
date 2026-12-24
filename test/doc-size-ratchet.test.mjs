@@ -66,7 +66,7 @@ const size = (/** @type {string} */ f) => countChars(readRepoFile(f, REPO_ROOT_U
 
 /** @type {Record<string, number>} */
 const CAPS = {
-    '.claude/rules/admin.md':                11_000,
+    '.claude/rules/admin.md':                11_200,   // ← 24 Dec 2026: who may override the rest and days-in-a-row rules (owner)
     '.claude/rules/calendar.md':             15_000,   // 24 Dec 2026: the rows that restated a module's header now point at it
     '.claude/rules/css-tokens.md':           59_000,   // 7 Dec 2026: the chosen-fill rule narrowed to SOLID navy (a named tint allowed)
     '.claude/rules/guide-pages.md':          61_000,   // guides check 16 Dec 2026: new rules (2× text, forced colours, the back route, Railcard/Rangers/FIP owner's calls)

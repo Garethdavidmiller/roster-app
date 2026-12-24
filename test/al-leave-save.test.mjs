@@ -19,7 +19,7 @@
  *
  * Every person is INVENTED, on a real roster pattern; every date is found from that pattern.
  */
-import { test, describe, beforeEach, mock } from 'node:test';
+import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { getBaseShift, isBankHoliday } from '../roster-data.js';
@@ -66,11 +66,10 @@ let batchFails = null;
 /** Every update a transaction was handed, payload and all, whether or not it then committed — RECORDED, so a
  *  test can see a field the fake server's missing rules would let through. @type {Array<{ key: string, data: any }>} */
 let txUpdates = [];
-/** Everything a fake write batch was handed through `set()`, in order — `committed` turns true when
- *  that batch's commit succeeds. RECORDED, never applied to `server`: the fake used to discard it
- *  (`set: () => {}`), which left no test able to assert a batch's payload (CLAUDE.md, "A harness that
- *  discards is a harness that cannot see"). @type {Array<{ key: string, data: any, committed: boolean }>} */
+/** Every document a write batch was handed through `set()`. There must be none, in any test here (`afterEach`): a
+ *  batch checks nothing, so it may only delete old records. @type {string[]} */
 let batchSets = [];
+/** How each write told the slow-save line about itself. @type {any[]} */ let notices = [];
 let autoIds = 0;
 /** The clean-ups' clock (firebase-client.js → trustedNow). @type {number|null} */
 let serverNow = Date.now();
@@ -137,9 +136,8 @@ mock.module('../firebase-client.js', {
         runTransaction: async (/** @type {any} */ _db, /** @type {Function} */ fn) => runTx(fn),
         writeBatch: () => {
             /** @type {string[]} */ const dels = [];
-            /** @type {Array<{ key: string, data: any, committed: boolean }>} */ const sets = [];
             let spent = false;
-            return { set: (/** @type {any} */ ref, /** @type {any} */ data) => { const rec = { key: ref.key, data: { ...data }, committed: false }; sets.push(rec); batchSets.push(rec); },
+            return { set: (/** @type {any} */ ref) => { batchSets.push(ref.key); },
                 delete: (/** @type {any} */ ref) => { dels.push(ref.key); },
                 commit: async () => {
                     // As Firestore's: a batch commits once, and a commit that FAILED has spent it too.
@@ -147,7 +145,6 @@ mock.module('../firebase-client.js', {
                     spent = true;
                     if (batchFails && batchFails.times > 0) { batchFails.times--; throw Object.assign(new Error('refused'), { code: batchFails.code }); }
                     for (const k of dels) serverWrite(k, null); if (dels.length) commits.push(dels.map(k => `delete ${k}`));
-                    for (const rec of sets) rec.committed = true;
                 } };
         },
         serverTimestamp: () => SERVER_TS,
@@ -161,7 +158,7 @@ mock.module('../firebase-client.js', {
     },
 });
 mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve(true) } });
-mock.module('../slow-save.js', { namedExports: { withSlowSaveNotice: (/** @type {Promise<any>} */ p) => p } });
+mock.module('../slow-save.js', { namedExports: { withSlowSaveNotice: (/** @type {Promise<any>} */ p, /** @type {any} */ opts) => { notices.push(opts); return p; } } });
 
 const { saveLeavePlans, readMemberRecords, readUploadLogs, writeUploadLog, newUploadLogId, pruneUploadLogs, undoUpload,
     CACHED_READ, LOG_UNREAD } = await import('../al-leave-save.js');
@@ -239,9 +236,16 @@ const colleague = (m, date, type = 'shift', value = '06:00-14:00') => () =>
     seed(m, date, manualOverrideId(m.name, date), { type, value, changedBy: 'E. Manager' });
 
 beforeEach(() => {
-    server.clear(); versions.clear(); commits = []; reads = []; batchSets = []; txUpdates = [];
+    server.clear(); versions.clear(); commits = []; reads = []; batchSets = []; txUpdates = []; notices = [];
     txRuns = 0; betweenReadAndCommit = null; landsUnanswered = 0; txFails = null; writeFails = null; cached = false;
     txFailOn = null; batchFails = null; serverNow = Date.now();
+});
+
+// Asked after EVERY test, whatever it was about.
+afterEach(() => {
+    assert.deepEqual(batchSets, [], 'a write batch checks nothing: every record goes in a transaction');
+    // `held: true` tells the reader the change is on this device and will send by itself. A transaction is not and will not.
+    for (const n of notices) assert.deepEqual(n, { batched: true, held: false });
 });
 
 test('the premises: the found days are what their names say', () => {
@@ -643,6 +647,15 @@ describe('Undo', () => {
         assert.deepEqual(res.removed, [dayKey(CEA.name, WORK), dayKey(CEA.name, NEXT_JAN)].sort());
         assert.equal(atFixed(CEA, WORK2).type, 'shift');
         assert.deepEqual(server.get(`alUploads/${id}`).undone, res.removed, 'the log lists only what was taken back');
+    });
+
+    test('a log deleted since — an older year’s, cleared by a Save in another tab — is said to be missing: the days still go', async () => {
+        const { log, added, id } = await savedAndLogged();
+        const recordsByName = await recordsNow();
+        serverWrite(`alUploads/${id}`, null);
+        const res = await undoUpload(log, { recordsByName, undoneBy: ADMIN });
+        assert.deepEqual([res.removed, res.logged], [added, 'missing']);
+        assert.equal(server.has(`alUploads/${id}`), false, 'and no log is made up to hold the mark');
     });
 
     test('nothing removed records nothing, so the log does not claim an undo that never happened', async () => {
@@ -1271,15 +1284,15 @@ describe('booked leave on a new line: one person, one transaction', () => {
     });
 
     test('anything changed since the check refuses the whole person, naming the day', async () => {
-        const changes = { 'leave cancelled': () => serverWrite('overrides/old-id', null), 'a shift on the day to add': colleague(CEA, ADD),
-            'leave changed to a shift': colleague(CEA, JAN) };
-        for (const [what, change] of Object.entries(changes)) {
+        const changes = /** @type {[string, string, () => void][]} */ ([['leave cancelled', BACK, () => serverWrite('overrides/old-id', null)],
+            ['a shift on the day to add', ADD, colleague(CEA, ADD)], ['leave changed to a shift', JAN, colleague(CEA, JAN)]]);
+        for (const [what, day, change] of changes) {
             server.clear(); versions.clear(); commits = [];
             booked();
             const records = await rowsOf();
             change();
             const sent = await saveMove({ move: MOVE, records, changedBy: ADMIN });
-            assert.deepEqual([sent.ok, sent.why, sent.dates.length], [false, 'changed', 1], what);
+            assert.deepEqual([sent.ok, sent.why, sent.dates], [false, 'changed', [day]], what);
             assert.deepEqual([commits.length, [...server.keys()].some(k => k.startsWith('leaveMoves/'))], [0, false], `${what}: nothing written, no record`);
         }
     });
@@ -1311,6 +1324,16 @@ describe('booked leave on a new line: one person, one transaction', () => {
         const out = await undoMove({ record: await only(), records: await rowsOf(), undoneBy: ADMIN });
         assert.deepEqual([out.undone, out.kept, out.restored.length], [[], [dayKey(NAME, ADD)], 2]);
         assert.equal(at(ADD).type, 'annual_leave');
+    });
+
+    test('…and refuses, naming the day, where leave it added was cancelled after it read: it never claims to have taken that off', async () => {
+        booked();
+        await save();
+        const record = await only(), records = await rowsOf(), before = commits.length;
+        serverWrite(`overrides/${manualOverrideId(NAME, ADD)}`, null);
+        const out = await undoMove({ record, records, undoneBy: ADMIN });
+        assert.deepEqual([out.ok, out.why, out.dates], [false, 'changed', [ADD]]);
+        assert.deepEqual([commits.length, 'undoneAt' in server.get(`leaveMoves/${record.id}`)], [before, false]);
     });
 
     test('a day left as it is changes no leave, is recorded, and its Undo asks about it again', async () => {
@@ -1355,8 +1378,15 @@ describe('booked leave on a new line: one person, one transaction', () => {
         serverWrite('leaveMoves/old', { moveFrom: ago(400) });
         serverWrite('leaveMoves/recent', { moveFrom: ago(300) });
         booked();
-        await save();
-        await new Promise(r => { setTimeout(r, 0); });
+        const settled = () => new Promise(r => { setTimeout(r, 0); });
+        const records = await rowsOf();
+        cached = true;   // the list of old records answered from this device: no read, so nothing is cleared on it
+        assert.equal((await saveMove({ move: MOVE, records, changedBy: ADMIN })).ok, true);
+        await settled();
+        assert.equal(server.has('leaveMoves/old'), true);
+        cached = false;
+        await saveMove({ move: { ...MOVE, back: [], add: [], leaving: [ADD] }, records: await rowsOf(), changedBy: ADMIN });
+        await settled();
         assert.deepEqual([server.has('leaveMoves/old'), server.has('leaveMoves/recent')], [false, true]);
     });
 

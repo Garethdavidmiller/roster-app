@@ -34,6 +34,7 @@ import { _syncOtherRdwWarn, _syncOtherSpareMode, _activateRow, _syncOverwriteBad
 import { initBulkBar, updateBulkSelCount, resetBulkPills } from './admin-bulk-bar.js';
 import { initTimeInputs } from './admin-time-inputs.js';
 import { previewChanges, gridPreviewHtml, stagedCountWords, nowShows } from './admin-day-change.js';
+import { scrollMotion } from './card-collapse.js';
 
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 /** @typedef {Parameters<typeof prefillRow>[1]} OverrideRow  a saved change, as the store keeps it */
@@ -100,9 +101,8 @@ export function resetStagedRows() {
 function revealOtherChoices(row) {
     const opts = /** @type {HTMLElement|null} */ (row.querySelector('.other-opts'));
     if (!opts || opts.hidden || typeof requestAnimationFrame !== 'function') return;
-    const motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (!opts.hidden && opts.isConnected) opts.scrollIntoView({ block: 'nearest', behavior: motion });
+        if (!opts.hidden && opts.isConnected) opts.scrollIntoView({ block: 'nearest', behavior: scrollMotion() });
     }));
 }
 

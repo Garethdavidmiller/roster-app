@@ -496,8 +496,14 @@ describe('buildCalendarContainer — withheld grid', () => {
         _resetKnowledge();
         noteKnowledge('2026-01', 'cached');
         const after = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year);
-        assert.equal(after.querySelectorAll('.calendar-stale-note').length, 1,
+        const [note] = after.querySelectorAll('.calendar-stale-note');
+        assert.equal(note?._children[0].textContent, 'Saved copy — couldn’t check for changes',
             'precondition: once nothing is checking, the saved copy is labelled');
+        /** @type {number[][]} */ const retried = [];
+        const [retry] = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year, { onRetryMonth: (/** @type {number[]} */ ...a) => retried.push(a) })
+            .querySelectorAll('.calendar-stale-retry');
+        retry._listeners.click();
+        assert.deepEqual(retried, [[2026, 0]], 'Try again re-checks the month it stands over');
         const during = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year, { checking: true });
         assert.equal(during.querySelectorAll('.calendar-stale-note').length, 0,
             'a check in flight has not failed, so the grid must not say it has');
@@ -616,11 +622,27 @@ describe('monthOnScreen — the member\'s own copy stands in for a month still l
         _resetKnowledge();
         const container = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year);
         assert.equal(container.dataset.overrideState, 'snapshot');
-        assert.equal(container.querySelectorAll('.calendar-snapshot-note').length, 1, 'labelled "Checking for changes…"');
+        assert.deepEqual(container.querySelectorAll('.calendar-snapshot-note').map(n => n.textContent), ['Checking for changes…']);
         assert.ok(container.querySelectorAll('.calendar-day').length > 0, 'and drawn, not withheld');
         // The audit's T3: the copy is drawn `stale`, and a stale month is otherwise labelled "couldn't check" with a Try
         // again; under "Checking for changes…" that would say two opposite things about one check.
         assert.equal(container.querySelectorAll('.calendar-stale-note').length, 0, 'never "couldn\'t check" beside "Checking"');
+    });
+});
+
+// The stored copy is painted before the name picker exists, for the member signed in: the grid is told whose it is.
+describe('the paint before the grant draws the member it is given, from the copy it is given', () => {
+    test('their name and their stored leave — not the member the picker holds, nor what the live cache holds', () => {
+        _resetKnowledge();
+        _mockGetBaseShift = (/** @type {any} */ m) => (m?.name === 'A. Person' ? '06:00-14:00' : 'RD');
+        _overrideCache.set('A. Person|2026-01-06', { type: 'sick', value: 'SICK', note: '', source: 'manual' });
+        const container = buildCalendarContainer(0, 2026, { member: { name: 'A. Person', currentWeek: 1, rosterType: 'main' },
+            snapshot: new Map([['2026-01-06', { type: 'annual_leave', value: 'AL' }]]) });
+        const cells = container.querySelectorAll('.calendar-day').filter(c => c.dataset.detailDay);
+        assert.deepEqual([...new Set(cells.map(c => c.dataset.detailWho))], ['A. Person'], 'drawn for the member in the picker');
+        const day = (/** @type {number} */ n) => cells.find(c => c.dataset.detailIso === `2026-01-0${n}`);
+        assert.equal(day(6)?.dataset.detailShiftValue, 'AL', 'the stored leave was not drawn');
+        assert.equal(day(7)?.dataset.detailShiftValue, '06:00-14:00', 'premise: the rest is their own pattern');
     });
 });
 
@@ -709,6 +731,12 @@ describe('createDayCell', () => {
         });
     }
 
+    test('a stored value is written as words, never as markup', () => {
+        const html = createDayCell(JAN_1, '<img src=x onerror=1>', undefined, true);
+        assert.ok(!html.includes('<img'), `an unreadable old value became an element: ${html}`);
+        assert.ok(html.includes('&lt;img'), 'premise: it is still shown');
+    });
+
     test('a permanent-shift member\'s cell tells the day panel the kind it forces', () => {
         // The cell's badge wears the member's kind whatever the time (above); the day panel built its
         // glyph and its change pair from the time alone, so a 🌙 Late cell opened a ☀️ panel. The panel
@@ -730,6 +758,13 @@ describe('getSwipeDirection', () => {
     test('distance, velocity and angle decide the swipe — every boundary row', () => {
         // [startX, startY, endX, endY, elapsedMs, expected, the case it was]. Threshold 75px, flick 0.4 px/ms, 30° limit.
         const rows = [
+            [100, 0, 25, 0, 1000, 'left', 'exactly the threshold commits (75px, slowly)'],
+            [100, 0, 26, 0, 1000, null, 'one pixel short does not (74px)'],
+            [100, 0, 60, 0, 100, 'left', 'exactly the flick speed commits (40px in 100ms)'],
+            [100, 0, 61, 0, 100, null, 'just under it does not (39px in 100ms)'],
+            [0, 0, 100, 57, 300, 'right', 'just inside 30° commits (29.7°)'],
+            [0, 0, 100, 58, 300, null, 'just past it does not (30.1°): the page scrolls'],
+            [100, 0, 0, 58, 300, null, 'nor to the left'],
             [200, 100, 80, 100, 300, 'left', 'horizontal left swipe over threshold → "left" (120px in 300ms)'],
             [80, 100, 200, 100, 300, 'right', 'horizontal right swipe over threshold → "right"'],
             [100, 100, 50, 100, 300, null, 'below distance threshold AND below velocity threshold → null (50px, 0.167 px/ms)'],
@@ -1161,6 +1196,9 @@ describe('buildCalendarContainer — the base-roster line', () => {
         const cells = buildCalendarContainer(0, 2026)._children[1]._children.filter(c => c.dataset?.detailDay);
         assert.equal(cells.length, 31, 'premise: every day of January was drawn');
         assert.deepEqual([...new Set(cells.map(c => c.dataset.detailWho))], ['A. Person']);
+        // …and which day, as the panel's links read it: never parsed back out of the words.
+        assert.deepEqual(cells.map(c => [c.dataset.detailIso, c.dataset.detailYear]),
+            Array.from({ length: 31 }, (_, i) => [`2026-01-${String(i + 1).padStart(2, '0')}`, '2026']));
     });
 
     test('an ordinary change: the spoken new side is the headline\'s words, and the left badge is the base roster', () => {
@@ -1180,6 +1218,7 @@ describe('buildCalendarContainer — special markers', () => {
         const cell = getDayCell(container, 1);
         assert.ok(cell?._classes.has('payday'));
         assert.equal(cell?.dataset.paydayIso, '2026-01-01');
+        assert.equal(cell?.dataset.tooltip, 'Rest day · Payday');
     });
 
     test('cutoff cell → cutoff class and data-cutoff-iso set', () => {
@@ -1211,6 +1250,19 @@ describe('buildCalendarContainer — special markers', () => {
         const container = buildCalendarContainer(0, 2026);
         const cell = getDayCell(container, 1);
         assert.ok(cell?._classes.has('bank-holiday'));
+        assert.equal(cell?.dataset.detailExtras, 'Bank holiday');
+    });
+
+    test('Christmas Day and Easter Sunday each wear their class and carry their name and icon to the panel', () => {
+        _mockIsXmas = (/** @type {Date} */ d) => d.getDate() === 1;
+        _mockIsEaster = (/** @type {Date} */ d) => d.getDate() === 4;
+        const container = buildCalendarContainer(0, 2026);
+        for (const [day, cls, icon, label] of /** @type {const} */ ([[1, 'christmas-day', '🎄', 'Christmas Day'], [4, 'easter-day', '🐣', 'Easter Sunday']])) {
+            const cell = getDayCell(container, day);
+            assert.ok(cell?._classes.has(cls), cls);
+            assert.deepEqual(JSON.parse(cell?.dataset.detailMarkers), [{ icon, label }]);
+        }
+        assert.ok(!getDayCell(container, 2)?._classes.has('christmas-day'), 'premise: on that day alone');
     });
 
     test('payday aria-label includes Payday', () => {
@@ -1261,6 +1313,19 @@ describe('buildCalendarContainer — grid structure', () => {
             !c._classes.has('other-month') && (c.getAttribute?.('aria-label') || '').includes('January 2026'));
         assert.equal(inMonthCells.length, 31);
         assert.equal(getDayCell(container, 1)?.getAttribute('role'), 'button');
+    });
+
+    test('the greyed days either side carry their own dates, and fill the last week, never one more', () => {
+        // January 2026: Thursday to Saturday. March 2026: Sunday to Tuesday.
+        noteKnowledge('2026-03', 'authoritative');
+        const greyed = (/** @type {number} */ month) => {
+            const days = buildCalendarContainer(month, 2026)._children[1]._children.slice(7);
+            const first = days.findIndex(c => !c._classes.has('other-month'));
+            const said = (/** @type {any[]} */ cells) => cells.map(c => Number(/>(\d+)</.exec(c.innerHTML)?.[1]));
+            return { before: said(days.slice(0, first)), after: said(days.slice(first).filter(c => c._classes.has('other-month'))) };
+        };
+        assert.deepEqual(greyed(0), { before: [28, 29, 30, 31], after: [] });
+        assert.deepEqual(greyed(2), { before: [], after: [1, 2, 3, 4] });
     });
 });
 

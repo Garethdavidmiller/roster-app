@@ -124,16 +124,19 @@ test('every .lb-overlay in a served page is built with createLightbox', () => {
 
 test('every close control is a <button type="button">, never a <span>', () => {
     /** @type {string[]} */ const problems = [];
+    let seen = 0;
     for (const f of [...HTML, ...JS]) {
         const src = read(f);
         for (const m of src.matchAll(/<(\w+)\b([^>]*\bclass="[^"]*\blb-close\b[^"]*"[^>]*)>/g)) {
             const [, tag, attrs] = m;
+            seen++;
             // A <span> is not keyboard-focusable, so the overlay becomes mouse-only.
             if (tag !== 'button') problems.push(`${f}: <${tag}> used as a close control — not focusable`);
             // Without an explicit type a button inside a form submits it.
             else if (!/\btype="button"/.test(attrs)) problems.push(`${f}: .lb-close with no type="button"`);
         }
     }
+    assert.ok(seen >= 15, `premise: only ${seen} close controls found — the scan is wrong`);
     assert.deepEqual(problems, [], 'close-control defects:\n  ' + problems.join('\n  '));
 });
 

@@ -33,6 +33,7 @@ import { deleteFailureLine } from './admin-override-store.js';
 import { holdFeedback, fadeFeedback } from './feedback-line.js';
 import { setStatus } from './status-text.js';
 import { SIGNED_OUT_LINE } from './claim-retry.js';
+import { scrollMotion } from './card-collapse.js';
 
 /**
  * Build the Recorded-dates delete.
@@ -95,7 +96,7 @@ export function createPeriodDelete(deps) {
                     setStatus(feedbackEl, `⚠ ${SIGNED_OUT_LINE}`);
                     feedbackEl.className = 'feedback error';
                 }
-                feedbackEl?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+                feedbackEl?.scrollIntoView?.({ block: 'nearest', behavior: scrollMotion() });
                 return;
             }
             await deps.commit(shown);
@@ -123,7 +124,7 @@ export function createPeriodDelete(deps) {
                 feedbackEl.className = 'feedback error';
                 // An error has to be READ, so it stays inline and is brought into view: the control can be a screen
                 // below it.
-                feedbackEl.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+                feedbackEl.scrollIntoView?.({ block: 'nearest', behavior: scrollMotion() });
             }
         } finally {
             btn.disabled = false;

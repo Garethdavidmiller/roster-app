@@ -467,18 +467,6 @@ test('every FIP country and ferry card states its evidence state', () => {
         `these FIP cards show an evidence line but cite no register row: ${unanchored.join(', ')}`);
 });
 
-// The FIP country finder note makes NO guide-level review claim (the test below). The history of the
-// guard it replaced, which compared a page-wide date with the register:
-//
-// ── WHY "COUNTRY CARDS" AND NOT "EVERY fip ROW" (v19.96) ────────────────────────────────────────
-// It was every fip row, and that made the guard demand a false statement. Reviewing the FERRY cards
-// (fip-stena, corrected Aug 2026) pushed the newest fip row forward, so the test then required
-// fip-guide.html to say the COUNTRY cards had been reviewed in August — which nobody had done. A guard
-// against over-claiming a freshness date must not itself force one.
-//
-// Which rows back the country cards is derived from the HTML rather than listed here: a row counts
-// if any block citing it is not a `ferry-*` details. A list would need editing every time a section
-// is added, and would go stale in the direction of over-claiming again.
 test('the FIP country-finder note makes NO page-wide checked claim', () => {
     // ── THE BLANKET DATE IS RETIRED (v20.25) ───────────────────────────────────────────────────
     //
@@ -1223,8 +1211,13 @@ test('rangers: absence from the page is never presented as invalidity', () => {
 // pinned is the meaning a reader takes away.
 const RC_HTML = rendered('railcard-guide.html');   // comments gone: see `rendered`
 
-/** The page's visible text, comments stripped — a rule buried in a comment is not guidance. */
-const RC_TEXT = RC_HTML.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+/** Visible text of a fragment: no comments, no tags, every entity the page uses read as its character — a banned
+ *  phrase with a `&nbsp;` in it is still the phrase. @param {string} s */
+const rcText = (s) => s.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ')
+    .replace(/&ndash;/g, '–').replace(/&mdash;/g, '—').replace(/&amp;/g, '&').replace(/&middot;/g, '·')
+    .replace(/&rsquo;/g, '’').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+/** The page's visible text. */
+const RC_TEXT = rcText(RC_HTML);
 
 /* THE CORRECTION CALLOUTS ARE THE ONE PLACE THE OLD WRONG WORDING MAY APPEAR, and that is the point
  * of them: a staff member who learned "not valid past Banbury" from this page needs to be told, in
@@ -1236,10 +1229,7 @@ const RC_TEXT = RC_HTML.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' '
  * live claim the guards would otherwise catch. */
 const CORRECTIONS = [...RC_HTML.matchAll(/<div class="rc-chiltern rc-correction">([\s\S]*?)<\/div>/g)]
     .map(m => m[1]);
-const RC_TEXT_LIVE = RC_HTML
-    .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<div class="rc-chiltern rc-correction">[\s\S]*?<\/div>/g, ' ')
-    .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+const RC_TEXT_LIVE = rcText(RC_HTML.replace(/<div class="rc-chiltern rc-correction">[\s\S]*?<\/div>/g, ' '));
 
 /* ONE CARD, BOUNDED BY ITSELF (audit, 16 Dec 2026). The card guards below read a fixed 3000- or
  * 4000-character slice from a card's id, and that slice ran into the NEXT card: the Two Together guard
@@ -1335,9 +1325,7 @@ test('railcard: a physical 16-17 Saver is never described as not genuine', () =>
     // THE ERROR THIS PREVENTS: "Digital only — no physical card" on a product whose official
     // conditions describe a physical Saver in six separate clauses. This one is asserted hardest,
     // because acting on it means refusing a valid card belonging to a 16-year-old.
-    const card = RC_HTML.slice(RC_HTML.indexOf('id="rc-1617"'));
-    const body = card.slice(0, card.indexOf('<div class="rc amber"'))
-        .replace(/<div class="rc-chiltern rc-correction">[\s\S]*?<\/div>/g, ' ');
+    const body = rcCard('rc-1617').replace(/<div class="rc-chiltern rc-correction">[\s\S]*?<\/div>/g, ' ');
     assert.doesNotMatch(body, /digital only/i,
         'the 16-17 Saver is described as digital only again — the official conditions describe a ' +
         'PHYSICAL Saver throughout (2.1, 2.2.1, 2.8.1, 3.1-3.3). Both formats are genuine.');
@@ -1357,8 +1345,7 @@ test('railcard: an 18-year-old holding a Saver is legitimate, and the check is t
     // and after it: an in-date Saver in the hands of an 18-year-old is valid, and appearance is not
     // a check. Cards issued under the old rule are still in circulation until Aug 2027 and simply
     // expire earlier — the instruction does not change for them either.
-    const card = RC_HTML.slice(RC_HTML.indexOf('id="rc-1617"'));
-    const body = card.slice(0, card.indexOf('<div class="rc amber"'));
+    const body = rcCard('rc-1617');
     assert.match(body, /18-year-old can hold a valid Saver/i,
         'the Saver card no longer states that an 18-year-old can hold a valid one');
     assert.match(body, /expiry date|check the expiry/i);
@@ -1491,11 +1478,6 @@ test('railcard: every substantive card carries evidence (FIP/Rangers coverage st
 
 // ── RAILCARD: THE LINE-BY-LINE AUDIT, 16 DEC 2026 ─────────────────────────────────────────────────────
 
-/** Visible text of a fragment: no comments, no tags, entities that matter read as their characters. */
-const rcText = (/** @type {string} */ s) => s.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ')
-    .replace(/&ndash;/g, '–').replace(/&mdash;/g, '—').replace(/&amp;/g, '&').replace(/&middot;/g, '·')
-    .replace(/&rsquo;/g, '’').replace(/\s+/g, ' ').trim();
-
 test('railcard: every place that says who travels on Family & Friends keeps the under-5 exception', () => {
     // Three places required "a child aged 5–15" and the Under-5s gotcha said the opposite — the terms
     // side with the gotcha (rc-ff-under5): an under-5 on a discounted child ticket unlocks the adult
@@ -1519,7 +1501,7 @@ test('railcard: the Anytime Day Travelcard minimum is every Railcard\'s, not Net
     // accepts an underpriced ticket, the worse direction (guide-pages.md → "Direction of failure").
     assert.doesNotMatch(RC_TEXT, /Network['’]s(?: own)? (?:£1 child and )?£23\.60/i,
         'the £23.60 Anytime Day Travelcard minimum is described as Network\'s alone again');
-    assert.doesNotMatch(RC_TEXT, /Network(?:&rsquo;|['’])s child and Travelcard minimums/i);
+    assert.doesNotMatch(RC_TEXT, /Network['’]s child and Travelcard minimums/i);
     assert.doesNotMatch(RC_TEXT, /\bno adult minimum\b/i,
         '"no adult minimum" — the Travelcard minimum still applies to these cards; say "no general adult minimum"');
     assert.match(rcText(RC_HTML.match(/<div class="gotcha" data-guide-source="[^"]*\brc-travelcard-min\b[^"]*">([\s\S]*?)<\/div>/)?.[1] ?? ''),

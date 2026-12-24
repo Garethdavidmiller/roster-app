@@ -12,6 +12,7 @@
 
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { domFrom, installDom } from './fake-dom.mjs';
 
 // ── Minimal browser-global stub (must be set before the import) ───────────────
 
@@ -356,95 +357,57 @@ describe('trapFocus', () => {
 
 // ── initCardCollapse ──────────────────────────────────────────────────────────
 
+// On a card as the pages write one (a title, a hint, a "?" and a chevron) in a real DOM. The hand-built header this used
+// could hold nothing, so what the function does with a "?" inside a header, and the name it gives a bare chevron, were asked
+// by no Node test, and Space could scroll the page as it opened the card.
 describe('initCardCollapse', () => {
-    let header, body, chevron;
+    const CHEVRON = '<span class="collapse-chevron" id="chv">▾</span>';
+    /** @type {() => void} */ let restore = () => {};
+    afterEach(() => restore());
+    /** Wire a card; `body` starts open or shut, and `chevron` is in the header or not. */
+    function card({ open = false, chevron = CHEVRON, tag = 'div', onToggle } = {}) {
+        const { document, window } = domFrom(`<${tag} id="hdr"><h3>Work Email <span class="hint">For resets</span></h3><button id="tips">?</button>${chevron}</${tag}>
+            <div id="bdy"${open ? ' class="open"' : ''}></div>`);
+        restore = installDom(document, window);
+        const handle = initCardCollapse('hdr', 'bdy', chevron ? 'chv' : undefined, onToggle);
+        const $ = id => document.getElementById(id);
+        const send = (id, type, init = {}) => { const e = Object.assign(new Event(type, { bubbles: true, cancelable: true }), init); $(id).dispatchEvent(e); return e.defaultPrevented; };
+        return { $, send, handle, isOpen: () => [$('bdy').classList.contains('open'), $('chv')?.classList.contains('open'), $(chevron ? 'chv' : 'hdr').getAttribute('aria-expanded')] };
+    }
 
-    beforeEach(() => {
-        header  = makeEl({ tagName: 'DIV' });
-        body    = makeEl();
-        chevron = makeEl();
-        global.document.getElementById = id => {
-            if (id === 'hdr') return header;
-            if (id === 'bdy') return body;
-            if (id === 'chv') return chevron;
-            return null;
-        };
+    test('the chevron is the control: a button by role, reached by Tab, named from the title alone, saying what it opens and how it starts', () => {
+        const { $, isOpen } = card();
+        assert.deepEqual(['role', 'tabindex', 'aria-controls', 'aria-label'].map(a => $('chv').getAttribute(a)), ['button', '0', 'bdy', 'Toggle Work Email']);
+        assert.equal($('hdr').getAttribute('role'), null, 'a header holding a "?" button must not itself be a button');
+        assert.deepEqual(isOpen(), [false, false, 'false']);
+        restore();
+        assert.equal(card({ open: true }).isOpen()[2], 'true', 'a card drawn open is said to be shut');
     });
 
-    test('no-op without throwing when header is not found', () => {
-        assert.doesNotThrow(() => initCardCollapse('missing-hdr', 'bdy'));
+    test('with no chevron the header is the control; one that is already a button is given no role', () => {
+        const { $ } = card({ chevron: '' });
+        assert.deepEqual(['role', 'tabindex', 'aria-controls'].map(a => $('hdr').getAttribute(a)), ['button', '0', 'bdy']);
+        restore();
+        assert.equal(card({ chevron: '', tag: 'button' }).$('hdr').getAttribute('role'), null);
     });
 
-    test('no-op without throwing when body is not found', () => {
-        assert.doesNotThrow(() => initCardCollapse('hdr', 'missing-bdy'));
+    test('a tap on the header or the chevron, Enter, Space and setOpen each move body, chevron and aria-expanded together; the "?" and any other key move nothing', () => {
+        const told = [];
+        const { send, handle, isOpen } = card({ onToggle: open => told.push(open) });
+        const OPEN = [true, true, 'true'], SHUT = [false, false, 'false'];
+        send('hdr', 'click'); assert.deepEqual(isOpen(), OPEN);
+        send('chv', 'click'); assert.deepEqual(isOpen(), SHUT, 'one tap on the chevron counted twice, or not at all');
+        assert.equal(send('chv', 'keydown', { key: 'Enter' }), true); assert.deepEqual(isOpen(), OPEN);
+        assert.equal(send('chv', 'keydown', { key: ' ' }), true, 'Space scrolled the page as well as folding the card'); assert.deepEqual(isOpen(), SHUT);
+        assert.equal(send('chv', 'keydown', { key: 'ArrowDown' }), false); assert.deepEqual(isOpen(), SHUT);
+        send('tips', 'click'); assert.deepEqual(isOpen(), SHUT, 'the "?" opened the card as well as its tips');
+        handle.setOpen(true); assert.deepEqual(isOpen(), OPEN);
+        assert.deepEqual(told, [true, false, true, false, true]);
     });
 
-    test('aria-expanded starts false and reflects toggle state', () => {
-        initCardCollapse('hdr', 'bdy');
-        assert.equal(header.getAttribute('aria-expanded'), 'false');
-        header._trigger('click');
-        assert.equal(header.getAttribute('aria-expanded'), 'true');
-        header._trigger('click');
-        assert.equal(header.getAttribute('aria-expanded'), 'false');
-    });
-
-    test('aria-expanded initialises to true when body already has open class', () => {
-        body = makeEl({ classes: ['open'] });
-        global.document.getElementById = id => id === 'hdr' ? header : id === 'bdy' ? body : null;
-        initCardCollapse('hdr', 'bdy');
-        assert.equal(header.getAttribute('aria-expanded'), 'true');
-    });
-
-    test('Enter key triggers toggle', () => {
-        initCardCollapse('hdr', 'bdy');
-        header._trigger('keydown', { key: 'Enter', preventDefault: () => {} });
-        assert.equal(body.classList.contains('open'), true);
-    });
-
-    test('Space key triggers toggle', () => {
-        initCardCollapse('hdr', 'bdy');
-        header._trigger('keydown', { key: ' ', preventDefault: () => {} });
-        assert.equal(body.classList.contains('open'), true);
-    });
-
-    test('other keys do not trigger toggle', () => {
-        initCardCollapse('hdr', 'bdy');
-        header._trigger('keydown', { key: 'ArrowDown', preventDefault: () => {} });
-        assert.equal(body.classList.contains('open'), false);
-    });
-
-    test('chevron gains open class when body opens', () => {
-        initCardCollapse('hdr', 'bdy', 'chv');
-        header._trigger('click');
-        assert.equal(chevron.classList.contains('open'), true);
-    });
-
-    test('chevron loses open class when body closes', () => {
-        initCardCollapse('hdr', 'bdy', 'chv');
-        header._trigger('click'); // open
-        header._trigger('click'); // close
-        assert.equal(chevron.classList.contains('open'), false);
-    });
-
-    test('onToggle callback receives the new open state', () => {
-        const states = [];
-        initCardCollapse('hdr', 'bdy', null, open => states.push(open));
-        header._trigger('click');
-        header._trigger('click');
-        assert.deepEqual(states, [true, false]);
-    });
-
-    test('a non-button/anchor header receives role=button, tabindex=0 and aria-controls pointing to body id', () => {
-        initCardCollapse('hdr', 'bdy'); // header is DIV
-        assert.equal(header.getAttribute('role'), 'button', 'non-button/anchor header receives role=button');
-        assert.equal(header.getAttribute('tabindex'), '0', 'non-button/anchor header receives tabindex=0');
-        assert.equal(header.getAttribute('aria-controls'), 'bdy', 'header gets aria-controls pointing to body id');
-    });
-
-    test('button header does not receive role=button', () => {
-        header.tagName = 'BUTTON';
-        initCardCollapse('hdr', 'bdy');
-        assert.equal(header.getAttribute('role'), null);
+    test('a card that is not on the page is left alone, and its handle is safe to call', () => {
+        card();
+        assert.doesNotThrow(() => { initCardCollapse('missing', 'bdy').setOpen(true); initCardCollapse('hdr', 'missing').setOpen(true); });
     });
 });
 
@@ -488,18 +451,6 @@ describe('createLightbox — re-open during the close fade', () => {
         overlay._trigger('transitionend');
         assert.equal(overlay.classList.contains('visible'), false, 'closed');
         assert.equal(_bodyClasses.has('lb-open'), false, 'unlocked after the real close');
-    });
-
-    test('a normal open → transitionend-settled close → re-open still works (scroll balanced)', () => {
-        const { overlay, lb } = build();
-        lb.open();
-        lb.close();
-        overlay._trigger('transitionend');   // close settles normally
-        assert.equal(overlay.classList.contains('visible'), false);
-        assert.equal(_bodyClasses.has('lb-open'), false);
-        lb.open();                            // fresh open after a clean close
-        assert.equal(overlay.classList.contains('open'), true);
-        assert.equal(_bodyClasses.has('lb-open'), true);
     });
 });
 

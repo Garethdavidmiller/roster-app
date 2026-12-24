@@ -2,15 +2,15 @@
    the account cards: work email progress, the account status table, account setup, the review section's show rule, the error log and password reset requests.
    operations.css's header names all 6 and says why their order is the cascade. */
 
-/* ---- Account status: the grade filter (the Work Email Progress card's, merged into Account status at v18.65) ---- */
+/* ---- Account status: the grade filter ---- */
 .email-filter-row {
     margin-bottom: 12px;
 }
 .email-filter-select {
     font-size: var(--type-medium);
-    /* A 44px field like the page's other menus (the roster type, the dates): 6px of padding drew it at 36px. */
+    /* A 44px field like the page's other menus (the roster type, the dates). */
     min-height: 44px;
-    padding: 9px 30px 9px 10px;   /* "All grades" sat at the top of its 44px box (whole-app check) */
+    padding: 9px 30px 9px 10px;   /* 9px centres "All grades" in the 44px box */
     border: var(--field-border);
     border-radius: var(--radius-field);
     background-color: var(--field-bg);
@@ -23,9 +23,8 @@
     background-color: white;
 }
 /* Green "all done" confirmation line — the Error Log's empty state ("✓ No errors recorded.",
-   operations-errors.js) and the reset queue's ("✓ No outstanding requests.", operations-accounts.js).
-   (Kept when the work-email chip CSS was removed at the v18.65 card merge; the name is older than
-   both of its users.) */
+   operations-errors.js) and the reset queue's ("✓ No outstanding requests.", operations-accounts.js). The name
+   is older than both. */
 .email-count-done {
     font-size: var(--type-small);
     font-weight: 600;
@@ -82,11 +81,10 @@
     font-size: var(--type-button);
     font-weight: 600;
 }
-/* A SAVE UNDER ITS FIELD MATCHES THE FIELD (polish, 29 Nov 2026; css-tokens.md → "A button under a field
-   matches the field"). The address keeps 200px, so on a narrow phone Save wraps beneath it — where it sat as a
-   56px stub at the left, 28px tall on a thumb's screen. Asked of the form: under 280px (the field's 200, the
+/* A SAVE UNDER ITS FIELD MATCHES THE FIELD (css-tokens.md → "A button under a field matches the field"). The address
+   keeps 200px, so on a narrow phone Save wraps beneath it. Asked of the form: under 280px (the field's 200, the
    gap and Save's own width, with room for larger text) the two cannot share a line, so Save takes the line's
-   width, at Satin's 44px (the end of operations-reports.css). */
+   width. */
 @container email-set (width < 280px) { .email-set-save { flex: 1 1 100%; } }
 .email-set-save:disabled { opacity: 0.6; cursor: not-allowed; }
 .email-set-save:active:not(:disabled) { transform: scale(var(--press-scale)); }
@@ -147,8 +145,7 @@
     align-items: center;
     padding: 9px 0;
 }
-/* No hover on the row (desktop audit, Nov 2026): it is not a control — its border changing under the
-   pointer promised a click that does nothing. Its buttons have their own. */
+/* No hover on the row: it is not a control. Its buttons have their own. */
 .acct-row-head,
 .acct-row-email {
     align-items: center;
@@ -186,9 +183,8 @@
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white);
     color: var(--success-text);
 }
-/* The WHOLE address, always: it WRAPS rather than ellipsising (Nov 2026). The card is read to check an
-   address is right, and the app has no tooltip to give back what an ellipsis cut — at a desk the one-line
-   row left ~130px for it, so a typical address was cut at every width. A line too narrow for it breaks it
+/* The WHOLE address, always: it WRAPS rather than ellipsising. The card is read to check an address is right, and the
+   app has no tooltip to give back what an ellipsis cut. A line too narrow for it breaks it
    anywhere, and the Edit and Remove buttons beside it stay where they are. */
 .acct-email {
     flex: 1 1 auto;
@@ -209,9 +205,9 @@
 /* The inline email Set/Edit form sits full-width under the email line inside the row. */
 .acct-row .email-set-form { margin: 2px 0 0; }
 /* The page's colour, orange: the About badge and every chosen control all
-   read it (shared.css :root → "Page identity", v25.14). Declared once, here.
+   read it (shared.css :root → "Page identity"). Declared once, here.
    Navy text on the bright orange, and --orange-text where it is read on a pale tint — bright
-   orange on its own tint was 1.93:1; --orange-text is 7.26:1 (v25.12). */
+   orange on its own tint is 1.93:1; --orange-text is 7.26:1. */
 :root {
     --page-accent:      var(--orange);
     --page-accent-ink:  var(--primary-blue);
@@ -221,7 +217,7 @@
     --speed-good: var(--success-green);
     --speed-ok:   color-mix(in oklch, var(--warning-amber) 42%, var(--accent-gold));
     --speed-bad:  var(--error-red);
-    /* NOT COLOUR ALONE (App Speed review, Oct 2026). To red-green colour blindness the green and the
+    /* NOT COLOUR ALONE. To red-green colour blindness the green and the
     red bands are close to one colour, and the "By page" bars carry no numbers at all — so the slow
     band is STRIPED as well as red, in the bars and in the legend's key alike. */
     --speed-bad-fill: repeating-linear-gradient(135deg, var(--speed-bad) 0 3px, color-mix(in oklch, var(--speed-bad) 55%, white) 3px 5px);
@@ -286,28 +282,26 @@
 .auth-result-error { color: var(--error-text); }
 
 /* Warning shown when the admin sign-in couldn't be confirmed. Prepended into .container, a grid:
-   it spans both desktop columns and keeps the cards' one left edge — the grid gap spaces it
-   (whole-app review, 24 Nov 2026). */
-/* An error note (shared.css .note-box) at the body's size: it speaks for the whole page. */
+   it spans both desktop columns and keeps the cards' one left edge — the grid gap spaces it.
+   An error note (shared.css .note-box) at the body's size: it speaks for the whole page. */
 .ops-auth-warning { grid-column: 1 / -1; font-size: var(--type-body); }
 
 /* ---- Roster review ---- */
 /* The review section starts hidden; JS adds .visible to show it */
 #rosterReviewSection           { display: none; }
-/* …a step down from the form above it (polish, 29 Nov 2026): with the read's status line empty, "Week ending …"
-   sat flush under "Read roster", reading as the button's caption rather than the review's heading. */
+/* …a step down from the form above it, or "Week ending …" reads as the "Read roster" button's caption. */
 #rosterReviewSection.visible   { display: block; margin-top: 16px; }
 
 /* ---- Error Log card ---- */
 /* An error row is Satin's (the end of operations-reports.css): waiting the warning's tint, RESOLVED the
-   sunken surface and a quieter message colour, NOT `opacity` (polish pass). The row is still READ — the
+   sunken surface and a quieter message colour, NOT `opacity`. The row is still READ — the
    message, its page, the Copy details button — and a fade took the faint words well under AA
    (css-tokens.md → "`opacity` on a group is a contrast bug"). */
 
 /* No-silent-caps banner: the unresolved query hit its 100-record cap. */
 .error-truncation-note { font-weight: 600; margin-bottom: 10px; }   /* an amber note (shared.css .note-box) */
 
-/* ONE ROW A FAULT (v28.79): the row's head is the message with its facts under it, then chips, then Details. Satin
+/* ONE ROW A FAULT: the row's head is the message with its facts under it, then chips, then Details. Satin
    draws the rest (the page's Satin rules, at the end of operations-reports.css): the tile, the chips, the
    two run headings. */
 
@@ -336,20 +330,19 @@
 .error-stack:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
 .error-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding-left: 48px; }
-/* Resolve-all toolbar above the error list (B3) — one action to clear a post-release spike. */
+/* Resolve-all toolbar above the error list — one action to clear a post-release spike. */
 .error-log-toolbar { margin: 2px 0 12px; }
 /* A reporting card that could not load says so in the error's words colour (operations-reports.js → cardLoadError):
    a class, not an inline style, so the colour is the stylesheet's and the CSP's `style-src` never meets it. */
 .card-load-error { color: var(--error-text); }
-/* Per-card "Try again" button (B2) — retries just this monitoring card, not a whole-page reload. */
+/* Per-card "Try again" button — retries just this monitoring card, not a whole-page reload. */
 .card-retry-btn { margin-top: 10px; }
 
 /* ── Password Reset Requests ─────────────────────────────────────────────
    Deliberately reuses the Error Log row vocabulary (same type sizes, same faint timestamp) so the
    two queues on this page read as one system rather than two designs. */
 .rr-list { display: flex; flex-direction: column; gap: 0; padding: 2px 12px; border-radius: 14px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
-/* 96px a row at 375px for a name, a time and a one-line remedy (v23.12 sweep): the row wraps
-   to two lines by design, so the vertical gap between them is what it costs. 6px, not 10px. */
+/* The row wraps to two lines by design, so the vertical gap between them is kept to 6px. */
 .rr-row {
     display: flex;
     align-items: center;
@@ -361,24 +354,15 @@
     background: none;
     box-shadow: none;
 }
-/* A STACK AT EVERY WIDTH: the name on its own line, the remedy with Clear beneath it. (A computer drew one strip, and a
-   longer line dropped its Clear to a line of its own beside a neighbour whose had stayed.)
-   min-width AND overflow: without the overflow the name/timestamp painted over the remedy label
-   once the row got tight (v18.94 fix — the row was measured at 375px, which v18.93 never was). */
+/* A STACK AT EVERY WIDTH: the name on its own line, the remedy with Clear beneath it. */
 .rr-main  { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 100%; overflow: hidden; }
 .rr-main strong { font-size: var(--type-body); color: var(--text-dark); }
 .rr-when  { font-size: var(--type-small); color: var(--text-mid); }
 .rr-remedy {
     font-size: var(--type-small);
     color: var(--text-mid);
-    /* NOT nowrap. A nowrap label with no flex-shrink held its full ~219px and starved the
-       name column to 18px at 375px, breaking names mid-word ("A." / "Surname") and shredding
-       timestamps into one-word columns. Let it wrap and let the row stack instead. */
-    /* basis 0, not auto. With `auto` the label's max-content width is its hypothetical
-       size, so the LONGEST remedy ("No account yet — run Set up accounts", bold) overflowed the
-       second line and pushed Clear onto a THIRD — one row in four silently taller and its button
-       out of column with the rest. Flexing from zero makes the label take the leftover space and
-       wrap inside it, so Clear stays on the remedy's line at every width. */
+    /* It wraps, from a basis of 0, not auto: with `auto` the LONGEST remedy ("No account yet — run Set up accounts")
+       pushed Clear onto a line of its own. From zero it takes the leftover space and wraps inside it. */
     flex: 1 1 0;
     min-width: 0;
 }

@@ -857,12 +857,16 @@ test('B. Khalil: pre-start RD, then the CES rotation (not a fixed line) from 9 J
 // getBaseShift
 // ---------------------------------------------------------------------------
 
-test('getBaseShift: fixed-roster member on a weekend returns RD', () => {
-    const member = teamMembers.find(m => m.rosterType === 'fixed');
-    assert.ok(member, 'No fixed roster member found');
-    // Fixed roster is Mon–Fri; Saturday should be RD
-    const shift = getBaseShift(member, d(2026, 3, 14)); // Sat 14 Mar 2026
-    assert.equal(shift, 'RD');
+// A whole week, written out by hand, for an INVENTED member. It asked one real member for one Saturday, which reads RD
+// whatever the pattern says once that member has a start date after it.
+test('getBaseShift: a fixed pattern puts each day on its own weekday, week after week — Monday to Friday worked, the weekend off', () => {
+    for (const [pattern, turn] of /** @type {[number, string][]} */ ([[1, '12:00-19:00'], [2, '09:00-16:00']])) {
+        const member = inventedRow({ rosterType: 'fixed', currentWeek: pattern });
+        for (const sunday of [8, 15]) {   // Sun 8 and Sun 15 March 2026
+            assert.deepEqual(Array.from({ length: 7 }, (_, i) => getBaseShift(member, d(2026, 3, sunday + i))),
+                ['RD', turn, turn, turn, turn, turn, 'RD'], `pattern ${pattern}, the week from Sunday ${sunday} March`);
+        }
+    }
 });
 
 test('getBaseShift: startDate suppression — returns RD before member joins', () => {

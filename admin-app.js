@@ -59,6 +59,7 @@ import { resolveDeepLink, createDeepLinkLanding } from './admin-deep-link.js';
 import { withSlowSaveNotice, writesInFlight } from './slow-save.js';
 import { initWeekHead } from './admin-week-head.js';
 import { showLeaveNotice } from './admin-notice.js';
+import { scrollMotion } from './card-collapse.js';
 
 /**
  * Admin's sign-in card (login-overlay.js → `about`; owner decision): Pay's arrangement, with Pay's own-name clause
@@ -391,7 +392,10 @@ export function init() {
 
     // One press of Save (admin-week-save-flow.js). The bar is read when a save asks: it is built further down.
     saveBtn.addEventListener('click', createWeekSave({ doc: document, weekGrid, fieldMember, showError, hideFeedback,
-        askOverAllowance: (o) => _confirmBar.show(o) }));
+        askOverAllowance: (o) => _confirmBar.show(o),
+        // Only the admin, never a manager (owner decision). Read at the press: an in-place sign-in sets the role late.
+        mayOverride: () => currentIsAdmin,
+        askOverride: (o) => _confirmBar.show({ ...o, owner: 'week', yes: 'Override and save' }) }));
 
     // The staged bar duplicates Save and Discard at the foot, so nobody scrolls up.
     document.getElementById('stagedSaveBtn')?.addEventListener('click', () => saveBtn.click());
@@ -502,7 +506,7 @@ export function init() {
             renderWeekGrid();
             // The row may come from a capped All-staff read, which covers nobody.
             ensureMemberLoaded(memberName).catch(() => { /* the load path renders its own retry */ });
-            /** @type {HTMLElement} */ (document.querySelector('.card')).scrollIntoView({ behavior: 'smooth', block: 'start' });
+            /** @type {HTMLElement} */ (document.querySelector('.card')).scrollIntoView({ behavior: scrollMotion(), block: 'start' });
         };
         if (confirmNavigate(go)) go();
     }

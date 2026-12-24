@@ -26,9 +26,6 @@
  *      drift, so that is what the test does. A choice with a MEANING (a shift type, yes or no) keeps
  *      its meaning's colour, and is named below with the reason.
  *
- * Admin is the one exception to 3, by decision: its drawer pill is a raised navy with gold text, not a navy fill.
- * Its tile, its page head and its About badge are navy.
- *
  * Part of `npm run test:hygiene`.
  */
 import { test } from 'node:test';
@@ -52,9 +49,6 @@ const stripComments = (/** @type {string} */ css) => css.replace(/\/\*[\s\S]*?\*
 const TRIO = ['--page-accent', '--page-accent-ink', '--page-accent-text'];
 const SHEETS = pageStylesheets();
 const CARD_PAGES = cardPageFiles();
-
-/** The one page whose pill is worn differently, and why: see the header above. */
-const WORN_DIFFERENTLY = 'admin.html';
 
 /**
  * A SECTION OF A PAGE THAT WEARS ANOTHER MEANING'S COLOUR, by stylesheet and exact selector, each with its reason. The page
@@ -120,9 +114,8 @@ function declared(/** @type {string} */ css, /** @type {string} */ selector, /**
 }
 
 // EVERY "for each card page" BELOW IS ONLY AS GOOD AS THE LIST. An empty list passes all of them, so it is counted once.
-test('premise: the card pages are read, and the one worn differently is among them', () => {
+test('premise: the card pages are read', () => {
     assert.ok(CARD_PAGES.length >= 5, `expected the app's card pages, found ${CARD_PAGES.length}`);
-    assert.ok(CARD_PAGES.includes(WORN_DIFFERENTLY), `${WORN_DIFFERENTLY} is excused from the pill check and is no longer a card page`);
     for (const page of CARD_PAGES) assert.ok(SHEETS[page], `${page} has no stylesheet of its own to declare a colour in`);
 });
 
@@ -200,8 +193,8 @@ test('the colour a page declares is the colour of the tile that takes you there,
     assert.match(plain, /background:\s*none/, 'premise: the pill itself has no fill, so its tile is what carries the colour');
 
     const base = declaredTrio(shared);
-    const pages = Object.keys(SHEETS).filter(p => p !== WORN_DIFFERENTLY);
-    assert.ok(pages.length >= 6, `expected every page with a stylesheet, found ${pages.length}`);
+    const pages = Object.keys(SHEETS);
+    assert.ok(pages.length >= 7, `expected every page with a stylesheet, found ${pages.length}`);
     for (const page of pages) {
         const pill = pillFor[page];
         assert.ok(pill, `${page} has no drawer pill in nav-destinations.js's NAV_PAGES`);
@@ -209,9 +202,8 @@ test('the colour a page declares is the colour of the tile that takes you there,
         assert.ok(accent, `${page} declares no --page-accent to compare`);
         assert.equal(tileOf(pill), accent, `${page}: the tile on its drawer pill (.${pill}) is not the page's colour`);
     }
-    // Admin, by decision: navy in the drawer, gold on the page (the header above).
-    assert.equal(tileOf(pillFor[WORN_DIFFERENTLY]), 'var(--primary-blue)', 'Admin\'s tile is navy, by decision');
-    assert.equal(declared(readSheet(SHEETS[WORN_DIFFERENTLY]), ':root', '--page-accent'), 'var(--primary-blue)', 'and so is the colour its About badge reads');
+    // Admin is navy, by decision: gold is the Calendar's.
+    assert.equal(tileOf(pillFor['admin.html']), 'var(--primary-blue)', 'Admin\'s tile is navy');
 });
 
 // A page's badges carry its drawer pill's emoji, and its About badge the pill's whole label (css-tokens.md → "A page

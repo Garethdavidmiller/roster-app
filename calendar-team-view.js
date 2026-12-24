@@ -98,7 +98,7 @@ function scrollToToday(tableWrap) {
  * @param {Function} deps._clearOverlayHistory removes it when closing via the button
  * @returns {{ toggleTeamView: any, isTeamViewMode: any, restoreTeamView: any, jumpToCurrentWeek: any, refreshFromCache: any, refetchShownWeek: () => void,
  *   showWhoIsOn: (who: { name: string, iso: string }) => void,
- *   followDate: (change: { was: Date, now: Date, away: boolean }) => void, isOffThisWeek: () => boolean,
+ *   followDate: (change: { was: Date, now: Date, away: boolean }) => void, isOffThisWeek: () => boolean, weekShown: () => (Date|null),
  *   isGridShown: () => boolean }}
  */
 export function initTeamView({ rosterOverridesCache, ensureOverridesCached, monthKey, clearFetchedMonth,
@@ -665,6 +665,8 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         showWhoIsOn,
         /** For the date watcher. */
         isOffThisWeek: () => teamViewMode && isAnotherWeek(),
+        /** The Sunday of the week on screen, or null in the month view. */
+        weekShown: () => (teamViewMode ? currentTeamWeekStart : null),
         /**
          * Did the last render draw SHIFT DATA, rather than the "checking"/"couldn't check" panel?
          * @returns {boolean}

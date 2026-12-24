@@ -1,5 +1,5 @@
 /**
- * calendar-desktop.spec.js — the Calendar (index.html): the desktop audit (CAL1–CAL12; CAL4 has no test here) and the header
+ * calendar-desktop.spec.js — the Calendar (index.html): the desktop audit (CAL1–CAL12; CAL4 and CAL7 have no test here) and the header
  * from 768px.
  *
  * Split by feature out of calendar.spec.js on 25 Nov 2026, test for test and unchanged; what more than
@@ -327,8 +327,8 @@ test('desktop: the cells and the Team week read at desktop sizes, and nothing is
     expect(team.cut, 'a name in the Team week is cut short').toEqual([]);
 });
 
-// CAL7 — the header logo is a Tab stop, and so is the ✕ on each glass panel; none had a ring of its
-// own, so each fell back to the shared navy one — on navy. They wear the light ring now.
+// CAL7 (the header logo's and each panel's ✕ keyboard ring, once navy on navy) is satin-pages.spec.js's → "every focus
+// ring stands out from its surface".
 
 // CAL8 — in Team view the toggle wore the chosen gold and announced "pressed" while its word named
 // the OTHER view. It is an action in both views: navy, never pressed, named for where it goes.

@@ -285,6 +285,7 @@ describe('the type-checker’s scope is a decision, not a drift', () => {
         assert.equal(opts.checkJs, true, 'jsconfig.json no longer sets checkJs — it checks nothing');
         assert.equal(opts.strict, true, 'jsconfig.json is no longer strict');
         assert.equal(opts.noEmit, true, 'jsconfig.json would EMIT — a type-check must write nothing');
+        assert.deepEqual(jsconfig.include, ['**/*'], 'jsconfig.json includes less than the whole root: a module it does not name is not checked');
         const off = ['noImplicitAny', 'strictNullChecks', 'strictFunctionTypes', 'strictBindCallApply',
             'strictPropertyInitialization', 'noImplicitThis', 'useUnknownInCatchVariables', 'alwaysStrict',
             'strictBuiltinIteratorReturn'].filter(k => opts[k] === false);
@@ -298,7 +299,6 @@ describe('the type-checker’s scope is a decision, not a drift', () => {
         const EXEMPT = new Set([
             'service-worker.js',   // excluded, above
             'eslint.config.js',    // tooling config, not app code
-            'purify.es.mjs',       // vendored
         ]);
         const missing = readdirSync(new URL('.', REPO_ROOT_URL))
             .filter(f => f.endsWith('.js') && !f.includes('.test.') && !EXEMPT.has(f))

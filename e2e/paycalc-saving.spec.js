@@ -163,9 +163,8 @@ test('paycalc: a tab with nothing of its own follows a clear made in another tab
     await openOctober(b, null);
     await expect(b.locator('#satH')).toHaveValue('8');
     await page.bringToFront();   // the two-tap Clear disarms in a hidden tab (paycalc-clear-confirm.js)
-    // PAUSED, so the one second below is the only time between the taps (as paycalc-backpay.spec.js's Clear):
-    // `clock.install` lets time run on, and on a busy runner the real seconds took the armed button past its
-    // three and disarmed it, so the second tap armed it again and nothing was cleared.
+    // PAUSED, so the one second below is the only time between the taps (as paycalc-backpay.spec.js's Clear), whatever
+    // the runner's speed: `clock.install` lets time run on, and the confirming tap is judged by that gap.
     await page.clock.pauseAt(new Date(DAY.getTime() + 60_000));
     const btn = page.locator('#clearBtn');
     await btn.click();

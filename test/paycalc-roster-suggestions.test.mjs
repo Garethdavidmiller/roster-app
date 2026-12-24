@@ -216,9 +216,9 @@ describe('getRosterSuggestion — overrides via _setOverridesForTest', () => {
 
 // ── Shifts that run past midnight, and a rostered Saturday that ran long ──
 //
-// Every case above uses daytime CEA shifts, so the two `+= 24 * 60` wraps — one on the worked shift,
-// one on the base shift it is measured against — could be deleted, or "fixed" to `mins = -mins`, with
-// this file green. CES lines finish after midnight routinely, and their Saturdays and Sundays carry
+// Every case above uses daytime CEA shifts, so the wrap past midnight (`_spanMins`), which measures the
+// worked shift and the base shift it is capped against, could be deleted, or "fixed" to `mins = -mins`,
+// with this file green. CES lines finish after midnight routinely, and their Saturdays and Sundays carry
 // the premiums this engine exists to pre-fill.
 //   F. Moexample (CES): base Tue 2026-04-07 15:30-00:30 (9h), base Sat 2026-04-11 15:00-00:30 (9h30)
 //   L. Spexample (main): base Sat 2026-04-25 06:20-14:50 (8h30)
@@ -233,7 +233,7 @@ describe('getRosterSuggestion — overnight shifts and long Saturdays', () => {
   });
 
   test('an overnight weekday shift worked an hour longer → exactly 1h overtime', () => {
-    // Both wraps matter here: the worked 15:30-01:30 (10h) and the base 15:30-00:30 (9h).
+    // Both lengths wrap here: the worked 15:30-01:30 (10h) and the base 15:30-00:30 (9h).
     const s = suggestOn('2026-04-07', fMoexample, rec('shift', '15:30-01:30'));
     assert.ok(s);
     assert.equal(s.otCount, 1);
@@ -268,7 +268,7 @@ describe('getRosterSuggestion — spare weeks (RDW vs contracted Saturday)', () 
 
   test('RDW override on a SPARE weekday → rdw bucket (SPARE base does not suppress it)', () => {
     // 2026-01-19 is a Monday, S. Boyexample base = SPARE. An explicit rdw override is picked up because
-    // effType === 'rdw' is checked before any base/day-of-week logic.
+    // `dayParts` asks the record's type before the Saturday and weekday rules.
     const s = suggestOn('2026-01-19', sBoyexample, rec('rdw', '06:00-14:00'));
     assertFields(s, { rdwCount: 1, rdwH: 8, satCount: 0, otCount: 0 });
   });
@@ -282,7 +282,7 @@ describe('getRosterSuggestion — spare weeks (RDW vs contracted Saturday)', () 
   });
 
   test('SPARE Saturday specifically marked RDW → rdw bucket (RDW wins over the contracted-Saturday rule)', () => {
-    // Same Saturday, but the roster marks it RDW → the effType === 'rdw' branch fires first, so it
+    // Same Saturday, but the roster marks it RDW → the record's type is asked first, so it
     // is rest-day-worked, not a contracted Saturday.
     const s = suggestOn('2026-01-24', sBoyexample, rec('rdw', '10:00-18:00'));
     assertFields(s, { rdwCount: 1, rdwH: 8, satCount: 0 });
@@ -506,7 +506,7 @@ describe('fetchOverridesForPeriod — override priority', () => {
   test('getDocs failure → returns base-only, cache remains empty', async () => {
     const date = '2026-04-11';
     // The PREVIOUS payslip's recorded changes are still in the cache when the next one is opened — a
-    // shift on this Saturday, which would suggest 9h of RDW. This test used to empty the cache itself
+    // shift on this Saturday, which would suggest 9h of Saturday hours. This test used to empty the cache itself
     // before asserting, so it could not see a leak: deleting the clear in
     // resetOverrides left the whole file green, and a failed fetch would then have shown one payslip
     // the other's hours.
@@ -683,10 +683,10 @@ describe('getRosterSuggestion — Sunday-on-BH payroll rule', () => {
 
 // ── A SHIFT CHANGE ON A WEEKDAY REST DAY IS NEVER INFERRED (invariant 11; contracts-b-5) ──────────
 // The first half of paycalc.md invariant 11 — swap shifts and rest-day weekday changes are never
-// inferred — rests on ONE condition in the weekday branch, `fromOv && baseWorked`: on a rest-day base
-// `baseMins` is 0, so without it the whole shift is "excess" and is offered as Overtime 1.25, which
+// inferred — rests on ONE condition in `dayParts`, `rostered !== null`: a rest-day base has no rostered
+// shift, so without it the whole shift is "excess" and is offered as Overtime 1.25, which
 // "Fill from calendar" then saves. Every weekday fixture above sits on a worked base, so deleting
-// `baseWorked` left this file green.
+// it left this file green.
 describe('getRosterSuggestion — a shift change on a weekday rest day', () => {
   const RD_TUE = '2026-06-09';
 

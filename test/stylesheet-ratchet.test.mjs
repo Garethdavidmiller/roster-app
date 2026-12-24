@@ -61,13 +61,13 @@ const CAPS = {
     'index-viewers.css':  300,   // the Huddle viewer, the Circular/Newsletter viewer and the month jump
     'index-loading.css':  1000,  // loading, withheld and stored-copy states, lock cards, boot skeleton, workspace gate; then Satin's rules
     // The shared layer: one sheet split in seven (3 Dec 2026); Satin's shared rules close shared-cards.css (2.10).
-    'shared.css':          550,   // the tokens: every page's colours, type, corners, motion, sizes, layers
+    'shared.css':          500,   // the tokens: every page's colours, type, corners, motion, sizes, layers
     'shared-base.css':     500,   // the reset, the app-drawn controls and OS surfaces, December's background (temporary), utilities
-    'shared-overlays.css': 1050,  // lightbox base, bottom sheets, dialog, About, pickers, date picker, notices
+    'shared-overlays.css': 1000,  // lightbox base, bottom sheets, dialog, About, pickers, date picker, notices
     'shared-header.css':   200,   // the sub-pages' header and the shift-type badges
     'shared-nav.css':      700,   // the nav drawer, and the Travel sheet its Travel row opens
     'shared-login.css':    450,   // the sign-in card and the boot placeholder
-    'shared-cards.css':    1150,  // 23 Dec 2026: 1250 -> 1255, Admin's colour in App Notices (its first notice). the card components: header system, buttons, Tips, notes; then Satin's shared layer
+    'shared-cards.css':    1150,  // the card components: header system, buttons, Tips, notes; then Satin's shared layer
     // Admin: split in seven (4 Dec 2026); its Satin rules open admin.css (2.9).
     'admin.css':          650,   // Satin's rules; then the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
     'admin-bulk.css':     250,   // the bulk bar
@@ -82,7 +82,7 @@ const CAPS = {
     'operations-review.css':   300,   // the roster review's rows, the form inputs, the widths
     'operations-accounts.css': 450,   // work email, account status, account setup, error log, reset requests
     'operations-leave.css':    250,   // the Annual Leave sheet card
-    'operations-reports.css':   750,  // Usage and App Speed, the attention strip's place, then Operations' Satin rules
+    'operations-reports.css':   700,  // Usage and App Speed, the attention strip's place, then Operations' Satin rules
     // The Pay Calculator: split in six (4 Dec 2026), then nine (22 Dec, when three parts stood at their caps).
     'paycalc.css':             250,   // the page's tokens, the shared recipes it leans on, the period selector
     'paycalc-result.css':      250,   // the result card, the content cards, the ? panels, Show more

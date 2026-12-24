@@ -38,9 +38,9 @@
 
 'use strict';
 
-const { reviewLabel, headerToDayIndex } = require('./roster-parse-helpers');
+const { reviewLabel, headerToDayIndex, readPrintedCell } = require('./roster-parse-helpers');
 const { weekEndingsOnPage } = require('./roster-week-heading');
-const { BLANK_CELL_TOKEN, printsNothing, DAY_LABELS } = require('./cell-day-rules');
+const { BLANK_CELL_TOKEN, printsNothing, blankCellMeaning, DAY_LABELS } = require('./cell-day-rules');
 const { fieldsOf } = require('./caught');
 
 /** Nine vertical rules bounding NAME + seven days. Anything else is not the roster grid. */
@@ -304,19 +304,20 @@ function readGridPage({ items, vx, hy }) {
 
 // ── 3. The adapter — the only code that touches pdfjs ──
 
-/** @typedef {{ available: boolean, reason?: string, rows: Array<{ name: string, cells: string[], occupancy: boolean[] }>, pagesRead: number, pagesRejected: number, weekEndings?: Array<{ printed: string, iso: string|null }>, dayHeaders?: number, pagesMisordered?: number }} RosterGeometry */
+/** @typedef {{ available: boolean, reason?: string, rows: Array<{ name: string, cells: string[], occupancy: boolean[] }>, pagesRead: number, pagesRejected: number, weekEndings?: Array<{ printed: string, iso: string|null }>, letters?: string, dayHeaders?: number, pagesMisordered?: number }} RosterGeometry */
 
 /**
  * Read the roster PDF's grid. NEVER THROWS — a failure is `available: false` or fewer pages, so the import proceeds
  * without it. Also gathers the `Week Ending:` headings from every page with text (roster-week-heading.js), and counts
- * the day headers; `pagesMisordered` are the pages refused for their day order (section 2).
+ * the day headers; `pagesMisordered` are the pages refused for their day order (section 2). `letters` is every letter
+ * printed, a page to a word, for `isOnSheet` — none at all where any page's text went unread.
  * @param {Buffer|Uint8Array} pdfBytes
  * @param {{ loadPdfjs?: () => Promise<any>, workBudgetMs?: number, now?: () => number }} [deps]  injectable for tests
  * @returns {Promise<RosterGeometry>}
  */
 async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOMETRY_WORK_BUDGET_MS, now = Date.now } = {}) {
     /** @type {RosterGeometry & { weekEndings: NonNullable<RosterGeometry['weekEndings']> }} */
-    const result = { available: false, rows: [], pagesRead: 0, pagesRejected: 0, weekEndings: [], dayHeaders: 0, pagesMisordered: 0 };
+    const result = { available: false, rows: [], pagesRead: 0, pagesRejected: 0, weekEndings: [], letters: '', dayHeaders: 0, pagesMisordered: 0 };
     /** Kept apart until every page is read: whether a page with no day header can be believed depends on the OTHERS. */
     /** @type {Array<{ page: number, rows: RosterGeometry['rows'], headed: boolean }>} */
     const pageRows = [];
@@ -329,7 +330,7 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
         console.warn(`[roster-geometry] pdfjs-dist could not be loaded — the geometry witness did not run: ${fieldsOf(err).message}`);
         return result;
     }
-    let task = null;
+    let task = null, unread = false;
     try {
         const data = pdfBytes instanceof Uint8Array ? new Uint8Array(pdfBytes) : new Uint8Array(Buffer.from(pdfBytes));
         // useWasm:false — nothing in a PDF is compiled into code that runs here (by default PDF.js compiles Type 4
@@ -341,15 +342,19 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
             // honestly as `partial`.
             if (now() >= deadline) {
                 result.reason = 'work-budget';
+                unread = true;
                 console.warn(`[roster-geometry] stopped after ${result.pagesRead} page(s) — the ${workBudgetMs}ms work budget was spent`);
                 break;
             }
+            let textRead = false;
             try {
                 const page = await doc.getPage(p);
                 const tc = await page.getTextContent();
-                if (!tc.items.length) continue;                       // an empty page is not a rejection
+                if (!tc.items.length) { textRead = true; continue; }  // an empty page is not a rejection
                 const items = tc.items.map((/** @type {{ str: string, transform: number[] }} */ it) => ({ str: it.str, x: it.transform[4], y: it.transform[5] }));
                 result.weekEndings.push(...weekEndingsOnPage(items)); // before the grid: it may reject the page
+                result.letters += lettersOf(items.map((/** @type {{ str: string }} */ i) => i.str).join('')) + ' ';
+                textRead = true;
                 const { vx, hy } = rulesFromOperatorList(await page.getOperatorList(), pdfjs.OPS);
                 const read = readGridPage({ items, vx, hy });
                 if (read === null) { result.pagesRejected++; continue; }
@@ -366,7 +371,7 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
             } catch (err) {
                 result.pagesRejected++;
                 console.warn(`[roster-geometry] page ${p} could not be read: ${fieldsOf(err).message}`);
-            }
+            } finally { if (!textRead) unread = true; }
         }
     } catch (err) {
         result.reason = 'unreadable-pdf';
@@ -384,6 +389,7 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
         }
         result.rows.push(...rows);
     }
+    if (unread) result.letters = '';
     result.available = result.rows.length > 0;
     // The honest reason: a page READ that placed no member row is `no-rows`, not `no-text` (a scanned sheet); a grid
     // refused for its day order is `day-order`, not `no-grid` (the operator list).
@@ -400,6 +406,22 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
  *  @param {unknown} name @returns {string[]} */
 function nameTokens(name) {
     return String(name || '').toLowerCase().split(/[^a-z]+/).filter(Boolean).sort();
+}
+
+/** Only the letters of a text, lower-cased. @param {string} s */
+const lettersOf = (s) => s.toLowerCase().replace(/[^a-z]+/g, '');
+
+/** A name's surname as every match here takes it: its longest word. @param {string[]} tokens */
+const surnameOf = (tokens) => tokens.reduce((a, b) => (b.length > a.length ? b : a), '');
+
+/**
+ * Is this member's surname printed ANYWHERE on the file, in a row or out of one, whole or inside another word? "No" means
+ * they are not on this week's sheet; "yes" may be a colleague of the same name or a row the grid missed, so the caller
+ * treats it as a miss. Asked of the letters alone, run together, because a name can be split over several text runs.
+ * @param {string} memberName @param {{ letters?: string }} geometry @returns {boolean}
+ */
+function isOnSheet(memberName, geometry) {
+    return !geometry.letters || geometry.letters.includes(surnameOf(nameTokens(memberName)));
 }
 
 /**
@@ -421,7 +443,7 @@ function matchGeometryRow(memberName, rows) {
     const exact = rows.filter(r => nameTokens(r.name).join(' ') === want.join(' '));
     if (exact.length === 1) return exact[0];
     if (exact.length > 1) return soleOccupied(exact);
-    const surname = want.reduce((a, b) => (b.length > a.length ? b : a), '');
+    const surname = surnameOf(want);
     const initials = want.filter(t => t !== surname).map(t => t[0]);
     const loose = rows.filter(r => {
         const t = nameTokens(r.name);
@@ -451,6 +473,23 @@ function isClaim(v) {
     if (!s || s.startsWith('UNKNOWN|')) return false;
     const u = s.toUpperCase();
     return u !== 'RD' && u !== 'OFF' && u !== BLANK_CELL_TOKEN;
+}
+
+/**
+ * A day the AI called EMPTY is read from the PDF's own cell where that prints something (modifies in place): the admin
+ * was being asked about rest days the sheet prints. **Only on a row the PDF agrees with on every other day**: a row
+ * read a day out leaves an empty slot too, and answering it would hide the one sign of that. A value the AI did read is
+ * never replaced, and a box that IS empty stays a question.
+ * @param {{ memberName: string, shifts: Record<string, string> }} entry @param {{ cells?: string[] }} row @param {string[]} dates
+ */
+function fillFromGrid(entry, { cells }, dates) {
+    if (!Array.isArray(cells) || cells.length !== 7) return;
+    const printed = cells.map((c, i) => (printsNothing(c) ? blankCellMeaning(i, DAY_LABELS[i]) : readPrintedCell(c)));
+    const said = dates.map(d => entry.shifts[d]);
+    const askedAsEmpty = said.map((v, i) => i > 0 && v === blankCellMeaning(i, DAY_LABELS[i]));
+    const rest = (/** @type {string} */ v) => (v === 'OFF' ? 'RD' : v);
+    if (said.some((v, i) => !askedAsEmpty[i] && rest(v) !== rest(printed[i]))) return;
+    dates.forEach((d, i) => { if (askedAsEmpty[i]) entry.shifts[d] = printed[i]; });
 }
 
 /**
@@ -497,6 +536,7 @@ function applyGeometryWitness(safeEntries, geometry, dates) {
             refusedDates.push(d);
         }
         if (refusedDates.length) stats.refused.push({ memberName: entry.memberName, dates: refusedDates });
+        else fillFromGrid(entry, row, dates);
     }
     stats.status = stats.checked === 0 ? 'unavailable' : stats.checked >= stats.total ? 'complete' : 'partial';
     return stats;
@@ -582,6 +622,7 @@ module.exports = {
     rulesFromOperatorList,
     readGridPage,
     extractRosterGeometry,
+    isOnSheet,
     matchGeometryRow,
     geometryCoverage,
     applyGeometryWitness,

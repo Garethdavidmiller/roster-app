@@ -11,6 +11,11 @@
  * is collected BEFORE the waits and the landing save redraws every row, so a day edited meanwhile would be written as
  * collected, or lost. The `finally` restores both on every exit. Nothing is planned for a member whose records were
  * not read: they read as an empty week, a rest gap missed and no leave taken.
+ *
+ * ONLY THE ADMIN MAY OVERRIDE the shortest rest and the most days in a row (owner decision; `canOverride`,
+ * admin-shift-rules.js). The page's bar asks, with the usual sentences and an "Override and save" button, and nothing is
+ * held behind it: the press runs the WHOLE save again, handed the sentences that were read. A sentence that is not one of
+ * those asks again, so nothing unread is ever overridden, and leave over the allowance is still its own question.
  */
 
 import { teamMembers } from './roster-data.js';
@@ -19,7 +24,7 @@ import { executeSave, validateShiftRules, formatDisplay, setSaveInFlight, whenOv
 import { allowanceFiguresState, allowanceFiguresHeld, whenAllowanceFigures, loadFailedFor } from './admin-override-store.js';
 import { unreadLine } from './admin-override-coverage.js';
 import { _syncAlSwap } from './admin-week-row-state.js';
-import { checkDayRules } from './admin-shift-rules.js';
+import { checkDayRules, canOverride, overrideHeadline } from './admin-shift-rules.js';
 import { collectWeekRows, restDayRefusal } from './admin-week-collect.js';
 import { planAlWeekSave } from './admin-al-week-save.js';
 
@@ -28,12 +33,16 @@ import { planAlWeekSave } from './admin-al-week-save.js';
  * @param {{ doc: Document, weekGrid: HTMLElement, fieldMember: HTMLSelectElement, showError: (msg: string) => void,
  *           hideFeedback: () => void,
  *           askOverAllowance: (o: { msg: string, sub: string, batch: { toSave: any[], toDelete: any[], skipped: any, kept: any },
- *                                    recheck: () => ({ headline: string, detail: string }|null) }) => void }} deps
+ *                                    recheck: () => ({ headline: string, detail: string }|null) }) => void,
+ *           mayOverride: () => boolean,
+ *           askOverride: (o: { msg: string, sub: string, resume: () => Promise<void>, onCancel: () => void }) => void }} deps
  *   `askOverAllowance`: the over-allowance bar's `show` (admin-confirm-bar.js), which holds the batch while it asks
+ *   `mayOverride`: is this the admin, asked at each press; `askOverride`: the same bar, for a rule the admin may override
  * @returns {() => Promise<void>}
  */
-export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeedback, askOverAllowance }) {
-    return async () => {
+export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeedback, askOverAllowance, mayOverride, askOverride }) {
+    /** @param {string[]} read the rule sentences the admin has read and overridden @returns {Promise<void>} */
+    const save = async (read) => {
         try {
         hideFeedback();
         const memberName = fieldMember.value;
@@ -61,9 +70,19 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         // …and refuse unless THIS MEMBER's records were read (header).
         if (!hasOverrideAuthorityFor(memberName)) return showError(unreadLine(loadFailedFor(memberName), { act: 'save' }));
 
-        // THE 12-HOUR RULES: the longest shift and the shortest rest between two (admin-shift-rules.js).
-        const ruleErrors = validateShiftRules(toSave, memberName, toDelete);
-        if (ruleErrors.length) return showError(ruleErrors.join(' · '));
+        // THE SHIFT RULES: the longest shift, the shortest rest between two, the most days in a row (admin-shift-rules.js).
+        const rules = validateShiftRules(toSave, memberName, toDelete);
+        if (rules.errors.some(e => !read.includes(e))) {
+            const words = rules.errors.join(' · ');
+            if (!canOverride(rules.broken)) return showError(words);
+            if (!mayOverride()) return showError(`${words}. If it’s right, ask the admin to save it.`);
+            // A line each: the bar keeps the breaks (admin.css).
+            return askOverride({ msg: overrideHeadline(memberName, rules.broken), sub: rules.errors.map(e => (rules.errors.length > 1 ? `• ${e}` : e)).join('\n'),
+                resume: () => save(rules.errors),
+                onCancel: () => showError(words) });   // or the days stay marked with nothing saying why
+        }
+        // Overridden: the days are no longer refused.
+        if (rules.errors.length) weekGrid.querySelectorAll('.day-row.row-error').forEach(r => r.classList.remove('row-error'));
 
         // ANNUAL LEAVE (admin-al-week-save.js). `buildMemberDateMap` makes a SWAPPED-IN day on record cost a day: its
         // `shift` override is still there, the leave not yet written.
@@ -113,4 +132,5 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
             setSaveInFlight(false);
         }
     };
+    return () => save([]);
 }

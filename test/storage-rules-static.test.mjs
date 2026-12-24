@@ -30,7 +30,7 @@ test('the document block admits exactly the three folders, and only the admin re
     assert.deepEqual(folders[1].split(',').map(f => f.trim().replace(/'/g, '')), ['huddles', 'circulars', 'newsletters']);
     const admin = rules.match(/function isAdmin\(\)\s*\{([^}]*)\}/)?.[1] ?? '';
     assert.match(admin, /token\.get\('admin', false\) == true/, 'isAdmin() asks for the admin claim');
-    assert.match(admin, /&& request\.auth\.token\.get\('email', ''\)\.matches\('\[\^@\]\+@myb-roster\[\.\]local'\)/, 'isAdmin() asks for a roster sign-in address');
+    assert.match(admin, /&& atRosterAddress\(\)/, 'isAdmin() asks for the account\'s own roster sign-in address (rules-claim-gate.test.mjs holds that helper)');
     const block = rules.split('match /{folder}/{fileName}')[1]?.split(/\n {4}\}/)[0] ?? '';
     const allows = [...block.matchAll(/allow ([a-z, ]+?)\s*:\s*if ([^;]+);/g)];
     assert.equal(allows.length, 3, `expected read, create/update and delete in the document block, found ${allows.length}`);

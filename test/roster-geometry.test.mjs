@@ -581,6 +581,19 @@ describe('applyGeometryWitness — refused, not weighed', () => {
         assert.deepEqual(s.refused, [{ memberName: 'G. Miller', dates: [DATES[0], DATES[2], DATES[4], DATES[6]] }]);
     });
 
+    // ── a day the AI called empty (owner's screenshot, 24 Dec 2026) ──
+    test('a day the AI called empty is read from the cell, only when the PDF agrees with the rest of the row', () => {
+        const thursday = 'UNKNOWN|no Thursday cell was read — check the PDF';
+        const asked = (/** @type {Record<number, string>} */ other = {}, row = MILLER) => { const e = honest(); e.shifts[DATES[4]] = thursday;
+            for (const [i, v] of Object.entries(other)) e.shifts[DATES[Number(i)]] = v; applyGeometryWitness([e], geo(row), DATES); return DATES.map(d => e.shifts[d]); };
+        assert.equal(asked()[4], 'RD');
+        assert.equal(asked({ 1: 'OFF' })[4], 'RD', 'OFF and RD are one rest day');
+        assert.equal(asked({ 2: '06:20-14:25' })[4], thursday, 'one other day read differently: the row may be a day out');
+        assert.equal(asked({ 5: 'UNKNOWN|TBC' })[4], thursday, 'a day nobody could read is no agreement');
+        assert.equal(asked({}, MILLER.map((c, i) => (i === 5 ? '' : c)))[4], thursday, 'an empty box stays a question');
+        assert.equal(asked({}, MILLER.map((c, i) => (i === 5 ? 'AL' : c)))[4], 'AL', 'whatever the box prints');
+    });
+
     // ── what it must not claim to see ──
     test('a FULLY occupied week cannot be refused, however wrong — the witness speaks only where the grid is empty', () => {
         const full = ['G. Miller', '06:00-14:00', '06:00-14:00', '06:00-14:00', '06:00-14:00', '06:00-14:00', '06:00-14:00', '06:00-14:00'];
@@ -1221,6 +1234,17 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
         const g = await extractRosterGeometry(buildPdf([rosterPage(ROSTER).map(line => line.replace(/ l S$/, ' l h S'))]));
         assert.equal(g.available, false);
         assert.equal(g.reason, 'no-grid');
+    });
+
+    test('the letters printed are kept page by page — and none at all once any page\'s text went unread', async () => {
+        const real = createRequire(new URL('../functions/package.json', import.meta.url))('pdfjs-dist/legacy/build/pdf.mjs');
+        const pdf = buildPdf([rosterPage(ROSTER), rosterPage(ROSTER)]);
+        const failing = { ...real, getDocument: (/** @type {any} */ o) => { const task = real.getDocument(o); return { destroy: () => task.destroy(), promise: task.promise.then((/** @type {any} */ doc) => ({ numPages: 2,
+            getPage: async (/** @type {number} */ n) => { const page = await doc.getPage(n); return n === 1 ? page : { getTextContent: async () => { throw new Error('torn page'); } }; } })) }; } };
+        const whole = await extractRosterGeometry(pdf), torn = await extractRosterGeometry(pdf, { loadPdfjs: async () => failing });
+        assert.match(String(whole.letters), /miller.* .*miller/);
+        assert.ok(torn.rows.length > 0, 'premise: page one was still read');
+        assert.equal(torn.letters, '', 'nobody can be called off a sheet that was not read whole');
     });
 
     test('the adapter asks pdfjs for no WebAssembly, and no longer passes the removed eval switch (v25.91)', async () => {

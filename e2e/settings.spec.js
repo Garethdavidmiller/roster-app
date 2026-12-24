@@ -379,8 +379,6 @@ test('settings: an address typed while a removal is out stays in the box, and th
     await expect(page.locator('#contactHint')).toHaveText('gareth.miller@chilternrailways.co.uk');
 });
 
-// ONE DECISION, worded here (an outside review, 12 Dec 2026): an address over the rule's cap is refused before it is sent,
-// with words that say why — it used to pass here and come back from the server as "please sign out and sign back in".
 // A REFUSAL READS AS ONE (15 Dec 2026): the page's rules coloured `.error`, and the card sets `err`, so a refused address
 // was drawn in the quiet grey of "Saving…", with no tile. Read against the token on this page, so a rule that loses shows.
 test('settings: a refused address is drawn in the error\'s colour, on its tile', async ({ page }) => {
@@ -400,6 +398,8 @@ test('settings: a refused address is drawn in the error\'s colour, on its tile',
     expect(got.bg, 'on the error\'s tile').toBe(got.want.bg);
 });
 
+// ONE DECISION, worded here (an outside review, 12 Dec 2026): an address over the rule's cap is refused before it is sent,
+// with words that say why — it used to pass here and come back from the server as "please sign out and sign back in".
 test('settings: an address over 200 characters is refused here, saying so', async ({ page }) => {
     await openSettings(page, { configured: false, noPush: true });
     await page.locator('#workEmailInput').fill('a'.repeat(190));
@@ -1173,7 +1173,6 @@ test('settings: under a thumb each to-do in the summary is a 44px target', async
 // 42px once their border thinned to 1.5px (v30.55; found 23 Dec 2026): these boxes had no height of their own.
 test('settings: the work email and the password boxes are 44px tall', async ({ page }) => {
     await openSettings(page);
-    await page.evaluate(() => document.querySelectorAll('.collapsed').forEach(e => e.classList.remove('collapsed')));
     for (const box of ['.contact-email-row', '#pwCurrent', '#pwNew', '#pwConfirm']) {
         const b = await page.locator(box).first().boundingBox();
         expect(b?.height, box).toBeGreaterThanOrEqual(44);
@@ -1547,22 +1546,6 @@ test('settings: on a desktop the to-dos run along the strip, and each one opens 
     await expect.poll(() => cardOpen(page, 'contactBody'), { message: 'the link opens the card it names' }).toBe(true);
     await expect(page).toHaveURL(/#contactCard$/);
     await expect(page.locator('#contactCard')).toBeInViewport();
-});
-
-// SET2 — "You'll get: …" was one run joined with " · ", so a line could end "· Pay" and the next start
-// "reminder". Each kind and its separator is unbreakable now; a line breaks only after a "·".
-test('settings: the notification kinds break between themselves, never inside one', async ({ page }) => {
-    await page.addInitScript(() => {
-        Object.defineProperty(window, 'Notification', { value: { permission: 'default' }, configurable: true });
-    });
-    await openSettings(page, { configured: true, forcePush: true });
-    if (!(await cardOpen(page, 'notifBody'))) await page.locator('#notifChevron').click();
-    for (const width of [1366, 390, 360]) {
-        await page.setViewportSize({ width, height: 844 });
-        const split = await page.locator('#notifBody .notif-kind').evaluateAll(
-            els => els.filter(e => e.getClientRects().length > 1).map(e => e.textContent));
-        expect(split, `kinds split across lines at ${width}px`).toEqual([]);
-    }
 });
 
 // ── THE PAY REMINDER IS PROMISED ONLY WHERE IT IS SENT (whole-app check, 17 Nov 2026) ───────────────

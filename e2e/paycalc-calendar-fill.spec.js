@@ -28,6 +28,7 @@ test('paycalc: a blank box the calendar suggested nothing for is never gold, and
         localStorage.setItem('myb_pc_gmiller_snap_57', JSON.stringify({ satH: 8, satM: 30, sunH: 16, sunM: 30, ...zeroes }));
     }, SNAP_ZEROES);
     await page.goto('/paycalc.html?payday=2026-10-23');
+    await payPageReady(page);   // the calendar has answered: what it paints gold, it has painted
     await expect(page.locator('#satH')).toHaveValue('9');
     for (const id of ['otM', 'rdwM', 'otH', 'rdwH']) {
         await expect(page.locator('#' + id), `${id} is blank and was suggested nothing`).not.toHaveClass(/roster-suggested/);
@@ -277,9 +278,8 @@ test('paycalc: reload — a saved figure is not dashed; one the calendar has sin
 test('paycalc: Clear all entries — a box the clear emptied is never counted', async ({ page }) => {
     await openJuly(page, undefined, { flowing: true });
     expect((await unsavedRows(page)).length, 'premise: figures shown, not saved').toBeGreaterThan(0);
-    // The clock STOPS here: the page needed it flowing to load, but a flowing clock lets real time run into the
-    // three-second confirm window, and on a slow runner the second tap landed after it had disarmed and re-armed it
-    // (20 Dec 2026, WebKit CI: both attempts, "8" still in the box). Only `runFor` moves it from here. The pause lands
+    // The clock STOPS here: the page needed it flowing to load, but the gap between the taps must be the page's, not the
+    // runner's (a second tap inside the double-tap guard is ignored). Only `runFor` moves it from here. The pause lands
     // FIVE SECONDS ahead, not a moment: `pauseAt` only moves forward, and the flowing clock passed a +10 ms target on a
     // busy runner before the call arrived ("Cannot fast-forward to the past"). Nothing is armed yet, so the jump is harmless.
     const now = await page.evaluate(() => Date.now());
@@ -480,7 +480,7 @@ test('paycalc: a payslip with nothing fillable shows no roster card (never an en
     await seedSession(page, 'C. Reexample');
     await seedMember(page, 'C. Reexample');
     await page.goto('/paycalc.html');
-    await expect(page.locator('#periodSelectTrigger')).toBeVisible();
+    await payPageReady(page);   // the card ships hidden, so its absence means something only once the calendar has answered
     await expect(page.locator('#rosterHintBar')).toBeHidden();
     expect(errors, 'Uncaught JS exceptions on the empty roster card').toHaveLength(0);
 });
@@ -671,7 +671,7 @@ test('paycalc: Replace never clears hours the calendar only learns about second-
     await expect(page.locator('#otH')).toHaveValue('3');
     await expect(page.locator('#otM')).toHaveValue('45');
     await expect(page.locator('#rdwH')).toHaveValue('8');
-    await expect(page.locator('#rosterHintText')).not.toContainText(/cleared Overtime|cleared RDW/);
+    await expect(page.locator('#rosterHintText')).not.toContainText(/cleared/i);
     expect(errors, 'Uncaught JS exceptions').toHaveLength(0);
 });
 

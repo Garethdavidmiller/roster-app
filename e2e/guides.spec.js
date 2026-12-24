@@ -112,6 +112,8 @@ async function nudgeAsReader(page, info, by = 30) {
         await page.mouse.wheel(0, by);
     }
 }
+/** How far below the sticky stack a landed target may start: its margin's few pixels, with room for a rounding. */
+const LANDED_WITHIN = 60;
 /** @param {import('@playwright/test').Page} page @param {string} id */
 function landing(page, id) {
     return page.evaluate((target) => ({
@@ -138,6 +140,8 @@ for (const [guide, id] of /** @type {Array<[string, string]>} */ ([
         expect(geo.barBottom, 'the chip bar is where this test looks for it').toBeGreaterThan(0);
         expect(geo.top, `#${id} starts under the sticky stack (top ${geo.top}px, chip bar ends ${geo.barBottom}px)`)
             .toBeGreaterThanOrEqual(geo.barBottom);
+        // …and it LANDED: a link that never left the top of the page has its target below the stack too.
+        expect(geo.top, `#${id} is not near the top of the screen: the link did not land`).toBeLessThan(geo.barBottom + LANDED_WITHIN);
     });
 }
 
@@ -235,10 +239,12 @@ for (const [guide, id, k, width] of /** @type {Array<[string, string, number, nu
         expect(geo.top, `#${id} starts under the header and chip bar (top ${geo.top}px, the stack ends ${geo.stack}px)`).toBeGreaterThanOrEqual(geo.stack);
         // …and an in-page jump made later keeps the same clearance: it is the measured margin that holds it.
         await page.evaluate(() => { location.hash = ''; window.scrollTo(0, 0); });
+        await settleFrames(page);   // Chromium goes to the top a frame later: asked at once, that could undo the jump (3 in 225)
         await page.evaluate((t) => { location.hash = t; }, id);
         await settleFrames(page);
         const jumped = await underStack(page, id);
         expect(jumped.top, 'an in-page jump lands under the header and chip bar').toBeGreaterThanOrEqual(jumped.stack);
+        expect(jumped.top, 'premise: the jump landed').toBeLessThan(jumped.stack + LANDED_WITHIN);
     });
 }
 
@@ -954,6 +960,7 @@ test('guides: the Admin Guide banner lands whole below the chip bar', async ({ p
     const viaChip = await banner();
     expect(viaChip.top, `through the chip: the banner starts at ${viaChip.top}px, the bar ends at ${viaChip.bar}px`)
         .toBeGreaterThanOrEqual(viaChip.bar);
+    expect(viaChip.top, 'through the chip: premise: the jump landed').toBeLessThan(viaChip.bar + LANDED_WITHIN);
 
     await page.goto('about:blank');
     await page.goto('/staff-guide.html#sg-marylebone-roster-admin-guide');
@@ -962,6 +969,7 @@ test('guides: the Admin Guide banner lands whole below the chip bar', async ({ p
     const viaLink = await banner();
     expect(viaLink.top, `through a deep link: the banner starts at ${viaLink.top}px, the bar ends at ${viaLink.bar}px`)
         .toBeGreaterThanOrEqual(viaLink.bar);
+    expect(viaLink.top, 'through a deep link: premise: the jump landed').toBeLessThan(viaLink.bar + LANDED_WITHIN);
 });
 
 // …AND THE BAR NAMES THE SECTION THE BANNER STARTS. Landed with its banner clear, the heading inside sits a
@@ -1271,7 +1279,7 @@ test('guides: every phone number a guide shows is a link that dials it', async (
 // Whole-app review, Nov 2026 (a lead from the PWA reader): every app page names its tab icon, and the
 // guides named none, so a browser fell back to the ORIGIN's /favicon.ico — which neither origin has,
 // and which on the Pages mirror is a different site altogether. Each guide now asks for the app's
-// own icon. (paycalc-guide.html belongs to another area and is reported there.)
+// own icon.
 //
 // The icon is LOADED here, not waited for. Whether a browser fetches a tab icon at all is its own affair: CI's
 // headless Chromium and WebKit never do, so a wait for the request timed out on the three guides with no <img>

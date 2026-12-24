@@ -35,7 +35,7 @@ const FILE_INDEX = read('./docs/FILE_INDEX.md');
 // one way this move could have gone wrong and left every suite green.
 const ROUTING = CLAUDE + '\n' + FILE_INDEX;
 
-/** Strip fenced code and inline code so a name inside an example is not read as a listing. */
+/** Strip fenced code, so a figure inside an example is not read as a claim. Inline code stays. */
 const prose = (/** @type {string} */ s) => s.replace(/```[\s\S]*?```/g, ' ');
 
 /**
@@ -278,7 +278,7 @@ test('every module has its own FILE_INDEX row, not just a mention', () => {
 // doc must not mention the subject" — a doc may say "the rotation length" freely; what it may not
 // do is write the number.
 
-/** `[constant, its live value, a regex for the prose form that restates it]`. */
+/** `[constant, the file that owns it, a regex for the prose form that restates it, why]`. */
 const OWNED_COUNTS = [
     // Scoped tightly: a pattern that matched any "N-day" figure once flagged three unrelated windows with three owners, and
     // a guard that cries wolf gets an exemption list, which is how a guard stops guarding.
@@ -392,11 +392,12 @@ test('every file the task table names exists', () => {
 // back `initFromRosters`". So a name is a problem only when its line makes no claim about it being gone, which needs no
 // exemption list; and an exemption list is how a guard stops guarding.
 
-/** A line that marks a name as historical, absent or unwanted may name it freely. */
+/** A line that marks a name as historical, absent or unwanted may name it freely. "old" and "former" match as WORDS:
+ *  bare, "old " excused every line that said "hold", "told" or "threshold", in contract 10 as well (`GONE_FILE`). */
 const HISTORICAL = new RegExp([
     'never existed', 'no longer', 'used to', 'was named', 'renamed', 'until v', 'pre-v', 'before v',
     'removed', 'retired', 'dropped', 'deleted', 'do not add back', "don't add back", 'not needed',
-    'is not', 'former', 'old ', 'replaced', 'superseded', 'instead of', 'rather than', 'gone',
+    'is not', '\\bformer', '\\bold\\b', 'replaced', 'superseded', 'instead of', 'rather than', 'gone',
     'this described', 'has never', 'survived', 'stale', 'no such',
     // "no `X` needed" / "no `X` required" — naming a thing precisely to say it is absent.
     'no `[^`]+` (?:needed|required)',
@@ -481,6 +482,12 @@ test('the symbol guard would catch the two defects that motivated it — guard t
         assert.ok(!HISTORICAL.test(line), `a live claim must not read as historical: ${line.slice(0, 60)}`);
         assert.ok([...line.matchAll(IDENT)].length > 0, `the identifier pattern must match: ${line.slice(0, 60)}`);
     }
+    // Ordinary words that merely CONTAIN one of the markers say nothing about a name being gone.
+    for (const line of ['the cards that hold `noSuchThing`', 'the page is told `noSuchThing`', 'over the threshold `noSuchThing` sets',
+        'a performer of `noSuchThing`']) {
+        assert.ok(!HISTORICAL.test(line), `read as historical on part of a word: ${line}`);
+    }
+    assert.ok(HISTORICAL.test('the old `noSuchThing`') && HISTORICAL.test('the former `noSuchThing`'));
     for (const line of shouldPass) {
         assert.ok(HISTORICAL.test(line), `a historical mention must be allowed: ${line.slice(0, 70)}`);
     }
@@ -762,13 +769,12 @@ test('no doc states a guide-page total that disagrees with NAV_GUIDES', () => {
     const real = guideCount();
     assert.ok(real >= 4, `expected at least 4 guides, read ${real} from NAV_GUIDES`);
 
-    // Every doc that describes the guide chrome. `guide-pages.md` is the rules file for these pages
-    // and carried two of the seven, so the list is deliberately wider than LIVE_DOCS.
-    const DOCS = [...LIVE_DOCS, './.claude/rules/guide-pages.md'];
+    // `guide-pages.md`, the rules file for these pages, carried two of the seven: it is in LIVE_DOCS with every rule file.
+    assert.ok(LIVE_DOCS.includes('./.claude/rules/guide-pages.md'), 'the guide pages\' own rules are no longer read');
     const RE = /\ball\s+(\d+|two|three|four|five|six|seven|eight|nine|ten)\s+(?:app\s+)?guides?(?:\s+pages?)?\b/gi;
 
     const problems = [];
-    for (const doc of DOCS) {
+    for (const doc of LIVE_DOCS) {
         const text = read(doc);
         for (const m of text.matchAll(RE)) {
             const n = NUMBER_WORD[m[1].toLowerCase()] ?? Number(m[1]);
@@ -818,7 +824,7 @@ test('the guide-count guard still matches the form that shipped — guard the gu
 const TREE_ENTRY_CAP = 455;
 //   · it may not accumulate release history. The one version reference left is a library's pin (DOMPurify's).
 const TREE_STAMP_CEILING = 2;
-test('the CLAUDE.md file tree stays a routing table', () => {
+test('the FILE_INDEX.md file tree stays a routing table', () => {
     const tree = (FILE_INDEX.match(/```[\s\S]*?```/) || [''])[0];
     assert.ok(tree.length > 10_000, 'the file tree was not found — this test is checking nothing');
 
@@ -857,6 +863,8 @@ test('the CLAUDE.md file tree stays a routing table', () => {
 // A row states a decision; past this it has become a retrospective, whose argument belongs in the module header. A
 // ratchet, just above the longest row: a cap with slack is a cap nobody meets.
 const ARCH_ROW_CAP = 650;
+//   · and it may not accumulate release history, the tree's second limit. No row carries a version reference today.
+const ARCH_STAMP_CEILING = 1;
 test('the CLAUDE.md architecture table states decisions, not retrospectives', () => {
     const lines = CLAUDE.split('\n');
     const start = lines.findIndex(l => l.includes('Architecture decisions — never change'));
@@ -875,10 +883,10 @@ test('the CLAUDE.md architecture table states decisions, not retrospectives', ()
         'rule:\n  ' + tooLong.join('\n  '));
 
     const stamps = (rows.join('\n').match(/v\d+\.\d+/g) || []).length;
-    assert.ok(stamps < 105,
-        `the architecture table carries ${stamps} version references. A handful date a decision; ` +
-        'this many is a changelog living in a rules table, loaded into every session. Release ' +
-        'history belongs in git and the plan docs.');
+    assert.ok(stamps < ARCH_STAMP_CEILING,
+        `the architecture table carries ${stamps} version references against a ceiling of ${ARCH_STAMP_CEILING - 1}. ` +
+        'That is how a changelog starts in a rules table loaded into every session. Release history ' +
+        'belongs in git; a decision that needs a date takes the date.');
 });
 
 // ── CONTRACT 3bb: CLAUDE.md has a TOTAL size ───────────────────────────────────────────────────
@@ -1016,7 +1024,7 @@ test('no doc writes down the size of a roster-owned list', () => {
 const REGISTER = read('./docs/VALIDATION_REGISTER.md');
 const INDEX = read('./docs/ARCHITECTURE.md');
 
-/** Docs that are deliberately not in the index: the index itself, and the two the repo generates. */
+/** The one document deliberately not in the index: the index itself. */
 const INDEX_EXEMPT = new Set(['ARCHITECTURE.md']);
 
 const declaredIds = (/** @type {string} */ src, /** @type {RegExp} */ re) =>
@@ -1032,16 +1040,18 @@ test('every VAL-* and EXC-* id cited anywhere resolves to a declared row', () =>
         `only ${declared.size} ids declared — the row pattern has changed and this test is ` +
         'checking nothing');
 
-    const docs = [...LIVE_DOCS, './docs/VALIDATION_REGISTER.md', './docs/ARCHITECTURE.md',
-        './docs/MAINTENANCE_CALENDAR.md', './docs/AUTH_AND_SESSIONS.md', './docs/CALENDAR_DATA.md',
-        './.claude/rules/paycalc.md'];
-
+    // ANYWHERE: every document, module, rule and test, not a list of documents kept by hand — the runbook, the release
+    // plan and the code's own comments cite these too. `docs/archive/` is the past.
+    const files = repoFiles({ untracked: true }).filter(f => /\.(?:md|m?js|html|css|rules|ya?ml)$/.test(f) && !f.startsWith('docs/archive/'));
+    let cited = 0;
     /** @type {string[]} */ const dangling = [];
-    for (const doc of docs) {
-        for (const [, id] of read(doc).matchAll(/\b((?:VAL-[A-Z]+|EXC)-\d{3})\b/g)) {
-            if (!declared.has(id)) dangling.push(`${doc.replace('./', '')} cites ${id}`);
+    for (const f of files) {
+        for (const [, id] of read(`./${f}`).matchAll(/\b((?:VAL-[A-Z]+|EXC)-\d{3})\b/g)) {
+            cited++;
+            if (!declared.has(id)) dangling.push(`${f} cites ${id}`);
         }
     }
+    assert.ok(cited > 40, `only ${cited} citations read — the scan is wrong`);
     assert.deepEqual([...new Set(dangling)].sort(), [],
         'these citations resolve to nothing. Either the row was closed and its citations were not ' +
         'followed, or the id was mistyped:\n  ' + [...new Set(dangling)].join('\n  '));

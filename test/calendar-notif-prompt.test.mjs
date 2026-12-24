@@ -26,13 +26,14 @@ import { readFileSync } from 'node:fs';
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 let renewals = 0;
+/** Can this browser show notifications at all? */ let supported = true;
 /** What `enableNotifications` answers — notif.js's own states. @type {string} */
 let enableResult = 'on';
 let enables = 0;
 /** @type {Record<string, string>} */
 let store = {};
 mock.module('../notif.js', { namedExports: {
-    notifSupported: () => true,
+    notifSupported: () => supported,
     getNotifState: () => { renewals++; return Promise.resolve('on'); },
     enableNotifications: () => { enables++; return Promise.resolve(enableResult); },
 } });
@@ -58,7 +59,9 @@ globalThis.document = /** @type {any} */ ({ getElementById: (/** @type {string} 
 const notifChanged = (state) => { for (const f of docListeners['myb:notif-changed'] ?? []) f({ type: 'myb:notif-changed', detail: { state } }); };
 /** What the system's permission prompt answers. */
 let permissionAnswer = 'denied';
-globalThis.Notification = /** @type {any} */ ({ permission: 'default', requestPermission: async () => permissionAnswer });
+/** How often the system has been asked. */
+let asked = 0;
+globalThis.Notification = /** @type {any} */ ({ permission: 'default', requestPermission: async () => { asked++; return permissionAnswer; } });
 globalThis.requestAnimationFrame = /** @type {any} */ ((/** @type {Function} */ f) => setTimeout(f, 0));
 
 /** Has the install notice taken this visit's ask (install-prompt.js)? False unless a test says so. */
@@ -95,6 +98,8 @@ beforeEach(() => {
     enables = 0;
     enableResult = 'on';
     permissionAnswer = 'denied';
+    asked = 0;
+    supported = true;
     store = {};
     docListeners = {};
     els = freshEls();
@@ -237,6 +242,25 @@ describe('rule 2 — the prompt is offered to a member signed in by name, never 
         assert.equal(els.notifPrompt.style.display, '');
     });
 
+    test('a device whose owner said no in the browser\'s own settings is not offered it', async () => {
+        /** @type {any} */ (globalThis.Notification).permission = 'denied';
+        initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'named' });
+        await settle();
+        assert.equal(els.notifPrompt.style.display, '', 'a Turn on the browser would refuse');
+    });
+
+    // A plain iPhone Safari tab has no `Notification` at all: reading it throws, and takes the menu and the keyboard down with it.
+    test('a browser with no notifications: nothing is read, shown or thrown', async () => {
+        const had = globalThis.Notification;
+        delete /** @type {any} */ (globalThis).Notification;
+        supported = false;
+        try {
+            assert.doesNotThrow(() => initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'named' }));
+            await settle();
+            assert.equal(els.notifPrompt.style.display, '');
+        } finally { globalThis.Notification = had; }
+    });
+
     test('an answered device is never asked again', async () => {
         store[NOTIF_PROMPT_DONE] = '1';
         initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'named' });
@@ -244,7 +268,7 @@ describe('rule 2 — the prompt is offered to a member signed in by name, never 
         assert.equal(els.notifPrompt.style.display, '');
     });
 
-    test('× hides it and records the answer', async () => {
+    test('Not now hides it and records the answer', async () => {
         initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'named' });
         await settle();
         els.notifPromptDismiss.on.click();
@@ -305,6 +329,15 @@ describe('Enable is answered, not just acted on (cal-docs-5, whole-app review 10
         assert.equal(enables, 0, 'an unanswered permission must not try to subscribe');
     });
 
+    // An iPhone silently refuses a request made outside the tap, and Chrome shows it as a quiet icon.
+    test('the system is asked inside the tap itself, before anything is waited for', async () => {
+        initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'named' });
+        await settle();
+        const done = els.notifPromptEnable.on.click();
+        assert.equal(asked, 1, 'the permission request waited for something, and the tap no longer counted');
+        await done;
+    });
+
     test('granted but the subscription failed: nothing here records the answer', async () => {
         enableResult = 'off-lapsed';
         await tapEnable();
@@ -359,8 +392,8 @@ describe('Enable is answered, not just acted on (cal-docs-5, whole-app review 10
     });
 });
 
-// ── TURNED ON ELSEWHERE, AND NOT OFFERED ON THE MIRROR (owner decision) ─────────────────────────────
-describe('the strip follows the rest of the page, and the address it is on', () => {
+// ── TURNED ON ELSEWHERE (owner decision) ─────────────────────────────
+describe('the strip follows the rest of the page', () => {
     test('turned on by the drawer\'s bell in the same visit: the strip goes', async () => {
         initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'named' });
         await settle();

@@ -298,7 +298,7 @@ a token.
   the week note dropped beneath the widest month at 375px); the Calendar's header 22px, 20px on a phone
   (18px under 360px, 16px on its side); every page's header title 20px (15px to 480px, 22px from 768px);
   the day panel's shift line 21px (17.5px under 360px); the leave panel's title 20px; About's name
-  `--type-xl` (22px under 360px). **Measured and left:** card titles (above), the overlay title role
+  `--type-large`. **Measured and left:** card titles (above), the overlay title role
   (`.tips-lb-title`, notices, dialogs — a notice title wrapped at 20px) and the
   guides' 17px header title (two lines at 18px, 320 and 390px).
 
@@ -381,7 +381,7 @@ arrived. The navy header carries the app's name alone (one tile per page, owner,
 **A page's colour is declared ONCE** — three tokens in its own stylesheet's top-level `:root`:
 `--page-accent` (the colour), `--page-accent-ink` (text on it) and `--page-accent-text` (the colour as
 text on a pale tint of itself). The About badge and every chosen control read them; no page rule colours
-a badge. Admin declares gold like the rest; its drawer pill alone is navy with gold text. `page-identity-parity.test.mjs`
+a badge. Admin declares navy, as its drawer tile does. `page-identity-parity.test.mjs`
 requires the trio on every card page, refuses a page rule that colours a badge, and checks each page's
 colour against its drawer pill — the two hand-written places this identity lives.
 

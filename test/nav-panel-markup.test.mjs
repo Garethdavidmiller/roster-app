@@ -157,7 +157,7 @@ test('Reference: every guide with its line, counted for when it is folded — th
     const links = $$('#navGuidesList .nav-panel-link--guide');
     assert.deepEqual(links.map(a => a.getAttribute('href')), NAV_GUIDES.map(g => g.url));
     assert.deepEqual(links.map(a => a.getAttribute('data-open-id')), NAV_GUIDES.map(g => g.openId), 'a guide opened would be counted under nothing');
-    assert.deepEqual(links.map(a => a.querySelector('.nav-link-sub').textContent), NAV_GUIDES.map(g => g.sub));
+    assert.deepEqual(links.map(a => ['.nav-link-title', '.nav-link-sub'].map(c => a.querySelector(c).textContent)), NAV_GUIDES.map(g => [g.label, g.sub]));
     const rows = $$('#navGuidesList > li');
     assert.equal(rows.length, NAV_GUIDES.length + 2);
     assert.equal($('.nav-panel-guides-count').textContent, String(NAV_GUIDES.length + 2), 'the folded Reference states a stale count');

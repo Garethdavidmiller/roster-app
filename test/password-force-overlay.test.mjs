@@ -27,6 +27,8 @@ const KNOWN = 'myb_pw_own_known_' + MEMBER;
 /** What the status read answers ({} = still on the surname). @type {() => Promise<any>} */
 let statusImpl = async () => ({});
 let statusReads = 0;
+/** WHOSE status each read asked for, and whether it refused this device's offline copy. @type {{ member: string, opts: any }[]} */
+const statusAsked = [];
 /** What the password change answers. @type {() => Promise<any>} */
 let changeImpl = async () => ({ stamp: Promise.resolve(true) });
 /** @type {{ member: string, next: string }[]} */ const changes = [];
@@ -36,7 +38,7 @@ let changeImpl = async () => ({ stamp: Promise.resolve(true) });
 /** What the re-authentication answers. @type {() => Promise<void>} */
 let reauthImpl = async () => {};
 mock.module('../firebase-client.js', { namedExports: {
-    getPasswordStatus: async () => { statusReads++; return statusImpl(); },
+    getPasswordStatus: async (/** @type {string} */ member, /** @type {any} */ opts) => { statusReads++; statusAsked.push({ member, opts }); return statusImpl(); },
     changeOwnPassword: async (/** @type {string} */ member, /** @type {string} */ next) => { changes.push({ member, next }); return changeImpl(); },
     reauthenticateWithPassword: async (/** @type {string} */ member, /** @type {string} */ current) => { reauths.push({ member, current }); return reauthImpl(); },
 } });
@@ -71,7 +73,7 @@ beforeEach(() => {
     doc = document;
     Object.getPrototypeOf(document.createElement('form')).requestSubmit = function requestSubmit() { filed.push(this.id); };
     document.addEventListener('myb:password-set', (/** @type {Event} */ e) => { told.push(e.type); });
-    statusImpl = async () => ({}); statusReads = 0;
+    statusImpl = async () => ({}); statusReads = 0; statusAsked.length = 0;
     changeImpl = async () => ({ stamp: Promise.resolve(true) });
     changes.length = 0; reauths.length = 0; told.length = 0; filed.length = 0;
     authStatus = 'named'; locks = 0; unlocks = 0;
@@ -128,6 +130,15 @@ test('it opens as a modal dialog over the page, hides the sign-in card from a sc
     assert.equal($('loginOverlay').getAttribute('aria-hidden'), 'true', 'the sign-in card behind was still read out');
     assert.equal($('pwfUsername').value, MEMBER, 'the password manager would file the new password under nobody');
     assert.equal(locks, 1);
+    assert.deepEqual(statusAsked, [{ member: MEMBER, opts: { refuseCached: true } }], 'the step was decided on somebody else\'s status, or on an offline copy');
+});
+
+test('the form is the password manager\'s only: a submit is always cancelled, so it never leaves the page', async () => {
+    await open();
+    const submit = new Event('submit', { cancelable: true, bubbles: true });
+    $('pwfForm').dispatchEvent(submit);
+    assert.equal(submit.defaultPrevented, true);
+    assert.equal($('pwForceOverlay').classList.contains('visible'), true);
 });
 
 test('"Continue for now" closes it once: the card behind is given back, the scroll unlocked exactly once', async () => {
@@ -151,10 +162,13 @@ test('a password the rules refuse is said, the caret goes to the box it is about
     assert.match($('pwfError').textContent, /^Your new password must be at least \d+ characters\.$/);
     assert.equal($('pwfError').classList.contains('visible'), true, 'the message was written into a box that stays hidden');
     assert.equal(doc.activeElement?.id, 'pwfNew');
+    const marked = () => ['pwfNew', 'pwfConfirm', 'pwfCurrent'].filter(id => $(id).getAttribute('aria-invalid') === 'true');
+    assert.deepEqual(marked(), ['pwfNew'], 'the box the message is about is not marked for a screen reader');
     $('pwfNew').value = 'a-real-password-9'; $('pwfConfirm').value = 'a-real-password-8';
     $('pwfSave').dispatchEvent(new Event('click'));
     assert.equal($('pwfError').textContent, 'The two new passwords don’t match.');
     assert.equal(doc.activeElement?.id, 'pwfConfirm');
+    assert.deepEqual(marked(), ['pwfConfirm'], 'the mark did not move to the box the new message is about');
     await turns();
     assert.deepEqual(changes, [], 'a password the rules refuse was sent');
 });

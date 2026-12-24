@@ -36,9 +36,18 @@ import { domFrom, installDom } from './fake-dom.mjs';
 const committed = [];
 /** What the server holds now, by id — what a transaction reads. Defaults to what the review read. */
 const serverDocs = new Map();
-/** The records the week read returns. */
+/** Every record saved, in this week or any other: the read below hands back only what it was asked for. */
 /** @type {any[]} */ let weekRecords = [];
-/** @type {() => any} */ let getDocsImpl = () => ({ docs: weekRecords.map(r => snap(r)), metadata: { fromCache: false } });
+/** Every question the card asked of Firestore, as it was put. @type {any[]} */
+let asked = [];
+/** Answers as Firestore does: the records whose field is one of the values asked for, and no others. @param {any} q */
+const answerQuery = q => {
+    asked.push(q);
+    const [field, op, values] = q.where;
+    assert.equal(op, 'in', 'this fake answers an `in` query only');
+    return { docs: weekRecords.filter(r => values.includes(r[field])).map(r => snap(r)), metadata: { fromCache: false } };
+};
+/** @type {(q: any) => any} */ let getDocsImpl = answerQuery;
 /** Called as each batch or transaction commits; may throw. */
 /** @type {() => void} */ let commitHook = () => {};
 let minted = 0;
@@ -53,11 +62,15 @@ mock.module('../firebase-client.js', {
     namedExports: {
         db: null,
         COLLECTIONS: { overrides: 'overrides' },
-        collection: () => ({}),
-        query: () => null,
-        where: () => null,
-        getDocs: async () => getDocsImpl(),
-        doc: (/** @type {any} */ _db, /** @type {any} */ _col, /** @type {any} */ id) => ({ id: id ?? `new-${++minted}` }),
+        collection: (/** @type {any} */ _db, /** @type {string} */ name) => ({ name }),
+        query: (/** @type {any} */ col, /** @type {any} */ where) => ({ collection: col.name, where }),
+        where: (/** @type {any[]} */ ...args) => args,
+        getDocs: async (/** @type {any} */ q) => getDocsImpl(q),
+        // `doc(collection)` mints an id; `doc(db, name, id)` names one.
+        doc: (/** @type {any} */ a, /** @type {any} */ col, /** @type {any} */ id) => {
+            assert.equal(id === undefined ? a?.name : col, 'overrides', 'a roster record was addressed in another collection');
+            return { id: id ?? `new-${++minted}` };
+        },
         writeBatch: () => {
             /** @type {any[]} */ const ops = [];
             return {
@@ -83,9 +96,9 @@ mock.module('../firebase-client.js', {
 });
 
 /** What the card asked before letting a review go, and the answer it gets. */
-/** @type {any[]} */ const asked = [];
+/** @type {any[]} */ const confirms = [];
 let mayGo = true;
-mock.module('../overlay.js', { namedExports: { confirmDialog: async (/** @type {any} */ q) => { asked.push(q); return mayGo; } } });
+mock.module('../overlay.js', { namedExports: { confirmDialog: async (/** @type {any} */ q) => { confirms.push(q); return mayGo; } } });
 
 const card = await import('../operations-roster-upload.js');
 const { teamMembers, getBaseShift } = await import('../roster-data.js');
@@ -170,9 +183,9 @@ const deletes = () => ops().filter(o => o.op === 'delete').map(o => o.id);
 beforeEach(() => {
     ({ document: doc } = domFrom(CARD));
     restoreDom = installDom(doc);
-    committed.length = 0; serverDocs.clear(); weekRecords = []; minted = 0; sent = []; downloads = [];
+    committed.length = 0; serverDocs.clear(); weekRecords = []; minted = 0; sent = []; downloads = []; asked = [];
     commitHook = () => {};
-    getDocsImpl = () => ({ docs: weekRecords.map(r => snap(r)), metadata: { fromCache: false } });
+    getDocsImpl = answerQuery;
     for (const k of ['FileReader', 'fetch', 'CSS', 'URL', 'setTimeout']) savedGlobals[k] = /** @type {any} */ (globalThis)[k];
     const realSetTimeout = savedGlobals.setTimeout;
     Object.assign(globalThis, {
@@ -290,6 +303,28 @@ describe('Save sends exactly the ticked rows, as roster-import records', () => {
         assert.deepEqual(sets().map(r => [r.date, r.value]), [[TUE, NEW_TIME]]);
         assert.equal(committed[0].kind, 'tx', 'a part that deletes is a checked transaction');
         assert.match($('#rosterApplyFeedback').textContent, /^Done — 1 change applied to the roster\. 1 earlier entry for the same day also removed\.$/);
+    });
+});
+
+// WHAT IS ALREADY SAVED IS ASKED FOR BY THE WEEK'S OWN DATES (test audit, 24 Dec 2026). The fake Firestore answered the
+// same records whatever it was asked, so a card that asked for six of the seven days, or another week, passed every
+// test here, and would have written over a day somebody had entered by hand without ever seeing it.
+describe('the check of what is already saved', () => {
+    test('it asks the overrides for exactly the seven days of the week read', async () => {
+        await read(parseOf([row(A)]));
+        assert.deepEqual(asked, [{ collection: 'overrides', where: ['date', 'in', WEEK] }]);
+    });
+
+    test('a hand-made entry on any day of the week is met as a conflict, the first and the last as well as the middle', async () => {
+        // At a time nobody's base holds, so every one of them disagrees with the roster.
+        weekRecords = WEEK.slice(1).map((d, i) => manual(`hand-${i}`, A, d));
+        weekRecords.push(manual('hand-sun', A, SUN, { type: 'rdw' }));
+        // …and the Sunday after, which is not this week's: it must not be read as this Sunday's.
+        weekRecords.push(manual('next-sun', B, '2026-06-21', { type: 'rdw' }));
+        await read(parseOf([row(A, Object.fromEntries(WEEK.map(d => [d, NEW_TIME]))), row(B)]));
+        assert.deepEqual($$('.roster-change-conflict').map(r => r.dataset.key), WEEK.map(d => `${A.name}|${d}`));
+        assert.equal($('#rosterApplyBtn').textContent, 'Nothing to save', 'a day entered by hand would be written over');
+        assert.equal(sectionOf(B), null, 'another week\'s entry was read as this one\'s');
     });
 });
 
@@ -687,10 +722,10 @@ describe('a row the PDF’s own grid refused, and a read the breaker refuses', (
         test(`"${name}" asks before it throws away an answered review, and keeping it keeps every answer`, async () => {
             await read(parseOf([row(A, { [TUE]: NEW_TIME, [WED]: NEW_TIME })]));
             await tap(rowOf(A, WED).querySelector('.roster-tick'));
-            asked.length = 0; mayGo = false;
+            confirms.length = 0; mayGo = false;
             await tap($(button));
             mayGo = true;
-            assert.deepEqual(asked.map(q => q.title), ['Close this review?']);
+            assert.deepEqual(confirms.map(q => q.title), ['Close this review?']);
             assert.equal(sent.length, 1, 'kept, yet the roster was read again');
             assert.ok($('#rosterReviewSection').classList.contains('visible'));
             assert.equal(rowOf(A, WED).querySelector('.roster-tick').getAttribute('aria-pressed'), 'false');
@@ -702,9 +737,9 @@ describe('a row the PDF’s own grid refused, and a read the breaker refuses', (
 
     test('"Upload a different file" on a review nobody has answered clears the form and reads nothing, unasked', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
-        asked.length = 0;
+        confirms.length = 0;
         await tap($('#rosterCancelBtn'));
-        assert.deepEqual(asked, []);
+        assert.deepEqual(confirms, []);
         assert.equal(sent.length, 1);
         assert.ok(!$('#rosterReviewSection').classList.contains('visible'));
         assert.equal($('#rosterFileInput').files.length, 0);

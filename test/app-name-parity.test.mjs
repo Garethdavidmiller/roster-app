@@ -136,9 +136,11 @@ describe('"MYB" never names the app', () => {
     test('the iOS home-screen title is the one place the app may be MYB', () => {
         // Deliberately exempt and worth stating: the home-screen label has ~12 usable characters, so
         // "Marylebone Roster" truncates to something unrecognisable on the icon.
-        const idx = read('./index.html');
-        assert.match(idx, /apple-mobile-web-app-title/,
-            'the iOS home-screen title is gone — the icon label would fall back to the long name');
+        const pages = readdirSync(new URL('.', REPO_ROOT_URL)).filter(f => f.endsWith('.html') && !REDIRECT_PAGES.some(p => p.file === f) && f !== 'moved.html');
+        const labels = pages.map(f => [f, /<meta name="apple-mobile-web-app-title" content="([^"]*)">/.exec(pageBlockComments(read('./' + f)).replace(/<!--[\s\S]*?-->/g, ''))?.[1]]);
+        assert.ok(labels.length >= 12, `premise: the pages are read (${labels.length})`);
+        assert.deepEqual(labels.filter(([, l]) => l !== 'MYB Roster'), [],
+            'without it, or with a longer one, the icon label falls back to a name iOS cuts short');
     });
 
     test('every tab title names its page first and the app last, so two tabs never read the same', () => {

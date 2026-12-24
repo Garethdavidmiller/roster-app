@@ -31,6 +31,7 @@ let establishing = null;
 /** @type {any} */ let guardOpts = null;
 /** @type {any} */ let pwForceOpts = null;
 let oldAddressReads = 0;
+/** What the forced set-password step answers. @type {() => Promise<boolean>} */ let pwForceAnswer = async () => false;
 mock.module('../session.js', { namedExports: {
     getSession: () => session,
     ensureNamedSession: (/** @type {string} */ n) => { log.push(`ensure:${n}`); establishing = Promise.resolve(true); return establishing; },
@@ -52,7 +53,7 @@ mock.module('../login-overlay.js', { namedExports: {
     initLoginOverlay: (/** @type {any} */ o) => { card = o; log.push(`card:${o.pageLabel}`); },
     dismissLoginOverlay: () => log.push('dismiss'),
 } });
-mock.module('../password-force.js', { namedExports: { initPasswordForce: (/** @type {string} */ n, /** @type {any} */ o) => { pwForceOpts = o; log.push(`pwForce:${n}`); return Promise.resolve(false); } } });
+mock.module('../password-force.js', { namedExports: { initPasswordForce: (/** @type {string} */ n, /** @type {any} */ o) => { pwForceOpts = o; log.push(`pwForce:${n}`); return pwForceAnswer(); } } });
 mock.module('../old-address.js', { namedExports: { cameFromOldAddress: () => { oldAddressReads++; return null; } } });
 mock.module('../error-reporter.js', { namedExports: { initErrorReporter: () => log.push('errorReporter') } });
 mock.module('../usage-reporter.js', { namedExports: { recordUsage: (/** @type {string} */ p, /** @type {string} */ n) => log.push(`usage:${p}:${n}`) } });
@@ -98,10 +99,26 @@ describe('startPage — at load', () => {
     });
 
     test('an arrival through the old address is read on every page, signed out or not', () => {
-        const before = oldAddressReads;
-        session = null;
-        startPage(spec());
-        assert.equal(oldAddressReads, before + 1);
+        for (const s of [null, { name: 'A. Member' }]) {
+            const before = oldAddressReads;
+            session = s;
+            startPage(spec());
+            assert.equal(oldAddressReads, before + 1, s ? 'signed in' : 'signed out');
+        }
+    });
+
+    test('a set-password step that fails never becomes an unhandled rejection on the page', async () => {
+        /** @type {unknown[]} */ const unhandled = [];
+        const note = (/** @type {unknown} */ e) => { unhandled.push(e); };
+        process.on('unhandledRejection', note);
+        pwForceAnswer = async () => { throw new Error('the step failed'); };
+        try {
+            session = { name: 'A. Member' };
+            startPage(spec());
+            assert.ok(log.includes('pwForce:A. Member'), 'premise: the step was started');
+            await new Promise(r => setImmediate(r));
+            assert.deepEqual(unhandled, []);
+        } finally { process.off('unhandledRejection', note); pwForceAnswer = async () => false; }
     });
 
     test('signed out: the card, and nothing of the page or the session', () => {

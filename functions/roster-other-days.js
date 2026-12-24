@@ -15,17 +15,15 @@
  * The prompt asks the model to return the sentinel ("MEET" for MTG), so one this grammar did not know would turn every
  * meeting an obedient model returned into an UNREADABLE cell. roster-prompt-parity.test.mjs checks both sides.
  *
- * ── A MEETING IS ALWAYS A MEETING, TIMES AND ALL (owner decision) ──
- * "MTG should always be other (with the meeting flavour)." A time printed with it is the meeting's own and worth
- * keeping, in either order. Read whole, or else sent to review — never saved as a plain SHIFT with the meeting silently
- * gone.
- *
- * The other five carry no times on the roster, so a timed one goes to review in EITHER order ("TRG 08:00-16:00",
- * "08:00-16:00 TRG"), never as a plain shift. `namesOtherDay` is how `normaliseShift` refuses to keep the time and drop
- * the code.
+ * ── A TIME PRINTED WITH ONE IS KEPT, WHATEVER THE KIND (owner) ──
+ * "MTG should always be other (with the meeting flavour)", its times its own; and a CES training week printed "10:30-22:30
+ * TRG" reached the review five times over as a cell nobody could read (24 Dec 2026). So all six read alike
+ * (`timedOtherDay`): the code, one time range in either order and at most an RDW marker. Read whole, or else sent to
+ * review — never saved as a plain SHIFT with the code silently gone. `namesOtherDay` is how `normaliseShift` refuses
+ * to keep the time and drop the code.
  *
  * ── TRG AT THE END, ASSESSMENT AT THE START (owner, 24 Dec 2026) ──
- * With no time in it, a cell ending in TRG is a training day whatever comes before ("DISP TRG", "PIDD TRG"), and one
+ * Its time taken out, a cell ending in TRG is a training day whatever comes before ("DISP TRG", "PIDD TRG"), and one
  * starting with Assessment is an assessment day whatever follows ("Assessment See AB"). `wordyOtherDay`.
  */
 
@@ -45,35 +43,12 @@ const OTHER_DAY_ALIASES = {
 /** A bare Other-family cell: the flavour word, with an RDW marker on either side or neither. */
 const BARE_OTHER_DAY = /^(?:RDW\s+)?(TRG|TRAINING|TRAIN|IND(?:UCTION)?|ASSESS(?:MENTS?)?|TEAM(?:\s+DAYS?)?|UNION(?:\s+COURSE)?|MTG|MEET(?:INGS?)?)(?:\s+(RDW))?$/;
 
-/** The roster's words for a MEETING, as whole words, so `MEETS` is not one. Upper case only. */
-const MEETING_WORD = /\b(?:MTG|MEET(?:INGS?)?)\b/;
-
-/**
- * Read a MEETING cell that carries its times, in any order, as `MEET[" RDW"] HH:MM-HH:MM`. The cell must hold the
- * meeting word, one time range and at most an RDW marker, and nothing else.
- * @param {string} s  the cell, trimmed and upper-cased
- * @param {(h1: string, m1: string, h2: string, m2: string) => boolean} workedRange  normaliseShift's own time check
- * @returns {string|null}
- */
-function meetingWithTimes(s, workedRange) {
-    if (!MEETING_WORD.test(s)) return null;
-    let rest = s.replace(MEETING_WORD, ' ');
-    const time = rest.match(/(\d{1,2})[:.]?(\d{2})[\s\-–]+(\d{1,2})[:.]?(\d{2})/);
-    if (!time || !workedRange(time[1], time[2], time[3], time[4])) return null;
-    rest = rest.replace(time[0], ' ');
-    const rdw = /\bRDW\b/.test(rest);
-    if (rdw) rest = rest.replace(/\bRDW\b/, ' ');
-    if (rest.trim() !== '') return null;
-    const range = `${time[1].padStart(2, '0')}:${time[2]}-${time[3].padStart(2, '0')}:${time[4]}`;
-    return `MEET${rdw ? ' RDW' : ''} ${range}`;
-}
-
 /** A clock time, in any form a roster prints: "14:00", "14.00", "1400", "600". Never a duty code's number ("D123"). */
 const ANY_TIME = /\b(?:\d{1,2}[:.]\d{2}|\d{3,4})\b/;
 
 /**
  * A training or assessment day with other words in the cell (the header's last rule). Refused, so the admin decides,
- * where the cell holds a time or its other words name another kind of day ("AL TRG", "MTG TRG"). "SEE AB" is a person
+ * where a time is left in the cell or its other words name another kind of day ("AL TRG", "MTG TRG"). "SEE AB" is a person
  * to report to, so their initials are never read as a code.
  * @param {string} s  the cell, trimmed and upper-cased @returns {string|null}
  */
@@ -89,27 +64,44 @@ function wordyOtherDay(s) {
 }
 
 /**
- * The Other-family value this cell reads as, or null when it is not a clean Other-family cell.
+ * An Other-family cell that carries its times, in either order, as `FLAVOUR[" RDW"] HH:MM-HH:MM`: with the ONE range
+ * taken out, what is left must read as that day by itself, so a second time or a status code beside it refuses it.
  * @param {string} s  the cell, trimmed and upper-cased
- * @param {(h1: string, m1: string, h2: string, m2: string) => boolean} workedRange
+ * @param {(h1: string, m1: string, h2: string, m2: string) => boolean} workedRange  normaliseShift's own time check
  * @returns {string|null}
  */
-function readOtherDayCell(s, workedRange) {
+function timedOtherDay(s, workedRange) {
+    const time = s.match(/(?<!\d)(\d{1,2})[:.]?(\d{2})[\s\-–]+(\d{1,2})[:.]?(\d{2})(?!\d)/);
+    if (!time || !workedRange(time[1], time[2], time[3], time[4])) return null;
+    const day = untimedOtherDay(s.replace(time[0], ' ').replace(/\s+/g, ' ').trim());
+    return day && `${day} ${time[1].padStart(2, '0')}:${time[2]}-${time[3].padStart(2, '0')}:${time[4]}`;
+}
+
+/** A cell with no time in it, as the Other day it names, or null. @param {string} s @returns {string|null} */
+function untimedOtherDay(s) {
     const bare = s.match(BARE_OTHER_DAY);
     if (bare) {
         const flavour = OTHER_DAY_ALIASES[/** @type {keyof typeof OTHER_DAY_ALIASES} */ (bare[1].replace(/\s+/g, ' '))];
         const rdw = /^RDW\s/.test(s) || !!bare[2];
         return rdw ? `${flavour} RDW` : flavour;
     }
-    return meetingWithTimes(s, workedRange) ?? wordyOtherDay(s);
+    return wordyOtherDay(s);
 }
+
+/**
+ * The Other-family value this cell reads as, or null when it is not a clean Other-family cell.
+ * @param {string} s  the cell, trimmed and upper-cased
+ * @param {(h1: string, m1: string, h2: string, m2: string) => boolean} workedRange
+ * @returns {string|null}
+ */
+const readOtherDayCell = (s, workedRange) => untimedOtherDay(s) ?? timedOtherDay(s, workedRange);
 
 /** The first word of every Other-family label, as whole words — from the alias table, so there is no second list. */
 const OTHER_DAY_WORD = new RegExp(`\\b(?:${[...new Set(Object.keys(OTHER_DAY_ALIASES).map(k => k.split(' ')[0]))].join('|')})\\b`);
 
 /**
  * Does the cell NAME any Other-family day anywhere? `normaliseShift`'s trailing-content path asks, so that "06:00-14:00
- * TRG" goes to review rather than losing its code to leave a plain shift. A meeting read whole never reaches it.
+ * TRG CEA 3" goes to review rather than losing its code to leave a plain shift. One read whole never reaches it.
  * @param {string} s  upper-cased
  * @returns {boolean}
  */

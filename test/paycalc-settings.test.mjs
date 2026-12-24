@@ -189,7 +189,6 @@ describe('periodRate — the rate a payslip was PAID at', () => {
 describe('updateRateForPeriod — "current rate" only for the rate paid today', () => {
     const TY = (/** @type {string} */ l) => /** @type {any} */ (PERIOD_CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === l));
     const P = (/** @type {number} */ n) => /** @type {any} */ (getPeriods().find((/** @type {any} */ p) => p.num === n));
-    /** The label the field shows for payslip `n` of `year`, on day `now`. */
     /** Everything the rate field's painter wrote for payslip `n` of `year`, on day `now`. */
     const paintedAt = async (/** @type {Date} */ now, /** @type {string} */ year, /** @type {number} */ n) => {
         const { updateRateForPeriod } = await import('../paycalc-settings.js');
@@ -263,7 +262,7 @@ describe('getPensionDefault — delegates to getPensionForPeriod for a dated per
 // take-home by the whole contribution on every payslip she has not hand-edited, and it does so
 // silently — the figure looks exactly like everyone else's. Answering "£0" for somebody still IN
 // the scheme is the opposite error and would be spotted the same day, because the take-home would
-// be too high by the same £147.
+// be too high by the same contribution.
 //
 // These assert through `getPensionDefault` deliberately. It is the one function the field default,
 // calculate()'s fallback, the HPP estimate and the year summary all consult, so a case that passes

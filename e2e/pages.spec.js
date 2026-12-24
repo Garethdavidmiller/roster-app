@@ -596,18 +596,6 @@ test('the menu button ☰ takes a tap anywhere in a 44px square round its centre
     expect(skipped, 'premise: every app page showed its menu button to this member, and was measured').toEqual([]);
 });
 
-// ── THE APP'S NAME STAYS PUT ON A HOP (laptop polish, 13 Nov 2026) ──────────────────────────────────
-// Centred in the room its page's badge left, the name sat 16–43px left of the centre, by a different
-// amount on every page, so it moved on every hop, while the Calendar's title is centred. From 1024px,
-// where every page's header shares one band, it is centred on the header: measured against the WINDOW's
-// centre, so the Calendar is held to the same place. Below 1024px a page's header can be far narrower,
-// and centred there, large text ran into the badge; the second test holds that line.
-
-// ── BELOW 1024px EVERY SUB-PAGE IS ONE COLUMN (owner, 1 Dec 2026) ─────────────────────────────────
-// Settings and Overtime sat in a 560/600px column, Pay in 480/720px and the rest spanned the window, so
-// ☰ jumped by up to 120px on a hop. One token, `--sub-page-max-width` (shared.css), now sizes every
-// sub-page's column and its header; the Calendar keeps its own header (css-tokens.md).
-
 test('no card\'s chip covers its title in larger text, on any card page', async ({ page }) => {
     // A header's actions cluster (chip, `?`, arrow) keeps its width, so under a phone's larger text the
     // title block shrank beneath it: Settings' "🔑 Password" read "Pas" under "Using surname" at 320px
@@ -1139,8 +1127,8 @@ test.describe('touch-only on a touch screen', () => {
 
 // A SIGNED-OUT VISIT STILL TAKES AN UPDATE (whole-app review, Oct 2026). Pay, Trains and Overtime
 // registered the service worker only after their sign-in gate, so a release landing while somebody
-// sat on the sign-in screen left them working on the old release under the new worker. Operations
-// and Link Designer had the rule since v16.21; this asks it of every app page, so the next one cannot miss it.
+// sat on the sign-in screen left them working on the old release under the new worker. This asks it of
+// every app page, so the next one cannot miss it.
 test('every app page registers its service worker on a signed-out visit', async ({ page }) => {
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window); w.__swRegisters = 0;
@@ -1248,7 +1236,7 @@ const APP_URLS = APP_PAGES_LIST.map(p => p.url);
  * drawer's guide-search box alone would otherwise meet the floor on a page that had drawn nothing of
  * its own. So is anything the page hides ON PURPOSE, which has no box by design: a closed dialog's
  * contents, a `[hidden]` block, and anything under a `display: none` of the page's own. The one `display: none` that is NOT on
- * purpose is `.container`'s: Admin, Operations and Link Designer hide the whole page under it until
+ * purpose is `.container`'s: Admin and Operations hide the whole page under it until
  * `body.auth-ready` (shared.css), and a page in that state is exactly the one that was not laid out.
  * @param {import('@playwright/test').Page} page @param {string} selector
  * @returns {Promise<{ held: number, withBox: number }>}
@@ -1606,10 +1594,9 @@ const KNOWN_SMALL = {
 // of its own, so the label rescued nothing.
 //
 // A `<summary>` IS A CONTROL TOO (whole-app check, 10 Nov 2026): it is the button that opens its
-// `<details>`, and the selector never named it, so no fold in the app was measured. The walk reaches
-// the Link Designer check card's quiet fold; the others — Link Designer's compare fold,
-// Admin's save receipt, Operations' stack trace — appear only after a choice, a save or an error
-// that this walk does not make.
+// `<details>`, and the selector never named it, so no fold in the app was measured. No page opens with
+// one now: Admin's save receipt, and Operations' error details and leave-sheet folds, appear only after a
+// save, an error or an upload that this walk does not make. It holds the next one that is there from the start.
 test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile-chrome', 'a thumb, not a mouse');
     // It walks every control on several pages, so it needs ~32s on an idle runner — right on the

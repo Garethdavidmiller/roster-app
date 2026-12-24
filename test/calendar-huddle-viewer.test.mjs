@@ -24,6 +24,7 @@
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { resolveDocumentOpenUrl as realResolveDocumentOpenUrl } from '../storage-utils.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -41,11 +42,14 @@ mock.module('../firebase-client.js', {
             return () => { l.detached = true; };
         },
         resolveDocumentOpenUrl: (/** @type {any} */ a) => resolveOpen(a),
-        fetchSignedDocumentUrl: async () => null,
+        fetchSignedDocumentUrl: async (/** @type {string} */ kind) => signedFor(kind),
     },
 });
 /** Which url an Open tap resolves to — a fixed one unless a test needs the record's own. @type {(a: any) => any} */
 let resolveOpen = () => ({ url: 'https://firebasestorage.googleapis.com/v0/b/x/o/huddle.pdf' });
+/** The short-lived url the server mints for a KIND of document; none unless a test needs one. @type {(kind: string) => any} */
+let signedFor = () => null;
+/** Who is signed in, whose open is counted. @type {{ name: string }|null} */ let session = null;
 /** What the viewer asked of the history: each `history.back()` and each echo it claimed as its own. */
 /** @type {string[]} */ let historyCalls = [];
 /** The pop interceptors the viewer registered — a tap's `popstate` must be claimed, not read as Back. */
@@ -82,13 +86,16 @@ mock.module('../usage-reporter.js', { namedExports: { recordOpen: (/** @type {an
 // viewer settles it (calendar-documents.spec.js); here it records nothing, so the viewer's own behaviour is all that is read.
 const _noTiming = Object.freeze({ shown() {}, failed() {}, closed() {}, cancel() {} });
 mock.module('../perf-reporter.js', { namedExports: { startDocTiming: () => _noTiming, NO_DOC_TIMING: _noTiming } });
-mock.module('../session.js', { namedExports: { getSession: () => null } });
+mock.module('../session.js', { namedExports: { getSession: () => session } });
 /** Every date the viewer handed the ☰ menu (doc-dates.js), as [kind, date] (calendar audit T8). @type {any[][]} */
 let docDates = [];
+/** Every Huddle handed over to say whether the ☰ row can open it as a file (`recordHuddleForm`). @type {any[]} */
+let forms = [];
 mock.module('../doc-dates.js', { namedExports: {
     recordDocDate: (/** @type {any[]} */ ...a) => { docDates.push(a); },
-    recordHuddleForm() {},
-    huddleForDate: (/** @type {any} */ date) => date ?? null,
+    recordHuddleForm: (/** @type {any} */ h) => { forms.push(h); },
+    // The day a Huddle is FOR is doc-dates.test.mjs's rule; here it answers only when asked with all it needs.
+    huddleForDate: (/** @type {any} */ date, /** @type {any} */ at, /** @type {any} */ by) => (date ? [date, at, by].filter(Boolean).join(' ') : null),
 } });
 // THE SANITISER, faked as the identity so the body shows WHICH Huddle was drawn. Its dynamic import is
 // still a real one, so it supplies the asynchronous gap the real first load of DOMPurify has — the gap
@@ -126,6 +133,7 @@ async function startViewer(opts) {
 /** @type {any[][]} */ let windowOpenArgs;
 /** The "📄 Open Huddle" button — one element the viewer re-wires on each draw; its LAST listener is the one on screen. */
 /** @type {any} */ let openFileBtn;
+/** "↻ Try again", one element in the same way. @type {any} */ let retryBtn;
 
 function el() {
     const classes = new Set();
@@ -159,8 +167,8 @@ const textOf = (n) => (typeof n === 'string' ? n : `${n.textContent}${(n._kids ?
 const shown = () => [...body._prepended.map(textOf), body.innerHTML].join(' | ');
 
 function setupDOM() {
-    viewer = el(); body = el(); closeBtn = el(); statusLine = el(); openFileBtn = el();
-    const nodes = /** @type {Record<string, any>} */ ({ huddleViewer: viewer, huddleViewerBody: body, huddleViewerClose: closeBtn, huddleViewerStatus: statusLine, huddleOpenFileBtn: openFileBtn });
+    viewer = el(); body = el(); closeBtn = el(); statusLine = el(); openFileBtn = el(); retryBtn = el();
+    const nodes = /** @type {Record<string, any>} */ ({ huddleViewer: viewer, huddleViewerBody: body, huddleViewerClose: closeBtn, huddleViewerStatus: statusLine, huddleOpenFileBtn: openFileBtn, huddleRetryBtn: retryBtn });
     docListeners = {}; hashListeners = []; winListeners = {}; tabStore = new Map(); windowOpens = []; windowOpenArgs = [];
     /** @type {any} */ (globalThis).document = {
         getElementById: (/** @type {string} */ id) => nodes[id] ?? null,
@@ -216,7 +224,8 @@ const huddle = (/** @type {string} */ n) => ({ storageUrl: `https://firebasestor
 
 beforeEach(() => {
     listeners = []; historyCalls = []; interceptors = []; pendingFinishes = []; fadeCloses = false;
-    opens = []; sanitizeOptions = []; isTop = true; dismissals = 0; docDates = [];
+    opens = []; sanitizeOptions = []; isTop = true; dismissals = 0; docDates = []; forms = [];
+    signedFor = () => null; session = null;
     resolveOpen = () => ({ url: 'https://firebasestorage.googleapis.com/v0/b/x/o/huddle.pdf' });
     setupDOM();
 });
@@ -449,6 +458,23 @@ describe('cal-docs-10 · a tap made before the first answer is answered, and the
         await settle();
         assert.match(body.innerHTML, /Couldn’t load the Daily Huddle/, 'still "Loading…" when the wait should have ended');
         listeners[0].onData(huddle('late'), false);              // a late answer still replaces the message
+        await settle();
+        assert.ok(body.innerHTML.includes(READY));
+    });
+
+    test('Try again listens afresh, and its answer opens the Huddle', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        await startViewer({ docAccess: makeGate(true) });
+        await settle();
+        tapHuddle();
+        await settle();
+        listeners[0].onError(new Error('boom'));                 // the listener is dead: it will not retry itself
+        assert.match(body.innerHTML, /Couldn’t load the Daily Huddle/, 'a listener that failed left the tap on "Loading…"');
+        retryBtn._listeners.click.at(-1)();
+        await settle();
+        assert.match(body.innerHTML, /Loading…/);
+        assert.equal(listeners.length, 2, 'Try again asked nobody');
+        listeners[1].onData(huddle('monday'), false);
         await settle();
         assert.ok(body.innerHTML.includes(READY));
     });
@@ -1003,6 +1029,37 @@ describe('a new link to the same file does not redraw the Huddle', () => {
     });
 });
 
+// The mint answered null whatever it was asked, so nothing saw the short-lived link asked for the wrong document, or
+// thrown away. Driven through the REAL rule for which of the two links opens (storage-utils.js).
+describe('the short-lived link the server mints is the one Open opens', () => {
+    const SIGNED = 'https://storage.googleapis.com/myb-roster.appspot.com/huddles/MON.pdf?X-Goog-Expires=900';
+    /** Open MON.pdf's viewer and press Open; `minted` is what the server answers for the Huddle. @param {any} t @param {any} minted */
+    async function opened(t, minted) {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        resolveOpen = realResolveDocumentOpenUrl;
+        signedFor = (kind) => (kind === 'huddle' ? minted : { ...minted, url: `${SIGNED}&wrong=${kind}` });
+        await startViewer({ docAccess: makeGate(true) });
+        await settle();
+        listeners[0].onData(stored, false);
+        tapHuddle();
+        await settle();
+        openFileBtn._listeners.click.at(-1)();
+        return windowOpens.at(-1);
+    }
+    const stored = { ...huddle('MON'), storageUrl: 'https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/huddles%2FMON.pdf?token=perm' };
+    const live = { url: SIGNED, expiresAt: Date.now() + 10 * 60_000, fileType: 'pdf', storagePath: 'huddles/MON.pdf' };
+
+    test('asked for the Huddle, and opened; the open is counted against the signed-in member', async (t) => {
+        session = { name: 'Q. Example' };
+        assert.equal(await opened(t, live), SIGNED);
+        assert.deepEqual(opens, [['huddle', 'Q. Example']], 'the count leaves the admin out by this name');
+    });
+
+    test('a link minted for a DIFFERENT upload is passed over for this Huddle\'s own', async (t) => {
+        assert.equal(await opened(t, { ...live, storagePath: 'huddles/TUE.pdf' }), stored.storageUrl);
+    });
+});
+
 describe('the file opens in a tab of its own, with no way back to this page', () => {
     test('the Open button passes noopener', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -1109,11 +1166,12 @@ describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks
 
     test('a COLD tap the reader then repeats on the page is answered once — the decision does not redraw it', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
+        window.location.hash = '#huddle';                        // the cold tap…
         const { initHuddleViewer } = await freshViewer();
         /** @type {(v?: any) => void} */ let decide = () => {};
         initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(false), accessDecided: new Promise(r => { decide = r; }) });
         await settle();
-        tapHuddle();                                             // a tap on this load, before the decision
+        tapHuddle();                                             // …and one made on the page, before the decision
         assert.ok(body.innerHTML.includes(LOCKED));
         closeTap();                                              // closed, to reach the sign-in form
         decide();
@@ -1202,12 +1260,16 @@ describe('calendar audit T6–T10 · the guards that survived their mutations', 
         t.mock.timers.enable({ apis: ['setTimeout'] });
         await startViewer({ docAccess: makeGate(true) });
         await settle();
-        listeners[0].onData({ ...huddle('monday'), date: '2026-12-16' }, false);
-        assert.deepEqual(docDates, [['huddle', '2026-12-16']]);
+        // Uploaded the evening before by the feed: whose day it is takes the upload's time and sender too (`huddleForDate`).
+        const monday = { ...huddle('monday'), date: '2026-12-16', uploadedAt: 'T19', uploadedBy: 'feed' };
+        listeners[0].onData(monday, false);
+        assert.deepEqual(docDates, [['huddle', '2026-12-16 T19 feed']]);
         listeners[0].onData(null, true);                         // offline: the cache could not say
-        assert.deepEqual(docDates, [['huddle', '2026-12-16']], 'an empty cache wiped the menu\'s Huddle date');
+        assert.equal(docDates.length, 1, 'an empty cache wiped the menu\'s Huddle date');
+        assert.deepEqual(forms, [monday], 'nor may it say how the row opens');
         listeners[0].onData(null, false);                        // the server says there is none
         assert.deepEqual(docDates.at(-1), ['huddle', null]);
+        assert.deepEqual(forms, [monday, null]);
     });
 
     test('T9 · a carried tap keeps its own count: one counted before the reload is not counted again', async (t) => {

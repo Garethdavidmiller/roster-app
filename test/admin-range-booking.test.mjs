@@ -142,6 +142,10 @@ let _record = async () => ({ workingCount: 1 });
 /** Whether `isWorkingDate` is the real rule rather than `_restDays` (block H). */
 let _realWorkingDate = false;
 const { isWorkingDate: realIsWorkingDate } = await import('../al-entitlement.js');
+/** The stand-ins below answer for the member ON THE CARD alone (24 Dec 2026): they ignored the name they were asked
+ *  about, so a plan drawn from another member's records, or on another's authority, passed every case here. */
+/** @type {any} */ let _cardSelect = null;
+const onCard = (/** @type {string} */ name) => !!name && name === _cardSelect?.value;
 /** The member's overrides as `buildMemberDateMap` returns them — empty unless a test seeds one. */
 /** @type {Map<string, any>} */ let _ovMap = new Map();
 /** How many times the member's day map was built (block U: once per cache, not per hover). */
@@ -151,14 +155,14 @@ mock.module('../admin-overrides.js', {
     namedExports: {
         recordRangeOverrides: async (/** @type {any} */ payload) => { _writes.push(payload); return _record(); },
         formatDisplay: (/** @type {string} */ iso) => iso,
-        buildMemberDateMap: () => { _mapBuilds++; return _ovMap; },
+        buildMemberDateMap: (/** @type {string} */ name) => { _mapBuilds++; return onCard(name) ? _ovMap : new Map(); },
         // Rest days come from `_restDays` — unless a block asks for the REAL rule (block H), which
         // knows a Sunday is never worked; the stand-in would count every Sunday as a working day.
         isWorkingDate: (/** @type {any} */ m, /** @type {string} */ iso, /** @type {any} */ map) =>
             _realWorkingDate ? realIsWorkingDate(m, iso, map) : !_restDays.has(iso),
         isSaveInFlight: () => _otherSaveInFlight,
         setSaveInFlight: (/** @type {boolean} */ on) => { _lockCalls.push(on); },
-        hasOverrideAuthorityFor: () => _authority,
+        hasOverrideAuthorityFor: (/** @type {string} */ name) => _authority && onCard(name),
         // admin-al.js reads every override for its allowance check; block H wires the real card, and
         // block N seeds a full year (`_allOv`) so the check has something to stop.
         getAllOverrides: () => _allOv,
@@ -173,7 +177,7 @@ let _otherSaveInFlight = false;
  *  store itself pulls the gstatic SDK, so its one answer this module asks is stood in for. */
 let _authority = true;
 let _loadFailed = false;
-mock.module('../admin-override-store.js', { namedExports: { loadFailedFor: () => _loadFailed, DELETE_REFUSED: 'overrides/delete-refused' } });
+mock.module('../admin-override-store.js', { namedExports: { loadFailedFor: (/** @type {string} */ name) => _loadFailed && onCard(name), DELETE_REFUSED: 'overrides/delete-refused' } });
 
 // The RULE that decides which dates are written stays real; only the widget is stubbed.
 const { getDateRange: realGetDateRange } = await import('../admin-rangepicker.js?real');
@@ -211,7 +215,7 @@ const MEMBER = /** @type {any} */ (teamMembers.find(m => !m.hidden && !m.manager
 
 /** The member `<select>` the factory is handed. Not looked up by id — it is injected. */
 function memberSelect(/** @type {string} */ value) {
-    return /** @type {any} */ ({ value, options: [{ value, selected: false }] });
+    return (_cardSelect = /** @type {any} */ ({ value, options: [{ value, selected: false }] }));
 }
 
 /**
@@ -436,7 +440,7 @@ describe('a control that never comes back', () => {
     });
 
     test('while a save is HELD, a preview refresh does not re-arm Save, and a second tap writes nothing', async () => {
-        // v24.26. updatePreview runs on a swap answer, a date change and admin-app's _refreshAlPreview,
+        // v24.26. updatePreview runs on a date change and on the page's own refresh (admin-app.js),
         // and it set `disabled` from the form alone — so during a slow save Save came back live under
         // its "Saving…" label. The held save's documents are not in the cache yet, so a second tap
         // booked every day again: leave counted twice.
@@ -456,7 +460,7 @@ describe('a control that never comes back', () => {
         assert.equal(el('alSaveBtn').textContent, 'Record Annual Leave', 'and it recovers when the save lands');
     });
 
-    test('a save the range makes pointless leaves the button alive', async () => {
+    test('a save the range makes pointless puts the label back and keeps the range', async () => {
         // Every day in the range is a rest day: `workingCount` comes back 0, the write is a no-op,
         // and the range is deliberately KEPT so the admin can adjust it rather than re-enter it.
         const { section } = wire();
@@ -728,8 +732,8 @@ describe('the receipt names the rest days it left alone', () => {
     });
 
     test('a rest day is skipped unasked, NAMED in the receipt, and not written', async () => {
-        // Teeth: replacing `_showSaved(…, leftAlone)` with the old bare setStatus, or returning []
-        // from `_leftAloneLines`, fails here — the receipt is back to the count alone.
+        // Teeth: replacing `_showSaved(…, lines)` with the old bare setStatus, or an empty `leftAlone`
+        // from `_receipt`, fails here — the receipt is back to the count alone.
         const { work, rest } = /** @type {any} */ (pair);
         const { section } = wire(realAlCfg);
         setRange(section, work, rest);
@@ -840,6 +844,21 @@ describe('F. a save on a member whose records have not been read is refused, not
         await save();
         assert.equal(_writes.length, 0);
         assert.match(el('alFeedback').textContent, /Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again\./);
+    });
+
+    test('with no signal it says that, before Save and at it — not that a read is on its way', async () => {
+        const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+        Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
+        try {
+            const { section } = wire();
+            _authority = false;
+            setRange(section, '2026-10-05', '2026-10-07');
+            const line = "You’re offline, so this member’s saved changes can’t be checked — reconnect, then try again.";
+            assert.equal(el('alPreview').textContent, line);
+            await save();
+            assert.equal(el('alFeedback').textContent, `⚠ ${line}`);
+            assert.equal(_writes.length, 0);
+        } finally { if (was) Object.defineProperty(globalThis, 'navigator', was); else delete (/** @type {any} */ (globalThis)).navigator; }
     });
 
     test('once the read has landed, the same press books', async () => {
@@ -1367,7 +1386,7 @@ describe('O. the Absence card names a rest day it leaves as it is, and records n
         return el('sickPreview').innerHTML;
     };
 
-    test('premise: a working day followed by a rest day on some line', () => { assert.ok(found); });
+    test('premise: a working day followed by a rest day on some line', () => { assert.ok(found.work && found.rest); });
 
     test('the preview counts the working day only, and names the rest day left as it is', () => {
         const { work, rest } = /** @type {any} */ (found);
@@ -1877,5 +1896,122 @@ describe('U. the picker, the wait and the remembered member', () => {
         assert.deepEqual([select.value, opts.map(o => o.selected)], ['A. One', [true, false]]);
         createRangeBookingSection(/** @type {any} */ ({ ...base, memberSelect: select, lastMember: 'B. Two' }));
         assert.equal(opts[1].selected, true);
+    });
+});
+
+// V. A CHANGE OF DATES OR OF MONTH REACHES THE REST OF THE CARD (24 Dec 2026). Every case above hands the two cards inert
+// handles, so what a card does with a new range — take down its own over-allowance question, whose "Save anyway" would
+// otherwise book the NEW range unchecked, and redraw the figures and the list for the dates now on screen — could go.
+describe('V. the real cards, when the range or the month on show changes', () => {
+    /** @type {string[]} */ let did = [];
+    const note = (/** @type {string} */ what) => (/** @type {any[]} */ ...a) => { did.push([what, ...a].join(' ')); };
+    const deps = () => ({ alMember: memberSelect(MEMBER), sickMember: memberSelect(MEMBER), syncMemberDisplay() {}, syncSickMemberDisplay() {},
+        populateMemberDropdown() {}, lastMember: null, updateALBanner: note('banner'), updateALBookedBox: note('leave list'),
+        updateSickBookedBox: note('absence list'), refreshLeaveViews: note('everything'), setALPickerYear: note('year'), getCurrentUser: () => 'A. Admin',
+        showALConfirm() {}, hideALConfirm: note('hide'), showInChangeAShift() {}, showSuccess() {} });
+    const wired = (/** @type {string} */ prefix, /** @type {(d: any) => any} */ init) => {
+        for (const id of ['From', 'To', 'Preview', 'SaveBtn', 'Feedback']) el(prefix + id);
+        init(deps());
+        did = [];
+    };
+
+    test('Annual Leave: a new range hides its question, then redraws the banner and the list; so does a new year on the picker', () => {
+        wired('al', initALSection);
+        el('alFrom').value = '2026-10-05'; el('alTo').value = '2026-10-06';
+        for (const fn of el('alTo')._on.change ?? []) fn();
+        assert.deepEqual(did, ['hide', 'banner', 'leave list']);
+        did = [];
+        _pickerOpts.onViewYearChange(2027);
+        assert.deepEqual(did, ['year 2027', 'banner', 'leave list'], 'the year is recorded before anything is drawn for it');
+    });
+
+    test('Absence: a new range hides its question and redraws its list; it states no yearly figure, so it hears of no year', () => {
+        wired('sick', initSickSection);
+        el('sickFrom').value = '2026-10-05'; el('sickTo').value = '2026-10-06';
+        for (const fn of el('sickFrom')._on.change ?? []) fn();
+        assert.deepEqual(did, ['hide', 'absence list']);
+        assert.equal(_pickerOpts.onViewYearChange, undefined);
+    });
+});
+
+// W. WHAT ELSE A BOOKING DOES AND SAYS (24 Dec 2026). Each of these could go with this file green.
+describe('W. a range that is refused, a save that lands late, and a staged change it cleared', () => {
+    test('a range the card refuses says why, and cannot be saved', () => {
+        const { section } = wire({ cfg: { validateRange: () => 'Maximum range is 1 year.' } });
+        setRange(section, '2026-10-05', '2027-12-05');
+        assert.deepEqual([el('alPreview').className, el('alPreview').textContent, el('alSaveBtn').disabled],
+            ['al-preview error', 'Maximum range is 1 year.', true]);
+    });
+
+    test('a save that lands after the next range has been picked leaves that range, and the week on screen, alone', async () => {
+        const { section, calls } = wire();
+        setRange(section, '2026-10-05', '2026-10-06');
+        /** @type {(v: any) => void} */ let land = () => {};
+        _record = () => new Promise(r => { land = r; });
+        const pressed = save();
+        await new Promise(r => setImmediate(r));
+        setRange(section, '2026-11-02', '2026-11-03');   // the next booking, begun while the first is sending
+        land({ workingCount: 2 });
+        await pressed;
+        assert.deepEqual(_writes.map(w => w.dates), [['2026-10-05', '2026-10-06']], 'premise: the first range is what was saved');
+        assert.match(el('alFeedback').textContent, /Recorded 2 days/, 'and it says so');
+        assert.deepEqual([el('alFrom').value, el('alTo').value], ['2026-11-02', '2026-11-03'], 'the dates being picked were thrown away');
+        assert.deepEqual(calls.jump, [], 'and Change a Shift was moved');
+        assert.equal(calls.afterSave.length, 1, 'CONTROL: the figures are still redrawn');
+    });
+
+    test('a change staged in Change a Shift that the booking cleared is named — and when only part of the booking landed', async () => {
+        const line = 'Your unsaved change to Mon 5 Oct in Change a Shift was cleared, because that day has just changed. Set it again if you still want it.';
+        const a = wire();
+        setRange(a.section, '2026-10-05', '2026-10-06');
+        _record = async () => (/** @type {any} */ ({ workingCount: 2, sundayCount: 0, cleared: ['2026-10-05'] }));
+        await save();
+        assert.ok(el('alFeedback').textContent.includes(line), el('alFeedback').textContent);
+        mock.timers.tick(60_000);
+        assert.equal(el('alFeedback').className, 'feedback success', 'a line naming a lost change does not fade');
+
+        _els = {};
+        const b = wire();
+        setRange(b.section, '2026-10-05', '2026-10-06');
+        _record = async () => { throw Object.assign(new Error('boom'), { partialCommit: true, cleared: ['2026-10-05'] }); };
+        await save();
+        assert.match(el('alFeedback').textContent, /some days may already be saved/);
+        assert.ok(el('alFeedback').textContent.endsWith(line), el('alFeedback').textContent);
+    });
+});
+
+// X. THE LEAVE CARD'S WORDS FOR CHRISTMAS AND FOR A SPARE WEEK OVER NEW YEAR. The rules are the projection's
+// (admin-al-projection.test.mjs); that the REAL card says them was read by nothing in this lane.
+describe('X. the leave card names Christmas, and says what each year pays for a Spare week over New Year', () => {
+    beforeEach(() => { _realWorkingDate = true; });
+    const NY = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];
+    const QN = inventedCea(m => NY.every(d => getBaseShift(m, parseISODate(d)) === 'SPARE'));
+    onRosterForEachTest(QN);
+    const card = (/** @type {string} */ from, /** @type {string} */ to, /** @type {any[]} */ saved) => {
+        _allOv = saved; _ovMap = new Map(saved.map(o => [o.date, o]));
+        for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
+        initALSection(/** @type {any} */ ({ alMember: memberSelect(QN.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+            updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
+            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
+        el('alFrom').value = from; el('alTo').value = to;
+        for (const fn of el('alTo')._on.change ?? []) fn();
+        return el('alPreview').innerHTML;
+    };
+
+    test('Christmas Day and Boxing Day are named, never called rest days, and leave nothing to record', () => {
+        const html = card('2026-12-25', '2026-12-26', []);
+        assert.match(html, /<strong>No days<\/strong> of Annual Leave for .*\. Also: Christmas Day and Boxing Day, never counted$/);
+        assert.equal(el('alSaveBtn').disabled, true);
+    });
+
+    test('the Monday of a week whose Wednesday to Saturday are booked: a day from 2026, a day back to 2027, before and after', async () => {
+        // The four go in date order: Wed, Thu (2026), Fri, Sat (2027) before; Mon, Wed, Thu (2026) and Fri (2027) after.
+        const saved = NY.slice(2).map(date => ({ id: `x-${date}`, memberName: QN.name, date, type: 'annual_leave', value: 'AL', source: 'manual', createdAt: { seconds: 1_790_000_000 } }));
+        const html = card(NY[0], NY[0], saved);
+        assert.match(html, /<strong>1 day<\/strong> of Annual Leave/);
+        assert.match(html, /1 day from 2026, 1 day back to 2027/);
+        _record = async () => ({ workingCount: 1, sundayCount: 0 });
+        await save();
+        assert.equal(el('alFeedback').textContent, `✓ Recorded 1 day of Annual Leave for ${QN.name} — 1 day from 2026, 1 day back to 2027`);
     });
 });

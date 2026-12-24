@@ -16,10 +16,8 @@
    in that file still wins on equal specificity.
    ────────────────────────────────────────────────────────────────────────── */
 
-/* ── Shared brand typeface (v18.79) ───────────────────────────────────────
-   The guides don't import shared.css, so until now they fell back to the
-   system font stack while every app page renders Inter — the guides read
-   subtly off-brand next to the app. Same self-hosted variable woff2 the app
+/* ── Shared brand typeface ────────────────────────────────────────────────
+   The guides don't import shared.css. Same self-hosted variable woff2 the app
    uses (fonts/inter-latin.woff2 — origin-served, SW-precached, CSP-clean),
    declared here once for all five guide pages; each page's body uses
    var(--font-sans). Mirrors shared.css — update both together. */
@@ -37,7 +35,7 @@
    colours ever change. Page-specific :root blocks may reference these
    tokens freely without re-defining them. */
 :root {
-    /* PROSE WRAPPING, by engine (December 2026). `pretty` in Chrome moves a word or two so a paragraph does
+    /* PROSE WRAPPING, by engine. `pretty` in Chrome moves a word or two so a paragraph does
        not end on one; Safari's evens out EVERY line, and on an iPhone that set a paragraph 60–80px
        short of the card's edge. So Safari wraps normally. `hanging-punctuation` is the question because
        only Safari's engine (WebKit) has it, on the phone and the desktop alike: Chrome and Firefox do not. */
@@ -48,18 +46,14 @@
     --navy-mid:  #0a2d52;   /* mid-navy tint, used by guide + paycalc-guide */
     --gold:      #f5c800;   /* = --accent-gold       */
     --white:     #fff;      /* white, for the page sheets' cards and the print notice's words — the shell owns it as the guides load no app tokens */
-    --scroll-thumb: #cfd4dc; /* the thin scrollbar thumb (v23.50) — the guides load no app tokens */
-    --placeholder:  #5f6672; /* placeholder text (v23.51) — the job --text-light does in the app. Measured on the FIELD, not on white:
-                                5.20:1 on the FIP finder's #f0f3f7 fill and 5.78:1 on white (floor 4.5:1). #6b7280 measured 4.83:1 on
-                                white and 4.34:1 on the fill the finder took in v25.84 — and axe does not measure a placeholder, so
-                                guide-colour-parity.test.mjs does, against every guide field fill (bug and regression check, 13 Nov 2026) */
+    --scroll-thumb: #cfd4dc; /* the thin scrollbar thumb — the guides load no app tokens */
+    --placeholder:  #5f6672; /* placeholder text — the job --text-light does in the app. Measured on the FIELD, not on white:
+                                5.20:1 on the FIP finder's #f0f3f7 fill and 5.78:1 on white (floor 4.5:1). axe does not measure a
+                                placeholder, so guide-colour-parity.test.mjs does, against every guide field fill */
     --info-bg:   #eef4ff;   /* blue tint used for .info boxes in guide + paycalc-guide */
-    --rule:      #d6dce5;   /* the section headings' hairline (v25.84) — it shows on both guide grounds */
+    --rule:      #d6dce5;   /* the section headings' hairline — it shows on both guide grounds */
 
-    /* THE GUIDES' ONE PALETTE (owner, Nov 2026). The Railcard, Rangers and FIP guides each declared these in
-       their own :root, and the copies had drifted (FIP's --light was #666666 to the others' #6b6b6b, its
-       --red-bdr #f5c0c0 to the Rangers' #f3bcbc) on pages read minutes apart. One set now, at the Railcard's
-       values; a page declares only what is its own. The two DOCUMENT guides keep their own greys
+    /* THE GUIDES' ONE PALETTE (owner, Nov 2026): a page declares only what is its own. The two DOCUMENT guides keep their own greys
        (guide-doc.css restates --text/--mid/--light/--border for their denser two-column sheets) and call
        their card fill --card-fill, so --bg means the page ground on every guide. */
     --text:      #1a1a2e;
@@ -77,14 +71,12 @@
     --red:       #c62828;
     --red-bg:    #ffebee;
     --red-bdr:   #f3bcbc;
-    /* A guide card's lift: a tight contact line and a soft ambient, the app's card depth. It was typed out on
-       nine rules across three stylesheets, one of them with a 12px blur where the rest had 10px. */
+    /* A guide card's lift: a tight contact line and a soft ambient, the app's card depth. */
     --shadow-card: 0 1px 2px rgba(0, 30, 60, 0.05), 0 3px 10px rgba(0, 30, 60, 0.07);
 
     /* THE GUIDES' THREE TEXT SIZES (v26.24, owner, 16 Nov 2026) — the app's own body, label and small
        steps (shared.css `--type-body` / `--type-label` / `--type-small`), under the same names because
-       they ARE the same scale: a guide is read by the people who use the app, minutes apart. Before,
-       each guide had its own sizes, 10.5px to 15px, and four of the five read smaller than the app.
+       they ARE the same scale: a guide is read by the people who use the app, minutes apart.
        Each page's stylesheet applies them ON SCREEN ONLY, in one block at its end, so every printed
        sheet keeps the sizes it was composed at (the Staff Guide prints one sheet with a few pixels to
        spare). What keeps its own size: labels, pills and tags, the app's controls drawn on the page,
@@ -100,9 +92,7 @@
    The `only` keyword forbids a conforming browser from algorithmically inverting the off-white
    surfaces. Mirrors shared.css:`html { color-scheme: only light }`.
 
-   `text-size-adjust` mirrors the OTHER root declaration the guides were missing (v22.13): shared.css
-   sets it for the app pages, and the guides had nothing, so the pair that travels together
-   had come apart. 100% rather than `none` — it stops a browser inflating text on its own while
+   `text-size-adjust` mirrors shared.css's too. 100% rather than `none` — it stops a browser inflating text on its own while
    leaving the reader's own font-size preference working. With `width=device-width` Chrome should not
    autosize anyway, so this is the belt to that braces rather than a live fix. */
 html { color-scheme: only light; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -117,17 +107,14 @@ html { color-scheme: only light; -webkit-text-size-adjust: 100%; text-size-adjus
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 /* A form control takes the browser's own font, not the page's: the FIP country finder's clear ✕ was Arial.
-   The same rule as shared.css's, restated for the reason `--scroll-thumb` is (whole-app review, Nov 2026). */
+   The same rule as shared.css's, restated for the reason `--scroll-thumb` is. */
 button, input, select, textarea { font-family: inherit; }
 
-/* ── ONE section heading, on all five guides (v25.84) ────────────────────────────────────────────
-   Three had grown up: the document guides' gold dash with a hairline after it (the hairline was the
-   page's own colour, so it never showed); the Railcard and FIP guides' hairline with a short gold bar
-   under it; and the Rangers guide's grey words with no gold at all, on the page meant to be a dialect
-   of the Railcard one. Every <h2> in a guide is a section heading — scripts/guide-index-lib.mjs refuses
+/* ── ONE section heading, on all five guides ──────────────────────────────────────────────────────
+   Every <h2> in a guide is a section heading — scripts/guide-index-lib.mjs refuses
    one without an id, because the chips and the search land on them — so the element is the selector,
    and a page sets only its margins (guide-doc.css takes the lot back off its banner title).
-   THIS IS NOW THE PAPER HEADING. On screen Satin (the end of this sheet) hides the dash and the hairline and
+   THIS IS THE PAPER HEADING. On screen Satin (the end of this sheet) hides the dash and the hairline and
    draws a hairline ABOVE each heading after the first instead; on paper the dash and the hairline below
    are drawn, the dash recoloured navy (the paper block at the end). Navy words; before them the dash; after
    them a hairline to the edge, kept to at least 24px so a heading long enough to wrap still has one. The
@@ -143,27 +130,23 @@ h2 {
 h2::before { content: ""; flex: 0 0 14px; border-top: 3px solid var(--gold); border-radius: 2px; }
 h2::after  { content: ""; flex: 1 0 24px; border-top: 1px solid var(--rule); }
 
-/* ── ONE sub-heading, on screen (v26.24) ─────────────────────────────────────────────────────────
-   Two guides have an <h3>: the Rangers guide's notes (13px at 800) and the FIP guide's "What you get"
-   cards (14px at 700, in the text colour). On screen both are the app's card title (shared.css
+/* ── ONE sub-heading, on screen ───────────────────────────────────────────────────────────────────
+   Two guides have an <h3>: the Rangers guide's notes and the FIP guide's "What you get" cards. On screen both are the app's card title (shared.css
    `.card-header h2`): the body size, 700, navy, a hair tight. A page rule sets only an h3's layout; its
    paper sizes live in that page's print block, so a printed sheet is unchanged. */
 @media screen {
     h3 { font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; color: var(--navy); font-size: var(--type-body); }
 }
 
-/* ── ONE link, on all five guides (v25.84) ───────────────────────────────────────────────────────
+/* ── ONE link, on all five guides ────────────────────────────────────────────────────────────────
    A link in the text reads as the app's do (css-tokens.md → "A link in prose"): navy at 600, its
-   underline a soft tint of the link's own colour, gold under a mouse. The document guides and FIP each
-   kept a copy of this; the Railcard guide turned its links amber under a mouse; the Rangers guide had
-   none. No page recolours it — the Railcard's amber callouts and FIP's grey disclaimer did, and lost
-   it (Nov 2026); the underline is tinted from currentColor, so it follows the link's navy. */
+   underline a soft tint of the link's own colour, gold under a mouse. No page recolours it;
+   the underline is tinted from currentColor, so it follows the link's navy. */
 a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
 @media (hover: hover) and (pointer: fine) {
     a:hover { text-decoration-color: var(--gold); }
 }
-/* …and one keyboard ring (Nov 2026). A plain link in the text showed the browser's own ring — a blue or
-   black halo by engine — where every classed control on the guides draws the navy 2px one. At ZERO
+/* …and one keyboard ring, the navy 2px one every classed control on the guides draws. At ZERO
    specificity, so a control with a ring of its own (`.chip`, `.btn-back` on the navy header, the FIP
    chips and buttons) still draws that one. */
 :where(a:focus-visible) { outline: 2px solid var(--navy); outline-offset: 2px; border-radius: 2px; }
@@ -183,19 +166,17 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     position: sticky;
     top: 0;
     z-index: 10;
-    /* The rule under the header is PAPER's (v18.79): Satin draws none on screen (`border-bottom: 0`), and the
+    /* The rule under the header is PAPER's: Satin draws none on screen (`border-bottom: 0`), and the
        paper block at the end recolours this one navy under the printed title banner. */
 }
 /* The printed title banner's words: the `.sp-gprint` copy of the title block, which shows only on paper. */
 .page-header h1   { font-size: 17px; font-weight: 700; }
-/* text-wrap: balance (v18.82) — a wrapping subtitle splits evenly instead of stranding a short
+/* text-wrap: balance — a wrapping subtitle splits evenly instead of stranding a short
    orphan ("… Chiltern staff / · July 2026") on its own line. No effect when it fits one line. */
 .page-header .sub { font-size: 12px; opacity: 0.65; margin-top: 2px; text-wrap: balance; }
 
 /* The ‹ and the ⤓: what they DO, here; what they look like, in Satin's block at the end (the ‹ a 40px circle on the
-   navy header, the ⤓ a 36px circle in the light door), with each one's hover and the ⤓'s focus ring. The white
-   header-button recipe these rules once drew (a 22px ←, a "⤓ PDF" button with a white edge, a gold hover on the
-   ←) was outranked by Satin on every guide from v29.24 and is gone (guides check, 16 Dec 2026). */
+   navy header, the ⤓ a 36px circle in the light door), with each one's hover and the ⤓'s focus ring. */
 .btn-back {
     text-decoration: none;
     touch-action: manipulation;
@@ -216,8 +197,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     min-height: 0;
 }
 /* The ‹ sits on the navy header, so its ring is white (css-tokens.md → `--focus-outline-light`). No corner of its own:
-   a 4px one here, at (0,2,0), squared Satin's round ‹ the moment it took focus (guides check, 16 Dec 2026); the ring
-   follows the circle. */
+   the ring follows the circle. */
 .btn-back:focus-visible {
     outline: 2px solid rgba(255, 255, 255, 0.85);
     outline-offset: 2px;
@@ -231,12 +211,12 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     -webkit-tap-highlight-color: transparent;
 }
 
-/* ── "Printing isn’t available here" (v24.61, iOS 27 audit A1) ────────────────────────────────
+/* ── "Printing isn’t available here" ──────────────────────────────────────────────────────────
    Shown by guide-print.js under the door's ⤓ (under the header on a page with no door) when ⤓ is tapped
    in a home-screen app on iOS 27, where window.print() silently does nothing. An inline status line
    rather than a dialog because the guides load no overlay machinery; the button is the one tap that
-   fixes it. Not straight under the header: Satin's navy corners hang 24px below it and drew over the
-   strip's first line (guides check, 16 Dec 2026). */
+   fixes it. Not straight under the header: Satin's navy corners hang 24px below it and would draw over the
+   strip's first line. */
 .print-unavailable {
     margin: 0;
     padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
@@ -259,17 +239,17 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     touch-action: manipulation;
 }
 /* Navy, as the shell's other light-surface rings are (`.chip`, `.guide-back-link`): the strip is a pale blue,
-   and gold on it measured 1.45:1, under the 3:1 a focus ring needs (whole-app review, Nov 2026). It sits 2px
+   and gold on it measured 1.45:1, under the 3:1 a focus ring needs. It sits 2px
    off the navy button, so the strip's own blue is what separates the two. */
 .print-unavailable-open:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
-/* About 32px tall on a mouse; a thumb gets 44px, after the base rule (whole-app review, 24 Nov 2026). */
+/* About 32px tall on a mouse; a thumb gets 44px, after the base rule. */
 @media (pointer: coarse) { .print-unavailable-open { min-height: 44px; } }
 
 /* ── The source banner (Railcard, Rangers and FIP) ──────────────────────────────────────────────
    The amber strip a page with a provisional claim carries between its header and its chip bar,
    outside <main> so it cannot be scrolled past before the first card, and so it prints. Amber, not
    red: nothing on the page is WRONG, and a red banner would teach staff to disregard the page rather
-   than to check it. It was three copies of one recipe; each page keeps only its print treatment.
+   than to check it. Each page keeps only its print treatment.
    Each side takes its own safe-area inset. 728 = the 760px column less its 16px sides, so the words
    start where the chips and the text do. Its paragraphs keep the reset's zero block margins — never
    `margin: 0`, which would undo the centring. On screen Satin draws it as a sunken box, which from
@@ -285,13 +265,10 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
    still take the next line, as a month and its year do elsewhere only by `&nbsp;`. */
 .keep-range { white-space: nowrap; }
 
-/* ── Footer back link (shared, polish round 2) ──────────────────────────────────────────────────
+/* ── Footer back link (shared) ─────────────────────────────────────────────────────────────────
    The last thing on the railcard, rangers and FIP guides: "← Back to calendar", pointing at `./`
-   like the header arrow (`.claude/rules/guide-pages.md` → the back buttons). It was three
-   different links — railcard centred, regular weight, no underline and 38px tall; rangers left and
-   bold; FIP a full-width text button reading "Back to roster" above the disclaimer. One recipe now,
-   defined once. Centred under the page's closing note, and `fit-content` so the tap area is the
-   link rather than the whole row. 44px tall is the touch target (it measured 38 on railcard). The
+   like the header arrow (`.claude/rules/guide-pages.md` → the back buttons). Centred under the page's closing note, and `fit-content` so the tap area is the
+   link rather than the whole row. 44px tall is the touch target. The
    staff and pay-calculator guides close with a `.guide-footer` credit line instead and have none. */
 .guide-back-link {
     display: flex;
@@ -308,9 +285,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     touch-action: manipulation;
 }
 .guide-back-link:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; border-radius: 3px; }
-/* One hover too (whole-app review, Nov 2026): each page's own `a:hover` reached the link — amber words on
-   Railcard, a gold underline on FIP, nothing on Rangers. FIP's is the one kept: the words stay navy, and
-   the underline takes the shell's gold, the header ←'s hover. (0,2,0) outranks a page's `a:hover`. */
+/* One hover too: the words stay navy, and the underline takes the shell's gold. */
 @media (hover: hover) and (pointer: fine) {
     .guide-back-link:hover { text-decoration-color: var(--gold); }
 }
@@ -329,8 +304,8 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
 :where([id]) { scroll-margin-top: 90px; }
 @media (max-width: 359px) { :where([id]) { scroll-margin-top: 136px; } }
 
-/* ── Section chip-bar (shared v17.72) ────────────────────────────────────────
-   Sticky quick-nav on all five guides (the two document guides since v25.80). Here: its place, its
+/* ── Section chip-bar (shared) ───────────────────────────────────────────────
+   Sticky quick-nav on all five guides. Here: its place, its
    stickiness and its wrapping, which hold on every guide. Its look — the bar's ground and hairline, the
    chips' sunken fill, edge and corner, the chosen chip — is Satin's, at the end of this sheet. The bar is
    hidden on paper. */
@@ -345,16 +320,13 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     scrollbar-width: none;
 }
 .chip-bar::-webkit-scrollbar { display: none; }
-/* With no script the bar is not sticky (whole-app fix, 10 Nov 2026). Its `top` above is a guess the page's
-   script replaces with the measured header, and stuck at the guess the bar sat under the header's last
-   24–41px at 360–390px. No one figure fits every header (78px on FIP, 95px on Railcard and Rangers there,
-   up to 138px at 320px): one taller than FIP's pushes that bar, which sits straight under its header, down
-   over the page. With no script the chips do nothing either, so the bar keeps its place in the page. An
+/* With no script the bar is not sticky: its `top` above is a guess the page's script replaces with the measured header,
+   and larger text makes any one guess wrong. With no script the chips do nothing either, so the bar keeps its place in the page. An
    engine without the `scripting` feature drops the rule and keeps the guess. */
 @media (scripting: none) {
     .chip-bar { position: static; }
 }
-/* The chips start where the text starts (polish round 2). The bar is full-bleed and the content
+/* The chips start where the text starts. The bar is full-bleed and the content
    column is not: every chip-bar guide centres a 760px column with 16px of inner padding, so at 1280
    the first chip sat at x=12 and the first line of text at x=276 — the quick-nav read as belonging
    to the window edge rather than to the page it navigates. From 800px the bar's inline padding is
@@ -367,9 +339,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
         padding-left:  max(12px, env(safe-area-inset-left),  calc((100% - 760px) / 2 + 16px));
         padding-right: max(12px, env(safe-area-inset-right), calc((100% - 760px) / 2 + 16px));
     }
-    /* …and so does the header above it (desktop audit, Nov 2026): the ‹ sat at the window's edge — at
-       x=16 over text starting at x=596 at 1920 — so it read as the browser's rather than the page's.
-       The navy band stays full-bleed; only its contents move in, to the same column edge as the chips
+    /* …and so does the header above it, so the ‹ reads as the page's and not the browser's. The navy band stays full-bleed; only its contents move in, to the same column edge as the chips
        and the text. Phones are untouched (`max()` keeps 16px). The two document guides' `.page`
        (guide-doc.css) is the same 760/16 column. */
     .page-header {
@@ -377,7 +347,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
         padding-right: max(16px, env(safe-area-inset-right), calc((100% - 760px) / 2 + 16px));
     }
 }
-/* A bar too long for its window WRAPS instead of scrolling, from 641px (v25.80). The Staff Guide's 11
+/* A bar too long for its window WRAPS instead of scrolling, from 641px. The Staff Guide's 11
    chips need about 1,100px and the Pay Calculator Guide's 9 about 910px. On a phone the row scrolls
    under a thumb, as every guide's does, but on a desktop the bar hides its scrollbar, so a mouse would
    never learn a chip past the edge existed — and a section nobody can discover is the failure the
@@ -400,9 +370,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     .chip-bar { flex-wrap: wrap; }
 }
 /* What a chip DOES on every guide; what it LOOKS like — the sunken fill, the hairline edge, the 12px corner, the chosen
-   chip, the press and the hover — is Satin's, at the end of this sheet. The gold chosen chip, its gold press and its
-   navy-edged hover that stood here were outranked by Satin on every guide from v29.24, and took the hover with them
-   (guides check, 16 Dec 2026: a mouse got no change at all over an unchosen chip). */
+   chip, the press and the hover — is Satin's, at the end of this sheet. */
 .chip {
     flex-shrink: 0;
     font-family: inherit;
@@ -411,8 +379,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     /* `color` eases WITH the fill (css-tokens.md → "A colour may not transition independently of the ground
-    behind it"): a chosen chip once turned navy with white words, and with only the fill eased the words
-    were white on a still-white chip for part of the 150ms. */
+    behind it"). */
     transition: background 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s;
     min-height: 34px;
     min-width: 44px;
@@ -428,7 +395,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
 .chip:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 /* THE CHOSEN SECTION IS MARKED BY `aria-current`, set by guide-chips.js on a tap, a link or the scroll; Satin draws it
    (a breath of navy with a navy ring and navy words) and e2e/guides.spec.js reads it off all five.
-   …AND UNDER WINDOWS HIGH CONTRAST, A RING (bug and regression check, 13 Nov 2026). A forced-colours theme
+   …AND UNDER WINDOWS HIGH CONTRAST, A RING. A forced-colours theme
    repaints every fill as Canvas, so the tint went and the chosen chip painted exactly like the ones beside it.
    The app's rule for this is in shared.css (A CHOSEN CONTROL IN A FORCED-COLOURS THEME), and the guides load
    none of shared.css, so the shell states the same two lines for the one chosen control a guide has: a 2px
@@ -440,7 +407,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     .chip[aria-current]:focus-visible { outline: 6px double Highlight; outline-offset: -2px; }
 }
 
-/* ── Touch targets without a taller chrome (v24.30 polish pass) ─────────────────────────────────
+/* ── Touch targets without a taller chrome ──────────────────────────────────────────────────────
    Under the 44px touch target, on the two controls a reader uses most: the ⤓ is a 36px circle in the
    door and every section chip 34px tall (Satin, the end of this sheet). Making them TALLER would grow
    the door and the sticky stack, which the guide rules already call an accepted cost on a small phone,
@@ -448,7 +415,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
    vertically. The ⤓ gets 36 + 2×8 = 52 by 44 (its `::before` adds 4px all round for a mouse too). A
    chip may only use the chip-bar's own padding — the bar scrolls horizontally, so it clips anything
    past its box — which gives 34 + 7 + 8 = 49. Coarse pointers only; a mouse needs none of it and
-   hover is unaffected. (The figures were 54×29 and 27px before Satin, v24.30.) */
+   hover is unaffected. */
 @media (pointer: coarse) {
     .btn-pdf, .chip { position: relative; }
     .btn-pdf::after { content: ""; position: absolute; inset: -8px -4px; }
@@ -461,11 +428,10 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
    pay-calculator guides mark .page-header .no-print and print their own in-document
    banner, so these rules are inert there. Hiding the buttons + chip-bar is safe everywhere. */
 /* Satin's door (`.sp-gdoor`, each guide's markup: the guide's tile, title and question) is screen furniture: printed, it
-   pushed the Staff & Admin Guide onto a third sheet. Paper keeps the guide's own printed banner (10 Dec 2026). */
+   pushes the Staff & Admin Guide onto a third sheet. Paper keeps the guide's own printed banner. */
 @media print { .sp-gdoor { display: none !important; } }
 /* …and the masthead Satin builds in the header is screen furniture too: on paper the header prints the guide's own title
-   block, which each guide's markup keeps as a copy (`.sp-gprint`, hidden on screen), not the app's name and icon (the Satin
-   check, 11 Dec 2026: the Railcard, Rangers and FIP guides printed "Marylebone Roster" over a 192px icon). */
+   block, which each guide's markup keeps as a copy (`.sp-gprint`, hidden on screen), not the app's name and icon. */
 .sp-gprint { display: none; }
 @media print {
     .page-header .sp-gprint { display: block; }
@@ -482,7 +448,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     .btn-back, .btn-pdf, .chip-bar, .guide-back-link, .print-unavailable { display: none !important; }
 }
 
-/* Scrollbars in the app's idiom (v23.50) — the same thin, trackless bar shared.css gives the app
+/* Scrollbars in the app's idiom — the same thin, trackless bar shared.css gives the app
    pages, restated here because the guides deliberately load none of the app's stylesheets. The
    `.chip-bar` keeps its own `scrollbar-width: none` above: a class outranks the universal rule. */
 * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
@@ -490,7 +456,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background-color: var(--scroll-thumb); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
 
-/* ── SELECTION, PLACEHOLDER AND CARET (v23.51) ──────────────────────────────────────────────────
+/* ── SELECTION, PLACEHOLDER AND CARET ───────────────────────────────────────────────────────────
    The same three platform-coloured surfaces shared.css closes for the app. Restated here, in the
    shell's own token names, because the guides deliberately load no app stylesheet — the same
    reason `--scroll-thumb` lives here. The guides are light-only, so the selection tint has just
@@ -515,15 +481,14 @@ input, textarea, select { caret-color: var(--navy); }
     .sp-gname { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; white-space: normal; min-width: 0; line-height: 1.15; }
     .sp-gname .sp-w2 { color: rgba(255, 255, 255, 0.7); font-weight: 600; }
     .btn-back::before { content: ''; position: absolute; inset: -2px; }
-    /* A MOUSE GETS ONE HOVER (found at the move, 2.7): the circle's white words outranked the shell's gold `.btn-back:hover`,
-       so a mouse got none at all. The circle deepens, as the card pages' menu button does (--on-navy-raised-strong). */
+    /* Under a mouse the circle deepens, as the card pages' menu button does (--on-navy-raised-strong). */
     @media (hover: hover) and (pointer: fine) { .btn-back:hover { background: rgba(255, 255, 255, 0.16); } }
     .page-header { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 8px; }
     @media (max-width: 340px) {
         .sp-gname { font-size: 16px; }
     }
-    /* Each side clears its own safe-area inset (found at the move, 2.7), as the shell's header and column do: a phone held on
-       its side with a cut-out on one edge ran the door's tile and the sources tile under it. */
+    /* Each side clears its own safe-area inset, as the shell's header and column do, for a phone held on its side with a
+       cut-out on one edge. */
     .sp-gdoor { display: grid; grid-template-columns: 40px minmax(0, 1fr) 36px; column-gap: 12px; align-items: center; padding: 14px max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left)); background: var(--sg-surface); }
     .sp-gtile { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 22%, white); }
     .sp-gdoor h1 { color: var(--navy); font-size: 18px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin: 0; text-wrap: balance; }
@@ -539,26 +504,21 @@ input, textarea, select { caret-color: var(--navy); }
     .chip[aria-current] { font-weight: 700; }
     /* A press answers, as on the app's pages (shared-cards.css → A PRESS ANSWERS): the tap flash is off here too. */
     :where(button, a[href], summary):not(:disabled):active { opacity: 0.72; }
-    /* A MOUSE GETS A HOVER ON THE CHIPS AND THE ⤓ (guides check, 16 Dec 2026). The shell's `.chip:hover` and `.btn-pdf:hover` lost
-       to the rules above at Satin's weight, so neither control answered a mouse at all: the recipe of the FIP guide's finder
-       chips (below) and of its Print button. Never on the chosen chip, which keeps its own look (css-tokens.md → "Hover never
+    /* A MOUSE GETS A HOVER ON THE CHIPS AND THE ⤓: the recipe of the FIP guide's finder chips (below) and of its Print
+       button. Never on the chosen chip, which keeps its own look (css-tokens.md → "Hover never
        repaints a chosen control"). */
     @media (hover: hover) and (pointer: fine) {
         .chip:not([aria-current]):not(:active):hover { background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 30%, white); color: var(--navy); }
         .sp-gdoor .btn-pdf:hover { background: color-mix(in oklab, var(--navy) 12%, white); }
     }
     h2 { font-size: 18px; letter-spacing: -0.02em; line-height: 1.25; color: var(--navy); }
-    /* …but not the Staff Guide's second banner title, an h2 inside the navy `.guide-header`: the rule above outranks
-       guide-doc.css's `.guide-header h2`, and drew "Marylebone Roster — Admin Guide" navy on its navy gradient, 1:1, on every
-       screen from v29.24 (guides check, 16 Dec 2026). Its own size and white words, restated at Satin's weight; paper is the
-       print block's. */
+    /* …but not the Staff Guide's second banner title, an h2 inside the navy `.guide-header`: its own size, and white words, or
+       the rule above draws them navy on navy. Paper is the print block's. */
     .guide-header h2 { font-size: 17px; letter-spacing: -0.2px; line-height: 1.2; color: white; }
     @media (max-width: 640px) { .guide-header h2 { font-size: 15px; } }
     h2::before { display: none; }
     h2::after { display: none; }
     main h2:not(:first-child), .page h2:not(:first-child) { padding-top: 18px; border-top: 1px solid var(--sg-hair); }
-    /* A sub-heading is the app's card title, 14px (found at the move, 2.7: Satin's card pages set theirs at 14px on the owner's
-       word, 9 Dec 2026, and the guides alone had 15px). */
     .card { background: white; border-radius: 14px; border: 0; box-shadow: inset 0 0 0 1px var(--sg-hair); }
     .rc, .qc-group, .rr-card, .rr-no-item { --t: var(--sg-grey); border: 0; border-radius: 14px; background: color-mix(in oklab, var(--t) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 30%, white); }
     .rc > :last-child, .qc-group > :last-child, .rr-card > :last-child, .rr-no-item > :last-child, .photo-note > :last-child { margin-bottom: 0; }
@@ -573,15 +533,13 @@ input, textarea, select { caret-color: var(--navy); }
     .box-red, .rr-chiltern.rr-unresolved, .rc-correction, .fip-unresolved { --t: var(--sg-red); background: color-mix(in oklch, var(--t) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 36%, white); }
     .weekend-note { --t: var(--sg-green); background: color-mix(in oklab, var(--t) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 34%, white); }
     .rc-unsourced { --t: var(--sg-grey); }
-    /* A yellow box's lead-in takes the box's orange. Not the Railcard guide's `.amber` cards (guides check, 16 Dec 2026): there
-       `.amber strong:first-child` turned some 30 emphasised words the morning-rule amber, the navy Off-Peak chip and the navy
-       "Official" layer's key phrase among them, which is the three-layer split blurred. `.box-yellow .gotcha-title` and
-       `.amber .gotcha-title` matched nothing on any guide. */
+    /* A yellow box's lead-in takes the box's orange. Not the Railcard guide's `.amber` cards: there amber words mean a
+       morning rule. */
     .box-yellow strong:first-child { color: var(--sg-orange-text); }
     .tag, .tl-tag { border-radius: 7px; font-weight: 700; }
     .tl-tag { font-size: 11px; }
     .rc-cost { font-size: var(--type-small); font-weight: 700; line-height: max(18px, 1.25em); padding: 0 7px; }
-    /* A 1em corner, not 999px, and a line height that grows with the words, not 16px (found at the move, 2.7): one line is the
+    /* A 1em corner, not 999px, and a line height that grows with the words, not 16px: one line is the
        same 18px pill, a badge wrapped under large text a rounded rectangle and not a bubble, as rangers-guide.css argues. */
     .pill { border-radius: 1em; font-size: var(--type-small); font-weight: 700; line-height: 1.3334; padding: 0 7px; }
     .sp-gdoor .btn-pdf:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
@@ -591,11 +549,11 @@ input, textarea, select { caret-color: var(--navy); }
     .pill-local, .pill-checked { border: 0; }
     .pill-checked { color: var(--green); }
     /* `overflow-wrap: anywhere`: an address in a code chip (`garethdavidmiller.github.io`, `@chilternrailways.co.uk`) is one
-       unbreakable word, which ran past a 360px phone under Android's largest text (guides check, 16 Dec 2026). */
+       unbreakable word, which runs past a 360px phone under Android's largest text. */
     code { border: 0; border-radius: 6px; background: var(--sg-sunken); overflow-wrap: anywhere; }
     .admins-only { border: 0; background: color-mix(in oklab, var(--navy) 8%, white); color: var(--navy); }
 }
-/* Both: the key prints the badges the app draws. Kept to the screen, paper kept the old solid pills (print audit, 22 Dec 2026). */
+/* Both screen and paper: the key draws the badges the app draws. */
 .sb { --k: var(--sg-rest-edge, oklch(84.5% 0 0)); --ink: oklch(24.8% 0 0); border: 0; border-radius: 7px; padding: 2px 8px; letter-spacing: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); }
 .sb-early { --k: oklch(77.0% 0.1741 64.1deg); --ink: oklch(44.0% 0.1741 64.1deg); }
 .sb-late { --k: oklch(51.3% 0.1603 255.7deg); --ink: color-mix(in oklab, oklch(51.3% 0.1603 255.7deg) 78%, var(--navy)); }
@@ -616,12 +574,10 @@ input, textarea, select { caret-color: var(--navy); }
         .cf-popular a:hover, .country-jump a:hover { background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 30%, white); }
         .btn-print-country:hover { background: color-mix(in oklab, var(--navy) 12%, white); }
     }
-    /* From 800px, where the header's ‹ takes the column's edge (found at the move, 2.7: from 900px only, so at 800–899px the
-       door's tile and ⤓ sat 20px outside the column the header and the chips keep). */
+    /* From 800px, where the header's ‹ takes the column's edge. */
     @media screen and (min-width: 800px) {
         .sp-gdoor { padding-left: max(16px, env(safe-area-inset-left), calc((100% - 728px) / 2)); padding-right: max(16px, env(safe-area-inset-right), calc((100% - 728px) / 2)); }
-        /* …and the source banner's sunken box with them (guides check, 16 Dec 2026): its words kept the column, but the box ran
-           from 16px to the window's far edge, where the door, the chips and the cards all stop at the column's. */
+        /* …and the source banner's sunken box with them. */
         .source-banner { margin-left: max(16px, env(safe-area-inset-left), calc((100% - 728px) / 2)); margin-right: max(16px, env(safe-area-inset-right), calc((100% - 728px) / 2)); }
     }
     .rc-lbl, .rc-layer-lbl, .gotcha-tag, .admins-only, .sb, thead th { font-size: 11px; }
@@ -643,13 +599,9 @@ input, textarea, select { caret-color: var(--navy); }
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-9.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+26A1, U+270D, U+2728, U+2B50, U+1F440, U+1F441, U+1F446, U+1F44B, U+1F464, U+1F465, U+1F642, U+1F916, U+1F91D, U+1F9E0; }
     html.sp-win { --font-sans: 'Inter', 'MYB Emoji', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; }
 }
-/* THE GUIDES ON PAPER, IN SATIN — recoloured only.
- *
- * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
- * experiments/print/ holds the capture spec that drew every sheet before and after). OUTSIDE the `@media screen` above. Every rule is `@media print` and scoped to the guides' Satin
- * body class, which every guide now wears in its markup. It changes HOW a
- * printout looks, never WHAT prints: each page's own print stylesheet still decides what is hidden, the breaks and the
- * paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
+/* THE GUIDES ON PAPER, IN SATIN — recoloured only. It changes HOW a printout looks, never WHAT prints: each page's own
+ * print rules still decide what is hidden, the breaks and the paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12
+ * (experiments/print/ holds the capture spec that draws every sheet).
  */
 /* ══ THE GUIDES — the same family, without moving a line ════════════════════════════════════════════════════════════
    The guides' paper is measured to the pixel (the Staff & Admin Guide prints on exactly two sheets with ~4px to spare,
@@ -680,7 +632,7 @@ input, textarea, select { caret-color: var(--navy); }
     .info.warn strong { color: var(--amber) !important; }
 }
 
-/* ══ UNDER WINDOWS HIGH CONTRAST, EVERY SATIN EDGE IS A REAL ONE (guides check, 16 Dec 2026) ═══════════════════════
+/* ══ UNDER WINDOWS HIGH CONTRAST, EVERY SATIN EDGE IS A REAL ONE ══════════════════════════════════════════════════
    Satin draws every edge on these pages as an inset `box-shadow` over `border: 0`, and a forced-colours theme removes
    every box-shadow and repaints every fill as Canvas. So under it the chips were bare words, the ‹, the ⤓ and the FIP
    guide's chips and Print buttons had no outline, and every card, box, pill and tag lost its edge, the cards running

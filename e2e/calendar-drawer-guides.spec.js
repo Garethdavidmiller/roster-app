@@ -285,9 +285,9 @@ test('nav: each guide records its OWN open id', async ({ page }) => {
         ['Rangers & Rovers Guide', 'guide-rangers'],
     ]) {
         await page.goto('/');
-        // Two taps since v20.06 — the guides live in the collapsed Reference section. Driven through
-        // the real drawer rather than by URL, because the id being asserted is stamped onto the LINK
-        // and read off the element; navigating directly would skip the only code path under test.
+        // The guides live in the drawer's Reference section. Driven through the real drawer rather than by URL, because
+        // the id being asserted is stamped onto the LINK and read off the element; navigating directly would skip the
+        // only code path under test.
         await (await openGuideLink(page, label)).click();
         await page.waitForURL(/guide|fip|rangers/);
         const opens = await page.evaluate(() => {

@@ -144,7 +144,8 @@ describe('the Travel sheet', () => {
         initTravelSheet({ isOnline: () => true });
         assert.equal(drag.handle?.id, 'travelSheetGrab');
         assert.equal(drag.panel?.id, 'travelSheetContent');
-        assert.equal(typeof drag.close, 'function');
+        drag.close();
+        assert.equal(closes, 1, 'dragging it down did not close the lightbox');
     });
 
     test('a page without the Calendar\'s button: init leaves it alone, and draws no sheet', () => {

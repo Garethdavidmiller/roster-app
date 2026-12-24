@@ -95,3 +95,19 @@ test('an error replaces a fading success, stays, and scrolls into view', (t) => 
     t.mock.timers.tick(10_000);
     assert.equal(line.className, 'feedback error', 'the earlier success\'s fade did not clear the error');
 });
+
+test('a second save\'s line and toast each last their own full time — the first one\'s timers do not take them down', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { fb, line, toast, hides } = page();
+    fb.showSuccess('Saved the first');
+    t.mock.timers.tick(3000);
+    fb.showSuccess('Saved the second');
+    t.mock.timers.tick(3999);   // 7 s after the first: both of its timers have come due
+    assert.ok(toast.classList.contains('visible'), 'the first toast\'s timer hid the second');
+    assert.equal(toast.textContent, '✓ Saved the second');
+    t.mock.timers.tick(1);
+    assert.ok(!toast.classList.contains('visible'));
+    assert.deepEqual([line.className, line.textContent, hides()], ['feedback success', '✓ Saved the second', 0], 'the first line\'s fade cleared the second');
+    t.mock.timers.tick(3000);
+    assert.deepEqual([line.className, hides()], ['feedback', 1]);
+});

@@ -40,7 +40,9 @@
         // This scrolls ONLY the bar's own horizontal overflow, never the page.
         var left = chip.offsetLeft - (chipBar.clientWidth - chip.offsetWidth) / 2;
         var max = chipBar.scrollWidth - chipBar.clientWidth;
-        chipBar.scrollTo({ left: Math.max(0, Math.min(left, max)), behavior: reduceMotion ? 'auto' : 'smooth' });
+        // AT ONCE, never a smooth slide: in Chromium one still running when the page goes to a #section cancels that jump, and
+        // the reader is left at the top (71 of 143 with the two made to meet; none this way).
+        chipBar.scrollLeft = Math.max(0, Math.min(left, max));
     }
 
     // ── Scrollspy ──

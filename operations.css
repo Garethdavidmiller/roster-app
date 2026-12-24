@@ -1,9 +1,9 @@
 /* Marylebone Roster — operations.css: the Operations page's stylesheet (operations.html). Linked after
    shared.css's seven files, so its rules can override them.
 
-   SIX FILES, ONE STYLESHEET (4 Dec 2026). This file opens it, with the page frame, the needs-attention strip
+   SIX FILES, ONE STYLESHEET. This file opens it, with the page frame, the needs-attention strip
    and the Huddle upload card; the rest is in operations-roster, -review, -accounts, -leave and -reports.css,
-   cut at component borders with no rule changed, so that each part has a size cap of its own
+   cut at component borders, so that each part has a size cap of its own
    (stylesheet-ratchet.test.mjs). The page links all six, in that order and one after another
    (`STYLESHEET_PARTS`, scripts/app-pages.mjs, which page-contract-parity.test.mjs checks the page against):
    the link order IS the cascade, as the one file's line order was, so never reorder them, and move rules
@@ -74,11 +74,9 @@ body.auth-ready .container { display: grid; }
    line the date takes all but a thousandth of the spare width; alone on a line the button fills it —
    a button under a field matches the field (css-tokens.md). Text that still does not fit on a line of
    its own (320px under 1.5× text) wraps inside the box rather than running out of it.
-   WHAT DECIDES THE LAYOUT IS THE WORDS. With the month in full ("Wed 30 September 2026", v26.55) the
-   pair stopped fitting on a phone and each card became three stacked full-width controls; the owner
-   asked for that to be reversed (24 Nov 2026), so every Operations date writes the short month
-   (`shortLabel`, date-picker.js) and sits beside its button from 360px — measured (16 Dec 2026): 172px of
-   date at its widest, 8 of gap, 124 of "Choose file", in Satin's 306px well; the button's sizes and why are
+   WHAT DECIDES THE LAYOUT IS THE WORDS. With the month in full ("Wed 30 September 2026") the pair does not
+   fit on a phone, so every Operations date writes the short month (`shortLabel`, date-picker.js; owner,
+   24 Nov 2026) and sits beside its button from 360px — measured: 172px of date at its widest, 8 of gap, 124 of "Choose file", in Satin's 306px well; the button's sizes and why are
    Satin's (the end of operations-reports.css). A 320px phone gives the row 266 and wraps. On the Weekly
    Roster the roster-type menu joins the same line where all three fit, and on a phone takes the first line
    with the week beside "Choose file" on the second (`.roster-type-select`, operations-roster.css). */

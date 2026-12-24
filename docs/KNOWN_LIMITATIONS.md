@@ -201,7 +201,7 @@ time boxes' `focusout` handling (`admin-time-inputs.js`), with a WebKit test tha
 notice with full signal, then arrived. **The cause found:** a checked save waits for this device's earlier saves,
 and Firestore's wait never ended while ANOTHER account's unsent write was in the phone's queue. Firestore 4.21.0,
 loaded since v29.84, no longer has the fault, and online every phone asks the save's own records first
-(`own-writes.js`'s header; signed-in journey 19).
+(`own-writes.js`'s header; signed-in journey 18).
 
 - **What that costs:** this account's own unsent write to a record the save does NOT touch is not waited for, and a
   phone with full bars and no data spends about sixteen seconds before a save is held.
@@ -663,5 +663,5 @@ Firebase Functions" fails").
 
 ### The repository is large
 
-`.git` holds about 1 GB (Dec 2026), from committed copies of the Links 26 pack and `docs/links-24`, so a full clone is
-slow. Rewriting history was ruled out; the pack is now built on demand and untracked.
+`.git` holds about 1 GB (Dec 2026), from committed copies of the Links 26 pack's zip and of `docs/links-24`, so a full clone
+is slow. Rewriting history was ruled out; the zip is now built on demand and never committed (its sheets and decks still are).

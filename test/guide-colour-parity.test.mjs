@@ -95,11 +95,16 @@ test('the Staff Guide\'s badge key wears the app\'s shift colours, type by type'
     const app = readFileSync(new URL('./shared.css', REPO_ROOT_URL), 'utf8');
     const PAIRS = { early: ['--orange', '--orange-text'], late: ['--blue-sky', null], night: ['--night', '--night'], spare: ['--purple', '--purple'],
         rdw: ['--rdw', '--rdw-text'], al: ['--al', '--al-text'], absent: ['--absence', '--absence-text'], shift: ['--ot', '--ot-text'], other: ['--other', '--other-text'] };
+    const badges = readFileSync(new URL('./shared-cards.css', REPO_ROOT_URL), 'utf8');
     for (const [type, [fill, ink]] of Object.entries(PAIRS)) {
         const body = shell.match(new RegExp(`\\.sb-${type} \\{([^}]*)\\}`))?.[1] ?? '';
         assert.ok(tokenValue(app, String(fill)), `premise: shared.css declares ${fill}`);
         assert.equal(tokenValue(body, '--k'), tokenValue(app, String(fill)), `.sb-${type} is not the app's ${fill}`);
         if (ink) assert.equal(tokenValue(body, '--ink'), tokenValue(app, ink), `.sb-${type}'s words are not the app's ${ink}`);
+        if (type === 'shift') continue;   // the guide's "Shift" is no one badge of the app's
+        const worn = badges.match(new RegExp(`\\.shift-badge\\.badge-${type === 'absent' ? 'sick' : type} \\{([^}]*)\\}`))?.[1] ?? '';
+        assert.equal(tokenValue(worn, '--k'), `var(${fill})`, `the app's ${type} badge has left ${fill}, which this table and the guide still copy`);
+        if (ink) assert.equal(tokenValue(worn, '--ink'), `var(${ink})`, `the app's ${type} badge has left ${ink}`);
     }
     assert.match(shell, /\.sb-rest \{[^}]*background: white/, 'a rest day is an outline, as in the app');
 });

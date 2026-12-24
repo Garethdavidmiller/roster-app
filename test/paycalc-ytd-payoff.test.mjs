@@ -5,7 +5,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { ytdPayoff } from '../paycalc-ytd-payoff.js';
 import { pricePayslip, computeTax, getThresholds, takeHomeInputs, YTD_FIT_TOLERANCE } from '../paycalc-calc.js';
 
@@ -97,8 +97,9 @@ test('no Pay Calculator word a member reads says "sharpen"', () => {
     const texts = {
         'paycalc.html': noHtmlComments(read('paycalc.html')),
         'paycalc-guide.html': noHtmlComments(read('paycalc-guide.html')),
-        ...Object.fromEntries(['paycalc-periods.js', 'paycalc-help.js', 'paycalc-breakdown.js', 'paycalc-ytd-card.js', 'paycalc-ytd-payoff.js']
-            .map(f => [f, noJsComments(read(f))])),
+        // Every module, never a list of five: the premium card and the "Coming up" rows speak of these figures too.
+        ...Object.fromEntries(readdirSync(ROOT).filter(f => /^paycalc.*\.js$/.test(f)).map(f => [f, noJsComments(read(f))])),
     };
+    assert.ok(Object.keys(texts).length > 40, 'premise: the Pay modules were found');
     for (const [file, text] of Object.entries(texts)) assert.doesNotMatch(text, /sharpen/i, file);
 });

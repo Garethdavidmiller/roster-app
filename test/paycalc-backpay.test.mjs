@@ -48,7 +48,8 @@
  * The cap is therefore deterministic without a clock seam, and `the window is closed by the award
  * date` asserts the assumption rather than resting on it.
  *
- * TWO CASES ARE THE EXCEPTION, and pin the clock to `IN_2026_27`: a first visit to a year with nothing saved
+ * A CASE ABOUT A DATE pins the clock itself, and puts it back (a payslip's cut-off, a payday, the year on
+ * screen). TWO MORE pin it to `IN_2026_27`: a first visit to a year with nothing saved
  * opens on the amount source `_defaultBpMode` picks, and that DOES read the clock — today's award is worked
  * out, a past one asks for the payslip's figure. With a 2027/28 row in the tax-year table and the clock at
  * 20 May 2027 both cases found 2026/27 a past award, a card in "enter the amount" with no lump, and failed;
@@ -325,6 +326,8 @@ describe('the lump a member is actually shown', () => {
         assert.match(els.backPayTotalAmt.textContent, new RegExp(`^£${exp.total.toFixed(2).replace('.', '\\.')}`),
             `the hero read "${els.backPayTotalAmt.textContent}"`);
         assert.equal(els.backPayTotal.style.display, 'block', 'the total was computed and then not shown');
+        assert.equal(els.backPayTotalLabel.textContent, 'Lump sum · Paid 28 Aug', 'and it names the payslip that pays it');
+        assert.equal(els.backPayTotalQ.hidden, false, 'an estimate lost the word that says it is one');
     });
 
     // BANK-HOLIDAY HOURS, THROUGH THE CARD (gap-closing, 22 Dec 2026). The two bank-holiday boxes count only on a
@@ -525,6 +528,8 @@ describe('the lump is never claimed without a payslip to put it on', () => {
         const out = calcBackPay();
         assert.equal(out.bpPNum, 0);
         assert.equal(out.bpAmount, 0, 'a lump was returned for no payslip');
+        assert.equal(els.backPayTotal.style.display, 'block', 'the estimate was hidden with it');
+        assert.equal(els.backPayTotalAmt.textContent, `£${expectedLump().total.toFixed(2)}`);
     });
 
     test('a decided award DERIVES its paid-in payslip and ignores a stale saved one', () => {
@@ -551,6 +556,7 @@ describe('manual mode returns what the member typed, and nothing else', () => {
         assert.equal(out.bpPNum, PAID_IN);
         assert.equal(els.backPayRows.innerHTML, '', 'compute-mode breakdown rows lingered under a typed figure');
         assert.match(els.backPayTotalAmt.textContent, /^£1,234\.56/);
+        assert.equal(els.backPayTotalQ.hidden, true, 'a figure read off the payslip was hedged as an estimate');
     });
 
     test('an empty box reports nothing rather than a stale accrual', () => {
@@ -584,7 +590,7 @@ describe('manual mode returns what the member typed, and nothing else', () => {
 });
 
 // ── WHEN THE PAYSLIP'S FIGURE CAN BE COPIED (paycalc-2-3) ───────────────────────────────────────
-// The one case here that moves the clock, and only inside itself: the gate is ABOUT the date.
+// The clock moves only inside the case: the gate is ABOUT the date.
 describe('"Enter the amount from your payslip" opens once that payslip can be in hand', () => {
     const PAID = /** @type {any} */ (PERIODS.find(/** @param {any} p */ p => p.num === PAID_IN));
 
@@ -1494,6 +1500,9 @@ describe('a tax year with no award on record locks nothing, and its lump is an e
         const exp = expectedLump({ rates: { rateDiff: 1, londonDiff: 10 } }).total;
         assert.ok(exp > 100 && Math.abs(out.bpAmount - exp) < 0.005, `£${out.bpAmount.toFixed(2)}, not £${exp.toFixed(2)}`);
         assert.equal(out.bpIsEstimate, true, 'a lump from typed rates was handed on as a settled figure');
+        // The tile names the rates it used, and never calls typed ones "on record" (invariant 1).
+        assert.match(els.backPayTotalBasis.textContent, / · rate £20\.00 → £21\.00 · London Allowance £270\.00 → £280\.00$/);
+        assert.doesNotMatch(els.backPayTotalBasis.textContent, /on record/);
     }));
 
     test('the payslip still being earned is never named as missing hours — only the paid ones', (t) => rolledOver(() => {
@@ -1756,14 +1765,14 @@ describe('bpStoryHtml', () => {
     // viewed before that payday. Part 1 of the card: when, and for what — the figure is part 2's.
     const decided = {
         label: '2026/27', fromDate: new Date(2026, 7, 28),
-        payday: new Date(2026, 7, 28), pNum: 20,
+        payday: new Date(2026, 7, 28), pNum: 24,
         now: new Date(2026, 6, 22),
     };
 
     test('decided future award: payslip date-first, April year, and the paid-in payslip excluded in words', () => {
         const h = bpStoryHtml({ ...decided, state: 'computed' });
         assert.match(h, /2026\/27 pay award/);
-        assert.match(h, /28 August 2026 payslip<\/strong> \(P20\)/); // date-first payslip identity
+        assert.match(h, /28 August 2026 payslip<\/strong> \(P24\)/); // date-first payslip identity
         assert.match(h, /1 April 2026/);                          // April derives from the label
         assert.match(h, /is paid on/);                            // future tense (payday ahead)
         assert.match(h, /That payslip already pays the new rate, so it is not one of the backdated months\./);
@@ -1773,7 +1782,7 @@ describe('bpStoryHtml', () => {
     test('decided PAST award reads in the past tense', () => {
         const h = bpStoryHtml({
             label: '2025/26', fromDate: new Date(2025, 9, 24),
-            payday: new Date(2025, 9, 24), pNum: 28,
+            payday: new Date(2025, 9, 24), pNum: 32,
             state: 'computed', now: new Date(2026, 6, 22),
         });
         assert.match(h, /was paid on/);

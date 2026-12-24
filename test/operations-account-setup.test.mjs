@@ -169,6 +169,7 @@ async function wire(response) {
         authSetupResult:  makeEl('div', 'authSetupResult'),
         authSetupGaps:    makeEl('div', 'authSetupGaps'),
     };
+    els.authSetupGaps.hidden = true;   // as operations.html ships it: the card must uncover its own answer
     _next = response;
     /** @type {any[]} */ const reported = [];
     /** @type {true[]} */ const withdrawals = [];
@@ -216,6 +217,7 @@ describe('a false all-clear — the failure this card exists to prevent', () => 
         const { reported, gaps } = await wire(CLEAN);
         assert.deepEqual(reported, [{ setUp: 0, leavers: 0 }]);
         assert.match(gaps.textContent, /Everyone on the roster has a login/);
+        assert.equal(gaps.hidden, false, 'and the answer is on the page');
     });
 
     // A body without both lists is not "no gaps found" (test audit, 7 Nov 2026). This test used to
@@ -244,6 +246,7 @@ describe('and the gaps themselves reach both the card and the strip', () => {
         assert.match(gaps.textContent, /B\. Toexample \(no account\)/);
         assert.match(gaps.textContent, /S\. Siexample \(wrong permissions\)/);
         assert.match(gaps.textContent, /B\. Khexample/);
+        assert.equal(gaps.hidden, false, 'the gaps were worked out and never shown');
         assert.ok(!/no-account/.test(gaps.textContent), 'the code is for the wire, not for a person');
         // The grouping is by remedy; a group that does not state its remedy has thrown away the
         // only thing that made the grouping worth doing.
@@ -364,6 +367,7 @@ describe('the leaver confirm is tied to the preview the admin read', () => {
 
     test('the confirm carries the previewed uids', async () => {
         await previewThenConfirm([PREVIEW, { created: [], skipped: [], disabled: ['X. Gone', 'Y. Gone'] }]);
+        assert.ok(els.authSetupResult.classList.contains('visible'), 'the preview and its Confirm are display: none until marked visible');
         assert.deepEqual(_setupSent, [{ removeOrphans: true },
             { removeOrphans: true, confirmOrphanRemoval: true, confirmUids: ['u1', 'u2'] }]);
     });
@@ -419,6 +423,7 @@ test('a missing admin claim points at the runbook, never at the console, and sen
     await els.authSetupBtn.fire('click');
     await drain();
     const text = els.authSetupResult.textContent;
+    assert.ok(els.authSetupResult.classList.contains('visible'), 'the result is display: none until marked visible');
     assert.match(text, /The Firebase console cannot restore it: follow “Restoring a lost admin claim” in RECOVERY_RUNBOOK\.md/);
     assert.doesNotMatch(text, /Set the admin claim in the Firebase console/);
     assert.deepEqual(_setupSent, [], 'the call would only be refused');
@@ -605,6 +610,7 @@ describe('a run tells the page, and a failed one says why in words', () => {
         await els.authSetupBtn.fire('click');
         await drain();
         const text = els.authSetupResult.textContent;
+        assert.ok(els.authSetupResult.classList.contains('visible'), 'a failure written where nobody sees it');
         assert.match(text, /Couldn’t set up the accounts: Server roster config has no admin — refusing to run\./);
         assert.doesNotMatch(text, /Server responded|\{"error"/);
     });

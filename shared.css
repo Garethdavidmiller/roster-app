@@ -1,9 +1,9 @@
 /* Marylebone Roster — shared.css: the CSS every app page shares (scripts/app-pages.mjs lists them;
    the guides load none of it). Linked before each page's own stylesheet, so page rules can override.
 
-   SEVEN FILES, ONE STYLESHEET (3 Dec 2026). This file opens it, with the tokens; the rest is in
-   shared-base, -overlays, -header, -nav, -login and -cards.css, cut at component borders with no rule
-   changed, so that each component has a size cap of its own (stylesheet-ratchet.test.mjs). Every page
+   SEVEN FILES, ONE STYLESHEET. This file opens it, with the tokens; the rest is in
+   shared-base, -overlays, -header, -nav, -login and -cards.css, cut at component borders,
+   so that each component has a size cap of its own (stylesheet-ratchet.test.mjs). Every page
    links all seven, in that order and one after another (`STYLESHEET_PARTS`, scripts/app-pages.mjs, which
    page-contract-parity.test.mjs checks each page against): the link order IS the cascade, as the one
    file's line order was, so never reorder them, and move rules between them only as whole blocks. Not
@@ -18,8 +18,7 @@
     animation-timing-function: var(--ease-standard);
 }
 /* Everything that moves in this file stands still under reduced motion, each component's rule beside it
-   (a page answers for its own). The page crossfade escaped once, as the logo's grow and the turning
-   arrows did until Nov 2026. Kill the animation so navigations cut instantly. */
+   (a page answers for its own). Here, the crossfade: navigations cut instantly. */
 @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(*),
     ::view-transition-old(root),
@@ -59,8 +58,7 @@
        where no token reaches, so copies would diverge. Sized by the consumer. */
     --caret-chevron: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23001e3c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
     /* Its smaller twin, 12×7 and lighter-stroked: the arrow on the plain selects (Admin, Operations, the
-       sign-in card). Three copies were written out inline until the test audit, alongside
-       five of the one above — the copying this token was made to end. */
+       sign-in card). */
     --caret-chevron-small: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7' viewBox='0 0 12 7'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23001e3c' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     /* ── Typeface ────────────────────────────────────────────────
        Inter first (self-hosted @font-face above), then the original
@@ -107,16 +105,13 @@
 
     /* ── Shift type colours ──────────────────────────────────────
        Base colour for badges and borders. Light tints are derived
-       via color-mix. All base colours meet WCAG AA on white. */
+       via color-mix. White text meets WCAG AA on every base colour but the bright --orange,
+       which has --orange-text and --early-badge below for the jobs it cannot do. */
 
-    /* Early shift.  The `-light` tints below back the calendar's coloured day cells (index.css)
-       and a few idle pills/banners. They were enriched ~+4–6% at v16.72: the old washes
-       (8–14% toward white) were so pale the month read as near-uniform off-white, especially on
-       the dense 390px grid. Hues are unchanged (the legend stays valid) — only saturation. */
+    /* Early shift */
     --orange:       oklch(77.0% 0.1741 64.1deg);
     /* Darkened orange TEXT for use on white and on its own pale tints (clears WCAG AA 4.5:1) — the
-       orange-family analogue of --rdw-text/--other-text/--absence-text. Used by paycalc's Saturday
-       badge so its text keeps the category's orange coding instead of falling back to navy. */
+       orange-family analogue of --rdw-text/--other-text/--absence-text. */
     --orange-text:  oklch(44.0% 0.1741 64.1deg);
     /* Darkened idle-pill text for the admin type pills (analogues of --rdw-text/--orange-text):
        clears WCAG AA 4.5:1 on white where the base fills (--ot / --al) sit right at the margin. */
@@ -220,7 +215,7 @@
     --al-confirm-bg: oklch(97.9% 0.0310 92.9deg);
 
     /* Success (online/ok states) */
-    --success-green:        var(--green);   /* merged v17.58 — was oklch(49.5% .132 144.2), 1% L from --green; one source */
+    --success-green:        var(--green);
     --success-green-bg:     var(--green-light);
     --success-green-border: oklch(82.9% 0.0827 145.8deg);
     --roster-success-bg:    color-mix(in oklch, var(--green) 8%, white);
@@ -238,16 +233,14 @@
     --conflict-strong: oklch(41.6% 0.0924 66.4deg);
 
     /* ── Admin row / nav state backgrounds ──────────────────────── */
-    --week-current-bg:        color-mix(in oklch, var(--accent-gold) 22%, white); /* today's gold, as the Calendar marks today (was a light blue) */
+    --week-current-bg:        color-mix(in oklch, var(--accent-gold) 22%, white); /* today's gold, as the Calendar marks today */
 
     /* ── Neutral palette ──────────────────────────────────────────
        Three text greys, two border weights, two background fills.
        All neutral (C = 0). */
     --text-dark:  oklch(32.1% 0 0);
     --text-mid:   oklch(45.0% 0 0);
-    /* --text-light is the lightest grey that clears WCAG AA 4.5:1 on the card surface (68.3% L was
-       ≈ 2.5:1). Anything lighter fails on a near-white ground, so there is no fainter text grey: the
-       old --text-faint had converged on this value and was retired as a second name for it. */
+    /* The lightest grey words may take: 5.4:1 on --field-bg, 6.0:1 on white. There is no fainter text grey. */
     --text-light: oklch(50.0% 0 0);
 
     --border-light: oklch(93.1% 0 0);
@@ -276,23 +269,18 @@
     --surface-sunken:    oklch(96.3% 0.006 250deg);
     --field-bg:          var(--surface-sunken);
     --field-bg-disabled: oklch(92.8% 0 0);
-    /* The edge every text field, select and picker trigger on a card wears. It was already
-       the majority recipe, written out ~20 times; three fields had drifted to a fainter 1–1.5px
-       hairline (the Settings work email among them), so
-       the one control a member types into on those pages read as a lighter kind of field.
-       AN EDGE A READER CAN FIND (accessibility audit, 22 Dec 2026): it was 2px of --border-mid, 1.4:1 on a
-       card, so somebody with low vision could not see where to type. 1.5px of the control's grey is 3:1 or
-       more on every ground a field stands on, and reads lighter than the thick pale line did. */
+    /* The edge every text field, select and picker trigger on a card wears: 3:1 or more on every ground a
+       field stands on, so somebody with low vision can see where to type (--border-mid is 1.5:1). */
     --field-border:      1.5px solid var(--border-control);
 
-
     /* ── Page shell ──────────────────────────────────────────────── */
-    /* Two desktop content widths, single-sourced. Only the CALENDAR earns the wide cap — its
-       7-column month grid and Team Week View use the space. EVERY other page uses the narrower
+    /* Two desktop content widths, single-sourced. Only the CALENDAR's month earns the wide cap — its
+       7-column grid and Team Week View use the space (the Links Selector draws that month, so it takes
+       the cap too). EVERY other page uses the narrower
        content cap, so forms and prose stay a comfortable width and the page chrome does not
        re-lay-out on every desktop hop (columns are the answer to a wide band and small cards).
        NO PAGE IS AN EXCEPTION: every served page uses one of these two. */
-    --page-max-width:    1400px;   /* wide: calendar only */
+    --page-max-width:    1400px;   /* wide: the month's two pages */
     --content-max-width: 1100px;   /* every other page */
     /* BELOW 1024px every sub-page takes ONE column (owner, 1 Dec 2026), so the header, ☰ and the badge
        stand in the same place on every hop. 720px is Pay's tablet form, the widest a single column of
@@ -304,16 +292,15 @@
     --sub-page-max-width: var(--tablet-max-width);
 
     /* ── Border radius ───────────────────────────────────────────── */
-    --radius-xs:     6px;  /* compact table-action / confirm-bar buttons */
+    --radius-xs:     6px;  /* the smallest things: a tick box, a key's square, a line of text that is a button */
     --radius-sm:     8px;
     --radius-md:    16px;
     --radius-lg:    18px;
-    --radius-button: 12px;  /* action/save buttons (12px since v25.12, the modernisation pass — was 10px) */
+    --radius-button: 12px;  /* action/save buttons */
     /* Every text field, select and picker trigger on a card takes the BUTTON's corner, so a field and the
-       button beneath it read as one set. Dense inputs in a ROW or grid (the
-       navy member bar) keep --radius-xs. */
+       button beneath it read as one set. */
     --radius-field:  var(--radius-button);
-    --radius:       12px;   /* the app's common discrete-CARD corner (day-row, override/error/usage rows) — was hardcoded in ~8 places */
+    --radius:       12px;   /* the app's common corner for a row drawn as a card */
     /* Every pop-up and sheet wears --radius-panel (SATIN_DESIGN_LANGUAGE.md 4.2), never --radius-lg, the CARD radius. */
     --radius-panel: 24px;   /* pop-ups and sheets */
     --radius-pill:  999px;  /* fully-rounded pills/chips */
@@ -329,9 +316,9 @@
     /* ── Typography scale ─────────────────────────────────────────
        16px form input size is intentional — iOS zooms inputs < 16px. */
     --type-micro:  10px;   /* paper, and the month cell's corner emoji: never words on a screen (css-scale-parity) */
-    --type-badge:  11px;   /* badges + dense rows (v17.72 — the most-used off-scale size, ~80 places) */
+    --type-badge:  11px;   /* badges + dense rows; nothing staff read is smaller */
     --type-small:  12px;
-    --type-label:  13px;   /* dense row text (card headers moved to --type-body at v25.12) */
+    --type-label:  13px;   /* dense row text */
     --type-body:   14px;
     --type-button: 15px;   /* primary action buttons */
     --type-medium: 16px;
@@ -348,8 +335,7 @@
     --shadow-2: 0 1px 2px rgba(0,22,48,0.14), 0 6px 20px rgba(0,22,48,0.16);  /* cards, sticky bar, today */
     --shadow-3: 0 2px 6px rgba(0,22,48,0.16), 0 16px 40px rgba(0,22,48,0.22); /* floating: lightboxes, drawer */
     /* The card height cast UPWARD, for a bar pinned to the bottom of the screen (Admin's staged-changes
-       and leave-confirm bars, Pay's take-home bar), which sits above the page the way a card does. They
-       carried three different hand-rolled shadows before this (v28.25). */
+       and leave-confirm bars, Pay's take-home bar), which sits above the page the way a card does. */
     --shadow-up: 0 -1px 2px rgba(0,22,48,0.14), 0 -6px 20px rgba(0,22,48,0.16);
     /* A bar that holds its place while the page scrolls under it, STUCK (Satin §6.10): a hairline and
        a soft navy shadow below it. One recipe, two bars
@@ -358,9 +344,8 @@
     --shadow-stuck-side: 1px 0 0 var(--border-light), 6px 0 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent);   /* a column stuck at the left while the rest swipes under it */
     /* ── Overlay sizing ───────────────────────────────────────────
        TWO sizes, ONE viewport cap, ONE idiom. Pick a size when adding an overlay; do not invent a
-       new width (five widths and three caps once meant nothing). The third, --modal-compact (300px: About,
-       coming-soon, App Notices), went at the shared layer's move to Satin only (2.10): Satin gives those its own.
-         --modal-standard  a form or a list to read: one-time notices
+       new width.
+         --modal-standard  a form or a list to read: About, the date picker, one-time notices
          --modal-wide      confirm/prompt dialogs and Tips, whose prose needs the measure
        --modal-cap is the single viewport cap: 90vw, so the WIDEST overlay (the dialog), where a
        clipped message matters most, keeps its room. */
@@ -373,9 +358,8 @@
        without `dvh` the cap becomes `none`. So a call site writes the `var()` alone (css-var-parity). */
     --modal-max-h:    86vh;
 
-    /* ── The ✕ — ONE colour per surface family (lightbox review R1-3) ─────────────────────────
-       It was set seven ways, and on the picker sheet not at all (the browser's own button colour).
-       A navy panel sets the navy pair on itself. Light 5.3:1 on white; navy 4.2:1 at the lit top. */
+    /* ── The ✕ — ONE colour per surface family ────────────────────────────────────────────────
+       A navy panel sets the navy pair on itself. Light 6.0:1 on white; navy 5.0:1 on the navy. */
     --lb-close-ink:        var(--text-light);
     --lb-close-ink-hover:  var(--text-dark);
     --lb-close-navy:       rgba(255, 255, 255, 0.5);
@@ -386,26 +370,22 @@
        because a focus ring only appears during keyboard navigation, which no screenshot baseline
        and no axe rule can see. Which outline to use is a CONTRAST decision:
          --focus-outline        navy  — the default, on light surfaces (cards, prose, fields)
-         --focus-outline-gold   gold  — on the navy drawer and other dark surfaces, where navy vanishes
-         --focus-outline-light  white — on the darkest fills (burger, guide header, design chips)
+         --focus-outline-gold   gold  — on what stays navy (the unsaved bar, the seasonal notices), where navy vanishes
+         --focus-outline-light  white — on the masthead and the bar at the foot of the screen
        Gold on a LIGHT surface is ~1.5:1 and fails the 3:1 focus-indicator floor — never use it there.
        --focus-ring is the 4px glow a FIELD adds beneath its outline (the "fills in" cue). */
     --focus-ring-color: color-mix(in oklch, var(--primary-blue) 18%, transparent);
     --focus-ring: 0 0 0 4px var(--focus-ring-color);
     /* ── The on-navy raised surface, declared once ─────────────────────────────────────────────
-       The third rung of the three-surface model on the NAVY canvas: the drawer's pills and the calendar's
-       prompt strips. `.nav-panel` keeps its own scoped `--nav-*` names (a documented decision), whose
-       VALUES come from here, so there is one place to re-tone. */
-    --on-navy-raised:   rgba(255, 255, 255, 0.09);   /* chips, prompt strips, resting fills */
+       The third rung of the three-surface model on the NAVY canvas: the masthead's ☰ and the bars at the
+       foot of the screen. (The drawer is a white sheet and has its own `--nav-*` names.) */
+    --on-navy-raised:   rgba(255, 255, 255, 0.09);   /* resting fills */
     --on-navy-hairline: rgba(255, 255, 255, 0.12);   /* dividers and their borders */
     /* The pressed/hover rung above `--on-navy-raised`. */
     --on-navy-raised-strong: rgba(255, 255, 255, 0.16);
-    /* TEXT on the navy canvas — for anything outside the white cards (Settings' section labels): an
-       on-WHITE colour such as `--text-mid` fails contrast there. The drawer aliases these. */
+    /* TEXT on the navy canvas — for anything outside the white cards: an on-WHITE colour such as
+       `--text-mid` fails contrast there. */
     --on-navy-muted:    rgba(255, 255, 255, 0.70);   /* secondary text */
-    /* A page's colour lifted so it reads as TEXT on the navy (a pill's shade is a fill under white text). Each page had
-       one for its section name in the App Notices archive, gone with today's archive at the shared layer's move to
-       Satin only (2.10); History's is a notice's series line (index-panels.css). */
 
     --focus-outline: 2px solid var(--primary-blue);
     --focus-outline-gold: 2px solid var(--accent-gold);
@@ -421,25 +401,22 @@
     --ease-emphasized: cubic-bezier(0.32, 0.72, 0, 1); /* entrances, iOS-like decel */
     --ease-spring:     cubic-bezier(0.34, 1.56, 0.64, 1); /* playful overshoot */
     --dur-fast: 0.12s;
-    --dur-med:  0.15s;   /* v17.72 — the de-facto third duration (was a hardcoded 0.15s in ~30 places) */
+    --dur-med:  0.15s;
     --dur-base: 0.2s;
-    --dur-slow: 0.25s;  /* v18.29 — disclosure-arrow rotations (was a hardcoded 0.25s in ~4 places) */
-    --dur-slower: 0.3s; /* v18.87 — content reveals (paycalc's animated card bodies + boxing banner).
-                           The scale previously stopped at 0.25s, so every reveal on the page had to
-                           hardcode its own longer value and they drifted apart (0.3s / 0.35s / 0.4s). */
+    --dur-slow: 0.25s;  /* disclosure arrows, a sheet's slide */
+    --dur-slower: 0.3s; /* content reveals: a card's body opening */
 
-    /* Stacking order. The overlay layer was hand-picked magic numbers; the login overlay
-       and the paycalc one-time notices both sat at 9000 (a tie resolved only by source order). */
+    /* Stacking order: every overlay takes one of these, never a number of its own. */
     --z-drawer:   7800;   /* the nav drawer — above every fixed bottom bar (Admin's staged changes 7400,
                              --z-toast, the AL confirm bar 7600), which at 300 covered its footer and
                              Sign out; below every lightbox, dialog and sheet it opens */
     --z-toast:    7500;   /* the save toast (admin.css) and slow-save notice, under the AL confirm bar */
     --z-lightbox: 8000;   /* .lb-overlay base (About, Tips, dialogs, the date picker, one-time notices);
                              a confirm dialog opened over a higher layer lifts above it (overlay.js) */
-    --z-notice:   8500;   /* above that, below login: the Huddle viewer, Pay's help sheet and YTD notice */
+    --z-notice:   8500;   /* above that, below login: the Huddle viewer, a notice's photo, Pay's ? panel */
     --z-login:    9000;   /* login overlay — must sit above content and notices */
     --z-picker:   9100;   /* the app's own select sheet — see .picker-sheet-overlay below */
-    --z-splash:   9999;   /* splash-watchdog recovery panel + hover tooltip (top of everything) */
+    --z-splash:   9999;   /* the launch splash + hover tooltip (top of everything) */
     --press-scale: 0.97;
 
     /* ── App-drawn checkbox + radio ─────────────────────
@@ -449,25 +426,15 @@
     --check-fill:   var(--primary-blue);
     --check-border: var(--border-control);
 
-    /* ── Button colour intent ─────────────────────────────────────
-       Primary   = navy fill, white text
-       Secondary = white/outline, navy text
-       Destructive = red fill or text
-       Contextual  = per-section accent (gold, green, teal)
-       Back/nav  = outline only (.btn-back)
-       Never use plain blue — clashes with sync chip and Firestore status. */
 }
 
 /* The dynamic-viewport half of `--modal-max-h` (its declaration in `:root` says why). */
 @supports (height: 1dvh) { :root { --modal-max-h: 86dvh; } }
 /* From 1024px a sub-page's column is the desktop band (--sub-page-max-width, above). */
 @media (min-width: 1024px) { :root { --sub-page-max-width: var(--content-max-width); } }
-/* ON A COMPUTER (Satin, beside its menu's rail — the end of shared-cards.css): the reading sizes one step up.
-   A monitor is read from twice a phone's distance, and the desktop report (9 Dec 2026) measured 14px as the commonest
-   size on every page at 1920px. The owner's eye said the rest (9 Dec 2026: "the font size on operations looks better
-   than the rest of the app"): Operations reads well because almost none of its words are under 13px, so the FLOOR rises
-   most — a hint 12 → 14px, a label 13 → 15, the body 14 → 16, every value still one of the scale's own and in its order;
-   the heading steps stay. A token, so it stays with the tokens since the shared layer moved to Satin only (2.10). */
+/* ON A COMPUTER (beside the menu's rail — the end of shared-cards.css): the reading sizes one step up, as a monitor is
+   read from twice a phone's distance. The FLOOR rises most — a hint 12 → 14px, a label 13 → 15, the body 14 → 16 —
+   every value still one of the scale's own and in its order; the heading steps stay. */
 @media (min-width: 1200px) {
     body.sp-rail:has(> #navPanel) {
         --type-micro: 12px; --type-badge: 13px; --type-small: 14px; --type-label: 15px; --type-body: 16px; --type-button: 16px;

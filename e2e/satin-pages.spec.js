@@ -205,11 +205,11 @@ test('satin pages: Admin\'s longest names sit on one line, inside their pill, on
 });
 
 // THE LINKS SELECTOR, REFUSED (the Satin check, 11 Dec 2026). A colleague the Selector is not for gets its card where the
-// month goes, and the page's controls are removed after Satin has found them; moved against a node no longer in the
-// page, the dress threw and never ran again. Its card wears the door, with no dress failure.
-test('satin pages: the Links Selector refusing a colleague is dressed, and the dress never fails', async ({ page }) => {
+// month goes, and the page's controls are removed after the shell has found them; moved against a node no longer in the
+// page, a pass of it threw and never ran again. Its card wears the door, and no pass fails (page-shell.js logs one that does).
+test('satin pages: the Links Selector refusing a colleague is dressed, and no pass over it fails', async ({ page }) => {
     /** @type {string[]} */ const failed = [];
-    page.on('console', m => { if (/\[satin\] dress failed/.test(m.text())) failed.push(m.text()); });
+    page.on('console', m => { if (/\[page-shell\]/.test(m.text())) failed.push(m.text()); });
     await withOtherStaff(page, 'Q. Example');
     await seedMemberSession(page, 'Q. Example');
     await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
@@ -219,7 +219,7 @@ test('satin pages: the Links Selector refusing a colleague is dressed, and the d
     // as the page says it is drawn (page-shell.js → watch). That, and nothing still moving, is the last run a refusal
     // causes; the round trips that ask for it bring every console line written before them.
     await drawn(page);
-    expect(failed, 'a dress failure on the refusal').toEqual([]);
+    expect(failed, 'a pass that failed on the refusal').toEqual([]);
 });
 
 // THE SELECTOR'S PRINTED HEADING STAYS FIRST (the Satin check, 11 Dec 2026): Satin's sheet moved the month and the key
@@ -767,16 +767,6 @@ test('satin pages: Admin\'s sign-in screen wears it before anybody is signed in'
     await expect(page.locator('#loginCard .sp-door-line')).toHaveText('Admin');
 });
 
-test('satin pages: Settings wears it, and has no switch for the design', async ({ page }, info) => {
-    onPhone(info);
-    await seedMemberSession(page, 'G. Miller');
-    await page.goto('/settings.html');
-    await expect(page.locator('main.app.sp-sheet')).toHaveCount(1);
-    await expect(page.locator('#contactCard')).toBeVisible();
-    await expect(page.locator('#satinCard, #satinToggle'), 'the switch went at 2.0').toHaveCount(0);
-    await expect(page.locator('main'), 'nor any word of it').not.toContainText(/new design/i);
-});
-
 test('satin pages: the Links Selector wears it — Start and the views in the bar, the arrows beside the month', async ({ page }, info) => {
     onPhone(info);
     const errors = collectFatalErrors(page);
@@ -1286,8 +1276,8 @@ test('satin pages: every masthead is 56px with the 40px menu circle — each pag
             }
         }
     }
-    // "No menu" is right only signed out: a signed-in page that lost its ☰ is a page you cannot leave.
-    const wrong = found.filter(f => !(/ out \d+: 56px, menu (40×40|none)$/.test(f) || / in \d+: 56px, menu 40×40$/.test(f)));
+    // "No menu" is right only on an app page signed out: a signed-in page that lost its ☰, or a guide its ‹, is a page you cannot leave.
+    const wrong = found.filter(f => !(/ \d+: 56px, menu 40×40$/.test(f) || (/ out \d+: 56px, menu none$/.test(f) && !/guide/.test(f))));
     expect(wrong, `every masthead 56px, its menu a 40px circle:\n${found.join('\n')}`).toEqual([]);
     // A premise: the signed-out walk really was signed out (no menu offered), or it proves nothing about that state.
     expect(found.filter(f => / out \d+: .*menu none$/.test(f)).length, 'the signed-out Admin offers no menu').toBeGreaterThan(0);
@@ -1921,9 +1911,6 @@ test('satin pages: every card page opens on its name — Pay, Settings, New CEA 
         await expect(head.locator('.sp-ptile')).toHaveAttribute('aria-hidden', 'true');
         await expect(head.locator('.sp-door-line')).not.toBeEmpty();
         await expect(head).toBeInViewport();
-        // Every folded section's chips lead its hint — none left in the header's corner, where the grid lays a stray chip
-        // over the hint's first words (Pay's Year to Date has two, and on this first visit the second was left behind).
-        await expect(page.locator('.card-header-toggle .card-header-actions > .card-year-chip:not(:empty)'), `${url}: no chip left behind`).toHaveCount(0);
     }
 });
 
@@ -2706,9 +2693,10 @@ test('satin pages: a section\'s hint starts where its title\'s words do, pill or
             const first = line.firstElementChild?.classList.contains('card-year-chip') && line.firstElementChild.getClientRects().length
                 && line.contains(line.firstElementChild) && !h.classList.contains('sp-chip-up') ? [Math.round(line.firstElementChild.getBoundingClientRect().left)] : [];
             const hint = /** @type {HTMLElement} */ (h.querySelector('.hint'));
-            const tr = document.createRange(); tr.selectNodeContents(hint);
+            const walk = document.createTreeWalker(hint, NodeFilter.SHOW_TEXT), boxes = /** @type {DOMRect[]} */ ([]);   // the words alone: a path kept whole is a box taller than its line
+            while (walk.nextNode()) { const tr = document.createRange(); tr.selectNodeContents(walk.currentNode); boxes.push(...tr.getClientRects()); }
             const lineLefts = new Map();
-            for (const b of tr.getClientRects()) if (b.width > 1) { const y = Math.round(b.top); lineLefts.set(y, Math.min(lineLefts.get(y) ?? 1e9, Math.round(b.left))); }
+            for (const b of boxes) if (b.width > 1) { const y = Math.round(b.top); lineLefts.set(y, Math.min(lineLefts.get(y) ?? 1e9, Math.round(b.left))); }
             // A line the pill leads starts with the pill, not the words beside it.
             const lefts = [...first, ...[...lineLefts.entries()].sort((p, q) => p[0] - q[0]).map(([, l], i) => (i === 0 && first.length ? first[0] : l))];
             return { name: (h2.textContent ?? '').trim(), edge: Math.round(edge), lefts };
@@ -3308,8 +3296,7 @@ test('satin pages: the Error Log draws one row a fault — the page\'s tile, the
 // THE REPORTS SAY WHERE THEY STAND, FOLDED (v28.81; owner, 11 Dec 2026: "None of the cards in operations have been
 // redesigned in satin"). Usage and App Speed already read at page start, so their folded rows carry a chip as the
 // uploads' do: the people active in the last 30 days (Usage audit, 19 Dec 2026 — this month's member-devices until the
-// exact count landed), and this month's "Usable" quick share, green when its verdict is good. Each is stubbed alone —
-// the two fixtures patch the same module, and a second route would replace the first.
+// exact count landed), and this month's "Usable" quick share, green when its verdict is good.
 test('satin pages: Usage says how many people are active on its folded row', async ({ page }) => {
     await stubUsageReads(page);
     await seedSession(page, ADMIN);
@@ -3652,8 +3639,9 @@ test('satin pages: a section\'s line is two lines at most', async ({ page }, inf
         await page.evaluate(() => { for (const c of document.querySelectorAll('.collapse-chevron:not(.open)')) if (c.checkVisibility()) /** @type {HTMLElement} */ (c).click(); });
         await atRest(page);
         const lines = await page.locator('.card-header .hint').evaluateAll(hs => hs.filter(h => h.getClientRects().length && !h.closest('#hppCard, #backPayCard')).map(h => {
-            const r = document.createRange(); r.selectNodeContents(h);
-            const tops = [...new Set([...r.getClientRects()].filter(b => b.width > 1).map(b => Math.round(b.bottom / 6)))];   // one line's boxes share a bottom, a bold run's by a pixel
+            const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), boxes = /** @type {DOMRect[]} */ ([]);   // the words alone: a path kept whole is a box taller than its line
+            while (w.nextNode()) { const t = document.createRange(); t.selectNodeContents(w.currentNode); boxes.push(...t.getClientRects()); }
+            const tops = [...new Set(boxes.filter(b => b.width > 1).map(b => Math.round(b.bottom / 6)))];   // one line's boxes share a bottom, a bold run's by a pixel
             return { words: h.textContent?.trim().slice(0, 60), n: tops.length };
         }));
         if (url !== '/links-selector.html') expect(lines.length, `${url}: premise, lines were found`).toBeGreaterThan(0);

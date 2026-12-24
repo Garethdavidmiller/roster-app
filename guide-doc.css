@@ -16,14 +16,13 @@
 /* ── Variables ───────────────────────────────────────── */
 :root {
     /* The palette is guide-shell.css's. These two guides OVERRIDE its four greys with their own, set for the
-       denser two-column sheet, and keep their own ground (--page-bg). */
+       denser two-column sheet. */
     --text:    #16202e;
     --mid:     #4a5563;
     --light:   #5a6472;
     --border:  #e3e7ee;
     --hair:    #eef1f6;
-    /* The fill of a code chip and of a table's even rows. It was --bg, which in guide-shell.css is the card
-       guides' page ground — one name, two meanings, on the one stylesheet chain (Nov 2026). */
+    /* The fill of a code chip and of a table's even rows (not --bg, which is the guides' page ground). */
     --card-fill: #f7f9fc;
     --card:    #ffffff;
 
@@ -52,9 +51,6 @@ body {
     padding: 18px max(16px, env(safe-area-inset-right)) 20px max(16px, env(safe-area-inset-left));
 }
 
-/* The section chip bar is guide-shell.css's alone, its ground Satin's surface on every guide. The repaint onto this
-   page's `--page-bg` that stood here (v25.80) was outranked by Satin from v29.24 and is gone (guides check, 16 Dec 2026). */
-
 /* ── In-document banner (titles the printed page; also an on-screen divider) ── */
 .guide-header {
     background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%);
@@ -66,7 +62,7 @@ body {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    /* A 3px rule + soft lift (v18.80), on screen and on paper, where the Satin paper block recolours it navy */
+    /* A 3px rule + soft lift, on screen and on paper, where the Satin paper block recolours it navy */
     border-bottom: 3px solid var(--gold);
     box-shadow: 0 2px 10px rgba(0, 30, 60, 0.10);
 }
@@ -76,29 +72,24 @@ body {
 .guide-header .sub { font-size: 11px; color: rgba(255,255,255,0.66); margin-top: 3px; }
 
 /* ── Section headings ────────────────────────────────── */
-/* What a heading LOOKS like is guide-shell.css's, the one recipe all five guides share (v25.84): on screen Satin's
-   navy words under a hairline; on paper the dash, the words and a hairline after them. Its hairline was --hair here,
-   the page's own colour, so it never showed. */
+/* What a heading LOOKS like is guide-shell.css's, the one recipe all five guides share: on screen Satin's
+   navy words under a hairline; on paper the dash, the words and a hairline after them. */
 h2 { margin: 22px 0 10px; }
 h2:first-of-type { margin-top: 4px; }
 
 /* ── The banner's title ──────────────────────────────── */
 /* The banner title is an h2, so every section-heading rule matches it too (guide-shell.css's and the
-   margins above): `display: flex` plus the gold tick BEFORE it and a hairline flex-rule AFTER it. Inside the banner the tick duplicated
-   the banner's own gold rule and the hairline had no room to fill, so it rendered as a stray "-"
-   after "Admin Guide" on screen and on every printed banner (v24.30 polish pass, measured on the
-   390px and A4 renders). The banner is a masthead, not a section: neither decoration belongs.
-   STATED AFTER THEM, because `h2:first-of-type` weighs the same as `.guide-header h2` and the banner's
-   title is the first h2 of its own wrapper: written above it, the banner's `margin: 0` lost to the 4px
-   on screen (paper zeroes both), so the Admin Guide banner stood 4px taller than its rule says
-   (whole-app review, Nov 2026). ON SCREEN its size and white words are restated at Satin's weight, in guide-shell.css:
-   Satin's heading rule outranks this one and drew the title navy on the navy banner (guides check, 16 Dec 2026). */
+   margins above): `display: flex` plus the dash BEFORE it and a hairline AFTER it. The banner is a masthead, not a
+   section: neither decoration belongs.
+   STATED AFTER THEM, because `h2:first-of-type` weighs the same as `.guide-header h2` and the banner's title is the
+   first h2 of its own wrapper: written above, the banner's `margin: 0` would lose. ON SCREEN its size and white words
+   are guide-shell.css's, whose heading rule outranks this one. */
 .guide-header h2 { display: block; font-weight: 700; text-transform: none; border: none; padding: 0; margin: 0; }
 @media print { .guide-header h2 { letter-spacing: -0.2px; line-height: 1.2; font-size: 15px; } }
 .guide-header h2::before,
 .guide-header h2::after { content: none; }
 
-/* ── Links: guide-shell.css (v25.84), one recipe for all five guides ── */
+/* ── Links: guide-shell.css, one recipe for all five guides ── */
 
 /* ── Lede / intro paragraph ──────────────────────────── */
 .lede { font-size: 14px; color: var(--text); margin-bottom: 10px; }
@@ -106,11 +97,9 @@ h2:first-of-type { margin-top: 4px; }
 /* ── Two-column layout ───────────────────────────────── */
 /* `minmax(0, …)` tracks and `min-width: 0` items (css-tokens.md → "A grid track is only as narrow as its widest
    child ALLOWS"): a bare `1fr` track's floor is its widest child's min-content, so one child that will not
-   shrink widened the whole column. With the text enlarged (Android's font scale, which leaves the viewport
-   alone) the Staff Guide's badge key did exactly that, and every paragraph ran off the right of a phone
-   (whole-app review, Nov 2026). MUTATION SAYS either declaration alone is enough — the items' `min-width: 0`
-   also zeroes what they contribute to a bare `1fr` track — so the guard (e2e/guides.spec.js) fails only
-   when both go; both stay, because that is the rule's shape on every page-level grid. */
+   shrink widens the whole column, and with the text enlarged every paragraph runs off the right of a phone. Either
+   declaration alone is enough today, so the guard (e2e/guides.spec.js) fails only when both go; both stay, because
+   that is the rule's shape on every page-level grid. */
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; align-items: start; }
 .cols > * { min-width: 0; }
 
@@ -127,10 +116,8 @@ h2:first-of-type { margin-top: 4px; }
 .info.warn strong { color: var(--tip-strong); }
 
 /* ── Numbered steps ──────────────────────────────────── */
-/* The li is NOT a flex container (v18.80): with `display:flex` on the li, every inline <strong>
-   and the bare text runs between them became SEPARATE FLEX ITEMS, shattering each step's sentence
-   into gapped fragments ("Enter | your | password | — | your | surname | by default…") that wrapped
-   in broken columns — the document guides' worst rendering defect. The number is now absolutely
+/* The li is NOT a flex container: with `display:flex` on it, every inline <strong> and the bare text runs between them
+   become SEPARATE FLEX ITEMS, shattering each step's sentence into gapped fragments. The number is absolutely
    positioned in the li's left padding, so the step text flows as a normal inline sentence. */
 .steps { list-style: none; counter-reset: s; }
 .steps li {
@@ -159,7 +146,7 @@ h2:first-of-type { margin-top: 4px; }
     justify-content: center;
 }
 
-/* ── Shift-badge chip — solid app-coloured pill (white text) ── */
+/* ── Shift-badge chip — its tint, corner and ink are guide-shell.css's ── */
 .sb {
     display: inline-flex; align-items: center; gap: 4px; font-weight: 700; white-space: nowrap; text-transform: uppercase;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
@@ -168,9 +155,7 @@ h2:first-of-type { margin-top: 4px; }
 
 /* ── Table ───────────────────────────────────────────── */
 table { width: 100%; border-collapse: collapse; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--border), 0 2px 8px rgba(0, 30, 60, 0.05); margin-bottom: 10px; }
-/* margin-bottom (v24.30 polish pass): the Pay Calculator Guide's result table was followed by a
-   paragraph at 0px — the prose sat on the table's shadow. A following h2 is unaffected: block
-   margins collapse, and its own 22px wins. */
+/* The margin keeps a following paragraph off the table's shadow; a following h2's own 22px wins. */
 thead th {
     background: var(--navy);
     color: white;
@@ -187,7 +172,7 @@ td strong { color: var(--navy); }
 /* ── Footer ──────────────────────────────────────────── */
 .guide-footer {
     text-align: center;
-    text-wrap: balance;   /* a div, out of reach of the shell's p rule: its last line was two words (polish review, 26 Nov 2026) */
+    text-wrap: balance;   /* a div, out of reach of the shell's p rule */
     color: var(--light);
     margin-top: 20px;
     padding-top: 12px;
@@ -201,8 +186,7 @@ p { margin-bottom: 8px; line-height: 1.55; }
 @media print { p { color: var(--mid); font-size: 10px; margin-bottom: 4px; } }
 p strong, li strong { color: var(--text); }
 /* A code chip is Inter, its figures one width ("1257L", "06:20", "@1.25"), in the chip it always had (owner,
-   Nov 2026): a system monospace is Consolas on the station PC — a second typeface on a one-typeface app, and
-   paycalc.css's paste box made the same move. */
+   Nov 2026): a system monospace is Consolas on the station PC — a second typeface on a one-typeface app. */
 code { padding: 1px 5px; font-family: inherit; font-variant-numeric: tabular-nums; color: var(--navy); }
 @media print { code { background: var(--card-fill); border-radius: 4px; font-size: 11.5px; border: 1px solid var(--border); } }
 
@@ -226,14 +210,9 @@ code { padding: 1px 5px; font-family: inherit; font-variant-numeric: tabular-num
     .page-break { page-break-before: always; break-before: page; }
     a { color: inherit; text-decoration: none; }
     .lede { font-size: 11px; }
-    /* A heading is never the last line of a sheet (v24.30 polish pass). The Staff Guide printed
-       "TAP A DAY" alone at the foot of sheet 1 with its whole section on sheet 2 — measured on
-       the A4 PDF. fip-guide.css and railcard-guide.css already keep their section labels with
-       their content; the two document guides were the ones that did not. */
+    /* A heading is never the last line of a sheet. */
     h2 { margin: 11px 0 5px; font-size: 10px; break-after: avoid; page-break-after: avoid; }
-    /* A callout, a step and a tile read as one unit, so none may be cut across two sheets — the
-       Staff Guide's Notifications callout printed its first two lines on sheet 1 and the rest on
-       sheet 2. Tables stay free to break: they repeat their header row. */
+    /* A callout, a step and a tile read as one unit, so none may be cut across two sheets. Tables stay free to break: they repeat their header row. */
     .info, .steps li { break-inside: avoid; page-break-inside: avoid; }
     h2:first-of-type { margin-top: 0; }
     table { font-size: 9.5px; box-shadow: none; }
@@ -246,22 +225,19 @@ code { padding: 1px 5px; font-family: inherit; font-variant-numeric: tabular-num
     }
 }
 
-/* ── ON SCREEN, THE GUIDES' THREE TEXT SIZES (v26.24) ─────────────────────────────────────────────
-   guide-shell.css → "THE GUIDES' THREE TEXT SIZES". The Staff and Pay Calculator guides read at
-   12.5px in grey, with 12px boxes and 11.5px tables — the smallest of the five guides, and under the
-   app's own 14px. Reading text takes the app's body size and the text colour; boxes, tables and code
+/* ── ON SCREEN, THE GUIDES' THREE TEXT SIZES ──────────────────────────────────────────────────────
+   guide-shell.css → "THE GUIDES' THREE TEXT SIZES". Reading text takes the app's body size and the text colour; boxes, tables and code
    take its label size; the footer its small size. SCREEN ONLY: the print block above composes the
    paper at its own sizes, and the Staff Guide's sheet has a few pixels to spare. */
 @media screen {
     p, .steps li { font-size: var(--type-body); color: var(--text); }
     .info, table, code { font-size: var(--type-label); }
-    /* The first line sits --guide-top under the chips, as on every guide: the page's own top and the
-       first heading's 4px came to 16px on a phone and 22px on a desktop. */
+    /* The first line sits --guide-top under the chips, as on every guide. */
     .page:first-of-type { padding-top: var(--guide-top); }
     .page:first-of-type .cols > div > h2:first-child { margin-top: 0; }
     /* …but only a COLUMN's top heading is flush, and only the first column's on a phone, where the second stacks under
        it: a heading first in a screen-only wrapper (the Staff Guide's Travel), or the second column's first on a phone,
-       sat 8px under the text above it, where every other sits about 22px (polish review, 26 Nov 2026). */
+       keeps a heading's ordinary space above it. */
     .cols > div > .no-print > h2:first-child { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--sg-hair); }   /* and the hairline every other heading has (guide-shell.css asks `:not(:first-child)`) */
 }
 @media screen and (max-width: 640px) {

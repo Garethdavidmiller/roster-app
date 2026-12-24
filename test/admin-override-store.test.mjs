@@ -67,6 +67,8 @@ global.document = { getElementById: (/** @type {string} */ id) => _els[id] ?? nu
 // read from a collection read — which is what every test below turns on.
 /** @type {Array<{ member: string|null, cap: number|null }>} */
 let _reads = [];
+/** What each of those reads asked Firestore, in words: the collection, then its filter or its sort. @type {string[][]} */
+let _asked = [];
 /** @type {(q: any) => Promise<any[]>} */
 let _handler = async () => [];
 /** The stored allowances' reads (al-allowance-read.js), kept APART from the override reads every test below
@@ -79,7 +81,8 @@ let _allowanceHandler = async () => [];
 /** A row may carry `_pending: { estimate }`: a save this device has not sent yet, which the SDK reads
  *  with no stamp and flags `hasPendingWrites` (block 8b). */
 function snapOf(rows) {
-    return { size: rows.length, forEach: (/** @type {any} */ fn) => rows.forEach(({ _pending, ...r }) => fn({
+    // `fromCache` on the rows is Firestore's own mark on a read the SERVER did not answer.
+    return { size: rows.length, metadata: { fromCache: !!(/** @type {any} */ (rows)).fromCache }, forEach: (/** @type {any} */ fn) => rows.forEach(({ _pending, ...r }) => fn({
         id: r.id, metadata: { hasPendingWrites: !!_pending },
         data: (/** @type {any} */ o) => (_pending && o?.serverTimestamps === 'estimate' ? { ...r, createdAt: { toDate: () => _pending.estimate } } : r),
     })) };
@@ -89,18 +92,22 @@ mock.module('../firebase-client.js', {
     namedExports: {
         db: {},
         COLLECTIONS: { overrides: 'overrides', alAllowances: 'alAllowances' },
-        collection: (/** @type {any} */ _db, /** @type {string} */ path) => ({ path: path ?? 'overrides' }),
-        where: (/** @type {string} */ _f, /** @type {string} */ _op, /** @type {string} */ v) => ({ kind: 'where', member: v }),
-        orderBy: () => ({ kind: 'orderBy' }),
+        collection: (/** @type {any} */ _db, /** @type {string} */ path) => ({ path }),
+        // THE QUERY IS KEPT AS ASKED (24 Dec 2026): the field, the comparison and the sort were thrown away, so a member
+        // read filtered on the wrong field, or an all-staff read of the OLDEST records first, passed every test here.
+        where: (/** @type {string} */ f, /** @type {string} */ op, /** @type {string} */ v) => ({ kind: 'where', asks: `${f} ${op}`, member: v }),
+        orderBy: (/** @type {string} */ f, /** @type {string} */ dir) => ({ kind: 'orderBy', by: `${f} ${dir ?? 'asc'}` }),
         limit: (/** @type {number} */ n) => ({ kind: 'limit', n }),
         query: (/** @type {any} */ c, /** @type {any} */ ...clauses) => ({
             path: c?.path,
             member: clauses.find(c => c.kind === 'where')?.member ?? null,
             cap: clauses.find(c => c.kind === 'limit')?.n ?? null,
+            asked: [c?.path, ...clauses.map(c => c.asks ?? c.by).filter(Boolean)],
         }),
         getDocs: async (/** @type {any} */ q) => {
             if (q.path === 'alAllowances') { _allowanceReads.push(q.member); return snapOf(await _allowanceHandler(q)); }
             _reads.push({ member: q.member, cap: q.cap });
+            _asked.push(q.asked);
             return snapOf(await _handler(q));
         },
         // THE SERVER'S COPY of single documents (Oct 2026): what a delete re-reads before it runs.
@@ -228,6 +235,7 @@ async function freshStore() {
 beforeEach(() => {
     _els = {};
     _reads = [];
+    _asked = [];
     _handler = async () => [];
     _session = Promise.resolve(true);
     _queued = []; _queueAnswer = Promise.resolve(true); _queueAsks = 0; _askedFor.length = 0;
@@ -333,6 +341,16 @@ describe('2 · the cache claims to know what it never read', () => {
         assert.equal(store.hasOverrideAuthorityFor('A. One'), true);
         assert.equal(store.hasOverrideAuthorityFor('B. Two'), false);
         assert.equal(store.coversAllStaff(), false);
+    });
+
+    test('a member\'s read is of THEIR records, and the all-staff read is of the newest first — what each asks Firestore', async () => {
+        // A filter on another field answers somebody else's records, or none, under this member's name; the all-staff read
+        // is capped, so sorted the other way it lists the oldest and leaves out this month.
+        const { store } = await freshStore();
+        await store.loadOverrides({ everyone: false, member: 'A. One' });
+        await store.loadOverrides({ everyone: true });
+        assert.deepEqual(_asked, [['overrides', 'memberName =='], ['overrides', 'date desc']]);
+        assert.deepEqual(_reads, [{ member: 'A. One', cap: null }, { member: null, cap: store.OVERRIDES_QUERY_CAP + 1 }]);
     });
 
     test('a member with no overrides is still authoritatively known', async () => {
@@ -589,7 +607,8 @@ describe('4 · the screen says something untrue', () => {
         });
         afterEach(() => { global.window = realWindow; });
         const goOnline = () => { const due = listeners.filter(([t]) => t === 'online'); listeners = listeners.filter(([t]) => t !== 'online'); due.forEach(([, fn]) => fn()); };
-        const offlineRead = async () => { throw Object.assign(new Error('from cache'), { code: 'served-from-cache' }); };
+        /** Offline, as Firestore answers it: no error, but this device's own copy — here with a row, so it could be believed. */
+        const offlineRead = async () => Object.assign([row('held', 'A. One', '2026-01-01')], { fromCache: true });
 
         test('Retry that succeeds cancels it: two reads, not three', async () => {
             const { store } = await freshStore();
@@ -616,6 +635,34 @@ describe('4 · the screen says something untrue', () => {
             await store.whenLoadSettled();
             assert.equal(_reads.length, 2);
             assert.equal(store.getAllOverrides().length, 1);
+        });
+
+        test('two failed reads leave ONE retry waiting, the latest — not one each', async () => {
+            const { store } = await freshStore();
+            el('overrideTableBody'); el('listCount'); el('retryLoadLink');
+            el('fieldMember').value = 'A. One';
+            _handler = offlineRead;
+            await store.loadOverrides({ everyone: false, member: 'A. One' });
+            await store.loadOverrides({ everyone: true });
+            assert.equal(listeners.length, 1);
+            _reads = [];
+            _handler = async () => [row('a1', 'A. One', '2026-09-01')];
+            goOnline();
+            await store.whenLoadSettled();
+            assert.deepEqual(_reads.map(r => r.member), [null], 'the signal returning read twice');
+        });
+
+        test('what the device had kept is not taken for the records: nobody is covered, and the list says it is offline', async () => {
+            for (const everyone of [false, true]) {
+                _els = {};
+                const { store } = await freshStore();
+                el('overrideTableBody'); el('listCount'); el('retryLoadLink');
+                el('fieldMember').value = 'A. One';
+                _handler = offlineRead;
+                await store.loadOverrides({ everyone, member: 'A. One' });
+                assert.deepEqual([store.hasOverrideAuthorityFor('A. One'), store.coversAllStaff(), store.getAllOverrides().length], [false, false, 0], `everyone: ${everyone}`);
+                assert.match(_els.overrideTableBody.innerHTML, /You’re offline — saved changes can’t be checked until you reconnect\./);
+            }
         });
 
         test('a member read does not answer a whole-collection retry', async () => {
@@ -870,6 +917,16 @@ describe('6 · a delete compares what it removes with what the page showed, in O
         assert.equal(await store.staleDeleteVerdict([al.id]), null);
     });
 
+    test('…and asks about EVERY row of a long list: a change on the 23rd of 25 refuses it, as one on the 1st would', async () => {
+        // The rows are read twenty at a time; reading the first twenty again for the rest passed every test here (24 Dec 2026).
+        const rows = Array.from({ length: 25 }, (_, i) => ({ ...al, id: `r${i}`, memberName: `M. ${i}` }));
+        const store = await seed(rows);
+        for (const r of rows) serverWrite(r.id, { ...r });
+        assert.equal(await store.staleDeleteVerdict(rows.map(r => r.id)), null, 'premise: nothing has changed');
+        serverWrite('r22', { ...rows[22], leaveYear: 2026 });
+        assert.equal(await store.staleDeleteVerdict(rows.map(r => r.id)), store.CHANGED_ELSEWHERE_LINE);
+    });
+
     test('an offline-cache answer, or no answer, refuses the pre-check — it could not be made', async () => {
         const store = await seed([al]);
         serverWrite(al.id, { ...al });
@@ -910,6 +967,26 @@ describe('6 · a delete compares what it removes with what the page showed, in O
         assert.equal(res.done, true, 'a save that landed reported as refused');
         assert.equal(known.writes(), 1, 'the re-run wrote again');
         assert.equal(res.latest.get(al.id)?.leaveYear, 2026, 'and the caller is handed the server\'s copy');
+    });
+
+    // A SAVE THAT KEEPS ITS OWN RECORD (`record`; the confirmed leave of a line move, al-line-move-save.js). The record is
+    // written with the days, so finding it on the re-run IS the answer. No test in this lane passed one (24 Dec 2026).
+    test('a save that writes a record of itself is known by it on the re-run: done, and written once', async () => {
+        const store = await seed([al]);
+        serverWrite(al.id, { ...al });
+        _landsUnanswered = 1;
+        const ref = { id: 'move-1' };
+        let writes = 0;
+        const res = await store.commitIfUnchanged([al], (/** @type {any} */ tx) => { writes++;
+            tx.set({ id: al.id }, { ...al, leaveYear: 2026, createdAt: { toMillis: () => 9_000 } }); tx.set(ref, { savedBy: 'A. Manager' }); },
+            { mustExist: [al.id], record: { ref, landed: (/** @type {any} */ now) => now !== null } });
+        assert.deepEqual([res.done, writes, _txRuns], [true, 1, 2], 'its own landed save was refused as a colleague\'s, or written again');
+        assert.equal(_server.get('move-1')?.savedBy, 'A. Manager');
+        // CONTROL: no record there yet, and the day has changed: refused, as ever.
+        serverWrite('move-1', null);
+        await assert.rejects(store.commitIfUnchanged([al], () => { writes++; }, { mustExist: [al.id],
+            record: { ref, landed: (/** @type {any} */ now) => now !== null } }), refused(store));
+        assert.equal(writes, 1);
     });
 
     test('`alreadyDone` is told which run it is, from 1: on the FIRST nothing of this call’s can have landed (review, 15 Nov 2026)', async () => {

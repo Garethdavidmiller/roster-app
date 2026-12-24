@@ -81,7 +81,8 @@ const LEAVE = /over[- ]quota|days remaining|grid days|days taken|\blong[- ]term 
  *
  * The term alone is not enough — "the allowance" is the app's vocabulary — so it takes a NUMBER of
  * one or two digits on the line too, once dates are taken out (a year, an ISO date, `new Date(…)`,
- * "5 Dec", "Dec 5", a section mark): a leave figure is 0–35, and a date is not one. *
+ * "5 Dec", "Dec 5", a section mark): a leave figure is 0–35, and a date is not one.
+ *
  * PLAIN ENGLISH TOO (20 Dec 2026). The terms above are the code's and the clerks' words, and a hygiene
  * audit found the two sentences a person would actually write passing straight through: "<name> has 12
  * days of annual leave left" and "<name> booked 9 days of holiday", where "AL … days" was caught. So

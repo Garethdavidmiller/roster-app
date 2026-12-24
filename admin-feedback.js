@@ -12,6 +12,7 @@
 
 import { receiptListNode } from './admin-period-dates.js';
 import { setStatus } from './status-text.js';
+import { scrollMotion } from './card-collapse.js';
 
 /**
  * @param {{ doc: Document, line: HTMLElement, onHide: () => void }} deps
@@ -64,7 +65,7 @@ export function createFeedback({ doc, line, onHide }) {
         clearTimeout(_feedbackTimer);
         line.className = 'feedback error';
         setStatus(line, '⚠ ' + msg);
-        line.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        line.scrollIntoView({ behavior: scrollMotion(), block: 'nearest' });
     }
 
     /** Clears the words and any receipt too, not only the class: the confirm bar reads the line's text to decide

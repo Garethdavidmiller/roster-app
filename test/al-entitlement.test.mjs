@@ -868,6 +868,17 @@ describe('the January days the Admin card offers to move', () => {
         const mgmt = { ...MEMBER, role: 'Management' };
         assert.deepEqual(leaveYearChoices({ overrides: [{ ...al(JAN[0]), memberName: mgmt.name }], member: mgmt, todayStr: NOV }), []);
     });
+
+    test('nor when only the JANUARY\'s year has none: a CEA through 2026, Management from New Year\'s Day', () => {
+        // The other half of the guard. 2026 has room and a figure; 2027 has none, so the panel would print the year the
+        // day comes from as "null remaining".
+        const promoted = { ...MEMBER, role: 'Management', roleHistory: [{ role: 'CEA', until: new Date(2026, 11, 31) }] };
+        const ask = (/** @type {any} */ member) => leaveYearChoices({ overrides: [al(JAN[0])], member, todayStr: NOV });
+        assert.equal(entitlementFor(promoted, 2026, []), entitlementFor(MEMBER, 2026, []), 'premise: 2026 is a CEA year');
+        assert.equal(entitlementFor(promoted, 2027, []), null, 'premise: 2027 has no figure');
+        assert.equal(ask(MEMBER).length, 1, 'CONTROL: the same day, still a CEA, is offered');
+        assert.deepEqual(ask(promoted), []);
+    });
 });
 
 // ── LEAVE OVER REST-DAY WORKING IS FREE, WHATEVER KIND (owner, 10 Nov 2026) ──────────────────────

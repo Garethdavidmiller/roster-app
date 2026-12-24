@@ -10,7 +10,8 @@
  *    unsaved-work.js (the email editor, whose refused address the drawer once lost: an outside audit of v29.65).
  * 2. A SERVICE WORKER UPDATE WAITS FOR ROSTER WORK, asked of the roster module, never read off its markup.
  * 3. BACK TO THE TAB, THE ERROR LOG AND THE DATE CHIPS ARE READ AGAIN — the Error Log with the same options as
- *    its first read, so the re-read still feeds the Needs-attention strip.
+ *    its first read, so the re-read still feeds the Needs-attention strip. The reset queue, the sign-in audit and
+ *    Account status are read again with them, and the queue is asked NOT to open a card the admin closed.
  *
  * 4. THE PAGE STARTS AS `operations` — THE ADMIN-ONLY POLICY — AND A REFUSED START-UP BUILDS NOTHING. The policy and the
  *    start-up are tested in their own suites; which policy THIS page asks for, and that it stops when refused, is
@@ -28,12 +29,14 @@ const state = { al: false, alBusy: false, move: false, moveBusy: false, roster: 
 const seen = {};
 const record = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) => { (seen[name] ||= []).push(args); };
 const noop = () => {};
-const chips = { uploaded: noop, accounts: noop, refresh: () => { (seen.chipsRefresh ||= []).push([]); return Promise.resolve(); } };
+const chips = { uploaded: noop, accounts: record('chipsAccounts'), refresh: () => { (seen.chipsRefresh ||= []).push([]); return Promise.resolve(); } };
 
 mock.module('../firebase-client.js', { namedExports: { auth: {}, getLatestHuddle: noop, getLatestCircular: noop, getLatestNewsletter: noop, db: {}, collection: noop, getDocs: noop, COLLECTIONS: {} } });
 mock.module('../operations-errors.js', { namedExports: { initErrorLog: record('initErrorLog') } });
 mock.module('../operations-attention.js', { namedExports: {
-    createAttentionStrip: () => ({ report: noop, withdraw: noop }), reportLoginAccounts: noop, withdrawLoginAccounts: noop } });
+    createAttentionStrip: () => ({ report: record('stripReport'), withdraw: record('stripWithdraw') }),
+    reportLoginAccounts: (/** @type {any} */ _strip, /** @type {any} */ counts) => record('reportLoginAccounts')(counts),
+    withdrawLoginAccounts: () => record('withdrawLoginAccounts')() } });
 mock.module('../operations-usage.js', { namedExports: { initUsageCard: noop } });
 mock.module('../operations-speed.js', { namedExports: { initPageSpeedCard: noop } });
 mock.module('../perf-reporter.js', { namedExports: { markPageReady: noop } });
@@ -48,10 +51,10 @@ mock.module('../operations-al-sheet.js', { namedExports: {
 mock.module('../operations-line-move.js', { namedExports: {
     initLineMoveCard: record('initLineMoveCard'), lineMoveBusy: () => state.moveBusy || state.move, lineMoveUnsaved: () => state.move } });
 mock.module('../operations-accounts.js', { namedExports: {
-    initAccountStatus: (/** @type {any[]} */ ...a) => { record('initAccountStatus')(...a); return Promise.resolve({ refresh: noop }); },
-    createResetRequests: (/** @type {any[]} */ ...a) => { record('createResetRequests')(...a); return noop; } } });
+    initAccountStatus: (/** @type {any[]} */ ...a) => { record('initAccountStatus')(...a); return Promise.resolve({ refresh: record('accountStatusRefresh') }); },
+    createResetRequests: (/** @type {any[]} */ ...a) => { record('createResetRequests')(...a); return record('loadResetRequests'); } } });
 mock.module('../operations-account-setup.js', { namedExports: {
-    initAuthSetup: (/** @type {any[]} */ ...a) => { record('initAuthSetup')(...a); return { refresh: noop }; } } });
+    initAuthSetup: (/** @type {any[]} */ ...a) => { record('initAuthSetup')(...a); return { refresh: record('authSetupRefresh') }; } } });
 mock.module('../date-picker.js', { namedExports: { initDatePickers: noop } });
 mock.module('../select-sheet.js', { namedExports: { initSelectSheets: noop } });
 mock.module('../nav-panel.js', { namedExports: { initNavPanel: record('initNavPanel') } });
@@ -166,16 +169,42 @@ test('an update reload and a tap wait for roster work, asked of the roster modul
     assert.equal(isBusy(), true, 'a notification tap navigated a Document links run away');
 });
 
-test('back to the tab: the Error Log is read again with its first read\'s options, and the date chips with it', () => {
+test('back to the tab: the Error Log is read again with its first read\'s options, and every other card that can go stale with it', async () => {
     const before = seen.initErrorLog.length;
     const refreshes = seen.chipsRefresh?.length ?? 0;
+    assert.deepEqual(seen.loadResetRequests, [[]], 'premise: the load asked for the queue once, and may open its card');
     for (const fn of docListeners.visibilitychange) fn();
+    await Promise.resolve();
+    assert.deepEqual(seen.loadResetRequests.slice(1), [[{ autoOpen: false }]], 'the return re-opened a card the admin had closed, or never re-read the queue');
+    assert.equal(seen.authSetupRefresh?.length, 1, 'the sign-in audit was not asked again');
+    assert.equal(seen.accountStatusRefresh?.length, 1, 'Account status was not read again');
     assert.equal(seen.initErrorLog.length, before + 1, 'the Error Log was not read again');
     const [first] = seen.initErrorLog[0];
     const [again] = seen.initErrorLog.at(-1);
     assert.equal(again, first, 'the re-read lost the options that feed the strip');
     assert.equal(typeof first.onAttention, 'function');
     assert.equal((seen.chipsRefresh?.length ?? 0), refreshes + 1, 'the date chips were not asked again');
+});
+
+// Each card says what it found through a callback the PAGE writes, so a callback that dropped its answer, or fed the wrong
+// item, left the strip silent while every card's own tests passed.
+test('what the Error Log and the sign-in audit report reaches the strip and the folded row — and a check that failed takes it back', async () => {
+    const [errors] = seen.initErrorLog[0];
+    const [audit] = seen.initAuthSetup[0];
+    errors.onAttention(2, { truncated: true });
+    assert.deepEqual(seen.stripReport, [['errors', 2, { truncated: true }]], 'the count, and that the list was cut');
+    errors.onWithdraw();
+    assert.deepEqual(seen.stripWithdraw, [['errors']]);
+    audit.onAttention({ setUp: 3, leavers: 1 });
+    assert.deepEqual(seen.reportLoginAccounts, [[{ setUp: 3, leavers: 1 }]]);
+    assert.deepEqual(seen.chipsAccounts, [[{ setUp: 3, leavers: 1 }]]);
+    audit.onWithdraw();
+    assert.equal(seen.withdrawLoginAccounts.length, 1);
+    assert.deepEqual(seen.chipsAccounts.at(-1), [null], 'the folded row went on stating counts nobody can stand behind');
+    // A run can put somebody back on their surname, so their row must be read again.
+    const reads = seen.accountStatusRefresh?.length ?? 0;
+    await audit.onRun();
+    assert.equal(seen.accountStatusRefresh?.length, reads + 1, 'a reset member\'s row would go on saying "Own"');
 });
 
 // ── WHOSE NAME AN UPLOAD IS RECORDED UNDER (test audit, 22 Dec 2026) ────────────────────────────────────────

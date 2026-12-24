@@ -3,42 +3,18 @@
  * pre-commit-parity.test.mjs — the enforced hook must be able to READ what it claims to check.
  * Run: node scripts/run-tests.mjs test/pre-commit-parity.test.mjs   (part of `npm run test:hygiene`)
  *
- * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
+ * `githooks/pre-commit` is part of the enforced workflow (CLAUDE.md) and no other lane can see it: CI installs no hooks.
+ * When it breaks, nothing in the suites says so — the wrong way loudly (every commit refused), or, worse, silently: a step
+ * that skips what it cannot find passes having checked nothing. Each block below says which of those happened, and when.
  *
- * `githooks/pre-commit` is named in CLAUDE.md as part of the enforced development workflow, and it
- * is the ONLY thing in this repository that no other lane can see. CI does not install it. The
- * container these sessions run in does not install it. So nothing in 4,000 passing tests says a
- * word about whether it still works.
- *
- * At v22.47 the five versioned documents moved into `docs/`, and the hook did not follow. Every
- * suite stayed green and the hook broke in FOUR places at once — the module listing, the staged
- * AI_MAP detection, the export-drift diff, and the 0.10 stamp list. Reproduced afterwards in a
- * clone with `core.hooksPath githooks` set: a one-line edit to `ls.js` was refused, naming all 149
- * root modules as undocumented.
- *
- * ── THE TWO FAILURES WERE NOT THE SAME KIND, AND THE QUIET ONE IS WORSE ────────────────────────
- *
- * The module check went LOUD and WRONG: `grep AI_MAP.md` against a path that no longer exists
- * matches nothing, so every module read as undocumented and every commit was refused. Wrong, but
- * unmissable — the first person to commit finds it.
- *
- * The 0.10 stamp check went SILENT. It carried `if (!fs.existsSync(file)) continue`, so the four
- * moved documents were skipped rather than failed: the check ran, passed, and had checked nothing.
- * A developer with the hook installed would have been told their documentation sweep was fine for
- * as long as the paths stayed wrong. That skip is now a failure, and this file exists so the next
- * reorganisation is caught by the test suite rather than by somebody's terminal.
- *
- * ── WHAT THIS FILE DOES NOT DO ─────────────────────────────────────────────────────────────────
- *
- * It does not run the hook, and it does not re-implement any of its checks. Running it would need
- * a scratch clone and a staged tree per case; that is a real test to write one day, but it is not
- * what broke. What broke was the hook pointing at files that are not there — a question a static
- * read answers completely, and the only question whose answer nothing else in the repo holds.
+ * It reads the hook as text and does not run it: that needs a scratch clone and a staged tree per case. So it pins the
+ * mechanisms (what each step reads, that a step which cannot run says so, that something installs the hook), not the
+ * verdicts — but for the leave-file step, which leave-file-privacy.test.mjs runs.
  */
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { DOC_STAMPS } from '../scripts/doc-stamps.mjs';

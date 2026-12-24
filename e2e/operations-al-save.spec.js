@@ -164,7 +164,10 @@ test('operations annual leave sheet: a January day is taken from last year’s a
     await b.getByRole('checkbox', { name: confirmWords({ name: fx.B.name, add: 3, swap: 0, fromLast: { days: 2, year: last } }) }).check();
     await page.locator('#alSheetSaveBtn').click();
     await expect(page.locator('#alSheetFeedback')).toContainText(SAVE_WORDS.recorded);
-    const byDate = Object.fromEntries((await writtenTo(page, 'overrides')).map(w => [w.data.date, w.data.leaveYear]));
+    const writes = await writtenTo(page, 'overrides');
+    expect(writes.map(w => [w.path, w.data.memberName, w.data.type, w.data.value]).sort(), 'three days of leave, each B’s own')
+        .toEqual([first, second, slot].map(d => [`overrides/${manualOverrideId(fx.B.name, d)}`, fx.B.name, 'annual_leave', 'AL']).sort());
+    const byDate = Object.fromEntries(writes.map(w => [w.data.date, w.data.leaveYear]));
     expect(byDate).toEqual({ [first]: last, [second]: undefined, [slot]: last });
     // The day carried forward is the ticked one, so the sheet and the app now agree about B.
     await expect(page.locator('.al-sheet-group').locator('.al-sheet-name', { hasText: fx.B.name })).toHaveCount(1);

@@ -86,8 +86,8 @@ const STARTED_BY = {
     onHuddleCreated:     { document: 'huddles/{date}' },
     onCircularCreated:   { document: 'circulars/{date}' },
     onNewsletterCreated: { document: 'newsletters/{date}' },
-    ingestHuddle:   { memory: 512 },
-    parseRosterPDF: { memory: 512 },
+    ingestHuddle:   { memory: 512, concurrency: 1 },
+    parseRosterPDF: { memory: 512, concurrency: 1 },
     requestPasswordReset: { maxInstances: 3 },
 };
 

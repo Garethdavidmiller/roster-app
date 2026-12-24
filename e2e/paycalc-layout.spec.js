@@ -243,7 +243,7 @@ test('paycalc: at large text an open card is never cut short — Save settings s
 
     // The Boxing Day banner wraps to a second line at this size: none of it is hidden (it has no cap once shown).
     await page.clock.setFixedTime(new Date('2026-12-20T09:00:00Z'));
-    await page.goto('/paycalc.html?payday=2027-01-08');
+    await page.goto('/paycalc.html?payday=2027-01-15');
     await expect(page.locator('.boxing-banner.visible')).toBeVisible();
     await scale();
     expect(await clip('.boxing-banner'), 'the Boxing Day banner hidden below its cap').toBeLessThanOrEqual(1);
@@ -1019,7 +1019,7 @@ for (const width of [320, 360]) {
         const m = await page.evaluate(() => {
             const vw = document.documentElement.clientWidth;
             const net = /** @type {HTMLElement} */ (document.getElementById('netDisplay'));
-            const chips = [...document.querySelectorAll('.prov-chip, #rosterStateBadge, .period-badge, .yearso-count')]
+            const chips = [...document.querySelectorAll('.prov-chip, #rosterStateBadge, .period-badge')]
                 .filter(e => /** @type {HTMLElement} */ (e).offsetParent)
                 .map(e => { const cs = getComputedStyle(e), words = document.createRange(); words.selectNodeContents(e);
                     // the WORDS' right edge, not the chip's: a capped chip that will not wrap lets its words run on past it

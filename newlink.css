@@ -2,11 +2,9 @@
    newlink.css — page styles for newlink.html (the guide to the new link)
    =========================================================================
    Loaded after shared.css, which supplies the cards' headers, chevrons, the header chrome and every design token used
-   below. The page's look on screen is the Satin block at the
-   end of this file. The rules before it are what still matters underneath — layout, the states, and what PAPER prints,
+   below. The page's look on screen is the Satin block at the end of this file. The rules before it are what still matters underneath — layout, the states, and what PAPER prints,
    which is still these rules (Satin's paper, at the very end, changes the cards and the header and nothing else).
-   THE CONTROLS ARE BUTTONS THAT LOOK LIKE BUTTONS (owner, 2 Nov 2026, of another page's tabs: "they lack pop — don't
-   make this mistake with the new page"): the choices sit in a segmented track, the chosen one lifted out of it, and every
+   THE CONTROLS ARE BUTTONS THAT LOOK LIKE BUTTONS (owner, 2 Nov 2026): the choices sit in a segmented track, the chosen one lifted out of it, and every
    row a reader can press ends in a ›.
    ========================================================================= */
 
@@ -23,11 +21,11 @@ body {
     color: var(--text-dark);
 }
 
-.app { max-width: var(--sub-page-max-width); }
-@media print { .app { margin: 0 auto; padding: 0 !important; } }   /* the sub-pages' one column (shared.css) */
+.app { max-width: var(--sub-page-max-width); }   /* the sub-pages' one column (shared.css) */
+@media print { .app { margin: 0 auto; padding: 0 !important; } }
 
 /* `clip`, not `hidden`, wherever it is understood: `hidden` makes the card a scroll container, and the weeks' tabs can only
-   stick to the top of the screen inside a card that is not one (the review, 2 Nov 2026). A browser without `clip` keeps
+   stick to the top of the screen inside a card that is not one. A browser without `clip` keeps
    `hidden`, and its tabs simply scroll away. */
 .card {
     overflow: hidden;
@@ -36,7 +34,7 @@ body {
 
 /* The page's identity: the leave teal, which no other pill or page wears (an accepted overload:
    the AL badge and this page are never on screen together). The About badge and every chosen control
-   read it (shared.css :root → "Page identity", v25.14). Declared once, here. As text on a pale tint it reads in --al-deep. */
+   read it (shared.css :root → "Page identity"). Declared once, here. As text on a pale tint it reads in --al-deep. */
 :root {
     --page-accent:      var(--al);
     --page-accent-ink:  white;
@@ -64,8 +62,6 @@ body {
    rule's, so without it each "worse" panel starts at its own height and the three read as three unrelated lists. */
 .nl-differ { grid-template-columns: minmax(0, 1fr); display: grid; gap: 0; }
 .nl-differ-one { align-content: start; min-width: 0; padding: 14px 0; }
-/* Stacked on a phone, the persona divider between proposals (the 22 Nov 2026 review): the next name sat 20px under the
-   last red panel, and where one proposal ended and the next began was soft. Side by side from 1024px, none is needed. */
 #nlDifferList > .nl-note { margin-top: 12px; }
 @media (min-width: 1024px) {
     .nl-differ { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 16px; row-gap: 8px; }
@@ -88,8 +84,8 @@ body {
 /* The weeks' tabs STICK while the 26 rows scroll beneath them, so a reader halfway down one proposal can turn to the next and
    land on the same week (every proposal's table is the same height). The card surface behind them hides the rows they
    cover. Needs the card's `overflow: clip` above. */
-/* AN EDGE WHERE THE ROWS GO UNDER (the 22 Nov 2026 review): once stuck the tabs take a hairline and a soft shadow
-   (`.is-stuck`, Satin below), or a cover week sliding beneath was cut through with nothing to say why. */
+/* AN EDGE WHERE THE ROWS GO UNDER: once stuck the tabs take a hairline and a soft shadow (`.is-stuck`, Satin below), so a
+   week sliding beneath is not cut through with nothing to say why. */
 .nl-tabs {
     position: sticky;
     top: env(safe-area-inset-top, 0px);
@@ -127,8 +123,8 @@ body {
     color: var(--text-dark);
     font-weight: 600;
 }
-/* From the TOP, not the centre: a label that wraps ("Swap for overtime" at 1024px) raised its emoji above its
-   neighbours', so the seven icons stopped sharing a line (desktop audit, Nov 2026). */
+/* From the TOP, not the centre: a label that wraps ("Swap for overtime" at 1024px) would raise its emoji above its
+   neighbours'. */
 .nl-tile { flex-direction: column; justify-content: flex-start; min-height: 64px; padding: 8px 6px; gap: 2px; }
 .nl-tile:active, .nl-tab:active { transform: scale(var(--press-scale)); }
 
@@ -179,7 +175,7 @@ body {
 .nl-flag {
     gap: 6px;
 }
-/* THE GRID IS NEVER NARROWER THAN ITS TIMES (the large-text check, 9 Nov 2026). With a phone's text at 1.3 times, a time was
+/* THE GRID IS NEVER NARROWER THAN ITS TIMES. With a phone's text at 1.3 times, a time was
    wider than its day's column at 360px and 375px and ran into the next day's. A time cannot break, so the grid scrolls
    sideways inside its frame instead. The floor is set in the table's own em (`--type-badge`), so it grows with the text and
    nothing else: Satin's `calc(24.4em + 25px)` — 293px at the normal size, 342px where a computer's text steps up. At 320px
@@ -188,9 +184,6 @@ body {
    sideways swipe at its edge from passing to the page. It is
    `position: relative` so the hidden " to " in each cell (.visually-hidden, absolutely placed) scrolls inside it: with no
    placed ancestor those escaped the frame and widened the document by the grid's overflow (39px at 320px and 1.3 times). */
-/* THE RIGHT-EDGE CUE (the 22 Nov 2026 review): at large text Saturday was
-   simply cut off at the frame with nothing to say it scrolls. `local` masks the fade once the end is reached, `scroll` pins
-   the shadow to the frame; it shows in the gaps between cells and the frame's padding, so no listener can go stale. */
 .nl-weeks-wrap { overflow-x: auto; overscroll-behavior-x: contain; position: relative; }
 .nl-weeks { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; font-size: var(--type-badge); font-variant-numeric: tabular-nums; min-width: calc(24.4em + 25px); }
 .nl-ref { white-space: nowrap; display: inline-block; margin-left: 6px; padding: 0 7px; line-height: max(18px, 1.25em); border-radius: var(--radius-pill); vertical-align: 1px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; }
@@ -200,17 +193,12 @@ body {
 .nl-d--early { color: var(--text-dark); }
 .nl-d--late { color: var(--text-dark); }
 
-/* One entry a line on a phone, the swatches in one column (the 2 Nov 2026 polish: wrapping freely, the
-   four broke across lines at random). On screen the key stays a column until 1024px, then one row (Satin, below); on
-   paper it is one row from 600px. */
+/* One entry a line on a phone, the swatches in one column. On screen the key stays a column until 1024px, then one row
+   (Satin, below); on paper it is one row (the end of this file). */
 .nl-key { list-style: none; color: var(--text-mid); font-size: var(--type-small); margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
 @media print { .nl-key { padding: 0; } }
-@media (min-width: 600px) { .nl-key { flex-wrap: wrap; } }
 @media print { .nl-key li { display: flex; align-items: center; } }
 #nlWeeksKey .nl-note { margin: 6px 0 12px; }
-/* A rest day's cell is near-white on a near-white card; at 14px its own hairline vanished and the key showed a gap where
-   its square should be (the 9 Nov 2026 polish). The CELL keeps its hairline: 26 rows of firm edges would shout. */
-.nl-key .nl-swatch.nl-d--rest { border-color: var(--border-mid); }
 /* One proposal at a time — the chosen one, under its tabs — until the two fit side by side (below). */
 .nl-weeks-one:not(.is-chosen) { display: none; }
 .nl-weeks-one:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-md); }
@@ -254,8 +242,8 @@ body {
 /* ── The pack ─────────────────────────────────────────────────────────────────────────────────── */
 /* Each file a row to press, ending in its › (Satin, below). */
 /* `minmax(0, 1fr)`, never the implicit track (css-tokens.md → "A grid track is only as narrow as its widest child ALLOWS"):
-   at 320px with a phone's text at 1.3 times, a row's "PDF · 15 pages" tag widened the track past the card, whose clip cut
-   the row off by 18px (the large-text check, 9 Nov 2026). The name gives way instead, breaking a word only if even that
+   under larger text on a small phone a row's "PDF · 15 pages" tag widens the track past the card, whose clip cuts it.
+   The name gives way instead, breaking a word only if even that
    is too long for its line; wherever the row fits, nothing moves. */
 .nl-files { display: grid; grid-template-columns: minmax(0, 1fr); list-style: none; gap: 0; margin: 0; padding: 0; border-radius: 14px; overflow: clip; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
 .nl-file {
@@ -290,8 +278,7 @@ body {
 
 /* ── Desktop ──────────────────────────────────────────────────────────────────────────────────── */
 /* Every card the full band, and the band FILLED (css-tokens.md → "make the content fill it"): the two lists of sentences
-   take two columns at the reading measure. One 1,054px table of 145px cells, a default tab and 40% of every text card
-   empty was the review's finding (2 Nov 2026). */
+   take two columns at the reading measure. */
 @media (min-width: 1024px) {
     .nl-lead, .nl-callout, .nl-gist, .nl-note, #nlHowList .nl-list { max-width: 72ch; }
     .nl-gists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
@@ -300,16 +287,14 @@ body {
     .nl-open:has(> .nl-film:not([hidden])) { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
     .nl-open:has(> .nl-film:not([hidden])) > #nlStatus { padding-top: 0; }
     .nl-files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    /* Two cards side by side are one row: the link fills its cell, so a card whose name wraps no longer stands 56px
-       beside a 42px neighbour, and the name balances its lines instead of leaving "page" alone on the second
-       (laptop polish, 13 Nov 2026). */
+    /* Two cards side by side are one row: the link fills its cell, so a card whose name wraps stands no taller than its
+       neighbour. */
     .nl-files > li { display: grid; grid-template-columns: minmax(0, 1fr); }
-    /* the last of an odd number of files fills the band: half of it left empty was a gutter against the page's one left edge
-       (the 22 Nov 2026 review) */
+    /* the last of an odd number of files fills the band */
     .nl-files > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
-/* TWO GRIDS SIDE BY SIDE ONLY WHERE THEY FIT (15 Dec 2026): the new link's weeks in two halves, and the record's two proposals. A
+/* TWO GRIDS SIDE BY SIDE ONLY WHERE THEY FIT: the new link's weeks in two halves, and the record's two proposals. A
    wide WINDOW is not a wide card: from 1280px the menu stays open beside the page and a computer's text steps up a size. So
    the CARD is asked: two grids at their floor (above), their frames' padding and the gap, in the card's own em — and until
    then one under the other, or one at a time under its tabs. An engine that cannot read the query keeps the phone's. */
@@ -373,8 +358,7 @@ body {
 /* Each page white, with a hairline round it (Satin): a presentation's navy title slide keeps its edge. */
 .pdf-viewer-page { position: relative; flex: none; background: white; outline: 1px solid var(--border-light); box-shadow: var(--shadow-1); }
 .pdf-viewer-page canvas { display: block; width: 100%; height: 100%; }
-/* A page that could not be drawn says so in its own box, with its own Try again (pdf-viewer.js; external review,
-   10 Nov 2026): dark on the white page. */
+/* A page that could not be drawn says so in its own box, with its own Try again (pdf-viewer.js): dark on the white page. */
 .pdf-viewer-page-failed {
     position: absolute;
     inset: 0;
@@ -424,18 +408,14 @@ body {
     /* The way to the Links Selector is a link, which paper cannot follow. */
     .nl-onward { display: none; }
     /* Nor can it follow a file's row: the files print from the viewer, each a PDF of its own. The page's OTHER record, the two
-       proposals not chosen, prints only when it was opened: folded, it added five sheets nobody had asked for (the print
-       audit, 22 Dec 2026). */
+       proposals not chosen, prints only when it was opened: folded, it would add five sheets nobody asked for. */
     #nlPackCard, .nl-files, #nlOtherPack, .nl-part:has(+ #nlOtherPack), #nlDifferCard:has(> .card-collapsible-body:not(.open)) { display: none !important; }
     body { background: white; color: black; }
     .nl-tiles, .nl-tabs, .nl-daysbar, .nl-back-row { display: none !important; }
-    /* Paper has no tap-to-expand, so a folded card prints OPEN (17 Nov 2026): "How the figures are
-       worked out" — the method notes — printed as its header alone. Its chevron is a control, and goes. */
+    /* Paper has no tap-to-expand, so a folded card prints OPEN. Its chevron is a control, and goes. */
     .card-collapsible-body { display: block !important; }
     .collapse-chevron { display: none !important; }
-    /* THE WEEKS CARD MAY BREAK; ITS HEADING AND KEY MAY NOT LEAVE THE GRID (print audit, 18 Nov 2026): with the grid kept
-       whole, it moved to a new sheet and left "The 26 weeks" and its colour key alone on the one before. The heading and
-       key travel with it. `e2e/print.spec.js` counts the sheets. */
+    /* THE WEEKS CARD MAY BREAK; ITS HEADING AND KEY MAY NOT LEAVE THE GRID: they travel with it. `e2e/print.spec.js` counts the sheets. */
     #nlWeeksCard { break-inside: auto; }
     #nlWeeksCard .card-header, #nlWeeksKey, .nl-part, .nl-sub { break-after: avoid; }
     #nlWeeksKey { break-inside: avoid; }
@@ -443,13 +423,11 @@ body {
     .nl-weeks-one, .nl-weeks-one:not(.is-chosen) { display: block !important; break-inside: avoid; margin-bottom: 12px; }
     /* A proposal's two panels stay with its name: a page break between them would leave "Worse" under nobody's name. */
     .nl-differ-one, .nl-persona { break-inside: avoid; }
-    /* THE TWO LONG CARDS MAY BREAK, between proposals and between kinds of colleague (the 22 Nov 2026 review): kept whole,
-       each was pushed onto a sheet of its own and left the one before half empty. */
+    /* THE TWO LONG CARDS MAY BREAK, between proposals and between kinds of colleague: kept whole, each leaves the sheet
+       before it half empty. */
     #nlDifferCard, #nlMeansCard { break-inside: auto; }
-    /* A tighter grid on paper lets heading, key and 26 rows share one sheet (the same review: week 26 printed alone at the top
-       of the next). e2e/print.spec.js counts the sheets. */
+    /* A tighter grid on paper lets heading, key and 26 rows share one sheet. e2e/print.spec.js counts the sheets. */
     .nl-weeks { border-spacing: 1px; min-width: 0; }
-    /* Paper does not scroll: a grid wider than its frame (very large text) prints whole rather than clipped. */
     .card { break-inside: avoid; border: 0 !important; border-top: 1px solid var(--pr-hair) !important; border-radius: 0 !important; box-shadow: none !important; background: white !important; padding-left: 0 !important; padding-right: 0 !important; margin: 0 0 14px !important; }   /* its edge on paper is Satin's (the end of this file) */
     /* Fills that carry meaning print with background graphics off. */
     .nl-d, .nl-swatch, .nl-flag, .nl-fig thead th, .nl-side, .nl-count { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -482,7 +460,7 @@ body {
     #nlPackList > .nl-sub { margin: 16px 0 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; }
     #nlPackList > .nl-sub:first-child { margin-top: 2px; }
 }
-/* Both: the words and the tinted cards. Kept to the screen, "What gets harder" printed blue-grey with a red bar (22 Dec 2026). */
+/* Both screen and paper: the words and the tinted cards. */
 .nl-lead, .nl-gist { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; margin: 0 0 10px; }
 .nl-lead strong, .nl-gist strong, .nl-list strong { color: var(--primary-blue); }
 .nl-lead:last-child { margin-bottom: 0; }
@@ -499,7 +477,7 @@ body {
 .nl-differ-one:first-child { padding-top: 2px; }
 .nl-differ-one + .nl-differ-one { border-top: 1px solid var(--border-light); }
 /* Side by side from 1024px (the subgrid above): a gap between the three, and each name on one line with the others —
-   the phone's stacking (a first name 12px higher, a hairline over the next) does not apply across (15 Dec 2026). */
+   the phone's stacking (a hairline over the next name) does not apply across. */
 @media (min-width: 1024px) {
     .nl-differ-one, .nl-differ-one:first-child { padding: 2px 0 14px; }
     .nl-differ-one + .nl-differ-one { border-top: 0; }
@@ -544,8 +522,7 @@ body[data-app-page="newlink"] .nl-flag { display: inline-flex; align-items: cent
 @media screen {
     .nl-weeks-one { margin-top: 14px; }
     /* RULE 2 ON SCREEN (newlink-render.js): a dashed frame no roster wears, and the right-edge cue that says the grid scrolls
-       (the 22 Nov 2026 review's) — both went with the move to Satin, and at 320px Saturday
-       was simply cut off. `local` masks the cue once the end is reached, `scroll` pins it to the frame's right edge; it
+       — without it Saturday looks simply cut off at 320px. `local` masks the cue once the end is reached, `scroll` pins it to the frame's right edge; it
        shows in the frame's padding and the gaps between cells, so no listener can go stale. The dashed edge is an OUTLINE:
        Satin draws no grey CSS border (e2e/satin-residue.js reads for one), and an outline takes no room. The frame's 6px of
        padding are counted in the two-up threshold above. Focused, the frame wears the focus ring in its place. */
@@ -568,7 +545,7 @@ body[data-app-page="newlink"] .nl-flag { display: inline-flex; align-items: cent
 .nl-d--night { --k: var(--night); }   /* none of the three has one today: newlink-render.js → dutyKind */
 .nl-d--rest { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-weight: 600; }
 .nl-d--cover { --k: var(--purple); color: var(--purple); font-weight: 700; }
-.nl-swatch.nl-d--rest { box-shadow: inset 0 0 0 1px var(--border-mid); }
+.nl-swatch.nl-d--rest { box-shadow: inset 0 0 0 1px var(--border-mid); }   /* a firmer edge than the cell's hairline, which vanishes on one small square; 26 rows of it would shout */
 @container nl-box (max-width: 22em) {
     .nl-d { font-size: var(--type-badge); padding: 3px 1px; letter-spacing: -0.01em; }
 }
@@ -584,7 +561,7 @@ body[data-app-page="newlink"] .nl-flag { display: inline-flex; align-items: cent
     .pdf-viewer-pages:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
     .nl-gists li:last-child { padding-bottom: 0; }
     .nl-tab::after { content: ''; position: absolute; inset: -7px -2px; }
-    /* A MOUSE GETS HOVER (audit, 22 Dec 2026): the page had none on its own controls. The control's own colour a shade deeper
+    /* A MOUSE GETS HOVER. The control's own colour a shade deeper
        (SATIN_DESIGN_LANGUAGE.md §7.1): an unchosen tile or tab deepens its track, a row takes a breath of navy. A pressed tile or tab is never repainted. Held by e2e/hover.spec.js. */
     @media (hover: hover) and (pointer: fine) {
         :is(.nl-tile, .nl-tab):not([aria-pressed="true"]):hover { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
@@ -605,7 +582,7 @@ body[data-app-page="newlink"] .nl-count--cover { background: color-mix(in oklab,
 #nlWeeksPanel .nl-weeks-one:focus { outline: none; }
 #nlSheetNote .nl-note { margin-top: 10px; }
 @media (max-width: 1023px) { #nlWeeksKey .nl-key { margin-top: 4px; } #nlWeeksKey .nl-note { margin: 8px 0 0; } }
-.nl-side--same { --ink: var(--primary-blue); border-color: var(--primary-blue); background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 12%, white); }
+.nl-side--same { --ink: var(--primary-blue); background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 12%, white); }
 @media (min-width: 700px) {
     .nl-side--same { grid-column: 1 / -1; }
     .nl-side--same .nl-list li { margin-block: 0; }
@@ -624,7 +601,7 @@ body[data-app-page="newlink"] .nl-count--cover { background: color-mix(in oklab,
 .nl-change-was { color: var(--text-mid); font-weight: 400; }
 .nl-change-note { flex: 0 0 100%; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
 .nl-times { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
-.nl-time { padding: 0 7px; line-height: 20px; border-radius: 7px; background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; font-variant-numeric: tabular-nums; }
+.nl-time { padding: 0 7px; line-height: max(20px, 1.25em); border-radius: 7px; background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; font-variant-numeric: tabular-nums; }
 .nl-fig th[scope="row"] { padding: 8px 8px 8px 4px; border-bottom: 1px solid var(--border-light); color: var(--text-dark); font-size: var(--type-label); font-weight: 600; line-height: 1.4; text-align: left; }
 .nl-fig td { padding: 8px 4px; border-bottom: 1px solid var(--border-light); color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; line-height: 1.3; text-align: center; }
 .nl-fig td.nl-today { color: var(--text-mid); font-weight: 400; }
@@ -655,22 +632,15 @@ body[data-app-page="newlink"] .nl-count--cover { background: color-mix(in oklab,
    away too (native-surface-parity.test.mjs contract 14).
    - The three counts and the new shift times: each is a box drawn by its fill and an inset shadow.
    - The viewer's ✕ and zoom buttons, and its two Try again buttons: the theme repaints a button's fill as ButtonFace, the
-     same as the panel around it, and each read as a glyph or two bold words with no button about them (v25.71, measured). */
+     same as the panel around it. */
 @media (forced-colors: active) {
     :is(.nl-count, .nl-time) { border: 1px solid CanvasText; }
     body[data-app-page="newlink"] :is(.nl-tile, .nl-tab, .nl-back, .pdf-viewer-close, .pdf-viewer-zoom-btn, .pdf-viewer-retry, .pdf-viewer-page-retry) { border: 1px solid ButtonText; }
 }
 
-/* New CEA Link on Satin's paper (ordinary Print).
- *
- * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack).
- * OUTSIDE the sheet's `@media screen`. It changes HOW a
- * printout looks, never WHAT prints: the print rules above still decide what is hidden, the breaks and the paper. The
- * conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
- */
-/* ══ NEW CEA LINK — ordinary Print, the family's look ═══════════════════════════════════════════════════════════════
-   It has no print button; its deliberate print rules (newlink.css) still decide what prints.
-   Here: the masthead, sections open under a hairline instead of rounded cards, and the controls paper cannot press. */
+/* ══ NEW CEA LINK ON PAPER ══
+   HOW a printout looks (SATIN_DESIGN_LANGUAGE.md §6.12); the print rules above decide WHAT prints. The page has no print
+   button: this is the browser's own Print. Here: the masthead, sections open under a hairline instead of rounded cards, and the controls paper cannot press. */
 @media print {
     @page { size: A4 portrait; margin: 12mm; }
     body[data-app-page="newlink"] { padding: 0 !important; }
@@ -684,6 +654,7 @@ body[data-app-page="newlink"] .nl-count--cover { background: color-mix(in oklab,
        One grid of 26 rows needed a sheet of its own and left the first one two-thirds blank. */
     body[data-app-page="newlink"] .pr-mast { margin-bottom: 0; }
     .pr-mast + .card, #nlStatusCard { border-top: 0 !important; }
+    /* Paper does not scroll: a grid wider than its frame (very large text) prints whole rather than clipped. */
     .nl-weeks-wrap { border-radius: var(--radius-md); overflow: visible; padding: 0; border: 0; outline: 0; background: none; }
     .nl-halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
     .nl-d { padding: 1px; }

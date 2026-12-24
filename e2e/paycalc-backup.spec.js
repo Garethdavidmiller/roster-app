@@ -74,7 +74,7 @@ test('paycalc: the Settings deep link lands on the backup card OPEN', async ({ p
 // The Calendar's Year to Date notice that first linked here was retired on 22 Nov 2026 with the October
 // timetable notice; the link it used, paycalc.html#payslipCard, is still the Pay page's own route to the
 // card (back pay's too). Clock pinned inside the Pay page's notice's life — the Holiday Pay Premium notice,
-// 23 Dec 2026 – 15 Jan 2027 (its second run) — so it does not silently retire
+// 24 Dec 2026 – 15 Jan 2027 (its fourth run) — so it does not silently retire
 // and leave this proving nothing.
 const PAY_NOTICE_DAY = new Date('2026-12-28T09:00:00Z');
 

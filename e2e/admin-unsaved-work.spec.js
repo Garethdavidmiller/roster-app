@@ -53,11 +53,6 @@ test('admin: answering "Sign out" to the unsaved-edits question signs out', asyn
         'an answered sign-out clears the session').toBeNull();
 });
 
-// ── LEAVING ADMIN BY THE DRAWER OR THE LOGO ASKS FIRST (whole-app review, Oct 2026) ────────────
-// Only the browser's own unload prompt guarded those exits, and a phone never shows it, so staged
-// rows were discarded without a word. The drawer asks in a dialog (the page's banner would sit under
-// the drawer's scrim); the logo goes through the same banner as every other exit on the page.
-
 // THE KEYBOARD IS NOT LEFT ON <body> WHEN A BAR GOES FROM UNDER IT (review, 21 Nov 2026). The sticky
 // bar's Save and the unsaved banner's "Discard changes" both hid the very button that was pressed.
 test('admin: after the sticky bar\'s Save, and after the banner\'s "Discard changes", focus is somewhere real', async ({ page }) => {
@@ -150,6 +145,10 @@ test('admin: with the leave question open over the drawer, Tab stays in it and E
     await expect(page).toHaveURL(/admin\.html/);
 });
 
+// ── LEAVING ADMIN BY THE DRAWER OR THE LOGO ASKS FIRST (whole-app review, Oct 2026) ────────────
+// Only the browser's own unload prompt guarded those exits, and a phone never shows it, so staged
+// rows were discarded without a word. Both ask in the same dialog (the page's banner would sit under
+// the drawer's scrim).
 test('admin: a drawer pill or the logo asks before leaving staged edits', async ({ page }) => {
     await drawerAsDialog(page);   // the header's logo: beside Satin's rail, on a computer, the header gives way to it
     await openAdminOnDecember(page);

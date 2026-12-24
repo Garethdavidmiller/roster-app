@@ -691,5 +691,12 @@ test('paycalc: between cut-off and payday the new payslip can be picked as the Y
     const offered = await page.locator('#ytdSrcSelect option').evaluateAll(os => os.map(o => o.textContent));
     expect(offered.some(t => /25 September 2026/.test(t ?? '')), 'the payslip in hand must be offered').toBe(true);
     expect(offered.some(t => /28 August 2026/.test(t ?? ''))).toBe(true);
+    // PICKED, which the title says and nothing did: from 28 Aug (55), the payslip the first entry is filed against, to
+    // 25 Sep (56), whose figures are used on the next payslip and not on itself.
+    const source = () => page.evaluate(() => localStorage.getItem('myb_pc_gmiller_ytd_src_2026_27'));
+    expect(await source(), 'premise: a first entry is filed against the latest paid payslip').toBe('55');
+    await page.locator('#ytdSrcSelect').selectOption('56', { force: true });
+    await expect.poll(source, 'the payslip picked is the one stored').toBe('56');
+    await expect(page.locator('#ytdStatusChip')).toHaveText('→ your 23 Oct payslip');
     expect(errors).toHaveLength(0);
 });

@@ -9,9 +9,8 @@
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMember } from './helpers.js';
-// The REAL pay tables, imported rather than restated: the unsupported-role block below asserts that
-// a CES is priced as a CES, and a literal rate there would go stale on the next award — or, worse,
-// be "corrected" to whatever the page happened to show.
+// The REAL pay tables, imported rather than restated: a literal rate would go stale on the next award —
+// or, worse, be "corrected" to whatever the page happened to show.
 import { GRADES, AWARD_RATES, TAX_YEARS, computeGross, computeTax, computeNI, getThresholds, getPensionForPeriod } from '../paycalc-calc.js';
 import { PAY_2026_27_DAY, poundsOf, PT_QUIET, openInvented, engineTakeHome, summaryPounds, penniesApart } from './paycalc-helpers.js';
 import { HM_PAIRS } from '../paycalc-format.js';

@@ -2,7 +2,7 @@
 
 :root {
     /* The palette — greys, grounds, the green/amber/red families — is guide-shell.css's, one set for every
-       guide (Nov 2026: this page's copy had drifted, --light #666666 and --red-bdr #f5c0c0). This page's own
+       guide. This page's own
        LITERALS are here; its NAMES FOR THE SHELL'S TOKENS are on `body`, below. */
     --blue-text:  #1565c0;
     --blue-bdr:   #d6e2f7;   /* = guide-doc.css --info-border */
@@ -13,18 +13,15 @@
     --warn-text:  #7a5500;
 }
 
-/* AN ALIAS OF A SHELL TOKEN IS DECLARED ON `body`, NEVER ON `:root` (guides audit, 16 Dec 2026). A custom property
-   is resolved where it is declared, so `--green-text: var(--green)` on :root took the PRE-Satin #2e7d32 for good:
-   Satin re-points --green, --red, --amber-bg and --info-bg on `body` (guide-shell.css), below :root.
-   The "FIP Card 75%" tag came out at 4.49:1, Satin's green fill under the old green ink — the trap
-   rangers-guide.css documents beside .pill-checked. Declared on body, each alias reads Satin's value on screen
+/* AN ALIAS OF A SHELL TOKEN IS DECLARED ON `body`, NEVER ON `:root`. A custom property is resolved where it is
+   declared, and guide-shell.css re-points --green, --red, --amber-bg and --info-bg on `body`, below :root, so an alias
+   on :root would keep the paper's colours on screen (a tag at 4.49:1). Declared on body, each alias reads Satin's value on screen
    and the shell's own on paper, where Satin's tokens do not apply. */
 body {
     --green-text: var(--green);   /* this page's names for the shell's status colours */
     --red-text:   var(--red);
-    /* THE NOTES TAKE THE GUIDE FAMILY'S TINTS (v25.84): the amber of the Railcard and Rangers guides' notes
-       and banner, the blue of the document guides' info boxes. The yellow box was ringed in a dark gold,
-       the heaviest edge on any guide, and the blue was a second, brighter blue. */
+    /* THE NOTES TAKE THE GUIDE FAMILY'S TINTS: the amber of the Railcard and Rangers guides' notes
+       and banner, the blue of the document guides' info boxes. */
     --yellow-bg:  var(--amber-bg);
     --blue-bg:    var(--info-bg);   /* guide-shell.css: the document guides' info blue */
 }
@@ -45,18 +42,18 @@ body {
 }
 
 /* ── Links ───────────────────────────────── */
-/* The link itself is guide-shell.css's, one recipe for all five guides (v25.84); every classed control
+/* The link itself is guide-shell.css's, one recipe for all five guides; every classed control
    (.btn-*, .cf-popular a, .country-jump a) still wins with its own colour and decoration. */
 /* A number in the text that you can tap to call stays on one line: split at a space, it reads as two
-   numbers (10 Nov 2026). Inline links only — the classed call button wraps its words as a button must. */
+   numbers. Inline links only — the classed call button wraps its words as a button must. */
 a[href^="tel:"]:not([class]) { white-space: nowrap; position: relative; }
-/* …AND A NUMBER IN A LINE IS STILL SOMETHING A THUMB DIALS (test audit, 22 Dec 2026): as plain words it was 16px tall. The
+/* …AND A NUMBER IN A LINE IS STILL SOMETHING A THUMB DIALS: as plain words it is 16px tall. The
    reach is an empty box above and below the number, which takes no room, so no line moves and the keyboard's ring stays
    round the digits. Positioned, so the line beneath does not take the tap back. */
 a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -14px 0; }
 
 /* ── Section label ───────────────────────── */
-/* Its look is guide-shell.css's — one heading on all five guides (v25.84). Only the spacing is this page's. */
+/* Its look is guide-shell.css's — one heading on all five guides. Only the spacing is this page's. */
 .section-label { margin: 24px 0 12px; }
 /* Jump/finder links scroll to section + #country-* anchors — clearance for the sticky header +
    chip-bar. guide-chips.js refines this to the measured height; this is the pre-JS / JS-off fallback. */
@@ -65,10 +62,7 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 /* The section chip bar (.chip-bar / .chip) is guide-shell.css's, one bar for all five guides. */
 
 /* ── Plain card ──────────────────────────── */
-.card {
-    /* guide-shell.css's --shadow-card, the guides' one card lift (it was a 12px blur here, 10px elsewhere) */
-    margin-bottom: 10px;
-}
+.card { margin-bottom: 10px; }
 @media print { .card {
     background: var(--white);
     border-radius: 12px;
@@ -86,15 +80,12 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
     margin-bottom: 8px;
 }
 .two-up .card { margin-bottom: 0; }
-/* NO TILE BEHIND THE EMOJI (v25.84). It sat in a sunken tile "the way the app tiles its badges" — and the
-   app took its tiles away (owner, v25.16: css-tokens.md → "No tile behind the emoji"). The emoji now leads
-   its title as it does on every app card, and a title that wraps hangs from it. */
+/* NO TILE BEHIND THE EMOJI (css-tokens.md → "No tile behind the emoji"): it leads its title, and a title that wraps
+   hangs from it. */
 .two-up .card h3 { display: flex; align-items: baseline; gap: 0.25em; margin-bottom: 4px; }   /* size and colour on screen: guide-shell.css → "ONE sub-heading" */
 .two-up .card p { line-height: 1.45; }
 @media print { .two-up .card p { font-size: 12px; color: var(--mid); } }
-/* One column on a phone (polish round 2). Side by side at 390 each card was 174px wide — about 22
-   characters of 12px text a line, and 506px tall — so "What you get", the page's teaching opener,
-   read as two narrow ribbons. Screen only: the printed A4 sheet has the width for the pair. */
+/* One column on a phone, where a pair would be two narrow ribbons. Screen only: the printed A4 sheet has the width. */
 @media screen and (max-width: 420px) {
     .two-up { grid-template-columns: 1fr; }
 }
@@ -123,19 +114,13 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
     font-size: 12px;
     font-weight: 700;
 }
-/* Only the step's own TITLE is a block. This selector was `.steps li strong` until v20.32, which
-   also caught every <strong> inside the step body and broke sentences across three lines — "For
-   your / first / card, apply ahead of time". That is the identical defect fixed for `.box` at
-   v18.79 (see the note above `.box strong:first-child`); the steps carried it unnoticed for two
-   years because their bodies happened to contain almost no emphasis until this release added some.
-   The child combinator is what makes it precise: the title is a direct child of the <li>, the body
-   emphasis sits inside the <span>. */
+/* Only the step's own TITLE is a block, hence the child combinator: the title is a direct child of the <li>, the body's
+   emphasis sits inside the <span>, where a block would break its sentence across lines. */
 .steps li > strong { display: block; font-size: 14px; font-weight: 700; margin-bottom: 2px; }
 .steps li span { font-size: 13px; }
 @media print { .steps li span { color: var(--mid); } }
 .steps li span strong { color: var(--text); }
-/* A LONG ADDRESS BREAKS RATHER THAN WIDENS THE PAGE (guides audit, 16 Dec 2026). Under Android's largest text (2×) on a
-   360px phone "rail@ffestiniogtravel.com" ran 27px past the edge and the whole page scrolled sideways. An emphasised
+/* A LONG ADDRESS BREAKS RATHER THAN WIDENS THE PAGE under Android's largest text ("rail@ffestiniogtravel.com"). An emphasised
    run is where an address or a long name sits; `anywhere` breaks it only when it cannot fit a line, so at the
    ordinary size nothing moves. */
 .steps li span b, .detail-body b { overflow-wrap: anywhere; }
@@ -153,17 +138,17 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
     .box-red { background: var(--red-bg); border: 1px solid var(--red-bdr); }
     .box-blue { background: var(--blue-bg); border: 1px solid var(--blue-bdr); }
 }
-/* A FULL OUTLINE, NO LEFT EDGE, unlike every other guide's note (5 Dec 2026): on this page an edge marks a
+/* ON PAPER, A FULL OUTLINE, NO LEFT EDGE, unlike every other guide's note: on this page an edge marks a
    source conflict (`.fip-unresolved`, below), so an edged note would read as one (guide-pages.md → FIP guide). */
 /* Only the FIRST strong is the box title (block). Later strongs are mid-sentence emphasis —
-   display:block on ALL of them fractured sentences onto their own lines ("You generally qualify
-   after / 12 months' service / with…"), the worst readability defect on the page (v18.79). */
+   display:block on ALL of them would put each on a line of its own. */
 .box strong:first-child { display: block; font-size: 13px; margin-bottom: 4px; }
 
 /* ── Source conflict (owner, 10 Nov 2026) ─────
-   A claim whose source gives two answers (the register's Conflict class) wears a red EDGE and a red
-   label, not a red box: a red box on this page means "FIP is not valid here", which is an answer, and
-   this is the one place the page cannot give one. Same idea as the Rangers guide's .rr-unresolved.
+   A claim whose source gives two answers (the register's Conflict class) wears a red label and, on paper, a red
+   EDGE: a red box on this page means "FIP is not valid here", which is an answer, and this is the one place the
+   page cannot give one. ON SCREEN the two share one red tint (guide-shell.css) and only the label tells them
+   apart. Same idea as the Rangers guide's .rr-unresolved.
    guide-sources.test.mjs requires the class on every block citing a Conflict row. */
 @media print { .fip-unresolved { background: var(--red-bg); border: 1px solid var(--red-bdr); border-left: 4px solid var(--red-text); } }
 .fip-unresolved strong:first-child { color: var(--red-text); }
@@ -171,11 +156,9 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 /* The banner a page with a provisional claim carries above its chip bar is guide-shell.css's — the
    Railcard and Rangers guides' own, one recipe for the three. */
 
-/* ── Eurostar pricing (v18.83) ───────────────
+/* ── Eurostar pricing ────────────────────────
    Compact fare table: one row per route, price right-aligned, the shared standard-class
-   note written ONCE below. Replaces the old .price-row blocks, whose big free-standing
-   price + repeated caption + edge-flush subtitle left the card sparse and ragged
-   (staff screenshot, Jul 2026). */
+   note written ONCE below. */
 .fare-list { padding: 12px 16px 11px; border-bottom: 1px solid var(--border); }
 .fare-row {
     display: flex;
@@ -195,7 +178,7 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 }
 .fare-note { font-size: 12px; color: var(--mid); margin: 6px 0 0; }
 
-/* ── Booking-reach table (v20.31) ────────────
+/* ── Booking-reach table ─────────────────────
    The one table on this page. It answers a yes/no/partly question per country, so the answer
    column carries the colour and the country column stays neutral — the reverse would tint the
    whole row and make "partly" look like a warning about the country rather than about the
@@ -257,8 +240,7 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
     font-size: 14px;
 }
 .detail-row:last-child { border-bottom: none; }
-/* FIXED key column (v18.82 — was min-width:88px, which long labels overflowed so every row's
-   value started at a different x: the ragged two-column mess a staff screenshot flagged). */
+/* FIXED key column, so every row's value starts at the same x. */
 .detail-key { color: var(--mid); flex: 0 0 118px; font-size: 13px; }
 /* Phones: stack key OVER value — at narrow widths / large accessibility font sizes no fixed
    column fits, so the key becomes a small muted eyebrow (mirrors .sub-label) and the value
@@ -297,9 +279,7 @@ summary {
     transition: background 0.15s;
 }
 summary::-webkit-details-marker { display: none; }
-/* Desktop affordance (v18.79) — the row is a button but gave a mouse no feedback at all.
-   Colour fade only, no transform. Satin's hover tint, a breath of navy (guides audit, 16 Dec 2026: the old
-   #f7f9fc on white was about 1.05:1, so the hover was barely there). */
+/* Desktop affordance — the row is a button. Colour fade only, no transform: Satin's hover tint, a breath of navy. */
 @media (hover: hover) and (pointer: fine) {
     summary:hover { background: color-mix(in oklab, var(--navy) 5%, white); }
 }
@@ -311,7 +291,7 @@ summary .chevron {
     margin-left: 8px;
 }
 details[open] > summary .chevron { transform: rotate(180deg); }
-/* A reader who asked for less motion gets the turn without the swing (Nov 2026). The chevron flips at once;
+/* A reader who asked for less motion gets the turn without the swing. The chevron flips at once;
    the shell's chips already move nothing but colour. */
 @media (prefers-reduced-motion: reduce) {
     summary .chevron { transition: none; }
@@ -329,7 +309,7 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
 }
 .detail-body p { margin-bottom: 8px; }
 .detail-body p:last-child { margin-bottom: 0; }
-/* Per-card "last checked" footer (v18.58) — every country and ferry card's own review date (the oldest
+/* Per-card "last checked" footer — every country and ferry card's own review date (the oldest
    Reviewed of the GUIDE_SOURCES rows it cites; guide-sources.test.mjs holds the two equal), so freshness is
    visible at the point of use. Muted, set off by a hairline. */
 .country-reviewed {
@@ -384,7 +364,7 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     width: 100%;
     text-align: center;
     text-decoration: none;
-    border-radius: 12px;   /* the app's --radius-button (v25.84) */
+    border-radius: 12px;   /* the app's --radius-button */
     cursor: pointer;
     font-family: inherit;
     transition: background 0.15s, border-color 0.15s;
@@ -399,8 +379,7 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     font-weight: 700;
 }
 .btn-primary:active { background: var(--navy-dark); }
-/* THE CALL AND BOOK BUTTONS ANSWER A MOUSE (guides audit, 16 Dec 2026): they declared a transition and had no
-   hover, so under a mouse nothing changed. Fine pointers only, where a hover cannot stick after a tap. */
+/* THE CALL AND BOOK BUTTONS ANSWER A MOUSE. Fine pointers only, where a hover cannot stick after a tap. */
 @media (hover: hover) and (pointer: fine) {
     .btn-primary:hover   { background: var(--navy-dark); }
     .btn-secondary:hover { background: color-mix(in oklab, var(--navy) 7%, white); }
@@ -436,7 +415,7 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
 
 /* ── Utility ─────────────────────────────── */
 /* "Not part of FIP" countries (e.g. Sweden, Finland) are de-emphasised via a muted name colour +
-   the ✗ NO tag — NOT an opacity wash (v17.51). Opacity dimming can't meet WCAG AA contrast, and
+   the ✗ NO tag — NOT an opacity wash. Opacity dimming can't meet WCAG AA contrast, and
    the ✗ tag already carries the "not available" signal, so the content stays fully readable. */
 .not-fip-header { display: flex; justify-content: space-between; align-items: center; }
 .not-fip-name   { font-size: 15px; font-weight: 600; color: var(--mid); }
@@ -450,9 +429,6 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
 .mb-0  { margin-bottom: 0; }
 .mb-8  { margin-bottom: 8px; }
 .mb-12 { margin-bottom: 12px; }
-/* `.mt-0` and `.mt-12` went at v21.94 — nothing in fip-guide.html has ever used them. A spacing
-   utility nobody applies is not a spare part; it is a rule the next reader has to check for
-   before changing a margin. The four that ARE used stay. */
 .mt-8  { margin-top: 8px; }
 
 /* ── Checklist ───────────────────────────── */
@@ -472,7 +448,7 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     font-size: 15px;
 }
 
-/* ── Country finder (v17.64) ─────────────── */
+/* ── Country finder ──────────────────────── */
 .country-finder { margin-bottom: 12px; }
 .cf-search { position: relative; display: flex; align-items: center; }
 .cf-search-icon { position: absolute; left: 11px; font-size: 14px; pointer-events: none; }
@@ -491,13 +467,11 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     -webkit-appearance: none;
     appearance: none;
 }
-/* The app's field, focused: it fills in white, its edge turns navy and a soft ring goes round it (v25.84). */
+/* The app's field, focused: it fills in white, its edge turns navy and a soft ring goes round it. */
 .cf-input:focus-visible { outline: none; background-color: var(--white); border-color: var(--navy); box-shadow: var(--focus-ring); }
 /* A forced-colours theme drops the ring and repaints the edge, so there the outline comes back. */
 @media (forced-colors: active) { .cf-input:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; } }
-/* The placeholder was cut mid-glyph at phone width ("— e.g. S" at 390px, measured: 418px of text
-   in a 282px field). It is now short enough to fit at 390 whole (polish round 2), and the ellipsis
-   stays as the safety net for a narrower phone or a larger text setting (v24.30 polish). */
+/* The placeholder fits whole at 390px; the ellipsis is for a narrower phone or a larger text setting. */
 .cf-input::placeholder { text-overflow: ellipsis; }
 /* TWO CLEAR BUTTONS, ONE FIELD. `type="search"` makes WebKit and Chromium draw their own cancel
    glyph at the right edge — exactly where `.cf-clear` below already sits, in the app's own style
@@ -528,9 +502,8 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     font-size: 11px; font-weight: 700;
     color: var(--light); margin-right: 3px;
 }
-/* THE GUIDE CHIP (v25.84), as in the bar above the page: white, a hairline edge, navy words, and under a mouse
-   a navy edge and a soft shadow. These were tinted blue, and the country list's filled navy under a mouse —
-   navy is the colour of a button that does something, and a chip only takes you somewhere. */
+/* THE GUIDE CHIP: the fill, the hairline edge and the hover of the bar above the page (guide-shell.css), with navy words.
+   Never a navy fill: navy is the colour of a button that does something, and a chip only takes you somewhere. */
 .cf-popular a, .country-jump a {
     font-size: 12px; font-weight: 600;
     text-decoration: none; color: var(--navy); white-space: nowrap; touch-action: manipulation;
@@ -538,11 +511,8 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
 }
 .cf-popular a { padding: 6px 10px; }
 .cf-popular a:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
-/* "No country card matches" IS A STATUS, NOT A NOTE (Nov 2026). It sat after every country chip, ~350px
-   under the field — behind a phone's keyboard while the reader was still typing — and in the amber of the
-   "compare public fares" advice box below it, so it read as part of that advice. It now answers straight
-   under the field, in the info blue of the page's other "here is where you are" boxes (full outline, as
-   this page's notes have — an edge here marks an unresolved source). */
+/* "No country card matches" IS A STATUS, NOT A NOTE: it answers straight under the field, above a phone's keyboard, in
+   the information box's navy tint (guide-shell.css) and never the amber of advice. */
 .cf-nomatch {
     font-size: 13px; color: var(--text); padding: 10px 12px; margin: 8px 0 0;
 }
@@ -558,7 +528,7 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
 .country-jump a:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 .country-jump a.not-fip { color: var(--mid); font-weight: 400; }
 
-/* ── A reading measure from 1024px (desktop audit, Nov 2026) ─────────────────────────────────────
+/* ── A reading measure from 1024px ───────────────────────────────────────────────────────────────
    The 760px column held this page's 12–14px prose — the introductions, every country's paragraphs,
    the rule lists — at ~110–130 characters a line. The app's own rule for prose on a desktop
    (css-tokens.md → "Reading measure") is a ~64–72ch cap from 1024px, and the guides keep it too: a
@@ -566,8 +536,7 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
    so does each country's "✓ Checked" line, whose hairline spans its card. The centred disclaimer
    stays centred. Screen only: print is as it was.
    A rule-list row and a step draw their card's dividers, so they keep the column too and the measure
-   goes on their WORDS (laptop polish, 13 Nov 2026): capped, the rows' dividers stopped ~165px short of
-   the card, and the steps ran at 92 characters on 23px lines. A row takes it as padding (the same text
+   goes on their WORDS. A row takes it as padding (the same text
    width as the old 64ch box); a step's body becomes a block, which also gives it its own 20px lines. */
 @media screen and (min-width: 1024px) {
     /* `.cf-nomatch` is a <p> but a boxed callout, so it keeps the column with the other boxes. */
@@ -579,13 +548,11 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
 
 /* ── Print ───────────────────────────────── */
 @media print {
-    /* A4 PORTRAIT, stated (v23.20). Without an `@page size` the browser uses its own default,
+    /* A4 PORTRAIT, stated. Without an `@page size` the browser uses its own default,
        which on a Chromium build configured for US locales is LETTER (216×279mm) — measured, by
        rendering this page and reading the MediaBox back. Letter is 6mm wider and 18mm shorter
        than A4, so on the A4 stock every printer at this station holds, the layout is composed for
-       a page that is not the sheet: every break lands in the wrong place and the foot can clip.
-       The two document guides (guide-doc.css) and the Calendar and Pay Calculator have
-       always stated it; these had not. */
+       a page that is not the sheet: every break lands in the wrong place and the foot can clip. */
     @page { size: A4 portrait; margin: 13mm 12mm; }
     * { orphans: 2; widows: 2; }
     .two-up .card h3 { font-size: 14px; font-weight: 700; }   /* paper keeps its card titles; screen: guide-shell.css */
@@ -599,8 +566,7 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     .btn-print-country,
     .btn-text-link { display: none !important; }
 
-    /* THE CONTACTS PRINT AS LINES OF TEXT (Nov 2026). Hiding the buttons left "Book, order & apply" on paper
-       as a heading and two labels with nothing under them. A button is no use on a sheet, but what it holds
+    /* THE CONTACTS PRINT AS LINES OF TEXT. A button is no use on a sheet, but what it holds
        is — so each prints as a navy line with no fill or edge: the call button carries its number in its
        words, the booking site its address, and the two RST forms print theirs after them. The ↗ text links
        stay off: their addresses are the same sites again. */
@@ -617,8 +583,8 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
         font-weight: 400; font-size: 11px; color: var(--mid); overflow-wrap: anywhere;
     }
 
-    /* ── PRINT THIS COUNTRY (v24.06) ──────────────────────────────────────────────────────
-       The print review of 7 Sep 2026, item 1. One country's card instead of the whole book, because that is
+    /* ── PRINT THIS COUNTRY ───────────────────────────────────────────────────────────────
+       One country's card instead of the whole book, because that is
        what a traveller checking a coupon before a trip is after.
 
        A CSS STATE rather than a DOM edit: `fip-guide.js` marks the chosen card and stamps
@@ -635,17 +601,14 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
        ONE RULE OVER EVERY CHILD, not a list of the things to hide. `.content` is a flat run of
        ~90 mixed children — intros, section labels, cards, boxes, two-ups, a general <details>
        that is not a country, and every country card — so a list of classes to suppress is a
-       hand-maintained inventory that silently lets a new kind of block through. The first cut
-       of this was exactly that list and it printed SIX sheets instead of one. Saying "keep the
+       hand-maintained inventory that silently lets a new kind of block through. Saying "keep the
        target, hide its siblings" cannot go stale as the guide grows.
 
        `:not()` on the marker class rather than an `[id]` match, so the rule reads as what it
        means. */
     body[data-print-country] > .content > *:not(.is-print-country) { display: none !important; }
 
-    /* THE SOURCE BANNER GOES WITH ITS CARDS (whole-app check, Nov 2026). It names the page's one
-       unsettled claim, the Vilnius–Riga train, and printed on every one-country sheet: France's sheet
-       said "one claim on this page is marked Source conflict" over a page with none. It now prints with
+    /* THE SOURCE BANNER GOES WITH ITS CARDS. It names the page's one unsettled claim, so it prints with
        a country only when that card carries the unresolved callout the banner is about. */
     body[data-print-country]:not(:has(.is-print-country .fip-unresolved)) > .source-banner { display: none !important; }
 
@@ -657,7 +620,7 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     body[data-print-filtered]:not(:has([id^="country-"]:not([hidden]) .fip-unresolved)) > .source-banner { display: none !important; }
 
     body {
-        --yellow-bdr: color-mix(in srgb, var(--amber) 30%, transparent);   /* the Rangers note's edge, before v25.84 */
+        --yellow-bdr: color-mix(in srgb, var(--amber) 30%, transparent);   /* the yellow note's edge on paper */
         background: white;
         font-size: 13px;
     }
@@ -666,16 +629,11 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
 
     /* Expand every <details> the reader can see — and only those. The ⤓ PDF prints what is on
        screen (fip-guide.js), and an author `display` outranks the browser's own [hidden] rule, so
-       without :not([hidden]) this, and a second rule that un-hid every country card, put every
-       country on the paper of a filtered guide (whole-app review, 10 Nov 2026). */
+       without :not([hidden]) a filtered guide would print every country. */
     details:not([hidden]) { display: block !important; box-shadow: none; border: 1px solid var(--border); }
     .detail-body { display: block !important; }
 
-    /* EVERY CARD IS NAMED ON PAPER (decided 10 Nov 2026). The summary is the only place a card says
-       which country it is, and the full print hid every one: every country card shares one section
-       label, "European destinations", so France's card began at its tag row and Belgium's read
-       "Operator: SNCB/NMBS". The one-country sheet had been fixed for exactly that reason first. The
-       summary prints as the card's heading; the chevron, a disclosure affordance, does not. */
+    /* EVERY CARD IS NAMED ON PAPER. The summary is the only place a card says which country it is, so it prints as the card's heading; the chevron, a disclosure affordance, does not. */
     summary { display: block !important; padding: 7px 12px 5px; font-size: 14px; }
     summary .chevron { display: none; }
 
@@ -688,24 +646,15 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     /* Ensure expanded details don't clip content in print engines */
     details { overflow: visible; break-inside: auto; }
 
-    /* ── WHAT MAY BREAK ACROSS A PAGE, AND WHAT MAY NOT (v23.27) ────────────────────────────
-       This was `details, .card { break-inside: avoid }` — applied to everything, including the one
-       thing on the page that cannot honour it. Switzerland's card is 1,210px against a 1,024px A4
-       column, so the rule is unsatisfiable there and Chromium breaks the card anyway.
-       What it cost was MEASURED, not reasoned about (v23.27): three full renders, text-extracted and
-       compared word for word. Nothing was ever clipped — the price was blank-bottomed pages, three more
-       than the same content takes with no avoid at all, on a guide a traveller prints at a station
-       before a trip. This rule won two of them back, and spent the third on the orphan rules below.
-       The sheet count itself is not kept here: it moves with every card (naming each card on paper,
-       10 Nov 2026, added two), and a figure in a comment is a claim nobody re-measures.
-       So a COUNTRY may break (a reference entry running over a page is how every reference book
+    /* ── WHAT MAY BREAK ACROSS A PAGE, AND WHAT MAY NOT ─────────────────────────────────────
+       A COUNTRY may break: the longest is taller than an A4 column, and keeping the others whole costs sheets with
+       blank feet (a reference entry running over a page is how every reference book
        works), while the small blocks that read as one unit — a callout, a summary card, a table
        row — still may not. `break-after: avoid` on the summary is what keeps that honest: a country
        heading may never be the last thing on a page with its answer overleaf. */
     .card, .box, tr { break-inside: avoid; }
     details > summary { break-after: avoid; }
-    /* A card's tags go with the words they sum up, and its "✓ Checked" line with the words it dates: Belgium printed its name and
-       three tags alone at the foot of a sheet (print audit, 22 Dec 2026). */
+    /* A card's tags go with the words they sum up, and its "✓ Checked" line with the words it dates. */
     .tags { break-after: avoid; }
     .country-reviewed { break-before: avoid; }
     /* "How it works" may break between its steps: kept whole, it left two-thirds of the second sheet blank. */
@@ -727,9 +676,8 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     font-size: var(--type-small);
 }
 @media print { .foot-disclaimer { font-size: 11px; } }
-/* Its link is the shell's one link, navy (Nov 2026): grey, it read as part of the grey sentence. */
 
-/* ── PRINT THIS COUNTRY (v24.06) ─────────────────────────────────────────────
+/* ── PRINT THIS COUNTRY ──────────────────────────────────────────────────────
    The control itself; the @media print block above takes it off the paper, since
    it must not print on the very sheet it produced. */
 .btn-print-country {
@@ -740,13 +688,11 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     cursor: pointer;
 }
 /* The page's own button recipe (.cf-popular, .country-jump): a hover only under a mouse, where it
-   cannot stick after a tap, and the guide's navy ring for the keyboard — it had only the browser's. */
+   cannot stick after a tap (guide-shell.css), and the guide's navy ring for the keyboard. */
 .btn-print-country:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 
-/* ── 44px UNDER A FINGER (Nov 2026) ───────────────────────────────────────────────────────────────
-   Measured on a touch phone: the "Popular from Marylebone" chips 33px tall, the country jump list's chips 37px,
-   the finder's ✕ 30×30 and "Print this country" 36px — every one under the 44px target, on the page's
-   most-tapped controls. The chips and the button GROW to 44px: they wrap in rows only 5px apart, so an
+/* ── 44px UNDER A FINGER ──────────────────────────────────────────────────────────────────────────
+   The chips GROW to 44px: they wrap in rows only 5px apart, so an
    invisible hit area would overlap the row below. The ✕ cannot grow without crowding the field, so it
    keeps its 30px circle and takes an invisible 44px square round it. Coarse pointers only, and AFTER
    each control's own rule, so this wins on source order (css-tokens.md → the 16px rule, on source order). */
@@ -756,20 +702,16 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
        `display` outranks the browser's own [hidden] rule, and the finder hides the jump-list chip of every
        country it hides (the `.cf-clear[hidden]` note above). */
     .cf-popular a:not([hidden]), .country-jump a:not([hidden]) { display: inline-flex; align-items: center; gap: 0.25em; min-height: 44px; }
-   /* a <button> centres its words in its own height */
     .cf-clear::after { content: ""; position: absolute; inset: -7px; }
 }
 
-/* ── ON SCREEN, THE GUIDES' THREE TEXT SIZES (v26.24) ─────────────────────────────────────────────
-   guide-shell.css → "THE GUIDES' THREE TEXT SIZES". This page was the closest to the scale already —
-   14px detail text, 13px boxes, 12px sources — but its page size was 15px, so the booking steps read
-   larger than everything else, and the "What you get" cards and the section introductions were set
-   smaller (12px and 13px, in grey) under a 14px opening. Labels, tags, country names, buttons and the
+/* ── ON SCREEN, THE GUIDES' THREE TEXT SIZES ──────────────────────────────────────────────────────
+   guide-shell.css → "THE GUIDES' THREE TEXT SIZES". Labels, tags, country names, buttons and the
    fare keep their own. Screen only — the print block keeps the composed sheet. */
 @media screen {
     body { font-size: var(--type-body); }
     .two-up .card p, .section-intro { font-size: var(--type-body); color: var(--text); }
-    /* Reading text in the text colour, as the shell says: the steps and the not-FIP descriptions were still grey (26 Nov 2026). */
+    /* Reading text in the text colour, as the shell says. */
     .steps li span, .not-fip-desc { color: var(--text); }
     .content { padding-top: var(--guide-top); }
 }

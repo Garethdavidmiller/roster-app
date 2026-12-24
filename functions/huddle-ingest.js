@@ -263,6 +263,7 @@ const ingestHuddle = onRequest(
         // Declared, not the platform's 256 MiB: a file at the upload cap is held as the base64 body, its text and the
         // decoded bytes at once — measured near 270 MiB before the Storage and Firestore clients.
         memory:        '512MiB',
+        concurrency:   1,   // one file at a time in each copy: two at the size limit together would not fit in its memory
     },
     async (req, res) => {
 

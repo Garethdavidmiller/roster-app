@@ -242,11 +242,10 @@ describe('navGatesFor, canOpenNewlink and canOpenSelector — each gate\'s own a
     /** Put a value on CONFIG for one test. @param {string} key @param {unknown} value */
     const withConfig = (key, value) => {
         const had = Object.prototype.hasOwnProperty.call(CONFIG, key), was = /** @type {any} */ (CONFIG)[key];
-        if (value === undefined) delete /** @type {any} */ (CONFIG)[key]; else /** @type {any} */ (CONFIG)[key] = value;
+        /** @type {any} */ (CONFIG)[key] = value;
         restores.push(() => { if (had) /** @type {any} */ (CONFIG)[key] = was; else delete /** @type {any} */ (CONFIG)[key]; });
     };
-    const g = /** @type {any} */ (globalThis);
-    const done = () => { restores.splice(0).reverse().forEach(fn => fn()); delete g.__E2E; };
+    const done = () => { restores.splice(0).reverse().forEach(fn => fn()); };
 
     test('the new link: a normal CEA contract and a manager may open it; a bilingual contract, a leaver, a manager\'s row and another grade may not', () => {
         assert.equal(canOpenNewlink(CEA), true, 'a colleague on a normal CEA contract');

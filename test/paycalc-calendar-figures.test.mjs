@@ -78,6 +78,7 @@ describe('fillReceiptWords — what the fill did, the take-home read either side
     test('a clear, many rows, and nothing to fill keep their words', () => {
         assert.equal(fillReceiptWords({ written: [], cleared: ['Bank Holiday Rostered'], loaded: true, before: '£1.00', after: '£0.50' }),
             '✓ Cleared Bank Holiday Rostered — your calendar shows none · Take\u2011home\u00a0£1.00\u00a0→\u00a0£0.50');
+        assert.equal(fillReceiptWords({ written: ['a', 'b', 'c'], cleared: [], loaded: true, before: null, after: null }), '✓ Filled a + b + c', 'three are still named');
         assert.match(fillReceiptWords({ written: ['a', 'b', 'c', 'd'], cleared: [], loaded: true, before: null, after: null }), /^✓ Filled 4 categories$/);
         assert.equal(fillReceiptWords({ written: [], cleared: [], loaded: true, before: '£1.00', after: '£1.00' }),
             'Nothing to fill — no special-rate shifts on this payslip');

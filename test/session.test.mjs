@@ -35,8 +35,6 @@ let _signInCalls   = 0;      // how many times email/password sign-in was attemp
  *  a test can say which candidate went first (v26.12). Reset by the tests that read it. @type {string[]} */
 let _signInPasswords = [];
 let _onAuthSubs    = 0;      // how many times onAuthStateChanged was subscribed (primeAuth/fast-path tests)
-/** Live onAuthStateChanged subscribers, so a test can deliver a LATER emission. @type {Set<Function>} */
-const _authCbs = new Set();
 let _authUnsubs    = 0;      // how many times the returned unsubscribe was called (restore-bound tests)
 let _authNeverEmits = false; // when true the mock NEVER calls back — models a Firebase restore that hangs
 let _authEmitDelayMs = 0;    // when >0 the mock answers this late — models a restore that arrives after the bound
@@ -45,6 +43,10 @@ let _authEmitDelayMs = 0;    // when >0 the mock answers this late — models a 
  *  test is unaffected. */
 let _resetAtMs = /** @type {number|null|'credential'|'throttled'} */ (0);
 let _probeCalls = 0;
+/** WHOSE reset each probe asked about, and with which password. @type {{ email: string, password: string, name: string }[]} */
+const _probeAsked = [];
+/** Firebase Auth's start-up, as each load meets it: settled, unless a test wedges it or makes it fail. @type {Promise<void>} */
+let _authStartUp = Promise.resolve();
 /** @type {Promise<void>|null} */
 let _signInGate    = null;   // if set, email/password sign-in awaits it before resolving (generation-guard test)
 /** If set, a sign-out awaits it before its promise settles — the account is gone at once, as the SDK
@@ -103,7 +105,7 @@ function _bootOnce() {
 mock.module('../firebase-client.js', {
     namedExports: {
         auth:                           mockAuth,
-        authReady:                      Promise.resolve(),
+        authReady:                      { then: (/** @type {any} */ ok, /** @type {any} */ no) => _authStartUp.then(ok, no) },
         // The shared boot authority (v21.29). Returns GROUND TRUTH after the one restore, never the
         // remembered emission — see the real implementation in firebase-client.js for why.
         currentUserAfterBoot:           async (timeoutMs = 8000) => {
@@ -116,7 +118,7 @@ mock.module('../firebase-client.js', {
         },
         // Invoke the callback asynchronously with the configured existing user, then return
         // the unsubscribe fn (matching the real onAuthStateChanged contract session.js relies on).
-        onAuthStateChanged:             (_auth, cb) => { _onAuthSubs++; _authCbs.add(cb); if (!_authNeverEmits) { if (_authEmitDelayMs) setTimeout(() => cb(_existingUser), _authEmitDelayMs); else Promise.resolve().then(() => cb(_existingUser)); } return () => { _authUnsubs++; _authCbs.delete(cb); }; },
+        onAuthStateChanged:             (_auth, cb) => { _onAuthSubs++; if (!_authNeverEmits) { if (_authEmitDelayMs) setTimeout(() => cb(_existingUser), _authEmitDelayMs); else Promise.resolve().then(() => cb(_existingUser)); } return () => { _authUnsubs++; }; },
         nameToEmail:                    name => name.toLowerCase().replace(/\s+/g, '.') + '@myb.test',
         normaliseSurname:               name => name.split(/\s+/).slice(1).join('').toLowerCase().replace(/[^a-z]/g, ''),
         // _signInBehavior may be a string (same every call) OR a function (callNumber, password → code),
@@ -145,7 +147,7 @@ mock.module('../firebase-client.js', {
             mockAuth.currentUser = null;
             if (_signOutGate) await _signOutGate;
         },
-        probeResetAtMs:                 async () => { _probeCalls++; if (_probeGate) await _probeGate; return _resetAtMs; },
+        probeResetAtMs:                 async (/** @type {string} */ email, /** @type {string} */ password, /** @type {string} */ name) => { _probeCalls++; _probeAsked.push({ email, password, name }); if (_probeGate) await _probeGate; return _resetAtMs; },
     },
 });
 
@@ -478,6 +480,30 @@ describe('reconcileExpiredIdentity', () => {
         assert.equal(_pushReleases.length, 1, 'an ending hold releases this device\'s push record');
         assert.equal(_pushReleases[0], member, 'and does it while the departing member is still the identity');
         assert.equal(_signOutCalled, true);
+    });
+
+    test('…and WAITS for it: a sign-out that overtook the release would leave nobody who may delete the record', async () => {
+        auth.currentUser = /** @type {any} */ ({ isAnonymous: false, email: 'g.miller@myb.test' });
+        /** @type {() => void} */ let released = () => {};
+        const before = _pushReleases.length;
+        _duringPushRelease = () => new Promise(r => { released = () => r(undefined); });
+        const done = reconcileExpiredIdentity();
+        for (let i = 0; i < 100 && _pushReleases.length === before; i++) await new Promise(r => setTimeout(r, 1));
+        assert.equal(_pushReleases.length, before + 1, 'premise: the release is under way');
+        await new Promise(r => setTimeout(r, 5));
+        assert.equal(_signOutCalled, false, 'signed out while the record was still being deleted');
+        released();
+        await done;
+        assert.equal(_signOutCalled, true);
+    });
+
+    test('a Firebase start-up that FAILS ends it quietly: every page calls this with no catch', async () => {
+        _authStartUp = Promise.reject(new Error('storage wedged'));
+        _authStartUp.catch(() => {});
+        try {
+            await reconcileExpiredIdentity();   // must resolve
+            assert.equal(_signOutCalled, false);
+        } finally { _authStartUp = Promise.resolve(); }
     });
 
     test('a sign-in that lands WHILE the push release runs is never signed straight out', async () => {
@@ -991,6 +1017,34 @@ describe('isTransientAuthError', () => {
     });
 });
 
+// FIREBASE AUTH THAT NEVER STARTS (a phone whose browser storage is wedged). The bound that ends the wait, and the rule that
+// it is not a sign-out, were each untested as WIRING: the whole branch could go, or the retry be let loose, with every test green.
+describe('a start-up that never settles', () => {
+    beforeEach(() => { _signInBehavior = 'ok'; _signInCalls = 0; _signOutCalled = false; _resetAuthStateForTest(); });
+    afterEach(() => { _authStartUp = Promise.resolve(); store.delete(AUTH_KEY); });
+
+    test('is given up at 20 seconds, once, as "no answer": nothing is sent, and the 60-day session is kept', async (t) => {
+        _authStartUp = new Promise(() => {});
+        const kept = JSON.stringify({ name: 'G. Miller', ver: SESSION_VER, expiry: Date.now() + SESSION_MS });
+        store.set(AUTH_KEY, kept);
+        const turns = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        /** @type {boolean|string} */ let answer = 'waiting';
+        ensureNamedSession('G. Miller').then(ok => { answer = ok; });
+        await turns();
+        t.mock.timers.tick(19_999);
+        await turns();
+        assert.equal(answer, 'waiting', 'a slow start was given up early');
+        t.mock.timers.tick(1);
+        await turns();
+        assert.equal(answer, false, 'the page waits on for a start-up that never comes — or for a retry of the same one');
+        assert.equal(getFirebaseAuthError(), 'auth/timeout');
+        assert.equal(getAuthSnapshot().status, 'degraded', 'read as a sign-out, which ends the session');
+        assert.equal(_signInCalls, 0, 'a sign-in was sent before Firebase had started');
+        assert.equal(store.get(AUTH_KEY), kept);
+    });
+});
+
 describe('ensureNamedSession', () => {
     beforeEach(() => {
         _existingUser   = null;
@@ -1050,6 +1104,16 @@ describe('auth-store bridge (Phase 2)', () => {
     test('a named sign-in drives the store to named + member', async () => {
         await ensureNamedSession('G. Miller', { delayMs: 0 });
         assert.deepEqual(getAuthSnapshot(), { status: 'named', member: 'G. Miller', error: null });
+    });
+
+    test('while it is under way the store says so — resolving, degraded between tries — and never "signed out"', async () => {
+        /** @type {string[]} */ const during = [];
+        _signInBehavior = (/** @type {number} */ n) => { during.push(getAuthSnapshot().status); return n === 1 ? 'auth/network-request-failed' : 'ok'; };
+        const done = ensureNamedSession('G. Miller', { delayMs: 40 });
+        for (let i = 0; i < 200 && getAuthSnapshot().status !== 'degraded'; i++) await new Promise(r => setTimeout(r, 1));
+        assert.deepEqual({ ...getAuthSnapshot() }, { status: 'degraded', member: 'G. Miller', error: 'auth/network-request-failed' });
+        assert.equal(await done, true);
+        assert.deepEqual(during, ['resolving', 'resolving'], 'what a page would have read as each try was sent');
     });
 
     test('a persistent failure drives the store to signedOut', async () => {
@@ -1143,11 +1207,32 @@ describe('clearSession', () => {
         assert.equal(store.has('myb_cal_snapshot'), false, 'a shared device must not keep it past the session');
     });
 
-    test('and so does a session that has EXPIRED on read', () => {
-        store.set(AUTH_KEY, JSON.stringify({ name: 'G. Miller', ver: 99, expiry: 1 }));
-        store.set('myb_cal_snapshot', '{}');
-        assert.equal(getSession(), null);
-        assert.equal(store.has('myb_cal_snapshot'), false);
+    test('and so does a session that reads as none: expired, from an older version, or naming nobody', () => {
+        const live = Date.now() + SESSION_MS;
+        for (const [why, record] of /** @type {const} */ ([
+            ['expired', { name: 'G. Miller', ver: SESSION_VER, expiry: 1 }],
+            ['an older version', { name: 'G. Miller', ver: SESSION_VER - 1, expiry: live }],
+            ['no name', { ver: SESSION_VER, expiry: live }],
+        ])) {
+            store.set(AUTH_KEY, JSON.stringify(record));
+            store.set('myb_cal_snapshot', '{}');
+            assert.equal(getSession(), null, why);
+            assert.equal(store.has('myb_cal_snapshot'), false, `${why}: the roster copy was left on the device`);
+        }
+    });
+
+    test('a sign-out Firebase cannot complete still ends the session here, with no unhandled rejection', async () => {
+        /** @type {unknown[]} */ const unhandled = [];
+        const note = (/** @type {unknown} */ e) => { unhandled.push(e); };
+        process.on('unhandledRejection', note);
+        _signOutBehavior = 'auth/internal-error';
+        try {
+            store.set(AUTH_KEY, '{}');
+            clearSession();
+            assert.equal(store.has(AUTH_KEY), false);
+            await new Promise(r => setImmediate(r));
+            assert.deepEqual(unhandled, []);
+        } finally { process.off('unhandledRejection', note); _signOutBehavior = 'ok'; }
     });
 });
 
@@ -1809,7 +1894,7 @@ describe('a silent re-sign-in after an admin reset', () => {
         _signInCalls = 0;
         _signOutCalled = false;
         _resetAtMs = 0;
-        _probeCalls = 0;
+        _probeCalls = 0; _probeAsked.length = 0;
     });
     afterEach(() => { _resetAtMs = 0; store.delete(AUTH_KEY); });
     const sessionCreatedAt = (/** @type {number} */ ms) =>
@@ -1825,6 +1910,7 @@ describe('a silent re-sign-in after an admin reset', () => {
         const releasedBefore = _pushReleases.length;
         assert.equal(await ensureFirebaseSession('G. Miller'), false);
         assert.equal(_probeCalls, 1, 'the reset was asked about');
+        assert.deepEqual(_probeAsked, [{ email: nameToEmail('G. Miller'), password: 'miller', name: 'G. Miller' }], 'the reset asked about was not this member\'s');
         assert.equal(_signInCalls, 0, 'and the app never signed in — nothing was announced or stored');
         assert.equal(store.has(AUTH_KEY), false, 'the local session survived — the next load would try again');
         // The member's own stored roster goes with the session it belongs to (CALENDAR_DATA.md 17):
@@ -2098,6 +2184,20 @@ describe('renewInstalledSession — the wiring', () => {
         const u = { ...own, getIdTokenResult: async () => { auth.currentUser = /** @type {any} */ ({ email: 'other@myb.test' }); return { issuedAtTime: new Date().toUTCString() }; } };
         auth.currentUser = /** @type {any} */ (u);
         assert.equal(await renewWhenServerVouches(sess, u), false);
+    });
+
+    // Another tab shares this storage but not this page's memory, so a sign-out or a sign-in there reaches the session first.
+    // Renewing what this page read earlier would write the old session back: a signed-out member in, or over a colleague's.
+    test('…nor is a session another tab has ended, or replaced, while the token was asked for', async () => {
+        /** @type {any} */ (globalThis).matchMedia = () => ({ matches: true });
+        const theirs = JSON.stringify({ name: 'S. Siexample', ver: SESSION_VER, expiry: Date.now() + SESSION_MS });
+        for (const left of [null, theirs]) {
+            const { sess } = seed(50);
+            const u = { ...own, getIdTokenResult: async () => { if (left) store.set(AUTH_KEY, left); else store.delete(AUTH_KEY); return { issuedAtTime: new Date().toUTCString() }; } };
+            auth.currentUser = /** @type {any} */ (u);
+            assert.equal(await renewWhenServerVouches(sess, u), false);
+            assert.equal(store.get(AUTH_KEY) ?? null, left, left ? 'the old session was written over the new member\'s' : 'a session ended in another tab came back');
+        }
     });
 
     test('an expired session is still signed out in the installed app — renewal never revives one', async () => {

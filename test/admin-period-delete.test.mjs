@@ -65,15 +65,21 @@ function held() {
 /** @type {string[]} */ let toasts;
 /** @type {(shown: any[]) => Promise<any>} */ let commit;
 
+/** The rows each delete handed the week grid. @type {any[][]} */ let synced;
+/** Rest days on the member's line, for `isRestGap` — asked of that member alone. @type {string[]} */ let restDays;
+const members = [{ name: 'A. Other' }, { name: WHO }];
+const isRead = (/** @type {string} */ name) => name === WHO;
+
 function build({ sessionReady = Promise.resolve(), signedIn = () => true, cleared = () => /** @type {string[]} */ ([]) } = {}) {
     return createPeriodDelete({
-        getOverrides: () => overrides, members: [{ name: WHO }], isRestGap: () => false, isRead: () => true, figuresState: () => _figures, figuresHeld: () => _figures === 'stale',
+        getOverrides: () => overrides, members, isRestGap: (iso, m) => m?.name === WHO && restDays.includes(iso), isRead,
+        figuresState: () => _figures, figuresHeld: () => _figures === 'stale',
         showConfirm: (q) => { confirms.push(q); },
         sessionReady, signedIn,
         commit: (shown) => { commits.push(shown); order.push('commit'); return commit(shown); },
         removeFromCache: (ids) => { order.push(`removed ${[...ids].join(',')}`); },
         afterDelete: () => { order.push('redrawn'); },
-        syncWeek: () => { order.push('week'); return cleared(); },
+        syncWeek: (rows) => { order.push('week'); synced.push(rows); return cleared(); },
         showToast: (m) => { toasts.push(m); },
     });
 }
@@ -81,7 +87,7 @@ function build({ sessionReady = Promise.resolve(), signedIn = () => true, cleare
 beforeEach(() => {
     _figures = 'loaded';
     overrides = [leave('2026-11-02'), leave('2026-11-03')];
-    order = []; commits = []; confirms = []; toasts = []; _planned = []; _overage = null;
+    order = []; commits = []; confirms = []; toasts = []; synced = []; restDays = []; _planned = []; _overage = null;
     commit = async () => {};
     mock.timers.enable({ apis: ['setTimeout'] });
 });
@@ -95,8 +101,24 @@ describe('a period delete', () => {
         assert.deepEqual(order, ['commit', `removed ${WHO}|2026-11-02,${WHO}|2026-11-03`, 'redrawn', 'week']);
         assert.match(fb.textContent, /Deleted 2 days of Annual Leave for Q\. Tester/);
         assert.equal(fb.className, 'feedback success');
-        assert.equal(toasts.length, 1, 'and the toast, since the line can be a screen above the row');
+        assert.deepEqual(toasts, [fb.textContent], 'and the toast says the same, since the line can be a screen above the row');
+        assert.deepEqual(synced, commits, 'the week is handed the rows that went, or their days go on comparing with records that are gone');
         assert.equal(btn.disabled, false, 'the control is given back');
+    });
+
+    // Which Sundays go with a period is decided on the MEMBER'S rest days (`computePeriodDeleteIds`): a booking to the
+    // Friday, whose Sunday was set as a rest day with it, reaches that Sunday across the Saturday only if theirs is one.
+    it('takes the Sunday the booking set as a rest day, reached across the member\'s own Saturday off', async () => {
+        const at = { seconds: 1_790_000_000 };
+        const friday = { ...leave('2026-11-06'), createdAt: at };
+        const sunday = { id: 'sun', memberName: WHO, date: '2026-11-08', type: 'correction', value: 'RD', source: 'manual', createdAt: at };
+        overrides = [friday, sunday];
+        restDays = ['2026-11-07'];
+        await build()('annual_leave', WHO, '2026-11-06', '2026-11-06', fakeEl(), fakeEl(), 1, { resume: () => {} });
+        assert.deepEqual(commits.map(c => c.map((/** @type {any} */ o) => o.id)), [[friday.id, 'sun']]);
+        commits.length = 0; restDays = [];   // CONTROL: the Saturday is a working day, so the Sunday is another week's
+        await build()('annual_leave', WHO, '2026-11-06', '2026-11-06', fakeEl(), fakeEl(), 1, { resume: () => {} });
+        assert.deepEqual(commits.map(c => c.map((/** @type {any} */ o) => o.id)), [[friday.id]]);
     });
 
     // A line naming a staged change the delete cleared is meant to stay until the next message, so it starts no
@@ -145,6 +167,7 @@ describe('a period delete', () => {
         assert.doesNotMatch(fb.textContent, /save/i);
         assert.equal(fb.className, 'feedback error');
         assert.deepEqual(order, ['commit'], 'nothing is redrawn as deleted');
+        assert.deepEqual([fb.scrolled, toasts], [1, []], 'the line can be a screen above the row, and there is no toast: it is brought into view');
 
         commit = async () => { throw Object.assign(new Error('x'), { code: DELETE_REFUSED, line: 'Someone else has changed Mon 2 Nov since your list loaded, so nothing was deleted.' }); };
         const fb2 = fakeEl();
@@ -166,6 +189,7 @@ describe('a period delete', () => {
         assert.equal(confirms[0].owner, 'sick', 'the Absence list\'s question is the Absence card\'s');
         assert.equal(btn.focused, 1, 'the ✕ holds focus, for the bar\'s Cancel to return to');
         assert.deepEqual(_planned[0].rows.map((/** @type {any} */ o) => o.id), ['abs-1'], 'the planner is asked about the rows shown');
+        assert.deepEqual([_planned[0].members, _planned[0].isRead], [members, isRead], '…of the roster\'s members, and only where their records were read');
 
         // Answered: what was on screen at the first tap goes, whatever the cache holds now.
         confirms[0].resume();

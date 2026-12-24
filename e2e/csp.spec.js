@@ -23,10 +23,9 @@
 import { test, expect } from '@playwright/test';
 import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
 
-// Every app page and guide (scripts/app-pages.mjs). Firebase Hosting 301s '/index.html' -> '/', so
-// the calendar is requested as '/' — its `url` in that list.
 /**
- * Every app page and guide, from scripts/app-pages.mjs (v24.52). This list was HAND-MAINTAINED, and
+ * Every app page and guide, from scripts/app-pages.mjs (v24.52). Firebase Hosting 301s '/index.html' -> '/', so the
+ * calendar is requested as '/' — its `url` in that list. The list was HAND-MAINTAINED, and
  * `overtime.html` shipped without being added — so the one run that applies the REAL firebase.json
  * header never visited the app's newest page. The redirect stubs are left out as before: they load one
  * same-origin script (legacy-redirect.js, which `script-src 'self'` allows) and leave at once.

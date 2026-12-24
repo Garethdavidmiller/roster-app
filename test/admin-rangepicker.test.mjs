@@ -10,6 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getDateRange } from '../admin-rangepicker.js';
+import { CONFIG } from '../roster-data.js';
 
 test('getDateRange: an empty end returns [], and a reversed range (to before from) null', () => {
     assert.deepEqual(getDateRange('', '2026-06-10'), [], 'empty from returns []');
@@ -314,4 +315,112 @@ test('a swipe that starts and snaps back tells the page of no new year; a month 
         assert.ok(label.textContent.startsWith('December'), 'premise: the swipe turned the month');
         assert.deepEqual(years, [Number(label.textContent.split(' ')[1])]);
     }, { onViewYearChange: (/** @type {number} */ y) => years.push(y) });
+});
+
+// ── WHAT A PICK, A KEY AND A BOUND DO (24 Dec 2026) ─────────────────────────────────────────────────────
+// Each of these could be broken with this file green: the picks were read off the hidden boxes alone, only Page Up
+// and Page Down of the eight keys were pressed, and nothing reached either end of the years the app covers.
+
+/** Press `key` on the day `iso`; the day the keyboard is on afterwards. @param {FakeEl} grid @param {string} key @param {string} iso */
+const keyFrom = (grid, key, iso) => {
+    grid.dispatchEvent(/** @type {any} */ ({ type: 'keydown', key, target: { dataset: { iso } }, preventDefault() {} }));
+    return fakeDoc.activeElement?.dataset.iso;
+};
+
+test('the page hears of every pick, with both boxes already set — or the preview stays on the range before', async () => {
+    await withPicker(({ grid, from, to }) => {
+        const day = (/** @type {number} */ i) => grid.children.filter(c => c.dataset.iso)[i];
+        /** @type {string[][]} */ const heard = [];
+        to.addEventListener('change', () => heard.push([from.value, to.value]));
+        const [a, b, c] = [2, 6, 9].map(i => day(i).dataset.iso);
+        day(2).click(); day(6).click(); day(9).click();   // a range, then the start of another
+        assert.deepEqual(heard, [[a, ''], [a, b], [c, '']]);
+    });
+});
+
+test('the days of a range are marked and named: its start, its end, what lies between, and nothing outside it', async () => {
+    await withPicker(({ grid }) => {
+        const day = (/** @type {number} */ i) => grid.children.filter(c => c.dataset.iso)[i];
+        day(2).click(); day(5).click();
+        const marks = [1, 2, 3, 4, 5, 6].map(i => ['rp-from', 'rp-in-range', 'rp-to'].filter(c => day(i).classList.contains(c)).join());
+        assert.deepEqual(marks, ['', 'rp-from', 'rp-in-range', 'rp-in-range', 'rp-to', '']);
+        assert.deepEqual([1, 2, 3, 4, 5, 6].map(i => day(i).attrs['aria-pressed']), ['false', 'true', 'true', 'true', 'true', 'false']);
+        const says = [1, 2, 3, 5].map(i => /, (selected start|selected end|in selected range)/.exec(day(i).attrs['aria-label'])?.[1]);
+        assert.deepEqual(says, [undefined, 'selected start', 'in selected range', 'selected end']);
+    });
+});
+
+test('the arrow keys move a day or a week, Home and End to the week\'s Sunday and Saturday, and a month edge turns the page', async () => {
+    await withPicker(({ grid }) => {
+        // Wednesday 17 March 2027.
+        const from = (/** @type {string} */ k) => keyFrom(grid, k, '2027-03-17');
+        assert.deepEqual(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].map(from),
+            ['2027-03-16', '2027-03-18', '2027-03-10', '2027-03-24', '2027-03-14', '2027-03-20']);
+        assert.equal(keyFrom(grid, 'ArrowRight', '2027-03-31'), '2027-04-01');
+        assert.equal(fakeDoc.getElementById('alRpLabel').textContent, 'April 2027');
+    });
+});
+
+test('neither a key nor an arrow button leaves the years the app covers', async () => {
+    await withPicker(({ grid }) => {
+        const label = fakeDoc.getElementById('alRpLabel'), prev = fakeDoc.getElementById('alRpPrev'), next = fakeDoc.getElementById('alRpNext');
+        keyFrom(grid, 'ArrowRight', `${CONFIG.MAX_YEAR}-12-14`);
+        const last = `December ${CONFIG.MAX_YEAR}`;
+        assert.deepEqual([label.textContent, next.attrs['aria-disabled'], prev.attrs['aria-disabled']], [last, 'true', 'false']);
+        next.click();
+        assert.equal(label.textContent, last, 'the arrow went past the last year');
+        assert.equal(keyFrom(grid, 'PageDown', `${CONFIG.MAX_YEAR}-12-15`), `${CONFIG.MAX_YEAR}-12-15`, 'and so did a key');
+        prev.click();
+        assert.equal(label.textContent, `November ${CONFIG.MAX_YEAR}`, 'CONTROL: the other way still turns');
+
+        keyFrom(grid, 'ArrowLeft', `${CONFIG.MIN_YEAR}-01-20`);
+        const first = `January ${CONFIG.MIN_YEAR}`;
+        assert.deepEqual([label.textContent, prev.attrs['aria-disabled'], next.attrs['aria-disabled']], [first, 'true', 'false']);
+        prev.click();
+        assert.equal(label.textContent, first, 'the arrow went before the first year');
+    });
+});
+
+test('each day wears the kind the card gives it, asked once a month drawn — and a card that throws leaves the days plain', async (t) => {
+    /** @type {string[][]} */ const asked = [];
+    await withPicker(({ grid }) => {
+        const days = grid.children.filter(c => c.dataset.iso);
+        assert.deepEqual([asked.length, asked[0]], [1, days.map(d => d.dataset.iso)], 'every day of the month on screen, in one question');
+        assert.deepEqual(days.slice(0, 3).map(d => d.dataset.kind), [undefined, 'rest', undefined]);
+    }, { dayKinds: (/** @type {string[]} */ isos) => { asked.push(isos); return new Map([[isos[1], 'rest']]); } });
+
+    const warned = t.mock.method(console, 'warn', () => {});
+    await withPicker(({ grid }) => {
+        const days = grid.children.filter(c => c.dataset.iso);
+        assert.ok(days.length >= 28 && days.every(d => d.dataset.kind === undefined), 'the calendar was not drawn');
+    }, { dayKinds: () => { throw new Error('no'); } });
+    assert.equal(warned.mock.callCount(), 1);
+});
+
+test('pointing at a later day previews the range to it, and leaving the calendar takes the preview away', async () => {
+    await withPicker(({ grid }) => {
+        const day = (/** @type {number} */ i) => grid.children.filter(c => c.dataset.iso)[i];
+        const shown = () => grid.children.filter(c => c.dataset.iso).flatMap((c, i) => (c.classList.contains('rp-preview') ? [i] : []));
+        const over = (/** @type {number} */ i) => grid.dispatchEvent(/** @type {any} */ ({ type: 'mouseover', target: day(i) }));
+        over(6);
+        assert.deepEqual(shown(), [], 'nothing chosen yet, so nothing to preview');
+        day(2).click();
+        over(5);
+        assert.deepEqual(shown(), [3, 4, 5]);
+        grid.dispatchEvent(/** @type {any} */ ({ type: 'mouseleave' }));
+        assert.deepEqual(shown(), []);
+        day(4).click();
+        over(8);
+        assert.deepEqual(shown(), [], 'a finished range is not stretched');
+    });
+});
+
+test('the calendar\'s one Tab stop is the day last picked', async () => {
+    await withPicker(({ grid }) => {
+        const days = () => grid.children.filter(c => c.dataset.iso);
+        for (const i of [3, 7]) {
+            days()[i].click();
+            assert.deepEqual(days().flatMap((c, n) => (c.tabIndex === 0 ? [n] : [])), [i]);
+        }
+    });
 });

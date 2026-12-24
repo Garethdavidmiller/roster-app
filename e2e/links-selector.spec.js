@@ -372,6 +372,7 @@ test.describe('links selector', () => {
         await expect(page.locator('.nav-panel-pill', { hasText: 'Links Selector' })).toHaveCount(0);
         await page.goto('/admin.html');
         if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // Admin's rail, as above
+        await expect(page.locator('a.nav-panel-pill', { hasText: 'Settings' }), 'premise: the menu has its pages').toHaveCount(1);
         await expect(page.locator('a.nav-panel-pill', { hasText: 'Links Selector' })).toHaveCount(0);
     });
 
@@ -395,8 +396,9 @@ test.describe('links selector', () => {
         await page.locator('#selectorLine').selectOption('9');
         await expect(note).toBeHidden();
         await expect(page).toHaveURL(new RegExp(`\\?proposal=${CODE}&line=9&month=2027-01#top$`));
-        // a good link says nothing
+        // a good link says nothing, once the page has read it (the note is hidden in the markup until then)
         await page.goto(`/links-selector.html?proposal=${CODE}&line=2`);
+        await expect(page.locator('#selectorLine')).toHaveValue('2');
         await expect(note).toBeHidden();
     });
 
@@ -511,11 +513,12 @@ test.describe('links selector', () => {
         await expect(own).toHaveAttribute('href', `./links-selector.html?proposal=${CODE}`);
         await expect(page.locator(`.nl-weeks-one[data-weeks="${OTHER.id}"] .nl-onward`)).toHaveCount(0);
         await page.goto(`/links-selector.html?proposal=${CODE}`);
-        await expect(page.locator('#selectorLinkNote')).toBeHidden();
         // …and back: the way out opens the new link's weeks
         const onward = page.locator('#selectorOnward');
         await expect(onward).toHaveAttribute('href', `./newlink.html?weeks=${CODE}`);
         await expect(page.locator('#selectorOnwardWords')).toHaveText('About the link');
+        await expect(page.locator('.month-year'), 'the address was read').toHaveText('January 2027');
+        await expect(page.locator('#selectorLinkNote')).toBeHidden();
         await onward.click();
         await expect(page).toHaveURL(new RegExp(`newlink\\.html\\?weeks=${CODE}$`));
         // New CEA Link opens on those weeks, its card open and in view
@@ -556,6 +559,21 @@ test.describe('links selector', () => {
         await expect(page.locator('#monthJumpMonth')).toHaveValue('6');
         await page.locator('#monthJumpCancel').click();
         await expect(page.locator('.month-year')).toHaveText('July 2028');
+    });
+
+    // Android's largest text on a 360px phone. The hidden native week select kept its widest option's width and the key's
+    // longest words would not wrap, so the page came out wider than the phone and "With mine" sat off the bar's end.
+    test('under 2× text the page is no wider than a 360px phone, and every view is on the bar', async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 800 });
+        await seedSession(page, ADMIN);
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=7`);
+        await expect(page.locator('#selectorLegendBlank')).toBeVisible();   // January: the key at its longest
+        await scaleText(page, 2);
+        expect(await page.evaluate(() => /** @type {Element} */ (document.scrollingElement).scrollWidth)).toBe(360);
+        const mine = await page.locator('#selectorViewMine').boundingBox();
+        expect((mine?.x ?? 999) + (mine?.width ?? 0)).toBeLessThanOrEqual(360);
+        const name = await page.locator('.sp-page-head .sp-door-title').evaluate(e => { const c = getComputedStyle(e); return parseFloat(c.lineHeight) / parseFloat(c.fontSize); });
+        expect(name, 'the page\'s name on two lines, one not drawn over the other').toBeGreaterThan(1);
     });
 
     test('With mine fits a 320px phone: no column off the edge, no time broken at its dash', async ({ page }) => {
@@ -786,6 +804,10 @@ test.describe('links selector', () => {
         // A Sunday cell says so aloud too, where the eye has the note
         const sundayWorked = page.locator('.cmp-table tbody tr', { has: page.locator('th', { hasText: /^Sun/ }) }).locator('td[aria-label*="overtime"]');
         await expect(sundayWorked.first()).toBeAttached();
+        // From week 2, January holds no cover week, so nothing under the table explains one.
+        await page.locator('#selectorLine').selectOption('2');
+        await expect(page).toHaveURL(/[?&]line=2\b/);
+        await expect(page.locator('.cmp-foot')).toHaveText('Sunday shifts are overtime.');
     });
 
     // WHAT A MONTH ADDS UP TO (owner, 28 Nov 2026: "Do your suggestions"). What a wrong answer costs: a count that disagrees
@@ -926,6 +948,7 @@ test.describe('links selector', () => {
         await seedSession(page, me.name);
         await page.goto(`/links-selector.html?proposal=${CODE}&line=2&view=mine`);
         await expect(page.locator('.month-year')).toHaveText('January 2027');
+        await expect(page.locator('.cmp-table'), 'premise: the table is the view on screen').toBeVisible();
         await expect(page.locator('.cmp-table tbody:not(.cmp-totals) td', { hasText: 'Spare' })).toHaveCount(0);
         await expect(page.locator('#legend-spare')).toBeHidden();
     });
@@ -986,6 +1009,9 @@ test.describe('links selector — the first visit', () => {
         try { if (sessionStorage.getItem('__e2e_selector_first_visit')) return; sessionStorage.setItem('__e2e_selector_first_visit', '1'); } catch { /* private mode */ }
         localStorage.removeItem(key);
     }, WELCOME_KEY);
+    /** Past the moment the panel would open by itself: 1.5s after the session settles (WELCOME_DELAY_MS). "It did not open" read
+     *  any sooner is true of every page, the panel's own first visit included. @param {import('@playwright/test').Page} page */
+    const pastTheWelcome = (page) => page.waitForTimeout(2500);
 
     test('the ? panel opens by itself on a first visit, never again, and the ? reopens it', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
@@ -1003,6 +1029,7 @@ test.describe('links selector — the first visit', () => {
         // the next visit opens on the month, not the panel
         await page.reload();
         await expect(page.locator('.calendar-grid')).toBeVisible();
+        await pastTheWelcome(page);
         await expect(panel).toBeHidden();
         // and the ? beside the note opens it again
         await page.locator('#selectorNoteBox .btn-card-tips').click();
@@ -1016,6 +1043,7 @@ test.describe('links selector — the first visit', () => {
         await firstVisit(page);
         await page.goto('/links-selector.html');
         await expect(page.locator('#selectorNotForYou')).toBeVisible();
+        await pastTheWelcome(page);
         await expect(page.locator('#tipsLightbox')).toBeHidden();
         await expect(page.locator('#selectorNoteBox')).toHaveCount(0);
     });

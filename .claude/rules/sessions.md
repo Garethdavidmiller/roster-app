@@ -86,4 +86,4 @@ signed-in account is the page member's own (`myb/account-mismatch`; another tab 
 Functions are CommonJS and cannot import browser ES modules, so unification requires a build step.
 If the rule ever changes, update both cores (`surname-parity.test.mjs` compares them across the whole
 roster and checks each side spells the rule once), and read AUTH_AND_SESSIONS.md 12 first:
-`firestore.rules` carries a third copy of the email derivation.
+`firestore.rules` carries a third copy of the email derivation, and `storage.rules` repeats that one word for word.

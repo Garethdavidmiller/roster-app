@@ -192,7 +192,7 @@ describe('filtering a long sheet — hiding a row that matches is the expensive 
 
     test('case and accents are folded, so a name is found however it is typed', () => {
         assert.equal(optionMatches({ value: '2', label: 'B. Toexample', meta: 'CEA', disabled: false }, 'TÓEXAMPLE'), true);
-        assert.equal(optionMatches({ value: '3', label: 'S. Faexample', meta: '', disabled: false }, 'FAEXAMPLE'), true);
+        assert.equal(optionMatches({ value: '3', label: 'S. Fáexample', meta: '', disabled: false }, 'faexample'), true, 'the accent is the roster\'s, not the reader\'s');
     });
 
     test('the SECOND LINE is searched too — a grade is a reasonable thing to type', () => {

@@ -71,6 +71,19 @@ test('calendar: Team View follows the date to the new week, and returns to this 
     await expect(week, 'back after half an hour, still on a browsed week').toHaveText('15–21 Nov 2026');
 });
 
+// The Admin button opens Change a Shift on the week the reader was looking at, in Team View too: it asked only the
+// month behind it, so a browsed week had to be found again.
+test('calendar: from Team View, Admin opens on the week on screen', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 10, 11, 12, 0, 0) });
+    await page.goto('/');
+    await page.locator('#teamViewBtn').click();
+    await page.locator('#tvNextWeek').click();
+    await page.locator('#tvNextWeek').click();
+    await expect(page.locator('#tvWeekJump')).toHaveText('22–28 Nov 2026');
+    await page.locator('#adminBtn').click();
+    await page.waitForURL(/admin\.html\?date=2026-11-22/);
+});
+
 // The page's arrow/t/p shortcuts listen on `document`, so they heard keys another control had
 // already handled (a grade tab's arrows changed the WEEK too) and browser chords (Alt+→ changed the
 // month on top of "forward"; Ctrl+P printed twice).
@@ -144,6 +157,9 @@ test('calendar: Team View opens on the grade of the name picked, and a tab the r
 // the worst case is a tidy two lines rather than a collision.
 for (const [width, fontPx] of [[320, 14], [360, 14], [390, 14], [412, 14], [412, 20]]) {
     test(`calendar: the team week label clears its arrows at ${width}px / ${fontPx}px text`, async ({ page }) => {
+        // THE REPORTED WEEK, the longest label there is: on the real clock most weeks lie in one month, and in half the
+        // months of the year a label back in full names passed the check below as well.
+        await page.clock.setFixedTime(new Date('2026-09-03T10:00:00Z'));
         await seedMember(page);
         await seedMemberSession(page);
         await page.setViewportSize({ width, height: 820 });
@@ -172,7 +188,7 @@ for (const [width, fontPx] of [[320, 14], [360, 14], [390, 14], [412, 14], [412,
         expect(geo.gapRight, `the week label touches Next → (${geo.gapRight}px)`).toBeGreaterThanOrEqual(4);
         // The SHORT form is what keeps it on one line at the widths staff actually use. Asserted on
         // the rendered text so a revert to full month names fails here rather than on a screenshot.
-        expect(geo.text, 'the week label went back to full month names').not.toMatch(/January|February|August|September|November|December/);
+        expect(geo.text, 'the week label went back to full month names').toBe('30 Aug–5 Sep 2026');
     });
 }
 
