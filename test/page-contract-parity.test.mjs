@@ -174,7 +174,7 @@ test('every page with a Tips panel is checked by tips-content', () => {
     // a page is checked when its tips module is there by that name, or when the suite names the page itself (its
     // WHERE_BUTTONS_ARE, for a module whose buttons are drawn elsewhere).
     const suite = suiteCode('./test/tips-content.test.mjs');
-    assert.match(suite, /readdirSync\(REPO_ROOT_URL\)\.filter\(f => \/-tips\\\.js\$\/\.test\(f\)\)/, 'tips-content no longer finds its modules from the repository');
+    assert.match(suite, /readdirSync\(REPO_ROOT_URL\)\.filter\(f => \/-tips\\\.js\$\/\.test\(f\)/, 'tips-content no longer finds its modules from the repository');
     const withTips = APP_PAGES.filter(p => pageMarkup(`./${p}`).includes('btn-card-tips'));
     assert.ok(withTips.length >= 5, `only ${withTips.length} pages were found with a Tips button — this check is reading almost nothing`);
     const missing = withTips.filter(p => !existsSync(new URL(p.replace(/\.html$/, '-tips.js'), REPO_ROOT_URL)) && !suite.includes(`'${p}'`));

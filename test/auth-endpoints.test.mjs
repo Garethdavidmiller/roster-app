@@ -1,74 +1,23 @@
 // @lane functions
 /**
- * auth-endpoints.test.mjs — the ACCOUNT-AND-CREDENTIAL handlers, driven for real (v21.83, v21.85).
- *
+ * auth-endpoints.test.mjs — the ACCOUNT-AND-CREDENTIAL handlers, driven for real.
  * Run: node scripts/run-tests.mjs test/auth-endpoints.test.mjs   (part of `npm run test:functions`)
  *
- * ── WHY THIS FILE EXISTS ────────────────────────────────────────────────────────────────────────
+ * The rules these handlers ask are well tested on their own; this file holds that each handler ASKS them, in the right
+ * order, of the right person. By what a wrong answer costs:
+ *  · `requestPasswordReset` is the one public endpoint, and its notice the one push that must never be a broadcast:
+ *    "N. Surname is locked out" sent to fifty staff is a leak (.claude/rules/notifications.md).
+ *  · `resetMemberPassword` rewrites a credential and can sign somebody out everywhere. "Refuses with 403" looks the
+ *    same as "resets, then returns 403" unless a test reads what was written.
+ *  · `setupRosterAuth` stamps the tiers every Firestore rule trusts, from the SERVER's roster, never the request body.
+ *  · `getSignInStats` and `getAccountSetupGaps` are reads, here for the wiring their pure tests cannot see.
  *
- * `requestPasswordReset` is the app's only public unauthenticated endpoint, and its notification is
- * the ONE push in the whole app that must not be a broadcast: "N. Surname is locked out" sent to
- * fifty staff is a leak, not a notification. `.claude/rules/notifications.md` says so in those
- * words, and `functions/push.js` implements `sendTargetedPush` to fail closed at every step with
- * deliberately no fall-back-to-everyone branch.
+ * Every test drives the REAL handler against a fake Firestore, a fake Auth and a recording push transport, and every
+ * fake RECORDS: a harness that throws the payload away cannot see the defect it exists for. `rosterJson` stubs
+ * roster-members.json before the module loads; `tokenRevoked` is a token that verifies by signature alone.
  *
- * None of that was tested. What existed was the deploy-surface pin (the function is EXPORTED) and
- * the Firestore rules for its collection (who may READ the queue). Nothing asserted where the push
- * goes — so the rule lived entirely in prose and in the care of whoever edited the file next.
- *
- * Found by a wiring audit after external review, 26 Aug 2026, whose finding was that this repo
- * tests its RULES thoroughly and its WIRING hardly at all: three defects shipped in v21.79 where a
- * well-tested helper was called with the wrong argument, from the wrong context, or not at all.
- * This is that shape at its highest stakes — the helper is careful, and nothing checked it is the
- * helper being called.
- *
- * ── WHAT v21.85 ADDED, AND WHY THOSE TWO ────────────────────────────────────────────────────────
- *
- * The follow-up review's recommendation was NOT "wiring-test everything" — that buys brittle test
- * code by the yard. It was to spend the coverage where a wrong answer costs money, access, identity
- * or a destructive write. Of the four handlers in this domain that leaves a clear order:
- *
- *  · `resetMemberPassword` — DESTRUCTIVE and IDENTITY. It rewrites somebody's credential and can
- *    sign them out of every device. Its decisions (who may call, whose account, what password) are
- *    each individually tested elsewhere; nothing proved the handler asks them in the right ORDER,
- *    and "refuses with 403" is indistinguishable from "resets the account and then returns 403"
- *    unless a test looks at what was written.
- *  · `setupRosterAuth` — IDENTITY. It stamps the claim tiers every Firestore rule then trusts.
- *    `claimsForTier` and `resolveRosterAuthConfig` are both well tested in isolation, which is
- *    exactly the shape the audit warned about: B4's whole point is that the ROSTER comes from the
- *    server and not the request body, and that is a property of the wiring, not of either helper.
- *
- * `getSignInStats`, a read of integers and no identity, is driven here too (its own block, at the
- * end), for the wiring `summariseSignIns`'s pure test cannot see.
- *
- * Every test drives the REAL handler against a fake Firestore, a fake Auth and a recording push
- * transport, so what it asserts is what production would send — and every fake RECORDS rather than
- * discards, because a harness that throws the payload away cannot see the defect it exists for.
- *
- * ── WHAT A MUTATION SWEEP FOUND AFTERWARDS, AND WHY THE GAPS WERE THE SHAPE THEY WERE ───────────
- *
- * Three guards in this module could be deleted with every lane green (Sep 2026). None was a rule
- * nobody had thought about; each was a rule this file had thought about for ONE caller.
- *
- *  · **The server-roster check on `requestPasswordReset`.** The suite called the app's only
- *    unauthenticated endpoint ten times and never once with a name off the roster — while its
- *    authenticated sibling `resetMemberPassword` had carried that exact case from the start. The
- *    asymmetry was backwards: the same guard is worth more on the door with no lock, because it is
- *    both the bound on a shared collection and the injection boundary for a string that is rendered
- *    into the admin's card and into a push headline.
- *  · **`checkRevoked`, on three of four admin endpoints.** It was asserted on
- *    `resetMemberPassword` alone, so the other three could verify the signature only and stay
- *    green — including `setupRosterAuth`, where a revoked admin's remaining hour is enough to
- *    re-stamp every claim tier and disable colleagues' accounts. It is now a loop, and each failure
- *    message names the endpoint.
- *  · **The two server-config refusals in `setupRosterAuth`.** The block only ever built the real,
- *    healthy roster, so a broken one was unreachable and both refusals were unprotected. The fakes
- *    now reach that: `rosterJson` stubs `roster-members.json` in require.cache before the module
- *    loads, and `tokenRevoked` models a token that verifies by signature and fails only when asked.
- *
- * The common shape is worth naming, because it is not "an untested line". It is a guard tested
- * through one of its callers and assumed to be covered for the rest — which reads, from the test
- * file, exactly like coverage.
+ * A GUARD SHARED BY SEVERAL ENDPOINTS IS ASKED OF EACH. One tested through a single caller reads, from here, exactly
+ * like coverage, and three such guards could once be deleted with every lane green.
  */
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';

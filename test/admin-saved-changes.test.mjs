@@ -1,67 +1,21 @@
 // @lane unit
 /**
- * admin-saved-changes.test.mjs — THE CONTROLS MUST SURVIVE THEIR OWN SUCCESS, AND THE LIST MUST NOT
- * SAY MORE THAN IT KNOWS.
+ * admin-saved-changes.test.mjs — THE CONTROLS MUST SURVIVE THEIR OWN SUCCESS, AND THE LIST MUST NOT SAY MORE THAN IT
+ * KNOWS.
  * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/admin-saved-changes.test.mjs
  *
- * ── WHY THIS FILE EXISTS ────────────────────────────────────────────────────────────────────────
+ * By what a wrong answer costs:
+ *   1. A CONTROL STUCK AFTER SUCCESS, which nobody can report, as the first delete works. `Delete selected` lives outside
+ *      the table body, so no redraw replaces it: it once worked exactly once a page load. (A row's ✕ is redrawn.)
+ *   2. STUCK AFTER FAILURE, so the fix for the first cannot undo the second.
+ *   3. A RESTORE THAT OVERREACHES: the label and `disabled` are the handler's; whether it SHOWS is the renderer's.
+ *   4. SOMEBODY ELSE'S RECORD. "All staff" is for an admin or manager. Two layers hold it (the button hidden, and the
+ *      handler refusing), so each has its own case: with the first intact the second never fires from a real tap.
+ *   5. CLAIMING COMPLETENESS. `coversAllStaff()` is asked at RENDER time, because the toggle only STARTS a load: one that
+ *      failed or is still running leaves a cache holding ONE member under a list that says everyone.
  *
- * This module had no tests at all, and the defect it shipped was not a calculation — it was a
- * button left in a state nothing puts back. `Delete selected` disabled itself, relabelled itself
- * `Deleting 3…`, and restored both only in the `catch`. So it worked exactly ONCE per page load:
- * every subsequent bulk delete met a dead control, and ticking more rows re-showed it in that dead
- * state.
- *
- * Nothing could have caught it. The single-row Delete beside it has the IDENTICAL shape and is
- * perfectly fine, because `renderTable()` rebuilds `#overrideTableBody` and destroys that node —
- * the bulk button lives outside the table body and survives. A reviewer comparing the two sees two
- * matching handlers. A static scan sees sixteen sites of that shape across the app, fifteen of them
- * safe. The only thing that separates them is what runs afterwards, which is exactly what a test
- * that RUNS THE HANDLER can see and nothing else can.
- *
- * ── ORGANISED BY WHAT A DEAD CONTROL COSTS ──────────────────────────────────────────────────────
- *
- * Not by function. Both directions matter and they are not symmetrical:
- *
- *   1. STUCK AFTER SUCCESS — the shipped defect. Silent, and it degrades with use: the first
- *      delete works, so the feature "works", and the manager who tries a second one has no error to
- *      report. Worst when the delete emptied the view, because `renderTable()` returns from its
- *      `!rows.length` branch BEFORE the line that hides the button — a dead "Deleting 3…" sitting
- *      above an empty list.
- *   2. STUCK AFTER FAILURE — what the original `catch` was for, and what a careless `finally` could
- *      undo. Pinned so the fix cannot be simplified into a regression.
- *   3. THE RESTORE MUST NOT OVERREACH. Only the LABEL and `disabled` belong to the handler;
- *      VISIBILITY is the renderer's, and forcing it here would leave a live primary action above a
- *      list with nothing ticked — the same class of defect the v16.19 paycalc fix removed.
- *
- * ── AND BY WHAT AN OVERSTATED LIST COSTS (added later) ──────────────────────────────────────────
- *
- * The file's subject widened, because the module's one stated INVARIANT — it may not claim
- * completeness it does not have — had nothing exercising it, and neither did the role gate beside
- * it. Both are the same failure in different currencies, and both are silent:
- *
- *   4. SHOWING SOMEBODY ELSE'S RECORD. The "All staff" toggle is admin/manager only; gating it on
- *      `selectedMember` alone put it in front of a self-service member — whose own name is always
- *      selected — and handed them every colleague's leave and absence, under a card whose tip says
- *      "your own changes only". That was fixed once already. Two LAYERS hold it (the button is
- *      hidden, and the handler refuses anyway), so each needs its own reachable case: with the
- *      first intact the second can never fire from a real tap.
- *   5. CLAIMING COMPLETENESS. `coversAllStaff()` is asked at RENDER time because the toggle only
- *      STARTS a load. A load that failed, is still running, or was coalesced away leaves the flag
- *      true over a cache holding ONE member — so a manager asking "has anyone else booked that
- *      week?" is answered, confidently, from a list that was never capable of saying. The pure rule
- *      underneath is well covered next door; what was untested is that this render ASKS it.
- *
- * ── THE HARNESS ─────────────────────────────────────────────────────────────────────────────────
- *
- * `firebase-client.js` is mocked (it pulls the gstatic SDK, which cannot load in Node) and so is
- * `admin-override-store.js`, whose module-level cache would otherwise have to be driven through a
- * fake Firestore to say "no rows left". The DOM is a small purpose-built fake: the module reads
- * elements by id and asks `#overrideTableBody` for its ticked rows, which is all it needs.
- *
- * The handler is reached by FIRING THE REAL LISTENER that `initSavedChanges` attaches — not by
- * calling an exported helper, because the export surface does not include it and the bug lived in
- * the wiring, not in a rule.
+ * `firebase-client.js` and `admin-override-store.js` are mocked; the handlers are reached by FIRING THE REAL LISTENERS
+ * `initSavedChanges` attaches, because the bugs were in the wiring, not in a rule.
  */
 
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';

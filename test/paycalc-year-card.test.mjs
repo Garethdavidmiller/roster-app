@@ -4,76 +4,22 @@
  * paycalc-year-card.test.mjs — THE "THIS TAX YEAR SO FAR" BLOCK AND ITS BULK-FILL CONTROL.
  * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/paycalc-year-card.test.mjs
  *
- * ── WHY THIS FILE EXISTS ────────────────────────────────────────────────────────────────────────
+ * The rules are paycalc-fill-year.js's, tested there; this holds what the module renders and the order it works in.
+ * By what a wrong answer costs:
+ *   A. THE CONTROL THAT FIXES THE EMPTINESS DISAPPEARS. Hidden until one payslip had hours, the bulk fill was kept from
+ *      the member it helps most, and silently: the block is SUPPOSED to hide sometimes.
+ *   B. A CONTROL THAT NEVER COMES BACK: a fill that fails must not leave a dead "Filling from your calendar…" button.
+ *   C. A RECEIPT THAT SPEAKS FOR THE WRONG YEAR. It outlives the render, so it is tied to `ty.label`.
+ *   D. THE POST-FILL ORDER. The reset after the loop forgets every payslip's recorded changes, so the one on screen is
+ *      fetched again BEFORE anything repaints from them, or the hint bar describes another period's shifts.
  *
- * `module-coverage-parity.test.mjs` recorded exactly one module as a GENUINE gap rather than a boot
- * shim or something driven through its DOM by e2e: this one. It was put there deliberately, with the
- * external reviewer's own ordering attached — test it eventually, but nowhere near above the Admin
- * range writer — so the debt would be visible on every run instead of being rediscovered. This pays
- * it, and `UNNAMED_BY_DESIGN` is now boot shims and behaviour-driven modules only.
+ * Mocked: `session.js` and `paycalc-roster-suggestions.js`, which reach the SDK (`getSession` gives a name alone, so the
+ * REAL roster look-up runs), and `paycalc-roster-hint.js`, only to watch `updateRosterHint` for D (`snapKey` is the real
+ * one, through `?real`). Everything else is real, over an in-memory `localStorage`.
  *
- * The module's own header says what it is: "the RULES all live in paycalc-fill-year.js (pure,
- * tested); this module renders and sequences." That division is exactly why the gap mattered. The
- * rules have 40-odd cases next door. What nothing exercised is the render that decides whether the
- * fix-the-emptiness control is on screen at all, and the six-step sequence that runs after the fill
- * returns — and a sequencer's failures are invisible to a rules suite by construction.
- *
- * ── ORGANISED BY WHAT A WRONG ANSWER COSTS ──────────────────────────────────────────────────────
- *
- *   A. THE CONTROL THAT FIXES THE EMPTINESS DISAPPEARS. The from-zero state is the whole reason the
- *      v22.06 extraction happened: the block used to hide entirely until one payslip had hours,
- *      which hid the bulk-fill button from exactly the member it helps most — a new starter, or
- *      anybody who has never entered a payslip. Regressing it is silent, because the block is
- *      SUPPOSED to hide sometimes, so the broken state looks like the correct one.
- *   B. A CONTROL THAT NEVER COMES BACK. The button disables and relabels itself, and the thing that
- *      restores it is a re-render that only happens on the way out through success. This is the same
- *      defect class as `admin-saved-changes` and the range-booking `finally`, and it was REAL here:
- *      see the block's own note. A member whose fill fails is left with a dead button reading
- *      "Filling from your calendar…" and no message at all.
- *   C. A RECEIPT THAT SPEAKS FOR THE WRONG YEAR. The receipt is module state that outlives the
- *      render. It is tied to `ty.label` precisely so that switching tax years does not leave "Filled
- *      5 payslips" standing under a year in which nothing was filled — a false statement about the
- *      member's own pay data, in the app's voice.
- *   D. THE POST-FILL ORDER. Three steps whose ORDER is load-bearing and whose effects are otherwise
- *      identical. The year card's reset after the loop forgets every payslip's recorded changes, so
- *      the on-screen period's must be fetched again BEFORE anything repaints from them.
- *      Get it wrong and the hint bar describes a different period's shifts, confidently.
- *
- * ── THE HARNESS ────────────────────────────────────────────────────────────────────────────────
- *
- * Three mocks, each for a reason, and everything else is the real module:
- *
- *   · `session.js` and `paycalc-roster-suggestions.js` reach `firebase-client.js`, which imports the
- *     SDK from gstatic over https and cannot load in Node. That is the only reason either is mocked.
- *     `getSession` returns a name and nothing else, so `getLoggedMember` does its REAL lookup
- *     against the REAL roster — a fixture member would let that lookup start failing unnoticed.
- *   · `paycalc-roster-hint.js` is mocked ONLY to observe `updateRosterHint` for section D's ordering;
- *     its `snapKey` is the real one, reached past the mock via `?real`, because that key is what the
- *     gold provenance snapshot is written under.
- *
- * `computeYearSoFar`, `getPeriods`, `periodsInTaxYear`, `readSavedPeriod`, `periodKey`, the whole of
- * `paycalc-fill-year.js` and `lsSetBothVerified` are all REAL, over an in-memory `localStorage`. So
- * the counts, the missing list and the writes are the app's own answers, not restated ones.
- *
- * THE YEAR IS 2025/26 ON PURPOSE. All thirteen of its paydays are in the past and always will be, so
- * "13 paid payslips" is a fact rather than a reading taken on the afternoon the test was written.
- * `renderYearCard` does not pass a `now` to `computeYearSoFar`, so a current-year fixture would have
- * counted a different number of paid periods every four weeks.
- *
- * ── WHAT THIS SUITE DELIBERATELY DOES NOT COVER, AND WHY ────────────────────────────────────────
- *
- * THE HPP LUMP JOINING THESE TOTALS needs a paid January payslip, so section G pins the clock to
- * February 2027. A year's premium is paid the January AFTER it ends, so the 2026/27 block must read
- * the 2025/26 flags (the v18.84 fix); against today's clock its January payslip (15 Jan 2027) is not
- * yet paid, and the right year and the wrong one looked the same from here. The relation itself is
- * owned by `paycalc-hpp-schedule.test.mjs` and its arrival in the totals by
- * `paycalc-year-summary.test.mjs`; section G is the render reading the right year's flags.
- *
- * ── TEETH ──────────────────────────────────────────────────────────────────────────────────────
- *
- * Mutation-verified; each mutation and what caught it is recorded beside the case it belongs to.
- * Every anchor was confirmed to APPLY before its result was believed — an anchor that matches
- * nothing reports as a survivor and is not one.
+ * THE YEAR IS 2025/26 ON PURPOSE: all thirteen paydays are past, so "13 paid payslips" is a fact. Section G pins the
+ * clock to February 2027, because a year's premium is paid the January AFTER it ends and the right year must be told
+ * from the wrong one.
  */
 
 import { test, describe, beforeEach, afterEach } from 'node:test';
