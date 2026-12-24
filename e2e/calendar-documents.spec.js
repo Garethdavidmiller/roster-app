@@ -630,7 +630,9 @@ test('a Circular opened from its notification while a notice is up is drawn over
     });
     await expect(page.locator(`#${notice}`)).toBeVisible();
     await page.evaluate(() => { location.hash = '#circular'; });
-    await expect(page.locator('#docViewer')).toBeVisible();
+    // `open` lands a frame after `visible`, and until it does a tap falls through the viewer to the page.
+    await expect(page.locator('#docViewer')).toHaveClass(/\bopen\b/);
+    await viewersSettled(page);
     expect(await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('.lb-overlay')?.id)).toBe('docViewer');
 });
 
