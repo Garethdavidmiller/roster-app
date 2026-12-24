@@ -165,13 +165,12 @@ async function fire(/** @type {Function} */ listener, ms = 200) {
     return { waits: waits.length, settled };
 }
 
-/** Wait until the warm-up has stopped fetching — it has nothing to report its completion through. */
-async function warmupDone(/** @type {{ fetched: string[] }} */ w) {
-    let last = -1;
-    for (let i = 0; i < 200; i++) {
-        await new Promise(r => setTimeout(r, 15));
-        if (w.fetched.length > 0 && w.fetched.length === last) return;
-        last = w.fetched.length;
+/** Wait until the warm-up has ENDED, its sweep and its marker included, by the worker's own state. It was taken as over once
+ *  15 ms passed with no new fetch, so a loaded machine read "the old cache is kept" before the sweep had been reached. */
+async function warmupDone(/** @type {ReturnType<typeof boot>} */ w) {
+    for (let i = 0; i < 2000; i++) {
+        await new Promise(r => setTimeout(r, 5));
+        if (w.fetched.length > 0 && !w.warming()) return;
     }
     throw new Error('the warm-up never settled');
 }
@@ -210,12 +209,14 @@ describe('service worker — install and activate never wait for the precache (v
         assert.deepEqual(calls, ['disable']);
     });
 
-    test('a page that asks which release is in charge is told this worker\'s version', () => {
+    test('a page that asks which release is in charge is told this worker\'s version; one that says take over is obeyed', () => {
         const w = boot({ seed: { [CACHE]: { './__precache-complete': '1' } }, network: never });
         const told = /** @type {any[]} */ ([]);
         w.listeners.message({ data: { type: 'myb-version?' }, ports: [{ postMessage: (/** @type {any} */ m) => told.push(m) }] });
         assert.equal(JSON.stringify(told), JSON.stringify([{ version: VERSION }]));
         assert.equal(w.skippedWaiting(), false, 'asking changes nothing');
+        w.listeners.message({ data: { type: 'SKIP_WAITING' } });   // sw-register.js, to a new worker left waiting
+        assert.equal(w.skippedWaiting(), true, 'told to take over, it stayed waiting');
     });
 });
 
