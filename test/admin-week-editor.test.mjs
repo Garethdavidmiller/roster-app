@@ -231,7 +231,7 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
 
     test('the staged bar states both halves separately', () => {
         saveEnabledFor([row({ type: 'rdw' }), row({ type: 'shift' }), row({ existingId: 'ov1' })]);
-        assert.equal(byId.get('stagedCount').textContent, '2 days, 1 to remove');
+        assert.equal(byId.get('stagedCount').textContent, '2 days, 1\u00a0to\u00a0remove');
         assert.equal(byId.get('stagedBar').hidden, false);
     });
 
@@ -280,7 +280,7 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
         _leftAlone = ['2026-12-02'];
         try { saveEnabledFor([row({ type: 'annual_leave' }), row({ type: 'rdw' }), row({ type: 'shift' }), row({ existingId: 'ov1' })]); }
         finally { _leftAlone = []; }
-        assert.equal(byId.get('stagedCount').textContent, '3 days (2 to record), 1 to remove');
+        assert.equal(byId.get('stagedCount').textContent, '3 days (2 to record), 1\u00a0to\u00a0remove');
         assert.match(byId.get('gridPreview').innerHTML, /change <strong>2 days<\/strong>/, 'the preview counts the same two');
         _leftAlone = ['2026-12-02'];
         try { saveEnabledFor([row({ type: 'annual_leave' })]); } finally { _leftAlone = []; }

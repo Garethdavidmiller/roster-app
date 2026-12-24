@@ -537,7 +537,7 @@ test('the rest of the receipt: a stop after something was sent, a Save read back
     // Read back whole: it did not stop part way, whatever the Save reported.
     const whole = receipt({ stopped: 'offline', partial: true, saved: new Map([['Q. Example', ['2026-03-03']]]) });
     assert.deepEqual(whole, { lines: ['Saved 1 day for 1 person.'], tone: 'ok' });
-    assert.equal(receipt({ saved: new Map([['Q. Example', ['2026-03-03']]]), refused: new Map([['R. Example', ['2026-03-04']]]) }).tone, 'err');
+    assert.equal(receipt({ saved: new Map([['Q. Example', ['2026-03-03']]]), refused: new Map([['R. Example', ['2026-03-04']]]) }).tone, 'warn', 'some saved, some not: a check, not a failure');
     // The days left as answered, for each person the Save reached, in a fixed order, then the record's lines.
     const reached = saveReceipt({ plans: [planned({ leftFree: ['2026-03-07', '2026-03-14'], leftFreeHeld: ['2026-03-14'], keptAbsence: ['2026-03-10'],
         keptShift: ['2026-03-11'], keptReplaced: ['2026-03-12'] }), planned({ name: 'S. Example', leftFree: ['2026-03-21'] })],
@@ -560,11 +560,11 @@ test('WHAT STOPS A SAVE IS SAID UNLESS THE READ AFTER IT SHOWS IT WHOLE: every d
     // Not read back: what the Save saw confirmed is not the server's word, so the stop is still said — and as a
     // connection LOST, since something was sent.
     assert.deepEqual(receipt({ stopped: 'offline', readBack: false, saved: landed }),
-        { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.lost], tone: 'err' });
+        { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.lost], tone: 'warn' });
     // Read back with one of two days landed: it did stop part way.
     const two = planned({ writes: [{ kind: 'add', date: DAY1 }, { kind: 'add', date: DAY2 }] });
     assert.deepEqual(receipt({ plans: [two], stopped: 'failed', partial: true, saved: landed }),
-        { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.failed], tone: 'err' });
+        { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.failed], tone: 'warn' });
     // Read back with nothing landed: "Nothing was saved" is the server's word now, not a guess.
     assert.deepEqual(receipt({ stopped: 'failed', partial: true }).lines, ['Nothing was saved.', SAVE_WORDS.failed]);
     // A person refused is finished with: read back, the refusal is the whole story and no stop follows it.
@@ -578,12 +578,12 @@ test('WHAT STOPS A SAVE IS SAID UNLESS THE READ AFTER IT SHOWS IT WHOLE: every d
     const allowance = { year: 2026, old: null, next: 30, app: 32, reason: 'other', lieu: 0, fileDigest: 'x', setBy: 'A. Clerkson' };
     const withFigure = planned({ allowance });
     assert.deepEqual(receipt({ plans: [withFigure], stopped: 'offline', partial: true, saved: landed }),
-        { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.lost], tone: 'err' }, 'the figure is not said to be set');
+        { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.lost], tone: 'warn' }, 'the figure is not said to be set');
     assert.deepEqual(receipt({ plans: [withFigure], stopped: 'offline', partial: true, saved: landed, setNames: ['Q. Example'] }),
         { lines: ['Saved 1 day for 1 person.', 'Set Q. Example’s 2026 allowance to 30, the sheet’s figure (the app had 32).'], tone: 'ok' });
     // Refused, it is settled too — and a refusal alone is never a calm receipt.
     assert.deepEqual(receipt({ plans: [withFigure], stopped: 'offline', partial: true, saved: landed, allowancesRefused: ['Q. Example'] }),
-        { lines: ['Saved 1 day for 1 person.', 'Q. Example’s allowance wasn’t set: it changed after the check. Look at it again below.'], tone: 'err' });
+        { lines: ['Saved 1 day for 1 person.', 'Q. Example’s allowance wasn’t set: it changed after the check. Look at it again below.'], tone: 'warn' });
 });
 
 test('the counts are each PERSON’S own: a removal is counted for the person whose plan removes that day', () => {

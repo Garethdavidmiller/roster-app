@@ -32,7 +32,7 @@ import { withClearedDays } from './admin-own-write.js';
 import { DELETE_ANYWAY } from './admin-confirm-bar.js';
 import { deleteFailureLine } from './admin-override-store.js';
 import { holdFeedback, fadeFeedback } from './feedback-line.js';
-import { setStatus } from './status-text.js';
+import { setStatus, offerReload } from './status-text.js';
 import { SIGNED_OUT_LINE } from './claim-retry.js';
 import { scrollMotion } from './card-collapse.js';
 
@@ -122,6 +122,7 @@ export function createPeriodDelete(deps) {
                 // (`deleteFailureLine`).
                 holdFeedback(feedbackEl);
                 setStatus(feedbackEl, deleteFailureLine(err, 'Couldn’t delete'));
+                offerReload(feedbackEl);
                 feedbackEl.className = 'feedback error';
                 // An error has to be READ, so it stays inline and is brought into view: the control can be a screen
                 // below it.

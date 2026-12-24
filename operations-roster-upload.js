@@ -27,7 +27,7 @@ import { computeCellStates, RDW_PREFIX, isRdwEncoded, stripRdw, isUnknownEncoded
     pickConflict, unsavedWork, reviewAnswered } from './roster-review-states.js';
 import { reviewRow } from './roster-review-rows.js';
 import { formatDisplay } from './admin-period-dates.js';
-import { setStatus } from './status-text.js';
+import { setStatus, offerReload } from './status-text.js';
 import { confirmDialog } from './overlay.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE, UNCONFIRMED_LINE, signedOutLine } from './claim-retry.js';
 import { driftCopy, stopCopy, geometryCopy, defaultWeekEnding, memberOnReview } from './roster-alignment.js';
@@ -153,7 +153,7 @@ export function shiftDisplay(shiftStr, date = null) {
         // with a lower-case letter is a sentence the import wrote; quoted, it would read as text printed on the
         // roster.
         const said = stripUnknown(shiftStr);
-        const words = /[a-z]/.test(said) ? escapeHtml(said) : `couldn’t read “${escapeHtml(said)}”`;
+        const words = /[a-z]/.test(said) ? escapeHtml(said) : `Read as “${escapeHtml(said)}”, which isn’t a shift the app knows`;
         return `<span class="review-shift-unreadable">⚠ ${words}</span>`;
     }
     if (isRdwEncoded(shiftStr)) {
@@ -561,6 +561,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             if (_applyErr?.code === UNCONFIRMED_CODE) {   // an earlier write on this page is unconfirmed
                 applyFeedback.textContent = UNCONFIRMED_LINE;
                 applyFeedback.className   = 'huddle-feedback huddle-feedback--err';
+                offerReload(applyFeedback);
                 applyBtn.disabled    = true;
                 applyBtn.textContent = 'Save changes';
                 return;

@@ -76,14 +76,14 @@ describe('bulkAppliedLine — the line Apply leaves names every day it left alon
     });
 
     test('a Sunday alone keeps the words it always had', () => {
-        assert.equal(bulkAppliedLine(6, [{ date: SUN, why: 'sunday' }], fmt), '6 days set below, not saved yet. Sunday skipped (not a contracted day).');
+        assert.equal(bulkAppliedLine(6, [{ date: SUN, why: 'sunday' }], fmt), '6 days set below, not saved yet.\nSunday skipped (not a contracted day).');
     });
 
     test('rest days are named, in the Absence card’s and the roster import’s words', () => {
         assert.equal(bulkAppliedLine(4, [{ date: SUN, why: 'sunday' }, { date: '2026-07-15', why: 'rest' }, { date: '2026-07-16', why: 'rest' }], fmt),
-            '4 days set below, not saved yet. Sunday skipped (not a contracted day); 2026-07-15 and 2026-07-16 skipped: rest days on the base roster, so nothing is recorded.');
+            '4 days set below, not saved yet.\nSunday skipped (not a contracted day).\n2026-07-15 and 2026-07-16 skipped: rest days on the base roster, so nothing is recorded.');
         assert.equal(bulkAppliedLine(1, [{ date: MON, why: 'rest' }], fmt),
-            '1 day set below, not saved yet. 2026-07-13 skipped: a rest day on the base roster, so nothing is recorded.');
+            '1 day set below, not saved yet.\n2026-07-13 skipped: a rest day on the base roster, so nothing is recorded.');
     });
 
     // A working day a SAVED change set as a rest day is a rest day for Absent too — but not one "on the base
@@ -91,9 +91,9 @@ describe('bulkAppliedLine — the line Apply leaves names every day it left alon
     // out when such days are all it has.
     test('a day set as a rest day by a saved change is named as that, not as the base roster\'s', () => {
         assert.equal(bulkAppliedLine(3, [{ date: TUE, why: 'setRest' }], fmt),
-            '3 days set below, not saved yet. 2026-07-14 skipped: set as a rest day by a saved change, so nothing is recorded.');
+            '3 days set below, not saved yet.\n2026-07-14 skipped: set as a rest day by a saved change, so nothing is recorded.');
         assert.equal(bulkAppliedLine(2, [{ date: MON, why: 'rest' }, { date: TUE, why: 'setRest' }, { date: '2026-07-15', why: 'setRest' }], fmt),
-            '2 days set below, not saved yet. 2026-07-13 skipped: a rest day on the base roster, so nothing is recorded; '
+            '2 days set below, not saved yet.\n2026-07-13 skipped: a rest day on the base roster, so nothing is recorded.\n'
             + '2026-07-14 and 2026-07-15 skipped: set as rest days by a saved change, so nothing is recorded.');
         assert.equal(bulkApplyWaitingFor([MON, TUE], 'sick', d => (d === MON ? 'rest' : 'setRest')),
             'An absence isn’t recorded on a rest day — tick a working day');
@@ -105,9 +105,9 @@ describe('bulkAppliedLine — the line Apply leaves names every day it left alon
     test('Christmas Day and Boxing Day are named as the station’s closure, not as the base roster’s rest days', () => {
         const XMAS = '2026-12-25', BOXING = '2026-12-26', EVE = '2026-12-24';
         assert.equal(bulkAppliedLine(2, [{ date: XMAS, why: 'christmas' }, { date: BOXING, why: 'christmas' }], fmt),
-            '2 days set below, not saved yet. 2026-12-25 and 2026-12-26 skipped: the station is closed, so nothing is recorded.');
+            '2 days set below, not saved yet.\n2026-12-25 and 2026-12-26 skipped: the station is closed, so nothing is recorded.');
         assert.equal(bulkAppliedLine(1, [{ date: EVE, why: 'rest' }, { date: XMAS, why: 'christmas' }], fmt),
-            '1 day set below, not saved yet. 2026-12-24 skipped: a rest day on the base roster, so nothing is recorded; '
+            '1 day set below, not saved yet.\n2026-12-24 skipped: a rest day on the base roster, so nothing is recorded.\n'
             + '2026-12-25 skipped: the station is closed, so nothing is recorded.');
         assert.equal(bulkApplyWaitingFor([XMAS, BOXING], 'sick', () => 'christmas'),
             'An absence isn’t recorded on Christmas Day or Boxing Day — tick a working day');
@@ -117,6 +117,6 @@ describe('bulkAppliedLine — the line Apply leaves names every day it left alon
 
     test('three days take commas and an "and"; a day before the start date says so', () => {
         assert.equal(bulkAppliedLine(2, ['2026-07-13', '2026-07-14', '2026-07-15'].map(date => ({ date, why: /** @type {'start'} */ ('start') })), fmt),
-            '2 days set below, not saved yet. 2026-07-13, 2026-07-14 and 2026-07-15 skipped: before the start date, so nothing is recorded.');
+            '2 days set below, not saved yet.\n2026-07-13, 2026-07-14 and 2026-07-15 skipped: before the start date, so nothing is recorded.');
     });
 });

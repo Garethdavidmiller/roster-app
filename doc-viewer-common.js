@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * doc-viewer-common.js — what the Calendar's two document viewers share: the saved-copy pill and its words, carrying
- * a tap across the sign-in's reload, and taking a notification tap's own history entry back off.
+ * doc-viewer-common.js — what the Calendar's two document viewers share: the saved-copy pill and its words, the locked
+ * message's button, carrying a tap across the sign-in's reload, and taking a notification tap's own history entry off.
  *
  * Does NOT own either viewer — calendar-huddle-viewer.js (`#huddle`) and calendar-doc-viewer.js (`#circular`,
  * `#newsletter`) — nor WHEN a tap is carried, which is each viewer's own rule. Imports only overlay.js, so it loads
@@ -22,6 +22,24 @@ export function savedCopyNote() {
     words.textContent = 'Saved copy — couldn’t check for changes';
     note.appendChild(words);
     return note;
+}
+
+/**
+ * "Sign in", under a viewer's "Sign in to read …": it closes the viewer and puts the reader on the sign-in card behind
+ * it, which the viewer covers and only its ✕ used to reach.
+ * @param {string} className @param {() => unknown} close
+ * @returns {HTMLButtonElement}
+ */
+export function signInButton(className, close) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = className;
+    btn.textContent = 'Sign in';
+    btn.addEventListener('click', () => {
+        close();
+        /** @type {HTMLElement|null} */ (document.querySelector('#calendarLock button'))?.focus();
+    });
+    return btn;
 }
 
 /** How old a carried tap may be: it crosses a RELOAD (calendar-access.js → `finishSignIn`), not into a later visit. */

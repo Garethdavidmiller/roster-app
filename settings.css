@@ -342,7 +342,6 @@ body {
       background: color-mix(in oklab, var(--green) 9%, white); color: var(--success-text);
     }
     .contact-feedback.err:not(:empty) { color: var(--error-text); }
-    .contact-feedback.err:not(:empty)::before { content: '⚠ '; content: '⚠ ' / ''; }
     /* Removing a saved email destroys a record: the error's ink, a full-width act with its reach. */
     .btn-contact-remove:not([hidden]) {
       display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0;

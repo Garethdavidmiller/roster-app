@@ -544,7 +544,7 @@ const resetMemberPassword = onRequest(
             return;
         } catch (e) {
             if (fieldsOf(e).code === 'auth/user-not-found') {
-                res.status(404).json({ error: `No Firebase account for "${member}" — run Set up accounts first` });
+                res.status(404).json({ error: `There’s no sign-in account for ${member} yet. Run Set up accounts first.` });
                 return;
             }
             console.error('[resetMemberPassword] failed for', member, fieldsOf(e).code, e);

@@ -39,6 +39,7 @@ import { fmtPeriodDate } from './admin-period-dates.js';
 import { formatISO } from './date-format.js';
 import { saveFailureMessage } from './claim-retry.js';
 import { withClearedDays } from './admin-own-write.js';
+import { offerReload } from './status-text.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** A remaining figure as a reader says it: "3 days left", "2 over". @param {number} n */
@@ -123,6 +124,7 @@ export function initLeaveYearPanel(given) {
     function say(text, kind) {
         deps.feedback.textContent = text;
         deps.feedback.className = `feedback${kind ? ' ' + kind : ''}`;
+        offerReload(deps.feedback);
     }
 
     /** Are the clerks' figures known this visit (header)? */

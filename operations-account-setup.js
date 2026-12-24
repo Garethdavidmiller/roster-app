@@ -16,6 +16,7 @@ import { fetchWithTimeout, isFetchTimeout, serverRefusal, serverAnswer } from '.
 import { endpointSentence, isMarkup } from './operations-reset.js';
 import { functionUrl } from './function-url.js';
 import { reportWork } from './unsaved-work.js';
+import { offerReload } from './status-text.js';
 
 const SETUP_AUTH_URL = functionUrl('setupRosterAuth');
 
@@ -423,6 +424,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                         // look first.
                         const again = /** @type {{ unknown?: boolean }} */ (e)?.unknown ? '' : ' Select Confirm to try again.';
                         resultEl.insertAdjacentHTML('beforeend', `<p class="auth-result-error">❌ ${escapeHtml(sentenceOf(e))}${again}</p>`);
+                        offerReload(resultEl.lastElementChild);
                         confirmBtn.disabled = false;
                         confirmBtn.textContent = confirmLabel;
                     }
@@ -461,6 +463,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
             loadGaps().catch(() => {});
         } catch (err) {
             resultEl.innerHTML = `<p class="auth-result-error">❌ ${escapeHtml(sentenceOf(err))}</p>`;
+            offerReload(resultEl.lastElementChild);
             resultEl.classList.add('visible');
             console.error('[authSetup]', err);
         } finally {

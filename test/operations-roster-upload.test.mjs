@@ -1612,7 +1612,7 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
         const html = outcomeHtml({ ...zero, updates: 1, clears: 2, conflictsTotal: 2, conflictsSwitched: 1, unreadable: 1, heldBack: 3, anySuspect: true });
         for (const words of ['<strong>1</strong> day will be updated', '<strong>2</strong> old entries will be cleared',
             '<strong>2</strong> days need your choice — 1 switched to the new roster, 1 kept as you saved',
-            '<strong>1</strong> cell couldn’t be read — nothing saved',
+            '<strong>1</strong> day couldn’t be read — nothing is saved for it unless you enter it below',
             '<strong>3</strong> days held back — the week may be a day out', 'Ticked rows will save',
             'Rows flagged as possibly a day out start unticked']) {
             assert.ok(html.includes(words), `missing: ${words}`);
@@ -2108,7 +2108,7 @@ describe('shiftDisplay', () => {
         // Upper case, as the server sends what it could not read (`normaliseShift` upper-cases it).
         const html = shiftDisplay('UNKNOWN|<B>7A</B>');
         assert.match(html, /review-shift-unreadable/);
-        assert.match(html, /couldn’t read/);
+        assert.match(html, /isn’t a shift the app knows/);
         assert.ok(!html.includes('<B>'), 'raw PDF text must be escaped, never injected as markup');
         assert.match(html, /&lt;B&gt;7A&lt;\/B&gt;/);
     });
@@ -2121,11 +2121,11 @@ describe('shiftDisplay', () => {
         const { blankCellMeaning } = require('./functions/cell-day-rules.js');
         const quiet = (/** @type {() => any} */ fn) => { const w = console.warn; console.warn = () => {}; try { return fn(); } finally { console.warn = w; } };
         const unread = quiet(() => normaliseShift('see cem <i>x</i>'));
-        assert.match(shiftDisplay(unread), /couldn’t read “SEE CEM &lt;I&gt;X&lt;\/I&gt;”/, 'what the PDF said is still quoted, escaped');
+        assert.match(shiftDisplay(unread), /Read as “SEE CEM &lt;I&gt;X&lt;\/I&gt;”, which isn’t a shift the app knows/, 'what the PDF said is still quoted, escaped');
         for (const sentence of [blankCellMeaning(1, 'Monday'), 'UNKNOWN|06:00-14:00 was read here, but this cell is empty on the PDF — the row may be a day out',
             'UNKNOWN|Rest day or 10:00-18:00? (PDF unclear)']) {
             const html = shiftDisplay(sentence);
-            assert.doesNotMatch(html, /couldn’t read/, `the import's words were dressed as the PDF's: ${html}`);
+            assert.doesNotMatch(html, /isn’t a shift the app knows/, `the import's words were dressed as the PDF's: ${html}`);
             assert.ok(html.includes(sentence.slice('UNKNOWN|'.length)), 'and they are shown whole');
         }
     });

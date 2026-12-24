@@ -413,9 +413,9 @@ test('operations offline: App speed, Usage and the Error Log refuse a cached ans
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await expect(page.locator('#pageSpeedContent')).toContainText('Couldn’t load app speed — check your connection.');
-    await expect(page.locator('#usageContent')).toContainText('Couldn’t load usage — check your connection.');
-    await expect(page.locator('#errorLogContent')).toContainText('Couldn’t load error log — check your connection.');
+    await expect(page.locator('#pageSpeedContent')).toContainText('Couldn’t load the app’s speed — check your connection.');
+    await expect(page.locator('#usageContent')).toContainText('Couldn’t load the usage figures — check your connection.');
+    await expect(page.locator('#errorLogContent')).toContainText('Couldn’t load the error log — check your connection.');
     await expect(page.locator('#errorLogCountChip')).toHaveText('');
     await expect(page.locator('#attentionStrip a[href="#error-log"]')).toHaveCount(0);
     await expectNothingForTheErrorLog(page, pageErrors);

@@ -327,9 +327,11 @@
             font-size: var(--type-label);
             line-height: 1.4;
             border: 0;
-            font-weight: 600;
             margin-bottom: 10px;
         }
+        .al-preview.error { font-weight: 600; }
+        /* What the headline leaves out, under it. */
+        .preview-also { display: block; margin-top: 4px; }
 
         /* No fill, so no side padding (polish pass): the 12px only makes sense inside the tinted
            box, and without one it left the hint the only line on the card indented off its edge. */

@@ -311,13 +311,13 @@ export function lieuGoesWords(dates, as = 'leave') {
 
 /**
  * The days a range preview names beside its headline that the headline does not count: "Also: 1 rest day not counted;
- * …". A sentence, not a bracket, because a part can carry its own bracket; upright, not italic, because a long italic
- * sentence is hard to read on a phone.
- * @param {string[]} parts @returns {string}
+ * …". A line of its own under the headline, and a line for each part, because five run together were read as one
+ * block. No brackets (a part can carry its own) and upright: a long italic sentence is hard to read on a phone.
+ * @param {string[]} parts @returns {string} HTML
  */
 export function alsoNote(parts) {
     const said = parts.filter(Boolean);
-    return said.length ? `. Also: ${said.join('; ')}` : '';
+    return said.length ? `. <span class="preview-also">Also: ${said.join('; <br>')}</span>` : '';
 }
 
 /** The worked Sundays a range sets as rest days, as its preview names them; '' for none.

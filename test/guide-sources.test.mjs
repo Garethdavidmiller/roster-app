@@ -1421,7 +1421,7 @@ test('railcard: the Marylebone morning panel is directional and disclaims itself
         'dropped as an edge case, and it is the one that most often applies on our route');
     assert.match(panel, /11:30/, 'the Super Off-Peak inbound threshold is missing');
     // It is a Chiltern ticket rule, and must never read as a national Railcard rule.
-    assert.match(panel, /ticket's rule, not the Railcard's/i);
+    assert.match(panel, /ticket’s rule, not the Railcard’s/i);
     assert.match(panel, /retail system/i);
 });
 
@@ -1623,10 +1623,10 @@ test('fip: the operators Rail Staff Travel names as outside FIP are on their cou
         'country-at': ['WESTbahn', 'CAT', 'Wiener Lokalbahn', 'NÖVOG', 'Graz–Köflacher Bahn', 'Steiermärkische Landesbahnen',
             'Salzburger Lokalbahn', 'Pinzgauer Lokalbahn', 'Zillertalbahn', 'Achenseebahn', 'Montafonerbahn', 'not complete'],
         'country-fr': ['OUIGO', 'Train Classique', 'TGV OUIGO Spain', 'ZOU', 'Transdev', 'Corsica'],
-        'country-no': ['Flåmsbana', 'Ofoten Line', 'Fløibanen', "Vy's buses", 'Vy Tåg Sverige', 'SJ Sverige'],
+        'country-no': ['Flåmsbana', 'Ofoten Line', 'Fløibanen', 'Vy’s buses', 'Vy Tåg Sverige', 'SJ Sverige'],
         'country-cz': ['RegioJet', 'Leo Express', 'GW Train Regio', 'Desná Railway (Arriva Morava)', 'JHMD', 'not complete'],
         'country-sk': ['RegioJet', 'LEO Express', 'Čiernohronská', 'not complete'],
-        'country-dk': ['Øresundståg', "DSB's buses", 'Lokaltog A/S', 'Midtjyske Jernbaner A/S', 'Nordjyske Jernbaner A/S'],
+        'country-dk': ['Øresundståg', 'DSB’s buses', 'Lokaltog A/S', 'Midtjyske Jernbaner A/S', 'Nordjyske Jernbaner A/S'],
     };
     // AN OPERATOR THE PAGE DOES NOT NAME IS NEVER IN THE RED BOX (owner, 16 Dec 2026). Denmark's card named
     // GoCollective, which RST's Denmark page does not. Removing the warning would loosen it on an absence, so it is

@@ -309,6 +309,8 @@
       font-weight: 600;
       box-shadow: none;
   }
+  /* Every row already carries its ✓: the act is done, so its button is quiet, and the boxes below lead. */
+  .fill-roster-btn--settled { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
   .fill-roster-btn:active:not(:disabled) { transform: scale(var(--press-scale)); }
   /* Nothing fillable: the button says so and refuses — an enabled no-op reads as a broken control. */
   .fill-roster-btn:disabled { opacity: 0.45; cursor: default; }

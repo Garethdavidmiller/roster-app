@@ -167,6 +167,6 @@
             outline: var(--focus-outline);
             outline-offset: 2px;
         }
-        #bulkFeedback { margin-top: 8px; }   /* what Apply refused, said under it (admin.html) */
+        #bulkFeedback { margin-top: 8px; white-space: pre-line; }   /* what Apply refused, said under it (admin.html) */
         /* Greyed out until it can act, in Save changes' own disabled look (shared.css `.btn-save:disabled`). */
         .btn-bulk-apply:disabled { cursor: not-allowed; }

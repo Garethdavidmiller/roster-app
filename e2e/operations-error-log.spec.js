@@ -88,7 +88,7 @@ test('operations attention: a refresh that FAILS withdraws the strip item, as it
     // Resolve-all succeeds… and the in-place refresh that follows cannot read.
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.failGetDocs = true; });
     await page.locator('.error-resolve-all-btn').click();
-    await expect(page.locator('#errorLogContent')).toContainText("Couldn’t load error log");
+    await expect(page.locator('#errorLogContent')).toContainText("Couldn’t load the error log");
     await expect(page.locator('#errorLogCountChip')).toHaveText('');
     await expect(strip, 'an unknown count is not still "2 unresolved errors" above a failed panel').not.toContainText('Unresolved errors');
 });
@@ -102,7 +102,7 @@ test('operations attention: a retry after a failed load still reaches the strip'
     await page.goto('/operations.html#error-log');
 
     // A failed read reports NOTHING rather than a reassuring zero, so the strip has no error item.
-    await expect(page.locator('#errorLogContent')).toContainText("Couldn’t load error log");
+    await expect(page.locator('#errorLogContent')).toContainText("Couldn’t load the error log");
     await expect(page.locator('#attentionStrip')).not.toContainText('Unresolved errors');
 
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.failGetDocs = false; });

@@ -135,7 +135,7 @@
         .tv-onwith-list { list-style: none; margin: 0; padding: 0; }
         /* ONE ROW A COLLEAGUE, three tracks: the name takes what is left, the shift a fixed floor so every chip
            starts at one x, the stretch a fixed right column — in `em`, so larger text widens them. Each row is its
-           own grid, so nothing may be `auto` (css-tokens.md). At 320px the name keeps 96px.
+           own grid, so nothing may be `auto` (css-tokens.md). A box narrow for its text takes two lines (index-loading.css).
            A NAME THAT DOES NOT FIT TAKES A SECOND LINE; it never ends in "…" (owner, 16 Dec 2026; the Calendar
            drawing audit's D4). This card's whole job is to say who you are on with, and it cut 17 of 45 real names
            beside a day-prefixed shift at 320px, 32 of 45 at 360px under 1.3× text. It breaks at a space or a

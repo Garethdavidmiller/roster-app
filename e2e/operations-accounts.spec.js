@@ -957,7 +957,7 @@ test('operations reset requests: a Clear that fails AFTER the list was redrawn r
 // (A reset that landed in full — "Reset ✓" on the row — is the lost-phone test's first press, below.)
 for (const [label, o, says, button] of /** @type {Array<[string, any, string[], string|null]>} */ ([
     ['a refused reset names the server\'s reason and offers no Try again',
-        { status: 404, answer: { error: 'No Firebase account for "B. Toexample" — run Set up accounts first' } },
+        { status: 404, answer: { error: 'There’s no sign-in account for B. Toexample yet. Run Set up accounts first.' } },
         ['The reset was refused', 'run Set up accounts first'], 'Reset'],
     ['a refusal that is an HTML page is not shown as the reason',
         { status: 404, body: '<!DOCTYPE html><html lang=en><title>Error 404 (Not Found)!!1</title><p><b>404.</b> That’s an error.' },

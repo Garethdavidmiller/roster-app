@@ -92,6 +92,9 @@ function makeEl(/** @type {string} */ id) {
             }
             return [];
         },
+        /** Select all sits in its label, which goes when nothing is listed. */
+        _label: { hidden: false },
+        closest() { return this._label; },   // asked for its label alone
         /** setStatus reaches for this to build its nodes. */
         ownerDocument: null,
         /** Where focus goes after a delete is part of what a control does (block 17's "Save anyway" moves it). */
@@ -112,7 +115,7 @@ const row = (/** @type {string} */ id) => ({ dataset: { id } });
 
 /** A detached node, enough for `setStatus`'s span and for the month-filter's `<option>`s. */
 const detached = (/** @type {string} */ text = '') => ({
-    value: '', textContent: text, selected: false, setAttribute() {}, dataset: {},   // as every element has: a saved-change card carries its kind
+    value: '', textContent: text, selected: false, setAttribute() {}, addEventListener() {}, dataset: {},   // as every element has: a saved-change card carries its kind
 });
 const fakeDocument = {
     getElementById: (/** @type {string} */ id) => _els[id] ?? null,
@@ -948,6 +951,7 @@ describe('11. the toolbar starts again with every render', () => {
         assert.match(el('overrideTableBody').innerHTML, /No recorded changes yet/, 'premise: the delete emptied the list');
         assert.equal(el('bulkDeleteBtn').style.display, 'none');
         assert.equal(el('selectAllOverrides').checked, false);
+        assert.equal(/** @type {any} */ (el('selectAllOverrides'))._label.hidden, true, 'nothing listed, so nothing to select');
     });
 
     test('a re-render with rows left takes "Select all" out of its dash state', () => {
@@ -957,6 +961,7 @@ describe('11. the toolbar starts again with every render', () => {
         el('selectAllOverrides').indeterminate = true;   // one of two ticked…
         renderTable();                                     // …and the rows were rebuilt
         assert.equal(el('selectAllOverrides').indeterminate, false);
+        assert.equal(/** @type {any} */ (el('selectAllOverrides'))._label.hidden, false);
     });
 });
 
@@ -1135,7 +1140,7 @@ describe('17. a delete that would leave somebody over their allowance raises the
     const worked = { id: 'bx', memberName: 'Q. Example', date: '2026-12-26', type: 'rdw', value: '06:00-14:00', source: 'manual' };
     const OVER = { headline: 'Q. Example will be 1 day over their 2027 annual leave allowance', detail: '33 days used of 32 allowed in 2027' };
 
-    test('the ✕ asks the planner about the row as SHOWN, raises its bar, and deletes nothing until "Save anyway"', async () => {
+    test('the ✕ asks the planner about the row as SHOWN, raises its bar, and deletes nothing until "Delete anyway"', async () => {
         _rows = [worked];
         _overage = OVER;
         await rowDelete('bx');
@@ -1143,8 +1148,8 @@ describe('17. a delete that would leave somebody over their allowance raises the
         assert.deepEqual(_planned.map(p => p.rows), [[worked]], 'the planner was asked about the row as shown');
         assert.equal(_planned[0].overrides, _rows, 'against every record the page holds');
         assert.ok(_planned[0].members.some((/** @type {any} */ m) => m.name) && typeof _planned[0].isRead === 'function');
-        assert.deepEqual(_bars.map(b => [b.msg, b.sub]), [[OVER.headline, OVER.detail]]);
-        await _bars[0].resume();   // "Save anyway"
+        assert.deepEqual(_bars.map(b => [b.msg, b.sub, b.yes]), [[OVER.headline, OVER.detail, 'Delete anyway']]);
+        await _bars[0].resume();   // "Delete anyway"
         assert.deepEqual(_deleted, ['bx'], 'the answer deletes it, without asking again');
         assert.equal(_bars.length, 1);
         assert.match(el('listFeedback').textContent, /^✓ Deleted: Q\. Example — 2026-12-26/);

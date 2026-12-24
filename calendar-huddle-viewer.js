@@ -32,7 +32,7 @@ import { subscribeToLatestHuddle, resolveDocumentOpenUrl, fetchSignedDocumentUrl
 import {
     lockBodyScroll, _pushOverlayState, dismissOverlay, trapFocus, _isTopOverlay, registerPopInterceptor,
 } from './overlay.js';
-import { savedCopyNote, takeCarriedTap, carryTapAcrossUnload, consumeHashEntry } from './doc-viewer-common.js';
+import { savedCopyNote, signInButton, takeCarriedTap, carryTapAcrossUnload, consumeHashEntry } from './doc-viewer-common.js';
 import { recordOpen } from './usage-reporter.js';
 import { startDocTiming, NO_DOC_TIMING } from './perf-reporter.js';
 import { getSession } from './session.js';
@@ -444,9 +444,11 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         body.innerHTML = '<div class="huddle-open-prompt">'
             + '<p>Sign in to read the Daily Huddle.</p>'
             + '</div>';
+        const signIn = signInButton('huddle-open-btn', closeViewer);
+        body.querySelector('.huddle-open-prompt')?.appendChild(signIn);
         say('Sign in to read the Daily Huddle.');
         openViewer();
-        close?.focus();
+        signIn.focus();
     }
 
     /** Whether closing the viewer should drop the pending tap — see closeViewer. */

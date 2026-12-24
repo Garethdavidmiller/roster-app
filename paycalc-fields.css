@@ -157,7 +157,7 @@
 .pt-receipt { margin-bottom: 14px; }
 .pt-receipt .btn-action { margin-top: 10px; }
 /* The warning a copy needs, in one line beside its lock. */
-.pt-private { display: flex; gap: 6px; margin: 0 0 14px; font-size: var(--type-small); color: var(--text-mid); }
+.pt-private { display: flex; gap: 6px; margin: 12px 0 14px; font-size: var(--type-small); color: var(--text-mid); }
 .pt-steps-title { font-size: var(--type-small); font-weight: 600; color: var(--text-dark); }
 .pt-steps { margin: 6px 0 0; padding-left: 20px; font-size: var(--type-small); color: var(--text-mid); }
 .pt-steps li + li { margin-top: 4px; }

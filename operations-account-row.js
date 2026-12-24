@@ -150,6 +150,8 @@ export function buildAccountRow(m, { ownPassword, email, ledger, onReset, onEmai
     const addr = has ? String(email) : '', at = addr.indexOf('@') + 1;
     if (!has) emailText.textContent = '📧 No work email';
     else emailText.append(`📧\u00a0${addr.slice(0, at || addr.length)}`, ...(at ? [document.createElement('wbr'), addr.slice(at)] : []));
+    // Too long to sit beside three buttons on a phone: it takes the row's width, the buttons under it.
+    if (Math.max(at - 1, addr.length - at) > 23) row.classList.add('acct-row--long-email');
     emailLine.appendChild(emailText);
 
     const setBtn = document.createElement('button');

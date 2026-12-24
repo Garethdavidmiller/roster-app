@@ -28,7 +28,7 @@ import { buildSaveReceipt } from './admin-save-receipt.js';
 import { rangeSundayCorrections, yearShiftWords, sundayShiftWords, bookingTally, replacedWords } from './admin-al-projection.js';
 import { holdFeedback, fadeFeedback } from './feedback-line.js';
 import { clearedDaysLine, withClearedDays } from './admin-own-write.js';
-import { setStatus } from './status-text.js';
+import { setStatus, offerReload } from './status-text.js';
 import { unconfirmedWriteLine, saveFailureMessage, signedOutLine, SIGNED_OUT_CODE, SIGNED_OUT_LINE } from './claim-retry.js';
 import { scrollMotion } from './card-collapse.js';
 
@@ -178,7 +178,7 @@ export function createRangeBookingSection(cfg) {
     function _say(kind, text) {
         holdFeedback(feedbackEl);
         feedbackEl.className = kind ? `feedback ${kind}` : 'feedback';
-        if (text !== undefined) setStatus(feedbackEl, text);
+        if (text !== undefined) { setStatus(feedbackEl, text); offerReload(feedbackEl); }
     }
 
     function _setEmpty(/** @type {string} */ msg) {

@@ -437,7 +437,7 @@ async function initErrorLog(opts = {}) {
         const _chip = document.getElementById('errorLogCountChip');
         if (_chip) _chip.textContent = '';
         opts.onWithdraw?.();   // …and the strip with it
-        cardLoadError(content, 'Couldn’t load error log — check your connection.', () => initErrorLog(opts));
+        cardLoadError(content, 'Couldn’t load the error log — check your connection.', () => initErrorLog(opts));
     } finally {
         if (!superseded()) content.removeAttribute('aria-busy');
     }

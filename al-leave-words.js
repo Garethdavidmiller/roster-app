@@ -672,6 +672,10 @@ export function receiptWords({ days, people, refused, unsure = false, landedFor 
     return out;
 }
 
+/** Green only when all of it was saved; orange when some was; red when none was. @param {number} landed @param {number} refused
+ *  @param {string|null} stopped @returns {'ok'|'warn'|'err'} */
+const receiptTone = (landed, refused, stopped) => (!refused && !stopped ? 'ok' : landed ? 'warn' : 'err');
+
 /**
  * Everything a Save's receipt says once it has run (operations-al-save.js → `runSave`), from what landed.
  * READ BACK WHOLE, IT DID NOT STOP PART WAY: when the read after shows every chosen person's days and allowance landed
@@ -685,7 +689,7 @@ export function receiptWords({ days, people, refused, unsure = false, landedFor 
  *   `saved`: each person's days that landed (read back, or as confirmed when the read failed); `setNames`: the people
  *   whose allowance was set, the same way; `readBack`: the records were read after the Save;
  *   `unconfirmedLine`: what claim-retry.js says of an unconfirmed write, or null
- * @returns {{ lines: string[], tone: 'ok'|'err' }}
+ * @returns {{ lines: string[], tone: 'ok'|'warn'|'err' }}  `warn`: some of it was saved and some was not
  */
 export function saveReceipt({ plans, saved, setNames, refused, allowancesRefused, stopped: why, partial, readBack, sentNothing,
     unconfirmedLine = null, logLines = [] }) {
@@ -697,7 +701,7 @@ export function saveReceipt({ plans, saved, setNames, refused, allowancesRefused
         : stopped === 'unconfirmed' ? unconfirmedLine ?? failed
         : stopped === 'not-started' ? SAVE_WORDS.notStarted
         : stopped === 'failed' ? failed : null;
-    /** @type {'ok'|'err'} */ const tone = !refused.size && !allowancesRefused.length && !stopped ? 'ok' : 'err';
+    const tone = receiptTone(saved.size + setNames.length, refused.size + allowancesRefused.length, stopped);
     if (sentNothing && (stopLine === SAVE_WORDS.notStarted || stopLine === SAVE_WORDS.failedBeforeSending)) return { lines: [stopLine], tone };
     const { days, people, removed } = savedCounts({ plans, saved });
     const allowances = { refused: allowancesRefused, set: plans.flatMap(p => (p.allowance && setNames.includes(p.name)

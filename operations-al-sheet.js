@@ -44,6 +44,7 @@ import { readAllowanceRows, ALLOWANCES_CACHED } from './al-allowance-read.js';
 import { setAllowanceFigures, ALLOWANCE_YEARS } from './al-allowance-figures.js';
 import { createReview, finishPendingLog, alSaveUnsaved, forgetReview, el } from './operations-al-save.js';
 import { confirmDialog } from './overlay.js';
+import { offerReload } from './status-text.js';
 import { readLeaveFile, describeRefusal, leaveFileAgeDays, LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from './al-leave-file.js';
 import { compareLeaveFile, leaveRecordability, NEEDS_A_LOOK } from './al-leave-compare.js';
 import { dayLabel, sheetWords, appWords, figuresLine, personNotes, chipsFor, totalsEntries, ageWords, CARD_WORDS,
@@ -115,10 +116,11 @@ export function initAlSheetCard(opts = {}) {
     feedback.tabIndex = -1;
 
     const sync = () => { checkBtn.disabled = _checking || locked || !(fileText ?? paste.value.trim()); };
-    /** @param {string[]} lines @param {'ok'|'err'|'working'} tone */
+    /** @param {string[]} lines @param {'ok'|'warn'|'note'|'err'|'working'} tone */
     const say = (lines, tone) => {
         feedback.replaceChildren(...lines.map(l => el('p', '', l)));
         feedback.className = `huddle-feedback huddle-feedback--${tone}`;
+        offerReload(feedback);
     };
     const clearResult = () => {
         result.replaceChildren();
@@ -179,7 +181,7 @@ export function initAlSheetCard(opts = {}) {
      * `finished`, what this check did about an earlier Save not yet recorded.
      * @param {Omit<Parameters<typeof createReview>[0], 'me'|'hooks'>} answer
      * @param {string[]|null} told
-     * @param {'ok'|'err'} tone
+     * @param {'ok'|'warn'|'note'|'err'} tone
      * @param {string|null|undefined} finished
      */
     const show = (answer, told, tone, finished) => {
@@ -189,14 +191,14 @@ export function initAlSheetCard(opts = {}) {
         result.hidden = false;
         clearBtn.hidden = false;
         _shown = true;
-        say([...(told ?? [checkedWords(comparison.totals.people)]), ...(finished ? [finished] : [])], told ? tone : 'ok');
+        say([...(told ?? [checkedWords(comparison.totals.people)]), ...(finished ? [finished] : [])], told ? tone : 'note');
     };
 
     /**
      * Check a file against the app and draw the answer. After a Save or an Undo it runs again with the receipt, and
      * with the records the Save has just read.
      */
-    const check = async (/** @type {string} */ text, /** @type {{ receipt?: string[]|null, tone?: 'ok'|'err', records?: Map<string, any[]>|null }} */ { receipt = null, tone = 'ok', records: given = null } = {}) => {
+    const check = async (/** @type {string} */ text, /** @type {{ receipt?: string[]|null, tone?: 'ok'|'warn'|'note'|'err', records?: Map<string, any[]>|null }} */ { receipt = null, tone = 'ok', records: given = null } = {}) => {
         const mine = generation;
         const stale = () => mine !== generation;
         const fail = (/** @type {string} */ line) => { if (!stale()) { clearResult(); say([...(receipt ?? []), line], 'err'); } };

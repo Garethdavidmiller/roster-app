@@ -63,5 +63,5 @@ export function bulkAppliedLine(applied, skipped, fmt) {
     if (setRest.length) parts.push(`${list(setRest)} skipped: set as ${setRest.length > 1 ? 'rest days' : 'a rest day'} by a saved change, so nothing is recorded`);
     if (xmas.length) parts.push(`${list(xmas)} skipped: the station is closed, so nothing is recorded`);
     if (start.length) parts.push(`${list(start)} skipped: before the start date, so nothing is recorded`);
-    return `${did} ${parts.join('; ')}.`;
+    return `${did}\n${parts.join('.\n')}.`;   // a line each: together they ran to five
 }

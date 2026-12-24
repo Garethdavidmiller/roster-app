@@ -1191,7 +1191,8 @@ test('admin: a signed-in LEAVER gets every member select cleared and disabled, s
         await expect(page.locator(`#${id}`), `#${id} was left on a colleague`).toHaveValue('');
         await expect(page.locator(`#${id}`)).toBeDisabled();
     }
-    await expect(page.locator('#alToggleHeader .hint')).toHaveText('Your account is no longer on the roster — please contact the admin.');
+    await expect(page.locator('#weekGrid')).toHaveText('Your account is no longer on the roster — please contact the admin.');
+    await expect(page.locator('#alToggleHeader .hint')).toHaveText('Not available for this account');
 });
 
 test('admin: a member who is neither admin nor manager is locked to their own name, and the bulk bar offers no Other', async ({ page }) => {
@@ -1223,6 +1224,6 @@ test('admin: ✏️ on a hidden member\'s Saved Changes row refuses, and the wee
     await page.locator('#showAllOverridesBtn').click();
     await waitForReadsToLand(page, 'the All staff read never landed');
     await clickInView(page.locator(`.btn-edit[data-member="${leaver}"]`).first());
-    await expect(page.locator('#formFeedback')).toContainText(`${leaver} isn’t in the staff list (hidden or left)`);
+    await expect(page.locator('#formFeedback')).toContainText(`${leaver} isn’t on the roster any more`);
     await expect(page.locator('#fieldMember'), 'the ✏️ went on to edit whoever was selected').toHaveValue('G. Miller');
 });

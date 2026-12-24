@@ -424,7 +424,9 @@
     .al-sheet-names > .al-sheet-whole { padding: 2px 7px; line-height: var(--ops-pill-lh); border-radius: 7px; background: var(--surface-sunken); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; }
     .huddle-feedback--ok:not(:empty) { border-radius: 14px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
     .huddle-feedback--err:not(:empty) { border-radius: 14px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
-    .huddle-feedback--err:not(:empty):not(:has(> p))::before, .huddle-feedback--err > p:first-child::before { content: '⚠ '; content: '⚠ ' / ''; }
+    .huddle-feedback--warn:not(:empty) { border-radius: 14px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+    .huddle-feedback--note:not(:empty) { border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    :is(.huddle-feedback--err, .huddle-feedback--warn):not(:empty):not(:has(> p))::before, :is(.huddle-feedback--err, .huddle-feedback--warn) > p:first-child::before { content: '⚠ '; content: '⚠ ' / ''; }
     .acct-row:last-child { padding-bottom: 0; }
     .email-set-error:empty { display: none; }
     #alSheetResult > h3.al-sheet-heading { margin-top: 0; }
@@ -490,7 +492,7 @@
     #attentionStrip[data-tone="all-set"] .status-strip-line { font-size: var(--type-label); line-height: 1.4; }
     .roster-outcome[hidden] { display: none; }
     .roster-outcome .ro-h { margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
-    .roster-outcome .ro-line { --k: var(--green); --ink-k: var(--success-text); display: grid; grid-template-columns: 1.4em minmax(0, 1fr); column-gap: 8px; align-items: baseline; margin: 0; padding: 9px 12px; border-radius: 10px; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
+    .roster-outcome .ro-line { --k: var(--primary-blue); --ink-k: var(--primary-blue); display: grid; grid-template-columns: 1.4em minmax(0, 1fr); column-gap: 8px; align-items: baseline; margin: 0; padding: 9px 12px; border-radius: 10px; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
     .roster-outcome .ro-line.ro-choice, .roster-outcome .ro-line.ro-read { --k: var(--orange); --ink-k: var(--orange-text); }
     .roster-outcome .ro-k { color: var(--ink-k); font-weight: 700; text-align: center; }
     .roster-outcome .ro-hint { margin: 2px 0 0; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
@@ -577,6 +579,14 @@
     .acct-row .btn-acct-reset { grid-column: 2; grid-row: 2; }
     .acct-row .email-set-btn { grid-column: 3; grid-row: 2; }
     .acct-row .email-set-btn--remove { grid-column: 4; }
+    /* A LONG ADDRESS TAKES THE ROW'S WIDTH, its buttons under it, rather than breaking inside the domain beside them; and so does any
+       address where the card is narrow for its text (a 320px phone, or larger text on any). */
+    .acct-row--long-email .acct-email { grid-column: 1 / -1; }
+    .acct-row--long-email :is(.btn-acct-reset, .email-set-btn) { grid-row: 3; }
+    @container acct-list (max-width: 22em) {
+        .acct-row:has(.email-set-btn--remove) .acct-email { grid-column: 1 / -1; }
+        .acct-row:has(.email-set-btn--remove) :is(.btn-acct-reset, .email-set-btn) { grid-row: 3; }
+    }
     .acct-row .email-set-form, .acct-row .email-set-error { grid-column: 1 / -1; }
     /* ONE LINE PER MEMBER FOR A MOUSE, WHERE THE CARD HOLDS IT: stacked, ~50 rows ran to 4,600px at a desk. The card, not the
        window: beside the rail at 1280px it is only 456px wide. The head is ONE width on every row, so each email starts at the same x; an

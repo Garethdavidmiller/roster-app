@@ -160,7 +160,7 @@ export function initDocUploadCard(cfg) {
   // The picker reads `max` as it OPENS, so refresh then too, or a tab open past midnight greys out the real today.
   dateInput.addEventListener('date-picker-opening', () => _refreshDateBounds());
 
-  /** Say something under the button, or clear it. @param {string} words @param {'err'|'ok'} [tone] */
+  /** Say something under the button, or clear it. @param {string} words @param {'err'|'ok'|'warn'} [tone] */
   const _say = (words, tone) => {
     feedback.textContent = words;
     feedback.className = tone ? `huddle-feedback huddle-feedback--${tone}` : 'huddle-feedback';
@@ -281,9 +281,8 @@ export function initDocUploadCard(cfg) {
       await runGatedWrite(() => cfg.uploadFn(date, file, cfg.currentUser || '', ...extraArgs));
       const shown = formatDayMonthYear(parseISODate(date));
       const newer = await _newerThan(date, newestP);
-      _say(newer && cfg.noun
-        ? hiddenByNewerLine(cfg.noun, shown, formatDayMonthYear(parseISODate(newer)))
-        : cfg.successMsg(shown, date), 'ok');
+      if (newer && cfg.noun) _say(hiddenByNewerLine(cfg.noun, shown, formatDayMonthYear(parseISODate(newer))), 'warn');
+      else _say(cfg.successMsg(shown, date), 'ok');
       // THE NEWEST THE PAGE NOW KNOWS, not merely what was filed: a back-dated upload must not hand the Newsletter's
       // ☰ button its own old date, which would hide it.
       cfg.onUploaded?.(newer ?? date);

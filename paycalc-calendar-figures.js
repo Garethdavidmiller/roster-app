@@ -104,11 +104,11 @@ const _pounds = (s) => (/^−?£[\d,]+\.\d\d$/.test(String(s ?? '').trim()) ? St
 export function fillReceiptWords({ written, cleared, kept = [], loaded, before, after }) {
   // WITHOUT THE RECORDED CHANGES A FILL IS ONLY THE USUAL PATTERN'S, and the receipt says so. Such a fill replaces
   // nothing the member had, and names what it kept.
-  const stayed = kept.length ? ` · kept what you had for ${kept.join(' + ')}` : '';
+  const stayed = kept.length ? ` · kept what you had for ${kept.join(' + ')}` : '', again = 'Check your connection, then try again.';
   if (!written.length && !cleared.length) {
     if (loaded) return 'Nothing to fill — no special-rate shifts on this payslip';
-    return stayed ? `Nothing replaced — recorded shift changes couldn’t be loaded (check your connection)${stayed}`
-      : 'Nothing to fill — and recorded shift changes couldn’t be loaded (check your connection)';
+    return stayed ? `Nothing was changed: your recorded shift changes couldn’t be loaded, so what you had for ${kept.join(' + ')} was kept. ${again}`
+      : `Your usual pattern has nothing to fill here, and your recorded shift changes couldn’t be loaded. ${again}`;
   }
   const what = written.length > 3 ? `${written.length} categories` : written.join(' + ');
   const gone = cleared.join(' + ');

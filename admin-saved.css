@@ -156,6 +156,7 @@
         @media (prefers-reduced-motion: reduce) {
             .skeleton-row { animation: none; background: var(--surface-sunken); }
         }
+        .override-selectall[hidden] { display: none; }
         .override-selectall { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 
         .list-type-pill {

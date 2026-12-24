@@ -2117,6 +2117,7 @@ describe('a save with no signed-in user writes nothing and says so', () => {
     /** @type {string[]} */ const errors = [];
     /** @type {string[]} */ const successes = [];
     /** The last success's per-day lines. @type {string[]} */ let receipt = [];
+    /** Whether it was drawn as nothing done, never as a green tick. */ let nothing = false;
 
     beforeEach(async () => {
         const { initOverrides } = await import('../admin-overrides.js');
@@ -2125,7 +2126,7 @@ describe('a save with no signed-in user writes nothing and says so', () => {
             querySelector: () => null, querySelectorAll: () => [] });
         try {
             initOverrides({ currentUser: MEMBER, currentIsAdmin: false, currentIsManager: false,
-                showSuccess: (/** @type {string} */ m, /** @type {string[]} */ lines) => { successes.push(m); receipt = lines ?? []; }, showError: (/** @type {string} */ m) => { errors.push(m); },
+                showSuccess: (/** @type {string} */ m, /** @type {string[]} */ lines, /** @type {any} */ o) => { successes.push(m); receipt = lines ?? []; nothing = !!o?.nothing; }, showError: (/** @type {string} */ m) => { errors.push(m); },
                 onAfterSave: () => {}, markChanged: () => {}, onEditRow: () => {} });
         } finally { global.document = bare; }
         global.document.getElementById = (/** @type {string} */ id) => (id === 'fieldMember' ? { value: MEMBER } : null);   // whose week it is
@@ -2173,6 +2174,7 @@ describe('a save with no signed-in user writes nothing and says so', () => {
         await executeSave([], [], ['2026-12-25']);
         assert.deepEqual([successes, receipt], [[`Nothing to record for ${MEMBER}`], ['25 December 2026 — Christmas Day, never counted: nothing to record']]);
         assert.deepEqual([errors, _batchWrites], [[], []]);
+        assert.equal(nothing, true, 'nothing was saved, so it is not drawn as a save');
     });
 
     test('a member whose records were not read is refused, and why: retry the read, or reconnect when there is no signal', async () => {

@@ -69,7 +69,7 @@ function unwrittenResetAnswer(member, err, { restored }) {
         return { status: 500, error: `It isn’t known whether ${member}’s password changed: Firebase did not confirm it. Resetting again is safe.` };
     }
     const missing = err.code === 'auth/user-not-found';
-    const why = missing ? `No Firebase account for "${member}" — run Set up accounts first.`
+    const why = missing ? `There’s no sign-in account for ${member} yet. Run Set up accounts first.`
         : `Firebase refused the new password for ${member} (${err.code}).`;
     return {
         status: missing ? 404 : 409,

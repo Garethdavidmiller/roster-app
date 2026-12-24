@@ -716,5 +716,7 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     .two-up .card p, .section-intro { font-size: var(--type-body); color: var(--text); }
     /* Reading text in the text colour, as the shell says. */
     .steps li span, .not-fip-desc { color: var(--text); }
+    /* A step's number is a quiet chip, as Settings' are: a solid circle is a control (Satin §4). Paper keeps the circle. */
+    .steps li::before { left: 14px; width: 22px; height: 22px; border-radius: 7px; background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); font-size: 11px; }
     .content { padding-top: var(--guide-top); }
 }

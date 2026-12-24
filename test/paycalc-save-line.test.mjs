@@ -209,9 +209,9 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
     // figures the £ was made of; the line now counts them and names the act that keeps them.
     test('calendar figures not saved are counted, and the line says how to keep them', () => {
         assert.deepEqual(saveStatusWords({ failure: null, saved: null, defaultPension: DEF, unsavedShown: 2 }),
-            { text: '2 figures from your calendar are counted but not saved — Fill from calendar, or type, to save them', cls: 'unsaved' });
+            { text: '2 figures from your calendar are counted but not saved yet. Select Fill from calendar to save them, or type your own.', cls: 'unsaved' });
         assert.equal(saveStatusWords({ failure: null, saved: null, defaultPension: DEF, unsavedShown: 1 }).text,
-            '1 figure from your calendar is counted but not saved — Fill from calendar, or type, to save it');
+            '1 figure from your calendar is counted but not saved yet. Select Fill from calendar to save it, or type your own.');
         // With entries of the member's saved the card's button reads "Replace with calendar values", which overwrites
         // them: the act named is the figure's own row.
         assert.deepEqual(saveStatusWords({ failure: null, saved: saved({ otH: 2 }), defaultPension: DEF, unsavedShown: 1 }),
@@ -220,7 +220,7 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
         assert.equal(saveStatusWords({ failure: null, saved: saved({ otH: 2 }), defaultPension: DEF, unsavedShown: 3 }).text,
             '✓ Entries saved, except 3 figures from your calendar — select any of their rows under “From your calendar” to save them all');
         assert.equal(saveStatusWords({ failure: null, saved: saved({ pension: 0 }), defaultPension: DEF, unsavedShown: 1 }).text,
-            '✓ Pension saved for this payslip. 1 figure from your calendar is counted but not saved — Fill from calendar, or type, to save it',
+            '✓ Pension saved for this payslip. 1 figure from your calendar is counted but not saved yet. Select Fill from calendar to save it, or type your own.',
             'a pension alone is not an entry: Fill from calendar is the button then, and what IS kept is still said');
         assert.match(saveStatusWords({ failure: null, saved: saved({ actualNet: 1750 }), defaultPension: DEF, unsavedShown: 2 }).text,
             /^✓ Take-home comparison saved\. 2 figures from your calendar are counted but not saved/);
@@ -230,7 +230,7 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
     // not save cannot be told to Fill or type to save.
     test('figures on a payslip with no estimate are "on this payslip", never "counted"', () => {
         assert.equal(saveStatusWords({ failure: null, saved: null, defaultPension: DEF, unsavedShown: 2, counted: false }).text,
-            '2 figures from your calendar are on this payslip but not saved — Fill from calendar, or type, to save them');
+            '2 figures from your calendar are on this payslip but not saved yet. Select Fill from calendar to save them, or type your own.');
     });
 
     test('a browser that will not save keeps its plain words: no act is offered that cannot work', () => {

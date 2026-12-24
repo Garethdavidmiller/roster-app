@@ -27,7 +27,7 @@ import { savedChangeCardHtml, unreadListHtml, emptyListHtml, listCountText, mont
 import { getAllOverrides, removeFromCache, isTruncated, coversAllStaff, OVERRIDES_QUERY_CAP, loadOverrides, withManualDuplicates,
          asShown, deleteIfUnchanged, deleteChunks, staleDeleteVerdict, DELETE_REFUSED, deleteFailureLine, hasOverrideAuthorityFor, loadFailedFor,
          allowanceFiguresState, allowanceFiguresHeld } from './admin-override-store.js';
-import { setStatus } from './status-text.js';
+import { setStatus, offerReload } from './status-text.js';
 import { unconfirmedWriteLine, failureAdvice, SIGNED_OUT_LINE } from './claim-retry.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { withClearedDays } from './admin-own-write.js';
@@ -220,6 +220,8 @@ function _updateBulkDeleteVisibility(disarm = true) {
     if (bulkDeleteBtn) { bulkDeleteBtn.style.display = checkedCount > 0 ? 'inline-block' : 'none'; if (disarm && bulkDeleteBtn.classList.contains('confirming')) disarmConfirm(bulkDeleteBtn, 'Delete selected'); }   // a changed selection disarms
     if (selectAllOverrides) {
         const total = tableBody?.querySelectorAll('.row-select').length ?? 0;
+        const label = selectAllOverrides.closest('label');
+        if (label) label.hidden = total === 0;   // nothing listed, nothing to select
         selectAllOverrides.checked       = total > 0 && checkedCount === total;
         selectAllOverrides.indeterminate = checkedCount > 0 && checkedCount < total;
     }
@@ -232,6 +234,7 @@ function _sayList(text, kind, fade = 0) {
     if (!el) return;
     holdFeedback(el);
     setStatus(el, text);
+    offerReload(el);
     el.className = `list-feedback ${kind}`;
     if (fade) fadeFeedback(el, 'list-feedback', fade);
 }

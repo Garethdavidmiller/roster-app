@@ -185,7 +185,7 @@ describe('a period delete', () => {
         assert.equal(r, 'asked');
         assert.deepEqual(commits, []);
         assert.equal(confirms.length, 1);
-        assert.equal(confirms[0].msg, 'This leaves 2027 one over');
+        assert.deepEqual([confirms[0].msg, confirms[0].yes], ['This leaves 2027 one over', 'Delete anyway']);
         assert.equal(confirms[0].owner, 'sick', 'the Absence list\'s question is the Absence card\'s');
         assert.equal(btn.focused, 1, 'the ✕ holds focus, for the bar\'s Cancel to return to');
         assert.deepEqual(_planned[0].rows.map((/** @type {any} */ o) => o.id), ['abs-1'], 'the planner is asked about the rows shown');

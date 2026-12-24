@@ -1262,7 +1262,7 @@ test('operations: an absence entered on a rest day and answered "Rest day" is an
         crossCheck: 'complete', missingMembers: [], choices: {}, geometry: { status: 'complete' },
         parsed: [{ memberName: 'G. Miller', shifts }] }, { noSavedEntries: true });
     const outcome = page.locator('#rosterOutcome');
-    await expect(outcome).toContainText('1 cell couldn’t be read');
+    await expect(outcome).toContainText('1 day couldn’t be read');
     const row = page.locator('.roster-change-row', { hasText: 'SEE CEM' });
     await row.locator('.roster-choice-btn--enter').click();
     await row.locator('.roster-entry-pill', { hasText: /^Absent$/ }).click();

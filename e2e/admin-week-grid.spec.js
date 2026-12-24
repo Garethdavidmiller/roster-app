@@ -565,7 +565,7 @@ test('admin: Boxing Day takes no Other day — the chips say why, and Save refus
         r.querySelector('.other-flavour-btn[data-flavour="TRG"]')?.classList.add('active');
     });
     await page.locator('#saveBtn').click();
-    await expect(page.locator('#formFeedback')).toContainText('26 December 2026: an Other day cannot be recorded on Boxing Day');
+    await expect(page.locator('#formFeedback')).toContainText('26 December 2026: an Other day can’t be recorded on Boxing Day');
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), 'nothing written').toBe(0);
 });
 
@@ -638,7 +638,7 @@ test('admin: a Spare turn can be recorded on a Sunday, never on Christmas Day or
         r.querySelector('.other-flavour-btn[data-flavour="TRG"]')?.classList.add('active');
     });
     await page.locator('#saveBtn').click();
-    await expect(page.locator('#formFeedback')).toContainText('25 December 2026: an Other day cannot be recorded on Christmas Day');
+    await expect(page.locator('#formFeedback')).toContainText('25 December 2026: an Other day can’t be recorded on Christmas Day');
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), 'nothing written').toBe(0);
 });
 

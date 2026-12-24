@@ -225,6 +225,7 @@
     /* A hint that LEADS its field, above the label (#slEveryPayslip): with no space below, one placed first
        read as the end of the field above. 10px under it and the field gap over it start its own block. */
     .field-hint.field-hint-lead { margin: 0 0 10px; }
+    #gradeFromField { margin-top: 14px; }   /* the question clears the line above it that names the grades */
     /* No one-word last lines in the calculator's teaching prose (measured at 390px: "payslip" alone
        under the Year to Date header, "it." closing a back-pay hint). `pretty` rebalances only the
        final lines; the words, and every collapsed header's teaching (invariant 16), are untouched. */

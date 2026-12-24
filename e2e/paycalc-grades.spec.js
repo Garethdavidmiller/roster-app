@@ -142,7 +142,7 @@ test('paycalc: on a payslip with no figure, the calendar figures not saved are "
     await expect(page.locator('#netDisplay')).toHaveText('£–');
     await expect.poll(() => page.locator('#hoursCard input.roster-unsaved').count(), { message: 'premise: calendar figures shown, not saved' })
         .toBeGreaterThan(0);
-    await expect(page.locator('#saveStatus')).toHaveText(/^\d+ figures? from your calendar (is|are) on this payslip but not saved — /);
+    await expect(page.locator('#saveStatus')).toHaveText(/^\d+ figures? from your calendar (is|are) on this payslip but not saved yet\./);
 });
 
 test('paycalc: a CES promoted into management keeps the CES payslips — and a payslip under the new role has no figure', async ({ page }) => {

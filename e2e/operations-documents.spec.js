@@ -350,7 +350,7 @@ test('operations document links: a check or a run still waiting for its answer h
     expect(await busy(), 'nothing has been asked yet').toBe(false);
 
     await page.locator('#docLinksCheckBtn').click();
-    await expect(result).toHaveText('Checking the links');
+    await expect(result).toHaveText('Checking the links…');
     await expect.poll(() => held.length).toBe(1);
     expect(await busy(), 'a check waiting for its answer — a reload now loses what it found').toBe(true);
     held.shift()?.();
@@ -359,7 +359,7 @@ test('operations document links: a check or a run still waiting for its answer h
 
     await page.locator('#docLinksReplaceBtn').click();
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
-    await expect(result).toHaveText('Replacing the links — this can take a minute');
+    await expect(result).toHaveText('Replacing the links… This can take a minute.');
     await expect.poll(() => held.length).toBe(1);
     expect(await busy(), 'a run waiting for its answer — a reload now loses its report').toBe(true);
     held.shift()?.();

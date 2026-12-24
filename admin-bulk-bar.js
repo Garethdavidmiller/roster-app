@@ -34,7 +34,7 @@ let _deps = {
 
 /** What a press of Apply did or refused, said BESIDE the bar: at the card's foot it would sit under the Unsaved bar.
  *  '' clears, and so does the next change to the bar. `staged` is neutral, never the green tick: nothing is saved yet. */
-const _bulkSay = (/** @type {string} */ msg, /** @type {'error'|'staged'} */ tone = 'error') => { const el = document.getElementById('bulkFeedback');
+const _bulkSay = (/** @type {string} */ msg, /** @type {'error'|'note'} */ tone = 'error') => { const el = document.getElementById('bulkFeedback');
     if (el) { el.className = msg ? `feedback ${tone}` : 'feedback'; setStatus(el, msg ? (tone === 'error' ? '⚠ ' : '') + msg : ''); } };
 
 /** The bulk bar as the grid stands: the count, and Apply greyed out with the reason under it. The editor's
@@ -258,7 +258,7 @@ export function initBulkBar(deps) {
         if (applied === 0)  { _bulkSay(bulkApplyWaitingFor(ticked, _bulkActiveType, leftAlone) || 'Nothing applied.'); return; }
         _deps.markChanged();
         _deps.recount();
-        _bulkSay(bulkAppliedLine(applied, skipped, formatDisplay), 'staged');   // beside the bar, never the save's toast
+        _bulkSay(bulkAppliedLine(applied, skipped, formatDisplay), 'note');   // beside the bar, never the save's toast
         _restApply();
     });
 }

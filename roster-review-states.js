@@ -613,10 +613,10 @@ export function outcomeHtml(o) {
         const kept = o.conflictsTotal - o.conflictsSwitched;
         const detail = o.conflictsSwitched > 0
             ? `${o.conflictsSwitched} switched to the new roster, ${kept} kept as you saved`
-            : 'kept as you saved — change below if needed';
+            : `${o.conflictsTotal !== 1 ? 'each' : 'it'} stays as you saved it unless you change it below`;
         lines.push(line('ro-choice', '?', o.conflictsTotal, `${o.conflictsTotal !== 1 ? 'days need' : 'day needs'} your choice — ${detail}`));
     }
-    if (o.unreadable > 0) lines.push(line('ro-read', '⚠', o.unreadable, `cell${o.unreadable !== 1 ? 's' : ''} couldn’t be read — nothing saved`));
+    if (o.unreadable > 0) lines.push(line('ro-read', '⚠', o.unreadable, `day${o.unreadable !== 1 ? 's' : ''} couldn’t be read — nothing is saved for ${o.unreadable !== 1 ? 'them' : 'it'} unless you enter ${o.unreadable !== 1 ? 'them' : 'it'} below`));
     if (o.heldBack > 0) {
         lines.push(line('ro-read', '⚠', o.heldBack,
             `day${o.heldBack !== 1 ? 's' : ''} held back — the week may be a day out, so nothing there is selected`));

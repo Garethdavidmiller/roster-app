@@ -97,6 +97,9 @@
 :is(.feedback.success, .contact-feedback.ok, .settings-save-feedback.is-ok, .pt-status--ok):not(:empty) { background: var(--green-light); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
 :is(.feedback.error, .contact-feedback.err, .settings-save-feedback.is-warn, .pt-status--warn):not(:empty) { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
 
+/* The mark a failure carries beside its colour. Pay's settings line and Admin's write their own ⚠. */
+:is(.contact-feedback.err, .pt-status--warn):not(:empty)::before { content: '⚠ '; content: '⚠ ' / ''; }
+
 /* ── Row card header + actions cluster — the ONE header system every card page uses ─────────
    Title + hint in a left <div>, a .card-header-actions cluster (context chip, Tips/Help button,
    collapse arrow) on the right; page-local copies are how headers drift apart. A11y: the focusable

@@ -224,11 +224,11 @@ test('the Unsaved bar counts what is staged, and says how many of it Save will r
     const says = (/** @type {any} */ o) => stagedCountWords({ saveCount: 0, delCount: 0, ...o });
     assert.equal(says({ saveCount: 1 }), '1 day');
     assert.equal(says({ saveCount: 3 }), '3 days');
-    assert.equal(says({ saveCount: 2, delCount: 1 }), '2 days, 1 to remove');
-    assert.equal(says({ delCount: 2 }), '2 to remove');
+    assert.equal(says({ saveCount: 2, delCount: 1 }), '2 days, 1\u00a0to\u00a0remove');
+    assert.equal(says({ delCount: 2 }), '2\u00a0to\u00a0remove');
     assert.equal(says({ saveCount: 3, leftAlone: 1 }), '3 days (2 to record)');
     assert.equal(says({ saveCount: 1, leftAlone: 1 }), '1 day (nothing to record)');
     assert.equal(says({ saveCount: 2, waiting: 1 }), '2 days (1 to record, 1 waiting for “Use a leave day”)');
-    assert.equal(says({ saveCount: 1, waiting: 1, delCount: 1 }), '1 day (nothing to record, 1 waiting for “Use a leave day”), 1 to remove');
+    assert.equal(says({ saveCount: 1, waiting: 1, delCount: 1 }), '1 day (nothing to record, 1 waiting for “Use a leave day”), 1\u00a0to\u00a0remove');
     assert.equal(says({}), '');
 });

@@ -307,7 +307,7 @@ export function initDocLinksCard({ auth, askToConfirm, fetchFn }) {
     checkBtn.addEventListener('click', async () => {
         checkBtn.disabled = true;
         replaceBtn.hidden = true;
-        show(['Checking the links'], 'working');
+        show(['Checking the links…'], 'working');
         toReplace = 0;
         try {
             const report = await ask(false);
@@ -336,7 +336,7 @@ export function initDocLinksCard({ auth, askToConfirm, fetchFn }) {
         if (!yes) return;
         checkBtn.disabled = true;
         replaceBtn.disabled = true;
-        show(['Replacing the links — this can take a minute'], 'working');
+        show(['Replacing the links… This can take a minute.'], 'working');
         try {
             const done = describeResult(await ask(true));
             if (!done) { show(['Couldn’t read the answer.', UNKNOWN], 'err'); return; }

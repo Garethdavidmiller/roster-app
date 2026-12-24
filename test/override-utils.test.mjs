@@ -1291,7 +1291,7 @@ describe('what may not be recorded on a Sunday', () => {
 
         it('an "Other" day on a Sunday is refused — unless it is Spare', () => {
             const refused = save([makeRow({ date: SUNDAY, type: 'other', flavour: 'TRG' })]);
-            assert.deepEqual(refused.errors, ['2026-09-06: an Other day cannot be recorded on a Sunday']);
+            assert.deepEqual(refused.errors, ['2026-09-06: an Other day can’t be recorded on a Sunday']);
 
             // Spare is its own override type and IS legal on a Sunday. Refusing it used to
             // abort every other staged change in the week with a message wrong on its face.

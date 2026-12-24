@@ -140,7 +140,7 @@ export function stagedCountWords({ saveCount, delCount, leftAlone = 0, waiting =
         const held = waiting ? `, ${waiting} waiting for “${USE_A_LEAVE_DAY}”` : '';
         parts.push(`${saveCount} day${saveCount > 1 ? 's' : ''}${recorded ? ` (${recorded}${held})` : ''}`);
     }
-    if (delCount) parts.push(`${delCount} to remove`);
+    if (delCount) parts.push(`${delCount}\u00a0to\u00a0remove`);   // one piece: the narrow bar broke it after the figure
     return parts.join(', ');
 }
 

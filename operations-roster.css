@@ -94,11 +94,10 @@
    day-then-state reading order for a screen reader without a second markup shape. */
 .roster-unread-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; text-align: left; }
 .roster-unread-head .roster-act { order: 2; margin-left: auto; }
-/* A COLUMN, so the garbled value leads and the instruction sits under it. As a wrapping row the
-   two sat side by side on a wide card and stacked on a narrow one — the same two facts arranged by
-   how long somebody's unreadable cell happened to be. */
+/* A COLUMN under the day and its tag, the card's full width: the garbled value leads and the instruction sits under it.
+   Squeezed between the day and the tag, a phone broke the value into four short lines. */
 .roster-unread-head .roster-chg-vals {
-    order: 1; flex: 1 1 7em; min-width: 0;   /* a basis, so at larger text the tag goes under the words, never over them */
+    order: 3; flex: 1 1 100%; min-width: 0;
     flex-direction: column; align-items: flex-start; gap: 2px;
 }
 /* An OPEN disclosure is not a CHOSEN value: open is an outline; chosen is the raised paper. */

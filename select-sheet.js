@@ -313,7 +313,9 @@ export function enhanceSelect(select, opts = {}) {
         // Re-measured on every paint: many of these lists are built or rebuilt after boot.
         sizer.textContent = widestOptionLabel(select, opts.placeholder);
         // A title that is a question already ends its sentence, and "?." is read out; any other takes a full stop.
-        btn.setAttribute('aria-label', `${title}${/[.?!:]$/.test(title) ? ' ' : '. '}${own ? own.spoken : label}`);
+        // Nothing chosen yet, and the placeholder says the title's own words: said once.
+        const said = own ? own.spoken : label;
+        btn.setAttribute('aria-label', said === title ? title : `${title}${/[.?!:]$/.test(title) ? ' ' : '. '}${said}`);
         btn.disabled = select.disabled || select.options.length === 0;
         // Present exactly when the select is.
         btn.hidden = select.hidden;

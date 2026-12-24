@@ -409,7 +409,7 @@ describe('a tick, Skip all and a conflict choice reach the Save', () => {
         const r = rowOf(A, WED);
         assert.ok(r.classList.contains('roster-change-conflict'));
         assert.equal($('#rosterApplyBtn').textContent, 'Nothing to save', 'a conflict defaulted to the new roster');
-        assert.match($('#rosterOutcome').textContent, /1 day needs your choice — kept as you saved/);
+        assert.match($('#rosterOutcome').textContent, /1 day needs your choice — it stays as you saved it unless you change it below/);
         await tap(r.querySelector('[data-pick="pdf"]'));
         assert.equal(r.querySelector('[data-pick="pdf"]').getAttribute('aria-pressed'), 'true');
         assert.equal(r.querySelector('[data-pick="manual"]').getAttribute('aria-pressed'), 'false');
@@ -469,7 +469,7 @@ describe('an unreadable cell writes nothing until it is answered, then writes th
     test('unanswered, it is counted as unread and Save has nothing', async () => {
         await read(parseOf([row(A, { [TUE]: 'UNKNOWN|SEE CEM' })]));
         assert.ok(rowOf(A, TUE).classList.contains('roster-change-unreadable'));
-        assert.match($('#rosterOutcome').textContent, /1 cell couldn’t be read — nothing saved/);
+        assert.match($('#rosterOutcome').textContent, /1 day couldn’t be read — nothing is saved for it unless you enter it below/);
         assert.equal($('#rosterApplyBtn').textContent, 'Nothing to save');
         assert.equal(card.rosterUploadWork(), null, 'an untouched unreadable row is no work to lose');
     });
@@ -814,7 +814,7 @@ describe('a Save the server refused or never confirmed', () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
         commitHook = () => { throw Object.assign(new Error('unconfirmed'), { code: UNCONFIRMED_CODE }); };
         await tap($('#rosterApplyBtn'));
-        assert.equal($('#rosterApplyFeedback').textContent, UNCONFIRMED_LINE);
+        assert.equal($('#rosterApplyFeedback').textContent, UNCONFIRMED_LINE + 'Reload the page', 'and the button that does it');
         assert.equal($('#rosterApplyBtn').disabled, true);
         assert.equal($('#rosterApplyBtn').textContent, 'Save changes');
     });

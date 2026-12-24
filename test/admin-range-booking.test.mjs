@@ -118,7 +118,7 @@ const detached = (/** @type {string} */ text = '') => {
         get textContent() { return own + kids.map((/** @type {any} */ k) => k.textContent).join(''); },
         set textContent(v) { own = String(v ?? ''); kids.length = 0; },
         get _kids() { return kids; },
-        className: '', setAttribute() {},
+        className: '', setAttribute() {}, addEventListener() {},
         appendChild(/** @type {any} */ c) { if (c) kids.push(c); return c; },
     };
 };
@@ -553,7 +553,7 @@ describe('what the admin is told', () => {
     test('a FIRST part refused writes nothing, and its own line — naming the day — is what is shown', async () => {
         const line = 'Someone else has changed Mon 5 Oct since the page loaded, so nothing was saved. Reload the page to see the latest, then try again.';
         const fb = await failWith(Object.assign(new Error(line), { code: 'overrides/delete-refused', line }));
-        assert.equal(fb.textContent, '⚠ ' + line);
+        assert.equal(fb.textContent, `⚠ ${line}Reload the page`, 'the advice, then the button that does it');
     });
 
     test('a cache that never loaded says to retry the READ, not the save', async () => {
@@ -581,7 +581,7 @@ describe('what the admin is told', () => {
             '⚠ You were signed out before the rest of this booking was confirmed. Sign in again, then check Saved Changes.');
         _els = {};
         assert.equal((await failWith(Object.assign(new Error('held'), { code: UNCONFIRMED_CODE, partialCommit: true }))).textContent,
-            '⚠ ' + UNCONFIRMED_LINE, 'an earlier unconfirmed write is not a sign-out');
+            '⚠ ' + UNCONFIRMED_LINE + 'Reload the page', 'an earlier unconfirmed write is not a sign-out');
     });
 
     test('an unrecognised failure falls back to the connection message', async () => {
@@ -1102,7 +1102,7 @@ describe('L. days that already hold leave are counted apart from the new ones', 
         const { m, days } = /** @type {any} */ (run);
         book(m, days);
         assert.match(el('alPreview').innerHTML, /<strong>2 new days<\/strong> of Annual Leave/);
-        assert.match(el('alPreview').innerHTML, /\. Also: 3 already booked/);
+        assert.match(el('alPreview').innerHTML, /\. <span class="preview-also">Also: 3 already booked/);
         assert.doesNotMatch(el('alPreview').innerHTML, /<strong>5 days<\/strong>/);
     });
 
@@ -1469,7 +1469,7 @@ describe('P. the Spare line and the receipt say what the booking charges', () =>
     test('Wednesday to Saturday booked, Monday to Saturday booked again: the line\'s figure is the new days\', none', () => {
         const html = card(W.week[0], W.week[5], W.week.slice(2).map(leave));
         assert.match(html, /<strong>No days<\/strong>/, 'premise: the headline charges nothing');
-        assert.match(html, /Also: 4 already booked; 2 days recorded at no cost/);
+        assert.match(html, /Also: 4 already booked; <br>2 days recorded at no cost/);
         assert.ok(html.includes('A Spare week uses at most 4 days of annual leave, counting the days already booked that week, so the 2 new days use none.'), html);
         assert.doesNotMatch(html, /use 2 days/);
     });
@@ -2001,7 +2001,7 @@ describe('X. the leave card names Christmas, and says what each year pays for a 
 
     test('Christmas Day and Boxing Day are named, never called rest days, and leave nothing to record', () => {
         const html = card('2026-12-25', '2026-12-26', []);
-        assert.match(html, /<strong>No days<\/strong> of Annual Leave for .*\. Also: Christmas Day and Boxing Day, never counted$/);
+        assert.match(html, /<strong>No days<\/strong> of Annual Leave for .*\. <span class="preview-also">Also: Christmas Day and Boxing Day, never counted<\/span>$/);
         assert.equal(el('alSaveBtn').disabled, true);
     });
 

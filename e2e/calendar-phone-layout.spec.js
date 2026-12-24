@@ -667,7 +667,9 @@ for (const [width, k, held] of [[320, 1, false], [320, 1.5, false], [320, 1.75, 
 // "…" where they did not fit: 17 of 45 beside a day-prefixed night shift at 320px, 32 of 45 at 360px under 1.3× text. A
 // name that does not fit now takes a second line (index-team.css → .tv-onwith-name). Every name's drawn words are held
 // inside its own box; a night turn that starts the evening before puts the day's prefix on the chips beside them.
-for (const [width, k] of [[320, 1], [360, 1.3]]) {
+// AND NO SURNAME SPLITS INSIDE A WORD (design review, 24 Dec 2026): "F. Mohame / d" at 320px, "Atrakimavicien / e" at 412px under
+// 1.3× text. A box narrow for its text puts the hours under the name (index-loading.css, 23em).
+for (const [width, k] of [[320, 1], [360, 1.3], [412, 1.3], [320, 2], [412, 2]]) {
     test(`calendar: "Who’s on with me" names every colleague whole at ${width}px under ${k}× text`, async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
         await page.setViewportSize({ width, height: 800 });
@@ -688,10 +690,21 @@ for (const [width, k] of [[320, 1], [360, 1.3]]) {
                 return [...range.getClientRects()].some(r => r.right > box.right + 0.5 || r.left < box.left - 0.5)
                     || getComputedStyle(el).textOverflow === 'ellipsis';
             }).length;
-            return { names: names.length, cut };
+            const split = names.filter(el => {
+                const text = /** @type {Text} */ (el.firstChild);
+                return [...text.data.matchAll(/[^\s-]+/g)].some(m => {
+                    const word = document.createRange(); word.setStart(text, m.index); word.setEnd(text, m.index + m[0].length);
+                    return new Set([...word.getClientRects()].map(r => Math.round(r.top))).size > 1;
+                });
+            }).length;
+            const edge = card.getBoundingClientRect().right;
+            const over = [...card.querySelectorAll('.tv-onwith-shift, .tv-onwith-when')].filter(el => el.getBoundingClientRect().right > edge + 0.5).length;
+            return { names: names.length, cut, split, over };
         });
         expect(got.names, 'premise: the card lists colleagues').toBeGreaterThan(3);
         expect(got.cut, 'a colleague\'s name is cut or ends in "…"').toBe(0);
+        expect(got.split, 'a name breaks inside a word').toBe(0);
+        expect(got.over, 'a shift or its hours run off the card').toBe(0);
     });
 }
 

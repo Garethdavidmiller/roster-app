@@ -275,9 +275,9 @@
        lost to Satin's resting rule. The quiet acts' 7% navy to 12%; the navy acts to the darker navy; a white
        row to the sunken ground. A chosen source row keeps its look. */
     @media (hover: hover) and (pointer: fine) {
-        :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .fill-roster-btn--settled, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         .adj-sign-btn.negative:hover { background: color-mix(in oklab, var(--error-red) 14%, white); }
-        .fill-roster-btn:hover:not(:disabled) { background: var(--primary-blue-dark); }
+        .fill-roster-btn:not(.fill-roster-btn--settled):hover:not(:disabled) { background: var(--primary-blue-dark); }
         #prevBtn:hover:not(:disabled), #nextBtn:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
         :is(.hpp-mode-opt, .bp-mode-opt):not(:has(input:checked)):not(:has(input:disabled)):hover { background: var(--surface-sunken); }
         :is(.guide-footer-link a, .roster-view-link):hover { background: var(--surface-sunken); }

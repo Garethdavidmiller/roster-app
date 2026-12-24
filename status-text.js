@@ -78,6 +78,22 @@ export function setStatus(el, text) {
 }
 
 /**
+ * A message that tells the reader to reload carries the button that does it: an installed app has no reload control of
+ * its own. Call it after the words, in the task that wrote them; any other message is left as it is.
+ * @param {Element|null|undefined} el  the message's own box
+ * @param {() => void} [reload]
+ */
+export function offerReload(el, reload = () => window.location.reload()) {
+    if (!el || !/\breload the page\b/i.test(el.textContent ?? '')) return;
+    const btn = el.ownerDocument.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-action btn-secondary card-retry-btn';
+    btn.textContent = 'Reload the page';
+    btn.addEventListener('click', () => reload());
+    el.appendChild(btn);
+}
+
+/**
  * Write into a live region put on the page in THIS task, once the browser has drawn it empty: the next frame, where the
  * accessibility tree is brought up to date, then a task (see the header). Skipped when the region has left the page by
  * then: whatever replaced it says its own words. Without `requestAnimationFrame` (a Node test), a task alone.
