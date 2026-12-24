@@ -220,6 +220,17 @@ test('a rest day already holding a hidden absence is rewritten as before — not
     assert.deepEqual(absenceWrites(on(SAT, { type: 'sick', value: 'SICK' })), [FRI, SAT]);
 });
 
+test('a day the range never writes is not NAMED as left alone: a Sunday, a day before the start date, a recorded rest day', () => {
+    const SUN = '2026-10-11', RDW = { type: 'rdw', value: '07:00-15:00' };
+    const joiner = { ...Q, startDate: new Date(2026, 9, 12) };
+    assert.deepEqual(absenceHiddenDates({ dates: [SAT], memberObj: Q, ovByDate: on(SAT, RDW) }), [SAT], 'CONTROL');
+    for (const [why, who, date, rec] of /** @type {[string, any, string, any][]} */ ([
+        ['a Sunday', Q, SUN, RDW], ['before the start date', joiner, SAT, RDW], ['a rest day recorded', Q, SAT, { type: 'correction', value: 'RD' }]])) {
+        assert.deepEqual(absenceHiddenDates({ dates: [date], memberObj: who, ovByDate: on(date, rec) }), [], why);
+        assert.deepEqual(absenceWrites(on(date, rec), who, [date]), [], `${why}: and nothing is written there`);
+    }
+});
+
 test('annual leave is untouched: leave over a rest day\'s Rest Day Working is still written, and free', () => {
     assert.deepEqual(rangeWriteDates({ type: 'annual_leave', dates: [FRI, SAT], memberObj: Q, ovByDate: on(SAT, { type: 'rdw', value: '07:00-15:00' }) }), [FRI, SAT]);
 });
