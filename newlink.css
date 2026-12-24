@@ -215,6 +215,40 @@ body {
 .nl-weeks-one:not(.is-chosen) { display: none; }
 .nl-weeks-one:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-md); }
 
+/* ── The film ─ its face: the opening scene, and across its foot the caption card the film itself uses ── */
+.nl-film { padding: 0 var(--space-4) 8px; }
+.nl-film-box { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: clip; background: var(--surface-sunken); }
+.nl-film-box video { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.nl-film-play { position: absolute; inset: 0; display: flex; align-items: flex-end; width: 100%; padding: 10px; border: 0; border-radius: inherit; background: none; font-family: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.nl-film-play[hidden] { display: none; }
+.nl-film-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 14px 8px 8px; border-radius: 14px; background: var(--surface); color: var(--primary-blue); box-shadow: var(--shadow-2); transition: transform var(--dur-fast) var(--ease-standard); }
+.nl-film-play:active .nl-film-card { transform: scale(var(--press-scale)); }
+.nl-film-mark { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--primary-blue); }
+.nl-film-mark::before { content: ''; width: 14px; height: 16px; margin-left: 4px; background: white; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.nl-film-words { display: grid; min-width: 0; line-height: 1.3; }
+.nl-film-words b { font-size: var(--type-medium); font-weight: 700; letter-spacing: -0.01em; }
+.nl-film-words span { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
+.nl-film-play:focus-visible, .nl-film video:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+.nl-film > .note-box { margin: 8px 0 0; }
+/* THE FILM'S PARTS, a line and its stops: green gets better, orange gets harder (the two panels' colours below). */
+.nl-film { container: nl-film / inline-size; }
+.nl-line { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 4px 0 0; padding: 0; list-style: none; }
+.nl-stop { --k: var(--primary-blue); position: relative; display: grid; align-content: start; justify-items: center; width: 100%; height: 100%; min-height: 48px; padding: 24px 2px 2px; border: 0; background: none; color: var(--text-dark); font-family: inherit; font-size: var(--type-badge); font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; touch-action: manipulation; }
+.nl-stop--gain { --k: var(--green); color: var(--success-text); }
+.nl-stop--cost { --k: var(--orange); color: var(--orange-text); }
+.nl-stop::before { content: ''; position: absolute; top: 13px; left: 0; right: 0; height: 2px; background: var(--border-mid); }
+.nl-line > li:first-child .nl-stop::before { left: 50%; }
+.nl-line > li:last-child .nl-stop::before { right: 50%; }
+.nl-stop::after { content: ''; position: absolute; top: 8px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: white; box-shadow: inset 0 0 0 3px var(--k); transition: background-color var(--dur-fast) var(--ease-standard); }
+.nl-stop.is-reached::after { background: var(--k); }
+.nl-stop[aria-current] { font-weight: 700; }
+.nl-stop:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 10px; }
+/* Too narrow for six words side by side (a small phone, or a phone's larger text): two rows of three. */
+@container nl-film (max-width: 22em) { .nl-line { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Its captions, on the film's own caption-card colours in place of a browser's black strip. */
+.nl-film video::cue { font-family: var(--font-sans); font-weight: 600; color: var(--primary-blue); background: var(--surface); }
+@media print { .nl-film { display: none; } }
+
 /* ── The pack ─────────────────────────────────────────────────────────────────────────────────── */
 /* Each file a row to press, ending in its › (Satin, below). */
 /* `minmax(0, 1fr)`, never the implicit track (css-tokens.md → "A grid track is only as narrow as its widest child ALLOWS"):
@@ -260,10 +294,9 @@ body {
     .nl-lead, .nl-callout, .nl-gist, .nl-note, #nlHowList .nl-list { max-width: 72ch; }
     .nl-gists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
     .nl-gists li:nth-child(2) { border-top: none; padding-top: 0; }
-    /* The top card in two columns: when it starts and its three counts, then what the words mean. */
-    #nlStatus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; align-items: start; }
-    #nlStatus > * { grid-column: 1; }
-    #nlStatus > .nl-words { grid-column: 2; grid-row: 1 / span 2; }
+    /* The film, then beside it when the link starts, its counts and what the words mean. */
+    .nl-open:has(> .nl-film:not([hidden])) { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
+    .nl-open:has(> .nl-film:not([hidden])) > #nlStatus { padding-top: 0; }
     .nl-files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     /* Two cards side by side are one row: the link fills its cell, so a card whose name wraps no longer stands 56px
        beside a 42px neighbour, and the name balances its lines instead of leaving "page" alone on the second
@@ -458,6 +491,8 @@ body {
 .nl-list li::marker { color: var(--primary-blue); }
 .nl-common, .nl-differ-one { display: grid; gap: 8px; }
 .nl-side-h { margin: 0 0 6px; color: var(--ink); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
+.nl-why { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid color-mix(in oklab, var(--k) 34%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
+.nl-why strong { color: var(--ink); }
 .nl-side .nl-list li::marker { color: var(--ink); }
 .nl-differ-one:first-child { padding-top: 2px; }
 .nl-differ-one + .nl-differ-one { border-top: 1px solid var(--border-light); }

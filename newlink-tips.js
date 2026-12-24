@@ -31,6 +31,7 @@ export const CARD_TIPS = Object.freeze({
                 { icon: '🔁', html: 'A <strong>link</strong> is the set of weeks everyone works through in turn, one week each, then on to the next. The new link replaces today’s for colleagues on a normal CEA contract (not the bilingual contract).' },
                 { icon: '📋', html: `<strong>${WON}</strong> was chosen as the new link. The other two proposals on the shortlist are kept in a folded card, near the foot of the page.` },
                 { icon: '💬', html: `This page decides nothing: it shows the new link and what it changes. ${CONTACT}, ${CONTACT_ROLE}, is leading the change.` },
+                { icon: '🎬', html: 'The film’s voice is made by computer, from a recording in the <a href="https://datashare.ed.ac.uk/handle/10283/3443" target="_blank" rel="noopener noreferrer">VCTK Corpus</a>, University of Edinburgh (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>), changed to say these words.' },
             ] },
             { heading: 'Your own roster', items: [
                 { icon: '🗓️', html: 'Nothing here changes your roster or your calendar. Until the new link starts, you work today’s.' },

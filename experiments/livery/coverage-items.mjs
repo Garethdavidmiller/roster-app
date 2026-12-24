@@ -80,5 +80,6 @@ export const ITEMS = [
     ['selector-month-jump', 'Links Selector: tap the month', async p => { await selector(p); await tap(p, '.month-year'); }],
     ['selector-day', 'Links Selector: tap a day', async p => { await selector(p); await tap(p, '.calendar-day:not(.other-month)'); }],
     // ── New CEA Link ──
+    ['newlink-film', 'New CEA Link: the film, started from a stop', async p => { await newlink(p); await tap(p, '.nl-stop:nth-child(1), .nl-stop'); await wait(p, 2500); }],
     ['newlink-pdf', 'New CEA Link: a pack file', async p => { await newlink(p); await openSection(p, 'nlPackCard'); await wait(p); await tap(p, '#nlPackCard a, #nlPackCard button.nl-file, #nlPackCard .nl-pack-row'); await wait(p, 900); }],
 ];

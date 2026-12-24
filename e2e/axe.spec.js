@@ -779,14 +779,14 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
                 contentType: 'application/pdf', headers: { 'access-control-allow-origin': '*' } }));
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
-        await page.locator('#nlPackList a.nl-file').last().click();
+        await page.locator('#nlPackList a.nl-file[data-file]').last().click();
         await expect(page.locator('#pdfViewerSheet .pdf-viewer-page canvas').first()).toBeVisible({ timeout: 20_000 });
         let v = await scan(page);
         expect(v.length, report(v)).toBe(0);
         await page.locator('#pdfViewerClose').click();
         await expect(page.locator('#pdfViewer')).not.toHaveClass(/\bvisible\b/);
         fail = true;
-        await page.locator('#nlPackList a.nl-file').first().click();
+        await page.locator('#nlPackList a.nl-file[data-file]').first().click();
         await expect(page.locator('#pdfViewerRetry')).toBeVisible();
         v = await scan(page);
         expect(v.length, report(v)).toBe(0);
@@ -810,7 +810,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         });
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
-        await page.locator('#nlPackList a.nl-file').last().click();
+        await page.locator('#nlPackList a.nl-file[data-file]').last().click();
         await expect(page.locator('#pdfViewerSheet .pdf-viewer-page-retry').first()).toBeVisible({ timeout: 20_000 });
         await page.evaluate(() => { /** @type {any} */ (window).__drawFault = false; });
         const v = await scan(page);

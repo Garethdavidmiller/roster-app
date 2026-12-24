@@ -6,7 +6,7 @@
 //   Anything under docs/ or newlink-pack/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '30.88';
+const APP_VERSION = '30.89';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: assets, notification icons and URLs resolve against
@@ -506,6 +506,7 @@ const FONT_ASSETS = [
 // A notice's photo goes when its notice does; sw-asset-check fails on a listed file that has gone, and on a page
 // showing an unlisted one.
 const IMAGE_ASSETS = [
+    "./images/newlink-film.webp",
     "./images/notices/balcombe-street-full.webp",
     "./images/notices/great-central-1961.webp",
     "./images/notices/boston-place-2011.webp",
