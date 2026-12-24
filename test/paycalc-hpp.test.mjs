@@ -562,6 +562,8 @@ describe('which year the card leads with', () => {
 
     test('it HOLDS through the payslips after January, confirmed or not, within that January\'s own tax year', () => {
         for (let n = JAN.num + 1; n <= 48 + TY26.last; n++) assert.equal(lead(n), '2025/26', `p${n}`);
+        // …and never past it: from April 2027 the premium to ask about is the next one, not one paid a year ago.
+        assert.equal(lead(48 + TY26.last + 1), '2026/27');
     });
 
     test('the card asks it with the new-starter clamp and the joiner\'s "none"', () => {
@@ -628,6 +630,9 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
         _ls.set(ytdPayKey(TY25), '60000.00'); _ls.set(ytdSrcKey(TY25), '49');
         calcHPP();
         assert.match(_els.hppBasis.textContent, /^Rough estimate from your Year to Date pay up to your 13 March 2026 payslip/);
+        const pounds = (/** @type {string|undefined} */ s) => Number(s?.replace(/[£,]/g, ''));
+        const over = pounds(/payslip: (£[\d,.]+) above basic pay and London Allowance × 7\.69%/.exec(_els.hppBasis.textContent)?.[1]);
+        assert.ok(over > 0 && Math.abs(over * 4 / 52 - pounds(_els.hppAmount.textContent)) < 0.01, `£${over} above basic does not make ${_els.hppAmount.textContent}`);
         assert.ok(Number(_ls.get(hppEstKey(TY25))) > 0, 'and it is what the January payslip offers');
     });
 
@@ -643,9 +648,9 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
         assert.equal(_ls.get(hppEstKey(TY25)), whole, 'the figure the January payslip offers stands');
         _ls.set(ytdSrcKey(TY25), '46'); calcHPP();
         assert.equal(_els.hppModeYtd.checked, true, 'figures that cover ten payslips still beat hours on one');
-        for (let n = 37; n <= 46; n++) saveHours(n, { otH: 2, otM: 0 });
+        for (let n = 37; n <= 45; n++) saveHours(n, { otH: 2, otM: 0 });
         calcHPP();
-        assert.equal(_els.hppModeHours.checked, true, 'hours on eleven beat figures that cover ten');
+        assert.equal(_els.hppModeHours.checked, true, 'hours on ten are as good as figures that cover ten, and closer');
         _ls.set(ytdSrcKey(TY25), '49');
         for (let n = 37; n <= 49; n++) saveHours(n, { otH: 2, otM: 0 });
         calcHPP();
@@ -1754,10 +1759,10 @@ describe('a premium figure storage would not read is never written over or delet
     });
 
     // Last January's premium comes OUT of the Taxable Pay. Unread, it comes out as £0, and the figure is too high.
-    test('the premium inside the Taxable Pay unread: the higher figure without it is never stored', (t) => {
+    for (const [kind, keyOf] of /** @type {const} */ ([['confirmed', hppActualKey], ['estimated', hppEstKey]])) test(`the ${kind} premium inside the Taxable Pay unread: the higher figure without it is never stored`, (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: NOV10 });
         _viewPNum = 58;
-        const inside = hppActualKey({ label: '2024/25' });
+        const inside = keyOf({ label: '2024/25' });
         _ls.set(ytdPayKey(TY25), '60000.00'); _ls.set(ytdSrcKey(TY25), '49'); _ls.set(inside, '900.00');
         calcHPP();
         const right = _ls.get(hppEstKey(TY25));
