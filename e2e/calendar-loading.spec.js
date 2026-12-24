@@ -372,7 +372,8 @@ test('calendar: switching member while a month is loading still paints it when i
     await page.evaluate(() => {
         const sel = /** @type {HTMLSelectElement} */ (document.getElementById('teamMemberSelect'));
         const other = [...sel.options].find(o => o.value !== '' && o.value !== sel.value);
-        if (other) sel.value = other.value;
+        if (!other) throw new Error('nobody else on the picker to switch to');
+        sel.value = other.value;
         sel.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect(page.locator('.calendar-pending')).toHaveCount(0, { timeout: 8000 });
