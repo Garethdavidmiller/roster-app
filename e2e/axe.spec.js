@@ -20,6 +20,7 @@ import { drawerAsDialog } from './admin-helpers.js';
 import { alSheetFixture } from './al-sheet-fixture.js';
 import { SAVE_WORDS } from '../al-leave-words.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
+import { CALENDAR_NOTICES } from '../calendar-notice-list.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (the staff PIN, which opened it too from v20.12, was
@@ -60,9 +61,10 @@ const GLOBAL_WAIVERS = [];
 /**
  * Run axe against the current page state and return the violations, most-impactful first.
  * @param {import('@playwright/test').Page} page
- * @param {string[]} [pageWaivers]  extra rule ids to disable for this page only
+ * @param {{ pageWaivers?: string[], exclude?: string[], include?: string[] }} [opts]  `pageWaivers`: extra rule ids to disable
+ *   for this page only; `include`: selectors to scan alone, in place of the whole page
  */
-async function scan(page, { pageWaivers = [], exclude = [] } = {}) {
+async function scan(page, { pageWaivers = [], exclude = [], include = [] } = {}) {
     // ── NEVER SCAN THROUGH THE SPLASH (v21.35) ──────────────────────────────────────────────────
     //
     // The Calendar's splash is a full-screen navy panel with white text over whatever is underneath,
@@ -112,6 +114,7 @@ async function scan(page, { pageWaivers = [], exclude = [] } = {}) {
         .withTags(WCAG_TAGS)
         .disableRules([...GLOBAL_WAIVERS, ...pageWaivers]);
     for (const sel of exclude) builder = builder.exclude(sel);
+    for (const sel of include) builder = builder.include(sel);
     const results = await builder.analyze();
     return results.violations;
 }
@@ -186,8 +189,8 @@ async function faded(page) {
  * panel is paper (`--surface`, shared-cards.css), but the measurement stays, because what it refuses is still real:
  *   · a panel that is not opaque has nothing fixed to measure against — the page behind decides — and says so as a
  *     0:1 entry (a panel with its fill taken away passed the scan alone, mutation-checked);
- *   · a panel that wears a background IMAGE (a gradient back again, in any colour syntax) is refused the same way,
- *     rather than measured against its fill alone, which would say nothing about the lightest point of the image.
+ *   · a panel that wears a GRADIENT (the two seasonal notices) is measured against every colour in it, and the worst
+ *     is the answer; any other background image is refused the same way as a see-through panel.
  * @param {import('@playwright/test').Page} page
  * @param {string} panelSel  the opaque panel
  * @param {string} texts     the elements to measure, inside it
@@ -206,15 +209,19 @@ function contrastOnPanel(page, panelSel, texts) {
         const panel = /** @type {HTMLElement} */ (document.querySelector(sel));
         const cs = getComputedStyle(panel);
         if (rgba(cs.backgroundColor)[3] < 0.99) return [{ text: `${sel} is see-through — no panel to measure against`, ratio: 0 }];
-        if (cs.backgroundImage !== 'none') return [{ text: `${sel} wears a background image — measure its lightest point, not its fill`, ratio: 0 }];
+        const grounds = cs.backgroundImage === 'none' ? [cs.backgroundColor]
+            : /^linear-gradient\(/.test(cs.backgroundImage) ? cs.backgroundImage.match(/(?:rgba?|oklab|oklch|color)\([^)]*\)/g) ?? [] : [];
+        if (!grounds.length) return [{ text: `${sel} wears a background image — nothing to measure against`, ratio: 0 }];
         return [...panel.querySelectorAll(textSel)].map(el => {
-            let bg = rgba(cs.backgroundColor);
             const chain = [];
             for (let a = /** @type {Element|null} */ (el); a && a !== panel; a = a.parentElement) chain.unshift(a);
-            for (const a of chain) bg = over(rgba(getComputedStyle(a).backgroundColor), bg);
-            const fg = over(rgba(getComputedStyle(el).color), bg);
-            const [hi, lo] = [lum(fg), lum(bg)].sort((x, y) => y - x);
-            return { text: `${el.className} "${(el.textContent || '').trim()}"`, ratio: Math.round((hi + 0.05) / (lo + 0.05) * 100) / 100 };
+            const ratio = Math.min(...grounds.map(ground => {
+                let bg = rgba(ground);
+                for (const a of chain) bg = over(rgba(getComputedStyle(a).backgroundColor), bg);
+                const [hi, lo] = [lum(over(rgba(getComputedStyle(el).color), bg)), lum(bg)].sort((x, y) => y - x);
+                return (hi + 0.05) / (lo + 0.05);
+            }));
+            return { text: `${el.className} "${(el.textContent || '').trim()}"`, ratio: Math.round(ratio * 100) / 100 };
         });
     }, /** @type {[string, string]} */ ([panelSel, texts]));
 }
@@ -370,7 +377,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    // "WHO’S ON WITH ME" (27 Nov 2026): the gold button on the day panel's navy glass, and the "On with"
+    // "WHO’S ON WITH ME" (27 Nov 2026): the button on the day panel, and the "On with"
     // card above the week grid, each scanned the way a member reaches it.
     test('calendar — "Who’s on with me": the button on the day panel, and the card it opens', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
@@ -852,7 +859,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     // → SECTION_MODS) and the neutral one, because each is its own small coloured label. The panel is
     // tall enough at 1366×900 to show all eight unscrolled.
     // TWO HALVES. The scan rates the colours it can see; `contrastOnPanel` measures the labels, dates and
-    // bodies against the panel itself, and refuses a panel that is not opaque or wears a gradient — a
+    // bodies against the panel itself, and refuses a panel that is not opaque — a
     // panel with its fill taken away passed the scan alone (mutation-checked).
     test('App Notices open over a light page (admin)', async ({ page }) => {
         await page.setViewportSize({ width: 1366, height: 900 });
@@ -902,7 +909,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
 
     // ── EVERY PAGE'S ABOUT BADGE, NOT JUST THE CALENDAR'S (v25.12) ─────────────────────────────────
     //
-    // The scan above opens the Calendar's About panel, whose page badge is HIDDEN outside Team Week
+    // The Calendar's About panel (the next test) has its page badge HIDDEN outside Team Week
     // View — so the badge every other page shows in that panel had never been scanned, and two of
     // them were unreadable: brand gold on its own pale tint (Admin, 1.49:1) and bright orange on its
     // own (Operations, 1.93:1). Each is opened the way a member opens it, from the drawer's logo.
@@ -942,7 +949,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
 
     // ── EVERY STATE OF THE UPDATE PILL, NOT WHICHEVER ONE THE ENGINE HAPPENS TO PRODUCE (v23.95) ──
     //
-    // `#lightboxUpdateStatus` has three states and the scan above only ever saw one of them.
+    // `#lightboxUpdateStatus` has three states and one scan of the panel only ever saw one of them.
     // Which one is decided by whether `navigator.serviceWorker.getRegistration()` resolves, and
     // with service workers blocked the two engines disagree: Chromium resolves to null and shows
     // "Up to date", WebKit rejects and shows "Couldn't check for an update". So the error state
@@ -975,24 +982,16 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         }
     });
 
-    test('one-time notice open (calendar) — the state the other scans used to sample by accident', async ({ page }, info) => {
+    test('the install notice open (calendar) — the state the other scans used to sample by accident', async ({ page }, info) => {
         // A notice is the app's only overlay that opens on a TIMER rather than on a tap, which is
-        // what made it a race for everything else and why it needs its own scan: dark glass over a
-        // translucent card, every text colour an rgba white, so contrast here is decided by what is
-        // composited BEHIND it — the one arrangement in the app where a scan of some other page
-        // proves nothing at all.
-        //
-        // THE SUBJECT HAS MOVED FOUR TIMES, and the coverage is what matters rather than which notice
-        // carries it: `sign-in-2026`, then `backpay-2026` (v23.23), then `al-booking-2026` (v23.31),
-        // and at v24.91, when the leave reminder was retired early, `install-app-2026`. Same
-        // `.notice-lb-content` shell, same rgba-white text over the same glass — and the one badge no
-        // other notice wears, the neutral General chip with no section colour. Three consequences:
+        // what made it a race for everything else and why it is scanned here as a member meets it, over
+        // the month. Every other notice's card is the next test's; this one's words are written when it
+        // opens (install-notice.js), so only its real opening draws them. Three consequences:
         //   · Its audience is `'members'`, so this needs a NAMED identity (a session AND a restored
         //     Firebase user) — the file's default, re-seeded here with the calendar picked.
-        //   · It is offered only on a touch screen, so the desktop project has nothing to open. The
-        //     notices below are scanned on both.
+        //   · It is offered only on a touch screen, so the desktop project has nothing to open.
         //   · It runs 90 days from its 22 Oct 2026 posting, so the clock is pinned inside that life.
-        //     Move this to the next notice when it is deleted rather than deleting the scan.
+        //     It goes with the notice.
         //
         // The re-enable is registered AFTER the seeders, which set the same key themselves: init
         // scripts run in registration order and last write wins. Putting it first is how this test
@@ -1010,70 +1009,39 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    // THE TRAINS BADGE ON THE GLASS IS GONE (20 Dec 2026): the three timetable notices that wore it were retired past
-    // their ends, and the badge went with the Trains page. The Trains chip App Notices still draws for their records is
-    // scanned over a light page ("App Notices open over a light page", below).
-
-    test('the New link notice open (calendar) — the New link badge on the glass (v25.61)', async ({ page }) => {
-        // The teal New link badge under white type, a pairing no other notice carries (5.19:1 on paper — css-tokens.md;
-        // this is where it is measured on the glass). Members the page admits, 20–28 Dec 2026 (the preferred-week re-post),
-        // and on a phone only after the install notice: the seeders mark that one answered, so clearing this flag
-        // alone is the setup, on every project.
-        await page.clock.setFixedTime(new Date('2026-12-21T09:00:00Z'));
-        await seedMemberSession(page, 'G. Miller');   // the session, the identity and the calendar picked: all three
-        await clearNoticeFlags(page, ['myb_notice_newlink_week_2026_done']);
+    // EVERY NOTICE'S CARD, FROM THE LIST ITSELF (24 Dec 2026). Four notices were each scanned here under a title about
+    // "its badge on the glass", which the cards lost with Satin; the other fourteen, the two seasonal cards among them,
+    // were scanned by nothing. And axe never rated a card's posting date, nor one word on a seasonal card: it calls text over
+    // a gradient, or partly overlapped, "incomplete", which is not a violation. So each entry of CALENDAR_NOTICES is drawn
+    // by the app's own card, opened and scanned, and its words measured. A notice added to the list is held from that day.
+    test('every one-time notice\'s card: scanned, and its words readable on it (calendar)', async ({ page }) => {
+        test.slow();   // a scan for each of the list's cards
+        await seedMemberSession(page);
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
-        await expect(page.locator('#newlinkNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        const v = await scan(page, { exclude: ['.other-month'] });
-        expect(v.length, report(v)).toBe(0);
+        for (const { id } of CALENDAR_NOTICES) {
+            await page.evaluate(async (which) => {
+                const [{ CALENDAR_NOTICES: list }, { mountNoticeCard }, { createLightbox }] = await Promise.all(
+                    [import('./calendar-notice-list.js'), import('./notice-card.js'), import('./overlay.js')]);
+                const overlay = mountNoticeCard(/** @type {any} */ (list.find(n => n.id === which)));
+                const [content, closeBtn] = ['Content', 'Close'].map(part => /** @type {HTMLElement} */ (document.getElementById(which + part)));
+                createLightbox({ overlay, content, closeBtn }).open();
+            }, id);
+            await expect(page.locator(`#${id}Lb`)).toHaveClass(/\bopen\b/);
+            const v = await scan(page, { include: [`#${id}Lb`] });   // the card alone: the month behind it has its own scan
+            expect(v.length, `${id}: ${report(v)}`).toBe(0);
+            const measured = await contrastOnPanel(page, `#${id}Content`, '.lightbox-app-name, .notice-date, .notice-date *, .notice-badge, .notice-body, '
+                + '.notice-body *, .notice-photo-credit, .notice-photo-credit *, .notice-greeting, .notice-cta, .payslip-peek span');
+            expect(measured.length, `${id}: premise: its title and date, at least, were measured`).toBeGreaterThanOrEqual(2);
+            expect(measured.filter(m => m.ratio < 4.5), `${id}: words below 4.5:1 on the card`).toEqual([]);
+            await page.keyboard.press('Escape');
+            await expect(page.locator(`#${id}Lb`)).not.toHaveClass(/\bopen\b/);
+        }
     });
 
-    test('the Team View notice open (calendar) — the gold Calendar badge on the glass (owner, 27 Nov 2026)', async ({ page }) => {
-        // The one live notice wearing the Calendar's own gold badge, and the one whose button acts on this page. Members
-        // on the roster, from 27 November, last in the queue: the seeders mark every notice before it answered, so
-        // clearing this flag alone is the setup, on every project.
-        await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
-        await seedMemberSession(page, 'G. Miller');   // the session, the identity and the calendar picked: all three
-        await clearNoticeFlags(page, ['myb_notice_team_view_2026_done']);
-        await page.goto('/');
-        await expect(page.locator('.calendar-day').first()).toBeVisible();
-        await expect(page.locator('#teamNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        const v = await scan(page, { exclude: ['.other-month'] });
-        expect(v.length, report(v)).toBe(0);
-    });
-
-    test('the Links Selector notice open (calendar) — the sky-blue Links Selector badge on the glass (owner, 28 Nov 2026)', async ({ page }) => {
-        // The Links Selector pill's sky blue under white type, a pairing no other notice carries. Whoever the page admits,
-        // 28 November to 11 December, last in the queue: the seeders mark every notice before it answered, so clearing
-        // this flag alone is the setup, on every project.
-        await page.clock.setFixedTime(new Date('2026-11-30T09:00:00Z'));
-        await seedMemberSession(page, 'G. Miller');   // the session, the identity and the calendar picked: all three
-        await clearNoticeFlags(page, ['myb_notice_links_selector_2026_done']);
-        await page.goto('/');
-        await expect(page.locator('.calendar-day').first()).toBeVisible();
-        await expect(page.locator('#selectorNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        const v = await scan(page, { exclude: ['.other-month'] });
-        expect(v.length, report(v)).toBe(0);
-    });
-
-    test('the history notice open (calendar) — the sepia History badge, a photo, its credit and a link in its prose (owner, 2 Dec 2026)', async ({ page }) => {
-        // The first notice with a section of no page (📜 History, sepia under white type), a photo with alt text, a credit
-        // line of small links and a quiet link in its prose. Every member, 2 – 31 December, last in the queue: the seeders
-        // mark every notice before it answered, so clearing this flag alone is the setup, on every project.
-        await page.clock.setFixedTime(new Date('2026-12-03T09:00:00Z'));
-        await seedMemberSession(page, 'G. Miller');   // the session, the identity and the calendar picked: all three
-        await clearNoticeFlags(page, ['myb_notice_balcombe_street_2026_done']);
-        await page.goto('/');
-        await expect(page.locator('.calendar-day').first()).toBeVisible();
-        await expect(page.locator('#historyNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        const v = await scan(page, { exclude: ['.other-month'] });
-        expect(v.length, report(v)).toBe(0);
-    });
-
-    test('a notice photo shown whole, and App Notices with "Read in full" (calendar) — the photo button, the viewer and the gold buttons (owner, 4 Dec 2026)', async ({ page }) => {
+    test('a notice photo shown whole, and App Notices with "Read in full" (calendar) — the photo button, the viewer and the archive (owner, 4 Dec 2026)', async ({ page }) => {
         // The photo is a button holding an image (its name: words for a screen reader, then the photo's alt); the viewer
-        // is a dialog of a photo and a credit of links on the dimmed ground; App Notices gains a gold button per card.
+        // is a dialog of a photo and a credit of links on the dimmed ground; App Notices gains a button per card.
         await page.clock.setFixedTime(new Date('2026-12-05T09:00:00Z'));
         await seedMemberSession(page, 'G. Miller');   // the session, the identity and the calendar picked: all three
         await clearNoticeFlags(page, ['myb_notice_great_central_2026_done']);
@@ -1098,8 +1066,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
 
     test('the Holiday Pay Premium notice open (pay) — the Pay page\'s own notice, on its own page (v26.22)', async ({ page }) => {
         // Every Pay page notice is suppressed in this suite, so none had been scanned on the page it opens
-        // over: the green Pay badge was measured on the Calendar's glass (by the Year to Date scan, since retired), never
-        // over the calculator. Members with a 2025/26 payslip, 23 December to 15 January (the Year to Date notice it
+        // over. Members with a 2025/26 payslip, 23 December to 15 January (the Year to Date notice it
         // followed was retired on 20 Dec 2026): the seeders mark it answered, so clearing this flag alone is the setup.
         await page.clock.setFixedTime(new Date('2026-12-28T09:00:00Z'));
         await seedSession(page);
@@ -1113,10 +1080,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    // The install strip carries the app's only text colours composited over a TRANSLUCENT white
-    // overlay on the navy canvas — `--on-navy-raised` under an rgba white body and a fainter rgba
-    // white steps line. Contrast there is decided by what is behind it, so no other page's scan
-    // proves anything about it, and it is `display:none` in every other state this file visits.
+    // The install strip above the month, which most scans in this file never draw.
     // Both variants get a scan: the button branch and the instruction branch are different markup.
     for (const [name, ios] of /** @type {Array<[string, boolean]>} */ ([['button', false], ['instructions', true]])) {
         test(`install strip, ${name} variant (calendar)`, async ({ page }) => {
