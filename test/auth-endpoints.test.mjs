@@ -409,6 +409,7 @@ function build({
         // a test's "nobody has an account yet" is what the endpoint sees.
         getUsers: async (identifiers) => {
             if (authFail.getUsers) throw new Error(authFail.getUsers);
+            if (identifiers.some((i) => i.email === authFail.notYetListed)) return { users: [], notFound: identifiers };
             return { users: identifiers.filter((i) => users.has(i.email)).map((i) => users.get(i.email)),
                 notFound: identifiers.filter((i) => !users.has(i.email)) };
         },
@@ -1854,9 +1855,10 @@ describe('setupRosterAuth stamps a NEW account before creating it', () => {
         const kept = { uid: uidFor(MEMBER), email: emailFor(MEMBER), displayName: MEMBER, disabled: false,
             customClaims: { name: MEMBER, member: MEMBER } };
         const setAt = { toMillis: () => NOW - 86_400_000 };
-        const { eps, stamps, db } = build({ existingUsers: [kept], seed: { passwordStatus: { [MEMBER]: { passwordSetAt: setAt } } } });
+        const { eps, stamps, db, authOps } = build({ existingUsers: [kept], seed: { passwordStatus: { [MEMBER]: { passwordSetAt: setAt } } } });
         const out = await call(eps.setupRosterAuth, asAdmin({}));
         assert.ok(out.body.skipped.includes(MEMBER), 'fixture check: adopted as it stands');
+        assert.equal(createOf(authOps, MEMBER), -1, 'an account just found was asked for again');
         assert.deepEqual(stamps.filter((s) => s.member === MEMBER), [], 'an existing account was stamped');
         assert.deepEqual(db._dump('passwordStatus')[MEMBER], { passwordSetAt: setAt }, 'their own password is still theirs');
     });
@@ -1869,6 +1871,15 @@ describe('setupRosterAuth stamps a NEW account before creating it', () => {
         assert.ok(!out.body.created.includes(MEMBER));
         assert.ok(out.body.failed.some((f) => f.startsWith(`${MEMBER} (stamp-failed`) && /no account was created/.test(f)),
             out.body.failed.join(' | '));
+    });
+
+    test('an account made since the look-up is taken on, not reported as a failure', async () => {
+        const made = { uid: uidFor(MEMBER), email: emailFor(MEMBER), displayName: MEMBER, disabled: false,
+            customClaims: { name: MEMBER, member: MEMBER } };
+        const { eps } = build({ existingUsers: [made], authFail: { notYetListed: emailFor(MEMBER) } });
+        const out = await call(eps.setupRosterAuth, asAdmin({}));
+        assert.ok(out.body.skipped.includes(MEMBER), JSON.stringify(out.body));
+        assert.deepEqual(out.body.failed, []);
     });
 
     test('a look-up that fails creates nothing either', async () => {
