@@ -7,11 +7,7 @@
  * place somebody had seen go wrong, so nothing looked at the rest. This asks every page the same question; a page or a
  * guide joins it from scripts/app-pages.mjs by itself. Each state is asked at the normal size first, so a finding is the
  * larger text's. Operations' leave dates, which need records, are asked in operations-line-move.spec.js.
- *
- * NOT SURVEYED AT 2×, because it fails today: the roster review's "Couldn't read" tag, over the note beside it (so the review
- * is asked at 1.5×, where it is clear). NOR AT ALL: Admin's "Apply to multiple days" opened, where "Mon–Fri", "Working days" and "All 7"
- * overlap, and a pay cut-off's ✂️ over the time beside it in the week grid. Add all three with their fixes; until then Admin
- * is asked on a set week with no cut-off in it (`ADMIN_WEEK`), or this fails by the calendar, one week in four.
+ * Admin is asked on a set week, one with a pay cut-off in it, whose ✂️ was once drawn over the time beside it.
  */
 import { test, expect } from './fixtures.js';
 import { crowdedText, isTouchProject, mountNotices, openRosterReview, scaleText, seedCalendarMember, seedSession, stubUsageReads, waitForPageSettled, atRest } from './helpers.js';
@@ -19,9 +15,9 @@ import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { CONFIG, isCutoffDate } from '../roster-data.js';
 import { sundayOf } from '../date-format.js';
 
-test('premise: the set week holds no pay cut-off', () => {
+test('premise: the set week holds a pay cut-off', () => {
     const sunday = new Date(`${sundayOf(ADMIN_WEEK)}T12:00:00`);
-    for (let i = 0; i < 7; i++) expect(isCutoffDate(new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + i))).toBe(false);
+    expect([0, 1, 2, 3, 4, 5, 6].some(i => isCutoffDate(new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + i)))).toBe(true);
 });
 
 test.beforeEach(async ({ page, browserName }, info) => {
@@ -30,19 +26,18 @@ test.beforeEach(async ({ page, browserName }, info) => {
     await stubUsageReads(page);
 });
 
-/** A day in a week with no pay cut-off (the header). */
-const ADMIN_WEEK = '2026-10-21';
+/** A day in a week with a pay cut-off (the header). */
+const ADMIN_WEEK = '2027-01-07';
 
-/** Nothing crowded at the normal size, and nothing at twice it. @param {import('@playwright/test').Page} page @param {string} what @param {string} [root]
- *  @param {number} [k] a smaller step up, only for a state the header names */
-async function readable(page, what, root, k = 2) {
+/** Nothing crowded at the normal size, and nothing at twice it. @param {import('@playwright/test').Page} page @param {string} what @param {string} [root] */
+async function readable(page, what, root) {
     await atRest(page);
     expect(await crowdedText(page, root), `premise: ${what} reads at the normal size`).toEqual([]);
-    await scaleText(page, k);
+    await scaleText(page, 2);
     await atRest(page);
-    expect(await crowdedText(page, root), `${what} at ${k}× text`).toEqual([]);
+    expect(await crowdedText(page, root), `${what} at 2× text`).toEqual([]);
     // …and nothing without words is wider than the phone either: a hidden field once was, and the whole page slid sideways.
-    expect(await page.evaluate(() => document.scrollingElement?.scrollWidth), `${what} at ${k}× text is no wider than the phone`).toBe(360);
+    expect(await page.evaluate(() => document.scrollingElement?.scrollWidth), `${what} at 2× text is no wider than the phone`).toBe(360);
 }
 /** Every section and fold of a page, open. @param {import('@playwright/test').Page} page */
 const openAll = (page) => page.evaluate(() => {
@@ -55,6 +50,7 @@ for (const p of [...APP_PAGES, ...GUIDE_PAGES]) {
         if (p.url === '/') await seedCalendarMember(page); else await seedSession(page, CONFIG.ADMIN_NAMES[0]);
         await page.goto(p.file === 'admin.html' ? `${p.url}?date=${ADMIN_WEEK}` : p.url);
         if (p.file === 'admin.html') await expect(page.locator(`.day-row[data-date="${ADMIN_WEEK}"]`), 'the set week is drawn').toBeVisible();
+        if (p.file === 'admin.html') await page.locator('#bulkBarToggle').click();
         if (GUIDE_PAGES.some(g => g.file === p.file)) await page.evaluate(() => document.fonts.ready);
         else await waitForPageSettled(page);
         await openAll(page);
@@ -84,7 +80,7 @@ test('larger text: signing in, the roster upload\'s review, and the Links Select
     await readable(page, 'the sign-in card');
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await openRosterReview(page);
-    await readable(page, 'the roster review', undefined, 1.5);
+    await readable(page, 'the roster review');
     await page.goto('/links-selector.html?line=2&view=mine');
     await expect(page.locator('.cmp-table')).toBeVisible();
     await readable(page, 'With mine');

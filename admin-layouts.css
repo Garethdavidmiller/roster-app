@@ -91,6 +91,10 @@
             .bulk-type-group::after { content: ''; flex-basis: 100%; height: 4px; order: 1; }
             .bulk-type-group .type-pill-btn:nth-child(n+4) { order: 2; }
         }
+        /* Larger text: the three day buttons stand one under another, where side by side their words overlapped. */
+        @container bulkbar (max-width: 13em) {
+            .bulk-select-group { grid-template-columns: 1fr; }
+        }
 
         /* ---- Unsaved changes confirmation banner ---- */
         #unsavedBanner {

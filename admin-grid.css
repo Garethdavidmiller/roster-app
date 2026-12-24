@@ -81,7 +81,7 @@
             color: var(--text-light);
             font-size: var(--type-badge);
             display: grid;
-            grid-template-columns: 32px 1fr var(--wg-base-col);
+            grid-template-columns: 32px 1fr minmax(var(--wg-base-col), max-content);
             gap: 8px;
             background: transparent;
             font-weight: 600;
@@ -101,7 +101,7 @@
             background: white;
             box-shadow: inset 0 0 0 1px var(--border-light);
             display: grid;
-            grid-template-columns: 32px 1fr var(--wg-base-col);
+            grid-template-columns: 32px 1fr minmax(var(--wg-base-col), max-content);
             gap: 8px;
             align-items: center;
             transition: background var(--dur-fast) var(--ease-standard),

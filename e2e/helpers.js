@@ -934,7 +934,7 @@ export function crowdedText(page, root = 'body') {
             if (clip) {
                 const c = clip.getBoundingClientRect(), cs = getComputedStyle(clip);
                 if (c.width <= 2 || c.height <= 2) continue;
-                if (cs.textOverflow !== 'ellipsis' && boxes.some(r => r.right > c.right + 1.5 || r.left < c.left - 1.5
+                if (cs.textOverflow !== 'ellipsis' && boxes.some(r => r.right > c.right + 0.5 || r.left < c.left - 0.5
                     || (cs.webkitLineClamp === 'none' && r.bottom > c.bottom + r.height * 0.35))) out.push(`CUT ${say}`);
             }
             if (!sideways && boxes.some(r => r.right > vw + 1 || r.left < -1)) out.push(`OFF ${say}`);
