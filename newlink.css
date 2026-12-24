@@ -622,7 +622,7 @@ body[data-app-page="newlink"] .nl-count--cover { background: color-mix(in oklab,
 .nl-change-was { color: var(--text-mid); font-weight: 400; }
 .nl-change-note { flex: 0 0 100%; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
 .nl-times { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
-.nl-time { padding: 0 7px; line-height: 20px; border-radius: 7px; background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; font-variant-numeric: tabular-nums; }
+.nl-time { padding: 0 7px; line-height: max(20px, 1.25em); border-radius: 7px; background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; font-variant-numeric: tabular-nums; }
 .nl-fig th[scope="row"] { padding: 8px 8px 8px 4px; border-bottom: 1px solid var(--border-light); color: var(--text-dark); font-size: var(--type-label); font-weight: 600; line-height: 1.4; text-align: left; }
 .nl-fig td { padding: 8px 4px; border-bottom: 1px solid var(--border-light); color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; line-height: 1.3; text-align: center; }
 .nl-fig td.nl-today { color: var(--text-mid); font-weight: 400; }

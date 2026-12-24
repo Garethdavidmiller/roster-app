@@ -205,6 +205,8 @@ body.selector-year-active .selector-marker-key { display: none; }
     .yr-title { font-size: var(--type-title); letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue); }
     .calendar-day.selector-blank .day-number { color: var(--text-light); }
     .legend-color.selector-blank-key { background: transparent; border: 1px dashed var(--border-mid); }
+    #selectorLegendBlank { flex-shrink: 1; }
+    #selectorLegendBlank .legend-text { white-space: normal; }   /* the key's longest words: at Android's largest text one line ran past a 360px phone */
     .calendar-day.selector-was[data-kind="early"] { border-color: color-mix(in oklab, var(--orange) 62%, white); }
     .calendar-day.selector-was[data-kind="late"] { border-color: color-mix(in oklab, var(--blue-sky) 62%, white); }
     .calendar-day.selector-was[data-kind="night"] { border-color: color-mix(in oklab, var(--night) 62%, white); }

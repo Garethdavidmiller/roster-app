@@ -315,7 +315,9 @@
     .calendar-container { padding: 6px 12px 14px; border-top: 1px solid var(--border-light); }
     .legend { border-top: 1px solid var(--border-light); border-radius: 0 0 var(--radius-panel) var(--radius-panel); padding: 10px 14px 12px; }
     #navRow { display: flex; align-items: center; gap: 10px; width: 100%; }
-    body.roster-page .controls .fieldpick, body.roster-page .controls select { width: fit-content !important; min-width: 0; max-width: 100%; height: 40px; padding: 0 28px 0 2px; background-color: transparent; border: 0; box-shadow: none; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.015em; color: var(--primary-blue); text-align: left; justify-content: flex-start; background-position: right 8px center; }
+    /* Never the hidden value holder (`.fieldpick-native`): this outranks its 1px, and at its widest option's width it made the
+       Links Selector's page 27px wider than a phone under Android's largest text, pushing "With mine" off the bar's end. */
+    body.roster-page .controls .fieldpick, body.roster-page .controls select:not(.fieldpick-native) { width: fit-content !important; min-width: 0; max-width: 100%; height: 40px; padding: 0 28px 0 2px; background-color: transparent; border: 0; box-shadow: none; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.015em; color: var(--primary-blue); text-align: left; justify-content: flex-start; background-position: right 8px center; }
     body.roster-page .controls .fieldpick { justify-items: start; align-content: center; background-image: none; padding-right: 4px; }
     .controls .fieldpick .fieldpick-face { text-align: left; line-height: 1.2; }
     .controls .fieldpick .fieldpick-face::after { content: ''; display: inline-block; width: 0.8em; height: 0.8em; margin-left: 7px; vertical-align: 0.05em; background: var(--caret-chevron) no-repeat center / contain; }
@@ -430,7 +432,7 @@
     body[data-app-page="calendar"] .calendar-header > .sp-title > .month-year, body[data-app-page="calendar"] .calendar-header > .sp-title > .week-info { grid-column: 2; grid-row: 1; justify-self: center; min-width: 0; }
     .calendar-header > .sp-title > .sp-sub { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
     body[data-app-page="calendar"] .calendar-header > #prevMonth, body[data-app-page="calendar"] .calendar-header > #nextMonth, body[data-app-page="calendar"] .calendar-header > .sp-ghost { grid-row: 1; }
-    .calendar-header > .sync-chip { grid-row: 3; grid-column: 1 / -1; justify-self: center; margin: 2px 0 0; position: relative; display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border: 0; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; white-space: nowrap; text-decoration: none; }
+    .calendar-header > .sync-chip { grid-row: 3; grid-column: 1 / -1; justify-self: center; margin: 2px 0 0; position: relative; display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border: 0; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; text-wrap: balance; text-decoration: none; }   /* it wraps where larger text cannot hold it on a line: a phone's edge cut "try again" */
     .calendar-header .sp-sub.sp-stack { flex-direction: column; gap: 0; }
     .calendar-header .sp-sub.sp-stack .sp-dot { display: none; }
     @media screen and (min-width: 768px) and (min-height: 501px), screen and (min-width: 1024px) {

@@ -128,9 +128,10 @@
 .al-sheet-days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 /* A day: its date with what the sheet says after it, as ONE run of text, then what the app has. Inline,
    so a long sheet note wraps back under the date; as flex items it wrapped into a narrow column beside
-   it, and no two rows lined up on a phone. Satin draws the day as a tile in its kind's colour (the end of
+   it, and no two rows lined up on a phone. The date is an inline block: whole on a line, wrapping inside itself only where larger
+   text leaves a pair of days ("Tue 16 Feb and Wed 17 Feb") no line that holds it. Satin draws the day as a tile in its kind's colour (the end of
    operations-reports.css); agreement and the carried-over days stay plain paper. */
-.al-sheet-date { white-space: nowrap; font-size: var(--type-label); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primary-blue); }
+.al-sheet-date { display: inline-block; font-size: var(--type-label); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primary-blue); }
 .al-sheet-sheet { margin-left: 8px; font-size: var(--type-small); color: var(--text-mid); }
 .al-sheet-app { display: block; margin-top: 2px; font-size: var(--type-label); color: var(--text-dark); }
 /* Whether a Save takes an app-only day away (al-leave-words.js → REMOVAL_WORDS). The one it removes

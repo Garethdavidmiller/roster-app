@@ -8,7 +8,7 @@
  * calendar-access.spec.js.
  */
 import { test, expect } from './fixtures.js';
-import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession } from './helpers.js';
+import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, scaleText } from './helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
@@ -152,6 +152,24 @@ test('calendar: over a PAINTED grid the sync chip still shows — it is the only
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     await expect(page.locator('.calendar-pending')).toHaveCount(0);
     await expect(page.locator('.sync-chip')).toBeVisible();
+});
+
+test('calendar: under 2× text the failed chip says all its words on a 360px phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await seedMember(page);
+    await page.addInitScript(() => {
+        const d = new Date();
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-15`;
+        localStorage.setItem('myb_cal_whole_months', JSON.stringify([iso.slice(0, 7)]));   // read whole on an earlier open
+        window.__E2E = Object.assign(window.__E2E || {}, { failGetDocs: true, cacheDocs: [{ id: 'x', memberName: 'G. Miller', date: iso, type: 'rdw', value: '09:00-17:00' }] });
+    });
+    await page.goto('/');
+    const chip = page.locator('.sync-chip-error');
+    await expect(chip).toBeVisible();
+    await scaleText(page, 2);
+    const box = await chip.boundingBox();
+    expect(box?.x ?? -1, 'its left end is on the screen').toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 999), 'and its right, where "try again" is').toBeLessThanOrEqual(360);
 });
 
 // Every "today" on the page is read at render time and nothing re-rendered by itself, so a Calendar
