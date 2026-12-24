@@ -30,6 +30,8 @@ const ROOT = fileURLToPath(REPO_ROOT_URL);
 const SW_SRC = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
 const ORIGIN = 'https://myb-roster.web.app';
 const SCOPE = `${ORIGIN}/`;
+/** An install below the origin's root, as at the Pages mirror, whose bare origin is a different, empty site. */
+const SUB_PATH = 'https://garethdavidmiller.github.io/roster-app/';
 // THE WORKER'S WAIT FOR AN ANSWER IS HELD, NOT RACED (test audit, Dec 2026). The worker asks the page "busy?" over a
 // port and gives up after a wait. Run in real time, that wait raced the port's reply: sped up to 25 ms it lost on a
 // loaded machine (an earlier false red), and at its full 500 ms it still lost when the machine was loaded harder —
@@ -40,9 +42,10 @@ const SCOPE = `${ORIGIN}/`;
 
 /**
  * Boot the worker and tap one notification.
- * @param {{ windows: Array<{ answer?: 'busy'|'idle'|'silent' }>, url: string }} o
+ * @param {{ windows: Array<{ answer?: 'busy'|'idle'|'silent' }>, url: string, scope?: string }} o
  */
 async function tap(o) {
+    const scope = o.scope ?? SCOPE;
     /** @type {Record<string, Function>} */
     const listeners = {};
     const opened = /** @type {string[]} */ ([]);
@@ -52,7 +55,7 @@ async function tap(o) {
     const wins = o.windows.map(w => {
         const rec = { navigated: /** @type {string[]} */ ([]), messages: /** @type {any[]} */ ([]) };
         const client = {
-            url: `${SCOPE}admin.html`,
+            url: `${scope}admin.html`,
             focus: async () => client,
             navigate: async (/** @type {string} */ u) => { rec.navigated.push(u); return client; },
             postMessage(/** @type {any} */ msg, /** @type {any[]} */ ports) {
@@ -71,7 +74,7 @@ async function tap(o) {
     };
     const ctx = {
         self: {
-            registration: { scope: SCOPE, navigationPreload: null, showNotification: async () => {} },
+            registration: { scope, navigationPreload: null, showNotification: async () => {} },
             location: { origin: ORIGIN },
             addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { listeners[t] = fn; },
             skipWaiting() {}, clients,
@@ -138,19 +141,18 @@ describe('a notification tap never takes away unsaved work', () => {
 
 // ── THE PUSH ITSELF (test audit, Dec 2026) ───────────────────────────────────────────────────────
 // Nothing ran the worker's `push` listener: the payload had its tests (push-notices.test.mjs), the tap had the ones
-// above, and the step between them — what a payload is SHOWN as — had a reading of the source for two image paths
-// (sw-asset-check.test.mjs) and nothing else. The tag could stop being the payload's, `renotify` could go, and every
-// lane stayed green. So: the payload the SERVER's own builder makes, handed to the real listener, and what the
-// worker asks the browser to show.
+// above, and the step between them — what a payload is SHOWN as — had nothing that ran it. So: the payload the
+// SERVER's own builder makes, handed to the real listener, and what the worker asks the browser to show. The OS draws
+// it, so a wrong picture is visible nowhere else.
 const require = createRequire(REPO_ROOT_URL);
 const { buildPushPayload, NOTIFICATION_FEATURES } = require('./functions/push-notices.js');
 
 /**
  * Boot the worker and deliver one push. `data` is the event's data (`undefined`: a push with none).
- * @param {{ json: () => any }} [data]
+ * @param {{ json: () => any }} [data] @param {string} [scope]
  * @returns {Promise<Array<{ title: string, options: any }>>} every notification the worker asked for
  */
-async function push(data) {
+async function push(data, scope = SCOPE) {
     /** @type {Record<string, Function>} */
     const listeners = {};
     /** @type {Array<{ title: string, options: any }>} */
@@ -158,7 +160,7 @@ async function push(data) {
     const clients = { matchAll: async () => [], openWindow: async () => null, claim: async () => {} };
     const ctx = {
         self: {
-            registration: { scope: SCOPE, navigationPreload: null,
+            registration: { scope, navigationPreload: null,
                 showNotification: async (/** @type {string} */ title, /** @type {any} */ options) => { shown.push({ title, options }); } },
             location: { origin: ORIGIN },
             addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { listeners[t] = fn; },
@@ -202,6 +204,11 @@ describe('a push is shown as the server built it', () => {
         }
     });
 
+    test('the two images are looked up under the install, never at the bare origin', async () => {
+        const [{ options }] = await push({ json: () => ({ title: 'T', body: 'B', tag: 'huddle' }) }, SUB_PATH);
+        assert.deepEqual([options.icon, options.badge], [`${SUB_PATH}icon-v2-192.png`, `${SUB_PATH}icon-v2-badge.png`]);
+    });
+
     test('a push with no data, or data that cannot be read, still shows a notice — and never as a Huddle', async () => {
         for (const [what, data] of /** @type {Array<[string, any]>} */ ([['no data', undefined], ['unreadable data', { json: () => { throw new SyntaxError('not JSON'); } }]])) {
             const shown = await push(data);
@@ -219,9 +226,9 @@ describe('the url is the worker\'s, not the payload\'s', () => {
     test('no open window → a new one, re-based onto this scope', async () => {
         const { opened } = await tap({ windows: [], url: 'https://elsewhere.example/paycalc.html' });
         assert.deepEqual(opened, [`${SCOPE}paycalc.html`]);
-        // A push names the main address; a mirror install lands on ITS page.
-        const { opened: settings } = await tap({ windows: [], url: 'https://myb-roster.web.app/settings.html' });
-        assert.deepEqual(settings, [`${SCOPE}settings.html`]);
+        // A push names the main address; an install below another origin's root lands on ITS page.
+        const { opened: settings } = await tap({ windows: [], url: 'https://myb-roster.web.app/settings.html', scope: SUB_PATH });
+        assert.deepEqual(settings, [`${SUB_PATH}settings.html`]);
     });
 
     test('a page not on the allowlist lands on the app root', async () => {
