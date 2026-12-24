@@ -298,7 +298,7 @@ a token.
   the week note dropped beneath the widest month at 375px); the Calendar's header 22px, 20px on a phone
   (18px under 360px, 16px on its side); every page's header title 20px (15px to 480px, 22px from 768px);
   the day panel's shift line 21px (17.5px under 360px); the leave panel's title 20px; About's name
-  `--type-xl` (22px under 360px). **Measured and left:** card titles (above), the overlay title role
+  `--type-large`. **Measured and left:** card titles (above), the overlay title role
   (`.tips-lb-title`, notices, dialogs — a notice title wrapped at 20px) and the
   guides' 17px header title (two lines at 18px, 320 and 390px).
 

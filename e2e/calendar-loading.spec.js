@@ -506,3 +506,26 @@ test('calendar: a later month answered from the cache says so, and Try again re-
     await expect(page.locator('.calendar-stale-note')).toHaveCount(0);
     await expect(page.locator('.calendar-day').first()).toBeVisible();
 });
+
+test('calendar: under 2× text on a 360px phone Team View keeps its ?, and About\'s lines are never drawn over each other', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await seedCalendarMember(page);
+    await page.goto('/');
+    await page.locator('#teamViewBtn').click();
+    await expect(page.locator('#teamHelpBtn')).toBeVisible();
+    await scaleText(page, 2);
+    const help = await page.locator('#teamHelpBtn').boundingBox();
+    expect((help?.x ?? 999) + (help?.width ?? 0), 'the ? is on the screen').toBeLessThanOrEqual(360);
+    await page.locator('#teamViewBtn').click();
+    await page.locator('.header img').click();
+    await expect(page.locator('#iconLightbox')).toHaveClass(/visible/);
+    const lines = await page.evaluate(() => {
+        const text = document.createRange(), btn = /** @type {HTMLElement} */ (document.getElementById('lightboxPrintBtn'));
+        text.selectNodeContents(/** @type {Node} */ (btn.lastChild));
+        const status = /** @type {HTMLElement} */ (document.querySelector('.lightbox-status'));
+        return { name: text.getBoundingClientRect().bottom, hint: /** @type {HTMLElement} */ (document.getElementById('lightboxPrintHint')).getBoundingClientRect().top,
+            squeezed: status.scrollHeight - status.clientHeight };
+    });
+    expect(lines.hint, 'the hint starts under the last line of "Print this calendar"').toBeGreaterThanOrEqual(lines.name - 1);
+    expect(lines.squeezed, 'a panel taller than the phone scrolls: it never squeezes a line').toBeLessThanOrEqual(1);
+});
