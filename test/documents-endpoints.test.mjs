@@ -323,14 +323,18 @@ function build({ seed = {}, objects = [], keys = {}, maxFileBytes = 20 * 1024 * 
         getUserByEmail: rosterAccounts(),
     }) });
     stub(storagePath, { getStorage: () => ({ bucket: () => stFake.bucket }) });
+    // A send before the keys are set fails in production, inside a catch — so here it fails too, and is not recorded.
+    let keysSet = false;
+    const needsKeys = () => { if (!keysSet) throw new Error('No VAPID keys: setupWebPush was not called first'); };
     stub(pushPath, {
-        setupWebPush: () => {},
+        setupWebPush: (/** @type {{ value: () => string }} */ priv, /** @type {string} */ pub) => { keysSet = priv.value() === 'vapid-private' && pub === 'vapid-public'; },
         // Answers as the real one does (26 Nov 2026): how many subscriptions accepted — one, here.
-        fanOutPush: async (/** @type {any} */ payload, /** @type {string} */ tag) => { sends.push({ payload, tag }); return 1; },
+        fanOutPush: async (/** @type {any} */ payload, /** @type {string} */ tag) => { needsKeys(); sends.push({ payload, tag }); return 1; },
         // Recorded APART from the broadcasts. The documents are broadcasts and the pay reminder is
         // targeted (owner decision, 10 Nov 2026), so a handler on the wrong sender shows up as a
         // send in the wrong array — never as the right count in the right one.
         sendTargetedPush: async (/** @type {any} */ payload, /** @type {string[]} */ uids, /** @type {string} */ tag) => {
+            needsKeys();
             targeted.push({ payload, uids, tag });
             return uids.length;
         },
@@ -497,6 +501,10 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
         assert.equal(doc.storagePath, b.saved[0].path);
         assert.ok(doc.storageUrl.includes(encodeURIComponent(doc.storagePath)));
         assert.equal(out.body.storageUrl, doc.storageUrl);
+        // The link opens the file only while the file carries its key: without one, every tap is a refusal.
+        const key = new URL(doc.storageUrl).searchParams.get('token');
+        assert.ok(key, 'the stored link has no key');
+        assert.equal(b.meta.get(doc.storagePath)?.firebaseStorageDownloadTokens, key, 'the file does not carry the key its link asks with');
 
         // ONE broadcast, in the design language — through the REAL buildPushPayload.
         assert.equal(b.targeted.length, 0, 'the Huddle is for everybody — never a targeted send');
@@ -1485,6 +1493,16 @@ describe('getDocumentUrl — the URL is SHORT-LIVED, which is the whole point', 
 });
 
 describe('getDocumentUrl — a signing failure must not strand a member', () => {
+
+    test('a document that cannot be looked up is a 503 too, answered at once — never a request left hanging', async () => {
+        const w = build({ seed: PUBLISHED });
+        w.setClaims(MEMBER_GM);
+        w.failLatestRead(Object.assign(new Error('unavailable'), { code: 14 }));
+        const out = await askForUrl(w.eps, { kind: 'huddle' });
+        assert.equal(out.code, 503);
+        assert.ok(out.body?.error, 'nothing was answered');
+        assert.deepEqual(w.signed, []);
+    });
 
     test('the IAM case answers 503, so the client can fall back rather than show a dead button', async () => {
         const w = build({ seed: PUBLISHED });
