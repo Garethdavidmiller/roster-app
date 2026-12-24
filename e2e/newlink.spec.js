@@ -9,10 +9,10 @@
  * are pinned in Node (newlink-render.test.mjs, newlink-data.test.mjs); this drives the real page through them.
  */
 import { test, expect } from './fixtures.js';
-import { collectFatalErrors, isTouchProject, scaleText, seedSession, signInThroughOverlay, waitForPageSettled } from './helpers.js';
+import { agreeStartDay, collectFatalErrors, isTouchProject, scaleText, seedSession, signInThroughOverlay, waitForPageSettled } from './helpers.js';
 import { PACK } from '../newlink-data.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
-import { chosenProposal } from '../newlink-config.js';
+import { START_DAY, chosenProposal } from '../newlink-config.js';
 import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
 
 /** The design the vote chose, as the page reads it (newlink-config.js → CHOSEN), and one that was not chosen. */
@@ -89,16 +89,19 @@ test.describe('new link', () => {
     });
 
     // A PAGE LEFT OPEN PAST MIDNIGHT (a station computer) moves its words with the date, as the Links Selector's month does
-    // (the audit of 18 Dec 2026): the status and the weeks turn on 1 February 2027, and a tab left open was redrawn only on a
+    // (the audit of 18 Dec 2026): the status and the weeks turn on the agreed day, and a tab left open was redrawn only on a
     // return to it.
     test('a page left open past midnight says what the new date makes true', async ({ page }) => {
-        await page.clock.install({ time: new Date('2027-01-31T23:59:00') });
+        await agreeStartDay(page);
+        await page.clock.install({ time: new Date(+new Date(`${START_DAY}T00:00:00`) - 60_000) });
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
-        await expect(page.locator('#nlStatus')).toContainText(/It starts in January\s2027\./);
+        await expect(page.locator('#nlStatus')).toContainText(/It starts on \d+\s\w+ 20\d\d\./);
+        await expect(page.locator('#nlWeeksKey')).toContainText('Who starts on which week is decided later.');
         await expect(page.locator(`.nl-weeks-one[data-weeks="${WON.id}"] .nl-flag`)).toHaveText(/The new link — not on your roster yet/);
         await page.clock.runFor(2 * 60 * 1000);
-        await expect(page.locator('#nlStatus')).toContainText(/It started in January\s2027\./);
+        await expect(page.locator('#nlStatus')).toContainText(/It started on \d+\s\w+ 20\d\d\./);
+        await expect(page.locator('#nlWeeksKey')).not.toContainText('decided later');
         await expect(page.locator('#nlStatus')).not.toContainText(/starts (on|in)|carries on until then/);
         await expect(page.locator(`.nl-weeks-one[data-weeks="${WON.id}"] .nl-flag`)).toHaveText(/^\s*(⚠️)?\s*The new link$/);
         // "NOT YOUR ROSTER YET" ONLY WHILE IT IS TRUE (15 Dec 2026), and the other two stay proposals either side of the start

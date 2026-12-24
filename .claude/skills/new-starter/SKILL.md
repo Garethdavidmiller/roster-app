@@ -87,7 +87,8 @@ reached the server — read it once that deploy has finished, never before. If t
 | a CES (a supervisor) already working at Marylebone | `welcome-email-ces.html` | it works for them |
 | a Dispatcher already working at Marylebone | `welcome-email-dispatcher.html` | it does not work for them yet |
 | an Other Staff login (no roster of their own) | `welcome-email-other-staff.html` | nothing: there is no section 4, the calculator is not in their menu |
-| a new starter, any grade | `welcome-email.html`, making its three choices | the one for their grade |
+| a new manager (Step 4) | `welcome-email.html`: grade Management, the OTHER STAFF opening and section 3, no section 4 | nothing: they have no roster and the calculator does not open for them |
+| any other new starter | `welcome-email.html`, making its three choices | the one for their grade |
 
 The four ready-made copies are `welcome-email.html` with its choices already made: the
 existing-staff opening (Other Staff's own, for theirs), their grade, What it does, and the Pay

@@ -653,6 +653,7 @@ roster-app/
 │   ├── operations-account-setup.test.mjs ← never a false all-clear
 │   ├── admin-overrides.test.mjs ← its helpers and Sunday rules; admin-leave-year-save.js too
 │   ├── operations-roster-upload.test.mjs ← value → override type, and the import's review modules
+│   ├── operations-line-move-wiring.test.mjs ← the Booked leave on a new line card, from Check to Save and Undo
 │   ├── operations-roster-upload-wiring.test.mjs ← the Weekly Roster card, from Read roster to Save
 │   ├── roster-entry-control.test.mjs ← what it draws, promises and commits
 │   ├── doc-dates.test.mjs ← each document's date, and one never heard
@@ -1271,7 +1272,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `nav-rail.js` — `isNavRail` · `setNavRail`
 - `newlink-app.js` — `init`
 - `newlink-boot.js` — none
-- `newlink-config.js` — `START_DAY` · `START_DAY_CONFIRMED` · `STARTS` · `startIsPast` · `linkStarted` · `startQualifier` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `PREFERENCE_TO` · `PREFERENCE_LAST_DAY` · `CHOSEN` · `pageLine` · `FOR_WHOM` · `chosenProposal` · `AUDIENCE` · `audienceNames` · `PACK_BASE` · `FILM`
+- `newlink-config.js` — `START_DAY` · `START_DAY_CONFIRMED` · `STARTS` · `linkStarted` · `startQualifier` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `PREFERENCE_TO` · `PREFERENCE_LAST_DAY` · `CHOSEN` · `pageLine` · `FOR_WHOM` · `chosenProposal` · `PACK_BASE` · `FILM`
 - `newlink-data.js` — `COLUMNS` · `GAINS` · `COSTS` · `DIFFERS` · `DIFFER_RULE` · `PERSONAS` · `NOTES` · `PACK`
 - `newlink-guide.js` — `GUIDE_FOR` · `CHANGES` · `GUIDE_GISTS` · `guidePersonas` · `newShiftTimes` · `TODAY_TIMES`
 - `newlink-proposals.js` — `DAYS` · `DAY_SHORT` · `DAY_LONG` · `ROTATING_LINES` · `isCoverWeek` · `startMinutes` · `classifyShift` · `PROPOSALS` · `proposalDisplayName` · `proposalsAtoZ`

@@ -105,7 +105,7 @@ test('2. the Staff Guide\'s menu names every page every member sees', () => {
     const pages = marked('data-menu-pages');
     for (const p of navPages()) {
         if (!p.gated) assert.ok(pages.includes(p.name), `every member's menu shows "${p.name}" (nav-destinations.js), but the Staff Guide's Pages tile does not name it: "${pages}"`);
-        // A gated page belongs to "any others you have access to": naming it tells every member it is theirs.
+        // A gated page belongs to "others where you have access to them": naming it tells every member it is theirs.
         else assert.ok(!pages.includes(p.name), `the Staff Guide's Pages tile names "${p.name}", which only some people see (nav-destinations.js gates it): "${pages}"`);
     }
 });
@@ -272,11 +272,28 @@ test('7. every control the Staff Guide names is still drawn under that name', ()
         'admin-saved-changes-render.js': ['PDF upload'],
         'roster-review-rows.js': ['Keep saved', 'Use new roster'],
     };
-    for (const [file, names] of Object.entries(DRAWN_BY)) {
+    drawnAndNamed(DRAWN_BY, shown, 'Staff Guide');
+});
+
+test('7. every control the Pay guide names is still drawn under that name', () => {
+    drawnAndNamed({
+        'paycalc.html': ['Mine match — save them', 'Compare more payslip lines', 'Breakdown by payslip', 'Decimal Hours Converter', 'Move Your Pay Data',
+            'Print pay estimate', 'Download backup', 'Show days', 'Unusual deductions or corrections', 'Which payslip?', 'Hours worked',
+            'View these dates in your roster calendar', 'Save settings'],
+        'paycalc-year-card.js': ['Fill these from your calendar'],
+    }, text(read('paycalc-guide.html').replace(/<!--[\s\S]*?-->/g, '')), 'Pay guide');
+});
+
+/**
+ * Each name is written in the file that draws it, comments aside, and in the guide.
+ * @param {Record<string, string[]>} drawnBy @param {string} shown the guide's words @param {string} guide
+ */
+function drawnAndNamed(drawnBy, shown, guide) {
+    for (const [file, names] of Object.entries(drawnBy)) {
         const source = text(read(file).replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*(?:\/\/|\*|\/\*).*$/gm, ''));
         for (const name of names) {
-            assert.ok(source.includes(name), `${file} no longer draws "${name}", which the Staff Guide tells readers to look for`);
-            assert.ok(shown.includes(name), `the Staff Guide no longer names "${name}" — take it out of this list`);
+            assert.ok(source.includes(name), `${file} no longer draws "${name}", which the ${guide} tells readers to look for`);
+            assert.ok(shown.includes(name), `the ${guide} no longer names "${name}" — take it out of this list`);
         }
     }
-});
+}

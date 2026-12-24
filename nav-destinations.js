@@ -29,9 +29,9 @@ export const NAV_PAGES = Object.freeze([
     { id: 'admin',      label: '📝 Admin',       url: './admin.html',      colorClass: 'nav-panel-pill--admin',      otherStaffHidden: true },
     { id: 'paycalc',    label: '💷 Pay',         name: 'Pay Calculator', url: './paycalc.html',    colorClass: 'nav-panel-pill--pay',        otherStaffHidden: true },
     { id: 'operations', label: '🔧 Operations',   url: './operations.html', colorClass: 'nav-panel-pill--operations', adminOnly: true },
-    // The new link's shortlisted proposals. The gate and auth-policy.js's role move together (nav-gates.test.mjs).
+    // The guide to the new link. The gate and auth-policy.js's role move together (nav-gates.test.mjs).
     { id: 'newlink',    label: '🔁 New CEA Link', url: './newlink.html',    colorClass: 'nav-panel-pill--newlink',    newlinkAudienceOnly: true },
-    // A proposal as a calendar (owner decision), for the New link page's audience.
+    // The new link as a calendar (owner decision), for the New link page's audience.
     { id: 'selector',   label: '🗓️ Links Selector', url: './links-selector.html', colorClass: 'nav-panel-pill--selector', selectorAudienceOnly: true },
     // SETTINGS IS A PAGE, SO IT IS A PILL (nav-panel.js's header has why). Last, so work pages come first.
     { id: 'settings',   label: '⚙️ Settings',      url: './settings.html',   colorClass: 'nav-panel-pill--settings'   },

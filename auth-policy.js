@@ -54,7 +54,7 @@ export const PAGE_POLICIES = Object.freeze({
     operations: { requireNamed: true,  role: ['admin'] },
     // OPEN (owner decision) to `newlinkAudience` — colleagues on a normal CEA contract, and the managers — plus the
     // preview list. This line IS the switch: take 'newlinkAudience' out and the page closes. newlink-config.test.mjs
-    // holds it to newlink-config.js → audienceNames(). Signed-in only (owner decision).
+    // asks it of every name on the roster. Signed-in only (owner decision).
     newlink:    { requireNamed: true,  role: NEWLINK_ROLES },
     // Exactly the New link page's audience (owner decision): the same list, not a copy.
     selector:   { requireNamed: true,  role: NEWLINK_ROLES },
@@ -133,11 +133,9 @@ export function rolesFor(member) {
         otherStaff: !!m && teamMembers.some(t => t.name === m && isOtherStaff(t)),
         // Who the New link page is for (owner decision): every colleague on a normal CEA contract, and the managers.
         // The CONTRACT, not the line, and never a CEA bilingual contract, whose holders keep their own links (owner
-        // decision). Spelt out rather than imported from newlink-config.js → audienceNames():
-        // newlink-boundary.test.mjs keeps that page's modules out of this one, which every roster page loads.
-        // newlink-config.test.mjs holds the two to one answer.
+        // decision). A normal-contract colleague who spent a fortnight on the bilingual link is on the new link.
         newlinkAudience: !!m && (isNormalCeaContract(m) || (CONFIG.MANAGER_NAMES || []).includes(m)),
-        // Who besides the admin may see the New link page while it is a preview. The page reads nothing from the
+        // Who else may see the New link page, by name. The page reads nothing from the
         // server, so a claim would protect nothing.
         newlinkPreview: !!m && (CONFIG.NEWLINK_PREVIEW || []).includes(m),
         // Every CONFIG list is defaulted, so this fail-closed helper never throws if one is absent.

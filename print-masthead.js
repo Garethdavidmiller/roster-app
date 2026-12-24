@@ -38,12 +38,9 @@ function printDocument(doc = document) {
     const b = doc.body, page = b.dataset.appPage;
     if (page === 'selector') {
         const { before, printed } = splitPrinted(words(doc.getElementById('selectorPrintChoice')));
-        // "Balanced V6 (MB-26-V6 · 1818a1c2), the year 2027 · …": the name, then the reference and the rest. Compare
-        // names no proposal, so its first phrase is the title.
+        // "Balanced V6 (MB-26-V6 · 1818a1c2), the year 2027 · …": the name, then the reference and the rest.
         const m = before.match(/^([^(]+)\(([^)]*)\)[\s,·]*(.*)$/);
-        if (m) return { tool: 'Links Selector', title: m[1].trim(), sub: [m[2], m[3]].filter(Boolean).join(' · '), printed };
-        const [title, ...rest] = before.split(' · ');
-        return { tool: 'Links Selector', title: title.trim(), sub: rest.join(' · '), printed };
+        return m && { tool: 'Links Selector', title: m[1].trim(), sub: [m[2], m[3]].filter(Boolean).join(' · '), printed };
     }
     if (page === 'calendar') {
         const header = doc.querySelector('.header');

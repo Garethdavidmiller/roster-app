@@ -8,7 +8,7 @@
  * which line a date falls on, Christmas, a choice that names nothing — are links-selector-core.test.mjs.
  */
 import { test, expect, appTab, withOtherStaff } from './fixtures.js';
-import { collectFatalErrors, seedSession, scaleText } from './helpers.js';
+import { agreeStartDay, collectFatalErrors, seedSession, scaleText } from './helpers.js';
 import { CONFIG, teamMembers, getBaseShift } from '../roster-data.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
 import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
@@ -893,8 +893,10 @@ test.describe('links selector', () => {
     });
 
     // New CEA Link followed the date and this page did not: from the day the link started it would still have said "not on
-    // your roster yet" in five places (whole-app audit, 22 Dec 2026). A month on, so it holds whether or not the day is agreed.
+    // your roster yet" in five places (whole-app audit, 22 Dec 2026). Served an AGREED day: until there is one, no date
+    // alone may say it (the audit of 24 Dec 2026).
     test('Once the new link has started, no word on the page says it has not', async ({ page }) => {
+        await agreeStartDay(page);
         await seedSession(page, ADMIN);
         await page.clock.setFixedTime(new Date('2027-02-10T09:00:00Z'));
         await page.goto(`/links-selector.html?proposal=${CODE}&line=5&month=2027-02`);

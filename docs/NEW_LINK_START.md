@@ -14,7 +14,7 @@ file with the page.
 link **starts in January 2027, not with the timetable** (owner, 2 Nov 2026; the day not yet set, owner, 8 Nov 2026).
 
 **Every setting is one line in `newlink-config.js`** — `CHOSEN`, `START_DAY` and `START_DAY_CONFIRMED` (`STARTS` follows
-them), `TIMETABLE_STARTS`, `CONTACT`, `CONTACT_ROLE`, `PREFERENCE_TO`, `PREFERENCE_LAST_DAY`, `AUDIENCE` and `PACK_BASE` —
+them), `TIMETABLE_STARTS`, `CONTACT`, `CONTACT_ROLE`, `PREFERENCE_TO`, `PREFERENCE_LAST_DAY` and `PACK_BASE` —
 each an owner decision recorded beside its line. The two preference settings are who a preferred start week goes to and
 the last day for one: moving the day moves the Calendar's notice too (its row in `calendar-notice-list.js`;
 `notice-words.test.mjs` holds them equal). **`CHOSEN`** is spelt as the page shows it and read by both pages through
@@ -28,9 +28,8 @@ collecting views**, and how the choice is made stays deliberately vague (`newlin
 **Who it is for: everyone on the normal CEA contract, and the managers; a CEA bilingual contract keeps its own links**
 (owner, 8 and 9 Nov 2026) — by contract, not line. CES and Dispatchers are not on it. **The gate is the `newlinkAudience`
 role in `auth-policy.js`**, read by the `newlink` policy and the drawer's pill. It follows the roster: a new starter gets
-the page once on it, and a leaver loses it when `hidden` is set. `newlink-config.test.mjs` fails unless the role and
-`audienceNames()` agree, so **setting `AUDIENCE` to the 26 means changing the role in the same commit**; closing the page
-is the policy line alone: `'newlinkAudience'` out of the `newlink` policy.
+the page once on it, and a leaver loses it when `hidden` is set. Closing the page is the policy line alone:
+`'newlinkAudience'` out of the `newlink` policy.
 
 **Letting somebody outside the audience in is one line**: their name, spelt as the roster spells it, in
 `CONFIG.NEWLINK_PREVIEW` (`roster-data.js`), then bump and release. It is page access only.

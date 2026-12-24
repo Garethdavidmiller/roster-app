@@ -76,6 +76,19 @@ export function seedSession(page, name = 'G. Miller') {
 }
 
 /**
+ * Serve newlink-config.js with its start day AGREED, whatever the setting says today: the New CEA Link page and the
+ * Links Selector say the link has started only of an agreed day. Before the first `goto`.
+ * @param {import('@playwright/test').Page} page
+ */
+export function agreeStartDay(page) {
+    return page.route('**/newlink-config.js', async route => {
+        const res = await route.fetch();
+        const body = (await res.text()).replace(/export const START_DAY_CONFIRMED = \w+;/, 'export const START_DAY_CONFIRMED = true;');
+        await route.fulfill({ response: res, body, contentType: 'text/javascript' });
+    });
+}
+
+/**
  * Undo the seeders' suppression, for a spec whose subject is which notices open at all (the
  * audience gate). Call it AFTER the seeders, because later init scripts run last.
  *

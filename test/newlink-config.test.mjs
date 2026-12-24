@@ -18,7 +18,7 @@ import { repoFiles } from '../scripts/repo-files.mjs';
 import { PACK } from '../newlink-data.js';
 import { canOpenOutside } from '../pdf-viewer-core.js';
 import * as config from '../newlink-config.js';
-import { CHOSEN, STARTS, START_DAY, START_DAY_CONFIRMED, startQualifier, TIMETABLE_STARTS, CONTACT, CONTACT_ROLE, AUDIENCE, audienceNames, PACK_BASE, FILM, chosenProposal } from '../newlink-config.js';
+import { CHOSEN, STARTS, START_DAY, START_DAY_CONFIRMED, startQualifier, TIMETABLE_STARTS, CONTACT, CONTACT_ROLE, PACK_BASE, FILM, chosenProposal } from '../newlink-config.js';
 import { startsWords, designName } from '../newlink-render.js';
 import { PROPOSALS } from '../newlink-proposals.js';
 import { PAGE_POLICIES, requirePage, canOpenNewlink, rolesFor } from '../auth-policy.js';
@@ -56,14 +56,18 @@ test('the page is open — the policy and the pill agree', () => {
     assert.equal(requirePage({ status: 'signedOut', member: null }, 'newlink').decision, 'login');
 });
 
-test('the gate\'s audience is the page\'s own, and the managers — for every name on the roster', () => {
-    // auth-policy.js spells the audience out, because newlink-boundary.test.mjs keeps this page's modules out of the one every
-    // roster page loads. Two copies of one answer, held together here: AUDIENCE narrowed to the 26, a contract changed on the
-    // roster, or a manager added, and either both move or this fails
-    const audience = new Set([...audienceNames(), ...CONFIG.MANAGER_NAMES]);
+test('the gate lets in everyone on a normal CEA contract, and the managers — for every name on the roster', () => {
+    // Owner, 8 Nov 2026: the CONTRACT, as the leave allowance reads it, not the line. Written out here from the roster's own
+    // fields, so a change to the role in auth-policy.js, a contract or a manager is a change somebody has to mean.
+    const normalCea = teamMembers.filter(m => m.role === 'CEA' && !m.bilingualContract && !m.hidden && !m.managerOnly);
+    const audience = new Set([...normalCea.map(m => m.name), ...CONFIG.MANAGER_NAMES]);
+    // "Keep her on the new link": a normal contract on the bilingual LINE is still in.
+    for (const m of teamMembers.filter(m => m.role === 'CEA' && !m.hidden && !m.bilingualContract
+        && (m.rosterType === 'bilingual' || (m.rosterChanges ?? []).some(c => c.rosterType === 'bilingual')))) assert.ok(audience.has(m.name));
+    assert.ok(teamMembers.some(m => m.role === 'CEA' && m.bilingualContract && !m.hidden), 'premise: a CEA bilingual contract for the rule to leave out');
     const names = [...new Set([...teamMembers.map(m => m.name), ...CONFIG.ADMIN_NAMES, ...CONFIG.MANAGER_NAMES, ...CONFIG.NEWLINK_PREVIEW])];
     const disagree = names.filter(n => rolesFor(n).newlinkAudience !== audience.has(n));
-    assert.deepEqual(disagree, [], 'auth-policy.js `newlinkAudience` and newlink-config.js `audienceNames()` with the managers disagree');
+    assert.deepEqual(disagree, [], 'auth-policy.js `newlinkAudience` is not everyone on a normal CEA contract, and the managers');
     assert.ok(audience.size >= 20, `the audience reads as ${audience.size} people`);
 });
 
@@ -90,31 +94,6 @@ test('the chosen design is one of the shortlist, by its name on the page — and
     assert.equal(designName(chosenProposal()), CHOSEN);
     for (const typo of ['Short Run', 'balanced v6', 'Balanced V6 — Dec 2026', 'MB-26-V6', ' Balanced V6', '']) {
         assert.throws(() => chosenProposal(typo), /not one of the shortlist/, JSON.stringify(typo));
-    }
-});
-
-test('the audience: null stands for everyone on a normal CEA contract, not a CEA bilingual contract; a list must name real people', () => {
-    const names = audienceNames();
-    assert.ok(names.length >= 20, `the audience reads as ${names.length} people`);
-    const byName = new Map(teamMembers.map(m => [m.name, m]));
-    for (const n of names) assert.ok(byName.has(n), `${n} is not on the roster — spell names as teamMembers does`);
-    if (AUDIENCE === null) {
-        assert.ok(names.every(n => byName.get(n)?.role === 'CEA'), 'the stand-in is CEAs only');
-        // Owner, 8 Nov 2026: "This link will only apply to people with the normal CEA contract and NOT the bilingual
-        // contract who will still have their own links." The CONTRACT, as the leave allowance reads it — not the line
-        assert.ok(names.every(n => !byName.get(n)?.bilingualContract), 'and nobody on a CEA bilingual contract');
-        const due = teamMembers.filter(m => m.role === 'CEA' && !m.bilingualContract && !m.hidden && !m.managerOnly).map(m => m.name);
-        assert.deepEqual([...names].sort(), [...due].sort(), 'everyone on a normal CEA contract, and nobody else');
-        // A NORMAL CONTRACT ON THE BILINGUAL LINK IS ON THE NEW LINK (owner, 8 Nov 2026, of M. Campbell: "Keep her on the
-        // new link"): whoever's base line is bilingual but whose contract is not is still in the list
-        const onBilingualLine = teamMembers.filter(m => m.role === 'CEA' && !m.hidden && !m.bilingualContract
-            && (m.rosterType === 'bilingual' || (m.rosterChanges ?? []).some(c => c.rosterType === 'bilingual')));
-        for (const m of onBilingualLine) assert.ok(names.includes(m.name), `${m.name}: a normal CEA contract on the bilingual link, so on the new link`);
-        assert.ok(teamMembers.some(m => m.role === 'CEA' && m.bilingualContract && !m.hidden),
-            'a CEA bilingual contract on the roster for the rule to leave out — if none is left, this line can go');
-        assert.ok(names.every(n => !byName.get(n)?.hidden), 'and nobody who has left');
-    } else {
-        assert.equal(new Set(AUDIENCE).size, AUDIENCE.length, 'nobody twice');
     }
 });
 
@@ -150,6 +129,11 @@ test('the film: about the chosen design, its files served, its parts where its c
     const film = at(`newlink-pack/${FILM.file}`), html = at('newlink.html').toString();
     // Its index comes first, or a phone downloads all of it before the first picture.
     assert.ok(film.indexOf('moov') > 0 && film.indexOf('moov') < film.indexOf('mdat'), 'not saved for streaming (ffmpeg -movflags +faststart)');
+    // Its length, from the film itself: the movie header's time scale, then its duration.
+    const mvhd = film.indexOf('mvhd') + 4; assert.equal(film[mvhd], 0, 'premise: a version 0 header');
+    const secs = Math.round(film.readUInt32BE(mvhd + 16) / film.readUInt32BE(mvhd + 12)), length = `${Math.floor(secs / 60)} min ${secs % 60}`;
+    assert.ok(FILM.meta.endsWith(`${length} sec`), `the files card says "${FILM.meta}"; the film is ${length} sec`);
+    assert.ok(html.replace(/&nbsp;/g, ' ').includes(length), `the film card does not say ${length}`);
     assert.ok(html.includes(`13&nbsp;MB`) && Math.round(film.length / 1e6) === 13, 'the size the button says');
     const cues = [...at(`newlink-pack/${FILM.captions}`).toString().matchAll(/^(\d\d):(\d\d):(\d\d\.\d+) -->/gm)].map(m => +m[1] * 3600 + +m[2] * 60 + +m[3]);
     assert.ok(cues.length > 20);
@@ -233,6 +217,9 @@ test('the page head\'s line in newlink.html is pageLine(), its last two words he
     assert.ok(m, 'newlink.html opens its <main> with the page head, the line last in it');
     assert.equal(m[1].replace(/&nbsp;/g, ' '), config.pageLine().replace(/ (\S+)$/, ' $1'),
         'the head in the markup says what newlink-config.js → pageLine() says');
+    // The Staff Guide names the month too, by hand.
+    assert.ok(readFileSync(new URL('staff-guide.html', REPO_ROOT_URL), 'utf8').includes(`the guide to the new link ${config.pageLine().match(/from \w+ \d+/)?.[0]}`),
+        'staff-guide.html\'s New CEA Link line names another month than newlink-config.js → STARTS');
 });
 
 // THE LINE NAMES THE CHOSEN DESIGN AND THE MONTH IT STARTS, whichever is set — from a month or a whole day.

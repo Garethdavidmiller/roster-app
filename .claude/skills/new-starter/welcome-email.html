@@ -12,7 +12,7 @@
     {{ROSTER_NAME}}  how the app lists them: an initial and a surname, e.g.
                      "P. Ashdown". This is what the sign-in list shows; somebody
                      looking for "Alex" will not find themselves.
-    {{GRADE}}        CEA · CES · Dispatcher · Other Staff — the grade they pick
+    {{GRADE}}        CEA · CES · Dispatcher · Management · Other Staff — the grade they pick
                      when signing in (CONFIG.GRADE_ORDER).
     {{PASSWORD}}     their surname, all lowercase, letters only. It is derived by
                      `normaliseSurname` in auth-identity.js — if you are unsure,
@@ -30,6 +30,9 @@
       Calculator is not in their menu.
       This is the section that most often goes out wrong: the calculator is built
       around the CEA and CES hourly rates, so for a Dispatcher it cannot work yet.
+    · A new MANAGER has no roster either: keep the OTHER STAFF opening and section 3
+      and delete section 4. Unlike Other Staff they DO see Admin, so say what it is
+      for in your own words.
     An "Other Staff" login (owner, 23 Nov 2026) has no roster of its own and no
     manager rights: it sees everyone's roster, read-only, the Huddle and the
     circulars, the Travel links and its own Settings. So its email never says "your roster"
