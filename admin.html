@@ -44,17 +44,9 @@
     <!-- Firebase Auth endpoints — overlap TLS with HTML parse so the first sign-in / token restore isn't cold. -->
     <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
-    <!-- ── The Firebase SDK, fetched from the moment the HTML is parsed (v21.76) ──────────────
-         ES modules are discovered in a WATERFALL: the browser parses a file, THEN fetches its
-         imports. The SDK sits five levels down (boot → app → … → firebase-client → gstatic), so
-         without this hint it does not START downloading for 1.4-2.4s — measured on this page and
-         the three others that lacked it, against ~85ms on the pages that carry the hints. Nothing
-         on the page can finish before the SDK does, so DOMContentLoaded moves with it, one for one.
-         The preconnects above only warm DNS/TLS; the connection then sits idle waiting to be told
-         what to ask for. Deliberately the SDK modules and NOT this page's local graph: when this was
-         decided, the local list was one hand-maintained entry per module, for a further 60ms measured
-         (it would be generated now — `preloads` in scripts/app-pages.mjs). modulepreload only fetches
-         and compiles — execution order is unchanged. The tags are written by npm run generate:copies. -->
+    <!-- The Firebase SDK, fetched from the moment the HTML is parsed. Its modules sit five levels down the import chain,
+         so without these hints it does not start downloading for a second or two, and nothing on the page can finish
+         before it does. `modulepreload` only fetches and compiles: the running order is unchanged. -->
     <!-- GENERATED module preloads: npm run generate:copies writes every line down to the END marker, from firebase-client.js and this page's imports. Never edit them by hand. -->
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js" crossorigin>
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js" crossorigin>
@@ -110,10 +102,7 @@
         <div class="lightbox-version">Version <span id="lightboxVersion"></span></div>
         <div id="lightboxUpdateStatus" class="lightbox-status"></div>
         <div class="lightbox-badge"><span class="badge-glyph" aria-hidden="true">📝</span> Admin</div>
-<!-- ?from=admin.html so guide-back.js points the guide's ← back HERE (v18.91). Without it this
-     route still reproduced the bug v18.81/84 set out to fix: the nav drawer appends the hint, but
-     this About-panel link didn't, so ← landed on the calendar. staff-guide.html's own default is the
-     calendar, which is right only for the calendar's own link. -->
+<!-- ?from=admin.html, so the guide's ← comes back here (guide-back.js) and not to the Calendar, its default. -->
 <a href="./staff-guide.html?from=admin.html" class="lightbox-bug-link"><span aria-hidden="true">📘</span> Staff &amp; Admin Guide</a>
         <a href="./" class="lightbox-bug-link"><span aria-hidden="true">📅</span> Calendar</a>
         <a id="bugReportLink" class="lightbox-bug-link" href="#"><span aria-hidden="true">🐛</span> Report a bug</a>
@@ -136,19 +125,15 @@
     </div>
 </div>
 
-<!-- Boot placeholder (v20.80). `.container` and the header are `display:none` until
-     `body.auth-ready` — so until the module graph has loaded and run, this page is a blank
-     navy screen with nothing on it at all, not even the burger. Measured at 622ms locally on a
-     fast disk with no network; on a phone it is seconds. A sibling of `.container`, so it is
-     visible in exactly the window `.container` is not. Removed by CSS the moment `auth-ready`
-     lands — no JS, so it cannot be left behind by a coordinator that failed. -->
+<!-- Boot placeholder: the page is blank navy until its modules have run (`body.auth-ready`). A sibling of `.container`,
+     so it shows in exactly the window `.container` does not, and CSS takes it down, so a failed script cannot strand it. -->
 <div id="bootPlaceholder" class="boot-placeholder" role="status">
     <span class="boot-spinner" aria-hidden="true"></span>
     <span>Loading…</span>
 </div>
 
-<!-- The header is <main>'s sibling, never inside it: inside, it is not the page's banner landmark
-     (whole-app check, Nov 2026). Its band, its gap and its hide until sign-in are admin.css's. -->
+<!-- The header is <main>'s sibling, never inside it, or it is not the page's banner landmark. Its band, its gap and its
+     hide until sign-in are admin.css's. -->
 <header class="app-header">
     <button type="button" class="btn-burger" id="navMenuBtn"
             aria-label="Open navigation menu" aria-expanded="false">☰</button>
@@ -187,10 +172,7 @@
     <div class="card" id="change-shift">
         <div class="card-header card-header--row">
             <div>
-                <!-- ✏️ added v18.86: this was the ONLY card header in the whole app with no leading
-                     emoji — and it is the Admin page's primary card, so the odd one out was the most
-                     prominent one. ✏️ (edit a day) collides with no existing badge or nav icon. The
-                     LABEL is untouched: "Change a Shift" is the canonical wording (CLAUDE.md). -->
+                <!-- "Change a Shift" is the canonical wording (CLAUDE.md). -->
                 <h2><span aria-hidden="true">✏️</span> Change a Shift</h2>
                 <span class="hint">Record what actually happened on a day — a shift change, overtime, leave or an absence</span>
             </div>
@@ -208,9 +190,7 @@
                         <button type="button" class="week-nav-btn" id="prevWeekBtn" aria-label="Previous week">‹</button>
                         <div class="week-date-wrap">
                             <button type="button" id="weekNavLabel" class="week-nav-label" aria-label="Pick a date — jump to the week it falls in">Pick a date</button>
-                            <!-- The VALUE HOLDER, hidden. It was a full-size invisible overlay over the
-                                 label until v23.38, which is what opened the OS date picker; the label
-                                 is now the trigger and opens the app's own calendar (date-picker.js). -->
+                            <!-- The VALUE HOLDER, hidden: the label above is the trigger, and opens date-picker.js. -->
                             <input type="date" id="fieldDate" class="fieldpick-native" tabindex="-1" aria-hidden="true">
                         </div>
                         <button type="button" class="week-nav-btn" id="nextWeekBtn" aria-label="Next week">›</button>
@@ -257,8 +237,7 @@
                 <!-- Step 3: apply. Greyed out until it can act, with the reason in the line under it,
                      as Save changes is (owner, Nov 2026) — `updateBulkSelCount`, admin-bulk-bar.js. -->
                 <button type="button" class="btn-bulk-apply" id="bulkApplyBtn" disabled><span class="bulk-step-num bulk-step-num--on-navy" aria-hidden="true">3</span><span id="bulkApplyLabel">Apply to ticked days</span></button>
-                <!-- What a PRESS refused, said HERE (desktop audit, Nov 2026): it went to the card's foot,
-                     ~560px below the button and under the Unsaved bar. -->
+                <!-- What a PRESS refused, said HERE: the card's foot is far below the button, under the Unsaved bar. -->
                 <div class="feedback" id="bulkFeedback" role="status" aria-live="polite"></div>
                 <p class="save-hint" id="bulkApplyHint">Tick at least one day and choose a type</p>
             </div>
@@ -293,22 +272,13 @@
             </div>
         </div>
         <div class="card-collapsible-body" id="alBody">
-            <!-- WHOSE LEAVE IS THIS? (v22.45) — managers and admin only. A self-service member books
-                 only for themselves, so naming them would be noise; a manager switches between people
-                 and every figure below belongs to whoever is selected. It sits at the TOP OF THE BODY
-                 rather than in the header cluster because the moment that needs it is the moment of
-                 recording, and because the longest roster name is 23 characters — beside the
-                 leave-left chip, the ? button and the chevron it either wrapped the title or
-                 ellipsised to something that no longer identifies a person. It is also OUTSIDE the
-                 banner, which hides itself when the entitlement is unknown (a Management account,
-                 v22.45): the one card state where a manager most needs to know who they are looking
-                 at must not be the state that removes the name. -->
+            <!-- WHOSE LEAVE IS THIS? Managers and admin only (.claude/rules/admin.md; admin.css, `.card-member-for`, says why it
+                 sits here: not in the header, and outside the banner, which hides itself). -->
             <div class="card-member-for" id="alMemberFor" hidden>
                 <span class="cmf-label">Recording for</span>
                 <span class="cmf-name" id="alMemberForName"></span>
             </div>
-            <!-- Annual Leave balance banner — updates when a member is selected. The Calendar leave panel's
-                 four figures in its order and words: Taken · Booked · Remaining · Allowance (28 Nov 2026). -->
+            <!-- The balance banner: the Calendar leave panel's four figures, in its order and words. -->
             <div class="al-banner" id="alBanner" hidden>
                 <span class="al-banner-icon" aria-hidden="true">🏖️</span>
                 <div class="al-banner-numbers">
@@ -350,10 +320,8 @@
             <!-- tabindex="-1": where focus goes when a delete empties the list below (admin-booked-periods.js). -->
             <div class="feedback" id="alFeedback" role="status" aria-live="polite" tabindex="-1"></div>
 
-            <!-- WHICH YEAR'S ALLOWANCE (v25.18). January leave comes out of that year's allowance
-                 unless it is moved to the year before (owner, 3 Nov 2026 — leave-year.js). Drawn by
-                 admin-leave-year.js; hidden while the switch is off, while the member's records are
-                 unread, and when they have no January leave that costs a day. A tap is the save. -->
+            <!-- WHICH YEAR'S ALLOWANCE (leave-year.js). Drawn by admin-leave-year.js, which hides it when there is nothing to
+                 choose. A tap is the save. -->
             <div class="al-leaveyear" id="alLeaveYear" hidden>
                 <div class="al-leaveyear-title"><span aria-hidden="true">🗓️</span> Which year’s allowance</div>
                 <p class="al-leaveyear-hint">January leave comes out of that year’s allowance. A day can come out of the year before instead, while that year still has days left.</p>
@@ -387,10 +355,7 @@
             </div>
         </div>
         <div class="card-collapsible-body" id="sickBody">
-            <!-- The absence card has no balance banner, so this row is the ONLY thing naming the
-                 person a manager is about to mark absent — and an absence is visible on the calendar
-                 to every member of staff. Same component as the AL card's, deliberately: two cards
-                 that ask the same question should not answer it in two shapes. -->
+            <!-- The ONLY thing naming the person a manager is about to mark absent, which every colleague will see. -->
             <div class="card-member-for" id="sickMemberFor" hidden>
                 <span class="cmf-label">Recording for</span>
                 <span class="cmf-name" id="sickMemberForName"></span>
@@ -420,10 +385,7 @@
         </div>
     </div>
 
-    <!-- Saved Changes — a card LIST (not the old wide table), so it lives in the sticky
-         right column: moved INTO col-side (v16.72) to fill the desktop right-column void
-         instead of stacking under Change a Shift in the left column. Reads fine at the
-         ~340–420px column width (same list it already renders at 390px on mobile). -->
+    <!-- Saved Changes: in the side column on a wide window, last in the page on a phone. -->
     <div class="card" id="overridesCard">
         <div class="card-header card-header-toggle" id="overridesToggleHeader">
             <div>
@@ -438,10 +400,7 @@
         <div class="card-collapsible-body" id="overridesBody">
         <div class="list-toolbar">
             <span class="list-count" id="listCount">Loading…</span>
-            <!-- "Select all", not "All" (v21.40): it sits directly beside the "All staff" scope
-                 button, and two adjacent controls both labelled "All" meaning different things
-                 (tick every row / show every member) is a coin-flip for anyone reading quickly.
-                 The visible label now also matches the accessible name instead of abbreviating it. -->
+            <!-- "Select all", not "All": beside "All staff", two controls called "All" would mean two different things. -->
             <label class="override-selectall"><input type="checkbox" id="selectAllOverrides"> Select all</label>
             <button type="button" id="showAllOverridesBtn" class="btn-show-all-overrides" hidden>All staff</button>
             <select id="overridesMonthFilter" class="overrides-month-filter" aria-label="Filter by month">
@@ -460,13 +419,11 @@
         </div><!-- /.card-collapsible-body -->
     </div>
 
-    <!-- Notifications and Cultural Calendar moved to settings.html (v11.06) -->
     </div><!-- /col-side -->
 
 </main><!-- /container -->
 
-<!-- Staged changes bar — fixed bottom affordance so users can save without scrolling. AFTER <main>
-     (desktop audit, Nov 2026): it is drawn at the foot of the screen, and before <main> its two
+<!-- Staged changes bar, so nobody scrolls to save. AFTER <main>: it is drawn at the foot of the screen, and before <main> its two
      buttons were the page's first Tab stops whenever anything was staged, ahead of the burger. -->
 <div id="stagedBar" class="staged-bar" hidden aria-live="polite">
     <span class="staged-bar-label">Unsaved: <strong id="stagedCount"></strong></span>
