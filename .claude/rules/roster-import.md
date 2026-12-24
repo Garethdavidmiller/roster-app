@@ -319,7 +319,7 @@ count, on every parse. Read that line first.
 
 **The AI's code table is held to `normaliseShift`.** `roster-prompt-parity.test.mjs` checks both directions of every
 row of `SHIFT_VOCABULARY` (`roster-prompt.js`): **every code the PROMPT names must be accepted by `normaliseShift` or
-waived by name** (only `GER`, a depot marker with no meaning alone), and **every value it tells the model to RETURN must
+waived by name** (only `GER`, a depot marker with no meaning alone, so a cell of nothing else goes to the review), and **every value it tells the model to RETURN must
 be one `normaliseShift` accepts**.
 
 ## The geometry gate — the one independent witness

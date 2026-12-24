@@ -35,7 +35,7 @@ const SHIFT_VOCABULARY = `WHAT THE CODES MEAN:
 - MTG or MEETING = Meeting day. Return "MEET" (or "MEET RDW" if the cell also says RDW). A meeting can also show a time; keep it, after the code: for 10:00 to 14:00, return "MEET 10:00-14:00" (or "MEET RDW 10:00-14:00").
 - NA or N/A = Not available — a rest day. Return "NA". Never "SICK": it is not an absence.
 - NS = Not available on a Sunday — a rest day too, whichever day it is on. Return "NS". Never "SICK".
-- GER = Gerrards Cross station. Extract the shift time next to it (e.g. "GER 06:00-12:00" → "06:00-12:00"). If no time, return "RD".
+- GER = Gerrards Cross station. Extract the shift time next to it (e.g. "GER 06:00-12:00" → "06:00-12:00"). If no time, return "GER".
 - Blank = the cell contains NO text at all (or only a dash) = "BLANK". Never "RD" — "RD" is
   reserved for a cell where the letters R and D are actually printed.
 
