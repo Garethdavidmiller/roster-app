@@ -14,6 +14,7 @@
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { clickOnce } from '../e2e/click-once.js';
+import { domFrom } from './fake-dom.mjs';
 
 /** @type {any} */ const g = globalThis;
 
@@ -30,12 +31,25 @@ function fakeDocument() {
 }
 
 /**
+ * The button as the page holds it, with the layout answers the test page has none of.
+ * @param {{ top?: string|null, inert?: boolean, shown?: boolean, disabled?: boolean }} at the id of what is on top of its middle
+ *   (null: it is off screen); whether its week is held still, it is shown, and it is greyed out
+ * @param {() => void} onClick
+ */
+function pageButton({ top = 'save', inert = false, shown = true, disabled = false }, onClick) {
+    const { document } = domFrom('<section id="week"><button id="save"><b id="word">Save</b></button></section><div id="bar" class="lb"></div>');
+    const el = /** @type {any} */ (document.getElementById('save'));
+    document.getElementById('week')?.toggleAttribute('inert', inert);
+    Object.assign(document, { elementFromPoint: () => top && document.getElementById(top) });
+    return Object.assign(el, { disabled, checkVisibility: () => shown, click: onClick });
+}
+
+/**
  * A toggle button and a Locator-shaped handle on it. `driven` is what Playwright's click does this time.
  * @param {(button: { press: () => void }, doc: ReturnType<typeof fakeDocument>) => Promise<void>} driven
- * @param {{ navigated?: boolean, top?: any, inert?: any, shown?: boolean }} [opts]  the page cannot be asked any more (it navigated on
- *   the click); what is on top of the button's middle (null: it is off screen); the inert box it is in; whether it is shown
+ * @param {{ navigated?: boolean } & Parameters<typeof pageButton>[0]} [opts]  navigated: the page cannot be asked any more
  */
-function fakeToggle(driven, { navigated = false, top = null, inert = null, shown = true } = {}) {
+function fakeToggle(driven, { navigated = false, ...at } = {}) {
     const doc = fakeDocument();
     g.document = doc;
     const button = {
@@ -53,9 +67,7 @@ function fakeToggle(driven, { navigated = false, top = null, inert = null, shown
         }),
         click: () => driven({ press: () => { doc.dispatchClick(true); button.press(); } }, doc),
         // The in-page fallback, `el.click()`: an UNTRUSTED click through the same document.
-        evaluate: async (/** @type {(el: any) => any} */ fn) => fn({ click: () => { doc.dispatchClick(false); button.press(); },
-            checkVisibility: () => shown, closest: (/** @type {string} */ sel) => (sel === '[inert]' ? inert : null), contains: () => false,
-            getBoundingClientRect: () => ({ left: 0, top: 0, width: 40, height: 40 }), ownerDocument: { elementFromPoint: () => top } }),
+        evaluate: async (/** @type {(el: any) => any} */ fn) => fn(pageButton(at, () => { doc.dispatchClick(false); button.press(); })),
     };
     return { button, locator, doc };
 }
@@ -86,16 +98,18 @@ describe('clickOnce — one press, however the driven click ends', () => {
         assert.equal(button.presses, 1, 'the fallback exists for exactly this: Playwright never clicked');
     });
 
-    test('a control something covers, an inert box holds, or that is not shown is NOT pressed: the test fails, and says why', async () => {
-        const cover = { tagName: 'DIV', id: 'alConfirmBar', getAttribute: () => 'bar', contains: () => false };
-        for (const [at, said] of /** @type {const} */ ([[{ top: cover }, /<div id="alConfirmBar" class="bar"> is in the way/], [{ inert: cover }, /an inert <div id="alConfirmBar"/], [{ shown: false }, /it is not shown/]])) {
+    test('a control nobody could press is NOT pressed: the test fails, and says why', async () => {
+        for (const [at, said] of /** @type {const} */ ([[{ top: 'bar' }, /<div id="bar" class="lb"> is in the way/], [{ inert: true }, /an inert <section id="week"/],
+            [{ shown: false }, /not shown/], [{ disabled: true }, /greyed out/]])) {
             const { button, locator } = fakeToggle(async () => { throw timeout(); }, at);
             await assert.rejects(clickOnce(locator), said);
-            assert.equal(button.presses, 0, 'a control nobody could press was pressed');
+            assert.equal(button.presses, 0, `pressed: ${JSON.stringify(at)}`);
         }
-        const own = fakeToggle(async () => { throw timeout(); }, { top: { contains: () => true } });
-        await clickOnce(own.locator);
-        assert.equal(own.button.presses, 1, 'what holds it is not in its way');
+        for (const top of ['word', 'week', null]) {   // its own word, the box it is in, or off screen: not in the way
+            const { button, locator } = fakeToggle(async () => { throw timeout(); }, { top });
+            await clickOnce(locator);
+            assert.equal(button.presses, 1, `not pressed: ${top}`);
+        }
     });
 
     test('a click Playwright stopped as misdirected is not counted (untrusted at the document) — the fallback presses', async () => {
