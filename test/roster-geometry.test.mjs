@@ -1070,6 +1070,21 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
         assert.equal(apart.rows[1].cells[0], '08:00-16:00', 'control: with a gap, the Sunday is read');
     });
 
+    test('an underline inside a cell splits no row: the code printed under it is still read, and a cell-by-cell border still divides', async () => {
+        const wed = COL_X[3];
+        const under = [`BT /F1 9 Tf ${wed} 558 Td (SC) Tj ET`, `${wed} 568 m ${wed + 45} 568 l S`];
+        const read = async (/** @type {string[]} */ lines) => (await extractRosterGeometry(buildPdf([lines]))).rows;
+        const rows = await read([...rosterPage(ROSTER), ...under]);
+        assert.equal(rows.find(r => r.name === 'S. Siexample')?.cells[3], '08:00-16:00 | SC', 'the code under the line was lost, and the day read as a worked shift');
+        // The same page with every row rule drawn as eight separate cell borders.
+        const pieces = rosterPage(ROSTER).flatMap(l => {
+            const m = /^25\.3 (\S+) m 822\.5 \1 l S$/.exec(l);
+            return m ? VX.slice(1).map((right, i) => `${VX[i]} ${m[1]} m ${right} ${m[1]} l S`) : [l];
+        });
+        assert.ok(pieces.length > rosterPage(ROSTER).length, 'the row rules were redrawn cell by cell');
+        assert.deepEqual(await read(pieces), await read(rosterPage(ROSTER)));
+    });
+
     test('garbage bytes never throw', async () => {
         const g = await extractRosterGeometry(Buffer.from('%PDF-1.4 this is not a pdf'));
         assert.equal(g.available, false);

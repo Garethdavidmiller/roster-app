@@ -128,6 +128,8 @@ function isRectangleOp({ ops: codes, points: pts }) {
  */
 function rulesFromOperatorList(ops, OPS) {
     const vx = new Set(), hy = new Set();
+    /** @type {Array<{ y: number, from: number, to: number }>} */
+    const drawn = [];
     // The paint operators that close as they paint (above). Only real numbers: without these names in OPS, every
     // `undefined` paint operator would look like one.
     const closesAsItPaints = new Set([OPS.closeStroke, OPS.closeFillStroke, OPS.closeEOFillStroke]
@@ -157,7 +159,11 @@ function rulesFromOperatorList(ops, OPS) {
                     if (code === PATH_OP.moveTo) { cx = x; cy = y; sx = x; sy = y; }
                     else if (code === PATH_OP.lineTo) {
                         if (Math.abs(x - cx) < 0.6 && Math.abs(y - cy) > 3) vx.add(+((x + cx) / 2).toFixed(1));
-                        if (Math.abs(y - cy) < 0.6 && Math.abs(x - cx) > 3) hy.add(+((y + cy) / 2).toFixed(1));
+                        if (Math.abs(y - cy) < 0.6 && Math.abs(x - cx) > 3) {
+                            const at = +((y + cy) / 2).toFixed(1);
+                            hy.add(at);
+                            drawn.push({ y: at, from: Math.min(x, cx), to: Math.max(x, cx) });
+                        }
                         cx = x; cy = y;
                     }
                     else if (code === PATH_OP.closePath) { cx = sx; cy = sy; }
@@ -175,7 +181,25 @@ function rulesFromOperatorList(ops, OPS) {
         }
         return out;
     };
-    return { vx: cluster(vx, 2), hy: cluster(hy, 2) };
+    const columns = cluster(vx, 2), rows = cluster(hy, 2);
+    return { vx: columns, hy: columns.length === GRID_COLUMNS ? rows.filter(y => dividesRows(y, drawn, columns)) : rows };
+}
+
+/**
+ * Does the line at this height divide two rows? A rule between rows crosses a whole cell; an UNDERLINE stops with its
+ * words. Taken for a rule, one underlined time would split its row in two, and the status code printed under it (or
+ * under any other day of that week) would sit in a band with no name and be lost: a sick day read as the shift above it.
+ * @param {number} y @param {Array<{ y: number, from: number, to: number }>} drawn @param {number[]} columns
+ */
+function dividesRows(y, drawn, columns) {
+    /** The runs drawn at this height, joined where they touch. @type {Array<{ from: number, to: number }>} */
+    const runs = [];
+    for (const { from, to } of drawn.filter(l => Math.abs(l.y - y) <= 2).sort((p, q) => p.from - q.from)) {
+        const last = runs[runs.length - 1];
+        if (last && from <= last.to + 2) last.to = Math.max(last.to, to); else runs.push({ from, to });
+    }
+    return columns.slice(1).some((right, i) => runs.some(r =>
+        Math.min(r.to, right) - Math.max(r.from, columns[i]) >= 0.9 * (right - columns[i])));
 }
 
 // ── 2. Text runs → cells ──
