@@ -193,8 +193,8 @@ const _cardListeners = {};
 els.backPayCard = { addEventListener: (/** @type {string} */ type, /** @type {Function} */ fn) => { (_cardListeners[type] ??= []).push(fn); } };
 /** An event reaching the card as the member's own does (`bubbles`), or as the app's own
  *  `_setSelectPeriod` announces a paid-in it set (non-bubbling `input`). */
-function cardEvent(/** @type {string} */ type, /** @type {boolean} */ bubbles) {
-    for (const fn of _cardListeners[type] ?? []) fn({ type, bubbles });
+function cardEvent(/** @type {string} */ type, /** @type {boolean} */ bubbles, id = '') {
+    for (const fn of _cardListeners[type] ?? []) fn({ type, bubbles, target: { id } });
 }
 
 const { SK, periodKey, bpKey } = await import('../paycalc-migrations.js');
@@ -1569,6 +1569,32 @@ describe('a tax year with no award on record locks nothing, and its lump is an e
         els.backPayPeriod.value = String(YEAR_PERIODS[4].num);
         calcBackPay();
         assert.equal(els.bpModeManual.disabled, false);
+    }));
+    // While an award is undecided the card SUGGESTS today's payslip: saved as if chosen, it went on naming a payslip nobody
+    // had confirmed. A figure typed off a payslip names that payslip as surely as the selector does.
+    test('the suggested payslip moves on with today; one the member chose, or typed a figure from, stays', (t) => rolledOver(() => {
+        t.mock.timers.enable({ apis: ['Date'], now: 0 });
+        /** The payslip `i` is the one being earned, and may be in hand. @param {number} i */
+        const earning = (i) => t.mock.timers.setTime(YEAR_PERIODS[i].payday.getTime() - 864e5);
+        const [MAY, OCTOBER] = [YEAR_PERIODS[2].num, YEAR_PERIODS[7].num].map(String);
+        for (const [what, edit, later] of /** @type {[string, () => void, string][]} */ ([
+            ['rates', () => { type(); cardEvent('input', true, 'oldRate'); }, OCTOBER],
+            ['the selector', () => { els.backPayPeriod.value = MAY; cardEvent('change', true, 'backPayPeriod'); }, MAY],
+            ['the payslip’s figure', () => { els.bpModeManual.checked = true; els.bpManualAmt.value = '402.75'; cardEvent('change', true, 'bpManualAmt'); }, MAY],
+        ])) {
+            earning(2);
+            openCard({ paidIn: null });
+            syncBackPayForViewedYear();
+            assert.equal(els.backPayPeriod.value, MAY, 'premise: today’s is suggested');
+            edit();
+            runCalcBackPay();
+            const saved = /** @type {string} */ (_ls.get(bpKey(TY)));
+            earning(7);
+            openCard({ paidIn: null });                       // opened again five payslips later
+            _ls.set(bpKey(TY), saved);
+            syncBackPayForViewedYear();
+            assert.equal(els.backPayPeriod.value, later, what);
+        }
     }));
     // With no London pair typed the rates were never looked at: both boxes full, no figure, and not a word why (24 Dec 2026).
     test('both rates typed the wrong way round and no London Allowance: said, never a silent card', () => rolledOver(() => {

@@ -315,13 +315,6 @@ A backup is filed under the name it was made with, so after a rename it is refus
 (`NOT_ON_ROSTER`, `paycalc-transfer.js`). **Workaround:** OPERATIONS_REFERENCE → "Changing a member's roster name". **Decision:** a
 former-name record is not built (owner, 10 Nov 2026: renames are rare).
 
-### From April 2027: the payslip the app suggests for a lump sum is saved as if chosen (whole-app review, 23 Dec 2026)
-
-While a year's pay rise is undecided, the first change on the back-pay card also saves the suggested
-"paid in" payslip (`paycalc-backpay.js`, the save of `backPayPeriod`). Months later the card can say the
-lump "was taxed" on a payslip nobody confirmed. It cannot happen before 2027/28 begins. **Fix by then:**
-save the payslip only when the member has changed the selector.
-
 ### Past 2030, a payday or cut-off near New Year could be missed
 
 `getPaydaysAndCutoffs(year)` (`roster-data.js`) files an entry under the unshifted payday's year, but a paired cut-off (or a
