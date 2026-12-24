@@ -428,7 +428,9 @@ const LIVE_DOCS = ['./CLAUDE.md', './docs/ROADMAP.md', './docs/KNOWN_LIMITATIONS
     // enough to notice the total is wrong. It passed the rule on arrival, which is the moment to
     // adopt one rather than after it has drifted.
     './docs/DATA_MODEL.md',
-    './docs/OPERATIONS_REFERENCE.md', './.claude/rules/css-tokens.md',
+    // OPERATIONS_REFERENCE's three companions joined 24 Dec 2026, the day they were split out of it.
+    './docs/OPERATIONS_REFERENCE.md', './docs/OPERATIONS_RARE.md', './docs/UPLOADS_REFERENCE.md', './docs/NEW_LINK_START.md',
+    './.claude/rules/css-tokens.md',
     // README.md is the only one of these written for somebody who has never seen the repo, which
     // makes it the one most likely to be believed and the least likely to be reread. It joined at
     // v22.32, when it was written to tell an external reviewer which lanes run with nothing
@@ -1339,6 +1341,7 @@ test('no doc writes down the size of a roster-owned list', () => {
     const WORD = { ten: 10, eleven: 11, twelve: 12 };
     const wrong = [];
     for (const doc of ['./CLAUDE.md', './docs/KNOWN_LIMITATIONS.md', './docs/OPERATIONS_REFERENCE.md',
+                       './docs/OPERATIONS_RARE.md', './docs/UPLOADS_REFERENCE.md', './docs/NEW_LINK_START.md',
                        './docs/SECURITY_RELEASE_PLAN.md', './docs/AUTH_AND_SESSIONS.md', './docs/RECOVERY_RUNBOOK.md',
                        './docs/ARCHITECTURE.md', './.claude/rules/paycalc.md', './docs/PAYCALC_REFERENCE.md']) {
         const lines = read(doc).split('\n');
@@ -1476,7 +1479,7 @@ test('the index still carries its exceptions table and its vocabulary — guard 
 // ── AN API EXAMPLE IS A CLAIM ABOUT THE API ────────────────────────────────────────────────────
 
 test('the roster-parse example obeys the week contract it illustrates', () => {
-    // OPERATIONS_REFERENCE's `parseRosterPDF` response example stated `weekEnding: "2026-04-05"` —
+    // UPLOADS_REFERENCE's `parseRosterPDF` response example stated `weekEnding: "2026-04-05"` —
     // a SUNDAY — over a `dates` array that ran Monday to Saturday and did not end on the stated
     // week ending (v22.39 external review). The validator was right the whole time; the reference
     // material a reader checks their own payload against was not, which is the direction that
@@ -1488,7 +1491,7 @@ test('the roster-parse example obeys the week contract it illustrates', () => {
     const require = createRequire(REPO_ROOT_URL);
     const { buildWeekDates } = require('./functions/roster-parse-helpers.js');
 
-    const doc = read('./docs/OPERATIONS_REFERENCE.md');
+    const doc = read('./docs/UPLOADS_REFERENCE.md');
     const block = doc.match(/```json\n(\{[\s\S]*?"weekEnding"[\s\S]*?)\n```/);
     assert.ok(block, 'the parseRosterPDF response example has moved or lost its json fence');
     const example = JSON.parse(block[1]);

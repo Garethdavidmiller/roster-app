@@ -117,7 +117,7 @@ uploadedAt   Firestore server timestamp — the rules require `== request.time` 
 uploadedBy   Member name string (manual upload) or "power-automate" (Cloud Function ingest)
 htmlContent  Converted HTML string — present when a DOCX was uploaded/ingested; absent for PDFs. At most 250 KB (the rules cap it)
 ```
-Reads: a bound member identity (`isMember()` — AUTH_AND_SESSIONS.md invariant 19) or `admin`. The client also refuses the read at source while the Calendar is locked (CALENDAR_DATA.md 15; Huddle notification tap behaviour in OPERATIONS_REFERENCE.md).
+Reads: a bound member identity (`isMember()` — AUTH_AND_SESSIONS.md invariant 19) or `admin`. The client also refuses the read at source while the Calendar is locked (CALENDAR_DATA.md 15; Huddle notification tap behaviour in UPLOADS_REFERENCE.md).
 Writes: require auth + admin claim. Cloud Function writes via Admin SDK (bypasses rules).
 Auto-prunes: docs older than **3 months** (Firestore doc + Storage file) are deleted by `pruneOldHuddles()` in `functions/huddle-retention.js`, awaited at the end of every `ingestHuddle` run (the daily path). Shorter than the circulars' and newsletters' 6 months because Huddles are higher-volume and rarely referenced after the day. Storage delete on `/huddles` requires the admin-delete rule.
 
@@ -479,7 +479,7 @@ lives in its own home and is linked, not restated.
 
 **Linked, not restated:** session lifetime, claim tiers and what a member may write — `AUTH_AND_SESSIONS.md` (invariants 2, 3, 4, 19); passwords, the surname
 default, the admin reset and the forced migration — `AUTH_AND_SESSIONS.md` → "Why it is this way" and `ARCHITECTURE.md`
-EXC-005; the retired staff PIN, what its server release removed and the owner's steps after it — OPERATIONS_REFERENCE.md → "The staff PIN (retired)"; the Firebase SDK version and
+EXC-005; the retired staff PIN, what its server release removed and the owner's steps after it — OPERATIONS_RARE.md → "The staff PIN (retired)"; the Firebase SDK version and
 its service-worker twin — `CLAUDE.md` → Change impact; the sign-in list's grade groups (`CONFIG.GRADE_ORDER`
 in `roster-data.js`) and the login-only `managerOnly` rows — `.claude/rules/roster-data.md`.
 

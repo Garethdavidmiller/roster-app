@@ -5,7 +5,7 @@
 // environment-sensitive (font rasteriser, GPU), so they live here as an OPT-IN tool
 // (`npm run test:visual`) and are excluded from the smoke run (testIgnore in the main config).
 // The baselines committed under e2e/visual-baselines/ are CI's render: a container's differs even on
-// the same browser build (KNOWN_LIMITATIONS.md → "The Playwright upgrade"). Take a changed one from the
+// the same browser build (README.md → "The test lanes"). Take a changed one from the
 // pull request's `visual-diffs` artifact — `node scripts/refresh-visual-baselines.mjs <the unzipped
 // artifact>` copies each failed screenshot's CI render over its baseline (README.md, test lanes).
 //

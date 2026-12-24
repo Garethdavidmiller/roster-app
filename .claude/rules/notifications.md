@@ -249,7 +249,7 @@ Every notification deep-links to **its feature's surface within scope**. The Clo
 one absolute URL; the service worker takes only the page + query + hash and **re-bases it onto the
 local install's scope** (`SAFE_NOTIFICATION_PAGES` in `service-worker.js`) — never trusting the
 payload's origin (multi-origin: `web.app` vs the `/roster-app/` Pages mirror). Full rationale:
-OPERATIONS_REFERENCE.md → "Huddle notification tap behaviour".
+UPLOADS_REFERENCE.md → "Huddle notification tap behaviour".
 
 **This list and `SAFE_NOTIFICATION_PAGES` must match, entry for entry.** A security allowlist is
 audited against its documentation, so an allowlisted page this list does not explain is the wrong way

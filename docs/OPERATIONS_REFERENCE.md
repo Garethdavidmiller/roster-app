@@ -1,768 +1,20 @@
-# Operations Reference — Marylebone Roster
+# Operations Reference — the regular jobs
 
 *Last updated: December 2026 — v30.80 · Updated every 0.10 version*
 
-How the app is run day to day: the steps and facts an operator or an editor needs. Referenced from
-`CLAUDE.md`. What changed at which version is in git, not here.
+What the person running the app does most weeks and whenever people change: the steps and facts, for the owner and for
+an editor. What changed at which version is in git, not here. Three companions hold what is needed less often:
+
+| Need | File |
+|---|---|
+| **Somebody joins, leaves, changes grade or cannot sign in; the Error Log; leave and the clerks' sheet** | this file |
+| **An upload has gone wrong**, or its code is changing: the Huddle and its Power Automate flow, the roster PDF, the Circular and Newsletter | [`UPLOADS_REFERENCE.md`](UPLOADS_REFERENCE.md) |
+| **Now and then, or once**: replacing every document link, a refused deploy, what gates a release, turning the Pages mirror off, the retired PIN and design | [`OPERATIONS_RARE.md`](OPERATIONS_RARE.md) |
+| **The new CEA link**: its page, its settings, and bringing it into the roster | [`NEW_LINK_START.md`](NEW_LINK_START.md) |
+
+What to do this week, this month and on a date: `OWNER_GUIDE.md`. When something is broken: `RECOVERY_RUNBOOK.md`.
 
 ---
-
-## Huddle ingest — full detail
-
-### Firebase Storage
-
-Files are stored at a **versioned** path, `huddles/YYYY-MM-DD-{uploadId}.pdf` (or `.docx`), recorded in
-the document's `storagePath`. The random suffix lets a re-upload for the same date (a PDF↔DOCX swap
-included) write the new object before the old one is deleted, so nothing is orphaned and nothing races
-the Firestore commit. Older documents with no `storagePath` used the fixed `huddles/{date}.{fileType}`;
-the cleanup falls back to it and the prune reclaims those as orphans.
-
-**Storage URL strategy:** `ingestHuddle` stores a permanent `firebaseStorageDownloadTokens` URL in
-`storageUrl`, never a signed URL — GCS caps v4 signed URLs at 7 days, far short of the 3-month Huddle
-retention. Members open the file through a 15-minute signed link from `getDocumentUrl` when one can be
-minted, with the stored URL as the fallback (AUTH_AND_SESSIONS.md → "The document files (E6)"). The stored form:
-```
-https://firebasestorage.googleapis.com/v0/b/{bucket}/o/huddles%2FYYYY-MM-DD-{uploadId}.pdf?alt=media&token={uuid}
-```
-
-**Auto-prune (3 months):** at the end of every successful `ingestHuddle` run, `pruneOldHuddles()`
-(`functions/huddle-retention.js`) deletes Huddle documents and their Storage objects older than
-`HUDDLE_RETENTION_MONTHS`. It re-reads each document in a transaction and leaves it alone if a
-replacement has moved its `storagePath`, then deletes only that version's object. Other objects under
-`huddles/<date>` are reclaimed by `sweepHuddleOrphans` only when over a day old and named by no live
-document (that module's header has the race). It is awaited but best-effort: a failure never blocks the
-upload response. Huddles keep 3 months, Circulars and Newsletters 6 — Huddles are higher-volume and
-rarely read after the day.
-
-### Firestore — `huddles` collection
-
-Document ID = `YYYY-MM-DD` (the London date). The fields are **`docs/DATA_MODEL.md` → huddles**, their
-one home. Two operational points: `uploadedBy` is `"power-automate"` for the Cloud Function and a member
-name for a manual admin upload; and `htmlContent` (the DOCX converted to HTML by mammoth.js at upload)
-is absent for a PDF, for a conversion over `MAX_HUDDLE_HTML_CHARS` (200,000 characters), and for a Word
-file over 2 MB (`MAX_DOCX_CONVERT_BYTES`, `functions/huddle-ingest.js`) or one whose conversion failed.
-The viewer then falls back to the file.
-
-### Cloud Function — `ingestHuddle` request format
-
-```
-Headers:
-  Authorization:      Bearer <HUDDLE_SECRET>
-  Content-Type:       text/plain
-  X-Huddle-Date:      YYYY-MM-DD
-  X-Huddle-Filename:  original-name.pdf   (or .docx)
-
-Body:
-  Raw base64-encoded file content — plain text, no JSON wrapper
-```
-
-- **Why a plain-text body:** Power Automate's `@{body('...')?['contentBytes']}` substitution inside a
-  JSON body silently truncates large base64 strings. The file goes in the raw body; metadata in headers.
-- **Body reading:** `req.rawBody` first, then streaming. Never add an Express body-parser — it consumes
-  the stream.
-- **File type** comes from the `X-Huddle-Filename` extension, never `Content-Type` (Power Automate sends
-  `text/plain` for both).
-- **A 500 does not always mean nothing was stored.** A record write can land and its answer be lost; the
-  function reads the record back and, finding its own upload, finishes as usual (stored, announced, 200).
-  Only if Firestore stays unreachable through the retries and that read does it answer 500 with the
-  Huddle possibly in the app — and nobody told, because Power Automate's retry finds the record and
-  stays silent as a re-send (`functions/huddle-ingest.js`).
-
-### Secret setup (one-time, requires firebase-tools)
-
-```bash
-firebase login
-firebase use myb-roster
-firebase functions:secrets:set HUDDLE_SECRET   # paste a strong random UUID
-cd functions && npm install
-```
-
-Generate a secret: `node -e "console.log(require('crypto').randomUUID())"`
-
-Find it in Firebase Console: Build → Functions → Secret Manager (or Google Cloud Console → Security →
-Secret Manager, project `myb-roster`).
-
-### Power Automate flow — "huddle ingest"
-
-Uses the **HTTP** (Premium) connector — not "Send an HTTP request (Office 365)".
-
-**Trigger:** "When a new email arrives (V3)" on the Huddle mailbox, filtered to emails with attachments.
-
-**Priority:** DOCX is preferred — it converts to HTML server-side (a Huddle uploaded by hand on Operations is
-converted in the browser instead, under the same two caps) and renders inline in the app. PDF is
-the fallback if no DOCX is attached. The choice is an attachment-type check, never a time-of-day
-condition.
-
-**Overall structure:**
-
-```
-Trigger: new email with attachment
-│
-├── Compose: London_time
-│   convertTimeZone(triggerOutputs()?['body/receivedDateTime'],
-│                   'UTC', 'GMT Standard Time', 'yyyy-MM-dd')
-│
-├── Set variable: huddleDate  ← outputs('London_time')
-│
-├── Filter array: find_docx
-│   From: triggerOutputs()?['body/attachments']    (expression tab)
-│   Condition: item()?['contentType']              (expression tab)
-│              is equal to
-│              application/vnd.openxmlformats-officedocument.wordprocessingml.document
-│                                                  (value tab)
-│
-└── Condition: DOCX found?
-    greater(length(body('find_docx')), 0)          (expression tab)
-    │
-    ├── YES branch — send the DOCX:
-    │   ├── Compose: huddle_bytes
-    │   │   body('find_docx')[0]?['contentBytes']  (expression tab)
-    │   │
-    │   └── HTTP action (Premium)
-    │       Method: POST
-    │       URI: https://europe-west2-myb-roster.cloudfunctions.net/ingestHuddle
-    │         (value tab)
-    │       Headers:
-    │         Authorization     →  Bearer <paste secret here>              (value tab)
-    │         Content-Type      →  text/plain                              (value tab)
-    │         X-Huddle-Date     →  @{variables('huddleDate')}             (value tab)
-    │         X-Huddle-Filename →  @{body('find_docx')[0]?['name']}       (value tab)
-    │       Body: @{outputs('huddle_bytes')}                               (value tab)
-    │
-    └── NO branch — try PDF fallback:
-        ├── Filter array: find_pdf
-        │   From: triggerOutputs()?['body/attachments']  (expression tab)
-        │   Condition: item()?['contentType']            (expression tab)
-        │              is equal to
-        │              application/pdf                   (value tab)
-        │
-        └── Condition: PDF found?
-            greater(length(body('find_pdf')), 0)         (expression tab)
-            │
-            ├── YES branch — send the PDF:
-            │   ├── Compose: huddle_bytes_pdf
-            │   │   body('find_pdf')[0]?['contentBytes'] (expression tab)
-            │   │
-            │   └── HTTP action (Premium)
-            │       (same structure as DOCX branch)
-            │       X-Huddle-Filename → @{body('find_pdf')[0]?['name']}   (value tab)
-            │       Body: @{outputs('huddle_bytes_pdf')}                   (value tab)
-            │
-            └── NO branch — no suitable attachment, do nothing
-```
-
-### Critical Power Automate gotchas
-
-**1. Expression tab vs value tab** — getting this wrong silently breaks the flow:
-
-| What you're entering | Which tab |
-|---------------------|-----------|
-| `item()?['contentType']` — left side of filter condition | Expression |
-| `application/pdf` — right side of filter condition | Value |
-| `application/vnd.openxmlformats-officedocument.wordprocessingml.document` — DOCX filter | Value |
-| `greater(length(body('find_docx')), 0)` — condition expression | Expression |
-| `body('find_docx')[0]?['contentBytes']` — Compose source | Expression |
-| The Cloud Function URL | Value |
-| `Bearer <secret>` — Authorization header value | Value |
-| `text/plain` — Content-Type header value | Value |
-| `@{variables('huddleDate')}` — X-Huddle-Date header value | Value (the @{} syntax works in value tab) |
-| `@{body('find_docx')[0]?['name']}` — X-Huddle-Filename | Value |
-| `@{outputs('huddle_bytes')}` — HTTP body | Value |
-
-**2. Filter array returning empty — the most common failure.** `body('find_docx')[0]` on an empty
-result throws "array index 0 cannot be selected from empty array"; the nested length checks prevent it —
-never reference `[0]` outside a condition that guards it.
-- The left side of the filter condition must be on the **expression** tab (the value tab compares a
-  literal string).
-- The DOCX MIME type is 71 characters and easy to mistype — copy it exactly:
-  `application/vnd.openxmlformats-officedocument.wordprocessingml.document`
-- "From" must reference `triggerOutputs()?['body/attachments']` directly.
-
-**3. London timezone.** The Compose action must be named `London_time` (underscore — a space causes
-`InvalidTemplate`). The expression **must include the `'yyyy-MM-dd'` format argument**: without it the
-full ISO datetime fails `ingestHuddle`'s `^\d{4}-\d{2}-\d{2}$` check with HTTP 400, on every request,
-silently.
-
-```
-convertTimeZone(triggerOutputs()?['body/receivedDateTime'], 'UTC', 'GMT Standard Time', 'yyyy-MM-dd')
-```
-Note: `'GMT Standard Time'` has spaces — `'GMTStandardTime'` is invalid.
-
-**4. `@{}` syntax in the value tab** — use `@{expression}` for dynamic values in header and body fields;
-do not switch to the expression tab.
-
-**5. HTTP action body** — it cannot reference a Compose action by name inside its own inputs; always
-prepare the value in a separate Compose action first.
-
-### Huddle notification tap behaviour
-
-**The route.** On a notification tap the service worker's `notificationclick` **re-bases the payload's
-route onto its OWN scope** (`registration.scope`) and opens it with `focusedClient.navigate()` or
-`clients.openWindow()` — `https://myb-roster.web.app/#huddle` on a Hosting install (an install from the
-closed mirror lands on its own scope, where `mirror-gate.js` sends it on). The Cloud Function sets one
-`STAFF_SITE_URL` (the canonical origin), so only the payload's trailing page and hash are used. **Never
-fall back to the bare origin** — that caused the 16 Jun 2026 notification 404. On load, or on
-`hashchange` if the page is open, `calendar-huddle-viewer.js` runs `_triggerAutoOpen(huddle)`. The
-drawer's **Daily Huddle** link uses the same `#huddle` hash and the same path — **except for a Huddle that opens as a file**
-(a PDF, or a Word document the app could not convert): since v28.85 the drawer opens that in one tap, as it does the
-Circular (owner, 11 Dec 2026), because the drawer tap IS a gesture. It decides on the tap from what this device last
-heard (`huddleOpensAsFile`, doc-dates.js); a read that finds a converted Huddle after all closes the tab and opens the
-viewer (nav-latest-doc.js). A notification tap is unchanged: it always goes through the viewer and its button.
-
-**Two render paths inside `_triggerAutoOpen` — do not unify:**
-
-| `htmlContent` | Behaviour (a notification tap; the drawer's row too, except as above) |
-|---------------|--------------------------------------------------------------------|
-| Present (DOCX converted server-side) | Renders sanitised HTML inline in the viewer overlay |
-| Absent (PDF, or DOCX conversion failed) | Shows an in-overlay "📄 Open Huddle" button (`#huddleOpenFileBtn`); tapping it calls `window.open(url, '_blank', 'noopener')` with the short-lived `getDocumentUrl` URL minted when the button was drawn — or the stored `storageUrl` if none has arrived by the tap, or if the signed one names a different file than this Huddle's `storagePath` |
-
-**Why the button.** A notification tap gives the page no user activation, so `window.open` is
-pop-up-blocked, and `window.location.href = storageUrl` would navigate the standalone PWA to a
-cross-origin URL (Android wraps it in browser chrome and the app window is lost). Tapping the button IS
-a gesture: the file opens as an Android Custom Tab over the intact app, and Back returns to it. So both
-triggers always open a file through the button — **never a direct `window.open`/`location.href` at open
-time**.
-
-**Behind a sign-in (owner decision, 7 Sep 2026).** The notification carries no document content, but
-the tap-through needs access: the viewers consult `calendar-doc-access.js`. A tap on a locked device
-lands on the sign-in card with the tap HELD and the viewer saying so — "Sign in to read the Daily Huddle",
-once the Calendar has decided access (a cold tap waits for that decision, as the Circular's does) — and
-signing in opens the Huddle; no read, cached or live, is issued while locked. A read-tightening like this ships client-first, then the rules.
-
-**The Huddle is not printed (owner decision, 7 Sep 2026).** Printing with the viewer open gives a short
-notice: the viewer is `position: fixed` over a scrolling body, so a long plan would reach paper
-truncated with nothing saying so. Closing the viewer prints the calendar as normal. A PDF Huddle opened
-in the browser's own viewer prints like any file.
-
-**Push notifications paused?** If `HUDDLE_PUSH_PAUSED` is `true` in `functions/documents.js`, ingestion
-succeeds but no push is sent. To re-enable: set it to `false`, redeploy Functions, and check
-`STAFF_SITE_URL` (`functions/index.js`) is the bare `https://myb-roster.web.app` origin — no
-`/roster-app` sub-path is needed, because the service worker re-bases onto its own scope.
-
-**Did a broadcast reach anyone?** Cloud Logging, for the sending function (`ingestHuddle` or
-`onHuddleCreated`, `onCircularCreated`, `onNewsletterCreated`): the transport
-logs `Fan-out complete — N of M subscription(s) accepted`, and the sender `… — N subscription(s)
-accepted`, or the warning `… — no subscription accepted it` when N is 0. Accepted means the push service
-took it, not that a phone showed it.
-
----
-
-## Weekly Roster Upload — full detail
-
-### Cloud Function — `parseRosterPDF`
-
-**The parse's contract — every defence against a week written onto the wrong days, what a blank cell
-means, the review's states and controls — is `.claude/rules/roster-import.md`. Read it before changing
-anything in the import.** This section is the request/response reference and the review pipeline.
-
-- **Region:** `europe-west2` (London).
-- **Auth:** a Firebase ID token (`Authorization: Bearer <idToken>` from `auth.currentUser.getIdToken()`),
-  validated by the Admin SDK, with the admin custom claim required. There is no shared roster secret.
-- **CORS:** `cors: ADMIN_FUNCTION_ORIGINS` (`functions/index.js`) — `https://garethdavidmiller.github.io`,
-  `https://myb-roster.web.app`, `https://myb-roster.firebaseapp.com`. Defence-in-depth on top of the
-  token; add any new hosting domain there. (`ingestHuddle` keeps `cors: false` — server-to-server.)
-- **AI model and settings:** `MODEL_REQUEST` in `functions/roster-prompt.js` (model, thinking,
-  `max_tokens`), sent as one non-streaming `messages.create` through `@anthropic-ai/sdk`,
-  `timeoutSeconds: 120`. Its header holds the reasoning (why thinking stays off as far as the model
-  allows, why the model ID is complete as written, why a newer API version is a migration).
-  `index-endpoints.test.mjs` pins the request shape; a refusal is reported as a decline
-  (`DECLINED_ERROR`), not an unreadable answer. **Re-enabling thinking through streaming failed in
-  production** (v16.27, rolled back at v16.28); day-column accuracy rests on the server-side defences.
-- **The defences, one line each** (the contract is `.claude/rules/roster-import.md`): the sheet's own
-  printed week (`functions/roster-week-heading.js` — a `Week Ending` heading naming another Saturday
-  than `X-Week-Ending` refuses the PDF whole); `applySundayScanCorrections` and
-  `applyColumnScanCrossCheck` on the server; `assessRosterAlignment` (`roster-alignment.js`) on the
-  client, which refuses the whole read when three or more members drift the same way; and the PDF's own
-  grid (`functions/roster-geometry.js`), which refuses an AI day in a physically EMPTY cell. **The row
-  read and `columnScan` are not independent witnesses** (one model, one PDF, one call); the grid is the
-  strong witness. When the grid places every member, cells are extracted by coordinate and the model
-  only normalises them (`buildCellTable`) — it is sent no PDF; one unplaced name, a day header not read
-  Sunday to Saturday, or one row matched by two members falls the whole document back to the PDF path.
-- **Why direct PDF input on the fallback path:** text extraction destroys the table's columns; the model
-  reads the visual layout.
-
-**Request format:**
-
-```
-Headers:
-  Authorization:   Bearer <Firebase ID token>
-  Content-Type:    text/plain
-  X-Week-Ending:   YYYY-MM-DD  (must be a Saturday — validated server-side)
-  X-Roster-Type:   cea | ces | dispatcher
-
-Body:
-  Raw base64-encoded PDF content (same pattern as ingestHuddle)
-```
-
-**Response format:**
-
-```json
-{
-  "weekEnding": "2026-04-04",
-  "rosterType": "cea",
-  "dates": ["2026-03-29", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-03", "2026-04-04"],
-  "crossCheck": "complete",
-  "missingMembers": [],
-  "duplicateMembers": [],
-  "choices": {},
-  "geometry": { "status": "complete", "checked": 28, "total": 28, "pagesRead": 2, "pagesRejected": 0 },
-  "geometryRefused": [],
-  "parsed": [
-    {
-      "memberName": "G. Miller",
-      "shifts": {
-        "2026-03-29": "RD",
-        "2026-03-30": "RD",
-        "2026-03-31": "06:00-14:00",
-        "2026-04-01": "RDW|14:30-22:00"
-      }
-    }
-  ]
-}
-```
-
-- **`crossCheck`** — `"complete"` (every member re-verified against a second, column-by-column reading —
-  same model, same PDF, same call, so **not** an independent witness), `"partial"`, `"unavailable"` (the
-  AI omitted or garbled `columnScan`), or `"not-applicable"` on the geometry path. The review shows an
-  advisory note unless it is `"complete"` or `"not-applicable"`.
-- **`missingMembers`** — members of this `rosterType` with NO row returned (a dropped row OR a genuine
-  absence); listed on the review so a dropped member is visible.
-- **`duplicateMembers`** — members with MORE THAN ONE row (`repeatedMembers`, `functions/roster-prompt.js`).
-  Only the first non-empty row is used (`memberRows`; a real Dispatch sheet prints an empty placeholder
-  above the real row), and the review asks the admin to check each against the PDF. Absent from an older
-  Function's response = none.
-- **`choices`** — the two candidate readings for each cell the cross-check flagged, keyed
-  `"memberName|date"`, so the review offers a pick instead of a dead "couldn't read" row.
-- **`geometry`** — `{ status, checked, total, pagesRead, pagesRejected }` for the grid witness:
-  `"complete"`, `"partial"` (the rest are named in the Functions log as unmatched) or `"unavailable"` (no
-  grid, no text layer, `pdfjs-dist` absent, or nobody matched). This IS an independent witness — the
-  file's coordinates, not the model — counted over the rows the admin will see.
-- **`geometryRefused`** — names whose rows the witness refused (a claim in an empty cell), filtered to
-  names on the review. `assessRosterAlignment` starts such a row unticked with its own wording and counts
-  it toward the three-member breaker; the refused cells are already `UNKNOWN|…` in `parsed`.
-- **A sheet for another week** — `409 { "error": "This roster is for the week ending Saturday 12 September 2026, but you chose the week ending Saturday 5 September 2026. Choose the week this roster is for and upload it again.", "sheetWeekEnding": "2026-09-12" }`,
-  shown after "Couldn't read the roster:". A PDF printing two different weeks is refused with "Upload one
-  week's roster at a time." No heading read (no text layer, another layout, a non-Saturday date) refuses
-  nothing; the Functions log says "the sheet's own week was not checked: …".
-
-### What the roster codes mean (do not weaken without testing)
-
-The code table the model is given is `SHIFT_VOCABULARY` in `functions/roster-prompt.js` — the ONE copy
-both prompts interpolate, held to `normaliseShift` in both directions by `roster-prompt-parity.test.mjs`.
-What each code becomes, and every rule about blank cells, Sundays and GUARDED rows, with its reason:
-`.claude/rules/roster-import.md`.
-
-### Review pipeline
-
-```
-parsedResult (from Cloud Function)
-        ↓
-computeCellStates(parsedResult, existingOverrides)
-  — roster-review-states.js (re-exported by operations-roster-upload.js). Classifies each day:
-    MATCH         = PDF matches base roster, nothing to do (not shown)
-    DIFF          = PDF differs from base roster (a weekday RDW at the base shift's own hours included)
-                    — pre-ticked to save, except on 25 and 26 December from 2026, which start unticked
-                    with a note that the app's Christmas leave decides them
-    CONFLICT      = a manual override already exists but differs from PDF — "Keep saved" (the default,
-                    writes nothing) or "Use new roster"
-    COVERED       = an override already matches PDF, nothing to do
-    REMOVE_IMPORT = a stale previous PDF import whose day now matches base — approving DELETES the
-                    stale doc and writes nothing (a fresh base-matching override would be redundant
-                    and mask a future base-roster change)
-    GUARDED       = the PDF said something the app's rules refuse to record on that day — an absence
-                    on a base REST day (leave there is a ticked DIFF from 30 Nov 2026), anything on a Sunday, a training or meeting day on a
-                    Sunday, a SPARE or an Other day on Christmas Day or Boxing Day, or anything but a rest day before
-                    the member's start date. Shown and explained, never silently dropped. An absence on a rest
-                    day ASKS "Was it a swapped working day?": only "Swapped — record it" writes (stamped
-                    `replacedType`); "Rest day — leave it" writes nothing and clears an earlier
-                    upload's record on that day; unanswered writes nothing. It asks over leave or a rest
-                    day entered BY HAND too, and that entry is kept unless the answer is "Swapped". "Skip all" takes an answer back. On 25 and
-                    26 December from 2026 nothing is asked: the app's Christmas leave decides those
-                    days, and an earlier import there is offered as an unticked "Back to normal"
-    UNREADABLE    = normaliseShift couldn't parse the cell (UNKNOWN| sentinel). Answered on the row:
-                    (a) pick one of the server's two candidate readings (`choices`), offered only when
-                    they survive normalisation as DIFFERENT values and neither is leave or an absence
-                    on a base rest day (such a cell offers no picks; its entry asks the swapped-day
-                    question); a rest day picked or entered over a base rest day writes nothing new,
-                    only clearing what the day held; (b) ENTER the shift — type pills
-                    generated from `PILL_TYPES` (Other included, with the week editor's flavour chips)
-                    plus 24-hour HH:MM boxes (`roster-entry-control.js`), composed through
-                    `manualCellValue` and then the SAME `normaliseCellValue` guards every parsed value
-                    passes; (c) leave it, which is the default and writes nothing. Real rosters carry
-                    cells like `SEE NATHAN`, which no parser will ever resolve — that is what (b) is for
-    A member whose rows look a day out starts UNTICKED; three drifting the same way refuse the whole read.
-        ↓
-renderReviewTable() — per-person card list:
-  • plain-language OUTCOME SUMMARY above the list ("what Save will do")
-  • each change row = a Save tick + an action tag saying what Save will do with it
-  • the ORIGINAL PDF stays reachable from the review as a DOWNLOAD, not a new tab: a blob: document
-    inherits the page's CSP, and `object-src 'none'` blocks Chrome's PDF viewer. The object URL is
-    created at CLICK time and revoked on a timer (an immediate revoke cancels the download on Android)
-  shiftDisplay(shiftStr, date)
-    — "RDW|" prefix → 💼 RDW badge + time; a timed Sunday → RDW (Sundays are uncontracted)
-    — an Other day shows its RDW marker and times beside the badge
-    — an UNKNOWN| value → "couldn't read …"
-        ↓
-Apply approved changes — saveRosterWrites (roster-import-save.js), in parts of up to 450 writes:
-  shiftValueToOverrideType(value, date) → Firestore type field (roster-cell-rules.js)
-    — date detects Sunday: worked times → 'rdw'; AL/SICK → 'correction' (RD) backstop
-  Strip "RDW|" prefix → save plain time as value
-  source: 'roster_import' on all saved docs
-  A part that only adds records is a plain batch. A part that DELETES one ("Use new roster", a stale
-  import cleared, an older copy of a day) is one transaction, refused — writing nothing, naming the
-  days — when a record it deletes changed after the roster was read. The review then reads the week
-  again; every other row keeps its answer (KNOWN_LIMITATIONS.md → "Two editors on one day").
-```
-
----
-
-## Weekly Retail Circular and Marylebone Newsletter — full detail
-
-### Overview
-
-Two document flows with identical mechanics: the admin uploads a PDF or Word (.docx) file on the
-Operations page, and staff open the latest from the drawer. One upload engine, `documents-client.js`
-(`firebase-client.js` re-exports the entry points).
-
-**The Newsletter's ☰ button shows only while its latest issue is under six weeks old** (owner,
-14 Nov 2026; `newsletter-recency.js`). **Set the date to the issue date**: the six weeks count from it,
-and the latest is the one with the latest date. A recent upload appears on the uploading device at once
-and on others at their next Calendar open; an older issue is filed but never offered, and the receipt
-says so. Its notification opens it whatever its age (`#newsletter`). Why: DECISIONS.md → "The
-Newsletter button follows its latest issue".
-
-### Upload flow (admin, Operations page)
-
-1. Operations → expand **Weekly Retail Circular** or **Marylebone Newsletter**.
-2. Choose the date (capped to today; only the Huddle's card allows tomorrow, through `doc-upload.js`'s
-   `maxDateOffsetDays`).
-3. Choose a PDF or Word (.docx) file and press **Upload**.
-4. `uploadCircular` / `uploadNewsletter` (`documents-client.js`) write the file to a versioned path
-   (`circulars/{date}-{uploadId}.{ext}`, `newsletters/{date}-{uploadId}.{ext}`), upsert
-   `circulars/{date}` / `newsletters/{date}` with `{ date, storageUrl, storagePath, fileType, uploadedAt,
-   uploadedBy }`, delete the previous file at the old `storagePath` only after that commit, and start the
-   6-month prune without waiting for it.
-
-A re-upload for the same date replaces both, the old file going after the new document commits. The
-**Huddle's** card asks first when a Huddle is already filed for the chosen date — the flow files the
-evening's Huddle, the next day's plan, under the day it ARRIVED, which is the date the card offers
-(`huddleReplaceQuestion`, `doc-dates.js`); Cancel sends nothing.
-Documents from before `storagePath` existed are found through `legacyDocPath`
-(`{collection}/{date}.{fileType}`, using the OLD document's own `fileType`, so a PDF↔DOCX swap still
-finds the previous file).
-
-### 6-month auto-prune
-
-`pruneOldDocs` in **`doc-retention.js`** is the browser's only destructive operation on shared data —
-read its header before relying on this summary:
-
-- **It needs SERVER time** (read back from the just-written document's `uploadedAt`) and skips the whole
-  sweep without it. Never a client clock: a device running months fast would delete months of current
-  documents. The next upload runs it again.
-- It deletes documents dated before `sixMonthCutoffISO` (`storage-utils.js`), never the date just
-  uploaded, and **only what it read**: each delete re-reads in a transaction and stands down if the
-  `storagePath` has moved ("changed since the query — left alone").
-- The Storage object goes only after that commit. Failures are logged per document and never thrown, so
-  a failed prune never blocks an upload. `doc-retention.test.mjs` drives the race with a competing
-  writer.
-- It is not scheduled: if uploads stop, nothing prunes (KNOWN_LIMITATIONS.md → "The document FILES are
-  protected by a bearer URL, not by auth").
-
-### Staff access flow
-
-1. Staff tap ☰ → **Weekly Retail Circular** or **Marylebone Newsletter** (the Newsletter only while its
-   latest issue is under six weeks old).
-2. A visitor without access (`canReadDocuments()`) is asked to sign in, and no tab opens. The Calendar
-   and Pay pass their own check; every other page takes `initNavPanel`'s default, a
-   named member.
-3. A blank tab is opened **synchronously** in the click (`window.open('', '_blank')`) — required for
-   Safari/iOS to allow it.
-4. The latest document is read, and a short-lived URL requested from `getDocumentUrl` in parallel,
-   against an 8 s budget (`DOC_FETCH_BUDGET_MS`). The tab is sent to the short-lived URL, or to the stored
-   `storageUrl` when none came or it names a different file (`resolveDocumentOpenUrl`). A `.docx` goes
-   through Microsoft's Office Online viewer (`officeViewerUrl`). With no document, or a failed read, the
-   blank tab closes and a lightbox says so (with a retry message on a failure).
-5. Rapid repeat taps are ignored while a fetch is in flight (`_docFetching`).
-
-**Fields, access and paths:** `docs/DATA_MODEL.md` → circulars.
-
-## Document links — replacing every old copy
-
-Every Huddle, Circular and Newsletter file has a permanent download link (`storageUrl`) carrying a key:
-whoever holds a copy — a browser's history, a forwarded message, Microsoft's Word viewer — opens the file
-with no sign-in (ARCHITECTURE.md EXC-007). **Operations → Document links** gives every file a new key, and
-every old copy stops working at once. Staff notice nothing: the app opens documents through a 15-minute
-link signed from the file's PATH, and each record is moved onto the new key before the old one goes. The
-owner asked for one run when it was built (12 Nov 2026, DECISIONS.md) and made it on 27 Nov 2026
-(ARCHITECTURE.md EXC-007).
-
-**When:** a document link has been shared somewhere it should not be — or on a schedule, if one is ever
-wanted (AUTH_AND_SESSIONS.md → "The document files (E6)").
-
-**How:**
-1. Operations → **Document links** → **Check the links**. This only counts: files in use; documents whose
-   stored link no longer opens their file (a run mends each); older files no record uses (their link is
-   switched off; the file is never deleted); documents whose file is gone; and stored links it cannot
-   read. An unused file from the last day keeps its link (its document may still be saving); a check the
-   next day offers it.
-2. **Replace the links**, then confirm.
-
-| The card says | It means | Do |
-|---|---|---|
-| Done. N files have new links | every old copy of those links is dead | nothing |
-| N files couldn't be changed, and their old links still work | a write failed; each such file stopped at the step it reached, its stored link still working | press Replace again — safe |
-| N files changed while this ran | an upload, or a run in another tab, landed mid-run; those files were left alone | Check again, and Replace if it is offered |
-| N documents' links no longer open their files | each stored link names a key its file no longer carries — a document saved after a run had taken its file's key away. Staff still open the document through the app's 15-minute link; only the fallback is broken | press Replace — a run gives each one a working link |
-| N documents whose links no longer opened their files now have working links | the run moved each of those stored links onto its file's new key | nothing |
-| N files from the last day aren't used by the app, so their links were left working | an upload may still be saving the document that names them; a run takes the key only from an unused file at least a day old | Check again tomorrow, and Replace if it is offered |
-| N files are left as they are, old links and all | a stored link this cannot read may open them, and touching them could break it | the unreadable links need looking at in a session; the card cannot fix them |
-| N files couldn't be checked, so it isn't known yet whether there is anything to replace | the check could not read those files' keys; nothing changes on a check | Check again in a minute |
-| It isn't known whether it finished | the answer was lost — a timeout, or the platform's own error | press Replace again — safe |
-| Couldn't read the documents, so nothing was changed | the records or the file listing could not be read | try again in a minute |
-| Couldn't replace the links: the request was never sent | the page could not get the admin's sign-in token, so nothing left it | check the connection, then press Replace again |
-| Couldn't check the links: the server answered 404 | `rotateDocumentLinks` is not deployed | check the latest "Deploy Firebase Functions" run, then Check again |
-
-**Why pressing it twice is safe:** a run only issues fresh keys and moves each record onto its file's
-newest one; every key write is a compare-and-set against the file as read, and a record moves only while
-its link is exactly the one read, so a run cannot overwrite an upload or another run. A refused write is
-read back before it is called a change. The rules: `functions/doc-link-rotation.js`. **Logs:** one
-counts-only line per run in the `rotateDocumentLinks` function log.
-
----
-
-## Firebase Auth — full detail
-
-### Email and password convention
-
-| Display name | Firebase email | Firebase password |
-|---|---|---|
-| G. Miller | g.miller@myb-roster.local | miller |
-| C. Francisco-Charles | c.franciscocharles@myb-roster.local | franciscocharles |
-| L. Atrakimaviciene | l.atrakimaviciene@myb-roster.local | atrakimaviciene |
-
-The `@myb-roster.local` domain is synthetic — not real addresses; Firebase Auth accepts the format.
-
-**Three copies of the email rule, kept equal:** `nameToEmail` / `normaliseSurname` in `auth-identity.js`
-(re-exported by `firebase-client.js`), the CommonJS twin in `functions/roster-parse-helpers.js` (Cloud
-Functions cannot import browser modules), and `memberEmailFor` in `firestore.rules` — a mismatch with the
-rules copy locks that member out. `surname-parity.test.mjs` pins the first two, and the rules suite's
-whole-roster test in `firestore.rules.test.mjs` the third. The rules engine's `lower()` lowers A–Z only,
-so `memberEmailFor` maps İ (U+0130) and the Kelvin sign (U+212A) by hand; the rules suite pins six such
-names.
-
-**The default password:** the surname, lowercase, letters only, **padded to at least 6 characters by
-repeating it** (Firebase's minimum — `"tuck"` → `"tucktu"`). The single source is `surnamePassword` in
-`auth-identity.js`. `ensureFirebaseSession()` uses it to re-establish an un-migrated member's session on
-load. The client never CREATES a missing account: only Operations → Set up accounts provisions one.
-
-**Chosen passwords (`AUTH_AND_SESSIONS.md` → "Chosen passwords").** A member can set their own in Settings → Password,
-after which the surname no longer works for them. Sign-in tries the typed value, and when it spells the
-member's surname it tries the surname default first (`credentialCandidatesFor` →
-`ensureFirebaseSession`). Migration state (`passwordSetAt` vs `resetAt`) lives in `passwordStatus`.
-
-**Admin break-glass — Operations → Account status → Reset** (`resetMemberPassword`). It sets the password
-back to the surname default (`nameToPassword`, the functions-side twin of `surnamePassword`, held equal
-by `surname-parity.test.mjs`) and revokes the member's sessions. There is no email-based self-service
-reset yet.
-
-- **A DISABLED account is refused** — a reset would leave it unable to sign in. The reset-request card
-  marks it "Account disabled — run Set up accounts", which re-enables it on the surname default.
-- **The member is told** on their own devices: `🔑 Password reset — set a new one`, never naming the
-  password (a push renders on a lock screen) — unless *Their phone is lost or stolen* is ticked (below,
-  step 5). If no notice reaches them, the reset still stands and Operations says so: **tell them
-  yourself**, because they have been signed out everywhere with no idea why.
-- **Signed out means signed out:** a silent sign-in on a session older than the reset is refused
-  (`sessionPredatesReset`, `auth-identity.js`), so every device must type a password
-  (AUTH_AND_SESSIONS.md 23).
-
-### Locked-out member → reset request queue
-
-The one flow that starts with **no identity at all**, so it runs through the only public unauthenticated
-endpoint rather than a client write. Design and accepted risks: `AUTH_AND_SESSIONS.md` → "The reset-request queue".
-
-1. **Member** taps "Can't get in?" on the login overlay (always there, under Sign in) →
-   `requestPasswordReset` (`account-calls.js` — the one account call that sends **no** token) → the
-   `requestPasswordReset` Cloud Function.
-2. **Function** upserts `resetRequests/{memberName}` — `requestedAt`, `count`, `provisioned`, `disabled`
-   (no account, or a disabled one, means the remedy is **Set up accounts**, not Reset). Keyed by member
-   name on purpose, so the collection cannot outgrow the roster; the name must be on the server-owned
-   roster (`processMembers`), and **no free text is ever stored**.
-3. **Admin push** — a genuinely recorded request (never a throttled repeat) sends
-   `🙋 Reset requests — N waiting` to the **admin's devices only** (`sendTargetedPush`, never
-   `fanOutPush` — `.claude/rules/notifications.md`), opening `operations.html#reset-requests`. A burst
-   within five minutes rings once. The push is a courtesy — the Firestore row is the doorbell.
-4. **Admin** acts in Operations → Password Reset Requests (Reset, or Set up accounts where the row says
-   *No account yet* or *Account disabled*), then clears the row (`clearResetRequest`). **A request proves
-   nothing about who sent it** — confirm with the member first (AUTH_AND_SESSIONS.md → "The reset-request queue"). No client, the
-   admin included, can create or update a request; only the function writes.
-5. **The member is told, on their own devices.** `resetMemberPassword` sends
-   `🔑 Password reset — set a new one` via `sendTargetedPush`, opening `settings.html` at the Password
-   card. **The new password is never in the payload.** Read **`notified`** beside `revoked` and
-   `stamped`: the password has already changed by then, so a push failure never means the reset failed,
-   and any reset nobody was told about is your cue to reach the member another way.
-
-   **A lost or stolen phone: tick the box.** "Their phone is lost or stolen" (unticked by default) sends
-   no notice — it would land on that phone's lock screen — and deletes every push record the account
-   owns; the result says so, or that the records could not be removed and to reset again with the box
-   ticked. **Tell the member yourself.** The password is the surname default afterwards and the sign-in
-   card names it, so ask them to sign in on another device and choose a new one promptly — until then,
-   whoever holds the phone could type it too.
-
-A device that subscribed before `owner` was stamped on subscriptions needs nothing doing: `notif.js`
-re-saves the record with its owner at the next load.
-
-### Sign-in statistics
-
-Operations → Usage → **People using the app** shows an **exact** count of people, from `getSignInStats`
-(admin-only), which reads Firebase Auth's own records — nothing new is stored. It is filtered to the current
-server-owned roster minus the admins (so an un-swept leaver cannot inflate it) and returns integers only, no
-identity. **Active in the last 7 / 30 days** is the later of an account's last sign-in and its last token
-refresh (`lastRefreshTime`): a signed-in app refreshes its token about hourly while open, so a member who
-stays signed in for weeks still counts, which a sign-in date alone missed. Each person counts once however
-many devices they use. `neverSignedIn` is the actionable figure. **Notifications on** counts the
-`pushSubscriptions` records (devices, not people; the admin's left out), and how many are Apple devices; a
-failed read of that collection leaves the section off rather than failing the card.
-
----
-
-## The Error Log card — one row a fault (v28.80)
-
-The same page and message are **one row**, saying how often and by how many people ("Seen 3 times · 2 people"),
-with the devices and, from v28.80, where it ran — the GitHub Pages copy, the installed app,
-during start-up (the record's `context`). **Resolve on the row resolves every report of it**; a resolved fault
-that comes back is a new row. Details folds each report's time, person, device and version, and the stack (line numbers
-are the published file's: `strip-comments.mjs --line`). Copy
-details carries the context and how widespread, never a name. The grouping is `groupClientErrors`
-(`client-errors.js`); the card is `operations-errors.js`.
-
-## The Error Log notification (the admin's phone only)
-
-**What it does.** When new entries reach Operations → Error Log, the admin's phone is told once —
-`🐛 Error Log — 3 new`, "1 error and 2 slow saves. Tap to open the Error Log." — opening Operations at
-the Error Log card (`operations.html#error-log`), and re-reading the log if the page was already open.
-Added at the owner's request on 13 November 2026 ("only for my login the master admin").
-
-**Who gets it.** The admin only: the name in `roles.admin` of the server-owned `roster-members.json`, on
-an enabled account with the `admin` claim, on each device where that login turned notifications on
-(Settings → Notifications; on an iPhone, only in the installed app). Sent with `sendTargetedPush`, never
-`fanOutPush`, so it cannot reach anyone else.
-
-**What it never says.** Counts only — no name, page, version or message (a notification shows on a lock
-screen).
-
-**When.** `sendErrorLogNotification` (Cloud Scheduler, europe-west2) checks every 15 minutes and sends
-**at most one notice an hour**, counting everything since the last notice a device took; entries
-resolved by the check are not counted. A notice covers the first hundred new entries, and says "N+ new"
-when more are waiting. **The first check after deployment sends nothing** — it sets the starting line, so
-existing entries are never announced.
-
-**If a notice never comes:**
-- Check notifications are on for the admin login on that phone (the Settings card says).
-- Cloud Logging, function `sendErrorLogNotification`: each notice logs `[errorLog] N error(s), N slow
-  save(s); N device(s) accepted`. `not an enabled admin account, so not told` means the account or claim
-  is wrong — run Operations → Staff Login Accounts → Set up accounts. `the notice reached no device`
-  means no subscription took it; the entries are counted again an hour later.
-
-**To stop it.** Turning notifications off on a phone stops it there. Pausing its job (GCP console → Cloud
-Scheduler → the job named after the function → Pause) stops it everywhere, but only until the next
-Functions deploy re-creates it. To end it for good, remove `sendErrorLogNotification` from the builder's
-return in `documents.js` and from `functions-surface.test.mjs`, and deploy.
-
-**What it costs.** Nothing: it is one of two Cloud Scheduler jobs, and three are free per billing account. Its 96 runs a day sit far inside the
-free allowances. Rules: `functions/error-log-notice.js`; sender: `functions/error-log-notify.js`; its
-record: DATA_MODEL.md → `errorLogNotice`.
-
----
-
-## When "Deploy Firebase Functions" fails at "Audit production dependencies"
-
-The Functions deploy refuses to ship while `npm audit --omit=dev` in `functions/` reports a high or
-critical advisory (`scripts/audit-functions-deps.sh`). It can fail on a day nothing changed, because
-advisories are PUBLISHED against packages already installed. Nothing deploys, so the live functions stay
-on the previous release; Hosting is unaffected.
-
-**The fix:** in `functions/`, `npm audit fix --omit=dev` (never `--force`, which can downgrade a major),
-check the lockfile diff is patch or minor releases only, run `npm run test:functions`, bump the version
-(CI counts `functions/package-lock.json` as served) and merge. The deploy re-runs on the merge.
-
-## Merging to `main` — what gates a release
-
-**`main` requires no checks before a merge** (`ARCHITECTURE.md` → EXC-008): each deploy runs its own gate
-before it releases anything, but a merge can skip what only the pull request's CI checks.
-
-**The owner's GitHub settings — none can be made from the repository.** Steps 2 and 3 were made on 10 November
-2026; step 1 is still open.
-
-1. **Require the checks on `main` — still open.** GitHub → the repo → Settings → Rules → Rulesets → New
-   branch ruleset. Target the default branch. Turn on **Require status checks to pass** and **Require
-   branches to be up to date before merging**, and add the checks from a recent pull request run:
-   `version`, `unit`, `nodeps`, `functions`, `rules`, `csp`, `signed-in` and every `smoke` entry (five:
-   `smoke (chromium, 1/3)` to `3/3`, and `smoke (mobile-chrome, 1/2)` and `2/2`). `signed-in` is one
-   check for both phone engines. Leave out `guard` (it decides whether the others run) and `visual` /
-   `visual-webkit` (report-only by design). Whether the iPhone's `webkit (mobile-safari…)` entries gate
-   merging is your call: the deploy runs a few Safari tests, not that lane (DECISIONS.md → "A few Safari
-   tests gate the release"). **Never add the desktop `webkit (webkit, n/5)`
-   checks**, nor `webkit-changed` (it runs on pull requests only): the first run only nightly
-   on `main` (`webkit-nightly.yml`), never on a pull request, so a required one would never report and would
-   block every merge.
-2. **Require approval for outside contributors — made 10 Nov 2026.** Settings → Actions → General →
-   "Approval for running fork pull request workflows from contributors" → **Require approval for all
-   external contributors**.
-3. **Switch the Pages source — made 10 Nov 2026.** Settings → Pages → Build and deployment → Source:
-   **GitHub Actions** (the mirror, below).
-
-**What it means for a release.** The deploy's gate jobs are `check`, the five `smoke` shards, `csp`,
-`signed-in` (Android Chrome) and `safari` (the iPhone's engine); the slowest is a `smoke` shard, about 7
-minutes. When the pull request's own run passed the first four on the identical tree, they stand aside and
-the deploy waits for `safari` alone (3m 57s on the first release to run it, v26.31 on 18 November 2026, whose
-whole deploy took 6m 29s). `safari` never stands aside. The deploy's `tested` job says which way it went. A
-docs- or tests-only push releases nothing; a failed gate leaves the previous release live, and the
-`deploy-failure` issue says so.
-
-## The Pages mirror — closed, and what it still serves
-
-**Closed after Thursday 17 December 2026** (owner, 16 Dec 2026: "close 17 Dec"). Since local midnight starting
-Friday 18 December, `mirror-gate.js`, first in the head of every app page and guide, sends every device at
-`https://garethdavidmiller.github.io/roster-app/` — phones, tablets, computers and the installed app — to
-`moved.html` (“We’ve moved”), whose button opens the same page at `myb-roster.web.app`, with the steps for that
-device. At the main address `moved.html` sends anyone straight back to the page they asked for. The rules:
-`mirror-gate.js`'s header; tested by `mirror-gate.test.mjs`, `e2e/mirror-gate.spec.js` and `npm run test:live`.
-
-**No notifications** (owner, 19 Dec 2026). A device subscribed at the mirror is unsubscribed by the mirror's
-own service worker the next time it updates (a push is itself an update check, so at most one more arrives
-there), and the server then deletes that dead record. The main address keeps its notifications.
-`.claude/rules/notifications.md` → "The Pages mirror takes no notifications".
-
-**What it still serves:**
-
-- **The Pay Calculator's one way through.** A browser holding Pay Calculator figures at the mirror is told so
-  on `moved.html` and offered `paycalc.html?keep=pay` there, to save a backup (💾 Move Your Pay Data):
-  storage belongs to an address, so those figures would otherwise be stranded. Until a copy is made there, saving
-  one is that page's main button.
-- **Who still comes in this way** (owner, 23 Dec 2026). The page's button adds `from=old` (`from=old-pay` while
-  no copy of the figures there is known to be saved: a download counts once the member taps **I’ve got the file**), and the Calendar's install notice then opens again, naming what is left behind
-  (`old-address.js`).
-- **Every committed file, `docs/` included** — which nothing in the app reads any more: the New link page's
-  pack PDFs moved to Firebase on 20 Dec 2026 (`newlink-pack/`, below).
-
-**How it is published.** `deploy-mirror.yml` publishes only the commit a SUCCESSFUL "Deploy Firebase Hosting"
-run released (a fork's look-alike run is refused), proves the live mirror serves that version, and reports a
-failure on the shared `deploy-failure` issue. It stands down if Pages is switched back to building from the
-branch, which is what the root `.nojekyll` is for. By hand: Actions → "Deploy GitHub Pages mirror" → Run
-workflow, from `main`; it publishes the newest commit Hosting released, never main's tip.
-
-**Turning Pages off — on 31 January 2027** (owner, 23 Dec 2026). In one change, in this order:
-
-1. **Turn off Pages** (Settings → Pages) and delete `.github/workflows/deploy-mirror.yml` and `.nojekyll` in
-   the same change (the workflow fails, by design, when it cannot read the Pages setting).
-2. **Remove the address** from the API-key referrer allowlist (`garethdavidmiller.github.io/*`) and from
-   `ADMIN_FUNCTION_ORIGINS` (`functions/index.js`). The CSP does not name it. **Leave `myb-roster.firebaseapp.com` in the
-   CSP**: the New CEA Link PDFs are read from there.
-3. **Delete who came in that way**: `old-address.js` and its callers, `OLD_PAY_SAVED`, and the install notice's
-   words for somebody who did (`old`, `install-notice.js`).
-
-**Silent if forgotten:** Pay Calculator figures still at the mirror go with it, so the Move Your Pay Data
-way through should have had its use first.
 
 ## Adding an Other Staff login
 
@@ -875,7 +127,145 @@ name, so after the change they stay under the old one, and a backup made under t
 them across would need a former-name record, which does not exist (KNOWN_LIMITATIONS.md → "A backup made
 under a member's old name does not restore under the new one").
 
----
+## Firebase Auth — full detail
+
+### Email and password convention
+
+| Display name | Firebase email | Firebase password |
+|---|---|---|
+| G. Miller | g.miller@myb-roster.local | miller |
+| C. Francisco-Charles | c.franciscocharles@myb-roster.local | franciscocharles |
+| L. Atrakimaviciene | l.atrakimaviciene@myb-roster.local | atrakimaviciene |
+
+The `@myb-roster.local` domain is synthetic — not real addresses; Firebase Auth accepts the format.
+
+**Three copies of the email rule, kept equal:** `nameToEmail` / `normaliseSurname` in `auth-identity.js`
+(re-exported by `firebase-client.js`), the CommonJS twin in `functions/roster-parse-helpers.js` (Cloud
+Functions cannot import browser modules), and `memberEmailFor` in `firestore.rules` — a mismatch with the
+rules copy locks that member out. `surname-parity.test.mjs` pins the first two, and the rules suite's
+whole-roster test in `firestore.rules.test.mjs` the third. The rules engine's `lower()` lowers A–Z only,
+so `memberEmailFor` maps İ (U+0130) and the Kelvin sign (U+212A) by hand; the rules suite pins six such
+names.
+
+**The default password:** the surname, lowercase, letters only, **padded to at least 6 characters by
+repeating it** (Firebase's minimum — `"tuck"` → `"tucktu"`). The single source is `surnamePassword` in
+`auth-identity.js`. `ensureFirebaseSession()` uses it to re-establish an un-migrated member's session on
+load. The client never CREATES a missing account: only Operations → Set up accounts provisions one.
+
+**Chosen passwords (`AUTH_AND_SESSIONS.md` → "Chosen passwords").** A member can set their own in Settings → Password,
+after which the surname no longer works for them. Sign-in tries the typed value, and when it spells the
+member's surname it tries the surname default first (`credentialCandidatesFor` →
+`ensureFirebaseSession`). Migration state (`passwordSetAt` vs `resetAt`) lives in `passwordStatus`.
+
+**Admin break-glass — Operations → Account status → Reset** (`resetMemberPassword`). It sets the password
+back to the surname default (`nameToPassword`, the functions-side twin of `surnamePassword`, held equal
+by `surname-parity.test.mjs`) and revokes the member's sessions. There is no email-based self-service
+reset yet.
+
+- **A DISABLED account is refused** — a reset would leave it unable to sign in. The reset-request card
+  marks it "Account disabled — run Set up accounts", which re-enables it on the surname default.
+- **The member is told** on their own devices: `🔑 Password reset — set a new one`, never naming the
+  password (a push renders on a lock screen) — unless *Their phone is lost or stolen* is ticked (below,
+  step 5). If no notice reaches them, the reset still stands and Operations says so: **tell them
+  yourself**, because they have been signed out everywhere with no idea why.
+- **Signed out means signed out:** a silent sign-in on a session older than the reset is refused
+  (`sessionPredatesReset`, `auth-identity.js`), so every device must type a password
+  (AUTH_AND_SESSIONS.md 23).
+
+### Locked-out member → reset request queue
+
+The one flow that starts with **no identity at all**, so it runs through the only public unauthenticated
+endpoint rather than a client write. Design and accepted risks: `AUTH_AND_SESSIONS.md` → "The reset-request queue".
+
+1. **Member** taps "Can't get in?" on the login overlay (always there, under Sign in) →
+   `requestPasswordReset` (`account-calls.js` — the one account call that sends **no** token) → the
+   `requestPasswordReset` Cloud Function.
+2. **Function** upserts `resetRequests/{memberName}` — `requestedAt`, `count`, `provisioned`, `disabled`
+   (no account, or a disabled one, means the remedy is **Set up accounts**, not Reset). Keyed by member
+   name on purpose, so the collection cannot outgrow the roster; the name must be on the server-owned
+   roster (`processMembers`), and **no free text is ever stored**.
+3. **Admin push** — a genuinely recorded request (never a throttled repeat) sends
+   `🙋 Reset requests — N waiting` to the **admin's devices only** (`sendTargetedPush`, never
+   `fanOutPush` — `.claude/rules/notifications.md`), opening `operations.html#reset-requests`. A burst
+   within five minutes rings once. The push is a courtesy — the Firestore row is the doorbell.
+4. **Admin** acts in Operations → Password Reset Requests (Reset, or Set up accounts where the row says
+   *No account yet* or *Account disabled*), then clears the row (`clearResetRequest`). **A request proves
+   nothing about who sent it** — confirm with the member first (AUTH_AND_SESSIONS.md → "The reset-request queue"). No client, the
+   admin included, can create or update a request; only the function writes.
+5. **The member is told, on their own devices.** `resetMemberPassword` sends
+   `🔑 Password reset — set a new one` via `sendTargetedPush`, opening `settings.html` at the Password
+   card. **The new password is never in the payload.** Read **`notified`** beside `revoked` and
+   `stamped`: the password has already changed by then, so a push failure never means the reset failed,
+   and any reset nobody was told about is your cue to reach the member another way.
+
+   **A lost or stolen phone: tick the box.** "Their phone is lost or stolen" (unticked by default) sends
+   no notice — it would land on that phone's lock screen — and deletes every push record the account
+   owns; the result says so, or that the records could not be removed and to reset again with the box
+   ticked. **Tell the member yourself.** The password is the surname default afterwards and the sign-in
+   card names it, so ask them to sign in on another device and choose a new one promptly — until then,
+   whoever holds the phone could type it too.
+
+A device that subscribed before `owner` was stamped on subscriptions needs nothing doing: `notif.js`
+re-saves the record with its owner at the next load.
+
+### Sign-in statistics
+
+Operations → Usage → **People using the app** shows an **exact** count of people, from `getSignInStats`
+(admin-only), which reads Firebase Auth's own records — nothing new is stored. It is filtered to the current
+server-owned roster minus the admins (so an un-swept leaver cannot inflate it) and returns integers only, no
+identity. **Active in the last 7 / 30 days** is the later of an account's last sign-in and its last token
+refresh (`lastRefreshTime`): a signed-in app refreshes its token about hourly while open, so a member who
+stays signed in for weeks still counts, which a sign-in date alone missed. Each person counts once however
+many devices they use. `neverSignedIn` is the actionable figure. **Notifications on** counts the
+`pushSubscriptions` records (devices, not people; the admin's left out), and how many are Apple devices; a
+failed read of that collection leaves the section off rather than failing the card.
+
+## The Error Log card — one row a fault (v28.80)
+
+The same page and message are **one row**, saying how often and by how many people ("Seen 3 times · 2 people"),
+with the devices and, from v28.80, where it ran — the GitHub Pages copy, the installed app,
+during start-up (the record's `context`). **Resolve on the row resolves every report of it**; a resolved fault
+that comes back is a new row. Details folds each report's time, person, device and version, and the stack (line numbers
+are the published file's: `strip-comments.mjs --line`). Copy
+details carries the context and how widespread, never a name. The grouping is `groupClientErrors`
+(`client-errors.js`); the card is `operations-errors.js`.
+
+## The Error Log notification (the admin's phone only)
+
+**What it does.** When new entries reach Operations → Error Log, the admin's phone is told once —
+`🐛 Error Log — 3 new`, "1 error and 2 slow saves. Tap to open the Error Log." — opening Operations at
+the Error Log card (`operations.html#error-log`), and re-reading the log if the page was already open.
+Added at the owner's request on 13 November 2026 ("only for my login the master admin").
+
+**Who gets it.** The admin only: the name in `roles.admin` of the server-owned `roster-members.json`, on
+an enabled account with the `admin` claim, on each device where that login turned notifications on
+(Settings → Notifications; on an iPhone, only in the installed app). Sent with `sendTargetedPush`, never
+`fanOutPush`, so it cannot reach anyone else.
+
+**What it never says.** Counts only — no name, page, version or message (a notification shows on a lock
+screen).
+
+**When.** `sendErrorLogNotification` (Cloud Scheduler, europe-west2) checks every 15 minutes and sends
+**at most one notice an hour**, counting everything since the last notice a device took; entries
+resolved by the check are not counted. A notice covers the first hundred new entries, and says "N+ new"
+when more are waiting. **The first check after deployment sends nothing** — it sets the starting line, so
+existing entries are never announced.
+
+**If a notice never comes:**
+- Check notifications are on for the admin login on that phone (the Settings card says).
+- Cloud Logging, function `sendErrorLogNotification`: each notice logs `[errorLog] N error(s), N slow
+  save(s); N device(s) accepted`. `not an enabled admin account, so not told` means the account or claim
+  is wrong — run Operations → Staff Login Accounts → Set up accounts. `the notice reached no device`
+  means no subscription took it; the entries are counted again an hour later.
+
+**To stop it.** Turning notifications off on a phone stops it there. Pausing its job (GCP console → Cloud
+Scheduler → the job named after the function → Pause) stops it everywhere, but only until the next
+Functions deploy re-creates it. To end it for good, remove `sendErrorLogNotification` from the builder's
+return in `documents.js` and from `functions-surface.test.mjs`, and deploy.
+
+**What it costs.** Nothing: it is one of two Cloud Scheduler jobs, and three are free per billing account. Its 96 runs a day sit far inside the
+free allowances. Rules: `functions/error-log-notice.js`; sender: `functions/error-log-notify.js`; its
+record: DATA_MODEL.md → `errorLogNotice`.
 
 ## Which year's allowance a January leave day comes out of
 
@@ -1067,138 +457,3 @@ kept for this year's sheet and last year's; an earlier year's sheet is a check o
 the tab each ask while a confirmation or a *Yes* answer is unsaved; signing out also asks
 while any change is still on its way to the server. The answers are never stored: they name colleagues
 against their leave.
-
-## The staff PIN (retired)
-
-**Retired 23 Nov 2026 (owner)**; the three releases have shipped and the owner's manual steps were done on 26 Nov
-2026 (DECISIONS.md → "The staff PIN retired"; the steps: `git show 7823f9953:docs/archive/OPERATIONS_REFERENCE.md`).
-The Calendar opens only to somebody signed in under their own name; somebody with no roster gets an Other
-Staff login ("Adding an Other Staff login", above). **Keep** `roles/iam.serviceAccountTokenCreator` on the runtime
-service account: `getDocumentUrl` needs it. Turning off Anonymous sign-in, the one optional step left: KNOWN_LIMITATIONS.md
-→ "The member claim". `calendar-viewer-parity.test.mjs` keeps every piece of the PIN from coming back. **Never write the
-PIN's value anywhere** — not in a doc, a commit, a ticket or a test.
-
----
-
-## "The app looks different" — the new design
-
-The design (Satin) is on **every device** and cannot be turned off (owner, 13 December 2026). Nothing anybody has recorded
-changed with it. The previous design is out of the code; it is kept for good at the tag `legacy-design-final`, and what
-bringing it back would take is `docs/archive/legacy-design/README.md`.
-
-## The new link page
-
-`newlink.html` is the guide to the new CEA link — **Balanced V6**, chosen by the vote (DECISIONS.md → "The vote's result") — with the other two
-shortlisted proposals folded away as the record. What changes from today is `newlink-guide.js`, about that design alone. The link **starts in
-January 2027, not with the timetable** (owner, 2 Nov 2026; the day not yet set, owner, 8 Nov 2026). **Open**
-since v25.60 to everyone on the normal CEA contract and the managers (owner, 9 Nov 2026), and to the names
-in `CONFIG.NEWLINK_PREVIEW` (`roster-data.js`).
-
-**Every setting is one line in `newlink-config.js`** — `CHOSEN`, `START_DAY` and `START_DAY_CONFIRMED` (`STARTS` follows them), `TIMETABLE_STARTS`, `CONTACT`,
-`CONTACT_ROLE`, `PREFERENCE_TO`, `PREFERENCE_LAST_DAY`, `AUDIENCE` and `PACK_BASE` — each an owner decision recorded beside its line. The two
-preference settings are who a preferred start week goes to and the last day for one: the Links Selector asks until then, and moving the day moves
-the Calendar's notice too (its row in `calendar-notice-list.js`; `notice-words.test.mjs` holds them equal).
-
-**`CHOSEN` names the design chosen** — 'Balanced V6', spelt as the page shows
-it. Both pages read it through `chosenProposal`: the page is about that design and says when the link starts,
-and the Links Selector shows it alone. A name off the shortlist throws, and `newlink-config.test.mjs` fails on
-it first. The page's pre-vote state ("Have your say", a closing date, a phase switch) was retired on 18 Dec
-2026; git history has it.
-
-**Who is in charge is part of the wording.** The contact leads the change (`CONTACT_ROLE`, owner, 4 Nov
-2026); the admin built the page and the tooling and decides neither, so **no line may name the admin as
-deciding, recommending or collecting views**, and how the choice is made stays deliberately vague
-(`newlink-config.test.mjs`, `e2e/newlink.spec.js`). The process is recorded in DECISIONS.md → The new CEA link,
-not in anything colleagues read.
-
-**Who it is for: everyone on the normal CEA contract, and the managers; a CEA bilingual contract keeps its
-own links** (owner, 8 and 9 Nov 2026) — by contract, not line. CES and Dispatchers are not on it. **The
-gate is the `newlinkAudience` role in `auth-policy.js`** (a `role: 'CEA'` member with no
-`bilingualContract`, not `hidden`, or a name in `CONFIG.MANAGER_NAMES`), read by the `newlink` policy and,
-through `canOpenNewlink`, the drawer's pill. It follows the roster: **a new starter on a normal CEA
-contract gets the page once on the roster, and a leaver loses it when `hidden` is set.** It lives in
-`auth-policy.js` because `newlink-boundary.test.mjs` keeps the page's modules out of every roster page;
-`newlink-config.test.mjs` fails unless the role and `audienceNames()` agree. So **setting `AUDIENCE` to the
-26 means changing the role in the same commit**, and closing the page is the policy line alone:
-`'newlinkAudience'` out of the `newlink` policy.
-
-**Letting somebody outside the audience in is one line**: their name, spelt as the roster spells it, in
-`CONFIG.NEWLINK_PREVIEW` (`roster-data.js`), then bump and release. It is page access only — no claim, no
-`npm run generate:copies`, no Set up accounts. `newlink-config.test.mjs` refuses a name not active
-on the roster.
-
-**Its PDFs are served by Firebase from `newlink-pack/`** (20 Dec 2026; the Pages mirror before), on the
-project's SECOND address, `myb-roster.firebaseapp.com` (`PACK_BASE`): outside the scope of an app installed
-from `myb-roster.web.app`, so "Open the PDF on its own" still gives a phone its own viewer, with Done. The
-folder holds byte-for-byte copies of the eight originals under `docs/links-26/` (Firebase serves nothing
-under `docs/`), and `newlink-config.test.mjs` fails while any copy differs — so **a changed pack PDF is
-copied into `newlink-pack/` too** (`git add -f`: PDFs are git-ignored), then bumped and released. It also
-fails on any other tracked PDF outside `docs/`, because Firebase now deploys PDFs.
-
-### When the new link starts — bringing it into the roster
-
-**Never edit `weeklyRoster` in place, and never change `MAIN_ROSTER_WEEKS` or
-`MAIN_ROSTER_REFERENCE_DATE`.** A pattern has no start date — `getBaseShift` reads one table for every
-date — so an in-place edit redraws every day already worked. Simulated on 10 November 2026 with a
-shortlisted design, 5,433 of the 6,573 base shifts the main-link members had from 1 January to 9 November
-2026 came out different, leave already taken was re-judged, and "Fill from calendar" for 2026 payslips
-moved. Nothing errors; `roster-data.test.mjs` ("a pattern in force is never edited in place") fails
-instead.
-
-**Bring the link in as its own roster type, and move each colleague onto it with a dated
-`rosterChanges` entry**, in one release:
-
-1. **The table.** Add the chosen design's weeks to `roster-cycle-data.js` as a NEW export, copied cell for
-   cell from `newlink-proposals.js`. Add it to `validateRosterPatterns`' default list (`roster-data.js`), or
-   nothing checks it; every cell must pass (RD, OFF, SPARE, a real `HH:MM-HH:MM` whose ends differ, or a
-   bare Other flavour Monday to Saturday). Classify it in `public-data-classification.test.mjs` (a shift
-   pattern, public).
-2. **Its length and reference Sunday** in `CONFIG` (`roster-data.js`): a `…_ROSTER_WEEKS` equal to the
-   design's number of lines, and a `…_ROSTER_REFERENCE_DATE` at noon on a Sunday — the start Sunday is
-   simplest — each classified in `public-data-classification.test.mjs`.
-3. **The type, everywhere the five are named today:** `getWeekNumberForDate` (length and reference
-   Sunday) and `getRosterForMember` (table, length, week prefix) in `roster-data.js`, and the member check
-   in `calendar-member.js` (its "Unknown rosterType" list). **An unknown type falls through to `main`
-   silently**, drawing today's link under the new name.
-4. **The moves.** For each colleague on the owner's list (by CONTRACT, not line: a normal CEA contract on
-   the bilingual link moves too; the `fixed` rows are the owner's call), ADD a `rosterChanges` entry
-   `{ from: <start Sunday>, rosterType: '<new type>', currentWeek: <their line> }` after any existing ones.
-   With the reference Sunday set to the start Sunday, `currentWeek` is simply their starting line (it is
-   REFERENCE-ANCHORED: `.claude/rules/roster-data.md`). Leave each member's base fields and `weeklyRoster`
-   untouched: they draw every date before the start.
-5. **Leave `weeklyRoster` in place.** It draws every day before the start.
-6. **Before releasing:** check every member's base shift on every date before the start Sunday is
-   unchanged (snapshot and compare), that each mover's first week reads their line, and that the new type
-   is in the `ROTATING` set of `roster-data.test.mjs`'s "no two rows hold one rotating line" test; then
-   the suite must pass. No `npm run generate:copies`: the server copy carries no `rosterChanges`
-   and no pattern.
-7. **Booked leave, the same day the moves are released** (owner, 22 Dec 2026): the section below. A stored leave day is
-   re-judged against the new line the moment the move ships: one now on a rest day costs nothing, and a working day now
-   inside a holiday shows as a shift, with no leave on it. Have Resources' agreement to the extra days first.
-
-### Booked leave on a new line
-
-The card on Operations (`operations-line-move.js`). It is on the page only while somebody has a `rosterChanges` move ahead,
-or one of the last four weeks: the app can compare the two lines only once the move is in the code, so the moves are
-released first and the leave put right straight after, well before the start day.
-
-1. Press **Check booked leave**. Nothing is read before that, and nothing is saved by it.
-2. Open each person. **To add**: a rest day inside a holiday that is now a shift; untick one they mean to work. **To give
-   back**: a booked day that is now rest. **To ask about**: leave over a swapped or changed shift; unticked, it stays leave.
-   A day unticked is saved as **left as it is**, and not asked about again. **To mention**: a day the
-   card never changes. Tell the person.
-3. Press their button. It saves everything for that one person or nothing: a day changed since the check refuses it, by date.
-   **Undo** puts their leave back, and leaves alone a day somebody has changed since.
-4. **Copy the list** for the clerks. Until their workbook is changed, the Annual Leave sheet card reads a day given back as
-   leave on a rest day and asks whether it was swapped: answer no. A day **added** reads as leave their sheet lacks, and its
-   confirm would take that leave off again: have them write it in first, or don’t confirm that person.
-
-### Who can open the Links Selector
-
-The Links Selector (`links-selector.html`) is **open** to the New CEA Link page's audience since v27.28 (owner, 28 Nov
-2026): the page and its 🗓️ drawer pill admit exactly whom New CEA Link admits, through `PAGE_POLICIES.selector.role`
-in `auth-policy.js`. There is no switch (the one in `CONFIG` was retired on 19 Dec 2026): narrowing it is a change to
-that role, with the "who it admits" tests in `nav-gates.test.mjs` and `e2e/links-selector.spec.js`. Whoever the page
-refuses is told why by who they are (`refusalWords`). Nothing server-side moves either way: the page reads no Firestore of its own. When the new link's start day is agreed: `MAINTENANCE_CALENDAR.md`'s start-day row. When the link is brought into the roster (above), the page keeps drawing the
-new link from `newlink-proposals.js`, and With mine leaves the coming move out until the start day (`rosterDayOn`). Once
-the link has started, everyone's Calendar shows it, so retire the page then.

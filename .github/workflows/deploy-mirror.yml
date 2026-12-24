@@ -16,7 +16,7 @@ name: Deploy GitHub Pages mirror
 # and it first published the mirror at 14:18 that day. The first job still reads that setting and
 # stands down if Pages is ever switched back to building from the branch: a workflow deploy against
 # a branch-built site fails, and announcing that as a failed deploy would be crying wolf on the
-# issue thread the real failures use. The switch: OPERATIONS_REFERENCE.md → "The Pages mirror".
+# issue thread the real failures use. The switch: OPERATIONS_RARE.md → "The Pages mirror".
 #
 # WHAT IT PUBLISHES IS WHAT THE BRANCH BUILD PUBLISHED — the committed tree at that commit (`git
 # archive`), less dot-files, which the app never loads. The same files, now behind the gate.

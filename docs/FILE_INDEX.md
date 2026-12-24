@@ -533,6 +533,9 @@ roster-app/
 │   ├── ARCHITECTURE.md ← the INDEX: which document is authoritative for each subject, the `EXC-*` table of current production exceptions, and the four status words
 │   ├── MAINTENANCE_CALENDAR.md ← work with a DEADLINE whether or not anyone plans it, each with a warning point
 │   ├── OWNER_GUIDE.md          ← the owner's plain-English guide to running the app: after a release, when something is wrong, the weekly, monthly and dated jobs, and where each answer lives
+│   ├── UPLOADS_REFERENCE.md    ← how the Huddle, the roster PDF, the Circular and the Newsletter get in: the Power Automate flow, each function's request and answer, what happens after
+│   ├── OPERATIONS_RARE.md      ← jobs needed a few times a year or once: Document links, a refused functions deploy, what gates a release, turning Pages off, the retired PIN
+│   ├── NEW_LINK_START.md       ← the new CEA link: its page and settings, bringing it into the roster, booked leave on a new line. Retired with the page
 │   ├── LATENCY.md ← sign-in and Calendar START latency: the verdict and what still binds — closed, with one reading left (December's); the readings are in git (LATENCY.md names the commit)
 │   ├── VALIDATION_REGISTER.md ← what the app ALREADY ASSERTS on evidence nobody has checked, each row with a stable `VAL-*` id
 │   ├── DATA_MODEL.md ← the FIRESTORE COLLECTIONS and what every field means; `firestore.rules` is the authority on access

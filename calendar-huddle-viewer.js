@@ -17,7 +17,7 @@
  *     notification tap carries no user activation, so window.open would be pop-up-blocked, and
  *     location.href to the cross-origin file would break standalone mode; tapping the button IS a
  *     real gesture.
- * Full rationale: OPERATIONS_REFERENCE.md → "Huddle notification tap behaviour".
+ * Full rationale: UPLOADS_REFERENCE.md → "Huddle notification tap behaviour".
  */
 
 // DOMPurify is self-hosted at ./purify.es.mjs (v3.5.1) and loaded LAZILY — only a DOCX-converted

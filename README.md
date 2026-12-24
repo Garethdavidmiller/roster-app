@@ -51,7 +51,7 @@ What each project covers: `typecheck-scope.test.mjs`; the `{any}` left in each f
 
 The repository is public and holds no credentials. Deploys authenticate through Workload Identity
 Federation rather than a stored key; the Firebase API key is referrer-restricted; the retired
-staff PIN's secret was destroyed on 26 November 2026 (OPERATIONS_REFERENCE.md → "The staff PIN
+staff PIN's secret was destroyed on 26 November 2026 (OPERATIONS_RARE.md → "The staff PIN
 (retired)"). Keeping its digits out of the repository — and
 out of the record of its retirement — is a rule, not a guard.
 
@@ -100,9 +100,11 @@ Shift", "Absent", "Year to Date").
   pull request as the `functions` job in `e2e.yml`, on Node 24, the runtime `functions/package.json`
   declares.
 - **`npm run test:rules`** — the Firestore and Storage security rules against the emulator, which
-  starts automatically.
+  starts automatically. It needs Java 25 (`firebase-tools` 16), whose `sun.misc.Unsafe` warning at the start is
+  Google's and harmless. If it ever fails to CONNECT after a dependency change, look first at the `@grpc/grpc-js` version Firestore resolves to.
 - **`npm run test:e2e`** — the smoke suite in real headless Chromium (the dev environment's own
-  build only if it matches Playwright's). The axe-core accessibility gate (WCAG A/AA, several states
+  build only if it matches Playwright's; where it is older, run from a scratch config that imports the project's, with `testDir` and the web
+  server's `cwd` absolute and `executablePath: '/opt/pw-browsers/chromium'`, and never commit it). The axe-core accessibility gate (WCAG A/AA, several states
   per page) runs inside it and is BLOCKING: `playwright.config.mjs` leaves out the csp, visual,
   offline, live, signed-in and notice-photo specs, not axe. **`npm run test:a11y`** runs that gate on its own; the baseline and triage
   are `docs/A11Y_BASELINE.md`.
@@ -121,7 +123,8 @@ Shift", "Absent", "Year to Date").
   baselines drifted and `success` when they match (`neutral` does not block a merge). **Read
   `visual baselines`, not `visual`** — a drift once went unread for eight releases behind a green
   job. The baselines are CI's render, and a container's
-  differs (`docs/KNOWN_LIMITATIONS.md`), so take them from the PR's artifacts:
+  breaks some lines of Inter differently even on the same browser build, so when the lane and a picture drawn here
+  disagree, believe the lane, and take them from the PR's artifacts:
   **`npm run test:visual:from-pr -- <PR>`** fetches both sets, checks digests and copies CI's render of each
   failed screenshot over its baseline; it stops for you to look (`--commit` to commit). With no folder,
   `npm run test:visual:refresh` redraws the failed ones from this machine's render, which is for
@@ -149,6 +152,12 @@ Shift", "Absent", "Year to Date").
   is apt, so it needs root; without it the launch dies listing missing shared objects, which reads
   like "unsupported". The standing "do not run playwright install" advice is about CHROMIUM, which IS
   pre-installed — it is not a ban on installing WebKit.
+  **How to read a red `webkit` job:** an engine difference fails both attempts, so red means something. CI retries once: on a branch
+  push that absorbs a slow runner, while on a pull request a pass only on retry fails the run too, unless the local server
+  dropped the connection (`e2e/flaky-reporter.mjs`). Different names failing between runs is a flake; the same test again is a
+  fault (`playwright.webkit.mjs` has the one case that gets this wrong). A pass on retry can be a real bug: give it one run that logs before
+  calling it a flake. **Never skip a test on WebKit.** The lane is the iPhone Pro size staff carry under the iPhone 13 descriptor, upright: only
+  `iphone-audit.spec.js` turns the busiest pages on their side, and Playwright's Linux WebKit reports every safe-area inset as zero.
 - **`npm run test:signed-in`** — the app's REAL Firebase SDK, signed in, against the Auth, Firestore
   and Functions emulators, under the real security rules and the real Cloud Functions, on both phone
   engines. Every other browser lane stubs the SDK and the rules suite tests the rules on their own, so
@@ -222,7 +231,7 @@ found serves this checkout's files, and stops if not (`e2e/server-identity.mjs`)
 | `docs/ARCHITECTURE.md` | **the index** — which document is authoritative for each subject, and where what is deployed differs from what is documented. Start here |
 | `CLAUDE.md` | the working manual: architecture decisions, conventions, change impact (the data model is `docs/DATA_MODEL.md`) |
 | `docs/FILE_INDEX.md` | the file catalogue: which file a task needs, what each file is, its exports |
-| `docs/OPERATIONS_REFERENCE.md` | how the app is run day to day |
+| `docs/OPERATIONS_REFERENCE.md` | how the app is run day to day; it opens with where the uploads, the rare jobs and the new link are |
 | `docs/KNOWN_LIMITATIONS.md` | what is wrong or deferred, and why |
 | `docs/OWNER_GUIDE.md` | **start here if you run the app** — the plain-English guide to the routine, the problems and the dates |
 | `docs/RECOVERY_RUNBOOK.md` | backup, rollback and incident playbooks |

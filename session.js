@@ -251,7 +251,7 @@ function weighResetProbe(resetAt, name, recheck, gen) {
     if (recheck) {
         const after = afterRecheck(resetAt);
         if (after.note) lsSet(noDefaultKey(name), String(Date.now()));
-        if (after.stop) return { next: 'stop' };
+        if (after.stop) return { next: 'stop', error: 'auth/invalid-credential' };
         if (after.unanswered) _recheckUnansweredGen = gen;
     }
     // THE PROBE IS A SIGN-IN, SO ITS REFUSAL IS ONE: going on would send two wrong-password requests

@@ -24,7 +24,7 @@ four lines and points here.
 > path or its basename has never been exercised here, and a miss is SILENT: the contract simply never
 > loads. So each of these modules names this file in its own header.
 
-Request/response format and the review pipeline: **`docs/OPERATIONS_REFERENCE.md`**. What the
+Request/response format and the review pipeline: **`docs/UPLOADS_REFERENCE.md`**. What the
 geometry gate still cannot see: **`docs/KNOWN_LIMITATIONS.md`**.
 
 ## The pipeline
