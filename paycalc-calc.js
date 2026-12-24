@@ -457,8 +457,27 @@ export function computeGross(i) {
 }
 
 /**
- * The on-screen payslip's gross from its boxes. A JOINER'S share scales London and contracted hours; bank holiday and
- * Boxing Day hours count only in a payslip holding those days, as a save can restore figures into hidden rows.
+ * The hours a payslip COUNTS, from its boxes or its saved entries: bank holiday and Boxing Day hours only in a payslip
+ * holding those days, as a save can restore figures into hidden rows. The ONE gate, for the gross, the Holiday Pay
+ * Premium and back pay alike.
+ * @param {any} p @param {(hId: string, mId: string) => number} hours one row's hours, by its two field ids
+ * @param {{ hasBankHoliday: (p: any) => boolean, hasBoxingDay: (p: any) => boolean }} days
+ */
+export function countedHours(p, hours, { hasBankHoliday, hasBoxingDay }) {
+  const hasBh = hasBankHoliday(p);
+  return {
+    satHrs:  hours('satH', 'satM'),
+    bhHrs:   hasBh ? hours('bhH', 'bhM') : 0,
+    bhOtHrs: hasBh ? hours('bhOtH', 'bhOtM') : 0,
+    otHrs:   hours('otH', 'otM'),
+    rdwHrs:  hours('rdwH', 'rdwM'),
+    sunHrs:  hours('sunH', 'sunM'),
+    boxHrs:  hasBoxingDay(p) ? hours('boxH', 'boxM') : 0,
+  };
+}
+
+/**
+ * A payslip's gross from its hours. A JOINER'S share scales London and contracted hours.
  * @param {any} p @param {TaxYear} ty its TAX_YEARS row
  * @param {{ rate: number, peerDays: number, otherAdj: number, hours: (hId: string, mId: string) => number,
  *   hasBankHoliday: (p: any) => boolean, hasBoxingDay: (p: any) => boolean, getProRateFactor: (p: any) => number,
@@ -467,14 +486,7 @@ export function computeGross(i) {
  */
 export function payslipGross(p, ty, { rate, peerDays, otherAdj, hours, hasBankHoliday, hasBoxingDay, getProRateFactor, getEffectiveContr }) {
   const london  = getLondonAllowanceForPeriod(p, ty) * getProRateFactor(p);
-  const satHrs  = hours('satH',  'satM');
-  const hasBh   = hasBankHoliday(p);
-  const bhHrs   = hasBh ? hours('bhH',   'bhM')   : 0;
-  const bhOtHrs = hasBh ? hours('bhOtH', 'bhOtM') : 0;
-  const oHrs    = hours('otH',   'otM');
-  const rHrs    = hours('rdwH',  'rdwM');
-  const sHrs    = hours('sunH',  'sunM');
-  const bHrs    = hasBoxingDay(p)   ? hours('boxH',  'boxM')   : 0;
+  const { satHrs, bhHrs, bhOtHrs, otHrs: oHrs, rdwHrs: rHrs, sunHrs: sHrs, boxHrs: bHrs } = countedHours(p, hours, { hasBankHoliday, hasBoxingDay });
   const effContr = getEffectiveContr(p);
   return { london, effContr, satHrs, bhHrs, bhOtHrs, oHrs, rHrs, sHrs, bHrs,
     ...computeGross({ effContr, rate, satHrs, bhHrs, bhOtHrs, oHrs, rHrs, sHrs, bHrs, peerDays, otherAdj, london }) };

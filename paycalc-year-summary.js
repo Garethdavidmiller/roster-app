@@ -20,7 +20,7 @@ import {
   periodRate, getEffectiveContr, getProRateFactor, isPeriodPriced,
 } from './paycalc-settings.js';
 import { readSavedPeriod } from './paycalc-migrations.js';
-import { savedPeriodPension } from './paycalc-hpp-reads.js';
+import { savedPeriodPension, savedRowHours } from './paycalc-hpp-reads.js';
 import { isDataEmpty } from './paycalc-format.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
@@ -91,7 +91,7 @@ export function computeYearSoFar(ty, opts) {
     const proRate = getProRateFactor(p);
     // The result card's own gross. The rate is the one the payslip was PAID at, by the grades of its days.
     const g = payslipGross(p, ty, { rate: /** @type {number} */ (periodRate(ty, p).rate),   // priced: isPeriodPriced, above
-      peerDays: n(d.peer), otherAdj: n(d.otherAdj), hours: (hId, mId) => n(d[hId]) + n(d[mId]) / 60,
+      peerDays: n(d.peer), otherAdj: n(d.otherAdj), hours: savedRowHours(d),
       hasBankHoliday, hasBoxingDay, getProRateFactor, getEffectiveContr });
     // One rule for every reader of a saved payslip: none inside an opt-out spell, whatever it still holds; its own
     // figure floored at £0; else the period default, pro-rated on a joining period.
