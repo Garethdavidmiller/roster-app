@@ -677,35 +677,15 @@ describe('parseRosterPDF — a correctly read week comes back on its own days', 
 // matching both to the one name returned the placeholder first, and the response carried six "no
 // cell was read" questions for a member whose week was on the page. The name comes from the
 // generated roster, so the case tracks the roster rather than going stale with one person.
-describe('parseRosterPDF — an empty duplicate row never stands in front of the real one', () => {
-    const DISPATCHER = require('./functions/roster-members.json').dispatcher[0];
-    test('the member\'s real week arrives, once', async () => {
-        const empty = { memberName: DISPATCHER, ...Object.fromEntries(DAY_HEADERS.map(h => [h, 'BLANK'])) };
-        const real  = { memberName: DISPATCHER, Sun: 'BLANK', Mon: '06:00-14:00', Tue: '06:00-14:00', Wed: 'RD',
-            Thu: 'RD', Fri: '14:00-22:00', Sat: '14:00-22:00' };
-        const warn = console.warn; console.warn = () => {};
-        let out;
-        try {
-            build({ aiReply: JSON.stringify({ columnHeaders: DAY_HEADERS, parsed: [empty, real] }) });
-            const req = rosterRequest();
-            req.headers['x-roster-type'] = 'dispatcher';
-            out = await call(index.parseRosterPDF, req);
-        } finally { console.warn = warn; }
-        assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
-        const rows = out.body.parsed.filter((/** @type {any} */ e) => e.memberName === DISPATCHER);
-        assert.equal(rows.length, 1, 'one member, one row');
-        assert.deepEqual(out.body.dates.slice(1).map((/** @type {string} */ d) => rows[0].shifts[d]),
-            ['06:00-14:00', '06:00-14:00', 'RD', 'RD', '14:00-22:00', '14:00-22:00']);
-    });
-});
-
-// ── …AND THE REVIEW IS TOLD (import-dup, whole-app fix, Nov 2026) ───────────────────────────────
 //
-// Which row stands is settled above. The other row's only trace was a log line, so the admin had
-// no reason to check that person against the PDF. `duplicateMembers` names each member the model
+// …AND THE REVIEW IS TOLD (import-dup, whole-app fix, Nov 2026). The other row's only trace was a log line, so the
+// admin had no reason to check that person against the PDF. `duplicateMembers` names each member the model
 // listed more than once, judged against the same roster list as `missingMembers`.
-describe('parseRosterPDF — a member the model listed twice is named in the response', () => {
+describe('parseRosterPDF — a member the model listed twice: the real row stands, and the review is told', () => {
     const DISPATCHER = require('./functions/roster-members.json').dispatcher[0];
+    const EMPTY = { memberName: DISPATCHER, ...Object.fromEntries(DAY_HEADERS.map(h => [h, 'BLANK'])) };
+    const REAL  = { memberName: DISPATCHER, Sun: 'BLANK', Mon: '06:00-14:00', Tue: '06:00-14:00', Wed: 'RD',
+        Thu: 'RD', Fri: '14:00-22:00', Sat: '14:00-22:00' };
     /** One reply through the real handler, with its log silenced. */
     const parse = async (/** @type {any[]} */ rows, rosterType = 'cea') => {
         const warn = console.warn; console.warn = () => {};
@@ -717,15 +697,18 @@ describe('parseRosterPDF — a member the model listed twice is named in the res
         } finally { console.warn = warn; }
     };
 
-    test('the empty placeholder row and the real one: the member is named, once', async () => {
-        const empty = { memberName: DISPATCHER, ...Object.fromEntries(DAY_HEADERS.map(h => [h, 'BLANK'])) };
-        const real  = { memberName: DISPATCHER, Sun: 'BLANK', Mon: '06:00-14:00', Tue: '06:00-14:00', Wed: 'RD',
-            Thu: 'RD', Fri: '14:00-22:00', Sat: '14:00-22:00' };
-        const out = await parse([empty, real, empty], 'dispatcher');
-        assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
-        assert.deepEqual(out.body.duplicateMembers, [DISPATCHER]);
-        assert.ok(!out.body.missingMembers.includes(DISPATCHER), 'listed twice is not missing');
-    });
+    for (const [label, sent] of /** @type {Array<[string, any[]]>} */ ([['the empty row first', [EMPTY, REAL]], ['an empty row either side', [EMPTY, REAL, EMPTY]]])) {
+        test(`${label}: the member's real week arrives, once, and the member is named, once`, async () => {
+            const out = await parse(sent, 'dispatcher');
+            assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
+            const rows = out.body.parsed.filter((/** @type {any} */ e) => e.memberName === DISPATCHER);
+            assert.equal(rows.length, 1, 'one member, one row');
+            assert.deepEqual(out.body.dates.slice(1).map((/** @type {string} */ d) => rows[0].shifts[d]),
+                ['06:00-14:00', '06:00-14:00', 'RD', 'RD', '14:00-22:00', '14:00-22:00']);
+            assert.deepEqual(out.body.duplicateMembers, [DISPATCHER]);
+            assert.ok(!out.body.missingMembers.includes(DISPATCHER), 'listed twice is not missing');
+        });
+    }
 
     test('control: a read that lists every member once names nobody', async () => {
         const out = await parse([PARSED_ROW]);
@@ -1116,11 +1099,10 @@ describe('parseRosterPDF refuses a request it cannot place on the right days, be
     // Each refusal had no test: deleting any one of these checks left every suite green. The week-ending check is one of the
     // defences against a week written onto the wrong days (.claude/rules/roster-import.md). Each request below differs from
     // the accepted one (`rosterRequest`, the positive control above) in ONE thing.
-    const variant = (/** @type {Record<string, string>} */ headers, body = FAKE_PDF_BASE64) => withHelpers({
-        method: 'POST',
-        headers: { origin: 'https://myb-roster.web.app', authorization: 'Bearer tok', 'x-week-ending': WEEK_ENDING, 'x-roster-type': 'cea', ...headers },
-        rawBody: Buffer.from(body, 'utf8'),
-    });
+    const variant = (/** @type {Record<string, string>} */ headers, body = FAKE_PDF_BASE64) => {
+        const req = rosterRequest();
+        return Object.assign(req, { headers: { ...req.headers, ...headers }, rawBody: Buffer.from(body, 'utf8') });
+    };
     for (const [what, req, status, error] of [
         ['a week ending on a Friday', () => variant({ 'x-week-ending': '2026-09-04' }), 400, /Saturday/],
         ['an impossible date', () => variant({ 'x-week-ending': '2026-02-29' }), 400, /valid calendar date/],
@@ -1143,11 +1125,7 @@ describe('parseRosterPDF refuses a body it cannot read and an answer it cannot p
     // column mapping — went on to spend the model call or to place a week by headers nobody could read.
     // So each case asserts the refusal's OWN message as well as its status. Each request differs from
     // the accepted one (`rosterRequest`) in ONE thing.
-    const withBody = (/** @type {string|Buffer} */ body) => withHelpers({
-        method: 'POST',
-        headers: { origin: 'https://myb-roster.web.app', authorization: 'Bearer tok', 'x-week-ending': WEEK_ENDING, 'x-roster-type': 'cea' },
-        rawBody: Buffer.isBuffer(body) ? body : Buffer.from(body, 'utf8'),
-    });
+    const withBody = (/** @type {string} */ body) => Object.assign(rosterRequest(), { rawBody: Buffer.from(body, 'utf8') });
 
     for (const [what, body, error] of /** @type {Array<[string, string, RegExp]>} */ ([
         ['an empty body', '', /^Request body is empty$/],
