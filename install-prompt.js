@@ -173,7 +173,7 @@ export function initInstallPrompt({ accessReady, getAccessType }) {
      * Once access is decided, and only for a member signed in by name: the button where there is a prompt behind it,
      * else the steps to tap. @param {boolean} hasPrompt
      */
-    function offer(hasPrompt) {
+    const offer = (hasPrompt) => {   // an arrow, so the typechecker keeps the null checks above
         accessReady.then(() => {
             if (getAccessType() !== 'named') return;
             if (!hasPrompt && _offer) return;   // the browser's own offer arrived meanwhile, and shows the button
@@ -181,7 +181,7 @@ export function initInstallPrompt({ accessReady, getAccessType }) {
             stepsEl.hidden   = hasPrompt;
             show();
         }).catch(() => { /* access never settled — offer nothing */ });
-    }
+    };
 
     // Chromium. The event can arrive before OR after the access decision.
     window.addEventListener('beforeinstallprompt', (e) => {
