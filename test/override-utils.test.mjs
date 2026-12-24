@@ -97,6 +97,7 @@ describe('tsToMillis', () => {
             [{ seconds: 1_700_000 },                       1_700_000_000, 'a plain {seconds} object → milliseconds'],
             [{ nanoseconds: 123 },                         0,             'an unrecognised shape → 0'],
             [{ toMillis: () => 999, seconds: 1_000_000 }, 999,           '.toMillis() is preferred over .seconds when both are present'],
+            [new Date(1_234_567),                          1_234_567,     'a Date, which a record this page has just saved carries until it is read back'],
         ])) {
             assert.equal(tsToMillis(ts), expected, label);
         }
@@ -340,15 +341,14 @@ describe('reconcileRangeIntoCache', () => {
         assert.equal(changed, true, 'the provenance line the day panel renders is different');
     });
 
-    // The half of the original claim that IS still a rule: storing a higher-priority winner is not
-    // by itself a display change. Same value, same provenance, higher priority → the cache moves and
-    // the screen does not.
-    it('a same-VALUE, same-PROVENANCE higher-priority winner still reports no display change', () => {
+    // The half of the original claim that IS still a rule: storing a newer winner is not by itself a
+    // display change. Same value, same provenance, a later save → the cache moves and the screen does not.
+    it('a same-VALUE, same-PROVENANCE newer winner still reports no display change', () => {
         const cache = new Map([['G. Miller|2026-08-13', rec('06:00-14:00', 'manual', 100, { changedBy: 'S. Siexample' })]]);
-        const higher = rec('06:00-14:00', 'manual', 50, { changedBy: 'S. Siexample' });
-        const changed = reconcileRangeIntoCache(cache, [row('G. Miller', '2026-08-13', higher)],
+        const newer = rec('06:00-14:00', 'manual', 200, { changedBy: 'S. Siexample' });
+        const changed = reconcileRangeIntoCache(cache, [row('G. Miller', '2026-08-13', newer)],
             '2026-08-10', '2026-08-16');
-        assert.equal(cache.get('G. Miller|2026-08-13'), higher, 'winner metadata is stored');
+        assert.equal(cache.get('G. Miller|2026-08-13'), newer, 'winner metadata is stored');
         assert.equal(changed, false, 'nothing on screen differs → no repaint');
     });
 
@@ -486,6 +486,9 @@ describe('isOverrideDisplaySuppressed', () => {
         [{ type: 'other' }, W,    false, true, true,  'Other-family on Christmas Day or Boxing Day (worked base)'],
         [{ type: 'other' }, 'RD', false, true, true,  'Other-family on Christmas Day or Boxing Day (rest base)'],
         [{ type: 'rdw' },   'RD', false, true, false, 'Rest Day Working on Boxing Day still shows'],
+        [{ type: 'spare_shift' }, W,    false, true,  true,  'a Spare turn on Christmas Day or Boxing Day (worked base)'],
+        [{ type: 'spare_shift' }, 'RD', false, true,  true,  'a Spare turn on Christmas Day or Boxing Day (rest base)'],
+        [{ type: 'spare_shift' }, W,    false, false, false, 'a Spare turn on any other weekday is NOT suppressed'],
         // An absence on a SWAPPED-IN working day is a real absence. The swap is recorded only in `replacedType`, so
         // reading the base roster alone called the day Rest in the Calendar, Team Week View and the legend — hiding a
         // correctly-recorded absence.
@@ -790,6 +793,14 @@ describe('resolveOtherPay — the pay mapping (single source)', () => {
 
 describe('resolveEffectiveShift — the shared display ladder (single source for 3 consumers)', () => {
     const W = '06:00-14:00';   // a worked base
+    it('on 25 or 26 December a Spare turn or an Other day keeps the base, and Rest Day Working still shows', () => {
+        for (const override of [{ type: 'spare_shift', value: 'SPARE' }, { type: 'other', value: 'TRG 08:00-18:00' }]) {
+            assert.deepEqual(resolveEffectiveShift(override, 'RD', false, true), { shift: 'RD', rdwTime: '', derivedRdw: false }, override.type);
+            assert.equal(resolveEffectiveShift(override, 'RD', false, false).shift, override.value, `${override.type} on any other day is drawn`);
+        }
+        assert.deepEqual(resolveEffectiveShift({ type: 'rdw', value: '09:00-17:00' }, 'RD', false, true),
+            { shift: 'RDW', rdwTime: '09:00-17:00', derivedRdw: false });
+    });
     // [override, base, isSunday, expected, label] — `expected` is the WHOLE result (deepEqual) when `whole`, else only
     // the fields it names, each compared exactly.
     for (const [override, base, sunday, expected, label, whole] of /** @type {Array<[any, string, boolean, any, string, boolean?]>} */ ([
@@ -1108,6 +1119,7 @@ describe('what may not be recorded on a Sunday', () => {
         // an unknown type reaching this predicate means a new override type has been added without
         // a decision about Sundays. Refusing it by default would make that new type mysteriously
         // unwritable on one day a week; allowing it makes the omission visible at review.
+        assert.equal(isForbiddenOnSunday('a_type_added_later'), false);
         assert.equal(isForbiddenOnSunday('correction'), false);
         assert.equal(isForbiddenOnSunday('spare_shift'), false);
     });
@@ -1134,12 +1146,10 @@ describe('what may not be recorded on a Sunday', () => {
 
     // ── LAYER 6, EXECUTED: what the save actually WRITES on a Sunday ───────────────────────────
     //
-    // The pin above asks whether the save has an ANSWER for each forbidden type. It cannot ask what
-    // the answer is, and for `shift` the answer is the interesting part: the row is not refused, it
-    // is PROMOTED to `rdw`. Nothing was executing that. Deleting the promotion line left every
-    // suite green, and the consequence is a worked Sunday stored as an ordinary shift — it draws a
-    // plain badge instead of 💼 RDW, and the pay calculator's Sunday-overtime pre-fill does not see
-    // it, so the member is paid 1.5× only if they notice and type it in themselves.
+    // For `shift` the answer is the interesting part: the row is not refused, it is PROMOTED to `rdw`.
+    // Without that a worked Sunday is stored as an ordinary shift, and the pay calculator's
+    // Sunday-overtime pre-fill does not see it, so the member is paid 1.5× only if they notice and
+    // type it in themselves.
     //
     // The collector was a click handler inside admin-app.js's `init()`, so this used to SLICE it out of
     // the source and evaluate it. Since 21 Nov 2026 it is its own module, `admin-week-collect.js`, and
@@ -1267,9 +1277,6 @@ describe('what may not be recorded on a Sunday', () => {
             ];
             const { toSave, errors } = save(rows);
             assert.deepEqual(errors, ['2026-09-06: annual leave cannot be recorded on a Sunday']);
-            // `showError("Can't save — " + errors.join(' · '))` — the sentence the manager reads.
-            assert.equal("⚠ Can't save — " + errors.join(' · '),
-                "⚠ Can't save — 2026-09-06: annual leave cannot be recorded on a Sunday");
             assert.equal(toSave.length, 1,
                 'the collector still collects the Monday row — what is lost is the SAVE, which the '
                 + 'handler abandons the moment errors is non-empty');
