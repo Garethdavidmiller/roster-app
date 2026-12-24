@@ -92,6 +92,7 @@ function scrollToToday(tableWrap) {
  * @param {Function} deps.renderCalendar called when Team View is dismissed
  * @param {Function} [deps.getDisplayedMonth] () => ({ month, year }), so the grid opens on the month the Calendar
  *   shows (`weekStartForMonth`). Omitted, today's week
+ * @param {Date|null} [deps.openOn] the date the page's link named (`getLinkedDate`), whose week `restoreTeamView` opens on
  * @param {Function} [deps.onMonthRead] the repaint for a month read that lands later, whichever surface is live by
  *   then: Team View may have been left, and `refreshFromCache` then does nothing
  * @param {Function} deps._pushOverlayState registers the Back handler
@@ -102,7 +103,7 @@ function scrollToToday(tableWrap) {
  *   isGridShown: () => boolean }}
  */
 export function initTeamView({ rosterOverridesCache, ensureOverridesCached, monthKey, clearFetchedMonth,
-                                getSelectedMemberIndex, isFirstRun, ownName, renderCalendar, getDisplayedMonth,
+                                getSelectedMemberIndex, isFirstRun, ownName, renderCalendar, getDisplayedMonth, openOn,
                                 onMonthRead, _pushOverlayState, _clearOverlayHistory }) {
 
     let teamViewMode = false;
@@ -122,9 +123,9 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
 
     /**
      * Sunday of the week shown, decided on each open by `weekStartForMonth`. `restoreTeamView` keeps this initial
-     * value: that reader has navigated nowhere.
+     * value: the week a link named, or this week for a reader who has navigated nowhere.
      */
-    let currentTeamWeekStart = getSunday(new Date());
+    let currentTeamWeekStart = getSunday(openOn ?? new Date());
 
     /** `followDate` moved the week and nothing has drawn it yet. */
     let _weekMoved = false;

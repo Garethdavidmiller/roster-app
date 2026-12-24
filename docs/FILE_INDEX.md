@@ -1208,7 +1208,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-redraw.js` — `GESTURE_POLL_MS` · `START_STAGES` · `createRedrawScheduler`
 - `calendar-renderer.js` — `dayMarkers` · `weekContext` · `isAwayFromNow` · `createCalendarHeader` · `dayCellParts` · `dayCellName` · `createDayCell` · `cellFace` · `drawCellFace` · `getSwipeDirection` · `RENDER_FAILED_WORDS` · `buildRenderErrorPanel` · `setSnapshotSource` · `monthOnScreen` · `buildCalendarContainer` · `rovingCellFor`
 - `calendar-snapshot.js` — `MAX_AGE_MS` · `MONTHS_BEFORE` · `MONTHS_AFTER` · `inWindow` · `clearSnapshot` · `readSnapshot` · `readLeaveBalance` · `saveLeaveBalance` · `sweepRetiredLeaveKeys` · `snapshotMonth` · `saveSnapshotMonths`
-- `calendar-state.js` — `BROWSED_MONTH_KEPT_MS` · `getDisplayMonth` · `getDisplayYear` · `setDisplayMonth` · `setDisplayYear` · `changeDisplay` · `addMonths` · `watchLocalDate` · `persistViewedMonth`
+- `calendar-state.js` — `BROWSED_MONTH_KEPT_MS` · `getDisplayMonth` · `getDisplayYear` · `getLinkedDate` · `setDisplayMonth` · `setDisplayYear` · `changeDisplay` · `addMonths` · `watchLocalDate` · `persistViewedMonth`
 - `calendar-swipe-hint.js` — `initSwipeHint` · `dismissSwipeHint`
 - `calendar-swipe.js` — `isSwipeCooldown` · `isSwipeGestureActive` · `abandonPendingGesture` · `initSwipeHandler`
 - `calendar-team-chrome.js` — `applyTeamViewChrome`

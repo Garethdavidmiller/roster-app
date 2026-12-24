@@ -155,6 +155,7 @@ describe('restoreViewedMonth', () => {
             const m = await import('../calendar-state.js?restore=date-param');
             assert.deepEqual({ month: m.getDisplayMonth(), year: m.getDisplayYear() }, { month: 2, year: 2029 },
                 'the month the link named must open, even though it is in the future');
+            assert.deepEqual(m.getLinkedDate(), new Date(2029, 2, 10), 'and the day, for Team View\'s week');
             assert.deepEqual(replaced, ['https://x.test/#huddle'], 'the parameter is honoured once, and only it is removed');
         } finally {
             delete /** @type {any} */ (globalThis).location;
