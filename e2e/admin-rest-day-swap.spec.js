@@ -9,12 +9,12 @@
  * warning of that and if you accept the warning it should count" (DECISIONS.md → "Leave on a rest day").
  */
 import { test, expect } from './fixtures.js';
-import { clickInView, waitForReadsToLand } from './helpers.js';
+import { chooseType, clickInView, waitForReadsToLand } from './helpers.js';
 import { CONFIG, getBaseShift } from '../roster-data.js';
 import { isRestShift } from '../override-utils.js';
 import { parseISODate } from '../date-format.js';
 import { fmtPeriodDate } from '../admin-period-dates.js';
-import { inventedCea, serveInventedMember, openAdminOnThisWeek } from './admin-helpers.js';
+import { inventedCea, serveInventedMember, openAdminOnThisWeek, unfoldBulkBar } from './admin-helpers.js';
 
 // AN INVENTED MEMBER, ON A PINNED DAY (test audit, 24 Dec 2026). These tests took the first real colleague with a
 // suitable day in whatever week the suite ran: a colleague's name printed beside leave and absence, and a different
@@ -149,7 +149,7 @@ test('admin: the week grid warns that leave on a rest day uses a leave day, and 
     const warn = row.locator('.col-al-swap');
     const accept = row.locator('.al-swap-btn');
     await expect(warn, 'nothing is said before a type is picked').toBeHidden();
-    await clickInView(row.locator('.type-pill-btn[data-type="annual_leave"]'));
+    await chooseType(row, 'annual_leave');
     await expect(warn, 'AL on a rest-day row warns').toBeVisible();
     await expect(warn).toContainText('This is a rest day on their base roster. Leave here uses a leave day.');
     await expect(accept).toHaveCount(1);
@@ -168,9 +168,9 @@ test('admin: the week grid warns that leave on a rest day uses a leave day, and 
     await clickInView(accept);
     await expect(accept, 'pressed again, the acceptance is taken back').toHaveAttribute('aria-pressed', 'false');
     await clickInView(accept);
-    await clickInView(row.locator('.type-pill-btn[data-type="rdw"]'));
+    await chooseType(row, 'rdw');
     await expect(warn).toBeHidden();
-    await clickInView(row.locator('.type-pill-btn[data-type="annual_leave"]'));
+    await chooseType(row, 'annual_leave');
     await expect(accept, 'a stale acceptance must not survive a type change').toHaveAttribute('aria-pressed', 'false');
 
     // Accepted → written, and it COUNTS: `replacedType: 'shift'` is what makes the allowance charge it.
@@ -190,7 +190,7 @@ test('admin: leave over a rest day RECORDED on a working day is warned about too
     await openAdminOn(page, t.who, [{ id: 'set-rest', memberName: t.who.name, date: t.date, type: 'correction', value: 'RD', note: '', source: 'manual' }]);
 
     const row = page.locator(`.day-row[data-date="${t.date}"]`);
-    await clickInView(row.locator('.type-pill-btn[data-type="annual_leave"]'));
+    await chooseType(row, 'annual_leave');
     await expect(row.locator('.col-al-swap'), 'a recorded rest day warns').toBeVisible();
     await expect(row.locator('.col-al-swap')).toContainText('This day is recorded as a rest day. Leave here uses a leave day.');
     await clickInView(page.locator('#saveBtn'));
@@ -213,10 +213,11 @@ test('admin: AL applied to a ticked rest day from the bulk bar shows the warning
     const row = page.locator(`.day-row[data-date="${t.date}"]`);
 
     // Accepted on the row first: the bulk apply must take even that back.
-    await clickInView(row.locator('.type-pill-btn[data-type="annual_leave"]'));
+    await chooseType(row, 'annual_leave');
     await clickInView(row.locator('.al-swap-btn'));
     await expect(row.locator('.al-swap-btn')).toHaveAttribute('aria-pressed', 'true');
     await expect(row.locator('.day-cb'), 'premise: the staged row is ticked').toBeChecked();
+    await unfoldBulkBar(page);
     await clickInView(page.locator('#bulkTypePills .pill-annual_leave'));
     await clickInView(page.locator('#bulkApplyBtn'));
 
@@ -237,7 +238,7 @@ test('admin: the save refuses an unaccepted rest day even when the row never war
     const row = page.locator(`.day-row[data-date="${t.date}"]`);
     await expect(row).toHaveCount(1);
 
-    await clickInView(row.locator('.type-pill-btn[data-type="annual_leave"]'));
+    await chooseType(row, 'annual_leave');
     await expect(row.locator('.col-al-swap'), 'the row warns normally').toBeVisible();
 
     // Now make the row believe it was never warned about — the stale flag, reproduced.
@@ -275,7 +276,7 @@ test('admin: a refused rest day over an absence leaves the absence on record (v2
 
     const row = page.locator(`.day-row[data-date="${t.date}"]`);
     await expect(row.locator('.type-pill-btn[data-type="sick"]'), 'the row starts prefilled with the absence').toHaveAttribute('aria-pressed', 'true');
-    await clickInView(row.locator('.type-pill-btn[data-type="annual_leave"]'));
+    await chooseType(row, 'annual_leave');
     await expect(row.locator('.col-al-swap'), 'an absence on a rest day is no settled record: the warning shows').toBeVisible();
     await clickInView(page.locator('#saveBtn'));
     await expect(row).toHaveClass(/row-error/);

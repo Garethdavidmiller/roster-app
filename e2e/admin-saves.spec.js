@@ -8,7 +8,7 @@
  * stay there.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { seedSession, clickInView, seedMemberSession, waitForReadsToLand, pastDoubleTap } from './helpers.js';
+import { seedSession, chooseType, clickInView, seedMemberSession, waitForReadsToLand, pastDoubleTap } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
 import { getBaseShift, CONFIG, teamMembers } from '../roster-data.js';
 import { fmtPeriodDate } from '../admin-period-dates.js';
@@ -154,13 +154,13 @@ test('admin: Rest Day Working says its hours beside Save and in the receipt', as
 
     const wed = page.locator('.day-row[data-date="2027-01-13"]');
     await wed.locator('.day-cb').click();
-    await clickInView(wed.locator('.type-pill-btn[data-type="rdw"]'));
+    await chooseType(wed, 'rdw');
     // 10:00, not 09:00: the base shift on the 12th ends at 22:00, and Admin refuses less than 12 hours' rest.
     await wed.locator('.day-start').fill('10:00');
     await wed.locator('.day-end').fill('18:00');
     const thu = page.locator('.day-row[data-date="2027-01-14"]');
     await expect(thu.locator('.type-pill-btn[data-type="rdw"]'), 'premise: Thursday starts with its RDW').toHaveAttribute('aria-pressed', 'true');
-    await clickInView(thu.locator('.type-pill-btn[data-type="annual_leave"]'));
+    await chooseType(thu, 'annual_leave');
 
     const lines = ['Rest day → RDW 10:00–18:00', 'RDW 13:30–21:00 → Annual Leave'];
     await expect(page.locator('#gridPreview .grid-preview-days li'))
@@ -191,7 +191,7 @@ test('admin: an absence over a swapped-in shift on a rest day says Absent beside
 
     const wed = page.locator('.day-row[data-date="2027-01-13"]');
     await expect(wed.locator('.type-pill-btn[data-type="shift"]'), 'premise: the swapped-in shift is drawn').toHaveAttribute('aria-pressed', 'true');
-    await clickInView(wed.locator('.type-pill-btn[data-type="sick"]'));
+    await chooseType(wed, 'sick');
 
     const words = '06:20–14:20 → Absent';
     await expect(page.locator('#gridPreview .grid-preview-days li')).toHaveText(new RegExp(`13 Jan.*: ${literal(words)}$`));
@@ -216,7 +216,7 @@ test('admin: leave on a rest day is said as waiting beside Save until its warnin
 
     const wed = page.locator('.day-row[data-date="2027-01-13"]');
     await wed.locator('.day-cb').click();
-    await clickInView(wed.locator('.type-pill-btn[data-type="annual_leave"]'));
+    await chooseType(wed, 'annual_leave');
     const waiting = 'A rest day — select “Use a leave day” to record leave on it';
     await expect(page.locator('#gridPreview .grid-preview-days li')).toHaveText(new RegExp(`13 Jan.*: ${literal(waiting)}$`));
     await page.locator('#saveBtn').click();
@@ -242,7 +242,7 @@ test('admin: an absence on a plain rest day is said as not shown beside Save and
 
     const wed = page.locator('.day-row[data-date="2027-01-13"]');
     await wed.locator('.day-cb').click();
-    await clickInView(wed.locator('.type-pill-btn[data-type="sick"]'));
+    await chooseType(wed, 'sick');
     const words = 'Rest day; the absence is saved, but the Calendar doesn’t show an absence on a rest day';
     await expect(page.locator('#gridPreview .grid-preview-days li')).toHaveText(new RegExp(`13 Jan.*: ${literal(words)}$`));
 
@@ -820,7 +820,7 @@ test('admin: deleting a saved change for another day of the week keeps the stage
     await openWeekWithMondayLeave(page);
     const monday = weekRow(page, '2026-08-24'), friday = weekRow(page, '2026-08-28');
     await expect(monday.locator('.overwrite-badge')).toContainText('Saved');
-    await clickInView(friday.locator('.type-pill-btn[data-type="sick"]'));   // an absence staged on Friday
+    await chooseType(friday, 'sick');   // an absence staged on Friday
     await page.locator('#overridesToggleHeader').click();
     await deleteSavedChange(page, OWN_MON);
     await expect(page.locator('#listFeedback')).toContainText('Deleted: G. Miller');
@@ -954,7 +954,7 @@ test('admin: a delete waits for the saves this device has not sent yet, then goe
 test('admin: booking leave on other days of the week keeps the staged edit, and the week then saves', async ({ page }) => {
     await openAdminOnThisWeek(page);
     const friday = weekRow(page, '2026-08-28');
-    await clickInView(friday.locator('.type-pill-btn[data-type="sick"]'));
+    await chooseType(friday, 'sick');
     await bookMondayTuesdayLeave(page);
     await expect(page.locator('#alFeedback'), 'nothing staged was on those days').not.toContainText('unsaved');
     // The booked days are drawn as saved leave; Friday's staged absence is untouched.
@@ -975,9 +975,9 @@ test('admin: booking leave on other days of the week keeps the staged edit, and 
 test('admin: deleting the saved change of a day with a staged edit clears that edit and says so, and the day then saves', async ({ page }) => {
     await openWeekWithMondayLeave(page);
     const monday = weekRow(page, '2026-08-24'), friday = weekRow(page, '2026-08-28');
-    await clickInView(monday.locator('.type-pill-btn[data-type="sick"]'));   // re-type Monday's leave as an absence
+    await chooseType(monday, 'sick');   // re-type Monday's leave as an absence
     await expect(monday.locator('.overwrite-badge')).toContainText('Updating');
-    await clickInView(friday.locator('.type-pill-btn[data-type="sick"]'));
+    await chooseType(friday, 'sick');
     await page.locator('#overridesToggleHeader').click();
     await deleteSavedChange(page, OWN_MON);
     await expect(page.locator('#listFeedback')).toContainText(
@@ -985,7 +985,7 @@ test('admin: deleting the saved change of a day with a staged edit clears that e
     await expect(monday.locator('.type-pill-btn[aria-pressed="true"]'), 'Monday still showed the cleared change').toHaveCount(0);
     await expect(monday.locator('.overwrite-badge')).toHaveCount(0);
     await expect(friday.locator('.type-pill-btn[data-type="sick"]'), 'the other staged day was lost').toHaveAttribute('aria-pressed', 'true');
-    await clickInView(monday.locator('.type-pill-btn[data-type="sick"]'));   // set again, over the day as it now stands
+    await chooseType(monday, 'sick');   // set again, over the day as it now stands
     await clickInView(page.locator('#saveBtn'));
     await expect(page.locator('#formFeedback')).toContainText('2 changes saved for G. Miller', { timeout: 10000 });
     await expect(page.locator('#formFeedback')).not.toContainText('Someone else');
@@ -995,8 +995,8 @@ test('admin: deleting the saved change of a day with a staged edit clears that e
 test('admin: booking leave over a day with a staged edit clears that edit and names it in the receipt', async ({ page }) => {
     await openAdminOnThisWeek(page);
     const tuesday = weekRow(page, '2026-08-25'), friday = weekRow(page, '2026-08-28');
-    await clickInView(tuesday.locator('.type-pill-btn[data-type="sick"]'));
-    await clickInView(friday.locator('.type-pill-btn[data-type="sick"]'));
+    await chooseType(tuesday, 'sick');
+    await chooseType(friday, 'sick');
     await bookMondayTuesdayLeave(page);
     await expect(page.locator('#alFeedback .save-receipt')).toContainText(
         'Your unsaved change to Tue 25 Aug in Change a Shift was cleared, because that day has just changed. Set it again if you still want it.');
@@ -1017,7 +1017,7 @@ test('admin: a colleague\'s change on a staged day is still refused after the pa
     const fridayLeave = { id: OWN_FRI, memberName: 'G. Miller', date: '2026-08-28', type: 'annual_leave', value: 'AL', note: '', source: 'manual' };
     await openWeekWithMondayLeave(page, [fridayLeave]);
     const monday = weekRow(page, '2026-08-24'), friday = weekRow(page, '2026-08-28');
-    await clickInView(monday.locator('.type-pill-btn[data-type="sick"]'));   // re-type Monday's leave as an absence
+    await chooseType(monday, 'sick');   // re-type Monday's leave as an absence
     await page.evaluate((fri) => {
         const theirs = { id: 'm_2026-08-24_G.%20Miller', memberName: 'G. Miller', date: '2026-08-24', type: 'rdw', value: '14:00-22:00', note: '', source: 'manual', changedBy: 'S. Manager' };
         const w = /** @type {any} */ (window);
@@ -1055,7 +1055,7 @@ test('admin: a rest-day answer the record has since settled is not applied, and 
     await openAdminOnThisWeek(page);
     await page.locator('#fieldMember').selectOption(who.name);
     const row = weekRow(page, rest);
-    await clickInView(row.locator('.type-pill-btn[data-type="annual_leave"]'));
+    await chooseType(row, 'annual_leave');
     await clickInView(row.locator('.al-swap-btn'));   // "Use a leave day": the warning, accepted
     await page.evaluate(({ name, date }) => {
         const imported = { id: 'imported-shift', memberName: name, date, type: 'shift', value: '07:00-15:00', note: '', source: 'roster_import' };
@@ -1087,7 +1087,7 @@ test('admin: clearing a staged day withdraws the over-allowance question that wa
     }, taken);
     await openAdminOnThisWeek(page);
     const monday = weekRow(page, '2026-08-24');
-    await clickInView(monday.locator('.type-pill-btn[data-type="annual_leave"]'));   // the absence re-typed as leave, over the allowance
+    await chooseType(monday, 'annual_leave');   // the absence re-typed as leave, over the allowance
     await clickInView(page.locator('#saveBtn'));
     const bar = page.locator('#alConfirmBar');
     await expect(bar, 'premise: the leave is over the allowance, so Save asks').toHaveClass(/visible/);
@@ -1104,8 +1104,8 @@ test('admin: clearing a staged day withdraws the over-allowance question that wa
 test('admin: a Recorded dates delete over a day with a staged edit clears that edit and names it on the card', async ({ page }) => {
     await openWeekWithMondayLeave(page);
     const monday = weekRow(page, '2026-08-24'), friday = weekRow(page, '2026-08-28');
-    await clickInView(monday.locator('.type-pill-btn[data-type="sick"]'));
-    await clickInView(friday.locator('.type-pill-btn[data-type="sick"]'));
+    await chooseType(monday, 'sick');
+    await chooseType(friday, 'sick');
     await page.locator('#alToggleHeader').click();
     await page.locator('#alBookedToggle').click();
     const del = page.locator('#alBookedBody .btn-period-delete').first();
@@ -1141,8 +1141,8 @@ test('admin: a leave-year move of a day with a staged edit clears that edit and 
     });
     const tuesday = weekRow(page, '2027-01-05'), wednesday = weekRow(page, '2027-01-06');
     await expect(tuesday.locator('.overwrite-badge')).toContainText('Saved');
-    await clickInView(tuesday.locator('.type-pill-btn[data-type="sick"]'));
-    await clickInView(wednesday.locator('.type-pill-btn[data-type="sick"]'));
+    await chooseType(tuesday, 'sick');
+    await chooseType(wednesday, 'sick');
     await page.locator('#alToggleHeader').click();
     await clickInView(page.locator('#alLeaveYear .leaveyear-opt[data-date="2027-01-05"][data-year="2026"]'));
     await expect(page.locator('#alLeaveYearFeedback')).toHaveText('Saved — Tue 5 Jan now comes out of 2026’s allowance. '
