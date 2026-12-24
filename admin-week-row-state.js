@@ -489,8 +489,8 @@ export function unsavedWeekDraft(data, recordOn, stillHeld) {
 
 /**
  * Is the record a day holds now still the one a kept row was edited over? Compared whole (`sameKeptRecord`). An older
- * draft carries `id|type|value` instead, compared that way for the one day it can live (rule 4), or unchanged days
- * would be named as "changed since".
+ * draft carries `id|type|value` instead, compared that way for the one day it can live (unsaved-draft.js rule 4), or
+ * unchanged days would be named as "changed since".
  * @param {any} was  the row's kept `was`
  * @param {any} now  the record on that day now, or nothing
  * @returns {boolean}

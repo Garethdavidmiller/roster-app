@@ -28,17 +28,16 @@
  * Long by UI standards, correctly: it ends an INFINITE wait, it does not make a slow call feel fast.
  *
  * ── ⚠️ A TIMEOUT ON A STATE-CHANGING CALL DOES NOT MEAN IT DID NOT HAPPEN ──
- * `AbortController` stops us WAITING, not the server WORKING. So for a write a caller must never say "that failed":
- * it says it could not confirm, and how to check (as `withTimeout` against `settleOrTimeout` in own-password.js).
- * Reads may say "failed" freely.
+ * `AbortController` stops us WAITING, not the server WORKING. So for a write (`resetMemberPassword`) a caller must never
+ * say "that failed": it says it could not confirm, and how to check (as `withTimeout` against `settleOrTimeout` in
+ * own-password.js). Reads may say "failed" freely.
  *
  * ── THREE OUTCOMES, NOT TWO ──
  * A caller may pass its OWN `signal`, and its cancel wants the opposite copy from our bound:
  *
  *   FETCH_TIMEOUT_CODE   our budget expired  → "may still have gone through — go and check"
  *   FETCH_ABORTED_CODE   the caller cancelled → say nothing, or "cancelled"; the user did this
- *   anything else        network / HTTP       → an HTTP answer is the server's; a dropped connection may have landed
- *   too
+ *   anything else        network / HTTP       → an HTTP answer is the server's; a dropped line may still have landed
  *
  * When BOTH fire, the timeout wins: over-checking is the safe direction.
  */

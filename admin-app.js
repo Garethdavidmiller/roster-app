@@ -817,7 +817,7 @@ export function init() {
                 || !(currentIsAdmin || currentIsManager || member === currentUser)) return;
             await ensureMemberLoaded(member).catch((e) => console.warn('[Admin] Draft offer: the member did not load:', e));
             if (!hasOverrideAuthorityFor(member)) return;   // kept for a later load
-            const onDay = buildMemberDateMap(member);   // a row whose save has since LANDED is not offered back (rule 6)
+            const onDay = buildMemberDateMap(member);   // a row whose save has since LANDED is not offered back (unsaved-draft.js rule 6)
             await _draft.offer({ ask: confirmDialog, unsaved: (kept) => unsavedWeekDraft(kept.data, (d) => onDay.get(d), (id) => getAllOverrides().some(o => o.id === id)), apply: async (kept) => {
                 showInChangeAShift(member, date);
                 await ensureMemberLoaded(member).catch((e) => console.warn('[Admin] Draft restore: the member did not load:', e));

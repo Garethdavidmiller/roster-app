@@ -199,8 +199,9 @@ function offeredReadings(candidates, baseShift, date) {
     const pairedTime = candidates.map(findTimeRange).find(Boolean) ?? null;
     const readings = candidates.map(v => (v === 'RDW' ? (pairedTime ? `${RDW_PREFIX}${pairedTime}` : null) : v)).filter(v => v != null);
     const normalised = readings.map(v => normaliseCellValue(v, baseShift, date));
-    // AN ABSENCE ON A BASE REST DAY IS NOT A "REST" BUTTON: such a cell offers no readings. The row shows both as the
-    // server wrote them, and the entry below asks the swapped-day question if the answer is the absence.
+    // AN ABSENCE ON A BASE REST DAY (OR LEAVE ON 25/26 DECEMBER) IS NOT A "REST" BUTTON: such a cell offers no
+    // readings. The row shows both as the server wrote them, and the entry below asks the swapped-day question of an
+    // absence.
     if (normalised.some(o => o.guarded === 'rest-day')) return null;
     const options = normalised
         // Readings nothing may write (owner decisions): a Sunday training or meeting day; a spare or Other day on 25 or
@@ -231,11 +232,11 @@ function stateOverImport({ existing, printed, normParsed, guarded, christmas, rd
     //    swapped-day question in silence just because the fact arrived by PDF.
     if (!existing) return guarded ? 'GUARDED' : 'MATCH';
     //  • A stale previous import still exists → REMOVE_IMPORT: delete it and write NOTHING (rule 5).
-    //  • …EXCEPT A REST DAY THE ROSTER MARKS AS LEAVE OR ABSENCE: that import is the ANSWER to the swap question
+    //  • …EXCEPT A REST DAY THE ROSTER MARKS AS AN ABSENCE: that import is the ANSWER to the swap question
     //    ("Swapped — record it"), not stale. The same import again → COVERED; a different one → the question is asked
     //    again.
-    //  • On Christmas Day and Boxing Day nothing is asked, so a different import there is a "Back to normal" row,
-    //    unticked as every row on those two days starts.
+    //  • On Christmas Day and Boxing Day (leave comes here too) nothing is asked, so a different import there is a
+    //    "Back to normal" row, unticked as every row on those two days starts.
     if (isLeaveOnRest(guarded, printed)) {
         if (normRest(existing.value) === printed) return 'COVERED';
         if (!christmas) return 'GUARDED';
@@ -288,9 +289,9 @@ function readDayState(printed, baseShift, date, christmas, existing) {
  *   MATCH    — PDF matches base roster, no override → nothing to do
  *   GUARDED  — PDF said something the app's rules refuse on that day (an absence on a base rest day; leave or an
  *              absence on a rest Sunday or rest 25/26 December — leave on other base rest days IS recorded, owner
- *              decision; a training or meeting day on ANY Sunday, owner decision; anything but rest before the start
- *              date). Writes nothing unless a rest-day absence is answered "swapped" (`guardedWrites`); shown and
- *              explained, because the app decided rather than agreed
+ *              decision; a training or meeting day on ANY Sunday; that or a spare day on 25/26 December; anything but
+ *              rest before the start date). Writes nothing unless a rest-day absence is answered "swapped"
+ *              (`guardedWrites`); shown and explained, because the app decided rather than agreed
  *   DIFF     — PDF differs from base roster, no manual override → propose change
  *   CONFLICT — a manual override differs from the PDF → flag it
  *   COVERED  — an override already matches the PDF → nothing to do

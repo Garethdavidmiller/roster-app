@@ -589,7 +589,7 @@ test('another account\'s leftover write: a checked save and delete go straight t
     }
 
     // 3 · A save, then a delete of it. Both are checked; the delete is the one that used to be refused,
-    // and both used to spend eight seconds first. Online, each asks its own record first (claim-retry.js
+    // and both used to spend eight seconds first. Online, each asks its own record first (own-writes.js
     // → "ONLINE, THE RECORDS FIRST"), finds nothing of this account's on its way, and goes straight on.
     await page.reload();
     await page.evaluate(() => import('/claim-retry.js').then((m) => {

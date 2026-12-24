@@ -144,7 +144,7 @@ server; the notice names the signal only when the browser reports being offline.
 unsent write is in Firestore's on-device queue: the SDK's highest-unsent-batch lookup is not bounded to the
 signed-in account (`@firebase/firestore` 4.19–4.20; signed-in journey 19).
 
-**What the app does** (the reasoning is in the headers of `claim-retry.js` and `firebase-client.js`):
+**What the app does** (the reasoning is in the headers of `claim-retry.js`, `own-writes.js` and `firebase-client.js`):
 **online, every phone asks the save's own records FIRST** (`ownWritesSentFor`, owner's choice, 27 Nov 2026) —
 clear, the save goes straight on; a record still queued, or one the cache cannot answer, waits as before.
 Offline the wait comes first, and when it runs out the records are asked. Admin's saves and the roster import

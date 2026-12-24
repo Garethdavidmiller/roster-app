@@ -13,7 +13,7 @@ import { keepWholeHtml, retryButtonHtml } from './admin-period-dates.js';
 
 /**
  * One saved change's card (inner markup). The date is escaped too: an Admin-SDK write passes no rule. The tick's
- * label is the 44px a thumb needs (admin.css → `.oc-select`); its aria-label stays its name.
+ * label is the 44px a thumb needs (admin-saved.css → `.oc-select`); its aria-label stays its name.
  * @param {{ id?: string, date?: string, type?: string, memberName?: string, value?: string, source?: string }} o
  * @param {(iso: string) => string} formatDisplay  the date as the page shows it
  * @returns {string}
