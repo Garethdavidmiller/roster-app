@@ -11,7 +11,6 @@
  */
 
 import { isSafeStorageUrl, resolveDocumentOpenUrl, fetchSignedDocumentUrl } from './firebase-client.js';
-import { whenHistorySettled } from './overlay.js';
 import { recordLatestNewsletter } from './newsletter-recency.js';
 import { recordDocDate, recordHuddleForm, huddleForDate } from './doc-dates.js';
 import { isAccessFailure } from './claim-retry.js';
@@ -28,10 +27,10 @@ const DOC_FETCH_BUDGET_MS = 8000;
  * Build the drawer's document opener, over nav-panel.js's collaborators. `isPanelOpen` reads the drawer's open flag,
  * which stays nav-panel.js's.
  * @param {{ panel: HTMLElement, isPanelOpen: () => boolean, closePanel: () => void, _closePanelVisualOnly: () => void,
- *   _openComingSoon: (triggerEl?: HTMLElement, overrideBody?: string) => void, _onCalendarPage: () => boolean,
+ *   _openComingSoon: (triggerEl?: HTMLElement, overrideBody?: string) => void,
  *   canReadDocuments: () => boolean, authReady: Promise<any>, _usageId: string|null }} drawer
  */
-export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePanelVisualOnly, _openComingSoon, _onCalendarPage, canReadDocuments, authReady, _usageId }) {
+export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePanelVisualOnly, _openComingSoon, canReadDocuments, authReady, _usageId }) {
     // Guard against repeated taps while a fetch is in flight.
     let _docFetching = false;
 
@@ -77,12 +76,8 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
         const _handOverToViewer = () => {
             if (panel.isConnected === false) {
                 // The drawer the tap came from has been rebuilt: nothing to hand over from.
-            } else if (isPanelOpen() && _onCalendarPage()) {
-                closePanel();
-                // The hash alone, never `./#…` — see `_onCalendarPage` (nav-panel.js).
-                whenHistorySettled(() => { location.hash = docId; });
             } else {
-                // THROUGH THE DRAWER'S OWN LINK PATH: `location.href` would skip the unsaved-work question, which
+                // THROUGH THE DRAWER'S OWN LINK PATH (`_followNav`, nav-panel.js), on the Calendar too: `location.href` would skip the unsaved-work question, which
                 // watches `.nav-panel a[href]` (page-session.js).
                 const handoff = /** @type {HTMLAnchorElement} */ (panel.querySelector('a[data-doc-handoff]')
                     ?? panel.appendChild(Object.assign(document.createElement('a'), { className: 'nav-panel-link', hidden: true })));

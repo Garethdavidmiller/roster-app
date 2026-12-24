@@ -648,6 +648,52 @@ test('paycalc: a tax code changed in another tab is read here, and this tab\'s n
     expect(errors).toHaveLength(0);
 });
 
+// ── A PAGE BACK BRINGS BACK READS IT ALL AGAIN (24 Dec 2026) ──────────────────────────────────────
+// The browser can keep this page as it was left and bring it back whole on Back. It is frozen meanwhile and hears no
+// `storage` event, so its next setting wrote its old tax code and Year to Date over the ones typed since. A write from
+// the page's own script fires no `storage` event either, which is that silence; `pageshow` with `persisted` is the return.
+test('paycalc: a page brought back by Back reads the settings changed since, and its next setting keeps them', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(DAY);
+    await openOctober(page, { satH: 8, satM: 0 });
+    const changed = await page.locator('#taxCode').inputValue() === '1100L' ? '1150L' : '1100L';
+    await page.evaluate(([k, code]) => {
+        localStorage.setItem('myb_pc_gmiller_code', code);
+        localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? '{}'), satH: 6 }));
+    }, [KEY, changed]);
+    const back = (/** @type {boolean} */ persisted) => page.evaluate((p) => { window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: p })); }, persisted);
+    await back(false);
+    await expect(page.locator('#satH'), 'premise: nothing has told this page yet').toHaveValue('8');
+    await back(true);
+    await expect(page.locator('#taxCode')).toHaveValue(changed);
+    await expect(page.locator('#satH'), 'the payslip on screen is read again too').toHaveValue('6');
+    await page.locator('#ytdPay').evaluate((el) => { /** @type {HTMLInputElement} */ (el).value = '12345'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_pc_gmiller_code'))).toBe(changed);
+    expect(errors).toHaveLength(0);
+});
+
+// The premium and back pay are neither a setting nor this payslip, so their write was passed over, and this
+// tab's card went on without them until its next edit.
+test('paycalc: a premium confirmed in another tab is drawn on this tab’s card, and its typed hours stay', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2027-01-20T09:00:00Z'));
+    await seedSession(page);
+    await page.goto('/paycalc.html');
+    await page.locator('#periodSelect').evaluate((el) => {         // January's payslip, which carries the premium
+        const january = [.../** @type {HTMLSelectElement} */ (el).options].find((o) => /Jan(uary)? 2027/.test(o.textContent ?? ''));
+        /** @type {HTMLSelectElement} */ (el).value = january?.value ?? '';
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    await page.locator('#satH').fill('3');
+    await expect(page.locator('#hppAmount'), 'premise').toHaveText('Not estimated yet');
+    const b = await appTab(page.context());
+    await b.goto('/paycalc-guide.html');                           // any page of the app's: storage is shared
+    await b.evaluate(() => localStorage.setItem('myb_pc_gmiller_hpp_actual_2025_26', '843.20'));
+    await expect(page.locator('#hppAmount')).toHaveText('£843.20');
+    await expect(page.locator('#priorHppActualInput')).toHaveValue('843.20');
+    await expect(page.locator('#satH')).toHaveValue('3');
+});
+
 // ── …BUT NEVER OVER FIGURES STILL ONLY ON SCREEN (5 Dec 2026) ───────────────────────────────────
 // The read above reloads the whole payslip from storage. While "⚠ Not saved" is up, the typed figures are
 // on screen only — the failed write kept them there (`_commit`) — so a setting written in another tab

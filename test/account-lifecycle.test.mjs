@@ -196,8 +196,4 @@ describe('sweepAgainstPreview — the overlap of what was previewed and what is 
         assert.deepEqual(sweepAgainstPreview(found, []).toDisable, []);
         assert.deepEqual(sweepAgainstPreview(found, ['a', 'b']).notPreviewed, ['c@myb-roster.local']);
     });
-
-    test('no list at all — a client older than it — is every leaver found, as before', () => {
-        assert.deepEqual(sweepAgainstPreview(found, null), { toDisable: found, skipped: [], notPreviewed: [] });
-    });
 });

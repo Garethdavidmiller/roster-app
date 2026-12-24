@@ -255,6 +255,7 @@ test('paycalc: backup → restore round trip survives the reload', async ({ page
     await page.evaluate(() => {
         localStorage.setItem('myb_pc_gmiller_p16', '{"satH":0,"satM":0}');
         localStorage.setItem('myb_pc_gmiller_p20', '{"satH":9,"satM":0}');
+        localStorage.setItem('myb_from_old_address', 'old-pay');   // they came in through the closed address
     });
     await pasteBackup(page, backup);
     // The card reloads the page 800ms after a successful restore. WAIT FOR THAT NAVIGATION, never a
@@ -269,6 +270,7 @@ test('paycalc: backup → restore round trip survives the reload', async ({ page
     await page.locator('.dialog-btn-confirm').click();      // "Replace my pay data" — the write is gated on this
     await expect(page.locator('#ptStatus')).toContainText('Restored 1 payslip. Reloading…');
     await reloaded;
+    expect(await page.evaluate(() => localStorage.getItem('myb_from_old_address')), 'the Calendar would still say their figures haven’t moved').toBe('old');
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_p16')))
         .toBe('{"satH":7,"satM":30}');
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_p20')),

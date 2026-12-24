@@ -169,9 +169,9 @@ test('money boxes: a "." left in the premium box keeps the confirmed figure and 
     expect(errors).toHaveLength(0);
 });
 
-test('money boxes: back pay — the payslip’s figure, and the rates a CES 2025/26 award needs typed', async ({ page }) => {
+test('money boxes: back pay — the payslip’s figure', async ({ page }) => {
     const errors = collectFatalErrors(page);
-    await openInvented(page, { name: 'M. Moneyexample', clock: '2026-08-24T09:00:00Z', payday: '2026-08-28', size: SIZE, seed: payslips(50, 54) });
+    const pc = await openInvented(page, { name: 'M. Moneyexample', clock: '2026-08-24T09:00:00Z', payday: '2026-08-28', size: SIZE, seed: payslips(50, 54) });
     await openCard(page, 'backPayCardToggle', 'backPayBody');
     await page.locator('#bpModeManual').check();
     await type(page, 'bpManualAmt', '402.75abc');
@@ -179,6 +179,24 @@ test('money boxes: back pay — the payslip’s figure, and the rates a CES 2025
     await expect(page.locator('#backPayTotalAmt')).not.toHaveText('£402.75');
     await type(page, 'bpManualAmt', '402.75');
     await expect(page.locator('#backPayTotalAmt')).toHaveText('£402.75');
+
+    // THE LAST GOOD FIGURE IS KEPT (owner, 24 Dec 2026): it stays in the take-home and in storage while the box can't be read.
+    await page.locator('#bpBannerTick').check();
+    const withLump = await net(page);
+    const saved = () => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? '{}').manual, `${pc}bp_state_2026_27`);
+    for (const junk of ['4o2.75', '.', '900.00abc']) {
+        await page.locator('#bpManualAmt').fill('');
+        await page.locator('#bpManualAmt').pressSequentially(junk);   // key by key: "900.00" is a figure on the way
+        await page.locator('#bpManualAmt').press('Tab');
+        await saysWhy(page, 'bpManualAmt');
+        await expect(page.locator('#backPayTotalAmt'), junk).toHaveText('£402.75');
+        expect(await net(page), `${junk}: the lump stays in the take-home`).toBe(withLump);
+        expect(await saved(), `${junk}: and is what a reload brings back`).toBe('402.75');
+    }
+    await type(page, 'bpManualAmt', '');
+    await expect(page.locator('#bpManualAmtUnreadable')).toBeHidden();
+    expect(await net(page), 'only a blank takes it out').toBeLessThan(withLump);
+    expect(await saved()).toBe('');
     expect(errors).toHaveLength(0);
 });
 

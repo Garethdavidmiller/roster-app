@@ -268,7 +268,7 @@ async function disableLeaver(uid, label, report) {
  * Leavers — accounts outside the validated active set. DRY-RUN by default (B4): unconfirmed, it answers what
  * WOULD be disabled; confirmed, it disables + REVOKES. Never throws: a listUsers failure must not 500 the
  * request and throw away the report of what WAS provisioned — it is a partial report and `failed`.
- * @param {{ confirmOrphanRemoval: boolean, confirmUids: string[]|null }} flags
+ * @param {{ confirmOrphanRemoval: boolean, confirmUids: string[] }} flags
  * @param {Set<string>} activeEmails @param {SetupReport} report
  */
 async function sweepLeavers({ confirmOrphanRemoval, confirmUids }, activeEmails, report) {
@@ -276,7 +276,7 @@ async function sweepLeavers({ confirmOrphanRemoval, confirmUids }, activeEmails,
         failed: false, pushRemoved: 0, pushFailed: 0,
         /** The dry run: labels that WOULD be disabled, and their uids, aligned — sent back with the confirm. */
         toDisable: /** @type {string[]} */ ([]), uids: /** @type {string[]} */ ([]),
-        /** A confirm's sweepAgainstPreview answer, when the client sent confirmUids. */
+        /** A confirm's sweepAgainstPreview answer, null on a dry run. */
         preview: /** @type {{ toDisable: Array<{ uid: string, label: string }>, skipped: string[], notPreviewed: string[] }|null} */ (null),
     };
     try {
@@ -284,7 +284,7 @@ async function sweepLeavers({ confirmOrphanRemoval, confirmUids }, activeEmails,
         const users = await listAllUsers();
         const found = computeOrphanLabels(users, activeEmails);
         // A confirm disables only what the admin previewed AND is still a leaver (account-lifecycle.js, D1).
-        if (confirmOrphanRemoval && confirmUids !== null) sweep.preview = sweepAgainstPreview(found, confirmUids);
+        if (confirmOrphanRemoval) sweep.preview = sweepAgainstPreview(found, confirmUids);
         for (const { uid, label } of sweep.preview ? sweep.preview.toDisable : found) {
             if (!confirmOrphanRemoval) {
                 sweep.toDisable.push(label);   // DRY RUN — preview only, disable nothing
@@ -534,9 +534,8 @@ const resetMemberPassword = onRequest(
                 console.error('[resetMemberPassword] push release failed (password WAS reset) for', member,
                               fieldsOf(releaseErr).code, releaseErr);
             }
-            // `stamped` is always true here; it stays because Operations still reads it.
             res.json({
-                ok: true, member, revoked, stamped: true, notified,
+                ok: true, member, revoked, notified,
                 ...(!revoked ? { revokeFailed: true } : {}),
                 // The account carries NO claim until Set up accounts stamps one, so the member cannot use the app on
                 // it yet — Operations says so.

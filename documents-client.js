@@ -136,7 +136,7 @@ export function buildDocumentClient({
      */
     async function transactionalUpload(collectionName, date, file, uploadedBy, opts = {}) {
         const { extraFields = {}, postCommit, logTag = collectionName } = opts;
-        // By extension OR the docx MIME, matching the accept predicate (isDocxFile): an Android picker may give no
+        // By extension OR the docx MIME, matching the accept predicate (the same function): an Android picker may give no
         // .docx in the name, and the file would then be refused as an invalid PDF.
         const fileType = isDocxUpload(file) ? 'docx' : 'pdf';
         await assertFileSignature(file, fileType);   // before Storage

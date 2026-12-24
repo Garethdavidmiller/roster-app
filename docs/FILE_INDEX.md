@@ -66,7 +66,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | One press of Save on Change a Shift | `admin-week-save-flow.js` (the order) · `admin-week-collect.js` (what is asked) · `admin-overrides.js` (the write) |
 | A save or delete must not overwrite a colleague's newer edit | `admin-override-store.js` (`commitIfUnchanged`) · `override-compare.js` · `admin-week-row-state.js` · `admin-own-write.js` · the roster import's: `roster-import-save.js` |
 | Booking annual leave / absence | `admin-al.js` / `admin-sick.js`, over `admin-range-booking.js` · the dates `admin-rangepicker.js` · the AL banner `admin-al-banner.js` |
-| Which leave days count, and what is left | `al-entitlement.js` (the whole allowance: `entitlementFor`) · the clerks' figures `al-allowance-state.js` |
+| Which leave days count (a Spare week's four days too), and what is left | `al-entitlement.js` (the whole allowance: `entitlementFor`; the Spare week: `pastSpareWeekCap`) · the clerks' figures `al-allowance-state.js` |
 | Christmas leave and the Boxing Day lieu day | `christmas-leave.js` |
 | WHICH YEAR'S ALLOWANCE a leave day spends | `leave-year.js` · Admin's panel `admin-leave-year.js`, its save `admin-leave-year-save.js` |
 | WHICH YEAR the Admin AL figures describe | `admin-al-year.js` |
@@ -510,6 +510,7 @@ roster-app/
 │   ├── links-bilingual/ ← a shorter bilingual link: a discussion draft. Public on the Pages mirror, so it never names a colleague
 │   ├── archive/ ← never the authority: only files a live reader still needs, listed in its README
 │   ├── DECISIONS.md ← what is already DECIDED, and why; a reopened one MOVES back to ROADMAP.md
+│   ├── DECISION_MAP.md ← where each decision is made, who asks it, which test catches it. START HERE to change a rule
 │   ├── ARCHITECTURE.md ← the INDEX: which document is authoritative, the `EXC-*` table, the four status words
 │   ├── MAINTENANCE_CALENDAR.md ← work with a DEADLINE, each with a warning point
 │   ├── OWNER_GUIDE.md ← the owner's plain-English guide to running the app
@@ -654,6 +655,7 @@ roster-app/
 │   ├── operations-account-setup.test.mjs ← never a false all-clear
 │   ├── admin-overrides.test.mjs ← its helpers and Sunday rules; admin-leave-year-save.js too
 │   ├── operations-roster-upload.test.mjs ← value → override type, and the import's review modules
+│   ├── operations-line-move-wiring.test.mjs ← the Booked leave on a new line card, from Check to Save and Undo
 │   ├── operations-roster-upload-wiring.test.mjs ← the Weekly Roster card, from Read roster to Save
 │   ├── roster-entry-control.test.mjs ← what it draws, promises and commits
 │   ├── doc-dates.test.mjs ← each document's date, and one never heard
@@ -774,7 +776,8 @@ roster-app/
 │   ├── upload-cap-parity.test.mjs ← the upload cap, equal in three languages
 │   ├── dependency-pin-parity.test.mjs ← a library pinned twice is ONE version; how to upgrade each
 │   ├── sw-asset-check.test.mjs ← deployment hygiene: SW asset lists, `APP_VERSION`, the VAPID key, doc stamps
-│   ├── csp-hygiene.test.mjs ← the CSP permits every host the app contacts; its host list is kept by hand
+│   ├── decision-map.test.mjs ← every row of DECISION_MAP.md is true of the code: the function, who asks it, the test
+│   ├── csp-hygiene.test.mjs ← the CSP permits every host the app contacts (its host list is kept by hand), the other headers, the database index
 │   ├── hosting-ignore-parity.test.mjs ← **tooling is not part of the served app**
 │   ├── immutable-assets.test.mjs ← **a new picture takes a new name**: pinned in `immutable-assets.json`
 │   ├── csp-meta-parity.test.mjs ← every page's `<meta>` CSP follows the header
@@ -1116,7 +1119,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `about-lightbox.js` — `UPDATE_STATUS` · `showUpdateStatus` · `initAboutLightbox` · `wireHeaderLogo`
 - `account-calls.js` — `RESET_NOT_SENT` · `buildAccountCalls`
 - `admin-al-banner.js` — `createAlBanner`
-- `admin-al-projection.js` — `projectAlBooking` · `yearShiftWords` · `bookingTally` · `rangeSkippedDays` · `rangeSundayCorrections` · `projectAbsenceRange` · `lieuGoesWords` · `alsoNote` · `sundayShiftWords` · `overridesAfterSave` · `projectAlOverage` · `bookingOverage`
+- `admin-al-projection.js` — `projectAlBooking` · `yearShiftWords` · `bookingTally` · `rangeSkippedDays` · `replacedWords` · `rangeSundayCorrections` · `projectAbsenceRange` · `lieuGoesWords` · `alsoNote` · `sundayShiftWords` · `overridesAfterSave` · `projectAlOverage` · `bookingOverage`
 - `admin-al-spare-note.js` — `spareShiftNote` · `spareDaysOf` · `spareWeekDaysOf`
 - `admin-al-week-save.js` — `planAlLeave` · `planAlWeekSave` · `planAlDelete`
 - `admin-al-year.js` — `alFigureYear`
@@ -1134,11 +1137,11 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-leave-year-save.js` — `setLeaveYear`
 - `admin-leave-year.js` — `leftWords` · `leaveYearPanelHtml` · `initLeaveYearPanel`
 - `admin-notice.js` — `LEAVE_NOTICE` · `showLeaveNotice`
-- `admin-override-coverage.js` — `emptyCoverage` · `withMember` · `withAll` · `hasAuthorityFor` · `coversEveryone` · `replaceMemberSlice` · `mergeCappedRead`
+- `admin-override-coverage.js` — `emptyCoverage` · `withMember` · `withAll` · `hasAuthorityFor` · `coversEveryone` · `replaceMemberSlice` · `mergeCappedRead` · `unreadLine`
 - `admin-override-store.js` — `allowanceFiguresState` · `allowanceFiguresHeld` · `whenAllowanceFigures` · `onAllowanceFiguresSettled` · `initOverrideStore` · `whenOverridesReady` · `isOverrideCacheLoaded` · `hasOverrideAuthorityFor` · `OVERRIDES_QUERY_CAP` · `getAllOverrides` · `mergeWritten` · `coversAllStaff` · `loadFailedFor` · `isTruncated` · `setAllOverrides` · `idsReplacedBy` · `withManualDuplicates` · `deleteChunks` · `removeFromCache` · `whenLoadSettled` · `loadOverrides` · `CHANGED_ELSEWHERE_LINE` · `UNCHECKED_DELETE_LINE` · `staleDeleteVerdict` · `DELETE_REFUSED` · `deleteFailureLine` · `asShown` · `commitIfUnchanged` · `deleteIfUnchanged` · `commitChecked` · `LEAVE_YEAR_CHANGED_LINE` · `ensureMemberLoaded`
-- `admin-overrides.js` — `TYPES` · `PILL_TYPES` · `renderTable` · `resetTableMemberFilter` · `renderWeekGrid` · `buildWeekGridInto` · `updateWeekNavLabel` · `updateSaveBtn` · `resetBulkPills` · `_hasStagedEdits` · `setSaveInFlight` · `isSaveInFlight` · `sendingDays` · `NOT_ON_ROSTER_LINE` · `initOverrideStore` · `getAllOverrides` · `setAllOverrides` · `removeFromCache` · `whenOverridesReady` · `whenLoadSettled` · `hasOverrideAuthorityFor` · `loadOverrides` · `ensureMemberLoaded` · `buildMemberDateMap` · `isWorkingDate` · `initOverrides` · `writeBlock` · `refusedLine` · `executeSave` · `getEffectiveShift` · `validateShiftRules` · `recordRangeOverrides` · `formatDisplay`
+- `admin-overrides.js` — `PILL_TYPES` · `renderTable` · `resetTableMemberFilter` · `renderWeekGrid` · `updateWeekNavLabel` · `updateSaveBtn` · `resetBulkPills` · `_hasStagedEdits` · `setSaveInFlight` · `isSaveInFlight` · `sendingDays` · `NOT_ON_ROSTER_LINE` · `getAllOverrides` · `removeFromCache` · `whenOverridesReady` · `hasOverrideAuthorityFor` · `loadOverrides` · `ensureMemberLoaded` · `buildMemberDateMap` · `isWorkingDate` · `initOverrides` · `writeBlock` · `refusedLine` · `executeSave` · `getEffectiveShift` · `validateShiftRules` · `recordRangeOverrides` · `formatDisplay`
 - `admin-own-write.js` — `initOwnWrite` · `ownWriteRowAction` · `syncWeekAfterOwnWrite` · `clearedDaysLine` · `withClearedDays`
-- `admin-period-dates.js` — `addDays` · `isRestGap` · `fmtPeriodDate` · `fmtPeriodRange` · `formatDisplay` · `namedDays` · `keepWholeParts` · `keepWholeHtml` · `retryButtonHtml` · `receiptListNode`
+- `admin-period-dates.js` — `addDays` · `isRestGap` · `fmtPeriodDate` · `fmtPeriodRange` · `formatDisplay` · `namedDays` · `keepWholeParts` · `keepWholeHtml` · `tuckStops` · `retryButtonHtml` · `receiptListNode`
 - `admin-period-delete.js` — `createPeriodDelete`
 - `admin-range-booking.js` — `createRangeBookingSection`
 - `admin-rangepicker.js` — `getDateRange` · `buildRangePicker`
@@ -1157,18 +1160,18 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-week-save-flow.js` — `createWeekSave`
 - `admin-week-swipe.js` — `initAdminWeekSwipe`
 - `al-allowance-figures.js` — `ALLOWANCE_YEARS` · `ALLOWANCE_MAX` · `allowanceDocId` · `allowanceRow` · `storedAllowance` · `setAllowanceFigures` · `withStoredAllowance` · `allowanceEntry` · `parseAllowanceEntry` · `undoAllowanceStep` · `clearAllowanceFigures`
-- `al-allowance-read.js` — `ADMIN_YEARS` · `ALLOWANCES_CACHED` · `readAllowanceRows` · `loadAllowanceFigures`
+- `al-allowance-read.js` — `ADMIN_YEARS` · `ALLOWANCES_CACHED` · `readAllowanceRows` · `requireAllowanceFigures` · `loadAllowanceFigures`
 - `al-allowance-state.js` — `scopeKey` · `createAllowanceKnowledge` · `allowanceState` · `allowanceHeld` · `readAllowances` · `whenAllowanceKnown` · `onAllowanceSettled` · `resetAllowanceKnowledge` · `allowanceSheetLine`
 - `al-contract.js` — `allowanceRole` · `dispatcherBaseAL` · `dispatcherLieuDays` · `gradeAllowance` · `getALEntitlement`
 - `al-entitlement.js` — `entitlementFor` · `allowanceSource` · `boxingDayLieuYear` · `boxingDayLieuIn` · `allowanceYearsReached` · `lowersAllowance` · `consumesEntitlement` · `SPARE_WEEK_MAX_DAYS` · `spareUnderneath` · `rosteredSpareDay` · `spareWeekDays` · `costsWithoutSpareCap` · `countedAlDates` · `alPosition` · `balanceFace` · `leaveYearChoices` · `dispatcherBreakdown` · `entitlementNote` · `winningEntriesOfType` · `isWorkingDate`
 - `al-leave-compare.js` — `DAY_STATES` · `NEEDS_A_LOOK` · `COUNT_KEYS` · `REMOVAL_VERDICTS` · `TIMED_SHIFT` · `leaveRecordability` · `removalVerdict` · `comparePerson` · `compareLeaveFile`
 - `al-leave-file.js` — `LEAVE_FILE_FORMAT` · `LEAVE_FILE_VERSION` · `LEAVE_FILE_MAX_AGE_DAYS` · `LEAVE_FILE_MAX_BYTES` · `GRADES` · `FOUND_IN` · `NOT_IMPORTED_REASONS` · `canonicalJson` · `leaveFileDigest` · `sealLeaveFile` · `isRealIsoDate` · `isSundayIso` · `isChristmasIso` · `leaveFileAgeDays` · `londonDayOf` · `paidByYearBefore` · `usedRow` · `personSums` · `readLeaveFile` · `validateLeaveFile` · `describeRefusal`
 - `al-leave-log.js` — `LOG_MAX_DAYS` · `LOG_MAX_ALLOWANCES` · `HELD_STATES` · `uploadLogYears` · `oldestKeptLogYear` · `logBegan` · `judgeUploads` · `logCounts` · `changedDays` · `logLists` · `landedAllowances` · `landedWrites` · `logFields` · `planUndo`
-- `al-leave-plan.js` — `oldestSaveableYear` · `ANSWERS` · `ABSENCE_ANSWERS` · `SHIFT_ANSWERS` · `REPLACED_ANSWERS` · `ANSWERS_BY_KIND` · `LEAVE_TYPE` · `SHIFT_TYPE` · `dayKey` · `parseDayKey` · `writableDate` · `removableDate` · `questionsFor` · `questionKinds` · `carryAnswers` · `isReplacedQuestion` · `isAbsenceQuestion` · `isShiftQuestion` · `planPerson` · `removeFor` · `writeFor` · `writesFor` · `saveParts` · `saveTotals` · `recordsAfter` · `januaryDays` · `saveRefusal`
+- `al-leave-plan.js` — `oldestSaveableYear` · `ANSWERS` · `ABSENCE_ANSWERS` · `SHIFT_ANSWERS` · `REPLACED_ANSWERS` · `WRITING_ANSWERS` · `ANSWERS_BY_KIND` · `LEAVE_TYPE` · `SHIFT_TYPE` · `dayKey` · `parseDayKey` · `writableDate` · `removableDate` · `questionsFor` · `questionKinds` · `carryAnswers` · `isReplacedQuestion` · `isAbsenceQuestion` · `isShiftQuestion` · `planPerson` · `removeFor` · `writeFor` · `writesFor` · `saveParts` · `saveTotals` · `recordsAfter` · `januaryDays` · `saveRefusal`
 - `al-leave-save.js` — `CACHED_READ` · `readMemberRecords` · `readUploadLogs` · `STORE_UNLOADED` · `LOG_UNREAD` · `preloadSaveStore` · `saveLeavePlans` · `newUploadLogId` · `writeUploadLog` · `pruneUploadLogs` · `undoUpload`
-- `al-leave-words.js` — `dayLabel` · `sheetWords` · `patternWords` · `drawnWords` · `appWords` · `leftWords` · `figuresLine` · `personNotes` · `chipsFor` · `totalsEntries` · `reasonWords` · `CARD_WORDS` · `REMOVAL_WORDS` · `ROSTER_WEEK_ASKED` · `removalNote` · `REMOVAL_CHECK_ONLY` · `ASKED_CHECK_ONLY` · `SWAP_CHECK_ONLY` · `NEWER_NOT_ASKED` · `REPLACED_CHECK_ONLY` · `beyondHeadWords` · `checkedWords` · `overallWords` · `oldWords` · `unplacedWords` · `appOnlyWords` · `moreDaysWords` · `notComparedWords` · `ageWords` · `SAVE_WORDS` · `januaryWords` · `questionWords` · `absenceQuestionWords` · `shiftQuestionWords` · `replacedQuestionWords` · `confirmWords` · `afterWords` · `stillDiffersWords` · `unansweredWords` · `saveButtonWords` · `allowanceSetWords` · `answeredNoWords` · `savingWords` · `refusalWords` · `savedCounts` · `receiptWords` · `saveReceipt` · `leftFreeWords` · `keptAbsenceWords` · `keptShiftWords` · `keptReplacedWords` · `lastSaveWords` · `undoConfirmWords` · `undoneWords`
+- `al-leave-words.js` — `dayLabel` · `andList` · `sheetWords` · `patternWords` · `drawnWords` · `appWords` · `leftWords` · `figuresLine` · `personNotes` · `chipsFor` · `totalsEntries` · `reasonWords` · `CARD_WORDS` · `REMOVAL_WORDS` · `ROSTER_WEEK_ASKED` · `removalNote` · `REMOVAL_CHECK_ONLY` · `ASKED_CHECK_ONLY` · `SWAP_CHECK_ONLY` · `NEWER_NOT_ASKED` · `REPLACED_CHECK_ONLY` · `beyondHeadWords` · `checkedWords` · `overallWords` · `oldWords` · `unplacedWords` · `appOnlyWords` · `moreDaysWords` · `notComparedWords` · `ageWords` · `SAVE_WORDS` · `januaryWords` · `questionWords` · `absenceQuestionWords` · `shiftQuestionWords` · `replacedQuestionWords` · `confirmWords` · `afterWords` · `stillDiffersWords` · `unansweredWords` · `saveButtonWords` · `allowanceSetWords` · `answeredNoWords` · `savingWords` · `refusalWords` · `savedCounts` · `receiptWords` · `saveReceipt` · `leftFreeWords` · `keptAbsenceWords` · `keptShiftWords` · `keptReplacedWords` · `lastSaveWords` · `undoConfirmWords` · `undoneWords`
 - `al-line-move-save.js` — `planMove` · `readMoveRecords` · `saveMove` · `undoMove`
-- `al-line-move-words.js` — `dayWords` · `MOVE_WORDS` · `KIND_WORDS` · `tileDates` · `movingWords` · `headline` · `holidayWords` · `allowanceWords` · `movePills` · `saveWords` · `savedWords` · `keptWords` · `undoAsk` · `undoneWords` · `changedWords` · `clerksList`
+- `al-line-move-words.js` — `MOVE_WORDS` · `KIND_WORDS` · `tileDates` · `movingWords` · `headline` · `holidayWords` · `allowanceWords` · `movePills` · `saveWords` · `savedWords` · `keptWords` · `undoAsk` · `undoneWords` · `changedWords` · `clerksList`
 - `al-line-move.js` — `lineMoveToCheck` · `withoutMove` · `lineMoveFor`
 - `al-swapped-days.js` — `swapDecisionDates` · `restDayLeaveDates` · `replacedTypeForSwap` · `replacedTypeOnWrite` · `absenceHiddenDates` · `rangeWriteDates`
 - `analytics-client.js` — `refuseCachedRead` · `buildAnalyticsClient`
@@ -1198,7 +1201,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-member.js` — `takeStaleMemberName` · `getDefaultMemberIndex` · `isFirstRun` · `getSelectedMemberIndex` · `rebaseSelectionOnSignIn` · `_resetSelectionFallbackForTest` · `saveSelectedMember` · `populateTeamMemberDropdown` · `getCurrentMember` · `validateTeamMembers`
 - `calendar-month-head.js` — `ghost` · `placeMonthControls` · `initMonthHeads`
 - `calendar-month-jump.js` — `initMonthJump`
-- `calendar-month-nav.js` — `monthAtBoundary` · `adminDateFor` · `updateNavButtonState` · `paintEndButton` · `pulseToday` · `announceMonthChange`
+- `calendar-month-nav.js` — `monthAtBoundary` · `adminDateFor` · `payMonthFor` · `updateNavButtonState` · `paintEndButton` · `pulseToday` · `announceMonthChange`
 - `calendar-notice-list.js` — `CALENDAR_NOTICES` · `REVISED_RECORDS`
 - `calendar-notices.js` — `readNoticeAgain` · `initCalendarNotices`
 - `calendar-notif-prompt.js` — `initNotifPrompt`
@@ -1216,16 +1219,16 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-team-week.js` — `getSunday` · `weekStartForMonth` · `weekAfterDateChange` · `getTeamWeekDates` · `formatTeamWeekLabel`
 - `calendar-tips.js` — `CARD_TIPS`
 - `card-collapse.js` — `scrollMotion` · `initCardCollapse` · `markFoldedRows` · `openCard` · `openCardNamedByHash`
-- `christmas-leave.js` — `CHRISTMAS_LEAVE_FROM_YEAR` · `isChristmasLeaveDay` · `isChristmasDueByPattern` · `isChristmasClosureDate` · `isUncountedChristmasLeave` · `allowanceForBoxingDay` · `boxingDayForAllowance` · `allowanceYearsOf` · `boxingDayLieuDays` · `resolveDayShift` · `dayKindOn` · `christmasLeaveDates` · `christmasLeaveByYear` · `christmasDueLine` · `boxingDayWorkedLine` · `christmasLeaveLine`
+- `christmas-leave.js` — `CHRISTMAS_LEAVE_FROM_YEAR` · `isChristmasLeaveDay` · `isChristmasDueByPattern` · `isChristmasClosureDate` · `isUncountedChristmasLeave` · `isChristmasWorkRecord` · `allowanceForBoxingDay` · `boxingDayForAllowance` · `allowanceYearsOf` · `boxingDayLieuDays` · `resolveDayShift` · `dayKindOn` · `christmasLeaveDates` · `christmasLeaveByYear` · `christmasDueLine` · `boxingDayWorkedLine` · `christmasLeaveLine`
 - `claim-retry.js` — `isClaimRetryable` · `isAccessFailure` · `runWithClaimRetry` · `* from ./write-gate.js` · `* from ./own-writes.js` · `NO_SERVER_CODES` · `saveFailureMessage` · `failureAdvice` · `writeFailureLine` · `abandonOnSignOut` · `runWatchedClaimRetry` · `watchIdentityLoss`
-- `client-errors.js` — `shouldReport` · `CLIENT_ERROR_RETENTION_MS` · `isResolvedErrorExpired` · `expiredResolvedIds` · `orderClientErrors` · `DIAGNOSTIC_PREFIX` · `isDiagnosticEntry` · `capUnresolvedErrors` · `groupClientErrors` · `groupSeenLine` · `isMidLoadUpdateError` · `errorContext` · `parseErrorContext` · `errorPageId` · `deviceLabel`
+- `client-errors.js` — `ERROR_CAPS` · `shouldReport` · `CLIENT_ERROR_RETENTION_MS` · `isResolvedErrorExpired` · `expiredResolvedIds` · `orderClientErrors` · `DIAGNOSTIC_PREFIX` · `isDiagnosticEntry` · `capUnresolvedErrors` · `groupClientErrors` · `groupSeenLine` · `isMidLoadUpdateError` · `errorContext` · `parseErrorContext` · `errorPageId` · `deviceLabel`
 - `clock-input.js` — `isClockTime` · `formatClockInput` · `finaliseClockInput` · `noteClockBoxBefore` · `shapeClockBox` · `shapeClockBoxInPlace` · `settleClockBox` · `clockTextStatus` · `readClockBox` · `timePairError` · `composeTimedValue`
 - `date-format.js` — `DAY_NAMES` · `DAY_NAMES_FULL` · `MONTH_ABB` · `MONTH_NAMES` · `NO_DATE` · `formatDayMonth` · `formatDayMonthYear` · `formatWeekdayDate` · `printedStamp` · `londonClock` · `formatClock` · `londonDate` · `formatISO` · `parseISODate` · `isSunday` · `sundayOf` · `isSameDay`
 - `date-picker.js` — `monthCells` · `openDatePicker` · `initDatePickers`
 - `display-mode.js` — `isStandalone` · `isIOS`
 - `doc-dates.js` — `DOC_DATE_KEYS` · `recordDocDate` · `noteUploaded` · `HUDDLE_NEXT_DAY_FROM_HOUR` · `HUDDLE_FLOW_UPLOADER` · `huddleForDate` · `huddleReplaceQuestion` · `docDate` · `HUDDLE_FORM_KEY` · `recordHuddleForm` · `huddleOpensAsFile` · `docDateLabel` · `checkLatest`
 - `doc-retention.js` — `pruneOldDocs`
-- `doc-upload.js` — `MAX_UPLOAD_MB` · `docUploadInFlight` · `isPdfFile` · `isDocxFile` · `initDocUploadCard`
+- `doc-upload.js` — `MAX_UPLOAD_MB` · `docUploadInFlight` · `isPdfFile` · `initDocUploadCard`
 - `doc-viewer-common.js` — `savedCopyNote` · `takeCarriedTap` · `carryTapAcrossUnload` · `consumeHashEntry`
 - `document-url.js` — `DOCUMENT_URL_ENDPOINT` · `DOCUMENT_URL_TIMEOUT_MS` · `requestSignedDocumentUrl`
 - `documents-client.js` — `assertFileSignature` · `buildDocumentClient`
@@ -1234,9 +1237,9 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `error-reporter.js` — `MAX_ERRORS_PER_LOAD` · `ERROR_LIMIT_MESSAGE` · `initErrorReporter` · `_resetReporterForTest`
 - `feedback-line.js` — `holdFeedback` · `fadeFeedback`
 - `festive.js` — `FESTIVE_FROM` · `FESTIVE_UNTIL` · `londonDayKey` · `isFestive` · `markFestive`
-- `fetch-timeout.js` — `FETCH_TIMEOUT_CODE` · `FETCH_ABORTED_CODE` · `DEFAULT_FETCH_TIMEOUT_MS` · `fetchWithTimeout` · `fetchBytesWhileArriving` · `isFetchTimeout` · `serverRefusal`
+- `fetch-timeout.js` — `FETCH_TIMEOUT_CODE` · `FETCH_ABORTED_CODE` · `DEFAULT_FETCH_TIMEOUT_MS` · `fetchWithTimeout` · `fetchBytesWhileArriving` · `isFetchTimeout` · `serverError` · `serverAnswer` · `serverRefusal`
 - `fip-guide.js` — none
-- `firebase-client.js` — `db` · `collection` · `query` · `where` · `orderBy` · `limit` · `getDocs` · `getDocsFromCache` · `getDoc` · `onSnapshot` · `setDoc` · `deleteDoc` · `doc` · `serverTimestamp` · `writeBatch` · `runTransaction` · `COLLECTIONS` · `isSafeStorageUrl` · `resolveDocumentOpenUrl` · `auth` · `authBootstrap` · `authReady` · `currentUserAfterBoot` · `signInWithEmailAndPassword` · `signOut` · `onAuthStateChanged` · `withClaimRetry` · `writeWithClaimRetry` · `whenOwnWritesSent` · `whenOwnWritesSentFor` · `normaliseSurname` · `nameToEmail` · `uploadHuddle` · `uploadCircular` · `uploadNewsletter` · `getLatestCircular` · `getLatestNewsletter` · `getLatestHuddle` · `getHuddleFiledOn` · `subscribeToLatestHuddle` · `currentAuthUid` · `savePushSubscription` · `deletePushSubscription` · `getStaffContact` · `saveStaffContact` · `deleteStaffContact` · `getAllStaffContacts` · `getPasswordStatus` · `probeResetAtMs` · `savePasswordSetAt` · `getAllPasswordStatus` · `reauthenticateWithPassword` · `changeOwnPassword` · `resetMemberPassword` · `getAccountSetupGaps` · `requestPasswordReset` · `fetchSignedDocumentUrl` · `getSignInStats` · `getResetRequests` · `clearResetRequest` · `logClientError` · `getClientErrors` · `resolveClientError` · `recordPageView` · `recordActiveAccount` · `recordPerfSample` · `getPerfStats` · `getUsageStats`
+- `firebase-client.js` — `db` · `collection` · `query` · `where` · `orderBy` · `limit` · `getDocs` · `getDocsFromCache` · `getDoc` · `onSnapshot` · `setDoc` · `deleteDoc` · `doc` · `serverTimestamp` · `writeBatch` · `runTransaction` · `COLLECTIONS` · `isSafeStorageUrl` · `resolveDocumentOpenUrl` · `auth` · `authBootstrap` · `authReady` · `currentUserAfterBoot` · `signInWithEmailAndPassword` · `signOut` · `onAuthStateChanged` · `withClaimRetry` · `writeWithClaimRetry` · `whenOwnWritesSent` · `whenOwnWritesSentFor` · `normaliseSurname` · `nameToEmail` · `uploadHuddle` · `uploadCircular` · `uploadNewsletter` · `getLatestCircular` · `getLatestNewsletter` · `getLatestHuddle` · `getHuddleFiledOn` · `subscribeToLatestHuddle` · `currentAuthUid` · `savePushSubscription` · `deletePushSubscription` · `getStaffContact` · `saveStaffContact` · `deleteStaffContact` · `getAllStaffContacts` · `getPasswordStatus` · `probeResetAtMs` · `savePasswordSetAt` · `getAllPasswordStatus` · `reauthenticateWithPassword` · `changeOwnPassword` · `resetMemberPassword` · `getAccountSetupGaps` · `requestPasswordReset` · `fetchSignedDocumentUrl` · `getSignInStats` · `getResetRequests` · `clearResetRequest` · `trustedNow` · `logClientError` · `getClientErrors` · `resolveClientError` · `recordPageView` · `recordActiveAccount` · `recordPerfSample` · `getPerfStats` · `getUsageStats`
 - `function-url.js` — `FUNCTIONS_BASE` · `functionUrl`
 - `glossary.js` — `GLOSSARY_GROUPS` · `GLOSSARY` · `glossaryLabel` · `GLOSSARY_TITLE` · `mentionsGlossaryTerm`
 - `guide-back.js` — none
@@ -1254,7 +1257,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `legacy-redirect.js` — none
 - `links-selector-app.js` — `init`
 - `links-selector-boot.js` — none
-- `links-selector-core.js` — `STARTS` · `FIRST_MONTH` · `LAST_MONTH` · `startDate` · `lineOn` · `dayOn` · `rosterDayOn` · `isCoverLine` · `lineOptions` · `monthLines` · `shiftTypesInMonth` · `tableRows` · `shiftTypesInYear` · `countedDates` · `dayKind` · `dayTotals` · `totalsWords` · `totalsRows` · `hasBlankDays` · `inRange` · `stepMonth` · `openingMonth` · `initialChoice` · `ignoredWords` · `refusalWords` · `VIEW_PARAM` · `MONTH_VIEW` · `YEAR_VIEW` · `MINE_VIEW` · `MONTH_PARAM` · `monthParam` · `parseMonthParam` · `choiceQuery` · `WEEK_WHY` · `preferenceAsk`
+- `links-selector-core.js` — `STARTS` · `FIRST_MONTH` · `LAST_MONTH` · `startDate` · `lineOn` · `dayOn` · `rosterDayOn` · `isCoverLine` · `lineOptions` · `monthLines` · `shiftTypesInMonth` · `tableRows` · `shiftTypesInYear` · `countedDates` · `dayTotals` · `totalsWords` · `totalsRows` · `hasBlankDays` · `inRange` · `stepMonth` · `openingMonth` · `initialChoice` · `ignoredWords` · `refusalWords` · `VIEW_PARAM` · `MONTH_VIEW` · `YEAR_VIEW` · `MINE_VIEW` · `MONTH_PARAM` · `monthParam` · `parseMonthParam` · `choiceQuery` · `WEEK_WHY` · `preferenceAsk`
 - `links-selector-render.js` — `buildSelectorMonth` · `buildSelectorTable` · `buildSelectorYear`
 - `links-selector-tips.js` — `CARD_TIPS`
 - `login-core.js` — `SIGN_IN_GIVE_UP_MS` · `runNamedSignIn` · `isAboutLinkAllowed` · `resetRequestFailureLine` · `holdPasswordMarker` · `releasePasswordMarker` · `SHARED_SCREEN` · `signInAboutFor`
@@ -1274,7 +1277,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `nav-rail.js` — `isNavRail` · `setNavRail`
 - `newlink-app.js` — `init`
 - `newlink-boot.js` — none
-- `newlink-config.js` — `START_DAY` · `START_DAY_CONFIRMED` · `STARTS` · `startIsPast` · `linkStarted` · `startQualifier` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `PREFERENCE_TO` · `PREFERENCE_LAST_DAY` · `CHOSEN` · `pageLine` · `FOR_WHOM` · `chosenProposal` · `AUDIENCE` · `audienceNames` · `PACK_BASE` · `FILM`
+- `newlink-config.js` — `START_DAY` · `START_DAY_CONFIRMED` · `STARTS` · `linkStarted` · `startQualifier` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `PREFERENCE_TO` · `PREFERENCE_LAST_DAY` · `CHOSEN` · `pageLine` · `FOR_WHOM` · `chosenProposal` · `PACK_BASE` · `FILM`
 - `newlink-data.js` — `COLUMNS` · `GAINS` · `COSTS` · `DIFFERS` · `DIFFER_RULE` · `PERSONAS` · `NOTES` · `PACK`
 - `newlink-guide.js` — `GUIDE_FOR` · `CHANGES` · `GUIDE_GISTS` · `guidePersonas` · `newShiftTimes` · `TODAY_TIMES`
 - `newlink-proposals.js` — `DAYS` · `DAY_SHORT` · `DAY_LONG` · `ROTATING_LINES` · `isCoverWeek` · `startMinutes` · `classifyShift` · `PROPOSALS` · `proposalDisplayName` · `proposalsAtoZ`
@@ -1287,9 +1290,9 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `notice-photo-viewer.js` — `initNoticePhotoViewer`
 - `notif-card-core.js` — `homeScreenLabel` · `punctuateKinds` · `STILL_ASKING_LINE` · `ENABLE_FAILED_LINE` · `DISABLE_FAILED_LINE` · `MIRROR_OFF_LINE` · `notifCardWords`
 - `notif-card.js` — `initNotificationsCard`
-- `notif.js` — `notifOffByChoice` · `isIOS` · `isStandalonePWA` · `onPagesMirror` · `notifSupported` · `getNotifState` · `peekNotifState` · `enableNotifications` · `disableNotifications` · `releaseDevicePush`
+- `notif.js` — `notifOffByChoice` · `onPagesMirror` · `notifSupported` · `getNotifState` · `peekNotifState` · `enableNotifications` · `disableNotifications` · `releaseDevicePush`
 - `number-utils.js` — `parseSmartFloat` · `moneyTextReads` · `moneyTextComplete` · `parseSmartFloatOrNull`
-- `old-address.js` — `cameFromOldAddress` · `answeredOldAddress` · `notePayCopySaved`
+- `old-address.js` — `cameFromOldAddress` · `payFiguresArrived` · `answeredOldAddress` · `notePayCopySaved`
 - `operations-account-row.js` — `createRowLedger` · `say` · `sayEmail` · `paintReset` · `paintRemove` · `buildAccountRow`
 - `operations-account-setup.js` — `initAuthSetup`
 - `operations-accounts.js` — `initAccountStatus` · `createResetRequests`
@@ -1323,7 +1326,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `own-password.js` — `buildPasswordClient` · `SAVE_TIMEOUT_MS` · `withTimeout` · `settleOrTimeout` · `runPasswordSave`
 - `own-writes.js` — `OWN_WRITES_WAIT_MS` · `ownWritesSent` · `recordsClearOfOwnWrites` · `ownWritesSentFor` · `watchOwnWritesWaits`
 - `page-session.js` — `reloadForIdentity` · `LEAVE_QUESTION` · `DISCARD_QUESTION` · `warnOnUnload` · `askBeforeLeavingByDrawer` · `leaveAfterAsking` · `LEAVE_ANSWERED` · `keepDraftWhenHidden` · `onReturnToPage` · `askBeforeSignOut` · `signOutAndLeave` · `reloadIfRestoredForSomeoneElse` · `rebaseRestoreGuard` · `lateReloadAllowed` · `LATE_IDENTITY_NOTICE` · `LATE_RELOAD_GAP_MS` · `SIGNED_OUT_NOTICE` · `NO_CONNECTION_NOTICE` · `SIGN_IN_AGAIN_NOTICE` · `guardNamedSession`
-- `page-shell.js` — `RAIL_MIN_WIDTH` · `watch` · `PAGE_DRAWN_EVENT` · `startWhenParsed`
+- `page-shell.js` — `RAIL_MIN_WIDTH` · `watch` · `PAGE_DRAWN_EVENT` · `PAGE_DOOR` · `startWhenParsed`
 - `page-start.js` — `startPage`
 - `password-force.js` — `shouldForcePasswordSet` · `passwordStepMayBeDue` · `initPasswordForce`
 - `pay-audience.js` — `pricedGradeOn` · `heldPricedGrade` · `payCalculatorPrices` · `sentPayReminder`
@@ -1354,7 +1357,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-hpp-schedule.js` — `periodsInTaxYear` · `januaryPayslipInTaxYear` · `hppPayslipForTaxYear` · `hppTaxYearForPayslip` · `hppPaidInTaxYear` · `yearBefore` · `hppLeadTaxYear`
 - `paycalc-hpp-view.js` — `premiumNoteHtml` · `hppTileReading` · `premiumView` · `hppDifference` · `confirmView`
 - `paycalc-hpp.js` — `hppFigureFor` · `keepYearFigure` · `hppLeadYear` · `hppBlockYear` · `applyHppMode` · `saveHppState` · `restoreHppState` · `calcHPP`
-- `paycalc-inputs.js` — `numVal` · `pctVal` · `intVal` · `hoursTextReads` · `HOURS_UNREADABLE` · `hoursTextToHM` · `hmPair` · `hhmmDec` · `clampMins` · `_decHintEl` · `decimalHoursText` · `decPreview` · `paintTaxCodeWarning` · `paintHoursWarning` · `MONEY_BOXES` · `MONEY_UNREADABLE` · `MONEY_LEFT_ATTR` · `wireMoneyBoxesLeft` · `paintMoneyWarning` · `commitFocusedField` · `wireIosTap`
+- `paycalc-inputs.js` — `numVal` · `pctVal` · `intVal` · `hoursTextReads` · `HOURS_UNREADABLE` · `minutesTextReads` · `MINUTES_UNREADABLE` · `hoursTextToHM` · `hmPair` · `hhmmDec` · `clampMins` · `_decHintEl` · `decimalHoursText` · `decPreview` · `paintTaxCodeWarning` · `paintHoursWarning` · `MONEY_BOXES` · `MONEY_UNREADABLE` · `MONEY_LEFT_ATTR` · `wireMoneyBoxesLeft` · `paintMoneyWarning` · `commitFocusedField` · `wireIosTap`
 - `paycalc-inventory.js` — `KEY_KINDS` · `isSavedPeriodShape` · `classifyPayKey` · `describePayKey` · `keysWithFigures` · `inventoryOf` · `damagedEntries` · `inventoryLines` · `inventorySummary`
 - `paycalc-lightboxes.js` — `initPaycalcAbout` · `initPaycalcLightboxes`
 - `paycalc-lumps-coming.js` — `COMING_BEFORE` · `COMING_LABEL` · `lumpsComing` · `comingRowsHtml` · `ytdNudgeLump`
@@ -1401,7 +1404,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `roster-import-save.js` — `IMPORT_CHANGED_CODE` · `UNSENT_SAVES_DETAIL` · `importReplacedType` · `saveRosterWrites` · `refusalLine`
 - `roster-member-data.js` — `teamMembers`
 - `roster-review-rows.js` — `reviewRow` · `guardedRowHtml`
-- `roster-review-states.js` — `CHRISTMAS_NOTE` · `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `alignmentOf` · `computeCellStates` · `guardCopy` · `swapQuestionApplies` · `guardedWriteValue` · `replacedFromState` · `heldByHand` · `guardedWrites` · `restOverRest` · `answerIsBase` · `collectRosterWrites` · `reviewOutcome` · `outcomeHtml` · `personSummary` · `unreadableTagClass` · `carryReviewAnswers` · `pressTick` · `skipRow` · `answerSwap` · `pickReading` · `toggleEntryOpen` · `pickConflict` · `unsavedWork`
+- `roster-review-states.js` — `CHRISTMAS_NOTE` · `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `alignmentOf` · `computeCellStates` · `guardCopy` · `swapQuestionApplies` · `guardedWriteValue` · `replacedFromState` · `heldByHand` · `guardedWrites` · `restOverRest` · `answerIsBase` · `collectRosterWrites` · `reviewOutcome` · `outcomeHtml` · `personSummary` · `unreadableTagClass` · `carryReviewAnswers` · `pressTick` · `skipRow` · `answerSwap` · `pickReading` · `toggleEntryOpen` · `pickConflict` · `reviewAnswered` · `unsavedWork`
 - `roster-roles.js` — `dayNumber` · `roleOn` · `rolesInRange`
 - `select-sheet.js` — `readGroups` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`
 - `service-worker.js` — none
@@ -1421,7 +1424,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `status-text.js` — `STATUS_GLYPHS` · `splitStatusGlyph` · `setStatus` · `speakAfterMount` · `markFault`
 - `storage-keys.js` — `SELECTED_MEMBER` · `TEAM_VIEW` · `CALENDAR_SNAPSHOT` · `NOTIF_PROMPT_DONE` · `PW_FORCE_PENDING_PREFIX` · `SW_UPDATE_RELOAD` · `SELECTOR_CHOICE` · `SELECTOR_WELCOME_SEEN` · `OLD_PAY_SAVED`
 - `storage-utils.js` — `isSafeStorageUrl` · `isDocxUpload` · `officeViewerUrl` · `SIGNED_URL_MARGIN_MS` · `resolveDocumentOpenUrl` · `sixMonthCutoffISO` · `legacyDocPath` · `versionedDocPath` · `uploadMimeType`
-- `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `registerServiceWorker`
+- `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `loadStartEpoch` · `updateCausedLoad` · `registerServiceWorker`
 - `team-overlap.js` — `DAY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`
 - `tips-lightbox.js` — `GLOSSARY_KEY` · `openGlossary` · `initTipsLightbox`
 - `travel-sheet.js` — `TRAVEL_SHEET_OPEN_ID` · `TRAVEL_SHEET_HTML` · `travelRow` · `openTravelSheet` · `initTravelSheet` · `_resetTravelSheetForTest`
@@ -1434,7 +1437,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `usage-stats.js` — `ROLLING_WINDOW_DAYS` · `storedCount` · `monthKey` · `prevMonthKey` · `dayKey` · `shouldCountMonth` · `rollingMove` · `recentDayKeys` · `sumDailyWindow` · `orderPageCounts` · `staleDailyKeys` · `originLabel`
 - `warm-connections.js` — `SIGN_IN_HOSTS` · `WARM_EVERY_MS` · `warmSignInConnections` · `_resetWarmForTests`
 - `windows-emoji.js` — `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont`
-- `write-gate.js` — `SIGNED_OUT_CODE` · `signedOutLine` · `UNCONFIRMED_CODE` · `UNCONFIRMED_LINE` · `hasUnconfirmedWrite` · `_resetUnconfirmedWrites` · `trackBackgroundWrite` · `backgroundWritesInFlight` · `runGatedWrite` · `isUnknownOutcome` · `unconfirmedWriteLine`
+- `write-gate.js` — `SIGNED_OUT_CODE` · `SIGNED_OUT_LINE` · `signedOutLine` · `UNCONFIRMED_CODE` · `UNCONFIRMED_LINE` · `hasUnconfirmedWrite` · `_resetUnconfirmedWrites` · `trackBackgroundWrite` · `backgroundWritesInFlight` · `runGatedWrite` · `isUnknownOutcome` · `unconfirmedWriteLine`
 - `functions/account-lifecycle.js` — `passwordWriteRefused` · `unwrittenResetAnswer` · `elevatedClaimsLost` · `ELEVATED_CLAIMS` · `disabledLeaverUids` · `sweepAgainstPreview`
 - `functions/account-reads.js` — `buildAccountReadEndpoints` · `listAllUsers`
 - `functions/account-rules.js` — `parseSetupActionFlags` · `resolveRosterAuthConfig` · `claimsForTier` · `summariseSignIns` · `summarisePushDevices` · `computeOrphanLabels` · `summariseAccountGaps`

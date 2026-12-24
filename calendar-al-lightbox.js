@@ -46,9 +46,6 @@ const asYear = v => /^\d{4}$/.test(v || '') ? /** @type {string} */ (v) : '';
  *  glyph and pair must too, or a 🌙 Late cell opens a ☀️ panel. @param {DOMStringMap} d */
 const oneKindOnly = d => d.detailPermanentShift ? /** @type {Partial<TeamMember>} */ ({ permanentShift: d.detailPermanentShift }) : undefined;
 
-/** @param {string|undefined} date  '25' or '26' */
-const christmasName = date => date === '25' ? 'Christmas Day' : date === '26' ? 'Boxing Day' : '';
-
 /**
  * CHRISTMAS LEAVE (owner decision) — why a Christmas day reads as leave that costs nothing, or why a worked Boxing Day
  * adds a day. The renderer decides which (christmas-leave.js has the rules); the wording is neutral because the panel
@@ -56,10 +53,10 @@ const christmasName = date => date === '25' ? 'Christmas Day' : date === '26' ? 
  * @param {DOMStringMap} d
  */
 function christmasDayLine(d) {
-  const day = christmasName(d.detailChristmas);
+  const day = d.detailChristmas;
   if (day) return christmasDueLine(day);
   // Leave RECORDED on a Christmas day is not the pattern's, so it is not "due at work", only free.
-  const kept = christmasName(d.detailChristmasRecorded);
+  const kept = d.detailChristmasRecorded;
   if (kept) return `${kept}: annual leave recorded here does not come off the allowance.`;
   const worked = asYear(d.detailBoxingYear);
   return worked ? boxingDayWorkedLine(worked) : '';
@@ -759,7 +756,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
    *  @param {HTMLElement} cell */
   function dressSheet(cell) {
     if (!dayPanel) return;
-    dayPanel.dataset.kind = daySheetKind(cell, wordsEl.textContent ?? '');
+    dayPanel.dataset.kind = daySheetKind(cell);
     dayPanel.toggleAttribute('data-today', !!cell.classList?.contains('today'));
     dayPanel.toggleAttribute('data-changed', !changeEl.hidden);
   }

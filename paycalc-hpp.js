@@ -63,7 +63,7 @@ export function hppFigureFor(ty, { ytdUnread = false } = {}) {
   const yUnread = ytdUnread || !ytd.read;
   const estimate = choice === 'hours' ? hours.hpp : choice === 'ytd' ? (yUnread ? 0 : ytd.hpp) : exact;
   const partial = state.damaged || !storedRead.ok
-    || (choice === 'hours' && hours.skipped.length > 0) || (choice === 'ytd' && yUnread);
+    || (choice !== 'exact' && hours.skipped.length > 0) || (choice === 'ytd' && yUnread);
   const storeValue = estimateToStore(estimate);
   // £0.00 is still an answer when the source had something to go on, and "Not estimated yet" when it had nothing.
   const answered = storeValue != null || (choice === 'hours' && hours.pCount > 0)

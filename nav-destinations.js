@@ -29,9 +29,9 @@ export const NAV_PAGES = Object.freeze([
     { id: 'admin',      label: '📝 Admin',       url: './admin.html',      colorClass: 'nav-panel-pill--admin',      otherStaffHidden: true },
     { id: 'paycalc',    label: '💷 Pay',         name: 'Pay Calculator', url: './paycalc.html',    colorClass: 'nav-panel-pill--pay',        otherStaffHidden: true },
     { id: 'operations', label: '🔧 Operations',   url: './operations.html', colorClass: 'nav-panel-pill--operations', adminOnly: true },
-    // The new link's shortlisted proposals. The gate and auth-policy.js's role move together (nav-gates.test.mjs).
+    // The guide to the new link. The gate and auth-policy.js's role move together (nav-gates.test.mjs).
     { id: 'newlink',    label: '🔁 New CEA Link', url: './newlink.html',    colorClass: 'nav-panel-pill--newlink',    newlinkAudienceOnly: true },
-    // A proposal as a calendar (owner decision), for the New link page's audience.
+    // The new link as a calendar (owner decision), for the New link page's audience.
     { id: 'selector',   label: '🗓️ Links Selector', url: './links-selector.html', colorClass: 'nav-panel-pill--selector', selectorAudienceOnly: true },
     // SETTINGS IS A PAGE, SO IT IS A PILL (nav-panel.js's header has why). Last, so work pages come first.
     { id: 'settings',   label: '⚙️ Settings',      url: './settings.html',   colorClass: 'nav-panel-pill--settings'   },
@@ -47,20 +47,21 @@ export function pageName(page) {
 }
 
 /**
- * The Latest section — flat, always open: the live workplace documents, in menu order. A document row (`circular` /
- * `newsletter`) is a button that opens the latest issue; a plain row is a link. The Newsletter's row is drawn `hidden`
+ * The Latest section — flat, always open: the live workplace documents, in menu order. The Huddle's row is a link
+ * to its viewer; the other two are buttons that open the latest issue. The Newsletter's row is drawn `hidden`
  * unless its latest issue is under six weeks old (newsletter-recency.js, owner decision).
- * `body` is what the drawer's info panel says when there is no document.
- * @type {ReadonlyArray<{ icon: string, label: string, url?: string, circular?: boolean, newsletter?: boolean, body?: string }>}
+ * `body` is what the drawer's info panel, and the Calendar's viewer, say when there is no document. THE ONE LIST of the
+ * documents: the viewer, the Usage counts and the open times take a document's name, emoji and words from here by `id`.
+ * @typedef {{ id: 'huddle'|'circular'|'newsletter', icon: string, label: string, url?: string, body: string }} NavDocument
  */
-export const NAV_INFORMATION = Object.freeze([
+export const NAV_INFORMATION = Object.freeze(/** @type {NavDocument[]} */ ([
     // A link to the Calendar's viewer, which reads a Huddle the app converted; a FILE Huddle (a PDF) opens in one tap
     // (nav-panel.js → `huddleOpensAsFile`).
-    { icon: '📋', label: 'Daily Huddle',           url: './#huddle', body: 'No Daily Huddle has been uploaded yet.' },
+    { id: 'huddle',     icon: '📋', label: 'Daily Huddle',           url: './#huddle', body: 'No Daily Huddle has been uploaded yet.' },
     // Each document by its whole name, as the in-app viewer says it.
-    { icon: '📰', label: 'Weekly Retail Circular', circular: true, body: 'No Weekly Retail Circular has been uploaded yet — a new one usually arrives on a Friday.' },
-    { icon: '🗞️', label: 'Marylebone Newsletter',  newsletter: true, body: 'No Marylebone Newsletter has been uploaded yet.' },
-].map(l => Object.freeze(l)));
+    { id: 'circular',   icon: '📰', label: 'Weekly Retail Circular', body: 'No Weekly Retail Circular has been uploaded yet — a new one usually arrives on a Friday.' },
+    { id: 'newsletter', icon: '🗞️', label: 'Marylebone Newsletter',  body: 'No Marylebone Newsletter has been uploaded yet.' },
+]).map(l => Object.freeze(l)));
 
 /**
  * Travel — six websites that show the railway, and the Tube, as they are running NOW (owner). They replaced the Trains

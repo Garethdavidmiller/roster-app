@@ -84,6 +84,17 @@ test('calendar: from Team View, Admin opens on the week on screen', async ({ pag
     await page.waitForURL(/admin\.html\?date=2026-11-22/);
 });
 
+// Pay beside it still asked the month behind Team View, so a colleague reading December was handed November's payslip.
+test('calendar: from Team View, Pay opens the payslip for the week on screen', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 10, 11, 12, 0, 0) });
+    await page.goto('/');
+    await page.locator('#teamViewBtn').click();
+    for (let i = 0; i < 4; i++) await page.locator('#tvNextWeek').click();
+    await expect(page.locator('#tvWeekJump')).toHaveText('6–12 Dec 2026');
+    await page.locator('#payBtn').click();
+    await page.waitForURL(/paycalc\.html\?month=2026-12/);
+});
+
 // The page's arrow/t/p shortcuts listen on `document`, so they heard keys another control had
 // already handled (a grade tab's arrows changed the WEEK too) and browser chords (Alt+→ changed the
 // month on top of "forward"; Ctrl+P printed twice).

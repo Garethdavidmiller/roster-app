@@ -28,7 +28,7 @@
  */
 import { docDate, docDateLabel, recordDocDate, recordHuddleForm, huddleForDate } from './doc-dates.js';
 import { recordLatestNewsletter } from './newsletter-recency.js';
-import { londonDate } from './date-format.js';
+import { londonDate, formatISO } from './date-format.js';
 
 export const DOC_CHIP_IDS = Object.freeze({ huddle: 'huddleDateChip', circular: 'circularDateChip', newsletter: 'newsletterDateChip' });
 export const ACCOUNTS_CHIP_ID = 'authSetupStatusChip';
@@ -37,19 +37,16 @@ export const ACCOUNTS_CHIP_ID = 'authSetupStatusChip';
 /** @type {Chip} */
 const BLANK = Object.freeze({ text: '', tone: '' });
 
-/** @param {Date} d */
-const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
 /** The latest Friday on or before this London day. @param {Date} now @returns {string} */
 export function circularWeekStart(now) {
     const d = londonDate(now);
     const f = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 2) % 7));   // Fri → 0 back, Thu → 6
-    return isoOf(f);
+    return formatISO(f);
 }
 
 /** Is this document's latest the current one? @param {'huddle'|'circular'|'newsletter'} kind @param {Date} now */
 function isCurrent(kind, now) {
-    if (kind === 'huddle') return docDate('huddle') >= isoOf(londonDate(now));
+    if (kind === 'huddle') return docDate('huddle') >= formatISO(londonDate(now));
     if (kind === 'circular') return docDate('circular') >= circularWeekStart(now);
     return false;
 }

@@ -7,7 +7,8 @@ import { test, expect, withRosterRows } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { clickDialogConfirm, collectFatalErrors, crowdedText, scaleText, seedSession, tooWide } from './helpers.js';
 import { lineMoveFixture, MOVE_TODAY } from './line-move-fixture.js';
-import { MOVE_WORDS as W, KIND_WORDS, tileDates, movingWords, headline, dayWords, saveWords, savedWords, changedWords, undoneWords, clerksList, allowanceWords } from '../al-line-move-words.js';
+import { MOVE_WORDS as W, KIND_WORDS, tileDates, movingWords, headline, saveWords, savedWords, changedWords, undoneWords, clerksList, allowanceWords } from '../al-line-move-words.js';
+import { dayLabel } from '../al-leave-words.js';
 import { manualOverrideId } from '../override-id.js';
 
 const fx = lineMoveFixture();
@@ -135,7 +136,7 @@ test('operations new line: leave over a swapped shift is asked about, and goes b
     await page.locator('#lineMoveCheckBtn').click();
     const b = person(page, swapped.member.name), day = swapped.move.marked[0];
     await b.locator('.al-sheet-person-head').click();
-    const save = b.locator('.line-move-save'), tick = b.getByRole('checkbox', { name: `${W.giveBack}: ${dayWords(day)}` });
+    const save = b.locator('.line-move-save'), tick = b.getByRole('checkbox', { name: `${W.giveBack}: ${dayLabel(day)}` });
     await expect(tick).not.toBeChecked();
     await expect(save, 'nothing is chosen for the admin: it says what it would leave').toHaveText(`Leave 1 day as it is for ${swapped.member.name}`);
     await tick.check();
@@ -284,7 +285,7 @@ test('operations new line: an Undo that cannot read first says it was not done, 
     await check.click();
     const b = person(page, swapped.member.name), day = swapped.move.marked[0];
     await b.locator('.al-sheet-person-head').click();
-    await b.getByRole('checkbox', { name: `${W.giveBack}: ${dayWords(day)}` }).check();
+    await b.getByRole('checkbox', { name: `${W.giveBack}: ${dayLabel(day)}` }).check();
     expect(await busy(page)).toEqual([true, true]);
     const failing = (/** @type {boolean} */ on) => page.evaluate(f => { /** @type {any} */ (window).__E2E.failGetDocsByQuery = f ? { overrides: true } : {}; }, on);
     await failing(true);
@@ -294,7 +295,7 @@ test('operations new line: an Undo that cannot read first says it was not done, 
     await failing(false);
     await check.click();
     await b.locator('.al-sheet-person-head').click();
-    await expect(b.getByRole('checkbox', { name: `${W.giveBack}: ${dayWords(day)}` })).toBeChecked();
+    await expect(b.getByRole('checkbox', { name: `${W.giveBack}: ${dayLabel(day)}` })).toBeChecked();
     const a = person(page, NAME);
     await a.locator('.al-sheet-person-head').click();
     await a.locator('.line-move-save').click();

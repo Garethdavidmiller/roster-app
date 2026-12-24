@@ -211,6 +211,23 @@ test('settings: an email typed before the saved one loads is kept — and the ca
     await expect(page.locator('#workEmailRemoveBtn'), 'and the saved address can be removed').toBeVisible();
 });
 
+// Audit, 24 Dec 2026: with none saved, that late read landed on top of a Save's own answer and wiped it, so a refused address
+// lost its reason and a save of unknown outcome left the button off with no words left to say why.
+test('settings: a Save refused before the saved email loads keeps its reason when the read lands', async ({ page }) => {
+    await page.addInitScript(() => { (globalThis.__E2E || (globalThis.__E2E = {})).getDocHold = true; });
+    await openSettings(page, { configured: false, noPush: true });
+    await expect.poll(() => page.evaluate(() => typeof /** @type {any} */ (window).__E2E?.releaseGetDoc),
+        { message: 'premise: the saved email is still being read' }).toBe('function');
+    if (!(await cardOpen(page, 'contactBody'))) await page.locator('#contactChevron').click();
+    await page.locator('#workEmailInput').fill('not an address');
+    await page.locator('#workEmailSaveBtn').click();
+    await expect(page.locator('#contactFeedback')).toHaveText('That doesn’t look like a valid email address.');
+    await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseGetDoc());
+    await expect(page.locator('#contactStatusChip'), 'premise: the read has landed').toHaveText('Not saved');
+    await expect(page.locator('#contactFeedback')).toHaveText('That doesn’t look like a valid email address.');
+    await expect(page.locator('#workEmailInput')).toHaveAttribute('aria-invalid', 'true');
+});
+
 for (const [label, missingId, chipId, noPush, forcePush, bodyId] of [
     // `noPush` false for notifications ON PURPOSE: with push unsupported the card answers 'n/a' at
     // the SUPPORT check and never reaches the markup guard, so the test would pass without

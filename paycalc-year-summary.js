@@ -12,15 +12,15 @@
  */
 
 import {
-  computeGross, pricePayslip, getThresholds, getLondonAllowanceForPeriod, TAX_YEARS,
+  payslipGross, pricePayslip, getThresholds, TAX_YEARS,
 } from './paycalc-calc.js';
-import { getPeriods } from './paycalc-periods.js';
+import { getPeriods, hasBankHoliday, hasBoxingDay } from './paycalc-periods.js';
 import { periodsInTaxYear, hppPaidInTaxYear } from './paycalc-hpp-schedule.js';
 import {
   periodRate, getEffectiveContr, getProRateFactor, isPeriodPriced,
 } from './paycalc-settings.js';
 import { readSavedPeriod } from './paycalc-migrations.js';
-import { _decodeHours, savedPeriodPension } from './paycalc-hpp-reads.js';
+import { savedPeriodPension } from './paycalc-hpp-reads.js';
 import { isDataEmpty } from './paycalc-format.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
@@ -86,19 +86,13 @@ export function computeYearSoFar(ty, opts) {
    * @param {number} lumpGross
    */
   const priceSaved = (p, d, lumpGross) => {
-    const h = _decodeHours(p, d);
+    /** A figure: a backup made elsewhere can hold "5". @param {unknown} v */
+    const n = v => Number(v) || 0;
     const proRate = getProRateFactor(p);
-    const g = computeGross({
-      // The rate the payslip was PAID at, by the grades of its days.
-      rate:     /** @type {number} */ (periodRate(ty, p).rate),   // priced: isPeriodPriced, above
-      effContr: getEffectiveContr(p),
-      satHrs: h.satHrs, bhHrs: h.bhHrs, bhOtHrs: h.bhOtHrs,
-      oHrs: h.otHrs, rHrs: h.rdwHrs, sHrs: h.sunHrs, bHrs: h.boxHrs,
-      // A figure: a backup made elsewhere can hold "5".
-      peerDays: Number(d.peer) || 0,
-      london:   getLondonAllowanceForPeriod(p, ty) * proRate,
-      otherAdj: parseFloat(String(d.otherAdj ?? 0)) || 0,
-    });
+    // The result card's own gross. The rate is the one the payslip was PAID at, by the grades of its days.
+    const g = payslipGross(p, ty, { rate: /** @type {number} */ (periodRate(ty, p).rate),   // priced: isPeriodPriced, above
+      peerDays: n(d.peer), otherAdj: n(d.otherAdj), hours: (hId, mId) => n(d[hId]) + n(d[mId]) / 60,
+      hasBankHoliday, hasBoxingDay, getProRateFactor, getEffectiveContr });
     // One rule for every reader of a saved payslip: none inside an opt-out spell, whatever it still holds; its own
     // figure floored at £0; else the period default, pro-rated on a joining period.
     const pension  = savedPeriodPension(p, d, proRate);

@@ -577,8 +577,8 @@ the attribution**.
 
 **So this file names nobody**: only the figures a rule needs, and no reason for any absence. The guard reads the workbook's
 spelling (`Surname . I`, any initial, the hyphen-shortened form) as well as the app's `I. Surname`. A fresh checkout starts
-without the log; the owner keeps it. Earlier, named versions are still in git HISTORY (`KNOWN_LIMITATIONS.md` → "Real payslip
-figures stay in git HISTORY"); whether to rewrite it is the owner's call.
+without the log; the owner keeps it. Earlier, named versions are still in git HISTORY (`KNOWN_LIMITATIONS.md` → "Named
+colleagues' leave figures remain in git history"); whether to rewrite it is the owner's call.
 
 **Keep writing to both.** A personal learning goes into the owner's log, never here; a GENERAL one belongs in the section
 above that it changes, without a name, with a line here.

@@ -27,7 +27,7 @@ import { getAllOverrides, removeFromCache, isTruncated, coversAllStaff, OVERRIDE
          asShown, deleteIfUnchanged, deleteChunks, staleDeleteVerdict, DELETE_REFUSED, deleteFailureLine, hasOverrideAuthorityFor, loadFailedFor,
          allowanceFiguresState, allowanceFiguresHeld } from './admin-override-store.js';
 import { setStatus } from './status-text.js';
-import { unconfirmedWriteLine, failureAdvice } from './claim-retry.js';
+import { unconfirmedWriteLine, failureAdvice, SIGNED_OUT_LINE } from './claim-retry.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { withClearedDays } from './admin-own-write.js';
 // Shared with the Recorded-dates lists.
@@ -262,7 +262,7 @@ async function _handleDelete(e) {
  */
 async function _deleteRow(btn, confirmed, atPress) {
     // Say so, not "check your connection".
-    if (!auth.currentUser) { disarmConfirm(btn, '✕'); _sayList("⚠ You’ve been signed out — please sign in again.", 'error'); return; }
+    if (!auth.currentUser) { disarmConfirm(btn, '✕'); _sayList(`⚠ ${SIGNED_OUT_LINE}`, 'error'); return; }
     const deleted = getAllOverrides().find(o => o.id === btn.dataset.id);
     // The row AND any older manual copy of the day, or the older resurfaces. One transaction.
     const ids = atPress?.ids ?? [...withManualDuplicates([btn.dataset.id ?? ''])];
@@ -351,7 +351,7 @@ function _initOverridesTable() {
      *  @param {{ chunks: string[][], shown: Map<string, any> }} [atPress] */
     async function _bulkDelete(bulkDeleteBtn, picked, confirmed, atPress) {
         if (!auth.currentUser) {   // as the single delete
-            _sayList("⚠ You’ve been signed out — please sign in again.", 'error');
+            _sayList(`⚠ ${SIGNED_OUT_LINE}`, 'error');
             return;
         }
         const chunks = atPress?.chunks ?? deleteChunks(picked, BULK_DELETE_CHUNK), ids = chunks.flat();   // with their older copies, a day never split

@@ -11,11 +11,8 @@
  * newlink-render.test.mjs and e2e/newlink.spec.js hold every word a colleague reads to both.
  *
  * ── WHO MAY READ IT ──
- * `AUDIENCE` is a DECLARATION, read by no page. Who may open the page is auth-policy.js's `newlinkAudience` role:
- * every colleague on a normal CEA contract, and the managers (owner decision). It is written there because
- * newlink-boundary.test.mjs keeps this file out of the roster pages' reach, and newlink-config.test.mjs holds the
- * two to one story, so changing who may read it means editing both. To close the page, take 'newlinkAudience' out
- * of the `newlink` policy.
+ * auth-policy.js alone decides, by its `newlinkAudience` role: every colleague on a normal CEA contract, and the
+ * managers (owner decision). To close the page, take 'newlinkAudience' out of the `newlink` policy.
  *
  * `CHOSEN` must name one of the three: nothing reads a null.
  *
@@ -25,7 +22,7 @@
  * (newlink-boundary.test.mjs). Not secret: served to anyone. It names one person, CONTACT, on the owner's
  * instruction; nothing a stranger should not read belongs here.
  */
-import { teamMembers, MONTH_NAMES } from './roster-data.js';
+import { MONTH_NAMES } from './roster-data.js';
 import { PROPOSALS, proposalDisplayName } from './newlink-proposals.js';
 
 /**
@@ -36,8 +33,10 @@ import { PROPOSALS, proposalDisplayName } from './newlink-proposals.js';
  * decision).
  *
  * WHEN THE DAY IS AGREED: set it here, set `START_DAY_CONFIRMED` to true, and set the pack's copy
- * (docs/links-26/tooling/link.mjs → LINK_STARTS, held to `STARTS` by newlink-config.test.mjs). Nothing else: both
- * pages' words follow.
+ * (docs/links-26/tooling/link.mjs → LINK_STARTS, held to `STARTS` by newlink-config.test.mjs). Both pages' words
+ * follow. ANOTHER MONTH also changes newlink.html's page head and staff-guide.html (a test names each), the Calendar's
+ * preferred-week notice, and the film and the pack's PDFs, which no test can read. The browser tests that say
+ * "17 January" are the page's words on the day set, so they change with it.
  */
 export const START_DAY = '2027-01-17';
 
@@ -51,23 +50,12 @@ export const START_DAY_CONFIRMED = false;
 export const STARTS = START_DAY_CONFIRMED ? START_DAY : START_DAY.slice(0, 7);
 
 /**
- * Whether the link's start is certainly behind us: a day from that day; a month only from the next month, as
- * "starts in January" stays true during it.
- * @param {string} starts 'YYYY-MM' or 'YYYY-MM-DD' @param {string} today 'YYYY-MM-DD'
+ * Whether the new link has started, as every page that dates it says it. ONLY EVER TRUE OF AN AGREED DAY: a month is what
+ * `STARTS` is while nobody has settled one, so no calendar date may turn the pages to "started" by itself, or colleagues
+ * still on today's link are told they have changed (audit, 24 Dec 2026).
+ * @param {string|null|undefined} starts 'YYYY-MM' or 'YYYY-MM-DD' @param {string|null|undefined} today 'YYYY-MM-DD'
  */
-export function startIsPast(starts, today) {
-    const m = /^(\d{4})-(\d{2})$/.exec(starts);
-    if (!m) return today >= starts;
-    return today >= (+m[2] === 12 ? `${+m[1] + 1}-01` : `${m[1]}-${String(+m[2] + 1).padStart(2, '0')}`);
-}
-
-/**
- * Whether the new link has started, as every page that dates it says it. False for a start nobody can read, or no
- * today.
- * @param {string|null|undefined} starts @param {string|null|undefined} today 'YYYY-MM-DD'
- */
-export const linkStarted = (starts, today) => /^\d{4}-(0[1-9]|1[0-2])(-\d{2})?$/.test(starts ?? '') && !!today
-    && startIsPast(/** @type {string} */ (starts), today);
+export const linkStarted = (starts, today) => /^\d{4}-\d{2}-\d{2}$/.test(starts ?? '') && !!today && today >= /** @type {string} */ (starts);
 
 /**
  * What follows a written start day while it is provisional, in the Selector's words: never "provisional", which
@@ -134,22 +122,6 @@ export function chosenProposal(chosen = CHOSEN) {
     const picked = PROPOSALS.find(p => proposalDisplayName(p) === chosen);
     if (!picked) throw new Error(`[newlink] CHOSEN is "${chosen}", which is not one of the shortlist`);
     return picked;
-}
-
-/**
- * Who the page is for: the colleagues on the new link (owner decision). Not decided by name yet, so null stands for
- * everyone on a normal CEA contract. It is the CONTRACT (`bilingualContract`), not the line: a normal-contract
- * colleague who spent a fortnight on the bilingual link is on the new link (owner decision), and one who moved to
- * another grade is not. A CEA bilingual contract keeps its own links (owner decision). To set it, spell the names
- * as `teamMembers` does.
- * @type {ReadonlyArray<string>|null}
- */
-export const AUDIENCE = null;
-
-/** AUDIENCE, or everyone on a normal CEA contract while it is null. @returns {string[]} */
-export function audienceNames() {
-    if (AUDIENCE) return [...AUDIENCE];
-    return teamMembers.filter(m => m.role === 'CEA' && !m.bilingualContract && !m.hidden && !m.managerOnly).map(m => m.name);
 }
 
 /**

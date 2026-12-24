@@ -21,7 +21,7 @@
  * INJECTED it also loads in Node. Tests: `analytics-client.test.mjs`.
  */
 
-import { orderClientErrors, expiredResolvedIds, capUnresolvedErrors, CLIENT_ERROR_RETENTION_MS } from './client-errors.js';
+import { ERROR_CAPS, orderClientErrors, expiredResolvedIds, capUnresolvedErrors, CLIENT_ERROR_RETENTION_MS } from './client-errors.js';
 import { monthKey, prevMonthKey, sumDailyWindow, orderPageCounts, staleDailyKeys, storedCount } from './usage-stats.js';
 import { perfSampleKey, summarisePerf, createPerfBatcher } from './perf-stats.js';
 
@@ -67,7 +67,7 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
         addDoc(collection(db, collections.clientErrors), {
             memberName, page, message, stack, appVersion, userAgent,
             // Optional: left out, not written empty, when the reporter could not say.
-            ...(typeof context === 'string' && context ? { context: context.slice(0, 120) } : {}),
+            ...(typeof context === 'string' && context ? { context: context.slice(0, ERROR_CAPS.context) } : {}),
             timestamp: serverTimestamp(),
             resolved:  false,
         }).catch(() => {/* swallow — never throw from an error reporter */});

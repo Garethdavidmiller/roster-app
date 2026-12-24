@@ -57,6 +57,8 @@ function _denied() {
 }
 
 // mock.module must be called before the module under test is imported.
+// overlay.js needs a page. The question it asks here is operations-roster-upload-wiring.test.mjs's.
+mock.module('../overlay.js', { namedExports: { confirmDialog: async () => true } });
 mock.module('../firebase-client.js', {
     namedExports: {
         db: null,

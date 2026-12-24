@@ -8,7 +8,7 @@
  * cycle (`import-graph.test.mjs`).
  */
 import { formatDayMonth, formatClock } from './date-format.js';
-import { NAV_PAGES, NAV_GUIDES, NAV_TRAVEL_SITES, pageName } from './nav-destinations.js';
+import { NAV_PAGES, NAV_INFORMATION, NAV_GUIDES, NAV_TRAVEL_SITES, pageName } from './nav-destinations.js';
 
 /**
  * The privacy footer both cards end on — ONE declaration. "while signed in as admin": both leave out only a SIGNED-IN
@@ -39,14 +39,12 @@ const STAFF_PAGE_IDS = NAV_PAGES.filter(p => !p.adminOnly).map(p => p.id);
 
 /**
  * Document, guide and Travel-link OPEN counters: in the pv_ counts map with the page ids, drawn as their own "opens"
- * group. Guides and Travel links are read by the `openId` the drawer stamps on them, never copied.
+ * group. Every row is the drawer's own, by the id it opens under, never copied.
  * `firestore-contract-parity.test.mjs` checks each id against the rules' analytics allowlist.
  * @type {Record<string, { emoji: string, label: string }>}
  */
 const OPEN_META = Object.fromEntries([
-    ['huddle',     { emoji: '📋', label: 'Daily Huddle' }],
-    ['circular',   { emoji: '📰', label: 'Weekly Retail Circular' }],
-    ['newsletter', { emoji: '🗞️', label: 'Marylebone Newsletter' }],
+    ...NAV_INFORMATION.map((doc) => [doc.id, { emoji: doc.icon, label: doc.label }]),
     ...NAV_GUIDES.map((guide) => [guide.openId, { emoji: guide.icon, label: guide.label }]),
     ...NAV_TRAVEL_SITES.map((link) => [link.openId, { emoji: link.icon, label: link.label }]),
     // The Travel sheet opening (travel-sheet.js); a site tapped there counts as its own id above.

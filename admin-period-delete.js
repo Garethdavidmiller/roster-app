@@ -29,9 +29,10 @@
 import { periodDelete } from './admin-booked-periods.js';
 import { planAlDelete } from './admin-al-week-save.js';
 import { withClearedDays } from './admin-own-write.js';
-import { deleteFailureLine, allowanceFiguresState, allowanceFiguresHeld } from './admin-override-store.js';
+import { deleteFailureLine } from './admin-override-store.js';
 import { holdFeedback, fadeFeedback } from './feedback-line.js';
 import { setStatus } from './status-text.js';
+import { SIGNED_OUT_LINE } from './claim-retry.js';
 import { scrollMotion } from './card-collapse.js';
 
 /**
@@ -41,6 +42,7 @@ import { scrollMotion } from './card-collapse.js';
  *   members: any[],
  *   isRestGap: (iso: string, memberObj: any) => boolean,
  *   isRead: (memberName: string) => boolean,
+ *   figuresState: () => string, figuresHeld: () => boolean,
  *   showConfirm: (q: { msg: string, sub: string, resume: () => void, owner: 'al'|'sick',
  *                 recheck: () => ({ headline: string, detail: string }|null) }) => void,
  *   sessionReady: Promise<any>,
@@ -51,7 +53,7 @@ import { scrollMotion } from './card-collapse.js';
  *   syncWeek: (rows: any[]) => string[],
  *   showToast: (msg: string) => void,
  * }} deps
- *   `commit` — the checked transaction, with its claim retry and slow-save notice; `afterDelete` — redraws the Saved
+ *   `figuresState`, `figuresHeld` — what the page knows of the clerks' allowances; `commit` — the checked transaction, with its claim retry and slow-save notice; `afterDelete` — redraws the Saved
  *     Changes table and every view of leave and absence; `syncWeek` — admin-own-write.js, answering the staged days
  *     it cleared.
  * @returns {(type: string, memberName: string, start: string, end: string, feedbackEl: HTMLElement|null,
@@ -74,7 +76,7 @@ export function createPeriodDelete(deps) {
         if (!shown.length) return;
         // On the figures held NOW, so the same question is the bar's re-check. Only 'loaded' is trusted.
         const overageNow = () => planAlDelete({ rows: shown, members: deps.members, overrides: deps.getOverrides(), isRead: deps.isRead,
-            figuresUnchecked: allowanceFiguresState() !== 'loaded', figuresLastChecked: allowanceFiguresHeld() });
+            figuresUnchecked: deps.figuresState() !== 'loaded', figuresLastChecked: deps.figuresHeld() });
         const overage = ask.atPress || !ask.resume ? null : overageNow();
         if (overage && ask.resume) {
             const resume = ask.resume, atPress = { shown, said };
@@ -91,7 +93,7 @@ export function createPeriodDelete(deps) {
             if (!deps.signedIn()) {
                 if (feedbackEl) {
                     holdFeedback(feedbackEl);
-                    setStatus(feedbackEl, '⚠ You’ve been signed out — please sign in again.');
+                    setStatus(feedbackEl, `⚠ ${SIGNED_OUT_LINE}`);
                     feedbackEl.className = 'feedback error';
                 }
                 feedbackEl?.scrollIntoView?.({ block: 'nearest', behavior: scrollMotion() });

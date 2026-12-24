@@ -24,6 +24,7 @@
 
 import { formatDayMonthYear, londonDate, formatISO, parseISODate } from './date-format.js';
 import { sessionReady } from './session.js';
+import { isDocxUpload } from './storage-utils.js';
 import { runGatedWrite, unconfirmedWriteLine } from './claim-retry.js';
 
 /**
@@ -88,12 +89,6 @@ export function isPdfFile(f) {
   return f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
 }
 
-/** Matches by extension too: Android often reports a .docx as application/zip or octet-stream. @param {File} f */
-export function isDocxFile(f) {
-  return f.name.toLowerCase().endsWith('.docx')
-    || f.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-}
-
 /**
  * How a card asks before it replaces what is filed for its date (`_mayReplace`).
  * @typedef {{
@@ -135,7 +130,7 @@ export function initDocUploadCard(cfg) {
   const feedback  = document.getElementById(cfg.feedbackId);
   if (!dateInput || !fileInput || !uploadBtn || !feedback || !fileLabel) return;
 
-  const isAccepted   = cfg.isAccepted    || (f => isPdfFile(f) || isDocxFile(f));
+  const isAccepted   = cfg.isAccepted    || (f => isPdfFile(f) || isDocxUpload(f));
   const rejectTypeMsg = cfg.rejectTypeMsg || 'Please choose a PDF or Word (.docx) file';
   const sigMismatchMsg = cfg.sigMismatchMsg
     || 'That file isn’t a valid PDF or Word document — please choose the original file';

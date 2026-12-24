@@ -11,7 +11,7 @@
  * says it may still have happened — the server can finish after we stop waiting.
  */
 
-import { fetchWithTimeout, isFetchTimeout } from './fetch-timeout.js';
+import { fetchWithTimeout, isFetchTimeout, serverError } from './fetch-timeout.js';
 import { functionUrl } from './function-url.js';
 
 /**
@@ -54,7 +54,7 @@ export function buildAccountCalls({ auth }) {
                 body:    JSON.stringify(lostDevice === true ? { member: memberName, lostDevice: true } : { member: memberName }),
             }, 65_000);
             // Read INSIDE the try: the body shares the deadline, so one cut off by it is a timeout too.
-            if (!r.ok) { const e = await r.text(); throw new Error(`Server responded ${r.status}: ${e}`); }
+            if (!r.ok) throw serverError(r.status, await r.text());
             return await r.json();
         } catch (err) {
             // A WRITE: the abort stopped us waiting, not the server working. Never claim the reset did not happen.
@@ -85,7 +85,7 @@ export function buildAccountCalls({ auth }) {
             method:  'GET',
             headers: { 'Authorization': `Bearer ${token}` },
         }, 65_000);
-        if (!r.ok) { const e = await r.text(); throw new Error(`Server responded ${r.status}: ${e}`); }
+        if (!r.ok) throw serverError(r.status, await r.text());
         return r.json();
     }
 
@@ -109,7 +109,7 @@ export function buildAccountCalls({ auth }) {
                 body:    JSON.stringify({ member: memberName }),
             }, 35_000);
             // Read INSIDE the try, as above.
-            if (!r.ok) { const e = await r.text(); throw new Error(`Server responded ${r.status}: ${e}`); }
+            if (!r.ok) throw serverError(r.status, await r.text());
             return await r.json();
         } catch (err) {
             // The request MAY have been recorded, so say "couldn't confirm", never "not sent": told it failed, a

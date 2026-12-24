@@ -156,12 +156,13 @@ test('S. SILVA LEADS: no state a colleague sees says the admin, or the managers,
 
 // "NOT YOUR ROSTER YET" ONLY WHILE IT IS TRUE (15 Dec 2026): the chosen one's flag had no date, so from
 // February the top card said the link "started in January" above weeks still saying "not on your roster yet". It turns on the
-// status card's own "started" (from the month after a month's start), and never claims to BE anybody's roster.
+// status card's own "started" (an agreed day, reached), and never claims to BE anybody's roster.
 test('the chosen weeks say "not on your roster yet" until the link has started, and then only that it is the new link', () => {
-    for (const [today, started] of /** @type {const} */ ([['2026-12-20', false], ['2027-01-31', false], ['2027-02-01', true], ['2027-06-01', true]])) {
-        assert.equal(linkStarted('2027-01', today), started, today);
-    }
-    assert.equal(linkStarted('2027-01-17', '2027-01-17'), true, 'a set day has started on that day');
+    // Audit, 24 Dec 2026: from the month after, a start nobody had agreed was called started by the calendar alone, to
+    // colleagues still working today's link.
+    for (const today of ['2026-12-20', '2027-01-31', '2027-02-01', '2027-06-01']) assert.equal(linkStarted('2027-01', today), false, `${today}: no day agreed`);
+    assert.equal(linkStarted('2027-01-17', '2027-01-16'), false);
+    assert.equal(linkStarted('2027-01-17', '2027-01-17'), true, 'an agreed day has started on that day');
     assert.equal(linkStarted('soon', '2027-06-01'), false, 'a start the page cannot read has not started');
     assert.equal(linkStarted('2027-01', null), false, 'no today, nothing has come');
     const won = PROPOSALS[0];
@@ -232,7 +233,8 @@ test('the improvements review stays applied (2 Nov 2026)', () => {
     assert.doesNotMatch(renderPersonas(PERSONAS, TWO, null), /data-persona-reset/);
     for (const chosen of [PERSONAS[0].id, 'all']) assert.equal(count(renderPersonas(PERSONAS, TWO, chosen), /data-persona-reset/g), 1, `${chosen}: one way back`);
     // the key says Sunday is overtime, where the weeks show Sunday shifts
-    assert.match(renderWeeksKey(), /Sunday shifts are overtime/);
+    assert.match(renderWeeksKey(), /Sunday shifts are overtime[^<]* Who starts on which week is decided later\./);
+    assert.doesNotMatch(renderWeeksKey(PROPOSALS, { started: true }), /decided later/, 'once it has started, it was');
 });
 
 test('EVENLY, again: every proposal\'s weeks are drawn, A to Z, the chosen one marked and each one flagged', () => {
@@ -375,19 +377,20 @@ test('the status line keeps its tense as the dates pass, and drops "until then" 
     assert.doesNotMatch(at('2027-01-18', '2027-01-18'), /starts on/);
 });
 
-// "STARTS", THEN "STARTED": through a month whose day is not known it still starts; it started once that month, or the set day, is past.
+// "STARTS", THEN "STARTED" on an agreed day; through a month whose day is not known it still starts, and after it no day is claimed.
 test('the start, once it has come, is said as it now stands', () => {
     const state = (/** @type {string} */ starts, /** @type {string} */ today) => status({ starts, today, timetable: '2026-12-13' });
     for (const [starts, today, said] of /** @type {const} */ ([
         ['2027-01', '2027-01-01', 'It starts in January\u00a02027.'], ['2027-01', '2027-01-31', 'It starts in January\u00a02027.'],
-        ['2027-01', '2027-02-01', 'It started in January\u00a02027.'], ['2027-01-18', '2027-01-18', 'It started on 18\u00a0January 2027.'],
-        ['2027-12', '2027-12-01', 'It starts in December\u00a02027.'], ['2027-12', '2028-01-01', 'It started in December\u00a02027.'],
+        ['2027-01', '2027-02-01', 'The start day is not agreed yet.'], ['2027-01-18', '2027-01-18', 'It started on 18\u00a0January 2027.'],
+        ['2027-12', '2027-12-01', 'It starts in December\u00a02027.'], ['2027-12', '2028-01-01', 'The start day is not agreed yet.'],
     ])) {
         const html = state(starts, today);
         assert.ok(html.includes(`<strong>${said}</strong>`), `${starts} read on ${today}`);
         assert.match(html, /Nothing on this page changes your roster\.<\/p>/, 'and the note ends cleanly');
     }
-    assert.doesNotMatch(state('soon', '2027-06-01'), /It start/, 'an unreadable start says nothing');
+    assert.match(state('2027-01', '2027-02-01'), /not agreed yet\.<\/strong> Today’s link carries on until it is\. Nothing on/);
+    assert.doesNotMatch(state('soon', '2027-06-01'), /It start|not agreed/, 'an unreadable start says nothing');
 });
 
 test('the weeks key explains a night only where a proposal has one, and the note under the grid names the printed sheets\' "line" and "SP"', () => {

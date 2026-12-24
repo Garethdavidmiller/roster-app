@@ -105,7 +105,7 @@ test('2. the Staff Guide\'s menu names every page every member sees', () => {
     const pages = marked('data-menu-pages');
     for (const p of navPages()) {
         if (!p.gated) assert.ok(pages.includes(p.name), `every member's menu shows "${p.name}" (nav-destinations.js), but the Staff Guide's Pages tile does not name it: "${pages}"`);
-        // A gated page belongs to "any others you have access to": naming it tells every member it is theirs.
+        // A gated page belongs to "others where you have access to them": naming it tells every member it is theirs.
         else assert.ok(!pages.includes(p.name), `the Staff Guide's Pages tile names "${p.name}", which only some people see (nav-destinations.js gates it): "${pages}"`);
     }
 });
@@ -116,8 +116,8 @@ const WINDOW_WORDS = `for ${{ 4: 'four', 5: 'five', 6: 'six', 8: 'eight' }[NEWSL
 /** The documents the menu's Latest section shows, from the drawer's own list (nav-destinations.js), in its
  *  order. The Newsletter is the one that comes and goes, so static copy must name it WITH its window. */
 function latestDocs() {
-    assert.ok(NAV_INFORMATION.length >= 3 && NAV_INFORMATION.some(l => l.newsletter), `NAV_INFORMATION holds ${NAV_INFORMATION.length} documents — re-read this test`);
-    return NAV_INFORMATION.map(l => (l.newsletter ? `${l.label} (${WINDOW_WORDS})` : l.label));
+    assert.ok(NAV_INFORMATION.length >= 3 && NAV_INFORMATION.some(l => l.id === 'newsletter'), `NAV_INFORMATION holds ${NAV_INFORMATION.length} documents — re-read this test`);
+    return NAV_INFORMATION.map(l => (l.id === 'newsletter' ? `${l.label} (${WINDOW_WORDS})` : l.label));
 }
 
 test('4. the Staff Guide\'s Latest tile names exactly the documents the menu shows', () => {
@@ -272,11 +272,28 @@ test('7. every control the Staff Guide names is still drawn under that name', ()
         'admin-saved-changes-render.js': ['PDF upload'],
         'roster-review-rows.js': ['Keep saved', 'Use new roster'],
     };
-    for (const [file, names] of Object.entries(DRAWN_BY)) {
+    drawnAndNamed(DRAWN_BY, shown, 'Staff Guide');
+});
+
+test('7. every control the Pay guide names is still drawn under that name', () => {
+    drawnAndNamed({
+        'paycalc.html': ['Mine match — save them', 'Compare more payslip lines', 'Breakdown by payslip', 'Decimal Hours Converter', 'Move Your Pay Data',
+            'Print pay estimate', 'Download backup', 'Show days', 'Unusual deductions or corrections', 'Which payslip?', 'Hours worked',
+            'View these dates in your roster calendar', 'Save settings'],
+        'paycalc-year-card.js': ['Fill these from your calendar'],
+    }, text(read('paycalc-guide.html').replace(/<!--[\s\S]*?-->/g, '')), 'Pay guide');
+});
+
+/**
+ * Each name is written in the file that draws it, comments aside, and in the guide.
+ * @param {Record<string, string[]>} drawnBy @param {string} shown the guide's words @param {string} guide
+ */
+function drawnAndNamed(drawnBy, shown, guide) {
+    for (const [file, names] of Object.entries(drawnBy)) {
         const source = text(read(file).replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*(?:\/\/|\*|\/\*).*$/gm, ''));
         for (const name of names) {
-            assert.ok(source.includes(name), `${file} no longer draws "${name}", which the Staff Guide tells readers to look for`);
-            assert.ok(shown.includes(name), `the Staff Guide no longer names "${name}" — take it out of this list`);
+            assert.ok(source.includes(name), `${file} no longer draws "${name}", which the ${guide} tells readers to look for`);
+            assert.ok(shown.includes(name), `the ${guide} no longer names "${name}" — take it out of this list`);
         }
     }
-});
+}

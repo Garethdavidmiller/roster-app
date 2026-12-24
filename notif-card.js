@@ -27,7 +27,8 @@
  */
 
 import { notifSupported, peekNotifState, getNotifState, enableNotifications, disableNotifications,
-    notifOffByChoice, isIOS, isStandalonePWA } from './notif.js';
+    notifOffByChoice } from './notif.js';
+import { isIOS, isStandalone } from './display-mode.js';
 import { notifCardWords, homeScreenLabel, punctuateKinds,
     STILL_ASKING_LINE, ENABLE_FAILED_LINE, DISABLE_FAILED_LINE } from './notif-card-core.js';
 import { initCardCollapse } from './overlay.js';
@@ -75,7 +76,7 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
     /** The device facts the words need, besides the state. @returns {Omit<import('./notif-card-core.js').NotifDevice, 'state'>} */
     const device = () => ({
         supported: notifSupported(), offByChoice: notifOffByChoice(), ios: isIOS(),
-        android: /Android/i.test(navigator.userAgent), installed: isStandalonePWA(),
+        android: /Android/i.test(navigator.userAgent), installed: isStandalone(),
         appLabel: homeScreenLabel(document),
     });
 

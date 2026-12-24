@@ -14,13 +14,15 @@
 
 import { projectAnnualLeaveOverage, getBaseShift } from './roster-data.js';
 import { parseISODate, isSunday } from './date-format.js';
-import { isRestShift, isBeforeMemberStart, nextLeaveYear, shouldReplaceOverride, christmasDayName } from './override-utils.js';
+import { isRestShift, isBeforeMemberStart, nextLeaveYear, winnersByDate, christmasDayName } from './override-utils.js';
 import { WORKED_OVERRIDE_TYPES } from './admin-shift-types.js';
 import { swapDecisionDates, restDayLeaveDates, rangeWriteDates, absenceHiddenDates, replacedTypeOnWrite } from './al-swapped-days.js';
 import { consumesEntitlement, countedAlDates, entitlementFor, isWorkingDate, winningEntriesOfType, lowersAllowance,
     spareWeekDays, allowanceYearsReached } from './al-entitlement.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
 import { carriedFrom, leaveYearOf } from './leave-year.js';
+import { dayWords } from './admin-save-receipt.js';
+import { namedDays } from './admin-period-dates.js';
 
 /**
  * What a booking of `dates` for `member` will actually do. The sets are apart because a preview that merges them is
@@ -54,16 +56,13 @@ import { carriedFrom, leaveYearOf } from './leave-year.js';
  * @returns {{asked: string[], unanswered: string[], consuming: string[], freeWritten: string[],
  *            skipped: string[], answeredFree: string[], christmas: string[], writing: string[], lieuLost: string[],
  *            alreadyBooked: string[], charged: number, spent: number, byYear: Array<{year: number, charged: number}>, capFreed: number,
- *            writes: Array<{date: string, type: string, value: string, swapped: boolean}>,
- *            counts: {asked:number, unanswered:number, consuming:number, freeWritten:number,
- *                     skipped:number, answeredFree:number, christmas:number, writing:number, lieuLost:number,
- *                     alreadyBooked:number}}}
+ *            writes: Array<{date: string, type: string, value: string, swapped: boolean}>}}
  */
 export function projectAlBooking({ member, dates, ovByDate: given = null, swapAnswers = null, skipRestDays = false,
     askRecordedRest = false }) {
     const empty = { asked: [], unanswered: [], consuming: [], freeWritten: [], skipped: [], answeredFree: [], christmas: [], writing: [], lieuLost: [],
         alreadyBooked: [] };
-    if (!member || !Array.isArray(dates)) return { ...empty, charged: 0, spent: 0, byYear: [], capFreed: 0, writes: [], counts: _counts(empty) };
+    if (!member || !Array.isArray(dates)) return { ...empty, charged: 0, spent: 0, byYear: [], capFreed: 0, writes: [] };
     // `isWorkingDate` dereferences the map, so it may not be null.
     const ovByDate = given ?? new Map();
 
@@ -143,8 +142,7 @@ export function projectAlBooking({ member, dates, ovByDate: given = null, swapAn
     for (const y of years) capFreed += Math.max(0, newIn(y) - Math.max(0, perYear.get(y) ?? 0));
 
     const out = { asked, unanswered, consuming, freeWritten, skipped, answeredFree, christmas, writing, lieuLost, alreadyBooked };
-    return { ...out, charged, spent, byYear, capFreed, writes: writing.map(d => ({ date: d, type: 'annual_leave', value: 'AL', swapped: swappedSet.has(d) })),
-        counts: _counts(out) };
+    return { ...out, charged, spent, byYear, capFreed, writes: writing.map(d => ({ date: d, type: 'annual_leave', value: 'AL', swapped: swappedSet.has(d) })) };
 }
 
 /**
@@ -224,6 +222,25 @@ export function rangeSkippedDays({ projection, member, sundays = [], ovByDate = 
     const rest = other.filter(d => !before(d));
     const holdsLeave = (/** @type {string} */ d) => ovByDate?.get?.(d)?.type === 'annual_leave';
     return { rest, keptLeave: [...rest, ...christmas].filter(holdsLeave).sort(), christmas, beforeStart: other.filter(before) };
+}
+
+/**
+ * What a RANGE booking replaces, in words: leave, an absence, Rest Day Working, an Other day or a shift changed by hand
+ * goes with the save, so the preview and the receipt both name it ("Annual Leave replaced on Tue 2 Mar"). Not a day
+ * already holding what is being recorded; nor a roster upload's ordinary turn, which is the shift being taken off.
+ * @param {{ writing: string[], ovByDate?: Map<string, any>|null, type: string }} args `type`: what the range records
+ * @returns {string[]} one phrase per kind, plain text
+ */
+export function replacedWords({ writing, ovByDate = null, type }) {
+    /** @type {Map<string, string[]>} */ const byKind = new Map();
+    for (const d of writing) {
+        const ov = ovByDate?.get?.(d);
+        const turn = ov?.type === 'shift' || ov?.type === 'spare_shift';
+        if (!ov || ov.type === type || (turn && ov.source === 'roster_import')) continue;
+        const kind = turn ? 'Changed shift' : dayWords(String(ov.value ?? ''));
+        byKind.set(kind, [...(byKind.get(kind) ?? []), d]);
+    }
+    return [...byKind].map(([kind, days]) => `${kind} replaced on ${namedDays(days)}`);
 }
 
 /**
@@ -309,16 +326,6 @@ export function sundayShiftWords(n) {
     return n ? `${n === 1 ? '1 Sunday shift set as a rest day' : `${n} Sunday shifts set as rest days`} (Sundays aren’t contracted)` : '';
 }
 
-/** @param {Record<string, string[]>} sets */
-function _counts(sets) {
-    return {
-        asked: sets.asked.length, unanswered: sets.unanswered.length,
-        consuming: sets.consuming.length, freeWritten: sets.freeWritten.length,
-        skipped: sets.skipped.length, answeredFree: sets.answeredFree.length, christmas: sets.christmas.length,
-        writing: sets.writing.length, lieuLost: sets.lieuLost.length, alreadyBooked: sets.alreadyBooked.length,
-    };
-}
-
 /**
  * The overrides as they will stand once a save lands — what the ALLOWANCE is read from, because a save can move the
  * allowance as well as spend it (a worked Boxing Day's day in lieu). The writes are the newest records on their
@@ -336,10 +343,7 @@ export function overridesAfterSave(overrides, { memberName, writes = [], deleteI
     const kept = (overrides || []).filter(o => !(o && gone.has(o.id)));
     // Built as the writer writes them, or leave over a swapped rest day and a Spare week's four would cost
     // differently here from once saved.
-    /** @type {Map<string, any>} */ const before = new Map();
-    for (const o of overrides || []) {
-        if (o && o.memberName === memberName && o.date && shouldReplaceOverride(before.get(o.date), o)) before.set(o.date, o);
-    }
+    const before = winnersByDate(overrides, memberName);
     return [...kept, ...writes.map(w => writtenRecord(memberName, w, before.get(w.date)))];
 }
 

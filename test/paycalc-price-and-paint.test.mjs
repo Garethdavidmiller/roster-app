@@ -85,6 +85,18 @@ describe('the pass prices what is on the form, for the payslip on screen and the
         assert.equal(grossShown(), '£4,542.98');
     });
 
+    test('the £ an hour beside each hours row is this payslip’s own rate times the row’s multiplier', () => {
+        const badge = (/** @type {string} */ row) => doc.getElementById(`badge-${row}`)?.textContent;
+        assert.equal(calculate(), true);
+        // £21.49 an hour, by hand: × 1.25 = £26.86, × 1.5 = £32.24 (32.235), × 3 = £64.47.
+        const time = '1.25×  ·  £26.86/hr';
+        assert.deepEqual(['sat', 'bh', 'bhot', 'ot', 'rdw', 'sun', 'box'].map(badge),
+            [time, time, time, time, time, `1.5×  ·  £${(21.49 * 1.5).toFixed(2)}/hr`, '3×  ·  £64.47/hr']);
+        show(0);                                                      // before the year's award: £20.74 an hour
+        assert.equal(calculate(), true);
+        assert.equal(badge('box'), '3×  ·  £62.22/hr', 'the rate of the payslip on screen, never the last one’s');
+    });
+
     test('the same rows on the payslip before it: no bank holiday or Boxing Day, so those hours pay nothing', () => {
         show(9); type(EVERY_ROW);
         assert.equal(calculate(), true);

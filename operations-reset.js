@@ -36,7 +36,7 @@
  * links too: the endpoint's own `{ error }` sentence is shown as written, an error page from in front of the function
  * never is.
  */
-import { isFetchTimeout, serverRefusal } from './fetch-timeout.js';
+import { isFetchTimeout, serverRefusal, serverAnswer } from './fetch-timeout.js';
 import { RESET_NOT_SENT } from './account-calls.js';
 
 /** @typedef {{ title: string, message: string }} ResetNote  a dialog's title and message; the coordinator adds "OK" */
@@ -119,10 +119,11 @@ export function resetFailure(name, err) {
         return { retry: false, note: { title: 'The reset was refused', message: isMarkup(refused.reason)
             ? `The server answered ${refused.status} without a reason this page can show. Nothing was reset.` : refused.reason } };
     }
-    const answered = /^Server responded (50[03]): ([\s\S]*)$/.exec(String(err?.message ?? ''));
-    const line = answered ? endpointSentence(answered[2]) : '';
+    const answered = serverAnswer(err);
+    // 500 and 503 are the endpoint's own words; any other failure is the platform's, and settles nothing.
+    const line = answered && [500, 503].includes(answered.status) ? endpointSentence(answered.body) : '';
     if (answered && line) {
-        return { retry: true, note: { title: answered[1] === '503' ? 'The reset didn’t go through' : 'The reset ran into a problem', message: line } };
+        return { retry: true, note: { title: answered.status === 503 ? 'The reset didn’t go through' : 'The reset ran into a problem', message: line } };
     }
     // Nobody knows; Retry, because resetting again is harmless (header; owner decision).
     return { retry: true, note: unconfirmed(name,

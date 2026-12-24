@@ -95,6 +95,11 @@ mock.module('../firebase-client.js', {
     },
 });
 
+/** What the card asked before letting a review go, and the answer it gets. */
+/** @type {any[]} */ const confirms = [];
+let mayGo = true;
+mock.module('../overlay.js', { namedExports: { confirmDialog: async (/** @type {any} */ q) => { confirms.push(q); return mayGo; } } });
+
 const card = await import('../operations-roster-upload.js');
 const { teamMembers, getBaseShift } = await import('../roster-data.js');
 const { formatDisplay } = await import('../admin-period-dates.js');
@@ -713,9 +718,28 @@ describe('a row the PDF’s own grid refused, and a read the breaker refuses', (
         assert.ok(!$('#rosterCancelBtn').classList.contains('roster-cancel-btn--primary'));
     });
 
-    test('"Upload a different file" on an ordinary review clears the form and reads nothing', async () => {
+    for (const [button, name] of /** @type {const} */ ([['#rosterCancelBtn', 'Upload a different file'], ['#rosterParseBtn', 'Read roster']])) {
+        test(`"${name}" asks before it throws away an answered review, and keeping it keeps every answer`, async () => {
+            await read(parseOf([row(A, { [TUE]: NEW_TIME, [WED]: NEW_TIME })]));
+            await tap(rowOf(A, WED).querySelector('.roster-tick'));
+            confirms.length = 0; mayGo = false;
+            await tap($(button));
+            mayGo = true;
+            assert.deepEqual(confirms.map(q => q.title), ['Close this review?']);
+            assert.equal(sent.length, 1, 'kept, yet the roster was read again');
+            assert.ok($('#rosterReviewSection').classList.contains('visible'));
+            assert.equal(rowOf(A, WED).querySelector('.roster-tick').getAttribute('aria-pressed'), 'false');
+            await tap($(button));
+            assert.equal(sent.length, button === '#rosterParseBtn' ? 2 : 1);
+            assert.equal($('#rosterReviewSection').classList.contains('visible'), button === '#rosterParseBtn');
+        });
+    }
+
+    test('"Upload a different file" on a review nobody has answered clears the form and reads nothing, unasked', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
+        confirms.length = 0;
         await tap($('#rosterCancelBtn'));
+        assert.deepEqual(confirms, []);
         assert.equal(sent.length, 1);
         assert.ok(!$('#rosterReviewSection').classList.contains('visible'));
         assert.equal($('#rosterFileInput').files.length, 0);
@@ -771,7 +795,7 @@ describe('a Save the server refused or never confirmed', () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
         commitHook = () => { throw Object.assign(new Error('Failed to get document because the client is offline.'), { code: 'unavailable' }); };
         await tap($('#rosterApplyBtn'));
-        assert.equal($('#rosterApplyFeedback').textContent, 'The connection dropped part-way — some of the roster may already be saved. Read the roster again to check what was saved before applying it again.');
+        assert.equal($('#rosterApplyFeedback').textContent, 'The save stopped part-way, so some of the roster may already be saved. Read the roster again to check what was saved before applying it again.');
         assert.ok(!$('#rosterReviewSection').classList.contains('visible'), 'an ambiguous review stayed open to be saved again');
         assert.equal($('#rosterApplyBtn').disabled, true);
         assert.equal($('#rosterApplyBtn').textContent, 'Save changes');

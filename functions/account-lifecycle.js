@@ -108,17 +108,15 @@ function disabledLeaverUids(users, activeEmails) {
 }
 
 /**
- * Which of the leavers found NOW a confirmed sweep may disable, given the uids previewed (D1). `confirmUids`
- * null is an older client: every leaver found. Delete that branch once no such client can be left.
+ * Which of the leavers found NOW a confirmed sweep may disable: only those previewed (D1).
  * @template {string|undefined} Uid  `string` for real accounts (computeOrphanLabels keeps it)
  * @param {Array<{ uid: Uid, label: string }>} orphans  computeOrphanLabels, at the confirm
- * @param {string[]|null} confirmUids  the previewed uids (parseSetupActionFlags), or null
+ * @param {string[]} confirmUids  the previewed uids (parseSetupActionFlags)
  * @returns {{ toDisable: Array<{ uid: Uid, label: string }>, skipped: string[], notPreviewed: string[] }}
  *          `skipped` — previewed uids no longer leavers; `notPreviewed` — labels of leavers left alone
  */
 function sweepAgainstPreview(orphans, confirmUids) {
     const found = Array.isArray(orphans) ? orphans : [];
-    if (confirmUids === null) return { toDisable: found, skipped: [], notPreviewed: [] };
     const asked = new Set(confirmUids);
     /** @type {Set<string|undefined>} */
     const fresh = new Set(found.map((o) => o.uid));

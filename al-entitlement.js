@@ -182,15 +182,19 @@ export function consumesEntitlement(member, date, ovByDate = null) {
 export const SPARE_WEEK_MAX_DAYS = 4;
 
 /**
+ * Whose Spare week the cap covers: CEA AND CES ONLY, BY THE GRADE HELD ON THE DAY (owner decision). A Dispatcher's Spare
+ * days each cost one. @param {TeamMember|null|undefined} member @param {string} date @returns {boolean}
+ */
+const hasSpareCap = (member, date) => ['CEA', 'CES'].includes(String(roleOn(member, parseISODate(date))));
+
+/**
  * Is the work under `date` still a SPARE turn? What the booking preview CALLS the day (admin-al-spare-note.js),
  * not what the cap counts (`rosteredSpareDay`).
  * @param {TeamMember|null|undefined} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
  * @returns {boolean}
  */
 export function spareUnderneath(member, date, ovByDate) {
-    // CEA AND CES ONLY (owner decision): a Dispatcher's Spare days each cost one.
-    const role = roleOn(member, parseISODate(date));
-    if (role !== 'CEA' && role !== 'CES') return false;
+    if (!hasSpareCap(member, date)) return false;
     const ov = ovByDate && typeof ovByDate.get === 'function' ? ovByDate.get(date) : null;
     const evidence = contractEvidence(ov);
     // Only evidence that SAYS something about the contract answers; an absence or leave as what was replaced
@@ -204,15 +208,12 @@ export function spareUnderneath(member, date, ovByDate) {
  * THE BASE ROSTER, NOT THE RECORD: leave over an assigned Spare day keeps only `replacedType: 'shift'`, like any
  * swapped-in day; only the member's line knows the week was Spare. Read a day at a time, so partial Spare lines,
  * mid-week `rosterChanges` and 25/26 December behave. A Spare turn saved over a base working day is NOT a Spare
- * week. CEA AND CES ONLY, BY THE GRADE HELD ON THE DAY (owner decision).
+ * week.
  * @param {TeamMember|null|undefined} member @param {string} date
  * @returns {boolean}
  */
 export function rosteredSpareDay(member, date) {
-    const d = parseISODate(date);
-    const role = roleOn(member, d);
-    if (role !== 'CEA' && role !== 'CES') return false;
-    return getBaseShift(member, d) === 'SPARE';
+    return hasSpareCap(member, date) && getBaseShift(member, parseISODate(date)) === 'SPARE';
 }
 
 /**

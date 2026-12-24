@@ -204,12 +204,12 @@ describe('operations — the document cards promise only what the app does', () 
         // The app's half, run: what the Huddle card uploads beside a Word file (`extraArgs`, its page or null), and how a
         // file with no page opens. The upload engine and Firestore's module are stand-ins; the conversion rule is the real one.
         /** @type {any} */ let card;
-        const swaps = [mock.module('../doc-upload.js', { namedExports: { isDocxFile: () => true, initDocUploadCard: (/** @type {any} */ cfg) => { card = cfg; } } }),
+        const swaps = [mock.module('../doc-upload.js', { namedExports: { initDocUploadCard: (/** @type {any} */ cfg) => { card = cfg; } } }),
             mock.module('../firebase-client.js', { namedExports: { uploadHuddle: null, getLatestHuddle: null, getHuddleFiledOn: null } })];
         const g = /** @type {any} */ (globalThis);
         t.after(() => { swaps.forEach(s => s.restore()); delete g.window; delete g.document; delete g.mammoth; });
         (await import('../huddle.js')).initHuddleUpload({ currentUser: null, askToConfirm: async () => true });
-        const upload = () => card.transform({ size: 6, arrayBuffer: async () => new ArrayBuffer(6) }, { setBtnText: () => {} });
+        const upload = () => card.transform({ name: 'plan.docx', type: '', size: 6, arrayBuffer: async () => new ArrayBuffer(6) }, { setBtnText: () => {} });
         const converted = (/** @type {string} */ page) => { g.mammoth = { convertToHtml: async () => ({ value: page }) }; g.window = { mammoth: g.mammoth }; return upload(); };
         assert.deepEqual(await converted('<p>plan</p>'), { extraArgs: ['<p>plan</p>'] }, 'CONTROL: a page of ordinary size is kept');
         assert.deepEqual(await converted('x'.repeat(200_001)), { extraArgs: [null] }, 'premise: a converted page over the cap is dropped');

@@ -335,6 +335,12 @@ const LIVE_DOCS = ['./CLAUDE.md', './docs/ROADMAP.md', './docs/KNOWN_LIMITATIONS
     './docs/PAYCALC_REFERENCE.md',
     // PAYCALC_BACKPAY.md joined 29 Nov 2026, the day its sections were split out of PAYCALC_REFERENCE.md.
     './docs/PAYCALC_BACKPAY.md',
+    // What the owner reads away from the code, monthly or once a year, so a dead name there is met by nobody in passing
+    // (audit, 24 Dec 2026), and the skills. Out on purpose: SECURITY_RELEASE_PLAN names functions not written yet, and the
+    // two links folders are kept as they were.
+    ...['OWNER_GUIDE', 'MAINTENANCE_CALENDAR', 'RECOVERY_RUNBOOK', 'VALIDATION_REGISTER', 'OTHER_DAYS', 'PHONE_RELEASE_CHECKLIST',
+        'A11Y_BASELINE', 'BRASS_PLAN', 'LATENCY', 'AL_WORKBOOK', 'GUIDE_SOURCES'].map(n => `./docs/${n}.md`),
+    ...['al-workbook', 'leaver', 'new-notice', 'new-starter'].map(n => `./.claude/skills/${n}/SKILL.md`),
     // EVERY `.claude/rules/*.md`, READ FROM THE FOLDER (24 Nov 2026). The list was written out by hand, and
     // grew by whoever remembered — "a list that grew by whoever remembered" is the line above. Read from the
     // folder, a new rule file (operations.md, that day) is under this guard the moment it exists.
@@ -412,6 +418,7 @@ const EXTERNAL_VOCAB = new Set([
     'devDependency',  // npm
     '_headers',       // the Netlify/Cloudflare convention, named when comparing hosting platforms
     'auth_time',      // a Firebase ID-token claim the server reads; ours to consume, never to define
+    'principalSet',   // Google Cloud's word for who a deploy identity admits
 ]);
 
 test('no live doc names a symbol the source does not contain', () => {
@@ -1139,6 +1146,17 @@ test('every .claude/rules file names a paths: list, and every glob in it matches
         for (const g of globs) if (!tracked.some(t => path.matchesGlob(t, g))) dead.push(`${f}: "${g}"`);
     }
     assert.deepEqual(dead, [], `globs that match nothing — the rules never load for them:\n${dead.join('\n')}`);
+});
+
+// …AND EVERY SERVER FILE AND RULES FILE LOADS ONE, OR IS LISTED AS NEEDING NONE (audit, 24 Dec 2026): the file that decides
+// who is a leaver, and the admin gate itself, opened with no rule file at all.
+const NO_AREA_RULES = ['caught', 'doc-link-rotation', 'doc-url-core', 'huddle-retention', 'london-clock', 'region'];
+test('every functions/ module and both security rules files load an area rule file, or are listed as needing none', () => {
+    const path = createRequire(REPO_ROOT_URL)('node:path');
+    const globs = readdirSync(new URL('./.claude/rules/', REPO_ROOT_URL)).filter(n => n.endsWith('.md'))
+        .flatMap(f => [...(/^---\n([\s\S]*?)\n---/.exec(read(`./.claude/rules/${f}`))?.[1] ?? '').matchAll(/^\s*-\s*"([^"]+)"/gm)].map(m => m[1]));
+    const bare = repoFiles().filter(f => /^functions\/[^/]+\.js$|^(?:firestore|storage)\.rules$/.test(f)).filter(f => !globs.some(g => path.matchesGlob(f, g)));
+    assert.deepEqual(bare.sort(), NO_AREA_RULES.map(n => `functions/${n}.js`), 'give it a line in the `paths:` of the rule file for its area (.claude/rules), or list it here');
 });
 
 // ── CONTRACT 9: every `X.md → "Heading"` pointer lands on text that exists ──────────────────────

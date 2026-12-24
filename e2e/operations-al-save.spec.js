@@ -3,7 +3,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors } from './helpers.js';
-import { alSheetFixture } from './al-sheet-fixture.js';
+import { alSheetFixture, findDay, isTimed } from './al-sheet-fixture.js';
 import { manualOverrideId } from '../override-id.js';
 import { dayLabel, CARD_WORDS, checkedWords, SAVE_WORDS, questionWords, confirmWords, saveButtonWords, receiptWords,
     refusalWords, undoConfirmWords, undoneWords, savingWords, leftFreeWords, REMOVAL_WORDS, absenceQuestionWords,
@@ -172,6 +172,33 @@ test('operations annual leave sheet: a January day is taken from last year’s a
     // The day carried forward is the ticked one, so the sheet and the app now agree about B.
     await expect(page.locator('.al-sheet-group').locator('.al-sheet-name', { hasText: fx.B.name })).toHaveCount(1);
     expect(await tapIsHeld(page), 'saved: nothing is held').toBe(false);
+    expect(errors).toEqual([]);
+});
+
+// A confirmation is given for what the box said, and what last year had LEFT is part of it: the day was still saved
+// against last year after somebody else had used that allowance up (24 Dec 2026).
+test('operations annual leave sheet: a January day taken from last year asks for the confirmation again once last year has fewer days left', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const fx = await alSheetFixture({ bJanuary: true });
+    const last = fx.year - 1, [first] = fx.dates.january;
+    await openAlSheet(page, fx.records, { writesLand: true, docsByQuery: { overrides: fx.records, alUploads: [] } });
+    await chooseLeaveFile(page, fx.text);
+    await page.locator('#alSheetCheckBtn').click();
+    const b = personRow(page, fx.B.name), again = page.locator('#alSheetCheckBtn');
+    await b.locator('.al-sheet-person-head').click();
+    await b.locator('.al-sheet-january').getByRole('checkbox', { name: dayLabel(first) }).check();
+    const confirm = b.getByRole('checkbox', { name: confirmWords({ name: fx.B.name, add: 3, swap: 0, fromLast: { days: 2, year: last } }) });
+    await confirm.check();
+    await again.click();
+    await b.locator('.al-sheet-person-head').click();
+    await expect(confirm, 'nothing has changed, so it stands').toBeChecked();
+    await page.evaluate(([name, date]) => { /** @type {any} */ (window).__E2E.docsByQuery.overrides.push({ id: 'taken-elsewhere',
+        memberName: name, date, type: 'annual_leave', value: 'AL', note: '', source: 'manual', changedBy: name, createdAt: 1 }); },
+    [fx.B.name, findDay(fx.B, `${last}-06-01`, isTimed)]);
+    await again.click();
+    await b.locator('.al-sheet-person-head').click();
+    await expect(b.locator('.al-sheet-january').getByRole('checkbox', { name: dayLabel(first) }), 'the choice itself is kept').toBeChecked();
+    await expect(confirm, 'last year has a day fewer: asked again').not.toBeChecked();
     expect(errors).toEqual([]);
 });
 

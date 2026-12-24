@@ -63,17 +63,19 @@ const ADMIN_FUNCTION_ORIGINS = [
 ];
 
 // Upload size caps, for both HTTP handlers.
-const MAX_RAW_BODY_BYTES   = 28 * 1024 * 1024; // base64 request-body cap (bypasses JSON limit)
 const MAX_FILE_BYTES       = 20 * 1024 * 1024; // decoded file cap — GENERATED from doc-upload.js MAX_UPLOAD_MB
                                                // (npm run generate:copies). The roster form stops lower, for the
                                                // phone's memory (operations-roster-upload.js → MAX_ROSTER_PDF_MB)
+// The request body is that file in base64 (four bytes for three) and its JSON wrapper, so it follows the file cap. The
+// platform has a limit of its own on a request (32 MB): check it before raising MAX_UPLOAD_MB.
+const MAX_RAW_BODY_BYTES   = Math.ceil(MAX_FILE_BYTES / 3) * 4 + 1024 * 1024;
 const MAX_HUDDLE_HTML_CHARS = 200_000;         // converted-DOCX htmlContent cap (ingest path — Admin SDK,
                                                // bypasses rules; intentionally STRICTER than the browser
                                                // cap of 250000 in firestore.rules)
 
 // Firestore write errors that can arrive AFTER the server committed — COMMIT-AMBIGUOUS. On these the just-uploaded
 // Storage object must not be deleted: that would leave a committed doc pointing at nothing. The Admin SDK raises
-// numeric gRPC codes; the strings are for safety. Mirrors documents-client.js.
+// numeric gRPC codes; the strings are for safety. The browser's own list (documents-client.js) does not count `aborted`.
 const _RETRIABLE_FIRESTORE_CODES = new Set([
     4, 10, 13, 14, 'deadline-exceeded', 'aborted', 'internal', 'unavailable',
     'DEADLINE_EXCEEDED', 'ABORTED', 'INTERNAL', 'UNAVAILABLE',

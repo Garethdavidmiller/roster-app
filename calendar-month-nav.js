@@ -33,9 +33,28 @@ export function monthAtBoundary(year, month, bounds = CONFIG) {
  * @returns {string}
  */
 export function adminDateFor(year, month, today, weekStart = null) {
-    const onScreen = weekStart ? sundayOf(formatISO(today)) === formatISO(weekStart)
-        : month === today.getMonth() && year === today.getFullYear();
-    return formatISO(onScreen ? today : weekStart ?? new Date(year, month, 1));
+    const onScreen = weekStart ? isWeekOf(weekStart, today) : month === today.getMonth() && year === today.getFullYear();
+    const iso = formatISO(onScreen ? today : weekStart ?? new Date(year, month, 1));
+    const first = `${CONFIG.MIN_YEAR}-01-01`;   // the first week can start the year before, which Admin refuses
+    return iso < first ? first : iso;
+}
+
+/** Whether `weekStart`'s week holds `today`. @param {Date} weekStart a Sunday @param {Date} today */
+const isWeekOf = (weekStart, today) => sundayOf(formatISO(today)) === formatISO(weekStart);
+
+/**
+ * The month the 💷 Pay button opens a payslip for, `YYYY-MM`: the month on screen, or in Team View the month of its week,
+ * which is today's when the week holds today, else its SATURDAY's. Never its Sunday, as Admin takes: Team View opens on
+ * the week holding the 1st, and that week's Sunday is most often in the month before.
+ * @param {number} year @param {number} month the month shown, 0-indexed
+ * @param {Date} today
+ * @param {Date|null} [weekStart] the Sunday of the week Team View is showing
+ * @returns {string}
+ */
+export function payMonthFor(year, month, today, weekStart = null) {
+    const day = !weekStart ? new Date(year, month, 1) : isWeekOf(weekStart, today) ? today
+        : new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
+    return formatISO(day).slice(0, 7);
 }
 
 // Called from renderCalendar AND from the swipe commit: a swipe onto a cached month does not re-run renderCalendar,

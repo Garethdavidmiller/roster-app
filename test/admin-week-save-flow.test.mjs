@@ -35,6 +35,7 @@ const page = { inFlight: false, weekHeld: false };
 /** The allowance wait, released by hand. @type {{ promise: Promise<any>, release: (v?: any) => void }} */ let figures;
 /** @type {any[][]} */ let committed = [];
 /** Whether this member's records were read. */ let authority = true;
+/** Whether their last read failed. */ let loadFailed = false;
 /** What each planning of the batch was handed. @type {any[]} */ let planned = [];
 /** The allowance figures' state as the planner is asked it. @type {'loaded'|'checking'|'stale'|'unchecked'} */ let figState = 'checking';
 /** The member's day map and the collected rest-day answers: the planner must be handed THESE, not copies or blanks. */
@@ -86,6 +87,7 @@ mock.module('../admin-overrides.js', {
 mock.module('../admin-override-store.js', {
     namedExports: {
         allowanceFiguresState: () => figState,
+        loadFailedFor: () => loadFailed,
         allowanceFiguresHeld: () => figuresHeld,
         whenAllowanceFigures: () => { order.push('waiting for the allowance'); return figures.promise; },
     },
@@ -126,7 +128,7 @@ function build(/** @type {string[]} */ dates = []) {
 }
 
 beforeEach(() => {
-    broken = []; isAdmin = false; overrides = [];
+    broken = []; isAdmin = false; overrides = []; loadFailed = false;
     order = []; committed = []; figures = held(); authority = true; planned = []; figState = 'checking';
     ruleErrors = []; ruleCalls = []; changedUnder = []; plan = { skipped: [], keptLeave: [], overage: null }; asked = [];
     collected = [{ memberName: WHO, date: '2026-12-08', type: 'annual_leave', value: 'AL' }];
@@ -161,6 +163,15 @@ describe('Save holds the week still from the press', () => {
         assert.equal(committed.length, 0, 'nothing written');
         assert.equal(page.weekHeld, false, 'the week is live again');
         assert.equal(page.inFlight, false);
+    });
+
+    // Audit, 24 Dec 2026: a read that had FAILED was called "Still loading… try again in a moment", which no moment cures.
+    it('a member whose read failed is told how to read them again, not to wait', async () => {
+        const { save, errors } = build();
+        authority = false; loadFailed = true;
+        figures.release('unchecked');
+        await save();
+        assert.match(errors[0], /^Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again\./);
     });
 });
 
@@ -294,7 +305,8 @@ describe('the admin is asked, and an override runs the whole save again', () => 
 });
 
 describe('Save refuses an absence on Christmas Day or Boxing Day (owner, 16 Dec 2026)', () => {
-    // Real `checkDayRules`: as the Absence card skips both days, the grid refuses them, before any wait.
+    // Real `checkDayRules`: as the Absence card skips both days, the grid refuses them. Asked once the records are in,
+    // because work recorded there makes the difference (owner, 24 Dec 2026).
     for (const date of ['2026-12-25', '2026-12-26']) {
         it(date, async () => {
             collected = [{ memberName: WHO, date, type: 'sick', value: 'SICK' }];
@@ -304,9 +316,20 @@ describe('Save refuses an absence on Christmas Day or Boxing Day (owner, 16 Dec 
             assert.equal(errors.length, 1);
             assert.match(errors[0], /^Can’t save — .*an absence cannot be recorded on (Christmas|Boxing) Day$/);
             assert.equal(committed.length, 0);
-            assert.deepEqual(order, ['released'], 'refused before the waits: never held, nothing read (the finally only releases)');
+            assert.ok(order.indexOf('records ready') !== -1 && !order.includes('rules') && order.at(-1) === 'released', order.join(', '));
         });
     }
+
+    it('over work recorded on Boxing Day it is saved: the page\'s own records are asked', async () => {
+        collected = [{ memberName: WHO, date: '2026-12-26', type: 'sick', value: 'SICK' }];
+        figures.release('loaded'); figState = 'loaded';
+        DAY_MAP.set('2026-12-26', { type: 'rdw', value: '07:00-15:00' });
+        try {
+            const { save, errors } = build();
+            await save();
+            assert.deepEqual([errors, committed.length], [[], 1]);
+        } finally { DAY_MAP.delete('2026-12-26'); }
+    });
 
     it('an absence on Christmas Eve is saved', async () => {
         collected = [{ memberName: WHO, date: '2026-12-24', type: 'sick', value: 'SICK' }];

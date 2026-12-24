@@ -207,6 +207,17 @@ test('a rest day holding Rest Day Working, or leave that cost nothing, is left a
     }
 });
 
+// Owner, 24 Dec 2026: "Absence on boxing day would just revert it to AL or rest day". Q is not due in on that Saturday.
+test('work on Boxing Day is taken off by an absence, though the member was not due in; leave there is left as it is', () => {
+    const BOXING = '2026-12-26';
+    assert.ok(isRestShift(getPatternShift(Q, parseISODate(BOXING))), 'premise: not due in');
+    for (const [rec, writes] of /** @type {[any, string[]][]} */ ([[{ type: 'rdw', value: '07:00-15:00' }, [BOXING]], [{ type: 'annual_leave', value: 'AL' }, []]])) {
+        const ov = on(BOXING, rec);
+        assert.deepEqual(absenceWrites(ov, Q, [BOXING]), writes, rec.type);
+        assert.deepEqual(absenceHiddenDates({ dates: [BOXING], memberObj: Q, ovByDate: ov }), writes.length ? [] : [BOXING], rec.type);
+    }
+});
+
 test('where the absence WOULD show, it is written as before: a swapped-in day, an Other day, a Spare turn, a shift', () => {
     for (const rec of [{ type: 'annual_leave', value: 'AL', replacedType: 'shift' }, { type: 'other', value: 'TRG RDW' },
         { type: 'spare_shift', value: 'SPARE' }, { type: 'shift', value: '07:00-15:00' }]) {
@@ -245,7 +256,6 @@ test('work that earned a day in lieu is still written: the absence takes the day
     assert.ok(Z, 'premise: a week of the main line is due at work on Boxing Day 2026');
     const worked = (/** @type {any} */ who) => new Map([['2026-12-26', { memberName: who.name, date: '2026-12-26', type: 'rdw', value: '06:00-14:00', source: 'manual' }]]);
     assert.deepEqual(absenceWrites(worked(Z), Z, ['2026-12-26']), ['2026-12-26'], 'due at work, so the worked day earned a day in lieu');
-    assert.deepEqual(absenceWrites(worked(Q), Q, ['2026-12-26']), [], 'resting by pattern, the same RDW earned nothing: left as it is');
 });
 
 // ── THE WEEK GRID WARNS ABOUT EVERY DAY THE CALENDAR SHOWS AS REST (owner, 30 Nov 2026) ─────────────

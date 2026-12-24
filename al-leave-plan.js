@@ -80,6 +80,8 @@ export const ABSENCE_ANSWERS = Object.freeze(['leave', 'absence']);
 export const SHIFT_ANSWERS = Object.freeze(['leave', 'shift']);
 /** The two answers to "remove this leave?", asked of leave recorded over a swapped or changed day (header). */
 export const REPLACED_ANSWERS = Object.freeze(['remove', 'keep']);
+/** Those of them that make a Save write. An answer left out of here would be written with no "unsaved" question. */
+export const WRITING_ANSWERS = Object.freeze(['swapped', 'leave', 'remove']);
 /** The answers each KIND of question takes (`questionKinds`). */
 export const ANSWERS_BY_KIND = Object.freeze({ swap: ANSWERS, absence: ABSENCE_ANSWERS, shift: SHIFT_ANSWERS, replaced: REPLACED_ANSWERS });
 

@@ -782,6 +782,17 @@ export function pickConflict(s, pick) {
 }
 
 /**
+ * HAS THE ADMIN ANSWERED ANYTHING? Any tick, pick, skip or entry that is not the row's default: what reading another
+ * roster would throw away and the same PDF read again would not bring back.
+ * @param {Map<string, CellState>} states @param {Map<string, CellState>} defaults `computeCellStates` on what the review loaded
+ * @returns {boolean}
+ */
+export function reviewAnswered(states, defaults) {
+    const answersOf = (/** @type {CellState|undefined} */ s) => rowText(ANSWER_FIELDS.map(f => /** @type {Record<string, unknown>|undefined} */ (s)?.[f] ?? null));
+    return [...states].some(([key, s]) => answersOf(s) !== answersOf(defaults.get(key)));
+}
+
+/**
  * DOES LEAVING THIS REVIEW LOSE WORK? While Save would write anything, or an unreadable row holds an entry the admin
  * has started. Asked by the page's sign-out, logo, drawer and unload questions (`rosterUploadWork`). A refused read
  * holds none.

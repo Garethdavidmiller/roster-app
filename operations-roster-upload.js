@@ -24,10 +24,11 @@ import { paintUnreadableRow, commitEntry, redrawEntry, toggleEntry, entryClick, 
 import { isZeroLengthRange, isTimeRange } from './roster-cell-rules.js';
 import { computeCellStates, RDW_PREFIX, isRdwEncoded, stripRdw, isUnknownEncoded, stripUnknown, collectRosterWrites, reviewOutcome,
     outcomeHtml, carryReviewAnswers, personSummary, alignmentOf, pressTick, skipRow, answerSwap, pickReading, toggleEntryOpen,
-    pickConflict, unsavedWork } from './roster-review-states.js';
+    pickConflict, unsavedWork, reviewAnswered } from './roster-review-states.js';
 import { reviewRow } from './roster-review-rows.js';
 import { formatDisplay } from './admin-period-dates.js';
 import { setStatus } from './status-text.js';
+import { confirmDialog } from './overlay.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE, UNCONFIRMED_LINE, signedOutLine } from './claim-retry.js';
 import { driftCopy, stopCopy, geometryCopy, defaultWeekEnding, memberOnReview } from './roster-alignment.js';
 import { saveRosterWrites, IMPORT_CHANGED_CODE, refusalLine } from './roster-import-save.js';
@@ -332,8 +333,21 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         parseBtn.disabled      = false;
     });
 
+    /**
+     * Reading or choosing another roster takes this review off the screen, so where the admin has answered anything on it,
+     * ask first: every answer, untick and typed shift would go. A refused read holds none.
+     * @returns {Promise<boolean>} may it go?
+     */
+    const reviewMayGo = async () => {
+        const states = _cellStates;
+        if (_workAtRisk() !== 'editing' || !states || !reviewAnswered(states, computeCellStates(_parsedResult, [..._shown.values()]))) return true;
+        return (await confirmDialog({ title: 'Close this review?', message: 'Your answers on it have not been saved, and will be lost.',
+            confirmLabel: 'Close it', cancelLabel: 'Keep it', danger: true })) && states === _cellStates;
+    };
+
     // ── Read roster ──
     parseBtn.addEventListener('click', async () => {
+        if (!(await reviewMayGo())) return;
         const file       = fileInput.files?.[0];
         _refreshDefaultWeek();
         const weekEnding = weekEndingEl.value;
@@ -446,7 +460,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     });
 
     // ── "Upload a different file" or, on a refused read, "Read the roster again" ──
-    cancelBtn.addEventListener('click', () => {
+    cancelBtn.addEventListener('click', async () => {
+        if (!(await reviewMayGo())) return;
         // On a refused read the button DOES what its label says, rather than clearing the chosen PDF.
         const again = [...(_cellStates?.values() ?? [])].some(st => st.rosterBlocked) && !!fileInput.files?.length;
         reviewSection.classList.remove('visible');
@@ -537,7 +552,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 _cellStates   = null;
                 applyFeedback.textContent = _applyErr.code === SIGNED_OUT_CODE
                     ? signedOutLine('this roster', 'what was saved by reading the roster again')
-                    : 'The connection dropped part-way — some of the roster may already be saved. Read the roster again to check what was saved before applying it again.';
+                    : 'The save stopped part-way, so some of the roster may already be saved. Read the roster again to check what was saved before applying it again.';
                 applyFeedback.className   = 'huddle-feedback huddle-feedback--err';
                 applyBtn.disabled    = true;
                 applyBtn.textContent = 'Save changes';

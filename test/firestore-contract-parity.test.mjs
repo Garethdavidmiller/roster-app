@@ -234,3 +234,15 @@ test('Settings and Operations decide a saved email only through contactEmailProb
         assert.doesNotMatch(src, /\b(isValidEmail|isChilternWorkEmail)\b/, `${f} decides an email itself again`);
     }
 });
+
+// ── HOW MUCH OF AN ERROR IS KEPT (audit, 24 Dec 2026) ───────────────────────────────────────────
+// The rule refuses a record with any field over its size, and the reporter swallows the refusal, so a cap raised in the
+// client alone empties the Error Log, which then reads as a healthy app. Each number was typed twice and compared nowhere.
+test('the error log keeps exactly as much of each field as the clientErrors rule accepts', async () => {
+    const { ERROR_CAPS } = await import('../client-errors.js');
+    const block = RULES.match(/match \/clientErrors\/\{[^}]+\} \{([\s\S]*?)\n {4}\}/)?.[1];
+    assert.ok(block, 'firestore.rules has no clientErrors block — this guard is blind');
+    const { appVersion, ...accepted } = Object.fromEntries([...block.matchAll(/data\.(\w+)\.size\(\) <= (\d+)/g)].map(m => [m[1], Number(m[2])]));
+    assert.ok(appVersion, 'and the version, which the client sends whole');
+    assert.deepEqual({ ...ERROR_CAPS }, accepted, 'client-errors.js → ERROR_CAPS and the rule differ. Raising one: the rule first, in its own push');
+});

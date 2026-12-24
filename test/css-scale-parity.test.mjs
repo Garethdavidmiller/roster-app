@@ -140,6 +140,30 @@ test('no app stylesheet hardcodes a font-size that already has a token', () => {
         'font-size literals that duplicate a token value — restating a size that already has a name is how the scale stopped meaning anything');
 });
 
+// ── NOTHING READ ON A SCREEN IS UNDER 11px (the Satin guide; audit, 24 Dec 2026) ────────────────
+//
+// `--type-micro` is 10px. The browser's type audit reads each page as it opens, so it never drew the Pay Calculator's
+// "(estimated)", nor the Fill card's row label, nor counts a one-character label: all three wore it.
+const MICRO_ON_SCREEN = new Map([['index.css', 1]]);   // the month cell's corner emoji: a mark, not words
+
+/** How many `var(--type-micro)` a stylesheet uses outside `@media print`. @param {string} css */
+function microOnScreen(css) {
+    let depth = 0, printAt = 0, n = 0;
+    for (const m of stripComments(css).matchAll(/(@media[^{]*\bprint\b[^{]*\{)|([{}])|(var\(--type-micro\))/g)) {
+        if (m[1]) { depth++; printAt ||= depth; }
+        else if (m[2] === '{') depth++;
+        else if (m[2] === '}') { if (depth === printAt) printAt = 0; depth--; }
+        else if (!printAt) n++;
+    }
+    return n;
+}
+
+test('10px (--type-micro) is for paper: on a screen only the month cell\'s corner emoji wears it', () => {
+    const used = APP_CSS.map(f => /** @type {const} */ ([f, microOnScreen(read(f))])).filter(([, n]) => n);
+    assert.deepEqual(used, [...MICRO_ON_SCREEN], 'words on a screen take --type-badge (11px) or larger');
+    assert.equal(microOnScreen('@media print { .a { font-size: var(--type-micro); } } .b { font-size: var(--type-micro); }'), 1, 'the reader sees past a print block');
+});
+
 // ── NO HALF-PIXEL TEXT SIZE — a size BETWEEN two steps of the scale is a nudge, not a decision ──────
 //
 // Off-scale sizes are legal (css-tokens.md → Typography scale): the titles, the hero figures above the

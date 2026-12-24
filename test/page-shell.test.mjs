@@ -13,7 +13,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { staticLocalGraph } from '../scripts/generate-copies.mjs';
-import { startWhenParsed, PAGE_DRAWN_EVENT } from '../page-shell.js';
+import { startWhenParsed, PAGE_DRAWN_EVENT, PAGE_DOOR } from '../page-shell.js';
+import { NAV_PAGES, pageName } from '../nav-destinations.js';
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 /** The code alone, without its comments. @param {string} f */
@@ -25,9 +26,13 @@ test('every app page names itself by its own id, and a guide names nothing', () 
     for (const g of GUIDE_PAGES) assert.doesNotMatch(bodyTag(g.file), /data-app-page/, `${g.file} has a shell of its own`);
 });
 
-test('every page has its own sign-in card head: a row under its id, with an emoji, a tile and a name', () => {
-    for (const p of APP_PAGES) assert.match(code('page-shell.js'), new RegExp(`\\b${p.id}:\\s*\\[\\s*'[^']+',\\s*'[^']+',\\s*'[^']+'\\s*\\]`), `${p.id} would head its sign-in card as the Calendar`);
+// Audit, 24 Dec 2026: only a MISSING row was caught, so a page renamed in the drawer kept its old name on its sign-in card.
+test('every page\'s sign-in card head is its drawer pill: the same emoji, name and colour', () => {
+    assert.deepEqual(Object.keys(PAGE_DOOR).sort(), APP_PAGES.map(p => p.id).sort(), 'a page with no row heads its sign-in card as the Calendar');
+    for (const p of NAV_PAGES) assert.deepEqual(PAGE_DOOR[p.id], [p.label.split(' ')[0], TILE_OF[p.id] ?? p.id, pageName(p)], p.id);
 });
+/** The two pages whose colour goes by a shorter word than their id. */
+const TILE_OF = /** @type {Record<string, string>} */ ({ paycalc: 'pay', operations: 'ops' });
 
 test('the pages that wait behind the loading sheet are exactly the ones with an early start; the Calendar imports the shell itself', () => {
     for (const p of APP_PAGES) {

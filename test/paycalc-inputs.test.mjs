@@ -5,7 +5,7 @@
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { numVal, pctVal, intVal, hhmmDec, hmPair, clampMins, _decHintEl, decPreview, wireIosTap, decimalHoursText, commitFocusedField,
-    paintTaxCodeWarning, hoursTextToHM, hoursTextReads, paintHoursWarning, HOURS_UNREADABLE } from '../paycalc-inputs.js';
+    paintTaxCodeWarning, hoursTextToHM, hoursTextReads, paintHoursWarning, HOURS_UNREADABLE, minutesTextReads, MINUTES_UNREADABLE } from '../paycalc-inputs.js';
 
 // ── Minimal fake DOM ───────────────────────────────────────────────────────────
 class FakeEl {
@@ -503,6 +503,14 @@ describe('an hours box whose text cannot be read', () => {
             assert.equal(hhmmDec('h', 'm'), 0.25);
         }
     });
+    test('a minutes box is held to the same: "3O" is no minutes, never 3, and its hours still read', () => {
+        for (const ok of ['', ' ', '0', '5', '05', '59']) assert.equal(minutesTextReads(ok), true, JSON.stringify(ok));
+        for (const bad of ['3O', 'O5', '-5', '1.', '1e']) {
+            assert.equal(minutesTextReads(bad), false, JSON.stringify(bad));
+            installDom({ h: field('7'), m: field(bad) });
+            assert.deepEqual(hmPair('h', 'm'), { h: 7, m: 0 }, `${JSON.stringify(bad)} was priced as minutes`);
+        }
+    });
     test('…and is never split on leaving, nor previewed', () => {
         assert.equal(hoursTextToHM('7.5.3'), null, '"7.5.3" was read as 7h 30m');
         assert.equal(hoursTextToHM('7 30'), null);
@@ -563,6 +571,11 @@ describe('an hours box whose text cannot be read', () => {
         assert.equal(HOURS_UNREADABLE, '⚠ Hours need a number like 7, 7.5 or 7:30');
         assert.equal(w.children[0].getAttribute('aria-hidden'), 'true');
         assert.equal(r.input.getAttribute('aria-describedby'), 'satWarn satHUnreadable', 'the cap warning the box already names is kept');
+    });
+    test('the minutes box says it in the minutes’ own words', () => {
+        const r = hoursRow('3O');
+        paintHoursWarning('satH', minutesTextReads, MINUTES_UNREADABLE);
+        assert.equal(r.warn().textContent, '⚠ Minutes need a whole number, 0 to 59');
     });
     test('it goes once the box reads, and is written only on a change — a screen reader hears it once', () => {
         const r = hoursRow('7h30');

@@ -9,6 +9,7 @@ import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { domFrom, installDom } from './fake-dom.mjs';
+import { withExampleStart } from '../test-fixtures/new-link-start.mjs';
 
 // The Firebase client pulls the SDK from gstatic, which cannot load in Node; nothing drawn here reads or signs in. Every
 // name it and the session module export is stood in for, so an importer of any of them links.
@@ -23,6 +24,7 @@ for (const file of ['firebase-client.js', 'session.js']) {
     mock.module(`../${file}`, { namedExports: Object.fromEntries(exported(file).map(n => [n, /Ready$/.test(n) ? Promise.resolve() : () => null])) });
 }
 
+mock.module('../newlink-config.js', { namedExports: await withExampleStart() });   // the drawing, not the day
 const { document, window } = domFrom('');
 installDom(document, window);
 const { buildSelectorMonth, buildSelectorTable, buildSelectorYear } = await import('../links-selector-render.js');

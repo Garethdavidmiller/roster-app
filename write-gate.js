@@ -8,6 +8,9 @@
 /** The code a request rejects with when its account signs out before it settles. */
 export const SIGNED_OUT_CODE = 'auth/signed-out-during-request';
 
+/** …and what a surface says when it finds nobody signed in BEFORE it writes: nothing was sent. */
+export const SIGNED_OUT_LINE = 'You’ve been signed out — please sign in again.';
+
 /**
  * The one sentence every write surface uses for SIGNED_OUT_CODE. "Confirmed", never "failed": the write is held for
  * that account and usually lands when the member signs back in, so "try again" would invite a second copy.

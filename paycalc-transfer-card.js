@@ -35,8 +35,9 @@
  */
 
 import { lsGet, lsSet, lsDel, lsKeys, lsGetChecked, lsKeysChecked } from './ls.js';
-import { isIOS, onPagesMirror } from './notif.js';
-import { notePayCopySaved } from './old-address.js';
+import { onPagesMirror } from './notif.js';
+import { isIOS } from './display-mode.js';
+import { notePayCopySaved, payFiguresArrived } from './old-address.js';
 import { pcPrefix, memberSlug } from './paycalc-migrations.js';
 import { getLoggedMember } from './paycalc-settings.js';
 
@@ -344,7 +345,7 @@ export function initTransferCard() {
         // Re-keyed from the slug the ladder CHECKED, never re-read from the blob.
         const entries = rekeyEntries(res.blob.data, res.srcSlug, memberSlug(member));
         const changes = restoreChanges(shown, entries, pcPrefix());
-        if (changes.same) { status('That copy matches what is already here, so nothing needed to change.', 'ok'); return; }
+        if (changes.same) { payFiguresArrived(); status('That copy matches what is already here, so nothing needed to change.', 'ok'); return; }
 
         // Held before the question, so the undo it offers is one the browser has kept.
         dropHeld();
@@ -380,6 +381,7 @@ export function initTransferCard() {
 
         const failed = replaceAll(existing, entries, 'restore the same backup again');
         if (failed) { dropHeld(); status(failed, 'warn'); return; }
+        payFiguresArrived();
         status(restoredLine(res.inventory), 'ok');
         noteRestored(memberSlug(member), receiptLine(res.inventory, res.blob.exportedAt));
         reloadOntoReceipt();

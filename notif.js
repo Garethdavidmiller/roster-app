@@ -11,7 +11,7 @@
  *   disableNotifications()  → unsubscribes, removes the server record
  *   notifOffByChoice()      → the member switched them off on this device (not a lapse)
  *   releaseDevicePush(ms?)  → on SIGN-OUT: drop this device's server record
- *   isIOS(), isStandalonePWA() (display-mode.js) · onPagesMirror()
+ *   onPagesMirror()
  * A DELIBERATE OFF IS 'off-default', NOT 'off-lapsed' (to the browser both are granted with no subscription):
  * `USER_OFF_KEY` records the choice; a successful subscribe clears it.
  */
@@ -42,9 +42,6 @@ export function notifOffByChoice() {
  * nothing here was ever on. The accepted cost: a wiped storage plus a lapse reads as off, which still offers Turn on.
  */
 const noSubState = () => (notifOffByChoice() || lsGet(VAPID_VER_KEY) === null ? 'off-default' : 'off-lapsed');
-
-/** Re-exported for the modules that already ask notif.js; display-mode.js holds the one copy of each test. */
-export { isIOS, isStandalone as isStandalonePWA };
 
 /**
  * On the GitHub Pages mirror rather than the main address? Matched on the host alone: nothing else the app is served

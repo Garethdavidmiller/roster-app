@@ -504,6 +504,8 @@ describe('THE DATA — no grade on the roster changes inside an award\'s backdat
             for (const m of teamMembers.filter(x => x.roleHistory?.length)) {
                 const parts = months.flatMap((/** @type {any} */ p) => gradeDays(m, p, { grade: FROM_ROSTER, from: 0 }));
                 assert.equal(windowGrade(parts).mixed, false, `${m.name} changes grade inside the ${ty.label} award’s backdated months`);
+                // Nor into or out of a role with no rates here, whose payslips the lump would still count.
+                assert.equal(new Set(parts.map((/** @type {any} */ x) => !!x.grade)).size, 1, `${m.name} is priced for only part of the ${ty.label} award’s backdated months`);
             }
         }
         assert.ok(windows >= 2, `premise: the award table was read (${windows} windows)`);

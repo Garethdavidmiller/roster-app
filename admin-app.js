@@ -434,7 +434,7 @@ export function init() {
         updateALBanner(); updateALBookedBox(); updateSickBookedBox();
         _refreshAlPreview?.(); _refreshSickPreview?.();
         // A question already up was asked on the records as they WERE (owner decision: ask again).
-        _confirmBar.recheck('records');
+        _confirmBar.recheck();
     }
 
     let lastFieldMember = fieldMember.value;
@@ -603,6 +603,7 @@ export function init() {
 
     const deletePeriodOverrides = createPeriodDelete({
         getOverrides: getAllOverrides, members: teamMembers, isRestGap, isRead: hasOverrideAuthorityFor,
+        figuresState: allowanceFiguresState, figuresHeld: allowanceFiguresHeld,
         showConfirm: (q) => _confirmBar.show(q),
         sessionReady, signedIn: () => !!auth.currentUser,
         commit: (shown) => withSlowSaveNotice(writeWithClaimRetry(() => deleteIfUnchanged(shown)), { held: false }),

@@ -35,7 +35,7 @@
  *
  * The wording and the request are pure, and tested in Node (operations-doc-links.test.mjs).
  */
-import { fetchWithTimeout, serverRefusal } from './fetch-timeout.js';
+import { fetchWithTimeout, serverError, serverAnswer, serverRefusal } from './fetch-timeout.js';
 import { endpointSentence, isMarkup } from './operations-reset.js';
 import { functionUrl } from './function-url.js';
 
@@ -102,7 +102,7 @@ export async function requestLinkRotation({ rotate, getToken, fetchFn = fetchWit
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body:    JSON.stringify({ rotate: rotate === true }),
     }, ROTATE_TIMEOUT_MS);
-    if (!r.ok) { const e = await r.text(); throw new Error(`Server responded ${r.status}: ${e}`); }
+    if (!r.ok) throw serverError(r.status, await r.text());
     return r.json();
 }
 
@@ -216,11 +216,11 @@ export function describeResult(report) {
 
 /** @param {any} err */
 function answerOf(err) {
-    const m = /^Server responded (\d{3}): ([\s\S]*)$/.exec(String((err && err.message) || ''));
-    if (!m) return { status: null, body: null };
+    const answer = serverAnswer(err);
+    if (!answer) return { status: null, body: null };
     let body = null;
-    try { body = JSON.parse(m[2]); } catch { /* the platform's page, not the endpoint's answer */ }
-    return { status: Number(m[1]), body };
+    try { body = JSON.parse(answer.body); } catch { /* the platform's page, not the endpoint's answer */ }
+    return { status: answer.status, body };
 }
 
 /**
@@ -238,12 +238,12 @@ const reasonOf = (refused) => (isMarkup(refused.reason) ? `the server answered $
 export function checkFailure(err) {
     const refused = serverRefusal(err);
     if (refused) return `Couldn’t check the links: ${reasonOf(refused)}`;
-    const answered = /^Server responded (5\d\d): ([\s\S]*)$/.exec(String(err?.message ?? ''));
+    const answered = serverAnswer(err);
     if (!answered) return 'Couldn’t check the links — check your connection and try again.';
     if (answerOf(err).body?.changed === false) return 'Couldn’t check the links: the server couldn’t read the documents. Try again in a minute.';
-    const line = endpointSentence(answered[2]);
+    const line = endpointSentence(answered.body);
     return line ? `Couldn’t check the links: ${line.replace(/[.\s]+$/, '')}. Try again in a few minutes.`
-        : `Couldn’t check the links: the server answered ${answered[1]}. Try again in a few minutes.`;
+        : `Couldn’t check the links: the server answered ${answered.status}. Try again in a few minutes.`;
 }
 
 const UNKNOWN = 'It isn’t known whether it finished. Press Replace the links again to make sure — running it twice is safe.';

@@ -9,6 +9,7 @@
  */
 
 import { isCredentialRejection } from './auth-identity.js';
+import { serverAnswer } from './fetch-timeout.js';
 // own-password.js imports only auth-identity.js, so these rules load without Firebase.
 import { withTimeout } from './own-password.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
@@ -103,15 +104,15 @@ export function isAboutLinkAllowed(href) {
  * What the card says when a reset request fails — PURE. A TIMEOUT may have arrived (told "couldn't send", they ask
  * again and the throttle drops it); a 404 (not on the server's staff list) and a 503 (requests switched off) are
  * ANSWERS that trying again will not change, so each sends them to the admin.
- * @param {any} err  `requestPasswordReset`'s rejection ("Server responded <status>: …")
+ * @param {any} err  `requestPasswordReset`'s rejection
  * @param {boolean} timedOut
  * @returns {string}
  */
 export function resetRequestFailureLine(err, timedOut) {
     if (timedOut) return 'Couldn’t confirm the request reached the admin — it may have gone through. If your password isn’t reset soon, contact the admin directly.';
-    const status = /^Server responded (\d{3})\b/.exec(String(err?.message ?? ''))?.[1];
-    if (status === '404') return 'Your name isn’t on the app’s list for reset requests yet — contact the admin directly.';
-    if (status === '503') return 'Reset requests aren’t available at the moment — contact the admin directly.';
+    const status = serverAnswer(err)?.status;
+    if (status === 404) return 'Your name isn’t on the app’s list for reset requests yet — contact the admin directly.';
+    if (status === 503) return 'Reset requests aren’t available at the moment — contact the admin directly.';
     return 'Couldn’t send the request — check your connection, or contact the admin directly.';
 }
 

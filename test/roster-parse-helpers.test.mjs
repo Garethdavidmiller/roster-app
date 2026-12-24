@@ -1488,8 +1488,8 @@ describe('parseSetupActionFlags', () => {
     });
     // THE PREVIEWED UIDS (review D1). Absent is a client older than them, and keeps the old sweep;
     // anything sent that is not a list of uids is an EMPTY list, which disables nobody.
-    test('confirmUids: absent is null, a list is its distinct non-empty strings, anything else is empty', () => {
-        assert.equal(parseSetupActionFlags({ removeOrphans: true }, null).confirmUids, null);
+    test('confirmUids: a list is its distinct non-empty strings, and none or anything else is empty', () => {
+        assert.deepEqual(parseSetupActionFlags({ removeOrphans: true }, null).confirmUids, []);
         assert.deepEqual(parseSetupActionFlags({ confirmUids: ['a', 'b', 'a', '', 7, null, 'c'] }, null).confirmUids, ['a', 'b', 'c']);
         for (const bad of ['a', 7, null, { a: 1 }, true]) {
             assert.deepEqual(parseSetupActionFlags({ removeOrphans: true, confirmUids: bad }, null).confirmUids, [], JSON.stringify(bad));

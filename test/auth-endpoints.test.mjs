@@ -1245,7 +1245,7 @@ describe('every admin endpoint checks the token for REVOCATION, not merely for s
         const leaver = { uid: 'uid_leaver', email: 'x.gone@myb-roster.local', disabled: false };
         const { eps, authOps } = build({ tokenRevoked: true, existingUsers: [leaver] });
         const out = await call(eps.setupRosterAuth,
-            asAdmin({ removeOrphans: true, confirmOrphanRemoval: true }));
+            asAdmin({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: [leaver.uid] }));
 
         assert.equal(out.code, 401);
         assert.ok(!authOps.some((o) => o.op === 'updateUser' && o.patch && o.patch.disabled === true),
@@ -1273,7 +1273,6 @@ describe('resetMemberPassword does the whole job when it does proceed', () => {
             'nothing is changed on any other account');
         assert.ok(db._dump('passwordStatus')[MEMBER].resetAt,
             'stamped back to surname-default so the migration nudge returns');
-        assert.equal(out.body.stamped, true);
     });
 
     test('an account this server never stamped is TAKEN BACK — named, other sign-ins unlinked, signed out (v24.56)', async () => {
@@ -1345,7 +1344,6 @@ describe('resetMemberPassword does the whole job when it does proceed', () => {
         assert.ok(reset >= 0, 'the password was reset');
         assert.equal(stamps.length, 1);
         assert.ok(stamps[0].at <= reset, 'the stamp landed after the credential changed — a failure between them strands the reset');
-        assert.equal(out.body.stamped, true);
     });
 
     test('a stamp that cannot be written stops the reset — nothing changes, and the admin is told to try again', async () => {
@@ -1422,7 +1420,7 @@ describe('setupRosterAuth stamps claims from the SERVER roster, never the reques
     // This is the endpoint that makes accounts, stamps tiers and disables leavers; none of that is a GET's to do.
     test('a GET is refused with the admin\'s own token and provisions nobody — the same request as a POST does', async () => {
         const leaver = { uid: 'uid_leaver', email: 'x.gone@myb-roster.local', disabled: false };
-        const sweep = { removeOrphans: true, confirmOrphanRemoval: true };
+        const sweep = { removeOrphans: true, confirmOrphanRemoval: true, confirmUids: [leaver.uid] };
         const asGet = build({ existingUsers: [leaver] });
         const refused = await call(asGet.eps.setupRosterAuth, { ...asAdmin(sweep), method: 'GET', query: sweep });
         assert.equal(refused.code, 405);
@@ -1875,7 +1873,7 @@ describe('setupRosterAuth previews leavers before it disables them', () => {
         // up to an hour — on an account that has just been declared a leaver.
         const { eps, authOps } = build({ existingUsers: [leaver] });
         const out = await call(eps.setupRosterAuth,
-            asAdmin({ removeOrphans: true, confirmOrphanRemoval: true }));
+            asAdmin({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: [leaver.uid] }));
 
         assert.ok(out.body.disabled.some((l) => l.includes('x.gone')));
         assert.ok(authOps.some((o) => o.op === 'updateUser' && o.uid === leaver.uid && o.patch.disabled === true));
@@ -1888,7 +1886,7 @@ describe('setupRosterAuth previews leavers before it disables them', () => {
     // each report line could be deleted, or the best-effort sign-out made fatal, with every test green.
     test('a sign-out that fails still leaves the leaver disabled, reported as disabled, and off the broadcasts', async () => {
         const { eps, authOps, released } = build({ existingUsers: [leaver], authFail: { revokeRefreshTokens: 'unavailable' } });
-        const out = await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true }));
+        const out = await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: [leaver.uid] }));
         assert.ok(authOps.some((o) => o.op === 'revokeRefreshTokens' && o.uid === leaver.uid), 'premise: the sign-out was tried');
         assert.ok(out.body.disabled.some((l) => l.includes('x.gone')), JSON.stringify(out.body));
         assert.ok(!out.body.failed.some((l) => l.includes('x.gone')), 'the account IS disabled — it is not a failure');
@@ -1897,7 +1895,7 @@ describe('setupRosterAuth previews leavers before it disables them', () => {
 
     test('a leaver who could not be disabled is reported as failed — never as disabled', async () => {
         const { eps, released } = build({ existingUsers: [leaver], authFail: { updateUser: 'unavailable' } });
-        const out = await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true }));
+        const out = await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: [leaver.uid] }));
         assert.equal(out.code, 200);
         assert.ok(out.body.failed.some((l) => l.includes('x.gone')), `the admin is not told the leaver can still sign in: ${JSON.stringify(out.body)}`);
         assert.deepEqual(out.body.disabled, []);
@@ -1906,7 +1904,7 @@ describe('setupRosterAuth previews leavers before it disables them', () => {
 
     test('an account list that cannot be read disables nobody and SAYS the sweep failed — the accounts made before it are still reported', async () => {
         const { eps, authOps } = build({ existingUsers: [leaver], authFail: { listUsers: 'quota' } });
-        const out = await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true }));
+        const out = await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: [leaver.uid] }));
         assert.equal(out.code, 200, 'a 500 here would throw away the report of what WAS provisioned');
         assert.equal(out.body.orphanSweepFailed, true, 'without it the answer reads as "no leavers found"');
         assert.equal(out.body.created.length, expectedAccounts());
@@ -1919,7 +1917,7 @@ describe('setupRosterAuth previews leavers before it disables them', () => {
     // their phone after the account was disabled.
     test('with the confirm, the leaver\'s push records go too — and only theirs', async () => {
         const { eps, released } = build({ existingUsers: [leaver] });
-        await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true }));
+        await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: [leaver.uid] }));
         assert.deepEqual(released, [leaver.uid]);
     });
 
@@ -1946,7 +1944,7 @@ describe('setupRosterAuth previews leavers before it disables them', () => {
     test('a push clean-up that fails still reports the leaver as disabled', async () => {
         // The account IS disabled by then; the report says what happened to the account.
         const { eps } = build({ existingUsers: [leaver], releaseFail: 'firestore down' });
-        const out = await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true }));
+        const out = await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: [leaver.uid] }));
         assert.ok(out.body.disabled.some((l) => l.includes('x.gone')), JSON.stringify(out.body));
         assert.ok(!out.body.failed.some((l) => l.includes('x.gone')));
         assert.equal(out.body.leaverPushFailed, 1, 'and that their notifications were not stopped');
@@ -1955,7 +1953,7 @@ describe('setupRosterAuth previews leavers before it disables them', () => {
     test('a current member is never swept, even one whose account already existed', async () => {
         const existing = { uid: uidFor(MEMBER), email: emailFor(MEMBER), disabled: false };
         const { eps, authOps } = build({ existingUsers: [existing] });
-        await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true }));
+        await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: [existing.uid] }));
         assert.ok(!authOps.some((o) => o.op === 'updateUser' && o.uid === existing.uid && o.patch.disabled === true),
             'the active set is built from the members actually processed, not from the request');
     });
@@ -1970,7 +1968,7 @@ describe('setupRosterAuth previews leavers before it disables them', () => {
             rosterJson: { activeMembers: [ADMIN, MEMBER], roles: { admin: [ADMIN], manager: [MANAGER], designer: [] } },
             existingUsers: [managerAccount],
         });
-        const out = await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true }));
+        const out = await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: [managerAccount.uid] }));
         assert.equal(out.code, 200, JSON.stringify(out.body));
         assert.ok(!authOps.some((o) => o.uid === managerAccount.uid && o.op === 'updateUser' && o.patch && o.patch.disabled === true),
             'the manager was disabled as a leaver');
@@ -1984,7 +1982,7 @@ describe('setupRosterAuth previews leavers before it disables them', () => {
 // The confirm recomputed the leavers and disabled whatever it found, which may not be what the admin
 // read: a roster change deployed between the preview and the confirm made a colleague a "leaver" on a
 // button that never named them. The client now sends the previewed uids back; the sweep disables the
-// OVERLAP and names both kinds of difference. A confirm without them is a page cached from before.
+// OVERLAP and names both kinds of difference.
 describe('setupRosterAuth disables only the leavers the admin previewed', () => {
     const leaver = { uid: 'uid_leaver', email: 'x.gone@myb-roster.local', displayName: 'X. Gone', disabled: false };
     const newer  = { uid: 'uid_newer',  email: 'y.gone@myb-roster.local', displayName: 'Y. Gone', disabled: false };
@@ -2041,13 +2039,12 @@ describe('setupRosterAuth disables only the leavers the admin previewed', () => 
         assert.deepEqual(out.body.notPreviewed, ['X. Gone']);
     });
 
-    // FOR A CLIENT OLDER THAN THIS RELEASE ONLY: Functions and Hosting deploy in parallel, and an
-    // Operations page cached from before sends no list. It keeps the behaviour it was built against.
-    test('a confirm WITHOUT the list still disables every leaver found, and answers as it did', async () => {
+    // Kept until 24 Dec 2026 for a page cached from before the list existed: it disabled every leaver found, unread.
+    test('a confirm WITHOUT the list disables nobody, and names who it left', async () => {
         const { eps, authOps } = build({ existingUsers: [leaver, newer] });
         const out = await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true }));
-        assert.deepEqual(disabledUids(authOps).sort(), [leaver.uid, newer.uid].sort());
-        assert.ok(!('confirmSkipped' in out.body) && !('notPreviewed' in out.body), JSON.stringify(out.body));
+        assert.deepEqual(disabledUids(authOps), []);
+        assert.deepEqual(out.body.notPreviewed, ['X. Gone', 'Y. Gone']);
     });
 });
 
@@ -2108,7 +2105,7 @@ describe('setupRosterAuth releases the push records of leavers already disabled'
     test('a release that fails costs nothing else — the sweep goes on and reports as usual', async () => {
         const leaver = { uid: 'uid_leaver', email: 'y.gone@myb-roster.local', disabled: false };
         const { eps } = build({ existingUsers: [gone, leaver], releaseFail: 'firestore down' });
-        const out = await call(eps.setupRosterAuth, confirmed());
+        const out = await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: [leaver.uid] }));
         assert.equal(out.code, 200);
         assert.ok(!out.body.orphanSweepFailed, JSON.stringify(out.body));
         assert.ok(out.body.disabled.some((l) => l.includes('y.gone')), 'the enabled leaver was still disabled');
@@ -2185,7 +2182,7 @@ describe('setupRosterAuth refuses a server roster it cannot trust', () => {
             rosterJson: { ...HEALTHY, activeMembers: [] }, existingUsers: [leaver],
         });
         const out = await call(eps.setupRosterAuth,
-            asAdmin({ removeOrphans: true, confirmOrphanRemoval: true }));
+            asAdmin({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: [leaver.uid] }));
 
         assert.equal(out.code, 500);
         assert.ok(!authOps.some((o) => o.op === 'updateUser' && o.patch && o.patch.disabled === true),
@@ -2753,7 +2750,7 @@ describe('resetMemberPassword for a lost or stolen phone', () => {
     test('the answer says what happened', async () => {
         const { eps } = build();
         const out = await call(eps.resetMemberPassword, lost());
-        assert.deepEqual(out.body, { ok: true, member: MEMBER, revoked: true, stamped: true, notified: false,
+        assert.deepEqual(out.body, { ok: true, member: MEMBER, revoked: true, notified: false,
             lostDevice: true, pushReleased: 1 });
     });
 
@@ -2792,7 +2789,7 @@ describe('resetMemberPassword for a lost or stolen phone', () => {
         const out = await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
         assert.deepEqual(sends.map((s) => s.uids), [[memberUid]]);
         assert.deepEqual(released, []);
-        assert.deepEqual(out.body, { ok: true, member: MEMBER, revoked: true, stamped: true, notified: true });
+        assert.deepEqual(out.body, { ok: true, member: MEMBER, revoked: true, notified: true });
     });
 });
 

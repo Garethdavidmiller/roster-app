@@ -179,7 +179,7 @@ import { NAV_PAGES, pageName } from '../nav-destinations.js';
 import { OTHER_FLAVOURS } from '../other-day.js';
 import { buildRosterMembers } from './generate-roster-members.mjs';
 import { guideIndexSource } from './generate-guide-index.mjs';
-import { INDEX, diskOf, planFileIndex } from './generate-file-index.mjs';
+import { INDEX, diskOf, planFileIndex, untrackedModules } from './generate-file-index.mjs';
 import { SHARD_WEIGHTS, LANE_JOBS, laneFor } from './ci-shards.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -1031,4 +1031,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
         written.push(`  ${file}  (${copy})`);
     }
     console.log(written.length ? `Written:\n${written.join('\n')}` : 'Every generated copy is already current.');
+    const loose = untrackedModules(ROOT);
+    if (loose.length) console.log(`Not in the file index, because git does not track them yet: ${loose.join(', ')}. Run git add, then this again.`);
 }

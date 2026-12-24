@@ -18,10 +18,10 @@
 
 import { getBaseShift } from './roster-data.js';
 import { isSunday, parseISODate } from './date-format.js';
-import { isChristmasClosureDate } from './christmas-leave.js';
+import { isChristmasClosureDate, isChristmasWorkRecord } from './christmas-leave.js';
 import { isRestShift, isContractedWorkOverride, contractEvidence, nextReplacedType, isBeforeMemberStart,
          isOverrideDisplaySuppressed, isChristmasOrBoxingDay } from './override-utils.js';
-import { isWorkingDate, lowersAllowance } from './al-entitlement.js';
+import { isWorkingDate } from './al-entitlement.js';
 
 /**
  * The dates in a booking that need the swap question, ascending.
@@ -103,8 +103,8 @@ const ABSENT = { type: 'sick', value: 'SICK' };
  * The days of an ABSENCE range where the absence would HIDE what the day holds, left as they are. The Calendar hides a
  * rest-day absence unless it replaced contracted work (`isOverrideDisplaySuppressed`), so it would replace a visible
  * RDW or free leave with a record nobody sees. The card names each (`projectAbsenceRange`).
- * STILL WRITTEN: work that earned a day in lieu (a worked Boxing Day), which the absence takes back
- * (`lowersAllowance`). A rest day already holding a hidden absence is not left out (nothing shows either way).
+ * STILL WRITTEN: work on Christmas Day or Boxing Day, whoever it is for: the day goes back to leave or rest
+ * (`isChristmasWorkRecord`). A rest day already holding a hidden absence is not left out (nothing shows either way).
  * @param {{ dates: string[], memberObj: any, ovByDate?: Map<string, any>|null }} args
  * @returns {string[]} the dates, in the order given
  */
@@ -113,12 +113,11 @@ export function absenceHiddenDates({ dates, memberObj, ovByDate = null }) {
     return dates.filter(d => {
         if (isSunday(d) || isBeforeMemberStart(memberObj, parseISODate(d))) return false;
         const existing = ovByDate && typeof ovByDate.get === 'function' ? ovByDate.get(d) : null;
-        if (!existing || !isWorkingDate(memberObj, d, ovByDate)) return false;
+        if (!existing || !isWorkingDate(memberObj, d, ovByDate) || isChristmasWorkRecord(d, existing)) return false;
         const base = getBaseShift(memberObj, parseISODate(d));
         const absence = { type: ABSENT.type, replacedType: nextReplacedType(existing, ABSENT.type) };
         const xmas = isChristmasOrBoxingDay(d);
-        return isOverrideDisplaySuppressed(absence, base, false, xmas) && !isOverrideDisplaySuppressed(existing, base, false, xmas)
-            && !lowersAllowance(memberObj, d, ovByDate, ABSENT);
+        return isOverrideDisplaySuppressed(absence, base, false, xmas) && !isOverrideDisplaySuppressed(existing, base, false, xmas);
     });
 }
 

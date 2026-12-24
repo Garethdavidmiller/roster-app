@@ -76,6 +76,35 @@ test('every exported endpoint is a defined function value, not undefined wiring'
     }
 });
 
+// ── WHAT STARTS EACH FUNCTION, AND HOW MANY RUN AT ONCE (audit, 24 Dec 2026) ────────────────────
+// The handler tests call `.run()`, so none of them sees these options: a schedule set to once a year, or a document
+// path with a letter missing, left every lane green while colleagues got no reminder and no Huddle notification.
+// `maxInstances: 1` stops two Error Log checks overlapping;
+const STARTED_BY = {
+    sendPayReminderNotification: { schedule: '0 8 * * *', timeZone: 'Europe/London' },
+    sendErrorLogNotification:    { schedule: '*/15 * * * *', timeZone: 'Europe/London', maxInstances: 1 },
+    onHuddleCreated:     { document: 'huddles/{date}' },
+    onCircularCreated:   { document: 'circulars/{date}' },
+    onNewsletterCreated: { document: 'newsletters/{date}' },
+    ingestHuddle:   { memory: 512, concurrency: 1 },
+    parseRosterPDF: { memory: 512, concurrency: 1 },
+    requestPasswordReset: { maxInstances: 3 },
+};
+
+test('each function is started, and limited, as it was designed to be', () => {
+    const index = require('./functions/index.js');
+    /** A limit left to the platform is not a number (the SDK holds a reset marker). @param {any} v */
+    const set = (v) => (typeof v === 'number' ? v : undefined);
+    for (const name of DEPLOY_SURFACE) {
+        const e = index[name].__endpoint;
+        const got = { schedule: e.scheduleTrigger?.schedule, timeZone: e.scheduleTrigger?.timeZone,
+            document: e.eventTrigger?.eventFilterPathPatterns?.document,
+            memory: set(e.availableMemoryMb), concurrency: set(e.concurrency), maxInstances: set(e.maxInstances) };
+        assert.deepEqual(Object.fromEntries(Object.entries(got).filter(([, v]) => v !== undefined)),
+            /** @type {any} */ (STARTED_BY)[name] ?? {}, `${name}: how it is started, or limited, changed`);
+    }
+});
+
 // ── EVERY HANDLER THAT CAN PUSH DECLARES THE VAPID SECRET (Sep 2026 review) ─────────────────────
 //
 // A Cloud Function only sees a Secret Manager value if the secret is in its own `secrets` option;

@@ -9,6 +9,7 @@
  */
 
 import { storedCount } from './usage-stats.js';
+import { NAV_INFORMATION } from './nav-destinations.js';
 
 /**
  * Bucket a duration in milliseconds, fast→slow: `lt500ms`, `500ms-1s`, `1-3s`, `3-8s`, `over8s` (ids are
@@ -419,12 +420,8 @@ export function summariseLeftBeforeReady(samples) {
     };
 }
 
-/** In the drawer's order and words. Their ids are the sample's page slot. */
-export const DOC_KINDS = /** @type {const} */ ([
-    { kind: 'huddle',     label: 'Daily Huddle' },
-    { kind: 'circular',   label: 'Weekly Retail Circular' },
-    { kind: 'newsletter', label: 'Marylebone Newsletter' },
-]);
+/** The drawer's own documents, in its order. Their ids are the sample's page slot. */
+export const DOC_KINDS = NAV_INFORMATION.map(d => ({ kind: d.id, label: d.label }));
 
 /**
  * DOCUMENT OPENS — each document's time from the tap until it was on screen (or its "Open" button ready), as a band

@@ -16,6 +16,8 @@
  *    glossary.test.mjs.
  */
 
+import { COVER_WEEK_WORDS } from './shift-words.js';
+
 /**
  * @typedef {{ term: string, full?: string, group: string, icon: string, line: string, match?: ReadonlyArray<RegExp> }} GlossaryEntry
  *   match — how the word is written where it is used, for `mentionsGlossaryTerm`; none for a word that is not looked for
@@ -85,7 +87,7 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
     // newlink-tips.js's own definition.
     { group: 'Grades and rosters', term: 'Link', icon: '\ud83d\udd01', line: 'The set of weeks everyone on a roster works through in turn, one week each, then on to the next.', match: [/\b(?:the|today[’']s) (?:new )?link\b/i] },
     // newlink-tips.js's "The weeks" panel.
-    { group: 'Grades and rosters', term: 'Cover week', icon: '\ud83e\udd1d', line: 'A Spare week: four shifts between Monday and Saturday, set nearer the time, to cover leave and absence.', match: [/\bcover weeks?\b/i] },
+    { group: 'Grades and rosters', term: 'Cover week', icon: '\ud83e\udd1d', line: `A Spare week: ${COVER_WEEK_WORDS}`, match: [/\bcover weeks?\b/i] },
     // fip-guide.html's opening line.
     { group: 'Travel', term: 'FIP', icon: '\ud83c\udf0d', line: 'Your European rail travel benefit as railway staff: discounted or free travel on most European national rail networks.', match: [/\bFIP\b/] },
 ]).map(e => Object.freeze(e)));
