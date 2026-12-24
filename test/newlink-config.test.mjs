@@ -17,7 +17,7 @@ import { repoFiles } from '../scripts/repo-files.mjs';
 import { PACK } from '../newlink-data.js';
 import { canOpenOutside } from '../pdf-viewer-core.js';
 import * as config from '../newlink-config.js';
-import { CHOSEN, STARTS, START_DAY, START_DAY_CONFIRMED, startQualifier, TIMETABLE_STARTS, CONTACT, CONTACT_ROLE, AUDIENCE, audienceNames, PACK_BASE, chosenProposal } from '../newlink-config.js';
+import { CHOSEN, STARTS, START_DAY, START_DAY_CONFIRMED, startQualifier, TIMETABLE_STARTS, CONTACT, CONTACT_ROLE, AUDIENCE, audienceNames, PACK_BASE, FILM, chosenProposal } from '../newlink-config.js';
 import { startsWords, designName } from '../newlink-render.js';
 import { PROPOSALS } from '../newlink-proposals.js';
 import { PAGE_POLICIES, requirePage, canOpenNewlink, rolesFor } from '../auth-policy.js';
@@ -141,6 +141,20 @@ test('newlink-pack/ is the pack and nothing else, each file byte-for-byte its or
         assert.ok(copy.equals(readFileSync(new URL(`docs/links-26/${f.path}`, REPO_ROOT_URL))),
             `newlink-pack/${f.path} differs from docs/links-26/${f.path}: copy the new one across`);
     }
+});
+
+test('the film: about the chosen design, its files served, its parts where its captions say, its voice credited', () => {
+    assert.equal(FILM.design, CHOSEN, 'another design is chosen: the film speaks of the old one, so the page hides it');
+    const at = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL));
+    const film = at(`newlink-pack/${FILM.file}`), html = at('newlink.html').toString();
+    // Its index comes first, or a phone downloads all of it before the first picture.
+    assert.ok(film.indexOf('moov') > 0 && film.indexOf('moov') < film.indexOf('mdat'), 'not saved for streaming (ffmpeg -movflags +faststart)');
+    assert.ok(html.includes(`13&nbsp;MB`) && Math.round(film.length / 1e6) === 13, 'the size the button says');
+    const cues = [...at(`newlink-pack/${FILM.captions}`).toString().matchAll(/^(\d\d):(\d\d):(\d\d\.\d+) -->/gm)].map(m => +m[1] * 3600 + +m[2] * 60 + +m[3]);
+    assert.ok(cues.length > 20);
+    for (const p of FILM.parts) assert.ok(cues.some(c => c >= p.at && c - p.at < 1.3), `${p.label}: no words begin just after ${p.at}s`);
+    assert.match(at('newlink-pack/CREDITS.md').toString(), /VCTK Corpus, University of Edinburgh/);
+    assert.match(at('newlink-tips.js').toString(), /VCTK Corpus<\/a>, University of Edinburgh/, 'the licence asks for the credit where the film is shown');
 });
 
 test('the new link starts on the pack\'s day — not with the timetable, which changes in December', () => {

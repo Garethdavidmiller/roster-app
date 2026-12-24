@@ -1,8 +1,8 @@
 # Satin — the design language
 
 Satin is the app's design. This file is its rules; where `.claude/rules/css-tokens.md` describes a base recipe that
-Satin overrides, this file wins. It says what is true **now**. Why a rule came about, what was tried first and the
-owner's words are in git history (`docs/archive/README.md`). **This is Satin 1.1** (owner, 22 Dec
+Satin overrides, this file wins. It says what is true **now**. Why a rule came about and what was tried first
+are in git history (`docs/archive/README.md`). **This is Satin 1.1** (owner, 22 Dec
 2026): 1.0's parts, colours and shapes, and one rule it never had — what is seen first (§1).
 
 **What comes first** (owner, 21 Dec 2026). When two rules pull in different directions, the screen that is **cleaner,
@@ -884,6 +884,7 @@ Admin's recipe whole (§6.2); its own rules are in `newlink.css`. **Approved by 
 
 | Part | Satin |
 |---|---|
+| The film (owner, 24 Dec 2026) | **leads**, its parts **stops on a line**, filled once reached. Here alone: ask before another |
 | The note at the top (when it starts) | a **breath of navy** — what the page is |
 | What the link is | **three count tiles** in a row: the figure at 24px over its words; cover weeks in Spare's purple |
 | What changes | **rows, not sentences**: the thing on the left, `today → new` on the right, today quiet and the new figure bold in its card's ink, what can undo it a quiet line beneath. Better is a **green** quiet tint, harder an **orange** one (a cost is to be weighed, not a plain fact), the same a breath of navy. A gain never stands without its cost beside it |

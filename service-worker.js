@@ -507,6 +507,7 @@ const FONT_ASSETS = [
 // A notice's photo goes when its notice does; sw-asset-check fails on a listed file that has gone, and on a page
 // showing an unlisted one.
 const IMAGE_ASSETS = [
+    "./images/newlink-film.webp",
     "./images/notices/balcombe-street-full.webp",
     "./images/notices/great-central-1961.webp",
     "./images/notices/boston-place-2011.webp",

@@ -42,6 +42,10 @@ serves nothing under `docs/`), and `newlink-config.test.mjs` fails while any cop
 copied into `newlink-pack/` too** (`git add -f`: PDFs are git-ignored), then bumped and released. It also fails on any
 other tracked PDF outside `docs/`, because Firebase deploys PDFs.
 
+**The film leads the page** (`FILM`, `newlink-config.js`): `Balanced-V6-film.mp4` and its captions, in `newlink-pack/` and in the
+Linksdesigner repository's `links/cea-26/film/`, so a new cut goes to both. It says only "January 2027" for the start, and its voice
+needs the credit in `newlink-pack/CREDITS.md`, which the page's `?` panel also gives. The page hides it if another design is chosen.
+
 ## When the new link starts — bringing it into the roster
 
 **Never edit `weeklyRoster` in place, and never change `MAIN_ROSTER_WEEKS` or `MAIN_ROSTER_REFERENCE_DATE`.** A pattern has

@@ -384,7 +384,7 @@ test.describe('Windows High Contrast — a filled button keeps its shape', () =>
         await page.goto('/newlink.html');
         await expectForced(page);
 
-        await page.locator('#nlPackList a.nl-file').last().click();
+        await page.locator('#nlPackList a.nl-file[data-file]').last().click();
         const pageRetry = page.locator('.pdf-viewer-page-retry').first();
         await expect(pageRetry).toBeVisible({ timeout: 20_000 });
         await stillPage(page);
@@ -395,7 +395,7 @@ test.describe('Windows High Contrast — a filled button keeps its shape', () =>
         await page.locator('#pdfViewerClose').click();
         await expect(page.locator('#pdfViewer')).not.toHaveClass(/\bvisible\b/);
         offline = true;
-        await page.locator('#nlPackList a.nl-file').first().click();
+        await page.locator('#nlPackList a.nl-file[data-file]').first().click();
         const fileRetry = page.locator('#pdfViewerRetry');
         await expect(fileRetry).toBeVisible({ timeout: 20_000 });
         await stillPage(page);
