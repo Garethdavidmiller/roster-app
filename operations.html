@@ -44,17 +44,9 @@
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
     <!-- Cloud Functions origin — Operations calls parseRosterPDF / setupRosterAuth (admin-only). -->
     <link rel="preconnect" href="https://europe-west2-myb-roster.cloudfunctions.net" crossorigin>
-    <!-- ── The Firebase SDK, fetched from the moment the HTML is parsed (v21.76) ──────────────
-         ES modules are discovered in a WATERFALL: the browser parses a file, THEN fetches its
-         imports. The SDK sits five levels down (boot → app → … → firebase-client → gstatic), so
-         without this hint it does not START downloading for 1.4-2.4s — measured on this page and
-         the three others that lacked it, against ~85ms on the pages that carry the hints. Nothing
-         on the page can finish before the SDK does, so DOMContentLoaded moves with it, one for one.
-         The preconnects above only warm DNS/TLS; the connection then sits idle waiting to be told
-         what to ask for. Deliberately the SDK modules and NOT this page's local graph: when this was
-         decided, the local list was one hand-maintained entry per module, for a further 60ms measured
-         (it would be generated now — `preloads` in scripts/app-pages.mjs). modulepreload only fetches
-         and compiles — execution order is unchanged. The tags are written by npm run generate:copies. -->
+    <!-- The Firebase SDK, fetched from the moment the HTML is parsed: it sits five imports down, so without these it
+         does not start downloading for 1.4 to 2.4 seconds, and nothing on the page can finish before it. The preconnects
+         above only warm the connection. Execution order is unchanged. -->
     <!-- GENERATED module preloads: npm run generate:copies writes every line down to the END marker, from firebase-client.js and this page's imports. Never edit them by hand. -->
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js" crossorigin>
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js" crossorigin>
@@ -103,19 +95,15 @@
     </div>
 </div>
 
-<!-- Boot placeholder (v20.80). `.container` and the header are `display:none` until
-     `body.auth-ready` — so until the module graph has loaded and run, this page is a blank
-     navy screen with nothing on it at all, not even the burger. Measured at 622ms locally on a
-     fast disk with no network; on a phone it is seconds. A sibling of `.container`, so it is
-     visible in exactly the window `.container` is not. Removed by CSS the moment `auth-ready`
-     lands — no JS, so it cannot be left behind by a coordinator that failed. -->
+<!-- What shows until the page's code has run: `.container` and the header are `display:none` until `body.auth-ready`.
+     Its sibling, and hidden by CSS alone when that lands, so a coordinator that failed cannot leave it behind. -->
 <div id="bootPlaceholder" class="boot-placeholder" role="status">
     <span class="boot-spinner" aria-hidden="true"></span>
     <span class="boot-placeholder-text">Loading…</span>
 </div>
 
-<!-- The header is <main>'s sibling, never inside it: inside, it is not the page's banner landmark
-     (whole-app check, Nov 2026). Its band, its gap and its hide until sign-in are operations.css's. -->
+<!-- The header is <main>'s sibling, never inside it: inside, it is not the page's banner landmark. Its band, its gap
+     and its hide until sign-in are operations.css's. -->
 <header class="app-header">
     <button type="button" class="btn-burger" id="navMenuBtn"
             aria-label="Open navigation menu" aria-expanded="false">☰</button>
@@ -129,11 +117,8 @@
     <!-- THE PAGE'S HEAD (Satin): its tile, its name and its line. -->
     <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="ops">🔧</span><h2 class="sp-door-title">Operations</h2><div class="sp-door-line">The admin’s&nbsp;tools.</div></div>
 
-    <!-- Needs attention (v22.03) — an INDEX of exceptional card states, rendered by
-         operations-attention.js from what the cards themselves report. Hidden (absent, not empty)
-         until every item has answered; once each has reported zero it shows one line,
-         "Nothing needs your attention" (allClear). The shared STATUS STRIP (shared.css), as Settings'
-         summary is: green when clear, amber with the pills when not. role=status so an item appearing is announced. -->
+    <!-- Needs attention: an INDEX of what the cards themselves report (operations-attention.js). Absent until every item
+         has answered. role=status, so an item appearing is announced. -->
     <section class="attn-strip status-strip" id="attentionStrip" role="status" hidden></section>
 
     <!-- Desktop column wrappers (like admin.html): the narrow left column holds the
@@ -146,12 +131,8 @@
     <div class="card" id="huddleUploadCard">
         <div class="card-header card-header-toggle" id="huddleToggleHeader">
             <div>
-                <!-- The three upload subtitles each named their document THREE times (v21.72) — the
-                     card title above, the "Upload the X" opener, and the nav path — and two of them
-                     said "PDF or Word" while this one said "PDF or Word doc". The opener went: the
-                     title is a centimetre above it and the button below reads Upload. What is left
-                     is the two facts an admin does not already have: the file types, and where
-                     staff will read it. -->
+                <!-- The three upload hints say only what the title above and the button below do not: the file types, and
+                     where staff read it. -->
                 <h2 aria-level="3"><span aria-hidden="true">📋</span> Daily Huddle</h2>
                 <div class="sp-hintline"><span class="card-year-chip ops-status-chip" id="huddleDateChip"></span><span class="hint">PDF or Word — staff open the latest from <span class="nav-path">☰ → Daily Huddle</span></span></div>
             </div>
@@ -342,10 +323,8 @@
     </div>
 
     <!-- ==================== ANNUAL LEAVE SHEET ==================== -->
-    <!-- Phases 1 and 2b of the annual leave uploader (docs/DECISIONS.md → The annual leave uploader): a leave file a session
-         made from the clerks' workbook, set beside the app's own records, and a Save that adds the leave
-         the app is missing, and removes leave the sheet lacks, for the people the admin confirms. The card's module is
-         operations-al-sheet.js, the Save's operations-al-save.js and their sentences al-leave-words.js. -->
+    <!-- docs/DECISIONS.md → The annual leave uploader. The card is operations-al-sheet.js, the Save operations-al-save.js
+         and their sentences al-leave-words.js. -->
     <div class="card" id="alSheetCard">
         <div class="card-header card-header-toggle" id="alSheetToggleHeader">
             <div>
@@ -499,11 +478,6 @@
         <div class="card-header card-header-toggle" id="usageToggleHeader">
             <div>
                 <h2 aria-level="3"><span aria-hidden="true">📊</span> Usage</h2>
-                <!-- "how many accounts are active" was the same over-claim as the section label
-                     below it (v20.08, external review P2): the upper block counts a member on a
-                     device, not an account. Fixing the label and leaving the card's own subtitle
-                     saying "accounts" would have left the contradiction in the more prominent of the
-                     two. -->
                 <div class="sp-hintline"><span class="card-year-chip ops-status-chip" id="usageStatusChip"></span><span class="hint">Anonymous: how many people use the app, and which pages get opened</span></div>
             </div>
             <div class="card-header-actions">
