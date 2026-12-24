@@ -1004,6 +1004,11 @@ export function buildCopies(read) {
             out.set(file, { copies: [...(out.get(file)?.copies ?? []), copy], content });
         }
     }
+    // Two branches that each added a module conflict in FILE_INDEX.md: written round its markers, they went into the commit unseen.
+    for (const [file, { content }] of out) {
+        const at = content.split('\n').findIndex(l => l.startsWith('<<<<<<< '));
+        if (at >= 0) throw new Error(`${file}: line ${at + 1} is an unfinished merge. Keep what each side needs, take the <<<<<<<, ======= and >>>>>>> lines out, then run this again`);
+    }
     return [...out].map(([file, { copies, content }]) => ({ copy: copies.join(' + '), file, content }));
 }
 
@@ -1023,6 +1028,10 @@ export function firstDifference(have, want) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+    if (process.argv.length > 2) {   // `--check` is another script's word: taken in silence here, it wrote the files it was asked only to check
+        console.error(`generate-copies takes no arguments (it was given ${process.argv.slice(2).join(' ')}): it WRITES every generated copy. To check them, run test/generated-copies.test.mjs.`);
+        process.exit(2);
+    }
     const read = (/** @type {string} */ p) => readFileSync(join(ROOT, p), 'utf8');
     const written = [];
     for (const { copy, file, content } of buildCopies(read)) {

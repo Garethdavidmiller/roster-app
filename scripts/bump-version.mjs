@@ -196,7 +196,9 @@ if (read.some(loc => loc.merged.conflicted)) {
     console.log('\nThe version conflict blocks were resolved; every line git merged cleanly is as it was.');
     if (read.some(loc => loc.merged.generated)) {
         const generator = join(ROOT, 'scripts', 'generate-copies.mjs');
-        if (existsSync(generator)) execFileSync(process.execPath, [generator], { cwd: ROOT, stdio: 'inherit' });
+        if (existsSync(generator)) try { execFileSync(process.execPath, [generator], { cwd: ROOT, stdio: 'inherit' }); } catch {
+            console.log('  The generated copies are NOT up to date: put right the file named above, then run npm run generate:copies.');
+        }
         else console.log('  Generated lines were in dispute: run npm run generate:copies.');
     }
     console.log('  Check git diff, then git add roster-data.js service-worker.js and finish the merge.');

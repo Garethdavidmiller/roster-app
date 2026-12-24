@@ -18,9 +18,11 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { repoFiles } from '../scripts/repo-files.mjs';
 import { buildCopies, COPIES, firstDifference } from '../scripts/generate-copies.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -46,3 +48,19 @@ for (const { copy, file, content } of built) {
     });
 }
 
+test('a merge left unfinished in a file it owns is refused, by file and line, never written round', () => {
+    const torn = (/** @type {string} */ f) => (f === 'docs/FILE_INDEX.md' ? read(f).replace(/^├── overlay\.js .*$/m, m => `<<<<<<< HEAD\n${m}\n=======\n>>>>>>> origin/main`) : read(f));
+    assert.throws(() => buildCopies(torn), /^Error: docs\/FILE_INDEX\.md: line \d+ is an unfinished merge/);
+});
+
+test('no committed file holds a merge conflict\'s markers', () => {
+    const files = repoFiles(ROOT).filter(f => /\.(?:m?js|css|html|md|json|ya?ml|rules|sh|ts)$/.test(f));
+    assert.ok(files.length > 900, `only ${files.length} files read`);
+    assert.deepEqual(files.filter(f => /^(?:<{7}|>{7}) /m.test(read(f))), []);
+});
+
+test('asked to check, it says it writes, and writes nothing', () => {
+    const r = spawnSync(process.execPath, [join(ROOT, 'scripts/generate-copies.mjs'), '--check'], { encoding: 'utf8' });
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /takes no arguments/);
+});
