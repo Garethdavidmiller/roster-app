@@ -364,6 +364,13 @@ describe('rule 7 — the box reports what it held, with its selection, before ea
         put(b, '1');
         assert.equal(b.value, '21:30');
     });
+
+    it('…and with the zero the box supplies: a 3 typed into the middle of 60 leaves the caret after the 3 of 06:30', () => {
+        const b = box(); typeIn(b, '60');
+        b.setSelectionRange(1, 1); put(b, '3');
+        assert.equal(b.value, '06:30');
+        assert.equal(b.selectionStart, 4, 'between the 3 just typed and the 0 after it');
+    });
 });
 
 // ── ONE ANSWER WHEN A BOX IS LEFT (external review of v26.87) ────────────────────────────────────
