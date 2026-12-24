@@ -262,6 +262,7 @@ describe('periodPaidInMonth — the payslip a month on the Calendar means', () =
         const july = periods.filter((/** @type {any} */ p) => p.payday.getFullYear() === 2026 && p.payday.getMonth() === 6).map(paidOn);
         assert.deepEqual(july, ['2026-7-3', '2026-7-31'], 'premise: July 2026 has two paydays');
         assert.equal(paidOn(periodPaidInMonth(periods, 2026, 7, new Date(2026, 6, 1, 9))), '2026-7-3', 'both to come: the first');
+        assert.equal(paidOn(periodPaidInMonth(periods, 2026, 7, new Date(2026, 5, 10, 9))), '2026-7-3', 'and the first when the month itself is still ahead');
         assert.equal(paidOn(periodPaidInMonth(periods, 2026, 7, new Date(2026, 6, 3, 13))), '2026-7-31', 'the 3rd paid at noon: the next');
         assert.equal(paidOn(periodPaidInMonth(periods, 2026, 7, new Date(2026, 6, 10, 9))), '2026-7-31');
         assert.equal(paidOn(periodPaidInMonth(periods, 2026, 7, new Date(2026, 10, 10, 9))), '2026-7-31', 'both paid: the later');
@@ -654,6 +655,12 @@ describe('taxYearTabTarget — a tax-year tab keeps your place', () => {
         sel.value = String(paidOn(2026, 1, 16));
         jumpToTaxYear(0, () => calls++);
         assert.equal(calls, 1, 'tapping the year on screen recalculates nothing');
+        // The tab of the year we are in opens TODAY'S payslip, whatever place the one on screen has in its own year.
+        const today = todaysVisiblePeriodNum(), years = PC_CONFIG.TAX_YEARS, holds = years.findIndex(y => today - 48 >= y.first && today - 48 <= y.last);
+        sel.value = String(48 + (today - 48 === years[holds].first ? years[0].last : years[0].first));
+        for (const o of sel.options) o.selected = false;
+        jumpToTaxYear(holds, () => calls++);
+        assert.equal(sel.options.find(o => o.selected)?.value, String(today));
     });
 });
 
