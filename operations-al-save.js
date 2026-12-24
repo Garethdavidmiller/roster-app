@@ -61,7 +61,7 @@
  * the page asks before it is left while any are unsaved (`alSheetUnsaved`, operations-al-sheet.js).
  */
 import { planPerson, saveTotals, recordsAfter, saveRefusal, parseDayKey, isAbsenceQuestion, isShiftQuestion,
-    isReplacedQuestion, questionKinds, carryAnswers, januaryDays, ANSWERS_BY_KIND } from './al-leave-plan.js';
+    isReplacedQuestion, questionKinds, carryAnswers, januaryDays, ANSWERS_BY_KIND, WRITING_ANSWERS } from './al-leave-plan.js';
 import { judgeUploads, logLists, logFields, landedWrites, changedDays, logCounts, landedAllowances, oldestKeptLogYear } from './al-leave-log.js';
 import { readAllowanceRows } from './al-allowance-read.js';
 import { withStoredAllowance } from './al-allowance-figures.js';
@@ -111,13 +111,11 @@ let _seq = 0;
 export const alSaveWorking = () => _working;
 /** Sheet states with nothing left to add, so none of their January days is chosen here (`januaryFold`). */
 const JANUARY_SETTLED = Object.freeze(['match', 'carried', 'other-year', 'sunday']);
-/** The answers that make a Save write (header). */
-const WRITING_ANSWERS = new Set(['swapped', 'leave', 'remove']);
 /**
  * An answer that writes, and is still valid for the question it was given for.
  * @param {string} name @param {string} date @param {string} v
  */
-const writesStill = (name, date, v) => WRITING_ANSWERS.has(v)
+const writesStill = (name, date, v) => WRITING_ANSWERS.includes(v)
     && ((/** @type {Record<string, readonly string[]>} */ (ANSWERS_BY_KIND))[(_memory.kinds.get(name)?.get(date) ?? '').split('|')[0]] ?? []).includes(v);
 /** True while a Save or an Undo runs, or a tick or a still-valid answer that writes is unsaved (header). */
 export const alSaveUnsaved = () => _working || _memory.ticks.size > 0 || [..._memory.years.values()].some(m => m.size > 0)
@@ -255,8 +253,12 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         return { would, words: confirmWords({ name, add: would.writes.length - swap - remove, swap, remove, overAbsence, overShift, overSwap,
             allowance: would.allowance, fromLast: january ? { days: january, year: file.year - 1 } : null }), after: afterWords(a), still: left.length ? stillDiffersWords(left) : '' };
     };
-    /** @param {ReturnType<typeof boxOf>} box */
-    const boxSays = box => (box ? JSON.stringify([box.words, box.after, box.still,
+    /**
+     * What a tick was given for: change any of it and the tick goes. What last year has LEFT is part of it, or a day kept on
+     * last year's allowance would still be saved after somebody else had used that allowance up.
+     * @param {string} name @param {ReturnType<typeof boxOf>} box
+     */
+    const boxSays = (name, box) => (box ? JSON.stringify([box.words, box.after, box.still, januaryOf(name)?.left ?? null,
         box.would.writes.map(w => [w.kind, w.date, w.fixedId, w.replaces.map(r => r.id), w.fields?.leaveYear ?? null]), box.would.allowance]) : null);
 
     // What this check takes from the memory (header). What it does not ask, it does not keep.
@@ -275,7 +277,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     /** @type {Map<string, string>} */ const ticks = refusal ? new Map(_memory.ticks) : new Map();
     if (!refusal) {
         for (const [name, said] of _memory.ticks) {
-            const now = people.has(name) ? boxSays(boxOf(name)) : null;
+            const now = people.has(name) ? boxSays(name, boxOf(name)) : null;
             if (now !== null && now === said) { confirmed.add(name); ticks.set(name, said); }
         }
     }
@@ -477,7 +479,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                 if (at < 0) words.textContent = said.words;
                 else words.replaceChildren(said.words.slice(0, at), el('span', 'al-sheet-whole', p.name), said.words.slice(at + p.name.length));
                 box.checked = confirmed.has(p.name);
-                if (confirmed.has(p.name)) ticks.set(p.name, /** @type {string} */ (boxSays(said))); else ticks.delete(p.name);
+                if (confirmed.has(p.name)) ticks.set(p.name, /** @type {string} */ (boxSays(p.name, said))); else ticks.delete(p.name);
                 after.textContent = said.after;
                 still.textContent = said.still;
                 still.hidden = !said.still;

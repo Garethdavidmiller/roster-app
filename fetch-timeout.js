@@ -4,7 +4,7 @@
  * REST calls firebase-client.js makes itself.
  *
  * Owns: `fetchWithTimeout` and the rule for choosing a budget; `fetchBytesWhileArriving` (a download bounded by a
- * STALL, not a total — pdf-viewer.js); `serverRefusal`, reading what a refusing endpoint said. Does NOT own what a
+ * STALL, not a total — pdf-viewer.js); `serverError`, `serverAnswer` and `serverRefusal`, what an answering endpoint said. Does NOT own what a
  * caller SAYS when the bound fires — see the warning below.
  *
  * ── WHY ──
@@ -170,7 +170,21 @@ export function isFetchTimeout(/** @type {unknown} */ err) {
 }
 
 /**
- * The server's REFUSAL inside an error a Cloud Function caller threw (`Server responded <status>: <body>`), or null.
+ * The error a Cloud Function caller throws for an answer that was not a success, and `serverAnswer`, which reads it back.
+ * ONE PAIR: with the words built in one file and matched in another, rewording either turned a server's answer into "check
+ * your connection". An error with no answer in it (a timeout, no signal) reads as null.
+ * @param {number} status @param {string} body @returns {Error}
+ */
+export const serverError = (status, body) => new Error(`Server responded ${status}: ${body}`);
+
+/** @param {any} err @returns {{ status: number, body: string }|null} */
+export function serverAnswer(err) {
+    const m = /^Server responded (\d{3}): ([\s\S]*)$/.exec(String(err?.message ?? ''));
+    return m ? { status: Number(m[1]), body: m[2] } : null;
+}
+
+/**
+ * The server's REFUSAL inside such an error, or null.
  * The bodies are JSON with an `error` sentence written for the admin, which must not become a bare "Retry" that can
  * never succeed. A 4xx is an ANSWER, returned with its reason; a 5xx, a network failure or a timeout is not a
  * refusal.
@@ -178,9 +192,9 @@ export function isFetchTimeout(/** @type {unknown} */ err) {
  * @returns {{ status: number, reason: string }|null}
  */
 export function serverRefusal(err) {
-    const m = /^Server responded (4\d\d): ([\s\S]*)$/.exec(String(err?.message ?? ''));
-    if (!m) return null;
-    let reason = m[2].trim();
+    const answer = serverAnswer(err);
+    if (!answer || answer.status < 400 || answer.status > 499) return null;
+    let reason = answer.body.trim();
     try { const parsed = JSON.parse(reason); if (parsed && typeof parsed.error === 'string') reason = parsed.error; } catch { /* not JSON — the body is the reason */ }
-    return { status: Number(m[1]), reason: reason || `The server refused the request (${m[1]}).` };
+    return { status: answer.status, reason: reason || `The server refused the request (${answer.status}).` };
 }

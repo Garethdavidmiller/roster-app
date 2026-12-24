@@ -12,7 +12,7 @@
 
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchWithTimeout, fetchBytesWhileArriving, isFetchTimeout, serverRefusal, FETCH_TIMEOUT_CODE, FETCH_ABORTED_CODE, DEFAULT_FETCH_TIMEOUT_MS } from '../fetch-timeout.js';
+import { fetchWithTimeout, fetchBytesWhileArriving, isFetchTimeout, serverRefusal, serverError, serverAnswer, FETCH_TIMEOUT_CODE, FETCH_ABORTED_CODE, DEFAULT_FETCH_TIMEOUT_MS } from '../fetch-timeout.js';
 
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
@@ -337,6 +337,13 @@ describe('a caller cancel during the body read', () => {
 });
 
 // ── A REFUSAL IS AN ANSWER, NOT A RETRY (whole-app review, Oct 2026) ────────────────────────────
+test('what serverError says, serverAnswer reads back whole — and an error with no answer in it is null', () => {
+    for (const [status, body] of /** @type {[number, string][]} */ ([[503, '{"error":"Busy"}'], [404, 'line one\nline two: three'], [500, '']])) {
+        assert.deepEqual(serverAnswer(serverError(status, body)), { status, body });
+    }
+    for (const none of [new TypeError('Failed to fetch'), null, undefined, {}]) assert.equal(serverAnswer(none), null);
+});
+
 describe('serverRefusal', () => {
     test('a 4xx carries the server\'s own sentence', () => {
         const e = new Error('Server responded 404: {"error":"No Firebase account for \\"B. Toexample\\" — run Set up accounts first"}');

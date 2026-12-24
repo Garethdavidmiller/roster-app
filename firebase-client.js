@@ -76,7 +76,7 @@ export const COLLECTIONS = {
 // In storage-utils.js so Node can test them (this module loads the SDK from gstatic). Openers call
 // resolveDocumentOpenUrl, which applies the .docx wrap.
 import { isSafeStorageUrl, isDocxUpload, resolveDocumentOpenUrl, legacyDocPath, versionedDocPath, uploadMimeType } from './storage-utils.js';
-import { fetchWithTimeout } from './fetch-timeout.js';
+import { fetchWithTimeout, serverError } from './fetch-timeout.js';
 import { requestSignedDocumentUrl } from './document-url.js';
 import { functionUrl } from './function-url.js';
 export { isSafeStorageUrl, resolveDocumentOpenUrl };
@@ -553,7 +553,7 @@ export async function getSignInStats() {
         method:  'GET',
         headers: { 'Authorization': `Bearer ${token}` },
     }, 65_000);
-    if (!r.ok) { const e = await r.text(); throw new Error(`Server responded ${r.status}: ${e}`); }
+    if (!r.ok) throw serverError(r.status, await r.text());
     return r.json();
 }
 

@@ -18,10 +18,12 @@
  * ── A DAY CAN BE LEFT AS IT IS (owner) ──
  * A day to add starts ticked, because a holiday stays whole; one unticked, or a marked day left unticked, is saved as
  * "left", so everybody can be finished and nobody is asked twice. The button says how many it leaves. An unsaved
- * answer outlives a refused save, "Check again" and a failed read, for as long as its day is still asked about.
+ * answer outlives a refused save, "Check again" and a failed read, for as long as its day is still asked about; and an
+ * Undo brings the question back with the answer they gave, still unticked.
  *
  * ── AN ANSWER THE SERVER DID NOT GIVE IS NEVER "NOTHING TO DO" ──
- * A failed read shows no list at all. After a save or an Undo whose outcome is unknown the person is read again, and
+ * A failed read shows no list at all, the clerks' stored allowances included: they cap what last year may pay for and
+ * are the "days left" shown. After a save or an Undo whose outcome is unknown the person is read again, and
  * the list says what is there, not what was sent.
  *
  * The list borrows the Annual Leave sheet's look (`al-sheet-*`, operations-leave.css).
@@ -31,9 +33,11 @@ import { teamMembers } from './roster-data.js';
 import { londonDate, formatISO } from './date-format.js';
 import { tsToMillis } from './override-utils.js';
 import { lineMoveFor, lineMoveToCheck } from './al-line-move.js';
+import { dayLabel } from './al-leave-words.js';
 import { readMoveRecords, saveMove, undoMove } from './al-line-move-save.js';
 import { readMemberRecords, preloadSaveStore, CACHED_READ } from './al-leave-save.js';
-import { MOVE_WORDS as W, KIND_WORDS, tileDates, movingWords, headline, holidayWords, dayWords, allowanceWords, movePills, saveWords, savedWords, keptWords,
+import { requireAllowanceFigures, ALLOWANCES_CACHED } from './al-allowance-read.js';
+import { MOVE_WORDS as W, KIND_WORDS, tileDates, movingWords, headline, holidayWords, allowanceWords, movePills, saveWords, savedWords, keptWords,
     undoAsk, undoneWords, changedWords, clerksList } from './al-line-move-words.js';
 import { el } from './operations-al-save.js';
 import { confirmDialog } from './overlay.js';
@@ -104,13 +108,24 @@ export function initLineMoveCard() {
         || (m.marked.length > 0 && !standing(p).some(r => !Array.isArray(r.left)));
 
     /**
-     * The ticks for days still asked about STAY, and the rest go: after a save that did not land, an untick that
-     * vanished would book, on the next press, a day the person means to work.
+     * The answers to days still asked THAT question STAY, and the rest go: after a save that did not land, an untick
+     * that vanished would book, on the next press, a day the person means to work.
      * @param {Mover} p
      */
     const keepAnswers = p => {
-        const m = moveOf(p), asked = new Set([...m.marked, ...m.add.map(a => a.date), ...m.leaving]);
-        for (const set of [p.ticked, p.skipped]) for (const d of [...set]) if (!asked.has(d)) set.delete(d);
+        const m = moveOf(p), toAdd = [...m.add.map(a => a.date), ...m.leaving].filter(d => !m.marked.includes(d));
+        for (const d of [...p.ticked]) if (!m.marked.includes(d)) p.ticked.delete(d);
+        for (const d of [...p.skipped]) if (!toAdd.includes(d)) p.skipped.delete(d);
+    };
+
+    /**
+     * What the server holds now for these people: their leave, the moves saved, and the allowances (header).
+     * @param {string[]} names @returns {Promise<Map<string, any[]>>}
+     */
+    const readAgain = async names => {
+        const [rows, records] = await Promise.all([readMemberRecords(names), readMoveRecords(since()), requireAllowanceFigures()]);
+        kept = records;
+        return rows;
     };
 
     async function check() {
@@ -122,8 +137,7 @@ export function initLineMoveCard() {
             // be booked by the next Save.
             const before = new Map(people.map(({ member, from, ticked, skipped }) => [`${member.name}|${from}`, { ticked, skipped }]));
             people = movers(today()).map(p => ({ ...p, ...before.get(`${p.member.name}|${p.from}`) }));
-            const [rows, records] = await Promise.all([readMemberRecords(people.map(p => p.member.name)), readMoveRecords(since())]);
-            kept = records;
+            const rows = await readAgain(people.map(p => p.member.name));
             for (const p of people) { p.records = rows.get(p.member.name) ?? []; keepAnswers(p); }
             void preloadSaveStore();
             say([], 'ok');
@@ -135,7 +149,7 @@ export function initLineMoveCard() {
             result.hidden = true;
             _shown = false;
             delete card?.dataset.found;
-            say([code === CACHED_READ ? W.offline : W.readFailed], 'err');
+            say([code === CACHED_READ || code === ALLOWANCES_CACHED ? W.offline : W.readFailed], 'err');
         } finally { lock(false); }
     }
 
@@ -152,9 +166,8 @@ export function initLineMoveCard() {
         /** @type {{ lines: string[], ok: boolean }} */ let said = { lines: [W.readFailed], ok: false };
         try {
             said = await run(me);
-            const [rows, records] = await Promise.all([readMemberRecords([name]), readMoveRecords(since())]);
+            const rows = await readAgain([name]);
             const p = people.find(x => x.member.name === name);
-            kept = records;
             if (p) { p.records = rows.get(name) ?? []; keepAnswers(p); }
             draw();
         } catch (err) {
@@ -186,6 +199,8 @@ export function initLineMoveCard() {
             if (!read) return { ok: false, lines: [W.undoUnread] };   // nothing was sent, and it says so
             const rows = read.get(r.memberName) ?? [];
             const out = await undoMove({ record: r, records: rows, undoneBy: me });
+            // Asked again, a day left is still one they meant to work (header); `keepAnswers` drops any not asked about.
+            if (out.ok) for (const k of r.left ?? []) people.find(p => p.member.name === r.memberName)?.skipped.add(k.split('|')[1]);
             return { ok: out.ok, lines: out.ok ? undoneWords(out, r.memberName, r.left?.length ?? 0) : [notSent(out, r.memberName, 'this Undo')] };
         });
     };
@@ -229,7 +244,7 @@ export function initLineMoveCard() {
             const ul = el('ul', 'al-sheet-days');
             for (const t of tiles) {
                 const dates = tileDates(t.dates, alone);
-                ul.append(t.of === 'marked' ? tile(dates, t.key, W.marked, [answers([tick(p.ticked, t.dates[0], W.giveBack, `${W.giveBack}: ${dayWords(t.dates[0])}`, true, sync)])])
+                ul.append(t.of === 'marked' ? tile(dates, t.key, W.marked, [answers([tick(p.ticked, t.dates[0], W.giveBack, `${W.giveBack}: ${dayLabel(t.dates[0])}`, true, sync)])])
                     : tile(dates, t.key, KIND_WORDS[t.of](t.dates.length), t.of === 'add' ? [answers(t.dates.map(d => tick(p.skipped, d, `${W.addDay} ${tileDates([d], alone)}`, '', false, sync)))] : []));
             }
             body.append(ul);

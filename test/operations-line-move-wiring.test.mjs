@@ -1,0 +1,171 @@
+// @lane unit
+// @ts-check
+/**
+ * operations-line-move-wiring.test.mjs — the "Booked leave on a new line" card DRIVEN, from Check booked leave to the
+ * records its Save and Undo leave in the store, in a real DOM cut from operations.html.
+ *
+ * WHY. The card's rules (al-line-move.test.mjs) and its writes (al-leave-save.test.mjs) are well tested, and each fault it
+ * has had sat in the file that joins them: a day unticked came back ticked at Check again (v30.70), again after an Undo,
+ * and the clerks' stored allowance was never read (both 24 Dec 2026). Every test here goes in through the card's own
+ * controls and comes out at its words or at what the store holds. The people are invented (e2e/line-move-fixture.js).
+ *
+ * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/operations-line-move-wiring.test.mjs
+ */
+import { test, mock, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { domFrom, installDom } from './fake-dom.mjs';
+
+// ── The store: every collection a Map, so a write is read back by the card itself ──
+/** @type {Map<string, Map<string, any>>} */ const store = new Map();
+const col = (/** @type {string} */ name) => store.get(name) ?? /** @type {Map<string, any>} */ (store.set(name, new Map()).get(name));
+/** Collections whose read fails, and whose answer comes from this device's copy. */
+/** @type {Set<string>} */ const failing = new Set(), /** @type {Set<string>} */ cached = new Set();
+let minted = 0;
+const snapOf = (/** @type {string} */ id, /** @type {any} */ data) => ({ id, exists: () => data !== undefined, data: () => data, metadata: { hasPendingWrites: false } });
+const apply = (/** @type {any[]} */ ops) => { for (const o of ops) { if (o.data) col(o.ref.col).set(o.ref.id, o.data); else col(o.ref.col).delete(o.ref.id); } };
+const writer = () => {
+    /** @type {any[]} */ const ops = [];
+    const set = (/** @type {any} */ ref, /** @type {any} */ data, /** @type {any} */ o) => ops.push({ ref, data: o?.merge ? { ...col(ref.col).get(ref.id), ...data } : data });
+    return { ops, set, update: (/** @type {any} */ ref, /** @type {any} */ data) => set(ref, data, { merge: true }), delete: (/** @type {any} */ ref) => ops.push({ ref }) };
+};
+mock.module('../firebase-client.js', { namedExports: {
+    db: null, COLLECTIONS: { overrides: 'overrides', leaveMoves: 'leaveMoves', alAllowances: 'alAllowances', alUploads: 'alUploads' },
+    collection: (/** @type {any} */ _db, /** @type {string} */ name) => ({ col: name }),
+    doc: (/** @type {any} */ a, /** @type {string} */ name, /** @type {string} */ id) => (a?.col ? { col: a.col, id: name ?? `new-${++minted}` } : { col: name, id }),
+    where: (/** @type {string} */ field, /** @type {string} */ op, /** @type {any} */ value) => ({ field, op, value }),
+    orderBy: () => assert.fail('the card reads by name, never everybody'), limit: () => assert.fail('…nor a capped list'),
+    query: (/** @type {any} */ ref, /** @type {any[]} */ ...w) => ({ ...ref, w }),
+    getDocs: async (/** @type {any} */ q) => {
+        if (failing.has(q.col)) throw Object.assign(new Error('no answer'), { code: 'unavailable' });
+        const docs = [...col(q.col)].filter(([, d]) => (q.w ?? []).every((/** @type {any} */ c) => (c.op === '==' ? d[c.field] === c.value : c.op === 'in' ? c.value.includes(d[c.field])
+            : c.op === '>=' ? d[c.field] >= c.value : c.op === '<' ? d[c.field] < c.value : assert.fail(`the card asked ${c.op}`)))).map(([id, d]) => snapOf(id, d));
+        return { docs, forEach: (/** @type {(d: any) => void} */ fn) => docs.forEach(fn), empty: !docs.length, metadata: { fromCache: cached.has(q.col) } };
+    },
+    getDoc: async (/** @type {any} */ ref) => snapOf(ref.id, col(ref.col).get(ref.id)),
+    getDocFromServer: async (/** @type {any} */ ref) => snapOf(ref.id, col(ref.col).get(ref.id)),
+    writeBatch: () => { const w = writer(); return { ...w, commit: async () => apply(w.ops) }; },
+    runTransaction: async (/** @type {any} */ _db, /** @type {Function} */ fn) => {
+        const w = writer();
+        const out = await fn({ ...w, get: async (/** @type {any} */ ref) => snapOf(ref.id, col(ref.col).get(ref.id)) });
+        apply(w.ops);
+        return out;
+    },
+    serverTimestamp: () => ({ toMillis: () => Date.now() }), deleteField: () => undefined,
+    whenOwnWritesSentFor: async () => true, whenOwnWritesSent: async () => true,
+    writeWithClaimRetry: async (/** @type {Function} */ fn) => fn(),
+} });
+mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve(), getSession: () => ({ name: 'G. Miller' }) } });
+mock.module('../overlay.js', { namedExports: { confirmDialog: async () => true, isOverlayOpen: () => false } });
+mock.timers.enable({ apis: ['Date'], now: new Date('2027-01-04T09:00:00Z') });
+
+const { lineMoveFixture, MOVE_TODAY } = await import('../e2e/line-move-fixture.js');
+const { teamMembers } = await import('../roster-data.js');
+const { MOVE_WORDS: W, saveWords, savedWords, tileDates } = await import('../al-line-move-words.js');
+const { alPosition } = await import('../al-entitlement.js');
+const card = await import('../operations-line-move.js');
+
+const fx = lineMoveFixture(), { both, swapped, settled } = fx, NAME = both.member.name;
+const toAdd = both.move.add.map((/** @type {any} */ a) => a.date);
+const html = readFileSync(new URL('../operations.html', import.meta.url), 'utf8');
+const CARD = html.slice(html.indexOf('<div class="card" id="lineMoveCard"'), html.indexOf('<!-- ==================== PASSWORD RESET REQUESTS'));
+const roster = [...teamMembers];
+
+/** @type {Document} */ let doc;
+let restoreDom = () => {};
+const $ = (/** @type {string} */ sel) => /** @type {any} */ (doc.querySelector(sel));
+const settle = async () => { for (let i = 0; i < 30; i++) await new Promise(r => setTimeout(r, 0)); };
+const send = async (/** @type {any} */ el, /** @type {string} */ type) => { el.dispatchEvent(new (/** @type {any} */ (globalThis).Event)(type, { bubbles: true })); await settle(); };
+const check = () => send($('#lineMoveCheckBtn'), 'click');
+const said = () => $('#lineMoveFeedback').textContent;
+const person = (name = NAME) => /** @type {any} */ ([...doc.querySelectorAll('.al-sheet-person')].find(p => p.querySelector('.al-sheet-name')?.textContent === name));
+/** That day's own box: ticked or not, as the admin sees it. @param {string} date */
+const box = date => {
+    const label = [...person().querySelectorAll('label')].find((/** @type {any} */ l) => l.textContent.trim() === `${W.addDay} ${tileDates([date], false)}`);
+    assert.ok(label, `no box asks about ${date}`);
+    return label.querySelector('input');
+};
+const untick = async (/** @type {string} */ date) => { box(date).checked = false; await send(box(date), 'change'); };
+const press = (/** @type {string} */ cls, name = NAME) => send(person(name).querySelector(`.${cls}`), 'click');
+const leaveOf = (name = NAME) => [...col('overrides').values()].filter(r => r.memberName === name).map(r => r.date).sort();
+const booked = both.records.map((/** @type {any} */ r) => r.date).sort();
+
+beforeEach(() => {
+    store.clear(); failing.clear(); cached.clear();
+    for (const { id, createdAt, ...d } of fx.records) col('overrides').set(id, { ...d, createdAt: { toMillis: () => createdAt } });
+    teamMembers.splice(0, teamMembers.length, both.member, swapped.member, settled.member);
+    ({ document: doc } = domFrom(CARD));
+    restoreDom = installDom(doc);
+    mock.method(console, 'error', () => {});
+    card.initLineMoveCard();
+});
+afterEach(() => { restoreDom(); mock.restoreAll(); teamMembers.splice(0, teamMembers.length, ...roster); });
+
+test('a day unticked stays unticked through Check again, and the Save writes only the other one', async () => {
+    await check();
+    await untick(toAdd[0]);
+    await check();
+    assert.deepEqual(toAdd.map((/** @type {string} */ d) => box(d).checked), [false, true]);
+    await press('line-move-save');
+    assert.equal(said(), savedWords(NAME, { added: [toAdd[1]], removed: both.move.back, left: [toAdd[0]] }));
+    assert.deepEqual(leaveOf(), [...booked.filter((/** @type {string} */ d) => !both.move.back.includes(d)), toAdd[1]].sort());
+    assert.deepEqual([...col('leaveMoves').values()].map(r => r.left), [[`${NAME}|${toAdd[0]}`]]);
+});
+
+test('…and an Undo asks about it again still unticked, so the next Save cannot book it', async () => {
+    await check();
+    await untick(toAdd[0]);
+    await press('line-move-save');
+    await press('line-move-undo');
+    assert.deepEqual(leaveOf(), booked, 'their leave is as it was');
+    assert.deepEqual(toAdd.map((/** @type {string} */ d) => box(d).checked), [false, true]);
+    await press('line-move-save');
+    assert.equal(leaveOf().includes(toAdd[0]), false, 'the day they meant to work was booked');
+    assert.equal(leaveOf().includes(toAdd[1]), true);
+});
+
+test('a day ticked to give back stays ticked through Check again, and through somebody else’s Save', async () => {
+    const other = swapped.member.name, back = () => person(other).querySelector('input');
+    await check();
+    back().checked = true;
+    await send(back(), 'change');
+    await check();
+    assert.equal(back().checked, true, 'Check again');
+    await press('line-move-save');
+    assert.equal(back().checked, true, 'another person’s Save');
+    await press('line-move-save', other);
+    assert.deepEqual(leaveOf(other), []);
+});
+
+test('an Undo of a day left that was never a day to add leaves nothing "unsaved" behind', async () => {
+    const other = swapped.member.name;
+    await check();
+    await press('line-move-save', other);
+    await press('line-move-undo', other);
+    assert.equal(person(other).querySelector('.line-move-save').textContent, `Leave 1 day as it is for ${other}`);
+    assert.equal(card.lineMoveUnsaved(), false);
+});
+
+test('the days left are counted from the clerks’ stored allowance, before anything else on the page has read it', async () => {
+    const stored = 11;
+    col('alAllowances').set('x', { memberName: NAME, year: 2027, allowance: stored, source: 'leave_sheet' });
+    await check();
+    const codes = alPosition({ overrides: both.records, member: { ...both.member, rosterChanges: [] }, year: 2027, todayStr: MOVE_TODAY });
+    assert.equal(codes.entitlement, stored, 'the figure is in use');
+    assert.match(person().querySelector('.al-sheet-figures').textContent, new RegExp(`\\b${stored - both.records.length} days left`));
+});
+
+for (const [how, set, words] of /** @type {const} */ ([['fails', failing, W.readFailed], ['is answered from this device', cached, W.offline]])) {
+    test(`with the stored allowances unread (the read ${how}), no list is drawn, and an untick waits`, async () => {
+        await check();
+        await untick(toAdd[0]);
+        set.add('alAllowances');
+        await check();
+        assert.equal($('#lineMoveResult').hidden, true);
+        assert.equal(said(), words);
+        set.clear();
+        await check();
+        assert.equal(box(toAdd[0]).checked, false);
+        assert.equal(person().querySelector('.line-move-save').textContent.startsWith(saveWords(both.move)), false, 'the button still says a day is left');
+    });
+}

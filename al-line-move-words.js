@@ -6,18 +6,14 @@
  * The clerks' list is the one text that leaves the app: names and dates, and nothing about why anybody is off.
  */
 import { formatWeekdayDate, parseISODate } from './date-format.js';
-import { leftWords } from './al-leave-words.js';
+import { leftWords, dayLabel, andList } from './al-leave-words.js';
 
 /** @typedef {import('./al-line-move.js').LineMove} LineMove */
 /** @typedef {import('./al-line-move-save.js').MoveRecord} MoveRecord */
 
-/** "Wed 10 February 2027". @param {string} iso */
-export const dayWords = iso => formatWeekdayDate(parseISODate(iso), true);
 /** @param {number} n @param {string} one @param {string} many */
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const days = (/** @type {number} */ n) => count(n, 'day', 'days');
-/** "a, b and c". @param {string[]} xs */
-const andList = xs => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 /** "Name|2027-02-10" → the date. @param {string} key */
 const dateOf = key => key.split('|')[1] ?? '';
 
@@ -66,8 +62,8 @@ export const tileDates = (dates, year) => andList(dates.map(d => formatWeekdayDa
 export function movingWords(moves) {
     const starts = [...new Set(moves.map(m => m.from))].sort();
     const who = count(moves.length, 'person', 'people');
-    return starts.length === 1 ? `${who} on a new line from ${dayWords(starts[0])}.`
-        : `${who} on a new line, from ${andList(starts.map(dayWords))}.`;
+    return starts.length === 1 ? `${who} on a new line from ${dayLabel(starts[0])}.`
+        : `${who} on a new line, from ${andList(starts.map(dayLabel))}.`;
 }
 
 /** The headline over the list. @param {number} look people with something to put right @param {number} all */
@@ -75,7 +71,7 @@ export const headline = (look, all) => (look === 0 ? `Nothing left to put right 
     : `${count(look, 'person has', 'people have')} leave to put right, out of ${all}.`);
 
 /** A holiday's own heading. @param {{ start: string, end: string }} h */
-export const holidayWords = h => (h.start === h.end ? dayWords(h.start) : `${dayWords(h.start)} to ${dayWords(h.end)}`);
+export const holidayWords = h => (h.start === h.end ? dayLabel(h.start) : `${dayLabel(h.start)} to ${dayLabel(h.end)}`);
 
 /** "12 days left", "2 days over allowance": never a minus (al-entitlement.js, OVER, NOT MINUS). @param {number} n */
 const leftDays = n => (n < 0 ? `${days(-n)} over allowance` : `${days(n)} left`);
@@ -126,11 +122,11 @@ export const undoAsk = r => {
 export function undoneWords({ undone, restored, kept }, name, left = 0) {
     const did = andList([undone.length ? `${days(undone.length)} of leave taken off` : '', restored.length ? `${days(restored.length)} put back` : '', left ? `${days(left)} to look at again` : ''].filter(Boolean));
     return [did ? `Undone for ${name}: ${did}.` : MOVE_WORDS.undoNothing,
-        ...(did && kept.length ? [`Left alone, because it has changed since: ${andList(kept.map(k => dayWords(dateOf(k))))}.`] : [])];
+        ...(did && kept.length ? [`Left alone, because it has changed since: ${andList(kept.map(k => dayLabel(dateOf(k))))}.`] : [])];
 }
 
 /** A person whose days changed under the check. @param {string} name @param {string[]} dates @returns {string} */
-export const changedWords = (name, dates) => `Nothing was saved for ${name}. ${dates.length ? `${andList(dates.map(dayWords))} changed` : 'A day changed'} after the check, so look at the list below again first.`;
+export const changedWords = (name, dates) => `Nothing was saved for ${name}. ${dates.length ? `${andList(dates.map(dayLabel))} changed` : 'A day changed'} after the check, so look at the list below again first.`;
 
 /**
  * The clerks' list, as text to copy: each person's days to write in and take off, over every confirmation of theirs
@@ -147,7 +143,7 @@ export function clerksList(records) {
         for (const d of r.removed.map(dateOf)) if (!p.add.delete(d)) p.off.add(d);
         people.set(r.memberName, p);
     }
-    const line = (/** @type {string} */ lead, /** @type {Set<string>} */ set) => (set.size ? [`${lead}: ${[...set].sort().map(dayWords).join(', ')}`] : []);
+    const line = (/** @type {string} */ lead, /** @type {Set<string>} */ set) => (set.size ? [`${lead}: ${[...set].sort().map(dayLabel).join(', ')}`] : []);
     return [...people].filter(([, p]) => p.add.size || p.off.size).sort(([a], [b]) => a.localeCompare(b))
-        .map(([name, p]) => [`${name} (new line from ${dayWords(p.from)})`, ...line('Write in', p.add), ...line('Take off', p.off)].join('\n')).join('\n\n');
+        .map(([name, p]) => [`${name} (new line from ${dayLabel(p.from)})`, ...line('Write in', p.add), ...line('Take off', p.off)].join('\n')).join('\n\n');
 }
