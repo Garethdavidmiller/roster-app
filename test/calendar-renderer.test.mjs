@@ -766,7 +766,7 @@ const shownText = (/** @type {any} */ cell) => cell.innerHTML.replace(/<[^>]+>/g
 
 describe('buildCalendarContainer — a day cell\'s name contains what it shows (Label in Name)', () => {
     // January 2026: Thursday the 1st; Sundays the 4th, 11th, 18th and 25th, which these days avoid.
-    const BASE = { 2: '06:20-14:00', 3: '14:00-22:30', 5: '22:00-06:00', 6: 'RD', 7: 'SPARE', 8: 'OFF', 9: 'SEE NATHAN' };
+    const BASE = { 2: '06:20-14:00', 3: '14:00-22:30', 5: '22:00-06:00', 6: 'RD', 7: 'SPARE', 8: 'OFF', 9: 'SEE MANAGER' };
     const OVERRIDES = {
         12: { type: 'annual_leave', value: 'AL' },          13: { type: 'sick', value: 'SICK' },
         14: { type: 'rdw', value: '09:00-17:00' },          15: { type: 'other', value: 'TRG 09:00-17:00' },
@@ -1342,16 +1342,15 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         assert.equal(cell.dataset.detailFromChristmas, undefined, 'the left badge is the pattern, the base roster');
     });
 
-    test('a worked Boxing Day is work, and carries the year its day in lieu is added to: the NEXT one', () => {
-        // The day is valid for a year (the roster clerk, 15 Nov 2026), so it is in 2027's allowance.
+    test('a worked Boxing Day is work, and carries its year, which its day in lieu is worded from', () => {
         _overrideCache.set(`${MEMBER.name}|2026-12-26`, { type: 'rdw', value: '06:00-14:00', note: '', source: 'manual' });
         const cell = cellFor(build(MEMBER), 26);
         assert.equal(cell.dataset.detailShiftValue, 'RDW');
         assert.equal(cell.dataset.detailChristmas, undefined);
-        assert.equal(cell.dataset.detailBoxingLieu, '2027');
+        assert.equal(cell.dataset.detailBoxingYear, '2026');
     });
 
-    test('a Dispatcher whose Boxing Day is a bank holiday: the day is the NEXT year\'s, as anybody\'s is (owner decision)', () => {
+    test('a Dispatcher whose Boxing Day is a bank holiday earns the day as anybody does (owner decision)', () => {
         const BOXING_2028 = new Date(2028, 11, 26);   // a Tuesday, and a bank holiday
         const disp = realRosterData.teamMembers.find(m => m.role === 'Dispatcher' && !m.hidden && !m.startDate && due(m, BOXING_2028));
         assert.ok(disp, 'needs a Dispatcher due at work on Boxing Day 2028');
@@ -1362,7 +1361,7 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         /** @type {any} */ let container;
         try { container = buildCalendarContainer(11, 2028); } finally { _member = FAKE_MEMBER; }
         const cell = container._children[1]._children.find(c => /\b26 December 2028\b/.test(c.dataset?.detailDay || ''));
-        assert.equal(cell.dataset.detailBoxingLieu, '2029', 'no bank-holiday count of the app\'s own claims it in 2028 any more');
+        assert.equal(cell.dataset.detailBoxingYear, '2028');
     });
 
     test('an absence hidden under the leave lends it no "changed by" line', () => {
@@ -1394,16 +1393,16 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         const container = build(MEMBER);
         const xmasDay = cellFor(container, 25), boxing = cellFor(container, 26);
         assert.equal(xmasDay.dataset.detailShiftValue, 'RDW', 'premise: Christmas Day was worked');
-        assert.equal(xmasDay.dataset.detailBoxingLieu, undefined, 'Christmas Day earns no Boxing Day\'s day in lieu');
+        assert.equal(xmasDay.dataset.detailBoxingYear, undefined, 'Christmas Day earns no Boxing Day\'s day in lieu');
         assert.equal(boxing.dataset.detailShiftValue, 'RD', 'premise: Boxing Day was corrected to rest');
-        assert.equal(boxing.dataset.detailBoxingLieu, undefined, 'a rest day earns nothing');
+        assert.equal(boxing.dataset.detailBoxingYear, undefined, 'a rest day earns nothing');
     });
 
     test('not due at work: a rest day, and nothing about Christmas leave or a day in lieu', () => {
         _overrideCache.set(`${RESTER.name}|2026-12-26`, { type: 'rdw', value: '06:00-14:00', note: '', source: 'manual' });
         const cell = cellFor(build(RESTER), 26);
         assert.equal(cell.dataset.detailChristmas, undefined);
-        assert.equal(cell.dataset.detailBoxingLieu, undefined, 'overtime from a rest day earns no day in lieu');
+        assert.equal(cell.dataset.detailBoxingYear, undefined, 'overtime from a rest day earns no day in lieu');
     });
 
     test('worked on the pattern\'s own times: changed from the LEAVE, and says who by (6 Nov 2026 review)', () => {

@@ -23,7 +23,7 @@ import { getDisplayYear } from './calendar-state.js';
 import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
 import { paydayForCutoff, shiftBadgeParts, CONFIG } from './roster-data.js';
 import { countedAlDates, alPosition, entitlementNote, balanceFace, boxingDayLieuYear, boxingDayLieuIn } from './al-entitlement.js';
-import { christmasLeaveDates, christmasLeaveLine, christmasDueLine, boxingDayForAllowance, CHRISTMAS_LEAVE_FROM_YEAR } from './christmas-leave.js';
+import { christmasLeaveDates, christmasLeaveLine, christmasDueLine, boxingDayWorkedLine, boxingDayForAllowance, CHRISTMAS_LEAVE_FROM_YEAR } from './christmas-leave.js';
 import { carryLine } from './leave-year.js';
 import { onWithOffered } from './calendar-team-onwith.js';
 import { readLeaveBalance, saveLeaveBalance, sweepRetiredLeaveKeys } from './calendar-snapshot.js';
@@ -61,15 +61,8 @@ function christmasDayLine(d) {
   // Leave RECORDED on a Christmas day is not the pattern's, so it is not "due at work", only free.
   const kept = christmasName(d.detailChristmasRecorded);
   if (kept) return `${kept}: annual leave recorded here does not come off the allowance.`;
-  // The day can be taken from 27 December (owner decision): leave later that December which the year's allowance cannot
-  // cover uses it; otherwise it is in the next year's (`boxingDayLieuYear`). Every grade alike, a Dispatcher included
-  // (owner decision).
-  const lieu = asYear(d.detailBoxingLieu), worked = asYear(d.detailBoxingYear);
-  if (!lieu) return '';
-  const extra = 'Boxing Day worked when due at work: one extra day of annual leave, in place of this one,';
-  return !worked || lieu === worked
-    ? `${extra} is added to the ${lieu} allowance.`
-    : `${extra} can be taken from 27 December. If leave later in December ${worked} runs past that year’s allowance, it covers that; otherwise it is added to the ${lieu} allowance.`;
+  const worked = asYear(d.detailBoxingYear);
+  return worked ? boxingDayWorkedLine(worked) : '';
 }
 
 /**

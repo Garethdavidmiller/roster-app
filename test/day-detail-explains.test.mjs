@@ -190,9 +190,9 @@ describe('every shift a CELL can wear, the panel says in full words', () => {
         // unreadable was being given a confident, wrong name in the panel. A member reading "Late
         // shift" over a cell wearing ❓ has been told two different things about one day, and only
         // one of them admits to not knowing.
-        const badge = shiftBadgeParts('SEE NATHAN');
+        const badge = shiftBadgeParts('SEE MANAGER');
         assert.equal(badge.word, 'Unknown', 'precondition: the badge calls this Unknown');
-        const words = shiftWords('SEE NATHAN', MEMBER, false);
+        const words = shiftWords('SEE MANAGER', MEMBER, false);
         assert.ok(!/early shift|late shift|night shift/i.test(words),
             `the panel called an unrecognised value "${words}". The cell wears ❓ Unknown for it, ` +
             'so the panel must not name a shift kind it cannot know.');
@@ -227,7 +227,7 @@ describe('the three kinds whose name does not explain them get a sentence that d
         }
     });
     test('a kind whose name already says it gets no sentence', () => {
-        for (const v of ['RD', 'OFF', 'AL', 'SICK', '07:00-16:00', '22:00-06:00', 'SEE NATHAN']) {
+        for (const v of ['RD', 'OFF', 'AL', 'SICK', '07:00-16:00', '22:00-06:00', 'SEE MANAGER']) {
             assert.equal(shiftExplanation(v, false), '', v);
         }
     });

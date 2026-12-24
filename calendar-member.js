@@ -6,7 +6,7 @@
  * Does NOT own: display state (calendar-app.js), the override cache (calendar-overrides.js).
  */
 
-import { CONFIG, teamMembers, isOtherStaff, fixedRoster } from './roster-data.js';
+import { CONFIG, teamMembers, isOtherStaff, fixedRoster, ROSTER_TYPES } from './roster-data.js';
 import { getSession } from './session.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
 import { SELECTED_MEMBER } from './storage-keys.js';
@@ -239,17 +239,14 @@ export function getCurrentMember() {
 const isMidnightDate = (d) => d instanceof Date && !isNaN(+d) && d.getHours() === 0 && d.getMinutes() === 0
     && d.getSeconds() === 0 && d.getMilliseconds() === 0;
 
-/**
- * Each roster type's cycle length; a `fixed` line has none. A type not listed here is unknown.
- * @type {Readonly<Record<string, number|undefined>>}
- */
-const CYCLE_WEEKS = Object.freeze({ main: CONFIG.MAIN_ROSTER_WEEKS, bilingual: CONFIG.BILINGUAL_ROSTER_WEEKS, ces: CONFIG.CES_ROSTER_WEEKS,
-                                    dispatcher: CONFIG.DISPATCHER_ROSTER_WEEKS, fixed: undefined });
-const knownType = (/** @type {string} */ type) => Object.hasOwn(CYCLE_WEEKS, type);
+/** A type with no row in ROSTER_TYPES (roster-data.js) is unknown. */
+const knownType = (/** @type {string} */ type) => Object.hasOwn(ROSTER_TYPES, type);
+/** How many weeks a type turns through; a `fixed` line never turns. @param {string} type */
+const cycleWeeks = (type) => (type !== 'fixed' && knownType(type) ? ROSTER_TYPES[type].cycleLength : undefined);
 const knownRole = (/** @type {string} */ role) => /** @type {string[]} */ (CONFIG.GRADE_ORDER).includes(role);
 /** A whole number from 1. */
 const isWeekNumber = (/** @type {number} */ week) => Number.isInteger(week) && week >= 1;
-const pastCycle = (/** @type {string} */ type, /** @type {number} */ week) => { const weeks = CYCLE_WEEKS[type]; return !!weeks && week > weeks; };
+const pastCycle = (/** @type {string} */ type, /** @type {number} */ week) => { const weeks = cycleWeeks(type); return !!weeks && week > weeks; };
 /**
  * A FIXED member's currentWeek names a `fixedRoster` pattern, not a week of a cycle: a missing pattern would draw
  * every day blank.
@@ -265,8 +262,8 @@ function lineErrors({ currentWeek, role, rosterType, startDate }) {
     if (!isWeekNumber(currentWeek)) errors.push('Invalid currentWeek');
     if (!role) errors.push('Missing role field (expected "CEA", "CES" etc.)');
     else if (!knownRole(role)) errors.push(`Unknown role "${role}"`);
-    if (!knownType(rosterType)) errors.push(`Unknown rosterType "${rosterType}" (expected "main", "bilingual", "fixed", "ces" or "dispatcher")`);
-    if (pastCycle(rosterType, currentWeek)) errors.push(`currentWeek ${currentWeek} exceeds ${rosterType} roster weeks (${CYCLE_WEEKS[rosterType]})`);
+    if (!knownType(rosterType)) errors.push(`Unknown rosterType "${rosterType}" (expected one of: ${Object.keys(ROSTER_TYPES).join(', ')})`);
+    if (pastCycle(rosterType, currentWeek)) errors.push(`currentWeek ${currentWeek} exceeds ${rosterType} roster weeks (${cycleWeeks(rosterType)})`);
     if (currentWeek && noFixedPattern(rosterType, currentWeek)) errors.push(`currentWeek ${currentWeek} names no fixed pattern`);
     if (startDate !== undefined && !isMidnightDate(startDate)) errors.push('startDate must be a Date at midnight');
     return errors;

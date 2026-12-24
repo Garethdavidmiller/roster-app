@@ -59,8 +59,8 @@ release:
 2. **Its length and reference Sunday** in `CONFIG` (`roster-data.js`): a `…_ROSTER_WEEKS` equal to the design's number of
    lines, and a `…_ROSTER_REFERENCE_DATE` at noon on a Sunday — the start Sunday is simplest — each classified in
    `public-data-classification.test.mjs`.
-3. **The type:** one row in `ROSTER_TYPES` (`roster-data.js`: table, length, week prefix, reference Sunday), and the member
-   check in `calendar-member.js` (`CYCLE_WEEKS`, and its "Unknown rosterType" words). **An unknown type falls through to `main`
+3. **The type:** one row in `ROSTER_TYPES` (`roster-data.js`: table, length, week prefix, reference Sunday). The
+   member check at start-up reads it (`calendar-member.js`). **An unknown type falls through to `main`
    silently**, drawing today's link under the new name.
 4. **The moves.** For each colleague on the owner's list (by CONTRACT, not line: a normal CEA contract on the bilingual link
    moves too; the CEA on a fixed pattern holds one of the 26 lines but keeps the fixed hours, Monday to Friday for now

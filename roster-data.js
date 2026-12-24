@@ -576,7 +576,7 @@ export function getShiftBadge(timeStr, opts = /** @type {{showTime?: boolean, me
  * @typedef {{ type: string, data: any, cycleLength: number, weekPrefix: string, referenceSunday?: Date }} RosterType
  * @type {Readonly<Record<string, RosterType>>}
  */
-const ROSTER_TYPES = Object.freeze({
+export const ROSTER_TYPES = Object.freeze({
     main:       { type: 'main',       data: weeklyRoster,     cycleLength: CONFIG.MAIN_ROSTER_WEEKS,       weekPrefix: 'CEA Week',      referenceSunday: CONFIG.MAIN_ROSTER_REFERENCE_DATE },
     bilingual:  { type: 'bilingual',  data: bilingualRoster,  cycleLength: CONFIG.BILINGUAL_ROSTER_WEEKS,  weekPrefix: 'BL Week',       referenceSunday: CONFIG.BILINGUAL_ROSTER_REFERENCE_DATE },
     ces:        { type: 'ces',        data: cesRoster,        cycleLength: CONFIG.CES_ROSTER_WEEKS,        weekPrefix: 'CES Week',      referenceSunday: CONFIG.CES_ROSTER_REFERENCE_DATE },

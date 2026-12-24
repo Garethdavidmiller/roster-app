@@ -12,7 +12,7 @@ import { DAY_NAMES, MONTH_NAMES, isBankHoliday, isChristmasDay, isEasterSunday, 
 import { escapeHtml } from './html-utils.js';
 import { isSameDay, formatISO, isSunday, DAY_NAMES_FULL } from './date-format.js';
 import { isBeforeMemberStart, isOtherValue, isChristmasOrBoxingDay, isRestShift, hoursSlotTime } from './override-utils.js';
-import { isChristmasLeaveDay, resolveDayShift, isUncountedChristmasLeave, allowanceForBoxingDay } from './christmas-leave.js';
+import { isChristmasLeaveDay, resolveDayShift, isUncountedChristmasLeave } from './christmas-leave.js';
 import { carriedFrom } from './leave-year.js';
 import { workedTimes } from './team-overlap.js';
 // Shared with Team Week View and the Links Selector, so a day reads the same on every surface.
@@ -536,7 +536,7 @@ function christmasDetail({ date, christmasLeave, christmasNotCounted, christmasD
     // A Boxing Day due and WORKED: its year, and the year its day in lieu goes to unless that December's leave
     // needs it (where it is spent is boxingDayLieuYear, al-entitlement.js).
     const year = date.getFullYear();
-    return christmasDue && date.getDate() === 26 && isWorkedDay ? { detailBoxingLieu: String(allowanceForBoxingDay(year)), detailBoxingYear: String(year) } : {};
+    return christmasDue && date.getDate() === 26 && isWorkedDay ? { detailBoxingYear: String(year) } : {};
 }
 
 /**
