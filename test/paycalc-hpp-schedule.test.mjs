@@ -97,9 +97,9 @@ describe('hppPayslipForTaxYear', () => {
             'the carrier belongs to the FOLLOWING tax year — searching a year’s own paydays never finds it');
     });
     test('returns null when the grid does not reach that January yet', () => {
-        // The LAST tax year on record is paid in the January after the page's last payslip (2026/27's
-        // in January 2028, past a grid that ends in March 2027): until the April rollover extends the
-        // grid there is no payslip to name.
+        // The LAST tax year on record is paid in the January after the page's last payslip (2027/28's
+        // in January 2029, past a grid that ends in March 2028): until the next tax year's row extends
+        // the grid there is no payslip to name.
         const lastTy = TAX_YEARS[TAX_YEARS.length - 1];
         assert.ok(PERIODS[PERIODS.length - 1].payday < new Date(lastTy.hppPaidJan, 0, 1),
             `premise: the page's grid ends before January ${lastTy.hppPaidJan}`);
@@ -190,8 +190,8 @@ describe('the two directions are inverses (the v18.84 regression guard)', () => 
     });
 
     test('every tax year on record is paid on the FIRST January payslip after its own thirteen', () => {
-        // Invariant 4, asked of each year in turn on the grid run one year on — 2026/27 included, whose
-        // January 2028 payslip the page does not list yet. A hppPaidJan a year late finds no payslip
+        // Invariant 4, asked of each year in turn on the grid run one year on — the last year on record
+        // included, whose January payslip the page does not list yet. A hppPaidJan a year late finds no payslip
         // there; one a year early lands inside the year's own window. Its last line is the round trip
         // (carrier → tax year → carrier), for every year, on a grid that reaches every carrier.
         for (const ty of TAX_YEARS) {
