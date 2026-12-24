@@ -334,6 +334,9 @@ test('admin: straight after booking next year’s leave, the picker and the bann
     await expect(label, 'the picker went back to today’s month').toHaveText('January 2027');
     await expect(taken, 'the banner switched to this year’s figures under the receipt').toHaveText('0');
     await expect(booked, 'the banner counts the days just booked, in the year they were booked in').toHaveText('2');
+    const written = await page.evaluate(() => /** @type {any} */ (window).__E2E.batchWrites
+        .map((/** @type {any} */ w) => `${w.memberName} ${w.date} ${w.type} ${w.value}`));
+    expect(written, 'the two days picked, as leave, for the member on screen').toEqual(pair.map(d => `G. Miller ${d} annual_leave AL`));
 });
 
 // ── A PRESS WHOSE RELEASE NEVER REACHES THE LEAVE PICKER (whole-app check, 10 Nov 2026) ──────────
@@ -614,14 +617,6 @@ test('admin: a member booking their own leave is not told whose leave it is', as
     await expect(page.locator('#alBanner')).toBeVisible();
 });
 
-// ── A SAVE WAITING FOR SIGNAL SAYS SO (v24.21) ────────────────────────────────────────────────────
-//
-// Reported from the field: a shift change sat on "Saving 1 change…" with nothing else on screen, the
-// manager swiped the app closed, and on reopening found it had saved. The write was held on the phone
-// the whole time — Firestore's commit waits for the SERVER to answer, with no limit. The defect was the
-// silence. This holds a commit open through the REAL Change-a-Shift path and checks three things: the
-// notice appears while it waits, it never claims the change is saved, and it goes when the write lands
-// and the ordinary receipt takes over. The unit test proves the watcher; only this proves it is wired.
 // Whole-app review, Oct 2026: a timed success line ("Set 6 days — Sunday skipped") hid itself after 7s
 // through `hideFeedback`, which also takes down the over-entitlement bar — so a manager who applied
 // to All 7 and pressed Save had the leave question withdrawn from under them mid-decision.
@@ -1085,7 +1080,8 @@ for (const later of /** @type {const} */ (['another member is chosen', 'the same
     test(`admin: a deep link to an AL box that never shows does not scroll the page when a later render shows it — ${later}`, async ({ page }) => {
         await page.clock.setFixedTime(new Date('2025-11-05T09:00:00Z'));   // before G. Miller's first Christmas leave row
         const me = /** @type {import('../roster-data.js').TeamMember} */ (teamMembers.find(m => m.name === 'G. Miller'));
-        const other = /** @type {import('../roster-data.js').TeamMember} */ (teamMembers.find(m => !m.hidden && m.role === 'CEA' && m.name !== 'G. Miller'));
+        const other = /** @type {import('../roster-data.js').TeamMember} */ (/** @type {unknown} */ (inventedCea(17)));
+        await serveInventedMember(page, inventedCea(17));
         /** Two days of leave that are LISTED: on timed turns, so they spend the allowance. @param {import('../roster-data.js').TeamMember} m */
         const leaveFor = (m) => {
             /** @type {any[]} */ const rows = [];

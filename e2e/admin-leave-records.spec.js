@@ -351,7 +351,7 @@ test('admin: the recorded-dates list shows one year at a time, and only years th
         // list would read as "no leave recorded", about a member who has plenty.
         await expect(chips.filter({ hasText: '2027' })).toHaveCount(0);
 
-        // One year at a time: the 2027 booking is not on screen while 2026 is selected.
+        // One year at a time: the 2028 booking is not on screen while 2026 is selected.
         const rows = page.locator(`${BOOKED_ROWS} .al-period-dates`);
         await expect(rows).toHaveCount(1);
         await expect(rows.first()).toContainText('Mar');
@@ -748,7 +748,8 @@ test('admin: a Recorded dates delete that leaves next year over its allowance as
     await expect(btn).toHaveText('✕');
     await page.locator('#alConfirmSaveBtn').click();
     await expect(page.locator('#alFeedback')).toContainText(`Deleted 4 days of Annual Leave for ${who.name}`);
-    expect(await deletedCount(page), 'the four December days').toBe(4);
+    expect(await page.evaluate(() => [.../** @type {any} */ (window).__E2E.deletedPaths].sort()), 'the four December days, and neither January one')
+        .toEqual(NY_SPARE.slice(0, 4).map(d => `overrides/ny-${d}`));
     await expect(bar).not.toHaveClass(/visible/);
 });
 

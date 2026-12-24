@@ -7,7 +7,7 @@
  * pages.spec.js on 3 Nov 2026; the tests that span pages, and the shared drawer, dialogs and sheets,
  * stay there.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import { seedSession, clickInView, seedMemberSession, waitForReadsToLand, pastDoubleTap } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
 import { getBaseShift, CONFIG, teamMembers } from '../roster-data.js';
@@ -37,8 +37,8 @@ test('admin: saving reports the DAYS it changed, not just how many', async ({ pa
     //
     // So it drives the app's OWN week navigation to a fixed week, as a user would.
     //
-    // The week is one where the dropdown's first member — L. Springer, which is what a fresh
-    // profile selects — works all five days. If the roster data ever moves under this, the failure
+    // The week is one where the dropdown's first member, which is what a fresh profile selects,
+    // works all five days. If the roster data ever moves under this, the failure
     // is the app's own refusal naming the offending date, which says exactly what happened; a scan
     // of `getBaseShift` over successive Sundays finds the next clean week.
     await page.goto('/admin.html');
@@ -74,12 +74,15 @@ test('admin: saving reports the DAYS it changed, not just how many', async ({ pa
     const headline = await feedback.textContent();
     const stated = Number((headline || '').match(/(\d+) changes? saved/)?.[1]);
     expect(await lines.count(), 'the headline must agree with its own receipt').toBe(stated);
-    // WHO, ON THE WRITTEN RECORDS (test audit, 21 Dec 2026): the admin saving a colleague's week is `changedBy` and the
-    // colleague the `memberName`. admin-app.js hands `initOverrides` the signed-in name; no page test read it back.
+    // WHAT AND WHO, ON THE WRITTEN RECORDS (test audit, 21 and 24 Dec 2026): the five days ticked, as leave; the admin
+    // saving a colleague's week is `changedBy` and the colleague the `memberName` (admin-app.js hands `initOverrides`
+    // the signed-in name). The colleague's own name is compared, never printed beside the leave.
     const member = await page.locator('#fieldMember').inputValue();
     expect(member, 'premise: the week on screen is a colleague\'s, not the admin\'s own').not.toBe('G. Miller');
     const written = await page.evaluate(() => /** @type {any[]} */ ((/** @type {any} */ (window)).__E2E.batchWrites || []));
-    expect(written.map(w => `${w.memberName} by ${w.changedBy}`)).toEqual(Array(stated).fill(`${member} by G. Miller`));
+    expect(written.map(w => `${w.date} ${w.type} ${w.value}, ${w.memberName === member ? 'the member on screen' : 'SOMEBODY ELSE'}, by ${w.changedBy}`))
+        .toEqual(['11', '12', '13', '14', '15'].map(d => `2027-01-${d} annual_leave AL, the member on screen, by G. Miller`));
+    expect(stated, 'and the headline counts those five').toBe(5);
 });
 
 // THE CONSEQUENCE BESIDE SAVE, AND THE SAME WORDS AFTER IT (owner, 27 Nov 2026): a staged day says what it
@@ -170,6 +173,11 @@ test('admin: Rest Day Working says its hours beside Save and in the receipt', as
     await receipt.locator('summary').click();
     await expect(receipt.locator('li'))
         .toHaveText([new RegExp(`13 Jan.* — ${literal(lines[0])}$`), new RegExp(`14 Jan.* — ${literal(lines[1])}$`)]);
+    // The words are drawn from the grid; what is WRITTEN is read back too — the hours typed, and the RDW the leave replaced.
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.batchWrites)).toMatchObject([
+        { memberName: 'G. Miller', date: '2027-01-13', type: 'rdw', value: '10:00-18:00' },
+        { memberName: 'G. Miller', date: '2027-01-14', type: 'annual_leave', value: 'AL', replacedType: 'rdw' },
+    ]);
 });
 
 // AN ABSENCE OVER A SWAPPED-IN SHIFT IS DRAWN ABSENT, and the line says so. The save carries `replacedType` from the
@@ -244,8 +252,18 @@ test('admin: an absence on a plain rest day is said as not shown beside Save and
     const receipt = feedback.locator('.save-receipt');
     await receipt.locator('summary').click();
     await expect(receipt.locator('li')).toHaveText(new RegExp(`13 Jan.* — ${literal(words)}$`));
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.batchWrites), 'and it IS saved, as the line says')
+        .toMatchObject([{ memberName: 'G. Miller', date: '2027-01-13', type: 'sick', value: 'SICK' }]);
 });
 
+// ── A SAVE WAITING FOR SIGNAL SAYS SO (v24.21) ────────────────────────────────────────────────────
+//
+// Reported from the field: a shift change sat on "Saving 1 change…" with nothing else on screen, the
+// manager swiped the app closed, and on reopening found it had saved. The write was held on the phone
+// the whole time — Firestore's commit waits for the SERVER to answer, with no limit. The defect was the
+// silence. This holds a commit open through the REAL Change-a-Shift path and checks three things: the
+// notice appears while it waits, it never claims the change is saved, and it goes when the write lands
+// and the ordinary receipt takes over. The unit test proves the watcher; only this proves it is wired.
 test('admin: a save that is waiting for the server says so, and the notice clears when it lands', async ({ page }) => {
     await page.addInitScript(() => {
         window.__E2E = { ...(window.__E2E || {}), authUser: true, holdCommits: true, slowSaveMs: 300 };
@@ -590,11 +608,6 @@ test('admin: switching member fetches THAT member, and their week is not drawn a
         await expect(page.locator('.day-row').first()).toBeVisible({ timeout: 10000 });
     });
 
-// A STALE DELETE IS REFUSED (Oct 2026 production review). Admin's cache never refreshes on its own,
-// and a manual record has one id per member and day, so deleting what this page showed hours ago
-// removed what a colleague had written since. The page compares what it deletes with what the server
-// holds, in the same transaction as the delete (v25.89); here the server answers that the day now
-// holds a different record.
 // THE ROW AS IT WAS DRAWN (v25.89, independent review). A removal staged in the week grid is compared with
 // the record its row SHOWED. A read landing meanwhile — "All staff" here — refreshes the cache under staged
 // edits and deliberately leaves the grid alone; compared with the cache, a colleague's newer record matched
@@ -729,6 +742,11 @@ test('admin: a booking that lands late keeps the next range the admin has starte
     await expect(page.locator('#fieldDate'), 'Change a Shift was pulled to the booked week').toHaveValue(weekBefore);
 });
 
+// A STALE DELETE IS REFUSED (Oct 2026 production review). Admin's cache never refreshes on its own,
+// and a manual record has one id per member and day, so deleting what this page showed hours ago
+// removed what a colleague had written since. The page compares what it deletes with what the server
+// holds, in the same transaction as the delete (v25.89); here the server answers that the day now
+// holds a different record.
 test('admin: a booked period a colleague has since changed is not deleted, and the admin is told', async ({ page }) => {
     await page.clock.setFixedTime(LEAVE_LIST_DAY);   // the list must open on 2026, where the booking is
     await seedMemberSession(page, 'G. Miller');
@@ -1149,12 +1167,14 @@ test('admin: "All staff" fetches everyone rather than listing whoever happened t
         await page.locator('#overridesToggleHeader').click();
         const showAll = page.locator('#showAllOverridesBtn');
         await expect(showAll).toBeVisible();
-        const before = await page.evaluate(() => window.__E2E?.docReads || 0);
+        // EVERYONE'S records (test audit, 24 Dec 2026): a read of the collection with no member filter, not merely one
+        // read more than before.
+        const wholeReads = () => page.evaluate(() => (window.__E2E?.docReadLog || []).filter((/** @type {any} */ r) =>
+            r.collection === 'overrides' && !r.wheres.some((/** @type {any} */ w) => w[0] === 'memberName')).length);
+        expect(await wholeReads(), 'premise: no whole-collection read before it is asked for').toBe(0);
         await showAll.click();
 
-        await expect.poll(async () => page.evaluate(() => window.__E2E?.docReads || 0),
-            { message: 'turning on All staff must run a collection read' })
-            .toBeGreaterThan(before);
+        await expect.poll(wholeReads, { message: 'turning on All staff must read everyone’s saved changes' }).toBeGreaterThan(0);
         await expect(showAll, 'and the toggle flips so it can be turned back off')
             .toHaveText('This member only');
     });
@@ -1163,8 +1183,8 @@ test('admin: "All staff" fetches everyone rather than listing whoever happened t
 // inverted with no lane going red: the leaver's cleared selects (without them every booking targets the FIRST member on
 // the roster), a member's lock to their own name, the bulk bar's missing Other, and ✏️ refusing a hidden member's row.
 test('admin: a signed-in LEAVER gets every member select cleared and disabled, so no booking can target a colleague', async ({ page }) => {
-    const leaver = /** @type {import('../roster-data.js').TeamMember} */ (teamMembers.find(m => m.hidden && m.role === 'CEA'));
-    await seedMemberSession(page, leaver.name);
+    const leaver = await withInventedMember(page, { name: 'L. Eaverexample', hidden: true });
+    await seedMemberSession(page, leaver);
     await page.goto('/admin.html');
     await expect(page.locator('body')).toHaveClass(/auth-ready/, { timeout: 10000 });
     for (const id of ['fieldMember', 'alMember', 'sickMember']) {
@@ -1189,20 +1209,20 @@ test('admin: a member who is neither admin nor manager is locked to their own na
 });
 
 test('admin: ✏️ on a hidden member\'s Saved Changes row refuses, and the week stays on the member it was on', async ({ page }) => {
-    const leaver = /** @type {import('../roster-data.js').TeamMember} */ (teamMembers.find(m => m.hidden && m.role === 'CEA'));
+    const leaver = await withInventedMember(page, { name: 'L. Eaverexample', hidden: true });
     await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript((name) => {
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.docs = [{ id: 'h1', memberName: name, date: '2026-08-10', type: 'annual_leave', value: 'AL', note: '', source: 'manual' }];
-    }, leaver.name);
+    }, leaver);
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     await page.locator('#fieldMember').selectOption('G. Miller');
     await page.locator('#overridesToggleHeader').click();
     await page.locator('#showAllOverridesBtn').click();
     await waitForReadsToLand(page, 'the All staff read never landed');
-    await clickInView(page.locator(`.btn-edit[data-member="${leaver.name}"]`).first());
-    await expect(page.locator('#formFeedback')).toContainText(`${leaver.name} isn’t in the staff list (hidden or left)`);
+    await clickInView(page.locator(`.btn-edit[data-member="${leaver}"]`).first());
+    await expect(page.locator('#formFeedback')).toContainText(`${leaver} isn’t in the staff list (hidden or left)`);
     await expect(page.locator('#fieldMember'), 'the ✏️ went on to edit whoever was selected').toHaveValue('G. Miller');
 });

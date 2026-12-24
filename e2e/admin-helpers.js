@@ -32,7 +32,7 @@ export async function openMenu(page) {
     if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
 }
 
-/** Open the bulk bar where Satin folds it — on a computer, 1024px and wider, when the page opens (admin-week-head.js).
+/** Open the bulk bar, which opens folded on every screen (admin-week-head.js).
  *  For a test about what the bar DOES: its folding is satin-pages.spec.js's, and admin-week-head.test.mjs's.
  *  @param {import('@playwright/test').Page} page */
 export async function unfoldBulkBar(page) {
@@ -68,13 +68,9 @@ export async function openAdminOnThisWeek(page) {
     await expect(page.locator('.day-row.today')).toHaveAttribute('data-date', '2026-08-27');
 }
 
-// THE RECORDED-LEAVE LIST OPENS ON THE CURRENT YEAR, and these four tests seed 2026 leave and expect
-// to read it there (test audit, 7 Nov 2026). On the real clock, from 1 Jan 2027 the list opens on 2027 —
-// which holds G. Miller's and a colleague's Christmas 2027 leave, so it is not empty and nothing falls back
-// — and all four failed (proved with the clock pinned to 4 Jan 2027). They are about the year chips
-// and the delete controls, not about today, so they pin a 2026 day. So do three more further down
-// that seed 2026 leave — the year scroll, the stale delete and the over-limit message — which the
-// whole Chromium suite, run with the clock pinned to 4 Jan and 1 Mar 2027, found failing the same way.
+// THE RECORDED-LEAVE LIST OPENS ON THE CURRENT YEAR, and the leave banner counts it, so a test that seeds 2026
+// leave and reads it there pins this day. On the real clock, from 1 Jan 2027 the list opens on 2027 — which holds
+// Christmas leave, so it is not empty and nothing falls back to 2026 — and those tests fail on unchanged code.
 export const LEAVE_LIST_DAY = new Date('2026-11-03T09:00:00Z');
 
 /** Admin at a desk-sized window on a fixed Wednesday (15 Jul 2026), as the audit shot it.

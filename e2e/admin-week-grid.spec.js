@@ -257,14 +257,10 @@ test('admin: Apply changes only the days ticked — a saved day is left alone, a
 //
 // CLAUDE.md's Sunday rule has seven enforcement layers and says none of them is removable alone. Two
 // of them live in the week grid — the per-row pills a manager presses (`admin-day-pills.js`), and the bulk
-// sweep that stages a whole week at once (`admin-bulk-bar.js`) — and until now neither had a behavioural test in any lane. A
-// mutation sweep replaced each guard's condition with `false` and everything stayed green.
+// sweep that stages a whole week at once (`admin-bulk-bar.js`).
 //
-// What already existed is a SOURCE pin (override-utils.test.mjs, "LAYER 1 disables a pill for every
-// forbidden type"), which asserts the layer mentions a `.pill-<type>` for each forbidden type. That
-// is real coverage of DRIFT — a fifth forbidden type not wired into the grid — and no coverage at
-// all of the guard: the strings sit INSIDE the `if`, so they survive its condition being deleted.
-// Only a rendered row can answer whether the pill is actually dead.
+// The rule behind the pills is unit-tested (admin-day-pills.test.mjs); only a rendered row can answer
+// whether the pill is actually dead.
 //
 // NEITHER FAILURE IS LOUD, AND NEITHER LOSES THE SUNDAY. A staged Sunday row reaches Save's collector,
 // `collectWeekRows` (admin-week-collect.js) — layer 6, which still answers for every forbidden type, so nothing wrong
@@ -745,7 +741,11 @@ test('admin: a leave range across a start date asks nothing about the days befor
     await page.locator('#alRpGrid .rp-day[data-iso="2026-06-05"]').click();
     const preview = page.locator('#alPreview');
     await expect(preview).toContainText('3 days');
-    await expect(preview.locator('.swapday-row'), 'a question about a day before the start date').toHaveCount(0);
+    // The question's own markup went on 30 Nov 2026, so its absence proves nothing: what the two days are SAID to be, and
+    // that nothing in the preview waits for an answer.
+    await expect(preview).toContainText('2 days skipped before the start date');
+    await expect(preview, 'a day before the start date was called a rest day').not.toContainText('rest day');
+    await expect(preview.getByRole('button'), 'a question about a day before the start date').toHaveCount(0);
     await clickInView(page.locator('#alSaveBtn'));
     await expect(page.locator('#alFeedback')).toContainText('Recorded');
     const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).map((/** @type {any} */ w) => w.date).sort());
