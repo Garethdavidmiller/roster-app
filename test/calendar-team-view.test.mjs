@@ -278,11 +278,11 @@ describe('G12 — a cell’s accessible name is escaped', () => {
         const who = teamMembers.find(m => !m.hidden && m.role === 'CEA');
         assert.ok(who);
         const today = new Date();
-        cache.set(`${who.name}|${formatISO(today)}`, { type: 'shift', value: 'SEE "NATHAN" <b>', date: formatISO(today), memberName: who.name });
+        cache.set(`${who.name}|${formatISO(today)}`, { type: 'shift', value: 'SEE "MANAGER" <b>', date: formatISO(today), memberName: who.name });
         openOn(today.getFullYear(), today.getMonth());
         const cell = cellOf(who.name, today.getDay());
         assert.match(cell, /Not recognised/, 'premise: the value reaches the cell’s label');
-        assert.doesNotMatch(cell, /"NATHAN"|<b>/, 'the value was written into the markup unescaped');
+        assert.doesNotMatch(cell, /"MANAGER"|<b>/, 'the value was written into the markup unescaped');
     });
 });
 

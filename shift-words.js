@@ -35,7 +35,7 @@ export function shiftWords(shift, member, derivedRdw, alwaysTime = false) {
     }
     // A VALUE THE APP ITSELF CANNOT READ IS NOT A LATE SHIFT, which is what `getShiftKind` calls everything not early
     // or night. Asked of `shiftBadgeParts`, the one authority on what a value IS. The raw value is kept: a real roster
-    // says "SEE NATHAN", which a member can act on.
+    // says "SEE MANAGER", which a member can act on.
     if (shiftBadgeParts(shift).cls === 'badge-unknown') return `Not recognised: ${shift}`;
     return SHIFT_KIND_LABELS[getShiftKind(shift, member)]
         + ((member.permanentShift && !alwaysTime) ? '' : ` ${shift}`);

@@ -289,6 +289,16 @@ describe('normaliseShift', () => {
         }
     });
 
+    test('…however the code is joined on: a slash, a dash, a star or a bracket does not hide it', () => {
+        for (const cell of ['06:00-14:00/SC', '06:00-14:00 CEA 3/SC', '06:00-14:00-AL', '06:00-14:00 *SC*', '06:00-14:00 SC*', '06:00-14:00 [AL]',
+            '06:00-14:00 SC/OD', '06:00-14:00 AL?', 'RDW 06:00-14:00/SC']) {
+            assert.equal(normaliseShift(cell), `UNKNOWN|${cell}`, cell);
+        }
+        for (const cell of ['06:00-14:00 GER', '06:00-14:00 CEA BL 4', '06:00-14:00 D123', '06:00-14:00/CEA 10', '06:00-14:00 SCA', '06:00-14:00 SUP 1']) {
+            assert.equal(normaliseShift(cell), '06:00-14:00', `control: ${cell}`);
+        }
+    });
+
     test('a time is read behind an RDW marker or the depot code GER, with a duty code after it', () => {
         for (const [raw, want] of [['GER 06:00-12:00', '06:00-12:00'], ['RDW 06:00-12:00 CEA 3', 'RDW|06:00-12:00'], ['06:00-12:00 CEA 9 RDW', 'RDW|06:00-12:00'],
             ['RDW GER 0600-1200', 'RDW|06:00-12:00'], ['GER 06:00-12:00 SC', 'UNKNOWN|GER 06:00-12:00 SC']]) {

@@ -130,7 +130,7 @@ updatedAt   Firestore server timestamp
 Read/write restricted: owner can read/write/delete their own doc; admin can read, write and delete any.
 The owner test is a bound member identity (`memberName()` — AUTH_AND_SESSIONS.md invariant 19) — anonymous sessions, and the retired PIN's, cannot write.
 Purpose: account recovery. Self-service recovery by email is not built — `SECURITY_RELEASE_PLAN.md` track C2.
-Read/written/deleted by: `getStaffContact` / `saveStaffContact` / `deleteStaffContact` in `firebase-client.js`, called from `settings-app.js` (own email) and from `operations-accounts.js`'s **Account status** card (admin set/edit/remove on a member's behalf, and `getAllStaffContacts` to read every doc).
+Read/written/deleted by: `getStaffContact` / `saveStaffContact` / `deleteStaffContact` in `firebase-client.js`, called from `settings-email-card.js` (own email) and from `operations-accounts.js`'s **Account status** card (admin set/edit/remove on a member's behalf, and `getAllStaffContacts` to read every doc).
 
 **passwordStatus** (`AUTH_AND_SESSIONS.md` → "Password migration status")
 ```
@@ -441,17 +441,7 @@ Read by: `getLatestCircular()` in `firebase-client.js`, called from **`nav-panel
 Also read once per Calendar load, for the latest issue's `date` only (`checkLatest`, `doc-dates.js`; kept as `myb_circular_latest`).
 Auto-prunes: documents older than 6 months are deleted (Firestore doc + Storage file) fire-and-forget on every upload via `pruneOldDocs()` in `doc-retention.js`.
 
-**newsletters** — the same fields, rules and retention as **circulars**, under `newsletters/`
-```
-date         "YYYY-MM-DD" — also used as the document ID; re-uploading the same date overwrites
-storageUrl   Permanent tokenised download URL; as for huddles, only Document links moves it to a new key
-storagePath  Firebase Storage object path, e.g. "newsletters/2026-06-25-lv9kab12.pdf";
-             absent on the oldest docs — pruneOldDocs falls back to "{collection}/{date}.{fileType}".
-             Bound by the rules to its own collection, as for huddles
-fileType     "pdf" | "docx" — opened as for circulars
-uploadedAt   Firestore server timestamp — the rules require `== request.time`; the retention sweep (`pruneOldDocs`) trusts it as its clock
-uploadedBy   Member name string
-```
+**newsletters** — the same fields, rules and retention as **circulars**, under `newsletters/`.
 Written by: `uploadNewsletter(date, file, uploadedBy)` in `firebase-client.js`, called from `operations-doc-uploads.js`.
 Read by: `getLatestNewsletter()` in `firebase-client.js`, called from **`nav-panel.js`** (☰ → Marylebone Newsletter, opened as the Circular is) and from **`calendar-doc-viewer.js`** (the `#newsletter` in-app viewer, **notification taps only**).
 Also read once per Calendar load, for the latest issue's `date` only (`checkLatest`, `doc-dates.js`; the date and the six-week rule are `newsletter-recency.js`'s): the ☰ button shows while it is under six weeks old, and the date is kept on the device (localStorage `myb_newsletter_latest`, `''` once the server has said there is none) for every page's drawer to read.

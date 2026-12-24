@@ -15,35 +15,36 @@
  *    shared panel does not offer.
  * 5. **The panel speaks of the new link** by the name the page reads (newlink-config.js → `chosenProposal`; owner
  *    decision: "Winner only"), so the two never name different designs.
+ * 6. **The words are built as the panel OPENS** (the getter below), never once as the page loads: an installed app stays
+ *    open for days, and would go on asking for a preferred week after its last day, or saying "not on your roster yet"
+ *    after the link has started.
  */
 
-import { ROTATING_LINES } from './newlink-proposals.js';
+import { ROTATING_LINES, proposalDisplayName } from './newlink-proposals.js';
 import { startDate, preferenceAsk, WEEK_WHY } from './links-selector-core.js';
 import { STARTS, linkStarted, startQualifier, chosenProposal } from './newlink-config.js';
 import { formatISO, formatDayMonthYear, DAY_NAMES_FULL } from './date-format.js';
-import { proposalDisplayName } from './newlink-proposals.js';
 import { COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 
 const START = startDate();
-const ASK = preferenceAsk();   // '' after its last day
 const START_WORDS = `${DAY_NAMES_FULL[START.getDay()]} ${formatDayMonthYear(START)}`;
 
-/** Read once, as the page loads: the panel's words are built then. */
-const STARTED = linkStarted(STARTS, formatISO(new Date()));
-
-export const CARD_TIPS = Object.freeze({
-    selector: {
+/** The panel's words on a day. @param {Date} now */
+function selectorTips(now) {
+    const started = linkStarted(STARTS, formatISO(now));
+    const ask = preferenceAsk(now);   // '' after its last day
+    return {
         title: 'How to read the Links Selector',
         sections: [
             { heading: 'What it is', items: [
                 { icon: '🗓️', html: `The <strong>new CEA link</strong>, ${proposalDisplayName(chosenProposal())}, drawn on dates the way the Calendar draws your roster, so you can see what your months will look like.` },
                 { icon: '🔁', html: `A <strong>link</strong> is the set of weeks everyone works through in turn, numbered 1 to ${ROTATING_LINES}. A week here is a week on the New CEA Link page, and a line on the printed sheet.` },
-                { icon: '🛡️', html: STARTED ? '<strong>The new link has started.</strong> Your own shifts are on the Calendar. Nothing you choose here is saved anywhere but this device.'
+                { icon: '🛡️', html: started ? '<strong>The new link has started.</strong> Your own shifts are on the Calendar. Nothing you choose here is saved anywhere but this device.'
                     : '<strong>Not on your roster yet.</strong> Your own roster carries on as it is until the new link starts, and nothing you choose here is saved anywhere but this device.' },
             ] },
             { heading: 'How to use it', items: [
-                { icon: '1️⃣', html: STARTED ? `Choose the <strong>week</strong> you started on, on ${START_WORDS}, or any other to see it.`
-                    : `Choose the <strong>week</strong> you’d start on, from ${START_WORDS}${startQualifier()}. ${WEEK_WHY} Who starts on which week is decided later, so try a few.${ASK && ` ${ASK}`}` },
+                { icon: '1️⃣', html: started ? `Choose the <strong>week</strong> you started on, on ${START_WORDS}, or any other to see it.`
+                    : `Choose the <strong>week</strong> you’d start on, from ${START_WORDS}${startQualifier()}. ${WEEK_WHY} Who starts on which week is decided later, so try a few.${ask && ` ${ask}`}` },
                 { icon: '⬇️', html: `Each Sunday you move on to the next week, and after week ${ROTATING_LINES} comes week 1. Swipe, or use the ‹ › arrows beside the month, or tap the month’s name to choose one.` },
                 { icon: '👆', html: 'Select a day to see its shift, its week and what it means. The 🚩 button goes back to the month the link starts.' },
                 { icon: '🔗', html: 'The address keeps your choice, so you can send a colleague exactly what you see.' },
@@ -64,9 +65,12 @@ export const CARD_TIPS = Object.freeze({
             ] },
             { heading: 'Other ways to see it', items: [
                 { icon: '📆', html: '<strong>Year</strong>, among the views (at the foot of the screen on a phone), shows the whole year, a small month at a time, each day coloured by what it is. Select a month to see it day by day. <strong>Month</strong> goes back.' },
-                { icon: '👤', html: `<strong>With mine</strong>, offered if you have a line on the roster, puts your roster today beside the new link: your current pattern on the same dates, without leave or changed shifts.${STARTED ? '' : ' Your roster carries on as it is until the new link starts.'}` },
+                { icon: '👤', html: `<strong>With mine</strong>, offered if you have a line on the roster, puts your roster today beside the new link: your current pattern on the same dates, without leave or changed shifts.${started ? '' : ' Your roster carries on as it is until the new link starts.'}` },
                 { icon: '🔁', html: 'The New CEA Link page explains it in words and figures: what gets better, what gets harder, and what it means for the way you work. The 🔁 button at the top opens it.' },
             ] },
         ],
-    },
-});
+    };
+}
+
+/** Rule 6. */
+export const CARD_TIPS = Object.freeze({ get selector() { return selectorTips(new Date()); } });

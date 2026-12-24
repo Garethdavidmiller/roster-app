@@ -12,7 +12,7 @@ import { DAY_NAMES, MONTH_NAMES, isBankHoliday, isChristmasDay, isEasterSunday, 
 import { escapeHtml } from './html-utils.js';
 import { isSameDay, formatISO, isSunday, DAY_NAMES_FULL } from './date-format.js';
 import { isBeforeMemberStart, isOtherValue, isChristmasOrBoxingDay, isRestShift, hoursSlotTime } from './override-utils.js';
-import { isChristmasLeaveDay, resolveDayShift, isUncountedChristmasLeave, allowanceForBoxingDay } from './christmas-leave.js';
+import { isChristmasLeaveDay, resolveDayShift, isUncountedChristmasLeave } from './christmas-leave.js';
 import { carriedFrom } from './leave-year.js';
 import { workedTimes } from './team-overlap.js';
 // Shared with Team Week View and the Links Selector, so a day reads the same on every surface.
@@ -276,14 +276,10 @@ export function getSwipeDirection(/** @type {number} */ startX, /** @type {numbe
  * must not be on screen at all. The copy names what is missing, because a rest day drawn without its overrides
  * looks exactly like a rest day.
  *
- * THE MONTH'S SHAPE, EMPTY (owner decision: "Turn the prototypes into reality"). Under the message sits a ghost of
- * the month, its weekday row and one empty tile a day, with NO times, words or numbers in it. The page keeps the
- * month's height, so nothing jumps when the month arrives, and the message is a card over the ghost
- * (index-loading.css, `.cp-ghost` and `.cp-card`). The ghost is `aria-hidden`: a screen reader hears the message alone.
- *
- * THE MONTH'S SHAPE, EMPTY (owner decision): under the message sits a ghost of the month with NO times, words or
- * numbers in it: what the month will look like, never what it holds. It keeps the page's height, so nothing jumps
- * when the month arrives. It is `aria-hidden`: a screen reader hears the message alone.
+ * THE MONTH'S SHAPE, EMPTY (owner decision): under the message card sits a ghost of the month, its weekday row and
+ * one empty tile a day, with NO times, words or numbers in it (index-loading.css, `.cp-ghost` and `.cp-card`). It
+ * keeps the page's height, so nothing jumps when the month arrives. It is `aria-hidden`: a screen reader hears the
+ * message alone.
  * @param {'loading'|'unavailable'} display
  * @param {() => void} [onRetry] omit to draw no button (see buildCalendarContainer's opts)
  * @param {number} [month] 0–11, for the ghost's shape @param {number} [year]
@@ -540,7 +536,7 @@ function christmasDetail({ date, christmasLeave, christmasNotCounted, christmasD
     // A Boxing Day due and WORKED: its year, and the year its day in lieu goes to unless that December's leave
     // needs it (where it is spent is boxingDayLieuYear, al-entitlement.js).
     const year = date.getFullYear();
-    return christmasDue && date.getDate() === 26 && isWorkedDay ? { detailBoxingLieu: String(allowanceForBoxingDay(year)), detailBoxingYear: String(year) } : {};
+    return christmasDue && date.getDate() === 26 && isWorkedDay ? { detailBoxingYear: String(year) } : {};
 }
 
 /**
@@ -716,7 +712,7 @@ export function buildCalendarContainer(month, year, opts = {}) {
  * @returns {HTMLElement|null} null when the panel has no day cells ("Checking this month", the failure panel)
  */
 export function rovingCellFor(container, day) {
-    const cells = /** @type {HTMLElement[]} */ ([...Array.from(container.querySelectorAll('.calendar-day:not(.other-month)'))]);
+    const cells = /** @type {HTMLElement[]} */ (Array.from(container.querySelectorAll('.calendar-day:not(.other-month)')));
     const anchor = cells.find(c => c.getAttribute('tabindex') === '0') ?? null;
     const kept = day ? cells.find(c => c.dataset.detailDay === day) : undefined;
     if (!kept || kept === anchor) return anchor;

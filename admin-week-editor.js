@@ -23,7 +23,7 @@ import { USE_A_LEAVE_DAY, restDayWarning } from './admin-week-collect.js';
 import { isRestShift, isBeforeMemberStart, OTHER_FLAVOURS, isChristmasOrBoxingDay, christmasDayName, contractEvidence, isContractedWorkOverride } from './override-utils.js';
 import { formatDisplay, retryButtonHtml } from './admin-period-dates.js';
 import { formatDayMonth, formatISO, isSunday, parseISODate } from './date-format.js';
-import { isChristmasLeaveDay, resolveDayShift } from './christmas-leave.js';
+import { isChristmasLeaveDay, resolveDayShift, boxingDayWorkedLine } from './christmas-leave.js';
 import { TYPES, PILL_TYPES, typePillHtml } from './admin-shift-types.js';
 import { weekStepAllowed, weekSunday } from './admin-shift-rules.js';
 import { restrictDayPills } from './admin-day-pills.js';
@@ -87,13 +87,6 @@ export function resetStagedRows() {
         const e        = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-end'));
         if (checkbox) _deactivateRow(row, checkbox, pills, s, e);
     });
-}
-
-/** The line on a Boxing Day worked when due at work: where its day in lieu goes (owner decision: it can be taken from
- *  27 December, and is spent where it is needed — boxingDayLieuYear, al-entitlement.js). Every grade alike, a
- *  Dispatcher included (owner decision). @param {number} boxingYear */
-function boxingLieuNote(boxingYear) {
-    return `Boxing Day worked when due at work: one extra day of annual leave, in place of this one, can be taken from 27 December. If leave later in December ${boxingYear} runs past that year’s allowance, it covers that; otherwise it is added to the ${boxingYear + 1} allowance`;
 }
 
 /**
@@ -185,7 +178,7 @@ function christmasNote({ date, existing, xmasDue, xmasDay, xmasShows }) {
     if (hiddenKind) return `${xmasDay}: an old ${hiddenKind} entry is saved here but doesn’t show on the Calendar — select Other to remove it`;
     if (!xmasDue) return '';
     if (xmasShows === 'AL') return `${xmasDay}: due at work, so on annual leave that is never counted — nothing to record`;
-    return date.getDate() === 26 && isWorkedShift(xmasShows) ? boxingLieuNote(date.getFullYear()) : '';
+    return date.getDate() === 26 && isWorkedShift(xmasShows) ? boxingDayWorkedLine(date.getFullYear()) : '';
 }
 
 /** LEAVE SAVED OVER A REST DAY THE PATTERN DOES NOT HAVE (owner decision): the Base roster column shows the PATTERN,
@@ -241,6 +234,7 @@ function rowHtml(day, isToday, badgeHTML) {
     const timeBox = (/** @type {string} */ cls, /** @type {string} */ label) => `<input type="text" class="time-input ${cls}" inputmode="numeric" placeholder="HH:MM" maxlength="5" tabindex="-1" aria-label="${label} time (HH:MM)" aria-describedby="${timeErrId}">`;
     // Today's number is in the navy pill, as on the Calendar (admin.css, `.sp-today-num`). The overwrite badge is
     // drawn empty: `prefillRow` writes its words before the row is painted.
+    // The rest-day warning (`col-al-swap`) is never pre-pressed, and Save refuses the day until it is accepted (owner).
     return `
             <div class="col-check">
                 <input type="checkbox" class="day-cb" id="day-cb-${dateISO}" aria-label="${name} ${number} ${month}">
@@ -264,7 +258,6 @@ function rowHtml(day, isToday, badgeHTML) {
             </div>
             <div class="col-rd-hint" hidden>${xmasDue ? `The station is closed on ${xmasDay} — use <strong>RDW</strong> if this day was worked`
                 : `On ${their} roster this is a rest day — if ${they} worked it, choose <strong>RDW</strong> (Rest Day Working)`}</div>
-            <!-- Rest-day warning (owner, 30 Nov 2026): never pre-pressed, and Save refuses the day until it is accepted. -->
             <div class="col-al-swap" role="group" aria-label="Leave on a rest day" hidden>
                 <span class="al-swap-q">${restDayWarning(existing?.type === 'correction' && !baseIsRest, their)}</span>
                 <span class="al-swap-opts"><button type="button" class="al-swap-btn" data-swap="yes" aria-pressed="false">${USE_A_LEAVE_DAY}</button></span>

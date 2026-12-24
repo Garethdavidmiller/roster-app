@@ -49,7 +49,6 @@ import { REPO_ROOT_URL, readRepoFile, servedScripts, countAny, countOptOuts } fr
 /** Each served script's `{any}` count, 1 Dec 2026. A file not listed holds none. */
 const ANY_CEILINGS = {
     'admin-al-projection.js':             5,
-    'admin-al.js':                        1,
     'admin-booked-periods.js':            3,
     'admin-confirm-bar.js':               1,
     'admin-day-change.js':                2,
@@ -144,7 +143,7 @@ const ANY_CEILINGS = {
     'roster-review-states.js':            1,
     'select-sheet.js':                    5,
     'session.js':                         1,
-    'settings-app.js':                    2,
+    'settings-app.js':                    1,
     'settings-install-card.js':           1,
     'settings-password-card.js':          1,
     'slow-save.js':                       1,

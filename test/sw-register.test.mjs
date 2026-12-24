@@ -28,6 +28,7 @@ import { localName } from './lib/source-scan.mjs';
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const { registerServiceWorker, reloadWhileHidden, reloadWhenNotBusy, lazyImport, hasPendingUpdate, _resetForTest } = await import('../sw-register.js');
+const { APP_VERSION } = await import('../roster-data.js');
 const { trackBackgroundWrite, backgroundWritesInFlight } = await import('../claim-retry.js');
 import { readFileSync } from 'node:fs';
 import { domFrom, installDom } from './fake-dom.mjs';
@@ -214,6 +215,49 @@ test('controlled page: an update reloads exactly once (double controllerchange g
         h.fireControllerChange();
         assert.equal(h.state.reloads, 1, 'reloadFired must guard the default path');
     } finally { h.restore(); }
+});
+
+// A release that takes over while the page's modules are still loading fires `controllerchange` before anything listens
+// (measured in Chromium and WebKit, 24 Dec 2026: about 1 s after the navigation). The page then stayed on the old release.
+describe('the claim that came before the page was listening', () => {
+    /** Open a page whose worker in charge answers `version`, and see what the page did about it.
+     *  @param {string|null} version  null: an older worker, which gives no answer
+     *  @param {{ marker?: string }} [opts]  the update-reload marker already in storage */
+    async function openUnder(version, { marker } = {}) {
+        const h = makeHarness({ controlled: true });
+        const asked = /** @type {any[]} */ ([]);
+        h.container.controller = { postMessage: (/** @type {any} */ m, /** @type {any[]} */ [port]) => {
+            asked.push(m);
+            if (version) port.postMessage({ version }); else port.close();
+        } };
+        if (marker) { h.store.set('myb_perf_sw_reload', marker); _resetForTest(); }
+        try {
+            registerServiceWorker();
+            for (let i = 0; i < 20 && !h.state.reloads; i++) await h.flush();
+            const answer = { asked, reloads: h.state.reloads, pending: hasPendingUpdate() };
+            h.fireControllerChange();
+            return { ...answer, afterClaim: h.state.reloads };
+        } finally { h.restore(); }
+    }
+    const newer = (Number(APP_VERSION) + 0.01).toFixed(2);
+    const older = (Number(APP_VERSION) - 0.01).toFixed(2);
+
+    test('a newer release in charge is the update that was missed: one reload, and a late claim adds none', async () => {
+        const o = await openUnder(newer);
+        assert.deepEqual(o.asked, [{ type: 'myb-version?' }], 'asked once');
+        assert.deepEqual([o.reloads, o.pending, o.afterClaim], [1, true, 1]);
+    });
+    test('this release, an older one or no answer: nothing happens until a claim', async () => {
+        for (const v of [APP_VERSION, older, null]) {
+            const o = await openUnder(v);
+            assert.deepEqual([o.reloads, o.pending, o.afterClaim], [0, false, 1], String(v));
+        }
+    });
+    test('never on a load an update\'s own reload caused, so it cannot loop', async () => {
+        const o = await openUnder(newer, { marker: String(Date.now()) });
+        assert.deepEqual(o.asked, []);
+        assert.equal(o.reloads, 0);
+    });
 });
 
 test('beforeReload: called on EVERY update controllerchange (declining must not swallow the next)', async () => {

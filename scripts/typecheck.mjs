@@ -7,7 +7,7 @@
  * a real TypeScript diagnostic, OR an abnormal tooling failure (the compiler could not launch, was
  * killed, or crashed before emitting diagnostics).
  *
- * ── THE PROJECTS (four since 2 Dec 2026) ───────────────────────────────────────────────────────
+ * ── THE FOUR PROJECTS ──────────────────────────────────────────────────────────────────────────
  *
  *   · `jsconfig.json` — the browser modules (`// @ts-check`, DOM lib).
  *   · `scripts/jsconfig.sw.json` — `service-worker.js` alone, against the WebWorker lib, with the
@@ -16,9 +16,8 @@
  *   · `functions/jsconfig.json` — the Cloud Functions: CommonJS on Node, every `functions/*.js`, with
  *     the same `strict`. Its types come from `functions/node_modules` (firebase-admin,
  *     firebase-functions, the Anthropic SDK, and the lockfile's `@types/node`), so it needs that
- *     install as well as the root one. Until this date the Functions were excluded from the checker
- *     entirely; `typecheck-scope.test.mjs` records the decision and pins both projects.
- *   · `scripts/jsconfig.helpers.json` — the SHARED test helpers (2 Dec 2026): every `e2e/` module that
+ *     install as well as the root one. `typecheck-scope.test.mjs` pins what each project covers.
+ *   · `scripts/jsconfig.helpers.json` — the SHARED test helpers: every `e2e/` module that
  *     is not a spec, the `test-fixtures/` modules and the one helper module in `test/`, the code dozens
  *     of specs and suites import, where one mistake breaks many tests at once. They run in Node, and
  *     their `page.evaluate` / `addInitScript` callbacks run in the page, so the project has BOTH the
@@ -38,22 +37,13 @@
  * when the project is clean, so the exit status already covers both real
  * diagnostics and tooling failures.
  *
- * ── IT REFUSES RATHER THAN FALLING BACK TO `npx tsc` (v22.32) ──────────────
+ * ── IT REFUSES RATHER THAN FALLING BACK TO `npx tsc` ───────────────────────
  *
- * It used to fall back to `npx tsc` when the project-local compiler was
- * missing. In CI that branch never ran, because CI installs. The only person
- * it ever served was someone type-checking a tree with no `node_modules` — and
- * there it did real harm. Measured on a bare checkout: npx fetched an unpinned
- * compiler and reported two `Cannot find module` diagnostics against
- * `eslint.config.js`, for devDependencies that were simply not installed.
- * Those are artefacts of the missing install, not application defects, and
- * they are indistinguishable from real ones in a report. An external reviewer
- * discounted the whole run for exactly that reason, which was the correct
- * call — a gate whose output has to be discounted is worse than one that
- * declines to answer.
- *
- * So: no compiler, no verdict. The refusal is fail-closed like every other
- * failure here, and it names the install that produces a trustworthy answer.
+ * On a tree with no `node_modules`, npx fetches an unpinned compiler that reports
+ * missing modules for packages never installed. Those read exactly like real
+ * defects, and a gate whose output has to be discounted is worse than one that
+ * declines to answer. So: no compiler, no verdict, and the refusal names the
+ * install that produces one.
  * The SAME holds for the Functions project's own install: without it every
  * `require('firebase-admin/…')` reads as a missing module — the identical
  * class of noise — so a missing `functions/node_modules` is refused too, never
@@ -65,10 +55,7 @@ import { fileURLToPath } from 'url';
 
 const at = (/** @type {string} */ rel) => fileURLToPath(new URL(`../${rel}`, import.meta.url));
 
-// The project-local compiler binary, invoked through the current Node
-// executable — that avoids depending on `npx` being able to launch, which,
-// when it could not, was what made an even earlier version of this gate fail
-// open.
+// The project's own compiler, through the current Node executable.
 const localTsc = at('node_modules/typescript/bin/tsc');
 
 if (!existsSync(localTsc)) {

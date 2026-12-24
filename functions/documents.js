@@ -216,13 +216,18 @@ async function sendHuddlePushNotifications(huddleDate, vapidPrivate) {
  * Saturday 6 days before payday). A bank holiday that moves a payday back is NOT replicated, so the reminder would name
  * the Friday. No payday the app covers is moved today; payday-cutoff-parity.test.mjs fails the day one is — replicate
  * it then.
+ *
+ * A RUN THAT REACHED NOBODY FAILS, so Cloud Scheduler tries again: this is the one send of the four weeks, and without
+ * a retry a minute's fault in Auth or Firestore lost it in silence. Only then, so no phone is sent it twice.
  */
 const sendPayReminderNotification = onSchedule(
     {
-        schedule:  '0 8 * * *',
-        timeZone:  'Europe/London',
-        region:    REGION,
-        secrets:   [VAPID_PRIVATE_KEY],
+        schedule:          '0 8 * * *',
+        timeZone:          'Europe/London',
+        region:            REGION,
+        secrets:           [VAPID_PRIVATE_KEY],
+        retryCount:        3,
+        minBackoffSeconds: 120,   // so the tries are spread over about a quarter of an hour
     },
     async () => {
         try {
@@ -239,8 +244,9 @@ const sendPayReminderNotification = onSchedule(
             const payday = new Date(Date.UTC(year, month, day, 12));
             payday.setUTCDate(payday.getUTCDate() + 6);
             console.log(`[payReminder] Cutoff day — sending pay reminder`);
-            await sendPayReminder({ payday, roster: rosterMembers, vapidPrivate: VAPID_PRIVATE_KEY,
+            const accepted = await sendPayReminder({ payday, roster: rosterMembers, vapidPrivate: VAPID_PRIVATE_KEY,
                 vapidPublic: VAPID_PUBLIC_KEY, STAFF_SITE_URL });
+            if (accepted === 0) throw new Error('the pay reminder reached no device');
         } catch (err) {
             console.error('[payReminder] Unhandled error:', err);
             throw err;

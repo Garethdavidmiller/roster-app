@@ -32,6 +32,8 @@
 //     month brings, and none the key always shows.
 //  6. THE TICK STEP. admin.css decides what ticking a day shows — the type buttons at once, the time boxes only
 //     once a type is chosen — and the Change a Shift step says what it shows.
+//  7. THE CONTROLS IT NAMES. Every button, card and label the guide tells a reader to look for is spelt as the file that
+//     draws it spells it, and that file still draws it.
 //
 // Part of `npm run test:hygiene`. A failure here means the GUIDE is out of date, or the app changed
 // on purpose and the guide must follow in the same release — never "loosen the test".
@@ -243,5 +245,38 @@ test('5. the Staff Guide names exactly the calendar key items that follow the mo
     }
     for (const always of ['Rest', 'Early', 'Late', 'Today', 'Bank Holiday', 'Pay cut-off', 'Payday', keyWords('legend-night')]) {
         assert.ok(!says(always), `the guide's key sentence names "${always}", which the key does not take from the month:\n  ${sentence}`);
+    }
+});
+
+// 7. THE CONTROLS IT NAMES (24 Dec 2026). The drawer's Travel row became "Live Trains & Tube" and the guide went on sending
+//    readers to "Travel". A renamed control fails here, naming the file that no longer says it.
+test('7. every control the Staff Guide names is still drawn under that name', () => {
+    const shown = text(GUIDE.replace(/<!--[\s\S]*?-->/g, ''));
+    /** @type {Record<string, string[]>} */
+    const DRAWN_BY = {
+        'login-markup.js': ['Ask the admin to reset your password'],
+        'index.html': ['Back to this month', 'As rostered', 'Pay estimate', 'Leave dates', 'Absence dates', 'Who’s on with me', 'Record leave',
+            'Taken', 'Booked', 'Remaining', 'Allowance', 'Print this calendar', 'Report a bug', 'Add the roster to your home screen', 'Install'],
+        'calendar-renderer.js': ['Saved copy'],
+        'nav-panel-markup.js': ['Live Trains & Tube', 'Glossary', 'App Notices', 'Sign out'],
+        'settings-status.js': ['things to finish'],
+        'settings-email-card.js': ['Not saved'],
+        'settings-password-card.js': ['Using surname'],
+        'notif-card-core.js': ['Blocked'],
+        'admin.html': ['Change a Shift', 'Record Annual Leave', 'Record Absence', 'Saved Changes', 'Recording for', 'All staff', 'Save changes',
+            'Apply to multiple days at once', 'Tick days', 'Choose type', 'Mon–Fri', 'Working days', 'All 7', 'Apply to ticked days'],
+        'admin-day-change.js': ['You’re about to'],
+        'admin-week-collect.js': ['Use a leave day'],
+        'admin-week-row-state.js': ['✓ Saved', '⚠ Updating', '⚠ Removing'],
+        'admin-week-editor.js': ['Pay as Rest Day Working (RDW)'],
+        'admin-saved-changes-render.js': ['PDF upload'],
+        'roster-review-rows.js': ['Keep saved', 'Use new roster'],
+    };
+    for (const [file, names] of Object.entries(DRAWN_BY)) {
+        const source = text(read(file).replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*(?:\/\/|\*|\/\*).*$/gm, ''));
+        for (const name of names) {
+            assert.ok(source.includes(name), `${file} no longer draws "${name}", which the Staff Guide tells readers to look for`);
+            assert.ok(shown.includes(name), `the Staff Guide no longer names "${name}" — take it out of this list`);
+        }
     }
 });

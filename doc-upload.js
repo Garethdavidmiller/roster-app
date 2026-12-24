@@ -165,11 +165,23 @@ export function initDocUploadCard(cfg) {
   // The picker reads `max` as it OPENS, so refresh then too, or a tab open past midnight greys out the real today.
   dateInput.addEventListener('date-picker-opening', () => _refreshDateBounds());
 
-  function _reject(/** @type {string} */ msg) {
-    /** @type {HTMLElement} */ (fileLabel).classList.remove('visible');
+  /** Say something under the button, or clear it. @param {string} words @param {'err'|'ok'} [tone] */
+  const _say = (words, tone) => {
+    feedback.textContent = words;
+    feedback.className = tone ? `huddle-feedback huddle-feedback--${tone}` : 'huddle-feedback';
+  };
+
+  /** Name the picked file beside the picker, or put its name away. @param {string|null} name */
+  const _nameFile = (name) => {
+    fileLabel.textContent = name ?? '';
+    if (name) fileLabel.classList.add('visible'); else fileLabel.classList.remove('visible');
+  };
+
+  /** @param {string} msg */
+  function _reject(msg) {
+    _nameFile(null);
     uploadBtn.disabled = true;
-    /** @type {HTMLElement} */ (feedback).textContent = msg;
-    /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback huddle-feedback--err';
+    _say(msg, 'err');
     fileInput.value = '';
   }
 
@@ -208,17 +220,15 @@ export function initDocUploadCard(cfg) {
     // The picker is disabled, but if a pick reaches us anyway Upload must not come back for a second file.
     if (_uploading) return;
     const file = (fileInput.files || [])[0];
-    /** @type {HTMLElement} */ (feedback).textContent = '';
-    /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback';
+    _say('');
     if (!file) {
-      /** @type {HTMLElement} */ (fileLabel).classList.remove('visible');
+      _nameFile(null);
       uploadBtn.disabled = true;
       return;
     }
     if (!isAccepted(file))            { _reject(rejectTypeMsg); return; }
     if (file.size > MAX_UPLOAD_BYTES) { _reject(`File too large — maximum ${MAX_UPLOAD_MB} MB`); return; }
-    /** @type {HTMLElement} */ (fileLabel).textContent = file.name;
-    /** @type {HTMLElement} */ (fileLabel).classList.add('visible');
+    _nameFile(file.name);
     uploadBtn.disabled = false;
   });
 
@@ -231,29 +241,28 @@ export function initDocUploadCard(cfg) {
     // Backstop, should anything set the value another way than the picker. A far-future date would SHADOW the current
     // document for every member until deleted, because the latest-document queries order by date desc.
     if (dateInput.max && date > dateInput.max) {
-      /** @type {HTMLElement} */ (feedback).textContent = cfg.maxDateOffsetDays === 1
+      _say(cfg.maxDateOffsetDays === 1
         ? 'That date is too far ahead — choose today or tomorrow.'
         : cfg.maxDateOffsetDays ? 'That date is too far ahead — choose an earlier date.'
-        : 'That date is in the future — choose today or an earlier date.';
-      /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback huddle-feedback--err';
+        : 'That date is in the future — choose today or an earlier date.', 'err');
       return;
     }
     uploadBtn.disabled = true;
     _setUploading(true);
-    if (!(await _mayReplace(date))) {
-      // The file stays picked, so choosing another date and pressing Upload is one step.
-      /** @type {HTMLElement} */ (feedback).textContent =
-        `Not uploaded — the ${cfg.noun || 'document'} already filed for ${formatDayMonthYear(parseISODate(date))} is unchanged.`;
-      /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback';
+    /** Nothing was sent: say why and open the card again, the file still picked. @param {string} words @param {'err'} [tone] */
+    const notSent = (words, tone) => {
+      _say(words, tone);
       uploadBtn.disabled = false;
       uploadBtn.textContent = cfg.btnLabel;
       _setUploading(false);
+    };
+    if (!(await _mayReplace(date))) {
+      notSent(`Not uploaded — the ${cfg.noun || 'document'} already filed for ${formatDayMonthYear(parseISODate(date))} is unchanged.`);
       return;
     }
     // Is a NEWER one already filed? Asked beside the upload, so the receipt need not wait for it.
     const newestP = cfg.newest ? sessionReady.then(() => cfg.newest?.()).catch(() => null) : null;
-    /** @type {HTMLElement} */ (feedback).textContent = '';
-    /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback';
+    _say('');
 
     let extraArgs = [];
     if (cfg.transform) {
@@ -263,21 +272,10 @@ export function initDocUploadCard(cfg) {
       } catch (err) {
         // A transform that REJECTS, rather than returning {abortMsg}, must not strand the button on "Converting…".
         console.error(`[${cfg.logPrefix}] Transform failed:`, err);
-        /** @type {HTMLElement} */ (feedback).textContent = 'Upload failed — please try again';
-        /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback huddle-feedback--err';
-        uploadBtn.disabled = false;
-        uploadBtn.textContent = cfg.btnLabel;
-        _setUploading(false);
+        notSent('Upload failed — please try again', 'err');
         return;
       }
-      if (r.abortMsg) {
-        /** @type {HTMLElement} */ (feedback).textContent = r.abortMsg;
-        /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback huddle-feedback--err';
-        uploadBtn.disabled = false;
-        uploadBtn.textContent = cfg.btnLabel;
-        _setUploading(false);
-        return;
-      }
+      if (r.abortMsg) { notSent(r.abortMsg, 'err'); return; }
       extraArgs = r.extraArgs || [];
     }
 
@@ -288,16 +286,14 @@ export function initDocUploadCard(cfg) {
       await runGatedWrite(() => cfg.uploadFn(date, file, cfg.currentUser || '', ...extraArgs));
       const shown = formatDayMonthYear(parseISODate(date));
       const newer = await _newerThan(date, newestP);
-      /** @type {HTMLElement} */ (feedback).textContent = newer && cfg.noun
+      _say(newer && cfg.noun
         ? hiddenByNewerLine(cfg.noun, shown, formatDayMonthYear(parseISODate(newer)))
-        : cfg.successMsg(shown, date);
+        : cfg.successMsg(shown, date), 'ok');
       // THE NEWEST THE PAGE NOW KNOWS, not merely what was filed: a back-dated upload must not hand the Newsletter's
       // ☰ button its own old date, which would hide it.
       cfg.onUploaded?.(newer ?? date);
-      /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback huddle-feedback--ok';
       fileInput.value = '';
-      /** @type {HTMLElement} */ (fileLabel).textContent = '';
-      /** @type {HTMLElement} */ (fileLabel).classList.remove('visible');
+      _nameFile(null);
     } catch (err) {
       console.error(`[${cfg.logPrefix}] Upload failed:`, err);
       // "Try again" is wrong for a SUPERSEDED upload (somebody else saved this date meanwhile; the admin must choose)
@@ -305,14 +301,12 @@ export function initDocUploadCard(cfg) {
       // unconfirmed write, comes FIRST in the app's own sentence — it is answered by signing in, never by the
       // "connection dropped" line.
       const _e = /** @type {any} */ (err);
-      /** @type {HTMLElement} */ (feedback).textContent =
-        unconfirmedWriteLine(_e, 'this upload', (typeof cfg.whereToCheck === 'function' ? cfg.whereToCheck(date) : cfg.whereToCheck) || 'whether it saved')
+      _say(unconfirmedWriteLine(_e, 'this upload', (typeof cfg.whereToCheck === 'function' ? cfg.whereToCheck(date) : cfg.whereToCheck) || 'whether it saved')
         ?? (_e?.code === 'upload/superseded'
           ? 'Someone else saved a newer file for this date. Reload to see it, then upload again only if yours should replace it.'
           : _e?.code === 'upload/unconfirmed'
             ? 'Couldn’t confirm it was saved — the connection dropped. Reload to see whether it’s there, and upload again if it isn’t.'
-            : _e?.message === 'SIGNATURE_MISMATCH' ? sigMismatchMsg : 'Upload failed — please try again');
-      /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback huddle-feedback--err';
+            : _e?.message === 'SIGNATURE_MISMATCH' ? sigMismatchMsg : 'Upload failed — please try again'), 'err');
       uploadBtn.disabled = false;
     } finally {
       uploadBtn.textContent = cfg.btnLabel;

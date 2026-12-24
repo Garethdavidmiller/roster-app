@@ -42,18 +42,14 @@ export { getLoggedMember, isPeriodPriced, unpricedLineFor };
  * @returns {number}
  */
 export function getEffectiveContr(p) {
-  const base   = getContr(p);
-  if (!p) return base;
-  if (getLoggedMember()?.noProRate) return base;
-  const factor = calcProRateFactor(getLoggedMember()?.startDate, p.start, p.cutoff);
+  const base = getContr(p), factor = getProRateFactor(p);
   return factor === 1 ? base : Math.round(base * factor);
 }
 
 /** The fraction of the period the logged-in member was employed for. @param {Period|null|undefined} p */
 export function getProRateFactor(p) {
-  if (!p) return 1;
-  if (getLoggedMember()?.noProRate) return 1;
-  return calcProRateFactor(getLoggedMember()?.startDate, p.start, p.cutoff);
+  const member = p ? getLoggedMember() : null;
+  return !p || member?.noProRate ? 1 : calcProRateFactor(member?.startDate, p.start, p.cutoff);
 }
 
 /** The one tax year the retired opt-out flag can have been set in (see loadSettings). */

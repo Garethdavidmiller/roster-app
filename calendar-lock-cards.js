@@ -140,26 +140,22 @@ function showSignInUnavailable() {
     panel.querySelector('#calLockSubmit')?.addEventListener('click', () => { window.location.reload(); });
 }
 
-/** The no-connection card's words, declared once so the tests read them. The TITLE names the state and the line only
- *  explains. "No connection" is said only when there is none (offline, or the attempt failed on the network); "Still
- *  connecting" while an attempt is merely slow (`noAnswerKind`, calendar-access-core.js). */
-export const NO_CONNECTION_TITLE = 'No connection';
-export const NO_CONNECTION_LINE = 'You’re still signed in, and your roster will open by itself when the connection is back.';
-/** …and after a Try again that still found none, so the press is seen to have done something. */
-export const STILL_NO_CONNECTION_TITLE = 'Still no connection';
-export const STILL_NO_CONNECTION_LINE = 'You don’t need to sign in again. Your roster will open by itself when the connection is back.';
-/** The slow case: an attempt still out, the connection neither working nor known to be down. */
-export const STILL_CONNECTING_TITLE = 'Still connecting';
-export const STILL_CONNECTING_LINE = 'You’re still signed in. The connection is slow to answer, and your roster will open by itself when it does.';
-/** …and after a Try again that is still waiting. */
-export const STILL_CONNECTING_AGAIN_LINE = 'You don’t need to sign in again. Your roster will open by itself when the connection answers.';
-
-/** The words for a kind of no answer, before and after the member's own Try again.
- *  @param {'offline'|'waiting'} kind @param {boolean} pressed @returns {{ title: string, line: string }} */
-export function noConnectionWords(kind, pressed) {
-    if (kind === 'waiting') return { title: STILL_CONNECTING_TITLE, line: pressed ? STILL_CONNECTING_AGAIN_LINE : STILL_CONNECTING_LINE };
-    return pressed ? { title: STILL_NO_CONNECTION_TITLE, line: STILL_NO_CONNECTION_LINE } : { title: NO_CONNECTION_TITLE, line: NO_CONNECTION_LINE };
-}
+/**
+ * The no-connection card's words, `again` after the member's own Try again, so the press is seen to have done
+ * something. The TITLE names the state and the line only explains. "No connection" is said only when there is none
+ * (offline, or the attempt failed on the network); "Still connecting" while an attempt is merely slow (`noAnswerKind`,
+ * calendar-access-core.js).
+ */
+const NO_CONNECTION_WORDS = Object.freeze({
+    offline: {
+        first: { title: 'No connection', line: 'You’re still signed in, and your roster will open by itself when the connection is back.' },
+        again: { title: 'Still no connection', line: 'You don’t need to sign in again. Your roster will open by itself when the connection is back.' },
+    },
+    waiting: {
+        first: { title: 'Still connecting', line: 'You’re still signed in. The connection is slow to answer, and your roster will open by itself when it does.' },
+        again: { title: 'Still connecting', line: 'You don’t need to sign in again. Your roster will open by itself when the connection answers.' },
+    },
+});
 
 /** How long the card waits between its own quiet tries; the last repeats. A weak signal never fires `online`, so the
  *  card must try by itself or "opens by itself" is untrue. Spaced out, so a phone left on it is not kept busy. */
@@ -204,7 +200,7 @@ export function showNoConnectionPanel(name, retry, signIn, kind = () => 'offline
     const title = /** @type {HTMLElement} */ (panel.querySelector('#calNoConnTitle'));
     /** The kind the words on screen say. */
     let shownKind = kind();
-    const first = noConnectionWords(shownKind, false);
+    const { first } = NO_CONNECTION_WORDS[shownKind];
     title.textContent = first.title;
     const who = /** @type {HTMLElement} */ (panel.querySelector('#calNoConnWho'));
     who.textContent = `Calendar · ${name}`;
@@ -256,7 +252,7 @@ export function showNoConnectionPanel(name, retry, signIn, kind = () => 'offline
                 button.removeAttribute('aria-busy');
             }
             if (reported || nowKind !== shownKind) {
-                const words = noConnectionWords(nowKind, reported);
+                const words = NO_CONNECTION_WORDS[nowKind][reported ? 'again' : 'first'];
                 title.textContent = words.title;
                 if (why) why.textContent = words.line;
                 shownKind = nowKind;

@@ -16,10 +16,13 @@
 export const FESTIVE_FROM = '2026-12-01';
 export const FESTIVE_UNTIL = '2026-12-31';
 
-/** `now` as London's calendar date, YYYY-MM-DD, whatever the device's zone. @param {Date} now @returns {string} */
-export function londonDayKey(now) {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
-}
+/**
+ * `now` as London's calendar date, YYYY-MM-DD, whatever the device's zone — read as UTC, which London's clock IS from
+ * late October to late March, the whole window and its edges. Not `Intl` with a time zone: this runs as every page
+ * starts, and building the first formatter was the longest step of the Calendar's own start-up (some 40ms on a fast
+ * computer, several times that on a phone). @param {Date} now @returns {string}
+ */
+export function londonDayKey(now) { return now.toISOString().slice(0, 10); }
 
 /** A date that cannot be read is outside the window. @param {Date} [now] @returns {boolean} */
 export function isFestive(now = new Date()) {

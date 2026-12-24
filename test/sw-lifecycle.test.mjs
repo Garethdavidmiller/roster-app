@@ -209,6 +209,14 @@ describe('service worker — install and activate never wait for the precache (v
         assert.equal(r.settled, true);
         assert.deepEqual(calls, ['disable']);
     });
+
+    test('a page that asks which release is in charge is told this worker\'s version', () => {
+        const w = boot({ seed: { [CACHE]: { './__precache-complete': '1' } }, network: never });
+        const told = /** @type {any[]} */ ([]);
+        w.listeners.message({ data: { type: 'myb-version?' }, ports: [{ postMessage: (/** @type {any} */ m) => told.push(m) }] });
+        assert.equal(JSON.stringify(told), JSON.stringify([{ version: VERSION }]));
+        assert.equal(w.skippedWaiting(), false, 'asking changes nothing');
+    });
 });
 
 // THE PAGES MIRROR TAKES NO NOTIFICATIONS (owner, 19 Dec 2026). Its worker gives its own subscription up on

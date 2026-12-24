@@ -21,14 +21,12 @@ import { parseOtherValue } from './override-utils.js';
 import { overrideFromSnapshot } from './override-compare.js';
 import { shapeClockBoxInPlace, readClockBox, noteClockBoxBefore } from './clock-input.js';
 import { paintUnreadableRow, commitEntry, redrawEntry, toggleEntry, entryClick, entryLeftAsRest } from './roster-entry-control.js';
-import { shiftValueToOverrideType, isZeroLengthRange, isTimeRange } from './roster-cell-rules.js';
+import { isZeroLengthRange, isTimeRange } from './roster-cell-rules.js';
 import { computeCellStates, RDW_PREFIX, isRdwEncoded, stripRdw, isUnknownEncoded, stripUnknown, collectRosterWrites, reviewOutcome,
     outcomeHtml, carryReviewAnswers, personSummary, alignmentOf, pressTick, skipRow, answerSwap, pickReading, toggleEntryOpen,
     pickConflict, unsavedWork } from './roster-review-states.js';
 import { reviewRow } from './roster-review-rows.js';
 import { formatDisplay } from './admin-period-dates.js';
-// RE-EXPORTED, not re-implemented: the suites drive them through this module.
-export { shiftValueToOverrideType, isZeroLengthRange, computeCellStates };
 import { setStatus } from './status-text.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE, UNCONFIRMED_LINE, signedOutLine } from './claim-retry.js';
 import { driftCopy, stopCopy, geometryCopy, defaultWeekEnding, memberOnReview } from './roster-alignment.js';
@@ -191,9 +189,6 @@ export function manualShiftDisplay(s, date = null) {
     }
     return shiftDisplay(/** @type {string} */ (v), date);
 }
-
-// Under its old name, for the suites that drive it.
-export { saveRosterWrites as _saveOverrideBatches } from './roster-import-save.js';
 
 /**
  * Every override document for the roster week's dates.

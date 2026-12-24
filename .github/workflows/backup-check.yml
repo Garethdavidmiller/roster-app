@@ -2,51 +2,22 @@ name: Are Firestore backups actually being taken?
 
 # ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
 #
-# `RECOVERY_RUNBOOK.md` opens its preventative section with its own words: *"These are the
-# difference between 'restored in minutes' and 'gone'. None exist by default."* It then documents
-# three things to switch on — Point-in-Time Recovery, managed backup schedules, and a portable GCS
-# export.
+# Two things stand between a wrong delete and losing it for good, and both are switches in Google Cloud
+# that nothing in this repository can see: Point-in-Time Recovery (the last 7 days) and a managed backup
+# schedule (weeks). Both have been ON since 19 Sep 2026 (RECOVERY_RUNBOOK.md → "Before you need it"). A schedule
+# can be deleted, a retention can lapse, a project can be moved, and nothing about a missing backup shows
+# until the day somebody needs one. So this asks every week. At stake is everything the repository does not
+# hold: leave, absence, every override, reset requests and saved work emails.
 #
-# NOTHING ANYWHERE RECORDED THAT ANY OF THEM WERE. Every later reference in that runbook is
-# conditional — "if PITR is on", "with PITR on" — and this repo DOES mark completions when they
-# happen (the retired deploy key is recorded in RECOVERY_RUNBOOK.md → "The deploy identity"). So the restore
-# playbooks are written against snapshots that may not be being taken, and until now the only way
-# to find out was for a person to run one command and remember the answer.
+# RED WHEN EITHER ONE IS GONE (24 Dec 2026; until then only when both were, so losing the schedule alone
+# would have stayed green with seven days of history left). GREEN ON AN UNKNOWN: an account without the
+# permission to look is told so in the summary, by name. "We cannot see" is not "there are none", and a
+# check that goes red for the first is one people stop reading.
 #
-# At stake is everything a member cannot get back from the repository: leave, absence, every
-# override, overtime declarations, password-reset requests and saved work emails. The repository
-# holds the BASE roster and nothing else.
+# It is asked here because no Google credential exists outside GitHub Actions (RECOVERY_RUNBOOK.md → "The
+# deploy identity"). gcloud is on the runner already, so no further third-party action is needed.
 #
-# ── WHY A WORKFLOW RATHER THAN A ONE-OFF ────────────────────────────────────────────────────────
-#
-# A one-off answers it once. A schedule can be deleted, a retention can lapse, a project can be
-# migrated — and the failure mode is silent by construction: nothing about a missing backup is
-# visible until the day you need one. So this asks weekly, and the answer lives in the run rather
-# than in somebody's memory.
-#
-# It is also the only way the question can be answered from automation at all. The standing deploy
-# key was deliberately deleted (RECOVERY_RUNBOOK.md → "The deploy identity"), so no GCP credential exists outside
-# GitHub Actions — which is a good property, and the reason a session cannot answer this.
-#
-# ── NO NEW THIRD-PARTY ACTION ───────────────────────────────────────────────────────────────────
-#
-# `google-github-actions/auth` is already pinned and trusted by the three deploy workflows. There is
-# deliberately no `setup-gcloud`: gcloud is pre-installed on GitHub-hosted Ubuntu runners, so the
-# credential file the auth action writes is activated with one `gcloud auth login --cred-file`.
-# Adding a fourth third-party action to ask a read-only question is a supply-chain cost with no
-# return.
-#
-# ── LEAST PRIVILEGE, AND WHAT IT DELIBERATELY WILL NOT DO ───────────────────────────────────────
-#
-# READ ONLY. It lists schedules and reads the PITR setting; it creates nothing, changes nothing, and
-# never fixes. It cannot: turning backups on has a cost attached and is the owner's call, and a
-# workflow that could enable them could also be the thing that quietly disables them.
-#
-# The account it asks as — the deploy account until the owner names a read-only one (the auth step
-# below says how) — may well not hold `datastore.backupSchedules.list`. If so this reports exactly
-# that and names the permission. **"We cannot see" is a different finding from
-# "there are none"**, and reporting them as the same thing is how a check like this becomes noise —
-# which is why the job goes RED only on a definite absence, and stays green on an unknown.
+# READ ONLY. It never turns a backup on: that has a cost, and is the owner's call.
 
 on:
   schedule:
@@ -167,19 +138,17 @@ jobs:
             echo "pitr_text=$PITR_TEXT"
           } >> "$GITHUB_OUTPUT"
 
-          # RED only on a definite absence of BOTH. A job that fails because it lacks an IAM role
-          # trains its reader to ignore it, and the one thing here that must never be ignored is a
-          # real "nothing is recoverable".
-          if [ "$SCHED_STATE" = absent ] && [ "$PITR_STATE" = absent ]; then
+          echo "Schedules: $SCHED_STATE · PITR: $PITR_STATE"
+          # Red on a definite absence of either, never on an unknown (the header says why).
+          if [ "$SCHED_STATE" = absent ] || [ "$PITR_STATE" = absent ]; then
             echo "verdict=absent" >> "$GITHUB_OUTPUT"
-            echo "::error::No Firestore backup schedules AND no PITR — nothing is recoverable."
+            echo "::error::A Firestore backup is switched off (schedules: $SCHED_STATE, PITR: $PITR_STATE)."
             exit 1
           fi
-          echo "Schedules: $SCHED_STATE · PITR: $PITR_STATE"
 
       # ONLY ON THE ANSWER IT EXISTS TO REPORT (whole-app review, Oct 2026). `failure()` alone
-      # also fired when the SIGN-IN failed — and the comment it posts opens "Firestore has no
-      # backups", which an authentication error is no evidence of. A red run says that one.
+      # also fired when the SIGN-IN failed — and the comment it posts says a backup is off, which an
+      # authentication error is no evidence of. A red run says that one.
       - name: Say so, once, in an issue
         if: failure() && steps.ask.outputs.verdict == 'absent'
         shell: bash
@@ -201,14 +170,13 @@ jobs:
             --jq '.[0].number' 2>/dev/null || true)
 
           BODY=$(printf '%s\n' \
-          "**Firestore has no backups.**" \
+          "**A Firestore backup is switched off.** Both of these should be on:" \
           "" \
           "- Schedules: ${SCHED_TEXT}" \
           "- PITR: ${PITR_TEXT}" \
           "" \
           "None of this is reconstructable from the repository: leave, absence, every override," \
-          "overtime declarations, password-reset requests and saved work emails. The repo holds the" \
-          "BASE roster and nothing else." \
+          "password-reset requests and saved work emails. The repo holds the BASE roster and nothing else." \
           "" \
           "\`RECOVERY_RUNBOOK.md\` documents what to switch on. **This check never fixes it** —" \
           "turning backups on has a cost attached and is the owner's call." \
@@ -224,6 +192,6 @@ jobs:
             gh issue comment "$EXISTING" --body "$BODY" \
               || echo "::warning::Could not comment on issue #$EXISTING — the finding is above."
           else
-            gh issue create --title "⚠️ Firestore has no backups" --label "$LABEL" --body "$BODY" \
+            gh issue create --title "⚠️ A Firestore backup is switched off" --label "$LABEL" --body "$BODY" \
               || echo "::warning::Could not open an issue — the finding is above."
           fi

@@ -112,7 +112,6 @@
             0%   { background-position: -400px 0; }
             100% { background-position:  400px 0; }
         }
-   /* the cell is already `position: relative` */
         .calendar-fetching .calendar-day::after {
             content: '';
             position: absolute;
@@ -634,7 +633,6 @@
        the inline sizes a scaled page states (e2e `scaleText`); relative, so it keeps the scale. */
     @container dd-shift (max-width: 7.2em) { .dds-time { font-size: 1em !important; } }
     @media (max-width: 359px) { @container dd-shift (max-width: 8.6em) { .dds-time { font-size: 1em !important; } } }
-    .ddc-pair .ddc-to { display: none; }
     .day-detail-head:has(.day-detail-week:not([hidden])) .day-detail-who::after { content: '·'; margin: 0 7px; color: var(--border-mid); }
     #dayDetailClose::before { content: ''; position: absolute; inset: -4px -4px -9px; }
     #dayDetailClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
@@ -721,7 +719,6 @@
 @media screen and (max-width: 600px) {
     /* ── the bottom sheets, a phone's ── */
     body.roster-page .lb-sheet #dayDetailContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); gap: 8px; }
-    body[data-app-page="calendar"] .lb-sheet #alLightboxContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; align-items: center; text-align: left; }
 }
 
 /* WINDOWS HIGH CONTRAST — the Calendar's own (drawing audit D3). The theme paints every fill `Canvas` and drops every

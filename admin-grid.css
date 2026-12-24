@@ -335,12 +335,6 @@
         /* Row with a validation error (e.g. time not filled) — highlighted red */
         .day-row.row-error { background: var(--error-bg) !important; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--error-red) 60%, white) !important; border-left-color: var(--error-red) !important; }
 
-        /* The day column is the tick's label, so a mouse is told the row is a target (desktop audit) —
-           rows in no state only, and Today keeps its ivory and takes just the edge. */
-        @media (hover: hover) and (pointer: fine) {
-            .day-row:not(.active):not(.selected):not(.has-override):not(.row-error):hover { border-color: var(--border-mid); }
-        }
-
         .week-empty {
             text-align: center;
             padding: 32px 20px;

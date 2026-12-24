@@ -229,7 +229,8 @@ export const CALENDAR_NOTICES = Object.freeze([
                 + 'watched by millions.',
         },
     },
-    // The Great Central, the main line Marylebone was built for, to the Beeching closure of 1966 (owner).
+    // The Great Central, the main line Marylebone was built for, to the Beeching cuts (owner). "Its trains … stopped", not
+    // "the line closed": Rugby to Nottingham kept local trains until 3 May 1969 (Wikipedia, Rugby Central).
     {
         id: 'greatCentralNotice', badge: '📜', tile: 'history', series: '2 of 12',
         doneKey: 'myb_notice_great_central_2026_done', starts: new Date(2026, 11, 4), lastDay: '31 Jan 2027',
@@ -240,7 +241,7 @@ export const CALENDAR_NOTICES = Object.freeze([
         words: [
             'Marylebone opened in 1899 as the London end of the Great Central, the last Victorian main line into London. Its '
             + 'trains ran through Aylesbury, Rugby, Leicester, Nottingham and Sheffield to Manchester.',
-            'The line beyond Aylesbury closed to passengers in the Beeching cuts, on 3&nbsp;September 1966.',
+            'Its trains beyond Aylesbury stopped in the Beeching cuts, on 3&nbsp;September 1966.',
             '<a href="https://player.bfi.org.uk/free/film/watch-great-central-railway-1962-online" target="_blank" '
             + 'rel="noopener">Watch: BFI newsreel from 1962, 5&nbsp;minutes</a>',
         ],
@@ -249,7 +250,7 @@ export const CALENDAR_NOTICES = Object.freeze([
             id: 'great-central-2026', section: 'History', date: '4 Dec 2026',
             title: 'When Marylebone ran to Manchester',
             body: 'Marylebone opened in 1899 as the London end of the Great Central main line, with trains to Leicester, '
-                + 'Nottingham, Sheffield and Manchester. The line beyond Aylesbury closed to passengers on 3\u00a0September 1966.',
+                + 'Nottingham, Sheffield and Manchester. Its trains beyond Aylesbury stopped on 3\u00a0September 1966.',
         },
     },
     // The opening of A Hard Day's Night, filmed here in April 1964 (owner). The photo is Boston Place, the street

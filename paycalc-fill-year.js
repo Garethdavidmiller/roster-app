@@ -162,6 +162,6 @@ export function fillYearReceipt(r, fd) {
             + 'Select Try again, then fill these again.');
     }
     if (r.corrupt.length) lines.push(`${r.corrupt.length} saved payslip${r.corrupt.length === 1 ? '' : 's'} couldn’t be read and ${r.corrupt.length === 1 ? 'was' : 'were'} left untouched.`);
-    if (!lines.length) lines.push('Every paid payslip this year already has entries — nothing to fill.');
+    if (!lines.length) lines.push('Every paid payslip already has entries — nothing to fill.');
     return lines;
 }

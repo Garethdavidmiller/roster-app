@@ -51,23 +51,9 @@
     <button id="savePdfBtn" class="btn-print btn-pdf" type="button" aria-label="PDF — save or print this guide">⤓</button>
 </section>
 
-<!--
-    THREE QUESTIONS, NEVER ONE (v20.38). The page used to answer "what are the Railcard rules?" and
-    that framing hid the distinction a gateline actually needs:
-
-      A. does the RAILCARD DISCOUNT apply at this time?   (a Railcard question)
-      B. is the TICKET valid on this train at all?        (a ticket question — a Railcard never
-                                                           overrides an Off-Peak, route, operator,
-                                                           Advance or class restriction)
-      C. if something is wrong, what do we DO?            (a Chiltern revenue question)
-
-    Collapsing A into B is what produced the old legend ("£ = travel OK"), which reads as though a
-    Railcard could make an invalid ticket valid. Collapsing B into A produced the "~10:00" shortcuts
-    on Family & Friends and Senior, which have no Railcard time of their own and follow the TICKET.
-
-    Everything below is arranged around that split. Full reasoning + the source audit:
-    `.claude/rules/guide-pages.md`.
--->
+<!-- THREE QUESTIONS, NEVER ONE: does the DISCOUNT apply at this time (the Railcard's rule), is the TICKET valid on this train
+     (the ticket's), and if something is wrong what do we DO (Chiltern's)? A Railcard never makes an invalid ticket valid, and
+     Family & Friends, Senior and GroupSave have no clock time of their own. .claude/rules/guide-pages.md has the reasons. -->
 <div class="source-banner" role="region" aria-label="Sources">
     <div class="draft-title draft-title--ok"><span aria-hidden="true">✓</span> Sources checked <span class="keep-range">July–December</span> 2026</div>
     <p>Each card is checked against <strong>its Railcard's own conditions</strong>, and the Marylebone
@@ -88,11 +74,8 @@
 
 <main class="content">
 
-    <!-- THE QUICK CHECK GROUPS BY THE *KIND* OF RULE, NOT BY CARD (v20.38). Alphabetical A–Z is the
-         right order when somebody hands you a named card; it is the wrong order for the actual
-         morning question, which is "what sort of restriction am I dealing with?". The four kinds
-         behave completely differently and the old page rendered them all as an amber stripe with a
-         time in it, which is what made Family & Friends look like it had a 10:00 cutoff. -->
+    <!-- GROUPED BY THE KIND OF RULE, NOT BY CARD: A to Z answers "somebody handed me this card"; the morning question is "what sort
+         of restriction is this?". -->
     <h2 class="section" id="rc-quick">The quick check</h2>
 
     <div class="qc-intro" data-guide-source="rc-myb-restrictions rc-travelcard-min">
@@ -142,12 +125,8 @@
         morning rule to apply &mdash; check the ticket type is one the card discounts.</div>
     </div>
 
-    <!-- THE PANEL THAT MAKES THE "FOLLOWS THE TICKET" GROUP USABLE (v20.38). Family & Friends,
-         Senior and GroupSave used to carry an invented Marylebone time (~10:00 / ~09:30) because
-         without one the card said nothing actionable. The honest fix is not to delete the local
-         layer but to print the rule it should have been pointing at all along — Chiltern's own
-         Off-Peak restriction, which is DIRECTIONAL and which no national Railcard page states.
-         Sourced to Chiltern, labelled as Chiltern's, and explicitly not a Railcard rule. -->
+    <!-- What "follows the ticket" means here: Chiltern's own Off-Peak rule, which depends on the direction. It is Chiltern's, not
+         a Railcard's, and says so. -->
     <h2 class="section" id="rc-mornings">Marylebone mornings &mdash; the ticket's rule</h2>
 
     <div class="myb-panel" data-guide-source="rc-myb-offpeak">
@@ -183,11 +162,7 @@
         is the authority</strong>.</p>
     </div>
 
-    <!-- THE LEGEND IS WHERE THE DISCOUNT/TICKET CONFUSION STARTED (v20.38). It said "£ = travel OK,
-         but a minimum fare applies" and "⊘ = no discount before this time". The first implies the
-         Railcard settles whether they may travel; the second is fine but sat beside it, so the pair
-         read as one scale. Both now name what they are about — the DISCOUNT — and the ticket gets
-         its own line. -->
+    <!-- Each symbol is about the DISCOUNT, never whether somebody may travel; the ticket has its own line. -->
     <div class="key">
         <span class="key-item"><strong>£</strong> = the discount still applies, subject to a minimum fare</span>
         <span class="key-item"><strong>⊘</strong> = the discount is not available yet</span>
@@ -196,13 +171,7 @@
     <div class="key key--ticket">
         <span class="key-item"><strong>Neither symbol says the passenger cannot travel.</strong> They may travel on any ticket that is valid for that train &mdash; at the undiscounted price if the discount does not apply.</span>
     </div>
-    <!-- THIS BANNER USED TO SAY "the morning and minimum-fare limits on this page do not apply",
-         full stop, and that was wrong in a way that would have cost a passenger money (v20.43).
-         The MORNING limits do all lapse. The MINIMUM FARES do not: Network's own terms put a £1
-         child minimum at ALL times, and every Railcard's own page puts an Anytime Day Travelcard
-         minimum on it at all times (£23.60 on most; rc-travelcard-min), so a blanket
-         statement at the top of the page contradicted the card lower down — and a member reading
-         top-down would never reach the card. A summary may generalise; it may not overrule. -->
+    <!-- The MORNING limits all lapse at weekends; the MINIMUM FARES do not (rc-network-area, rc-travelcard-min). Never say both do. -->
     <div class="weekend-note" data-guide-source="rc-travelcard-min">
         <strong>Weekends &amp; bank holidays</strong> — the <strong>morning limits</strong> on this
         page do not apply, and neither does Network's <strong>£13 adult</strong> minimum fare.
@@ -227,11 +196,8 @@
             <div class="rc-row"><span class="rc-lbl">Card</span><span class="rc-val"><strong>Physical or digital</strong> — both are genuine. Not sold at stations</span></div>
             <div class="rc-row"><span class="rc-lbl">Class</span><span class="rc-val">Standard only &mdash; no First Class discount. It <em>can</em> discount Season Tickets — check the card's own second date</span></div>
         </div>
-        <!-- THE RULE FIRST, THEN WHAT THIS GUIDE USED TO SAY (review, 15 Nov 2026). It opened on the
-             date and the old wrong wording, so a reader at the gateline met the old rule before the
-             instruction. The history stays, on its own line and dated: a member who learned the old
-             rule here needs to be told, in those words, that it was wrong. The other two boxes that
-             tell of this guide's past wording are written the same way (guide-sources.test.mjs). -->
+        <!-- THE RULE FIRST, THEN WHAT THIS GUIDE USED TO SAY: a member who learned the old rule here must be told it was wrong, but no
+             reader should meet the old rule first (guide-sources.test.mjs; three boxes). -->
         <div class="rc-chiltern rc-correction">
             <span class="ct-label">Do not refuse a physical 16&ndash;17 Saver:</span> the official
             conditions describe a physical Saver throughout, and it is invalid only until it is
@@ -597,11 +563,7 @@
         </div>
     </div>
 
-    <!-- THE SEQUENCE NOW STARTS WITH THE TICKET (v20.38). The old list opened with "check the time —
-         amber and red cards", which trains the eye on the Railcard and quietly assumes the ticket is
-         fine. Most of what is actually wrong at this gateline is the TICKET; the Railcard is the
-         second question. Step 4 used to be "age looks right — use judgement", which is removed
-         rather than softened: it is wrong on four of the products on this page. -->
+    <!-- THE TICKET FIRST: most of what is wrong at a gateline is the ticket. No step asks anyone to judge age or eligibility by eye. -->
     <h2 class="section" id="rc-checks">How to check one</h2>
     <div class="check">
         <div class="check-item">
@@ -662,11 +624,8 @@
         visually fits the card.</strong> Age, disability and eligibility are not gateline judgements.</p>
     </div>
 
-    <!-- SELLING AND GATELINE ARE DIFFERENT JOBS (v20.38). The page used to say "same checks whether
-         selling or inspecting", which is true of the entitlement and false of the task: before travel
-         you can still fix it, after travel you cannot. The revenue half is deliberately thin and
-         points at Chiltern procedure — a national Railcard guide must not invent an excess type, a
-         Penalty Fare decision, or an escalation route. -->
+    <!-- Before travel it can still be put right; after travel it cannot. The second half points at Chiltern's procedure and invents
+         no excess, Penalty Fare or escalation rule. -->
     <h2 class="section" id="rc-wrong">If something is wrong</h2>
     <div class="split">
         <div class="split-half">

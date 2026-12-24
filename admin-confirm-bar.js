@@ -42,6 +42,12 @@
 /** @typedef {'week'|'al'|'sick'|'saved'} BarOwner */
 /** @typedef {{ toSave: any[], toDelete: any[], skipped?: string[], kept?: string[] }} HeldBatch */
 /** @typedef {() => ({ headline: string, detail: string }|null)} Recheck  the asker's check, run again */
+/**
+ * One question. The week grid hands its held save (`batch`); any other card names itself (`owner`) and hands what "Save
+ * anyway" runs (`resume`).
+ * @typedef {{ msg: string, sub: string, recheck?: Recheck|null } & ({ batch: HeldBatch, owner?: 'week', resume?: undefined }
+ *   | { batch?: undefined, owner: Exclude<BarOwner, 'week'>, resume: () => void })} BarQuestion
+ */
 /** What the bar says when the booking now fits. "Go ahead", not "record it": a delete asks this bar too. */
 const RECHECK_FITS = Object.freeze({ msg: 'Now checked against the clerks’ leave sheet: within the allowance',
     sub: 'Select Save anyway to go ahead, or Cancel.' });
@@ -55,21 +61,18 @@ const RECHECK_FITS_RECORDS = Object.freeze({ msg: 'Checked again on the leave no
  *   bar: HTMLElement, msgEl: HTMLElement, subEl: HTMLElement,
  *   saveAnywayBtn: HTMLButtonElement, cancelBtn: HTMLElement,
  *   activeElement: () => Element|null, body: Element,
- *   fallbackOpener: (o: { batch: boolean, resume: boolean, owner: BarOwner }) => HTMLElement|null,
+ *   fallbackOpener: (owner: BarOwner) => HTMLElement|null,
  *   beforeShow?: () => void,
  *   isSaveInFlight: () => boolean, onBusy: (msg: string) => void,
  *   saveBatch: (toSave: any[], toDelete: any[], skipped: string[], kept: string[]) => any,
- *   resumeDefault: () => void,
  *   afterCancel?: () => void,
  *   keyTarget?: EventTarget, escapeTakenElsewhere?: () => boolean,
  *   receipt?: () => HTMLElement|null,
  * }} deps
  *   `fallbackOpener` — the ASKING card's own control, where Cancel returns when nothing was focused (Safari focuses
- *     no button on a tap). Keyed on `owner`, never guessed from a resume, which a delete hands too. `beforeShow` — an
- *     earlier success line's fade must not take the question down. `resumeDefault` — the Annual Leave card's "Save
- *     anyway" (admin-al.js). `keyTarget` — where Escape is heard. `receipt` — the week grid's receipt line.
- * @returns {{ show: (q: { msg: string, sub: string, batch?: HeldBatch|null, resume?: (() => void)|null, owner?: BarOwner,
- *              recheck?: Recheck|null }) => void,
+ *     no button on a tap). `beforeShow` — an earlier success line's fade must not take the question down.
+ *     `keyTarget` — where Escape is heard. `receipt` — the week grid's receipt line.
+ * @returns {{ show: (q: BarQuestion) => void,
  *            hide: (onlyFor?: BarOwner) => void, owner: () => BarOwner|null, recheck: (cause?: 'figures'|'records') => void }}
  */
 export function createConfirmBar(deps) {
@@ -80,23 +83,19 @@ export function createConfirmBar(deps) {
     /** @type {HTMLElement|null} */ let opener = null;
     /** @type {Recheck|null} */ let again = null;
 
-    /**
-     * Ask. `batch` is the week grid's held save; without one, "Save anyway" runs `resume`, or the AL card's own when
-     * there is none. `owner` defaults to the week grid for a batch, else the AL card.
-     * @param {{ msg: string, sub: string, batch?: HeldBatch|null, resume?: (() => void)|null, owner?: BarOwner, recheck?: Recheck|null }} q
-     */
-    function show({ msg, sub, batch: held = null, resume: onAnyway = null, owner: asker, recheck: check = null }) {
-        owner = asker ?? (held ? 'week' : 'al');
+    /** Ask. @param {BarQuestion} q */
+    function show({ msg, sub, batch: held, resume: onAnyway, owner: asker = 'week', recheck: check = null }) {
+        owner = asker;
         again = check;
         deps.beforeShow?.();
         batch = held ? { toSave: held.toSave, toDelete: held.toDelete ?? [], skipped: held.skipped ?? [], kept: held.kept ?? [] } : null;
-        resume = onAnyway;
+        resume = onAnyway ?? null;
         msgEl.textContent = msg;
         subEl.textContent = sub;
         saveAnywayBtn.disabled = false;
         // The control that asked, which Cancel goes back to.
         const asked = deps.activeElement();
-        opener = asked && asked !== deps.body ? /** @type {HTMLElement} */ (asked) : deps.fallbackOpener({ batch: !!held, resume: !!onAnyway, owner });
+        opener = asked && asked !== deps.body ? /** @type {HTMLElement} */ (asked) : deps.fallbackOpener(owner);
         bar.classList.add('visible');
         saveAnywayBtn.focus();
     }
@@ -134,10 +133,9 @@ export function createConfirmBar(deps) {
             const line = deps.receipt?.() ?? null;
             if (lost && line?.isConnected && line.textContent?.trim()) line.focus({ preventScroll: true });
         } else {
-            // A range card: the card that asked owns its button and flag.
             const onAnyway = resume;
             hide();
-            (onAnyway ?? deps.resumeDefault)();
+            onAnyway?.();
         }
     });
 

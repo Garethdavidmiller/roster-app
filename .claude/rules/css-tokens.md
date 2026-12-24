@@ -355,8 +355,8 @@ white-text orange — do not lighten it further.
 ## The nav drawer + scoped tokens *(base)*
 
 The drawer is one white sheet, and on a computer the rail beside the page. **Drawer-scoped tokens** on
-`.nav-panel` (that explicitness is a documented decision) are what its rules read, so its depth re-tones
-from one place: `.nav-panel` in `shared-cards.css` sets them to the sheet's own values.
+`.nav-panel` (`shared-nav.css`; that explicitness is a documented decision) are what its rules read, so its
+depth re-tones from one place.
 - `--nav-surface` — the sheet · `--nav-raised` / `--nav-raised-strong` — chips and hover fills
 - `--nav-text` / `--nav-text-muted` / `--nav-text-faint` — navy, then the global greys
 

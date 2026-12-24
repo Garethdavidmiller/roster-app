@@ -37,7 +37,7 @@
 
 import { parseOtherValue, isRestShift, isBeforeMemberStart, christmasDayName } from './override-utils.js';
 import { CONFIG } from './roster-data.js';
-import { formatISO, parseISODate } from './date-format.js';
+import { formatISO, parseISODate, sundayOf } from './date-format.js';
 
 /** Maximum length of a single shift. */
 const MAX_SHIFT_MINS = 12 * 60;
@@ -210,9 +210,7 @@ export function linkableDate(s) {
  *  @param {string|null|undefined} s @returns {string|null} */
 export function weekSunday(s) {
     if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s) || formatISO(parseISODate(s)) !== s) return null;
-    const d = parseISODate(s);
-    d.setDate(d.getDate() - d.getDay());
-    return formatISO(d);
+    return sundayOf(s);
 }
 
 /** Are two days in the same Sunday-to-Saturday week? A date picked inside the week on screen moves the date, not the

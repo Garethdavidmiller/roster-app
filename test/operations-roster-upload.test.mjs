@@ -124,12 +124,13 @@ mock.module('../firebase-client.js', {
     },
 });
 
-const { shiftValueToOverrideType, _saveOverrideBatches, fetchOverridesForWeek, computeCellStates,
-        shiftDisplay, manualShiftDisplay, isZeroLengthRange, PARSE_ABORT_MS, PARSE_EXPECTED_MS, parseFailureLine,
+const { fetchOverridesForWeek, shiftDisplay, manualShiftDisplay, PARSE_ABORT_MS, PARSE_EXPECTED_MS, parseFailureLine,
         statusFailureLine } = await import('../operations-roster-upload.js');
+const { saveRosterWrites } = await import('../roster-import-save.js');
+const { shiftValueToOverrideType, isZeroLengthRange } = await import('../roster-cell-rules.js');
 const { teamMembers, getBaseShift } = await import('../roster-data.js');
 const { isBeforeMemberStart } = await import('../override-utils.js');
-const { guardedWrites, replacedFromState, collectRosterWrites, carryReviewAnswers } = await import('../roster-review-states.js');
+const { computeCellStates, guardedWrites, replacedFromState, collectRosterWrites, carryReviewAnswers } = await import('../roster-review-states.js');
 // The alignment rules moved OUT of the coordinator at v22.16 (roster-alignment.js) — a Firebase-free
 // module, so this import needs none of the mocking above.
 const { detectShiftedRow, assessRosterAlignment, ALIGNMENT_BLOCK_THRESHOLD, driftCopy, stopCopy, geometryCopy } = await import('../roster-alignment.js');
@@ -180,19 +181,19 @@ describe('shiftValueToOverrideType — training (OTHER_DAYS.md)', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// _saveOverrideBatches — stale-claim retry parity (v15.70; the v15.48/v15.69
+// saveRosterWrites — stale-claim retry parity (v15.70; the v15.48/v15.69
 // review fix — roster-import saves now self-heal a stale admin/manager claim,
 // like every other Admin write path).
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('_saveOverrideBatches — stale-claim retry parity', () => {
+describe('saveRosterWrites — stale-claim retry parity', () => {
     beforeEach(() => { _idTokenRefreshes = 0; _refreshShouldFail = false; _batchOps.length = 0; _commitBehavior = () => {}; });
 
     const one = [{ memberName: 'G. Miller', date: MON, value: '06:30-14:30', baseShift: 'RD' }];
 
     // @guards import-write-source
     test('happy path — one batch, one commit, no token refresh, roster_import payload', async () => {
-        await _saveOverrideBatches(one, 'G. Miller');
+        await saveRosterWrites(one, 'G. Miller');
         assert.equal(_batchOps.length, 1);
         const sets = _batchOps[0].filter(o => o.op === 'set');
         assert.equal(sets.length, 1);
@@ -204,10 +205,10 @@ describe('_saveOverrideBatches — stale-claim retry parity', () => {
     });
 
     test('returns how many rows it REFUSED, so the receipt counts only what was written (v24.38)', async () => {
-        const refused = await _saveOverrideBatches([...one, { memberName: 'G. Miller', date: MON, value: '06:00-06:00', baseShift: 'RD' }], 'G. Miller');
+        const refused = await saveRosterWrites([...one, { memberName: 'G. Miller', date: MON, value: '06:00-06:00', baseShift: 'RD' }], 'G. Miller');
         assert.equal(refused, 1);
         assert.equal(_batchOps[0].filter(o => o.op === 'set').length, 1, 'and only the real shift was set');
-        assert.equal(await _saveOverrideBatches(one, 'G. Miller'), 0);
+        assert.equal(await saveRosterWrites(one, 'G. Miller'), 0);
     });
 
     test('an import over a January leave day MOVED to last year\'s allowance keeps the year (v25.18)', async () => {
@@ -215,14 +216,14 @@ describe('_saveOverrideBatches — stale-claim retry parity', () => {
         // quietly put it back on its own year, the trap the owner was told this release would avoid.
         const JAN = '2027-01-05';
         const movedLeave = { type: 'annual_leave', replacedType: null, leaveYear: 2026 };
-        await _saveOverrideBatches([{ memberName: 'G. Miller', date: JAN, value: 'AL', baseShift: '15:15-23:55',
+        await saveRosterWrites([{ memberName: 'G. Miller', date: JAN, value: 'AL', baseShift: '15:15-23:55',
             replaceId: 'manual-1', replacedFrom: movedLeave }], 'G. Miller');
         const set = _batchOps[0].find(o => o.op === 'set');
         assert.equal(set?.data.type, 'annual_leave');
         assert.equal(set?.data.leaveYear, 2026);
         // …and an import that makes the day a SHIFT drops it: the day is no longer leave.
         _batchOps.length = 0;
-        await _saveOverrideBatches([{ memberName: 'G. Miller', date: JAN, value: '15:15-23:55', baseShift: '15:15-23:55',
+        await saveRosterWrites([{ memberName: 'G. Miller', date: JAN, value: '15:15-23:55', baseShift: '15:15-23:55',
             replaceId: 'manual-1', replacedFrom: movedLeave }], 'G. Miller');
         assert.ok(!('leaveYear' in _batchOps[0].find(o => o.op === 'set').data));
     });
@@ -244,9 +245,9 @@ describe('_saveOverrideBatches — stale-claim retry parity', () => {
     test('weekday RDW import (RDW-encoded value from computeCellStates) saves type rdw, not shift', async () => {
         // Regression: a weekday rest-day-worked import used to save the BARE time → type 'shift'
         // (RDW overtime dropped from the calendar badge + paycalc RDW pre-fill). computeCellStates
-        // now hands _saveOverrideBatches the RDW-encoded value; the save must write {type:'rdw'}
+        // now hands saveRosterWrites the RDW-encoded value; the save must write {type:'rdw'}
         // with the plain time (the RDW| encoding stripped).
-        await _saveOverrideBatches(
+        await saveRosterWrites(
             [{ memberName: 'G. Miller', date: MON, value: 'RDW|14:30-22:00', baseShift: 'RD' }], 'G. Miller');
         const sets = _batchOps[0].filter(o => o.op === 'set');
         assert.equal(sets.length, 1);
@@ -255,7 +256,7 @@ describe('_saveOverrideBatches — stale-claim retry parity', () => {
     });
 
     test('the older manual copies of a day are deleted with it — and not for a refused row (Oct 2026)', async () => {
-        await _saveOverrideBatches([
+        await saveRosterWrites([
             { memberName: 'G. Miller', date: MON, value: '06:30-14:30', baseShift: 'RD', replaceId: 'win', alsoDelete: ['dup1', 'dup2'] },
             { memberName: 'G. Miller', date: SUN, value: '06:00-06:00', baseShift: 'RD', replaceId: 'w2', alsoDelete: ['dup3'] },
         ], 'G. Miller');
@@ -265,7 +266,7 @@ describe('_saveOverrideBatches — stale-claim retry parity', () => {
     test('an OFF day over a worked base saves as a rest-day correction whose value is RD (test audit, Nov 2026)', async () => {
         // Bilingual and CES rosters print OFF. It maps to a `correction`, and the rules allow a
         // correction ONLY with the value 'RD' — so without the normalisation the whole batch is refused.
-        await _saveOverrideBatches([{ memberName: 'G. Miller', date: MON, value: 'OFF', baseShift: '06:30-14:30' }], 'G. Miller');
+        await saveRosterWrites([{ memberName: 'G. Miller', date: MON, value: 'OFF', baseShift: '06:30-14:30' }], 'G. Miller');
         const sets = _batchOps[0].filter(o => o.op === 'set');
         assert.equal(sets.length, 1);
         assert.equal(sets[0].data.type, 'correction');
@@ -275,7 +276,7 @@ describe('_saveOverrideBatches — stale-claim retry parity', () => {
     test('the deletes name the RIGHT documents — the record replaced, and its copies, by id', async () => {
         // Both delete sites: the stale import removed with nothing written (REMOVE_IMPORT, "Rest day —
         // leave it"), and the record a new value replaces.
-        await _saveOverrideBatches([
+        await saveRosterWrites([
             { memberName: 'G. Miller', date: MON, value: null, baseShift: 'RD', replaceId: 'stale-import', deleteOnly: true, alsoDelete: ['dupA'] },
             { memberName: 'G. Miller', date: SUN, value: '06:30-14:30', baseShift: 'RD', replaceId: 'old-record', alsoDelete: [] },
         ], 'G. Miller');
@@ -289,7 +290,7 @@ describe('_saveOverrideBatches — stale-claim retry parity', () => {
     test('a chunk is built by OPERATIONS, so the copies cannot push a batch past 500', async () => {
         const many = Array.from({ length: 200 }, () =>
             ({ memberName: 'G. Miller', date: MON, value: '06:30-14:30', baseShift: 'RD', replaceId: 'w', alsoDelete: ['a', 'b'] }));
-        await _saveOverrideBatches(many, 'G. Miller');
+        await saveRosterWrites(many, 'G. Miller');
         assert.ok(_batchOps.length > 1, 'split');
         for (const ops of _batchOps) assert.ok(ops.length <= 450, `a batch of ${ops.length} operations`);
         assert.equal(_batchOps.flat().filter(o => o.op === 'set').length, 200, 'every row still written');
@@ -300,7 +301,7 @@ describe('_saveOverrideBatches — stale-claim retry parity', () => {
         // path not stamping what it destroyed: a re-import resolving a DIFF/CONFLICT over a
         // swapped-in day (a `shift` on a base rest day) erased the only evidence the member was
         // contracted to work it, and leave booked there afterwards went free.
-        await _saveOverrideBatches(
+        await saveRosterWrites(
             [{ memberName: 'G. Miller', date: MON, value: '06:30-14:30', baseShift: 'RD',
                replaceId: 'old1', replacedFrom: { type: 'rdw', replacedType: null } }], 'G. Miller');
         const sets = _batchOps[0].filter(o => o.op === 'set');
@@ -311,7 +312,7 @@ describe('_saveOverrideBatches — stale-claim retry parity', () => {
     test('a rest day answered "swapped" (v24.42) is recorded as covering a swapped-in working day', async () => {
         // Without replacedType the absence is HIDDEN on a rest-day base (isOverrideDisplaySuppressed)
         // and the leave is charged nothing — the swap answer would be written and then ignored.
-        await _saveOverrideBatches(
+        await saveRosterWrites(
             [{ memberName: 'G. Miller', date: MON, value: 'SICK', baseShift: 'RD', replaceId: null, replacedFrom: null, swapped: true },
              { memberName: 'G. Miller', date: MON, value: 'AL',   baseShift: 'RD', replaceId: null, replacedFrom: null, swapped: true }], 'G. Miller');
         const sets = _batchOps[0].filter(o => o.op === 'set');
@@ -319,7 +320,7 @@ describe('_saveOverrideBatches — stale-claim retry parity', () => {
     });
 
     test('replacing nothing writes NO replacedType key — the rules refuse a null', async () => {
-        await _saveOverrideBatches(
+        await saveRosterWrites(
             [{ memberName: 'G. Miller', date: MON, value: '06:30-14:30', baseShift: 'RD',
                replaceId: null, replacedFrom: null }], 'G. Miller');
         const sets = _batchOps[0].filter(o => o.op === 'set');
@@ -329,14 +330,14 @@ describe('_saveOverrideBatches — stale-claim retry parity', () => {
     test('permission-denied once → force token refresh → batch REBUILT → success', async () => {
         let n = 0;
         _commitBehavior = () => { if (n++ === 0) throw _denied(); };   // first commit denied, second ok
-        await _saveOverrideBatches(one, 'G. Miller');                  // must NOT throw
+        await saveRosterWrites(one, 'G. Miller');                  // must NOT throw
         assert.equal(_idTokenRefreshes, 1, 'forced exactly one token refresh');
         assert.equal(_batchOps.length, 2, 'a fresh batch was built for the retry (not reused)');
     });
 
     test('persistent permission-denied → rejects after one retry (feedback stays error)', async () => {
         _commitBehavior = () => { throw _denied(); };
-        await assert.rejects(_saveOverrideBatches(one, 'G. Miller'), /permission/i);
+        await assert.rejects(saveRosterWrites(one, 'G. Miller'), /permission/i);
         assert.equal(_idTokenRefreshes, 1, 'refreshed once');
         assert.equal(_batchOps.length, 2, 'tried the original + one retry, then gave up');
     });
@@ -346,20 +347,20 @@ describe('_saveOverrideBatches — stale-claim retry parity', () => {
         // authorisation problem), NOT the refresh's network error — and there is no second attempt.
         _refreshShouldFail = true;
         _commitBehavior = () => { throw _denied(); };
-        await assert.rejects(_saveOverrideBatches(one, 'G. Miller'), /permission/i);
+        await assert.rejects(saveRosterWrites(one, 'G. Miller'), /permission/i);
         assert.equal(_idTokenRefreshes, 0, 'refresh failed → not counted as a successful refresh');
         assert.equal(_batchOps.length, 1, 'no retry attempted after a failed refresh');
     });
 
     test('a non-auth error is NOT retried', async () => {
         _commitBehavior = () => { throw new Error('network down'); };
-        await assert.rejects(_saveOverrideBatches(one, 'G. Miller'), /network/);
+        await assert.rejects(saveRosterWrites(one, 'G. Miller'), /network/);
         assert.equal(_idTokenRefreshes, 0);
         assert.equal(_batchOps.length, 1);
     });
 
     test('deleteOnly (REMOVE_IMPORT) writes a delete and no set', async () => {
-        await _saveOverrideBatches(
+        await saveRosterWrites(
             [{ memberName: 'G. Miller', date: MON, value: 'RD', baseShift: '06:00-14:00', replaceId: 'stale1', deleteOnly: true }],
             'G. Miller');
         assert.equal(_batchOps[0].filter(o => o.op === 'set').length, 0);
@@ -367,7 +368,7 @@ describe('_saveOverrideBatches — stale-claim retry parity', () => {
     });
 
     test('replaceId on a normal write emits a delete + a set (replace in place)', async () => {
-        await _saveOverrideBatches(
+        await saveRosterWrites(
             [{ memberName: 'G. Miller', date: MON, value: '06:30-14:30', baseShift: 'RD', replaceId: 'old1' }],
             'G. Miller');
         assert.equal(_batchOps[0].filter(o => o.op === 'delete').length, 1);
@@ -398,7 +399,7 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
         ({ memberName: 'G. Miller', date: MON, value: '13:00-21:00', baseShift: 'RD', replaceId, alsoDelete: [], ...extra });
 
     test('a part that only ADDS is a plain batch, as before — no transaction, so it is still held offline', async () => {
-        await _saveOverrideBatches([{ memberName: 'G. Miller', date: MON, value: '06:30-14:30', baseShift: 'RD' }], 'G. Miller');
+        await saveRosterWrites([{ memberName: 'G. Miller', date: MON, value: '06:30-14:30', baseShift: 'RD' }], 'G. Miller');
         assert.equal(_txAttempts.length, 0, 'no transaction for a part that deletes nothing');
         assert.equal(_batchOps.length, 1);
     });
@@ -406,7 +407,7 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
     test('a part that deletes is ONE transaction that reads every record it deletes, and writes when each is unchanged', async () => {
         const m1 = rec('m1'), dup = rec('dupA', { value: '22:00-06:00' });
         _serverDocs.set('m1', m1).set('dupA', dup);
-        await _saveOverrideBatches([useNew('m1', { alsoDelete: ['dupA'] })], 'G. Miller', shownOf(m1, dup));
+        await saveRosterWrites([useNew('m1', { alsoDelete: ['dupA'] })], 'G. Miller', shownOf(m1, dup));
         assert.deepEqual(_txReads.sort(), ['dupA', 'm1']);
         assert.equal(_txAttempts.length, 1);
         assert.deepEqual(_batchOps[0].filter(o => o.op === 'delete').map(o => o.id), ['m1', 'dupA']);
@@ -416,7 +417,7 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
     test('a record a colleague REWROTE after the read refuses the part — nothing written, the day named', async () => {
         const m1 = rec('m1');
         _serverDocs.set('m1', { ...m1, value: '14:00-22:00', changedBy: 'B. Khan', createdAt: 1_700_000_500_000 });
-        const err = await _saveOverrideBatches([useNew('m1'), useNew(null, { date: TUE })], 'G. Miller', shownOf(m1)).catch(e => e);
+        const err = await saveRosterWrites([useNew('m1'), useNew(null, { date: TUE })], 'G. Miller', shownOf(m1)).catch(e => e);
         assert.equal(err?.code, IMPORT_CHANGED_CODE);
         assert.deepEqual(err.days, [{ memberName: 'G. Miller', date: MON }], 'only the changed day is named');
         assert.equal(err.savedEarlier, false);
@@ -427,18 +428,18 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
     test('a colleague who saved the SAME values still made a different record — refused', async () => {
         const m1 = rec('m1');
         _serverDocs.set('m1', { ...m1, createdAt: 1_700_000_900_000 });   // re-saved: same day, same value, a new revision
-        const err = await _saveOverrideBatches([useNew('m1')], 'G. Miller', shownOf(m1)).catch(e => e);
+        const err = await saveRosterWrites([useNew('m1')], 'G. Miller', shownOf(m1)).catch(e => e);
         assert.equal(err?.code, IMPORT_CHANGED_CODE);
     });
 
     test('a record already GONE is no difference — deleting what is not there harms nobody', async () => {
-        await _saveOverrideBatches([useNew('m1')], 'G. Miller', shownOf(rec('m1')));
+        await saveRosterWrites([useNew('m1')], 'G. Miller', shownOf(rec('m1')));
         assert.deepEqual(_batchOps[0].map(o => o.op), ['delete', 'set']);
     });
 
     test('a record the review never LOADED is refused, never deleted on trust', async () => {
         _serverDocs.set('m1', rec('m1'));
-        const err = await _saveOverrideBatches([useNew('m1')], 'G. Miller', new Map()).catch(e => e);
+        const err = await saveRosterWrites([useNew('m1')], 'G. Miller', new Map()).catch(e => e);
         assert.equal(err?.code, IMPORT_CHANGED_CODE);
         assert.equal(_batchOps.length, 0);
     });
@@ -447,7 +448,7 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
         const m1 = rec('m1');
         _serverDocs.set('m1', m1);
         _txRerunOnce = true;
-        await _saveOverrideBatches([useNew('m1'), useNew(null, { date: TUE })], 'G. Miller', shownOf(m1));
+        await saveRosterWrites([useNew('m1'), useNew(null, { date: TUE })], 'G. Miller', shownOf(m1));
         assert.equal(_txAttempts.length, 2, 'Firestore ran the function twice');
         const ids = _txAttempts.map(ops => ops.filter(o => o.op === 'set').map(o => o.id));
         assert.deepEqual(ids[0], ids[1], 'the second attempt wrote the very documents the first would have');
@@ -460,7 +461,7 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
         const shown = new Map(rows.map(r => [r.replaceId, rec(r.replaceId, { date: r.date })]));
         for (const [id, r] of shown) _serverDocs.set(id, r);
         _serverDocs.set('w280', { ...shown.get('w280'), value: 'AL', type: 'annual_leave' });
-        const err = await _saveOverrideBatches(rows, 'G. Miller', shown).catch(e => e);
+        const err = await saveRosterWrites(rows, 'G. Miller', shown).catch(e => e);
         assert.equal(err?.code, IMPORT_CHANGED_CODE);
         assert.equal(err.savedEarlier, true);
         assert.deepEqual(err.days, [{ memberName: 'G. Miller', date: shown.get('w280').date }]);
@@ -471,7 +472,7 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
     test('several changed records are named once a day, in date order', async () => {
         const m1 = rec('m1'), dupA = rec('dupA', { value: '22:00-06:00' }), m2 = rec('m2', { date: TUE });
         for (const r of [m1, dupA, m2]) _serverDocs.set(r.id, { ...r, createdAt: 1_700_000_777_000 });
-        const err = await _saveOverrideBatches([useNew('m2', { date: TUE }), useNew('m1', { alsoDelete: ['dupA'] })],
+        const err = await saveRosterWrites([useNew('m2', { date: TUE }), useNew('m1', { alsoDelete: ['dupA'] })],
             'G. Miller', shownOf(m1, dupA, m2)).catch(e => e);
         assert.deepEqual(err?.days, [{ memberName: 'G. Miller', date: MON }, { memberName: 'G. Miller', date: TUE }]);
     });
@@ -479,11 +480,11 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
     test('a deleting part that never reaches the server is an UNKNOWN outcome — marked partialCommit even first', async () => {
         _serverDocs.set('m1', rec('m1'));
         _commitBehavior = () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
-        const err = await _saveOverrideBatches([useNew('m1')], 'G. Miller', shownOf(rec('m1'))).catch(e => e);
+        const err = await saveRosterWrites([useNew('m1')], 'G. Miller', shownOf(rec('m1'))).catch(e => e);
         assert.equal(err?.partialCommit, true, 'its commit may have landed with the answer lost');
         // …whereas a part that only adds is a batch the device keeps sending: its first failure is not one.
         _commitBehavior = () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
-        const err2 = await _saveOverrideBatches([useNew(null)], 'G. Miller').catch(e => e);
+        const err2 = await saveRosterWrites([useNew(null)], 'G. Miller').catch(e => e);
         assert.equal(err2?.partialCommit, undefined);
     });
 
@@ -492,7 +493,7 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
         const w = console.warn; console.warn = (/** @type {any[]} */ ...a) => { warned.push(a.join(' ')); };
         let refused;
         try {
-            refused = await _saveOverrideBatches([{ memberName: 'A. Person', date: MON, value: '08:00-08:00', baseShift: 'RD' }], 'Q. Example');
+            refused = await saveRosterWrites([{ memberName: 'A. Person', date: MON, value: '08:00-08:00', baseShift: 'RD' }], 'Q. Example');
         } finally { console.warn = w; }
         assert.equal(refused, 1);
         assert.ok(warned.some(l => l.includes('zero-length')), 'premise: the refusal was logged');
@@ -502,11 +503,11 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
     test('a deadline that ran out is the same unknown outcome — and an answer from the server is not one', async () => {
         _serverDocs.set('m1', rec('m1'));
         _commitBehavior = () => { throw Object.assign(new Error('slow'), { code: 'deadline-exceeded' }); };
-        const late = await _saveOverrideBatches([useNew('m1')], 'G. Miller', shownOf(rec('m1'))).catch(e => e);
+        const late = await saveRosterWrites([useNew('m1')], 'G. Miller', shownOf(rec('m1'))).catch(e => e);
         assert.equal(late?.partialCommit, true, 'a transaction whose deadline passed may have committed all the same');
         // The control: the server ANSWERED, refusing it, so nothing of this first part can have landed.
         _commitBehavior = () => { throw Object.assign(new Error('refused'), { code: 'invalid-argument' }); };
-        const refused = await _saveOverrideBatches([useNew('m1')], 'G. Miller', shownOf(rec('m1'))).catch(e => e);
+        const refused = await saveRosterWrites([useNew('m1')], 'G. Miller', shownOf(rec('m1'))).catch(e => e);
         assert.equal(refused?.code, 'invalid-argument');
         assert.equal(refused.partialCommit, undefined);
     });
@@ -518,7 +519,7 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
         _serverDocs.set('m1', rec('m1'));
         /** @type {(sent: boolean) => void} */ let drained = () => {};
         _ownWritesSent = () => new Promise(r => { drained = r; });
-        const saving = _saveOverrideBatches([useNew('m1')], 'G. Miller', shownOf(rec('m1')));
+        const saving = saveRosterWrites([useNew('m1')], 'G. Miller', shownOf(rec('m1')));
         await new Promise(r => setTimeout(r, 0));
         assert.equal(_txAttempts.length, 0, 'the transaction read the server before this device\'s own saves had reached it');
         drained(true);
@@ -529,7 +530,7 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
 
     test('the wait is told every record the part deletes AND writes — the fallback asks exactly those', async () => {
         _serverDocs.set('m1', rec('m1'));
-        await _saveOverrideBatches([useNew('m1')], 'G. Miller', shownOf(rec('m1')));
+        await saveRosterWrites([useNew('m1')], 'G. Miller', shownOf(rec('m1')));
         const committed = _txAttempts.at(-1) ?? [];
         const touched = [...new Set(committed.map((/** @type {any} */ o) => o.id))].sort();
         assert.ok(committed.some((/** @type {any} */ o) => o.op === 'set'), 'the fixture must write as well as delete, or this proves half of it');
@@ -539,7 +540,7 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
     test('…and when they have not reached the server in time, nothing is sent and the review stays open', async () => {
         _serverDocs.set('m1', rec('m1'));
         _ownWritesSent = () => Promise.resolve(false);
-        const err = await _saveOverrideBatches([useNew('m1')], 'G. Miller', shownOf(rec('m1'))).catch(e => e);
+        const err = await saveRosterWrites([useNew('m1')], 'G. Miller', shownOf(rec('m1'))).catch(e => e);
         assert.equal(err?.code, 'unavailable');
         assert.equal(err.partialCommit, undefined, 'no transaction started, so nothing can have landed: the review must not close as "may be saved"');
         assert.equal(err.message, UNSENT_SAVES_DETAIL, 'the admin reads this after "Couldn’t save — "');
@@ -549,7 +550,7 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
 
     test('a part that only ADDS does not wait — its batch joins the queue behind them', async () => {
         _ownWritesSent = () => Promise.resolve(false);
-        await _saveOverrideBatches([useNew(null)], 'G. Miller');
+        await saveRosterWrites([useNew(null)], 'G. Miller');
         assert.equal(_ownWritesAsked, 0);
         assert.equal(_batchOps.length, 1);
     });
@@ -560,7 +561,7 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
         const dels = Array.from({ length: 5 }, (_, i) => useNew(`d${i}`));
         const shown = new Map(dels.map(r => [r.replaceId, rec(r.replaceId)]));
         _ownWritesSent = () => Promise.resolve(false);
-        const err = await _saveOverrideBatches([...adds, ...dels], 'G. Miller', shown).catch(e => e);
+        const err = await saveRosterWrites([...adds, ...dels], 'G. Miller', shown).catch(e => e);
         assert.equal(err?.code, 'unavailable');
         assert.equal(err.partialCommit, true);
         assert.equal(_batchOps.length, 1);
@@ -594,7 +595,7 @@ describe('leave on a rest day, and an earlier upload under it, through the revie
     const through = async (/** @type {Record<string, string>} */ shifts, /** @type {any[]} */ existing = [], /** @type {(m: Map<string, any>) => void} */ choose = () => {}) => {
         const states = computeCellStates({ parsed: [{ memberName: who.name, shifts }], dates: Object.keys(shifts) }, existing);
         choose(states);
-        await _saveOverrideBatches(collectRosterWrites(states), 'A. Admin', new Map(existing.map(o => [o.id, o])));
+        await saveRosterWrites(collectRosterWrites(states), 'A. Admin', new Map(existing.map(o => [o.id, o])));
         return { states, ops: _batchOps.flat() };
     };
     beforeEach(() => {
@@ -663,7 +664,7 @@ describe('leave on a rest day, and an earlier upload under it, through the revie
     test('leaveYear is carried from an earlier upload\'s leave as before — only its evidence is dropped', async () => {
         const JAN = '2027-01-05';   // a Tuesday on this line
         const earlier = { id: 'imp-jan', memberName: who.name, date: JAN, type: 'annual_leave', value: 'AL', replacedType: 'correction', leaveYear: 2026, source: 'roster_import' };
-        await _saveOverrideBatches([{ memberName: who.name, date: JAN, value: 'AL', baseShift: '06:00-14:00', replaceId: 'imp-jan',
+        await saveRosterWrites([{ memberName: who.name, date: JAN, value: 'AL', baseShift: '06:00-14:00', replaceId: 'imp-jan',
             replacedFrom: { type: 'annual_leave', replacedType: 'correction', leaveYear: 2026, source: 'roster_import' } }], 'A. Admin', new Map([['imp-jan', earlier]]));
         const set = _batchOps.flat().find(o => o.op === 'set');
         assert.deepEqual([set?.data.leaveYear, set?.data.replacedType], [2026, 'shift']);
@@ -2207,7 +2208,7 @@ describe('isZeroLengthRange', () => {
 
 // …and the ENTRY control is the third place a time is authored, so it must refuse there too, at the
 // point of typing. Before, 06:00–06:00 was accepted, counted, reported "Done", and then dropped by
-// `_saveOverrideBatches` without a word — the admin was told a day was saved that was not.
+// `saveRosterWrites` without a word — the admin was told a day was saved that was not.
 describe('the review entry control refuses equal start and end', () => {
     test('a Shift or RDW entry whose times are equal is not committed, and the hint says why', async () => {
         const { commitEntry, entryControlHtml } = await import('../roster-entry-control.js');

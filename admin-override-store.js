@@ -119,12 +119,18 @@ let _overridesTruncated = false;
 export function getAllOverrides()    { return _allOverrides; }
 
 /**
- * Replace the cache through a transform WITHOUT touching what it claims to know: the door for post-write updates.
- * Through `setAllOverrides` a save would silently grant authority over every member.
- * @param {(rows: any[]) => any[]} fn
+ * Put a write that has landed into the cache, WITHOUT touching what the cache claims to know: through
+ * `setAllOverrides` a save would silently grant authority over every member. BY ID, because a read can already hold
+ * what was just written, and an append would count the day twice in everything that counts rows. Newest first.
+ * @param {any[]} written the records written @param {Iterable<string>} [gone] the ids deleted with them
  * @returns {void}
  */
-export function mutateCache(fn) { _allOverrides = fn(_allOverrides); }
+export function mergeWritten(written, gone = []) {
+    const out = new Set([...gone, ...written.map(d => d.id)]);
+    _allOverrides = [..._allOverrides.filter(o => !out.has(o.id)), ...written].sort(_newestDayFirst);
+}
+/** @param {{ date?: string }} a @param {{ date?: string }} b */
+const _newestDayFirst = (a, b) => String(b.date ?? '').localeCompare(String(a.date ?? ''));
 
 /** Has the collection been read, capped or complete? The LIST's question, never a write's. @returns {boolean} */
 export function coversAllStaff() { return coversEveryone(_coverage); }
@@ -580,7 +586,7 @@ async function _loadOverridesInner(opts) {
         settleOnlineRetry(everyone);
         await figures;   // the banner, the projection and the over-allowance check all read the allowance
         // The member read has no `orderBy`, so it comes in document-id order.
-        _allOverrides.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        _allOverrides.sort(_newestDayFirst);
         _renderTable();
         const fieldDate = /** @type {HTMLInputElement|null} */ (document.getElementById('fieldDate'));
         // Do NOT redraw over the admin's work: on a slow first load they can already have chosen pills or ticked days

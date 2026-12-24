@@ -32,7 +32,7 @@
  * because a tab can miss the event (asleep, discarded, or still loading).
  */
 
-import { HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
+import { HM_PAIRS, HOURS_LABELS, fmt } from './paycalc-format.js';
 import { emptyPeriodData } from './paycalc-form-data.js';
 import { isSavedPeriodShape } from './paycalc-inventory.js';
 
@@ -187,7 +187,7 @@ export function unitValueText(u, v) {
     if (x === null) return 'blank';
     const n = +x;
     if (u.id === 'otherAdj' && !n) return 'none';
-    return `${n < 0 ? '−' : ''}£${Math.abs(n).toFixed(2)}`;
+    return fmt(n);
 }
 
 /**

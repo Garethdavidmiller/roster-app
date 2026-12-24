@@ -43,8 +43,9 @@ export function trapFocus(container, e) {
 // control last focused inside, else the first. TOPMOST ONLY and failing OPEN, as Escape: `isTop` orders the stack, and
 // any other open `aria-modal` surface painting above stands the guard down. That is for surfaces OFF the stack (the
 // sign-in card a lost session mounts over a dialog, the password-force card), where fighting would leave a member
-/** unable to type a password. An element's layer as it paints: its computed z-index, `auto` as 0. @param {Element}
- *  el */
+// unable to type a password.
+
+/** An element's layer as it paints: its computed z-index, `auto` as 0. @param {Element} el */
 export const _zOf = (el) => parseInt(getComputedStyle(el).zIndex, 10) || 0;
 /**
  * Does another open modal surface paint above `overlay`, by z-index and then document order? (A shut drawer is

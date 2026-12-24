@@ -102,7 +102,6 @@ export function resolveDocumentOpenUrl({ signed, stored, fileType, storagePath }
     return { url: pick.type === 'docx' ? officeViewerUrl(pick.url) : pick.url, signed: pick.signed };
 }
 
-
 /**
  * The "YYYY-MM-DD" retention cutoff six months before `now`; documents dated strictly before it are pruned. The day
  * is clamped to the target month's last: a bare `setMonth()` overflows (31 Aug → "31 Feb" → 3 Mar) and would delete

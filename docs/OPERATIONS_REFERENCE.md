@@ -180,7 +180,7 @@ member who stays signed in still counts. `neverSignedIn` is the actionable figur
 
 ---
 
-## The Error Log card — one row a fault (v28.80)
+## The Error Log card — one row a fault
 
 The same page and message are **one row**, saying how often and by how many people, with the devices and where it ran
 (the record's `context`). **Resolve on the row resolves every report of it**; a resolved fault that comes back is a

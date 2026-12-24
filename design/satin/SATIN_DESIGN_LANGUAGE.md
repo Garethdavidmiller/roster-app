@@ -1,8 +1,8 @@
 # Satin — the design language
 
 Satin is the app's design. This file is its rules; where `.claude/rules/css-tokens.md` describes a base recipe that
-Satin overrides, this file wins. It says what is true **now**. Why a rule came about, what was tried first and the
-owner's words are in git history (`docs/archive/README.md`). **This is Satin 1.1** (owner, 22 Dec
+Satin overrides, this file wins. It says what is true **now**. Why a rule came about and what was tried first
+are in git history (`docs/archive/README.md`). **This is Satin 1.1** (owner, 22 Dec
 2026): 1.0's parts, colours and shapes, and one rule it never had — what is seen first (§1).
 
 **What comes first** (owner, 21 Dec 2026). When two rules pull in different directions, the screen that is **cleaner,
@@ -127,7 +127,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 | Component | Purpose | Use exactly | A good working example |
 |---|---|---|---|
 | **Any pop-up** | a panel over the page | `.lb-overlay` > `.lb-content`, opened with **`createLightbox()`** — focus save and return, Escape, Android Back, the Tab trap, scroll lock. Never a hand-written lifecycle | [`calendar-month-jump.js`](../../calendar-month-jump.js) with `#monthJumpOverlay` in [`index.html`](../../index.html) |
-| **A question** | yes / no, one sentence | **`confirmDialog({ title, message, confirmLabel, danger })`** ([`overlay.js`](../../overlay.js)) — builds `.dialog-lb-content`, resolves `true`/`false` | [`settings-app.js`](../../settings-app.js) → "Remove your work email?" |
+| **A question** | yes / no, one sentence | **`confirmDialog({ title, message, confirmLabel, danger })`** ([`overlay.js`](../../overlay.js)) — builds `.dialog-lb-content`, resolves `true`/`false` | [`settings-email-card.js`](../../settings-email-card.js) → "Remove your work email?" |
 | A question with one option | yes / no and one tick box | **`confirmWithOption({ …, option: { label, hint } })`** | [`operations-accounts.js`](../../operations-accounts.js) → `doReset`, words in [`operations-reset.js`](../../operations-reset.js) |
 | A one-line answer | a name, a label | **`promptDialog({ title, message, defaultValue, maxLength, confirmLabel })`** | no page asks one today; the helper is kept and tested (`overlay.test.mjs`) |
 | **A form of several fields** | edit a few related values | static markup from the shared dialog parts + `createLightbox()` — §0.3 A | `experiments/livery/form-dialog.spec.mjs` renders it |

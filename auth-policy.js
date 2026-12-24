@@ -155,27 +155,30 @@ export function rolesFor(member) {
 export function isNormalCeaContract(member) {
     return teamMembers.some(t => t.name === member && t.role === 'CEA' && !t.bilingualContract && !t.hidden && !t.managerOnly);
 }
+
+/**
+ * Does this member hold one of a page's roles? Asked of the policy's own list, so a pill and its page cannot disagree.
+ * @param {'newlink'|'selector'} page @param {string|null|undefined} member
+ */
+function holdsRoleOf(page, member) {
+    const roles = /** @type {Record<string, boolean>} */ (rolesFor(member));
+    return (PAGE_POLICIES[page].role || []).some(role => roles[role]);
+}
+
 /**
  * May this member open the New link page? ONE declaration, because every page draws the drawer and offers the pill
  * (page-contract-parity fails a page that does not pass it). newlink-config.test.mjs holds it to
  * `PAGE_POLICIES.newlink` for every name on the roster. UX only.
  * @param {string|null|undefined} member
  */
-export function canOpenNewlink(member) {
-    const r = rolesFor(member);
-    return r.admin || r.newlinkPreview || r.newlinkAudience;
-}
+export function canOpenNewlink(member) { return holdsRoleOf('newlink', member); }
 
 /**
  * May this member open the Links Selector? Whoever may open the New link page. nav-gates.test.mjs holds the two
  * together. UX only.
  * @param {string|null|undefined} member
  */
-export function canOpenSelector(member) {
-    // Asked of the policy's own role list, so the pill and the page cannot disagree.
-    const r = /** @type {Record<string, boolean>} */ (rolesFor(member));
-    return (PAGE_POLICIES.selector.role || []).some(role => r[role] === true);
-}
+export function canOpenSelector(member) { return holdsRoleOf('selector', member); }
 
 /**
  * The drawer's pill gates for this member — the four `initNavPanel` options `PILL_GATES` (nav-destinations.js) reads.

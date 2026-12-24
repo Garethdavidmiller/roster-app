@@ -6,13 +6,9 @@
  * ── WHY ──────────────────────────────────────────────────────────────────────────────────────────
  *
  * Two branches on one version merge without a conflict and ship a byte-identical service worker,
- * so no device updates (CLAUDE.md → Version bumping; the v22.29 incident). CI's version job only
- * compared a branch with MAIN, so two open pull requests on the same number both passed until the
- * first merged — and on 29 Nov 2026 two sessions did exactly that (27.47, twice), caught only by a
- * by-hand check. This module is the early half of the fix: the bump refuses a number another branch
- * holds, and names the next free one. The other half is CI's (e2e.yml → version): a pull request
- * fails while ANY other open one holds its number, earlier or later (since v27.58), because a branch
- * can be pushed without a bump.
+ * so no device updates (CLAUDE.md → Version bumping; the v22.29 incident). So the bump refuses a number another
+ * branch holds, and names the next free one. The other half is CI's (e2e.yml → version): a pull request fails
+ * while ANY other open one holds its number, because a branch can be pushed without a bump.
  *
  * ── WHAT COUNTS AS HELD ──────────────────────────────────────────────────────────────────────────
  *

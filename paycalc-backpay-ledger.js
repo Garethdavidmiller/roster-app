@@ -78,7 +78,7 @@ export function renderBpLedger(s) {
 function _lowNotes(missing, skipped) {
   const one = (/** @type {number} */ n) => (n === 1 ? 'payslip' : 'payslips');
   let out = '';
-  if (missing > 0) out += ` The estimate counts ${missing} ${one(missing)} with no hours saved at the basic-rate arrears only, so it may be low.`;
+  if (missing > 0) out += ` ${missing} ${one(missing)} ${missing === 1 ? 'has' : 'have'} no hours saved, so the estimate counts only the rise on ${missing === 1 ? 'its' : 'their'} basic pay and London Allowance, and may be low.`;
   if (skipped > 0) out += ` The estimate may be too low: ${skipped} saved ${one(skipped)} couldn’t be read.`;
   return out;
 }

@@ -19,17 +19,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # ── THE TESTS RUN WHERE NO GOOGLE CREDENTIAL CAN BE MINTED (review, 17 Nov 2026) ───────────────
-  #
-  # The gates and the deploy were one job, and that job held `id-token: write` — which GitHub turns
-  # into a token-request address and bearer in the environment of EVERY step, and Workload Identity
-  # Federation accepts any run from main. So every dependency's install script and every test ran
-  # where it could mint the deploy account's credential and replace the security rules.
-  # deploy-hosting.yml has had this shape since 10 Nov 2026, and this is the same: `check` installs
-  # and tests with a read-only token, and `deploy` — which needs it, so a red, cancelled or skipped
-  # `check` deploys nothing — is the one job that can sign in. It installs with
-  # `npm ci --ignore-scripts` and runs no test; deploy-functions.yml records what was measured to
-  # show the deploy tool works without install scripts.
+  # The tests run where no Google credential can be minted: deploy-functions.yml has the account. Here that
+  # credential could replace the security rules.
   check:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -45,27 +36,15 @@ jobs:
         with:
           persist-credentials: false
 
-      # THE GATES RUN ON THE NODE THE BRANCH TESTS USE — 24 since v25.30, 22 from Oct 2026. They ran
-      # on 20 here, and a test that passed on every PR failed only in this workflow: Node 22 has a
-      # `navigator` global and 20 does not, and because this workflow fires only when the rules
-      # change, the mismatch sat unseen from v24.48 until the v24.56 rules deploy failed twice on it.
-      # firebase-tools stepped back to 20 for its sign-in until 3 Nov 2026; both jobs run on one
-      # Node now (deploy-functions.yml has the history).
+      # The Node the branch tests use. This workflow fires only when the rules change, so a gap between the two
+      # sat unseen for eight releases and then failed the rules deploy twice.
       - name: Install Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-          # Cache npm's download store (keyed on the lockfile, so a dependency change still
-          # invalidates it). This caches ~/.npm, NOT node_modules — `npm ci` still unpacks and
-          # links every package, so it removes fetch time and not install time. Measured 4 Sep
-          # 2026: deploy-hosting, which has had this since v20.96, still spent 6m05s installing.
-          # It is free and strictly better; it is not a cure for a slow install.
           cache: 'npm'
 
-      # firebase-tools v16 requires Java 25+ to run the Firestore/Storage emulators
-      # used by `npm run test:rules` (the safety gate below). The ubuntu-latest default
-      # JDK is older than 25, so without this the gate crashes before any rules deploy,
-      # refusing the Java version (it said "before 21" in the v15 days).
+      # The emulators `npm run test:rules` starts need Java 25.
       - name: Install Java 25 (Firebase emulators)
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -80,17 +59,10 @@ jobs:
         run: npm ci --ignore-scripts
         working-directory: functions
 
-      # Gate: the canonical repo quality gate (lint + typecheck + unit tests) must
-      # pass before rules ship. Without this the Rules workflow could deploy while
-      # the repository gate is red or the client/rules contract has drifted — the
-      # v14.11 review showed a spare_shift/correction rule-vs-app mismatch that this
-      # separation would have let ship independently of the blocked app deploy.
+      # The rules and the app that writes under them are one contract, so the repository's whole gate comes first.
       - name: Run canonical quality gate
         run: npm run check
 
-      # Gate: Firestore + Storage security rules tests must pass before any rules ship.
-      # firebase emulators:exec downloads the emulator binaries into ~/.cache/firebase/emulators on
-      # every run: each run is a fresh machine, and nothing here caches them between runs.
       - name: Run Firestore and Storage rules tests
         run: npm run test:rules
 
@@ -98,27 +70,7 @@ jobs:
     # The gate above. The `if:` below names no status function, so GitHub adds `success()`: `check`
     # red, cancelled or skipped, and this job does not run.
     needs: [check]
-    # ── PRODUCTION DEPLOYS ONLY EVER RUN FROM `main` (v22.32, external review) ─────────────────
-    #
-    # `workflow_dispatch` above carries no branch restriction, and the concurrency group above
-    # QUEUES rather than cancels — but GitHub keeps only ONE pending run per group, so a newer
-    # pending run displaces the previous one. That is safe for consecutive pushes to main, where
-    # the later tree contains the earlier one. It is NOT safe across branches:
-    #
-    #     main A deploying → main B pending → someone dispatches branch C → B is displaced
-    #                                       → production finishes on C, not on B
-    #
-    # Production would then be running a branch while `main` holds the newer tree, and nothing
-    # would say so. It takes a deliberate act by someone with write access, which is why this is
-    # hardening rather than a defect, and the guard costs one line. It stops C deploying. It does
-    # NOT stop C displacing B (10 Nov 2026 review): the run joins the queue before this condition
-    # is read, so B still never deploys and production stays on A. The `not-main` job below makes
-    # such a run fail and say so. Keeping branch runs out of the queue altogether would key the
-    # group on the ref, which deploy-hosting.yml's concurrency comment decides against.
-    #
-    # If deploying a non-main ref is ever genuinely needed (a rollback to a tag, say), add an
-    # explicit input and widen this condition to name it. Do not simply delete the check. The gate
-    # job above carries the same condition, so a branch run spends no time testing either.
+    # Only ever from `main`. deploy-hosting.yml's deploy job has the account, and the `not-main` job below.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -134,9 +86,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # A RE-RUN MUST NOT PUT OLDER SECURITY RULES LIVE (whole-app review, 10 Nov 2026) — the
-      # action's header has the account. A first attempt passes straight through. A re-run's gate
-      # job runs before this is reached, so a refused re-run still costs its time; never a deploy.
+      # A RE-RUN MUST NOT PUT OLDER SECURITY RULES LIVE: the action's header has the account.
       - name: A re-run deploys only if no newer run has overtaken it
         uses: ./.github/actions/refuse-overtaken-rerun
 
@@ -153,25 +103,14 @@ jobs:
       - name: Install the deploy tool (no install scripts)
         run: npm ci --ignore-scripts
 
-      # ── THE DEPLOY TOOL'S NODE ──────────────────────────────────────────────────────────────
-      # Everything from here on is firebase-tools. Node 24 since v25.30 (22 from 3 Nov 2026); it was
-      # held on 20 for its sign-in (deploy-functions.yml records why, and why that reason no longer
-      # held). Kept as its own step so that going back to 22, if a deploy ever fails to authenticate,
-      # is one line.
+      # The deploy tool's Node, a step of its own so that going back to 22 is one line (deploy-functions.yml says
+      # when that would be needed).
       - name: Deploy-tool Node version
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
 
-      # Authenticate to Google Cloud via Workload Identity Federation — no long-lived key.
-      # GitHub's per-run OIDC token is exchanged for short-lived credentials for the
-      # github-deploy service account. The action writes an external_account credential
-      # file and exports GOOGLE_APPLICATION_CREDENTIALS, which the Firebase CLI picks up
-      # automatically — so the deploy steps below need no explicit credential wiring.
-      # This was the CANARY workflow that proved WIF first; deploy-hosting.yml and
-      # deploy-functions.yml now authenticate the same way. The FIREBASE_SERVICE_ACCOUNT
-      # secret is retired — no deploy workflow references a key file any more.
-      # Full plan + cutover sequence: RECOVERY_RUNBOOK.md → "The deploy identity".
+      # Workload Identity Federation: no stored key (RECOVERY_RUNBOOK.md → "The deploy identity").
       - name: Authenticate to Google Cloud (Workload Identity Federation)
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
@@ -202,33 +141,9 @@ jobs:
           echo "::error title=Nothing was deployed::This workflow deploys only from main, and this run was started on $GITHUB_REF_NAME. If a deploy from main was waiting when it started, this run took its place in the queue and that release has not gone out. To deploy main: Actions tab, \"$GITHUB_WORKFLOW\", Run workflow, on main."
           exit 1
 
-  # ── AND A FAILURE BEFORE THE FIRST STEP MUST NOT BE SILENT EITHER ───────────────────────────
-  #
-  # The reporter used to be the deploy job's own last step, guarded by `if: failure()`, and its
-  # comment claimed that covered "EVERY step above". True, and not the whole surface: a step-level
-  # guard cannot run when NO step runs. On 14 Aug 2026 this workflow failed in `Prepare all
-  # required actions` — codeload would not serve the pinned `actions/setup-java` — so the job died
-  # during setup, every step including the reporter was skipped, and the deploy failed in exactly
-  # the silence the reporter exists to prevent. It was found by hand, days later.
-  #
-  # A SEPARATE JOB closes that: `needs` + a job-level `if: failure()` fires when the deploy job
-  # fails for ANY reason, setup included. It REPLACES the in-job step rather than joining it —
-  # two reporters on one failure would comment twice on the same issue, and a notification
-  # channel that repeats itself is one people stop reading.
-  #
-  # The irreducible tail: this job needs `checkout` and the action itself, so a codeload outage
-  # broad enough to take those down takes the reporter with it. Nothing inside a workflow can
-  # report that. It is a far smaller target than the four actions the deploy job pulls.
-  #
-  # …NOR A DEPLOY THAT RUNS OUT OF TIME (whole-app review, 10 Nov 2026) — deploy-hosting.yml has
-  # the incident. A cancelled job is not a failed one, so `failure()` alone missed it, and nothing
-  # else watches this deploy: rules that never went out leave the next client release writing a
-  # field the live rules still refuse (CLAUDE.md → the backend-first rule).
-  #
-  # …AND IT WAITS FOR THE GATE AS WELL AS THE DEPLOY (17 Nov 2026), as deploy-hosting.yml's does: a
-  # `check` that runs out of time ends cancelled and leaves `deploy` skipped, which neither `failure()`
-  # nor a cancelled check of `deploy` alone would see. The notice says "cut off part-way" only when
-  # `deploy` itself was cancelled; a cancelled `check` deployed nothing.
+  # A failure is never silent, however it happens: deploy-hosting.yml's report-failure has the account. Nothing
+  # else watches THIS deploy, and rules that never went out leave the next client release writing a field the
+  # live rules still refuse (CLAUDE.md → Workflows).
   report-failure:
     needs: [check, deploy]
     if: failure() || contains(needs.*.result, 'cancelled')

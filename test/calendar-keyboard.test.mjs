@@ -361,6 +361,7 @@ describe('the page shortcuts press the page\'s own controls', () => {
             ['a lightbox open', () => { doc.open = ['.lb-overlay.visible']; }],
             ['the drawer open', () => { doc.open = ['.nav-panel.open']; }],
             ['the Huddle open', () => { doc.open = ['#huddleViewer']; }],
+            ['the set-password step open', () => { doc.open = ['#pwForceOverlay.visible']; }],
             ['typing in a box', () => {}, { target: { tagName: 'INPUT', closest: () => null } }],
             ['in a select', () => {}, { target: { tagName: 'SELECT', closest: () => null } }],
             ['Ctrl held', () => {}, { ctrlKey: true }],

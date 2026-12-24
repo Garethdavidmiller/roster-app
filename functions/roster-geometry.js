@@ -48,6 +48,9 @@ const GRID_COLUMNS = 9;
 
 /** Row names that are the table's own furniture, never a member. */
 const FURNITURE_NAME = /^(Sunday|Weekly|MARYLEBONE|Marylebone|Week|Print Date)/i;
+/** A shift's times in a NAME cell. pdfjs joins two text runs printed almost touching, so a long name can carry its own
+ * Sunday shift with it, leaving a Sunday cell that looks empty — and an empty Sunday is a rest day. */
+const NAME_WITH_TIMES = /\d{1,2}[:.]?\d{2}\s*[-–]\s*\d{1,2}[:.]?\d{2}/;
 /** The one cell content that marks the print footer wherever its name landed. */
 const FOOTER_CELL = /\bPage\s+\d+\s+of\s+\d+\b/i;
 
@@ -125,6 +128,8 @@ function isRectangleOp({ ops: codes, points: pts }) {
  */
 function rulesFromOperatorList(ops, OPS) {
     const vx = new Set(), hy = new Set();
+    /** @type {Array<{ y: number, from: number, to: number }>} */
+    const drawn = [];
     // The paint operators that close as they paint (above). Only real numbers: without these names in OPS, every
     // `undefined` paint operator would look like one.
     const closesAsItPaints = new Set([OPS.closeStroke, OPS.closeFillStroke, OPS.closeEOFillStroke]
@@ -154,7 +159,11 @@ function rulesFromOperatorList(ops, OPS) {
                     if (code === PATH_OP.moveTo) { cx = x; cy = y; sx = x; sy = y; }
                     else if (code === PATH_OP.lineTo) {
                         if (Math.abs(x - cx) < 0.6 && Math.abs(y - cy) > 3) vx.add(+((x + cx) / 2).toFixed(1));
-                        if (Math.abs(y - cy) < 0.6 && Math.abs(x - cx) > 3) hy.add(+((y + cy) / 2).toFixed(1));
+                        if (Math.abs(y - cy) < 0.6 && Math.abs(x - cx) > 3) {
+                            const at = +((y + cy) / 2).toFixed(1);
+                            hy.add(at);
+                            drawn.push({ y: at, from: Math.min(x, cx), to: Math.max(x, cx) });
+                        }
                         cx = x; cy = y;
                     }
                     else if (code === PATH_OP.closePath) { cx = sx; cy = sy; }
@@ -172,7 +181,25 @@ function rulesFromOperatorList(ops, OPS) {
         }
         return out;
     };
-    return { vx: cluster(vx, 2), hy: cluster(hy, 2) };
+    const columns = cluster(vx, 2), rows = cluster(hy, 2);
+    return { vx: columns, hy: columns.length === GRID_COLUMNS ? rows.filter(y => dividesRows(y, drawn, columns)) : rows };
+}
+
+/**
+ * Does the line at this height divide two rows? A rule between rows crosses a whole cell; an UNDERLINE stops with its
+ * words. Taken for a rule, one underlined time would split its row in two, and the status code printed under it (or
+ * under any other day of that week) would sit in a band with no name and be lost: a sick day read as the shift above it.
+ * @param {number} y @param {Array<{ y: number, from: number, to: number }>} drawn @param {number[]} columns
+ */
+function dividesRows(y, drawn, columns) {
+    /** The runs drawn at this height, joined where they touch. @type {Array<{ from: number, to: number }>} */
+    const runs = [];
+    for (const { from, to } of drawn.filter(l => Math.abs(l.y - y) <= 2).sort((p, q) => p.from - q.from)) {
+        const last = runs[runs.length - 1];
+        if (last && from <= last.to + 2) last.to = Math.max(last.to, to); else runs.push({ from, to });
+    }
+    return columns.slice(1).some((right, i) => runs.some(r =>
+        Math.min(r.to, right) - Math.max(r.from, columns[i]) >= 0.9 * (right - columns[i])));
 }
 
 // ── 2. Text runs → cells ──
@@ -215,20 +242,9 @@ function headerDays(cells) {
 const inWeekOrder = (/** @type {Array<number|undefined>} */ days) => days.every((d, i) => d === undefined || d === i);
 
 /**
- * Assign every text run on one page to its (row, column) cell. **Exported for the tests; production never calls it** —
- * `extractRosterGeometry` uses `readGridPage`, which also counts the day header.
- * @param {{ items: Array<{ str: string, x: number, y: number }>, vx: number[], hy: number[] }} page
- * @returns {Array<{ name: string, cells: string[], occupancy: boolean[] }>|null}
- *   null when the page does not carry the nine-column grid (the caller counts it as rejected)
- */
-function assignRunsToGrid(page) {
-    const read = readGridPage(page);
-    return read && read.rows;
-}
-
-/**
- * One page: its member rows, and its day header — `headers` read Sunday to Saturday, `misordered` read in any other
- * order. PURE (fixtures need no PDF).
+ * One page: every text run in its (row, column) cell, as member rows; and its day header — `headers` read Sunday to
+ * Saturday, `misordered` read in any other order. PURE (fixtures need no PDF). Null when the page does not carry the
+ * nine-column grid (the caller counts it as rejected).
  * @param {{ items: Array<{ str: string, x: number, y: number }>, vx: number[], hy: number[] }} page
  * @returns {{ rows: Array<{ name: string, cells: string[], occupancy: boolean[] }>, headers: number, misordered: number }|null}
  */
@@ -276,6 +292,8 @@ function readGridPage({ items, vx, hy }) {
         const days = headerDays(cells);
         if (days) { if (inWeekOrder(days)) headers++; else misordered++; continue; }
         if (!name || FURNITURE_NAME.test(name)) continue;
+        // No row rather than a guess: the member is then unplaced, and the caller falls back.
+        if (NAME_WITH_TIMES.test(name) && printsNothing(cells[0])) continue;
         // The footer, by CONTENT: its name is not always the first thing in the row.
         if (cells.some(c => FOOTER_CELL.test(c))) continue;
         // A cell printing only a dash is EMPTY (`printsNothing`).
@@ -562,7 +580,6 @@ module.exports = {
     awaitGeometryWithin,
     GRID_COLUMNS,
     rulesFromOperatorList,
-    assignRunsToGrid,
     readGridPage,
     extractRosterGeometry,
     matchGeometryRow,

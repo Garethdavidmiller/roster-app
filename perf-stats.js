@@ -323,18 +323,11 @@ function _fromVersion(samples, from) {
 }
 
 /**
- * How many valid samples one page holds for one metric. @param {Record<string, number>} samples
- * @param {string} page @param {string} metric
+ * One page's bands for one metric, or null where it recorded none.
+ * @param {Record<string, number>} samples @param {string} page @param {string} metric
  */
-function _metricTotal(samples, page, metric) {
-    let n = 0;
-    for (const [key, raw] of Object.entries(samples || {})) {
-        const c = _count(raw);
-        if (!c) continue;
-        const p = parsePerfSampleKey(key);
-        if (p.page === page && p.metric === metric && _BUCKET_GROUP[p.bucket]) n += c;
-    }
-    return n;
+function _pageRow(samples, page, metric) {
+    return summarisePerf(samples, { metric }).byPage.find(p => p.page === page) ?? null;
 }
 
 /**
@@ -370,9 +363,9 @@ export function compactPct(pct, count, total) {
  */
 export function earlyRosterShareLabel(samples, { page }) {
     const counted = _fromVersion(samples, EARLY_ROSTER_FROM);
-    const ready = _metricTotal(counted, page, 'ready');
+    const ready = _pageRow(counted, page, 'ready')?.total ?? 0;
     if (ready < THIN_SAMPLE) return null;
-    return shareLabel(_metricTotal(counted, page, 'rosterSnapshot'), ready);
+    return shareLabel(_pageRow(counted, page, 'rosterSnapshot')?.total ?? 0, ready);
 }
 
 /**
@@ -401,7 +394,7 @@ export function summariseUpdateOpens(samples, { page }) {
  * that shipped them: over every version's `ready`, the share would count the opens of versions that could not say as
  * opens nobody left.
  */
-export const LEFT_AND_DOCS_FROM = '30.12';
+const LEFT_AND_DOCS_FROM = '30.12';
 
 /**
  * OPENS NOBODY STAYED FOR — how many watched opens were left before they were usable, as a share of every watched
@@ -441,15 +434,10 @@ export const DOC_KINDS = /** @type {const} */ ([
  * @returns {{ rows: Array<ReturnType<typeof _withPct> & { kind: string, label: string, failed: number, left: number }>, shown: number, failed: number, left: number }}
  */
 export function summariseDocOpens(samples) {
-    const shown = summarisePerf(samples, { metric: 'docOpen' });
-    const failed = summarisePerf(samples, { metric: 'docFailed' });
-    const left = summarisePerf(samples, { metric: 'docLeft' });
-    const zero = _withPct({ quick: 0, ok: 0, slow: 0 });
-    const countOf = (/** @type {ReturnType<typeof summarisePerf>} */ s, /** @type {string} */ kind) => s.byPage.find(p => p.page === kind)?.total ?? 0;
-    const rows = DOC_KINDS.map(({ kind, label }) => {
-        const bands = shown.byPage.find(p => p.page === kind);
-        return { ...(bands ? _withPct(bands) : zero), kind, label, failed: countOf(failed, kind), left: countOf(left, kind) };
-    }).filter(r => r.total || r.failed || r.left);
+    const rows = DOC_KINDS.map(({ kind, label }) => ({
+        ..._withPct(_pageRow(samples, kind, 'docOpen') ?? { quick: 0, ok: 0, slow: 0 }), kind, label,
+        failed: _pageRow(samples, kind, 'docFailed')?.total ?? 0, left: _pageRow(samples, kind, 'docLeft')?.total ?? 0,
+    })).filter(r => r.total || r.failed || r.left);
     const sum = (/** @type {'total'|'failed'|'left'} */ f) => rows.reduce((n, r) => n + r[f], 0);
     return { rows, shown: sum('total'), failed: sum('failed'), left: sum('left') };
 }
@@ -491,30 +479,12 @@ export function perfRecordFullness(samples) {
  * @param {ReadonlyArray<{metric: string, label: string, sub: string}>} wanted
  */
 function _summariseMetricRows(samples, page, wanted) {
-    /** @type {Record<string, Record<string, number>>} */
-    const perMilestone = Object.create(null);   // keyed by written strings — no prototype to land on
-    for (const [key, raw] of Object.entries(samples || {})) {
-        const n = _count(raw);
-        if (!n) continue;
-        const parsed = parsePerfSampleKey(key);
-        if (parsed.page !== page) continue;
-        if (!wanted.some(m => m.metric === parsed.metric)) continue;
-        (perMilestone[parsed.metric] || (perMilestone[parsed.metric] = Object.create(null)))[parsed.bucket] =
-            (perMilestone[parsed.metric]?.[parsed.bucket] || 0) + n;
-    }
-    const rows = [];
-    for (const milestone of wanted) {
-        const buckets = perMilestone[milestone.metric];
-        if (!buckets) continue;
-        const g = { quick: 0, ok: 0, slow: 0 };
-        for (const [bucket, n] of Object.entries(buckets)) {
-            const band = _BUCKET_GROUP[bucket];
-            if (band) g[band] += n;
-        }
-        const p = _withPct(g);
-        if (!p.total) continue;
-        rows.push({ metric: milestone.metric, label: milestone.label, sub: milestone.sub, ...p });
-    }
+    const rows = wanted.flatMap(({ metric, label, sub }) => {
+        const row = _pageRow(samples, page, metric);
+        if (!row) return [];
+        const { page: _page, ...bands } = row;
+        return [{ metric, label, sub, ...bands }];
+    });
     return { rows };
 }
 

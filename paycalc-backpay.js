@@ -16,6 +16,7 @@ import { getPeriods, currentPeriodNum, periodByNum, todaysPeriodNum, payslipPeri
 import { paidInPeriodNum, _awardBackdateDate, accrueAwardWindow, awardWindow } from './paycalc-backpay-accrual.js';
 import { renderBpLedger, ledgerEstimate, bpTaxLineHtml } from './paycalc-backpay-ledger.js';
 import { awardGrade, getEffectiveContr, getProRateFactor, settledRate } from './paycalc-settings.js';
+import { asSignedInMember } from './paycalc-grade-setting.js';
 import { lsGet, lsGetChecked } from './ls.js';
 import { paySetVerified, payDel } from './paycalc-store.js';
 import { bpKey, readSavedPeriod } from './paycalc-migrations.js';
@@ -29,7 +30,7 @@ import { setStatus } from './status-text.js';
 import { formatISO } from './date-format.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 /** What the card shows: a figure worked out ('computed') or typed ('manual'), or why there is none.
- *  @typedef {'computed'|'manual'|'manual-empty'|'no-figures'|'needs-rate'|'rate-order'|'empty-window'|'joined-after'} BpCardState */
+ *  @typedef {'computed'|'manual'|'manual-empty'|'no-figures'|'rates-unknown'|'needs-rate'|'rate-order'|'empty-window'|'joined-after'} BpCardState */
 /** @typedef {{ bpAmount: number, bpPNum: number, bpIsEstimate: boolean, bpIncluded: boolean, state: BpCardState,
  *    missing: number }} BpResult */
 
@@ -65,7 +66,7 @@ function _rowHtml(r) {
  */
 function _computedBasis(est, allLocked, r) {
   const parts = [`From your payslips · ${est.entered} of ${est.employed} entered`];
-  if (est.missing.length) parts.push('missing payslips counted at basic-rate arrears');
+  if (est.missing.length) parts.push('payslips with no hours count basic pay and London Allowance only');
   if (allLocked) parts.push('🔒 rates on record');
   else {
     parts.push(`rate ${fmt(r.oldRate)} → ${fmt(r.newRate)}`);
@@ -404,6 +405,8 @@ export function bpStoryHtml(o) {
   }
   let s2 = '';
   if (o.state === 'manual-empty')      s2 = ' Enter your figure from that payslip below.';
+  // An award not agreed yet: the boxes below are blank because nobody knows the new rate, and nothing else says so.
+  else if (o.state === 'rates-unknown') s2 = ' Once you know the new hourly rate, fill in both hourly rates below for a rough figure.';
   else if (o.state === 'needs-rate')   s2 = ' Fill in both hourly rates below to work yours out.';
   else if (o.state === 'rate-order')   s2 = ' Check the two hourly rates below to work yours out.';
   else if (o.state === 'empty-window') s2 = ' Nothing to backdate for you yet.';
@@ -631,7 +634,7 @@ function _workedOutLump(pass, est, rates, allLocked) {
       // ITS OWN PARAGRAPH, action last: how the lump is TAXED and which payslips are MISSING HOURS are unrelated. The
       // plural agrees clause by clause, so one missing payslip does not read as a list.
       const many = est.missing.length > 1;
-      noticeEl.innerHTML += `<span class="bp-notice-sep">No hours are saved for ${fdList(est.missing)} — ${many ? 'those payslips were' : 'that payslip was'} counted at the basic-rate arrears only, so any overtime or weekend arrears ${many ? 'they' : 'it'} carried are missing. Fill ${many ? 'them' : 'it'} in on the calculator for the full figure.</span>`;
+      noticeEl.innerHTML += `<span class="bp-notice-sep">No hours are saved for ${fdList(est.missing)} — ${many ? 'those payslips count' : 'that payslip counts'} the rise on your basic pay and London Allowance only. If you worked any overtime, rest days or weekends on ${many ? 'them' : 'it'}, fill ${many ? 'them' : 'it'} in on the calculator: you’re owed the rise on those hours too.</span>`;
     }
     rowsEl.innerHTML = est.rows.map(_rowHtml).join('');
     _display('bpBreakdownBtn', 'flex');
@@ -665,7 +668,10 @@ function _workedOutLump(pass, est, rates, allLocked) {
  * calculate(): the wrappers at the foot do.
  * @returns {BpResult}
  */
-export function calcBackPay() {
+export function calcBackPay() { return asSignedInMember(_calcBackPay); }
+
+/** @returns {BpResult} */
+function _calcBackPay() {
   // Before the boxes are read, so this pass prices and saves the adopted card.
   _adoptNewerSave();
 
@@ -704,12 +710,11 @@ export function calcBackPay() {
   const est = _estimate(pass, rates);
   if (manual) return _typedLump(pass, est);
   if (est) return _workedOutLump(pass, est, rates, allLocked);
-  if (!rates.hasLondon) return _noLump(pass, 'no-figures');
-  // No usable hourly-rate pair: the London arrears alone must not pose as the lump (invariant 1). A rate MISSING, or
-  // both typed with the new one not higher. The story says what to do; the notice says only why no figure shows.
-  return bothRates
-    ? _noLump(pass, 'rate-order', 'ℹ️ No figure yet: the new rate must be higher than the old one, and the London Allowance part alone would leave out most of your lump sum.')
-    : _noLump(pass, 'needs-rate', 'ℹ️ No figure yet: the London Allowance part alone would leave out most of your lump sum.');
+  // No usable hourly-rate pair: the London arrears alone must not pose as the lump (invariant 1). The story says what to
+  // do; the notice says only why no figure shows.
+  const londonAlone = 'the London Allowance part alone would leave out most of your lump sum';
+  if (bothRates) return _noLump(pass, 'rate-order', `ℹ️ No figure yet: the new rate must be higher than the old one${rates.hasLondon ? `, and ${londonAlone}` : ''}.`);
+  return rates.hasLondon ? _noLump(pass, 'needs-rate', `ℹ️ No figure yet: ${londonAlone}.`) : _noLump(pass, 'rates-unknown');
 }
 
 // ── THE CARD'S STATE, AS THE TAKE-HOME READS IT ──
