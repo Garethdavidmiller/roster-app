@@ -143,7 +143,7 @@ const ANY_CEILINGS = {
     'roster-review-states.js':            1,
     'select-sheet.js':                    5,
     'session.js':                         1,
-    'settings-app.js':                    2,
+    'settings-app.js':                    1,
     'settings-install-card.js':           1,
     'settings-password-card.js':          1,
     'slow-save.js':                       1,

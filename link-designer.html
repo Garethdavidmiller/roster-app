@@ -1,12 +1,11 @@
 <!DOCTYPE html>
-<!-- Marylebone Roster — the old address of the Link Designer page, which moved to a repository of its own on
-     23 December 2026 (Linksdesigner; DECISIONS.md → "The Link Designer page removed").
+<!-- Marylebone Roster — the old address of the Link Designer page, moved to a repository of its own on 23 December 2026
+     (DECISIONS.md → "The Link Designer page removed").
 
-     Without this an installed device updating across the removal could open the PREVIOUS release's cached
-     link-designer.html (the service worker falls back to an older cache when the network answers 404), whose
-     modules no longer link against this release's: a page with no drawer and, on an iPhone, no way back.
-     So the address answers with the Calendar, as trains.html does (REDIRECT_PAGES in scripts/app-pages.mjs).
--->
+     It answers with the Calendar. Without it an installed device updating across the change could open the PREVIOUS
+     release's cached page (the service worker falls back to an older cache when the network answers 404), whose modules no
+     longer link: a page with no drawer and, on an iPhone, no way back. firebase.json's 301 answers first wherever it is
+     served; this is for the rest (REDIRECT_PAGES, scripts/app-pages.mjs). -->
 <html lang="en-GB">
 <head>
   <meta charset="UTF-8">

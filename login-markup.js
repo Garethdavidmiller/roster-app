@@ -20,6 +20,14 @@ export const RESET_BTN_LABEL = '<span class="login-reset-clause">Can’t get in?
  * @param {import('./login-overlay.js').LoginAbout|null} about
  * @param {boolean} [showBackLink]  false on the Calendar's own front door, where the link only reloads the card.
  *   Still drawn, `hidden`: the Calendar reads the busy class it wears in flight (`signInInFlight`).
+ *
+ * No comment goes in the markup itself: inside the string it would be downloaded and drawn on every sign-in.
+ *   · A REAL FORM, for the password manager: with no <form> and no username field, a saved password was filed under
+ *     nobody. The username is the member's roster name, set from the name picker; the form never submits anywhere, and
+ *     is `display: contents`, so the layout cannot tell it is there.
+ *   · THE RESET REQUEST IS ALWAYS THERE, below the sign-in button, never only after failures: somebody who KNOWS they
+ *     have forgotten would have to fail on purpose to be offered it. It resets nothing: it records a request and tells
+ *     the admin, who decides (AUTH_AND_SESSIONS.md → "The reset-request queue").
  */
 export function overlayHtml(pageLabel, alternative, about, showBackLink = true) {
     return `
@@ -30,11 +38,6 @@ export function overlayHtml(pageLabel, alternative, about, showBackLink = true) 
         ${about ? '<div class="login-about" id="loginAbout"></div>' : ''}
         <p class="login-hint login-notice" id="loginNotice" role="status"></p>
         ${alternative?.lead ? '<button type="button" class="login-lead" id="loginAlternative"></button>' : ''}
-        <!-- A REAL FORM, for the password manager. With no <form> and no username
-             field, Safari, Chrome and Android saved the password with no account attached — so it
-             was offered on nobody's name. The username is the member's roster name, set from the
-             name picker; the form never submits anywhere (the submit handler prevents it) and is
-             display:contents, so the card's layout cannot tell it is there. -->
         <form id="loginForm" class="login-form" action="#" method="post" novalidate>
         <input type="text" id="loginUsername" name="username" class="visually-hidden" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
         <div class="login-field">
@@ -57,17 +60,6 @@ export function overlayHtml(pageLabel, alternative, about, showBackLink = true) 
         <button type="submit" id="loginSubmit">Sign in →</button>
         </form>
         <div aria-live="polite"><div id="loginStatus" class="login-status"></div></div>
-        <!-- Reset request (AUTH_AND_SESSIONS.md → "The reset-request queue"). ALWAYS VISIBLE since v20.48, and
-             BELOW the primary action where a "forgot password" is looked for. It was revealed only
-             after two credential failures (v18.93–94), which had the shape of a good idea — don't
-             offer a reset to someone who merely mistyped — but got the user wrong: the member who
-             KNOWS they have forgotten had to fail twice on purpose to be given the mechanism, and
-             until then the card's only advice was the inert "Trouble signing in? Ask the admin",
-             which named the remedy without providing it. That footer is gone; this replaces it.
-             Filing a request RESETS NOTHING — it records a row and notifies the admin, who decides —
-             so a spurious one costs a row the admin clears, while a missing one costs a member their
-             access. Those are not the same size of mistake. The repeat throttle and the member-name
-             doc id (so the queue can never exceed the roster) are what make the open door safe. -->
         <button type="button" id="loginResetRequest" class="login-reset-request">${RESET_BTN_LABEL}</button>
         <div aria-live="polite"><div id="loginResetStatus" class="login-receipt"></div></div>
         ${alternative && !alternative.lead

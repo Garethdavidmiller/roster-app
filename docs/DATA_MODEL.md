@@ -130,7 +130,7 @@ updatedAt   Firestore server timestamp
 Read/write restricted: owner can read/write/delete their own doc; admin can read, write and delete any.
 The owner test is a bound member identity (`memberName()` — AUTH_AND_SESSIONS.md invariant 19) — anonymous sessions, and the retired PIN's, cannot write.
 Purpose: account recovery. Self-service recovery by email is not built — `SECURITY_RELEASE_PLAN.md` track C2.
-Read/written/deleted by: `getStaffContact` / `saveStaffContact` / `deleteStaffContact` in `firebase-client.js`, called from `settings-app.js` (own email) and from `operations-accounts.js`'s **Account status** card (admin set/edit/remove on a member's behalf, and `getAllStaffContacts` to read every doc).
+Read/written/deleted by: `getStaffContact` / `saveStaffContact` / `deleteStaffContact` in `firebase-client.js`, called from `settings-email-card.js` (own email) and from `operations-accounts.js`'s **Account status** card (admin set/edit/remove on a member's behalf, and `getAllStaffContacts` to read every doc).
 
 **passwordStatus** (`AUTH_AND_SESSIONS.md` → "Password migration status")
 ```

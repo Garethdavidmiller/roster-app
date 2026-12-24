@@ -374,18 +374,13 @@ p { text-wrap: var(--wrap-prose); }
    `.x:focus-visible` (0,2,0) beats it, but a later single-class rule setting `outline` on the component
    itself ties it and wins on order, and that component needs a focus rule of its own. Form fields are excluded (they use the brighten-to-white + glow focus system). */
 :where(a, button, [role="button"], [tabindex="0"]):focus-visible {
-    /* Navy, not gold: this fallback fires mostly on LIGHT surfaces (cards/prose), where gold
-       (~1.5:1 on white) falls below the 3:1 focus-indicator floor. Navy-drawer elements have
-       their own gold rules (at (0,2,0) they out-rank this), so gold stays where it's
-       high-contrast (on navy) and light surfaces get a visible navy ring. */
+    /* Navy, not gold: this fallback fires on LIGHT surfaces, where gold (~1.5:1 on white) falls below the 3:1 floor
+       for a focus indicator. What sits on navy names a light ring of its own. */
     outline: var(--focus-outline);
     outline-offset: 2px;
 }
 
-/* THE PAGE GUTTER, with the safe-area insets (notch, home indicator). It was a 16px fallback no page used —
-   each card page restates its own 20px later in the cascade — so it decided nothing (whole-app review, Nov
-   2026). These are the card pages' values: a page that forgets its own gets the right one, and the copies
-   can go. The Calendar's full-bleed page keeps its own. */
+/* THE PAGE GUTTER on paper, with the safe-area insets. On screen each kind of page sets its own (shared-cards.css). */
 @media print { body { padding-top:    max(20px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); padding-left:   max(clamp(20px, 3vw, 48px), env(safe-area-inset-left)); padding-right:  max(clamp(20px, 3vw, 48px), env(safe-area-inset-right)); } }
 @media (max-width: 768px) {
     @media print { body { padding-left:  max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); } }

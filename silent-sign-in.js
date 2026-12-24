@@ -71,13 +71,14 @@ export function planSilentAttempt({ surname, stored, now, unansweredThisAttempt,
 }
 
 /**
- * What a recheck's reset-probe answer does — only ever asked on a recheck.
+ * What a recheck's reset-probe answer does to the memory — only ever asked on a recheck. A refused surname is not here:
+ * it is noted and stops the attempt on EVERY silent sign-in, a recheck or not (`weighResetProbe`, session.js).
  * @param {number|null|'credential'|'throttled'} resetAt  `probeResetAtMs`'s answer
- * @returns {{ note: boolean, stop: boolean, unanswered: boolean }}  `note`: write the memory again, now; `stop`: end
- *   the attempt here; `unanswered`: hold the rest of this attempt's retries
+ * @returns {{ note: boolean, unanswered: boolean }}  `note`: write the memory again, now; `unanswered`: hold the rest
+ *   of this attempt's retries
  */
 export function afterRecheck(resetAt) {
-    return { note: resetAt === 'credential' || resetAt === 'throttled', stop: resetAt === 'credential', unanswered: resetAt === null };
+    return { note: resetAt === 'throttled', unanswered: resetAt === null };
 }
 
 /**
