@@ -261,7 +261,8 @@ describe('periodPaidInMonth — the payslip a month on the Calendar means', () =
     test('a month with two paydays opens the first still to be paid, or the later once both are', () => {
         const july = periods.filter((/** @type {any} */ p) => p.payday.getFullYear() === 2026 && p.payday.getMonth() === 6).map(paidOn);
         assert.deepEqual(july, ['2026-7-3', '2026-7-31'], 'premise: July 2026 has two paydays');
-        assert.equal(paidOn(periodPaidInMonth(periods, 2026, 7, new Date(2026, 6, 1, 9))), '2026-7-3', 'both to come: the first');
+        for (const ahead of [new Date(2026, 5, 10, 9), new Date(2026, 6, 1, 9)])   // from June too, when it is not yet this month
+            assert.equal(paidOn(periodPaidInMonth(periods, 2026, 7, ahead)), '2026-7-3', 'both to come: the first');
         assert.equal(paidOn(periodPaidInMonth(periods, 2026, 7, new Date(2026, 6, 3, 13))), '2026-7-31', 'the 3rd paid at noon: the next');
         assert.equal(paidOn(periodPaidInMonth(periods, 2026, 7, new Date(2026, 6, 10, 9))), '2026-7-31');
         assert.equal(paidOn(periodPaidInMonth(periods, 2026, 7, new Date(2026, 10, 10, 9))), '2026-7-31', 'both paid: the later');

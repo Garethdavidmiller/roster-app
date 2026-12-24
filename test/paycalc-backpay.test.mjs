@@ -1396,7 +1396,7 @@ describe('changing the tax year on screen starts the card from THAT year', () =>
     test('a year with nothing saved is not ticked into the take-home, and a past award asks for the payslip’s figure', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 10, 10) });   // 10 Nov 2026: 2026/27 is today's
         _ls.set(bpKey(TY), JSON.stringify({ year: TY.label, grade: 'cea', mode: 'compute', pct: '', oldR: '', newR: '',
-            oldL: '', newL: '', manual: '', paidIn: '', inc: '1' }));
+            oldL: '', newL: '', manual: '612.40', paidIn: '', inc: '1' }));
         assert.equal(syncBackPayForViewedYear(), true);
         assert.equal(els.bpIncludeTick.checked, true, 'premise: 2026/27 is ticked into the take-home');
         assert.equal(bpState().included, true);
@@ -1407,6 +1407,11 @@ describe('changing the tax year on screen starts the card from THAT year', () =>
         assert.equal(bpState().included, false);
         assert.equal(els.bpModeManual.checked, true, 'an award already paid opens on the payslip’s own figure');
         assert.equal(bpState().amount, 0, 'nothing typed, so nothing claimed');
+        els.bpManualAmt.value = '4o2';                        // no figure, so the kept one: none, never 2026/27's
+        cardEvent('input', true); cardEvent('change', true);
+        assert.equal(calcBackPay().bpAmount, 0, '2025/26 kept the figure typed for 2026/27');
+        els.bpManualAmt.value = '';
+        cardEvent('input', true); cardEvent('change', true); calcBackPay();
 
         els.periodSelect.value = String(YEAR_PERIODS[6].num); // …and back
         syncBackPayForViewedYear();
