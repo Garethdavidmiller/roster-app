@@ -223,67 +223,43 @@ export function buildBreakdownRows(d) {
     // figure beside it: a blend across a change of grade, or a premium, is not whole pence. Six places for a premium.
     // A blend that recurs multiplies out to within a penny (fmtRate says why).
     const fp = (/** @type {number} */ r) => fmtRate(r, 6);
-    let bd = '';
     /** Every amount the ledger shows, for the penny note at its foot. @type {number[]} */
-    const shown = [gBasicNorm];
-    bd += `<div class="bd-row" data-row="bd-basic"><span class="b-lbl">Basic pay — Mon–Fri (${fh(nonBhNorm)} × ${fmtRate(rate)})</span><span class="b-val">${fmt(gBasicNorm)}</span></div>`;
-    if (satCapped > 0) {
-        bd += `<div class="bd-row" data-row="bd-sat"><span class="b-lbl">Basic pay — Saturday (${fh(satCapped)} × ${fp(r125)})</span><span class="b-val">${fmt(gBasicSat)}</span></div>`;
-        shown.push(gBasicSat);
-    }
-    if (bhCapped > 0) {
-        bd += `<div class="bd-row" data-row="bd-bh"><span class="b-lbl">Bank Holiday Rostered (${fh(bhCapped)} × ${fp(r125)})</span><span class="b-val">${fmt(gBankHol)}</span></div>`;
-        shown.push(gBankHol);
-    }
-    if (bhOtHrs > 0) {
-        bd += `<div class="bd-row" data-row="bd-bh-ot"><span class="b-lbl">Bank Holiday Overtime (${fh(bhOtHrs)} × ${fp(r125)})</span><span class="b-val">${fmt(gBhOt)}</span></div>`;
-        shown.push(gBhOt);
-    }
-    if (oHrs > 0) {
-        bd += `<div class="bd-row" data-row="bd-ot"><span class="b-lbl">Overtime (${fh(oHrs)} × ${fp(r125)})</span><span class="b-val">${fmt(gOvertime)}</span></div>`;
-        shown.push(gOvertime);
-    }
-    if (rHrs > 0) {
-        bd += `<div class="bd-row" data-row="bd-rdw"><span class="b-lbl">Rest Day Working (${fh(rHrs)} × ${fp(r125)})</span><span class="b-val">${fmt(gRdw)}</span></div>`;
-        shown.push(gRdw);
-    }
-    if (sHrs > 0) {
-        bd += `<div class="bd-row" data-row="bd-sun"><span class="b-lbl">Sunday Working (${fh(sHrs)} × ${fp(r150)})</span><span class="b-val">${fmt(gSunday)}</span></div>`;
-        shown.push(gSunday);
-    }
-    if (bHrs > 0) {
-        bd += `<div class="bd-row" data-row="bd-boxing"><span class="b-lbl">Boxing Day Working (${fh(bHrs)} × ${fp(r300)})</span><span class="b-val">${fmt(gBoxing)}</span></div>`;
-        shown.push(gBoxing);
-    }
+    const shown = [];
+    let bd = '';
+    const row = (/** @type {string} */ key, /** @type {string} */ label, value = '', cls = '', lblCls = '') => {
+        bd += `<div class="bd-row${cls}" data-row="${key}"><span class="b-lbl${lblCls}">${label}</span><span class="b-val">${value}</span></div>`;
+    };
+    /** A row with money in it: drawn AND counted, so the penny note can never miss one. */
+    const pay = (/** @type {string} */ key, /** @type {string} */ label, /** @type {number} */ amount, sign = '', cls = '') => {
+        row(key, label, sign + fmt(amount), cls);
+        shown.push(amount);
+    };
+    const words = (/** @type {string} */ key, /** @type {string} */ text, cls = '') => row(key, text, '', cls, ' bd-note-lbl');
+
+    pay('bd-basic', `Basic pay — Mon–Fri (${fh(nonBhNorm)} × ${fmtRate(rate)})`, gBasicNorm);
+    if (satCapped > 0) pay('bd-sat', `Basic pay — Saturday (${fh(satCapped)} × ${fp(r125)})`, gBasicSat);
+    if (bhCapped > 0) pay('bd-bh', `Bank Holiday Rostered (${fh(bhCapped)} × ${fp(r125)})`, gBankHol);
+    if (bhOtHrs > 0) pay('bd-bh-ot', `Bank Holiday Overtime (${fh(bhOtHrs)} × ${fp(r125)})`, gBhOt);
+    if (oHrs > 0) pay('bd-ot', `Overtime (${fh(oHrs)} × ${fp(r125)})`, gOvertime);
+    if (rHrs > 0) pay('bd-rdw', `Rest Day Working (${fh(rHrs)} × ${fp(r125)})`, gRdw);
+    if (sHrs > 0) pay('bd-sun', `Sunday Working (${fh(sHrs)} × ${fp(r150)})`, gSunday);
+    if (bHrs > 0) pay('bd-boxing', `Boxing Day Working (${fh(bHrs)} × ${fp(r300)})`, gBoxing);
     // "Peer Training", never "Training Days": the Calendar uses that for a day a member ATTENDS training.
-    if (peer > 0) {
-        bd += `<div class="bd-row" data-row="bd-peer"><span class="b-lbl">Peer Training (${peer} day${peer>1?'s':''} × 2h × ${fmtRate(rate)})</span><span class="b-val">${fmt(gPeer)}</span></div>`;
-        shown.push(gPeer);
-    }
-    bd += `<div class="bd-row" data-row="bd-london"><span class="b-lbl">London Allowance</span><span class="b-val">${fmt(LONDON)}</span></div>`;
-    shown.push(LONDON);
-    if (otherAdj !== 0) {
-        bd += `<div class="bd-row" data-row="bd-other"><span class="b-lbl">Other payslip adjustment</span><span class="b-val">${otherAdj >= 0 ? '+' : ''}${fmt(otherAdj)}</span></div>`;   // fmt signs a negative "−£"
-        shown.push(otherAdj);
-    }
+    if (peer > 0) pay('bd-peer', `Peer Training (${peer} day${peer > 1 ? 's' : ''} × 2h × ${fmtRate(rate)})`, gPeer);
+    pay('bd-london', 'London Allowance', LONDON);
+    if (otherAdj !== 0) pay('bd-other', 'Other payslip adjustment', otherAdj, otherAdj > 0 ? '+' : '');   // fmt signs a negative "−£"
     // Same precedence and wording as the summary row. It names the payslip the deductions STOPPED on: "from this
     // payslip onwards" would claim every later payslip was the first.
     if (slPaidOff && (plan !== 'none' || pgLoan))
-        bd += `<div class="bd-row" data-row="bd-note-sl"><span class="b-lbl bd-note-lbl">Student Loan — not deducted from your ${paidOffDay ? `${paidOffDay} payslip` : 'chosen payslip'} onwards</span><span class="b-val"></span></div>`;
+        words('bd-note-sl', `Student Loan — not deducted from your ${paidOffDay ? `${paidOffDay} payslip` : 'chosen payslip'} onwards`);
     else if (slSkip && (plan !== 'none' || pgLoan))
-        bd += `<div class="bd-row" data-row="bd-note-sl"><span class="b-lbl bd-note-lbl">Student Loan not deducted on this payslip</span><span class="b-val"></span></div>`;
+        words('bd-note-sl', 'Student Loan not deducted on this payslip');
     if (usingCumulative)
-        bd += `<div class="bd-row" data-row="bd-note-ytd"><span class="b-lbl bd-note-lbl">Tax adjusted using Year to Date figures from your ${ytdFrom ? `${ytdFrom} payslip` : 'last payslip'}</span><span class="b-val"></span></div>`;
-    if (_bpThisPeriod > 0) {
-        bd += `<div class="bd-row bd-extra" data-row="bd-bp"><span class="b-lbl">Back pay lump sum (pay award)${_bpIsEstimate ? ' (estimated)' : ''}</span><span class="b-val">+${fmt(_bpThisPeriod)}</span></div>`;
-        shown.push(_bpThisPeriod);
-    }
-    if (_hppForPeriod > 0) {
-        bd += `<div class="bd-row bd-extra" data-row="bd-hpp"><span class="b-lbl">Holiday Pay Premium${_hppIsEstimate ? ' (estimated)' : ''}</span><span class="b-val">+${fmt(_hppForPeriod)}</span></div>`;
-        shown.push(_hppForPeriod);
-    }
+        words('bd-note-ytd', `Tax adjusted using Year to Date figures from your ${ytdFrom ? `${ytdFrom} payslip` : 'last payslip'}`);
+    if (_bpThisPeriod > 0) pay('bd-bp', `Back pay lump sum (pay award)${_bpIsEstimate ? ' (estimated)' : ''}`, _bpThisPeriod, '+', ' bd-extra');
+    if (_hppForPeriod > 0) pay('bd-hpp', `Holiday Pay Premium${_hppIsEstimate ? ' (estimated)' : ''}`, _hppForPeriod, '+', ' bd-extra');
     const note = breakdownRoundingNote(shown, { gross, grossWithBp, bp: _bpThisPeriod, hpp: _hppForPeriod });
-    if (note) bd += `<div class="bd-row bd-round-note" data-row="bd-note-round"><span class="b-lbl bd-note-lbl">${note}</span><span class="b-val"></span></div>`;
+    if (note) words('bd-note-round', note, ' bd-round-note');
     return bd;
 }
 

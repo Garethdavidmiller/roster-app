@@ -54,12 +54,12 @@ const lines = (/** @type {string} */ f) => countLines(readRepoFile(f, REPO_ROOT_
 const CAPS = {
     // The Calendar: one sheet split in seven at its component borders (3 Dec 2026), every page linking all seven in order.
     'index.css':          600,   // the Calendar's chrome, controls, prompt strips, month grid and legend
-    'index-layouts.css':  300,   // desktop, tablet, short-window and phone-on-its-side layouts
+    'index-layouts.css':  200,   // desktop, tablet, short-window and phone-on-its-side layouts
     'index-team.css':     500,   // Team Week View and its "On with" card
     'index-print.css':    300,   // paper: the month and Team View
     'index-panels.css':   600,   // the splash, About's Tips, the day panel and the leave panel (the Travel sheet moved to shared-nav.css, 21 Dec 2026)
     'index-viewers.css':  300,   // the Huddle viewer, the Circular/Newsletter viewer and the month jump
-    'index-loading.css':  1050,  // loading, withheld and stored-copy states, lock cards, boot skeleton, workspace gate; then Satin's rules
+    'index-loading.css':  1000,  // loading, withheld and stored-copy states, lock cards, boot skeleton, workspace gate; then Satin's rules
     // The shared layer: one sheet split in seven (3 Dec 2026); Satin's shared rules close shared-cards.css (2.10).
     'shared.css':          550,   // the tokens: every page's colours, type, corners, motion, sizes, layers
     'shared-base.css':     500,   // the reset, the app-drawn controls and OS surfaces, December's background (temporary), utilities
@@ -69,7 +69,7 @@ const CAPS = {
     'shared-login.css':    450,   // the sign-in card and the boot placeholder
     'shared-cards.css':    1150,  // 23 Dec 2026: 1250 -> 1255, Admin's colour in App Notices (its first notice). the card components: header system, buttons, Tips, notes; then Satin's shared layer
     // Admin: split in seven (4 Dec 2026); its Satin rules open admin.css (2.9).
-    'admin.css':          700,   // Satin's rules; then the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
+    'admin.css':          650,   // Satin's rules; then the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
     'admin-bulk.css':     250,   // the bulk bar
     'admin-grid.css':     550,   // the week grid, the change preview, feedback, the over-allowance question, the toast
     'admin-saved.css':    250,   // Saved Changes

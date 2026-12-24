@@ -132,6 +132,8 @@ down if Pages is switched back to building from the branch, which is what the ro
    the CSP**: the New CEA Link PDFs are read from there.
 3. **Delete who came in that way**: `old-address.js` and its callers, `OLD_PAY_SAVED`, and the install notice's words
    for somebody who did (`old`, `install-notice.js`).
+4. **Take the old address out of the checks that read it**, or they report an outage: `production-currency.yml` (every
+   hour), `e2e/live.spec.js` (which `live-health.yml` runs) and the warning at the end of `deploy-hosting.yml`'s live check.
 
 **Silent if forgotten:** Pay Calculator figures still at the mirror go with it, so remind anyone who has some first.
 

@@ -2,7 +2,7 @@
 
 # Operations Reference — the regular jobs
 
-*Last updated: December 2026 — v30.80 · Updated every 0.10 version*
+*Last updated: December 2026 — v30.90 · Updated every 0.10 version*
 
 What the person running the app does most weeks and whenever people change: the steps and facts, for the owner and for
 an editor. What changed at which version is in git, not here. Three companions hold what is needed less often:
@@ -180,7 +180,7 @@ member who stays signed in still counts. `neverSignedIn` is the actionable figur
 
 ---
 
-## The Error Log card — one row a fault (v28.80)
+## The Error Log card — one row a fault
 
 The same page and message are **one row**, saying how often and by how many people, with the devices and where it ran
 (the record's `context`). **Resolve on the row resolves every report of it**; a resolved fault that comes back is a

@@ -20,8 +20,6 @@ import { setStatus } from './status-text.js';
  *   showError: (msg: string) => void, hideFeedback: () => void, holdLine: () => void }}
  */
 export function createFeedback({ doc, line, onHide }) {
-    const document = doc;
-    const formFeedback = line;
     /** @type {ReturnType<typeof setTimeout>|undefined} */ let _toastTimer;
     /** @type {ReturnType<typeof setTimeout>|undefined} */ let _feedbackTimer;
     /**
@@ -31,16 +29,16 @@ export function createFeedback({ doc, line, onHide }) {
      */
     function showSuccess(msg, lines) {
         clearTimeout(_feedbackTimer);
-        formFeedback.className = 'feedback success';
-        setStatus(formFeedback, '✓ ' + msg);
+        line.className = 'feedback success';
+        setStatus(line, '✓ ' + msg);
         if (lines?.length) {
-            const details = document.createElement('details');
+            const details = doc.createElement('details');
             details.className = 'save-receipt';
-            const summary = document.createElement('summary');
+            const summary = doc.createElement('summary');
             summary.textContent = `Show the ${lines.length === 1 ? 'day' : lines.length + ' days'}`;
             details.appendChild(summary);
-            details.appendChild(receiptListNode(document, lines));
-            formFeedback.appendChild(details);
+            details.appendChild(receiptListNode(doc, lines));
+            line.appendChild(details);
         }
         // A receipt does not time out (header).
         if (!lines?.length) _feedbackTimer = setTimeout(hideFeedback, 7000);
@@ -53,7 +51,7 @@ export function createFeedback({ doc, line, onHide }) {
      * @param {string} msg
      */
     function showToast(msg) {
-        const toast = document.getElementById('saveToast');
+        const toast = doc.getElementById('saveToast');
         if (!toast) return;
         clearTimeout(_toastTimer);
         setStatus(toast, msg);
@@ -64,16 +62,16 @@ export function createFeedback({ doc, line, onHide }) {
     /** Shows an error message in the week editor feedback area.  @param {string} msg */
     function showError(msg) {
         clearTimeout(_feedbackTimer);
-        formFeedback.className = 'feedback error';
-        setStatus(formFeedback, '⚠ ' + msg);
-        formFeedback.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        line.className = 'feedback error';
+        setStatus(line, '⚠ ' + msg);
+        line.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     /** Clears the words and any receipt too, not only the class: the confirm bar reads the line's text to decide
      *  whether the keyboard can go there. */
     function hideFeedback() {
-        formFeedback.className = 'feedback';
-        formFeedback.textContent = '';
+        line.className = 'feedback';
+        line.textContent = '';
         onHide();
     }
 

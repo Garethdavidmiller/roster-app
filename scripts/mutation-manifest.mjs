@@ -444,8 +444,8 @@ const ENTRIES = [
     {
         id: 'week-write-authority',
         file: 'admin-overrides.js',
-        find: 'if (writeMembers.some(m => !hasOverrideAuthorityFor(m))) {',
-        replace: 'if (false) {',
+        find: "return unread() ? 'cache/load-failed' : auth.currentUser",
+        replace: 'return auth.currentUser',
         breaks: 'a save goes ahead over saved changes this page never loaded, writing a duplicate of a colleague\'s day',
     },
 
@@ -685,15 +685,15 @@ const ENTRIES = [
     {
         id: 'contracted-hours-pro-rated',
         file: 'paycalc-settings.js',
-        find: '  const factor = calcProRateFactor(getLoggedMember()?.startDate, p.start, p.cutoff);\n  return factor === 1',
-        replace: '  const factor = 1;\n  return factor === 1',
+        find: 'const base = getContr(p), factor = getProRateFactor(p);',
+        replace: 'const base = getContr(p), factor = 1;',
         breaks: 'a joiner is paid 140 contracted hours for the period they started part way through',
     },
     {
         id: 'pro-rate-secondment',
         file: 'paycalc-settings.js',
-        find: '  if (getLoggedMember()?.noProRate) return 1;\n  return calcProRateFactor',
-        replace: '  return calcProRateFactor',
+        find: 'return !p || member?.noProRate ? 1',
+        replace: 'return !p ? 1',
         breaks: 'a member back from secondment has their first payslip\'s London Allowance and pension pro-rated',
     },
     {

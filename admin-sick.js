@@ -24,11 +24,10 @@ import { parseISODate } from './date-format.js';
 import { isBeforeMemberStart, christmasDayName } from './override-utils.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
 import { createRangeBookingSection } from './admin-range-booking.js';
-import { getAllOverrides, buildMemberDateMap } from './admin-overrides.js';
+import { getAllOverrides } from './admin-overrides.js';
 import { projectAbsenceRange, lieuGoesWords, alsoNote } from './admin-al-projection.js';
 import { formatDisplay, namedDays } from './admin-period-dates.js';
 import { TYPES } from './admin-shift-types.js';
-/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 const esc = escapeHtml;
 
@@ -73,8 +72,7 @@ function leftAloneLine(date, ov) {
  *   time
  * @param {Function} deps.showInChangeAShift
  * @param {Function} deps.showSuccess
- * @param {Function} [deps.showALConfirm] The over-allowance bar; its fifth argument is what "Save anyway" runs, its
- *   sixth the check run again on new figures
+ * @param {(q: any) => void} [deps.showALConfirm] The over-allowance bar (admin-range-booking.js, `cfg.showALConfirm`)
  * @param {Function} [deps.hideALConfirm]
  * @param {{ state: () => string, whenReady: () => Promise<any>, held?: () => boolean }} [deps.allowance] What the
  *   page knows of the clerks' allowances (admin-al.js). Omitted, they are taken as known.
@@ -85,19 +83,6 @@ export function initSickSection({
     updateSickBookedBox, refreshLeaveViews, getCurrentUser, showInChangeAShift, showSuccess,
     showALConfirm, hideALConfirm, allowance,
 }) {
-    // "Save anyway" sets the flag and clicks Save again; the click takes it into `confirmed` FIRST and clears it, so
-    // an early return never carries a confirmation into the next save. The press clears it too, for a Save disabled
-    // since the bar went up, which a click never reaches.
-    let confirmNext = false, confirmed = false;
-
-    /** The allowance this range leaves the member, by the one rule (header).
-     *  @param {string} member @param {TeamMember|null|undefined} memberObj @param {string[]} dates
-     *  @param {Map<string, any>|null} [ovByDate] */
-    const allowanceAfter = (member, memberObj, dates, ovByDate = buildMemberDateMap(member)) =>
-        projectAbsenceRange({ member: memberObj, memberName: member, overrides: getAllOverrides(), ovByDate, dates,
-            // Only 'loaded' is trusted: otherwise a day in lieu taken back is warned about.
-            figuresUnchecked: !!allowance && allowance.state() !== 'loaded', figuresLastChecked: !!allowance?.held?.() });
-
     const section = createRangeBookingSection({
         prefix: 'sick',
         memberSelect: sickMember,
@@ -116,30 +101,32 @@ export function initSickSection({
             return to > maxTo ? 'Maximum range is 1 year.' : null;
         },
         // The writer's own dates (`rangeWriteDates`), so Save is live only when a day will be written: a range whose
-        // one working day is left alone records nothing, and Save is off.
+        // one working day is left alone records nothing, and Save is off. And the allowance they leave the member, by
+        // the one rule (header).
         project: ({ member, dates, memberObj, ovByDate }) => {
-            const absence = allowanceAfter(member, memberObj, dates, ovByDate);
+            const absence = projectAbsenceRange({ member: memberObj, memberName: member, overrides: getAllOverrides(), ovByDate, dates,
+                // Only 'loaded' is trusted: otherwise a day in lieu taken back is warned about.
+                figuresUnchecked: !!allowance && allowance.state() !== 'loaded', figuresLastChecked: !!allowance?.held?.() });
             return { ...absence, counts: { writing: absence.writing.length } };
         },
-        renderReady: ({ member, dates, memberObj, memberOvByDate, rangeStr, workDays, restCount, projection, sundays = [], sundayNote = '' }) => {
+        renderReady: ({ member, dates, memberObj, memberOvByDate, rangeStr, projection: absence, sundays = [], sundayNote = '' }) => {
             // The count and the days left alone are read from the writer's own rule, never recounted here.
-            const absence  = projection ?? (memberObj && memberOvByDate ? allowanceAfter(member, memberObj, dates, memberOvByDate) : null);
-            const written  = absence ? absence.writing.length : workDays;
+            const written  = absence.writing.length;
             const label    = written === 1 ? '1 absence day' : `${written} absence days`;
             // EVERY DAY LEFT ALONE IS NAMED FOR WHAT IT IS: a worked Sunday is set as a rest day, not skipped;
             // Christmas Day and Boxing Day are themselves, as the Calendar may show them as leave; a day before the
             // start date is not a rest day; a rest day holding RDW or leave is named by date.
-            const kept     = /** @type {string[]} */ (absence?.leftAlone ?? []);
-            const left     = absence ? dates.filter(d => !absence.writing.includes(d) && !sundays.includes(d) && !kept.includes(d)) : [];
+            const kept     = /** @type {string[]} */ (absence.leftAlone);
+            const left     = dates.filter(d => !absence.writing.includes(d) && !sundays.includes(d) && !kept.includes(d));
             const xmas     = left.filter(d => isChristmasClosureDate(d));
             const early    = left.filter(d => !xmas.includes(d) && isBeforeMemberStart(memberObj, parseISODate(d))).length;
-            const rest     = absence ? left.length - xmas.length - early : restCount - sundays.length;
+            const rest     = left.length - xmas.length - early;
             const days     = [...new Set(xmas.map(christmasDayName))];
             const parts    = [...(rest > 0 ? [`${rest} rest day${rest > 1 ? 's' : ''} skipped`] : []),
                 ...(early > 0 ? [`${early} day${early > 1 ? 's' : ''} skipped before the start date`] : []),
                 ...(sundayNote ? [sundayNote] : []), ...(days.length ? [`${days.join(' and ')} skipped`] : []),
                 ...restDayHeldWords(kept, memberOvByDate),
-                ...(absence?.lieuLost.length ? [lieuGoesWords(absence.lieuLost, 'absent')] : [])];
+                ...(absence.lieuLost.length ? [lieuGoesWords(absence.lieuLost, 'absent')] : [])];
             const restNote = alsoNote(parts);
             return `🪑 <strong>${label}</strong> for <span class="keep-whole">${esc(member)}</span>: ${rangeStr}${restNote}`;
         },
@@ -153,18 +140,8 @@ export function initSickSection({
         afterDateChange: () => { updateSickBookedBox(); },
         // An absence can overwrite AL days, so every view of leave is redrawn.
         afterSave: () => refreshLeaveViews(),
-        onClick: () => { confirmed = confirmNext; confirmNext = false; },
-        // The clerks' allowances still being read: the check waits for them, bounded.
-        beforeCheck: () => allowance?.state() === 'checking' ? allowance.whenReady() : null,
-        preSave: ({ member, dates, memberObj }) => {
-            const { overage } = confirmed || !showALConfirm ? { overage: null } : allowanceAfter(member, memberObj, dates);
-            // The last argument asks the same question again when the clerks' figures arrive (admin-confirm-bar.js).
-            if (overage) showALConfirm?.(overage.headline, overage.detail, null, [], () => {
-                confirmNext = true;
-                try { section.saveBtn.click(); } finally { confirmNext = false; }
-            }, () => allowanceAfter(member, memberObj, dates).overage);
-            return !!overage;
-        },
+        allowance, showALConfirm,
+        overageFor: ({ projection }) => projection.overage,
     });
 
     // For admin-app.js to refresh the preview when the staff member changes at the top bar.

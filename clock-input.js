@@ -106,13 +106,6 @@ export function noteClockBoxBefore(box) {
 /** @param {string} v @returns {string} */
 const digitsOf = v => String(v ?? '').replace(/[^0-9]/g, '').slice(0, 4);
 
-/** Is `few` what is left of `many` after some of its digits are deleted? @param {string} few @param {string} many */
-function leftAfterDeleting(few, many) {
-    let i = 0;
-    for (const c of many) if (c === few[i]) i++;
-    return few.length < many.length && i === few.length;
-}
-
 /** The box as the member left it (rule 1): its digits, at most four, and the first colon where it stands.
  *  @param {string} v @returns {string} */
 function asLeft(v) {
@@ -149,8 +142,7 @@ function couldFollow(now, before, typed) {
 /** Did typing `typed` over the held digits `before` leave some of them beside it (rule 2)?
  *  @param {string} now  the digits now @param {string} before  the digits held @param {string} typed  the digits typed */
 function typedOverPart(now, before, typed) {
-    const kept = now.length - typed.length;
-    return kept > 0 && now.length <= before.length;
+    return now.length > typed.length && now.length <= before.length;
 }
 
 /** @typedef {{ inputType?: string, data?: string | null } | null | undefined} ClockInputEvent */
@@ -181,7 +173,7 @@ function editsWhatWasHeld({ value, from, to }, seen, event) {
  * @param {{ last: string, edited: boolean }|undefined} seen @param {ClockInputEvent} event
  */
 function editsWhatWasSeen(d, seen, event) {
-    if (isDeletion(event)) return seen === undefined || seen.edited || !leftAfterDeleting(d, seen.last) || isWholeTime(seen.last);
+    if (isDeletion(event)) return seen === undefined || seen.edited || !(d.length < seen.last.length && within(d, seen.last)) || isWholeTime(seen.last);
     const keystroke = event?.inputType === 'insertText';
     // One unknown key when a browser leaves `data` out of a keystroke.
     const typed = event?.data == null ? (keystroke ? 'x' : '') : digitsOf(event.data);

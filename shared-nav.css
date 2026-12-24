@@ -9,7 +9,7 @@
    the drawer's structure, its motion and the rest it stands on.
    ═══════════════════════════════════════════════════════════════ */
 
-/* Burger button — white on all headers (all headers are now navy canvas). */
+/* The burger: its circle and three bars are the Satin block's (shared-cards.css). */
 .btn-burger {
     border: none;
     cursor: pointer;
@@ -21,10 +21,9 @@
     -webkit-user-select: none; user-select: none;
     transition: background-color var(--dur-fast) var(--ease-standard);
 }
-/* A 44px TAP AREA round the same glyph (owner, 10 Nov 2026): the button draws about 34×30px. */
+/* A 44px TAP AREA round its 40px disc (owner). */
 .btn-burger::before { content: ''; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 
-/* A quiet hover — the drawer's own raised rung; it had only a press. */
 .btn-burger:active { opacity: 0.5; }
 .btn-burger:focus-visible {
     outline: var(--focus-outline-light);
@@ -48,8 +47,8 @@
 
 /* The drawer itself */
 .nav-panel {
-    /* The drawer's scoped tokens. On screen the menu block in shared-cards.css sets every one to the white
-    sheet's (`.nav-panel`); these, the on-navy set, are what is left for a printout. */
+    /* The drawer's scoped tokens (--nav-*) are declared here, at the end of the rule: the white sheet's values, which
+       its rows and hover fills read. */
     position: fixed;
     top: 0;
     left: 0;
@@ -226,9 +225,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 }
 .nav-panel-pill:active { opacity: 0.75; }
 
-/* The collapsed Reference count — quiet-status tier (600), the weight css-tokens.md
-   reserves for "a reading, not a label to scan". It must not compete with the heading beside it;
-   its whole job is to say the section has contents. */
+/* The collapsed Reference count: a quiet status (600), so it never competes with the heading beside it. */
 .nav-panel-guides-count {
     margin-left: 6px;
     padding: 1px 7px;
@@ -240,8 +237,8 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     color: var(--primary-blue);
 }
 
-/* "You are here" — the current page's pill is inert; `aria-current` (set in nav-panel.js) is what carries
-   it. Its ring and its "You are here" words are the Satin block's (shared-cards.css), drawn in the row. */
+/* "You are here": the current page's pill is inert, and `aria-current` (nav-panel-markup.js) carries it. Its words
+   are the Satin block's (shared-cards.css), drawn in the row. */
 .nav-panel-pill--current {
     position: relative;
     cursor: default;
@@ -255,9 +252,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     margin: 0 0 10px;
 }
 
-/* Guides — collapsible submenu. The gold chevron sits directly beside the
-   label (not pushed to the far edge) so the word + arrow read as one tappable
-   control rather than a heading with a stray marker. */
+/* Reference, which folds. The arrow sits beside the word, not at the far edge, so the two read as one control. */
 .nav-panel-guides-toggle {
     display: inline-flex;
     align-items: center;
@@ -267,8 +262,8 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     border: none;
     border-radius: var(--radius-sm);
     padding: 4px 8px;
-    /* Negative left margin cancels the padding so the label's text edge aligns with the
-       INFORMATION heading above (which has no padding); the padding stays for the hover pill. */
+    /* The negative margin cancels the padding, so the word lines up with the headings above; the padding stays for
+       the hover pill. */
     margin: 0 0 0 -8px;
     font-family: inherit;
     cursor: pointer;
@@ -285,10 +280,8 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
    inverted for good (nav-panel.js's header has the account). One source of truth cannot drift. */
 .nav-panel-guides-toggle[aria-expanded="true"] .nav-panel-guides-arrow { transform: rotate(180deg); }
 
-/* OPEN, the rows ARE the count — printing it beside them says twice what the reader can already see.
-   It comes back the moment somebody collapses the section, where "Reference ▾" alone reads like a
-   section that failed to render. Hidden in CSS rather than branched in the template, so the count
-   keeps ONE home (see the note beside it in nav-panel.js). */
+/* OPEN, the rows ARE the count. Folded it comes back, or "Reference ▾" alone reads as a section that failed to draw.
+   Hidden here, not left out of the markup, so the count has one home (nav-panel-markup.js). */
 .nav-panel-guides-toggle[aria-expanded="true"] .nav-panel-guides-count { display: none; }
 .nav-panel-guides-toggle:active { opacity: 0.6; }
 @media (hover: hover) and (pointer: fine) {
@@ -313,21 +306,11 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     padding: 5px 8px 5px 8px;
     gap: 12px;
 }
-/* `display: flex` above beats the UA's [hidden] rule, so a hidden drawer link still rendered — the
-   document hand-off link nav-panel.js builds showed as an empty, focusable, unnamed row under the
-   footer. An author `display` needs its own [hidden] counterpart. */
+/* `display: flex` above beats the browser's own [hidden] rule: without this the hidden document hand-off link
+   (nav-latest-doc.js) and the Newsletter's row are drawn. */
 .nav-panel-link[hidden] { display: none; }
 /* A document row's latest date under its name (doc-dates.js, owner, 27 Nov 2026); empty while unknown. */
 .nav-doc-text { display: flex; flex-direction: column; min-width: 0; } .nav-doc-date:empty { display: none; }
-/* Fixed-width icon slot: emojis have varying natural widths, so without this the label
-   text edges wobble a few px row to row. Centring each icon in a 22px slot puts every label on
-   one clean left edge (the aria-hidden span already wraps every row's icon). */
-.nav-panel-link > span[aria-hidden="true"] {
-    display: inline-flex;
-    width: 22px;
-    justify-content: center;
-    flex-shrink: 0;
-}
 .nav-panel-link:active { background: var(--nav-raised-strong); }
 /* In-flight state for the Circular/Newsletter links (a Firestore fetch, up to 8s) — appends a
    quiet "Opening…" so the tap has visible feedback instead of a silent wait. */
@@ -351,8 +334,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     font-family: var(--font-sans);
     font-size: var(--type-medium); /* >=16px — never trip iOS focus-zoom on a focusable field */
 }
-/* WebKit draws its own ✕ clear control in a search field; on navy it renders as a dark smudge.
-   The Escape/backspace paths cover clearing, so hide it rather than restyle it. */
+/* WebKit draws its own ✕ in a search field. Escape and Backspace clear it, so it is hidden rather than restyled. */
 .nav-gs-input::-webkit-search-cancel-button,
 .nav-gs-input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
 .nav-gs-status {
@@ -366,8 +348,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
    and its first message is still announced; a count appearing then moves the list down one line,
    which is the moment the list is being replaced by results anyway. */
 .nav-gs-status:empty { min-height: 0; padding-block: 0; }
-/* The search failed to load: a fault the reader should see, not a faint hint. The drawer's secondary
-   text, a step brighter than the hint's faint, on the one line that says something did not work. */
+/* The search failed to load: a fault to see, so it stands clear of the box and the guides. */
 .nav-gs-status[data-state="error"] { padding-block: 2px 4px; }
 /* The drawer's TWO-LINE ROW — a title with a quiet second line under it — declared once for both
    consumers: the static guide list (what that guide answers) and a search result (which guide the hit
@@ -598,10 +579,8 @@ button.nav-panel-link--notices {
     font-weight: 600;
 }
 
-/* `.nav-panel-footer` sets a display, which beats the `hidden` attribute's UA rule, so a footer drawn
-   `hidden` would still show — as an empty bar with a blank name. No `!important`: at (0,2,0) it already
-   outranks the (0,1,0) rule that sets its display. (Its twin for "End staff PIN" went with the PIN,
-   23 Nov 2026; no footer is drawn hidden today, and this keeps `hidden` honest if one ever is.) */
+/* `.nav-panel-footer` sets a display, which beats the browser's `hidden` rule. No footer is drawn hidden today; this
+   keeps `hidden` honest if one ever is. */
 .nav-panel-footer[hidden] { display: none; }
 
 .nav-panel-signout {
@@ -625,9 +604,7 @@ button.nav-panel-link--notices {
 }
 .nav-panel-signout:active { opacity: 0.5; }
 
-/* Keyboard focus rings for the whole drawer: the offset only — the ring's colour is the Satin block's
-   (shared-cards.css, navy on the white menu). The drawer is three zones (head / body / footer); a fourth
-   needs a destination that genuinely is not a page (nav-panel.js header). */
+/* Keyboard focus rings for the whole drawer: the offset only. The ring is the Satin block's (shared-cards.css). */
 .nav-panel-pill:focus-visible,
 .nav-panel-link:focus-visible,
 .nav-panel-brand:focus-visible,

@@ -67,9 +67,9 @@ const size = (/** @type {string} */ f) => countChars(readRepoFile(f, REPO_ROOT_U
 /** @type {Record<string, number>} */
 const CAPS = {
     '.claude/rules/admin.md':                11_000,
-    '.claude/rules/calendar.md':             18_100,   // 21 Dec 2026: the bar's new decision (Travel in, Today out); before, 17 Dec: the Calendar check's
+    '.claude/rules/calendar.md':             15_000,   // 24 Dec 2026: the rows that restated a module's header now point at it
     '.claude/rules/css-tokens.md':           59_000,   // 7 Dec 2026: the chosen-fill rule narrowed to SOLID navy (a named tint allowed)
-    '.claude/rules/guide-pages.md':          63_000,   // guides check 16 Dec 2026: new rules (2× text, forced colours, the back route, Railcard/Rangers/FIP owner's calls)
+    '.claude/rules/guide-pages.md':          61_000,   // guides check 16 Dec 2026: new rules (2× text, forced colours, the back route, Railcard/Rangers/FIP owner's calls)
     '.claude/rules/nav-drawer.md':           12_000,
     '.claude/rules/notifications.md':        22_000,
     '.claude/rules/operations.md':            6_400,   // 23 Dec 2026: 6,350 -> 6,400, a day can be left as it is. The Booked leave on a new line card's row
@@ -87,7 +87,7 @@ const CAPS = {
     'design/satin/SATIN_DESIGN_LANGUAGE.md': 120_500,   // 23 Dec 2026: §3.5, how to add colour, with each page's measured share (owner's ask); 117,500 before it
     'docs/A11Y_BASELINE.md':                 10_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/AL_WORKBOOK.md':                  51_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
-    'docs/ARCHITECTURE.md':                  19_500,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
+    'docs/ARCHITECTURE.md':                  18_000,   // 24 Dec 2026: lowered, the deleted documents' list is docs/archive/README.md's alone.
     'docs/AUTH_AND_SESSIONS.md':            55_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/BRASS_PLAN.md':                    14_000,
     'docs/CALENDAR_DATA.md':                 16_600,   // 17 Dec 2026: invariants 3, 4, 11, 16, 17, 20 restated by the Calendar check (access gate on the leave read, no-answer keeps the own copy, months stamped as answered)
@@ -112,7 +112,7 @@ const CAPS = {
     'docs/PAYCALC_BACKPAY.md':               16_600,   // 29 Nov 2026: split out of PAYCALC_REFERENCE.md, so the next award has room. 19 Dec 2026: the card's four parts and its one accrual (Release 2 of the evolution plan)
     'docs/PAYCALC_REFERENCE.md':            54_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/RECOVERY_RUNBOOK.md':              37_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
-    'docs/ROADMAP.md':                       39_000,   // 24 Dec 2026: lowered, the roster import's last stage shipped and its entry gone. 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
+    'docs/ROADMAP.md':                       36_000,   // 24 Dec 2026: lowered, its closing index was ARCHITECTURE.md's over again.
     'docs/SECURITY_RELEASE_PLAN.md':         29_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/VALIDATION_REGISTER.md':           12_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
 };

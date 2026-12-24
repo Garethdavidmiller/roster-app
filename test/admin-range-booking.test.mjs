@@ -24,7 +24,7 @@
  *
  *   A. WRITING THE WRONG DAYS. The expensive direction, and silent: an override is a valid document
  *      whatever it says, the card shows a tick, and the error surfaces weeks later as somebody's
- *      leave balance or a shift nobody is covering. The `preSave` veto belongs here too — it is the
+ *      leave balance or a shift nobody is covering. The over-allowance check belongs here too — it is the
  *      AL over-entitlement gate, and a veto that stops vetoing books leave nobody has, with the
  *      confirm bar never shown.
  *   B. A CONTROL THAT NEVER COMES BACK. The exact defect `admin-saved-changes.test.mjs` was written
@@ -43,7 +43,7 @@
  * Node — that is the only reason. Everything else is REAL and deliberately so:
  *
  *   · `roster-data.js` is the real module, so `teamMembers` is the real roster. The save looks a
- *     member up by name to pass `memberObj` into `preSave`; a fixture roster would let that lookup
+ *     member up by name to pass `memberObj` into the allowance check; a fixture roster would let that lookup
  *     silently start failing without any test noticing.
  *   · `getDateRange` is the REAL implementation, reached past its own mock via `?real`. It decides
  *     which dates the write receives, which is the load-bearing half of this module. Only
@@ -223,7 +223,7 @@ function wire(/** @type {any} */ over = {}) {
     // `getElementById` returning null is what the real page would never do.
     for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
     const sel = memberSelect(over.member ?? MEMBER);
-    const calls = /** @type {Record<string, any[]>} */ ({ onClick: [], preSave: [], afterSave: [], showSuccess: [], jump: [] });
+    const calls = /** @type {Record<string, any[]>} */ ({ checked: [], asked: [], afterSave: [], showSuccess: [], jump: [] });
     const section = createRangeBookingSection({
         prefix: 'al',
         memberSelect: sel,
@@ -240,8 +240,8 @@ function wire(/** @type {any} */ over = {}) {
         successFeedback: (/** @type {number} */ n, /** @type {string} */ m) => `✓ Recorded ${n} days for ${m}`,
         successToast: (/** @type {number} */ n, /** @type {string} */ m) => `Recorded ${n} days for ${m}`,
         getCurrentUser: over.getCurrentUser ?? (() => 'A. Admin'),
-        onClick: () => { calls.onClick.push(true); },
-        preSave: over.preSave ?? (() => { calls.preSave.push(true); return false; }),
+        overageFor: (/** @type {any} */ ctx) => { calls.checked.push(ctx); return over.overage ?? null; },
+        showALConfirm: (/** @type {any} */ q) => { calls.asked.push(q); },
         afterSave: () => { calls.afterSave.push(true); },
         showSuccess: (/** @type {string} */ t) => { calls.showSuccess.push(t); },
         showInChangeAShift: (/** @type {string} */ m, /** @type {string} */ d) => { calls.jump.push([m, d]); },
@@ -342,14 +342,17 @@ describe('writing the wrong days', () => {
         assert.equal(_writes[0].changedBy, 'Second. Admin');
     });
 
-    test('a veto leaves NO "Saving…" state behind', async () => {
-        // Named by the external review, and not implied by "writes nothing": a veto that had already
+    const OVER = { headline: 'One over', detail: '33 of 32' };
+    test('a booking over the allowance writes nothing, asks the bar, and leaves NO "Saving…" state behind', async () => {
+        // Named by the external review, and not implied by "writes nothing": a check that had already
         // disabled the button and relabelled it would leave the AL confirm bar sitting above a dead
         // control — the member is asked to confirm and then cannot. The guard runs BEFORE the
         // Saving state is set, and this is what pins that ordering.
-        const { section } = wire({ preSave: () => true });
+        const { section, calls } = wire({ overage: OVER });
         setRange(section, '2026-10-05', '2026-10-09');
         await save();
+        assert.equal(_writes.length, 0);
+        assert.deepEqual(calls.asked.map(q => [q.msg, q.sub]), [[OVER.headline, OVER.detail]]);
         const btn = el('alSaveBtn');
         // NOT `=== 'Record Annual Leave'`: the idle label is page markup, and the handler only
         // writes a label when it actually runs, so an untouched button reads empty here. The claim
@@ -358,12 +361,13 @@ describe('writing the wrong days', () => {
         assert.equal(btn.disabled, false, 'the confirm bar must not be shown above a dead button');
     });
 
-    test('a preSave that allows still writes — the veto is not the default', async () => {
+    test('a booking inside the allowance is checked once, and writes', async () => {
         // Without this the case above passes on a save path that is simply broken.
-        const { section } = wire({ preSave: () => false });
+        const { section, calls } = wire();
         setRange(section, '2026-10-05', '2026-10-05');
         await save();
         assert.equal(_writes.length, 1);
+        assert.deepEqual([calls.checked.length, calls.asked.length], [1, 0]);
     });
 
     test('no member and no dates each write nothing', async () => {
@@ -388,15 +392,19 @@ describe('writing the wrong days', () => {
         assert.equal(_writes.length, 0);
     });
 
-    test('onClick runs even when the guard early-returns', async () => {
-        // Its whole reason for sitting above the guard: the AL section captures and RESETS the
-        // over-limit-confirmed flag there. If it stopped running on the early-return path, a
-        // confirmation given for one range would still be armed for the next.
-        const { section, calls } = wire({ member: '' });
+    test('"Save anyway" that reaches an early return is spent: the next ordinary Save is asked again', async () => {
+        const { section, sel, calls } = wire({ overage: OVER });
         setRange(section, '2026-10-05', '2026-10-06');
         await save();
-        assert.equal(calls.onClick.length, 1);
-        assert.equal(_writes.length, 0);
+        sel.value = '';                 // the member went under the bar: the press stops at the first guard
+        calls.asked[0].resume();
+        sel.value = MEMBER;
+        await save();
+        assert.equal(_writes.length, 0, 'a confirmation given for one press is not armed for the next');
+        assert.equal(calls.asked.length, 2);
+        calls.asked[1].resume();        // CONTROL: answered while Save can act, that press saves
+        await new Promise(r => setImmediate(r));
+        assert.equal(_writes.length, 1);
     });
 });
 
@@ -753,12 +761,11 @@ describe('the receipt names the rest days it left alone', () => {
     test('the allowance check is handed the booking alone — no answers to project', async () => {
         // The check projects this save as the preview does (admin-al.js); with no question there are no answers.
         const { work, rest } = /** @type {any} */ (pair);
-        /** @type {any[]} */ const seen = [];
-        const { section } = wire({ ...realAlCfg, preSave: (/** @type {any} */ a) => { seen.push(a); return false; } });
+        const { section, calls } = wire(realAlCfg);
         setRange(section, work, rest);
         await save();
-        assert.equal(seen.length, 1, 'premise: the check ran once');
-        assert.deepEqual(seen[0].dates, [work, rest]);
+        assert.equal(calls.checked.length, 1, 'premise: the check ran once');
+        assert.deepEqual(calls.checked[0].projection.writing, [work], 'on the projection the preview drew');
     });
 
     test('a range with no rest day adds no receipt lines', async () => {
@@ -807,7 +814,7 @@ describe('F. a save on a member whose records have not been read is refused, not
         _authority = false;
         await save();
         assert.equal(_writes.length, 0, 'the write must not run on two pictures of the member');
-        assert.equal(calls.preSave.length, 0, 'the allowance check must not run on records that have not arrived');
+        assert.equal(calls.checked.length, 0, 'the allowance check must not run on records that have not arrived');
         assert.match(el('alFeedback').textContent, /Still loading this member’s saved changes — try again in a moment/);
         assert.equal(el('alFeedback').className, 'feedback error');
     });
@@ -1143,7 +1150,6 @@ describe('M. the Absence card names a day before the start date and the Christma
 // up ignores a programmatic click (the fake's `click()` does what the platform does), so the flag stayed set, and
 // the next ORDINARY Save went past the allowance question unasked — a booking over the allowance, never asked about.
 // The REAL cards and the real allowance rules; the writer is the mock. The member is INVENTED (below).
-const { triggerConfirmedALSave } = await import('../admin-al.js');
 const { entitlementFor } = await import('../al-entitlement.js');
 const { isBankHoliday, getPatternShift, CONFIG } = await import('../roster-data.js');
 /** An invented main-line CEA, on the first week of the line that `fits` — never a colleague, because a failing
@@ -1192,11 +1198,11 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
         const swapped = leave(m, rest, { replacedType: 'shift' });
         _allOv = [...workdays(m, new Date(2027, 1, 1), allowance - 1, [work]).map(d => leave(m, d)), swapped];
         _ovMap = new Map([[rest, swapped]]);
-        /** @type {any[][]} */ const confirms = [];
+        /** @type {any[]} */ const confirms = [];
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
         const card = initALSection(/** @type {any} */ ({ alMember: memberSelect(m.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
-            showALConfirm: (/** @type {any[]} */ ...a) => { confirms.push(a); }, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
+            showALConfirm: (/** @type {any} */ q) => { confirms.push(q); }, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
         el('alFrom').value = work; el('alTo').value = rest;
         for (const fn of el('alTo')._on.change ?? []) fn();
         await save();
@@ -1207,7 +1213,7 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
         _allOv = [..._allOv.filter(o => o !== swapped), setRest]; _ovMap = new Map([[work, setRest]]);
         card?.updateAlPreview?.();
         assert.equal(el('alSaveBtn').disabled, true, 'premise: Save is disabled under the showing bar');
-        triggerConfirmedALSave();
+        confirms.at(-1).resume();
         assert.equal(_writes.length, 0, 'a disabled Save records nothing, "Save anyway" or not');
         // The records come back: the booking costs two days again, so it is still one over.
         _allOv = [..._allOv.filter(o => o !== setRest), swapped]; _ovMap = new Map([[rest, swapped]]);
@@ -1217,7 +1223,7 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
         assert.equal(_writes.length, 0, 'the next ordinary Save must not go past the allowance unasked');
         assert.equal(confirms.length, 2, 'it stops at the bar again');
         // CONTROL: pressed while Save is live, "Save anyway" saves past the bar — that press, once.
-        triggerConfirmedALSave();
+        confirms.at(-1).resume();
         await new Promise(r => setImmediate(r));
         assert.equal(_writes.length, 1);
     });
@@ -1234,11 +1240,11 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
         _allOv = workdays(m, new Date(2026, 1, 1), allowance2026 + 1).map(d => leave(m, d));
         _ovMap = new Map();
         const [day] = workdays(m, new Date(2027, 5, 1), 1);
-        /** @type {any[][]} */ const confirms = [];
+        /** @type {any[]} */ const confirms = [];
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
         initALSection(/** @type {any} */ ({ alMember: memberSelect(m.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
-            showALConfirm: (/** @type {any[]} */ ...a) => { confirms.push(a); }, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
+            showALConfirm: (/** @type {any} */ q) => { confirms.push(q); }, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
         el('alFrom').value = day; el('alTo').value = day;
         for (const fn of el('alTo')._on.change ?? []) fn();
         await save();
@@ -1290,16 +1296,16 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
         // 2027 booked to the allowance the worked Boxing Day gives it: an absence over that work takes the day back.
         _allOv = [...workdays(p, new Date(2027, 1, 1), /** @type {number} */ (entitlementFor(p, 2027, [worked]))).map(d => leave(p, d)), worked];
         _ovMap = new Map([[worked.date, worked]]);
-        /** @type {any[][]} */ const confirms = [];
+        /** @type {any[]} */ const confirms = [];
         for (const id of ['sickFrom', 'sickTo', 'sickPreview', 'sickSaveBtn', 'sickFeedback']) el(id);
         initSickSection(/** @type {any} */ ({ sickMember: memberSelect(p.name), syncSickMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, getCurrentUser: () => 'A. Admin', showInChangeAShift() {},
-            showSuccess() {}, showALConfirm: (/** @type {any[]} */ ...a) => { confirms.push(a); }, hideALConfirm() {} }));
+            showSuccess() {}, showALConfirm: (/** @type {any} */ q) => { confirms.push(q); }, hideALConfirm() {} }));
         el('sickFrom').value = worked.date; el('sickTo').value = worked.date;
         for (const fn of el('sickTo')._on.change ?? []) fn();
         for (const fn of el('sickSaveBtn')._on.click ?? []) await fn({});
         assert.equal(confirms.length, 1, 'premise: the day in lieu going leaves 2027 one over, so Save stops at the bar');
-        const saveAnyway = confirms[0][4];
+        const saveAnyway = confirms[0].resume;
         // Disabled since the bar went up — however it came to be — "Save anyway" reaches nothing.
         el('sickSaveBtn').disabled = true;
         saveAnyway();
@@ -1307,6 +1313,10 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
         for (const fn of el('sickSaveBtn')._on.click ?? []) await fn({});
         assert.equal(_writes.length, 0, 'the next ordinary Save must not go past the allowance unasked');
         assert.equal(confirms.length, 2, 'it stops at the bar again');
+        // CONTROL: pressed while Save is live, it records the absence.
+        confirms[1].resume();
+        await new Promise(r => setImmediate(r));
+        assert.deepEqual(_writes.map(w => [w.type, w.dates]), [['sick', [worked.date]]]);
     });
 });
 
@@ -1647,11 +1657,11 @@ describe('T. the leave card on an allowance the page has not got', () => {
     /** The real card for QT with `state` as what the page knows; returns the bar's asks. @param {any} allowance */
     const card = (allowance) => {
         _allOv = []; _ovMap = new Map();
-        /** @type {any[][]} */ const asks = [];
+        /** @type {any[]} */ const asks = [];
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
         initALSection(/** @type {any} */ ({ alMember: memberSelect(QT.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
-            showALConfirm: (/** @type {any[]} */ ...a) => { asks.push(a); }, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {}, allowance }));
+            showALConfirm: (/** @type {any} */ q) => { asks.push(q); }, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {}, allowance }));
         el('alFrom').value = day; el('alTo').value = day;
         for (const fn of el('alTo')._on.change ?? []) fn();
         _record = async () => ({ workingCount: 1, sundayCount: 0 });
@@ -1664,8 +1674,8 @@ describe('T. the leave card on an allowance the page has not got', () => {
         await save();
         assert.equal(_writes.length, 0, 'a booking checked against a figure the page has not got went through in silence');
         assert.equal(asks.length, 1);
-        assert.equal(asks[0][0], `${QT.name}’s 2027 allowance couldn’t be checked against the clerks’ leave sheet`);
-        const recheck = asks[0][6];
+        assert.equal(asks[0].msg, `${QT.name}’s 2027 allowance couldn’t be checked against the clerks’ leave sheet`);
+        const recheck = asks[0].recheck;
         assert.equal(typeof recheck, 'function', 'the bar is handed the check to run again');
         state = 'loaded';
         assert.equal(recheck(), null, 'on the figures once they land, it fits');
@@ -1700,7 +1710,7 @@ describe('T. the leave card on an allowance the page has not got', () => {
         await save();
         assert.equal(asks.length, 1, 'premise: the bar says the sheet could not be checked');
         state = 'checking';
-        triggerConfirmedALSave();
+        asks.at(-1).resume();
         await new Promise(r => setImmediate(r));
         assert.equal(_writes.length, 0, 'premise: the press waits for the figures');
         land();
@@ -1713,8 +1723,8 @@ describe('T. the leave card on an allowance the page has not got', () => {
             const asks = await confirmThenLand([{ memberName: QT.name, year: 2027, allowance: 0, source: 'leave_sheet' }]);
             assert.equal(_writes.length, 0, 'the clerks’ figure puts the day over: nothing saved unasked');
             assert.equal(asks.length, 2, 'the bar asks again, on the figure that arrived');
-            assert.equal(asks[1][0], `${QT.name} will be 1 day over their 2027 annual leave allowance`);
-            triggerConfirmedALSave();   // agreed on the real figure: that press saves
+            assert.equal(asks[1].msg, `${QT.name} will be 1 day over their 2027 annual leave allowance`);
+            asks.at(-1).resume();   // agreed on the real figure: that press saves
             for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r));
             assert.equal(_writes.length, 1);
         } finally { clearAllowanceFigures(); }
@@ -1732,7 +1742,7 @@ describe('T. the leave card on an allowance the page has not got', () => {
         try {
             setAllowanceFigures(rows, { names: [QT.name] });   // held from an earlier read: the bar says "1 day over"
             const asks = await confirmThenLand(rows);
-            assert.equal(asks[0][0], `${QT.name} will be 1 day over their 2027 annual leave allowance`, 'premise');
+            assert.equal(asks[0].msg, `${QT.name} will be 1 day over their 2027 annual leave allowance`, 'premise');
             assert.deepEqual([asks.length, _writes.length], [1, 1]);
         } finally { clearAllowanceFigures(); }
     });
@@ -1780,7 +1790,7 @@ describe('U. the picker, the wait and the remembered member', () => {
         /** Wire with a wait the test releases. */
         const waiting = () => {
             /** @type {() => void} */ let land = () => {};
-            const w = wire({ cfg: { beforeCheck: () => new Promise(r => { land = () => r(undefined); }) } });
+            const w = wire({ cfg: { allowance: { state: () => 'checking', whenReady: () => new Promise(r => { land = () => r(undefined); }) } } });
             setRange(w.section, '2026-10-05', '2026-10-06');
             return { ...w, land: () => land() };
         };

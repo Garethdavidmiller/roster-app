@@ -98,7 +98,7 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
    boxes (`#bpRateField`/`#bpLondonField`) stay in the DOM hidden — they remain `calcBackPay`'s value
    store — and SHOW whenever any figure is NOT on record, so hand-completion still works.
 2. The tile's basis then reads "From your payslips · N of N entered · 🔒 rates on record" — the rates are
-   never stated twice — and adds "missing payslips counted at basic-rate arrears" while the card names any.
+   never stated twice — and adds "payslips with no hours count basic pay and London Allowance only" while the card names any.
 3. **The notice does not restate the paid-in payslip** whenever `bpP` is set — only how the lump is taxed
    ("as pay on that one payslip", never "in full", C8; a link to Year to Date) and the missing-hours line. With
    no figure, the story says what to do and the notice only why ("No figure yet: …").

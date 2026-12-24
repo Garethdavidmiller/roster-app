@@ -20,22 +20,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # ── THE TESTS RUN WHERE NO GOOGLE CREDENTIAL CAN BE MINTED (review, 17 Nov 2026) ───────────────
+  # ── THE TESTS RUN WHERE NO GOOGLE CREDENTIAL CAN BE MINTED ─────────────────────────────────────
   #
-  # The tests and the deploy were one job, and that job held `id-token: write` — which GitHub turns
-  # into a token-request address and bearer in the environment of EVERY step, and Workload Identity
-  # Federation accepts any run from main. So every dependency's install script and every test ran
-  # where it could mint the deploy account's credential. deploy-hosting.yml has had this shape since
-  # 10 Nov 2026, and this is the same: `check` installs and tests with a read-only token, and
-  # `deploy` — which needs it, so a red, cancelled or skipped `check` uploads nothing — is the one job
-  # that can sign in. It installs with `npm ci --ignore-scripts` and runs no test.
+  # `id-token: write` gives EVERY step of a job the means to ask for the deploy account's credential, so the
+  # job that holds it runs no test and no dependency's install script. `check` installs and tests with a
+  # read-only token; `deploy` needs it, so a red, cancelled or skipped `check` uploads nothing.
   #
-  # Without install scripts the deploy tool and the functions still load: measured on 17 Nov 2026 in
-  # a copy installed that way, `firebase --version` ran, a deploy dry run reached sign-in, and the
-  # Functions emulator's discovery — the step a deploy runs to read what index.js exports — loaded
-  # every function. The lockfiles hold three install scripts: @firebase/util's writes defaults its
-  # package already ships, protobufjs's prints a warning, and re2 builds an optional native matcher
-  # that only the Hosting emulator reads, falling back without it.
+  # `npm ci --ignore-scripts` is enough for `deploy`: measured on 17 Nov 2026, firebase-tools ran, a dry run
+  # reached sign-in, and every function loaded. (The lockfiles hold three install scripts, none needed here:
+  # @firebase/util's, protobufjs's and re2's.)
   check:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -54,56 +47,25 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          # This job runs no deploy tool: it lints, type-checks and tests, on the Functions RUNTIME's Node
-          # (24, functions/package.json `engines`). The deploy tool's Node is the `deploy` job's (below).
+          # The Functions RUNTIME's Node (functions/package.json `engines`): the handlers are tested on the version
+          # they run on. The deploy tool's Node is the `deploy` job's.
           node-version: '24'
-          # Cache npm's download store (keyed on the lockfile, so a dependency change still
-          # invalidates it). This caches ~/.npm, NOT node_modules — `npm ci` still unpacks and
-          # links every package, so it removes fetch time and not install time. Measured 4 Sep
-          # 2026: deploy-hosting, which has had this since v20.96, still spent 6m05s installing.
-          # It is free and strictly better; it is not a cure for a slow install.
           cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
 
-      # Install root dev dependencies so the repo lint/typecheck gate can run here
-      # (the Functions workflow previously skipped it, so a lint failure that blocks
-      # the app deploy could still ship functions/index.js — v14.11 review).
       - name: Install root dependencies
         run: npm ci
 
       - name: Lint (repo gate)
         run: npm run lint
 
-      # EVERY functions module, not a hand-list. The list held two names while push.js (v20.52),
-      # documents.js and auth-endpoints.js (v20.55) arrived unchecked — a hand-maintained list
-      # stops covering what arrives after it.
       - name: Syntax check (functions)
         run: |
           for f in functions/*.js; do node --check "$f"; done
 
-      # BEFORE test:functions, which since v20.55 includes functions-surface.test.mjs — it
-      # require()s functions/index.js to pin the deployed function surface, and that pulls
-      # firebase-admin/firebase-functions from functions/node_modules. With the install after the
-      # tests (the old order), the surface pin would have failed on every CI run while passing on
-      # any dev machine that had ever installed — the classic works-here gap.
-      # ── THE RUNTIME'S NODE ──────────────────────────────────────────────────────────────────
-      # The deployed runtime IS Node 24 (functions/package.json, since v25.30; firebase-admin v14
-      # declares `engines: {"node": ">=22"}`): install and TEST the handlers on the version they
-      # actually run on. (When the deploy tool needed an older Node, this step was where the two
-      # parted; the deploy job's own Node step has that history.)
-      #
-      # Without this the job would install a package it declares unsupported (npm treats `engines`
-      # as advisory with no `.npmrc` engine-strict, so it warns and proceeds) and then exercise
-      # every handler on a Node the SDK does not support — a green gate that proves nothing about
-      # production. The PR-side `functions` job in e2e.yml has run on the runtime's Node since
-      # v21.82 (24 since v25.30) for the same reason; this closes the same gap on the deploy side.
-      # The same Node 24 as the first setup step: this one adds the Functions lockfile to npm's cache key.
-      - name: Switch to the Functions runtime Node version
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24'
-          cache: 'npm'
-          cache-dependency-path: functions/package-lock.json
-
+      # BEFORE test:functions: functions-surface.test.mjs require()s functions/index.js, whose packages these are.
       - name: Install function dependencies
         run: npm ci
         working-directory: functions
@@ -116,16 +78,9 @@ jobs:
       - name: Run functions tests (parser helpers, deploy-surface pin, auth endpoints)
         run: npm run test:functions
 
-      # The browser (auth-identity.js) and functions (roster-parse-helpers.js) each hold a
-      # deliberate duplicate of the surname/password derivation. surname-parity.test.mjs is the
-      # ONLY guard that they stay in sync — and a functions-only push never triggers the hosting
-      # workflow that runs the full suite, so run it here too or a drifted derivation would ship
-      # green and break every staff login at the next account re-provision.
-      # THE WHOLE ROOT SUITE, NOT TWO PICKED FILES (Oct 2026 production review). This workflow is the
-      # only one a functions-only push runs — deploy-hosting has `paths-ignore: functions/**` — and
-      # several root suites test functions/ code directly (london-clock,
-      # member-identity, doc-url-core, the parity suites). Two hand-picked files here
-      # left them unrun on exactly the push that changes what they test. `npm test` subsumes both.
+      # THE WHOLE ROOT SUITE: a functions-only push runs no other workflow, and several root suites test functions/
+      # code. surname-parity.test.mjs is the one guard that the browser's and the server's copies of the password
+      # rule agree; a drift there would break every staff sign-in at the next Set up accounts.
       - name: Run the root suites (includes surname parity and the roster-members sync)
         run: npm test
 
@@ -142,27 +97,7 @@ jobs:
     # The gate above. The `if:` below names no status function, so GitHub adds `success()`: `check`
     # red, cancelled or skipped, and this job does not run.
     needs: [check]
-    # ── PRODUCTION DEPLOYS ONLY EVER RUN FROM `main` (v22.32, external review) ─────────────────
-    #
-    # `workflow_dispatch` above carries no branch restriction, and the concurrency group above
-    # QUEUES rather than cancels — but GitHub keeps only ONE pending run per group, so a newer
-    # pending run displaces the previous one. That is safe for consecutive pushes to main, where
-    # the later tree contains the earlier one. It is NOT safe across branches:
-    #
-    #     main A deploying → main B pending → someone dispatches branch C → B is displaced
-    #                                       → production finishes on C, not on B
-    #
-    # Production would then be running a branch while `main` holds the newer tree, and nothing
-    # would say so. It takes a deliberate act by someone with write access, which is why this is
-    # hardening rather than a defect, and the guard costs one line. It stops C deploying. It does
-    # NOT stop C displacing B (10 Nov 2026 review): the run joins the queue before this condition
-    # is read, so B still never deploys and production stays on A. The `not-main` job below makes
-    # such a run fail and say so. Keeping branch runs out of the queue altogether would key the
-    # group on the ref, which deploy-hosting.yml's concurrency comment decides against.
-    #
-    # If deploying a non-main ref is ever genuinely needed (a rollback to a tag, say), add an
-    # explicit input and widen this condition to name it. Do not simply delete the check. The gate
-    # job above carries the same condition, so a branch run spends no time testing either.
+    # Only ever from `main`. deploy-hosting.yml's deploy job has the account, and the `not-main` job below.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # A functions deploy builds every function and is not atomic: a deploy cut off by its limit can
@@ -180,9 +115,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # A RE-RUN MUST NOT PUT OLDER FUNCTIONS LIVE (whole-app review, 10 Nov 2026) — the action's
-      # header has the account. A first attempt passes straight through. A re-run's gate job runs
-      # before this is reached, so a refused re-run still costs its time; never a deploy.
+      # A RE-RUN MUST NOT PUT OLDER FUNCTIONS LIVE: the action's header has the account.
       - name: A re-run deploys only if no newer run has overtaken it
         uses: ./.github/actions/refuse-overtaken-rerun
 
@@ -207,23 +140,15 @@ jobs:
         run: npm ci --ignore-scripts
         working-directory: functions
 
-      # ── THE DEPLOY TOOL'S NODE ──────────────────────────────────────────────────────────────
-      # Everything from here on is firebase-tools: Node 24 since v25.30 (4 Nov 2026), 22 from 3 Nov. It
-      # was held on 20 before that because Functions deploys once failed with a bare "Failed to
-      # authenticate" on 22 while Hosting on 20 succeeded — under the retired key file; every deploy now
-      # signs in by Workload Identity Federation, proven on 22. IF A DEPLOY FAILS TO AUTHENTICATE, set
-      # this step (and its twins in deploy-hosting.yml and deploy-rules.yml) back to '22' first. Kept as
-      # its own step so that is one line.
+      # THE DEPLOY TOOL'S NODE: everything from here on is firebase-tools. It was held on 20 while a Functions
+      # deploy failed with a bare "Failed to authenticate" on 22, under the retired key file. IF A DEPLOY FAILS TO
+      # AUTHENTICATE, set this step (and its twins in deploy-hosting.yml and deploy-rules.yml) back to '22' first.
       - name: Deploy-tool Node version
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
 
-      # Authenticate to Google Cloud via Workload Identity Federation — no long-lived key.
-      # GitHub's per-run OIDC token is exchanged for short-lived credentials for the
-      # github-deploy service account; the action exports GOOGLE_APPLICATION_CREDENTIALS,
-      # which firebase-tools (run on Node 24, see above) picks up automatically. Final
-      # workflow migrated after rules + hosting proved WIF. RECOVERY_RUNBOOK.md → "The deploy identity".
+      # Workload Identity Federation: no stored key (RECOVERY_RUNBOOK.md → "The deploy identity").
       - name: Authenticate to Google Cloud (Workload Identity Federation)
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
@@ -268,33 +193,8 @@ jobs:
           echo "::error title=Nothing was deployed::This workflow deploys only from main, and this run was started on $GITHUB_REF_NAME. If a deploy from main was waiting when it started, this run took its place in the queue and that release has not gone out. To deploy main: Actions tab, \"$GITHUB_WORKFLOW\", Run workflow, on main."
           exit 1
 
-  # ── AND A FAILURE BEFORE THE FIRST STEP MUST NOT BE SILENT EITHER ───────────────────────────
-  #
-  # The reporter used to be the deploy job's own last step, guarded by `if: failure()`, and its
-  # comment claimed that covered "EVERY step above". True, and not the whole surface: a step-level
-  # guard cannot run when NO step runs. On 14 Aug 2026 this workflow failed in `Prepare all
-  # required actions` — codeload would not serve the pinned `actions/setup-java` — so the job died
-  # during setup, every step including the reporter was skipped, and the deploy failed in exactly
-  # the silence the reporter exists to prevent. It was found by hand, days later.
-  #
-  # A SEPARATE JOB closes that: `needs` + a job-level `if: failure()` fires when the deploy job
-  # fails for ANY reason, setup included. It REPLACES the in-job step rather than joining it —
-  # two reporters on one failure would comment twice on the same issue, and a notification
-  # channel that repeats itself is one people stop reading.
-  #
-  # The irreducible tail: this job needs `checkout` and the action itself, so a codeload outage
-  # broad enough to take those down takes the reporter with it. Nothing inside a workflow can
-  # report that. It is a far smaller target than the four actions the deploy job pulls.
-  #
-  # …NOR A DEPLOY THAT RUNS OUT OF TIME (whole-app review, 10 Nov 2026) — deploy-hosting.yml has
-  # the incident. A cancelled job is not a failed one, so `failure()` alone missed it, and nothing
-  # else watches this deploy: one cut off mid-release can leave the split surface described at the
-  # top of this file, and nobody would be told.
-  #
-  # …AND IT WAITS FOR THE GATE AS WELL AS THE DEPLOY (17 Nov 2026), as deploy-hosting.yml's does: a
-  # `check` that runs out of time ends cancelled and leaves `deploy` skipped, which neither `failure()`
-  # nor a cancelled check of `deploy` alone would see. The notice says "cut off part-way" only when
-  # `deploy` itself was cancelled; a cancelled `check` uploaded nothing.
+  # A failure is never silent, however it happens: deploy-hosting.yml's report-failure has the account. Nothing
+  # else watches THIS deploy, and one cut off mid-release can leave the split surface described at the top.
   report-failure:
     needs: [check, deploy]
     if: failure() || contains(needs.*.result, 'cancelled')

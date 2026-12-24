@@ -428,13 +428,14 @@ describe('the day panel', () => {
         assert.equal(line.hidden, true, 'the line outlived its day');
     });
 
-    test('a member whose turns are all one kind: the glyph and the pair wear it, as the cell does', () => {
+    test('a member whose turns are all one kind: the glyph and the rostered badge wear it, as the cell does', () => {
         openDayDetail(cell({ detailShiftValue: '06:00-14:00', detailShift: 'Late shift', detailPermanentShift: 'late',
             detailBase: 'Late shift', detailBaseShift: '07:00-15:00', detailNowShift: '06:00-14:00' }));
         assert.equal(byId('dayDetailShiftGlyph').textContent, '🌙', 'a Late cell opened a panel led by the early glyph');
-        const [from, to] = byId('dayDetailChangePair').children;
-        assert.match(from.className, /\bbadge-late\b/);
-        assert.match(to.children[1].className, /\bbadge-late\b/);
+        const badges = byId('dayDetailChangePair').children;
+        assert.equal(badges.length, 1, 'one badge, what the roster gave: the card above says what the day is now');
+        assert.match(badges[0].className, /\bbadge-late\b/);
+        assert.equal(badges[0].children[1].textContent, '07:00-15:00', 'the rostered TIME, or a time tweak reads as no change');
         // …and a member without one keeps the time's own kind.
         openDayDetail(cell({ detailShiftValue: '06:00-14:00', detailShift: 'Early shift 06:00-14:00' }));
         assert.equal(byId('dayDetailShiftGlyph').textContent, '☀️');

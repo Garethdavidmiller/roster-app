@@ -1252,17 +1252,34 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         assert.equal(getAccessType(), 'none');
     });
 
+    /**
+     * Boot with the silent attempt held open (`silentGate`) until the card's bound has passed, on a mocked clock: the
+     * bound is 4 s (SILENT_BEFORE_CARD_MS, calendar-access.js). The attempt's start and the bound's timer are set in
+     * one task, so once the attempt is logged the clock may move. Real timers are back when it returns.
+     * @param {any} t @param {any} deps
+     */
+    async function bootPastTheBound(t, deps) {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const boot = initCalendarAccess(deps);
+        const started = () => ops.some(o => o.startsWith('ensureNamedSession:'));
+        for (const end = Date.now() + 60_000; !started() && Date.now() < end;) await new Promise(r => setImmediate(r));
+        assert.ok(started(), 'premise: the silent attempt is out');
+        assert.notEqual(lockCardId(), 'calendarNoConnection', 'the card went up before the bound');
+        t.mock.timers.tick(4000);
+        await boot;
+        t.mock.timers.reset();
+        assert.equal(lockCardId(), 'calendarNoConnection', 'premise: the no-connection card');
+    }
+
     // A SILENT ATTEMPT STILL OUT AT THE CARD'S BOUND HAS HAD NO ANSWER (owner, 12 Dec 2026, on a train): the card says
     // the connection is the problem and asks for no password, where it used to be the come-back card's "Sign in".
-    test('a silent attempt still out at the bound gets the no-connection card — and when it lands, it grants ONCE; a later sign-in reloads', async () => {
+    test('a silent attempt still out at the bound gets the no-connection card — and when it lands, it grants ONCE; a later sign-in reloads', async (t) => {
         const seen = [];
         sessionValue = { name: 'G. Miller' };
         /** @type {(v?: any) => void} */ let release = () => {};
         silentGate = new Promise(r => { release = r; });       // the silent attempt outlives the card's bound
         silentReauthSucceeds = true;
-        const boot = initCalendarAccess(hooks(seen));
-        await waitFor(() => lockCardId() === 'calendarNoConnection', 'the no-connection card', 4000);
-        await boot;
+        await bootPastTheBound(t, hooks(seen));
         assert.equal(document.getElementById('calLockSubmit'), null, 'a dropped signal was offered a password');
         // STILL WAITING IS NOT "NO CONNECTION" (calendar audit O3): the attempt is out, on a connection that may work.
         assert.equal(document.getElementById('calNoConnTitle')?.textContent, 'Still connecting', 'a slow answer was called no connection');
@@ -1274,13 +1291,11 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         assert.deepEqual(seen, ['onEveryGrant', 'onGranted'], 'the first grant\'s steps ran twice');
     });
 
-    test('…and when the late answer is NO, the no-connection card gives way to the member\'s own sign-in', async () => {
+    test('…and when the late answer is NO, the no-connection card gives way to the member\'s own sign-in', async (t) => {
         sessionValue = { name: 'G. Miller' };
         /** @type {(v?: any) => void} */ let release = () => {};
         silentGate = new Promise(r => { release = r; });
-        const boot = initCalendarAccess(hooks([]));
-        await waitFor(() => lockCardId() === 'calendarNoConnection', 'the no-connection card', 4000);
-        await boot;
+        await bootPastTheBound(t, hooks([]));
         release();                                            // the account answers: refused
         await waitFor(() => !!document.getElementById('calLockSubmit'), 'the come-back card', 2000);
         assert.equal(getAccessType(), 'none');
@@ -1443,14 +1458,12 @@ describe('a sign-in on a card grants in place, or reloads', () => {
 
     // A late NO after "Sign in instead": the member already has their sign-in, so it is not mounted again (focus lost,
     // the speed figures told twice) — and the page is still told the answer was no.
-    test('a late refusal does not re-mount the sign-in the member opened with "Sign in instead"', async () => {
+    test('a late refusal does not re-mount the sign-in the member opened with "Sign in instead"', async (t) => {
         let awaiting = 0, refused = 0;
         sessionValue = { name: 'G. Miller' };
         let release = () => {};
         silentGate = new Promise(r => { release = r; });
-        const boot = initCalendarAccess({ ...hooks([]), onAwaitingInput: () => { awaiting++; }, onRefused: () => { refused++; } });
-        await waitFor(() => lockCardId() === 'calendarNoConnection', 'the no-connection card', 4000);
-        await boot;
+        await bootPastTheBound(t, { ...hooks([]), onAwaitingInput: () => { awaiting++; }, onRefused: () => { refused++; } });
         document.getElementById('calNoConnSignIn')._listeners.get('click')();
         assert.ok(document.getElementById('calLockSubmit'), 'premise: the member\'s own sign-in');
         const card = lastPanel();

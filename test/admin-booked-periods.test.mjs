@@ -399,8 +399,7 @@ describe('the ✕, through the real pipeline, leaves nothing of the booking behi
             doc: /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => /** @type {any} */ (els)[id] || null,
                 createElement: (/** @type {string} */ t) => new El(t), activeElement: null }),
             getEntries: () => ovs, hasAuthority: () => true, memberFor: () => found.m,
-            isSunday: df.isSunday, mergePeriods: ou.mergeBookedPeriods, isRestGap: pd.isRestGap, addDays: pd.addDays,
-            monthAbb: rd.MONTH_ABB, memberDateMap: () => byDate, fmtDate: pd.fmtPeriodDate, fmtRange: pd.fmtPeriodRange,
+            memberDateMap: () => byDate,
             onDelete: (/** @type {string} */ type, /** @type {string} */ memberName, /** @type {string} */ start, /** @type {string} */ end) => {
                 deleted.push(ou.computePeriodDeleteIds(ovs, { type, memberName, start, end, isRestGap: (/** @type {string} */ d) => pd.isRestGap(d, found.m) }));
             },
@@ -557,8 +556,7 @@ describe('the list does not join two runs of leave across a rest day the member 
                 doc: /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => /** @type {any} */ (els)[id] || null,
                     createElement: (/** @type {string} */ t) => new El(t), activeElement: null }),
                 getEntries: () => leave, hasAuthority: () => true, memberFor: () => found.m,
-                isSunday: df.isSunday, mergePeriods: ou.mergeBookedPeriods, isRestGap: pd.isRestGap, addDays: pd.addDays,
-                monthAbb: rd.MONTH_ABB, memberDateMap: () => byDate, fmtDate: pd.fmtPeriodDate, fmtRange: pd.fmtPeriodRange,
+                memberDateMap: () => byDate,
                 onDelete: async (/** @type {string} */ _t, /** @type {string} */ _m, /** @type {string} */ start, /** @type {string} */ end) => { asked.push([start, end]); },
             }).render({ type: 'annual_leave', memberName: found.m.name, boxId: 'box', bodyId: 'body', feedbackId: 'fb',
                 consumes: consumesEntitlement, countFn: (/** @type {number} */ n) => `${n} days`, countClass: 'al-period-count', preferredYear: before.slice(0, 4) });

@@ -339,14 +339,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    for everyone. Found by page-visibility-parity.test.mjs. */
 .lightbox-bug-link[hidden] { display: none !important; }
 
-/* A ROW MAY BE A <button> AS WELL AS AN <a> — an ACTION that opens a panel rather than navigating. The UA's
-   button border, font and background are reset here, on the shared component, so the next page inherits it. */
-button.lightbox-bug-link {
-    border: 0;
-    font-family: inherit;
-    cursor: pointer;
-}
-
 /* Forced set-password overlay (password-force.js, AUTH_AND_SESSIONS.md → "The forced password overlay"). It reuses the whole
    login-overlay visual family (shared-login.css) — only two elements are its own. */
 /* This overlay's subtitle is four lines of PROSE, not the login overlay's one-line "Settings · Sign
@@ -961,7 +953,7 @@ button.lightbox-bug-link {
     transition: background var(--dur-med);
 }
 /* 44px rows on touch, by line-height (a flex row drops the space after an emoji); a short phone pays from the icon. */
-@media (pointer: coarse) { .lightbox-bug-link, button.lightbox-bug-link { line-height: 18px; } }
+@media (pointer: coarse) { .lightbox-bug-link { line-height: 18px; } }
 .lightbox-print-hint {
     text-wrap: balance;   /* Pay's "…hours entered and / settings used": two even lines, not a short tail */
     color: var(--text-mid);

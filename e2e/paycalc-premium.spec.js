@@ -173,7 +173,7 @@ for (const { when, clock, says } of [
         await open(page, CEA, clock, { ...payslips(37, 49), p45: '{not json', hpp_est_2025_26: '1234.56', hpp_inc_2025_26: '1' }, '2027-01-15');
         await expect(page.locator('#hppTile')).toHaveClass(/hpp-result--none/);
         await expect(page.locator('#hppLabel')).toHaveText('2025/26 premium · from the payslips that could be read');
-        await expect(page.locator('#hppBasis')).toContainText('Couldn’t read 1 saved payslip, so this may be too low');
+        await expect(page.locator('#hppBasis')).toContainText('Couldn’t read 1 saved payslip (21 Nov), so this may be too low');
         await expect(page.locator('#hppBasis')).toContainText(says);
         await expect(page.locator('#hppBannerText'), 'the January payslip adds the complete figure').toContainText('£1,234.56');
         expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);

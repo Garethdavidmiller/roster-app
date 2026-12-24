@@ -43,7 +43,7 @@ let _memo = null;
  * @param {unknown} iso
  * @returns {number|null}
  */
-function _dayNumber(iso) {
+export function isoDayNumber(iso) {
     if (typeof iso !== 'string') return null;
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
     if (!m) return null;
@@ -62,7 +62,7 @@ function _dayNumber(iso) {
  * @returns {boolean}
  */
 export function isRecentIssue(issueDate, now = new Date()) {
-    const issue = _dayNumber(issueDate);
+    const issue = isoDayNumber(issueDate);
     if (issue === null) return false;
     const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000;
     return today - issue < NEWSLETTER_RECENT_DAYS;

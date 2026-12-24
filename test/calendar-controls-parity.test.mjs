@@ -17,11 +17,10 @@
 //   3. the member select never carries a `max-width` under its group: `max-width: 100%` against a
 //      shrink-to-fit parent is the cyclic case, Chromium resolves it as `none`, and the select grew
 //      past its 200px cap on the desktop (v22.84's first cut);
-//   4. the month heading row keeps `flex-wrap: wrap`, the net that stops "September 2026" splitting
-//      on the commonest Android width and under text scaling no width query can see;
-//   5. every control on the page's navy surfaces names the gold or light focus ring, never leaving
-//      the navy fallback to draw on navy;
-//   6. the today pulse's literal gold is still --accent-gold's value.
+//   4. the month heading is a grid of arrow, month, arrow: the arrows stay whole and the month wraps between them;
+//   5. the logo, on the navy masthead, names the gold or light focus ring, never leaving the navy
+//      fallback to draw on navy;
+//   6. no keyframe animates a custom property, which Safari does not pass on.
 //
 // And, beyond the control rows, the scales css-tokens.md states, each found off them in index.css by
 // the whole-app review (10 Nov 2026) — this is the stylesheet's only static test, so they live here:

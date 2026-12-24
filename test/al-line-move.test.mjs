@@ -174,15 +174,18 @@ test('a holiday that ends just before the move still names the rest day after th
 test('no more January days are charged to last year than it has left: the rest come from their own year', () => {
     const from = new Date(2027, 0, 17);
     let capped = 0;
-    for (let was = 1; was <= WEEKS; was++) for (let now = 1; now <= WEEKS; now++) {
-        const m = mover(was, now, from), o = withoutMove(m, m.rosterChanges[0]);
-        const jan = days('2027-01-18', 6).filter(d => works(o, d)).map(d => leave(d, { leaveYear: 2026 }));
-        // Last year spent to the day, by the app's own count.
-        const records = [...jan];
+    /** Last year spent to the day, by the app's own count: the same whatever line the member moves to. */
+    const spent = (/** @type {any} */ o) => {
+        const records = days('2027-01-18', 6).filter(d => works(o, d)).map(d => leave(d, { leaveYear: 2026 }));
         for (const d of days('2026-01-05', 300).filter(x => works(o, x))) {
             if (alPosition({ overrides: records, member: o, year: 2026, todayStr: TODAY }).remaining === 0) break;
             records.push(leave(d));
         }
+        return records;
+    };
+    for (let was = 1; was <= WEEKS; was++) for (let now = 1, records = null; now <= WEEKS; now++) {
+        const m = mover(was, now, from);
+        records ??= spent(withoutMove(m, m.rosterChanges[0]));
         const move = run(m, records);
         const last = move.years.find(y => y.year === 2026);
         if (!last || !move.add.length) continue;

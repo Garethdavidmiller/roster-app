@@ -526,3 +526,16 @@ test('the ask for a preferred week names who and by when, and ends with its last
     assert.equal(preferenceAsk(new Date(2027, 0, 17)), '');
     assert.ok(`${WEEK_WHY} ${ask}`.split(/\s+/).length <= 24, 'two lines on a phone');
 });
+
+// An installed app stays open for days, so the ? panel is written as it opens, not as the page loads.
+test('the ? panel, opened on a page left open, no longer asks for a week after the last day, nor says "not yet" once it has started', async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 28, 12) });
+    const { CARD_TIPS } = await import('../links-selector-tips.js');
+    const said = () => CARD_TIPS.selector.sections.flatMap(s => s.items).map(i => i.html).join(' ');
+    assert.match(said(), /Prefer a week\? Message/);
+    t.mock.timers.setTime(+new Date(2026, 11, 29, 0, 1));
+    assert.doesNotMatch(said(), /Prefer a week/, 'the day after the last');
+    assert.match(said(), /Not on your roster yet/);
+    t.mock.timers.setTime(+new Date(2027, 5, 1));
+    assert.match(said(), /The new link has started/);
+});

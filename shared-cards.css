@@ -348,8 +348,8 @@ label.field-eyebrow { display: block; }
     .lb-overlay#iconLightbox, .lb-overlay#travelSheet, .lb-overlay#tipsLightbox, .lb-overlay#monthJumpOverlay, .lb-overlay#navNoticesLightbox, .lb-overlay#navComingSoonLightbox, .lb-overlay.picker-sheet-overlay, .lb-overlay.dp-overlay, .lb-overlay.dialog-overlay, .lb-overlay:has(> .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), > .dialog-lb-content) { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
     .picker-sheet, .dp-content, #tipsLightboxContent, #monthJumpCard, #travelSheetContent, #iconLightboxContent, .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), #navNoticesContent, #navComingSoonContent, .dialog-lb-content { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); --fade-ground: var(--surface); --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); background: var(--surface); color: var(--text-dark); border: 0; border-radius: var(--radius-panel); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); text-align: left; }
     .picker-top, .picker-search, .tips-lb-top { background: var(--surface); }
-    .picker-sheet .lb-close, #travelSheetContent .lb-close, .dp-content .lb-close, #tipsLightboxContent .lb-close, #iconLightboxContent .lb-close, .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear) .lb-close, #navNoticesContent .lb-close, #navComingSoonContent .lb-close, .dialog-lb-content .lb-close { width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); }
-    .picker-sheet .lb-close::before, #travelSheetContent .lb-close::before, .dp-content .lb-close::before, #tipsLightboxContent .lb-close::before, #iconLightboxContent .lb-close::before, .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear) .lb-close::before, #navNoticesContent .lb-close::before, #navComingSoonContent .lb-close::before, .dialog-lb-content .lb-close::before { content: ''; position: absolute; inset: -4px; }
+    .picker-sheet .lb-close, #travelSheetContent .lb-close, .dp-content .lb-close, #tipsLightboxContent .lb-close, #iconLightboxContent .lb-close, .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear) .lb-close, #navNoticesContent .lb-close, #navComingSoonContent .lb-close { width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); }
+    .picker-sheet .lb-close::before, #travelSheetContent .lb-close::before, .dp-content .lb-close::before, #tipsLightboxContent .lb-close::before, #iconLightboxContent .lb-close::before, .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear) .lb-close::before, #navNoticesContent .lb-close::before, #navComingSoonContent .lb-close::before { content: ''; position: absolute; inset: -4px; }
     .picker-sheet .lb-close::before { inset: -4px -4px -13px; }
     .picker-head b, .dp-title, .tips-lb-title, #monthJumpCard > h2, .travel-lb-title, .dialog-title, .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear) .lightbox-app-name, #navNoticesContent > .nav-cs-title, #navComingSoonContent .nav-cs-title { color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; text-align: left; text-wrap: balance; }
     .picker-head span, .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), .lightbox-version, .nav-notices-intro { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-align: left; text-wrap: wrap; }
@@ -362,7 +362,6 @@ label.field-eyebrow { display: block; }
     .sp-ptile[data-page="newlink"] { --k: var(--al); }
     .sp-ptile[data-page="selector"] { --k: var(--blue-sky); }
     .sp-ptile[data-page="history"] { --k: var(--history); }
-    .sp-ptile[data-page="season"] { --k: var(--accent-gold); }
     .sp-ptile[data-page="admin"] { --k: var(--primary-blue); }
     .notice-cta, .dialog-btn, #monthJumpConfirm, #monthJumpCancel { min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--radius-button); box-shadow: none; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: var(--type-body); font-weight: 600; letter-spacing: 0; }
     .notice-cta, .dialog-btn-confirm, #monthJumpConfirm { background: var(--primary-blue); color: white; }
@@ -499,52 +498,51 @@ label.field-eyebrow { display: block; }
        drawn (on a computer New CEA Link's was a page-wide sheet with the words in its middle). No shadow: it drew a grey rim. */
     main > .role-card { box-shadow: none; }
     body main:has(> .role-card:not(.hidden)) { background: none; box-shadow: none; }
-    #loginCard > img, #pwForceContent > img, .cal-lock-card > img, .role-card > img, #loginCard > .login-app-name, .cal-lock-card > .login-app-name, #loginCard > .login-subtitle, .role-card-icon { display: none; }
+    #loginCard > img, #pwForceContent > img, .cal-lock-card > img, #loginCard > .login-app-name, .cal-lock-card > .login-app-name, #loginCard > .login-subtitle, .role-card-icon { display: none; }
     .sp-door-head { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: center; }
     .sp-door-head > .sp-ptile { grid-row: 1 / span 2; width: 48px; height: 48px; border-radius: 10px; font-size: var(--type-xl); }
     .sp-door-head > .sp-door-title, .sp-door-head > .login-app-name, .sp-door-head > .role-card-title { grid-column: 2; align-self: end; margin: 0; color: var(--primary-blue); text-align: left; font-size: var(--type-title); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
     .sp-door-head > .sp-door-line, .sp-door-head > .login-subtitle { grid-column: 2; align-self: start; margin: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; text-align: left; }
     .sp-door-head.sp-door-head--lone > * { grid-row: 1 / span 2; align-self: center; }
     .sp-ptile[data-page="step"] { --k: var(--primary-blue); }
-    #pwForceContent > .login-subtitle, .role-card-why, #loginCard .login-about-line, #pwForceContent .login-about-line, .cal-lock-card .login-about-line, .role-card .login-about-line { margin: 0; color: var(--text-dark); font-size: var(--type-body); font-weight: 400; line-height: 1.4; text-align: left; }
-    #pwForceContent > .login-subtitle, .role-card-why, #loginCard .login-about, #pwForceContent .login-about, .cal-lock-card .login-about, .role-card .login-about { margin-top: 14px; }
+    #pwForceContent > .login-subtitle, .role-card-why, #loginCard .login-about-line, .role-card .login-about-line { margin: 0; color: var(--text-dark); font-size: var(--type-body); font-weight: 400; line-height: 1.4; text-align: left; }
+    #pwForceContent > .login-subtitle, .role-card-why, #loginCard .login-about, .role-card .login-about { margin-top: 14px; }
     body.roster-page.calendar-locked .sp-bar { display: none; }
     .cal-lock-card > .login-hint { margin: 14px 0 0; color: var(--text-dark); font-size: var(--type-body) !important; line-height: 1.4; text-align: left; }
-    #loginCard .login-about, #pwForceContent .login-about, .cal-lock-card .login-about, .role-card .login-about { padding: 0; background: none; border-radius: 0; }
-    #loginCard .login-about-line + .login-about-line, #pwForceContent .login-about-line + .login-about-line, .cal-lock-card .login-about-line + .login-about-line, .role-card .login-about-line + .login-about-line { margin-top: 6px; }
-    #loginCard .login-about-link, #pwForceContent .login-about-link, .cal-lock-card .login-about-link, .role-card .login-about-link { display: inline-flex; min-height: 32px; align-items: center; color: var(--primary-blue); font-weight: 600; font-size: var(--type-label); position: relative; }
+    #loginCard .login-about, .role-card .login-about { padding: 0; background: none; border-radius: 0; }
+    #loginCard .login-about-line + .login-about-line, .role-card .login-about-line + .login-about-line { margin-top: 6px; }
+    #loginCard .login-about-link, .role-card .login-about-link { display: inline-flex; min-height: 32px; align-items: center; color: var(--primary-blue); font-weight: 600; font-size: var(--type-label); position: relative; }
     .role-card .login-about { margin: 16px -16px 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light); }
-    #loginCard .login-about-link::before, #pwForceContent .login-about-link::before, .cal-lock-card .login-about-link::before, .role-card .login-about-link::before { content: ''; position: absolute; inset: -6px 0; }
+    #loginCard .login-about-link::before, .role-card .login-about-link::before { content: ''; position: absolute; inset: -6px 0; }
     .role-card .field-eyebrow { margin: 0 0 2px; color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
-    #loginCard .login-hint.login-notice:not(:empty), #pwForceContent .login-hint.login-notice:not(:empty), .cal-lock-card .login-hint.login-notice:not(:empty), .role-card .login-hint.login-notice:not(:empty) { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); line-height: 1.4; color: var(--primary-blue); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); }
-    #loginCard .login-form > .login-field:first-of-type, #pwForceContent .login-form > .login-field:first-of-type, .cal-lock-card .login-form > .login-field:first-of-type, .role-card .login-form > .login-field:first-of-type, #pwForceContent .login-field:first-of-type { margin-top: 16px; }
-    #loginCard .login-field, #pwForceContent .login-field, .cal-lock-card .login-field, .role-card .login-field { margin-bottom: 12px; }
-    #loginCard .login-field select:disabled, #loginCard .login-field .fieldpick:disabled, #pwForceContent .login-field select:disabled, #pwForceContent .login-field .fieldpick:disabled, .cal-lock-card .login-field select:disabled, .cal-lock-card .login-field .fieldpick:disabled, .role-card .login-field select:disabled, .role-card .login-field .fieldpick:disabled { background-color: transparent; border-style: dashed; border-color: var(--border-mid); color: var(--text-light); opacity: 1; }
-    #loginCard .login-field label, #pwForceContent .login-field label, .cal-lock-card .login-field label, .role-card .login-field label { margin-bottom: 4px; font-size: var(--type-label); }
-    #loginCard .login-pw-toggle, #pwForceContent .login-pw-toggle, .cal-lock-card .login-pw-toggle, .role-card .login-pw-toggle { min-height: 0; height: 26px; padding: 0 9px; border-radius: 7px; top: calc(50% - 13px); right: 9px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; }
-    #loginCard .login-pw-toggle::before, #pwForceContent .login-pw-toggle::before, .cal-lock-card .login-pw-toggle::before, .role-card .login-pw-toggle::before { content: ''; position: absolute; inset: -9px -9px; }
-    #loginCard .login-error.visible, #pwForceContent .login-error.visible, .cal-lock-card .login-error.visible, .role-card .login-error.visible, #loginCard .login-receipt:not(:empty), #pwForceContent .login-receipt:not(:empty), .cal-lock-card .login-receipt:not(:empty), .role-card .login-receipt:not(:empty) { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); line-height: 1.4; }
-    #loginCard .login-error.visible, #pwForceContent .login-error.visible, .cal-lock-card .login-error.visible, .role-card .login-error.visible { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
-    #loginCard .login-error.visible::before, #pwForceContent .login-error.visible::before, .cal-lock-card .login-error.visible::before, .role-card .login-error.visible::before { content: '⚠ '; content: '⚠ ' / ''; font-weight: 700; }
-    #loginCard .login-receipt:not(:empty), #pwForceContent .login-receipt:not(:empty), .cal-lock-card .login-receipt:not(:empty), .role-card .login-receipt:not(:empty) { margin: 12px 0 0; }
-    #loginCard .login-receipt--ok, #pwForceContent .login-receipt--ok, .cal-lock-card .login-receipt--ok, .role-card .login-receipt--ok { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
-    #loginCard .login-receipt--fail, #pwForceContent .login-receipt--fail, .cal-lock-card .login-receipt--fail, .role-card .login-receipt--fail { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
+    #loginCard .login-hint.login-notice:not(:empty) { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); line-height: 1.4; color: var(--primary-blue); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); }
+    #loginCard .login-form > .login-field:first-of-type, #pwForceContent .login-field:first-of-type { margin-top: 16px; }
+    #loginCard .login-field, #pwForceContent .login-field { margin-bottom: 12px; }
+    #loginCard .login-field select:disabled, #loginCard .login-field .fieldpick:disabled { background-color: transparent; border-style: dashed; border-color: var(--border-mid); color: var(--text-light); opacity: 1; }
+    #loginCard .login-field label, #pwForceContent .login-field label { margin-bottom: 4px; font-size: var(--type-label); }
+    #loginCard .login-pw-toggle, #pwForceContent .login-pw-toggle { min-height: 0; height: 26px; padding: 0 9px; border-radius: 7px; top: calc(50% - 13px); right: 9px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; }
+    #loginCard .login-pw-toggle::before, #pwForceContent .login-pw-toggle::before { content: ''; position: absolute; inset: -9px -9px; }
+    #loginCard .login-error.visible, #pwForceContent .login-error.visible, #loginCard .login-receipt:not(:empty) { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); line-height: 1.4; }
+    #loginCard .login-error.visible, #pwForceContent .login-error.visible { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
+    #loginCard .login-error.visible::before, #pwForceContent .login-error.visible::before { content: '⚠ '; content: '⚠ ' / ''; font-weight: 700; }
+    #loginCard .login-receipt:not(:empty) { margin: 12px 0 0; }
+    #loginCard .login-receipt--ok { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
+    #loginCard .login-receipt--fail { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
     #loginSubmit, #pwfSave, #calLockSubmit, #calNoConnRetry { min-height: 44px; padding: 0 16px; margin: 4px 0 0; font-weight: 600; width: 100%; }
     .cal-lock-card > #calLockSubmit, .cal-lock-card > #calNoConnRetry { margin-top: 16px; }
-    #loginCard .login-status.visible, #pwForceContent .login-status.visible, .cal-lock-card .login-status.visible, .role-card .login-status.visible { margin: 8px 0 0; color: var(--text-mid); font-size: var(--type-small); }
+    #loginCard .login-status.visible { margin: 8px 0 0; color: var(--text-mid); font-size: var(--type-small); }
     #loginCard .login-reset-request:not([hidden]) { display: grid; gap: 8px; width: calc(100% + 32px); margin: 18px -16px 0; padding: 16px 16px 0; box-sizing: border-box; border: 0; border-top: 1px solid var(--border-light); border-radius: 0; background: none; text-decoration: none; text-align: left; min-height: 0; }
     #loginCard .login-reset-clause:first-child { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
     #loginCard .login-reset-clause + .login-reset-clause { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; padding: 8px 12px; text-align: center; text-wrap: balance; box-sizing: border-box; }
     #loginCard .login-reset-request--prompted .login-reset-clause + .login-reset-clause { background: color-mix(in oklab, var(--primary-blue) 12%, white); box-shadow: inset 0 0 0 1.5px var(--primary-blue); }
     .pwf-escape:not([hidden]) { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
-    #loginCard .login-back:not([hidden]), #loginCard .role-card-back:not([hidden]), #pwForceContent .login-back:not([hidden]), #pwForceContent .role-card-back:not([hidden]), .cal-lock-card .login-back:not([hidden]), .cal-lock-card .role-card-back:not([hidden]), .role-card .login-back:not([hidden]), .role-card .role-card-back:not([hidden]) { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 8px 0 0; padding: 0; width: 100%; border-radius: var(--radius-button); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
-    .role-card-back { margin-top: 12px; }
-    #loginCard .login-help, #pwForceContent .login-help, .cal-lock-card .login-help, .role-card .login-help { color: var(--text-mid); font-size: var(--type-small); text-align: left; margin-top: 6px; }
+    #loginCard .login-back:not([hidden]), .cal-lock-card .login-back:not([hidden]), .role-card .role-card-back:not([hidden]) { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 8px 0 0; padding: 0; width: 100%; border-radius: var(--radius-button); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
+    #loginCard .login-help, .role-card .login-help { color: var(--text-mid); font-size: var(--type-small); text-align: left; margin-top: 6px; }
     .role-card > .login-help { margin-top: 12px; }
-    @media (min-width: 1024px) and (max-height: 820px) {
-        #pwForceContent > .login-subtitle, .role-card-why, #loginCard .login-about, #pwForceContent .login-about, .cal-lock-card .login-about, .role-card .login-about { margin-top: 10px; }
-        #loginCard .login-form > .login-field:first-of-type, #pwForceContent .login-form > .login-field:first-of-type, .cal-lock-card .login-form > .login-field:first-of-type, .role-card .login-form > .login-field:first-of-type, #pwForceContent .login-field:first-of-type { margin-top: 12px; }
-        #loginCard .login-field, #pwForceContent .login-field, .cal-lock-card .login-field, .role-card .login-field { margin-bottom: 8px; }
+   @media (min-width: 1024px) and (max-height: 820px) {
+        #pwForceContent > .login-subtitle, .role-card-why, #loginCard .login-about, .role-card .login-about { margin-top: 10px; }
+        #loginCard .login-form > .login-field:first-of-type, #pwForceContent .login-field:first-of-type { margin-top: 12px; }
+        #loginCard .login-field, #pwForceContent .login-field { margin-bottom: 8px; }
     }
     #huddleViewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); justify-content: flex-end; padding-top: max(24px, calc(env(safe-area-inset-top) + 12px)); }
     body #huddleViewerHeader { display: grid; grid-template-columns: 40px minmax(0, 1fr) 36px; column-gap: 12px; row-gap: 2px; align-items: center; background: var(--surface); color: var(--primary-blue); border-bottom: 1px solid var(--border-light); border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding-top: 16px; padding-bottom: 12px; }
@@ -727,7 +725,7 @@ label.field-eyebrow { display: block; }
     .sp-page-head > .sp-door-line { grid-column: 2; align-self: start; font-weight: 600; text-wrap: wrap; }
     .save-hint:empty, .settings-save-feedback:empty { display: none; }
     .collapse-chevron::before { content: ''; position: static; inset: auto; width: 7px; height: 7px; border-right: 2px solid var(--primary-blue); border-bottom: 2px solid var(--primary-blue); border-radius: 1px; transform: translateY(-2px) rotate(45deg); }
-    body[data-app-page="settings"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) .sp-hintline, body[data-app-page="settings"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) :not(.sp-hintline) > .hint, body[data-app-page="operations"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) .sp-hintline, body[data-app-page="operations"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) :not(.sp-hintline) > .hint { padding-left: 36px; }
+    body[data-app-page="settings"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) .sp-hintline, body[data-app-page="operations"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) .sp-hintline, body[data-app-page="operations"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) :not(.sp-hintline) > .hint { padding-left: 36px; }
     body[data-app-page="settings"] .card-header-toggle.sp-chip-up:has(h2 > span[aria-hidden="true"]) .sp-hintline > .hint, body[data-app-page="operations"] .card-header-toggle.sp-chip-up:has(h2 > span[aria-hidden="true"]) .sp-hintline > .hint { padding-left: 36px; }
     body[data-app-page="settings"] .card-header.card-header-toggle h2:has(> span[aria-hidden="true"]), body[data-app-page="operations"] .card-header.card-header-toggle h2:has(> span[aria-hidden="true"]) { display: flex; align-items: center; column-gap: 0; }
     body[data-app-page="settings"] .card-header.card-header-toggle h2 > span[aria-hidden="true"], body[data-app-page="operations"] .card-header.card-header-toggle h2 > span[aria-hidden="true"] { margin-right: 8px; flex: none; }
@@ -737,7 +735,6 @@ label.field-eyebrow { display: block; }
     .card-collapsible-body, .collapsible-body.open { padding-top: 3px; }
     body.card-page:not([data-app-page="calendar"]) .card-collapsible-body > .card-body { padding-top: 0; }
     .card-collapsible-body > :first-child, .collapsible-body > :first-child, .card-collapsible-body > .card-body > :first-child { margin-top: 0; }
-    .card-header + .card-explainer, .card-header-toggle + .card-explainer { padding-top: 3px; margin-top: 0; }
     body.card-page strong, b, body.roster-page strong { font-weight: 700; }
     #acctGradeFilterTrigger .fieldpick-face { font-size: var(--type-body); }
     .field > label:not(.toggle-row):not(.role-card *), .field-eyebrow:not(.role-card *), .contact-label:not(.role-card *), .pt-paste-label:not(.role-card *), .al-sheet-paste-label:not(.role-card *) { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
@@ -801,7 +798,7 @@ label.field-eyebrow { display: block; }
         body.roster-page nav.sp-bar:not(.sp-selbar--inpage) { bottom: 24px; }   /* the dock's 24px, as the page leaves (CAL2) */
     }
     @media (min-width: 600px) and (min-height: 900px) {
-        body:not(.sp-rail) #calendarDisplay .calendar-day, body:not(.sp-rail) #calendarDisplay .cp-d, body:not(.sp-rail) #calendarSnapshot .calendar-day, body:not(.sp-rail) #calendarSnapshot .cp-d { min-height: max(70px, calc((100dvh - 440px) / 6)); }
+        body:not(.sp-rail) #calendarDisplay .calendar-day, body:not(.sp-rail) #calendarDisplay .cp-d, body:not(.sp-rail) #calendarSnapshot .calendar-day { min-height: max(70px, calc((100dvh - 440px) / 6)); }
         body:not(.sp-rail) #calendarDisplay .calendar-day:not(.other-month), body:not(.sp-rail) #calendarSnapshot .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
         body:not(.sp-rail) #calendarDisplay .sf-body, body:not(.sp-rail) #calendarSnapshot .sf-body { margin-top: 10px; padding-bottom: 0; }
         body:not(.sp-rail) #calendarDisplay .sf-start, body:not(.sp-rail) #calendarDisplay .sf-end, body:not(.sp-rail) #calendarSnapshot .sf-start, body:not(.sp-rail) #calendarSnapshot .sf-end { font-size: var(--type-medium); line-height: 1.2; }
@@ -859,7 +856,7 @@ label.field-eyebrow { display: block; }
         body.roster-page > .container { max-width: 1040px; flex: none; }
         body.roster-page.roster-page #calendarDisplay, .calendar-container { flex: none; }
         #calendarDisplay .calendar-grid, #calendarSnapshot .calendar-grid { flex: none; grid-auto-rows: auto; }
-        body.roster-page.roster-page #calendarDisplay .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-day, body.roster-page.roster-page #calendarSnapshot .cp-d { aspect-ratio: 16 / 10; min-height: 84px; min-width: 0; justify-self: stretch; }
+        body.roster-page.roster-page #calendarDisplay .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-day { aspect-ratio: 16 / 10; min-height: 84px; min-width: 0; justify-self: stretch; }
         /* …WITHIN ITS COLUMN: through the 16:10, the 84px floor asked every day for 134px across, wider than a column
            under about 1400px, so the days ran 10px past their columns, over the gaps and each other, and the grid landed
            off the skeleton that drew it (e2e/calendar-access.spec.js → "the grid lands where the skeleton drew it"). The day takes its column's width. */
@@ -895,7 +892,7 @@ label.field-eyebrow { display: block; }
        up, the way 1600 × 1000 takes them. A six-week month still ends above the dock (six 132px rows + head + key
        ≈ 1,050px). Landscape and every computer keep 16:10. */
     @media (min-width: 1024px) and (orientation: portrait) and (min-height: 1200px) {
-        body.roster-page.roster-page #calendarDisplay .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-day, body.roster-page.roster-page #calendarSnapshot .cp-d { aspect-ratio: 1 / 1; }
+        body.roster-page.roster-page #calendarDisplay .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-day { aspect-ratio: 1 / 1; }
         body.roster-page.roster-page #calendarDisplay .sf-start, body.roster-page.roster-page #calendarDisplay .sf-end, body.roster-page.roster-page #calendarSnapshot .sf-start, body.roster-page.roster-page #calendarSnapshot .sf-end { font-size: var(--type-large); }
         body.roster-page.roster-page #calendarDisplay .sf-body:has(> .sf-word:only-child)::after, body.roster-page #calendarSnapshot .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-large); }
         #calendarDisplay .sf-kind, #calendarDisplay .sf-word, #calendarDisplay .day-number, #calendarDisplay .sf-glyph, #calendarDisplay .sf-corner, #calendarSnapshot .sf-kind, #calendarSnapshot .sf-word, #calendarSnapshot .day-number, #calendarSnapshot .sf-glyph, #calendarSnapshot .sf-corner { font-size: var(--type-body); }
@@ -907,15 +904,15 @@ label.field-eyebrow { display: block; }
         body.roster-page .team-table tbody th.tv-name-col { font-size: var(--type-body); width: auto; min-width: 72px; white-space: nowrap; }
     }
     @media (min-width: 1024px) and (max-height: 799px) {
-        body.roster-page.roster-page #calendarDisplay .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-day, body.roster-page.roster-page #calendarSnapshot .cp-d { aspect-ratio: 2 / 1; min-height: 64px; }
+        body.roster-page.roster-page #calendarDisplay .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-day { aspect-ratio: 2 / 1; min-height: 64px; }
         #calendarDisplay .sf-body, #calendarSnapshot .sf-body { margin-top: 4px; }
     }
     /* A six-week month under the masthead (an iPad Air on its side, 1180 × 820): at 16:10 the dock covered its last days and key. */
     @media (min-width: 1024px) and (max-width: 1199px) and (min-height: 800px) and (max-height: 899px) {
-        body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-ghost:has(> :nth-child(49)) .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .calendar-day, body.roster-page.roster-page #calendarSnapshot .cp-ghost:has(> :nth-child(49)) .cp-d { aspect-ratio: 2 / 1; min-height: 64px; }
+        body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-ghost:has(> :nth-child(49)) .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .calendar-day { aspect-ratio: 2 / 1; min-height: 64px; }
     }
     @media (min-width: 1024px) and (max-height: 719px) {
-        body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-ghost:has(> :nth-child(49)) .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .calendar-day, body.roster-page.roster-page #calendarSnapshot .cp-ghost:has(> :nth-child(49)) .cp-d { aspect-ratio: 9 / 4; min-height: 56px; }
+        body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-ghost:has(> :nth-child(49)) .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .calendar-day { aspect-ratio: 9 / 4; min-height: 56px; }
         #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-body, #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-body { margin-top: 0; }
         body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-start, body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-end, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-start, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-end { font-size: var(--type-body); line-height: 1.1; }
         body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-body:has(> .sf-word:only-child)::after, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-body); line-height: 1.1; }
@@ -940,7 +937,7 @@ label.field-eyebrow { display: block; }
            deeper (SATIN_DESIGN_LANGUAGE.md §7.1), a chosen or disabled one never; a season card's ✕ keeps its own. What one page
            draws answers at the end of its own Satin rules. Held by e2e/hover.spec.js. */
         body:is(.card-page, .roster-page) :is(.btn-save, .dialog-btn-confirm:not(.danger), .notice-cta, .notices-item-more, .btn-action.btn-primary, #monthJumpConfirm):hover:not(:disabled) { background: var(--primary-blue-dark); }
-        body:is(.card-page, .roster-page) :is(.btn-card-tips, .dialog-btn-cancel, .btn-action.btn-secondary, #monthJumpCancel):hover:not(:disabled), :is(.picker-sheet, .dp-content, .dialog-lb-content, .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), .photo-viewer-content, #tipsLightboxContent, #iconLightboxContent, #navNoticesContent, #navComingSoonContent, #travelSheetContent, #docViewerContent, #huddleViewerHeader, #dayDetailContent, #alLightboxContent) .lb-close:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        body:is(.card-page, .roster-page) :is(.btn-card-tips, .dialog-btn-cancel, .btn-action.btn-secondary, #monthJumpCancel):hover:not(:disabled), :is(.picker-sheet, .dp-content, .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), .photo-viewer-content, #tipsLightboxContent, #iconLightboxContent, #navNoticesContent, #navComingSoonContent, #travelSheetContent, #docViewerContent, #huddleViewerHeader, #dayDetailContent, #alLightboxContent) .lb-close:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         .dialog-btn-confirm.danger:hover:not(:disabled) { background: var(--error-banner); }
         .tips-lb-glossary:hover, #iconLightboxContent :is(.lightbox-print-btn, .lightbox-bug-link):hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
         .nav-panel-close:hover { background: var(--nav-raised-strong); }

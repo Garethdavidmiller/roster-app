@@ -15,6 +15,7 @@ import { SW_UPDATE_RELOAD as SW_RELOAD_KEY } from './storage-keys.js';
 // mocks.
 import { backgroundWritesInFlight } from './claim-retry.js';
 import { signInUnderWay } from './unsaved-work.js';   // imports nothing
+import { APP_VERSION } from './roster-data.js';
 // Christmas 2026's background pattern, until 31 December (festive.js): every app page loads this module at start-up.
 import './festive.js';
 
@@ -52,6 +53,9 @@ const cannotLeaveYet = () => backgroundWriteOnItsWay() || leaving();
  */
 const holdUpdateReload = () => cannotLeaveYet() || signInUnderWay();
 
+/** How often an open page asks whether there is a new release. */
+const UPDATE_CHECK_MS = 60 * 60 * 1000;
+
 // Once per page life: a coordinator whose init() is RE-INVOKED (an in-place sign-in) must not stack a second hourly
 // interval.
 let _registered = false;
@@ -62,7 +66,7 @@ let _controllerListenerAttached = false;
 let _tapListenerAttached = false;
 
 /** TEST-ONLY: reset the once-per-page-life guards between test cases. */
-export function _resetForTest() { _leavingUntil = 0; _registered = false; _controllerListenerAttached = false; _tapListenerAttached = false; _hiddenReloadArmed = false; _busyReloadArmed = false; _updateClaimed = false; }
+export function _resetForTest() { _leavingUntil = 0; _registered = false; _controllerListenerAttached = false; _tapListenerAttached = false; _hiddenReloadArmed = false; _busyReloadArmed = false; _updateClaimed = false; _afterUpdateReload = followsUpdateReload(); }
 
 // A newer release has taken control of this page (a genuine update, not the first-install claim). While its reload is
 // held, a LAZY import fetches the NEW release's code, which links against the old static modules, and a missing
@@ -160,6 +164,36 @@ function markUpdateReload() {
     try { sessionStorage.setItem(SW_RELOAD_KEY, String(Date.now())); } catch { /* sessionStorage unavailable */ }
 }
 
+/** Did an update's reload bring this page here? Unreadable storage counts as yes: see `askWorkerRelease`. */
+function followsUpdateReload() {
+    try { return sessionStorage.getItem(SW_RELOAD_KEY) !== null; } catch { return true; }
+}
+// Read as this module loads: perf-reporter.js consumes the marker later in the same load.
+let _afterUpdateReload = followsUpdateReload();
+
+/**
+ * THE CLAIM THAT CAME BEFORE ANYBODY WAS LISTENING. A new release takes over about a second after the page starts to
+ * load, and a slow phone's modules can take longer than that to run. That `controllerchange` is lost, and a page
+ * nobody reopens stays on the old release, with About calling it the latest. So the worker in charge is asked which
+ * release it is, once, after the listener is on; a newer one than this page's is the update that was missed.
+ *
+ * Never on a load an update's reload caused: were the two still to differ, asking again would reload for ever.
+ * @param {() => void} onNewer
+ */
+function askWorkerRelease(onNewer) {
+    const worker = navigator.serviceWorker.controller;
+    if (!worker || _afterUpdateReload) return;
+    try {
+        const channel = new MessageChannel();
+        worker.postMessage({ type: 'myb-version?' }, [channel.port2]);   // an older worker gives no answer
+        channel.port1.onmessage = (e) => {
+            channel.port1.close();
+            // "X.YY", always two decimals (scripts/bump-version.mjs), so they compare as numbers.
+            if (Number(e.data?.version) > Number(APP_VERSION)) onNewer();
+        };
+    } catch { /* no MessageChannel: the next release's claim still comes */ }
+}
+
 /** Is `url` this very document — same origin, path and query, whatever its #hash? @param {unknown} url */
 function sameDocument(url) {
     if (typeof url !== 'string') return false;
@@ -240,8 +274,7 @@ export function registerServiceWorker({ beforeReload, bfcache = false, deferWhil
             // a beforeReload that declines (a confirm → Cancel) must still receive the next update.
             if (!_controllerListenerAttached) {
                 _controllerListenerAttached = true;
-                navigator.serviceWorker.addEventListener('controllerchange', () => {
-                    if (suppressNextClaim) { suppressNextClaim = false; return; }
+                const onUpdate = () => {
                     _updateClaimed = true;
                     const run = () => {
                         // NOT stamped here: a `beforeReload` may decline or wait (the marker's note, above).
@@ -273,7 +306,12 @@ export function registerServiceWorker({ beforeReload, bfcache = false, deferWhil
                         return;
                     }
                     run();
+                };
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                    if (suppressNextClaim) { suppressNextClaim = false; return; }
+                    onUpdate();
                 });
+                askWorkerRelease(() => { if (!_updateClaimed) onUpdate(); });
             }
             return navigator.serviceWorker.register('./service-worker.js').then(registration => {
                 /** @param {ServiceWorker} w */
@@ -287,21 +325,15 @@ export function registerServiceWorker({ beforeReload, bfcache = false, deferWhil
                         if (nw.state === 'installed' && navigator.serviceWorker.controller) activate(nw);
                     });
                 });
-                let updateInterval = setInterval(() => registration.update().catch(() => {}), 60 * 60 * 1000);
-                document.addEventListener('visibilitychange', () => {
-                    if (document.hidden) clearInterval(updateInterval);
-                    else { clearInterval(updateInterval); registration.update().catch(() => {}); updateInterval = setInterval(() => registration.update().catch(() => {}), 60 * 60 * 1000); }
-                });
+                const check = () => { registration.update().catch(() => {}); };
+                let hourly = setInterval(check, UPDATE_CHECK_MS);
+                /** Back on screen: check now, then hourly again. */
+                const resume = () => { clearInterval(hourly); check(); hourly = setInterval(check, UPDATE_CHECK_MS); };
+                document.addEventListener('visibilitychange', () => { if (document.hidden) clearInterval(hourly); else resume(); });
                 if (bfcache) {
-                    window.addEventListener('pagehide', () => clearInterval(updateInterval));
-                    window.addEventListener('pageshow', (e) => {
-                        // A RESTORE only: an ordinary load's navigation has already checked for an update.
-                        if (!(/** @type {PageTransitionEvent} */ (e)).persisted) return;
-                        clearInterval(updateInterval);
-                        // Check immediately on bfcache restore, or a restored tab waits up to an hour.
-                        registration.update().catch(() => {});
-                        updateInterval = setInterval(() => registration.update().catch(() => {}), 60 * 60 * 1000);
-                    });
+                    window.addEventListener('pagehide', () => clearInterval(hourly));
+                    // A RESTORE only: an ordinary load's navigation has already checked for an update.
+                    window.addEventListener('pageshow', (e) => { if (/** @type {PageTransitionEvent} */ (e).persisted) resume(); });
                 }
             });
         })

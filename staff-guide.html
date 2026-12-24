@@ -96,6 +96,8 @@
                 <div class="nav-tip"><span class="nav-tip-icon">☰</span> Menu &mdash; pages, documents, guides, Settings</div>
             </div>
             <p>This month&rsquo;s heading names its <strong>roster weeks</strong> &mdash; for example &ldquo;CEA Weeks 12&ndash;16&rdquo;. In another month, tap a day.</p>
+            <!-- Screen only, as Travel below is: the printed guide has no room to spare. -->
+            <p class="no-print">To <strong>print</strong> the month, or to <strong>report a problem</strong> with the app, tap the app&rsquo;s icon at the top left of the Calendar page. The panel that opens has <strong>Print this calendar</strong> and <strong>Report a bug</strong>.</p>
 
             <h2 id="sg-shift-badges">Shift badges</h2>
             <div class="badge-grid">
@@ -137,13 +139,13 @@
             <div class="info">On a computer, <strong>hovering over a day</strong> shows a quick preview; clicking opens the same panel. To go to the Pay Calculator from a payday or cut-off, use the panel&rsquo;s <strong>Pay estimate</strong> button.</div>
 
             <h2 id="sg-works-offline">Works offline</h2>
-            <p>Once you are signed in, your base roster is kept on your device, so the calendar opens even with no signal. Recorded changes, and the documents, need internet to load the latest.</p>
+            <p>Once you are signed in, your base roster is kept on your device, so the calendar opens even with no signal. Recorded changes, and the documents, need internet to load the latest.<span class="no-print"> With no signal, a month you have seen lately shows its last copy, marked <strong>&ldquo;Saved copy&rdquo;</strong>.</span></p>
         </div>
 
         <!-- ── RIGHT COLUMN ── -->
         <div>
             <h2 id="sg-the-buttons">The buttons</h2>
-            <p class="no-print">Five buttons sit in the navy bar under the calendar: along the bottom of the screen on a phone, just below the month on a computer.</p>
+            <p class="no-print">Five buttons sit in the navy bar under the calendar, along the bottom of the screen.</p>
             <div class="feature-row">
                 <div class="feature-card">
                     <span class="feature-label feature-label--team"><span class="feature-ico" aria-hidden="true">👥</span>Team</span>
@@ -172,7 +174,7 @@
             <div class="nav-grid">
                 <div class="nav-tip"><span class="nav-tip-icon">📄</span> <span data-menu-pages><strong>Pages</strong> — Calendar, Admin, Pay, Settings and any others you have access to</span></div>
                 <div class="nav-tip"><span class="nav-tip-icon">📋</span> <span data-menu-latest><strong>Latest</strong> — Daily Huddle, Weekly Retail Circular, Marylebone Newsletter (for six weeks after each issue)</span></div>
-                <div class="nav-tip no-print"><span class="nav-tip-icon">🚉</span> <span data-menu-travel><strong>Travel</strong> — Marylebone Board, Realtime Trains, Disruptions, TfL Line Status, Journey Planner, Signal Map (one row opens the Travel list; each site opens in a new tab, marked ↗)</span></div>
+                <div class="nav-tip no-print"><span class="nav-tip-icon">🚉</span> <span data-menu-travel><strong>Travel</strong> — Marylebone Board, Realtime Trains, Disruptions, TfL Line Status, Journey Planner, Signal Map (one row, <strong>Live Trains &amp; Tube</strong>, opens the list; each site opens in a new tab, marked ↗)</span></div>
                 <div class="nav-tip"><span class="nav-tip-icon">🔎</span> <span data-menu-reference><strong>Reference</strong> — a search box, every guide, <strong>📖 Glossary</strong> and <strong>📣 App Notices</strong></span></div>
             </div>
             <div class="info" data-gs-example><strong>Search the guides.</strong> Type &ldquo;boxing day&rdquo; in the box under <strong>Reference</strong> and it lists every guide section that mentions it.</div>
@@ -186,7 +188,7 @@
                  room to spare (e2e/print.spec.js). Each opens in a new tab; the ↗ says so. -->
             <div class="no-print">
             <h2 id="sg-travel">Travel</h2>
-            <p><strong>🚆 Travel</strong> in the Calendar&rsquo;s bar, or <strong>☰ → Travel</strong> on any page, lists other websites that show the trains, and the Tube, as they are running now: delays, cancellations, engineering work and today’s platforms. Each opens in a new tab; close it, or press Back, to come back to the roster.</p>
+            <p><strong>🚆 Travel</strong> in the Calendar&rsquo;s bar, or <strong>☰ → Live Trains &amp; Tube</strong> on any page, lists other websites that show the trains, and the Tube, as they are running now: delays, cancellations, engineering work and today’s platforms. Each opens in a new tab; close it, or press Back, to come back to the roster.</p>
             <div class="nav-grid">
                 <div class="nav-tip"><span class="nav-tip-icon">🚉</span> <span><a href="https://www.nationalrail.co.uk/live-trains/departures/myb/" target="_blank" rel="noopener noreferrer"><strong>Marylebone Board</strong> ↗</a> &mdash; what passengers see on the departure boards, from National Rail</span></div>
                 <div class="nav-tip"><span class="nav-tip-icon">🔎</span> <span><a href="https://www.realtimetrains.co.uk/search/simple/gb-nr:MYB" target="_blank" rel="noopener noreferrer"><strong>Realtime Trains</strong> ↗</a> &mdash; each train’s platform, how late it is, and often why</span></div>
@@ -292,21 +294,21 @@
             <div class="info"><strong>Already recorded?</strong> A day that already has a saved change opens with a <strong>✓ Saved</strong> badge. Change it and it reads <strong>⚠ Updating</strong>; select its type again and it reads <strong>⚠ Removing</strong> — nothing is written until you Save.</div>
 
             <h2 id="sg-apply-to-several-days">Apply to several days</h2>
-            <p>Above the day list is <strong>Apply to multiple days at once</strong>, in three numbered steps:</p>
+            <p><strong>Apply to multiple days at once</strong>, above the day list, opens when you tap it or tick a day. It has three numbered steps:</p>
             <ol class="steps">
                 <li><strong>Tick days</strong> — by hand, or with <strong>Mon–Fri</strong>, <strong>Working days</strong> or <strong>All 7</strong></li>
                 <li><strong>Choose type</strong> — AL · Shift · RDW · Absent · Rest Day</li>
                 <li><strong>Apply to ticked days</strong></li>
             </ol>
-            <p>It still only stages the change — you review the summary and press <strong>Save changes</strong> as usual. For leave spanning several days, the <strong>Record Annual Leave</strong> card and its date range is the easier route.</p>
+            <p>Nothing is saved yet: read the summary, then press <strong>Save changes</strong> as usual. For leave spanning several days, the <strong>Record Annual Leave</strong> card and its date range is the easier route.</p>
 
         </div>
 
         <!-- ── RIGHT COLUMN ── -->
         <div>
             <h2 id="sg-leave-absence">Leave &amp; absence</h2>
-            <p>The <strong>🏖️ Record Annual Leave</strong> and <strong>🪑 Record Absence</strong> cards each take a <strong>date range</strong>. Neither uses a Sunday, which no grade is contracted for. An <strong>absence</strong> skips rest days automatically. For a CEA or CES, a whole <strong>Spare week</strong> off uses 4 days of leave, not 6.</p>
-            <p><strong>Rest days in a range are skipped</strong>: nothing is recorded on them, and the preview and the message after saving name each one. For leave on a rest day somebody swapped onto, use <strong>Change a Shift</strong> (below). The leave card also shows the leave left in its header, for the year you are looking at (for example <strong>2026: 12 left</strong>), so you can see the balance without opening anything.</p>
+            <p>The <strong>🏖️ Record Annual Leave</strong> and <strong>🪑 Record Absence</strong> cards each take a <strong>date range</strong>. Neither uses a Sunday, which no grade is contracted for. For a CEA or CES, a whole <strong>Spare week</strong> off uses 4 days of leave, not 6.</p>
+            <p><strong>Rest days in a range are skipped</strong>: nothing is recorded on them, and the preview and the message after saving name each one. If you swapped a working day onto a rest day and are on leave that day, use <strong>Change a Shift</strong>. The leave card also shows the leave left in its header, for the year you are looking at (for example <strong>2026: 12 left</strong>), so you can see the balance without opening anything.</p>
 
             <h2 id="sg-saved-changes">Saved Changes</h2>
             <p>The <strong>📋 Saved Changes</strong> card lists your saved changes — for a manager or the admin, those of the member picked above, with <strong>All staff</strong> for everyone. Edit or remove any row; the month filter narrows it. Rows tagged <strong>PDF upload</strong> came from the weekly roster PDF; you can still edit or remove them.</p>

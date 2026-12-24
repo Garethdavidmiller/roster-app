@@ -436,7 +436,6 @@ export function capHours(i) {
  *             gBasicNorm: number, gBasicSat: number, gBankHol: number, gBhOt: number, gOvertime: number,
  *             gRdw: number, gSunday: number, gBoxing: number, gPeer: number }}
  */
-
 export function computeGross(i) {
   const r125 = i.rate * RATE_125, r150 = i.rate * RATE_150, r300 = i.rate * RATE_300;
   const { satCapped, normHrs, bhCapped, nonBhNorm } = capHours(i);

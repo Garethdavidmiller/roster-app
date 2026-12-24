@@ -36,11 +36,11 @@ const { blankCellMeaning, printsNothing, DAY_LABELS } = require('./cell-day-rule
  * @param {{ available?: boolean, rows?: Array<{ name: string, cells: string[], occupancy: boolean[] }>, dayHeaders?: number, reason?: string }|null|undefined} geometry
  * @param {string[]} memberNames
  * @returns {{ usable: boolean, reason: string, rows: Array<{ memberName: string, cells: string[] }>,
- *             matched: string[], unmatched: string[], shared: string[] }}
+ *             unmatched: string[], shared: string[] }}
  */
 function buildCellTable(geometry, memberNames) {
     /** @type {ReturnType<typeof buildCellTable>} */
-    const out = { usable: false, reason: '', rows: [], matched: [], unmatched: [], shared: [] };
+    const out = { usable: false, reason: '', rows: [], unmatched: [], shared: [] };
     if (!geometry || !geometry.available || !Array.isArray(geometry.rows) || !geometry.rows.length) {
         // The read's own reason where it gave one (`day-order`, `wait-timeout` …): the path line prints it.
         out.reason = (geometry && geometry.reason) || 'no-grid';
@@ -64,7 +64,6 @@ function buildCellTable(geometry, memberNames) {
             continue;
         }
         holders.set(row, [...(holders.get(row) || []), name]);
-        out.matched.push(name);
         out.rows.push({ memberName: name, cells: row.cells.map(c => String(c == null ? '' : c).trim()) });
     }
     out.shared = [...holders.values()].filter(names => names.length > 1).flat();

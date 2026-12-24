@@ -39,31 +39,15 @@ export default defineConfig({
     expect: {
         timeout: 10_000,
         toHaveScreenshot: {
-            // threshold = per-pixel colour sensitivity (pixelmatch YIQ); 0.15 ignores sub-pixel
-            // anti-aliasing shimmer. maxDiffPixelRatio = how much of the page may differ before we
-            // call it a regression.
+            // threshold = per-pixel colour sensitivity (pixelmatch YIQ); 0.15 ignores sub-pixel anti-aliasing shimmer.
+            // maxDiffPixelRatio = how much of the page may differ before we call it a regression.
             //
-            // TIGHTENED 0.003 → 0.001 (v18.95) on evidence, not taste. At 0.3% THREE baselines had
-            // silently drifted from what the app actually renders and the suite still passed: the
-            // admin week label ("12 Jul – 18 Jul 2026" → "12–18 Jul 2026", 0.18% of the frame), a
-            // reflowed railcard sub-heading, and a calendar change. A gate that green-lights a
-            // visibly different label is not locking composition. Re-rendering twice in this
-            // environment produces BYTE-IDENTICAL PNGs — the noise floor here is zero, not 0.3% —
-            // so 0.1% is still ~100× headroom for the sub-pixel shimmer the threshold above already
-            // absorbs. Regenerate baselines if the rendering environment changes (see the header).
+            // 0.001, on evidence: at 0.003 three baselines had drifted, one of them a visibly different label, and the
+            // suite passed. Two renders on one machine are byte-identical, so this is still room to spare.
             //
-            // AND A PASSING COMPARISON IS NOT "NOTHING MOVED" — measured v23.82, and worth knowing
-            // before trusting this lane with a layout change. A control was moved 240px into the
-            // correct grid column on the overtime member form and the comparison PASSED: the moved
-            // thing is a 20px tick and a short label, so its inked pixels — counted twice, once
-            // where they left and once where they arrived — came in under 1,536, which is what
-            // 0.001 of a 1280×1200 frame buys. Two of that release's three baselines were in this
-            // state, so `npm run test:visual:refresh`, which by design updates only the baselines
-            // that FAIL, left both stale and said so about neither.
-            //
-            // The ratio is a good regression alarm for a page that reflows and a poor one for a
-            // small element that relocates. Where the point of a change is WHERE something sits,
-            // assert the geometry and re-baseline with
+            // A PASSING COMPARISON IS NOT "NOTHING MOVED". A tick and its short label once moved 240px into the right
+            // column and passed: its pixels, counted where they left and where they arrived, came to less than 0.001 of
+            // the frame. Where the point of a change is WHERE something sits, assert the geometry and re-baseline with
             // `--update-snapshots=all`; do not read a green lane as agreement.
             threshold: 0.15,
             maxDiffPixelRatio: 0.001,

@@ -521,7 +521,8 @@ export async function initAccountStatus() {
                 console.warn('[Operations] account status refresh failed:', e);   // best-effort: the rows stay as read
             }
         };
-    } catch {
+    } catch (e) {
+        console.error('[AccountStatus] could not be loaded', e);   // or a fault in the drawing would read as the connection's, and leave no trace
         content.removeAttribute('aria-busy');   // finished, even on a failed load (a11y)
         cardLoadError(content, 'Couldn’t load the account status — check your connection.', () => initAccountStatus());
     }
@@ -625,7 +626,8 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
                 });
             });
             refocus(content);
-        } catch {
+        } catch (e) {
+            console.error('[ResetRequests] could not be loaded', e);
             content.removeAttribute('aria-busy');
             if (chip) chip.textContent = '';   // a stale count above an error panel
             // An absent item would read as nothing outstanding (owner decision).

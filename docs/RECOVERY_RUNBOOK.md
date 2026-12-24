@@ -53,7 +53,7 @@ These are the difference between "restored in minutes" and "gone". None exist by
 (section 6), and section 3's portable export is not set up.
 
 **Whether they stay on is ASKED weekly** by `.github/workflows/backup-check.yml` (and on demand, `workflow_dispatch`): it
-comments on the `deploy-failure` thread when BOTH are definitely absent. It is READ-ONLY and never turns anything on: that has
+comments on the `deploy-failure` thread when EITHER is definitely off. It is READ-ONLY and never turns anything on: that has
 a cost and is the owner's call. An "unknown" (its account may not hold `datastore.backupSchedules.list`) is reported as an
 unknown, never as an absence.
 

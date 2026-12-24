@@ -3,13 +3,8 @@
  * module-exports.mjs — the export list at the end of `docs/FILE_INDEX.md`, generated from the code.
  *
  * What a module IS is its row in the file index's tree; what it EXPORTS is read from the module here,
- * so the list cannot drift from the code. That is the whole reason the export lists stopped being prose
- * (17 Nov 2026) — the hand-kept lists had become a second copy of every module's surface, kept current
- * by a pre-commit nag. They lived in a second catalogue, `docs/AI_MAP.md`, until 2 Dec 2026, when the
- * two catalogues became one: the list is now one generated region of the file index.
- *
- * Used by `npm run generate:file-index` (scripts/generate-file-index.mjs), which rewrites the region,
- * and by `doc-parity.test.mjs`, which fails when it is stale. One renderer, so the two cannot disagree.
+ * so the list cannot drift from the code. `npm run generate:copies` rewrites the region
+ * (scripts/generate-file-index.mjs), and generated-copies.test.mjs fails when it is stale.
  *
  * THE FORMAT, owned here and nowhere else: one line per module, root modules first and then
  * `functions/`, each in code-unit order, between the two marker comments —

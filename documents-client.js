@@ -66,6 +66,11 @@ export async function assertFileSignature(file, expectedType) {
 }
 
 
+/** What an upload that did not simply succeed is thrown as; the card words each code (doc-upload.js). */
+const supersededError = () => Object.assign(new Error('A newer upload for this date was saved by someone else.'), { code: 'upload/superseded' });
+/** @param {unknown} [cause] */
+const unconfirmedError = (cause) => Object.assign(new Error('Could not confirm the upload saved.'), { code: 'upload/unconfirmed', cause });
+
 /**
  * The lazily imported Storage SDK's handles.
  * @typedef {{
@@ -140,12 +145,15 @@ export function buildDocumentClient({
         const mimeType = uploadMimeType(fileType);
         const { storage, ref, uploadBytes, getDownloadURL, deleteObject } = await getStorageSdk();
 
-        // legacyDocPath takes the OLD document's fileType, so a PDF↔DOCX swap still finds the previous file.
-        const oldSnap = await getDoc(doc(db, collectionName, date));
-        const oldData = oldSnap.exists() ? oldSnap.data() : null;
-        const oldStoragePath = oldData
-            ? (oldData.storagePath ?? legacyDocPath(collectionName, date, oldData.fileType))
-            : null;
+        const recordRef = doc(db, collectionName, date);
+        /** The file the date's record names, or null where there is no record. legacyDocPath takes the RECORD's own
+         *  fileType, so a PDF↔DOCX swap still finds the previous file.
+         *  @param {import('firebase/firestore').DocumentSnapshot} snap @returns {string|null} */
+        const pathIn = (snap) => {
+            const data = snap.exists() ? snap.data() : null;
+            return data ? (data.storagePath ?? legacyDocPath(collectionName, date, data.fileType)) : null;
+        };
+        const oldStoragePath = pathIn(await getDoc(recordRef));
 
         // Generated HERE (impure) so the path builder stays pure.
         const uploadId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -158,6 +166,24 @@ export function buildDocumentClient({
         const body = new Blob([await file.arrayBuffer()], { type: mimeType });
 
         /**
+         * What became of our write, by reading the record: `resolveUploadCommit`'s verdict. A read that FAILS tells us
+         * nothing, which is NOT permission to write again: `ambiguous` (upload-commit.js).
+         * @param {string} failed  what to log when the read fails @param {(ref: any) => Promise<any>} read
+         * @returns {Promise<string>}
+         */
+        const verdictAfter = async (failed, read) => {
+            /** @type {string|null} */ let livePath = null;
+            let readable = true;
+            try {
+                livePath = pathIn(await read(recordRef));
+            } catch (readErr) {
+                readable = false;
+                console.warn(`[upload] ${logTag} ${failed}; cannot confirm:`, /** @type {{ code?: string }|null|undefined} */ (readErr)?.code);
+            }
+            return resolveUploadCommit({ ourPath: newStoragePath, oldPath: oldStoragePath, livePath, readable });
+        };
+
+        /**
          * A `permission-denied` on our record write, read before it is believed (header): from the SERVER, never this
          * device's cache. Nothing is written.
          * @param {any} refusal  the `permission-denied` the write was answered with
@@ -165,26 +191,13 @@ export function buildDocumentClient({
          *   `upload/unconfirmed` when it cannot be read, and with `refusal` itself otherwise
          */
         const settleRefusal = async (refusal) => {
-            /** @type {import('firebase/firestore').DocumentData|null} */
-            let live = null;
-            let readable = true;
-            try {
-                const snap = await getDocFromServer(doc(db, collectionName, date));
-                live = snap.exists() ? snap.data() : null;
-            } catch (readErr) {
-                readable = false;
-                console.warn(`[upload] ${logTag} write refused, and the record could not be read; cannot confirm:`, /** @type {{ code?: string }|null|undefined} */ (readErr)?.code);
-            }
-            const livePath = live ? (live.storagePath ?? legacyDocPath(collectionName, date, live.fileType)) : null;
-            const verdict = resolveUploadCommit({ ourPath: newStoragePath, oldPath: oldStoragePath, livePath, readable });
+            const verdict = await verdictAfter('write refused, and the record could not be read', getDocFromServer);
             if (verdict === 'committed') {
                 console.log(`[upload] ${logTag} the refused write was a re-send of one that had committed — keeping it`);
                 return;
             }
             // Our first send may be the live record, so this is never a rollback.
-            if (verdict === 'ambiguous') {
-                throw Object.assign(new Error('Could not confirm the upload saved.'), { code: 'upload/unconfirmed', cause: refusal });
-            }
+            if (verdict === 'ambiguous') throw unconfirmedError(refusal);
             throw refusal;   // the outer catch rolls back
         };
 
@@ -198,7 +211,7 @@ export function buildDocumentClient({
                 uploadedAt: serverTimestamp(), uploadedBy, ...extraFields,
             };
             try {
-                await guardCommit(setDoc(doc(db, collectionName, date), firestoreDoc).catch(
+                await guardCommit(setDoc(recordRef, firestoreDoc).catch(
                     (/** @type {any} */ e) => (e?.code === 'permission-denied' ? settleRefusal(e) : Promise.reject(e))));
             } catch (setErr) {
                 const e = /** @type {any} */ (setErr);
@@ -211,60 +224,29 @@ export function buildDocumentClient({
                 if (!RETRIABLE_FIRESTORE_CODES.has(e?.code)) throw setErr;
                 console.warn(`[upload] ${logTag} setDoc attempt 1 failed (${e?.code}) — checking what committed`);
                 await sleep(2000);
-                /** @type {import('firebase/firestore').DocumentData|null} */
-                let liveNow = null;
-                let readable = true;
-                try {
-                    const snap = await getDoc(doc(db, collectionName, date));
-                    liveNow = snap.exists() ? snap.data() : null;
-                } catch (readErr) {
-                    // We know nothing, which is NOT permission to re-issue: `upload-commit.js` answers `ambiguous`.
-                    readable = false;
-                    console.warn(`[upload] ${logTag} post-failure read failed; cannot confirm:`, /** @type {{ code?: string }|null|undefined} */ (readErr)?.code);
-                }
-                const livePath = liveNow
-                    ? (liveNow.storagePath ?? legacyDocPath(collectionName, date, liveNow.fileType))
-                    : null;
-                const verdict = resolveUploadCommit({
-                    ourPath: newStoragePath, oldPath: oldStoragePath, livePath, readable,
-                });
+                const verdict = await verdictAfter('post-failure read failed', getDoc);
                 if (verdict === 'committed') {
                     console.log(`[upload] ${logTag} first write had committed after all — not re-writing`);
                 } else if (verdict === 'superseded') {
                     // Ours is an orphan, and this must NOT report success: the admin would believe staff will open
                     // their file. The outer catch deletes our object; a delete here too would race over one path.
-                    const sup = /** @type {Error & { code?: string }} */ (new Error('A newer upload for this date was saved by someone else.'));
-                    sup.code = 'upload/superseded';
-                    throw sup;
+                    throw supersededError();
                 } else if (verdict === 'ambiguous') {
                     // Report UNCONFIRMED and touch nothing: a re-issue is the original race, and our object may be
                     // the live one.
-                    const amb = /** @type {Error & { code?: string }} */ (new Error('Could not confirm the upload saved.'));
-                    amb.code = 'upload/unconfirmed';
-                    throw amb;
+                    throw unconfirmedError();
                 } else {
                     // verdict === 'retry'. A competing upload can commit between the read and the write, so the retry
                     // is a COMPARE-AND-SET: re-read inside a transaction and write only if the document is still what
                     // the check was made against. The verdict is `resolveUploadCommit`'s again, never a second copy
                     // of its rules.
                     await runTransaction(db, async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
-                        const ref  = doc(db, collectionName, date);
-                        const snap = await tx.get(ref);
-                        const now  = snap.exists() ? snap.data() : null;
-                        const nowPath = now
-                            ? (now.storagePath ?? legacyDocPath(collectionName, date, now.fileType))
-                            : null;
                         const again = resolveUploadCommit({
-                            ourPath: newStoragePath, oldPath: oldStoragePath, livePath: nowPath,
-                            readable: true,
+                            ourPath: newStoragePath, oldPath: oldStoragePath, livePath: pathIn(await tx.get(recordRef)), readable: true,
                         });
                         if (again === 'committed') return;            // ours landed in the gap
-                        if (again === 'superseded') {
-                            const sup = /** @type {Error & { code?: string }} */ (new Error('A newer upload for this date was saved by someone else.'));
-                            sup.code = 'upload/superseded';
-                            throw sup;
-                        }
-                        tx.set(ref, firestoreDoc);
+                        if (again === 'superseded') throw supersededError();
+                        tx.set(recordRef, firestoreDoc);
                     });
                 }
             }
@@ -281,10 +263,7 @@ export function buildDocumentClient({
             }
             // …and SAYS so: thrown as its raw code the card would read "Upload failed — please try again" about a
             // document that may be live. The original stays on `cause`.
-            if (_retriable) {
-                throw Object.assign(new Error('Could not confirm the upload saved.'), { code: 'upload/unconfirmed', cause: err });
-            }
-            throw err;
+            throw _retriable ? unconfirmedError(err) : err;
         }
 
         if (oldStoragePath && oldStoragePath !== newStoragePath) {

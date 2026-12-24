@@ -64,7 +64,7 @@
  */
 
 import { getBaseShift, isOtherStaff } from './roster-data.js';
-import { parseISODate, isSunday } from './date-format.js';
+import { parseISODate, isSunday, sundayOf } from './date-format.js';
 import { isBeforeMemberStart, isOverrideDisplaySuppressed, isChristmasOrBoxingDay, tsToMillis, winnersByDate } from './override-utils.js';
 import { consumesEntitlement, costsWithoutSpareCap, alPosition, entitlementFor, entitlementNote, countedAlDates, boxingDayLieuIn } from './al-entitlement.js';
 import { allowanceRole, gradeAllowance } from './al-contract.js';
@@ -160,13 +160,6 @@ function rulingsOn(person, row) {
 
 /** A week start later than any date: `removalVerdict` then treats every week as worked (`afterWeek`). */
 const WEEK_NEVER = '9999-12-31';
-
-/** The Sunday that starts the week holding `todayStr`. @param {string} todayStr @returns {string} */
-function weekStartOf(todayStr) {
-    const d = parseISODate(todayStr);
-    d.setDate(d.getDate() - d.getDay());
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 /**
  * May a Save remove this app-only day, and if not, why not (header).
@@ -305,7 +298,7 @@ function countReasons({ days, appOnly, beyond, undated, allowanceDiffers, figure
 export function comparePerson({ person, days, member, records, year, todayStr, firstDate, lastDate, clerksLastSaved = null }) {
     const winners = winnersByDate(records, member.name);
     const mine = (records || []).filter(r => r && r.memberName === member.name);
-    const weekStart = weekStartOf(todayStr);
+    const weekStart = sundayOf(todayStr);
     const clerksMs = typeof clerksLastSaved === 'string' ? Date.parse(clerksLastSaved) : NaN;
 
     const out = [...days].sort((a, b) => a.date.localeCompare(b.date)).map(d => compareSheetDay({ d, member, winners, year, weekStart, clerksMs }));

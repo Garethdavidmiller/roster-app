@@ -112,8 +112,25 @@ export function getContr(p) {
   return byDays(gradeDaysFor(p), g => GRADES[g]?.contr) ?? GRADES.cea.contr;
 }
 
+/** The member one pass is for, looked up once (`asSignedInMember`); null between passes.
+ *  @type {{ member: import('./roster-data.js').TeamMember|null }|null} */
+let _pass = null;
+
+/**
+ * Run one synchronous pass over the page with the signed-in member looked up ONCE. Pricing asks who is signed in for
+ * every payslip of every year, several times over: hundreds of storage reads on each key pressed. Nothing can sign in or
+ * out part-way through a synchronous pass, so one answer is the right answer; never hold it over an await.
+ * @template T @param {() => T} run @returns {T}
+ */
+export function asSignedInMember(run) {
+  if (_pass) return run();
+  _pass = { member: getLoggedMember() };
+  try { return run(); } finally { _pass = null; }
+}
+
 /** Return the teamMembers entry for the logged-in session user, or null. */
 export function getLoggedMember() {
+  if (_pass) return _pass.member;
   const sess = getSession();
   if (!sess?.name) return null;
   return teamMembers.find(m => m.name === sess.name) || null;

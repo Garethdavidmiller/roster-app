@@ -9,18 +9,12 @@
  * because no TEST failed: none was ever defined. So `npm test`, `npm run check` and CI's unit job
  * all go green while a whole block of assertions is missing.
  *
- * That is not hypothetical. It happened on 1 Sep 2026: a new block in `override-utils.test.mjs`
- * used `test(` in a file that imports `it`, so three assertions about clock-time validation never
- * ran — and the mutation they were written to catch survived with the suite reporting success. The
- * only reason it was noticed is that the mutation SHOULD have failed and did not.
- *
- * It is the same shape as the hazards this repo already guards — `doc-parity.test.mjs` fails a
- * suite that is listed and never wired, because "a suite that passes by not existing" is worse
- * than no suite at all. This closes the runtime half of it.
+ * It happened on 1 Sep 2026: a new block used `test(` in a file that imports `it`, so its assertions never ran
+ * and the suite reported success. `doc-parity.test.mjs` guards the other half, a file no script runs.
  *
  * Usage: node [node flags] scripts/run-tests.mjs <test files…>  (flags are forwarded)
  *        node [node flags] scripts/run-tests.mjs --lane <lane>  (the files whose `// @lane` names it —
- *        scripts/test-lanes.mjs; how every npm test script names what it runs, 25 Nov 2026)
+ *        scripts/test-lanes.mjs; how every npm test script names what it runs)
  */
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';

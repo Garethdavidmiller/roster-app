@@ -71,28 +71,24 @@ distinction §4 exists to sharpen.
 
 ### Plans, and the archive
 
-Plans describe how something was built. Once it is built the contract above outranks the plan — but
-in this repo **the plans are cited from code**, by name and by phase number, so a plan that is done
-leaves a stub under each cited heading when it moves:
+Plans describe how something was built. Once it is built the contract above outranks the plan, but
+**code cites these by name and by phase number**, so each stays where it is:
 
 | Plan | State | Why it stays where it is |
 |---|---|---|
 | `SECURITY_RELEASE_PLAN.md` | **Live** (C5 an open owner decision; C6 proposed; C2 and D deferred; F declined; Track E undecided) | The canonical track-status table, and ONLY the open work: what ships moves to `AUTH_AND_SESSIONS.md`. The admin reset is INTERIM — superseded in design by C6. **C5's second route is an OPEN owner decision** and must not be actioned as though it were settled. Absorbed `AUTH_PLAN.md`, `PASSWORD_DESIGN.md` and `CREDENTIAL_LIFECYCLE.md` (26 Nov 2026; the shipped design went to `AUTH_AND_SESSIONS.md`) |
 | `OTHER_DAYS.md` | Shipped | Code comments cite "OTHER_DAYS.md decision N" |
-| `LATENCY.md` | **CLOSED 19 Sep 2026 — one confirming read left (the December App Speed card); the readings are in git.** The wall is the `accounts:lookup` round trip. The fast path built against it rarely fired, and was retired on 26 Sep 2026 and replaced by the own-roster copy (`CALENDAR_DATA.md` 17); Phase 2 closed on its own rule; Phase 3 measured and declined; Phase 4's trigger unfired. The App Speed card that carried its instruments was trimmed on 25 Oct 2026 | A stub: the verdict and the headings code cites; the readings, the decision rules and THE CLOSING READ are in git, at the commit it names |
+| `LATENCY.md` | **CLOSED 19 Sep 2026 — one confirming read left** (the December App Speed card) | A stub: the verdict, and the headings code cites; the readings are in git, at the commit it names |
 | `BRASS_PLAN.md` | **Gated on owner answers** | The Part 2 payslip questions decide the design; nothing ships before them |
 | `DECISIONS.md` | Historical | **The closed decisions.** Features declined, and choices recorded so they are not re-argued — each in a few lines; the full arguments as of 1 Dec 2026 are in git (`git show 7823f9953:docs/archive/DECISIONS.md`) |
 | `A11Y_BASELINE.md` | Live baseline | The axe triage the gate is measured against |
 | `PHONE_RELEASE_CHECKLIST.md` | Release pass | The iPhone and Android checks no test here can run — run by hand, on real phones: a tab, the installed app, Samsung Internet, the largest text |
 
-**`docs/archive/` holds only what a live reader still needs, and is never the authority** (its `README.md`
-names each file and its reader): a paused or archived feature's reference. A
-finished story is DELETED, not archived: git keeps it, and a live document names the commit when it cites
-one (`git show <sha>:path`). A cited heading that goes leaves a one-line stub, so every pointer still lands. If a
-plan genuinely dies, move each decision in it that still binds to `DECISIONS.md` or the area rule file it
-binds, then delete it, naming the last commit that held it. Deleted that way: `ROADMAP_HISTORY.md` (25 Nov 2026,
-`git show 28b217d0:docs/ROADMAP_HISTORY.md`), `LINKS_DEC2026_PLAN.md` and `AL_UPLOADER_PLAN.md` (gone 26 Nov 2026,
-`git show 16386f9b:docs/<name>`), `LINK_DESIGNER_MOVE_PLAN.md` (23 Dec 2026, `git show 986bbe36d:docs/LINK_DESIGNER_MOVE_PLAN.md`), `SATIN_ONLY_PLAN.md` (23 Dec 2026, `git show 9cb51ba7c:docs/SATIN_ONLY_PLAN.md`).
+**A finished story is DELETED, not archived**: git keeps it, and a live document that cites one names the commit
+(`git show <sha>:path`). `docs/archive/README.md` lists every document deleted this way and where to read it; the folder
+holds nothing else, and is never the authority. If a plan dies, first move each decision in it that still binds to
+`DECISIONS.md` or the area's rule file; then delete it and add its row there. A cited heading that goes leaves a one-line stub, so
+every pointer still lands.
 
 ---
 

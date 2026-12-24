@@ -11,8 +11,8 @@
  */
 
 import { CONFIG, teamMembers } from './roster-data.js';
-import { MONTH_ABB, formatISO, isSunday } from './date-format.js';
-import { addDays, isRestGap, fmtPeriodDate, fmtPeriodRange } from './admin-period-dates.js';
+import { formatISO } from './date-format.js';
+import { isRestGap } from './admin-period-dates.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
 import { askBeforeSignOut, askBeforeLeavingByDrawer, signOutAndLeave, warnOnUnload, keepDraftWhenHidden, onReturnToPage, leaveAfterAsking, DISCARD_QUESTION } from './page-session.js';
 import { startPage } from './page-start.js';
@@ -28,7 +28,7 @@ import { syncWeekAfterOwnWrite } from './admin-own-write.js';
 import { weekStepTarget, linkableDate, sameWeek } from './admin-shift-rules.js';
 import { initLeaveYearPanel } from './admin-leave-year.js';
 import { setLeaveYear } from './admin-leave-year-save.js';
-import { initALSection, triggerConfirmedALSave } from './admin-al.js';
+import { initALSection } from './admin-al.js';
 import { createConfirmBar } from './admin-confirm-bar.js';
 import { initSickSection } from './admin-sick.js';
 import { initSelectSheets } from './select-sheet.js';
@@ -42,7 +42,6 @@ import { refusePrintKey } from './print-notice.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { CARD_TIPS } from './admin-tips.js';
-import { mergeBookedPeriods } from './override-utils.js';
 import { consumesEntitlement, costsWithoutSpareCap, winningEntriesOfType } from './al-entitlement.js';
 import { christmasLeaveByYear, christmasLeaveDates } from './christmas-leave.js';
 import { createWeekSave } from './admin-week-save-flow.js';
@@ -541,12 +540,10 @@ export function init() {
         saveAnywayBtn: /** @type {HTMLButtonElement} */ (document.getElementById('alConfirmSaveBtn')),
         cancelBtn:     /** @type {HTMLElement} */ (document.getElementById('alConfirmCancelBtn')),
         activeElement: () => document.activeElement, body: document.body,
-        // Keyed on the ASKER, not on a resume being handed: a delete hands one too.
-        fallbackOpener: ({ owner }) => document.getElementById({ week: 'saveBtn', al: 'alSaveBtn', sick: 'sickSaveBtn', saved: 'listFeedback' }[owner]),
+        fallbackOpener: (owner) => document.getElementById({ week: 'saveBtn', al: 'alSaveBtn', sick: 'sickSaveBtn', saved: 'listFeedback' }[owner]),
         beforeShow:    holdLine,   // an earlier success line's fade must not take the question down
         isSaveInFlight, onBusy: showError,
         saveBatch:     executeSave,
-        resumeDefault: triggerConfirmedALSave,
         // Staged rows govern Save: the bar is the AL card's too.
         afterCancel:   () => { saveBtn.textContent = 'Save changes'; updateSaveBtn(); },
         // Escape is Cancel, unless a dialog, drawer or sheet above the bar owns it, or the unsaved banner does.
@@ -557,22 +554,9 @@ export function init() {
         receipt:       () => document.getElementById('formFeedback'),
     });
 
-    /**
-     * Ask the over-allowance question — the form the range cards are handed.
-     * @param {string} msg @param {string} sub
-     * @param {any[]|null} pendingSave the week grid's batch, or null for a range card
-     * @param {any[]} [pendingDelete] @param {(() => void)|null} [resume] what "Save anyway" runs for a range card
-     * @param {'week'|'al'|'sick'|'saved'} [owner] the card asking
-     * @param {(() => ({ headline: string, detail: string }|null))|null} [recheck] the asker's check, run again on new
-     *   figures
-     */
-    function showALConfirm(msg, sub, pendingSave, pendingDelete = [], resume = null, owner, recheck = null) {
-        _confirmBar.show({ msg, sub, batch: pendingSave ? { toSave: pendingSave, toDelete: pendingDelete } : null, resume, owner, recheck });
-    }
-    /** That form for one card. @param {'sick'|'saved'} owner
-     *  @returns {(m: string, sub: string, p: any[]|null, d?: any[], r?: (() => void)|null, rc?: (() => ({ headline:
-     *    string, detail: string }|null))|null) => void} */
-    const askAs = (owner) => (m, sub, p, d, r, rc) => showALConfirm(m, sub, p, d, r, owner, rc);
+    /** The over-allowance bar as one card asks it (admin-confirm-bar.js → `show`). @param {'al'|'sick'|'saved'} owner
+     *  @returns {(q: { msg: string, sub: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void} */
+    const askAs = (owner) => (q) => _confirmBar.show({ ...q, owner });
     /** A range card's success is the bottom toast ONLY (owner decision): Change a Shift's line would replace its
      *  receipt, and its fade take the week's question down. */
     const rangeSuccess = (/** @type {string} */ m) => showToast('✓ ' + m);
@@ -596,7 +580,7 @@ export function init() {
         updateALBanner, updateALBookedBox, refreshLeaveViews,
         // ONLY the AL picker: the Absence card has no per-year figure.
         setALPickerYear: (/** @type {number} */ y) => { alPickerViewYear = y; },
-        getCurrentUser: () => currentUser, showALConfirm, hideALConfirm: () => hideALConfirm('al'), showInChangeAShift,
+        getCurrentUser: () => currentUser, showALConfirm: askAs('al'), hideALConfirm: () => hideALConfirm('al'), showInChangeAShift,
         showSuccess: rangeSuccess, allowance: { state: allowanceFiguresState, whenReady: () => whenAllowanceFigures(), held: allowanceFiguresHeld },
     })?.updateAlPreview ?? null;
 
@@ -614,7 +598,7 @@ export function init() {
 
     const deletePeriodOverrides = createPeriodDelete({
         getOverrides: getAllOverrides, members: teamMembers, isRestGap, isRead: hasOverrideAuthorityFor,
-        showConfirm: showALConfirm,
+        showConfirm: (q) => _confirmBar.show(q),
         sessionReady, signedIn: () => !!auth.currentUser,
         commit: (shown) => withSlowSaveNotice(writeWithClaimRetry(() => deleteIfUnchanged(shown)), { held: false }),
         removeFromCache,
@@ -630,15 +614,8 @@ export function init() {
         getEntries: (memberName, type) => winningEntriesOfType(getAllOverrides(), memberName, type),
         hasAuthority: hasOverrideAuthorityFor,
         memberFor:    name => teamMembers.find(m => m.name === name),
-        isSunday,
-        mergePeriods: mergeBookedPeriods,
-        isRestGap,
-        addDays,
-        monthAbb:     MONTH_ABB,
         // `consumesEntitlement` reads `replacedType` off it: without it a swapped-in working day reads as a rest day.
         memberDateMap: buildMemberDateMap,
-        fmtDate:      fmtPeriodDate,
-        fmtRange:     fmtPeriodRange,
         onDelete:     deletePeriodOverrides,
         onRendered:   boxId => _landing.settle(boxId),
     });
@@ -647,11 +624,8 @@ export function init() {
     const _linked = new URLSearchParams(location.search);
     for (const [q, box] of [['alYear', 'alBookedBox'], ['absenceYear', 'sickBookedBox']]) { if (/^\d{4}$/.test(_linked.get(q) ?? '')) _bookedPeriods.pin(box, String(_linked.get(q))); }
 
-    /** @param {Parameters<ReturnType<typeof createBookedPeriods>['render']>[0]} cfg */
-    function _renderBookedPeriods(cfg) { _bookedPeriods.render(cfg); }
-
     function updateSickBookedBox() {
-        _renderBookedPeriods({
+        _bookedPeriods.render({
             type:       'sick',
             memberName: sickMember.value,
             boxId:      'sickBookedBox',
@@ -707,7 +681,7 @@ export function init() {
 
     function updateALBookedBox() {
         const alFrom = /** @type {HTMLInputElement|null} */ (document.getElementById('alFrom'));
-        _renderBookedPeriods({
+        _bookedPeriods.render({
             type:       'annual_leave',
             memberName: alMember.value,
             boxId:      'alBookedBox',

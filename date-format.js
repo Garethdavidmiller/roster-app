@@ -76,12 +76,12 @@ function instant(at) {
 }
 
 /**
- * "14:23" in the device's own zone. `hourCycle: 'h23'` explicitly: `'h24'` renders midnight as "24:00" and a locale
- * fallback can reach 12-hour.
+ * "14:23" in the device's own zone, midnight as "00:00". Put together by hand, not by `toLocaleTimeString`: every page
+ * stamps its print header as it starts, and the first locale formatter a page builds is slow on a phone.
  * @param {Date} d
  */
 export const formatClock = d => (usable(d)
-    ? d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
     : NO_DATE);
 
 /**
@@ -140,6 +140,14 @@ export function parseISODate(dateStr) {
  */
 export function isSunday(dateStr) {
     return parseISODate(dateStr).getDay() === 0;
+}
+
+/** The Sunday that starts a day's Sunday-to-Saturday week: the roster's own week, wherever one is drawn.
+ *  @param {string} dateStr  YYYY-MM-DD @returns {string} */
+export function sundayOf(dateStr) {
+    const d = parseISODate(dateStr);
+    d.setDate(d.getDate() - d.getDay());
+    return formatISO(d);
 }
 
 /** By calendar day only. @param {Date} date1 @param {Date} date2 */

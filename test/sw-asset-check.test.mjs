@@ -50,7 +50,7 @@ function swArray(/** @type {string} */ sw, /** @type {string} */ name) {
         .replace(/\.\.\.APP_FILES,/, modules.map(f => `'${f}',`).join('\n'));
 }
 
-test('every root JS module is in BOTH the SW network-first list and a precache list', () => {
+test('every root JS module is both served from the version cache and precached', () => {
     const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
 
     // All root .js files except the SW itself, dev config files, and test files.
@@ -60,11 +60,9 @@ test('every root JS module is in BOTH the SW network-first list and a precache l
     );
 
     // Extract a named array-literal's contents from the SW source so we can check
-    // membership of each list SEPARATELY. The old check only required a module to
-    // appear *somewhere* in the file, so a module that was network-first but never
-    // precached (or vice-versa) passed silently — exactly the half-listed-module gap.
+    // membership of each list SEPARATELY: a module in one and not the other must fail.
     const arrayOf = (name) => swArray(sw, name);
-    const networkFirst = arrayOf('MANAGED_FILES');
+    const managed = arrayOf('MANAGED_FILES');
     // A module is "precached" if it is in CORE_ASSETS (core app) or SUPPLEMENTARY_ASSETS
     // (the guides, cached individually). Both are required to be offline-available.
     const precache     = arrayOf('CORE_ASSETS') + arrayOf('SUPPLEMENTARY_ASSETS');
@@ -73,12 +71,12 @@ test('every root JS module is in BOTH the SW network-first list and a precache l
         list.includes(`'${f}'`)   || list.includes(`"${f}"`) ||
         list.includes(`'./${f}'`) || list.includes(`"./${f}"`);
 
-    const missingNetworkFirst = rootModules.filter(f => !inList(networkFirst, f));
+    const missingManaged  = rootModules.filter(f => !inList(managed, f));
     const missingPrecache     = rootModules.filter(f => !inList(precache, f));
 
     assert.deepEqual(
-        missingNetworkFirst, [],
-        `Root JS modules missing from MANAGED_FILES:\n  ${missingNetworkFirst.join('\n  ')}`
+        missingManaged, [],
+        `Root JS modules missing from MANAGED_FILES:\n  ${missingManaged.join('\n  ')}`
     );
     assert.deepEqual(
         missingPrecache, [],
@@ -111,7 +109,7 @@ test('every root .html and .css file is precached (offline availability, non-JS 
     assert.deepEqual(missing, [], `Root HTML/CSS files not in a SW precache list (would lose offline availability):\n  ${missing.join('\n  ')}`);
 });
 
-test('purify.es.mjs is network-first AND precached (the .mjs runtime asset the .js/.css tests miss)', () => {
+test('purify.es.mjs is served from the version cache AND precached (the .mjs runtime asset the .js/.css tests miss)', () => {
     // DOMPurify is vendored as purify.es.mjs — a .mjs, so the JS-module test (filters .endsWith('.js'))
     // and the HTML/CSS test both skip it, and the ghost-entry test only checks listed→exists (not the
     // reverse). So dropping it from a SW list would pass CI while breaking offline Huddle-DOCX
@@ -206,96 +204,20 @@ test('SAFE_NOTIFICATION_PAGES matches the documented deep links ENTRY FOR ENTRY'
         'SAFE_NOTIFICATION_PAGES and the documented deep links differ — allow only what the document explains');
 });
 
-test('the push notification names the BADGE asset, the ICON asset, and re-bases both onto SW scope', () => {
-    // THE ONE APP SURFACE NOBODY CAN SEE FROM A TEST, AND THE ONE WITH NO GUARD ON IT.
-    //
-    // `.claude/rules/notifications.md` states two rules about `showNotification`'s image options, in
-    // bold, with the reason beside each — and until this test nothing enforced either. Both fail the
-    // same way: the push is delivered, the tap works, every suite stays green, and the notification
-    // is simply WRONG on the phone. There is no console to read and no page to screenshot, because
-    // the surface is drawn by the OS.
-    //
-    //   1 · THE BADGE MUST NOT BE THE APP ICON. Android masks the badge to a single colour in the
-    //       status bar, so feeding it the full-colour `icon-192.png` produces a muddy blob. The rule
-    //       reads "Never use icon-192.png as the badge"; `icon-badge.png` is the white-on-transparent
-    //       silhouette that exists for it. The obvious "tidy-up" — one constant for both, since they
-    //       are both the app's icon — is exactly the edit this refuses.
-    //
-    //   2 · BOTH MUST RESOLVE AGAINST `registration.scope`, NOT THE BARE ORIGIN. On the GitHub Pages
-    //       install the app is served from `/roster-app/`, and the bare origin is a DIFFERENT, empty
-    //       site that 404s. A root-relative `/icon-192.png` therefore resolves to nothing for a
-    //       device subscribed on the mirror, and iOS
-    //       falls back to a generic globe glyph in the Notification Centre. `scope` ends in '/'.
-    //
-    // WHAT THIS DOES NOT PROVE: that `icon-badge.png` is actually monochrome. Asserting that needs a
-    // PNG decoder for one fact, which is the trade `pageCount` in print-visual.spec.js already
-    // refuses. It proves the badge is a SEPARATE, PRECACHED asset from the app icon — which is the
-    // documented failure, stated exactly.
+test('a notification\'s two pictures are warmed, and the badge is not the app icon under another name', () => {
+    // WHICH picture is used for what, and from where, is sw-notification-tap.test.mjs, which runs the push. Here: both
+    // are on the device already (a notice arrives when the app is not open), and Android, which masks the badge to one
+    // colour, is not handed the full-colour icon. That the badge is monochrome is not checked: it needs a PNG decoder.
     const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
-
-    // Comments FIRST. Both options are documented in-place with comments that themselves mention
-    // `icon-192.png` (the badge's comment says what it must NOT be), so a scan of the raw source
-    // reads the counter-example as the value and passes on code that is wrong.
-    const code = sw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
-    const at = code.indexOf('showNotification(');
-    assert.ok(at !== -1, 'showNotification( not found in service-worker.js — re-point this guard rather than deleting it');
-    const opts = code.slice(at, at + 600);
-
-    // Guard the guard: prove the window is the options object and not 600 characters of something
-    // else, or every assertion below passes by finding nothing.
-    assert.ok(/body:/.test(opts) && /tag/.test(opts),
-        'the showNotification window does not look like the options object — the guard has slipped');
-
-    const valueOf = (key) => opts.match(new RegExp(`${key}:\\s*\`([^\`]*)\``))?.[1];
-    const icon  = valueOf('icon');
-    const badge = valueOf('badge');
-    assert.ok(icon,  'no `icon:` template literal in the showNotification options');
-    assert.ok(badge, 'no `badge:` template literal in the showNotification options');
-
-    assert.ok(badge.includes('icon-v2-badge.png'),
-        `the notification badge must be icon-v2-badge.png, got '${badge}'. Android masks the badge to one `
-        + 'colour in the status bar; the full-colour app icon becomes a muddy blob (notifications.md).');
-    assert.ok(!/icon-(v2-)?192/.test(badge),
-        'the badge is the APP ICON. notifications.md: "Never use icon-v2-192.png as the badge" — it is '
-        + 'masked to a single colour by Android and renders as a blob. Use icon-v2-badge.png.');
-    assert.ok(icon.includes('icon-v2-192.png'),
-        `the notification icon must be the app icon icon-v2-192.png, got '${icon}'`);
-
-    for (const [name, v] of [['icon', icon], ['badge', badge]]) {
-        assert.ok(v.startsWith('${self.registration.scope}'),
-            `notification ${name} is '${v}' — it must resolve against self.registration.scope, not the `
-            + 'bare origin. On the /roster-app/ GitHub Pages install the bare origin is a different, '
-            + 'empty site, so a root-relative path 404s for every member on the mirror.');
-    }
-
-    // Both must be PRECACHED, or the mirror and an offline device fetch them over a network that may
-    // not be there — and a notification arrives at precisely the moment the app is NOT open.
-    //
-    // The corpus is DERIVED from the warm-up calls rather than from a list of array names typed here.
-    // Naming them is how this check goes quietly blind: the icons are in ICON_ASSETS, not CORE_ASSETS
-    // (this test asserted the wrong pair on its first run and failed, which is the only reason that is
-    // written down rather than shipped), and an array dropping OUT of the warm-up is exactly the
-    // regression worth catching — a hardcoded name would keep reading a list nothing precaches.
-    const arrayOf = (n) => swArray(sw, n);
-    // To the CALLBACK ARROW, not to the first comma: one warm-up call passes a spread of two arrays
-    // (`[...FONT_ASSETS, ...ICON_ASSETS]`), and stopping at the first comma silently captured only
-    // the first of them — so the icons this test is ABOUT were the one pair it could not see.
+    // The lists are read off the warm-up's own calls, to the callback's arrow: an array that drops out of it is the
+    // regression to catch, and one call spreads two of them.
     const warmed = [...sw.matchAll(/fetchInBatches\(([\s\S]*?),\s*\w+\s*=>/g)]
         .flatMap(m => [...m[1].matchAll(/([A-Z_]+_ASSETS)/g)].map(x => x[1]));
-    assert.ok(warmed.length >= 2,
-        `only ${warmed.length} asset arrays found in the warm-up — the fetchInBatches scan has stopped matching`);
-    const precache = warmed.map(arrayOf).join('\n');
-    for (const f of ['icon-v2-192.png', 'icon-v2-badge.png']) {
-        assert.ok(precache.includes(`"./${f}"`) || precache.includes(`'./${f}'`),
-            `${f} is used by the push handler and must be precached — it is not in any array the `
-            + `post-activation warm-up fetches (${[...new Set(warmed)].join(', ')})`);
-    }
-
-    // And they must be two different files on disk. A badge that is a copy of the app icon satisfies
-    // every assertion above by NAME while producing the exact blob the rule exists to prevent.
-    const bytes = (f) => readFileSync(join(ROOT, f));
-    assert.ok(!bytes('icon-v2-badge.png').equals(bytes('icon-v2-192.png')),
-        'icon-v2-badge.png is byte-identical to icon-v2-192.png — the badge is the app icon under another name');
+    assert.ok(warmed.length >= 2, `only ${warmed.length} asset arrays found in the warm-up — the scan has stopped matching`);
+    const precache = warmed.map(n => swArray(sw, n)).join('\n');
+    for (const f of ['icon-v2-192.png', 'icon-v2-badge.png']) assert.ok(precache.includes(`"./${f}"`), `${f} is not warmed (${warmed.join(', ')})`);
+    const bytes = (/** @type {string} */ f) => readFileSync(join(ROOT, f));
+    assert.ok(!bytes('icon-v2-badge.png').equals(bytes('icon-v2-192.png')), 'the badge is the app icon under another name');
 });
 
 test('firestore.rules staffContact work-email domain matches CONFIG.WORK_EMAIL_DOMAIN', () => {

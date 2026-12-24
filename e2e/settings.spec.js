@@ -1370,13 +1370,13 @@ test('settings (signed in): a card whose wiring throws takes nothing else down w
 // Work Email card throwing stopped Password, Notifications, Pay data and Install from being wired at all, and
 // the summary — waiting for all of them — said "Checking…" for the life of the page.
 test('settings (signed in): a card that throws while it is set up says so, and every card after it still works', async ({ page }) => {
-    await page.route('**/settings-app.js', async route => {
+    await page.route('**/settings-email-card.js', async route => {
         const res = await route.fetch();
-        const anchor = '    function initContactCard() {\n';
+        const anchor = 'export function initEmailCard({ member, reportSetting, cardHandles }) {\n';
         const src = await res.text();
-        if (!src.includes(anchor)) throw new Error('settings-app.js: the initContactCard() anchor moved — update this test');
+        if (!src.includes(anchor)) throw new Error('settings-email-card.js: the initEmailCard() anchor moved — update this test');
         await route.fulfill({ response: res, contentType: 'text/javascript',
-            body: src.replace(anchor, `${anchor}        throw new Error('e2e: the Work Email card threw');\n`) });
+            body: src.replace(anchor, `${anchor}    throw new Error('e2e: the Work Email card threw');\n`) });
     });
     await openSettings(page, { configured: true, payKeys: 2, noPush: true });
     await expect(page.locator('#contactStatusChip')).toHaveText('Couldn’t check');

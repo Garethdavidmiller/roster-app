@@ -62,30 +62,21 @@ test('day detail: names the roster it was changed from, and opens at full size',
         .toBeGreaterThan(-1);
     await page.locator('.calendar-day:not(.other-month)').nth(idx).click();
 
-    // THE CHANGE IS A COLOURED PAIR (v22.69): the badges the member already reads in the grid,
-    // in the order it happened. Asserted by COLOUR CLASS, because the colour is the point — a
-    // spare week is a different KIND of week, not a different time, and that is what the pair
-    // makes visible at a glance.
-    // IN SATIN (the Calendar's only design since 2.11) the pair is said once, not twice: the day's own card above it is
-    // the new shift, with a "Changed" chip, and the row under it is the roster's badge, struck through — so the arrow
-    // and the second badge are not drawn, and stay in the sentence a screen reader hears.
+    // The day's own card is the new shift, with a "Changed" chip; the row under it is the badge of what the roster
+    // gave, struck through. Asserted by COLOUR CLASS, because the colour is the point: a spare week is a different KIND
+    // of week, not a different time. The new shift is named again only in the sentence a screen reader hears.
     const change = page.locator('#dayDetailChange');
     await expect(change).toBeVisible();
     await expect(change.locator('.ddc-badge.badge-spare')).toBeVisible();
     expect(await change.locator('.ddc-badge.badge-spare > span:not([aria-hidden])').evaluate(el => getComputedStyle(el).textDecorationLine),
         'the roster\'s badge is struck through').toBe('line-through');
-    await expect(change.locator('.ddc-to'), 'the new shift is the card above, not a second badge').toBeHidden();
+    await expect(change.locator('.ddc-badge'), 'the new shift is the card above, not a second badge').toHaveCount(1);
     await expect(page.locator('#dayDetailShiftWords')).toContainText('Early');
     await expect(page.locator('#dayDetailContent')).toHaveAttribute('data-changed', '');
     await expect(page.locator('#dayDetailChangeSaid')).toHaveText(/Spare.*changed to Early/);
     // An Early shift says what it is in its name: no sentence under it (the Spare it replaced is the pair's).
     await expect(page.locator('#dayDetailKindNote')).toBeHidden();
-    // A TIMED pill shows its TIME, not its kind. Without that a time tweak — early to early —
-    // draws two identical pills either side of an arrow and reads as "nothing changed".
-    const pills = await change.locator('.ddc-badge').allTextContents();
-    expect(new Set(pills).size, `both pills read the same: ${pills.join(' / ')}`).toBe(pills.length);
-    // One sentence for a screen reader — the badges read individually would be three fragments of
-    // one fact, and the arrow is not a word. Visually hidden TEXT, not an aria-label: a label on a
+    // One sentence for a screen reader: read part by part the block is fragments of one fact. Visually hidden TEXT, not an aria-label: a label on a
     // plain <div> names nothing, so a screen reader may skip it and read the fragments (17 Nov 2026).
     // Asserted on the accessibility tree itself, which is what a screen reader is given.
     await expect(change.locator('#dayDetailChangeSaid')).toHaveText(/^Base roster Spare day, changed to /);
@@ -170,11 +161,8 @@ test('day detail: the "Changed from the base roster" caption clears 4.5:1 on the
     expect(ratio, `the caption measured ${ratio.toFixed(2)}:1 on its glass`).toBeGreaterThanOrEqual(4.5);
 });
 
-// A change WITHIN one shift kind — a time tweak, and probably the commonest change there is. The
-// badge carries the kind, so both sides classify as Early and the pair drew `☀️ EARLY → ☀️ EARLY`:
-// two identical pills either side of an arrow, reading as "nothing changed" directly under a
-// headline saying it did. Found by looking at the render, not by reasoning about it. A timed pill
-// shows its TIME; the kind is still carried by the colour, the emoji and the accessible label.
+// A change WITHIN one shift kind — a time tweak, probably the commonest change there is. The rostered badge shows its
+// TIME, because "Early" struck through under an Early card would read as nothing changed.
 // THE TWO DAY-DETAIL TESTS BELOW SEED 2026 AND OPEN ON TODAY'S MONTH (test audit, 7 Nov 2026), so
 // from 1 Jan 2027 they found no changed day in view and failed — measured with the whole suite's
 // clock pinned to 4 Jan 2027. Neither is about the date, so both pin a 2026 one.
@@ -203,11 +191,10 @@ test('day detail: a same-KIND change still reads as a change', async ({ page }) 
         .toBeGreaterThan(-1);
     await page.locator('.calendar-day:not(.other-month)').nth(idx).click();
 
-    const pills = await page.locator('#dayDetailChangePair .ddc-badge').allTextContents();
-    expect(pills.length).toBe(2);
-    expect(new Set(pills).size,
-        `both pills read "${pills[0]}" — a time change is invisible, and the pair says nothing `
-        + 'changed under a headline that says it did').toBe(2);
+    await expect(page.locator('#dayDetailShiftTime')).toHaveText('06:30-15:00');
+    const was = (await page.locator('#dayDetailChangePair .ddc-badge').textContent()) ?? '';
+    expect(was, 'the badge says only the kind, so a time change is invisible under a card of the same kind').toMatch(/\d\d:\d\d-\d\d:\d\d/);
+    expect(was).not.toContain('06:30-15:00');
 });
 
 // ── THE PANEL'S GEOMETRY AND ITS MARKER VOCABULARY (v22.70) ──────────────────────────────────────
@@ -361,7 +348,7 @@ test('day detail: a Christmas day a record changed from its Christmas leave says
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     await page.locator('.calendar-day:not(.other-month)').nth(24).click();
     await expect(page.locator('#dayDetailDate')).toHaveText(/25 December 2026/);
-    await expect(page.locator('#dayDetailChangePair .ddc-badge').first(), 'premise: the pair starts at the leave').toContainText('AL');
+    await expect(page.locator('#dayDetailChangePair .ddc-badge').first(), 'premise: the badge is the leave').toContainText('AL');
     await expect(page.locator('#dayDetailChangeFrom')).toHaveText('Changed from Christmas leave');
     await expect(page.locator('#dayDetailChangeSaid')).toHaveText(/^Changed from Christmas leave to /);
 });

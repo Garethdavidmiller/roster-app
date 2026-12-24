@@ -153,10 +153,12 @@ const isBrowserChord = (e) => e.ctrlKey || e.metaKey || e.altKey;
 const isInField = (target) => target.tagName === 'SELECT' || target.tagName === 'INPUT';
 
 /** Is ANYTHING open over the page? Focus sits on a button there, so `isInField` doesn't help, and arrows/t would change
- *  (and PERSIST) the month behind it. The Huddle viewer and the drawer are NOT .lb-overlay lightboxes. */
+ *  (and PERSIST) the month behind it. The Huddle viewer, the drawer and the set-password step (password-force.js) are
+ *  NOT .lb-overlay lightboxes. */
 const isPageCovered = () => !!document.querySelector('.lb-overlay.visible')
   || !!document.getElementById('huddleViewer')?.classList.contains('visible')
-  || !!document.querySelector('.nav-panel.open');
+  || !!document.querySelector('.nav-panel.open')
+  || !!document.querySelector('#pwForceOverlay.visible');
 
 /** @param {KeyboardEvent} e */
 const isTodayKey = (e) => e.key === 't' || e.key === 'T';

@@ -15,7 +15,7 @@
          headers). Rationale in robots.txt; enforced by sw-asset-check.test.mjs. -->
     <meta name="robots" content="noindex, nofollow">
     <title>Calendar — Marylebone Roster</title>
-    
+
     <!-- PWA Meta Tags -->
     <meta name="description" content="Marylebone station shift roster calendar for Chiltern Railways staff">
     <meta name="theme-color" content="#001e3c">
@@ -23,41 +23,25 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="MYB Roster">
     <link rel="manifest" href="manifest.json">
-    
     <!-- Apple Touch Icons for iOS -->
     <link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png">
     <link rel="apple-touch-icon" sizes="167x167" href="icon-v2-167.png">
     <link rel="apple-touch-icon" sizes="152x152" href="icon-v2-152.png">
     <link rel="apple-touch-icon" sizes="120x120" href="icon-v2-120.png">
-    
     <!-- Favicon -->
     <link rel="icon" type="image/png" sizes="192x192" href="icon-v2-192.png">
     <link rel="icon" type="image/png" sizes="512x512" href="icon-v2-512.png">
 
-    <!-- Warm the Firebase connections early: the SDK loads from gstatic, data from
-         firestore.googleapis.com. preconnect overlaps DNS/TLS with HTML parsing so the
-         (deferred) Firebase load starts from an already-open connection. -->
+    <!-- Warm the Firebase connections while the HTML is parsed: the SDK (gstatic), the data (firestore), and the sign-in
+         a returning member's session is restored with (identitytoolkit, securetoken). -->
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-    <!-- Firebase Auth endpoints — overlap TLS with HTML parse so the first token restore (a returning
-         member's saved session) or a sign-in from the card isn't a cold connection. (The Calendar no
-         longer signs visitors in anonymously: calendar-app.js → "THE CALENDAR ACCESS BOOTSTRAP".) -->
     <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
 
-    <!--
-      Module preload (v15.96 calendar load-speed pass — mirrors paycalc's v14.94 fix).
-      calendar-app.js pulls a large static graph — the list below, which npm run generate:copies
-      writes from the real one, so no count is written here to go stale — several levels deep to
-      firebase-client → the gstatic Firebase SDK. Module scripts are deferred and block
-      DOMContentLoaded ("ready"), and without these hints the browser discovers modules in
-      a WATERFALL (parse a file, THEN fetch its imports) — so the heavy cross-origin SDK
-      doesn't start downloading until the chain reaches firebase-client. Declaring the graph
-      here lets every module (and the SDK) fetch in parallel from first HTML parse, collapsing
-      the waterfall. modulepreload only fetches/compiles — execution order is unchanged, so
-      this is purely a speed-up with no behaviour change. GENERATED from the real transitive graph
-      and the pinned Firebase version (scripts/generate-copies.mjs) — never edit it by hand.
-    -->
+    <!-- Module preload: module scripts are deferred, and without these hints the browser finds them in a WATERFALL (parse a
+         file, then fetch its imports), so the Firebase SDK, the largest and the furthest away, would start last. This
+         changes when a file is fetched, never the order it runs in. -->
     <!-- GENERATED module preloads: npm run generate:copies writes every line down to the END marker, from firebase-client.js and this page's imports. Never edit them by hand. -->
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js" crossorigin>
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js" crossorigin>
@@ -197,10 +181,8 @@
     <link rel="modulepreload" href="./write-gate.js">
     <!-- END GENERATED module preloads -->
 
-    <!-- Splash watchdog: a CLASSIC (non-module) script, independent of the ES-module graph, so it
-         still runs when that graph fails to load — the only case that leaves the launch splash up
-         forever (the splash is otherwise removed only by calendar-app.js). Gives a stuck launch a
-         recovery path. defer = runs after parse, doesn't block the modulepreloads. -->
+    <!-- Splash watchdog: a CLASSIC (non-module) script, so it still runs when the module graph fails to load, the one case
+         that leaves the launch splash up for ever. -->
     <script defer src="./splash-watchdog.js"></script>
 
     <!-- Preload the self-hosted Inter typeface so it's ready before first paint (crossorigin is required even same-origin for fonts) -->
@@ -226,24 +208,20 @@
 
 </head>
 <body spellcheck="false" data-app-page="calendar" class="roster-page">
-    <!-- A SKIP LINK TO THE MENU (owner, 16 Dec 2026; the Calendar drawing audit). Beside the rail on a computer the month
-         comes first in the Tab order and the menu last, about 30 stops on — content first, kept — so this first stop goes
-         straight to it. Shown only while it has focus, and only beside the rail (index-loading.css); on a phone the menu
-         is the ☰, the first stop already. The body's first element, before every link: so it is the first stop, and so a
-         checker knows it for a skip link (axe's `region` exempts one that comes before the page's first link). -->
+    <!-- A SKIP LINK TO THE MENU (owner): beside the rail on a computer the month comes first in the Tab order and the menu
+         about 30 stops later, so this first stop goes straight to it. Shown only while it has focus, and only beside the
+         rail (index-loading.css). The body's first element, before every link, so a checker knows it for a skip link
+         (axe's `region` exempts one that comes first). -->
     <a class="skip-link" href="#navPanel">Skip to the menu</a>
     <!-- iOS splash screen — shown immediately, removed a frame after the first render -->
     <div id="splash" role="presentation" aria-hidden="true">
         <img id="splash-icon" src="icon-v2-192.png" alt="" loading="eager">
         <div id="splash-title"><span class="splash-w1">Marylebone</span> <span class="splash-w2">Roster</span></div>
-        <!-- Indeterminate loading bar: signals "working" vs a genuine hang while the module graph
-             loads. If the app is truly stuck, splash-watchdog.js still shows the recovery panel at 20s. -->
+        <!-- An indeterminate bar: "working", not hung. If the app is stuck, splash-watchdog.js shows its panel. -->
         <div id="splash-bar" aria-hidden="true"><span></span></div>
     </div>
 
-    <!-- Screen reader announcements — visually hidden, updated on month change.
-         aria-live="polite" announces after the user finishes their current action.
-         No focus movement needed, so no layout side effects on mobile. -->
+    <!-- Screen reader announcements, polite: the month changing, and what a prompt answered. No focus moves. -->
     <div id="ariaAnnouncer" aria-live="polite" aria-atomic="true" class="visually-hidden"></div>
 
     <!-- Icon lightbox / about panel — shown when the header icon is tapped.
@@ -260,17 +238,15 @@
                 <div class="lightbox-tips-title">Tips</div>
                 <div class="lightbox-tip touch-only"><span>Swipe left / right to change month</span></div>
                 <div class="lightbox-tip"><span>Select the month to jump to another</span></div>
-                <!-- ← → change the month only while no day has focus: inside the grid they move between days, and
-                     PgUp/PgDn change the month (calendar-keyboard.js). One row, so About still fits a short
-                     laptop window (e2e/pages.spec.js, 1280×593). -->
+                <!-- ← → change the month only while no day has focus: inside the grid they move between days, and PgUp/PgDn change the
+                     month (calendar-keyboard.js). One row, so About still fits a short laptop window (e2e/pages.spec.js). -->
                 <div class="lightbox-tip keyboard-only"><span>Change month (in the grid: PgUp PgDn)</span><span class="lightbox-tip-key">← →</span></div>
                 <div class="lightbox-tip keyboard-only"><span>Go to today</span><span class="lightbox-tip-key">T</span></div>
                 <div class="lightbox-tip keyboard-only"><span>Print</span><span class="lightbox-tip-key">P</span></div>
             </div>
             <div class="lightbox-tips" id="teamViewTips" hidden>
                 <div class="lightbox-tips-title">Tips</div>
-                <!-- ONE COPY OF THE TEAM VIEW TIPS: they are the ? panel's
-                     (calendar-tips.js, in the shared Tips panel). Kept here as well, the two copies drifted apart. -->
+                <!-- Team View's tips are its ? panel's alone (calendar-tips.js). -->
                 <div class="lightbox-tip"><span>Select <strong>?</strong> beside the grade tabs for Team Week View’s tips and colour key</span></div>
             </div>
             <div class="lightbox-print-wrap">
@@ -282,10 +258,8 @@
         </div>
     </div>
 
-    <!-- A notice's photo, WHOLE (owner, 4 Dec 2026; notice-photo-viewer.js): a tap on a `.notice-photo-open` fills
-         this with that photo, its words for a screen reader and its credit, and opens it OVER the notice; closing it
-         goes back to the notice. The standard ground and ✕ (createLightbox), a 16px margin and the photo's own corners,
-         as the app's other panels: it is the same picture, lifted out. -->
+    <!-- A notice's photo, WHOLE (owner; notice-photo-viewer.js): a tap on a `.notice-photo-open` opens it OVER the notice,
+         with its words for a screen reader and its credit; closing it goes back to the notice. -->
     <div id="photoViewerLb" class="lb-overlay photo-viewer" role="dialog" aria-label="Photo" aria-modal="true">
         <div id="photoViewerContent" class="photo-viewer-content">
             <button id="photoViewerClose" class="lb-close" type="button" aria-label="Close">✕</button>
@@ -296,18 +270,16 @@
         </div>
     </div>
 
-    <!-- Annual Leave lightbox — opened by tapping the 🏖️ AL button. On a phone (600px and narrower) a BOTTOM
-         SHEET (owner, 29 Nov 2026), `lb-sheet` (shared.css), exactly as the day panel is. -->
+    <!-- The Annual Leave panel, opened by the bar's 🏖️ AL: a bottom sheet on a phone, as the day panel is. -->
     <div id="alLightbox" class="lb-overlay lb-sheet" role="dialog" aria-label="Annual Leave balance" aria-modal="true">
         <div id="alLightboxContent" class="lb-content">
         <button id="alLightboxClose" class="lb-close" type="button" aria-label="Close">✕</button>
         <button id="alLightboxGrab" class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"></button>
             <div class="al-lb-icon" aria-hidden="true">🏖️</div>
             <div class="al-lb-title">Annual Leave</div>
-            <!-- WHOSE LEAVE (v25.50, owner): the panel shows whichever member the Calendar has chosen, a
-                 colleague's as readily as the reader's own, so it names them — filled on every open. -->
+            <!-- WHOSE LEAVE: the panel shows whichever member the Calendar has chosen. -->
             <div class="al-lb-who" id="alLbWho" hidden></div>
-            <!-- The year is a control (v24.46, owner): late in the year the question is next year's leave. -->
+            <!-- The year is a control (owner): late in the year the question is next year's leave. -->
             <div class="al-lb-yearnav">
                 <button type="button" class="al-lb-yearbtn" id="alLbPrevYear" aria-label="Previous year">‹</button>
                 <div class="al-lb-year" id="alLbYear" aria-live="polite"></div>
@@ -331,21 +303,14 @@
                     <span class="al-lb-lbl" id="alLbLblEntitlement">Allowance</span>
                 </div>
             </div>
-            <!-- WHAT MAKES UP THE ENTITLEMENT, on a line of its own. It sat
-                 inside the quarter-width Allowance cell at 10px, where a pro-rated year with a Boxing Day
-                 lieu day ran to seven lines and stretched all four figures to match. A footnote here, it
-                 names the figure it explains (calendar-al-lightbox.js). -->
+            <!-- WHAT THE ALLOWANCE IS MADE OF, a footnote that names the figure it explains (calendar-al-lightbox.js). -->
             <p id="alLbBreakdown" class="al-lb-carry" hidden></p>
-            <!-- WHERE A YEAR'S FIGURES REACH ACROSS NEW YEAR. A January leave day may come out
-                 of the previous year's allowance (leave-year.js), so this year's Booked can include a
-                 day dated next year, and next year's figures leave out a day that is plainly on its
-                 calendar. Each says so in one line here, or the numbers look wrong. Absent otherwise. -->
+            <!-- WHERE A YEAR'S FIGURES REACH ACROSS NEW YEAR: a January leave day may come out of the previous year's allowance
+                 (leave-year.js), so Booked can include a day dated next year. Absent otherwise. -->
             <p id="alLbCarry" class="al-lb-carry" hidden></p>
-            <!-- CHRISTMAS LEAVE: the Christmas days this year shows as leave, listed so they are
-                 RECORDED and said to be not counted, because the figures above leave them out. -->
+            <!-- CHRISTMAS LEAVE: listed so it is RECORDED, and said not to count, because the figures above leave it out. -->
             <p id="alLbChristmas" class="al-lb-carry" hidden></p>
             <p id="alLbError" class="al-lb-error" hidden>Couldn’t load — check your connection</p>
-            <!-- Short labels so the pair shares a row at 320px — the day panel's "Leave dates" names the same list. -->
             <div class="al-lb-actions">
                 <a href="admin.html#book-annual-leave" class="al-lb-link sp-admin"><span class="sp-tile" aria-hidden="true">📝</span>Record leave</a>
                 <a href="admin.html#alBookedBox" class="al-lb-link" id="alLbViewLink" hidden><span class="sp-tile" aria-hidden="true">🏖️</span>Leave dates</a>
@@ -353,151 +318,81 @@
         </div>
     </div>
 
-    <!-- Day detail lightbox — click or tap ANY calendar cell, on any pointer type (v23.59; it was
-         touch-only before, and a desktop mouse had the one-line hover tooltip and nothing else).
-         Shows the date and roster week, what changed or that nothing did, what the date is, and
-         the route where there is one. The tooltip survives as the hover preview. -->
-    <!-- On a phone (600px and narrower) it is a BOTTOM SHEET (owner, 29 Nov 2026), `lb-sheet`; wider, it is
-         centred as every other lightbox is. shared.css → "BOTTOM SHEETS ON A PHONE". -->
+    <!-- The day panel: a click or tap on ANY calendar cell, on any pointer type. The date and roster week, the shift, what
+         changed or that nothing did, what the date is, and the route where there is one. On a phone (600px and narrower)
+         a BOTTOM SHEET (owner), `lb-sheet` (shared-overlays.css). -->
     <div id="dayDetailLightbox" class="lb-overlay lb-sheet" role="dialog" aria-label="Day details" aria-modal="true">
         <div id="dayDetailContent" class="lb-content">
             <button id="dayDetailClose" class="lb-close" type="button" aria-label="Close">✕</button>
             <!-- The sheet's grab handle, drawn only on the sheet: a POINTER control (a tap or a drag down closes
                  it), hidden from the keyboard and screen readers, for whom the ✕ is THE close (sheet-drag.js). -->
             <button id="dayDetailGrab" class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"></button>
-            <!-- ONE HEADING BLOCK, not two lines that happen to be adjacent. The panel's
-                 outer flex gap is the rhythm BETWEEN zones, so while the week was a sibling of the
-                 date it sat 9px from the date it belongs to and 8px from the shift it does not —
-                 equidistant, and it read as a floating third line rather than a caption. Wrapping
-                 makes one flex child = one zone, which is what the panel's own "zones" model
-                 already claimed, and leaves the tight 2px pairing to this box. -->
+            <!-- ONE HEADING BLOCK: one flex child is one zone, so the week sits with its date, not midway to the shift. -->
             <div class="day-detail-head">
                 <div class="day-detail-date" id="dayDetailDate"></div>
-                <!-- The roster week this date falls in. The month header carries "CEA Weeks 12–16",
-                     and on a phone that context is gone the moment this panel opens over it; one
-                     date resolves to exactly one week. Absent for a member on a fixed line, who has
-                     no rotating week to state — `weekContext` in calendar-renderer.js makes that
-                     call, from the same `weekPrefix` the header tests, so the two cannot disagree. -->
+                <!-- The roster week this date falls in. Absent for a member on a fixed line, who has no rotating week
+                     (`weekContext`, calendar-renderer.js). -->
                 <div class="day-detail-week" id="dayDetailWeek" hidden></div>
-                <!-- WHOSE DAY, as the leave panel names whose leave: the Calendar
-                     shows a colleague's days as readily as the reader's own, and on a phone the glass
-                     blurs the picker that says whose they are. Under the date and its week, so the
-                     week stays bound to the date; the dialog's name carries it too. Filled on every
-                     open from the cell (`detailWho`). -->
+                <!-- WHOSE DAY: often a colleague's, and on a phone the picker that says whose is behind the sheet. -->
                 <div class="day-detail-who" id="dayDetailWho" hidden></div>
             </div>
-            <!-- The shift, led by its OWN kind glyph (☀️ 🌙 🏠 🏖️ …) from `shiftBadgeParts` — the
-                 same emoji the tapped cell wears. The glyph is aria-hidden: the words beside it
-                 already say "Early shift", and a screen reader announcing the emoji's own name
-                 would read the kind twice. -->
+            <!-- The shift, led by the emoji the tapped cell wears; hidden from a screen reader, for whom the words beside it say
+                 the kind. -->
             <div class="day-detail-shift" id="dayDetailShift">
                 <span class="dds-glyph" id="dayDetailShiftGlyph" aria-hidden="true" hidden></span>
                 <span class="dds-words" id="dayDetailShiftWords"></span>
-                <!-- Its own span so the value stays atomic across a wrap: at 320px the line breaks,
-                     and a browser will break at the hyphen inside 07:00-16:00 given the chance. -->
+                <!-- Its own span, so a 320px wrap never breaks a time at its hyphen. -->
                 <span class="dds-time" id="dayDetailShiftTime" hidden></span>
             </div>
-            <!-- WHAT THE DAY'S KIND MEANS — one sentence for a Spare day, Rest Day
-                 Working or an Other day, whose name alone does not say it (`shiftExplanation`,
-                 calendar-renderer.js). The same quiet line as the ones below; absent on every other day. -->
+            <!-- WHAT THE DAY'S KIND MEANS: one sentence for a Spare day, Rest Day Working or an Other day, whose name alone does
+                 not say it (`shiftExplanation`, shift-words.js). -->
             <div class="day-detail-leaveyear" id="dayDetailKindNote" hidden></div>
-            <!-- WHICH YEAR'S ALLOWANCE — only on a January leave day moved back to the
-                 previous year's (leave-year.js). Directly under the shift because it qualifies it.
-                 Absent on every other day: its own year is the default, and needs no saying. -->
+            <!-- WHICH YEAR'S ALLOWANCE: only on a January leave day moved back to the previous year's (leave-year.js). -->
             <div class="day-detail-leaveyear" id="dayDetailLeaveYear" hidden></div>
-            <!-- CHRISTMAS LEAVE — why a Christmas day reads as leave that costs nothing, or
-                 why a worked Boxing Day adds a day in lieu. The same quiet line as the one above,
-                 because it qualifies the shift in the same way. Absent on every other day. -->
+            <!-- CHRISTMAS LEAVE: why a Christmas day is leave that costs nothing, or a worked Boxing Day adds a day. -->
             <div class="day-detail-leaveyear" id="dayDetailChristmas" hidden></div>
-            <!-- What the roster said before this day was changed, as the two SHIFT BADGES the
-                 member already reads in the grid. Directly under the shift because it qualifies it;
-                 above the day markers, which are about the DATE and not the turn. The badges are
-                 built in JS from `shiftBadgeParts` — colour and emoji come from the one authority,
-                 so the panel can never colour a shift differently from the cell that was tapped. -->
-            <!-- The eyebrow NAMES THE LEFT BADGE (v22.79, external review). It said only "Changed",
-                 which reads as "what this was immediately before" — and the left badge is the
-                 member's own pattern (`getBaseShift`), never the previous override. On a chained
-                 change (rest day → a shift somebody allocated → annual leave) that made the panel
-                 state a change which never happened, quietly and plausibly. Naming the roster is
-                 also the more useful fact. "The base roster" (owner, 30 Nov 2026): the words Admin's column uses for
-                 the same thing; "the usual roster" was reverted.
-                 ONE EXCEPTION, 25 AND 26 DECEMBER. There the left badge is the pattern
-                 itself, not the rest day `getBaseShift` makes both days — or, where a record that is
-                 not leave changed a day the member was due to work, the Christmas leave that record
-                 changed. calendar-al-lightbox.js then writes "Changed from Christmas leave" here,
-                 and in the spoken sentence; the renderer decides (`detailFromChristmas`). -->
-            <!-- ONE SENTENCE FOR A SCREEN READER, in visually hidden TEXT. Read part by
-                 part the block is "Changed from the base roster, Spare, Early, changed by…" — fragments of
-                 one fact, the arrow not a word — so the parts are aria-hidden and the sentence says
-                 it whole. It used to be an aria-label on this div, which a screen reader may ignore:
-                 a plain div has no role a label can name, and axe only marks that "needs review". -->
+            <!-- WHAT THE ROSTER SAID before the day was changed: its badge, struck through, in the cell's own colour and emoji
+                 (`shiftBadgeParts`). The card above says what the day is now. -->
+            <!-- The caption names THE BASE ROSTER (owner: Admin's words for it), not "Changed from" alone: the badge is the member's
+                 pattern, never the previous record, and on a chained change (rest day → a shift → annual leave) that would
+                 state a change nobody made. EXCEPT on 25 and 26 December, where a record can have changed the Christmas
+                 leave: calendar-al-lightbox.js then writes "Changed from Christmas leave" (`detailFromChristmas`). -->
+            <!-- ONE SENTENCE FOR A SCREEN READER, in visually hidden TEXT: read part by part the block is fragments, so the parts
+                 are aria-hidden. Not an aria-label: a plain div has no role a label can name. -->
             <div class="day-detail-change" id="dayDetailChange" hidden>
                 <span class="visually-hidden" id="dayDetailChangeSaid"></span>
                 <span class="ddc-eyebrow" id="dayDetailChangeFrom" aria-hidden="true">Changed from the base roster</span>
                 <span class="ddc-pair" id="dayDetailChangePair" aria-hidden="true"></span>
-                <!-- Who made the change, or that it came in with the weekly roster. Absent when the
-                     document cannot say, which is honest — the alternative names a colleague. -->
+                <!-- Who saved it last, or that it came with the weekly roster. Absent when the record cannot say. -->
                 <span class="ddc-by" id="dayDetailBy" aria-hidden="true" hidden></span>
             </div>
-            <!-- THE OTHER HALF OF THE CHANGE BLOCK, IN THE SAME SLOT — a day was either changed
-                 or it was not, so the two never appear together. An unchanged day used to render
-                 nothing here, which made "no change is on record" and "nobody has looked yet" the
-                 same blank to somebody checking a date they were unsure about. This is only ever
-                 written when a server read has SETTLED for the month AND the date is not before the
-                 member joined; on last-known-good data, and on a month a new starter predates,
-                 neither line renders. The renderer decides — see `detailAsRostered`. -->
+            <!-- THE OTHER ANSWER, IN THE SAME SLOT: nothing was changed. Written only where a server read has SETTLED for the month
+                 and the date is not before the member joined; otherwise neither shows (`detailAsRostered`). -->
             <div class="day-detail-asrostered" id="dayDetailAsRostered" hidden>
                 <span class="ddr-tick" aria-hidden="true">✓</span><span>As rostered</span>
             </div>
-            <!-- WHAT IS TRUE OF THE DATE, as the calendar's own markers. Chips, not a comma
-                 sentence: this panel is where a member asks what the ⭐ on a cell means, and it
-                 used to answer without the ⭐. Built in JS from `dayMarkers`, the one authority
-                 the hover tooltip's sentence also comes from. -->
+            <!-- WHAT IS TRUE OF THE DATE, as the calendar's own icons: this panel is where a member asks what the ⭐ on a cell means
+                 (`dayMarkers`, calendar-renderer.js). -->
             <div class="day-detail-markers" id="dayDetailExtras" hidden></div>
-            <!-- WHAT A PAY CUT-OFF IS, on the day that carries the ✂️. The key and the
-                 chip above both call it "Pay cut-off", and nothing on the Calendar said what one is:
-                 the last day of shifts paid on the coming payday. The same quiet line as the
-                 leave-year and Christmas lines further up; absent on every other day. -->
+            <!-- WHAT A PAY CUT-OFF IS, on the day that carries the ✂️: nothing else on the Calendar says. -->
             <div class="day-detail-leaveyear" id="dayDetailCutoff" hidden></div>
-            <!-- No 💷 here: the chip above carries it, and the two sat ten pixels apart saying the
-                 same thing twice. The green already IS the app's Pay identity (the nav Pay pill). -->
-            <!-- ANNUAL LEAVE DAYS ONLY (v22.91, owner request). The same rule as the pay button
-                 beneath it: an action appears where it is relevant and nowhere else, so the panel
-                 never becomes an advertisement for another page. The question an AL day raises once
-                 "why does this say AL?" is answered — which the change pair above already does — is
-                 "what else have I booked?", and that is a different surface: the Recorded Annual
-                 Leave dates list on Admin. The link names its destination rather than describing a
-                 journey, and `admin-app.js` resolves the nested target so it lands OPEN. -->
-            <!-- ONE ROW, AND THE WRAPPER IS NOT DECORATION. Stacked, the two actions were
-                 a 76px block — the tallest thing on a panel whose subject is the change row above
-                 them, so the routes outweighed the answer. Side by side halves it to 34px. The row
-                 is what makes that possible: they are direct flex children of a COLUMN, so nothing
-                 short of a container puts them on one line.
-                 IT MUST HIDE ITSELF WHEN BOTH CHILDREN ARE HIDDEN. A row that stays draws its own
-                 12px on every ordinary day — a gap under a panel with no actions, on the common
-                 case rather than the rare one. `:has()` asks the question of the children rather
-                 than trusting a third place to be updated. Pinned in BOTH directions by
-                 e2e/calendar-*.spec.js — nothing on screen says "there is an empty box here", so an
-                 empty row that still draws is invisible to every other kind of check. -->
+            <!-- THE ACTIONS, each only on a day it is true for, and the first three only on the reader's OWN calendar. The box
+                 hides itself when every one is hidden (index-panels.css, `:has()`), or an ordinary day ends in an empty gap;
+                 pinned both ways by e2e/calendar-day-detail.spec.js. -->
             <div class="day-detail-actions" id="dayDetailActions">
                 <a class="day-detail-leave-btn" id="dayDetailLeaveBtn" href="admin.html#alBookedBox" hidden><span class="sp-tile" aria-hidden="true">🏖️</span>Leave dates</a>
-                <!-- ABSENT DAYS ONLY (owner, 19 Dec 2026): the leave button's twin, to Admin's Recorded Absence dates
-                     list for the year of the day tapped. The same gate — the reader's OWN calendar only, which
-                     matters more here: an absence is nobody else's business. 🪑, never 🤒, and no word of a reason. -->
+                <!-- 🪑, never 🤒, and no word of a reason. -->
                 <a class="day-detail-absence-btn" id="dayDetailAbsenceBtn" href="admin.html#sickBookedBox" hidden><span class="sp-tile" aria-hidden="true">🪑</span>Absence dates</a>
                 <button type="button" class="day-detail-pay-btn" id="dayDetailPayBtn" hidden><span class="sp-tile" aria-hidden="true">💷</span>Pay estimate</button>
-                <!-- WHO'S ON WITH ME (owner, 27 Nov 2026) — only on a day worked WITH times
-                     (`data-detail-worked-times`, the renderer's call). It opens Team Week View on this
-                     date's week with the colleagues whose duties overlap listed first, and the full week
-                     grid beneath. Not a personal action: it names whose shift it asks about, "me" on the
-                     reader's own calendar and the colleague's name on theirs (calendar-al-lightbox.js). -->
+                <!-- WHO'S ON WITH ME (owner): only on a day worked WITH times. Not a personal action: it names whose shift it asks
+                     about, "me" on the reader's own calendar and the colleague's name on theirs. -->
                 <button type="button" class="day-detail-team-btn" id="dayDetailTeamBtn" hidden><span aria-hidden="true">👥</span> <span id="dayDetailTeamLabel">Who’s on with me</span></button>
             </div>
         </div>
     </div>
 
-    <!-- Month/year jump picker — opened by tapping the month-year heading. On a phone a BOTTOM SHEET (owner,
-         29 Nov 2026), `lb-sheet`; its handle is a pointer's, and Cancel is its close (sheet-drag.js). -->
+    <!-- The month picker, opened by the month's name: a bottom sheet on a phone. Its handle is a pointer's, and Cancel is
+         its close (sheet-drag.js). -->
     <div id="monthJumpOverlay" class="lb-overlay lb-sheet" role="dialog" aria-label="Jump to month" aria-modal="true">
         <div id="monthJumpCard" class="lb-content">
             <button id="monthJumpGrab" class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"></button>
@@ -524,11 +419,9 @@
         </div>
     </div>
 
-    <!-- Huddle DOCX viewer — full-screen in-app panel, filled with the HTML made at upload (huddle.js). The status line is
-         read out when a message replaces "Loading…" (focus goes to ✕, which says nothing of it). The
-         body is a Tab stop because it SCROLLS: the ✕ was the only stop, so a keyboard could not move
-         a long plan (axe's scrollable-region-focusable, as Team View and App Notices). Its ring is
-         drawn inside the box, which runs to the screen's edges (index.css). calendar-huddle-viewer.js. -->
+    <!-- The Huddle viewer, full screen, filled with the HTML made at upload (calendar-huddle-viewer.js). The status line is
+         read out when a message replaces "Loading…". The body is a Tab stop because it SCROLLS, and a keyboard could not
+         move a long plan otherwise (index-viewers.css draws its ring inside the box). -->
     <div id="huddleViewer" role="dialog" aria-label="Daily Huddle" aria-modal="true">
         <div id="huddleViewerHeader">
             <span id="huddleViewerTitle"><span aria-hidden="true">📋</span> Daily Huddle</span>
@@ -540,11 +433,8 @@
         </div>
     </div>
 
-    <!-- Circular / Newsletter viewer — a centred lightbox opened from a #circular / #newsletter deep
-         link: a notification tap, or the drawer handing over when no new tab came back
-         (calendar-doc-viewer.js). Shows an "Open" button (the Huddle's PDF pattern); a PDF opens
-         directly, a Word doc via the Office Online viewer so it renders instead of downloading. NAMED
-         BY ITS TITLE, not "Document" whichever was open; its messages go into the status line, so
+    <!-- The Circular and Newsletter viewer: a lightbox opened from a #circular / #newsletter link, a notification tap or
+         the drawer handing over (calendar-doc-viewer.js). NAMED BY ITS TITLE; its messages go into the status line, so
          the outcome of a tap is spoken. -->
     <div id="docViewer" class="lb-overlay" role="dialog" aria-labelledby="docViewerTitle" aria-modal="true">
         <div id="docViewerContent" class="lb-content">
@@ -585,13 +475,9 @@
             </div>
         </nav>
 
-        <!-- Install strip. Shares the notification prompt's slot, markup and styling deliberately:
-             they are the same class of thing and must never appear at once. See install-prompt.js
-             for the precedence rule (install outranks notifications; on iOS it is a prerequisite).
-
-             BOTH COPY VARIANTS LIVE HERE, not in the module: the Chromium branch shows the button
-             and the iOS branch shows the steps, so the JS only ever toggles `hidden`. Wording that
-             a member reads should be reviewable in the markup beside every other line they read. -->
+        <!-- Install strip. It shares the notification prompt's slot, markup and styling, and the two never show at once
+             (install-prompt.js has the rule). BOTH COPY VARIANTS LIVE HERE, not in the module, which only toggles `hidden`,
+             so the words a member reads can be reviewed in the markup. -->
         <div id="installPrompt" class="top-prompt" role="region" aria-label="Add to home screen" style="display:none">
             <span class="top-prompt-text"><span aria-hidden="true">📲</span> Add the roster to your home screen<span
                 id="installPromptSteps" class="top-prompt-steps" hidden>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong> (iOS&nbsp;26 or later: Share is under <strong>•••</strong>) — on an iPhone it’s also what lets notifications work.</span></span>
@@ -599,13 +485,9 @@
             <button type="button" class="top-prompt-dismiss" id="installPromptDismiss" aria-label="Dismiss">✕</button>
         </div>
 
-        <!-- One-off notification enable prompt — hidden by JS once dismissed or enabled. Both of its
-             lines live here, as the install strip's do: the offer, and what it says when the system
-             said yes but notifications still could not be switched on (calendar-notif-prompt.js). The
-             offer names the pay reminder only to a member it is sent to, CEA and CES — the
-             module shows its ending as it shows the strip. It names the documents in the one wording
-             every surface uses, and says where to find it later, because "Not now" retires it for good
-             (owner, 26 Nov 2026). -->
+        <!-- The one-off notification prompt, both its lines here too: the offer, and what it says when the system said yes but
+             notifications still could not be switched on (calendar-notif-prompt.js). It names the pay reminder only to a member
+             it is sent to, CEA and CES, and says where to find it later, because "Not now" retires it for good (owner). -->
         <div id="notifPrompt" class="top-prompt" role="region" aria-label="Notifications" style="display:none">
             <span class="top-prompt-text" id="notifPromptOffer"><span aria-hidden="true">🔔</span> Get a notification for each new Daily Huddle, Weekly Retail Circular and Marylebone Newsletter<span id="notifPromptOfferPay" hidden>, and a pay reminder on each pay cut-off day</span><span class="top-prompt-steps">Or later in <span class="nav-path">☰ then ⚙️ Settings</span></span></span>
             <span class="top-prompt-text" id="notifPromptFailed" hidden><span aria-hidden="true">🔔</span> <span id="notifPromptFailedLine">Couldn’t turn notifications on. Check your connection and tap Turn on to try again, or later in <span class="nav-path">☰ then ⚙️ Settings</span>.</span></span>
@@ -645,12 +527,9 @@
         </div>
     </div>
 
-    <!-- THE BAR along the foot: the Calendar's five actions, each of which OPENS something (owner, 21 Dec 2026) — switch
-         the view, the leave panel, the Travel websites, Admin, Pay. The way back to today is not one of them: it is the
-         📍 line in the heading, under the month or the week it changes. Every button carries its
-         own aria-label, so the icons (spans, so they can be styled apart) change nothing spoken. A computer's layout
-         makes it a dock at the window's foot, below the month, where it keeps its place as the view changes
-         (shared-cards.css → THE DOCK KEEPS ITS PLACE). -->
+    <!-- THE BAR along the foot: the Calendar's five actions, each of which OPENS something (owner). The way back to today is
+         not one of them: it is the 📍 line in the heading. Every button's aria-label is its name, so the icons change
+         nothing spoken. On a computer it is a dock below the month (shared-cards.css → THE DOCK KEEPS ITS PLACE). -->
     <nav class="sp-bar" aria-label="Calendar actions"><button type="button" id="teamViewBtn" class="team-btn"  aria-label="Switch to Team Week View"><span class="btn-ico" aria-hidden="true">👥</span> Team</button><button type="button" id="alBtn" class="al-btn" aria-label="AL — view annual leave balance"><span class="btn-ico" aria-hidden="true">🏖️</span> AL</button><button type="button" id="travelBtn" class="travel-btn" aria-haspopup="dialog" aria-label="Travel — live trains and the Tube, on other websites"><span class="btn-ico" aria-hidden="true">🚆</span> Travel</button><button type="button" id="adminBtn" class="admin-btn" aria-label="Go to Admin"><span class="btn-ico" aria-hidden="true">📝</span> Admin</button><button type="button" id="payBtn" class="pay-btn" aria-label="Pay Calculator"><span class="btn-ico" aria-hidden="true">💷</span> Pay</button></nav>
 
     <script type="module" src="./calendar-app.js"></script>

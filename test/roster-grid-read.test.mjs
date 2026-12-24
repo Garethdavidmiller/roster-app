@@ -28,7 +28,7 @@ describe('buildCellTable — all or nothing, per document', () => {
         const t = buildCellTable(geo(row('G. Miller', '', 'RD', '06:00-14:00', '', '', '', '')), ['G. Miller']);
         assert.equal(t.usable, true);
         assert.equal(t.reason, 'ok');
-        assert.deepEqual(t.matched, ['G. Miller']);
+        assert.deepEqual(t.rows.map(r => r.memberName), ['G. Miller']);
         assert.deepEqual(t.unmatched, []);
     });
 

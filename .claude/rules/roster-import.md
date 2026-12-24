@@ -277,7 +277,8 @@ all seven days a shifted claim never lands in an empty cell, so most simulated o
   (`wordyOtherDay`, `functions/roster-other-days.js`). The AI's code table says the same.
 - **A cell is read WHOLE, its lines joined** — never "take the first line". Every non-first line measured is a DUTY
   code (`CEA 10`, `SUP 1`, `Dispatch`), dropped after a time; a non-worked day's code, annual leave included, is
-  printed exactly where a duty code would be.
+  printed exactly where a duty code would be. **A status code beside a time goes to the review, however it is joined on**
+  (`/SC`, `*SC*`, `[AL]`: `NAMES_A_STATUS`), never dropped as a duty code: over the same base shift no row would show it.
 - **An empty cell keeps the day's rule**: rest on a Sunday, a question Monday to Saturday.
 - **The log counts cells and never quotes one**: beside a name and a date, an absence's printed code is its reason.
 
@@ -290,7 +291,8 @@ does any page of that file printing no header of its own, to the witness as much
 (`no-day-header` otherwise). An import whose path line says `no-day-header` has a sheet whose header
 names no day the reader knows, and the cell path is off until it does. **And one row is one
 member's**: a row two names match — a member absent from the sheet whose name is part of a
-colleague's, or two people in one band — is `shared-row`, and the witness gives neither a signal.
+colleague's, or two people in one band — is `shared-row`, and the witness gives neither a signal. **A name printed
+touching its own Sunday shift gives no row** (`NAME_WITH_TIMES`): pdfjs joins the two, and the Sunday would read as rest.
 
 **ALL OR NOTHING, PER DOCUMENT.** `buildCellTable` returns `usable: false` unless the grid places
 every name in `relevantNames` (already scoped by roster type). A member the grid missed would arrive

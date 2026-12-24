@@ -9,11 +9,9 @@
  */
 import { suppressNextPop, whenHistorySettled } from './overlay.js';
 
-/** The month grid's and the leave panel's words too: one thing, said one way. */
-export const SAVED_COPY_WORDS = 'Saved copy — couldn’t check for changes';
-
 /**
- * The pill for an answer this device's cache gave alone (CALENDAR_DATA.md 18). WHEN to show it is the caller's.
+ * The pill for an answer this device's cache gave alone (CALENDAR_DATA.md 18), in the month grid's and the leave
+ * panel's own words. WHEN to show it is the caller's.
  * @returns {HTMLElement}
  */
 export function savedCopyNote() {
@@ -21,7 +19,7 @@ export function savedCopyNote() {
     note.className = 'calendar-stale-note';
     const words = document.createElement('span');
     words.setAttribute('role', 'status');
-    words.textContent = SAVED_COPY_WORDS;
+    words.textContent = 'Saved copy — couldn’t check for changes';
     note.appendChild(words);
     return note;
 }

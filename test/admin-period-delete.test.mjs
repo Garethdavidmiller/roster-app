@@ -67,7 +67,7 @@ function held() {
 function build({ sessionReady = Promise.resolve(), signedIn = () => true, cleared = () => /** @type {string[]} */ ([]) } = {}) {
     return createPeriodDelete({
         getOverrides: () => overrides, members: [{ name: WHO }], isRestGap: () => false, isRead: () => true,
-        showConfirm: (...a) => { confirms.push(a); },
+        showConfirm: (q) => { confirms.push(q); },
         sessionReady, signedIn,
         commit: (shown) => { commits.push(shown); order.push('commit'); return commit(shown); },
         removeFromCache: (ids) => { order.push(`removed ${[...ids].join(',')}`); },
@@ -160,13 +160,13 @@ describe('a period delete', () => {
         assert.equal(r, 'asked');
         assert.deepEqual(commits, []);
         assert.equal(confirms.length, 1);
-        assert.equal(confirms[0][0], 'This leaves 2027 one over');
-        assert.equal(confirms[0][5], 'sick', 'the Absence list\'s question is the Absence card\'s');
+        assert.equal(confirms[0].msg, 'This leaves 2027 one over');
+        assert.equal(confirms[0].owner, 'sick', 'the Absence list\'s question is the Absence card\'s');
         assert.equal(btn.focused, 1, 'the ✕ holds focus, for the bar\'s Cancel to return to');
         assert.deepEqual(_planned[0].rows.map((/** @type {any} */ o) => o.id), ['abs-1'], 'the planner is asked about the rows shown');
 
         // Answered: what was on screen at the first tap goes, whatever the cache holds now.
-        confirms[0][4]();
+        confirms[0].resume();
         const shownAtPress = [leave('2026-11-02')];
         overrides = [];
         await del('annual_leave', WHO, '2026-11-02', '2026-11-03', fb, btn, 1, { resume: () => {}, atPress: { shown: shownAtPress, said: '✓ Deleted 1 day of Annual Leave for Q. Tester' } });
@@ -182,7 +182,7 @@ describe('a period delete', () => {
         const del = build(), fb = fakeEl(), btn = fakeEl();
         await del('annual_leave', WHO, '2026-11-02', '2026-11-03', fb, btn, 2, { resume: () => {} });
         assert.deepEqual(_planned.map(p => [p.figuresUnchecked, p.figuresLastChecked]), [[true, false]], 'nothing read: unchecked');
-        const recheck = confirms[0][6];
+        const recheck = confirms[0].recheck;
         assert.equal(typeof recheck, 'function', 'the bar is handed a re-check');
         overrides = [...overrides, leave('2026-11-04')];   // the cache moved on while the bar was up
         _overage = null;

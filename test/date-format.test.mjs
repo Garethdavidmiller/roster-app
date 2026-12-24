@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 import {
     formatDayMonth, formatDayMonthYear, formatWeekdayDate,
     formatClock, printedStamp, londonDate, londonClock,
-    formatISO, parseISODate, isSunday, isSameDay,
+    formatISO, parseISODate, isSunday, isSameDay, sundayOf,
 } from '../date-format.js';
 
 describe('the month is spelled from the app\'s table, not the engine\'s', () => {
@@ -228,6 +228,14 @@ test('parseISODate: round-trips with formatISO', () => {
 // ---------------------------------------------------------------------------
 // isSunday
 // ---------------------------------------------------------------------------
+
+test('sundayOf: the Sunday a week starts on — itself on a Sunday, last year\'s across New Year, and over a clock change', () => {
+    assert.equal(sundayOf('2026-06-14'), '2026-06-14');
+    assert.equal(sundayOf('2026-06-20'), '2026-06-14', 'Saturday ends the week, it does not start one');
+    assert.equal(sundayOf('2027-01-02'), '2026-12-27');
+    assert.equal(sundayOf('2028-03-01'), '2028-02-27', 'over 29 February');
+    assert.equal(sundayOf('2026-03-31'), '2026-03-29', 'the week the clocks go forward');
+});
 
 test('isSunday: true on a Sunday, false on every other day', () => {
     assert.equal(isSunday('2026-06-14'), true, 'returns true for a known Sunday');     // June 14 2026 is Sunday

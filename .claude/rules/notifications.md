@@ -89,7 +89,8 @@ time-sensitive event. "Latest" does not apply; lead with the event and its urgen
 
 **Broadcasts** (`fanOutPush`, every subscribed device): the three documents. **Everything else is targeted** (`sendTargetedPush`, to named uids only) — the pay reminder
 to CEA and CES members only, the grades the Pay Calculator prices (owner, 10 Nov 2026;
-`functions/pay-reminder.js`), and the rest because of what it SAYS:
+`functions/pay-reminder.js`; a run that reached no device fails, so Cloud Scheduler tries again), and the rest
+because of what it SAYS:
 
 - **The reset request goes to the admin's devices only** — "N. Surname is locked out" sent to 50
   people is a leak, not a notification.
@@ -238,10 +239,9 @@ comment there. **A row without one cannot load**: the module refuses it, so ever
 - **`tag`** — one stable string per feature (table above). Same tag ⇒ a repeat replaces the previous
   one in the Notification Centre instead of stacking. `renotify: true` so a replacement still alerts.
 
-**The first two are ENFORCED** by `sw-asset-check.test.mjs`, beside the deep-link allowlist check —
-the OS draws the notification, so neither failure is visible anywhere else; that test's comments say
-why, and why it also requires both assets precached and the badge a different FILE from the app
-icon. **Do not write a second guard for these** — extend that one.
+**The first two are ENFORCED**, because the OS draws the notification and neither failure shows anywhere else:
+`sw-notification-tap.test.mjs` runs the push and reads both addresses, and `sw-asset-check.test.mjs` holds
+both files precached and the badge a different FILE from the icon.
 
 ## Deep link
 

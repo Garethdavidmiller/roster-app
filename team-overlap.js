@@ -42,7 +42,7 @@ export const DAY_MINUTES = 1440;
  * The longest a working day is planned (12 hours, admin-week-editor.js's hint): how far into today a duty begun
  * yesterday can reach (rule 8).
  */
-export const MAX_DUTY_MINUTES = 720;
+const MAX_DUTY_MINUTES = 720;
 
 /**
  * A 'HH:MM-HH:MM' shift as minutes from its own day's midnight, half-open [start, end), its `end` past
