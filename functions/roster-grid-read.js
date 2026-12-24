@@ -60,7 +60,7 @@ function buildCellTable(geometry, memberNames) {
     const holders = new Map();
     for (const name of memberNames) {
         const row = matchGeometryRow(name, geometry.rows);
-        if (!row && !isOnSheet(name, /** @type {any} */ (geometry))) { out.offSheet.push(name); continue; }
+        if (!row && !isOnSheet(name, geometry)) { out.offSheet.push(name); continue; }
         // All seven cells, or a short `cells` array becomes a blank DAY rather than a missing one.
         if (!row || !Array.isArray(row.cells) || row.cells.length !== 7) {
             out.unmatched.push(name);

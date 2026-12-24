@@ -418,7 +418,7 @@ const surnameOf = (tokens) => tokens.reduce((a, b) => (b.length > a.length ? b :
  * Is this member's surname printed ANYWHERE on the file, in a row or out of one, whole or inside another word? "No" means
  * they are not on this week's sheet; "yes" may be a colleague of the same name or a row the grid missed, so the caller
  * treats it as a miss. Asked of the letters alone, run together, because a name can be split over several text runs.
- * @param {string} memberName @param {RosterGeometry} geometry @returns {boolean}
+ * @param {string} memberName @param {{ letters?: string }} geometry @returns {boolean}
  */
 function isOnSheet(memberName, geometry) {
     return !geometry.letters || geometry.letters.includes(surnameOf(nameTokens(memberName)));
@@ -480,9 +480,9 @@ function isClaim(v) {
  * was being asked about rest days the sheet prints. **Only on a row the PDF agrees with on every other day**: a row
  * read a day out leaves an empty slot too, and answering it would hide the one sign of that. A value the AI did read is
  * never replaced, and a box that IS empty stays a question.
- * @param {{ memberName: string, shifts: Record<string, string> }} entry @param {string[]|undefined} cells @param {string[]} dates
+ * @param {{ memberName: string, shifts: Record<string, string> }} entry @param {{ cells?: string[] }} row @param {string[]} dates
  */
-function fillFromGrid(entry, cells, dates) {
+function fillFromGrid(entry, { cells }, dates) {
     if (!Array.isArray(cells) || cells.length !== 7) return;
     const printed = cells.map((c, i) => (printsNothing(c) ? blankCellMeaning(i, DAY_LABELS[i]) : readPrintedCell(c)));
     const said = dates.map(d => entry.shifts[d]);
@@ -536,7 +536,7 @@ function applyGeometryWitness(safeEntries, geometry, dates) {
             refusedDates.push(d);
         }
         if (refusedDates.length) stats.refused.push({ memberName: entry.memberName, dates: refusedDates });
-        else fillFromGrid(entry, /** @type {any} */ (row).cells, dates);
+        else fillFromGrid(entry, row, dates);
     }
     stats.status = stats.checked === 0 ? 'unavailable' : stats.checked >= stats.total ? 'complete' : 'partial';
     return stats;

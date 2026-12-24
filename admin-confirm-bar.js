@@ -49,7 +49,7 @@
  * any other card names itself (`owner`) and hands what "Save anyway" runs (`resume`). `yes`: the button's words; `onCancel`: what a
  * Cancel then says.
  * @typedef {{ msg: string, sub: string, yes?: string, onCancel?: () => void, recheck?: Recheck|null } & ({ batch: HeldBatch, owner?: 'week', resume?: undefined }
- *   | { batch?: undefined, owner: BarOwner, resume: () => any })} BarQuestion
+ *   | { batch?: undefined, owner: BarOwner, resume: () => unknown })} BarQuestion
  */
 /** What the bar says when the booking now fits. "Go ahead", not "record it": a delete asks this bar too. */
 const RECHECK_FITS = Object.freeze({ msg: 'Now checked against the clerks’ leave sheet: within the allowance',
