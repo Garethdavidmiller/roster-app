@@ -81,6 +81,15 @@ function merge(into, patch) {
     return into;
 }
 
+/**
+ * AN `undefined` FIELD IS REFUSED, as the real SDK refuses it (the app does not set `ignoreUndefinedProperties`): kept, it
+ * made a save that throws on every phone pass here. @param {any} v a write's data @param {string} [at]
+ */
+export function refuseUndefined(v, at = '') {
+    if (v === undefined) throw Object.assign(new Error(`Unsupported field value: undefined (found in field ${at})`), { code: 'invalid-argument' });
+    if (v && typeof v === 'object' && !v.__fake && !(v instanceof Date) && typeof v.toMillis !== 'function') for (const [k, x] of Object.entries(v)) refuseUndefined(x, at ? `${at}.${k}` : k);
+}
+
 /** Wait, once, for a write the test is holding open (`state.holdNext`). @param {string} path */
 async function heldUntilReleased(path) {
     for (const [prefix, gate] of state.holdNext) {
@@ -106,6 +115,7 @@ async function sentWhenOnline(path) {
 }
 /** @param {DocRef} ref @param {DocData} data @param {{ merge?: boolean }} [opts] */
 export async function setDoc(ref, data, opts) {
+    refuseUndefined(data);
     state.ops.push({ op: 'set', path: ref.path, data, opts });
     await heldUntilReleased(ref.path);
     const prev = state.docs.get(ref.path);
@@ -131,6 +141,7 @@ export async function updateDoc(ref, data, ...rest) {
         }
         return;
     }
+    refuseUndefined(data);
     state.ops.push({ op: 'update', path: ref.path, data });
     await sentWhenOnline(ref.path);
     failIfArmed(ref.path);
@@ -145,6 +156,7 @@ export async function deleteDoc(ref) {
 }
 /** @param {CollectionRef} colRef @param {DocData} data */
 export async function addDoc(colRef, data) {
+    refuseUndefined(data);
     const ref = doc(colRef);
     state.ops.push({ op: 'add', path: ref.path, col: colRef.col, data });
     await sentWhenOnline(ref.path);
