@@ -439,6 +439,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     margin: 0 !important;
     padding: 0 !important;
     border: 0 !important;
+    font-size: var(--type-medium) !important;   /* never under 16px on any field: focus one, and an iPhone zooms the page */
     opacity: 0 !important;
     pointer-events: none !important;
     overflow: hidden !important;
