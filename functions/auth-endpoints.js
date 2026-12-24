@@ -109,12 +109,13 @@ async function putBackOnDefault(existing, name, password, also = {}) {
  * holds it — reset first. Null where it may not be touched or the attempt failed (reported here), and then it gets
  * NO claims: stamping after a failed take-back would give an outsider the member's claims for good.
  * @param {string} name @param {string} email @param {string} password @param {SetupReport} report
+ * @param {import('firebase-admin/auth').UserRecord} [found]  the account, when it has just been looked up
  * @returns {Promise<OpenAccount|null>}
  */
-async function takeOnExisting(name, email, password, report) {
+async function takeOnExisting(name, email, password, report, found) {
     let doing = 'lookup';
     try {
-        const existing = await getAuth().getUserByEmail(email);
+        const existing = found ?? await getAuth().getUserByEmail(email);
         // Never adopt an account whose claims belong to ANOTHER member: stamping this name's claims on it would
         // hand that member this one's identity and tier.
         const other = claimedByAnotherMember(existing);
@@ -172,13 +173,14 @@ async function takeOnExisting(name, email, password, report) {
  * @returns {Promise<OpenAccount|null>}
  */
 async function openAccount(name, email, password, report) {
-    let exists;
-    try { exists = (await getAuth().getUsers([{ email }])).users.length > 0; } catch (lookupErr) {
+    let found;
+    try { [found] = (await getAuth().getUsers([{ email }])).users; } catch (lookupErr) {
         report.failed.push(`${name} (lookup-failed: ${fieldsOf(lookupErr).message})`);
         console.error(`[setupRosterAuth] lookup-failed for ${name}: ${fieldsOf(lookupErr).message}`);
         return null;
     }
-    if (!exists) try { await stampResetAt(name); } catch (stampErr) {
+    if (found) return takeOnExisting(name, email, password, report, found);
+    try { await stampResetAt(name); } catch (stampErr) {
         report.failed.push(`${name} (stamp-failed: ${fieldsOf(stampErr).message} — no account was created)`);
         console.error(`[setupRosterAuth] resetAt stamp failed, so ${email} was not created: ${fieldsOf(stampErr).message}`);
         return null;
@@ -189,6 +191,7 @@ async function openAccount(name, email, password, report) {
         console.log(`[setupRosterAuth] Created: ${email}`);
         return { uid, justCreated: true, previousClaims: null };
     } catch (err) {
+        // Made by somebody else since the look-up.
         if (fieldsOf(err).code === 'auth/email-already-exists') return takeOnExisting(name, email, password, report);
         const reason = fieldsOf(err).code || fieldsOf(err).message || 'unknown';
         report.failed.push(`${name} (${reason})`);

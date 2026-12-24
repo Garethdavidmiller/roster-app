@@ -12,18 +12,16 @@ paths:
 
 # The offline-first shell — service worker, manifest, Firestore's local cache
 
-How the app opens instantly and offline, and how a release reaches a device. What every session needs
-is in `CLAUDE.md` in one line: **every asset is served from a version-named cache and a cached file is
-never re-fetched, so a change reaches devices only through a version bump.** The deployed-site checks
-are `CLAUDE.md` → *Deployment health check*; notification taps and the deep-link allowlist are
-`notifications.md`. The mechanics are commented in place in `service-worker.js`; this file keeps the
-decisions and the reason each must not be undone.
+How the app opens instantly and offline, and how a release reaches a device: a change reaches devices
+only through a version bump. The deployed-site checks are `CLAUDE.md` → *Deployment health check*;
+notification taps and the deep-link allowlist are `notifications.md`. The mechanics are commented in
+place in `service-worker.js`; this file keeps the decisions and the reason each must not be undone.
 
 ## Decisions — never change without discussion
 
 | Decision | Rule |
 |----------|------|
-| SW caching: HTML + JS/CSS served from the version cache, never re-fetched (owner approval, Jul 2026) | HTML, JS and CSS are served instantly from the version-pinned cache, never re-fetched once cached — no blocking network wait on any page open (network-first HTML cost 100–500ms per open, or the full 2s timeout on poor signal). An HTML cache MISS falls back to network-first with a 2s race. Freshness is the version-bump → new SW → new cache → warm-up → controllerchange-reload lifecycle for ALL code; roster DATA is live from Firestore. One cache for HTML and JS also shrinks the mixed-version window. Do not revert without discussion. |
+| SW caching: HTML + JS/CSS served from the version cache, never re-fetched (owner approval, Jul 2026) | HTML, JS and CSS are served instantly from the version-pinned cache, never re-fetched once cached — no blocking network wait on any page open (network-first HTML cost 100–500ms per open, or the full 2s timeout on poor signal). An HTML cache MISS falls back to network-first with a 2s race. Freshness is the version bump → new SW → new cache (`myb-roster-v{APP_VERSION}`) → `controllerchange` reload; roster DATA is live from Firestore. One cache for HTML and JS also shrinks the mixed-version window. |
 | Firebase SDK cache-first from an SDK-versioned cache | The gstatic SDK modules (version-pinned, immutable) are served cache-first from `myb-roster-sdk-v{FIREBASE_SDK_VERSION}` and warmed with the app, so offline launch does not depend on the HTTP cache keeping ~400 KB of CDN files (evictable on budget Androids). Survives app bumps; swept only when the SDK version changes. **`FIREBASE_SDK_VERSION` in `service-worker.js` is WRITTEN from `package.json`'s `firebase` pin**: bump it there, then run `npm run generate:copies` in the same commit (`generated-copies.test.mjs` fails until it has run). |
 | ONE service worker for every page | Every page registers the same `service-worker.js` at the same scope. Two workers sharing one scope competed and wiped each other's caches, so a page never gets a worker of its own. |
 | `persistentLocalCache()` in `firebase-client.js` | Firestore stores queries in IndexedDB. Do not revert to `getFirestore()` — Huddle viewer and override cache depend on instant load. |
@@ -44,18 +42,20 @@ decisions and the reason each must not be undone.
   whole-app precache (`CORE_ASSETS` + `SUPPLEMENTARY_ASSETS`) runs as a DETACHED post-activation
   warm-up. **Never move the precache back into install's or activate's `waitUntil`** — install's held
   every update behind a fetch of the whole app (the "app updates with a lot of lag" complaint), and
-  activate's would queue the reloaded page's fetches behind the warm-up. Never write the precache's
-  size down: `doc-parity.test.mjs` derives it.
+  activate's would queue the reloaded page's fetches behind the warm-up.
 - **An update's reload waits for a write no page started**: while the forced password change's write,
   or the record after a password change, is on its way (`backgroundWritesInFlight`, `write-gate.js`),
   every reload path in `sw-register.js` holds until the page is next hidden with nothing on its way.
-  The reasoning is in that module.
 - **No update reload while the page is leaving** (owner, 26 Nov 2026: on Android a notification tap
   "almost always takes me to the calendar"): a reload started while a load is on its way CANCELS it, and
   a tap usually wakes a page a release claimed while it slept. So once the page tells a tap it is free
   to go, the member answers "Open it", or the page unloads (`pagehide`, not into the back-forward
   cache), every update reload holds for `LEAVE_HOLD_MS` (`holdUpdateReload`, `sw-register.js`). Do not
   take a reload path around it; `sw-register.test.mjs` drives the reported sequence.
+- **A claim can come before the page listens.** A new worker takes over about a second after a page starts to
+  load, which a slow phone's modules can outlast. So the page asks the worker in charge its release once, as it
+  opens (`askWorkerRelease`), and a newer one is the update it missed. Never on a load an update's reload caused,
+  so it cannot loop.
 - **Warm-up resilience:** `__precache-complete` is written only when EVERY asset cached, and an
   incomplete warm-up re-runs on every wake, so coverage converges instead of staying partial. **OLDER
   app caches are deleted only once every app asset has cached** — they are the transition fallback —
@@ -79,4 +79,3 @@ decisions and the reason each must not be undone.
   or offline. Warmed, Firebase's 301 stored a second copy of the page it leads to.
 - **Anything under `docs/` or `newlink-pack/` is left to the browser**:
   caching the New CEA Link pack's PDFs kept a republished PDF stale until the next release.
-- **Cache name:** `myb-roster-v{APP_VERSION}` — a version bump auto-invalidates.
