@@ -142,11 +142,11 @@ export function installNoticeHasTheVisit() { return _yielded; }
  * @returns {void}
  */
 export function initInstallPrompt({ accessReady, getAccessType }) {
-    const strip = document.getElementById('installPrompt');
+    const strip = /** @type {HTMLElement} */ (document.getElementById('installPrompt'));
     if (!strip) return;
     if (lsGet(DISMISSED_KEY)) return;
     if (isStandalonePWA()) return;
-    if (!canBeSeen(/** @type {HTMLElement} */ (strip))) return;   // desktop — leave Chrome's own offer alone
+    if (!canBeSeen(strip)) return;   // desktop — leave Chrome's own offer alone
 
     const actionBtn  = document.getElementById('installPromptAction');
     const dismissBtn = document.getElementById('installPromptDismiss');
@@ -164,39 +164,37 @@ export function initInstallPrompt({ accessReady, getAccessType }) {
         if (_yielded) { _showOnRelease = show; return; }   // the install notice has this visit's ask — unless it gives it back
         if (_answered) return;       // the member has answered the strip — above
         const notif = document.getElementById('notifPrompt');
-        if (notif) /** @type {HTMLElement} */ (notif).style.display = 'none';
-        /** @type {HTMLElement} */ (strip).style.display = 'flex';
+        if (notif) notif.style.display = 'none';
+        strip.style.display = 'flex';
     }
-    function hide() { /** @type {HTMLElement} */ (strip).style.display = 'none'; }
-    function dismiss() { _answered = true; hide(); lsSet(DISMISSED_KEY, '1'); }
+    function dismiss() { _answered = true; strip.style.display = 'none'; lsSet(DISMISSED_KEY, '1'); }
+
+    /**
+     * Once access is decided, and only for a member signed in by name: the button where there is a prompt behind it,
+     * else the steps to tap. @param {boolean} hasPrompt
+     */
+    function offer(hasPrompt) {
+        accessReady.then(() => {
+            if (getAccessType() !== 'named') return;
+            if (!hasPrompt && _offer) return;   // the browser's own offer arrived meanwhile, and shows the button
+            actionBtn.hidden = !hasPrompt;
+            stepsEl.hidden   = hasPrompt;
+            show();
+        }).catch(() => { /* access never settled — offer nothing */ });
+    }
 
     // Chromium. The event can arrive before OR after the access decision.
     window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();          // without this Chrome shows its own mini-infobar instead
         _offer = e;
-        accessReady.then(() => {
-            const t = getAccessType();
-            if (t !== 'named') return;    // a member signed in by name only
-            actionBtn.hidden = false;      // there is a real prompt to fire
-            stepsEl.hidden   = true;       // …so the manual instructions are not the answer
-            show();
-        }).catch(() => { /* access never settled — offer nothing */ });
+        offer(true);
     });
 
     // Installed from the browser's own menu while this page is open.
     window.addEventListener('appinstalled', () => { _offer = null; dismiss(); });
 
     // WebKit. No event exists, so the app decides.
-    if (isIOS()) {
-        accessReady.then(() => {
-            const t = getAccessType();
-            if (t !== 'named') return;
-            if (_offer) return;                            // Chromium branch already handled it
-            actionBtn.hidden = true;                       // there is nothing to press
-            stepsEl.hidden   = false;                      // so say what to tap instead
-            show();
-        }).catch(() => { /* access never settled — offer nothing */ });
-    }
+    if (isIOS()) offer(false);
 
     actionBtn.addEventListener('click', () => {
         promptInstall();             // first, inside the member's gesture
