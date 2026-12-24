@@ -233,7 +233,7 @@ jobs:
       # `--force` is what lets a release DELETE a function: run without a terminal, `firebase deploy`
       # refuses when a deployed function is missing from index.js's exports, and `--force` deletes it
       # instead (it also answers the CLI's other prompts). So a removal ships by leaving the export —
-      # Overtime's endpoints (docs/archive/OVERTIME_AVAILABILITY.md) and the retired staff PIN's
+      # Overtime's endpoints (docs/archive/README.md) and the retired staff PIN's
       # `unlockCalendarViewer` both went that way — and an export dropped by MISTAKE is deleted from production just as
       # surely; functions-surface.test.mjs, run in `check` above, is what stands in front of that.
       - name: Deploy to Firebase

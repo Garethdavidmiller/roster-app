@@ -5,7 +5,7 @@
  * THE PROBLEM: the row read, `sundayScan` and `columnScan` are ONE model's readings of ONE PDF and repeat one
  * positional mistake together; `roster-alignment.js` is independent but WEAK by design (rosters legitimately carry
  * leave, overtime, swaps). The STRONG witness is in the file: the table's rules are DRAWN (stroked `moveTo`/`lineTo` at
- * nine fixed x positions on every page of 12 documents measured, `experiments/roster-pdf-geometry/`), and on a drifted
+ * nine fixed x positions on every page of 12 documents measured), and on a drifted
  * row NOT ONE text object falls inside the Sunday column.
  *
  * WHAT IT DOES: does the physical cell hold ANY text? **An AI day the physical cell cannot support is REFUSED, not

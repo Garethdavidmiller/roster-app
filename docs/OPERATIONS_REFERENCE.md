@@ -1085,7 +1085,7 @@ PIN's value anywhere** — not in a doc, a commit, a ticket or a test.
 
 The design (Satin) is on **every device** and cannot be turned off (owner, 13 December 2026). Nothing anybody has recorded
 changed with it. The previous design is out of the code; it is kept for good at the tag `legacy-design-final`, and what
-bringing it back would take is `docs/archive/legacy-design/README.md`.
+bringing it back would take is in `docs/archive/README.md`.
 
 ## The new link page
 

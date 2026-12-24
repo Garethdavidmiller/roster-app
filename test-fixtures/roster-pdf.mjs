@@ -21,7 +21,7 @@
  *
  * ── WHAT THE GEOMETRY MEANS ─────────────────────────────────────────────────────────────────────
  *
- * The x positions are MEASURED, not invented — `experiments/roster-pdf-geometry/` found the same
+ * The x positions are MEASURED, not invented: the same
  * nine vertical rules on every content page of every roster type and week-ending in the corpus.
  * Rules are stroked (`x y m x y l S`), text is `BT /F1 9 Tf x y Td (…) Tj ET`, and the xref offsets
  * are computed. Any mistake in those offsets and pdfjs rejects the file outright — which is the

@@ -214,8 +214,7 @@ describe('Contract B — the PIN is not in the repository', () => {
 //
 // Until release 3 the boot asked whether the restored user was the shared viewer and, if so, kept it
 // on session-only persistence: `setPersistence` MIGRATES the current user between stores, and an
-// unconditional member chain once lifted a restored viewer into IndexedDB (experiments/
-// viewer-persistence-proof/). With the account deleted no viewer can be restored, so the branch went.
+// unconditional member chain once lifted a restored viewer into IndexedDB. With the account deleted no viewer can be restored, so the branch went.
 // What stays pinned is that boot persistence is decided in exactly one place, and that nothing has
 // grown a second, session-only path beside the member chain's own last resort.
 describe('Contract C — boot persistence is decided once, for a member', () => {

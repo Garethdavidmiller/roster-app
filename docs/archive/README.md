@@ -1,23 +1,21 @@
-# docs/archive — kept only where a live document needs it
+# docs/archive — where the deleted documents are
 
-**Nothing in this folder is the authority for how the app behaves today.** The live document says what
-is true now. A finished story, a closed limitation or a superseded decision is **deleted**, not moved
-here: git keeps every text, so a copy here is a second home that nobody keeps true (19 Dec 2026, when
-the whole-document snapshots of DECISIONS, KNOWN_LIMITATIONS, OPERATIONS_REFERENCE, RECOVERY_RUNBOOK,
-DATA_MODEL and MAINTENANCE_CALENDAR were deleted; their last text is `git show 7823f9953:docs/archive/<name>.md`;
-and COORDINATOR_RATCHET, the coordinator caps' history, the same day: `git show efaaad32e:docs/archive/COORDINATOR_RATCHET.md`;
-and LATENCY, the start-up readings, on 23 Dec 2026: `git show e2a33b139:docs/archive/LATENCY.md`).
+**This folder keeps no documents.** The live document says what is true now. A finished plan, a closed limitation, a
+superseded decision or a spent experiment is **deleted**: git keeps every text, so a copy here is a second home that
+nobody keeps true. If you find a rule that is only in a text below, it has been lost: put it back in the live document
+that owns its subject.
 
-A file stays here only while something live still reads it:
+Read one with `git show <commit>:<path>`:
 
-- **`OVERTIME_AVAILABILITY.md`** — the archived Overtime page's design and the way back; cited by
-  `firestore.rules` and `overtime.html`.
-- **`legacy-design/`** — how to bring back the design before Satin (`git show 9cb51ba7c:docs/SATIN_ONLY_PLAN.md`, Part 1),
-  kept at the tag `legacy-design-final`.
+| Deleted | Commit | Path |
+|---|---|---|
+| **Overtime Availability** — the archived page's design, and how to bring it back | `01ec1a5be2` | `docs/archive/OVERTIME_AVAILABILITY.md` |
+| **The design before Satin** — how to bring it back (the code and pictures are at the tag `legacy-design-final`) | `01ec1a5be2` | `docs/archive/legacy-design/README.md` |
+| **Satin's history** — the prototypes' reasons and the owner's words, 5–10 December 2026 | `01ec1a5be2` | `experiments/livery/README.md` |
+| **Four finished experiments** — the offline cache against the rules, the shared viewer's persistence, splitting Auth from Firestore, reading the roster's grid | `01ec1a5be2` | `experiments/firestore-offline-proof/` · `viewer-persistence-proof/` · `auth-firestore-split-proof/` · `roster-pdf-geometry/` |
+| **Snapshots** of DECISIONS, KNOWN_LIMITATIONS, OPERATIONS_REFERENCE, RECOVERY_RUNBOOK, DATA_MODEL, MAINTENANCE_CALENDAR | `7823f9953` | `docs/archive/<name>.md` |
+| **Coordinator caps' history** | `efaaad32e` | `docs/archive/COORDINATOR_RATCHET.md` |
+| **Start-up readings** | `e2a33b139` | `docs/archive/LATENCY.md` |
+| **Roadmap history** | `28b217d0` | `docs/ROADMAP_HISTORY.md` |
 
-**Not kept current, not stamped, not capped** (`doc-size-ratchet.test.mjs` leaves this folder out). When
-the live reader of a file here goes, delete the file. If you find a rule that is only here, it has been
-lost: put it back in the live document that owns its subject.
-
-Older history: `git log -p -- docs/<name>.md`, and the last texts of deleted documents are named where
-they were deleted (for example `git show 28b217d0:docs/ROADMAP_HISTORY.md`).
+Older history: `git log -p -- docs/<name>.md`.

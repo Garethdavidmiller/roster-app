@@ -21,9 +21,7 @@
  * Playwright's WebKit is not Safari, and it is certainly not an iPhone. It shares the engine, so it
  * catches ENGINE differences — CSS, layout, JS semantics, API availability. It does NOT reproduce
  * iOS-specific PWA behaviour: standalone mode, ITP's eviction schedule, the home-screen install, or
- * Safari's own UI. Those still need a real device, and `experiments/firestore-offline-proof/` and
- * `experiments/viewer-persistence-proof/` exist because some properties can only be measured in a
- * browser that genuinely exits.
+ * Safari's own UI. Those still need a real device.
  *
  * ── WHERE IT RUNS: A FEW TESTS GATE THE RELEASE; THE REST DO NOT ─────────────────────────────────
  *

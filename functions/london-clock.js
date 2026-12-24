@@ -41,7 +41,7 @@ function londonOffsetMinutes(utcMs) {
  * The epoch-ms instant of `hour:00:00` Europe/London on an ISO calendar date.
  *
  * NO PRODUCTION CALLER since the Overtime page was archived: it and `londonOffsetMinutes` are kept, tested, because
- * restoring Overtime is a revert of the archive commit (docs/archive/OVERTIME_AVAILABILITY.md), and its deadlines need
+ * restoring Overtime is a revert of the archive commit (docs/archive/README.md), and its deadlines need
  * them back as they were.
  *
  * ── WHY TWO PASSES ──

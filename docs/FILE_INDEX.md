@@ -551,12 +551,8 @@ roster-app/
 ├── design/
 │   └── satin/ ← THE DESIGN's guide, `SATIN_DESIGN_LANGUAGE.md`. What it names is checked by test/satin-guide.test.mjs. Not served by Hosting (`design/**`)
 ├── experiments/
-│   ├── livery/ ← how Satin was found: its prototypes, log and survey scripts. Not a CI gate
-│   ├── print/ ← every printable document drawn as an A4 PDF, to look at. Not a CI gate
-│   ├── firestore-offline-proof/ ← the proof AUTH_AND_SESSIONS.md → "The local cache does not ask the rules" asked for: the local Firestore cache serves reads the rules would deny. Not a CI gate
-│   ├── auth-firestore-split-proof/ ← does taking Firestore off the auth path speed a saved sign-in? **No** — the wall is network. Not a CI gate
-│   ├── roster-pdf-geometry/ ← does the roster PDF already contain the grid the AI reconstructs? **Yes**. Not a CI gate; needs its own `pdfjs-dist` v4 install
-│   └── viewer-persistence-proof/ ← did the retired PIN's Calendar viewer die with the browser session? It did not; proven in real Chromium. Historical since the PIN's cleanup release; not a CI gate
+│   ├── livery/ ← the design surveys: scripts that photograph and measure every page and pop-up. Not a CI gate
+│   └── print/ ← every printable document drawn as an A4 PDF, to look at. Not a CI gate
 ├── test-fixtures/
 │   ├── e2e-firebase-stub.js ← the Firebase SDK as the BROWSER suites see it: e2e/fixtures.js serves it for every gstatic URL, steered by `window.__E2E`. Runs in the page; linted and type-checked
 │   ├── memory-storage.mjs ← a real `Storage` in memory, so a unit test runs the REAL ls.js over it (seeded, inspected, refusing by key) instead of mocking ls.js

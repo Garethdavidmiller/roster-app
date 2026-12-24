@@ -65,12 +65,7 @@ Calendar
 
 ---
 
-## Proofs that are not CI gates
+## A proof that is not a CI gate
 
-Two properties here can only be measured in a real browser, and both have a committed harness rather
-than an assertion:
-
-- `experiments/firestore-offline-proof/` — does the local Firestore cache serve reads the rules would
-  deny? (Yes. Which is why invariant 3 exists.)
-- `experiments/viewer-persistence-proof/` — kept for history: the retired shared viewer's persistence
-  (invariant 12, retired 27 Nov 2026).
+Whether the local Firestore cache serves reads the rules would deny can only be measured in a real browser. It was, in
+August 2026: **it does**, which is why invariant 3 exists (`git show 01ec1a5be2:experiments/firestore-offline-proof/README.md`).
