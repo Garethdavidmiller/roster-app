@@ -252,6 +252,10 @@ test('a rest day recorded over a working day joins the two halves of a holiday; 
     // Two single days off with a shift between: adding leave there would take a day they chose to work.
     const apart = run(m, halves);
     assert.deepEqual([apart.add, apart.holidays], [[], []], 'nothing is offered, and a holiday the move leaves alone is not listed');
+    assert.deepEqual(run(m, [{ ...rest, type: 'sick', value: 'SICK' }]).holidays, [], 'an absence on its own is no holiday');
+    // Days to give back, nothing to add beside them: still listed, or the button would take back leave the card never names.
+    const gone = find((a, b, _m, d) => a[0] === 'W' && b[0] === '-' && !run(_m, [leave(d)]).beside.length);
+    assert.deepEqual(run(gone.m, [leave(gone.mon)]).holidays.map(h => h.back), [[gone.mon]]);
 });
 
 test('25 and 26 December are neither added nor taken back', () => {
