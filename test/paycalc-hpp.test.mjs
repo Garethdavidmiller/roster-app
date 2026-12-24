@@ -253,9 +253,10 @@ describe('priorHppToStore', () => {
         assert.equal(priorHppToStore(' 1843.017 '), '1843.02');
     });
 
-    test('a typed 0 is a confirmed figure; a negative is floored to it', () => {
+    test('a typed 0 is a confirmed figure; a minus is no amount, so it never confirms £0 over one already there', () => {
         assert.equal(priorHppToStore('0'), '0.00', 'a year of absence: confirmed, and it must beat the estimate');
-        assert.equal(priorHppToStore('-50'), '0.00');
+        assert.equal(priorHppToStore('-0'), '0.00');
+        assert.equal(priorHppToStore('-50'), null);
     });
 
     test('blank, or not a figure, clears the confirmation rather than confirming £0', () => {
@@ -326,8 +327,9 @@ describe('_decodeHours', () => {
 
 describe('savedPeriodPension — the pension a saved payslip is priced with (paycalc-2-16)', () => {
     beforeEach(reset);
-    test('its own figure, floored at £0 as the result card floors the box', () => {
-        assert.equal(savedPeriodPension(P(50), { pension: -50 }, 1), 0, 'a negative added untaxed headroom');
+    test('its own figure; a minus is the period default, as the result card reads the box', () => {
+        assert.equal(savedPeriodPension(P(50), { pension: -50 }, 1), 147.36, 'priced as no pension, or as untaxed headroom');
+        assert.equal(savedPeriodPension(P(50), { pension: 0 }, 1), 0, 'a typed 0 is an opt-out');
         assert.equal(savedPeriodPension(P(50), { pension: 100 }, 1), 100);
         assert.equal(savedPeriodPension(P(50), { pension: '£120.50' }, 1), 120.5);
     });
@@ -916,7 +918,7 @@ describe('one figure per tax year, from storage, and one year per block (Release
         t.mock.timers.enable({ apis: ['Date'], now: NOV17 });
         const lead = hppBlockYear('lead');
         commitHppActual(lead, '401.10');
-        for (const left of ['.', '-', '+', '£', '1,234,5', '12,34,56', '700abc']) {
+        for (const left of ['.', '-', '+', '£', '1,234,5', '12,34,56', '700abc', '-700']) {
             commitHppActual(lead, left);
             assert.equal(_ls.get(hppActualKey(TY25)), '401.10', `"${left}" keeps the confirmed figure`);
         }
@@ -1060,13 +1062,13 @@ describe('the rough Year to Date premium takes the back-pay lump\'s arrears out 
         assert.doesNotMatch(says(), /too high/);
     });
 
-    test('a saved negative pension is priced at £0 here too, as the result card prices it (paycalc-2-16)', (t) => {
+    test('a saved negative pension is priced at the default here too, as the result card prices it (paycalc-2-16)', (t) => {
         const { carrier } = award(TY26);
         const odd = 48 + TY26.first + 1;
-        saveHours(odd, { pension: -50 });                     // a pasted −50: the card took no pension
+        saveHours(odd, { pension: -50 });
         let taxable = lump(TY26).total;
         for (const p of getPeriods()) {
-            if (p.num >= 48 + TY26.first && p.num <= carrier.num) taxable += plainPay(TY26, p) + (p.num === odd ? 147.36 : 0);
+            if (p.num >= 48 + TY26.first && p.num <= carrier.num) taxable += plainPay(TY26, p);
         }
         runYtd(t, 58, String(carrier.num), taxable);
         assert.equal(blockEl('amount').textContent, '£0.00', 'the −£50 was subtracted as pension and read as £50 short');

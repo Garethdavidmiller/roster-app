@@ -953,7 +953,7 @@ describe('what replacing would do, in a member’s words', () => {
             [{ hpp_actual_2025_26: '900', hpp_inc_2025_26: '1' }, { hpp_actual_2025_26: '900' }, [], ['Holiday Pay Premium 2025/26']],
             [{ p52: H(8) }, { p52: H(0) }, ['Payslip paid 5 June 2026 (P12)'], []],   // the copy’s payslip is saved empty
             [{ ytd_pay_2026_27: '30000', ytd_tax_2026_27: '4000' }, { ytd_pay_2026_27: '', ytd_tax_2026_27: '' }, [YTD], []],
-            [{ later: 'x', p52: H(1) }, {}, ['Payslip paid 5 June 2026 (P12)', 'Something this version does not recognise'], []],
+            [{ later: 'x', code: '1257L', ytd_pay_2026_27: '9', p52: H(1) }, {}, ['Payslip paid 5 June 2026 (P12)', YTD, SET, 'Something this version does not recognise'], []],
         ])) assert.deepEqual(changes(here, copy), { same: false, empty: false, lost, changed });
     });
 

@@ -717,8 +717,8 @@ export function pricePayslip({ gross, pension, taxCode, thresholds, plan, pgLoan
  * 2. THE HOLIDAY PAY PREMIUM joins only once ticked. `premium.amount` is already THIS payslip's figure. A banner may
  *    say "Includes" only about the two sums returned here (`bpThisPeriod`, `hppForPeriod`), never sums merely
  *    available.
- * 3. A BLANK OR UNREADABLE PENSION BOX ("." mid-edit) is THIS payslip's default, never £0; a typed 0 is a genuine
- *    opt-out. A typed figure is floored at 0: a pasted negative would inflate the take-home.
+ * 3. A BLANK OR UNREADABLE PENSION BOX ("." mid-edit, or one typed with a minus) is THIS payslip's default, never £0; a
+ *    typed 0 is a genuine opt-out. Floored at 0 here too: a negative would inflate the take-home.
  * 4. THE STUDENT-LOAN STOP: deductions end from ONE payslip onward while earlier ones keep theirs (setting the plan to
  *    None would strip those too); both loans stop together. The select's choice WHEN IT HOLDS ONE, else what is STORED:
  *    a stop naming a payslip the list no longer offers selects nothing there and must stay in force. But a CHOSEN "No —

@@ -308,7 +308,7 @@ describe('computeYearSoFar', () => {
     });
 
     // The loans — a plan, a Postgraduate Loan on top, the stop from its payslip on, a payslip's own skip — and a saved
-    // negative pension floored at £0 are held to the penny by the grid at the foot of this file ("every grade, pension
+    // negative pension, priced at the default, are held to the penny by the grid at the foot of this file ("every grade, pension
     // state, loan, stop and tax code"), which fails on each of them deleted (test audit, 21 Dec 2026, by mutate.mjs);
     // the four single cases that stood here restated it.
     test('corrupt saved period → counted in skipped, never aborts the rest', () => {
@@ -509,7 +509,7 @@ describe('the year so far is the sum of the take-homes the result card shows, pa
         { ty: TY25, periods: [P43, P44, P45], now: new Date(2025, 11, 1) },
     ];
     // Three paid payslips: hours of every kind, the period default pension, the payslip's own pension,
-    // a pasted negative one (floored), an adjustment, peer days and the loan skip. The skip is NOT on the
+    // a pasted negative one (no amount, so the default), an adjustment, peer days and the loan skip. The skip is NOT on the
     // second payslip, where the grid's stop falls: a skipped payslip deducts nothing either way, so a stop
     // that began one payslip late would pass.
     const SAVED = [
@@ -524,7 +524,7 @@ describe('the year so far is the sum of the take-homes the result card shows, pa
     ];
 
     /** One payslip as calculate() would price it: the rate the payslip was paid at, the pension box
-     *  (its own figure floored at £0, else the period default, £0.00 inside an opt-out spell), the stop
+     *  (its own figure, else the period default, £0.00 inside an opt-out spell), the stop
      *  from its payslip on, and an opt-in lump in its gross. @param {any} ty @param {any} p @param {any} d
      *  @param {any} o */
     const asTheCardShows = (ty, p, d, o) => {
@@ -532,7 +532,7 @@ describe('the year so far is the sum of the take-homes the result card shows, pa
         const g = computeGross({ rate, effContr: CONTR, satHrs: d.satH || 0, bhHrs: 0, bhOtHrs: 0,
             oHrs: (d.otH || 0) + (d.otM || 0) / 60, rHrs: (d.rdwH || 0) + (d.rdwM || 0) / 60, sHrs: d.sunH || 0,
             bHrs: 0, peerDays: d.peer || 0, london: _calc.getLondonAllowanceForPeriod(p, ty), otherAdj: d.otherAdj || 0 });
-        const pension = _optedOut(p) ? 0 : (d.pension != null ? Math.max(0, d.pension) : PENSION);
+        const pension = _optedOut(p) ? 0 : (d.pension >= 0 ? d.pension : PENSION);
         const lump = o.bpLump && o.bpLump.pNum === p.num ? o.bpLump.amount : 0;
         return pricePayslip({ gross: g.gross + lump, pension, taxCode: o.taxCode, thresholds: getThresholds(ty.label),
             plan: o.plan, pgLoan: o.pgLoan, slSkip: !!d.slSkip,

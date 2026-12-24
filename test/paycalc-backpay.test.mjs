@@ -1594,6 +1594,7 @@ describe('a tax year with no award on record locks nothing, and its lump is an e
             _ls.set(bpKey(TY), saved);
             syncBackPayForViewedYear();
             assert.equal(els.backPayPeriod.value, later, what);
+            assert.equal(JSON.parse(_ls.get(bpKey(TY)) ?? '{}').paidIn, later === MAY ? MAY : '', `${what}: and saved again so`);
         }
     }));
     // With no London pair typed the rates were never looked at: both boxes full, no figure, and not a word why (24 Dec 2026).

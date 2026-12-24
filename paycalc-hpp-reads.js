@@ -14,7 +14,7 @@ import { getLoggedMember, settledRateFor, getEffectiveContr, getProRateFactor, j
 import { lsGetChecked } from './ls.js';
 import { readSavedPeriod, hppEstKey, hppActualKey, hppIncKey, hppModeKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
 import { formatISO } from './date-format.js';
-import { parseSmartFloatOrNull } from './number-utils.js';
+import { parseSmartFloatOrNull, parseAmountOrNull } from './number-utils.js';
 import { hppTaxYearForPayslip, periodsInTaxYear } from './paycalc-hpp-schedule.js';
 
 // From paycalc-format.js, never re-exported here: the fill-year module needs it without this import chain.
@@ -61,15 +61,14 @@ export const _decodeHours = (p, d) => countedHours(p, savedRowHours(d), { hasBan
 
 /**
  * The pension a SAVED payslip is priced with, the one rule for every reader, matching calculate(): nothing inside an
- * opt-out spell; the payslip's own figure when it reads as one, floored at £0 because a negative would add untaxed
- * headroom; otherwise the period default, scaled for a joining period.
+ * opt-out spell; the payslip's own figure when it reads as an amount; otherwise the period default, scaled for a joining
+ * period.
  * @param {Period|null|undefined} p @param {Record<string, any>|null} d - the saved payslip, or null @param {number} factor - getProRateFactor(p)
  * @returns {number}
  */
 export function savedPeriodPension(p, d, factor) {
   if (isPensionOptedOut(p)) return 0;
-  const own = d && d.pension != null ? parseSmartFloatOrNull(String(d.pension)) : null;
-  return own != null ? Math.max(0, own) : joinerDefaultPension(p, factor);
+  return (d && d.pension != null ? parseAmountOrNull(String(d.pension)) : null) ?? joinerDefaultPension(p, factor);
 }
 
 /**
@@ -193,10 +192,9 @@ export function estimateToStore(hpp) {
 
 /**
  * What a confirmed premium, as typed, is STORED as: a clean 2dp figure, never the text verbatim ("1,200" reads back
- * through parseFloat as 1). Null for blank or not a figure; a typed 0 IS a confirmed figure; a negative floors to 0.
+ * through parseFloat as 1). Null for blank or not a figure; a typed 0 IS a confirmed figure.
  * @param {string} raw @returns {string|null}
  */
 export function priorHppToStore(raw) {
-  const v = parseSmartFloatOrNull(raw);
-  return v == null ? null : Math.max(0, v).toFixed(2);
+  return parseAmountOrNull(raw)?.toFixed(2) ?? null;
 }

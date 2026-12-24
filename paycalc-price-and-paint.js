@@ -17,7 +17,7 @@
  */
 
 import { formatISO } from './date-format.js';
-import { parseSmartFloatOrNull } from './number-utils.js';
+import { parseAmountOrNull } from './number-utils.js';
 import { RATE_125, RATE_150, RATE_300, taxYearForPeriod, getThresholds, payslipGross, pricePayslip, takeHomeInputs } from './paycalc-calc.js';
 import { lsGetChecked } from './ls.js';
 import { unreadNow } from './paycalc-store.js';
@@ -83,7 +83,7 @@ function _storedAnswers(ty) {
 }
 
 /** What a box holds: null when it is blank or cannot be read, never 0. @param {string} id */
-const _typed = id => parseSmartFloatOrNull(/** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value);
+const _typed = id => parseAmountOrNull(/** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value);
 
 /** A payslip's payday in words, by its number; '' for none. @param {number} pNum */
 const _paidOn = pNum => { const p = pNum ? periodByNum(pNum) : null; return p ? fdShort(p.payday) : ''; };

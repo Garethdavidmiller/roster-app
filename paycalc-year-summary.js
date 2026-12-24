@@ -94,7 +94,7 @@ export function computeYearSoFar(ty, opts) {
       peerDays: n(d.peer), otherAdj: n(d.otherAdj), hours: savedRowHours(d),
       hasBankHoliday, hasBoxingDay, getProRateFactor, getEffectiveContr });
     // One rule for every reader of a saved payslip: none inside an opt-out spell, whatever it still holds; its own
-    // figure floored at £0; else the period default, pro-rated on a joining period.
+    // figure; else the period default, pro-rated on a joining period.
     const pension  = savedPeriodPension(p, d, proRate);
     const paidOff = !!(opts.slPaidOffFromP && p.num >= opts.slPaidOffFromP);
     /** Take-home for a given gross-before-pension: non-cumulative (header), rounded as the result card rounds it. */

@@ -104,6 +104,16 @@ describe('the pass prices what is on the form, for the payslip on screen and the
         assert.equal(grossShown(), '£3,808.60');
     });
 
+    test('a pension copied with its minus takes the usual pension off, never £0; a typed 0 takes none', () => {
+        const off = () => doc.querySelector('#summary [data-row="sum-pension"] .val')?.textContent;
+        show(9);
+        for (const [typed, want] of [['−£100.00', '−£151.86'], ['100', '−£100.00'], ['0', undefined], ['', '−£151.86']]) {
+            type({ pensionAmt: /** @type {string} */ (typed) });
+            assert.equal(calculate(), true);
+            assert.equal(off(), want, typed);
+        }
+    });
+
     test('somebody who started on the Monday halfway through the payslip is priced on half of it', () => {
         const joiner = { ...teamMembers[0], name: 'I. Nvented', role: 'CEA', startDate: new Date(2026, 10, 30), rosterChanges: undefined };
         teamMembers.push(/** @type {any} */ (joiner)); _who = { name: joiner.name };
