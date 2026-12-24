@@ -105,8 +105,7 @@ describe('each record says where and how the page ran (context, v28.79)', () => 
         initErrorReporter();
         throwError('a later fault');
         const [early, later] = writes;
-        // "Satin", never "Satin or previous" (test audit, 22 Dec 2026): every device is Satin now, so a record that
-        // says "previous" sends whoever reads the log after a design that no longer exists.
+        // The whole line, so a field added to it (or the retired "design" one coming back) fails here.
         assert.match(early.context, /^address: web · installed: (yes|no) · caught: before sign-in$/);
         assert.match(later.context, /^address: web · installed: (yes|no)$/);
         assert.ok(writes.every(w => w.context.length <= 120), 'the rule caps it at 120');
