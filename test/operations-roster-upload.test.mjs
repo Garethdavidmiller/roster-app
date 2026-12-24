@@ -2036,6 +2036,8 @@ describe('detectShiftedRow — the 5-of-7 floor, from both sides', () => {
                 assert.ok(c, 'fixture: some member must have five days that differ from their neighbours');
                 assert.equal(detectShiftedRow(c.m, c.row, DATES), verdict,
                     `${c.m.name}: five of seven at ±1 and none at 0 is the floor itself, and must be flagged`);
+                const [day, time] = Object.entries(c.row).find(([, v]) => /^\d/.test(v)) ?? [];
+                assert.equal(detectShiftedRow(c.m, { ...c.row, [String(day)]: `RDW|${time}` }, DATES), verdict, 'a turn printed as Rest Day Working is evidence too');
             });
 
             test('four readable days is NOT, however clean the alignment', () => {
