@@ -145,11 +145,12 @@
             <div class="nl-film" id="nlFilm">
                 <div class="nl-film-box">
                     <video id="nlFilmVideo" playsinline preload="none" poster="./images/newlink-film.webp" width="1920" height="1080" aria-label="The film: Balanced V6 beside today’s link">
-                        <track kind="captions" srclang="en-GB" label="English" default>
+                        <track kind="captions" srclang="en-GB" label="English">
                     </video>
-                    <button type="button" class="nl-film-play" id="nlFilmPlay"><span class="nl-film-card"><span class="nl-film-mark" aria-hidden="true"></span><span class="nl-film-words"><b>Watch what changes</b> <span>2&nbsp;min 15&nbsp;sec · captions · 13&nbsp;MB</span></span></span></button>
+                    <button type="button" class="nl-film-play" id="nlFilmPlay"><span class="nl-film-card"><span class="nl-film-mark" aria-hidden="true"></span><span class="nl-film-words"><b>Watch what changes</b> <span>2&nbsp;min 15&nbsp;sec · 13&nbsp;MB</span></span></span></button>
                 </div>
                 <ol class="nl-line" id="nlFilmParts" aria-label="The film’s parts"></ol>
+                <label class="nl-film-cc"><input type="checkbox" id="nlFilmCaptions"> Show captions</label>
                 <p class="note-box note-box--error" id="nlFilmFailed" role="alert" hidden>The film did not load. It needs a connection: press it to try&nbsp;again.</p>
             </div>
             <div class="card-body" id="nlStatus"></div>
