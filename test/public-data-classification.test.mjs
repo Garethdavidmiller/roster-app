@@ -492,8 +492,9 @@ describe('roster-member-data.js is world-readable, and so are its comments', () 
 // copy or comment, because every name it shows comes from data at run time. A comment that needs an
 // example uses an invented one ("A." / "Surname"). A failure names line numbers only.
 
-/** The Operations page's served files: its page, styles and modules, the leave sheet's and the roster review's. */
-const OPERATIONS_FILE = /^(operations[\w-]*\.(js|css|html)|al-leave-[\w-]+\.js|doc-upload\.js|roster-review-[\w-]+\.js|roster-entry-control\.js|roster-import-[\w-]+\.js|roster-alignment\.js|upload-commit\.js)$/;
+/** The Operations page's served files: its page, styles and modules, the leave sheet's, the booked-leave card's
+ *  (`al-line-move*`: whose leave a move touches) and the roster review's. */
+const OPERATIONS_FILE = /^(operations[\w-]*\.(js|css|html)|al-leave-[\w-]+\.js|al-line-move[\w-]*\.js|doc-upload\.js|roster-cell-rules\.js|roster-review-[\w-]+\.js|roster-entry-control\.js|roster-import-[\w-]+\.js|roster-alignment\.js|upload-commit\.js)$/;
 
 /**
  * Every line of a text that carries one of these surnames as a whole word, in either name form
