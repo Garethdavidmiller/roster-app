@@ -978,6 +978,7 @@ describe('what replacing would do, in a member’s words', () => {
         const hurt = ask({ damagedNote: '\n\nDAMAGED', changes: { same: false, empty: false, lost: ['A'], changed: ['H'] } });
         assert.ok(hurt.indexOf('• A') < hurt.indexOf('DAMAGED') && hurt.indexOf('DAMAGED') < hurt.indexOf('• H'), 'damage is read before the detail');
         assert.match(ask({}), /Nothing you have entered here would be lost\./);
+        for (const some of [{ changed: ['H'] }, { lost: ['A'] }]) assert.doesNotMatch(ask({ changes: { same: false, empty: false, lost: [], changed: [], ...some } }), /Nothing you have entered/);
         assert.match(ask({ exportedAt: 'rubbish' }), /^This copy replaces what is on this device,/);
     });
 

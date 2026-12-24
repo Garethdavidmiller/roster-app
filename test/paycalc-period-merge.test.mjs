@@ -178,5 +178,8 @@ describe('the question — plain UK English, naming the row and both figures', (
         assert.equal(unitValueText(tick, { slSkip: true }), 'ticked');
         assert.equal(unitValueText(pen, { pension: null }), 'the usual amount');
         assert.equal(unitValueText(pen, { pension: 0 }), '£0.00');
+        const tax = /** @type {any} */ (PERIOD_UNITS.find(u => u.id === 'actualTax'));
+        assert.deepEqual([null, 0].map(actualTax => unitValueText(tax, { actualTax })), ['blank', '£0.00'], 'no tax figure typed is not £0 of tax');
+        assert.ok(PERIOD_UNITS.every(u => u.label), 'every row the question can be about has a name to ask it by');
     });
 });
