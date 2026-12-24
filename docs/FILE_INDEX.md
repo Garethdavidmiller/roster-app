@@ -1198,7 +1198,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-member.js` — `takeStaleMemberName` · `getDefaultMemberIndex` · `isFirstRun` · `getSelectedMemberIndex` · `rebaseSelectionOnSignIn` · `_resetSelectionFallbackForTest` · `saveSelectedMember` · `populateTeamMemberDropdown` · `getCurrentMember` · `validateTeamMembers`
 - `calendar-month-head.js` — `ghost` · `placeMonthControls` · `initMonthHeads`
 - `calendar-month-jump.js` — `initMonthJump`
-- `calendar-month-nav.js` — `monthAtBoundary` · `adminDateFor` · `updateNavButtonState` · `paintEndButton` · `pulseToday` · `announceMonthChange`
+- `calendar-month-nav.js` — `monthAtBoundary` · `adminDateFor` · `payMonthFor` · `updateNavButtonState` · `paintEndButton` · `pulseToday` · `announceMonthChange`
 - `calendar-notice-list.js` — `CALENDAR_NOTICES` · `REVISED_RECORDS`
 - `calendar-notices.js` — `readNoticeAgain` · `initCalendarNotices`
 - `calendar-notif-prompt.js` — `initNotifPrompt`

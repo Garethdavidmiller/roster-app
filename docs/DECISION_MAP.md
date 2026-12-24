@@ -31,7 +31,7 @@ at the top of the owner's file, or beside the function.
 | May this month be drawn yet? | `calendar-data-state.js` → `decideDisplay` | `calendar-renderer.js`, `calendar-team-view.js`, `calendar-team-onwith.js` | `calendar-data-state`, `calendar-sequences` | `CALENDAR_DATA.md` 1, 2, 16, 18 |
 | Is Calendar access open? | `calendar-access-state.js` → `setCalendarAccess` | `calendar-access.js`, `calendar-overrides.js` | `calendar-access-state`, `calendar-overrides` | `CALENDAR_DATA.md` 3, 4, 21 |
 | Is this the reader's own calendar? | `calendar-access-core.js` → `personalActionsAllowed` | `calendar-al-lightbox.js`, `calendar-app.js` | `calendar-access-core` | `CALENDAR_DATA.md` 14 |
-| Which week does Admin open on? | `calendar-month-nav.js` → `adminDateFor` | `calendar-app.js` | `calendar-month-nav` | its header |
+| What do the Admin and Pay buttons open on? | `calendar-month-nav.js` → `adminDateFor`, `payMonthFor` | `calendar-app.js` | `calendar-month-nav` | its header |
 
 ## Leave
 
