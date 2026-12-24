@@ -88,6 +88,25 @@ describe('a scheduled check that fails says so in an issue', () => {
     }
 });
 
+describe('the weekly backup check is red when a backup is off, and never for not being able to look', () => {
+    const script = stepScript(readFileSync(join(WF_DIR, 'backup-check.yml'), 'utf8'), 'Ask whether backups exist');
+    /** @param {string} schedules  @param {string} pitr what `gcloud` prints for each question, or '!' for a refusal */
+    const ask = (schedules, pitr) => runStep(script, { env: { PROJECT: 'p', ACCOUNT: 'a@b', GOOGLE_APPLICATION_CREDENTIALS: '/dev/null' },
+        tools: { gcloud: `say() { [ "$1" = '!' ] && { echo PERMISSION_DENIED >&2; exit 1; }; [ -z "$1" ] || echo "$1"; exit 0; }
+case "$*" in *schedules*) say '${schedules}' ;; *describe*) say '${pitr}' ;; esac` } });
+    const ON = 'POINT_IN_TIME_RECOVERY_ENABLED', OFF = 'POINT_IN_TIME_RECOVERY_DISABLED';
+    for (const [name, schedules, pitr, red] of /** @type {const} */ ([
+        ['both on', 'daily 604800s', ON, false], ['the schedule gone', '', ON, true], ['PITR off', 'daily 604800s', OFF, true],
+        ['both gone', '', OFF, true], ['neither can be read', '!', '!', false], ['the schedule unread, PITR off', '!', OFF, true]])) {
+        test(`${name}: ${red ? 'red, and reported' : 'green'}`, () => {
+            const r = ask(schedules, pitr);
+            assert.equal(r.status, red ? 1 : 0, r.out);
+            assert.equal(r.outputs.verdict, red ? 'absent' : undefined, 'the verdict is what the reporting step runs on');
+            if (schedules === '!') assert.match(r.outputs.sched_text, /Could not check.*lacks permission/, 'an unread answer is said to be one');
+        });
+    }
+});
+
 describe('every workflow job is bounded', () => {
     // Mirrors the check inside workflow-lint.yml deliberately. That one runs only when a workflow
     // file changes and depends on Python + PyYAML being available; this one runs on every branch
