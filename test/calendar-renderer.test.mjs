@@ -912,7 +912,7 @@ describe('buildCalendarContainer — shift classes', () => {
 // their overtime is rostered time, and the rate it is worth is nowhere on the day.
 describe('buildCalendarContainer — the real resolver, against values the copy had no branch for', () => {
     test('a legacy WORKED override on a Sunday draws as RDW, not as a turn', () => {
-        // `SUNDAY_RDW_DISPLAY_TYPES` in override-utils.js. Sundays are non-contracted for every
+        // `resolveEffectiveShift`, override-utils.js. Sundays are non-contracted for every
         // grade, so work on one is always overtime; new writes are blocked at six places, but a
         // hand-written or legacy `shift` document on a Sunday still has to DISPLAY honestly. The
         // mocked resolver had no branch for this at all — it returned the raw value, so the cell

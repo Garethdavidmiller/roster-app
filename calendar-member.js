@@ -202,32 +202,23 @@ export function populateTeamMemberDropdown() {
     };
     const distinctRoles = [...new Set(visibleMembers.map(({ member }) => member.role || 'CEA'))]
         .sort((a, b) => gradeRank(a) - gradeRank(b));
-    const useGroups = distinctRoles.length > 1;
-
-    if (useGroups) {
-        distinctRoles.forEach(role => {
-            const group = document.createElement('optgroup');
-            group.label = role;
-            visibleMembers
-                .filter(({ member }) => (member.role || 'CEA') === role)
-                .forEach(({ member, index }) => {
-                    const option = document.createElement('option');
-                    option.value = String(index);
-                    option.textContent = member.name;
-                    if (!firstRun && index === selectedIndex) option.selected = true;
-                    group.appendChild(option);
-                });
-            select.appendChild(group);
-        });
-    } else {
-        visibleMembers.forEach(({ member, index }) => {
-            const option = document.createElement('option');
-            option.value = String(index);
-            option.textContent = member.name;
-            if (!firstRun && index === selectedIndex) option.selected = true;
-            select.appendChild(option);
-        });
+    const optionFor = (/** @type {typeof visibleMembers[number]} */ { member, index }) => {
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = member.name;
+        if (!firstRun && index === selectedIndex) option.selected = true;
+        return option;
+    };
+    if (distinctRoles.length === 1) {
+        visibleMembers.forEach(row => select.appendChild(optionFor(row)));
+        return;
     }
+    distinctRoles.forEach(role => {
+        const group = document.createElement('optgroup');
+        group.label = role;
+        visibleMembers.filter(({ member }) => (member.role || 'CEA') === role).forEach(row => group.appendChild(optionFor(row)));
+        select.appendChild(group);
+    });
 }
 
 /** @returns {import('./roster-data.js').TeamMember} */

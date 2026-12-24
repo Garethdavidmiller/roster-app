@@ -2,6 +2,7 @@
 // override-utils.js — Override priority, member-start and shift-classification helpers. Pure: no DOM, no
 // Firestore. The Other-day grammar and `isRestShift` (other-day.js) are re-exported here.
 
+import { isSunday } from './date-format.js';
 import { isClockTime } from './clock-input.js';   // the entry control's boxes are text
 import { isValidLeaveYear } from './leave-year.js';   // which year's allowance a January leave day is
 import { isRestShift, OTHER_FLAVOURS, isOtherValue, parseOtherValue } from './other-day.js';
@@ -390,12 +391,6 @@ export function reconcileRangeIntoCache(cache, records, startStr, endStr, opts =
     return displayChanged;
 }
 
-/** Is this "YYYY-MM-DD" a Sunday? (UTC-safe.) @param {string} dateStr */
-function _isSundayISO(dateStr) {
-    const [y, m, d] = dateStr.split('-').map(Number);
-    return new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 0;
-}
-
 /** Shift a "YYYY-MM-DD" by ±N days (UTC-safe). @param {string} dateStr @param {number} deltaDays */
 function _shiftISODate(dateStr, deltaDays) {
     const [y, m, d] = dateStr.split('-').map(Number);
@@ -435,15 +430,15 @@ export function computePeriodDeleteIds(allOverrides, { type, memberName, start, 
     /** The first Sunday stepping `dir` from `from`, if only rest days lie between. @param {string} from @param {number} dir */
     const edgeSunday = (from, dir) => {
         let d = _shiftISODate(from, dir);
-        for (let i = 0; i < 6 && !_isSundayISO(d); i++, d = _shiftISODate(d, dir)) if (!isRestGap(d)) return null;
-        return _isSundayISO(d) ? d : null;
+        for (let i = 0; i < 6 && !isSunday(d); i++, d = _shiftISODate(d, dir)) if (!isRestGap(d)) return null;
+        return isSunday(d) ? d : null;
     };
     const edges = new Set([edgeSunday(end, 1), edgeSunday(start, -1)].filter(Boolean));
     const bookedAt = new Set(allOverrides.filter(o => leaveIds.has(o.id)).map(o => tsToMillis(o.createdAt)).filter(Boolean));
     const sameBooking = (/** @type {{ date: string, createdAt?: unknown }} */ o) => edges.has(o.date) && bookedAt.has(tsToMillis(o.createdAt));
     const correctionIds = allOverrides
         .filter(o => o.memberName === memberName && (inRange(o) || sameBooking(o)) &&
-            o.type === 'correction' && o.value === 'RD' && _isSundayISO(o.date) &&
+            o.type === 'correction' && o.value === 'RD' && isSunday(o.date) &&
             !_spansSunday(o.date))
         .map(o => o.id);
     return [...leaveIds, ...correctionIds];
@@ -460,8 +455,6 @@ export const isTimeRange = v => typeof v === 'string' && TIME_RANGE_RE.test(v);
 /** The first worked time range written anywhere in a reading ("RDW 14:30-22:00 or Absent"), or null.
  *  @param {unknown} v @returns {string|null} */
 export const findTimeRange = v => String(v).match(TIME_RANGE_ANYWHERE)?.[0] ?? null;
-// Worked override types whose TIMED value on a Sunday must display as RDW.
-const SUNDAY_RDW_DISPLAY_TYPES = new Set(['shift']);
 
 /**
  * Resolve an override onto a base shift into ONE canonical display descriptor: the single ladder for the calendar
@@ -487,7 +480,7 @@ export function resolveEffectiveShift(override, baseShift, sunday, christmasDay)
     }
     // A worked Sunday is ALWAYS Rest Day Working, so a legacy Sunday `shift` must DISPLAY as 💼 RDW, matching the pay
     // engine (any worked Sunday pays 1.5×).
-    if (sunday && SUNDAY_RDW_DISPLAY_TYPES.has(override.type) && isTimeRange(override.value)) {
+    if (sunday && override.type === 'shift' && isTimeRange(override.value)) {
         return { shift: 'RDW', rdwTime: override.value, derivedRdw: true };
     }
     const parsedOther = override.type === 'other' ? parseOtherValue(override.value) : null;

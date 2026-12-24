@@ -219,6 +219,15 @@ const updateLegend = () => legend.update();
 const _showStaleMemberBanner = (staleName, fallbackName, inTeamView = false) =>
     showStaleMemberBanner(staleName, fallbackName, inTeamView, getSession()?.name ?? null);
 
+const START_FAILED_WORDS = `⚠️ Couldn’t start the calendar. ${RENDER_FAILED_WORDS.body}`;
+/** Say what went wrong at start-up, in the banner above the page. @param {string} words */
+function sayInBanner(words) {
+    const banner = document.getElementById('errorBanner');
+    if (!banner) return;
+    setStatus(banner, words);
+    banner.classList.add('visible');
+}
+
 /** Withdraws the initial sync's failure chip; set once `initInitialFetch` runs. */
 let _dismissSyncError = () => {};
 
@@ -418,11 +427,7 @@ try {
         if (allErrors.length > 0) {
             console.error('⚠️ ROSTER DATA VALIDATION ERRORS:');
             allErrors.forEach(error => console.error('  - ' + error));
-            const banner = document.getElementById('errorBanner');
-            if (banner) {
-                setStatus(banner, '⚠️ Some roster details couldn’t load — please tell the admin.');
-                banner.classList.add('visible');
-            }
+            sayInBanner('⚠️ Some roster details couldn’t load — please tell the admin.');
         }
 
         populateTeamMemberDropdown();
@@ -512,13 +517,8 @@ try {
 } catch (error) {
     console.error('[calendar] Initialisation error:', error);
     // An error banner is more useful than an infinite loading screen
-    const splashEl = document.getElementById('splash');
-    if (splashEl) splashEl.remove();
-    const banner = document.getElementById('errorBanner');
-    if (banner) {
-        setStatus(banner, `⚠️ Couldn’t start the calendar. ${RENDER_FAILED_WORDS.body}`);
-        banner.classList.add('visible');
-    }
+    document.getElementById('splash')?.remove();
+    sayInBanner(START_FAILED_WORDS);
 }
 
 
@@ -644,11 +644,7 @@ initCalendarAccess({
         // task so the Error Log records it.
         Promise.resolve(_startCalendarWorkspace?.()).catch(err => {
             console.error('[Calendar] the workspace failed to start', err);
-            const banner = document.getElementById('errorBanner');
-            if (banner) {
-                setStatus(banner, `⚠️ Couldn’t start the calendar. ${RENDER_FAILED_WORDS.body}`);
-                banner.classList.add('visible');
-            }
+            sayInBanner(START_FAILED_WORDS);
             setTimeout(() => { throw err; }, 0);
         });
     },

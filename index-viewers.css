@@ -44,7 +44,6 @@
         /* On a laptop the Huddle sits in every page's band, not 1504px across;
            the padded box still scrolls, so the scrollbar keeps the edge. The centred loading line is left out. */
         @media screen and (min-width: 1024px) {
-   /* its title on the text's edge */
             #huddleViewerBody > :is(p, ul, ol, h1, h2, h3):not(#huddleViewerLoading) { max-width: 68ch; }
         }
         /* A Tab stop, so a keyboard can scroll the day plan (cal-docs-7). It is the box that clips,

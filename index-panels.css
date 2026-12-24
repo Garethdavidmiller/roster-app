@@ -109,11 +109,8 @@
             max-height: 86vh;
             max-height: 86dvh;
         }
-        /* THE DATE CLEARS THE CLOSE BUTTON, SYMMETRICALLY: at 18px of side padding the longest date touched the
-           44px ✕ (MEASURED), and the line is centred, so 40px on BOTH sides; a long date wraps to two balanced lines. */
+        /* The date clears the ✕ by its heading block's right padding (.day-detail-head). */
         .day-detail-date  {
-            /* `width: 100%` + an explicit `text-align` on all four blocks: a shrink-wrapped box centres its BOX
-            and leaves a wrapped second line ragged inside it. */
             width: 100%;
             color: var(--primary-blue);
             font-weight: 700;
@@ -125,8 +122,7 @@
             text-wrap: pretty;
             order: 0;
         }
-        /* THE ROSTER WEEK, under its date, quieter than both (`weekContext` decides, never this sheet). The date
-           and its week are ONE zone: 3px inside the pair against the panel's 8px between zones. */
+        /* The date, then on one quiet line whose day it is and the roster week: ONE zone. */
         .day-detail-head {
             width: 100%;
             display: flex;
@@ -139,8 +135,6 @@
         }
         .day-detail-week { text-align: center; order: 2; }
         .day-detail-week[hidden] { display: none !important; }
-        /* WHOSE DAY — the leave panel's name pill on this panel: a colleague's days show as readily
-           as the reader's own. A label, not a control; narrower than the panel by the ✕'s reach on both sides. */
         .day-detail-who { overflow-wrap: anywhere; order: 1; }
         /* THE SHIFT, LED BY ITS OWN KIND GLYPH (the cell's, from `shiftBadgeParts`). NORMAL TEXT FLOW, NOT A
            FLEX ROW: as a flex column the glyph stayed centred against a wrapped line, away from its words. */
@@ -194,10 +188,8 @@
         @media (max-width: 359px) {
             .day-detail-shift { font-size: 17.5px; }
         }
-        /* THE CHANGE, AS TWO BADGES in the grid's own colours: a different KIND of week, not a different time
-           (every badge keeps its emoji and word, WCAG 1.4.1). ONE HAIRLINE, ABOVE THE CONTEXT GROUP — what this
-           TURN is above it, what is true AROUND it below; a rule per sub-block read as four fragments, so the
-           markers give theirs up whenever a block above has one. */
+        /* THE CHANGE: what the roster gave, as the grid's own badge (its emoji and word kept, WCAG 1.4.1), struck
+           through under the day's card. */
         .day-detail-change,
         .day-detail-asrostered,
         .day-detail-markers { width: 100%; border-top: 0; padding-top: 0; }
@@ -278,9 +270,8 @@
            whole point of the chip, and at matched sizes the emoji disappeared into the word. */
         .ddm-icon { font-size: var(--type-label); line-height: 1; }
         #dayDetailClose { --lb-close-disc: var(--primary-blue); --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); font-size: var(--type-body); width: 36px; height: 36px; min-width: 0; min-height: 0; z-index: 2; }
-        /* THE PANEL'S ACTIONS — Pay estimate, Leave dates, Absence dates, Who’s on with me. SIZED TO THEIR WORDS (owner:
-           "looks huge"): a READ surface, where a full-width slab outweighed the answer. One selector list; they
-           differ only in colour. ONE ROW, as no label carries "View" (day-detail-explains.test.mjs); it wraps. */
+        /* THE PANEL'S ACTIONS — Leave dates, Absence dates, Pay estimate, Who’s on with me: one recipe, one under another
+           (index-loading.css). */
         .day-detail-actions {
             display: flex;
             flex-wrap: wrap;
@@ -337,8 +328,6 @@
             .day-detail-absence-btn:hover,
             .day-detail-team-btn:hover { background: var(--ddb-hover); }
         }
-        /* Several at once (an annual-leave or absent day that is also a payday) share the row's one 8px
-           gap, so no button carries spacing of its own. */
 
         /* ---- The day and leave panels as SHEETS on a phone: what is theirs alone (owner, 29 Nov 2026) ---- */
         /* The sheet itself is shared.css's `.lb-sheet`; this query is its breakpoint, asked again (sheet-drag.test.mjs
@@ -348,9 +337,7 @@
             body:has(> #dayDetailLightbox.lb-sheet.open) > .container { transform: translateY(calc(-1 * var(--dd-lift, 0px))); }
             /* The day the sheet is about wears the grid's own "this cell" ring, the focus outline. */
             body:has(> #dayDetailLightbox.lb-sheet.open) .calendar-day.dd-open-day { outline: var(--focus-outline); outline-offset: 2px; z-index: 3; }
-            /* A thumb's actions (the owner's mock-up): 44px, full width, stacked, so one and two look alike. */
             .lb-sheet .day-detail-actions { align-self: stretch; }
-            .lb-sheet .al-lb-actions > .al-lb-link { display: flex; align-items: center; }
         }
         @media screen and (max-width: 600px) and (prefers-reduced-motion: reduce) {
             body:has(> #dayDetailLightbox.lb-sheet.visible) > .container { transition: none; }
@@ -389,9 +376,8 @@
         #alLightboxClose { --lb-close-disc: var(--primary-blue); --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); font-size: var(--type-body); width: 36px; height: 36px; min-width: 0; min-height: 0; z-index: 2; }   /* the navy ✕ pair, shared.css → "The ✕ — ONE colour" */
 
         .al-lb-title  { font-weight: 700; align-self: end; margin-right: 44px; color: var(--primary-blue); letter-spacing: -0.02em; line-height: 1.15; font-size: var(--type-large); }
-        /* WHOSE LEAVE: the member's name, between the title and the year. A label, not a
-           control — the raised on-navy rung with no border, so it cannot be mistaken for the outlined
-           links at the foot of the panel — and it wraps rather than clips a long name at 320px. */
+        /* WHOSE LEAVE: the member's name, under the title. A label, not a control; it wraps rather than clips a long
+           name at 320px. */
         .al-lb-who {
             max-width: 100%;
             line-height: 1.4;
@@ -406,14 +392,12 @@
             font-weight: 600;
         }
         .al-lb-year   { min-width: 4.5ch; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; text-align: center; }
-        /* The year flips with ‹ ›. 44px targets, the same quiet white-on-navy as the close button. An
-           end is `aria-disabled` (calendar-al-lightbox.js), so a focused arrow keeps its focus: faint,
-           as #prevMonth is at its boundary, never `visibility: hidden`, which drops focus to <body>. */
+        /* The year flips with ‹ ›. An end is `aria-disabled` (calendar-al-lightbox.js), so a focused arrow keeps its
+           focus; never `visibility: hidden`, which drops it to <body>. */
         .al-lb-yearnav { display: flex; align-items: center; gap: 4px; margin: 6px 0 -8px; padding: 8px 10px 0; justify-content: space-between; background: color-mix(in oklab, var(--al) 10%, white); border: 1px solid color-mix(in oklab, var(--al) 34%, white); border-bottom: 0; border-radius: 14px 14px 0 0; }
         .al-lb-yearbtn { border: none; border-radius: 50%; font: inherit; cursor: pointer; transition: color var(--dur-med), background var(--dur-med); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-weight: 600; position: relative; width: 36px; height: 36px; font-size: var(--type-title); line-height: 1; display: grid; place-items: center; padding: 0; }
         .al-lb-yearbtn[aria-disabled="true"] { cursor: default; opacity: 1; background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); }
-        /* Two routes into Admin, one row of equal halves. Alone (on a colleague's calendar the second
-           is hidden) the first keeps half the width rather than stretching across the card. */
+        /* Two routes into Admin, one under the other; on a colleague's calendar the second is hidden. */
         .al-lb-actions { display: flex; justify-content: center; width: 100%; margin-top: 4px; gap: 8px; flex-wrap: wrap; }
         .al-lb-actions > .al-lb-link { text-align: center; white-space: nowrap; --t: var(--al); flex: 1 1 100%; max-width: none; min-height: 44px; justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; background: var(--primary-blue); color: white; font-size: var(--type-body); font-weight: 600; }
 
@@ -463,16 +447,12 @@
         }
         #alLbRemaining.low   { color: var(--orange-text); }
         .al-lb-lbl { font-weight: 600; color: var(--text-mid); font-size: var(--type-small); }
-        /* 320px: four min-content cells at 10px labels overran the card by the width of the longest label
-           (measured on a Dispatcher's breakdown). Tighter cell padding buys it back. (The labels lost their
-           capitals and tracking on 29 Nov 2026, owner, so there is no tracking left to drop here.) */
+        /* At 320px four figures need the card's width: narrower sides give it to them. */
         @media (max-width: 359px) {
             #alLightboxContent { --sheet-pad-x: 14px; }
         }
-        /* THE DAY PANEL'S LEAVE BUTTON, EXACTLY (owner, 30 Nov 2026: "the buttons aren't consistent"). "Leave dates"
-           was solid teal on the day panel and a white outline here — one action, two looks, one tap apart. So both
-           routes into Admin wear `.day-detail-leave-btn`'s recipe: leave's teal under white, 700, 34px (44px on a
-           phone's sheet, below), the button corner; and SOLID, because a translucent wash read as unavailable. */
+        /* THE DAY PANEL'S ACTIONS' LOOK, EXACTLY (owner: "the buttons aren't consistent"): "Leave dates" is on both
+           panels, one tap apart. */
         .al-lb-link {
             display: inline-flex;
             align-items: center;
