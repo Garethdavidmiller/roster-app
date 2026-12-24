@@ -83,7 +83,7 @@ test('calendar: from Team View, Admin opens on the week on screen, and its Calen
     await page.locator('#adminBtn').click();
     await page.waitForURL(/admin\.html\?date=2026-11-22/);
     await expect(page.locator('.week-panel .day-row').first()).toBeVisible();
-    await page.locator('#navMenuBtn').click();
+    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // a computer's menu is always open
     await page.locator('.nav-panel-pill--calendar').click();
     await expect(page.locator('#tvWeekJump'), 'the week the link named').toHaveText('22–28 Nov 2026');
 });
