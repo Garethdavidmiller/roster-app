@@ -1,4 +1,5 @@
-/* settings.css — all CSS for settings.html (extracted from inline <style> at v12.01) */
+/* settings.css — what Settings has and the other card pages do not. The masthead, the sheet, the folded headers, the
+   forms and the pop-ups are the card recipe's (the end of shared-cards.css). */
 
 body {
     font-family: var(--font-sans);
@@ -28,8 +29,6 @@ body {
     --page-accent-text: var(--indigo);
 }
 
-/* .btn-card-tips, tips lightbox — consolidated into shared.css */
-
 /* ── Desktop: 1024px ── the app's band, and columns to fill it
    A lone email field stretched across 1100px looks broken, but shrinking the PAGE to fix the FIELD
    moves the burger, the brand and the badge on every hop (css-tokens.md → Desktop layout). So the
@@ -50,7 +49,7 @@ body {
 /* ---- Work Email card ---- */
 /* The field labels are the app's `.field-eyebrow` (shared.css); the Satin block makes them blocks with their margin. */
 .contact-email-input {
-    min-height: 44px;   /* a thumb: its padding and line alone came to 42px once the border thinned (v30.55) */
+    min-height: 44px;   /* a thumb: its padding and line alone come to 42px */
     width: 100%;
     box-sizing: border-box;
     display: block;
@@ -79,8 +78,7 @@ body {
     min-height: 18px;
     font-size: var(--type-small);
 }
-/* An EMPTY line reserves nothing (settings review, Nov 2026): the password card's feedback is its last
-   child, so its 18px sat as a gap under every settled card, and the card bottoms did not match. */
+/* An EMPTY line reserves nothing, or the password card's, its last child, leaves an 18px gap at the foot. */
 .contact-feedback:empty { min-height: 0; }
 
 /* ---- Notifications card ---- */
@@ -99,8 +97,7 @@ body {
 .print-notice[hidden] { display: none; }
 
 @media print {
-    /* A4, stated (an outside review, 11 Dec 2026): with no size here the browser picks, and on a US-locale build it picks
-       Letter — fip-guide.css measured it. The station's printers hold A4. */
+    /* A4, stated: with no size the browser picks, and on a US-locale build it picks Letter. */
     @page { size: A4 portrait; }
     /* Settings is an interactive-only page: nothing here is meaningful on paper. White behind it, every
        interactive surface hidden; the note in their place is drawn by Satin's paper (the end of shared-cards.css). */
@@ -113,36 +110,23 @@ body {
     .nav-panel-overlay { display: none !important; }
 }
 
-/* Install affordance (iPhone branch v22.40) — the card is `hidden` until there is an
-   install to offer. On Android/Chromium that is when `beforeinstallprompt` fires. WebKit fires no
-   such event and gives a browser page no push at all, so on an iPhone the card shows itself and
-   states the taps instead (`installNeed`, settings-status.js). Never in an already-installed PWA. */
-/* The steps' look is the Satin block's, which shows them only `:not([hidden])` (page-visibility-parity.test.mjs).
-   No width cap: a cap stopped them short of every other line in the section, on the right only. */
+/* The install steps have no width cap: one stops them short of every other line in the section, on the right only.
+   Their look is the Satin block's, which shows them only `:not([hidden])` (page-visibility-parity.test.mjs). */
 
-/* An address on any domain (an Other Staff login, owner 12 Dec 2026) has no suffix: settings-app.js removes it, and the
-   field, now the row's last child, is a whole field with all four corners — seen when the row stacks, where it wears its own edge. */
+/* An address on any domain (an Other Staff login) has no suffix: settings-app.js removes it, and the field, now the
+   row's last child, takes all four corners back. */
 .contact-email-row .contact-email-input:last-child { border-radius: var(--radius-field); }
 
-/* ── THE SUMMARY STRIP ─────────────────────────────────────────────────────────────────
-   The one line at the top that answers "is my account and this device set up properly?" before
-   anything has to be opened. Deliberately NOT a dashboard: one sentence, and a list only when
-   there is something outstanding. Once everything is done it is a single quiet green line, which
-   is the point — a settings page that has nothing to say should almost disappear.
-
-   Tone is carried by a `data-tone` attribute rather than a class per state, so the JS sets one
-   value and cannot leave two tones on the element at once. */
-/* The strip's shell, its line and its two tones are the shared STATUS STRIP (shared.css), which the
-   Operations page's "Needs attention" strip wears too (owner, 29 Nov 2026), so the two pages answer
-   "is anything outstanding?" in one look. What is the Settings strip's own is below: its to-do list. */
+/* THE SUMMARY STRIP: one line that answers "is my account and this device set up?" before anything is opened, and a
+   list only when something is outstanding. Its shell, line and tones are the shared STATUS STRIP
+   (shared-overlays.css), which Operations wears too; its to-do list is here. The tone is ONE attribute, `data-tone`,
+   so two can never be on it at once. */
 .settings-summary-items { color: var(--text-mid); list-style: none; margin: -6px 0 -12px; padding: 0; }
 .settings-summary-items:empty { display: none; }
-/* EACH TO-DO LEADS TO ITS CARD (desktop audit, 7 Nov 2026): settings-app.js opens it on the way. The rows' look is
-   the Satin block's. */
+/* EACH TO-DO LEADS TO ITS CARD: settings-app.js opens it on the way. The rows' look is the Satin block's. */
 .settings-summary-items a:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-xs); }
-/* …and on a desktop they run ALONG the band, beside the line that counts them, rather than down its
-   left edge: the strip spans the page, and three short lines stacked at its left left ~1,000px of
-   amber with nothing in it. One row says the same thing at a third of the height. */
+/* On a desktop they run ALONG the band, beside the line that counts them: stacked, three short lines leave the strip
+   nearly empty. */
 @media (min-width: 1024px) {
     .settings-summary {
         /* The summary speaks for the whole page, so it spans it. Without this it becomes an ordinary
@@ -155,26 +139,15 @@ body {
     .settings-summary-items { display: flex; flex-wrap: wrap; gap: 0 20px; }
 }
 
-/* Section labels (shared.css `.group-label`) — three words that group four cards into the questions
-   they answer. BOTH columns' first labels, not just the side's (polish pass): with only `.col-side` zeroed, the
-   left column's label kept its 4px and every left card sat 4px below its right-hand neighbour at
-   1024px+. Below 1024px the wrappers are plain blocks with no border or padding, so the label's 4px
-   top margin collapses through them into the summary's / card's larger one, and nothing moves there. */
+/* BOTH columns' first labels, not just the side's, or every left card sits 4px below its right-hand neighbour. */
 .col-main > .group-label:first-child,
 .col-side > .group-label:first-child { margin-top: 0; }
 
-/* The work-email domain, shown beside the field rather than appended in silence. */
-/* THE ROW STACKS WHEN ITS TEXT NEEDS IT, NOT AT A SCREEN WIDTH (Satin audit pass 2, 20 Dec 2026). The break was
-   `max-width: 380px`, but what has to fit is TEXT: "firstname.surname" at the field's 16px, the domain beside it and their
-   padding — about 346px with the default text, so from 381 to about 386px wide, and on a 412px phone with larger text,
-   the placeholder was cut to "firstname.su". So the card body is the container and the threshold is in its em, which
-   grows with the text: 24.75em is 346.5px at the 14px body text, so a 390px iPhone still joins and a 384px one stacks. */
+/* THE ROW STACKS WHEN ITS TEXT NEEDS IT, NOT AT A SCREEN WIDTH: what has to fit is TEXT (the address, the domain and
+   their padding, about 346px at the default size), so the card body is the container and the threshold is in its em.
+   24.75em is 346.5px at 14px: a 390px iPhone joins, a 384px one stacks, and larger text stacks sooner. */
 .card-body:has(> .contact-email-row) { container: email-row / inline-size; }
-/* The ROW carries the field's bottom margin, not the input (polish pass). With the margin on the
-   input, `align-items: stretch` made the domain box stretch through it — the suffix measured 56px
-   against a 42px field, hanging 14px below the box it labels. The domain also takes the FIELD's
-   radius (`--radius-field`), so the joined pair reads as one control with two matching ends rather
-   than a square-ish field glued to a rounder tab. */
+/* The ROW carries the bottom margin, not the input, or the domain box stretches through it and hangs below the field. */
 .contact-email-row { display: flex; align-items: stretch; gap: 0; margin-bottom: 14px; }
 .contact-email-row .contact-email-input {
     flex: 1 1 auto;
@@ -190,26 +163,16 @@ body {
     font-size: var(--type-small);
     font-weight: 600;
     color: var(--text-mid);
-    /* The field's own fill, not `--bg-faint` (settings review, Nov 2026): two greys side by side read as
-       two controls, which is the join the row exists to hide. */
+    /* The field's own fill, edge and corner: a second grey or a fainter edge shows the join the row exists to hide. */
     background: var(--field-bg);
-    /* The suffix is the second half of ONE field, so it wears the field's edge and corner —
-       a fainter edge here would show the join the row exists to hide. */
     border: var(--field-border);
     border-left: none;
     border-top-right-radius: var(--radius-field);
     border-bottom-right-radius: var(--radius-field);
     white-space: nowrap;
 }
-/* When the domain and a usable field cannot share a row (below 24.75em, above), so it drops beneath — still
-   visible, which is the whole requirement, without squeezing the field it labels. Stacked, each is a
-   whole box again, with the field's edge and corner on all four sides: this block still said
-   `--radius-sm` and a 1.5px pale left edge after v25.12 moved the fields to `--radius-field` and
-   `--field-border`, so at 360 and 375px — the commonest phones — the email box had 8px corners beside
-   the password boxes' 12px, and the domain a fainter left edge than its other three (fixed v25.20). */
-/* STACKED, THE SUFFIX IS TEXT (settings review, Nov 2026). A bordered, filled box under the field read as
-   a second field — one that cannot take a caret — at the commonest phone widths. It is the rest of the
-   address, so it reads as the rest of the address: no edge, no fill, aligned with the typed text. */
+/* STACKED, THE SUFFIX IS TEXT: no edge and no fill, aligned with the typed address. A filled box under the field
+   reads as a second field, one that cannot take a caret. */
 @container email-row (width < 24.75em) {
     .contact-email-row { flex-direction: column; }
     .contact-email-row .contact-email-input { border-radius: var(--radius-field); }
@@ -220,11 +183,9 @@ body {
         padding: 0 14px;
     }
 }
-/* SIDE BY SIDE, THE JOINED FIELD IS FOCUSED AS ONE (settings review, Nov 2026). Joined, the ROW is the field
-   (the Satin block below gives it the fill and the edge), so the ROW wears the focus: the outline, the ring, the navy
-   edge and the white fill. The input inside wears none of them — its own ring drew a band round the address alone,
-   inside a row that stayed grey (15 Dec 2026). e2e/pages.spec.js measures the row's outline, as it does the Links
-   Selector's labelled rows. */
+/* SIDE BY SIDE, THE JOINED FIELD IS FOCUSED AS ONE: the ROW is the field (the Satin block gives it the fill and the
+   edge), so the row wears the outline, the ring, the navy edge and the white fill, and the input none of them.
+   e2e/pages.spec.js measures it. */
 @container email-row (width >= 24.75em) {
     .contact-email-row:has(.contact-email-input:focus-visible) {
         outline: var(--focus-outline);
@@ -237,9 +198,7 @@ body {
     .contact-email-row .contact-email-input:focus-visible { outline: none; box-shadow: none; }
 }
 
-/* One reveal control for all three password fields. A checkbox rather than a button because it
-   has two states and says which one it is in — the old `Show` button sat beside one field and
-   silently governed another. */
+/* One reveal control for all three password fields: a checkbox, because it says which of its two states it is in. */
 .pw-show-row {
     display: flex;
     align-items: center;
@@ -249,36 +208,15 @@ body {
     cursor: pointer;
 }
 
-/* What this device is actually holding — the count that makes "move your pay data" mean
-   something. Empty until the inventory has been read, and hidden while it is. */
+/* What this device is holding. Empty, and so hidden, until the inventory has been read. */
 .pay-data-inventory { font-weight: 600; color: var(--text-dark); }
 .pay-data-inventory:empty { display: none; }
 
-/* ═══ TOUCH TARGETS ══════════════════════════════════════════════════════════════════════
-
-   This stylesheet had no `@media (pointer: coarse)` block at all — every other page's got a touch
-   pass and Settings was missed. Two controls were under the app's enforced 24px floor (WCAG 2.2
-   SC 2.5.8 AA), measured by probing `elementFromPoint` outward from each centre rather than by
-   reading the box, because this app expands several targets with a pseudo-element:
-
-     · "Remove saved email"  118x17, reaching 53x18 — and it is the page's one DESTRUCTIVE control,
-       removing the address account recovery is being saved for. It also only exists once an email
-       IS saved, which is why the `@a11y` tap-target gate never saw it: that gate walked the page
-       in a state where this button is `display: none`. The
-       lesson: a guard that walks every page has to reach each page's real working state.
-     · "Show passwords"      18x18 — the ONE reveal for all three password fields, which is the
-       control you reach for at the moment you have mistyped one.
-
-   The remove button is a full-width 44px act 8px under Save (the Satin rules below), so it takes no wider reach: 6px
-   more of it put a press meant for Save on Remove. The "Show passwords" box
-   is the app-drawn checkbox (shared.css — 20px, 22px under a coarse pointer, and no page sizes it),
-   and the ROW is its target, because clicking a label toggles the box it wraps — the bargain the
-   `.gen-obj` rows made. What Settings was missing is the other half of that bargain — `.pw-show-row`
-   had no height of its own, so unlike `.gen-obj` the row did NOT clear 44px and the label rescued
-   nothing. */
+/* The ROW is the target, because clicking a label ticks the box it wraps: with no height of its own the 20px box was
+   all there was to tap. "Remove saved email" takes no wider reach than its own 44px: 6px more put a press meant for
+   Save on Remove. */
 
 @media (pointer: coarse) {
-    /* The row IS the control: a 44px floor here is what makes the 20px box below acceptable. */
     .pw-show-row { min-height: 44px; }
 }
 
@@ -286,52 +224,30 @@ body {
    On top of the card recipe (the end of shared-cards.css). Last in the file. Screen only: a printout keeps the page's
    own print rules. */
 @media screen {
-    /* ── SETTINGS IN SATIN (owner, 6 Dec 2026: "do a highly polished coherent satin prototype of settings") ─────────
-       Settings is a CARD PAGE, as Admin is, so it is not given a recipe of its own: it wears the card recipe
-       (Satin's shared block, the end of shared-cards.css — the masthead, the one sheet, sections divided by hairlines, the folded headers with the
-       title, the quiet line, the datum as a pill on it, the ? and the open/close as quiet circles) and the
-       shared pop-ups (the same block).
-       This file is only what Settings has and Admin does not:
-         · THE PAGE'S TILE in the masthead: ⚙️, ringed in gold — where you are, as Admin's 📝 is.
-         · THE ANSWER AT THE TOP ("3 things to finish", "You're all set") is a TILE in its meaning's tint: orange for
-           things to finish (a warning — gold is only "now"), green for all set, grey for a check that failed,
-           sunken while checking. Each thing to finish is a ROW you can tap, as the menu's rows are, with its ›.
-         · THE THREE GROUPS ("Your account", "This device", "Your data") are quiet labels on the sheet, each opening a
-           group of sections under a hairline — not white labels on the navy between cards.
-         · THE CHIPS say their state in Satin's colours: green good news, orange to finish, grey a plain fact.
-         · THE FORMS are Admin's: the app's fields, labels as quiet labels, the navy act full width, a second act the
-           quiet navy tint; a warning (the password is the surname) the orange tile with ⚠; a receipt the green tile;
-           removing a saved email the error's ink, as every act that destroys. */
+    /* What is Settings' own: THE ANSWER AT THE TOP, a tile in its meaning's tint (orange to finish, green all set,
+       grey a check that failed, sunken while checking; gold is only "now"), each thing to finish a row to tap; the
+       THREE GROUPS, quiet labels on the sheet; and the CHIPS, green, orange or grey. */
 
-    /* ── THE MASTHEAD: Settings' tile is in the end of shared-cards.css, beside Admin's — a badge reads its page's colour from
-       the shared sheet (page-identity-parity.test.mjs), never from a page's own. ─────────────────────────── */
-
-    /* ── THE SHEET: Admin's — paper, the 24px corner, 3px from the screen's edges ──────────────────────────── */
+    /* The sheet: paper, the 24px corner, 3px from the screen's edges. */
     main.app {
       background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 12px 0 6px;
       box-shadow: var(--shadow-3);
     }
     .col-main, .col-side { gap: 0; }
-    /* TWO EQUAL COLUMNS ON A COMPUTER (owner, 10 Dec 2026: "This page needs work on desktop"; option A chosen). The design
-       before it held the right column narrow, so at 1920 the account forms ran 1,160px wide while every device line
-       wrapped in four. Equal halves bring each form to a reading width (~600px) and give the device
-       sections room. Your data stands under Your account (settings-app.js → yourDataUnderAccount), so a set-up account — its
-       sections folded — has two even columns (263 / 186px, where it was 163 / 344). satin-pages.spec.js → "Settings in
-       two equal columns…". */
+    /* TWO EQUAL COLUMNS ON A COMPUTER (owner): each form at a reading width (~600px), and room for the device
+       sections. Your data stands under Your account (settings-app.js → yourDataUnderAccount), which evens the two.
+       satin-pages.spec.js → "Settings in two equal columns…". */
     @media (min-width: 1024px) {
       main.app { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     }
 
-    /* ── THE ANSWER AT THE TOP: a tile in its meaning's tint ──────────────────────────────────────────────── */
-    /* 12px under the page's head, as every section's first words stand (owner's screenshot, 9 Dec 2026: "the 3 things to
-       finish box unnecessarily padded"): the head's hairline had come to sit on the box's top edge once the sheet's own
-       padding went (the page's name in one place). Its words stand as far from its bottom edge as from its top — the rows
-       keep their 44px, the list's foot simply reaches the box's edge. */
+    /* 12px under the page's head, as every section's first words stand. Its words stand as far from its bottom edge
+       as from its top: the rows keep their 44px, and the list's foot reaches the box's edge. */
     body[data-app-page="settings"] .settings-summary {
       margin: 12px 16px 4px; padding: 12px 14px; border: 0; border-radius: 14px; gap: 4px;
       background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
     }
-    /* The answer's title at a section's 14px: at 15 it out-sized every section under it (owner, 9 Dec 2026; §5). */
+    /* The answer's title at a section's 14px: larger, it out-sizes every section under it (owner). */
     .settings-summary .status-strip-line { color: var(--text-dark); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; }
     body[data-app-page="settings"] .settings-summary[data-tone="todo"] {
       background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
@@ -340,8 +256,8 @@ body {
     .settings-summary[data-tone="todo"] .status-strip-line::before { content: '⚠ '; content: '⚠ ' / ''; }
     body[data-app-page="settings"] .settings-summary[data-tone="all-set"] { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); padding: 7px 12px; border-radius: 10px; }
     .settings-summary[data-tone="all-set"] .status-strip-line { color: var(--success-text); font-size: var(--type-label); line-height: 1.4; }
-    /* A check that failed is GREY (owner, 11 Dec 2026: "Grey everywhere"): nothing was learnt, so
-       nothing is coloured as a finding — red is kept for a real fault. The box, the section's tile and its chip agree. */
+    /* A check that failed is GREY (owner): nothing was learnt, so nothing is coloured as a finding. The box, the
+       section's tile and its chip agree. */
     .settings-summary[data-tone="error"] {
       background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
     }
@@ -360,7 +276,7 @@ body {
         font-size: var(--type-title);
         font-weight: 600;
         line-height: 1;
-        /* A thing to finish's › stands apart from its words: on a computer it ran straight on ("password›"). */
+        /* The › stands apart from its words: on a computer it ran straight on ("password›"). */
         margin-left: 8px;
     }
 
@@ -377,9 +293,7 @@ body {
     /* 12px under the label: the ? and the open/close keep their 44px reach (8px cut it to 41). */
     .group-label + .card .card-header-toggle { padding-top: 12px; }
 
-    /* ── THE CHIPS: a state in Satin's colours ──────────────────────────────────────────────────────────────── */
-    /* The neutral pill is the sunken grey every other page's is (the aesthetic audit, 9 Dec 2026): this one was a plain
-       grey with no navy in it, beside Pay's. */
+    /* The chips: a state in Satin's colours, the neutral one the sunken grey every other page's is. */
     body[data-app-page="settings"] .card-year-chip {
       background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid);
     }
@@ -396,13 +310,11 @@ body {
     /* ── THE BODIES: Admin's forms ──────────────────────────────────────────────────────────────────────────── */
     /* Admin's open section pads its body 16px; Settings' body sits in a .card-body of its own, so that one adds none. */
     body[data-app-page="settings"] .card-collapsible-body > .card-body { padding: 2px 0 6px; }
-    /* A section's opening line at today's 13px, the size every card's opening line has in the app (settings.css): at 14 each
-       section stood taller than today's for the same words (owner, 9 Dec 2026: "the height of the cards should be similar
-       to the legacy design"). */
+    /* A section's opening line at 13px, the size every card's opening line has in the app. */
     .card-explainer, .install-note {
       color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; margin: 0 0 12px; max-width: none;
     }
-    .install-note { margin-bottom: 8px; }   /* today's 8 above the Install button */
+    .install-note { margin-bottom: 8px; }   
     .card-explainer strong { color: var(--primary-blue); }
     :is(.field-eyebrow, .contact-label) {   /* colour, size and weight: Admin's ONE FIELD LABEL rule */
       display: block; margin: 12px 0 4px; letter-spacing: 0; text-transform: none;
@@ -435,14 +347,10 @@ body {
       display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0;
       background: none; border: 0; color: var(--error-text); font-size: var(--type-body); font-weight: 600; text-decoration: none;
     }
-    /* WHAT NOTIFICATIONS BRING: A CHIP EACH (owner, 11 Dec 2026: "Turn the prototypes into reality" — the approval pack's
-       Settings page). The kinds were a run of words and dots; each is now a chip with the emoji the rest of the app gives it
-       (the ☰ menu's documents, Pay's 💷, the Password section's 🔑, Operations' 🙋 and 🐛), so the list can be
-       scanned. The chip's words come from the kind's `data-kind` and its emoji from `data-e` (settings.html); the span's own
-       text — "Daily Huddle ·", punctuated by notif-card.js → punctuateKinds — stays in the page for a screen reader, drawn at
-       nothing, and the chip's words are given an empty alternative so they are not read twice. Taller than the line of words
-       it replaces when the section is open (about 100px with the admin's seven kinds), by the owner's choice: the approval
-       pack named the trade-off. */
+    /* WHAT NOTIFICATIONS BRING: A CHIP EACH (owner), with the emoji the rest of the app gives it, so the list can be
+       scanned. The chip's words come from the kind's `data-kind` and its emoji from `data-e` (settings.html). The
+       span's own text ("Daily Huddle ·", punctuated by notif-card.js → punctuateKinds) stays for a screen reader,
+       drawn at nothing, and the chip's words have an empty alternative, so they are not read twice. */
     #notifKinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
     #notifKinds[hidden] { display: none; }
     #notifKindsLead { flex-basis: 100%; margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
@@ -456,24 +364,21 @@ body {
       color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; line-height: 1;
     }
 
-    /* THE WORK EMAIL'S EXPLAINER IS A NOTE (the approval pack): a breath-of-navy tile, as notes are on Pay and Operations,
-       not a paragraph loose on the paper. */
+    /* The work email's explainer is a note, as notes are on Pay and Operations. */
     #contactBody .card-explainer {
       margin: 0 0 14px; padding: 10px 12px; border-radius: 10px;
       background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
       color: var(--text-dark); font-size: var(--type-small);
     }
-    /* THE EMAIL BOX IS ONE FIELD (the approval pack): "@chilternrailways.co.uk" sits quietly inside its right end — the row
-       wears the field's fill and edge, the input and the domain none — rather than a second grey box joined on. The input
-       wears the focus as every field does: the navy edge, the white fill and the ring (settings.css above gives it the
-       outline). Stacked (below 24.75em, settings.css above), the domain sits under the field as plain text. */
+    /* THE EMAIL BOX IS ONE FIELD: the domain sits quietly inside its right end, so the row wears the fill and the
+       edge, and the input and the domain none. */
     @container email-row (width >= 24.75em) {
       .contact-email-row { min-height: 44px; border: var(--field-border); border-radius: var(--radius-field); background: var(--field-bg); }
       .contact-email-row > .contact-email-input { min-height: 0; border: 0; background: transparent; }
       .contact-email-row > .contact-email-domain { border: 0; background: none; padding: 0 14px 0 6px; font-size: var(--type-body); font-weight: 400; }
     }
-    /* CHANGING A PASSWORD IS ONE ACT, ON ONE TILE (the approval pack): the three fields, their help lines and Show passwords
-       on a breath of navy, as Pay's Year to Date box; Set password under it. The fields go white on the tile. */
+    /* CHANGING A PASSWORD IS ONE ACT, ON ONE TILE: the three fields, their help lines and Show passwords; Set
+       password under it. The fields go white on the tile. */
     #pwForm .pw-tile {
       display: grid; padding: 12px; margin: 0 0 12px; border-radius: 14px;
       background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
@@ -481,21 +386,17 @@ body {
     #pwForm .pw-tile .contact-email-input { background-color: white; margin: 0; }
     #pwForm .pw-tile > .contact-label:first-child { margin-top: 0; }
     #pwForm .pw-tile :is(.pw-forgot, .pw-help) { margin: 6px 0 0; }
-    /* Show passwords is the tile's last line, 8px under Confirm and 12px over the tile's foot. Under a finger its row is 44px
-       (settings.css, pointer: coarse) and that row's own space is the gap, so no margin is added to it — 10px over it left a
-       35px empty band under Confirm (the space check). */
+    /* The tile's last line, 8px under Confirm and 12px over the tile's foot. Under a finger the row's own 44px is the
+       gap, so it takes no margin. */
     #pwForm .pw-tile .pw-show-row { margin: 8px 0 0; }
     @media (pointer: coarse) {
       #pwForm .pw-tile .pw-show-row { margin: -4px 0 -12px; }
     }
-    /* The state line at 13px and the way to unblock at 12, each today's size (CI, 9 Dec 2026: at 385px, 8px under a Pixel's
-       width — a common Android phone, and CI's own page once its scrollbar takes its 8px — the blocked note at 13px / 1.45
-       ran a line longer and the section stood 342px against today's 299). */
+    /* The state line at 13px and the way to unblock at 12: a size larger, the blocked note ran a line longer at
+       385px. */
     #notifStatusMsg:not(:empty), #notifDeniedMsg:not([hidden]) { color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; margin-top: 4px; }
     #notifDeniedMsg:not([hidden]) { font-size: var(--type-small); }
-    /* The install steps: a real sequence, so numbered — each number a 22px chip, the step beside it. */
-    /* The steps as tall as today's (CI's iPhone run, 9 Dec 2026: the Install card stood 407px against today's 361 — each
-       step a 13px line at 1.5 with 6px between): the line 1.4, 3px between. */
+    /* The install steps: a real sequence, so numbered, each number a 22px chip. */
     .install-steps:not([hidden]) { list-style: none; counter-reset: step; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
     .install-steps li {
       counter-increment: step; position: relative; display: block; padding-left: 32px; min-height: 22px;
@@ -507,16 +408,12 @@ body {
       background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700;
     }
     .install-steps strong { color: var(--primary-blue); }
-    /* The pay data inventory: a plain fact, a grey chip's line. */
     .pay-data-inventory:not(:empty) { color: var(--text-dark); font-size: var(--type-label); font-weight: 600; margin: 0 0 4px; }
 
-    /* ══ EACH SECTION'S TILE IS ITS STATUS (the colour register, §3.4 — owner, 8 Dec 2026) ══════════════════════════
-       Read from the card's own status chip, so the two never disagree: done green, to do or blocked orange, could not
-       check grey; a section with no status keeps a breath of navy. The menu's tile, beside the section's name.
-       ONLY WHERE A SECTION HAS A STATUS (owner, 9 Dec 2026: "Do your suggestions"). Settings is the one card page whose
-       sections each say done or to do, so it is the one whose sections are tiles; every other card page's section keeps a
-       bare emoji, which a tile would only colour with nothing to say (SATIN_DESIGN_LANGUAGE.md §3.4). 28px beside the
-       14px title — at 36 the tile stood taller than the words it leads. */
+    /* EACH SECTION'S TILE IS ITS STATUS, read from the card's own chip, so the two never disagree: done green, to do
+       or blocked orange, could not check grey; no status, a breath of navy. Only where sections HAVE a status:
+       elsewhere a section keeps a bare emoji (SATIN_DESIGN_LANGUAGE.md §3.4). 28px beside the 14px title: larger, the
+       tile stands taller than the words it leads. */
     .card-header h2 > span[aria-hidden="true"] {
       --k: var(--primary-blue); display: inline-grid; place-items: center; width: 28px; height: 28px;
       border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
@@ -524,16 +421,12 @@ body {
     .card:has(.card-year-chip[data-tone="ok"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     .card:has(.card-year-chip:is([data-tone="action"], [data-tone="blocked"])) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     .card:has(.card-year-chip[data-tone="error"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }   /* grey: see the summary's note */
-    /* ALL SET IS ONE SLIM LINE (owner, 10 Dec 2026: "This 'you're all set' box appears a lot throughout the app and is quite
-       thickly padded"). The all-clear wore the to-do list's box — 12px above and below one line, 46px of green for three
-       words. With nothing to list it is a band: 7px above and below, the line's own height between. The to-do box keeps its
-       room, because it holds rows to tap. Operations' "Nothing needs your attention" is the same (operations-reports.css). */
+    /* ALL SET IS ONE SLIM LINE (owner): with nothing to list it is a band, 7px above and below. The to-do box keeps
+       its room, because it holds rows to tap. Operations' "Nothing needs your attention" is the same
+       (operations-reports.css). */
 
-    /* ══ THE SECOND PASS (owner, 11 Dec 2026: "a second pass over settings ensuring highly designed highly polished cohesive
-       satin design") — each fix below is something the screenshots showed. ═══════════════════════════════════════════════ */
-    /* ON A COMPUTER THE THINGS TO FINISH ARE PILLS TO TAP, in a row after their count: they ran together with the count and
-       each other in one line of navy words, split by hairlines, so neither the count nor a target stood out. Each is now
-       paper on the orange tile, ringed in its orange — the summary's own tint — 36px tall with its ›. */
+    /* ON A COMPUTER THE THINGS TO FINISH ARE PILLS TO TAP, in a row after their count: in one line of navy words
+       neither the count nor a target stood out. */
     @media (min-width: 1024px) {
       body[data-app-page="settings"] .settings-summary[data-tone="todo"] { align-items: center; gap: 8px 16px; padding: 10px 12px 10px 16px; }
       .settings-summary[data-tone="todo"] .settings-summary-items { margin: 0; gap: 8px; }
@@ -548,10 +441,9 @@ body {
     @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
       body .settings-summary-items a:hover { box-shadow: inset 0 0 0 1.5px var(--orange-text); }
     }
-    /* A password's help line is ITS field's: it stood 20px under its own field and 12px over the next one's name, so it read
-       as the next field's. Now 6px under its own, and each field's name 16px under the line before it. */
+    /* A password's help line is ITS field's: 6px under its own, and each field's name 16px under the line before it. */
     #pwForm .pw-tile > .contact-label { margin-top: 16px; }
 
-    /* `hidden` still hides — the join added this beside every sheet's rules (design/satin/join-satin.py → hidden). */
+    /* `hidden` still hides. */
     .install-steps[hidden], #notifKinds .notif-kind[hidden] { display: none; }
 }
