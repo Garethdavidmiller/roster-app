@@ -63,56 +63,33 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 const hostingIgnore = JSON.parse(readFileSync(new URL('./firebase.json', REPO_ROOT_URL), 'utf8'))
     .hosting.ignore;
 
-/**
- * Directories that hold tooling and can never hold anything the app serves.
- *
- * `docs` joined on 9 Sep 2026 (external review). The estate's documentation was already 404 on
- * Hosting, but only because of the blanket `**\/*.md` rule — which says nothing about the 25
- * non-markdown files `docs/proposals/` (later `docs/links-24/`, removed 7 Nov 2026) had acquired: the December proposal `.json` designs, their
- * paste-ready `.txt` imports, and `tooling/*.mjs` with its `results/*.json`. Those were eligible to
- * be served from the staff domain.
- *
- * Nothing there is secret — the repository is public and the mirror serves them regardless, which
- * is the standing limitation this file's header already describes. The point is the same one the
- * `.claude`/`.github` entries were added for: an annealer's inputs and results are not part of the
- * staff application, and the app's own domain should not offer them. A file-EXTENSION rule is not
- * a directory rule, and the gap between the two is exactly where these landed.
- */
-const TOOLING_DIRS = ['.claude', '.github', 'docs'];
+/** What the app loads: the pages, their stylesheets and every module they can load; the worker and the rest of the root's own
+ *  assets; and the folders fetched at run time. */
+const committed = repoFiles(fileURLToPath(REPO_ROOT_URL));
+const loaded = [...new Set([...appFiles((/** @type {string} */ p) => readFileSync(new URL(p, REPO_ROOT_URL), 'utf8')), ...committed.filter(f =>
+    /^(?:pdfjs|newlink-pack|fonts|images)\//.test(f) || /^(?!playwright|eslint\.config)[^/]+\.(?:js|mjs|css|html|png|txt)$/.test(f) || f === 'manifest.json')])]
+    .filter(f => !f.endsWith('.md'));
+/** The ignore entries that keep `f` off the site. @param {string} f @returns {string[]} */
+const ignoredBy = f => hostingIgnore.filter((/** @type {string} */ g) => matchesGlob(f, g));
 
-test('tooling directories are excluded from the deployed bundle', () => {
-    for (const dir of TOOLING_DIRS) {
-        assert.ok(
-            hostingIgnore.includes(`${dir}/**`),
-            `firebase.json's hosting.ignore must list "${dir}/**".\n\n` +
-            `\`**/.*\` does NOT cover it: a glob \`*\` does not cross a "/", so that pattern excludes\n` +
-            `the "${dir}" entry itself and serves everything beneath it. Measured on the live site\n` +
-            `8 Sep 2026 — .claude/settings.json and .github/workflows/*.yml both returned 200.`,
-        );
+// EVERY COMMITTED FILE THE APP DOES NOT LOAD IS LEFT OUT, asked of the files and not of three named entries: a new tooling
+// folder, a dot-directory among them, fails here on the commit that adds it. `docs` was once such a folder: its `.md` files
+// were kept off the site by the blanket rule, and the 25 `.json`, `.txt` and `.mjs` files beside them were not.
+test('nothing is published but what the app loads', () => {
+    for (const f of ['.claude/settings.json', '.github/workflows/deploy-hosting.yml', '.nojekyll', 'docs/links-26/tooling/link.mjs']) {
+        assert.ok(committed.includes(f), `premise: ${f} is committed`);
     }
-});
-
-test('the dot-file pattern is still there, or the explicit paths are load-bearing alone', () => {
-    // `**/.*` is not redundant — it is what keeps `.nojekyll` (measured 404) and any other
-    // root dot-FILE out. The explicit directory entries above sit alongside it, not instead of it.
-    assert.ok(
-        hostingIgnore.includes('**/.*'),
-        'the `**/.*` dot-file exclusion was removed; root dot-files like .nojekyll would be served',
-    );
+    const published = committed.filter(f => !ignoredBy(f).length && !loaded.includes(f));
+    assert.deepEqual(published, [], 'firebase.json\'s hosting.ignore would publish these on the staff site, and the app loads none of them.\n'
+        + 'List the folder by name ("tools/**"): `**/.*` hides a dot-FILE, never what lies beneath a dot-directory.');
 });
 
 // THE OTHER DIRECTION, and the one that took the site down (June 2026): a `**/*.mjs` meant for the runner configs also
 // dropped purify.es.mjs, a module the Calendar imports, and every fresh visitor met a splash that never cleared while
 // installed phones carried on from their cache.
 test('no ignore pattern leaves out a file the app loads', () => {
-    const read = (/** @type {string} */ p) => readFileSync(new URL(p, REPO_ROOT_URL), 'utf8');
-    // The pages, their stylesheets and every module they can load; the worker and the rest of the root's own assets; and
-    // the folders fetched at run time.
-    const loaded = [...new Set([...appFiles(read), ...repoFiles(fileURLToPath(REPO_ROOT_URL)).filter(f =>
-        /^(?:pdfjs|newlink-pack|fonts|images)\//.test(f) || /^(?!playwright|eslint\.config)[^/]+\.(?:js|mjs|css|html|png|txt)$/.test(f) || f === 'manifest.json')])]
-        .filter(f => !f.endsWith('.md'));
     assert.ok(loaded.length > 300 && loaded.includes('purify.es.mjs') && loaded.some(f => f.startsWith('pdfjs/')), `only ${loaded.length} files read — the scan is wrong`);
-    const dropped = loaded.flatMap(f => hostingIgnore.filter((/** @type {string} */ g) => matchesGlob(f, g)).map((/** @type {string} */ g) => `${f} (by "${g}")`));
+    const dropped = loaded.flatMap(f => ignoredBy(f).map(g => `${f} (by "${g}")`));
     assert.deepEqual(dropped, [], `firebase.json's hosting.ignore would leave these out of the live site:\n  ${dropped.join('\n  ')}`);
 });
 
@@ -151,7 +128,7 @@ test('the deploy skips exactly the ignore entries GitHub reads as Firebase does,
 // says to keep `gha-creds-*.json` out of every artefact a job produces.
 //
 // `**/.*` covered neither: it hides a dot-FILE, not what lies beneath a dot-directory (the gap the
-// `.claude/**` and `.github/**` entries above were added for), and the credentials file has no dot.
+// `.claude/**` and `.github/**` entries were added for), and the credentials file has no dot.
 //
 // Two locks, because the first is a list and a list is only as good as its last edit:
 //   1. the two entries below, in hosting.ignore;
