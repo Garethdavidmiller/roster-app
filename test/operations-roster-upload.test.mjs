@@ -1519,6 +1519,10 @@ describe('a row whose Monday to Saturday were all unread', () => {
         assert.deepEqual([s.state, s.chosen], ['UNREADABLE', null]);
         assert.match(s.parsedShift, /^UNKNOWN\|Sunday \(rest day\) — part of this row wasn’t read; check the PDF$/);
         assert.deepEqual(writes.filter(w => w.date === SUNDAY), []);
+        // Its other days are answers, as on any row: a rest day read over a worked weekday is a ticked change.
+        const day = DATES.slice(1, 6).find(d => /^\d/.test(baseOf(d))) ?? '';
+        const weekday = computeCellStates({ parsed: [{ memberName: who.name, shifts: { ...shifts, [day]: 'RD' } }], dates: DATES }, []).get(`${who.name}|${day}`);
+        assert.deepEqual([weekday.state, weekday.parsedShift, weekday.chosen], ['DIFF', 'RD', true]);
     });
 
     test('…nor over Sunday work the MAIN sheet\'s import recorded (the audit\'s p6)', () => {
