@@ -27,15 +27,16 @@ const SHIFT_VOCABULARY = `WHAT THE CODES MEAN:
 - OD = paid absence (often marked Mon-Fri for long-term sickness). Return "SICK".
 - ML = Maternity leave (a paid absence, usually a long block spanning many weeks). Return "SICK".
 - CL = Compassionate leave (a paid absence). Return "SICK".
-- TRG or TRAINING or TRAIN = Training day (no shift time on the roster). Return "TRG". Any words can come before TRG ("DISP TRG", "PIDD TRG"): still return "TRG". If the cell also says RDW (e.g. "TRG RDW"), return "TRG RDW".
+- TRG or TRAINING or TRAIN = Training day. Return "TRG". Any words can come before TRG ("DISP TRG", "PIDD TRG"): still return "TRG". If the cell also says RDW (e.g. "TRG RDW"), return "TRG RDW".
 - INDUCTION or IND = Induction day. Return "IND" (or "IND RDW" if the cell also says RDW).
 - ASSESS or ASSESSMENT or ASSESSMENTS = Assessment day, whatever follows it ("Assessment See AB"). Return "ASSESS" (or "ASSESS RDW" if the cell also says RDW).
 - TEAM DAY or TEAM = Team day. Return "TEAM" (or "TEAM RDW" if the cell also says RDW).
 - UNION COURSE or UNION = Union course day. Return "UNION" (or "UNION RDW" if the cell also says RDW).
-- MTG or MEETING = Meeting day. Return "MEET" (or "MEET RDW" if the cell also says RDW). A meeting can also show a time; keep it, after the code: for 10:00 to 14:00, return "MEET 10:00-14:00" (or "MEET RDW 10:00-14:00").
+- MTG or MEETING = Meeting day. Return "MEET" (or "MEET RDW" if the cell also says RDW).
+- Any of these six (training, induction, assessment, team day, union course, meeting) can also show a time; keep it, after the code: for a meeting from 10:00 to 14:00, return "MEET 10:00-14:00" (or "MEET RDW 10:00-14:00"); for training from 10:30 to 22:30, return "TRG 10:30-22:30".
 - NA or N/A = Not available — a rest day. Return "NA". Never "SICK": it is not an absence.
 - NS = Not available on a Sunday — a rest day too, whichever day it is on. Return "NS". Never "SICK".
-- GER = Gerrards Cross station. Extract the shift time next to it (e.g. "GER 06:00-12:00" → "06:00-12:00"). If no time, return "RD".
+- GER = Gerrards Cross station. Extract the shift time next to it (e.g. "GER 06:00-12:00" → "06:00-12:00"). If no time, return "GER".
 - Blank = the cell contains NO text at all (or only a dash) = "BLANK". Never "RD" — "RD" is
   reserved for a cell where the letters R and D are actually printed.
 
@@ -51,9 +52,9 @@ Each cell has up to two lines, and what is on the SECOND line depends on whether
     IND, ASSESS, TEAM, UNION, MTG) sits on the SECOND line — in exactly the place a duty code would sit
     on a worked day. That status code IS the shift value. Return it.
 
-  · A MEETING is the one status code that can come WITH a time: the time on the first line and MTG
-    on the second. MTG is a status code, never a duty code — return both, code first, in the form
-    "MEET HH:MM-HH:MM".
+  · TRG, IND, ASSESS, TEAM, UNION and MTG can come WITH a time: the time on the first line and the code
+    on the second. They are status codes, never duty codes — return both, code first, in the form
+    "TRG HH:MM-HH:MM" or "MEET HH:MM-HH:MM".
 
 So the rule is about WHAT the text is, not WHICH line it is on:
   · Ignore a DUTY code (a "CEA …" or "D…" diagram number) wherever it appears.

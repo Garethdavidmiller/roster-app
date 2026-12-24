@@ -15,8 +15,7 @@
  * when its form cannot load.
  *
  * The fake DOM is deliberately minimal: this file tests the module's decisions, not its markup. The
- * card's appearance and behaviour under a real browser are e2e's job (`e2e/calendar-access.spec.js`, whose PIN
- * half the e2e pass removes).
+ * card's appearance and behaviour under a real browser are e2e's job (`e2e/calendar-access.spec.js`).
  */
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,7 +29,6 @@ const MILLER_EMAIL = _email('G. Miller');
 let ops = [];
 let currentUser = null;
 let sessionValue = null;
-let signOutBehavior = 'ok';
 /** Whether the sign-in form's module fails to load (`lazyImport`, sw-register.js) — the case the
  *  front door's non-PIN fallback is for. */
 let formLoadFails = false;
@@ -40,15 +38,6 @@ const auth = { get currentUser() { return currentUser; } };
 mock.module('../firebase-client.js', {
     namedExports: {
         auth,
-        signOut: async () => {
-            ops.push('signOut');
-            // v20.35: the fail-closed tests need a signOut that REJECTS, and one that resolves
-            // without clearing — the two shapes that used to walk into a persistence switch with an
-            // identity still live.
-            if (signOutBehavior === 'reject') { const e = new Error('signout failed'); e.code = 'auth/network-request-failed'; throw e; }
-            if (signOutBehavior === 'noop') return;
-            currentUser = null;
-        },
         // A RECORDER, not a feature. The Calendar no longer signs anybody in anonymously (the
         // `CALENDAR_PIN_ACCESS` switch that did was retired v24.34), so nothing should call this.
         // It stays in the fake so that re-introducing the call is SEEN by the "no session at all"
@@ -99,7 +88,7 @@ function emitAuth(user) {
  *  INLINE, and this is the seam: the real module imports the Firebase SDK through
  *  perf-reporter, and its form is proven in a browser (e2e/calendar-access.spec.js). Here it records
  *  where it was asked to mount and what alternative it was given, and paints a marker into the host
- *  so `lastPanelHtml` can tell the sign-in card from the PIN card. @type {any[]} */
+ *  so `lastPanelHtml` can tell the sign-in card from any other. @type {any[]} */
 let loginMounts = [];
 let loginDismissals = 0;   // calls to dismissLoginOverlay (cal-data-9)
 let loginBusy = false;     // the form's OWN sign-in is in flight (its back link wears .login-back--busy)
@@ -392,7 +381,6 @@ beforeEach(async () => {
     ops = [];
     currentUser = null;
     sessionValue = null;
-    signOutBehavior = 'ok';
     formLoadFails = false;
     silentReauthSucceeds = false;
     silentNoAnswer = false;
@@ -454,7 +442,9 @@ describe('initCalendarAccess', () => {
         const type = await initCalendarAccess({ onGranted: () => { started++; } });
         assert.equal(type, 'named');
         assert.equal(started, 1);
-        assert.equal(document.getElementById('calendarLock'), null, 'a card was built for a member');
+        // Asked of the host, and of every card it was ever given: this fake's `getElementById` never finds a mounted
+        // card by its own id, so asking it for `calendarLock` answered null whatever was on the page.
+        assert.equal(lastPanel(), null, 'a card was built for a member');
     });
 
     // THE TEARDOWN. A restored identity with no local session is not granted, and the boot asks
@@ -886,9 +876,12 @@ describe('handleAccessLost', () => {
         assert.match(loginMounts[0].notice || '', /expired/i, 'the card does not say why it is up');
     });
 
-    test('handleAccessLost is a no-op when already locked', () => {
+    test('handleAccessLost is a no-op when already locked — no second card over whatever is up', async () => {
         handleAccessLost();
+        await drainTurns();
         assert.equal(getAccessType(), 'none');
+        assert.equal(lastPanel(), null, 'a card went up although nothing had been granted');
+        assert.equal(loginMounts.length, 0);
     });
 });
 

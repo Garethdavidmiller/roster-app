@@ -7,6 +7,14 @@
  */
 
 /**
+ * How a scroll the APP starts should move: gliding, or at once for a reader whose device asks for less motion. A browser
+ * does not do this for us: `behavior: 'smooth'` in a script glides whatever the setting says (measured, Chromium and
+ * WebKit).
+ * @returns {ScrollBehavior}
+ */
+export const scrollMotion = () => (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+
+/**
  * Wire up a collapsible card header: a click toggles .open on the body and (optionally) the chevron, with
  * keyboard (Enter/Space) and ARIA support. A no-op if the header or body is not found.
  * @param {string} headerId
@@ -141,7 +149,7 @@ export function openCard(cardId, bodyId, toggleId, { smooth = false, focusId } =
     if (!document.getElementById(bodyId)?.classList.contains('open')) {
         document.getElementById(toggleId)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     }
-    card.scrollIntoView(smooth ? { behavior: 'smooth', block: 'start' } : { block: 'start' });
+    card.scrollIntoView(smooth ? { behavior: scrollMotion(), block: 'start' } : { block: 'start' });
     if (focusId) /** @type {HTMLElement|null} */ (document.getElementById(focusId))?.focus({ preventScroll: true });
     return card;
 }

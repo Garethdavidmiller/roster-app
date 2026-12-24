@@ -539,6 +539,9 @@ describe('the file is checked before anything is written', () => {
     test('a file too short to carry a signature is refused — fail CLOSED', async () => {
         await assert.rejects(() => assertFileSignature(fakeFile(new Uint8Array([0x25, 0x50])), 'pdf'),
             /SIGNATURE_MISMATCH/);
+        // Word's signature is four bytes, so a file that is ONLY its signature is refused for its length alone.
+        await assert.rejects(() => assertFileSignature(fakeFile(DOCX_BYTES.slice(0, 4), 'x.docx'), 'docx'),
+            /SIGNATURE_MISMATCH/);
     });
 
     test('an unreadable file is refused too, rather than waved through', async () => {
@@ -619,6 +622,18 @@ describe('"the latest" is the newest date, whatever order the documents were sto
         h.client.subscribeToLatestHuddle((data, fromCache) => heard.push([data?.date, fromCache]), () => {});
         await new Promise(r => setImmediate(r));
         assert.deepEqual(heard, [['2026-12-17', false]]);
+    });
+
+    // Nothing to show is an ANSWER, handed over as null with where it came from: the viewer words an empty cache
+    // ("couldn't connect") apart from an empty server ("none yet"). A listener that threw here would say neither.
+    test('the Huddle listener with no Huddle, or one that names no file, answers null and says who answered', async () => {
+        for (const [docs, fromCache] of [[[], true], [[], false], [[['huddles/2026-12-17', { date: '2026-12-17' }]], false]]) {
+            const h = harness({ docs, fromCache });
+            const heard = [];
+            h.client.subscribeToLatestHuddle((data, cached) => heard.push([data, cached]), () => {});
+            await new Promise(r => setImmediate(r));
+            assert.deepEqual(heard, [[null, fromCache]], JSON.stringify({ docs, fromCache }));
+        }
     });
 });
 

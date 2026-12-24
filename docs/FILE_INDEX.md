@@ -637,7 +637,7 @@ roster-app/
 │   ├── admin-period-dates.test.mjs ← merging and splitting a run
 │   ├── admin-override-coverage.test.mjs ← the cache's authority, wrong either way
 │   ├── touch-gate-parity.test.mjs ← **a touch-only test must run on every touch engine** (a skip is green)
-│   ├── hidden-member-visibility.test.mjs ← **a leaver is off the roster everywhere it is listed**
+│   ├── hidden-member-visibility.test.mjs ← **a hidden row is on no list of staff, on any page**
 │   ├── team-week-start.test.mjs ← which week the team grid opens on
 │   ├── team-overlap.test.mjs ← midnight, overnights, touching ends
 │   ├── calendar-day-sheet.test.mjs ← the day sheet's lift
@@ -1142,7 +1142,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-save-receipt.js` — `dayWords` · `changeWords` · `hiddenAbsenceWords` · `leftAloneWords` · `buildSaveReceipt`
 - `admin-saved-changes-render.js` — `savedChangeCardHtml` · `unreadListHtml` · `emptyListHtml` · `listCountText` · `monthLabel`
 - `admin-saved-changes.js` — `initSavedChanges` · `resetTableMemberFilter` · `renderTable`
-- `admin-shift-rules.js` — `parseMinutes` · `effectiveEndMins` · `constrainingTime` · `checkShiftRules` · `weekStepTarget` · `weekStepAllowed` · `linkableDate` · `weekSunday` · `sameWeek` · `checkDayRules`
+- `admin-shift-rules.js` — `canOverride` · `parseMinutes` · `effectiveEndMins` · `constrainingTime` · `checkShiftRules` · `checkDaysInARow` · `overrideHeadline` · `weekStepTarget` · `weekStepAllowed` · `linkableDate` · `weekSunday` · `sameWeek` · `checkDayRules`
 - `admin-shift-types.js` — `TYPES` · `PILL_TYPES` · `pillName` · `typePillHtml` · `WORKED_OVERRIDE_TYPES` · `rowValueText`
 - `admin-sick.js` — `initSickSection`
 - `admin-time-inputs.js` — `initTimeInputs`
@@ -1212,7 +1212,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-team-view.js` — `initTeamView`
 - `calendar-team-week.js` — `getSunday` · `weekStartForMonth` · `weekAfterDateChange` · `getTeamWeekDates` · `formatTeamWeekLabel`
 - `calendar-tips.js` — `CARD_TIPS`
-- `card-collapse.js` — `initCardCollapse` · `markFoldedRows` · `openCard` · `openCardNamedByHash`
+- `card-collapse.js` — `scrollMotion` · `initCardCollapse` · `markFoldedRows` · `openCard` · `openCardNamedByHash`
 - `christmas-leave.js` — `CHRISTMAS_LEAVE_FROM_YEAR` · `isChristmasLeaveDay` · `isChristmasDueByPattern` · `isChristmasClosureDate` · `isUncountedChristmasLeave` · `allowanceForBoxingDay` · `boxingDayForAllowance` · `allowanceYearsOf` · `boxingDayLieuDays` · `resolveDayShift` · `dayKindOn` · `christmasLeaveDates` · `christmasLeaveByYear` · `christmasDueLine` · `boxingDayWorkedLine` · `christmasLeaveLine`
 - `claim-retry.js` — `isClaimRetryable` · `isAccessFailure` · `runWithClaimRetry` · `* from ./write-gate.js` · `* from ./own-writes.js` · `NO_SERVER_CODES` · `saveFailureMessage` · `failureAdvice` · `writeFailureLine` · `abandonOnSignOut` · `runWatchedClaimRetry` · `watchIdentityLoss`
 - `client-errors.js` — `shouldReport` · `CLIENT_ERROR_RETENTION_MS` · `isResolvedErrorExpired` · `expiredResolvedIds` · `orderClientErrors` · `DIAGNOSTIC_PREFIX` · `isDiagnosticEntry` · `capUnresolvedErrors` · `groupClientErrors` · `groupSeenLine` · `isMidLoadUpdateError` · `errorContext` · `parseErrorContext` · `errorPageId` · `deviceLabel`
@@ -1437,7 +1437,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/admin-recipients.js` — `enabledAdminUids` · `isMembersOwnAccount`
 - `functions/auth-endpoints.js` — `buildAuthEndpoints`
 - `functions/caught.js` — `fieldsOf`
-- `functions/cell-day-rules.js` — `NAMES_A_STATUS` · `DAY_LABELS` · `valuesByDayKey` · `BLANK_CELL_TOKEN` · `BLANK_READINGS` · `NOT_AVAILABLE_TOKENS` · `NOT_AVAILABLE_SUNDAY_TOKENS` · `SUNDAY` · `isBlankReading` · `isLoneDash` · `isPhysicallyBlank` · `printsNothing` · `isNotAvailable` · `isNotAvailableSunday` · `blankCellMeaning`
+- `functions/cell-day-rules.js` — `NAMES_A_STATUS` · `isRestDayWithDuty` · `DAY_LABELS` · `valuesByDayKey` · `BLANK_CELL_TOKEN` · `BLANK_READINGS` · `NOT_AVAILABLE_TOKENS` · `NOT_AVAILABLE_SUNDAY_TOKENS` · `SUNDAY` · `isBlankReading` · `isLoneDash` · `isPhysicallyBlank` · `printsNothing` · `isNotAvailable` · `isNotAvailableSunday` · `blankCellMeaning`
 - `functions/doc-link-rotation.js` — `rotateDocumentLinks` · `downloadUrl` · `pathOfDownloadUrl` · `keysOf` · `TOKEN_KEY` · `UNLINKED_MIN_AGE_MS`
 - `functions/doc-url-core.js` — `DOC_KINDS` · `kindFromBody` · `SIGNED_URL_TTL_MS` · `mayReceiveDocumentUrl` · `resolveKind` · `signedUrlExpiry` · `isSignablePathForKind`
 - `functions/documents.js` — `buildDocumentEndpoints`
@@ -1456,10 +1456,10 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/request-helpers.js` — `jsonBodyOf` · `readJsonBody` · `headerText` · `bearerToken` · `requireAdmin` · `readRawBody`
 - `functions/reset-request-rules.js` — `shouldRecordResetRequest` · `shouldNotifyAdmin` · `buildResetRequestNotice`
 - `functions/reset-request.js` — `buildResetRequestEndpoint`
-- `functions/roster-geometry.js` — `settledGeometry` · `GEOMETRY_WAIT_BUDGET_MS` · `GEOMETRY_WORK_BUDGET_MS` · `awaitGeometryWithin` · `GRID_COLUMNS` · `rulesFromOperatorList` · `readGridPage` · `extractRosterGeometry` · `matchGeometryRow` · `geometryCoverage` · `applyGeometryWitness` · `_isClaim` · `_nameTokens` · `_PATH_OP`
+- `functions/roster-geometry.js` — `settledGeometry` · `GEOMETRY_WAIT_BUDGET_MS` · `GEOMETRY_WORK_BUDGET_MS` · `awaitGeometryWithin` · `GRID_COLUMNS` · `rulesFromOperatorList` · `readGridPage` · `extractRosterGeometry` · `isOnSheet` · `matchGeometryRow` · `geometryCoverage` · `applyGeometryWitness` · `_isClaim` · `_nameTokens` · `_PATH_OP`
 - `functions/roster-grid-read.js` — `buildCellTable` · `readGridWeek`
 - `functions/roster-other-days.js` — `OTHER_DAY_ALIASES` · `readOtherDayCell` · `namesOtherDay`
-- `functions/roster-parse-helpers.js` — `normaliseShift` · `fileSignatureMatches` · `buildWeekDates` · `extractAIJson` · `HEADER_TO_INDEX` · `headerToDayIndex` · `mapColumnHeadersToDates` · `memberRows` · `buildSafeEntries` · `applyColumnScanCrossCheck` · `normaliseScanValue` · `reviewLabel` · `parseStrictIsoDate` · `isPayCutoffDay` · `nameToEmail` · `nameToPassword` · `surnameCore`
+- `functions/roster-parse-helpers.js` — `normaliseShift` · `readPrintedCell` · `fileSignatureMatches` · `buildWeekDates` · `extractAIJson` · `HEADER_TO_INDEX` · `headerToDayIndex` · `mapColumnHeadersToDates` · `memberRows` · `buildSafeEntries` · `applyColumnScanCrossCheck` · `normaliseScanValue` · `reviewLabel` · `parseStrictIsoDate` · `isPayCutoffDay` · `nameToEmail` · `nameToPassword` · `surnameCore`
 - `functions/roster-prompt.js` — `buildPdfPrompt` · `SHIFT_VOCABULARY` · `repeatedMembers` · `MODEL_REQUEST` · `DECLINED_ERROR`
 - `functions/roster-sunday-repair.js` — `applySundayScanCorrections` · `settleDisputedSundays`
 - `functions/roster-week-heading.js` — `weekEndingsOnPage` · `checkSheetWeek`

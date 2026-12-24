@@ -97,9 +97,12 @@ function makeHarness({ controlled = false, waiting = false, hasRegistration = co
         // The sign-in card and the set-password step, as `signInUnderWay` looks for them: none, unless a test puts one up.
         getElementById: (/** @type {string} */ id) => state.cards[id] ?? null,
     });
-    // A real 60-min interval would hold the test process open — stub it.
-    globalThis.setInterval   = /** @type {any} */ (() => 0);
-    globalThis.clearInterval = /** @type {any} */ (() => {});
+    // A real 60-min interval would hold the test process open: kept here instead, for a test to fire.
+    /** The intervals still running. @type {Map<number, { fn: Function, ms: number }>} */
+    const intervals = new Map();
+    let nextInterval = 0;
+    globalThis.setInterval   = /** @type {any} */ ((/** @type {Function} */ fn, /** @type {number} */ ms) => { intervals.set(++nextInterval, { fn, ms }); return nextInterval; });
+    globalThis.clearInterval = /** @type {any} */ ((/** @type {number} */ id) => { intervals.delete(id); });
     // The update-reload marker `perf-reporter.js` reads on the next load. A Map, not a stub that
     // swallows writes: what these cases assert is the VALUE that was stored and when.
     /** @type {Map<string, string>} */
@@ -131,6 +134,7 @@ function makeHarness({ controlled = false, waiting = false, hasRegistration = co
         },
         docListeners,
         winListeners,
+        intervals,
         /** Background/foreground the fake page, firing visibilitychange like a browser does. */
         setVisibility(/** @type {'visible'|'hidden'} */ v) {
             globalThis.document.visibilityState = v;
@@ -377,6 +381,23 @@ test('register() failure then re-invocation does NOT stack a second notification
         const port = { postMessage: (/** @type {any} */ m) => replies.push(m) };
         (h.swListeners.message || []).forEach(fn => fn({ data: { type: 'myb-busy?' }, ports: [port] }));
         assert.deepEqual(replies, [{ busy: true }], 'one question, one answer');
+    } finally { h.restore(); }
+});
+
+// The harness threw every interval away, so the whole of this could be deleted with every test green (24 Dec 2026): a page
+// left open, as on a station PC, would then never learn of a release.
+test('an open page asks for a new release hourly, not at all while hidden, and at once on coming back — one timer throughout', async () => {
+    const h = makeHarness({ controlled: true });
+    try {
+        registerServiceWorker();
+        await h.flush();
+        assert.deepEqual([...h.intervals.values()].map(i => i.ms), [60 * 60 * 1000]);
+        for (const { fn } of h.intervals.values()) fn();
+        assert.equal(h.state.updates, 1, 'the hour passed and nothing was asked');
+        h.setVisibility('hidden');
+        assert.equal(h.intervals.size, 0, 'a hidden page goes on asking');
+        h.setVisibility('visible');
+        assert.deepEqual([h.state.updates, h.intervals.size], [2, 1], 'back on screen: one check now, one timer for the next');
     } finally { h.restore(); }
 });
 

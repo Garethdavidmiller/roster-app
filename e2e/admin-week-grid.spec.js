@@ -257,14 +257,10 @@ test('admin: Apply changes only the days ticked — a saved day is left alone, a
 //
 // CLAUDE.md's Sunday rule has seven enforcement layers and says none of them is removable alone. Two
 // of them live in the week grid — the per-row pills a manager presses (`admin-day-pills.js`), and the bulk
-// sweep that stages a whole week at once (`admin-bulk-bar.js`) — and until now neither had a behavioural test in any lane. A
-// mutation sweep replaced each guard's condition with `false` and everything stayed green.
+// sweep that stages a whole week at once (`admin-bulk-bar.js`).
 //
-// What already existed is a SOURCE pin (override-utils.test.mjs, "LAYER 1 disables a pill for every
-// forbidden type"), which asserts the layer mentions a `.pill-<type>` for each forbidden type. That
-// is real coverage of DRIFT — a fifth forbidden type not wired into the grid — and no coverage at
-// all of the guard: the strings sit INSIDE the `if`, so they survive its condition being deleted.
-// Only a rendered row can answer whether the pill is actually dead.
+// The rule behind the pills is unit-tested (admin-day-pills.test.mjs); only a rendered row can answer
+// whether the pill is actually dead.
 //
 // NEITHER FAILURE IS LOUD, AND NEITHER LOSES THE SUNDAY. A staged Sunday row reaches Save's collector,
 // `collectWeekRows` (admin-week-collect.js) — layer 6, which still answers for every forbidden type, so nothing wrong
@@ -745,7 +741,11 @@ test('admin: a leave range across a start date asks nothing about the days befor
     await page.locator('#alRpGrid .rp-day[data-iso="2026-06-05"]').click();
     const preview = page.locator('#alPreview');
     await expect(preview).toContainText('3 days');
-    await expect(preview.locator('.swapday-row'), 'a question about a day before the start date').toHaveCount(0);
+    // The question's own markup went on 30 Nov 2026, so its absence proves nothing: what the two days are SAID to be, and
+    // that nothing in the preview waits for an answer.
+    await expect(preview).toContainText('2 days skipped before the start date');
+    await expect(preview, 'a day before the start date was called a rest day').not.toContainText('rest day');
+    await expect(preview.getByRole('button'), 'a question about a day before the start date').toHaveCount(0);
     await clickInView(page.locator('#alSaveBtn'));
     await expect(page.locator('#alFeedback')).toContainText('Recorded');
     const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).map((/** @type {any} */ w) => w.date).sort());
@@ -1536,7 +1536,7 @@ test('admin: a save of only Christmas leave writes nothing and names the day, ne
 
 // THE 12-HOUR RULES THROUGH THE PAGE (audit, 16 Dec 2026): the rule and its words are unit-tested, the handler's
 // refusal is too (admin-week-save-flow.test.mjs); this is the press, the words on screen and nothing written.
-test('admin: a 13-hour shift, and a 9-hour rest between two, are refused at Save', async ({ page }) => {
+test('admin: a 13-hour shift, and a 9-hour rest between two, are not saved by one press of Save', async ({ page }) => {
     await adminOnWeek(page, 'G. Miller', '2026-09-07');
     const day = (/** @type {string} */ d) => page.locator(`.day-row[data-date="${d}"]`);
     const stage = async (/** @type {string} */ d, /** @type {string} */ from, /** @type {string} */ to) => {
@@ -1559,9 +1559,58 @@ test('admin: a 13-hour shift, and a 9-hour rest between two, are refused at Save
     await day('2026-09-09').locator('.day-end').blur();
     await stage('2026-09-08', '14:00', '22:00');
     await page.locator('#saveBtn').click();
-    await expect(page.locator('#formFeedback')).toContainText(
+    await expect(page.locator('#alConfirmBar'), 'the admin is asked about too little rest (below)').toContainText(
         `${formatDisplay('2026-09-09')}: only 9 hours’ rest after the ${formatDisplay('2026-09-08')} shift — there must be at least 12 hours’ rest`);
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), 'nothing written').toBe(0);
+});
+
+// ONLY THE ADMIN MAY OVERRIDE too little rest, or more than 13 days in a row (owner, 24 Dec 2026). The rule, the flow and
+// the bar are unit-tested; this is the press through the page, for the admin and for a colleague. 17 September follows
+// two saved RDWs and seven rostered days, and seven more follow it.
+/** One short-rest RDW staged on 17 September, and Save pressed. @param {import('@playwright/test').Page} page @param {string} who */
+async function shortRestSaved(page, who) {
+    await page.addInitScript((m) => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), authUser: true,
+        docs: [['15', '14:00-22:00'], ['16', '14:00-23:00']].map(([d, value]) => ({ id: `r${d}`, memberName: m, date: `2026-09-${d}`, type: 'rdw', value, note: '', source: 'manual' })) }; }, who);
+    await seedSession(page, who);
+    await page.goto('/admin.html?date=2026-09-17');
+    if (who === 'G. Miller') await page.locator('#fieldMember').selectOption(who);   // a colleague's own week is already open
+    const day = page.locator('.day-row[data-date="2026-09-17"]');
+    await expect(day).toBeVisible();
+    await expect(page.locator('.day-row[data-date="2026-09-16"] .day-start'), 'premise: the saved RDW is drawn').toHaveValue('14:00');
+    await day.locator('.day-cb').click();
+    await clickInView(day.locator('.type-pill-btn[data-type="rdw"]'));
+    await day.locator('.day-start').fill('07:00');
+    await day.locator('.day-end').fill('15:00');
+    await day.locator('.day-end').blur();   // as the 12-hour test above
+    await page.locator('#saveBtn').click();
+    return { day, writes: () => page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length) };
+}
+test('admin: too little rest and 17 days in a row — the admin is asked, Cancel keeps the warning, and Override and save saves it', async ({ page }) => {
+    const { writes } = await shortRestSaved(page, 'G. Miller');
+    const bar = page.locator('#alConfirmBar'), yes = page.locator('#alConfirmSaveBtn');
+    await expect(bar).toHaveClass(/visible/);
+    await expect(bar).toHaveAccessibleName('Override these rules for G. Miller?');
+    await expect(bar).toContainText('only 8 hours’ rest after the 16 September 2026 shift');
+    await expect(bar).toContainText('8 September to 24 September 2026: 17 days at work in a row — the most allowed is 13');
+    await expect(yes).toHaveText('Override and save');
+    await expect(yes).toBeFocused();
+    await page.locator('#alConfirmCancelBtn').click();
+    await expect(bar).not.toHaveClass(/visible/);
+    await expect(page.locator('#formFeedback')).toContainText('only 8 hours’ rest');
+    expect(await writes(), 'nothing written yet').toBe(0);
+    await page.locator('#saveBtn').click();
+    await expect(bar).toHaveClass(/visible/);
+    await yes.click();
+    await expect(page.locator('#formFeedback')).toContainText('1 change saved for G. Miller');
+    await expect(bar).not.toHaveClass(/visible/);
+    expect(await writes()).toBeGreaterThan(0);
+});
+test('admin: a colleague is refused the same save, offered no override, and told to ask the admin', async ({ page }) => {
+    const { writes } = await shortRestSaved(page, 'L. Springer');
+    await expect(page.locator('#formFeedback')).toContainText('only 8 hours’ rest after the 16 September 2026 shift');
+    await expect(page.locator('#formFeedback')).toContainText('ask the admin to save it');
+    await expect(page.locator('#alConfirmBar')).not.toHaveClass(/visible/);
+    expect(await writes()).toBe(0);
 });
 
 // THE LINE BESIDE SAVE COUNTS THE TIME AS SHAPED (drawing audit, 16 Dec 2026). The row counted the line from its own

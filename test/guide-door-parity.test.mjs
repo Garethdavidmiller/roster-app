@@ -55,3 +55,12 @@ for (const g of guides) {
         assert.doesNotMatch(paper[1], /\sid=/, `${file}: the paper banner repeats no id`);
     });
 }
+
+// A SMOOTH SLIDE OF THE CHIP BAR CANCELS THE PAGE'S OWN JUMP (24 Dec 2026): in Chromium, a link to a section left the reader
+// at the top of the guide 64 times in 130 with the two made to meet, and about once in 80 on a busy machine without.
+test('the chip bar is moved at once, never by a scroll that can still be running when a link jumps', () => {
+    const src = readFileSync(new URL('../guide-chips.js', import.meta.url), 'utf8');
+    assert.match(src, /chipBar\.scrollLeft = /, 'premise: the bar still brings its current chip into view');
+    assert.doesNotMatch(src, /chipBar\.scroll(?:To|By|IntoView)?\(/);
+    assert.doesNotMatch(src, /\bchip\.scrollIntoView\(/);
+});

@@ -1,6 +1,6 @@
 // @lane hygiene
 /**
- * Tests for admin-shift-rules.js — the maximum shift length and the minimum rest gap.
+ * Tests for admin-shift-rules.js — the maximum shift length, the minimum rest gap and the most days in a row.
  *
  * These are the only two checks between a saved override and somebody being rostered a duty they
  * may not legally work, and until v21.38 they could only be exercised through a fake DOM, so in
@@ -20,7 +20,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { checkShiftRules, constrainingTime, effectiveEndMins, parseMinutes, checkDayRules, weekStepAllowed, weekStepTarget, linkableDate, sameWeek } from '../admin-shift-rules.js';
+import { checkShiftRules, checkDaysInARow, canOverride, overrideHeadline, constrainingTime, effectiveEndMins, parseMinutes, checkDayRules, weekStepAllowed, weekStepTarget, linkableDate, sameWeek } from '../admin-shift-rules.js';
 import { CONFIG } from '../roster-data.js';
 import { parseISODate, formatISO } from '../date-format.js';
 import { TYPES } from '../admin-shift-types.js';
@@ -323,5 +323,74 @@ describe('sameWeek — a date inside the week on screen is not a new week', () =
         assert.equal(sameWeek('2026-12-09', ''), false);
         assert.equal(sameWeek(null, null), false);
         assert.equal(sameWeek('2026-02-30', '2026-03-01'), false);
+    });
+});
+
+// THE MOST DAYS AT WORK IN A ROW (owner, 24 Dec 2026): 13, and Spare days not yet given a shift are not counted.
+describe('checkDaysInARow', () => {
+    const day = (/** @type {number} */ n) => `2026-06-${String(n).padStart(2, '0')}`;
+    /** `work`: days 1..n of June already at work; `save`: what this save puts on its days, by day.
+     *  @param {number[]} work @param {Record<number, string>} save @param {Record<number, string>} [other] */
+    const run = (work, save, other = {}) => {
+        const before = (/** @type {string} */ iso) => { const n = Number(iso.slice(8)); return !iso.startsWith('2026-06') ? 'RD' : other[n] ?? (work.includes(n) ? '08:00-16:00' : 'RD'); };
+        const toSave = Object.entries(save).map(([n, value]) => ({ date: day(Number(n)), value }));
+        return checkDaysInARow({ toSave, shiftBefore: before, resolveShift: iso => toSave.find(e => e.date === iso)?.value ?? before(iso),
+            formatDate: iso => iso, shiftDate: (iso, delta) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + delta); return d.toISOString().slice(0, 10); } });
+    };
+    const span = (/** @type {number} */ a, /** @type {number} */ b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+
+    test('13 in a row is allowed; the 14th is refused, at either end or in the middle', () => {
+        assert.deepEqual(run(span(1, 12), { 13: '08:00-16:00' }), { errors: [], failedDates: [], broken: [] });
+        for (const [work, on] of /** @type {[number[], number][]} */ ([[span(1, 13), 14], [span(2, 14), 1], [[...span(1, 6), ...span(8, 14)], 7]])) {
+            assert.deepEqual(run(work, { [on]: 'RDW' }), { failedDates: [day(on)], broken: ['run'],
+                errors: ['2026-06-01 to 2026-06-14: 14 days at work in a row — the most allowed is 13'] }, `day ${on}`);
+        }
+    });
+    test('RDW and an Other day count; a rest day, leave, an absence and an unassigned Spare day each end the run', () => {
+        for (const v of ['RDW', '14:00-22:00', 'TRG', 'MEET RDW']) assert.equal(run(span(1, 13), { 14: v }).errors.length, 1, v);
+        for (const v of ['RD', 'OFF', 'AL', 'SICK', 'SPARE']) {
+            assert.equal(run(span(1, 13), { 14: v }).errors.length, 0, `${v} saved`);
+            assert.equal(run(span(1, 13), { 14: 'RDW' }, { 7: v }).errors.length, 0, `${v} in the middle`);
+        }
+    });
+    test('a new time on a day already at work adds nothing, so a long run already saved is not refused', () => {
+        assert.equal(run(span(1, 16), { 9: '09:00-17:00' }).errors.length, 0);
+        assert.equal(run(span(1, 16), { 9: '09:00-17:00', 17: 'RDW' }).failedDates.join(), day(17), 'and only the day it adds is marked');
+    });
+    test('one sentence for a run, however many of its days are saved; two runs are two', () => {
+        const one = run(span(1, 11), { 14: 'RDW', 12: 'RDW', 13: 'RDW' });
+        assert.equal(one.errors.length, 1);
+        assert.deepEqual(one.failedDates, [day(12), day(13), day(14)]);
+        assert.equal(run([...span(1, 13), ...span(16, 28)], { 14: 'RDW', 29: 'RDW' }).errors.length, 2);
+    });
+    test('the year is said once, unless the run crosses it', () => {
+        const words = (/** @type {string} */ iso) => `${Number(iso.slice(8))} ${iso.slice(5, 7) === '12' ? 'December' : 'January'} ${iso.slice(0, 4)}`;
+        const said = (/** @type {number} */ from) => { const days = Array.from({ length: 14 }, (_, i) => new Date(Date.UTC(2026, 11, from + i)).toISOString().slice(0, 10));
+            return checkDaysInARow({ toSave: [{ date: days[0] }], resolveShift: iso => (days.includes(iso) ? 'RDW' : 'RD'), shiftBefore: () => 'RD', formatDate: words,
+                shiftDate: (iso, delta) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + delta); return d.toISOString().slice(0, 10); } }).errors[0].split(':')[0]; };
+        assert.equal(said(1), '1 December to 14 December 2026');
+        assert.equal(said(25), '25 December 2026 to 7 January 2027');
+    });
+    test('a pattern with no rest day at all still answers', () => {
+        const all = checkDaysInARow({ toSave: [{ date: day(9) }], resolveShift: () => 'RDW', shiftBefore: () => 'RD', formatDate: iso => iso,
+            shiftDate: (iso, delta) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + delta); return d.toISOString().slice(0, 10); } });
+        assert.equal(all.errors.length, 1);
+    });
+});
+
+describe('which rules the admin may override', () => {
+    test('the rest and the days in a row, alone or together; never the longest shift, and never nothing', () => {
+        for (const [broken, ok] of /** @type {[any[], boolean][]} */ ([[['rest'], true], [['run'], true], [['rest', 'run'], true],
+            [['length'], false], [['rest', 'length'], false], [[], false]])) assert.equal(canOverride(broken), ok, broken.join('+') || 'none');
+    });
+    test('checkShiftRules names the rules it broke', () => {
+        const next = { shifts: { '2026-06-16': '07:00-15:00' } };
+        assert.deepEqual(check([{ date: '2026-06-15', value: '14:00-22:00', type: 'shift' }], next).broken, ['rest']);
+        assert.deepEqual(check([{ date: '2026-06-15', value: '06:00-19:00', type: 'shift' }]).broken, ['length']);
+        assert.deepEqual(check([{ date: '2026-06-15', value: '06:00-14:00', type: 'shift' }]).broken, []);
+    });
+    test('the question counts rules, not sentences', () => {
+        assert.equal(overrideHeadline('Q. Tester', ['rest']), 'Override this rule for Q.\u00a0Tester?');
+        assert.equal(overrideHeadline('Q. Tester', ['rest', 'run']), 'Override these rules for Q.\u00a0Tester?');
     });
 });

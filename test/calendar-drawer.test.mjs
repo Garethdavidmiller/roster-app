@@ -46,6 +46,7 @@ function hooks() {
             onLogoClick: () => used.push('about'),
             onSignOut: () => used.push('signOut'),
             canReadDocuments: () => true,
+            onReadNotice: () => true,
         },
     };
 }
@@ -85,7 +86,7 @@ describe('calendarDrawerOptions — the drawer a session gets', () => {
         assert.equal(o?.authReady, deps.authReady);
         assert.equal(o?.onLogoClick, deps.onLogoClick);
         assert.equal(o?.canReadDocuments, deps.canReadDocuments);
-
+        assert.equal(o?.onReadNotice, deps.onReadNotice, 'a notice re-opened from the menu would do nothing');
     });
 });
 

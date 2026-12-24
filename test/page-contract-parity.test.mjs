@@ -46,7 +46,9 @@ const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL)
 const pageMarkup = (f) => read(f).replace(/<!--[\s\S]*?-->/g, ' ');
 /** A test suite without its comment LINES. By line, never a block-comment pattern: the browser suites route by glob
  *  (a string holding slash-star-star), and a pattern would take one for a comment's opening. @param {string} f */
-const suiteCode = (f) => read(f).split('\n').filter(l => !/^\s*(\/\/|\/\*|\*)/.test(l)).join('\n');
+const suiteCode = (f) => withoutCommentLines(read(f));
+/** @param {string} src */
+const withoutCommentLines = (src) => src.split('\n').filter(l => !/^\s*(\/\/|\/\*|\*)/.test(l)).join('\n');
 
 // A MODULE IS READ BY THE PUBLIC NAMES IT IMPORTS (24 Dec 2026), whatever it calls them locally: each check below asks
 // whether a page USES an exported function, and an import under another name uses it just as much.
@@ -82,12 +84,12 @@ const pageIdOf = (file) => /** @type {any} */ (appPage(file)).id;
  *
  * Both halves matter. Importing the list proves it is read; the absence of any page filename in the
  * suite's own CODE proves nobody has re-added a hand list beside it, which is how one of these went
- * quietly stale before. Comments are stripped first, because several of these suites explain their
- * history by naming pages in prose.
+ * quietly stale before. Comment lines are left out (`withoutCommentLines`), because several of these suites
+ * explain their history by naming pages in prose.
  * @param {string} suite the suite's source @param {string} helper the export it must use
  */
 function readsThePageList(suite, helper) {
-    const code = suite.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    const code = withoutCommentLines(suite);
     const imports = new RegExp(`import\\s*\\{[^}]*\\b${helper}\\b[^}]*\\}\\s*from\\s*'(\\.|\\.\\.)/scripts/app-pages\\.mjs'`).test(code);
     // …and USES it, beyond the import line. An import left behind while the list beside it is
     // replaced by `['/']` keeps both halves above true and visits one page (caught by mutation).
@@ -130,7 +132,7 @@ test('each app page\'s declared stylesheet, coordinator and boot shim are real a
 
 test('the page list itself is not empty or accidentally filtered to nothing', () => {
     // Guard the guard: every assertion below is "X contains Y", all of which pass vacuously over an
-    // empty list. The app pages are scripts/app-pages.mjs's (nine today); fewer than six means the list
+    // empty list. The app pages are scripts/app-pages.mjs's (seven today); fewer than six means the list
     // was filtered by mistake.
     assert.ok(APP_PAGES.length >= 6, `expected at least six app pages, found ${APP_PAGES.join(', ') || 'none'}`);
     assert.ok(APP_PAGES.includes('index.html'), 'the calendar must be in the list');
@@ -172,7 +174,7 @@ test('every page with a Tips panel is checked by tips-content', () => {
     // a page is checked when its tips module is there by that name, or when the suite names the page itself (its
     // WHERE_BUTTONS_ARE, for a module whose buttons are drawn elsewhere).
     const suite = suiteCode('./test/tips-content.test.mjs');
-    assert.match(suite, /readdirSync\(REPO_ROOT_URL\)\.filter\(f => \/-tips\\\.js\$\/\.test\(f\)\)/, 'tips-content no longer finds its modules from the repository');
+    assert.match(suite, /readdirSync\(REPO_ROOT_URL\)\.filter\(f => \/-tips\\\.js\$\/\.test\(f\)/, 'tips-content no longer finds its modules from the repository');
     const withTips = APP_PAGES.filter(p => pageMarkup(`./${p}`).includes('btn-card-tips'));
     assert.ok(withTips.length >= 5, `only ${withTips.length} pages were found with a Tips button — this check is reading almost nothing`);
     const missing = withTips.filter(p => !existsSync(new URL(p.replace(/\.html$/, '-tips.js'), REPO_ROOT_URL)) && !suite.includes(`'${p}'`));
@@ -228,7 +230,7 @@ test('no test or script writes out a whole family of pages again', () => {
     ];
     const offenders = [];
     for (const f of files) {
-        const code = read(`./${f}`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+        const code = suiteCode(`./${f}`);
         for (const lit of code.match(/\[[^[\]]*\]/g) || []) {
             for (const [name, members] of Object.entries(families)) {
                 // …or written without its `.html` (Nov 2026): the browser suites spelt the five guides out
@@ -507,8 +509,8 @@ function enclosingBrace(/** @type {string} */ src, /** @type {number} */ i) {
 
 /**
  * The head of the statement that position `i` sits in, walking backwards and skipping balanced
- * bracket groups whole. Skipping is what lets a call in a CHAINED link find its root: Overtime's
- * `recordPageLatency` lives in a `.finally()` several links along from `sessionReady.then(`, and a
+ * bracket groups whole. Skipping is what lets a call in a CHAINED link find its root: a writer in a
+ * `.finally()` several links along from `sessionReady.then(` belongs to that barrier, and a
  * walk that stopped at the first `}` it met would never reach the barrier that owns the chain.
  */
 function statementHead(/** @type {string} */ src, /** @type {number} */ i) {
@@ -747,7 +749,7 @@ test("a pill's GATE and the page policy's ROLE agree — in both directions", ()
     //                                 know exists.
     //
     // Deliberately checks the CORRESPONDENCE, not the values: which role maps to which gate is a
-    // product decision that changes (Overtime's list collapses at full launch), but "role-gated
+    // product decision that changes, but "role-gated
     // page ⇔ gated pill" is the invariant underneath it and does not.
     // Page ids that carry a role in PAGE_POLICIES — i.e. not every named member may be there.
     const roleGated = new Set(Object.keys(PAGE_POLICIES).filter(id => PAGE_POLICIES[id].role?.length));
@@ -763,7 +765,7 @@ test("a pill's GATE and the page policy's ROLE agree — in both directions", ()
     const navGated = new Set(NAV_PAGES.filter(p => gateFlags.some(f => /** @type {any} */ (p)[f])).map(p => p.id));
     assert.ok(navGated.size >= 3, `expected several gated pills, found ${[...navGated]}`);
 
-    // `guides` and `paycalc` have policies but no pill of their own, so only ids present in BOTH
+    // `guides` has a policy but no pill of its own, so only ids present in BOTH
     // vocabularies are compared — the question is about pages the drawer offers.
     const shown  = [...roleGated].filter(id => navIds.has(id) && !navGated.has(id));
     const hidden = [...navGated].filter(id => !roleGated.has(id));

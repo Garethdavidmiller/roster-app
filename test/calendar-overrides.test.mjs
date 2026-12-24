@@ -366,6 +366,19 @@ describe('getShiftTypesInMonth', () => {
         }
     });
 
+    // The member's own stored copy, drawn before the live answer (CALENDAR_DATA.md 17): its key is read from the copy
+    // the grid draws, and never kept — the live month must not open on what the copy said.
+    test('a month drawn from the stored copy is read from the copy, and leaves nothing behind for the live month', () => {
+        _getBaseShiftFn = () => '06:00-14:00';
+        const member = { name: 'CopyReader' };
+        rosterOverridesCache.set('CopyReader|2025-01-03', { type: 'rdw', value: 'RDW', source: 'manual' });
+        const copy = new Map([['2025-01-02', { type: 'annual_leave', value: 'AL', source: 'manual' }]]);
+        const drawn = () => [...getShiftTypesInMonth(member, 2025, 0, copy)];
+        assert.deepEqual(drawn(), ['AL'], 'the key is of the copy on screen, not of the live cache behind it');
+        assert.deepEqual([...getShiftTypesInMonth(member, 2025, 0)], ['RDW'], 'the live month opened on the copy\'s key');
+        assert.deepEqual(drawn(), ['AL'], 'nor does the copy take the live month\'s');
+    });
+
     // THE WHOLE MONTH, AND ONLY IT (test audit, 22 Dec 2026). Every row above records its day in the first week, so
     // the walk over the month's days could stop a day short — leave booked for the last day of a month lit no key —
     // with this file green.
@@ -656,15 +669,14 @@ describe('a GRANT is a fresh start', () => {
         assert.equal(renders, 2, 'the re-granted session must be able to read the month again');
     });
 
-    test('revoking access does NOT clear the claims — only a grant does', async () => {
-        // Deliberate asymmetry. Clearing on revoke would let anything that ran between the revoke and
-        // the next grant re-claim months against a shut gate.
+    test('a shut gate reads nothing at all — whether or not the month was claimed before it shut', async () => {
         setCalendarAccess(true);
         let renders = 0;
         await ensureOverridesCached(2032, 4, () => { renders++; });
         setCalendarAccess(false);
         await ensureOverridesCached(2032, 4, () => { renders++; });
-        assert.equal(renders, 1, 'a shut gate reads nothing at all, claims or no claims');
+        await ensureOverridesCached(2032, 5, () => { renders++; });   // …nor a month nobody has claimed
+        assert.equal(renders, 1, 'a shut gate read a month');
     });
 });
 
@@ -819,14 +831,14 @@ describe('a re-check that fails keeps the grid as the saved copy, never as curre
         assert.ok(!releaseStaleMonths(HOUR, Date.now()).includes(key), 'a month that is current again is owed nothing');
     });
 
-    test('the read that re-checks a month settles the debt — it is not still owed once it has aged', async () => {
+    test('the read that re-checks a month settles the debt', async () => {
         const key = await readThenExpire(2059, 2);
         _getDocsThrows = true;
         await ensureOverridesCached(2059, 2, () => {});          // the re-check fails: owed
         _getDocsThrows = false;
         await ensureOverridesCached(2059, 2, () => {});          // and this one is the re-check
-        const released = releaseStaleMonths(HOUR, Date.now() + 2 * HOUR);
-        assert.equal(released.filter(k => k === key).length, 1, 'released once, for its age — not a second time for a debt already paid');
+        clearFetchedMonth(key);                                  // Try again, pressed after: the month is unclaimed…
+        assert.ok(!releaseStaleMonths(HOUR, Date.now()).includes(key), '…and is not handed back for a debt already paid');
     });
 
     test('…but only a month with a copy to re-check: a plain failure is not re-read on return', async () => {
@@ -1638,6 +1650,19 @@ describe('the data audit', () => {
         _releases.shift()?.();                                             // B lands
         await fresh;
         assert.equal(joined, 1, 'the caller that joined the new read was never repainted');
+    });
+
+    test('a month read has several waiters: one that throws does not keep the rest from being told', async (t) => {
+        const logged = t.mock.method(console, 'error', () => {});
+        _deferGetDocs = true;
+        let told = 0;
+        const read = ensureOverridesCached(2077, 0, () => { throw new Error('a render failed'); });
+        await _tick();
+        ensureOverridesCached(2077, 0, () => { told++; });
+        _releases.shift()?.(); await read;
+        assert.equal(told, 1, 'the page went on waiting for a month that had loaded');
+        assert.equal(knowledgeOf(monthKey(2077, 0)), 'authoritative', 'a render that failed is not a read that failed');
+        assert.equal(logged.mock.callCount(), 1);
     });
 
     // GAP 6 + T3: a month with a read of its own out is never released under it. Reachable: the first load's

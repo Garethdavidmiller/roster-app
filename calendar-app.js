@@ -404,7 +404,7 @@ watchLocalDate((change) => {
 }, { offToday: () => teamView.isOffThisWeek() });
 
 document.getElementById('adminBtn')?.addEventListener('click', () => {
-    location.href = `admin.html?date=${adminDateFor(getDisplayYear(), getDisplayMonth(), new Date())}`;
+    location.href = `admin.html?date=${adminDateFor(getDisplayYear(), getDisplayMonth(), new Date(), teamView.weekShown())}`;
 });
 
 document.getElementById('teamViewBtn')?.addEventListener('click', teamView.toggleTeamView);

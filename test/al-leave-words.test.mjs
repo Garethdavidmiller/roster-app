@@ -160,6 +160,10 @@ test('a day’s app words say what the app shows and, where it matters, the year
     // Another year's allowance is NAMED, and never "the sheet counts it" — beside a misspelt day the
     // sheet's own total misses (review, 14 Nov 2026).
     assert.equal(appWords(day({ state: 'other-year', appYear: 2027 }), 2026), 'In the app, but from 2027’s allowance — the sheet has it as a 2026 day');
+    // …and the sheet's year is the DAY's: a January day named only on a closed slot is the year before's.
+    assert.equal(appWords(day({ state: 'other-year', sheetYear: 2025, appYear: 2026 }), 2026), 'In the app, but from 2026’s allowance — the sheet has it as a 2025 day');
+    assert.equal(appWords(day({ state: 'spare-week' }), 2026),
+        'In the app as annual leave — past the first 4 days of leave in this Spare week, so it costs nothing there');
     assert.equal(appWords(day({ state: 'carried', appYear: 2026 }), 2027),
         'In the app from 2026’s allowance — the sheet counts it in 2027 and carries a day forward from 2026 to pay for it');
     assert.equal(appWords(day({ state: 'differs', drawn: { shift: 'SICK', rdwTime: '', fromPattern: false, type: 'sick' } }), 2026), 'The app shows an absence instead');
@@ -198,6 +202,12 @@ test('a corrected sheet figure says which way each day moved it — a counted Su
         'Corrected, the sheet says 13 left, not 12 left: it counts 1 Sunday, and a Sunday is never annual leave.');
     assert.equal(corrected([day({ foundIn: 'grid-misspelt', kind: 'leave' }), day({ foundIn: 'grid', kind: 'sunday-counted', state: 'sunday' })], 13, 12),
         'Corrected, the sheet says 12 left, not 13 left: its total misses 1 day under another spelling; it counts 1 Sunday, and a Sunday is never annual leave.');
+    // Leave named only in a comment on a closed slot: the sheet's total misses it, but for a day of its own January,
+    // which the YEAR BEFORE pays for, so no figure of this year's moves for it.
+    const slot = (/** @type {string} */ date, /** @type {number} */ sheetYear) => day({ foundIn: 'slot-comment', kind: 'leave', date, sheetYear });
+    assert.equal(corrected([slot('2026-01-05', 2025), slot('2026-05-04', 2026)], 12, 11),
+        'Corrected, the sheet says 11 left, not 12 left: it doesn’t count 1 day named only in a comment on a closed slot.');
+    assert.match(corrected([slot('2026-05-04', 2026), slot('2026-05-05', 2026)], 12, 10), /doesn’t count 2 days named only in a comment/);
     // The owner's rulings on the sheet's own defects (al-leave-file.js → `rulings`): a typed Used, and one
     // name in two slots. Each moves the figure, so each is named — never a sentence that ends in nothing.
     const ruled = (/** @type {any} */ more, remaining, correctedTo) =>
@@ -251,10 +261,14 @@ test('the carry-over is explained, and only what it does not explain is an allow
     assert.equal(part[2], 'The sheet allows 33 (32, plus 1 carried forward), and the app 32.');
     // Where the choice is, for the January days themselves (owner, 22 Dec 2026): here before they are saved, in
     // Admin once the app holds them.
-    const placing = (/** @type {string} */ state) => personNotes(person({ sheet: { ...person().sheet, carriedForward: 3 },
-        days: [day({ kind: 'leave', state, date: '2027-01-04' })] }), 2027)[0];
+    const placing = (/** @type {string} */ state, date = '2027-01-04') => personNotes(person({ sheet: { ...person().sheet, carriedForward: 3 },
+        days: [day({ kind: 'leave', state, date })] }), 2027)[0];
     assert.match(placing('not-in-app'), /tick them under “January leave” below\.$/);
     assert.match(placing('match'), /move them on the Admin page, under “Which year’s allowance”\.$/);
+    // Only a January day can be last year's, so with none on the sheet there is nowhere to send the reader.
+    for (const state of ['not-in-app', 'match']) {
+        assert.equal(placing(state, '2027-03-04'), 'The sheet carries 3 days forward from 2026, but not which days they pay for.', state);
+    }
 });
 
 test('a January day last year pays for: the fold says how many, what is left, and why no more can move', () => {
@@ -329,6 +343,9 @@ test('the summary lines, singular and plural, for differences only', () => {
         ['4 people’s allowances differ between the sheet and the app', '2 days of leave are in the app and not on the sheet']);
     assert.deepEqual(totalsLines({ undated: 8 }), ['8 days over quota are on the sheet with no date, so they cannot be checked']);
     assert.deepEqual(totalsLines({ figures: 1 }), ['1 person’s figures differ with nothing on the sheet to show why']);
+    // Explained, so not a reason to look, but told: the sheet may charge the day.
+    assert.deepEqual(totalsLines({ 'spare-week': 1 }), ['1 day of leave is past the first 4 days of leave in a Spare week, so it costs nothing in the app']);
+    assert.deepEqual(totalsLines({ 'spare-week': 2 }), ['2 days of leave are past the first 4 days of leave in a Spare week, so they cost nothing in the app']);
     for (const key of LOOK_KEYS) {
         assert.equal(totalsLines({ [key]: 1 }).length, 1, `${key} has no summary line`);
         assert.equal(totalsLines({ [key]: 2 }).length, 1, `${key} has no summary line`);

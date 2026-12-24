@@ -87,7 +87,9 @@ describe('every code the PROMPT names is either accepted by the parser or waived
      * Each needs a reason, because an unexplained entry here is how the rule gets hollowed out.
      *
      *   GER            NOT a status code at all — Gerrards Cross, a LOCATION marker. The parser
-     *                  reads the time either side of it; "GER" with no time goes to the review.
+     *                  reads the time either side of it; "GER" with no time goes to the review,
+     *                  so the model hands it back as it is. It was told to answer "RD", a guess: over a
+     *                  rest day the review then showed nothing at all.
      */
     const TRANSLATED_BY_THE_MODEL = new Set(['GER']);
 
@@ -151,6 +153,7 @@ describe('every code the PROMPT names is either accepted by the parser or waived
         // A template stands for a time the model fills in; try it with a real one.
         const sample = (/** @type {string} */ v) => v.replace('HH:MM-HH:MM', '06:00-14:00');
         const refused = [...asked].filter((v) => {
+            if (TRANSLATED_BY_THE_MODEL.has(v)) return false;   // handed back on purpose, for the review
             const warn = console.warn; console.warn = () => {};
             try { return String(normaliseShift(sample(v))).startsWith('UNKNOWN|'); } finally { console.warn = warn; }
         });
@@ -161,6 +164,13 @@ describe('every code the PROMPT names is either accepted by the parser or waived
             + '\n\nTeach the parser the value (each sentinel should also be its own alias), or change '
             + 'what the row asks for.');
     });
+});
+
+test('a cell holding only GER is the admin\'s to answer, on the AI\'s read as on the grid\'s: never a rest day by guess', () => {
+    const row = SHIFT_VOCABULARY.split('\n').find(l => l.startsWith('- GER '));
+    assert.match(row ?? '', /If no time, return "GER"\./);
+    const warn = console.warn; console.warn = () => {};
+    try { assert.equal(normaliseShift('GER'), 'UNKNOWN|GER'); } finally { console.warn = warn; }
 });
 
 describe('the roster prompt must not tell the AI to ignore a status code', () => {

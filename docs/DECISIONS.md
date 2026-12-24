@@ -314,8 +314,8 @@ Its last text is `git show 28b217d0:docs/ROADMAP_HISTORY.md`. The decisions with
 - **An app-WIDE bottom navigation bar — do not revisit**, unless a page arrives that does not fit the drawer. The Calendar
   has a bar of its own (`.claude/rules/calendar.md`).
 - **Glanceable summary strip — held back**: revisit inside the controls card if staff want the glance.
-- **Calendar cell type hierarchy — held back.** **The date number is decided** (`index-layouts.css` cites this); a revisit
-  compares both sizes in real use, and considers 16px/600.
+- **Calendar cell type hierarchy — held back.** **The date number is decided**; a revisit compares both sizes in real use,
+  and considers 16px/600.
 - **Dropped:** a Huddle history viewer; a global smooth scroll.
 - **The service worker: ONE for all pages** (`.claude/rules/pwa.md`).
 - **Load speed — measured, and deliberately not done:** lazy-loading the Firebase SDK off the Calendar's first paint (only if
@@ -387,8 +387,8 @@ never a client timer.
 ## The Links Selector puts a proposal on dates (owner, 27 Nov 2026)
 
 The New CEA Link page shows proposals as WEEK NUMBERS so one is never read as a roster (`newlink-boundary.test.mjs`); the
-Links Selector shows dates on purpose, made unmistakable — its own name and colour, "A proposal, not your roster" on every
-month and day panel, and nothing recorded drawn ("Leave out"). Audience: New CEA Link's, through `PAGE_POLICIES.selector`
+Links Selector shows dates on purpose, made unmistakable — its own name and colour, "not on your roster yet" at its head and
+on every day panel until the link starts, and nothing recorded drawn ("Leave out"). Audience: New CEA Link's, through `PAGE_POLICIES.selector`
 (`auth-policy.js`). Built from the Calendar's cell builders and swipe, never `buildCalendarContainer`
 (`links-selector-render.js`); the rotation is `links-selector-core.js`. The other views (Year, With mine) open only from a tab
 or an address, never remembered; "Your roster today" reads the base roster only, no Firestore.

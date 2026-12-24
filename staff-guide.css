@@ -13,15 +13,13 @@
 .shift-types th:first-child,
 .shift-types td:first-child { white-space: nowrap; }
 /* The middle column takes whatever the Type and Time? columns leave, so its longest word set the
-   table's narrowest width — "confirmation" at 1.5× the 13px text made the table 2px wider than a
-   375px phone (v26.24), and 17px wider than a 360px one. A word there may now break, but only where
+   table's narrowest width, past a phone's at larger text. A word there may now break, but only where
    it cannot fit a line: at the default size the column is ~190px and nothing breaks, because the two
    one-word columns beside it keep their own widths whatever this one's minimum is. */
 .shift-types td:nth-child(2) { overflow-wrap: anywhere; }
 
-/* ANDROID'S LARGEST TEXT (2×) KEEPS TO A PHONE (16 Dec 2026; the owner's bar: 2× at 360px with no sideways scroll).
-   Measured at 2× before this: 7px of sideways scroll at 375px, 22px at 360px and 62px at 320px — the Shift Types
-   table (its one-word columns), the install cards' pair, and two addresses no line can hold. Each answer asks the
+/* ANDROID'S LARGEST TEXT (2×) KEEPS TO A PHONE (owner: 2× at 360px with no sideways scroll). What would not: the Shift
+   Types table (its one-word columns), the install cards' pair, and two addresses no line can hold. Each answer asks the
    box, not the screen: a column is a container, and a query in `em` reads its width FOR ITS TEXT (css-tokens.md →
    "Larger text: ask the box, in em"). 14em is under every ordinary case — 22em on a 320px phone at the normal size,
    14.8em there at 1.5× — and over 2× from 375px down (13.2em at 375px, 12.6em at 360px). Under it the Type column
@@ -43,7 +41,7 @@
 
 /* "Admins only" role tag — marks the one admin-restricted workflow (Weekly Roster Upload, on the
    admin-only Operations page) so non-admin staff reading this shared guide know it doesn't apply
-   to them. Gold-outline pill. */
+   to them. A navy tint on screen (guide-shell.css), a gold outline on paper. */
 .admins-only {
     display: inline-block;
     font-weight: 700;
@@ -88,13 +86,11 @@
 /* ── Nav tips ────────────────────────────────────────── */
 .nav-grid { display: grid; gap: 7px; }
 @media print { .nav-grid { grid-template-columns: 1fr 1fr; } }
-/* ON SCREEN, THE BADGE KEY AND THE TIPS PAIR ONLY WHILE TWO FIT SIDE BY SIDE, else one column. Two
-   fixed `1fr` tracks could not shrink below their widest item, so under a larger text size a grid
-   widened the whole column past the screen's edge: the badge key by 19px at 1.5× on a 375px phone,
-   and the tips, once they took the 13px size (v26.24), on a 320px one. A track is at least half the
+/* ON SCREEN, THE BADGE KEY AND THE TIPS PAIR ONLY WHILE TWO FIT SIDE BY SIDE, else one column: two
+   fixed `1fr` tracks cannot shrink below their widest item. A track is at least half the
    grid — never a third column — and at least 12.3em, which grows with the text: a 360px phone keeps
    both pairs at the default size, and they stack at any larger text there, from 1.05× at 375px and 1.17× at
-   412px (measured at the 13px these grids have — this note said 1.15× before). A 320px phone shows
+   412px (measured at the 13px these grids have). A 320px phone shows
    them as one column at any size. Print keeps the pairs: the two
    sheets have no room to spare (see the print block below). The rule comes AFTER both grids' own rules
    on purpose: written above `.nav-grid { … }`, that rule's equal weight and later place beat it, and
@@ -102,7 +98,7 @@
 @media screen {
     .badge-grid, .nav-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(12.3em, (100% - 7px) / 2)), 1fr)); }
 }
-/* In a half column of the two-column page (from 641px) the tiles stack: 12.5em split them 165px wide. A phone keeps its pair. */
+/* In a half column of the two-column page (from 641px) the tiles stack, or they are 165px wide. A phone keeps its pair. */
 @media screen and (min-width: 641px) {
     .cols :is(.badge-grid, .nav-grid) { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15em, (100% - 7px) / 2)), 1fr)); }
     /* …and a half column holds ONE card a row: two to a row left each ~165px, the AL card 17 short lines. Paper keeps two. */
@@ -118,11 +114,8 @@
 }
 @media print { .nav-tip { border: 1px solid var(--border); font-size: 11.5px; } }
 .nav-tip-icon { font-size: 15px; flex-shrink: 0; }
-/* A tile whose text carries a <strong> wraps that text in ONE <span> (v24.30 polish pass). The tile
-   is a flex row, so every bare text run and every <strong> was its own flex item: "← Prev / Next →
-   buttons" rendered as four gapped columns ("← | Prev | / | Next →"), and the three Menu tiles as a
-   bold word beside a narrow ragged column. The same defect `.steps li` in guide-doc.css fixed for
-   the numbered steps at v18.80 — here the markup, not the layout, is the right place for it. */
+/* A tile whose text carries a <strong> wraps that text in ONE <span> in the markup: the tile is a flex row, where every
+   bare text run and every <strong> would be a column of its own. */
 
 /* ── Feature cards (Team / AL / Travel / Admin / Pay) ──── */
 .feature-row { display: grid; gap: 8px; }
@@ -132,7 +125,7 @@
     background: var(--card);
 }
 @media print { .feature-card { border: 1px solid var(--border); } }
-/* EACH LABEL IS DRAWN AS THE BUTTON IT NAMES — A PIECE OF THE CALENDAR'S NAVY BAR (Satin only, 2.11). The buttons are words
+/* EACH LABEL IS DRAWN AS THE BUTTON IT NAMES — A PIECE OF THE CALENDAR'S NAVY BAR. The buttons are words
    on the navy bar, each under its emoji on a pale tile tinted in the button's colour, the word soft
    white. Drawn smaller than the real thing and side
    by side rather than stacked, at the real tile's corner proportion: 10px on a 30px tile is a third of its height.
@@ -180,10 +173,7 @@
 @media print { .install-steps { font-size: 11px; } }
 
 /* ── AN ODD LAST ITEM SPANS BOTH COLUMNS ────────────────────────────────────────────────────
-   Three of this page's two-column grids hold an odd number of things — nine shift badges, five
-   nav tips, five feature cards — so each left an orphan in column 1 with an empty cell beside it.
-   In print that reads as a missing item rather than a full list, and the orphan is also the one
-   forced into a tall narrow stack ("Other" wrapped over eight lines).
+   An orphan in column 1 with an empty cell beside it reads in print as a missing item.
 
    `:last-child:nth-child(odd)` states the rule rather than the count, so it stays true when an
    item is added or removed — which is the failure mode of writing `:nth-child(9)` here. */
@@ -201,27 +191,18 @@
 
 /* Print: tighten the component grids. */
 @media print {
-    /* EACH GUIDE IS ONE SHEET (polish round 2). The Staff Guide and the Admin Guide are two pages by
-       design, and printed as FOUR: each overran its sheet — the Staff Guide's left column carried
-       "Tap a Day" and "Works Offline" onto sheet 2, and the Admin Guide put "Leave & Absence" alone
-       on sheet 4 beside an empty right column. Measured on the A4 PDF, the overrun was about a
-       quarter of a column, and all of it was air: two stacked margins, 1.55 leading and generous
-       tile and heading gaps. The rules below take it back WITHOUT touching a type size or removing
-       a word, and the two authored columns stay exactly as designed (a balanced multi-column flow
-       was tried and also fits, but it re-orders where sections start for no gain once this does).
-       Headings stay with their content; callouts, steps, tiles and paragraphs stay whole (the break
+    /* EACH GUIDE IS ONE SHEET. The Staff Guide and the Admin Guide are two pages by design; the rules below keep each to
+       its sheet by its spacing alone, WITHOUT touching a type size. (A balanced multi-column flow also fits, but re-orders
+       where sections start.) Headings stay with their content; callouts, steps, tiles and paragraphs stay whole (the break
        rules in guide-doc.css, plus `p` here, so growth moves a paragraph rather than splitting it).
        The Staff Guide has no room to spare and the Admin Guide a little (no figure here: one goes stale
        with every edit), and the Admin Guide's Leave & Absence section sits at the top of its right
        column, which keeps a phone's reading order — so a line added to the Staff Guide will print a
-       third sheet, and `e2e/print.spec.js` fails to say so. Find the room in its own wording first: the v25.82 update did, and lost no fact. */
+       third sheet, and `e2e/print.spec.js` fails to say so. Find the room in its own wording first. */
     .cols { gap: 16px; }
     p { break-inside: avoid; margin-bottom: 2px; }
 
-    /* SPACING, NEVER TYPE. Every font size is guide-doc.css's, as before. The sheet margin and the
-       .page padding were two margins stacked (13mm of @page plus 16px inside it); the paper keeps
-       one, at 7mm (the @page rule below). Leading goes from 1.55 to 1.35, and the banner, heading,
-       paragraph, callout and tile gaps tighten. */
+    /* SPACING, NEVER TYPE. Every font size is guide-doc.css's. One margin, the sheet's (the @page rule below). */
     .page { padding: 0; }
     .guide-header { padding: 4px 12px; margin-bottom: 6px; border-radius: 8px; }
     .guide-header-icon { width: 30px; height: 30px; border-radius: 8px; }
@@ -234,9 +215,8 @@
     /* The 18px step number is taller than one 1.35 line, so two one-line steps would overlap their
        circles; 17px plus the 2px gap keeps a seam between them. */
     .steps li { margin-bottom: 2px; min-height: 17px; }
-    /* A button card's label runs into its sentence instead of standing on a line of its own, at the
-       size it printed before v25.82 drew it as a bigger button on screen: on paper it is a tag in a
-       line of text, and the screen size made every card's first line taller. */
+    /* A button card's label runs into its sentence instead of standing on a line of its own, smaller
+       than on screen: on paper it is a tag in a line of text. */
     .feature-label { margin: 0 5px 0 0; padding: 1px 7px 1px 1px; gap: 4px; font-size: 10.5px; line-height: 1.2; border-radius: 5px; vertical-align: baseline; }
     .feature-ico { width: 18px; height: 13px; border-radius: 4px; font-size: 9px; }
     .badge-grid, .nav-grid, .feature-row, .install-grid { gap: 3px; }
@@ -244,17 +224,15 @@
     .markers { gap: 4px; }
 }
 
-/* One margin on paper, not two (polish round 2 — see the print block above). Declared after
+/* One margin on paper, not two (the print block above). Declared after
    guide-doc.css's `@page`, which the Pay Calculator Guide still uses unchanged. */
 @page { size: A4; margin: 7mm 9mm; }
 
-/* ── ON SCREEN, THE GUIDES' THREE TEXT SIZES (v26.24) ─────────────────────────────────────────────
-   guide-shell.css → "THE GUIDES' THREE TEXT SIZES"; the shared prose is in guide-doc.css. The button,
-   badge, navigation and install descriptions were 11–11.5px. Screen only — the print block keeps the
+/* ── ON SCREEN, THE GUIDES' THREE TEXT SIZES ──────────────────────────────────────────────────────
+   guide-shell.css → "THE GUIDES' THREE TEXT SIZES"; the shared prose is in guide-doc.css. Screen only — the print block keeps the
    one-sheet layout. */
 @media screen {
     .feature-desc, .badge-desc, .nav-tip, .install-steps, .marker { font-size: var(--type-label); }
-    /* The tips' grid ran straight into the paragraph under it, the one grid here with no gap below it
-       (Nov 2026). Screen only: the printed sheets have no room to spare. */
+    /* A paragraph after a grid keeps clear of it. Screen only: the printed sheets have no room to spare. */
     .nav-grid + p, .markers + p, .install-grid + p { margin-top: 8px; }
 }

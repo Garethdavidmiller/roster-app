@@ -502,6 +502,7 @@ describe('disableNotifications', () => {
 describe('a deliberate Disable is remembered as a choice', () => {
     test('after Disable, both state reads say OFF, not lapsed, and the choice is readable', async () => {
         setupEnv({ permission: 'granted', hasSub: true });
+        _ls.set('myb_vapid_ver', 'BDycpNlvciF7');   // it HAD been on: without this both reads say "off" whatever was chosen
         await disableNotifications();
         setupEnv({ permission: 'granted', hasSub: false });
         assert.equal(await peekNotifState(), 'off-default');
@@ -514,6 +515,7 @@ describe('a deliberate Disable is remembered as a choice', () => {
         setupEnv({ permission: 'granted', hasSub: false });
         assert.equal(await enableNotifications(), 'on');
         assert.equal(notifOffByChoice(), false);
+        assert.equal(_ls.get('myb_vapid_ver'), 'BDycpNlvciF7', 'a turn-on is what the device remembers, so a later loss reads as one');
         setupEnv({ permission: 'granted', hasSub: false });
         assert.equal(await peekNotifState(), 'off-lapsed');
     });
@@ -550,20 +552,6 @@ describe('a device that never subscribed reads as off, not lapsed', () => {
         assert.equal(await enableNotifications(), 'off-lapsed', 'the attempt itself reports its failure');
         setupEnv({ permission: 'granted', hasSub: false });
         assert.equal(await peekNotifState(), 'off-default', 'but the device lost nothing it ever had');
-    });
-    test('a successful turn-on writes the fingerprint, and a later loss is a lapse', async () => {
-        setupEnv({ permission: 'granted', hasSub: false });
-        assert.equal(await enableNotifications(), 'on');
-        assert.equal(_ls.get('myb_vapid_ver'), 'BDycpNlvciF7');
-        setupEnv({ permission: 'granted', hasSub: false });
-        assert.equal(await getNotifState(), 'off-lapsed');
-    });
-    test('a choice still wins over the fingerprint: turned off on purpose is "off-default"', async () => {
-        setupEnv({ permission: 'granted', hasSub: true });
-        _ls.set('myb_vapid_ver', 'BDycpNlvciF7');
-        await disableNotifications();
-        setupEnv({ permission: 'granted', hasSub: false });
-        assert.equal(await peekNotifState(), 'off-default');
     });
     test('nothing in notif.js clears the fingerprint — sign-out\'s release keeps it', async () => {
         setupEnv({ permission: 'granted', hasSub: true });

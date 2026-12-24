@@ -29,6 +29,7 @@ function makeEl(extra = {}) {
         },
         setAttribute(k, v) { el._attrs[k] = String(v); },
         getAttribute(k) { return el._attrs[k] ?? null; },
+        removeAttribute(k) { delete el._attrs[k]; },
         addEventListener(t, fn) { (on[t] ??= []).push(fn); },
         querySelector() { return null; },
         querySelectorAll() { return []; },
@@ -43,22 +44,24 @@ function makeEl(extra = {}) {
 const put = (id, el = makeEl()) => { byId.set(id, el); return el; };
 globalThis.document = { getElementById: id => byId.get(id) ?? null };
 
-/** A `.day-row` for `date`, with its tick box and its six type pills. @param {string} date @param {boolean} ticked */
+/** A `.day-row` for `date`, with its tick box, its time boxes and the type pills the grid draws. @param {string} date @param {boolean} ticked */
 function row(date, ticked) {
     const r = makeEl();
     r.className = 'day-row';
     r.dataset.date = date;
     const cb = makeEl({ closest: () => r });
     cb.checked = ticked;
-    const pills = ['annual_leave', 'shift', 'rdw', 'sick', 'rest_day', 'other'].map(t => { const p = makeEl(); p.dataset.type = t; return p; });
-    r.querySelector = sel => sel === '.day-cb' ? cb : null;
+    const pills = PILL_TYPES.map(t => { const p = makeEl(); p.dataset.type = t; return p; });
+    r._start = makeEl(); r._end = makeEl();
+    r.querySelector = sel => ({ '.day-cb': cb, '.day-start': r._start, '.day-end': r._end })[sel] ?? null;
     r.querySelectorAll = sel => sel === '.type-pill-btn' ? pills : [];
     r._cb = cb;
     return r;
 }
 
-const { initBulkBar, updateBulkSelCount, resetBulkPills } = await import('../admin-bulk-bar.js');
+const { initBulkBar, updateBulkSelCount, resetBulkPills, bulkWorkOnScreen } = await import('../admin-bulk-bar.js');
 const { teamMembers, getBaseShift, isWorkedShift } = await import('../roster-data.js');
+const { PILL_TYPES } = await import('../admin-shift-types.js');
 
 const MEMBER = teamMembers.find(m => m.name === 'G. Miller');
 const SATURDAY = '2027-01-09', SUNDAY = '2027-01-10', TUESDAY = '2027-01-12', WEDNESDAY = '2027-01-13';
@@ -69,9 +72,11 @@ const calls = { changed: 0, recount: 0 };
 // The bar looks its controls and the grid up once, as it wires: they exist first, as on the page, and stay.
 const grid = put('weekGrid');
 grid.querySelectorAll = sel => sel === '.day-row' ? rows : sel === '.day-cb:checked' ? rows.filter(r => r._cb.checked).map(r => r._cb) : [];
-for (const id of ['bulkTypePills', 'bulkApplyBtn', 'bulkTimeGroup', 'bulkStart', 'bulkEnd', 'bulkSelWorking', 'bulkSelMonFri']) put(id);
+grid.querySelector = sel => grid.querySelectorAll(sel)[0] ?? null;
+for (const id of ['bulkTypePills', 'bulkApplyBtn', 'bulkTimeGroup', 'bulkStart', 'bulkEnd', 'bulkSelWorking', 'bulkSelMonFri', 'bulkSelAll']) put(id);
 initBulkBar({
-    memberDateMap: () => _dateMap,
+    // Answered for the member on screen alone, so a bar asking about anybody else finds no saved changes.
+    memberDateMap: name => (name === byId.get('fieldMember').value ? _dateMap : new Map()),
     markChanged: () => { calls.changed++; },
     recount: () => { calls.recount++; updateBulkSelCount(); },
 });
@@ -209,4 +214,79 @@ test('Apply takes back a row\'s acceptance of the rest-day warning', () => {
     apply();
     assert.equal(rows[0].dataset.type, 'annual_leave', 'premise: the leave was staged');
     assert.equal(rows[0].dataset.alSwap, undefined, 'the bulk bar accepted the warning for the row');
+});
+
+// ── WHAT THE BAR DOES WITH ITS OWN CHOICES (24 Dec 2026) ──────────────────────────────────────────────────
+// The fake row had no time boxes and the page no Select all, so neither could be seen here; nor could the three
+// reasons Absent passes a day over, or whether the bar holds anything a background redraw would throw away.
+test('the times typed on the bar go into every row it applies a timed type to, and never with a type that has none', () => {
+    rows = [row(TUESDAY, true), row(WEDNESDAY, true)];
+    arm('rdw');
+    byId.get('bulkStart').value = '07:00'; byId.get('bulkEnd').value = '15:00';   // typed once the pill has shown the boxes
+    apply();
+    assert.deepEqual(rows.map(r => [r.dataset.type, r._start.value, r._end.value]), [['rdw', '07:00', '15:00'], ['rdw', '07:00', '15:00']]);
+    rows = [row(TUESDAY, true)];
+    arm('annual_leave');
+    byId.get('bulkStart').value = '07:00'; byId.get('bulkEnd').value = '15:00';
+    apply();
+    assert.deepEqual([rows[0].dataset.type, rows[0]._start.value, rows[0]._end.value], ['annual_leave', '', '']);
+});
+
+test('the label names the type armed, and a second press of its pill disarms the bar', () => {
+    const pill = arm('sick');
+    assert.equal(byId.get('bulkApplyLabel').textContent, 'Apply “Absent” to ticked days');
+    for (const fn of byId.get('bulkTypePills')._on.click) fn({ target: { closest: () => pill } });
+    assert.equal(byId.get('bulkApplyLabel').textContent, 'Apply to ticked days');
+    apply();
+    assert.equal(rows.some(r => r.dataset.type), false, 'a disarmed bar staged a day');
+});
+
+test('"Select all" ticks every day, the Sunday too, and stages nothing', () => {
+    rows = [row(SUNDAY, false), row(TUESDAY, false), row(WEDNESDAY, false)];
+    pressTicks('bulkSelAll');
+    assert.deepEqual(rows.map(r => [r._cb.checked, r.classList.contains('selected')]), [[true, true], [true, true], [true, true]]);
+    assert.deepEqual([rows.some(r => r.dataset.type), calls.changed], [false, 0]);
+    assert.equal(byId.get('bulkSelCount').textContent, '3 days selected');
+});
+
+test('Absent names each day it passes over for what it is: before the start, a rest day, one set as rest, Christmas', () => {
+    // An INVENTED member on the Mon–Fri line who starts on Monday 21 December 2026.
+    const starter = { name: 'S. Starter', role: 'CEA', rosterType: 'fixed', currentWeek: 1, startDate: new Date(2026, 11, 21) };
+    teamMembers.push(starter);
+    try {
+        byId.get('fieldMember').value = starter.name;
+        const FRI_BEFORE = '2026-12-18', MON = '2026-12-21', TUE = '2026-12-22', XMAS = '2026-12-25', SAT = '2027-01-02';
+        _dateMap = new Map([[TUE, { id: 'c', memberName: starter.name, date: TUE, type: 'correction', value: 'RD' }]]);
+        rows = [FRI_BEFORE, MON, TUE, XMAS, SAT].map(d => row(d, true));
+        arm('sick');
+        apply();
+        assert.deepEqual(rows.map(r => r.dataset.type), [undefined, 'sick', undefined, undefined, undefined], 'only the worked Monday is staged');
+        assert.equal(byId.get('bulkFeedback').textContent, '✓ Set 1 day — 2 January 2027 skipped: a rest day on the base roster, so nothing is recorded; '
+            + '22 December 2026 skipped: set as a rest day by a saved change, so nothing is recorded; '
+            + '25 December 2026 skipped: the station is closed, so nothing is recorded; '
+            + '18 December 2026 skipped: before the start date, so nothing is recorded.');
+        // Before the start date no type is recorded at all, a shift included.
+        rows = [row(FRI_BEFORE, true)];
+        arm('shift');
+        assert.equal(byId.get('bulkApplyHint').textContent, 'Nothing is recorded before the start date — tick a later day');
+        apply();
+        assert.equal(rows[0].dataset.type, undefined);
+    } finally { teamMembers.splice(teamMembers.indexOf(starter), 1); }
+});
+
+test('the bar says it holds work for a ticked day, an armed type or a typed time — and for nothing else', () => {
+    rows = [row(TUESDAY, false)];
+    assert.equal(bulkWorkOnScreen(), false, 'a clean bar');
+    rows = [row(TUESDAY, true)];
+    assert.equal(bulkWorkOnScreen(), true, 'a day ticked');
+    rows = [row(TUESDAY, false)];
+    arm('sick');
+    assert.equal(bulkWorkOnScreen(), true, 'a type armed');
+    resetBulkPills();
+    for (const id of ['bulkStart', 'bulkEnd']) {
+        byId.get(id).value = '07:00';
+        assert.equal(bulkWorkOnScreen(), true, `a time typed (${id})`);
+        byId.get(id).value = '';
+    }
+    assert.equal(bulkWorkOnScreen(), false);
 });

@@ -9,8 +9,7 @@
  *   · A DAY COUNTED THAT SHOULD NOT BE — leave taken off somebody's allowance for a day the station
  *     was closed. The balance still renders, and somebody plans the rest of their year against it.
  *   · A DAY IN LIEU MISSED OR DOUBLED — the earned day left out of the allowance by a surface that
- *     reads the contract figure directly, or a Dispatcher given it twice because their bank-holiday
- *     rule had already counted the day.
+ *     reads the contract figure directly, or given in two years at once, or in neither.
  *   · A DAY SHOWN WRONGLY — leave drawn over work somebody recorded, or the leave records and the
  *     calendar disagreeing about which days were leave.
  *

@@ -25,8 +25,10 @@ import assert from 'node:assert/strict';
 const writes = [];
 /** @type {string|null} */
 let authBlob = null;
+/** Firebase's signed-in user, whose token a slow save is timed against. @type {any} */
+let currentUser = null;
 
-mock.module('../firebase-client.js', { namedExports: { logClientError: (/** @type {any} */ rec) => { writes.push(rec); }, auth: null } });
+mock.module('../firebase-client.js', { namedExports: { logClientError: (/** @type {any} */ rec) => { writes.push(rec); }, auth: { get currentUser() { return currentUser; } } } });
 mock.module('../ls.js', { namedExports: { lsGet: () => authBlob, lsSet: () => {} } });
 mock.module('../session.js', { namedExports: { AUTH_KEY: 'test_auth_key' } });
 const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
@@ -58,6 +60,7 @@ beforeEach(() => {
     initErrorReporter();
     writes.length = 0;
     authBlob = JSON.stringify({ name: 'G. Miller' });
+    currentUser = null;
 });
 
 describe('initErrorReporter attaches to both ways a page can fail', () => {
@@ -218,5 +221,38 @@ describe('a slow save while online is written as a DIAGNOSTIC that says how much
         // save and fail a test for a reason not its own.
         listeners['myb-slow-save']({ detail: { phase: 'done', id: 904, onlineWhenSlow: true, batched: false, ok: true, ms: 9_000, hiddenMs: 0 } });
         assert.equal(writes.length, 1);
+    });
+
+    const slowSave = (/** @type {object} */ d) => listeners['myb-slow-save']({ detail: { phase: 'done', onlineWhenSlow: true, batched: false, ok: true, ms: 9_000, hiddenMs: 0, ...d } });
+
+    test('an offline save is not written at all, and a fourth online one is dropped', () => {
+        slowSave({ id: 911, onlineWhenSlow: false });
+        assert.deepEqual(writes, [], 'offline, a slow save is expected: no diagnostic');
+        for (const id of [912, 913, 914, 915]) slowSave({ id, ms: id * 1_000 });   // each its own length, or the per-message dedup would drop it, not the ceiling
+        assert.equal(writes.length, 3, 'three a page load, and the offline one spent none of them');
+    });
+
+    test('a save that failed, and a batched one, say so', () => {
+        slowSave({ id: 921, ok: false, batched: true });
+        assert.match(writes[0].message, /took 9\.0s to fail — a batched save while/);
+    });
+
+    test('the sign-in token is timed PER SAVE, in each of its four outcomes', async (t) => {
+        // It decides what the admin does next: seconds here means the sign-in is slow, not the connection.
+        t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+        /** @type {{ resolve: () => void, reject: () => void }[]} */ const asked = [];
+        currentUser = { getIdToken: () => new Promise((res, rej) => { asked.push({ resolve: () => res('t'), reject: () => rej(new Error('x')) }); }) };
+        const slow = (/** @type {number} */ id) => listeners['myb-slow-save']({ detail: { phase: 'slow', id } });
+        const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+        const token = () => /sign-in token ([^·]*?) ·/.exec(writes.at(-1).message)?.[1];
+        slow(931); slow(932); slow(933);
+        t.mock.timers.setTime(1_002_500); asked[1].resolve(); await settle();
+        t.mock.timers.setTime(1_004_000); asked[0].reject(); await settle();
+        slowSave({ id: 931, ms: 10_000 }); assert.equal(token(), 'FAILED after 4.0s');
+        slowSave({ id: 932, ms: 11_000 }); assert.equal(token(), '2.5s', 'the other save\'s timing was borrowed');
+        slowSave({ id: 933, ms: 12_000 }); assert.equal(token(), 'still waiting');
+        _resetReporterForTest(); initErrorReporter();
+        currentUser = null; slow(934);
+        slowSave({ id: 934 }); assert.equal(token(), 'no signed-in user');
     });
 });

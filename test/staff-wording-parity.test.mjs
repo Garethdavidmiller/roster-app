@@ -1,97 +1,28 @@
 // @lane hygiene
 /**
- * staff-wording-parity.test.mjs — the words staff read are spelt one way: UK English throughout
- * (owner, 3 Nov 2026), and RDW has one name on screen, "Rest Day Working" (17 Nov 2026).
+ * staff-wording-parity.test.mjs — the words staff read are spelt one way: UK English throughout (owner, 3 Nov 2026), and
+ * RDW has one name on screen, "Rest Day Working".
  * Run: node scripts/run-tests.mjs test/staff-wording-parity.test.mjs   (part of `npm run test:hygiene`)
  *
  * @nodeps-safe — runs on a bare checkout with nothing installed.
  *
- * Three rules of one kind — a spelling refused in every file staff are served, with comments stripped
- * so a header may quote what it forbids — in one file with one reader and one comment stripper
- * (they were uk-english-parity and rdw-term-parity; 1 Dec 2026; the third, dates, times and a calm
- * tone, joined on 20 Dec 2026). app-name-parity.test.mjs is another of the kind and keeps its own file.
+ * Three rules, each a spelling refused in every file staff are served. Comments are stripped, so a header may quote what
+ * it forbids. A floor, not a proof: copy put together at runtime is outside it.
  *
- * ═══ 1. UK ENGLISH ════════════════════════════════════════════════════════════════════════════
+ *   1. UK ENGLISH. It flags only words that are American spellings and NOTHING ELSE here: `color` and `center` are CSS's,
+ *      `program`, `toward` and `license` (the verb) are UK English too. `behavior` is a platform name, so it is checked
+ *      only where it cannot be one: not before a colon, nor in a hyphenated property.
  *
- * ── WHY THIS IS A GATE AND NOT JUST A CONVENTION ────────────────────────────────────────────────
+ *   2. "REST DAY WORKING". A colleague matching "RDW 1.25" on a payslip to the app meets ONE name for it, the railway's
+ *      own; a surface in sentence case writes "Rest day working". The old LABEL is forbidden: "Rest Day Worked" with a
+ *      capital R, or "rest day worked" in brackets or after a dash. In prose ("a rest day worked is paid at a different
+ *      rate") it is an ordinary noun phrase. Not functions/: its one use is the import's vocabulary, read by a model.
  *
- * The owner asked for UK English "when communicating with me and throughout the app". Measured that
- * day, the app already was: every page, guide, notification and the text of all 27 PDFs in the Link Designer
- * 26 pack held no American spelling. The only American forms were a handful of developer comments
- * and one console message, all corrected in the same commit. So this gate does not fix anything; it
- * keeps a property that has so far held only because nobody broke it. A wording rule with no gate
- * drifts (app-name-parity.test.mjs has the history), and this is the drift most likely to arrive
- * by accident, since most tools and much code-adjacent writing default to American spelling.
- *
- * ── WHAT IT CAN AND CANNOT SEE ──────────────────────────────────────────────────────────────────
- *
- * It reads SOURCE with comments stripped: the copy staff see is in markup and string literals, and
- * a comment is free to quote an API or a browser's own message. It flags only words that are
- * American spellings and NOTHING ELSE in this codebase — no platform or library defines them as a
- * name. That is why `color` and `center` are not on the list (CSS defines both, as a property and
- * a value), nor `math` (Python's module), `program` (correct in UK English for software), `toward`
- * (both are UK English) or `license` (the verb is spelt so in UK English too). `behavior` IS a
- * platform name (`scrollIntoView({ behavior })`, `scroll-behavior`), so it is checked only where
- * it cannot be one: not followed by a colon and not part of a hyphenated property.
- * Copy assembled from parts at runtime, a word this list does not know, and the rendered page are
- * outside it. It is a floor, not a proof.
- *
- * ═══ 2. "REST DAY WORKING" ════════════════════════════════════════════════════════════════════
- *
- * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
- *
- * RDW was spelt two ways (review, 17 Nov 2026). "Rest Day Worked" was on the Calendar's legend, its
- * day panel and Team Week, on Admin's Saved Changes and in the Pay Calculator's glossary.
- * "Rest Day Working" was on the Pay Calculator's own row — the one that decides where a member types
- * the hours — on Admin's Sunday pill and in the Pay Calculator Guide.
- *
- * A colleague matching a payslip line ("RDW 1.25") to the app should meet ONE name for it. "Rest Day
- * Working" is the railway's own term and the one the Pay Calculator row already used, so it is the
- * one kept. Surfaces written in sentence case ("Rest day"; "Annual Leave" is a name, as the owner writes it) write "Rest day working".
- *
- * ── WHAT IT READS, AND WHAT IT LEAVES ALONE ─────────────────────────────────────────────────────
- *
- * Every file served from the root (.html, .js, .css), with comments stripped, as
- * app-name-parity.test.mjs does. It forbids the old LABEL: "Rest Day Worked" or "Rest day worked"
- * with a capital R, or "rest day worked" in brackets or after a dash. Lower-case prose — "a rest day
- * worked is paid at a different rate" — is an ordinary English noun phrase, and is left alone.
- *
- * Not functions/: the one use there is the roster-import prompt's vocabulary, read by a model, and
- * no push notification names RDW. Copy assembled at runtime from parts is beyond a source scan; the
- * anchors below pin the surfaces that matter by name.
- *
- * ═══ 3. 3 NOVEMBER 2026, 17:15, AND NO EXCLAMATION MARKS ══════════════════════════════════════
- *
- * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
- *
- * CLAUDE.md names this file as the guard of "UK English — British spelling, 3 November 2026 dates,
- * 24-hour times", and staff-copy.md asks for a calm tone with no exclamation marks. Until the hygiene
- * audit of 20 Dec 2026 the file checked spelling only: "November 3, 2026", "6:30 PM" and "Saved!"
- * typed into admin.html all passed, while "favorite color" in the same spot failed. The formatters
- * were already held to en-GB (the locale rules in block 1); a date or time WRITTEN OUT in copy was not.
- *
- * ── WHAT IT REFUSES, IN THE SAME FILES AND WITH THE SAME COMMENT STRIPPER AS BLOCK 1 ───────────
- *
- *   - a month-first date: "November 3, 2026", "Nov 3, 2026", "Nov. 3", "January 1st";
- *   - a 12-hour time: "6:30 PM", "6pm", "6:30am", "5.15pm", "515pm", "6 p.m.";
- *   - an exclamation mark ending a word of copy: "Saved!", "<p>Done!</p>", aria-label="Try again!".
- *
- * ── WHAT IT LEAVES ALONE, BY CONSTRUCTION RATHER THAN BY A LIST ────────────────────────────────
- *
- *   - CODE'S `!`: an exclamation mark counts only straight after a letter, digit or closing quote and
- *     straight before a space, a quote, a tag or the end, which is where a sentence ends. `!x`, `!==`,
- *     `a != b`, `<!doctype html>`, `red !important`, Python's `{x!r}` and a regex class `[a-z!/]` have
- *     a different neighbour on one side or the other.
- *   - A PATTERN: a date phrase written straight after the regex escape `\b` is something a script is
- *     LOOKING FOR in somebody else's text (the Links 26 tooling's `\b(January 1st)\b` finds the start
- *     day in Chiltern's own wording), and `\b` cannot occur in copy.
- *
- * Measured on 20 Dec 2026: no date and no exclamation mark in copy broke the rule. The one surface that taught
- * 12-hour times as INPUT — Find a train's tips ("5.15pm", "after 9am", what customers say) — went with the
- * Trains page (v30.28), and so did the two constructions that spared it (a time inside quotation marks, or in
- * a sentence that said "type"), the empty owner's list beside them, and the exemption of the generated
- * guide-index.js, which existed only because the index drops the quotation marks (test audit, 21 Dec 2026).
- * Every 12-hour time in copy is now refused; a future surface that must quote one argues its own exception here.
+ *   3. 3 NOVEMBER 2026, 17:15, AND NO EXCLAMATION MARKS. Refused: a month-first date ("Nov 3, 2026", "January 1st"), a
+ *      12-hour time ("6:30 PM", "515pm", "6 p.m."), an exclamation mark ending a word of copy.
+ *      Left alone by construction, never by a list: CODE'S `!` has a different neighbour on one side (`!x`, `a != b`,
+ *      `red !important`, `[a-z!/]`), and a date straight after the regex escape `\b` is a script LOOKING FOR somebody
+ *      else's words. A surface that must quote a 12-hour time argues its exception here.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

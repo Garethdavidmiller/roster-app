@@ -21,6 +21,7 @@
  */
 
 import { wireIosTap } from './paycalc-inputs.js';
+import { scrollMotion } from './card-collapse.js';
 
 /** The figure counts as on screen from this far below the top edge — one number for the observer's rootMargin and
  *  `stickyBarShows`, so they cannot disagree. */
@@ -166,7 +167,7 @@ export function initPaycalcStickyTotal() {
   // ONE TAP WITH THE KEYPAD UP: iOS cancels the bar's click as the keyboard's dismissal shifts the viewport, so it goes
   // through the guarded tap (`wireIosTap`), letting go of the field first.
   const goToResult = () => resultCard.scrollIntoView({
-    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    behavior: scrollMotion(), block: 'start' });
   wireIosTap(stickyBar, goToResult, { releaseFocus: true });
   stickyBar.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') {

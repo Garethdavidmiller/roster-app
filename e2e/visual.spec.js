@@ -600,9 +600,8 @@ test('overlay — About lightbox (calendar, desktop 1280)', async ({ page }) => 
 // everywhere, and none of the other baselines can see it because they are all captured with the
 // drawer CLOSED.
 //
-// Captured at 390 MOBILE, where the constraint actually bites: the drawer is `min(260px, 72vw)`, and
-// 260px is what makes a two-column pill grid impossible (Calendar needs 135px of a 110px column).
-// A desktop shot would never show that.
+// Captured at 390 MOBILE, where the drawer is a sheet over the page (`min(288px, 80vw)`), one pill to a
+// row; from 1200px it is the rail beside the page, and a desktop shot would show that instead.
 test('nav drawer — default state (mobile 390)', async ({ page }) => {
     await prep(page, { width: 390, height: 844 });
     await page.goto('/');

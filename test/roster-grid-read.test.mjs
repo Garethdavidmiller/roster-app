@@ -48,6 +48,18 @@ describe('buildCellTable — all or nothing, per document', () => {
         assert.deepEqual(t.unmatched, ['G. Miller']);
     });
 
+    test('somebody printed nowhere on the file is off the sheet, not a miss — up to a quarter of the names', () => {
+        const rows = ['A. Alpha', 'B. Bravo', 'C. Charlie'].map(n => row(n, '', 'RD', '', '', '', '', ''));
+        const names = [...rows.map(r => r.name), 'Q. Reedexample'];
+        const on = (/** @type {string|undefined} */ letters, who = names) => buildCellTable({ ...geo(...rows), letters }, who);
+        const t = on('sundayaalphabbravoccharlie');
+        assert.deepEqual([t.usable, t.offSheet, t.unmatched, t.rows.length], [true, ['Q. Reedexample'], [], 3]);
+        assert.deepEqual([on('aalphaqreedexample').usable, on('aalphaqreedexample').unmatched], [false, ['Q. Reedexample']], 'printed, in a row or out of one: a miss');
+        assert.equal(on('').usable, false, 'a page whose text went unread: nobody can be said to be off it');
+        assert.equal(on(undefined).usable, false);
+        assert.equal(on('aalpha', [...names, 'R. Secondexample']).usable, false, 'two of five is the wrong sheet, not two absences');
+    });
+
     test('no grid, no members, no rows — each is a reason, never a throw', () => {
         assert.equal(buildCellTable(null, ['G. Miller']).reason, 'no-grid');
         assert.equal(buildCellTable({ available: false, rows: [] }, ['G. Miller']).reason, 'no-grid');

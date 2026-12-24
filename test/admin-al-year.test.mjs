@@ -4,7 +4,7 @@
 // Organised by what a wrong answer COSTS, not by input, because every rung is trivially right on
 // its own and the defect is always which rung WINS.
 //
-//   · Too FAR FORWARD is the shipped defect and the quiet one: a manager scrolls the range picker
+//   · LEFT BEHIND is the shipped defect and the quiet one: a manager scrolls the range picker
 //     into next year, the banner keeps stating this year's figures, and next year's untouched 32
 //     days read as almost spent. Nothing is written wrongly — the save path reads the picked dates
 //     — so the only consequence is a leave request refused against a number that was never true.
@@ -14,7 +14,7 @@
 //     already editing. That failure looks identical on screen and is wrong in the other direction.
 //
 // Teeth-verified by five mutations. Four fail here; the fifth — `!= null` loosened to a truthiness
-// test — provably cannot, and the module header says why rather than a test pretending otherwise.
+// test — cannot: only a picker showing the year 0 would tell the two apart.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

@@ -29,6 +29,7 @@ import { holdFeedback, fadeFeedback } from './feedback-line.js';
 import { clearedDaysLine, withClearedDays } from './admin-own-write.js';
 import { setStatus } from './status-text.js';
 import { unconfirmedWriteLine, saveFailureMessage, signedOutLine, SIGNED_OUT_CODE } from './claim-retry.js';
+import { scrollMotion } from './card-collapse.js';
 /** A failed read's way back: Saved Changes' ↻ Try again, never a reload, which throws away what is staged in the week
  *  grid. */
 const RETRY_LINE = 'Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again.';
@@ -75,7 +76,7 @@ function rangeFailureLine(err) {
 function revealInSideColumn(el) {
     const col = /** @type {HTMLElement|null} */ (el.closest?.('.col-side') ?? null);
     if (!col || col.scrollHeight - col.clientHeight < 1 || !/auto|scroll/.test(getComputedStyle(col).overflowY)) return;
-    el.scrollIntoView({ block: 'nearest', behavior: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    el.scrollIntoView({ block: 'nearest', behavior: scrollMotion() });
 }
 
 /** @typedef {{ headline: string, detail: string, unchecked?: boolean }} Overage  `projectAlOverage`'s answer, as the bar says it */
@@ -386,7 +387,7 @@ export function createRangeBookingSection(cfg) {
     function _onWritten(written, member, dates, plan, receipt) {
         if (!written.workingCount) {
             _say('error', '⚠ No working days in that range — nothing to record.');
-            feedbackEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            feedbackEl.scrollIntoView({ behavior: scrollMotion(), block: 'nearest' });
             return;
         }
         const lines = writtenLines(receipt, plan.sundays, written);

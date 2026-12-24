@@ -47,7 +47,9 @@ test('premise: the served files are found', () => {
 });
 
 test('1. no served file draws another arrow for opening and closing', () => {
-    const OTHERS = /[▼▲▴▸►]/;
+    // Drawn, or spelt as a character code: CSS `\\25B8`, a script's `\\u25b8`, a page's `&#9656;`.
+    const OTHERS = /[▼▲▴▸►]|\\u?(?:25bc|25b2|25b4|25b8|25ba)|&#(?:96(?:60|50|52|56|58)|x25(?:bc|b2|b4|b8|ba));/i;
+    for (const s of ['▸', "content: '\\25B8'", "'\\u25bc'", '&#9656;']) assert.match(s, OTHERS, `premise: the scan sees ${s}`);
     const found = [];
     for (const f of SERVED) {
         withoutComments(f, read(f)).split('\n').forEach((line, i) => { if (OTHERS.test(line)) found.push(`${f}:${i + 1}  ${line.trim().slice(0, 100)}`); });

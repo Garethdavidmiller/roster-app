@@ -114,7 +114,9 @@ test('a cell is read exactly as the maths behind the figures reads it', () => {
 
 test('the designs are frozen: nothing can change a cell by accident', () => {
     assert.ok(Object.isFrozen(PROPOSALS));
-    for (const p of PROPOSALS) assert.ok(Object.isFrozen(p));
+    // The CELLS, not only the list and each design's own fields: until 24 Dec 2026 those alone were frozen, and
+    // `patterns[1].mon = '…'` changed a shift for everything that read it after.
+    for (const p of PROPOSALS) for (const o of [p, p.patterns, ...Object.values(p.patterns)]) assert.ok(Object.isFrozen(o), p.code);
 });
 
 // THE NAME KEPT, AND THE NAME SHOWN (17 Nov 2026). The printed names end " — Dec 2026" and the link starts in January

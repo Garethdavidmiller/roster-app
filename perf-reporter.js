@@ -414,7 +414,7 @@ export function recordPageLatency(page, identity = null) {
  *
  * NOT COUNTED: a load that started hidden (nobody was waiting); an open that had already asked somebody to type (they
  * left a form, not a slow page); and a page that never marks `ready` (only pages that call `markPageReady` call
- * `recordPageLatency`; perf-reporter.test.mjs pins it). The write is sent at once (`flush`), because the page may be
+ * `recordPageLatency`; page-contract-parity.test.mjs pins it). The write is sent at once (`flush`), because the page may be
  * going. A FLOOR, not a count: an unload can still take the write with it.
  * @param {string} page @param {string} mode @param {string} device
  */

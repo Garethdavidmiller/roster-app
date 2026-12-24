@@ -29,12 +29,16 @@
  *
  * A hand-rolled fake, because the no-dependency lane (`npm run test:nodeps`) has to keep running on
  * a bare checkout. It stores `innerHTML` as a string rather than parsing it, which is why the grid
- * is built with NO existing overrides in every case but one that reaches `buildWeekGridInto` — with
- * none, every path after the markup is written is guarded on an element the fake returns as absent,
- * so the real function runs to completion. The row markup is then asserted as text. The one record
- * handed in (a worked Boxing Day) is there for the row's note, which is part of that markup. The prefill and
- * pill-interaction paths need a parser and are out of scope here; they are exercised in
- * e2e/admin-week-grid.spec.js, where a real browser builds the rows.
+ * is built with no existing override unless a case needs one — with none, every path after the
+ * markup is written is guarded on an element the fake returns as absent, so the real function runs to
+ * completion. The row markup is then asserted as text. The records handed in (a worked Boxing Day, leave
+ * over a rest day) are there for the row's note, which is part of that markup. The row's STATES — prefill, a pill
+ * on and off, a kept draft — are run below on rows built by hand (`draftRow`); a tap on a drawn row is
+ * test/admin-week-collect.test.mjs's (a parsed DOM) and e2e/admin-week-grid.spec.js's (a real browser).
+ *
+ * THE FAKES ANSWER FOR THE MEMBER ON THE PAGE AND FOR NOBODY ELSE (`onPage`): asked about another name, the store
+ * gives the opposite answer and the records are empty. Answering whoever was asked, they let the grid draw one
+ * member's week over another member's read with every case here green.
  */
 
 import { test, describe, mock, beforeEach } from 'node:test';
@@ -82,6 +86,8 @@ function makeEl(tag = 'div') {
 
 /** Register an element under an id so `document.getElementById` finds it. */
 function put(id, el = makeEl()) { byId.set(id, el); return el; }
+/** The member chosen on the page (#fieldMember), whom every fake below answers for. */
+const onPage = () => byId.get('fieldMember')?.value ?? '';
 
 globalThis.document = {
     getElementById: id => byId.get(id) ?? null,
@@ -99,8 +105,8 @@ let _failed    = false;
 const _loadCalls = [];
 mock.module('../admin-override-store.js', {
     namedExports: {
-        hasOverrideAuthorityFor: () => _authority,
-        loadFailedFor:           () => _failed,
+        hasOverrideAuthorityFor: name => (name === onPage() ? _authority : !_authority),
+        loadFailedFor:           name => (name === onPage() ? _failed : !_failed),
         loadOverrides:           (...a) => { _loadCalls.push(a); },
     },
 });
@@ -113,13 +119,14 @@ let _leftAlone = [];
 let _waiting = [];
 const _realDayChange = await import('../admin-day-change.js');
 mock.module('../admin-day-change.js', {
-    namedExports: { ..._realDayChange, previewChanges: () => ({ changes: _previewLines, leftAlone: _leftAlone, waiting: _waiting }) },
+    namedExports: { ..._realDayChange, previewChanges: (_rows, name, _grid, ovByDate) => (name === onPage() && ovByDate === _dateMap
+        ? { changes: _previewLines, leftAlone: _leftAlone, waiting: _waiting } : { changes: new Map(), leftAlone: [], waiting: [] }) },
 });
 
 const { _hasStagedEdits, buildWeekGridInto, renderWeekGrid, updateSaveBtn, initWeekEditor }
     = await import('../admin-week-editor.js');
 const { rosteredWords } = await import('../admin-week-row-state.js');
-const { teamMembers, getBaseShift, getShiftBadge } = await import('../roster-data.js');
+const { teamMembers, getBaseShift, getShiftBadge, getSpecialDayBadges, CONFIG } = await import('../roster-data.js');
 // An INVENTED colleague on fixed pattern 3, the training pattern (a bare TRG Mon–Fri) — test-fixtures/invented-members.mjs.
 const { serveInventedRows, inventedRow } = await import('../test-fixtures/invented-members.mjs');
 serveInventedRows(teamMembers, [inventedRow({ name: 'M. Caexample', rosterType: 'fixed', currentWeek: 3 })]);
@@ -129,10 +136,11 @@ const { isChristmasLeaveDay } = await import('../christmas-leave.js');
 const _changed = [];
 /** The records the grid is drawn over: none, except where a test puts one (see the header). */
 let _dateMap = new Map();
+const memberDateMap = name => (name === onPage() ? _dateMap : new Map());
 initWeekEditor({
     canPickMember: true,
     markChanged: () => { _changed.push(1); },
-    memberDateMap: () => _dateMap,
+    memberDateMap,
 });
 
 /** A `.day-row` in one of the four states the grid can hold it in. */
@@ -397,7 +405,7 @@ describe('a member whose saved changes have not arrived', () => {
 
     test('a member who cannot pick one, with none selected, is a leaver still signed in — told so, never "Select a date"', () => {
         // admin-app.js clears a leaver's selects; the week said "Select a date above" with a date showing.
-        const deps = { showSuccess: () => {}, markChanged: () => { _changed.push(1); }, memberDateMap: () => _dateMap };
+        const deps = { showSuccess: () => {}, markChanged: () => { _changed.push(1); }, memberDateMap };
         initWeekEditor({ ...deps, canPickMember: false });
         try {
             const g = renderFor('');
@@ -505,7 +513,7 @@ describe('the "Base roster" column says what the day WAS', () => {
 
     test('every Sunday row carries the reason its pills are unavailable, in words', () => {
         // v23.50 moved this out of a `title`, which no phone ever showed. It is the only thing on
-        // the row explaining why four pills are grey.
+        // the row explaining why its pills are grey.
         const found = findWorkedDay();
         const rows  = buildWeek(found.member.name, found.date).slice(1);
         const sunday = rows.find(r => new Date(r.dataset.date + 'T12:00:00').getDay() === 0);
@@ -577,7 +585,7 @@ describe('the "Base roster" column says what the day WAS', () => {
         assert.match(mgr.innerHTML, /Pay as Rest Day Working \(RDW\)<\/label>/);
         assert.match(mgr.innerHTML, /Always ticked here: it’s a rest day on their base roster, so this day is paid as Rest Day Working/);
         assert.match(mgr.innerHTML, /24-hour clock · up to 12 hours/);
-        initWeekEditor({ canPickMember: false, markChanged: () => {}, memberDateMap: () => _dateMap });
+        initWeekEditor({ canPickMember: false, markChanged: () => {}, memberDateMap });
         try {
             const self = rest(buildWeek('G. Miller', '2027-01-13').slice(1));
             assert.match(self.innerHTML, /This is a rest day on your base roster\. Leave here uses a leave day\./);
@@ -585,7 +593,7 @@ describe('the "Base roster" column says what the day WAS', () => {
             assert.match(self.innerHTML, /it’s a rest day on your base roster/);
             assert.doesNotMatch(self.innerHTML, /their roster|their base roster/);
         } finally {
-            initWeekEditor({ canPickMember: true, markChanged: () => { _changed.push(1); }, memberDateMap: () => _dateMap });
+            initWeekEditor({ canPickMember: true, markChanged: () => { _changed.push(1); }, memberDateMap });
         }
     });
 
@@ -1153,7 +1161,45 @@ describe('prefillRow draws a row as its saved record', () => {
 
 // ── THE WEEK LABEL NAMES ITS YEAR (owner, 10 Dec 2026: "The year is missing from the admin date picker") ──────
 // From 29 Nov 2026 to 10 Dec 2026 a week in this year named none.
-const { shortWeekLabel } = await import('../admin-week-editor.js');
+const { shortWeekLabel, updateWeekNavLabel } = await import('../admin-week-editor.js');
+describe('the week navigator drawn for a date', () => {
+    /** Draw it for `iso`; what the label shows, its accessible name, and whether each arrow is off. */
+    const drawn = iso => {
+        const label = put('weekNavLabel'), attrs = {};
+        label.setAttribute = (k, v) => { attrs[k] = v; };
+        const prev = put('prevWeekBtn'), next = put('nextWeekBtn');
+        updateWeekNavLabel(iso);
+        return { text: label.textContent, name: attrs['aria-label'], current: label.classList.contains('is-current-week'), off: [prev.disabled, next.disabled] };
+    };
+
+    test('its accessible name starts with the week it shows (WCAG 2.5.3), and says what pressing it does', () => {
+        const { text, name } = drawn('2026-12-08');
+        assert.equal(text, shortWeekLabel(new Date(2026, 11, 6), new Date(2026, 11, 12)));
+        assert.equal(name, `${text} — pick a date to jump to the week it falls in`);
+    });
+
+    test('this week is marked from any of its days, and the weeks either side are not', () => {
+        const now = new Date(), sun = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+        const day = n => { const d = new Date(sun); d.setDate(sun.getDate() + n); return formatISO(d); };
+        assert.deepEqual([-1, 0, 6, 7].map(n => drawn(day(n)).current), [false, true, true, false]);
+    });
+
+    test('no arrow into a week outside the configured years; both live between', () => {
+        assert.deepEqual(drawn(`${CONFIG.MIN_YEAR}-01-01`).off, [true, false]);
+        assert.deepEqual(drawn('2026-12-31').off, [false, false], 'the week across a New Year inside the years');
+        assert.deepEqual(drawn(`${CONFIG.MAX_YEAR}-12-31`).off, [false, true]);
+    });
+});
+
+test('the week\'s own day markers are explained under it, and a week with none has no legend', () => {
+    const build = iso => { put('fieldMember').value = 'G. Miller'; const c = makeEl(); buildWeekGridInto(c, iso); return c.innerHTML; };
+    const icons = [...build('2026-12-25').matchAll(/class="wbl-icon" aria-hidden="true">([^<]*)<\/span>([^<]*)</g)].map(m => [m[1], m[2]]);
+    assert.deepEqual(icons, [['⭐', 'Bank holiday'], ['🎄', 'Christmas Day']], 'Fri 25 December 2026 is both, and no other day of that week is anything');
+    const plain = '2026-09-08';
+    assert.ok([6, 7, 8, 9, 10, 11, 12].every(d => !getSpecialDayBadges(new Date(2026, 8, d)).length), 'premise: a week with no marker');
+    assert.doesNotMatch(build(plain), /week-badge-legend/);
+});
+
 describe('the week label', () => {
     /** The label as read: no-break spaces and word joiners as plain text. @param {string} s */
     const read = s => s.replace(/\u00a0/g, ' ').replace(/\u2060/g, '');

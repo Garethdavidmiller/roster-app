@@ -132,7 +132,7 @@
             .calendar-fetching .calendar-day::after { animation: none; }
         }
 
-        /* First-run "choose your name" prompt (Onboarding H1) — shown in #calendarDisplay when
+        /* First-run "choose your name" prompt — shown in #calendarDisplay when
            nobody has chosen a roster to show: a new visitor, or a signed-in login with no roster
            row of its own (Other Staff, a hidden manager; `isFirstRun`), instead of the default
            member's roster. Replaced by the real calendar as soon as a name is selected. */
@@ -248,8 +248,8 @@
         /* Nothing here belongs on paper — and a printed page cannot finish loading. */
         @media print { .cal-boot { display: none !important; } }
 
-        /* The member's own stored roster, drawn in the lock slot while the sign-in check runs (v24.59,
-           calendar-snapshot.js). It stands where `#calendarDisplay` will, so it takes that element's
+        /* The member's own stored roster, drawn in the lock slot while the sign-in check runs
+           (calendar-snapshot.js). It stands where `#calendarDisplay` will, so it takes that element's
            card edge; it is inert (no handlers) and is replaced by the live grid on the grant. */
         .cal-snapshot { border-radius: var(--radius-lg); overflow: hidden; }
         @media print { .cal-snapshot { display: none !important; } }
@@ -315,7 +315,9 @@
     .calendar-container { padding: 6px 12px 14px; border-top: 1px solid var(--border-light); }
     .legend { border-top: 1px solid var(--border-light); border-radius: 0 0 var(--radius-panel) var(--radius-panel); padding: 10px 14px 12px; }
     #navRow { display: flex; align-items: center; gap: 10px; width: 100%; }
-    body.roster-page .controls .fieldpick, body.roster-page .controls select { width: fit-content !important; min-width: 0; max-width: 100%; height: 40px; padding: 0 28px 0 2px; background-color: transparent; border: 0; box-shadow: none; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.015em; color: var(--primary-blue); text-align: left; justify-content: flex-start; background-position: right 8px center; }
+    /* Never the hidden value holder (`.fieldpick-native`): this outranks its 1px, and at its widest option's width it made the
+       Links Selector's page 27px wider than a phone under Android's largest text, pushing "With mine" off the bar's end. */
+    body.roster-page .controls .fieldpick, body.roster-page .controls select:not(.fieldpick-native) { width: fit-content !important; min-width: 0; max-width: 100%; height: 40px; padding: 0 28px 0 2px; background-color: transparent; border: 0; box-shadow: none; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.015em; color: var(--primary-blue); text-align: left; justify-content: flex-start; background-position: right 8px center; }
     body.roster-page .controls .fieldpick { justify-items: start; align-content: center; background-image: none; padding-right: 4px; }
     .controls .fieldpick .fieldpick-face { text-align: left; line-height: 1.2; }
     .controls .fieldpick .fieldpick-face::after { content: ''; display: inline-block; width: 0.8em; height: 0.8em; margin-left: 7px; vertical-align: 0.05em; background: var(--caret-chevron) no-repeat center / contain; }
@@ -343,7 +345,7 @@
     .sf-glyph, .sf-corner { position: absolute; top: 5px; right: 5px; font-size: 9px; line-height: 1; }
     .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after { top: 5px !important; right: 5px; bottom: auto !important; left: auto; transform: none !important; font-size: 9px !important; }
     .calendar-day.christmas-day:has(.sf-end, .sf-raw) > .sf-glyph { display: none; }
-    .sf-body { top: 22px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.1; font-variant-numeric: tabular-nums; position: static; margin-top: 22px; padding-bottom: 2px; }
+    .sf-body { display: flex; flex-direction: column; align-items: center; line-height: 1.1; font-variant-numeric: tabular-nums; position: static; margin-top: 22px; padding-bottom: 2px; }
     .sf-body [data-t]::before { content: attr(data-t); }
     .sf-kind, .sf-word { font-size: var(--type-badge); font-weight: 600; color: var(--ink); margin-bottom: 3px; letter-spacing: -0.02em; }
     .sf-start, .sf-end { font-size: var(--type-label); font-weight: 600; color: var(--primary-blue); letter-spacing: -0.015em; }
@@ -430,7 +432,7 @@
     body[data-app-page="calendar"] .calendar-header > .sp-title > .month-year, body[data-app-page="calendar"] .calendar-header > .sp-title > .week-info { grid-column: 2; grid-row: 1; justify-self: center; min-width: 0; }
     .calendar-header > .sp-title > .sp-sub { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
     body[data-app-page="calendar"] .calendar-header > #prevMonth, body[data-app-page="calendar"] .calendar-header > #nextMonth, body[data-app-page="calendar"] .calendar-header > .sp-ghost { grid-row: 1; }
-    .calendar-header > .sync-chip { grid-row: 3; grid-column: 1 / -1; justify-self: center; margin: 2px 0 0; position: relative; display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border: 0; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; white-space: nowrap; text-decoration: none; }
+    .calendar-header > .sync-chip { grid-row: 3; grid-column: 1 / -1; justify-self: center; margin: 2px 0 0; position: relative; display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border: 0; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; text-wrap: balance; text-decoration: none; }   /* it wraps where larger text cannot hold it on a line: a phone's edge cut "try again" */
     .calendar-header .sp-sub.sp-stack { flex-direction: column; gap: 0; }
     .calendar-header .sp-sub.sp-stack .sp-dot { display: none; }
     @media screen and (min-width: 768px) and (min-height: 501px), screen and (min-width: 1024px) {
@@ -472,7 +474,7 @@
     .cal-boot-days span { height: 10px; width: 24px; margin: 2px auto 6px; background: var(--boot-ghost); border-radius: var(--radius-xs); }
     .cal-boot-grid { gap: 4px; grid-auto-rows: 70px; }
     /* Beside the rail the type steps up (shared.css → the tokens' computer tier, on the same condition), and the real day
-       heads with it, 2px taller: the skeleton's head row follows, or the grid landed 2px under the days it drew (2.11). */
+       heads with it, 2px taller: the skeleton's head row follows, or the grid lands 2px under the days it drew. */
     @media (min-width: 1200px) {
         body.sp-rail:has(> #navPanel) .cal-boot-days span { margin-bottom: 8px; }
     }
@@ -545,7 +547,7 @@
     .tv-cell { font-size: var(--type-badge); padding: 3px 4px; line-height: 1.25; }
     .team-table:has(.tv-pending) thead th { white-space: normal; }
     .tv-day-num { display: inline-block; margin: 0 0 0 3px; font-size: var(--type-label); padding: 0 4px; min-width: 0; }
-   /* its date shares the arrows' row, however many lines it takes; its second line has the row beneath */
+    /* The week's date shares the arrows' row, however many lines it takes; the line under it has the row beneath. */
     .team-week-center > * { grid-column: 2; justify-self: center; } .team-week-row > button, .team-week-text { grid-row: 1; }
     .team-view-container { --team-foot: 6px; border-radius: var(--radius-panel); margin-bottom: 8px; padding-bottom: var(--team-foot); }
     body.roster-page.roster-page { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
@@ -591,7 +593,6 @@
     #dayDetailContent[data-kind="other"] { --k: var(--other); --ink: var(--other-text); }
     #dayDetailContent[data-kind="unknown"] { --k: var(--text-light); --ink: var(--text-mid); }
     .day-detail-week, .day-detail-who { width: auto; max-width: none; margin: 0; padding: 0; background: none; border-radius: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; line-height: 1.4; }
-    .day-detail-week:not([hidden]) + .day-detail-who::before { margin: 0 7px; color: var(--border-mid); content: none; }
     .dds-words { grid-area: words; color: var(--ink); font-size: var(--type-body); font-weight: 600; }
     .day-detail-shift:not(:has(.dds-time:not([hidden]))) .dds-words { grid-row: 1 / span 2; font-weight: 700; font-size: var(--type-title); }
     #dayDetailContent[data-kind="rest"] .day-detail-shift { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
@@ -625,7 +626,7 @@
     #dayDetailContent > .day-detail-asrostered:not([hidden]) { margin-right: 6px; }
     #dayDetailContent > #dayDetailClose, #dayDetailContent > #dayDetailGrab { flex: none; }
     /* The sheet's "more below" fade (shared-overlays.css) is a flex item of this wrapping row too, so it takes the row's
-       width as its siblings do: without it the fade was drawn 0px wide (found on the move to Satin only, 2.11). */
+       width as its siblings do: without it the fade is drawn 0px wide. */
     #dayDetailContent.has-more::after { flex: 1 1 100%; }
     /* THE DAY PANEL'S TIME STAYS ON ITS CARD (drawing audit D7): "09:00-17:00" cannot break (no break between a hyphen
        and a digit) and ran past the sheet at 320px under 2× text. Where the card is narrow for it (the time is 7.0 card
@@ -662,7 +663,7 @@
     #alLightboxContent > .al-lb-title { grid-column: 2; grid-row: 2; }
     #alLightboxContent > .al-lb-who { grid-column: 2; grid-row: 3; margin-top: -4px; }
     #alLightboxContent > .lb-sheet-grab { grid-row: 1; }
-    /* …and on this grid the fade spans both columns, as every row does: it was drawn 40px wide, the icon's column (2.11). */
+    /* …and on this grid the fade spans both columns, as every row does, not the icon's 40px column. */
     #alLightboxContent.has-more::after { grid-column: 1 / -1; }
     @media not screen and (max-width: 600px) {
         #alLightboxContent > .al-lb-icon { grid-row: 1 / span 2; }
@@ -674,9 +675,8 @@
     /* ── WHO YOU'RE ON WITH ── */
     .tv-onwith-title > span[aria-hidden="true"] { display: none; }
     .tv-onwith-hide::after { content: '✕'; font-size: var(--type-body); font-weight: 600; }
-    .tv-onwith-mine { grid-template-columns: 1fr; margin: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+    .tv-onwith-mine { margin: 2px 0 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; display: flex; align-items: center; gap: 8px; }
     .tv-onwith-mine > .tv-onwith-shift { text-align: left; letter-spacing: -0.01em; color: var(--primary-blue); justify-self: auto; padding: 3px 8px; border-radius: 7px; font-size: var(--type-label); font-weight: 700; }
-    .tv-onwith-mine > .tv-onwith-shift::before { display: block; margin-bottom: 1px; font-size: var(--type-badge); font-weight: 600; letter-spacing: 0; color: var(--ink, var(--text-mid)); content: none; }
     .tv-onwith-shift { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; font-variant-numeric: tabular-nums; padding: 2px 7px; border-radius: 7px; }
     .tv-onwith-shift.tv-early { --k: var(--orange); --ink: var(--orange-text); }
     .tv-onwith-shift.tv-late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
@@ -833,8 +833,6 @@
         background: white !important; padding: 6px 0 0 !important; margin: 8px 0 0 !important; text-align: left !important;
     }
     .legend-row { justify-content: flex-start !important; gap: 4px 14px !important; flex-wrap: wrap; }
-    /* …and its words at the item's size and ink: the screen sizes them on their own (index.css → .legend-text), which on
-       paper printed the key's words larger than the counts above them. */
     .legend-color {
         --k: var(--border-mid);
         width: 12px !important; height: 12px !important; border-radius: 3px !important;
@@ -892,7 +890,7 @@
         box-shadow: none !important;
         background-clip: padding-box;
         font-size: 9pt !important;
-        padding: 2.5px 3px !important;
+        padding: 2.5px 3px !important;   /* the largest grade, 26 names, still fits one landscape sheet */
     }
     /* The tile sits inside its cell, 2px clear of the next, so a week reads as tiles and not as a striped band. */
     .team-table td.tv-cell:is(.tv-early, .tv-late, .tv-night, .tv-spare, .tv-rdw, .tv-al, .tv-sick, .tv-other) {
@@ -912,12 +910,10 @@
     /* After the cell rule, which zeroes every edge. */
     .team-table tbody td.tv-cell.tv-today-col { border-left: 1.5pt solid var(--pr-gold) !important; border-right: 1.5pt solid var(--pr-gold) !important; }
     .team-table tbody tr:last-child td.tv-cell.tv-today-col { border-bottom: 1.5pt solid var(--pr-gold) !important; }
-    /* Room the sheet has: a row is 6mm, its words 9pt (the largest grade, 26 names, still fits one landscape sheet). */
 }
 
-    /* THE HAND OVER EVERY BUTTON (drawing audit D9): the month's arrows and the bar's five took the hand from
-       `.controls button`, and left `.controls` at 2.11, so a mouse showed the arrow over them. One at the year's
-       bound does nothing, and keeps the arrow. */
+    /* THE HAND OVER EVERY BUTTON: the month's arrows and the bar's five stand outside `.controls`, whose buttons take it
+       there. A month arrow with nowhere further to go does nothing, and keeps the plain pointer. */
     .calendar-header button#prevMonth, .calendar-header button#nextMonth, body.roster-page .sp-bar button { cursor: pointer; }
     .calendar-header button#prevMonth[aria-disabled="true"], .calendar-header button#nextMonth[aria-disabled="true"] { cursor: default; }
 

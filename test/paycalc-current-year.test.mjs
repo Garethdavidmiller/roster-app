@@ -170,7 +170,7 @@ describe('SCOTLAND: every band and rate, as published — no payslip evidence ex
 
 describe('THE UPRATED FIGURES: literals, pinned to their published source', () => {
     // Honest framing: these catch a silent edit, not a wrong source. See the header.
-    test('Plan 4 and the Postgraduate Loan, both years — published source only', () => {
+    test('Plan 4 and the Postgraduate Loan, 2025/26 — published source only', () => {
         // No payslip on record deducts either, so none of these figures is payslip-evidenced.
         // GOV.UK, "Rates and thresholds for employers 2025 to 2026" (read 17 Nov 2026):
         assert.equal(SL_BY_YEAR[ANCHORED].plan4.t, perPeriod(32745));     // Plan 4 £32,745 — published source only
@@ -199,15 +199,19 @@ describe('THE UPRATED FIGURES: literals, pinned to their published source', () =
         assert.equal(sl.postgrad.t, perPeriod(21000));
     });
 
-    test('Plan 5 becomes repayable in the current year and Plan 1/2/4 keep the 9% rate', () => {
+    test('Plan 5 becomes repayable after 2025/26, and every rate holds: 9% on each plan, 6% on the Postgraduate Loan', () => {
         // Plan 5 is deliberately ABSENT from 2025/26 (repayments began 6 Apr 2026). Its arrival is a
         // real behavioural difference between the two years, so it is pinned rather than assumed.
         assert.equal(SL_BY_YEAR[ANCHORED].plan5, undefined,
             'Plan 5 must stay absent for 2025/26 — computeSL returns 0 for it there, by design');
-        for (const plan of ['plan1', 'plan2', 'plan4', 'plan5']) {
-            assert.equal(SL_BY_YEAR[CURRENT][plan].r, 0.09, `${plan} rate`);
+        // BOTH later years, not the newest alone: when CURRENT moved to 2027/28 the 2026/27 rates went unread, and
+        // Plan 5's could become 12% on every payslip of that year with the whole Pay suite green (24 Dec 2026).
+        for (const year of [LAST, CURRENT]) {
+            for (const plan of ['plan1', 'plan2', 'plan4', 'plan5']) {
+                assert.equal(SL_BY_YEAR[year][plan].r, 0.09, `${year} ${plan} rate`);
+            }
+            assert.equal(SL_BY_YEAR[year].postgrad.r, 0.06, `${year} Postgraduate Loan rate`);
         }
-        assert.equal(SL_BY_YEAR[CURRENT].postgrad.r, 0.06);
     });
 });
 

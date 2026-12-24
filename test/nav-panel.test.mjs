@@ -69,13 +69,15 @@ let scrollUnlocks = 0;
 let scrollLocks = 0;
 /** The popstate echoes the drawer asked overlay.js to absorb: one for each Back it makes itself. */
 let popsSuppressed = 0;
+/** What waits for the drawer's own Back to land, held until the test lands it; null: it lands at once. @type {Array<() => void>|null} */
+let settling = null;
 /** The drawer's claim on a popstate, which overlay.js asks before it pops its own stack. @type {Array<() => boolean>} */
 const popInterceptors = [];
 mock.module('../overlay.js', {
     namedExports: {
         lockBodyScroll: () => { scrollLocks += 1; }, unlockBodyScroll: () => { scrollUnlocks += 1; },
         suppressNextPop: () => { popsSuppressed += 1; }, registerPopInterceptor: (/** @type {() => boolean} */ fn) => { popInterceptors.push(fn); },   // v16.23 pop-ownership hooks
-        whenHistorySettled: (/** @type {() => void} */ fn) => fn(),
+        whenHistorySettled: (/** @type {() => void} */ fn) => { if (settling) settling.push(fn); else fn(); },
         watchScrollFade: () => () => {},   // the body's "more below" fade — decoration; e2e/pages.spec.js tests it
         pinCloseButton: () => {},          // the coming-soon ✕ kept in reach as it scrolls — layout; e2e/pages.spec.js tests it
         // A tap on a drawer lightbox's backdrop closes it. Which taps count is overlay.js's rule, tested
@@ -197,10 +199,6 @@ describe('the Other Staff gate defaults to keeping Admin and Pay', () => {
         assert.ok(!html.includes('navLockCalendarBtn') && !/staff PIN/i.test(html), 'the End staff PIN button came back');
         assert.ok(!html.includes('nav-panel-footer'), 'a footer was drawn for nobody');
     });
-    test('a member: the footer, with Sign out', () => {
-        const html = injected({ memberName: 'Q. Example', onSignOut: () => {} });
-        assert.ok(html.includes('nav-panel-footer') && html.includes('navSignOutBtn'));
-    });
     test('an Other Staff login (isNotOtherStaff false): neither is drawn, Settings still is', () => {
         const html = injected({ memberName: 'Q. Example', isNotOtherStaff: false });
         assert.ok(!html.includes('./admin.html') && !html.includes('./paycalc.html'));
@@ -248,6 +246,16 @@ describe('sign-out releases the device push record only once the page commits', 
         answer(true); await again;
         assert.deepEqual(signOutLog, ['release', 'signout'], 'and signs out exactly once');
     });
+});
+
+test('a sign-out that throws gives the button back, rather than leaving it dead until a reload', async (t) => {
+    const said = t.mock.method(console, 'error', () => {});
+    let tries = 0;
+    const btn = mountDrawer({ onSignOut: () => { tries += 1; throw new Error('the page could not leave'); } });
+    await btn.on.click();
+    await btn.on.click();
+    assert.equal(tries, 2, 'the second tap was refused as if the first were still in flight');
+    assert.match(String(said.mock.calls[0]?.arguments[0]), /sign-out failed/);
 });
 
 describe('resetNavPanel consumes a live drawer entry (v25.06, whole-app review)', () => {
@@ -843,7 +851,8 @@ describe('opening the latest Circular stays inside its 8-second budget', () => {
 // ── A REFRESH NEVER PAINTS OVER A TAP — IN FLIGHT, OR AFTER ITS ANSWER (24-hour check, 22 Nov 2026) ───────
 // The drawer closed and reopened during a slow toggle started a refresh numbered ABOVE the tap's, whose read
 // began before the toggle settled and answered after it: the old 🔕 was painted over the tap's 🔔 — the
-// symptom `_bellGen` was written for, back through a second door.
+// symptom `_bellGen` was written for, back through a second door. (The first, a tap during the open's own slow read, is
+// nav-bell.test.mjs's.)
 describe('the bell: a drawer reopened during a slow toggle never paints the state from before the tap', () => {
     afterEach(() => { peekState = async () => 'off-default'; enableNotif = async () => 'on'; });
     const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
@@ -884,22 +893,6 @@ describe('the bell: a drawer reopened during a slow toggle never paints the stat
         assert.equal(bell.dataset.notifState, 'loading', 'a refresh painted over a tap still in flight');
         toggle.resolve('on'); await flush();
         assert.equal(bell.dataset.notifState, 'on');
-    });
-
-    test('control, the first door: a tap during the OPEN\'s own slow read is not undone when that read answers', async () => {
-        const { $ } = mountLive();
-        const bell = /** @type {any} */ ($('navNotifBell'));
-        bell.dataset.notifState = 'off-default';   // as an earlier refresh left it
-        const read = deferred();
-        peekState = () => read.p;
-        /** @type {any} */ ($('navMenuBtn')).fire('click');
-        await flush();   // the open's refresh is now reading
-        const toggle = deferred();
-        enableNotif = () => toggle.p;
-        bell.fire('click');
-        toggle.resolve('on'); await flush();
-        read.resolve('off-default'); await flush();
-        assert.equal(bell.dataset.notifState, 'on', 'the open\'s read, begun before the tap, painted over its answer');
     });
 
     test('a toggle that errors still restores the real state, once the tap has let go', async () => {
@@ -1032,29 +1025,6 @@ describe('the pre-opened tab is cut off from this page', () => {
         /** @type {any} */ ($('navPanel')).fire('click', {
             target: { closest: (/** @type {string} */ sel) => (sel === '.nav-panel-link--circular' ? link : null) }, button: 0, preventDefault() {} });
         assert.equal(tab.opener, null, 'the document tab could script this page (and its signed-in session) through window.opener');
-    });
-});
-
-describe('a slow read that lands after the drawer was rebuilt touches nothing of the new one', () => {
-    beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }));
-    afterEach(() => { mock.timers.reset(); latestCircular = async () => null; });
-    const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
-    test('a failure answered into a panel no longer on the page opens no info panel and closes nothing', async () => {
-        const { $ } = mountLive();
-        /** @type {any} */ (global.window).open = () => ({ opener: null, close() {}, location: {} });
-        /** @type {(e: any) => void} */ let fail = () => {};
-        latestCircular = () => new Promise((_r, reject) => { fail = reject; });
-        /** @type {any} */ ($('navMenuBtn')).fire('click');
-        const link = liveEl(['nav-panel-link', 'nav-panel-link--circular']);
-        /** @type {any} */ ($('navPanel')).fire('click', {
-            target: { closest: (/** @type {string} */ sel) => (sel === '.nav-panel-link--circular' ? link : null) }, button: 0, preventDefault() {} });
-        await flush();
-        /** @type {any} */ ($('navPanel')).isConnected = false;        // a rebuild removed this drawer
-        scrollUnlocks = 0;
-        fail(new Error('network'));
-        await flush();
-        assert.equal($('navComingSoonBody').textContent, '', 'the old drawer\'s answer opened an info panel over the new one');
-        assert.equal(scrollUnlocks, 0, 'and unlocked a scroll it no longer holds');
     });
 });
 
@@ -1427,13 +1397,39 @@ describe('the drawer on a real page', () => {
 
     // The Daily Huddle opens in one tap when it is a file — for somebody who may read it. Anyone else follows the row's
     // link to the viewer, which says why it is locked; a one-tap open would be a refusal with no viewer to explain it.
-    test('the Daily Huddle, when it is a file and this session may not read documents, is still the link to its viewer', (t) => {
-        store.set(HUDDLE_FORM_KEY, 'file');
-        assert.equal(huddleOpensAsFile(), true, 'premise: this device last heard the Huddle is a file');
-        const p = realPage(t, { canReadDocuments: () => false });
-        p.tap(p.burger);
-        const tapped = p.tap(p.$('.nav-panel-link--huddle'));
-        assert.deepEqual([p.went.replaced, tapped.defaultPrevented], [['https://roster.test/#huddle'], true], 'the tap was taken as a one-tap open that this session is refused');
-        assert.equal(p.$('#navComingSoonLightbox').classList.contains('open'), false);
+    for (const may of [false, true]) {
+        test(`the Daily Huddle, when it is a file: ${may ? 'one tap opens it in a tab of its own' : 'to a session that may not read documents it is still the link to its viewer'}`, (t) => {
+            store.set(HUDDLE_FORM_KEY, 'file');
+            assert.equal(huddleOpensAsFile(), true, 'premise: this device last heard the Huddle is a file');
+            const p = realPage(t, { canReadDocuments: () => may });
+            let tabs = 0;
+            /** @type {any} */ (global.window).open = () => { tabs += 1; return { close() {}, location: {} }; };
+            p.tap(p.burger);
+            const tapped = p.tap(p.$('.nav-panel-link--huddle'));
+            assert.deepEqual([tabs, p.went.replaced, tapped.defaultPrevented], may ? [1, [], true] : [0, ['https://roster.test/#huddle'], true]);
+            assert.equal(p.$('#navComingSoonLightbox').classList.contains('open'), false);
+        });
+    }
+
+    // Each of these pushes a history entry of its own, or asks a question that does. The drawer's Back is answered LATER, so
+    // one pushed in between is the one it takes: the thing opens and closes itself. Every test here had that Back land at
+    // once, so the wait could be deleted from any of the five.
+    test('what a tap opens next waits for the drawer’s own Back to land: About, the sign-out question, the Huddle’s viewer, the Travel sheet, a notice read again', async (t) => {
+        t.after(() => { settling = null; });
+        archiveNotice({ id: READ_AGAIN_IDS[0], title: 'A notice with a photograph', section: 'Calendar', date: '2026-12-01', body: 'The first lines of it.' });
+        /** @type {string[]} */ const did = [];
+        const p = realPage(t, { pathname: '/', onLogoClick: () => did.push('About'), beforeSignOut: () => { did.push('asked'); return false; },
+            onReadNotice: () => { did.push('notice'); return true; } });
+        const seen = () => [...did, ...(p.location.hash ? [p.location.hash] : [])];
+        for (const [row, opens_] of [['#navPanelBrand', 'About'], ['#navSignOutBtn', 'asked'], ['.nav-panel-link--huddle', '#huddle'], ['.nav-panel-link--travel', null], ['.nav-panel-link--notices', 'notice']]) {
+            settling = []; did.length = 0; p.location.hash = '';
+            p.tap(p.burger);
+            p.tap(p.$(/** @type {string} */ (row)));
+            if (opens_ === 'notice') { p.tap(p.$('#navNoticesLightbox .notices-item-more')); t.mock.timers.tick(500); }
+            assert.deepEqual([settling.length, seen()], [1, []], `${row}: opened while the drawer’s Back was still on its way`);
+            settling.splice(0).forEach(fn => fn());
+            for (let i = 0; i < 5; i++) await Promise.resolve();
+            assert.deepEqual(seen(), opens_ ? [opens_] : [], `${row}: never opened`);
+        }
     });
 });

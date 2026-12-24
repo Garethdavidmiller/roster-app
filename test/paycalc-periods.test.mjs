@@ -118,16 +118,16 @@ function makePeriod(sy, sm, sd, cy, cm, cd, num = 48) {
     return { start, cutoff, payday, num };
 }
 
-/**
- * Build a fake <select> element backed by the full period list.
- * @param {number} currentPNum  initially "selected" period number
- */
 /** Sign `name` in and put them on the roster as a CEA with these extra fields. @param {string} name @param {object} [fields] */
 function signInMember(name, fields = {}) {
     _session = { name, exp: Date.now() + 9e9, idle: Date.now() + 9e9 };
     _teamMembersData.push({ name, role: 'CEA', currentWeek: 1, rosterType: 'main', ...fields });
 }
 
+/**
+ * Build a fake <select> element backed by the full period list.
+ * @param {number} currentPNum  initially "selected" period number
+ */
 function makeFakeSel(currentPNum) {
     const options = getPeriods().map(p => ({ value: String(p.num), selected: false }));
     // RECORDS the events dispatched on it. A real `<select>` always has `dispatchEvent`, and
@@ -644,7 +644,7 @@ describe('taxYearTabTarget — a tax-year tab keeps your place', () => {
     });
 
     test('WIRED: the tab moves the selector and recalculates once; the year on screen does neither', () => {
-        // 2025/26 never holds today's payslip — the grid ends in 2026/27 — so this reads the same on any clock.
+        // 2025/26 is over, so it never holds today's payslip and this reads the same on any later clock.
         const sel = makeFakeSel(paidOn(2027, 1, 15));
         global.document = { getElementById: () => sel };
         let calls = 0;
@@ -1082,7 +1082,8 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
         const mar13 = byNum(48 + TY25.last);
         assert.equal(mar13.payday.getMonth(), 2, 'fixture: the last 2025/26 payslip is in March');
         const s = ytdAnchorStatus({ p: mar13, ty: TY25, src: mar13.num, hasFigures: true, now: new Date(2026, 10, 20, 10) });
-        assert.doesNotMatch(s.note, /Update them from/, s.note);
+        assert.equal(s.note, `Your Year to Date figures are from your <strong>13 Mar payslip</strong> (P${payslipPeriodNum(mar13)}), the last payslip of 2025/26, `
+            + 'so no later payslip uses them for tax — Year to Date starts again in April.', 'and it offers no payslip to copy from');
     });
 
     // ── "IN USE" IS WHAT computeTax DID ────────────────────────────────

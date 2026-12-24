@@ -29,6 +29,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 // has a lightbox), and left as it is deliberately rather than narrowed. `css-hex-parity`
 // needed the other spelling, because for THAT rule scanning them is a false positive.
 const SHEETS = readdirSync('.').filter(f => f.endsWith('.css') && !f.startsWith('guide-') && f !== 'guide.css');
+/** A rule that moves or scales the box: `transform`, or `scale` by itself (Safari 14.1), which shrinks a panel just the same.
+ *  Not `text-transform`, which was counted among them. */
+const MOVES = /(?<![\w-])(?:transform|scale)\s*:/;
 /** Strip comments so a commented-out rule is not read as a live one. */
 const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -58,7 +61,7 @@ function panelTransforms(css) {
         const body = m[2];
         if (selector.startsWith('@') || !selector) continue;       // a media block's head
         rules++;
-        if (!/transform\s*:/.test(body)) continue;
+        if (!MOVES.test(body)) continue;
         transforms++;
         // Only panels: the element createLightbox is handed as `content`. A panel is named
         // either by its own id or by an id that CONTAINS it (`#iconLightbox .lb-content`).
@@ -105,7 +108,8 @@ describe('lightbox panels keep the shared entry animation', () => {
         assert.equal(caught('.dd-unused,\n#dayDetailContent { transform: scale(0.85); }'), 1, 'the panel first or last');
         assert.equal(caught('@import url("x.css");\n#dayDetailContent { transform: scale(0.85); }'), 1);
         assert.equal(caught('.lb-overlay.open .lb-content { transform: scale(1); }'), 0, 'the shared rule is not an offender');
-        assert.equal(caught('#dayDetailContent { width: 340px; }'), 0);
+        assert.equal(caught('#dayDetailContent { scale: 0.85; }'), 1, 'the property that scales by itself');
+        assert.equal(caught('#dayDetailContent { width: 340px; text-transform: uppercase; }'), 0);
     });
 
     // A PANEL MOVED AT REST BY A CLASS RULE COMES WITH ITS `.open` PARTNER (29 Nov 2026). The day panel's phone
@@ -118,7 +122,7 @@ describe('lightbox panels keep the shared entry animation', () => {
         const rules = [];
         for (const f of SHEETS) {
             for (const m of strip(readFileSync(f, 'utf8')).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-                if (!/transform\s*:/.test(m[2])) continue;
+                if (!MOVES.test(m[2])) continue;
                 const head = (m[1].split(';').pop() ?? '').trim().replace(/\s+/g, ' ');
                 for (const sel of head.split(',').map(x => x.trim()).filter(x => /\.lb-content\b/.test(x))) rules.push({ sel, file: f });
             }

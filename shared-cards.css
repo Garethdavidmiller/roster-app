@@ -45,7 +45,7 @@
    could land between the burger glyph and the arrow, leaving a line starting "→ Daily Huddle" that
    reads as broken punctuation rather than a route. A web address told to staff is the same
    kind of token — "myb-" ending one line of the install notice read as a typo. */
-.nav-path, .keep-whole { white-space: nowrap; }
+.nav-path, .keep-whole { display: inline-block; }   /* whole on a line of its own; it wraps inside itself only where larger text leaves no line that holds it */
 
 /* ── Collapsible card body + chevron — shared by every collapsible card (the chevron is the
    focusable toggle; see initCardCollapse). The header is the .card-header-toggle row system below. */
@@ -479,6 +479,13 @@ label.field-eyebrow { display: block; }
     .dialog-lb-content .dialog-btn-confirm.danger { background: var(--error-red); color: white; }
     #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) { grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: 38px auto; gap: 0; }
     #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) > .lightbox-print-btn { grid-column: 1 / -1; grid-row: 1 / span 2; align-self: stretch; height: auto; align-items: flex-start; line-height: 32px; padding-top: 6px; padding-bottom: 0; }
+    #iconLightboxContent > * { flex-shrink: 0; }   /* taller than a phone at larger text, it scrolls: its lines are never squeezed into each other */
+    /* At larger text the name takes a second line, and its row grows with it: the button's own row 1 IS the wrap's, so the
+       hint in row 2 stays under it. */
+    @supports (grid-template-rows: subgrid) {
+        #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) { grid-template-rows: minmax(38px, auto) auto; }
+        #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) > .lightbox-print-btn { display: grid; grid-template: subgrid / 32px minmax(0, 1fr); row-gap: 0; align-items: start; justify-items: start; }
+    }
     #iconLightboxContent > .lightbox-print-wrap > .lightbox-print-hint { grid-column: 2; grid-row: 2; padding: 0 12px 8px 0; margin: 0; line-height: 1.4; pointer-events: none; }
     .notice-photo-expand:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { width: 32px; height: 32px; border-radius: 10px; color: white; border: 0; background: color-mix(in srgb, var(--primary-blue) 72%, transparent); }
     #tipsLightboxContent.has-more::after, .dialog-lb-content.has-more::after { bottom: -18px; margin-top: -50px; height: 50px; }
@@ -721,7 +728,7 @@ label.field-eyebrow { display: block; }
     main:has(> .sp-page-head), main.app:has(> .sp-page-head), .sp-sheet:has(> .sp-page-head) { padding-top: 0; }
     .sp-page-head { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: start; margin: 0; padding: 14px 16px 12px; border-bottom: 1px solid var(--border-light); }
     .sp-page-head > .sp-ptile { grid-row: 1 / span 2; width: 40px; height: 40px; font-size: var(--type-large); align-self: start; }
-    .sp-page-head > .sp-door-title { grid-column: 2; align-self: start; margin: 0; font-size: var(--type-large); letter-spacing: -0.02em; line-height: 22px; }
+    .sp-page-head > .sp-door-title { grid-column: 2; align-self: start; margin: 0; font-size: var(--type-large); letter-spacing: -0.02em; line-height: max(22px, 1.22em); }
     .sp-page-head > .sp-door-line { grid-column: 2; align-self: start; font-weight: 600; text-wrap: wrap; }
     .save-hint:empty, .settings-save-feedback:empty { display: none; }
     .collapse-chevron::before { content: ''; position: static; inset: auto; width: 7px; height: 7px; border-right: 2px solid var(--primary-blue); border-bottom: 2px solid var(--primary-blue); border-radius: 1px; transform: translateY(-2px) rotate(45deg); }

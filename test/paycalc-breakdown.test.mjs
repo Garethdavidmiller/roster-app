@@ -1,6 +1,6 @@
 // @lane hygiene
-// paycalc-breakdown.test.mjs — tests for the two pure HTML builders extracted from calculate()
-// (review item 20). These lock the result-card markup so a future edit to the summary/breakdown
+// paycalc-breakdown.test.mjs — tests for paycalc-breakdown.js, the result card's pure HTML builders.
+// These lock the result-card markup so a future edit to the summary/breakdown
 // can't silently change what staff see. No mocks, no DOM; part of test:hygiene.
 
 import { test, describe } from 'node:test';
@@ -458,7 +458,10 @@ test('buildBreakdownRows: SL-skip note only with an active plan; cumulative + bp
     assert.ok(!buildBreakdownRows({ ...BD_BASE, slSkip: true, plan: 'none' }).includes('Student Loan not deducted'),
         'slSkip with no plan → no note');
     assert.ok(buildBreakdownRows({ ...BD_BASE, slSkip: true, plan: 'plan2' }).includes('Student Loan not deducted on this payslip'));
-    assert.ok(buildBreakdownRows({ ...BD_BASE, usingCumulative: true }).includes('Tax adjusted using Year to Date figures'));
+    // It names the payslip the figures came from: "last payslip" is only for a caller that does not say.
+    assert.ok(buildBreakdownRows({ ...BD_BASE, usingCumulative: true, ytdFrom: '23 Oct' })
+        .includes('Tax adjusted using Year to Date figures from your 23 Oct payslip<'));
+    assert.ok(buildBreakdownRows({ ...BD_BASE, usingCumulative: true }).includes('Tax adjusted using Year to Date figures from your last payslip<'));
     const extras = buildBreakdownRows({ ...BD_BASE, _bpThisPeriod: 500, _bpIsEstimate: true, _hppForPeriod: 120, _hppIsEstimate: true });
     assert.ok(extras.includes('bd-extra'));
     assert.ok(extras.includes('Back pay lump sum (pay award) (estimated)</span><span class="b-val">+£500.00</span>'));
@@ -497,6 +500,7 @@ test('buildActualCheck: a payslip paying more, with its premium not estimated, n
     for (const [why, html] of /** @type {[string, string][]} */ ([
         ['a payslip that pays LESS is not missing pay', buildActualCheck(2400, 2900, used)],
         ['nor is a small gap', buildActualCheck(2915, 2900, used)],
+        ['£25.00 is still a small one', buildActualCheck(2925, 2900, used)],
         ['nor one whose premium is in the estimate', buildActualCheck(3400, 2900, { ...used, premiumMissing: false })],
     ])) assert.doesNotMatch(html, /Holiday Pay Premium card/, why);
 });

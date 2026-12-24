@@ -50,6 +50,11 @@ function swArray(/** @type {string} */ sw, /** @type {string} */ name) {
         .replace(/\.\.\.APP_FILES,/, modules.map(f => `'${f}',`).join('\n'));
 }
 
+/** What the warm-up fetches of the app: the core files, and the guides cached after them. @param {string} sw */
+const precacheOf = (sw) => swArray(sw, 'CORE_ASSETS') + swArray(sw, 'SUPPLEMENTARY_ASSETS');
+/** Is `f` an entry of this list, by its bare name or as `./f`? @param {string} list @param {string} f */
+const inList = (list, f) => [`'${f}'`, `"${f}"`, `'./${f}'`, `"./${f}"`].some(entry => list.includes(entry));
+
 test('every root JS module is both served from the version cache and precached', () => {
     const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
 
@@ -59,17 +64,8 @@ test('every root JS module is both served from the version cache and precached',
         f => f.endsWith('.js') && !SW_EXCLUDED.has(f) && !f.includes('.test.')
     );
 
-    // Extract a named array-literal's contents from the SW source so we can check
-    // membership of each list SEPARATELY: a module in one and not the other must fail.
-    const arrayOf = (name) => swArray(sw, name);
-    const managed = arrayOf('MANAGED_FILES');
-    // A module is "precached" if it is in CORE_ASSETS (core app) or SUPPLEMENTARY_ASSETS
-    // (the guides, cached individually). Both are required to be offline-available.
-    const precache     = arrayOf('CORE_ASSETS') + arrayOf('SUPPLEMENTARY_ASSETS');
-
-    const inList = (list, f) =>
-        list.includes(`'${f}'`)   || list.includes(`"${f}"`) ||
-        list.includes(`'./${f}'`) || list.includes(`"./${f}"`);
+    // Each list SEPARATELY: a module in one and not the other must fail.
+    const managed = swArray(sw, 'MANAGED_FILES'), precache = precacheOf(sw);
 
     const missingManaged  = rootModules.filter(f => !inList(managed, f));
     const missingPrecache     = rootModules.filter(f => !inList(precache, f));
@@ -99,13 +95,11 @@ test('every root .html and .css file is precached (offline availability, non-JS 
     // MANAGED_FILES here (the pre-fix bug) made that regression pass CI. (Mirrors the JS test's
     // precache set above, which was already correct.)
     const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
-    const arrayOf = (name) => swArray(sw, name);
-    const precache = arrayOf('CORE_ASSETS') + arrayOf('SUPPLEMENTARY_ASSETS');
-    const inList = (f) => precache.includes(`'${f}'`) || precache.includes(`"${f}"`) || precache.includes(`'./${f}'`) || precache.includes(`"./${f}"`);
+    const precache = precacheOf(sw);
     // An old address's stub is the exception (21 Dec 2026): the worker redirects it before any cache (RETIRED_ADDRESSES),
     // so warming it only stored a second copy of the page it leads to — sw-fetch-doc.test.mjs holds that it is NOT warmed.
     const assets  = readdirSync(ROOT).filter(f => (f.endsWith('.html') || f.endsWith('.css')) && !f.includes('.test.') && !LEGACY_REDIRECTS.has(f));
-    const missing = assets.filter(f => !inList(f));
+    const missing = assets.filter(f => !inList(precache, f));
     assert.deepEqual(missing, [], `Root HTML/CSS files not in a SW precache list (would lose offline availability):\n  ${missing.join('\n  ')}`);
 });
 
@@ -116,11 +110,9 @@ test('purify.es.mjs is served from the version cache AND precached (the .mjs run
     // sanitising. Assert its membership explicitly. (Broadening the .js glob to .mjs is wrong — the
     // dev-only playwright.*.mjs are NOT runtime assets and must not be SW-listed.)
     const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
-    const arrayOf = (name) => swArray(sw, name);
-    const inList = (list, f) => list.includes(`'${f}'`) || list.includes(`"${f}"`) || list.includes(`'./${f}'`) || list.includes(`"./${f}"`);
     const F = 'purify.es.mjs';
-    assert.ok(inList(arrayOf('MANAGED_FILES'), F), 'purify.es.mjs must be in MANAGED_FILES (served from the version cache, never re-fetched once there)');
-    assert.ok(inList(arrayOf('CORE_ASSETS') + arrayOf('SUPPLEMENTARY_ASSETS'), F), 'purify.es.mjs must be precached (offline DOCX sanitising)');
+    assert.ok(inList(swArray(sw, 'MANAGED_FILES'), F), 'purify.es.mjs must be in MANAGED_FILES (served from the version cache, never re-fetched once there)');
+    assert.ok(inList(precacheOf(sw), F), 'purify.es.mjs must be precached (offline DOCX sanitising)');
 });
 
 test('every kind of code file the app serves is sent no-cache — .mjs as well as .js', () => {
@@ -310,11 +302,10 @@ test('every SW-listed asset actually exists on disk (no ghost entries)', () => {
     // caches are NEVER swept and the warm-up retries on every SW wake, silently and forever.
     // This closes that gap by asserting the reverse direction. (v16.81 debt sweep.)
     const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
-    const arrayOf = (name) => swArray(sw, name);
     const LISTS = ['MANAGED_FILES', 'CORE_ASSETS', 'SUPPLEMENTARY_ASSETS', 'FONT_ASSETS', 'ICON_ASSETS', 'IMAGE_ASSETS'];
     const ghosts = [];
     for (const name of LISTS) {
-        const body = arrayOf(name);
+        const body = swArray(sw, name);
         // Every quoted string literal in the array body.
         for (const m of body.matchAll(/['"]([^'"]+)['"]/g)) {
             const raw = m[1];
@@ -626,8 +617,11 @@ test('Firestore collections in firebase-client.js all have firestore.rules entri
 function requiredGstaticModules() {
     const client = readFileSync(join(ROOT, 'firebase-client.js'), 'utf8');
     // `from '…'` = a static import; a dynamic `import('…')` has no `from`, so it's excluded.
-    return [...client.matchAll(/\bfrom\s*['"]https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/(firebase-[a-z]+)\.js['"]/g)]
+    const found = [...client.matchAll(/\bfrom\s*['"]https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/(firebase-[a-z]+)\.js['"]/g)]
         .map(x => x[1]);
+    // None found, every page below would pass with no preload at all.
+    assert.ok(['firebase-app', 'firebase-auth', 'firebase-firestore'].every(m => found.includes(m)), `read only ${found.join(', ') || 'nothing'} from firebase-client.js`);
+    return found;
 }
 
 // A SHALLOW reading of the graph, independent of the generator's walker: a preloading page preloads

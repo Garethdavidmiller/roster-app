@@ -41,6 +41,13 @@ describe('buildPushPayload', () => {
         assert.equal(n.url, `${BASE}/#newsletter`);
     });
 
+    test('password reset: its own headline, and a tap opens Settings, where the Password card is', () => {
+        const p = buildPushPayload({ feature: 'passwordReset', body: 'x', baseUrl: BASE });
+        assert.equal(p.title, '🔑 Password reset — set a new one');
+        assert.equal(p.tag, 'password-reset');
+        assert.equal(p.url, `${BASE}/settings.html`);
+    });
+
     test('pay (event): caller-supplied headline + url, pay-reminder tag', () => {
         const p = buildPushPayload({
             feature: 'pay',
@@ -68,7 +75,7 @@ describe('buildPushPayload', () => {
             assert.throws(() => buildPushPayload({ feature, body: 'x' }), /No url for notification feature/, feature);
             assert.throws(() => buildPushPayload({ feature, body: 'x', baseUrl: '' }), /No url/, `${feature}, empty base`);
         }
-        assert.equal(buildPushPayload({ feature: 'passwordReset', body: 'x', url: `${BASE}/operations.html` }).url, `${BASE}/operations.html`,
+        assert.equal(buildPushPayload({ feature: 'passwordReset', body: 'x', url: `${BASE}/settings.html` }).url, `${BASE}/settings.html`,
             'an explicit url still needs no base');
     });
 

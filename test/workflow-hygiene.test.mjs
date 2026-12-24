@@ -121,25 +121,16 @@ describe('every workflow job is bounded', () => {
 
     for (const file of readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f))) {
         test(`${file}: every job declares timeout-minutes`, () => {
-            const src = readFileSync(join(WF_DIR, file), 'utf8');
-            const jobsAt = src.search(/^jobs:/m);
-            assert.ok(jobsAt > -1, `${file} has no jobs: block`);
-            const body = src.slice(jobsAt);
-            // Top-level job keys are exactly two spaces in; their settings are four.
-            const jobs = [...body.matchAll(/^ {2}([A-Za-z_][\w-]*):[ \t]*$/gm)].map(m => m[1]);
-            assert.ok(jobs.length > 0, `${file}: no job keys parsed`);
+            const { jobs } = deployWorkflow(file);
+            assert.ok(jobs.size > 0, `${file}: no job keys parsed`);
 
-            const unbounded = jobs.filter(name => {
-                const start = body.search(new RegExp(`^ {2}${name}:[ \\t]*$`, 'm'));
-                const rest  = body.slice(start + 1);
-                const next  = rest.search(/^ {2}[A-Za-z_][\w-]*:[ \t]*$/m);
-                const block = next === -1 ? rest : rest.slice(0, next);
+            const unbounded = [...jobs].filter(([, block]) => {
                 // A job that CALLS a reusable workflow (`uses:`) may not carry timeout-minutes — GitHub
                 // rejects the key there; the called workflow's own jobs are bounded. workflow-lint.yml
                 // skips these jobs too.
                 if (/^ {4}uses:/m.test(block)) return false;
                 return !/^ {4}timeout-minutes:\s*[1-9]\d*\s*$/m.test(block);
-            });
+            }).map(([name]) => name);
 
             assert.deepEqual(unbounded, [],
                 `${file}: job(s) ${unbounded.join(', ')} have no positive timeout-minutes. Without ` +
@@ -161,13 +152,9 @@ describe('every workflow job is bounded', () => {
 // the first place. This suite runs on every branch regardless of which files moved.
 describe('workflow-lint reaches composite actions', () => {
     const ACTIONS_DIR = '.github/actions';
-    /** @type {string[]} */
-    let actionDirs = [];
-    try { actionDirs = readdirSync(ACTIONS_DIR, { withFileTypes: true })
-        .filter(d => d.isDirectory()).map(d => d.name); } catch { /* none yet */ }
+    const actionDirs = readdirSync(ACTIONS_DIR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
 
     test('the trigger fires on a change to an action', () => {
-        if (!actionDirs.length) return;    // nothing to cover yet
         // Split on the `jobs:` KEY at column 0 — a bare `.split('jobs:')` cuts at the header
         // comment's "a missing `jobs:` key" instead, landing before the trigger block entirely
         // (which is how the first version of this test failed against a correct workflow).
@@ -177,35 +164,32 @@ describe('workflow-lint reaches composite actions', () => {
     });
 
     test('the validator actually globs action files', () => {
-        if (!actionDirs.length) return;
         assert.match(lintSrc, /glob\.glob\(['"]\.github\/actions\/\*\/action\.ya?ml['"]\)/,
             'workflow-lint does not GLOB .github/actions/*/action.yml — actions are never parsed');
     });
 
     test('it checks what an action actually has, not what a workflow has', () => {
-        if (!actionDirs.length) return;
         // An action has `runs:`, not `on:`/`jobs:`. Running the workflow checks against it would
         // fail every action for missing keys it is not supposed to have — which someone would then
         // "fix" by removing the coverage.
-        assert.match(lintSrc, /runs/, 'no `runs:` check for actions');
-        assert.match(lintSrc, /shell/,
+        // The CHECKS, not the words: `runs` alone matched `runs-on:`, and `shell` the comment beside it.
+        assert.match(lintSrc, /runs = doc\.get\('runs'\)/, 'no `runs:` check for actions');
+        assert.match(lintSrc, /'run' in st and not st\.get\('shell'\)/,
             'no check that a composite `run:` step declares `shell:` — GitHub rejects that only at '
             + 'call time, i.e. in the middle of whatever the action was meant to be doing');
     });
 
     test('every composite action on disk declares a shell for each run step', () => {
         // The static half of the same rule, so it holds even if workflow-lint never fires.
+        let runSteps = 0;
         for (const dir of actionDirs) {
-            let src;
-            try { src = readFileSync(join(ACTIONS_DIR, dir, 'action.yml'), 'utf8'); } catch { continue; }
-            const steps = src.split(/^\s*- /m).slice(1);
-            for (const st of steps) {
-                if (/\n\s*run:/.test(st) || /^\s*run:/.test(st)) {
-                    assert.match(st, /shell:/,
-                        `${dir}/action.yml has a step with \`run:\` and no \`shell:\``);
-                }
+            const steps = readFileSync(join(ACTIONS_DIR, dir, 'action.yml'), 'utf8').split(/^\s*- /m).slice(1);
+            for (const st of steps.filter(x => /^\s*run:/m.test(x))) {
+                runSteps++;
+                assert.match(st, /^\s*shell:/m, `${dir}/action.yml has a step with \`run:\` and no \`shell:\``);
             }
         }
+        assert.ok(actionDirs.length >= 3 && runSteps >= 3, `only ${runSteps} run steps found in ${actionDirs.length} actions — the scan is wrong`);
     });
 });
 
@@ -232,16 +216,9 @@ describe('a failed deploy is announced, whenever it fails', () => {
 
     for (const file of DEPLOY_WORKFLOWS) {
         test(`${file}: the reporter is its own job, gated at JOB level`, () => {
-            const src = readFileSync(join(WF_DIR, file), 'utf8');
-            const jobsAt = src.search(/^jobs:/m);
-            const body = src.slice(jobsAt);
-
-            const start = body.search(/^ {2}report-failure:[ \t]*$/m);
+            const { start, block } = jobBlock(file, 'report-failure');
             assert.ok(start > -1,
                 `${file}: no report-failure job. A deploy that fails during setup would be silent.`);
-            const rest = body.slice(start + 1);
-            const next = rest.search(/^ {2}[A-Za-z_][\w-]*:[ \t]*$/m);
-            const block = next === -1 ? rest : rest.slice(0, next);
 
             // `needs` is what makes it run after the deploy; the job-level `if` is what makes it run
             // when the deploy died before its first step. A step-level guard is the defect. A job name
@@ -301,10 +278,7 @@ describe('a failed deploy is announced, whenever it fails', () => {
         // can trail the upload by seconds. It came back empty three times, once a second after the
         // REST list had named the upload, so a wait on the REST list proved nothing. A re-run of the
         // job cannot recover (it finds both attempts' uploads and refuses), so the retry is in the job.
-        const src = readFileSync(join(WF_DIR, 'deploy-mirror.yml'), 'utf8');
-        const from = src.search(/^ {2}deploy:[ \t]*$/m);
-        const rest = src.slice(from + 1);
-        const job = rest.slice(0, rest.search(/^ {2}[A-Za-z_][\w-]*:[ \t]*$/m));
+        const job = jobBlock('deploy-mirror.yml', 'deploy').block;
         const step = (name) => {
             const at = job.indexOf(`- name: ${name}\n`);
             assert.ok(at > -1, `no step is named "${name}"`);
@@ -461,12 +435,7 @@ describe('e2e.yml runs once per branch, and only on new work', () => {
     const jobs = [...body.matchAll(/^ {2}([A-Za-z_][\w-]*):[ \t]*$/gm)].map(m => m[1]);
 
     /** @param {string} name */
-    const blockOf = (name) => {
-        const start = body.search(new RegExp(`^ {2}${name}:[ \\t]*$`, 'm'));
-        const rest = body.slice(start + 1);
-        const next = rest.search(/^ {2}[A-Za-z_][\w-]*:[ \t]*$/m);
-        return next === -1 ? rest : rest.slice(0, next);
-    };
+    const blockOf = (name) => jobBlock('e2e.yml', name).block;
 
     test('the job list actually parsed', () => {
         assert.ok(jobs.length >= 5, `expected e2e.yml's jobs, parsed ${jobs.length}`);
@@ -712,11 +681,12 @@ describe('e2e.yml runs once per branch, and only on new work', () => {
 // generated-copies.test.mjs holds them current. So none of those failures can happen any more, and the tests
 // that looked for them are gone. What stays: the lane decision as a rule, the generator's refusals, and how
 // each job USES its entry.
-/** A job's block in a workflow file, by name. @param {string} file @param {string} name */
+/** A job's block in a workflow file, by name: '' (and start -1) where the file has no such job. @param {string} file @param {string} name */
 function jobBlock(file, name) {
     const src = readFileSync(join(WF_DIR, file), 'utf8');
     const body = src.slice(src.search(/^jobs:/m));
     const start = body.search(new RegExp(`^ {2}${name}:[ \\t]*$`, 'm'));
+    if (start === -1) return { start, block: '' };   // never the file's first job in its place
     const rest = body.slice(start + 1);
     const next = rest.search(/^ {2}[A-Za-z_][\w-]*:[ \t]*$/m);
     return { start, block: next === -1 ? rest : rest.slice(0, next) };
@@ -822,7 +792,7 @@ describe('the PR lane runs the Chromium suite exactly as the Hosting deploy\'s g
 // cancelled check of `deploy` alone sees that. Give a test job `id-token: write` and every test and
 // install script runs where a Google credential can be minted — which is how the Functions and Rules
 // deploys ran until 17 Nov 2026, and the Hosting one's install until then, under a comment saying not.
-/** One deploy workflow's jobs, each block with its comment lines dropped. @param {string} file */
+/** One workflow's jobs, each block with its comment lines dropped, and a deploy's gate. @param {string} file */
 function deployWorkflow(file) {
     const src = readFileSync(join(WF_DIR, file), 'utf8');
     const body = src.slice(src.search(/^jobs:/m));
@@ -840,25 +810,13 @@ function deployWorkflow(file) {
 }
 
 describe('the Hosting deploy waits for its whole gate', () => {
-    const { jobs, gate } = deployWorkflow('deploy-hosting.yml');
+    const { jobs } = deployWorkflow('deploy-hosting.yml');
 
-    test('the gate jobs were found', () => {
-        // Every contract below passes on an empty list, so pin it to what is there.
-        assert.ok(gate.length >= 3 && ['check', 'smoke', 'csp'].every(n => gate.includes(n)),
-            `found the gate jobs ${gate.join(', ') || 'none'}; expected at least check, smoke and csp`);
-    });
-
-    // THE SIGNED-IN JOURNEYS ARE A GATE JOB (12 Nov 2026). The external review of v25.87 asked for them
-    // to be a release requirement, and the job is the whole of that: delete it and every contract here
-    // still passes, because `gate` is read from the file. Android Chrome runs them in `signed-in`, and
+    // THE SIGNED-IN JOURNEYS ARE A GATE JOB (12 Nov 2026), as is `safari`: each is in the list the three-file block below
+    // requires, and taking one out is the owner's decision (DECISIONS.md → the 11 November 2026 external review, and
+    // "A few Safari tests gate the release"). Android Chrome runs the journeys in `signed-in`, and
     // since 17 Nov 2026 the iPhone half runs in `safari` with the gate's other WebKit check (the block
     // below), so each job installs one browser and neither engine waits for the other.
-    test('the signed-in journeys gate the release', () => {
-        assert.ok(gate.includes('signed-in'),
-            'deploy-hosting.yml has no signed-in job, so a release no longer waits for the real-SDK journeys. '
-            + 'Taking them out of the gate is the owner\'s decision (DECISIONS.md → the 11 November 2026 external review).');
-    });
-
     test('on both phone engines: Android Chrome in signed-in, the iPhone in safari', () => {
         assert.match(jobs.get('signed-in') ?? '', /^\s*run: npm run test:signed-in -- --project=mobile-chrome[ \t]*$/m,
             'the gate\'s signed-in job must name the Android Chrome project: without --project=mobile-chrome it runs the iPhone (WebKit) half too, and twice');
@@ -877,22 +835,15 @@ describe('the Hosting deploy waits for its whole gate', () => {
 // Until 17 Nov 2026 WebKit stayed out of this gate (owner, 8 Sep 2026), and the test that held that is
 // replaced by these. The owner asked for a few Safari tests to gate every release, and they run in ONE
 // job on the iPhone's engine: every page opening (e2e/every-page.spec.js) and the signed-in journeys'
-// iPhone half. These hold its wiring. The job is there, and the deploy waits for it: the contracts
-// above read the gate from the file, so a deleted job would pass them. It runs exactly those two sets,
+// iPhone half. These hold its wiring (that it is there and the deploy waits for it is the three-file block's,
+// below). It runs exactly those two sets,
 // and the spec it names exists and is one the iPhone project runs: a renamed file, or one outside that
 // project's testMatch, would select nothing. And WebKit runs in NO OTHER gate job: the whole WebKit
 // suite in the gate would make every release wait for its slowest shard, which is a decision of its own
 // (DECISIONS.md → "A few Safari tests gate the release").
 describe('a few Safari tests gate the Hosting release', () => {
-    const { jobs, gate, needsOf } = deployWorkflow('deploy-hosting.yml');
+    const { jobs, gate } = deployWorkflow('deploy-hosting.yml');
     const SPEC = 'e2e/every-page.spec.js';
-
-    test('the safari job is in the gate, and the deploy waits for it', () => {
-        assert.ok(gate.includes('safari'),
-            'deploy-hosting.yml has no safari job, so no release waits for a Safari test. Taking them out is the owner\'s decision '
-            + '(DECISIONS.md → "A few Safari tests gate the release").');
-        assert.ok(needsOf('deploy').includes('safari'), 'the deploy does not wait for the safari job');
-    });
 
     test('it opens every page on the iPhone\'s engine', () => {
         assert.match(jobs.get('safari') ?? '', new RegExp(`^\\s*run: npm run test:webkit -- --project=mobile-safari ${SPEC.replace(/\./g, '\\.')}[ \\t]*$`, 'm'),
@@ -1024,16 +975,9 @@ for (const [file, wantGate] of /** @type {[string, string[]][]} */ ([
 // signed-in's iPhone half, so the every-page check on the iPhone's engine runs on every release.
 describe('the Hosting deploy skips only what the PR lane proved, on the same tree', () => {
     const hosting = deployWorkflow('deploy-hosting.yml');
-    const e2eSrc = readFileSync(join(WF_DIR, 'e2e.yml'), 'utf8');
-    const e2eBody = e2eSrc.slice(e2eSrc.search(/^jobs:/m));
+    const e2eJobs = deployWorkflow('e2e.yml').jobs;
     /** @param {string} name */
-    const e2eJob = (name) => {
-        const start = e2eBody.search(new RegExp(`^ {2}${name}:[ \\t]*$`, 'm'));
-        if (start === -1) return '';
-        const rest = e2eBody.slice(start + 1);
-        const next = rest.search(/^ {2}[A-Za-z_][\w-]*:[ \t]*$/m);
-        return (next === -1 ? rest : rest.slice(0, next)).split('\n').filter(l => !/^\s*#/.test(l)).join('\n');
-    };
+    const e2eJob = (name) => e2eJobs.get(name) ?? '';
     // Hosting's gate job → the PR lane's job that runs the same thing.
     const COUNTERPART = { check: 'unit', smoke: 'smoke', csp: 'csp', 'signed-in': 'signed-in' };
     /** A gate job stands aside when its condition reads the proof. @param {string} n */
@@ -1176,7 +1120,7 @@ describe('the deploy workflows serialise rather than race', () => {
         });
     }
 
-    test('the three deploys do NOT share one group', () => {
+    test('the four deploys do NOT share one group', () => {
         // They touch different targets and are meant to fire together; CLAUDE.md's backend-first
         // ordering note is written against them running in parallel. A shared "deploy" group would
         // serialise all three on every release and buy nothing.
@@ -1229,12 +1173,7 @@ describe('deploy workflows only run from main', () => {
     // green gate", above. This test used to search the whole FILE for a main-only `if:`, which any other job satisfied
     // (whole-app check, 18 Dec 2026). The mirror's deploy job reads the `plan` job's answer, so the chain is pinned.
     test('deploy-mirror.yml gates its deploy job on main, through plan', () => {
-        const src = readFileSync(join(WF_DIR, 'deploy-mirror.yml'), 'utf8');
-        const job = (/** @type {string} */ name) => {
-            const rest = src.slice(src.search(new RegExp(`^ {2}${name}:[ \\t]*$`, 'm')) + 1);
-            const next = rest.search(/^ {2}[A-Za-z_][\w-]*:[ \t]*$/m);
-            return next === -1 ? rest : rest.slice(0, next);
-        };
+        const job = (/** @type {string} */ name) => jobBlock('deploy-mirror.yml', name).block;
         assert.match(job('plan'), /^ {4}if: github\.ref == 'refs\/heads\/main'[ \t]*$/m,
             'deploy-mirror.yml\'s plan job must run only from main — without it a manual dispatch from a branch publishes that branch');
         assert.match(job('deploy'), /^ {4}needs: plan[ \t]*$/m, 'the mirror\'s deploy must wait for plan');
@@ -1245,12 +1184,8 @@ describe('deploy workflows only run from main', () => {
     for (const wf of ['deploy-hosting.yml', 'deploy-functions.yml', 'deploy-rules.yml', 'deploy-mirror.yml']) {
 
         test(`${wf}: a run from another branch fails and says what to do`, () => {
-            const src = readFileSync(join(WF_DIR, wf), 'utf8');
-            const start = src.search(/^ {2}not-main:[ \t]*$/m);
+            const { start, block: job } = jobBlock(wf, 'not-main');
             assert.ok(start > -1, `${wf}: no not-main job, so a branch run that displaced a waiting main deploy goes green`);
-            const rest = src.slice(start + 1);
-            const next = rest.search(/^ {2}[A-Za-z_][\w-]*:[ \t]*$/m);
-            const job = next === -1 ? rest : rest.slice(0, next);
             assert.match(job, /^ {4}if: github\.ref != 'refs\/heads\/main'[ \t]*$/m, `${wf}: not-main must run exactly when the deploy does not`);
             assert.match(job, /::error title=Nothing was (deployed|published)::[^\n]*Run workflow, on main/, `${wf}: not-main must say what to do`);
             assert.match(job, /^\s+exit 1[ \t]*$/m, `${wf}: not-main must FAIL the run — a green run that did nothing is the silence it exists to end`);
@@ -1656,18 +1591,8 @@ for (const [JOB, REPORT, MARKER, CHECK] of [
     ['visual', 'visual-report', '<!-- visual-baseline-drift -->', 'visual baselines'],
     ['visual-webkit', 'visual-webkit-report', '<!-- visual-baseline-drift-webkit -->', 'visual baselines (webkit)'],
 ]) describe(`the ${JOB} lane never gates, and never goes quiet`, () => {
-    const src = readFileSync(join(WF_DIR, 'e2e.yml'), 'utf8');
-    const body = src.slice(src.search(/^jobs:/m));
-    /** One job's block, up to the next job; empty when there is no such job. @param {string} name */
-    const blockOf = (name) => {
-        const start = body.search(new RegExp(`^ {2}${name}:[ \\t]*$`, 'm'));
-        if (start === -1) return '';
-        const rest = body.slice(start + 1);
-        const next = rest.search(/^ {2}[A-Za-z_][\w-]*:[ \t]*$/m);
-        return next === -1 ? rest : rest.slice(0, next);
-    };
-    const job = blockOf(JOB);
-    const report = blockOf(REPORT);
+    const job = jobBlock('e2e.yml', JOB).block;
+    const report = jobBlock('e2e.yml', REPORT).block;
     /** A job's own permissions entries, or '' when it declares none. @param {string} block */
     const permissionsOf = (block) => /^ {4}permissions:[^\n]*\n((?: {6,}[^\n]*\n)*)/m.exec(block + '\n')?.[1] ?? '';
 
@@ -1772,7 +1697,6 @@ for (const [JOB, REPORT, MARKER, CHECK] of [
     });
 });
 
-
 describe('the version guard exempts only what cannot go stale', () => {
     /**
      * The `version` job refuses a branch that changes a served file while claiming a version main
@@ -1816,7 +1740,7 @@ describe('the version guard exempts only what cannot go stale', () => {
     test('a change that cannot reach a device is exempt', () => {
         for (const f of ['package.json', 'package-lock.json', 'jsconfig.json', 'eslint.config.js',
                          'playwright.config.mjs', 'playwright.visual.mjs', 'githooks/pre-commit',
-                         'docs/FILE_INDEX.md', 'CLAUDE.md', 'workflow-hygiene.test.mjs',
+                         'docs/FILE_INDEX.md', 'CLAUDE.md', 'test/workflow-hygiene.test.mjs', 'test/fake-dom.mjs',
                          'e2e/pages.spec.js', 'scripts/bump-version.mjs',
                          // 10 Nov 2026 review: tooling the app never fetches.
                          '.gitignore', '.prettierrc', '.firebaserc', '.nojekyll', 'scripts/generate-sri.mjs']) {
@@ -2112,9 +2036,7 @@ describe('every workflow that installs also caches the install', () => {
         const src = readFileSync(join(WF_DIR, f), 'utf8');
         if (!/npm ci\b/.test(src)) continue;
         test(`${f}: every job that installs caches npm`, () => {
-            const body = src.slice(src.search(/^jobs:/m));
-            const heads = [...body.matchAll(/^ {2}([A-Za-z_][\w-]*):[ \t]*$/gm)];
-            const uncached = heads.map((h, i) => [h[1], body.slice(h.index, heads[i + 1]?.index ?? body.length)])
+            const uncached = [...deployWorkflow(f).jobs]
                 .filter(([, job]) => /^[ \t]+(?:run:[ \t]+)?npm ci\b/m.test(job) && !/^[ \t]+cache:\s*'?npm'?\s*$/m.test(job))
                 .map(([name]) => name);
             assert.deepEqual(uncached, [], `${f}: ${uncached.join(', ')} run 'npm ci' with no npm cache on any setup-node step. Add `
@@ -2764,12 +2686,6 @@ describe('a stalled apt mirror costs a retry, not the job (23–24 Oct 2026)', (
     const ACTION_USE = './.github/actions/install-browser-deps';
     const ACTION_DIR = join(WF_DIR, '..', 'actions', 'install-browser-deps');
 
-    /** Each job's own block, keyed by name: top-level job keys sit two spaces in under `jobs:`. */
-    function jobsOf(/** @type {string} */ src) {
-        const body = src.slice(Math.max(0, src.search(/^jobs:/m)));
-        const heads = [...body.matchAll(/^ {2}([A-Za-z_][\w-]*):[ \t]*$/gm)];
-        return heads.map((h, i) => ({ name: h[1], src: body.slice(h.index, heads[i + 1]?.index ?? body.length) }));
-    }
     /** Each step as its block of lines. Steps sit six spaces in throughout this repo's workflows;
      *  a comment line belongs to no step, and anything shallower than a step's body ends it. */
     function stepsOf(/** @type {string} */ src) {
@@ -2812,11 +2728,11 @@ describe('a stalled apt mirror costs a retry, not the job (23–24 Oct 2026)', (
 
         test(`${file}: every install of the libraries is bounded, inside its job's own limit`, () => {
             /** @type {string[]} */ const faults = [];
-            for (const job of jobsOf(src)) {
-                const jobLimit = Number(/^ {4}timeout-minutes:[ \t]*(\d+)/m.exec(job.src)?.[1]);
-                for (const step of stepsOf(job.src)) {
+            for (const [jobName, job] of deployWorkflow(file).jobs) {
+                const jobLimit = Number(/^ {4}timeout-minutes:[ \t]*(\d+)/m.exec(job)?.[1]);
+                for (const step of stepsOf(job)) {
                     if (field(step, 'uses') !== ACTION_USE) continue;
-                    const name = `${job.name} › ${field(step, 'name') ?? 'an unnamed step'}`;
+                    const name = `${jobName} › ${field(step, 'name') ?? 'an unnamed step'}`;
                     const limit = Number(field(step, 'timeout-minutes'));
                     if (!(limit > 0 && limit <= MAX_MINUTES)) {
                         faults.push(`${name}: needs a timeout-minutes of ${MAX_MINUTES} or less (has ${field(step, 'timeout-minutes')})`);
@@ -2825,7 +2741,7 @@ describe('a stalled apt mirror costs a retry, not the job (23–24 Oct 2026)', (
                     }
                     if (field(step, 'continue-on-error') !== null) faults.push(`${name}: must FAIL the job on a stall, not continue past it`);
                     // One `if` is allowed: the very one the job's tests run under, so the libraries are there whenever they are.
-                    const testsIf = stepsOf(job.src).filter(s => /npm run test:/.test(s)).map(s => field(s, 'if'));
+                    const testsIf = stepsOf(job).filter(s => /npm run test:/.test(s)).map(s => field(s, 'if'));
                     if (field(step, 'if') !== null && !(testsIf.length && testsIf.every(v => v === field(step, 'if')))) faults.push(`${name}: must run on every path — a cache hit and a cache miss both need the libraries (has if: ${field(step, 'if')})`);
                     const browser = /^ {10}browser:[ \t]*(\S+)/m.exec(step)?.[1] ?? null;
                     if (!/^(chromium|webkit)$/.test(browser ?? '')) faults.push(`${name}: must name its browser (with: browser: chromium | webkit; has ${browser})`);
@@ -2952,28 +2868,20 @@ describe('a stalled apt mirror costs a retry, not the job (23–24 Oct 2026)', (
 describe('every CI lane runs the command it is there for', () => {
     /** One job's block from a workflow file. @param {string} file @param {string} name */
     const jobOf = (file, name) => {
-        const src = readFileSync(join(WF_DIR, file), 'utf8');
-        const body = src.slice(src.search(/^jobs:/m));
-        const start = body.search(new RegExp(`^ {2}${name}:[ \\t]*$`, 'm'));
-        assert.ok(start > -1, `${file} has no ${name} job`);
-        const rest = body.slice(start + 1);
-        const next = rest.search(/^ {2}[A-Za-z_][\w-]*:[ \t]*$/m);
-        return (next === -1 ? rest : rest.slice(0, next)).split('\n').filter(l => !l.trim().startsWith('#')).join('\n');
+        const job = deployWorkflow(file).jobs.get(name);
+        assert.ok(job, `${file} has no ${name} job`);
+        return job;
     };
+    // The smoke jobs, and Hosting's signed-in and safari ones, are held above to their whole command.
     const LANES = /** @type {[string, string, string][]} */ ([
         ['e2e.yml', 'unit', 'npm run check'],
         ['e2e.yml', 'nodeps', 'npm run test:nodeps'],
         ['e2e.yml', 'functions', 'npm run test:functions'],
         ['e2e.yml', 'rules', 'npm run test:rules'],
-        ['e2e.yml', 'smoke', 'npm run test:e2e'],
         ['e2e.yml', 'csp', 'npm run test:csp'],
         ['e2e.yml', 'signed-in', 'npm run test:signed-in'],
         ['deploy-hosting.yml', 'check', 'npm run check'],
-        ['deploy-hosting.yml', 'smoke', 'npm run test:e2e'],
         ['deploy-hosting.yml', 'csp', 'npm run test:csp'],
-        ['deploy-hosting.yml', 'signed-in', 'npm run test:signed-in'],
-        ['deploy-hosting.yml', 'safari', 'npm run test:webkit'],
-        ['deploy-hosting.yml', 'safari', 'npm run test:signed-in'],
         ['deploy-functions.yml', 'check', 'npm run test:functions'],
         ['deploy-functions.yml', 'check', 'npm test'],
         ['deploy-rules.yml', 'check', 'npm run check'],
@@ -3133,27 +3041,23 @@ describe('a lane uploads the folder its own Playwright config writes', () => {
 
     let uploads = 0;
     for (const wf of readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f))) {
-        const src = readFileSync(join(WF_DIR, wf), 'utf8');
-        const body = src.slice(src.search(/^jobs:/m));
-        const starts = [...body.matchAll(/^ {2}([A-Za-z_][\w-]*):[ \t]*$/gm)];
-        starts.forEach((s, i) => {
-            const job = body.slice(s.index, starts[i + 1]?.index ?? body.length);
+        for (const [jobName, job] of deployWorkflow(wf).jobs) {
             // `-` too: `test:signed-in` read as `test:signed`, a script that does not exist (11 Nov 2026).
             const configs = [...new Set([...job.matchAll(/npm run (test:[\w:-]+)/g)].map(m => configOf(m[1])).filter(c => c !== null))];
             const steps = job.split(/\n(?= {6}- )/).filter(st => /uses: actions\/upload-artifact@/.test(st)
                 && /(playwright-report|test-results)\//.test(st));
             for (const step of steps) {
                 uploads++;
-                test(`${wf} → ${s[1]}: its upload holds what ${configs.join(', ') || 'its config'} writes`, () => {
-                    assert.ok(configs.length, `${wf} → ${s[1]} uploads Playwright output but runs no Playwright lane`);
+                test(`${wf} → ${jobName}: its upload holds what ${configs.join(', ') || 'its config'} writes`, () => {
+                    assert.ok(configs.length, `${wf} → ${jobName} uploads Playwright output but runs no Playwright lane`);
                     if (/test-results\//.test(step)) return;
                     const silent = configs.filter(c => !writesHtml(c));
                     assert.deepEqual(silent, [],
-                        `${wf} → ${s[1]} uploads only playwright-report/, which ${silent.join(', ')} never writes — `
+                        `${wf} → ${jobName} uploads only playwright-report/, which ${silent.join(', ')} never writes — `
                         + 'a failure would leave no artefact. Upload test-results/, where retain-on-failure keeps the traces.');
                 });
             }
-        });
+        }
     }
 
     test('the uploads were found', () => {
@@ -3191,11 +3095,7 @@ describe('the live-site alert does not send its reader away from an outage', () 
 describe('a deploy job leaves no git token on disk', () => {
     for (const wf of ['deploy-hosting.yml', 'deploy-functions.yml', 'deploy-rules.yml', 'deploy-mirror.yml']) {
         test(`${wf}: the deploy job's checkout keeps no credentials`, () => {
-            const src = readFileSync(join(WF_DIR, wf), 'utf8');
-            const from = src.search(/^ {2}deploy:[ \t]*$/m);
-            assert.ok(from > -1, `${wf} has no deploy job`);
-            const rest = src.slice(from + 1);
-            const job = rest.slice(0, rest.search(/^ {2}[A-Za-z_][\w-]*:[ \t]*$/m));
+            const job = jobBlock(wf, 'deploy').block;
             const at = job.indexOf('uses: actions/checkout@');
             assert.ok(at > -1, `${wf}: the deploy job has no checkout`);
             const tail = job.slice(at + 1);
@@ -3272,10 +3172,7 @@ describe('no install script runs beside a token it could use', () => {
 
     for (const f of files) {
         const src = read(f);
-        const body = src.slice(src.search(/^jobs:/m));
-        const heads = [...body.matchAll(/^ {2}([A-Za-z_][\w-]*):[ \t]*$/gm)];
-        /** @type {[string, string][]} */
-        const jobs = heads.map((h, i) => [h[1], body.slice(h.index, heads[i + 1]?.index ?? body.length)]);
+        const jobs = [...deployWorkflow(f).jobs];
         const top = topPermissions(src.slice(0, src.search(/^jobs:/m)));
 
         test(`${f}: a job that runs install scripts keeps no git token on disk`, () => {
@@ -3305,7 +3202,6 @@ describe('no install script runs beside a token it could use', () => {
         });
     }
 });
-
 
 // ── THE MIRROR'S PRECACHE CHECK PASSES ON THIS TREE (Link Designer rename, 27 Nov 2026) ─────────────
 // deploy-mirror.yml refuses to publish a site missing any file the service worker precaches, reading
@@ -3372,8 +3268,10 @@ describe('every Playwright cache key a workflow restores is warmed on main', () 
     for (const file of readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f) && f !== 'warm-browser-cache.yml')) {
         const src = readFileSync(join(WF_DIR, file), 'utf8');
         const restores = src.split(/\n(?= {6}- )/).filter(step => /uses: actions\/cache@/.test(step) && /ms-playwright/.test(step));
-        if (!restores.length) continue;
+        const named = (src.match(/^\s+path:.*ms-playwright/gm) ?? []).length;
+        if (!named) continue;
         test(`${file}: each browser cache key is warmed, and its job installs that key's browsers`, () => {
+            assert.equal(restores.length, named, 'a step that names the browser folder was not read');
             let from = 0;   // jobs share a key and so an identical step: each is read from where the last one ended
             for (const step of restores) {
                 const key = KEY.exec(step)?.[1];

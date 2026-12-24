@@ -7,8 +7,7 @@
  * WHY THIS EXISTS (test audit, 7 Nov 2026). `admin-range-booking.js`'s factory is tested directly,
  * and that is where the coverage exemption for these two wrappers pointed. But the factory writes
  * whatever type it is HANDED, and nothing checked what each card hands it: the Absence card writing
- * annual leave, or either card losing its range limit, left every lane green. The exemption also
- * said the Absence card was driven by the browser suite; no spec touches its dates or its save.
+ * annual leave, or either card losing its range limit, left every lane green.
  *
  * So the factory is replaced here by a recorder, and each card's own configuration is what is under
  * test — the type it writes, the limit it sets, and (for leave) the allowance check it runs before a
@@ -61,13 +60,13 @@ function sickCfg(/** @type {any} */ allowance = undefined) {
 }
 
 /** Wire the leave card. */
-function alCfg() {
+function alCfg(/** @type {any} */ allowance = undefined) {
     _cfgs.length = 0;
     initALSection(/** @type {any} */ ({
         alMember: select('F. Fixture'), syncMemberDisplay: noop, populateMemberDropdown: noop, lastMember: null,
         updateALBanner: noop, updateALBookedBox: noop, updateSickBookedBox: noop, refreshLeaveViews: noop, setALPickerYear: noop,
         getCurrentUser: () => 'A. Admin', showALConfirm: noop, hideALConfirm: noop,
-        showInChangeAShift: noop, showSuccess: noop,
+        showInChangeAShift: noop, showSuccess: noop, allowance,
     }));
     return _cfgs[0];
 }
@@ -141,6 +140,14 @@ describe('the Absence card', () => {
             const cfg = sickCfg(allowance);
             assert.match(ask(cfg).detail, /^Boxing Day recorded as absent/);
             assert.equal(cfg.allowance, allowance, 'the factory waits on the page\'s own account of a read still out');
+        });
+
+        // A figure held from an earlier read is the CLERKS', as last checked; with none held it is the app's own.
+        test('STALE FIGURES are named as last checked, and never as the app\'s own', () => {
+            nextYear(/** @type {number} */ (entitlementFor(person, 2027, [worked])) - 3);
+            const says = (/** @type {boolean} */ held) => ask(sickCfg({ state: () => 'stale', whenReady: async () => {}, held: () => held })).detail;
+            assert.match(says(true), /By the allowance when last checked: 30 days used of 32 allowed in 2027/);
+            assert.match(says(false), /By the app’s own figure: 30 days used of 32 allowed in 2027/);
         });
 
         // The bar raised on figures the page had not got is asked again when they arrive (admin-confirm-bar.js →
@@ -232,8 +239,16 @@ describe('the leave card', () => {
 
         test('CONTROL: two working days against one left stops at the bar', () => {
             oneDayLeft();
-            assert.ok(overageOf(alCfg(), { member: 'F. Fixture', dates: [WORK2, WORK], memberObj: fixedCea }),
+            assert.equal(overageOf(alCfg(), { member: 'F. Fixture', dates: [WORK2, WORK], memberObj: fixedCea })?.over, 1,
                 'two days against one left must not save silently');
+        });
+
+        test('on figures the page could not refresh, the bar names the last known ones; on none, the app\'s own', () => {
+            oneDayLeft();
+            const says = (/** @type {boolean} */ held) => overageOf(alCfg({ state: () => 'stale', whenReady: async () => {}, held: () => held }),
+                { member: 'F. Fixture', dates: [WORK], memberObj: fixedCea }).detail;
+            assert.equal(says(true), 'By the allowance when last checked: 32 days used of 32 allowed in 2026. The sheet may have changed since.');
+            assert.equal(says(false), 'By the app’s own figure: 32 days used of 32 allowed in 2026. The sheet’s figure may be different.');
         });
     });
 

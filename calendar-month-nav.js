@@ -9,6 +9,7 @@
 
 import { CONFIG, MONTH_NAMES } from './roster-data.js';
 import { getDisplayMonth, getDisplayYear } from './calendar-state.js';
+import { formatISO, sundayOf } from './date-format.js';
 
 /**
  * Whether a month is the first or the last the app reaches.
@@ -24,19 +25,17 @@ export function monthAtBoundary(year, month, bounds = CONFIG) {
 }
 
 /**
- * The date the 📝 Admin button opens on, `YYYY-MM-DD`: today while today's month is shown, else the first of the
- * month shown, so the reader need not find that week again.
+ * The date the 📝 Admin button opens on, `YYYY-MM-DD`, so the reader need not find again the week they were looking at:
+ * today while it is on screen, else the first of the month shown, or in Team View the Sunday of its week.
  * @param {number} year @param {number} month the month shown, 0-indexed
  * @param {Date} today
+ * @param {Date|null} [weekStart] the Sunday of the week Team View is showing
  * @returns {string}
  */
-export function adminDateFor(year, month, today) {
-    const isCurrentMonth = month === today.getMonth() && year === today.getFullYear();
-    const targetDate = isCurrentMonth ? today : new Date(year, month, 1);
-    const yyyy = String(targetDate.getFullYear()).padStart(4, '0');
-    const mm   = String(targetDate.getMonth() + 1).padStart(2, '0');
-    const dd   = String(targetDate.getDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
+export function adminDateFor(year, month, today, weekStart = null) {
+    const onScreen = weekStart ? sundayOf(formatISO(today)) === formatISO(weekStart)
+        : month === today.getMonth() && year === today.getFullYear();
+    return formatISO(onScreen ? today : weekStart ?? new Date(year, month, 1));
 }
 
 // Called from renderCalendar AND from the swipe commit: a swipe onto a cached month does not re-run renderCalendar,

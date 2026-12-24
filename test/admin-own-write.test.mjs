@@ -147,7 +147,8 @@ beforeEach(() => {
         createElement: () => container(),
     };
     initOwnWrite({
-        build: (/** @type {any} */ c) => { for (const d of WEEK) c.appendChild(drawRow(d, cache.get(d) ?? null)); },
+        // Draws the week it is ASKED for, as the real one does: any other date's week holds none of these days.
+        build: (/** @type {any} */ c, /** @type {string} */ week) => { if (week === screen.week) for (const d of WEEK) c.appendChild(drawRow(d, cache.get(d) ?? null)); },
         redraw: () => { redraws++; },
         recount: () => { recounts++; },
         holdsWork: () => grid.rows.some((/** @type {any} */ r) => isStagedRow(r)),

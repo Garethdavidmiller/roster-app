@@ -30,10 +30,8 @@
  * Every fake RECORDS. "Refused with 403" and "spent the API key and then returned 403" are the same
  * status line, and only the recording tells them apart.
  *
- * ORGANISED BY WHAT A WRONG ANSWER COSTS, not one block per function.
- *
- * The LAST block is wiring rather than a handler of this file's (test audit, 7 Nov 2026): the one
- * line here that decides whether the Overtime retention purge deletes, run through the real export.
+ * ORGANISED BY WHAT A WRONG ANSWER COSTS, not one block per function. One block is wiring rather than
+ * this handler's: the origins every browser-called endpoint of index.js grants (CORS).
  */
 
 import { test, describe, before, after } from 'node:test';
@@ -156,8 +154,8 @@ stub(require.resolve('./roster-grid-read', { paths: [fnDir] }), {
     buildCellTable: (geometry, memberNames) => (GEO.real
         ? REAL_GRID_READ.buildCellTable(geometry, memberNames)
         : GEO.usable
-            ? { usable: true, rows: [GEO.row || GEO_ROW], unmatched: [], reason: '' }
-            : { usable: false, rows: [], unmatched: ['forced'], reason: 'forced off for the legacy-path cases' }),
+            ? { usable: true, rows: [GEO.row || GEO_ROW], unmatched: [], offSheet: [], reason: '' }
+            : { usable: false, rows: [], unmatched: ['forced'], offSheet: [], reason: 'forced off for the legacy-path cases' }),
 });
 
 // ── AN EARLY WAIT THAT GAVE UP (import-server-2) ────────────────────────────────────────────────
@@ -180,8 +178,7 @@ const index = require('./functions/index.js');
 
 /**
  * No Firestore at all. `parseRosterPDF` reads and writes none — the admin approves, then the browser
- * writes — so any collection it reached for would be a change worth failing on. (The retention purge
- * block at the end stands up a database of its own.)
+ * writes — so any collection it reached for would be a change worth failing on.
  */
 function makeDb() {
     return {
@@ -326,8 +323,8 @@ describe('parseRosterPDF: only an admin may spend the AI key', () => {
 
         assert.equal(out.code, 403);
         assert.deepEqual(modelCalls(), [], 'no API key was spent on the way to the refusal');
-        assert.deepEqual(ops.filter((o) => o.op !== 'verifyIdToken'), [],
-            'and nothing else happened either');
+        assert.deepEqual(ops.map((o) => [o.op, o.bearer]), [['verifyIdToken', 'tok']],
+            'the refusal followed one check of the token that was sent');
     });
 
     test('a manager claim is not enough — only admin', async () => {
@@ -380,9 +377,12 @@ describe('parseRosterPDF: only an admin may spend the AI key', () => {
     test('a refusal never reveals what the upload was', async () => {
         // A 403 that echoed the roster type or the week back would turn a refused call into a
         // probe of what the endpoint accepts. It says one thing and stops.
+        // (The WORDS are asked too: an `error` that named the week would pass a check of the keys alone.)
         build({ token: { name: 'L. Spexample' } });
         const out = await call(index.parseRosterPDF, rosterRequest());
         assert.deepEqual(Object.keys(out.body), ['error']);
+        assert.ok(out.body.error.length > 0);
+        assert.doesNotMatch(out.body.error, /\bcea\b|2026|roster/i);
     });
 });
 
@@ -677,35 +677,15 @@ describe('parseRosterPDF — a correctly read week comes back on its own days', 
 // matching both to the one name returned the placeholder first, and the response carried six "no
 // cell was read" questions for a member whose week was on the page. The name comes from the
 // generated roster, so the case tracks the roster rather than going stale with one person.
-describe('parseRosterPDF — an empty duplicate row never stands in front of the real one', () => {
-    const DISPATCHER = require('./functions/roster-members.json').dispatcher[0];
-    test('the member\'s real week arrives, once', async () => {
-        const empty = { memberName: DISPATCHER, ...Object.fromEntries(DAY_HEADERS.map(h => [h, 'BLANK'])) };
-        const real  = { memberName: DISPATCHER, Sun: 'BLANK', Mon: '06:00-14:00', Tue: '06:00-14:00', Wed: 'RD',
-            Thu: 'RD', Fri: '14:00-22:00', Sat: '14:00-22:00' };
-        const warn = console.warn; console.warn = () => {};
-        let out;
-        try {
-            build({ aiReply: JSON.stringify({ columnHeaders: DAY_HEADERS, parsed: [empty, real] }) });
-            const req = rosterRequest();
-            req.headers['x-roster-type'] = 'dispatcher';
-            out = await call(index.parseRosterPDF, req);
-        } finally { console.warn = warn; }
-        assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
-        const rows = out.body.parsed.filter((/** @type {any} */ e) => e.memberName === DISPATCHER);
-        assert.equal(rows.length, 1, 'one member, one row');
-        assert.deepEqual(out.body.dates.slice(1).map((/** @type {string} */ d) => rows[0].shifts[d]),
-            ['06:00-14:00', '06:00-14:00', 'RD', 'RD', '14:00-22:00', '14:00-22:00']);
-    });
-});
-
-// ── …AND THE REVIEW IS TOLD (import-dup, whole-app fix, Nov 2026) ───────────────────────────────
 //
-// Which row stands is settled above. The other row's only trace was a log line, so the admin had
-// no reason to check that person against the PDF. `duplicateMembers` names each member the model
+// …AND THE REVIEW IS TOLD (import-dup, whole-app fix, Nov 2026). The other row's only trace was a log line, so the
+// admin had no reason to check that person against the PDF. `duplicateMembers` names each member the model
 // listed more than once, judged against the same roster list as `missingMembers`.
-describe('parseRosterPDF — a member the model listed twice is named in the response', () => {
+describe('parseRosterPDF — a member the model listed twice: the real row stands, and the review is told', () => {
     const DISPATCHER = require('./functions/roster-members.json').dispatcher[0];
+    const EMPTY = { memberName: DISPATCHER, ...Object.fromEntries(DAY_HEADERS.map(h => [h, 'BLANK'])) };
+    const REAL  = { memberName: DISPATCHER, Sun: 'BLANK', Mon: '06:00-14:00', Tue: '06:00-14:00', Wed: 'RD',
+        Thu: 'RD', Fri: '14:00-22:00', Sat: '14:00-22:00' };
     /** One reply through the real handler, with its log silenced. */
     const parse = async (/** @type {any[]} */ rows, rosterType = 'cea') => {
         const warn = console.warn; console.warn = () => {};
@@ -717,15 +697,18 @@ describe('parseRosterPDF — a member the model listed twice is named in the res
         } finally { console.warn = warn; }
     };
 
-    test('the empty placeholder row and the real one: the member is named, once', async () => {
-        const empty = { memberName: DISPATCHER, ...Object.fromEntries(DAY_HEADERS.map(h => [h, 'BLANK'])) };
-        const real  = { memberName: DISPATCHER, Sun: 'BLANK', Mon: '06:00-14:00', Tue: '06:00-14:00', Wed: 'RD',
-            Thu: 'RD', Fri: '14:00-22:00', Sat: '14:00-22:00' };
-        const out = await parse([empty, real, empty], 'dispatcher');
-        assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
-        assert.deepEqual(out.body.duplicateMembers, [DISPATCHER]);
-        assert.ok(!out.body.missingMembers.includes(DISPATCHER), 'listed twice is not missing');
-    });
+    for (const [label, sent] of /** @type {Array<[string, any[]]>} */ ([['the empty row first', [EMPTY, REAL]], ['an empty row either side', [EMPTY, REAL, EMPTY]]])) {
+        test(`${label}: the member's real week arrives, once, and the member is named, once`, async () => {
+            const out = await parse(sent, 'dispatcher');
+            assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
+            const rows = out.body.parsed.filter((/** @type {any} */ e) => e.memberName === DISPATCHER);
+            assert.equal(rows.length, 1, 'one member, one row');
+            assert.deepEqual(out.body.dates.slice(1).map((/** @type {string} */ d) => rows[0].shifts[d]),
+                ['06:00-14:00', '06:00-14:00', 'RD', 'RD', '14:00-22:00', '14:00-22:00']);
+            assert.deepEqual(out.body.duplicateMembers, [DISPATCHER]);
+            assert.ok(!out.body.missingMembers.includes(DISPATCHER), 'listed twice is not missing');
+        });
+    }
 
     test('control: a read that lists every member once names nobody', async () => {
         const out = await parse([PARSED_ROW]);
@@ -933,8 +916,8 @@ describe('parseRosterPDF — where the grid places everyone, the cells are read 
 // asks whether the two AGREE, and once they did not: every sheet the grid placed was rejected with every
 // test green. So here nothing between the HTTP boundary and the model is stubbed.
 //
-// THE PDF CARRIES THE WHOLE CEA ROSTER: `buildCellTable` is all or nothing, so a member left off sends the
-// read to the AI — which is how the second half reaches that path with a real grid to be judged by.
+// THE PDF CARRIES THE WHOLE CEA ROSTER. `buildCellTable` is all or nothing: a member PRINTED but not placed (a wrong
+// initial here) sends the read to the AI, which is how the second half reaches that path with a real grid to be judged by.
 describe('end to end: a real PDF through the real extractor and the real handler', () => {
     const CEA = require('./functions/roster-members.json').cea;
     const FIRST = ['', 'RD', '06:20-14:20', '06:20-14:20', 'RD', '07:00-16:00', '07:00-15:00'];   // an EMPTY Sunday
@@ -969,17 +952,29 @@ describe('end to end: a real PDF through the real extractor and the real handler
         assert.deepEqual(out.body.geometryRefused, [], 'the grid refused a row it had itself placed');
     });
 
+    // SOMEBODY NOT ON THIS WEEK'S SHEET (owner, 24 Dec 2026): one colleague not printed on the CEA sheet sent everybody to
+    // the AI, which asked about rest days the sheet prints. There is no row to have missed, so the rest are read here.
+    test('a member off the sheet is named as missing, and everybody else is still read from the cells, with no AI', async () => {
+        const out = await upload(sheet(CEA.slice(0, -1)));
+        assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
+        assert.deepEqual(AI.calls, []);
+        assert.deepEqual(out.body.missingMembers, [CEA.at(-1)]);
+        assert.deepEqual(DATES.map(d => out.body.parsed.find((/** @type {any} */ e) => e.memberName === CEA[1]).shifts[d]), OTHERS);
+        assert.equal(out.body.geometry.status, 'complete');
+    });
+
     // THE WITNESS'S PLACE IN THE HANDLER, on the AI path. `applyGeometryWitness` is proved in its own suite and the
-    // review's use of `geometryRefused` in the client's; these prove the lines joining them. The last member is off the
-    // sheet, so the AI reads it, and reads a SHIFT in the first member's empty Sunday — a row a day out.
+    // review's use of `geometryRefused` in the client's; these prove the lines joining them. The last member's row prints
+    // a wrong initial, so the AI reads the sheet, and reads a SHIFT in the first member's empty Sunday — a row a day out.
     const printed = CEA.slice(0, -1);
+    const unplaced = ['Q. ' + CEA.at(-1).replace(/^\S+\s+/, ''), ...OTHERS];
     const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const said = (/** @type {string} */ memberName, /** @type {string[]} */ cells) => ({ memberName, ...Object.fromEntries(cells.map((c, i) => [DAYS[i], c || 'BLANK'])) });
-    const aiReply = (/** @type {string} */ firstSunday, extra = []) => JSON.stringify({ columnHeaders: DAYS,
-        parsed: [said(CEA[0], [firstSunday, ...FIRST.slice(1)]), ...printed.slice(1).map((/** @type {string} */ n) => said(n, OTHERS)), ...extra] });
+    const aiReply = (/** @type {string} */ firstSunday, extra = [], /** @type {string[]} */ second = OTHERS) => JSON.stringify({ columnHeaders: DAYS,
+        parsed: [said(CEA[0], [firstSunday, ...FIRST.slice(1)]), ...printed.slice(1).map((/** @type {string} */ n) => said(n, n === CEA[1] ? second : OTHERS)), ...extra] });
 
-    test('a member off the sheet sends it to the AI, and is named as missing', async () => {
-        const out = await upload(sheet(printed), { aiThrows: null, aiReply: aiReply('') });
+    test('a member printed but not placed sends it to the AI, and is named as missing', async () => {
+        const out = await upload([...sheet(printed), unplaced], { aiThrows: null, aiReply: aiReply('') });
         assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
         assert.equal(modelCalls().length, 1);
         assert.ok(modelCalls()[0].blocks.some((/** @type {any} */ b) => b.type === 'document'), 'the AI was not given the PDF');
@@ -987,15 +982,20 @@ describe('end to end: a real PDF through the real extractor and the real handler
         assert.deepEqual(out.body.geometryRefused, [], 'nothing refused on a week read as printed');
     });
 
+    test('a printed rest day the AI calls empty is read from the PDF, not asked about', async () => {
+        const out = await upload([...sheet(printed), unplaced], { aiThrows: null, aiReply: aiReply('', [], [OTHERS[0], 'RD', '', ...OTHERS.slice(3)]) });
+        assert.deepEqual(DATES.map(d => out.body.parsed.find((/** @type {any} */ e) => e.memberName === CEA[1]).shifts[d]), OTHERS);
+    });
+
     test('a shift the AI reads where the sheet prints an empty cell is refused, and the response names the member', async () => {
-        const out = await upload(sheet(printed), { aiThrows: null, aiReply: aiReply('06:20-14:20') });
+        const out = await upload([...sheet(printed), unplaced], { aiThrows: null, aiReply: aiReply('06:20-14:20') });
         assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
         assert.deepEqual(out.body.geometryRefused, [CEA[0]]);
     });
 
     test('a refused row under a name that is on no roster is not named back to the browser', async () => {
         const GHOST = 'Z. Ghostexample';   // drawn, like the first member, with an empty Sunday
-        const rows = sheet(printed); rows.splice(1, 0, [GHOST, ...FIRST]);
+        const rows = [...sheet(printed), unplaced]; rows.splice(1, 0, [GHOST, ...FIRST]);
         const out = await upload(rows, { aiThrows: null, aiReply: aiReply('06:20-14:20', [said(GHOST, ['06:20-14:20', ...FIRST.slice(1)])]) });
         assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
         assert.deepEqual(out.body.geometryRefused, [CEA[0]]);
@@ -1116,11 +1116,10 @@ describe('parseRosterPDF refuses a request it cannot place on the right days, be
     // Each refusal had no test: deleting any one of these checks left every suite green. The week-ending check is one of the
     // defences against a week written onto the wrong days (.claude/rules/roster-import.md). Each request below differs from
     // the accepted one (`rosterRequest`, the positive control above) in ONE thing.
-    const variant = (/** @type {Record<string, string>} */ headers, body = FAKE_PDF_BASE64) => withHelpers({
-        method: 'POST',
-        headers: { origin: 'https://myb-roster.web.app', authorization: 'Bearer tok', 'x-week-ending': WEEK_ENDING, 'x-roster-type': 'cea', ...headers },
-        rawBody: Buffer.from(body, 'utf8'),
-    });
+    const variant = (/** @type {Record<string, string>} */ headers, body = FAKE_PDF_BASE64) => {
+        const req = rosterRequest();
+        return Object.assign(req, { headers: { ...req.headers, ...headers }, rawBody: Buffer.from(body, 'utf8') });
+    };
     for (const [what, req, status, error] of [
         ['a week ending on a Friday', () => variant({ 'x-week-ending': '2026-09-04' }), 400, /Saturday/],
         ['an impossible date', () => variant({ 'x-week-ending': '2026-02-29' }), 400, /valid calendar date/],
@@ -1143,11 +1142,7 @@ describe('parseRosterPDF refuses a body it cannot read and an answer it cannot p
     // column mapping — went on to spend the model call or to place a week by headers nobody could read.
     // So each case asserts the refusal's OWN message as well as its status. Each request differs from
     // the accepted one (`rosterRequest`) in ONE thing.
-    const withBody = (/** @type {string|Buffer} */ body) => withHelpers({
-        method: 'POST',
-        headers: { origin: 'https://myb-roster.web.app', authorization: 'Bearer tok', 'x-week-ending': WEEK_ENDING, 'x-roster-type': 'cea' },
-        rawBody: Buffer.isBuffer(body) ? body : Buffer.from(body, 'utf8'),
-    });
+    const withBody = (/** @type {string} */ body) => Object.assign(rosterRequest(), { rawBody: Buffer.from(body, 'utf8') });
 
     for (const [what, body, error] of /** @type {Array<[string, string, RegExp]>} */ ([
         ['an empty body', '', /^Request body is empty$/],

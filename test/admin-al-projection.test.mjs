@@ -186,7 +186,15 @@ describe('projectAlOverage — the warning the manager did not get', () => {
             member: fixedCea, overrides: existing, dates: [MON, SAT], swapAnswers: new Map([[SAT, true]]),
         });
         assert.ok(overage, 'two consuming days against one remaining must raise the confirmation');
-        assert.match(overage.headline, /F\. Fixture will be \d+ days? over their 2026 annual leave allowance/);
+        assert.equal(overage.headline, 'F. Fixture will be 1 day over their 2026 annual leave allowance', '31 + 2 against 32');
+    });
+
+    // THE MEMBER'S OWN DAY, NOT A COLLEAGUE'S ON THE SAME DATE (24 Dec 2026): what the leave replaces is read from every
+    // override the page holds. Read without the name, a colleague's Rest Day Working made this member's leave free.
+    test('a colleague\'s record on the same date changes nothing: the second day over is still over', () => {
+        const colleague = { id: 'other', memberName: 'C. Colleague', date: MON, type: 'rdw', value: '08:00-16:00' };
+        const TUE = '2026-06-16';
+        assert.equal(overageOfBooking({ member: fixedCea, overrides: [...existing, colleague], dates: [MON, TUE] })?.over, 1);
     });
 
     test('and WITHOUT the answer the projection is one day, so the same booking does not warn', () => {
@@ -259,6 +267,22 @@ describe('projectAlOverage — the warning the manager did not get', () => {
         assert.equal(stale?.detail, `By the allowance when last checked: ${usedDates.length + 1} days used of ${usedDates.length + 1} allowed in 2026. The sheet may have changed since.`);
     });
 
+    // A booking over New Year can leave the FIRST year unchecked and the second over outright: the warning that says what
+    // is known goes first. Returned at the first year, "couldn’t be checked" hid a real overage (24 Dec 2026).
+    test('the clerks’ figures unchecked: a later year over outright is said before an earlier one that only could not be checked', () => {
+        const LATE = '2026-12-31', EARLY = '2027-01-04';   // a Thursday and a Monday, both worked on the Mon–Fri line
+        /** @type {any[]} */ const full2027 = [];
+        for (let d = new Date('2027-03-01T00:00:00'); full2027.length < 32; d.setDate(d.getDate() + 1)) {
+            if (d.getDay() !== 0 && d.getDay() !== 6) full2027.push({ id: 'f' + full2027.length, memberName: 'F. Fixture', type: 'annual_leave', date: formatISO(d), value: 'AL' });
+        }
+        const over = overageOfBooking({ member: fixedCea, overrides: full2027, dates: [LATE, EARLY], figuresUnchecked: true });
+        assert.equal(over?.headline, 'F. Fixture will be 1 day over their 2027 annual leave allowance');
+        assert.equal(over?.over, 1);
+        // CONTROL: with room in 2027 too, the first year taken from is the one warned about.
+        const unsure = overageOfBooking({ member: fixedCea, overrides: full2027.slice(5), dates: [LATE, EARLY], figuresUnchecked: true });
+        assert.equal(unsure?.headline, 'F. Fixture’s 2026 allowance couldn’t be checked against the clerks’ leave sheet');
+    });
+
     test('the clerks’ figures unchecked, but no allowance in question: never a bar', () => {
         // Nothing charged (a shift change), and re-saving a day already booked: neither raises the year's count.
         assert.equal(projectAlOverage({ member: fixedCea, memberName: 'F. Fixture', overrides: existing, consuming: [],
@@ -316,11 +340,11 @@ describe('projectAlOverage — the warning the manager did not get', () => {
     // A member already over their allowance, whose leave is booked again (the range card over days already
     // on record): the save charges nothing, so nothing is said. It once read "will be 1 day over".
     test('a member already over is not warned by re-booking days already booked, and is by a new one', () => {
-        // Weekdays from 13 April added until the year is one over (the fixture's Easter bank holidays cost nothing).
+        // Weekdays from 14 April, the first the fixture has not used, added until the year is one over.
         const allowance = /** @type {number} */ (entitlementFor(fixedCea, 2026, existing));
         /** @type {any[]} */ const extra = [];
         const counted = () => countedAlDates({ overrides: [...existing, ...extra], member: fixedCea, year: 2026 }).size;
-        for (let d = new Date('2026-04-13T00:00:00'); counted() <= allowance; d.setDate(d.getDate() + 1)) {
+        for (let d = new Date('2026-04-14T00:00:00'); counted() <= allowance; d.setDate(d.getDate() + 1)) {
             if (d.getDay() !== 0 && d.getDay() !== 6) extra.push({ id: 'e' + extra.length, memberName: 'F. Fixture', type: 'annual_leave', date: formatISO(d), value: 'AL' });
         }
         const over = [...existing, ...extra];
@@ -436,7 +460,7 @@ describe('the day in lieu reaches the over-entitlement warning (v25.37)', () => 
     });
 
     test('without the worked Boxing Day, one more day is over', () => {
-        assert.ok(overageOfBooking({ member: cea, overrides: recorded, dates: [used[32]] }));
+        assert.equal(overageOfBooking({ member: cea, overrides: recorded, dates: [used[32]] })?.over, 1);
     });
 
     test('with it, the same day is inside the allowance', () => {
@@ -445,7 +469,7 @@ describe('the day in lieu reaches the over-entitlement warning (v25.37)', () => 
 
     test('…and the year of the Boxing Day itself gains nothing: one more 2026 day at the limit is over', () => {
         const in2026 = workdays(2026, 33);
-        assert.ok(overageOfBooking({ member: cea, overrides: [...asLeave(in2026.slice(0, 32)), worked], dates: [in2026[32]] }),
+        assert.equal(overageOfBooking({ member: cea, overrides: [...asLeave(in2026.slice(0, 32)), worked], dates: [in2026[32]] })?.over, 1,
             'the day in lieu is 2027\'s, so 2026 is still at 32');
     });
 
@@ -639,8 +663,6 @@ describe('projectAbsenceRange — an absence over work that earned a day in lieu
     });
 });
 
-// The JSDoc called `ovByDate` optional and defaulted it to null; `isWorkingDate` then dereferenced
-// it and threw on the first ordinary working day (whole-app check, 10 Nov 2026).
 // ── WHAT AN ABSENCE RANGE LEAVES AS IT IS, FOR THE CARD TO NAME (review, Nov 2026) ────────────────
 // A rest day holding Rest Day Working or leave that cost nothing is not written (al-swapped-days.js →
 // absenceHiddenDates): an absence there never shows, and would hide what does. The projection hands
@@ -671,6 +693,8 @@ describe('projectAbsenceRange — the days it leaves as they are', () => {
     });
 });
 
+// The JSDoc called `ovByDate` optional and defaulted it to null; `isWorkingDate` then dereferenced
+// it and threw on the first ordinary working day (whole-app check, 10 Nov 2026).
 describe('projectAlBooking — an omitted override map means "nothing in play"', () => {
     test('it does not throw, and answers exactly as an empty map does', () => {
         const omitted = projectAlBooking({ member: fixedCea, dates: [MON, SAT, SUN] });

@@ -82,7 +82,11 @@ function build(subs, statusFor = () => undefined, lookupFails = () => false) {
         data: () => ({ endpoint: s.endpoint, keys: { p256dh: 'p', auth: 'a' }, owner: s.owner }),
         ref: { delete: async () => { deleted.push(s.id); } },
     });
-    const collection = () => ({
+    const collection = (name) => {
+        // THE COLLECTION IS PART OF THE QUERY TOO: a fake that answered for any name let a misspelt one pass
+        // every test here, and in production it reads nothing and reaches nobody.
+        if (name !== 'pushSubscriptions') throw new Error(`fake collection(): only pushSubscriptions exists, got ${JSON.stringify(name)}`);
+        return {
         get: async () => ({ docs: subs.map(docFor), size: subs.length, empty: subs.length === 0 }),
         where: (field, op, value) => {
             // THE OPERATOR IS PART OF THE QUERY (test audit, 7 Nov 2026). This fake took `_op` and
@@ -100,7 +104,8 @@ function build(subs, statusFor = () => undefined, lookupFails = () => false) {
                 },
             };
         },
-    });
+        };
+    };
     require.cache[firePath] = { id: firePath, filename: firePath, loaded: true,
         exports: { getFirestore: () => ({ collection }) } };
     require.cache[webpushPath] = { id: webpushPath, filename: webpushPath, loaded: true, exports: {

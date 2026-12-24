@@ -64,8 +64,8 @@ export function classifyShift(shift) {
 /** Rows of [sun, mon, tue, wed, thu, fri, sat] → `{ "1": { sun, … }, … }`. @param {string[][]} rows */
 function grid(rows) {
     /** @type {Record<string, Record<string, string>>} */ const p = {};
-    rows.forEach((r, i) => { p[String(i + 1)] = Object.fromEntries(DAYS.map((d, j) => [d, r[j]])); });
-    return p;
+    rows.forEach((r, i) => { p[String(i + 1)] = Object.freeze(Object.fromEntries(DAYS.map((d, j) => [d, r[j]]))); });
+    return Object.freeze(p);
 }
 
 /** @type {ReadonlyArray<Readonly<Proposal>>} */

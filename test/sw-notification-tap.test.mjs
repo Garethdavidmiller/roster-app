@@ -13,6 +13,7 @@
 //   3. A page that never answers (a release from before the question existed) is navigated after the
 //      wait — the tap must still land.
 //   4. No open window → a new one, at the re-based url; a payload naming another origin is re-based.
+//   5. A window that cannot be brought forward or navigated → a new one: the tap is never dead.
 // Part of test:hygiene (no mocks, nothing installed).
 
 import { test, describe } from 'node:test';
@@ -42,22 +43,24 @@ const SUB_PATH = 'https://garethdavidmiller.github.io/roster-app/';
 
 /**
  * Boot the worker and tap one notification.
- * @param {{ windows: Array<{ answer?: 'busy'|'idle'|'silent' }>, url: string, scope?: string }} o
+ * `at` is a window's own address (default: this app's Admin); `focus` and `navigate` make that step fail, as a phone's does.
+ * @param {{ windows: Array<{ answer?: 'busy'|'idle'|'silent', at?: string, focus?: 'null'|'reject', navigate?: 'reject' }>, url: string, scope?: string }} o
  */
 async function tap(o) {
     const scope = o.scope ?? SCOPE;
     /** @type {Record<string, Function>} */
     const listeners = {};
     const opened = /** @type {string[]} */ ([]);
+    let closed = 0;
     /** The worker's wait for the page's answer, once armed. @type {{ fn: Function, ms: number }|null} */
     let busyWait = null;
     let nextTimerIsTheWait = false;   // the worker arms it in the same turn as its question (askIfBusy)
     const wins = o.windows.map(w => {
         const rec = { navigated: /** @type {string[]} */ ([]), messages: /** @type {any[]} */ ([]) };
         const client = {
-            url: `${scope}admin.html`,
-            focus: async () => client,
-            navigate: async (/** @type {string} */ u) => { rec.navigated.push(u); return client; },
+            url: w.at ?? `${scope}admin.html`,
+            focus: async () => { if (w.focus === 'reject') throw new TypeError('a stale handle'); return w.focus === 'null' ? null : client; },
+            navigate: async (/** @type {string} */ u) => { if (w.navigate) throw new TypeError('cannot navigate'); rec.navigated.push(u); return client; },
             postMessage(/** @type {any} */ msg, /** @type {any[]} */ ports) {
                 rec.messages.push(msg);
                 if (msg.type !== 'myb-busy?') return;
@@ -98,7 +101,7 @@ async function tap(o) {
     /** @type {Promise<any>|null} */
     let waited = null;
     listeners.notificationclick({
-        notification: { close() {}, data: { url: o.url } },
+        notification: { close() { closed++; }, data: { url: o.url } },
         waitUntil: (/** @type {Promise<any>} */ p) => { waited = p; },
     });
     if (o.windows.some(w => w.answer === 'silent')) {
@@ -110,6 +113,7 @@ async function tap(o) {
     await waited;
     // A port's message is delivered on a later turn; let any stragglers land before reading.
     await new Promise(r => setTimeout(r, 10));
+    assert.equal(closed, 1, 'the notification tapped is still in the tray');
     return { opened, wins: wins.map(w => w.rec), waitMs: /** @type {{ ms: number }|null} */ (busyWait)?.ms };
 }
 
@@ -219,6 +223,20 @@ describe('a push is shown as the server built it', () => {
                 `${what}: tagged "${shown[0].options.tag}", which would replace a real notice of that kind`);
             assert.equal(shown[0].options.data.url, './', `${what}: its tap opens the app`);
         }
+    });
+});
+
+// The phone's own failures (24 Dec 2026): every window here answered `focus()` and `navigate()` perfectly, so each of
+// these could be deleted with every test green — and the tap then did nothing at all.
+describe('a tap is never dead', () => {
+    for (const [what, win] of /** @type {const} */ ([
+        ['a battery-frozen Android window, whose focus() answers null', { focus: 'null' }],
+        ['a stale iPhone window, whose focus() is refused', { focus: 'reject' }],
+        ['a window that will not navigate', { answer: 'idle', navigate: 'reject' }],
+        ['another site\'s window on the same address, never taken over', { answer: 'idle', at: 'https://garethdavidmiller.github.io/other/' }],
+    ])) test(`${what} → a new window, at the page the notice named`, async () => {
+        const { opened, wins } = await tap({ windows: [win], url: 'https://myb-roster.web.app/#huddle', scope: SUB_PATH });
+        assert.deepEqual([opened, wins[0].navigated], [[`${SUB_PATH}#huddle`], []]);
     });
 });
 

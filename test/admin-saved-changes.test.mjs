@@ -1,67 +1,21 @@
 // @lane unit
 /**
- * admin-saved-changes.test.mjs — THE CONTROLS MUST SURVIVE THEIR OWN SUCCESS, AND THE LIST MUST NOT
- * SAY MORE THAN IT KNOWS.
+ * admin-saved-changes.test.mjs — THE CONTROLS MUST SURVIVE THEIR OWN SUCCESS, AND THE LIST MUST NOT SAY MORE THAN IT
+ * KNOWS.
  * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/admin-saved-changes.test.mjs
  *
- * ── WHY THIS FILE EXISTS ────────────────────────────────────────────────────────────────────────
+ * By what a wrong answer costs:
+ *   1. A CONTROL STUCK AFTER SUCCESS, which nobody can report, as the first delete works. `Delete selected` lives outside
+ *      the table body, so no redraw replaces it: it once worked exactly once a page load. (A row's ✕ is redrawn.)
+ *   2. STUCK AFTER FAILURE, so the fix for the first cannot undo the second.
+ *   3. A RESTORE THAT OVERREACHES: the label and `disabled` are the handler's; whether it SHOWS is the renderer's.
+ *   4. SOMEBODY ELSE'S RECORD. "All staff" is for an admin or manager. Two layers hold it (the button hidden, and the
+ *      handler refusing), so each has its own case: with the first intact the second never fires from a real tap.
+ *   5. CLAIMING COMPLETENESS. `coversAllStaff()` is asked at RENDER time, because the toggle only STARTS a load: one that
+ *      failed or is still running leaves a cache holding ONE member under a list that says everyone.
  *
- * This module had no tests at all, and the defect it shipped was not a calculation — it was a
- * button left in a state nothing puts back. `Delete selected` disabled itself, relabelled itself
- * `Deleting 3…`, and restored both only in the `catch`. So it worked exactly ONCE per page load:
- * every subsequent bulk delete met a dead control, and ticking more rows re-showed it in that dead
- * state.
- *
- * Nothing could have caught it. The single-row Delete beside it has the IDENTICAL shape and is
- * perfectly fine, because `renderTable()` rebuilds `#overrideTableBody` and destroys that node —
- * the bulk button lives outside the table body and survives. A reviewer comparing the two sees two
- * matching handlers. A static scan sees sixteen sites of that shape across the app, fifteen of them
- * safe. The only thing that separates them is what runs afterwards, which is exactly what a test
- * that RUNS THE HANDLER can see and nothing else can.
- *
- * ── ORGANISED BY WHAT A DEAD CONTROL COSTS ──────────────────────────────────────────────────────
- *
- * Not by function. Both directions matter and they are not symmetrical:
- *
- *   1. STUCK AFTER SUCCESS — the shipped defect. Silent, and it degrades with use: the first
- *      delete works, so the feature "works", and the manager who tries a second one has no error to
- *      report. Worst when the delete emptied the view, because `renderTable()` returns from its
- *      `!rows.length` branch BEFORE the line that hides the button — a dead "Deleting 3…" sitting
- *      above an empty list.
- *   2. STUCK AFTER FAILURE — what the original `catch` was for, and what a careless `finally` could
- *      undo. Pinned so the fix cannot be simplified into a regression.
- *   3. THE RESTORE MUST NOT OVERREACH. Only the LABEL and `disabled` belong to the handler;
- *      VISIBILITY is the renderer's, and forcing it here would leave a live primary action above a
- *      list with nothing ticked — the same class of defect the v16.19 paycalc fix removed.
- *
- * ── AND BY WHAT AN OVERSTATED LIST COSTS (added later) ──────────────────────────────────────────
- *
- * The file's subject widened, because the module's one stated INVARIANT — it may not claim
- * completeness it does not have — had nothing exercising it, and neither did the role gate beside
- * it. Both are the same failure in different currencies, and both are silent:
- *
- *   4. SHOWING SOMEBODY ELSE'S RECORD. The "All staff" toggle is admin/manager only; gating it on
- *      `selectedMember` alone put it in front of a self-service member — whose own name is always
- *      selected — and handed them every colleague's leave and absence, under a card whose tip says
- *      "your own changes only". That was fixed once already. Two LAYERS hold it (the button is
- *      hidden, and the handler refuses anyway), so each needs its own reachable case: with the
- *      first intact the second can never fire from a real tap.
- *   5. CLAIMING COMPLETENESS. `coversAllStaff()` is asked at RENDER time because the toggle only
- *      STARTS a load. A load that failed, is still running, or was coalesced away leaves the flag
- *      true over a cache holding ONE member — so a manager asking "has anyone else booked that
- *      week?" is answered, confidently, from a list that was never capable of saying. The pure rule
- *      underneath is well covered next door; what was untested is that this render ASKS it.
- *
- * ── THE HARNESS ─────────────────────────────────────────────────────────────────────────────────
- *
- * `firebase-client.js` is mocked (it pulls the gstatic SDK, which cannot load in Node) and so is
- * `admin-override-store.js`, whose module-level cache would otherwise have to be driven through a
- * fake Firestore to say "no rows left". The DOM is a small purpose-built fake: the module reads
- * elements by id and asks `#overrideTableBody` for its ticked rows, which is all it needs.
- *
- * The handler is reached by FIRING THE REAL LISTENER that `initSavedChanges` attaches — not by
- * calling an exported helper, because the export surface does not include it and the bug lived in
- * the wiring, not in a rule.
+ * `firebase-client.js` and `admin-override-store.js` are mocked; the handlers are reached by FIRING THE REAL LISTENERS
+ * `initSavedChanges` attaches, because the bugs were in the wiring, not in a rule.
  */
 
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
@@ -77,6 +31,13 @@ import { domFrom } from './fake-dom.mjs';
 let _els = {};
 /** @type {any[]} */
 let _checked = [];
+
+/** A row's own control as a real element, so `closest` answers as a browser does. @param {'btn-delete'|'btn-edit'} cls @param {string} id @returns {any} */
+const rowControl = (cls, id) => {
+    const btn = domFrom(`<button type="button" class="${cls}">✕</button>`).document.querySelector('button');
+    if (btn) btn.dataset.id = id;
+    return btn;
+};
 
 function makeEl(/** @type {string} */ id) {
     /** @type {string[]} */ const classes = [];
@@ -245,8 +206,9 @@ mock.module('../admin-override-store.js', {
         removeFromCache: (/** @type {string[]} */ ids) => { _removed.push([...ids]); },
         isTruncated: () => _truncated,
         coversAllStaff: () => _coversAll,
-        hasOverrideAuthorityFor: () => _authority,
-        loadFailedFor: () => _loadFailed,
+        // Asked about SOMEBODY: a list that asked about no name at all passed every case while the name was ignored.
+        hasOverrideAuthorityFor: (/** @type {string} */ name) => _authority && !!name,
+        loadFailedFor: (/** @type {string} */ name) => _loadFailed && name === el('fieldMember').value,
         OVERRIDES_QUERY_CAP: 400,
         // What the page knows of the clerks' allowances (block 17): a delete's question is asked on them.
         allowanceFiguresState: () => _figures.state,
@@ -292,6 +254,8 @@ let _wiredOnce = false;
 let _ownWrites = [];
 /** The order the week grid and `onAfterSave` heard about a delete. @type {string[]} */
 let _order = [];
+/** Every press of a row's ✎, as the page was handed it. @type {any[]} */
+let _edits = [];
 /** The days the week grid answers it cleared, given what it was handed. @type {(rows: any[]) => string[]} */
 let _clears = () => [];
 /**
@@ -325,11 +289,11 @@ function setup(roles = {}) {
     // holds: the listeners belong to the element objects from the first call, so `_els` is cleared
     // rather than rebuilt.
     _wiredOnce = true;
-    _ownWrites = []; _order = []; _clears = () => [];
+    _ownWrites = []; _order = []; _clears = () => []; _edits = [];
     _overage = null; _planned = []; _bars = []; _figures.state = 'loaded'; _figures.held = true; /** @type {any} */ (fakeDocument).activeElement = null;
     initSavedChanges({
         currentIsAdmin: roles.isAdmin ?? true, currentIsManager: roles.isManager ?? false,
-        showError: () => {}, onEditRow: () => {}, onAfterSave: () => { _order.push('afterSave'); },
+        showError: () => {}, onEditRow: (/** @type {any} */ e) => { _edits.push(e); }, onAfterSave: () => { _order.push('afterSave'); },
         // RECORDED, not discarded: what a delete hands the week grid is the claim block 16 checks.
         onOwnWrite: (/** @type {any[]} */ rows) => { _ownWrites.push(rows); _order.push('week'); return _clears(rows); },
         formatDate: roles.formatDate ?? ((/** @type {string} */ s) => s),
@@ -441,12 +405,11 @@ describe('1d. a double tap is one gesture — its second tap deletes nothing (co
     test('the row ✕ and Delete selected each stay armed through it, and a later tap deletes', async () => {
         mock.method(performance, 'now', () => _clock);
         _rows = [{ id: 'a', memberName: 'G. Miller', date: '2026-06-16', type: 'annual_leave', value: 'AL', source: 'manual' }];
-        const btn = makeEl('row-delete'); btn.dataset.id = 'a';
-        const target = { closest: (/** @type {string} */ sel) => sel === '.btn-delete' ? btn : null };
+        const target = rowControl('btn-delete', 'a');
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // arms
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // the same gesture
         assert.deepEqual(_deleted, [], 'the row ✕ deleted on the second tap of a double tap');
-        assert.equal(btn.textContent, 'Delete?', 'still asking');
+        assert.equal(target.textContent, 'Delete?', 'still asking');
 
         _checked = ['a'].map(row);
         await fire('bulkDeleteBtn', 'click');
@@ -623,15 +586,15 @@ describe('4. showing a colleague’s record to somebody who may not see it', () 
 });
 
 describe('5. claiming a completeness the cache does not have', () => {
-    test('and once the load HAS landed, the same flag renders every member', async () => {
-        // The other direction, without which the case above would be satisfied by a toggle that
-        // simply never worked.
+    test('until the all-staff load lands the list is one member\'s and says so; once it HAS, the same flag renders every member', async () => {
         setup({ isAdmin: true });
         selectMember('G. Miller');
         _rows = [...MINE];
         _coversAll = false;
         renderTable();
         await fire('showAllOverridesBtn', 'click');
+        renderTable();   // a save or another member's read redraws while it is still out
+        assert.equal(el('listCount').textContent, '2 saved changes', 'one member\'s rows were called "all staff"');
 
         _rows = [...MINE, ...THEIRS];   // the load returned
         _coversAll = true;
@@ -681,8 +644,7 @@ describe('6. deleting a day takes its older duplicate with it, from both Saved C
 
     test('the row ✕ deletes the older copy too, keeps the import, and says so', async () => {
         _rows = DUPES();
-        const btn = makeEl('row-delete'); btn.dataset.id = 'new-rd';
-        const target = { closest: (/** @type {string} */ sel) => sel === '.btn-delete' ? btn : null };
+        const target = rowControl('btn-delete', 'new-rd');
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // arms
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // deletes
         assert.deepEqual([..._deleted].sort(), ['new-rd', 'old-al']);
@@ -691,8 +653,7 @@ describe('6. deleting a day takes its older duplicate with it, from both Saved C
 
     test('the row ✕ on the STALE copy deletes only that copy, and claims no older one (v24.53)', async () => {
         _rows = DUPES();
-        const btn = makeEl('row-delete'); btn.dataset.id = 'old-al';
-        const target = { closest: (/** @type {string} */ sel) => sel === '.btn-delete' ? btn : null };
+        const target = rowControl('btn-delete', 'old-al');
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // arms
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // deletes
         assert.deepEqual([..._deleted], ['old-al'], 'the newer record is what the day shows — it stays');
@@ -740,8 +701,7 @@ describe('7. a delete over a colleague\'s newer edit is refused, and says so', (
 
     test('the row ✕', async () => {
         _rows = ROW(); _refuseDelete = LINE;
-        const btn = makeEl('row-delete'); btn.dataset.id = ROW()[0].id;
-        const target = { closest: (/** @type {string} */ sel) => sel === '.btn-delete' ? btn : null };
+        const target = rowControl('btn-delete', ROW()[0].id);
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // arms
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // tries
         assert.deepEqual(_deleted, [], 'a refused delete removed something');
@@ -831,8 +791,7 @@ describe('8b. both controls hand the store the rows as they were SHOWN', () => {
     test('the row ✕ — the record, not just its id, captured at the press', async () => {
         const row = { id: 'm_2026-06-16_G.%20Miller', memberName: 'G. Miller', date: '2026-06-16', type: 'annual_leave', value: 'AL', source: 'manual' };
         _rows = [row];
-        const btn = makeEl('row-delete'); btn.dataset.id = row.id;
-        const target = { closest: (/** @type {string} */ sel) => sel === '.btn-delete' ? btn : null };
+        const target = rowControl('btn-delete', row.id);
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // arms
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // deletes
         assert.deepEqual(_handed, [[row]]);
@@ -854,8 +813,7 @@ describe('8b. both controls hand the store the rows as they were SHOWN', () => {
 
 /** Arm and then press a row's ✕, as two taps reach the delegated listener. @param {string} id */
 async function rowDelete(id) {
-    const btn = makeEl(`row-delete-${id}`); btn.dataset.id = id;
-    const target = { closest: (/** @type {string} */ sel) => sel === '.btn-delete' ? btn : null };
+    const target = rowControl('btn-delete', id);
     for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // arms
     for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // deletes
 }
@@ -896,7 +854,7 @@ describe('9. an empty list for a member whose records were never read says so', 
         renderTable();
         assert.match(el('overrideTableBody').innerHTML, /Couldn’t load saved changes\./);
         assert.equal(el('listCount').textContent, 'Error');
-        const target = { closest: (/** @type {string} */ sel) => sel === '[data-retry-member]' ? {} : null };
+        const target = domFrom(el('overrideTableBody').innerHTML).document.querySelector('.card-retry-btn');
         assert.match(el('overrideTableBody').innerHTML, /<button type="button" class="btn-action btn-secondary card-retry-btn" data-retry-member>↻ Try again<\/button>/,
             'a real button, as the Operations cards draw it: Enter and Space click it');
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });
@@ -1273,5 +1231,51 @@ describe('18. a rebuild of the list keeps the rows that were ticked', () => {
         renderTable();
         assert.deepEqual(_checked.map(b => b.dataset.id), [MINE[0].id], 'the selection did not survive the rebuild');
         assert.equal(el('bulkDeleteBtn').style.display, 'inline-block', 'Delete selected went with it');
+    });
+});
+
+// ── 19. THE LIST'S OTHER CONTROLS, AND THE KEYBOARD AFTER A DELETE (24 Dec 2026) ─────────────────────────────────
+// The page's edit handler was a stand-in nobody read, Select all was only ever ticked, and focus after a delete was
+// seen in the browser alone: each line could go with this file green.
+describe('19. the edit button, Select all, and where the keyboard goes', () => {
+    test('a row\'s ✎ hands the page that press, and deletes nothing', async () => {
+        const e = { target: rowControl('btn-edit', 'a') };
+        for (const fn of el('overrideTableBody')._on.click ?? []) await fn(e);
+        assert.deepEqual([_edits.length, _edits[0] === e, _deleted.length], [1, true, 0]);
+    });
+
+    test('Select all ticks every row, and unticking it unticks them', async () => {
+        setup({ isAdmin: false, isManager: false });
+        selectMember('G. Miller');
+        _rows = [...MINE];
+        renderTable();
+        const boxes = [{ dataset: { id: 'a' }, checked: false }, { dataset: { id: 'b' }, checked: false }];
+        const body = el('overrideTableBody'), real = body.querySelectorAll;
+        body.querySelectorAll = (/** @type {string} */ sel) => (sel === '.row-select' ? boxes : sel === '.row-select:checked' ? boxes.filter(b => b.checked) : []);
+        try {
+            for (const on of [true, false]) {
+                el('selectAllOverrides').checked = on;
+                await fire('selectAllOverrides', 'change');
+                assert.deepEqual(boxes.map(b => b.checked), [on, on]);
+                assert.equal(el('bulkDeleteBtn').style.display, on ? 'inline-block' : 'none');
+            }
+        } finally { body.querySelectorAll = real; }
+    });
+
+    test('a delete from the keyboard moves it on: to the ✕ now in that place, or to the line saying what happened', async () => {
+        _rows = [change('G. Miller', '2026-09-01')];
+        const btn = makeEl('row-delete-key'); btn.dataset.id = 'G. Miller-2026-09-01';
+        const next = { focused: 0, focus() { this.focused++; } };
+        const body = el('overrideTableBody'), real = body.querySelectorAll;
+        body.querySelectorAll = (/** @type {string} */ sel) => (sel === '.btn-delete' ? (_deleted.length ? [next] : [btn, next]) : sel === '.row-select:checked' ? _checked : []);
+        const press = async () => { for (const fn of body._on.click ?? []) await fn({ target: { closest: (/** @type {string} */ s) => (s === '.btn-delete' ? btn : null) } }); };
+        try {
+            btn.focus(); await press(); await press();
+            assert.deepEqual([_deleted.length, next.focused], [1, 1], 'the row went, and the ✕ below it has the keyboard');
+        } finally { body.querySelectorAll = real; }
+
+        el('bulkDeleteBtn').focus();
+        await bulkDelete(['a', 'b']);
+        assert.equal(/** @type {any} */ (fakeDocument).activeElement, el('listFeedback'), 'Delete selected has gone from the screen');
     });
 });

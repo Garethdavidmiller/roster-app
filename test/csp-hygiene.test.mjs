@@ -149,22 +149,27 @@ test('every remote origin in the CSP is actually referenced by app code (no stal
 
 test('every remote origin the app loads is permitted by the CSP', () => {
     const csp = cspValue();
-    // The concrete cross-origin hosts the app is KNOWN to contact. Each must be covered by a CSP
-    // directive (either verbatim or via a *.suffix wildcard). Add a host here when the app starts
-    // talking to it — the test then forces the matching CSP entry.
+    // The concrete cross-origin hosts the app is KNOWN to contact, each with the DIRECTIVE that must allow it
+    // (verbatim or via a *.suffix wildcard). Add a host here when the app starts talking to it. By directive, because
+    // the policy as a whole is the wrong place to look: gstatic taken out of `connect-src` — the outage this file was
+    // written after — passed while `script-src` still named it.
     const REQUIRED = [
-        'www.gstatic.com',                 // Firebase SDK modules (script-src + SW connect-src)
-        'cdn.jsdelivr.net',                // Mammoth (script-src)
-        'firestore.googleapis.com',        // Firestore
-        'identitytoolkit.googleapis.com',  // Auth
-        'securetoken.googleapis.com',      // Auth token refresh
-        'firebasestorage.googleapis.com',  // Storage downloads
-        'europe-west2-myb-roster.cloudfunctions.net', // Cloud Functions
-        'myb-roster.firebaseapp.com',      // the New link pack's PDFs, fetched by the in-app viewer (pdf-viewer.js)
+        'script-src www.gstatic.com',                  // Firebase SDK modules
+        'connect-src www.gstatic.com',                 // …and the service worker's fetch of them
+        'script-src cdn.jsdelivr.net',                 // Mammoth
+        'connect-src firestore.googleapis.com',
+        'connect-src identitytoolkit.googleapis.com',  // Auth
+        'connect-src securetoken.googleapis.com',      // Auth token refresh
+        'connect-src firebasestorage.googleapis.com',  // Storage downloads
+        'img-src firebasestorage.googleapis.com',      // …and the ones drawn as pictures
+        'connect-src europe-west2-myb-roster.cloudfunctions.net',
+        'connect-src myb-roster.firebaseapp.com',      // the New link pack's PDFs, fetched by the in-app viewer (pdf-viewer.js)
     ];
-    const covered = (host) =>
-        csp.includes(`//${host}`) ||                             // verbatim
-        csp.includes(`//*.${host.replace(/^[^.]+\./, '')}`);     // *.suffix wildcard
+    const covered = (/** @type {string} */ need) => {
+        const [directive, host] = need.split(' ');
+        const allows = csp.split(';').map(d => d.trim()).find(d => d.startsWith(`${directive} `)) ?? '';
+        return allows.includes(`//${host}`) || allows.includes(`//*.${host.replace(/^[^.]+\./, '')}`);
+    };
     // REQUIRED is, by definition, the set of hosts the app IS known to contact — so every one must
     // be covered UNCONDITIONALLY. A former `APP_SOURCES.includes(h) &&` guard here was self-neutering
     // (v18.31 fix): the `*.googleapis.com` hosts (Auth/Firestore/Storage) never appear as literals in

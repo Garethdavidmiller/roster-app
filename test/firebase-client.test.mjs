@@ -741,7 +741,7 @@ describe('fire-and-forget writers never throw into the page', () => {
         fc.recordPageView('calendar');
         await new Promise((r) => setImmediate(r));
         const [w] = writes('analytics/');
-        assert.match(w.path, /^analytics\/pv_\d{4}-\d{2}$/);
+        assert.equal(w.path, `analytics/pv_${monthKey(new Date())}`);
         assert.deepEqual(w.data.counts, { calendar: { __fake: 'increment', n: 1 } });
         assert.deepEqual(w.opts, { merge: true });
     });

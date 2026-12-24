@@ -215,6 +215,18 @@ test('huddle: a cold tap on a Huddle that could not be read is answered, and clo
     await expect(page.locator('#huddleViewerBody')).toContainText("Couldn’t load the Daily Huddle", { timeout: 15_000 });
     await page.locator('#huddleViewerClose').click();
     await expect(page.locator('#huddleViewer')).not.toHaveClass(/visible/);
+    // DISARMED: the Huddle arrives now, by the listen-again a return to the page makes after an error, and stays shut.
+    const subs = () => page.evaluate(() => /** @type {any} */ (window).__E2E.snapshotSubs);
+    const before = await subs();
+    await page.evaluate(() => {
+        Object.assign(/** @type {any} */ (window).__E2E, { huddleError: false,
+            huddleDoc: { date: '2026-09-25', storageUrl: 'https://firebasestorage.googleapis.com/v0/b/x/o/h.pdf', fileType: 'pdf' } });
+        document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect.poll(subs, { message: 'premise: the page listened again' }).toBeGreaterThan(before);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_huddle_opens_as')), { message: 'premise: and heard the Huddle' }).toBe('file');
+    await pageTimePasses(page, 300);
+    await expect(page.locator('#huddleViewer'), 'the closed tap opened over whatever the member had moved on to').not.toHaveClass(/visible/);
 });
 
 test('huddle: a cold tap with no Huddle uploaded says so, once the server has', async ({ page }) => {
@@ -451,7 +463,7 @@ for (const [label, daysOld, shown] of /** @type {[string, number | null, boolean
 
 for (const [label, issue, shown] of /** @type {[string, string, boolean][]} */ ([
     ['a recent issue', isoDaysAgo(5), true],
-    ['an issue six weeks old', isoDaysAgo(50), false],
+    ['an issue over six weeks old', isoDaysAgo(50), false],
     ['no issue at all', '', false],
 ])) {
     test(`newsletter: the Calendar asks as its documents open, and every page follows its answer — ${label}`, async ({ page }) => {
@@ -645,7 +657,7 @@ test('huddle: a second Huddle tap while it is open keeps it on screen', async ({
     await page.evaluate(() => { location.hash = '#huddle'; });
     await expect(page.locator('#huddleOpenFileBtn')).toBeVisible({ timeout: 15_000 });
     await page.evaluate(() => { location.hash = '#huddle'; });
-    await page.waitForTimeout(800);                          // past the 500ms fade and its fallback
+    await pageTimePasses(page, 800);                         // past the 500ms fade and its fallback
     await expect(page.locator('#huddleViewer')).toHaveClass(/visible/);
     await expect(page.locator('#huddleOpenFileBtn')).toBeVisible();
 });

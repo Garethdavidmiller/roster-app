@@ -463,6 +463,13 @@ describe('the watch — only a page that has been SEEN for a whole window is jud
         }
     });
 
+    test('where the browser will not store the flag (private browsing), there is no automatic reload to loop on: the panel at once', () => {
+        const refuses = /** @type {any} */ ({ has() { throw new DOMException('refused', 'SecurityError'); }, set() { throw new DOMException('refused', 'SecurityError'); } });
+        const w = launch({ page: 'stuck', store: refuses });
+        w.fire();
+        assert.deepEqual([w.reloads(), w.panel()], [0, true], 'nothing remembers the reload, so every launch would reload again');
+    });
+
     test('the panel\'s Reload button reloads the page', () => {
         const w = launch({ page: 'stuck', store: new Map([[RELOAD_KEY, '1']]) });
         w.fire();

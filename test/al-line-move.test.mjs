@@ -8,6 +8,7 @@ import { CONFIG, getBaseShift } from '../roster-data.js';
 import { formatISO, isSunday, parseISODate } from '../date-format.js';
 import { isRestShift } from '../override-utils.js';
 import { alPosition, consumesEntitlement } from '../al-entitlement.js';
+import { isChristmasLeaveDay } from '../christmas-leave.js';
 
 const NAME = 'Z. Invented', TODAY = '2027-01-04', FROM = new Date(2027, 1, 7);   // a Sunday
 const WEEKS = CONFIG.MAIN_ROSTER_WEEKS;
@@ -173,7 +174,7 @@ test('a holiday that ends just before the move still names the rest day after th
 
 test('no more January days are charged to last year than it has left: the rest come from their own year', () => {
     const from = new Date(2027, 0, 17);
-    let capped = 0;
+    let capped = 0, mixed = 0;
     /** Last year spent to the day, by the app's own count: the same whatever line the member moves to. */
     const spent = (/** @type {any} */ o) => {
         const records = days('2027-01-18', 6).filter(d => works(o, d)).map(d => leave(d, { leaveYear: 2026 }));
@@ -192,8 +193,13 @@ test('no more January days are charged to last year than it has left: the rest c
         assert.equal(last.before, 0, 'premise: last year is spent');
         assert.ok(last.after >= 0, `week ${was} to week ${now}: 2026 is never taken past its allowance`);
         capped += move.add.filter(a => a.leaveYear === null).length;
+        // Where a day given back leaves last year room for some of them, the EARLIEST are the ones it pays for.
+        const paid = move.add.map(a => a.leaveYear === 2026);
+        assert.deepEqual(paid, [...paid].sort((a, b) => Number(b) - Number(a)), `week ${was} to week ${now}: ${JSON.stringify(move.add)}`);
+        if (paid.includes(true) && paid.includes(false)) mixed++;
     }
     assert.ok(capped, 'premise: some day had to come from its own year');
+    assert.ok(mixed, 'premise: some move has days on either side of the cap');
 });
 
 test('a day can be left as it is: said once by this confirmation, then named and never offered again', () => {
@@ -234,11 +240,22 @@ test('a rest day recorded over a working day joins the two halves of a holiday',
 });
 
 test('25 and 26 December are neither added nor taken back', () => {
-    const from = new Date(2027, 11, 5);
+    // 2028: a Monday and a Tuesday. (In 2027 the 26th is a Sunday, which is left out for a reason of its own.)
+    const from = new Date(2028, 11, 3), xmas = /^2028-12-2[56]$/;
+    assert.ok(!isSunday('2028-12-25') && !isSunday('2028-12-26'), 'premise');
+    let due = 0, changed = 0;
     for (let now = 1; now <= WEEKS; now++) {
-        const m = mover(1, now, from), move = run(m, days('2027-12-20', 11).filter(d => !isSunday(d)).map(d => leave(d)));
-        for (const d of [...move.back, ...move.add.map(a => a.date), ...move.beside]) assert.ok(!/12-2[56]$/.test(d), d);
+        const m = mover(1, now, from), fortnight = days('2028-12-18', 13).filter(d => !isSunday(d));
+        if (['2028-12-25', '2028-12-26'].some(d => isChristmasLeaveDay(m, parseISODate(d)))) due++;
+        // Leave recorded on them, plain or over a shift, and a holiday booked round them.
+        for (const records of [fortnight.map(d => leave(d)), fortnight.map(d => leave(d, xmas.test(d) ? { replacedType: 'shift' } : {})),
+            fortnight.filter(d => !xmas.test(d)).map(d => leave(d))]) {
+            const move = run(m, records);
+            changed += move.back.length;
+            for (const d of [...move.back, ...move.add.map(a => a.date), ...move.beside, ...move.marked]) assert.ok(!xmas.test(d), `week 1 to week ${now}: ${d}`);
+        }
     }
+    assert.ok(due && changed, 'premise: some new line is due at work on them, and other days of the fortnight do come back');
 });
 
 test('the move checked is the nearest one still ahead, today included, or else one of the last four weeks', () => {

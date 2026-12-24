@@ -189,6 +189,16 @@ test('every key in storage-keys.js is genuinely cross-file', () => {
         '\nEither move the key back into its one module, or name it in SINGLE_CONSUMER_OK with why.');
 });
 
+// …and an exemption that stops being needed goes, or it hides the day its key is stranded for real.
+test('every name in SINGLE_CONSUMER_OK is still declared, and still has one user', () => {
+    const files = sourceModules();
+    const declared = new Set(declaredKeys().map(d => d.constant));
+    for (const constant of Object.keys(SINGLE_CONSUMER_OK)) {
+        assert.ok(declared.has(constant), `${constant} is exempted but storage-keys.js no longer declares it`);
+        assert.equal(constantUsers(files, constant).length, 1, `${constant} no longer needs its exemption`);
+    }
+});
+
 // ── guard the guard ──────────────────────────────────────────────────────────
 //
 // The two defects this was written for are FIXED, so the contracts above pass on a tree that has

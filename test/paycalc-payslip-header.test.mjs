@@ -46,7 +46,7 @@ const { paintPayslipHeader, stampPaycalcPrintLine, periodFace, drawNowDot, build
 const { visiblePeriods, todaysPeriodNum, periodByNum, payslipPeriodNum, offerRecordedPayslip, appendPayslipOptions,
     setEarliestVisiblePeriod, CONFIG } = await import('../paycalc-periods.js');
 const { taxYearForPeriod } = await import('../paycalc-calc.js');
-const { fdLong } = await import('../paycalc-format.js');
+const { fdLong, fdShort } = await import('../paycalc-format.js');
 
 /** Paint payslip `p`, the page having opened on `defaultPeriodNum`. @param {any} p @param {any} [ty] @param {number|null} [defaultPeriodNum] */
 const paint = (p, ty = taxYearForPeriod(p), defaultPeriodNum = null) => paintPayslipHeader({ p, pNum: p.num, ty, defaultPeriodNum });
@@ -81,6 +81,27 @@ describe('the payslip is named by its payday, and its year compactly', () => {
         assert.equal(els.netPeriod.textContent, `Paid ${fdLong(p.payday)}`);
         for (const id of ['bpYearChip', 'ytdYearChip']) assert.equal(els[id].textContent, ty.label.slice(2), `${id} drops the century`);
         assert.equal(els.hppYearChip.textContent, '', 'the premium card’s chip names its LEAD year, set by the card (paycalc-hpp-card.js), never the payslip’s');
+    });
+});
+
+// A row left up on another payslip takes hours that pay nothing (payslipGross counts them only where the day is in the
+// payslip); one left hidden on January's has nowhere to put a 3x shift. The fake elements were there and nothing read them.
+describe('the Boxing Day row and banner, and the payslip the Settings figures are for', () => {
+    test('both show on the payslip whose weeks hold 26 December, and go again on the next one', () => {
+        const jan = periodByNum(60), feb = periodByNum(61);
+        assert.equal(fdLong(jan.payday), '15 January 2027', 'premise: 13 December to 9 January');
+        const shown = () => [els.boxingBanner.classList.contains('visible'), !els.boxingRow.classList.contains('hidden')];
+        paint(jan);
+        assert.deepEqual(shown(), [true, true]);
+        paint(feb);
+        assert.deepEqual(shown(), [false, false]);
+    });
+    test('the Settings chip and the pension label name the payslip on screen by its payday', () => {
+        for (const p of [periodByNum(59), periodByNum(60)]) {
+            paint(p);
+            assert.equal(els.settingsPeriodChip.textContent, fdShort(p.payday));
+            assert.equal(els.pensionPeriodLabel.textContent, `for the ${fdShort(p.payday)} payslip`);
+        }
     });
 });
 

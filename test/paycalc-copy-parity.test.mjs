@@ -346,7 +346,7 @@ describe('Settings: a fact the card stopped repeating still has a home', () => {
             'the ? panel no longer says the pension is kept per payslip, and that a typed figure changes only that one');
         assert.ok(tips.some(t => /^Not in the pension scheme:/.test(t) && /opted out of or left/i.test(t)),
             'the ? panel no longer says what the tick is for');
-        // The label names the payslip being edited on every visit (paycalc-app.js writes it).
+        // The label names the payslip being edited on every visit (paycalc-payslip-header.js writes it).
         assert.match(html, /<label for="pensionAmt">Pension contribution <span id="pensionPeriodLabel"/);
     });
 

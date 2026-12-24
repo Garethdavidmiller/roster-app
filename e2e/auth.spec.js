@@ -233,38 +233,58 @@ test('B1: operations clears the session and shows the in-place login on a failed
     await expect(page).toHaveURL(/operations\.html$/);
 });
 
+/**
+ * The page's own silent sign-in has been ANSWERED, and what the page does about it is done. A page draws itself before
+ * that, so "no sign-in card" asked any sooner is true of a page about to put one up: with `guardNamedSession` made to
+ * sign everybody out, both "sign-in OK" tests below still passed. @param {import('@playwright/test').Page} page
+ */
+async function silentSignInSettled(page) {
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__E2E?.signIns?.length ?? 0),
+        { message: 'premise: the page asked Firebase for its member\'s own account' }).toBeGreaterThan(0);
+    // The page's store reads its answer in the same turn the page acts on it; the card is then loaded on demand.
+    await expect.poll(() => page.evaluate(async () => (await import('/auth-state.js')).getAuthSnapshot().status),
+        { message: 'premise: the sign-in was answered' }).toMatch(/^(named|signedOut)$/);
+    await page.evaluate(() => import('/login-overlay.js').then(() => new Promise(r => setTimeout(r, 100))));
+}
+
 test('B1: paycalc stays SOFT — the calculator still renders, no redirect', async ({ page }) => {
     await armEnforcementWithFailingSignIn(page);
-    // Suppress the one-time notices so nothing overlays the calculator.
+    // "Whose figures are these?" (paycalc-migrations.js) is already answered here, so it cannot cover the calculator.
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
     });
     await page.goto('/paycalc.html');
+    await silentSignInSettled(page);
     await expect(page).toHaveURL(/paycalc\.html$/);                       // NOT redirected away
     await expect(page.locator('#periodSelect option').first()).toBeAttached();  // calculator works
+    await expect(page.locator('#loginOverlay'), 'a refused account put a sign-in over the calculator').toHaveCount(0);
+    expect(await storedName(page), 'a soft page ended the session').toBe('G. Miller');
 });
 
-// HAPPY PATH — switch ON *and* sign-in SUCCEEDS (the provisioned, enabled state). Proves that
-// once accounts exist and the flag is flipped, every page behaves completely normally — nothing
-// is forced to re-login or redirected. Same fixture, real flag untouched (default sign-in resolves).
+// HAPPY PATH — the sign-in SUCCEEDS: the page behaves normally, and nobody is asked to sign in again or sent elsewhere.
 
 test('B1 + sign-in OK: admin loads normally, no forced re-login', async ({ page }) => {
     // no __E2E.failSignIn → sign-in resolves → named
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
-    await expect(page.locator('#loginOverlay')).toBeHidden();
     await expect(page.locator('#fieldMemberTrigger')).toBeVisible();
+    await silentSignInSettled(page);
+    await expect(page.locator('#loginOverlay')).toHaveCount(0);
+    expect(await storedName(page)).toBe('G. Miller');
 });
 
 test('B1 + sign-in OK: operations loads (not redirected)', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await expect(page).toHaveURL(/operations\.html$/);
     await expect(page.locator('#huddleUploadCard')).toBeVisible();
+    await silentSignInSettled(page);
+    await expect(page).toHaveURL(/operations\.html$/);
+    await expect(page.locator('#loginOverlay')).toHaveCount(0);
+    expect(await storedName(page)).toBe('G. Miller');
 });
 
 // ── IN-PLACE SIGN-IN — Phase 9 (the INPLACE_LOGIN flag was retired at v24.32; this is the only path) ──
-// The init()-wrapped coordinators (operations/links/paycalc) initialise the page
+// Every coordinator that starts through page-start.js initialises the page
 // IN PLACE after a confirmed sign-in instead of window.location.reload(). The discriminator is a
 // `window.__noReload` marker set AFTER load but BEFORE the click: a reload wipes window, so if the
 // marker survives the sign-in the page did NOT reload. We also assert the overlay was torn down and
@@ -307,7 +327,7 @@ test('in-place sign-in on Settings is timed as a sign-in, and writes no "Usable"
 });
 
 test('in-place sign-in: paycalc initialises (period selector built) without a reload', async ({ page }) => {
-    // Suppress the one-time notices so nothing overlays the calculator after sign-in.
+    // "Whose figures are these?" (paycalc-migrations.js) is already answered here, so it cannot cover the calculator.
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
     });
@@ -961,9 +981,9 @@ test('login overlay: Show is a plain button that names what it will do — never
 // card silently grew 14px taller than the other five. Page CSS files are loaded per page, so this
 // class of leak is invisible to any single-page test.
 //
-// ONE DIFFERENCE IS ALLOWED, AND IT IS SET ASIDE RATHER THAN TOLERATED (v25.50). A page may explain
-// itself on the card (login-overlay.js → `about`; the Pay Calculator does), which makes that card
-// taller by design. The explanation is hidden before measuring, so the rest of the card is still
+// ONE DIFFERENCE IS ALLOWED, AND IT IS SET ASIDE RATHER THAN TOLERATED (v25.50). Each page explains
+// itself on the card in its own words (login-overlay.js → `about`), which makes one card taller than
+// another by design. The explanation is hidden before measuring, so the rest of the card is still
 // compared to the pixel — a tolerance on height would let exactly the leak this test exists for
 // through. The explanation's own placement is `e2e/paycalc-page.spec.js`'s to check.
 test('login overlay geometry is identical across every page that shows it', async ({ page }) => {
@@ -981,7 +1001,7 @@ test('login overlay geometry is identical across every page that shows it', asyn
         // on some loads and not others.
         await page.locator('#loginCard > .sp-door-head').waitFor();
         return page.evaluate(() => {
-            // The page's own explanation, set aside (above). Absent on every page but one.
+            // The page's own explanation and footnote, set aside (above).
             for (const id of ['loginAbout', 'loginFootnote']) {
                 const el = document.getElementById(id);
                 if (el) el.style.display = 'none';
@@ -1015,9 +1035,9 @@ test('login overlay geometry is identical across every page that shows it', asyn
 
 // EVERY PAGE'S CARD SAYS WHAT THE PAGE IS (owner, 21 Nov 2026). Admin, Pay, New link and Trains explained
 // themselves on the sign-in card; Settings, Operations and Link Designer did not, so the same card read differently
-// from page to page. Every page that puts up the shared sign-in now carries an explanation. The five a member
+// from page to page. Every page that puts up the shared sign-in now carries an explanation. The four a member
 // reaches with their own account also say why they are signed in as yourself, and carry the shared-screen
-// footnote; New link's says who the page is for. (Until the staff PIN was retired, 23 Nov 2026, the five
+// footnote; New link's says who the page is for. (Until the staff PIN was retired, 23 Nov 2026, they
 // also said the PIN does not open them, and Trains' card was the way in FOR the PIN. No card mentions it now.)
 // ADMIN AND PAY SHARE ONE CLAUSE on purpose: both keep things under a name and are reached from one menu
 // (admin-app.js → ADMIN_SIGN_IN_ABOUT), so a reworded card asks for the other to follow.
@@ -1457,18 +1477,25 @@ test.describe('sign-in pickers', () => {
 // or leave to whoever picks the device up next. The browser announces that restore with a `pageshow`
 // whose `persisted` is true, and that is the event sent here; whether headless Chromium would really
 // have cached the page is a different question, and not this test's.
-for (const [name, url, ready, init] of /** @type {Array<[string, string, string, (() => void)?]>} */ ([
+// The pages come from the one list (the Links Selector was missing while they were written out here); a page with no row
+// below fails its own test.
+/** What says each page has drawn, and anything it needs first. @type {Record<string, [string, (() => void)?]>} */
+const DRAWN = {
     // A returning member's grid waits for their Firebase identity, which the stub has only on request.
-    ['calendar', '/', '.calendar-day', () => { /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, { authUser: true }); }],
-    ['admin', '/admin.html', '.day-row'],
-    ['operations', '/operations.html', '#huddleUploadCard'],
-    ['paycalc', '/paycalc.html', '#settingsCard', () => localStorage.setItem('myb_pc_ns_migrated', '1')],
-    ['settings', '/settings.html', '#contactToggleHeader'],
-    ['newlink', '/newlink.html', '[data-persona="all"]'],
-])) {
+    'index.html': ['.calendar-day', () => { /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, { authUser: true }); }],
+    'admin.html': ['.day-row'],
+    'operations.html': ['#huddleUploadCard'],
+    'paycalc.html': ['#settingsCard', () => localStorage.setItem('myb_pc_ns_migrated', '1')],
+    'settings.html': ['#contactToggleHeader'],
+    'newlink.html': ['[data-persona="all"]'],
+    'links-selector.html': ['.calendar-day'],
+};
+for (const { file: name, url } of APP_PAGES) {
     test(`Back to ${name} after a sign-out reloads the page instead of showing it`, async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await seedMember(page, 'G. Miller');
+        expect(DRAWN[name], `say above what shows that ${name} has drawn`).toBeDefined();
+        const [ready, init] = DRAWN[name];
         if (init) await page.addInitScript(init);
         await page.goto(url);
         await expect(page.locator(ready).first()).toBeAttached();
@@ -1638,8 +1665,8 @@ test.describe('an Other Staff login — the Calendar and Settings, under their o
 // ── OPERATIONS IS THE ADMIN'S (test audit, 22 Dec 2026) ───────────────────────
 // `PAGE_POLICIES` gives it a role (auth-policy.js), and anybody else who is signed in is sent to Admin
 // (operations-app.js → `refuse`). The only signed-in person a browser test had turned away from
-// either page was an Other Staff login, and that login is refused by a different line (its grade, before any role is
-// asked): with the role taken off either page's policy, an ordinary member and a manager were each shown that page and
+// it was an Other Staff login, and that login is refused by a different line (its grade, before any role is
+// asked): with the role taken off the page's policy, an ordinary member and a manager were each shown the page and
 // every test here that opens it stayed green. Both seats are invented and served into the real roster (fixtures.js); a
 // manager is named in CONFIG.MANAGER_NAMES, which is all that makes one here. The admin staying put is "B1 + sign-in
 // OK", above.
@@ -1651,13 +1678,11 @@ for (const [who, row] of /** @type {Array<[string, Record<string, unknown>]>} */
         const name = await withInventedMember(page, row);
         if (row.managerOnly) await withManagers(page, [name]);
         await seedSession(page, name);
-        for (const url of ['/operations.html']) {
-            await page.goto(url);
-            await expect(page, `${url} opened for ${who}`).toHaveURL(/\/admin\.html$/);
-            await expect(page.locator('body.auth-ready'), 'Admin opens for them').toBeVisible();
-            await expect(page.locator('#adminRoleCard'), 'as their own page, not a refusal').toBeHidden();
-            await expect(page.locator('#huddleUploadCard'), `nothing of ${url} is on the page`).toHaveCount(0);
-        }
+        await page.goto('/operations.html');
+        await expect(page, `Operations opened for ${who}`).toHaveURL(/\/admin\.html$/);
+        await expect(page.locator('body.auth-ready'), 'Admin opens for them').toBeVisible();
+        await expect(page.locator('#adminRoleCard'), 'as their own page, not a refusal').toBeHidden();
+        await expect(page.locator('#huddleUploadCard'), 'nothing of Operations is on the page').toHaveCount(0);
     });
 }
 

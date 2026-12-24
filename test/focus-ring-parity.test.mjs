@@ -19,7 +19,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { appStylesheetFiles } from '../scripts/app-pages.mjs';
+import { APP_PAGES, appStylesheetFiles } from '../scripts/app-pages.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -305,12 +305,15 @@ test('an outline set in a base rule has a focus rule beside it, or is a decorati
 });
 
 // ── 5. What the fallback does not reach names a ring of its own (22 Dec 2026) ───────────────────────────────────────────────
-// shared-base.css's fallback covers `a`, `button`, `[role="button"]` and `[tabindex="0"]`. A `<summary>` and a `<textarea>` are none of
-// those, and these two showed only the browser's own thin ring.
-test('a summary and a textarea outside the fallback carry the app\'s focus outline', () => {
-    for (const [file, sel] of [['paycalc-fields.css', '.actuals-textarea']]) {
-        const css = read(file).replace(/\/\*[\s\S]*?\*\//g, '');
-        const rule = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].find(m => selectorList(m[1].trim()).includes(`${sel}:focus-visible`));
-        assert.match(rule?.[2] ?? '', /outline:\s*var\(--focus-outline\)/, `${file}: ${sel} has no focus outline of its own`);
-    }
+// shared-base.css's fallback covers `a`, `button`, `[role="button"]` and `[tabindex="0"]`. A `<textarea>` and a `<summary>` are none
+// of those, and one with no rule shows only the browser's own thin ring. The text areas are read off the pages; the folds are
+// built by script, so theirs are named.
+test('every textarea, and each fold\'s summary, carries the app\'s focus outline', () => {
+    const textareas = APP_PAGES.flatMap(p => [...read(p.file).matchAll(/<textarea\b[^>]*\bclass="([\w-]+)/g)].map(m => `.${m[1]}`));
+    assert.ok(textareas.length >= 3, `premise: the pages' text areas are read (${textareas})`);
+    const rules = APP_CSS.flatMap(f => [...read(f).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)])
+        .filter(m => /outline:\s*var\(--focus-outline\)/.test(m[2])).flatMap(m => selectorList(m[1].trim().replace(/\s+/g, ' ')));
+    const bare = [...textareas, '.al-sheet-person-head', '.al-sheet-group-head', '.al-sheet-more > summary', '.save-receipt > summary', '.error-stack-details > summary']
+        .filter(sel => !rules.includes(`${sel}:focus-visible`));
+    assert.deepEqual(bare, [], 'no focus outline of its own, and the fallback does not reach it');
 });

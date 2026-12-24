@@ -4,9 +4,7 @@
 
 /* ---- Roster upload card ---- */
 /* THE ROSTER-TYPE MENU IS ONE MORE FIELD IN THE UPLOAD ROW, dressed like the date beside it (owner,
-   24 Nov 2026: "not consistent with the other upload cards"). It was 40px tall in bold where every other
-   control in the five upload cards is 44px in regular weight, and it took a whole line of its own at every
-   width. Now it asks for its own width (`width: auto` undoes the page's `width: 100%` for fields), and the
+   24 Nov 2026: "not consistent with the other upload cards"). It asks for its own width (`width: auto` undoes the page's `width: 100%` for fields), and the
    week and its button sit in a `.huddle-row` of their own inside the card's (`.roster-upload-row`), which
    asks for the pair's full width and wraps as ONE piece: on a card wide enough for all three the row
    reads menu · week · "Choose file", one line like the Huddle's; on a phone the menu takes the first line
@@ -63,13 +61,6 @@
 .roster-skip-all-btn {
     font-family: inherit;
     cursor: pointer; white-space: nowrap;
-    /* `border-color` ONLY, and the missing `color` is the point (v24.01, caught by WebKit in CI).
-       `.section-skipped` flipped this button to white-on-navy (Satin's is a navy tint now), and `background` is not
-       transitioned — so with `color` in this list the text eased from `--text-mid` grey while the
-       ground snapped to navy, and for the 150ms in between the button really was mid-grey on navy.
-       Chromium finished the ease before the a11y scan sampled it; the WebKit runner did not, twice.
-       The rule it leaves: a colour may not transition independently of the background behind it. */
-    transition: border-color var(--dur-med);
 }
 /* Cross-check confidence note: the server's column cross-check failed open (AI omitted
    columnScan) or only partially covered the staff — amber caution above the review list. */
@@ -94,12 +85,10 @@
 /* `.roster-change-row` is a flex ROW, so anything appended to it becomes a column. The stacked
    modifier turns the row into a column and the head keeps the day/value pairing horizontal. */
 /* Two classes, not one: `.roster-change-row` is declared LATER at the same weight, and its
-   `align-items: center` won — the head shrank to its content and floated mid-card on a wide screen
-   (seen in a 1280px capture, v24.43; invisible at 390px, where the content fills the row). */
+   `align-items: center` would win — the head shrinks to its content and floats mid-card on a wide screen
+   (invisible at 390px, where the content fills the row). */
 .roster-change-row.roster-change-row--stacked { flex-direction: column; align-items: stretch; gap: 8px; }
-/* The row's own controls stretch, like the grid cells every other row's choices sit in — an
-   "Enter the shift" button floating narrow and centred was the one control on this page that did
-   not share an edge with anything (v22.17 polish). */
+/* The row's own controls stretch, like the grid cells every other row's choices sit in. */
 .roster-change-row--stacked > .roster-choice-btn { width: 100%; }
 /* `order` puts the action tag last visually while it stays early in the DOM, which keeps the
    day-then-state reading order for a screen reader without a second markup shape. */
@@ -112,15 +101,11 @@
     order: 1; flex: 1; min-width: 0;
     flex-direction: column; align-items: flex-start; gap: 2px;
 }
-/* An OPEN disclosure is not a CHOSEN value — the two were one class and a merely-open editor wore
-   the green "this will be saved" fill. Open is an outline; chosen keeps the fill. */
+/* An OPEN disclosure is not a CHOSEN value: open is an outline; chosen is the raised paper. */
 .roster-choice-btn--enter.is-open:not(.is-chosen) {
-    border-color: var(--primary-blue);
     box-shadow: inset 0 0 0 1px var(--primary-blue);
 }
-/* The box is a COLUMN with a gap, not a stack of margins. Every child used to carry its
-   own `margin-top`, so the spacing between the pills, the Other block, the times and the hint came
-   from four places and none of them agreed once a child was conditional. */
+/* The box is a COLUMN with a gap, not a stack of margins: its children come and go. */
 .roster-entry {
     padding: 12px;
     display: flex;
@@ -131,8 +116,7 @@
     background: white;
     box-shadow: inset 0 0 0 1px var(--border-light);
 }
-/* Each group STATES its question. The control had an `aria-label` and nothing on screen,
-   so a sighted admin met six unlabelled buttons in a grey box. The sub form is deliberately quieter
+/* Each group STATES its question on screen. The sub form is deliberately quieter
    than the first: it is a narrowing of that question, not a second one of equal rank. */
 .roster-entry-q {
     margin: 0;
@@ -141,7 +125,7 @@
     font-size: var(--type-label);
 }
 .roster-entry-q--sub { font-weight: 600; color: var(--text-mid); }
-/* Why four of the six pills are dead on a Sunday. It was a `title`, which no phone shows. */
+/* Why the pills a Sunday cannot take are dead. */
 .roster-entry-sunday {
     margin: 0;
     font-size: var(--type-small);
@@ -177,10 +161,9 @@
    smaller, squarer, and only ever on screen once Other is the chosen type — the pills answer "what
    kind of day", these answer "which kind of Other", and a reader should be able to see which
    question they are on. Same grammar and the same writer as Change a Shift (`composeOtherValue`). */
-/* Nested UNDER the pills, structurally: an indent and a leaf-green rule in the Other family's own
-   colour — the same one a chosen flavour wears. Before this the two groups shared a left edge and a
-   container, so "which kind of Other" read as a second row of equals rather than as a narrowing. */
-.roster-entry-other { display: flex; flex-direction: column; gap: 8px; padding: 10px 0 0; border-left: 0; border-top: 1px solid color-mix(in oklab, var(--other) 18%, white); }
+/* Under a leaf-green rule, the Other family's own colour, so "which kind of Other" reads as a narrowing and not as a
+   second row of equals. */
+.roster-entry-other { display: flex; flex-direction: column; gap: 8px; padding: 10px 0 0; border-top: 1px solid color-mix(in oklab, var(--other) 18%, white); }
 .roster-entry-flavours { display: flex; flex-wrap: wrap; gap: 6px; }
 .roster-entry-flavour {
     font-family: inherit;
@@ -203,19 +186,15 @@
     font-size: var(--type-small); color: var(--text-mid);
     min-height: 40px;
 }
-/* A ticked box nobody can untick needs to say why, on screen — it was a `title` too. */
+/* A ticked box nobody can untick needs to say why, on screen. */
 .roster-entry-lock { color: var(--text-light); font-size: var(--type-badge); }
 @media (hover: hover) and (pointer: fine) {
     /* A type pill and a swap answer keep their own colour under the pointer and take a faint tint of
-       it, as Admin's do (v25.21; a tint rather than the old dim since the desktop audit, Nov 2026 — a
-       fade costs the words their contrast) — a navy repaint would make the idle AL pill look like a
-       different type. */
+       it, as Admin's do (a fade would cost the words their contrast) — a navy repaint would make the
+       idle AL pill look like a different type. */
     .roster-entry-pill:not(.is-on):not(:disabled):hover,
     .roster-entry-swap-btn:not(.is-on):hover { background: color-mix(in srgb, currentColor 8%, white); }
-    .roster-entry-flavour:not(.is-on):hover {
-        border-color: var(--primary-blue);
-        color: var(--primary-blue);
-    }
+    .roster-entry-flavour:not(.is-on):hover { color: var(--primary-blue); }
 }
 
 /* Reach the PDF from the review. Deliberately quiet — it is a reference, not an action,
@@ -281,8 +260,7 @@
 /* A skipped row is SET ASIDE, not faded (the dims note): an empty tick, the sunken surface, and an
    action tag without its success green — the colour of an outcome, which this row will not have. */
 .roster-change-row.is-skipped .roster-act { background: var(--bg-faint); color: var(--text-mid); }
-/* Conflict card keeps its warm tint + gains a left accent (needs-a-decision), like the admin
-   accent-cards. align-items:flex-start so the stacked choicebox reads top-down. */
+/* The stacked choicebox reads top-down. */
 .roster-change-row.roster-change-conflict {
     align-items: flex-start;
 }
@@ -292,7 +270,7 @@
 .roster-chg-vals {
     display: flex; align-items: center; gap: 6px;
     flex: 1; flex-wrap: wrap; font-size: var(--type-small);
-    min-width: 0;   /* or the values push the action tag off the row on a narrow card (v24.43) */
+    min-width: 0;   /* or the values push the action tag off the row on a narrow card */
 }
 /* ── THE DIMS THAT WERE UNREADABLE, AND WHY OPACITY IS NEVER THE LEVER HERE ──────────────────────
    Four rules on this card once faded their content with `opacity` — this one, `.cv-dim`,
@@ -316,9 +294,10 @@
 .roster-to-val { font-size: var(--type-small); display: inline-flex; flex-wrap: wrap; align-items: center; row-gap: 2px; }
 /* nowrap: a time is one value — "22:00-" / "06:00" across two lines read as two. */
 .review-shift-time { font-size: var(--type-badge); font-weight: 600; color: var(--text-mid); margin-left: 4px; white-space: nowrap; }
-/* Tick control — "this row will save". Ticked = green box; tap to skip (empties it + dims the row). */
+/* Tick control — "this row will save". Ticked = a navy box (operations-reports.css); tap to skip, which empties it and
+   sets the row aside. */
 .roster-tick {
-    flex: 0 0 auto; width: 24px; height: 24px; padding: 0; border: 2px solid var(--success-green); color: white;
+    flex: 0 0 auto; width: 24px; height: 24px; padding: 0; border: 2px solid; color: white;
     font-family: inherit; font-size: var(--type-body); font-weight: 700; line-height: 1;
     display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer; transition: background var(--dur-med), border-color var(--dur-med);

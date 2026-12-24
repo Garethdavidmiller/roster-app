@@ -41,14 +41,14 @@ button, input, select, textarea { font-family: inherit; }
 
    ONE RECIPE, HERE, AND NO PAGE RESTATES IT. A page may recolour through `--check-fill` /
    `--check-border` (the Other-day RDW tick is leaf-green that way) and may put the FOCUS RING on
-   the row instead of the box where the row is what is being chosen (`.gen-obj`, the two mode
-   pickers) — `focus-ring-parity.test.mjs` holds those as named exemptions. It may not set a
+   the row instead of the box where the row is what is being chosen (Pay's two mode pickers,
+   `.bp-mode-opt` and `.hpp-mode-opt`) — `focus-ring-parity.test.mjs` holds those as named exemptions. It may not set a
    width, a height or an `accent-color`; `native-surface-parity.test.mjs` fails a page that does.
 
    The tick is a clip-path polygon, not a glyph: a glyph is a FONT decision and would render in
    whatever the platform substitutes for the missing character. The `::before` scales from 0 on
    the spring easing so a change of state is seen to happen, and the box stays 2px-bordered in
-   every state so toggling causes no reflow (the `.gen-obj` rule that already argued this).
+   every state so toggling causes no reflow.
 
    The box is 20px, 22px under a coarse pointer: the ROW is the touch target, the box is what you
    see. It is NOT 24px, so the `KNOWN_SMALL` entries in `e2e/pages.spec.js` still stand. */
@@ -313,7 +313,7 @@ textarea:-webkit-autofill:focus-visible {
    SELECTION, PLACEHOLDER AND CARET — otherwise the browser's blue, the OS accent and the engine's grey.
    ============================================================
    ONE selection rule for both surface families, so it sets no `color`: at 35% the gold tint leaves dark
-   text at 10.2:1 on a card and white at 7.3:1 on the navy drawer. Naming a colour would break one. */
+   text at 10.2:1 on a card and white at 7.3:1 on the navy masthead. Naming a colour would break one. */
 ::selection {
     background: color-mix(in srgb, var(--accent-gold) 35%, transparent);
 }
@@ -324,8 +324,7 @@ textarea::placeholder {
 }
 /* Bare `input`, deliberately, where every skin rule in this file carries the two `:not()`s: a
    caret has no effect on a checkbox or a radio, and `input:not([type="checkbox"]):not([type="radio"])`
-   is specificity (0,2,1) — which BEATS `.nav-gs-input` at (0,1,0) and would have overridden the
-   drawer's gold caret with navy on navy. Copying the shape without the reason is how that happens. */
+   is specificity (0,2,1), which would out-rank a caret of its own on any single class. */
 input, textarea, select {
     caret-color: var(--primary-blue);
 }

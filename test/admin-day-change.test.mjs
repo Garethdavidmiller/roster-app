@@ -7,7 +7,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stagedDayChanges, nowShows, shownValue, gridPreviewHtml } from '../admin-day-change.js';
+import { stagedDayChanges, nowShows, shownValue, gridPreviewHtml, stagedCountWords } from '../admin-day-change.js';
 import { dayWords, hiddenAbsenceWords } from '../admin-save-receipt.js';
 
 /** A week grid holding the rows given, as the editor stamps them. @param {Record<string, Record<string, string>>} rows */
@@ -170,6 +170,27 @@ test('the preview keeps each day\'s date and pair of times whole, and says the s
     assert.match(html, /<li><span class="keep-whole">28 November 2026<\/span>: RDW <span class="keep-whole">13:30–21:00<\/span> → Rest day<\/li>/);
 });
 
+test('the preview lists its days in date order, whatever order they were staged in, and a name is text', () => {
+    const { html } = gridPreviewHtml({ saveCount: 2, delCount: 0, memberName: 'A <b>B</b>',
+        changes: new Map([['2026-12-03', 'later'], ['2026-12-01', 'earlier']]) });
+    assert.ok(html.indexOf('earlier') < html.indexOf('later'), html);
+    assert.match(html, /for <strong>A &lt;b&gt;B&lt;\/b&gt;<\/strong>/);
+});
+
+test('leave staged on Christmas Day is left alone, and the preview says so instead of promising it', async () => {
+    const { previewChanges } = await import('../admin-day-change.js');
+    const { teamMembers } = await import('../roster-data.js');
+    const member = /** @type {any} */ ({ name: 'F. Fixture', role: 'CEA', rosterType: 'fixed', currentWeek: 1 });   // due at work: a Friday
+    teamMembers.push(member);
+    try {
+        const dataset = { date: '2026-12-25', type: 'annual_leave', nowShows: 'AL', baseShift: 'RD', xmasDue: '1' };
+        const row = /** @type {any} */ ({ dataset, querySelector: () => null, querySelectorAll: () => [], classList: { contains: () => false } });
+        const got = previewChanges([row], member.name, /** @type {any} */ ({ querySelector: () => row, querySelectorAll: () => [] }), new Map());
+        assert.deepEqual([[...got.changes], got.leftAlone, got.waiting],
+            [[['2026-12-25', 'Christmas Day, never counted: nothing to record']], ['2026-12-25'], []]);
+    } finally { teamMembers.splice(teamMembers.indexOf(member), 1); }
+});
+
 // ── CHRISTMAS LEAVE IS NOT A REST DAY ─────────────────────────────────────────────────────────────
 // An absence on 25 or 26 December for a member due at work is written and hidden under the Christmas leave the
 // Calendar draws there; the line once read "Annual Leave; … doesn't show an absence on a rest day".
@@ -195,4 +216,19 @@ test('what a day shows NOW is what the Calendar draws: a Spare turn saved on Box
     assert.equal(nowShows(spare, 'RD', '2026-12-22', false), 'SPARE', 'an ordinary day: it is');
     // …and leave due at Christmas with nothing saved shows as leave, as the Calendar draws it.
     assert.equal(nowShows(null, 'RD', '2026-12-25', true), 'AL');
+});
+
+// THE UNSAVED BAR'S COUNT, every form of it (admin-week-editor.test.mjs reads two, through the bar). It counts every staged
+// day, and says where fewer will be written, so it never contradicts the preview or a receipt that says "Nothing to record".
+test('the Unsaved bar counts what is staged, and says how many of it Save will record', () => {
+    const says = (/** @type {any} */ o) => stagedCountWords({ saveCount: 0, delCount: 0, ...o });
+    assert.equal(says({ saveCount: 1 }), '1 day');
+    assert.equal(says({ saveCount: 3 }), '3 days');
+    assert.equal(says({ saveCount: 2, delCount: 1 }), '2 days, 1 to remove');
+    assert.equal(says({ delCount: 2 }), '2 to remove');
+    assert.equal(says({ saveCount: 3, leftAlone: 1 }), '3 days (2 to record)');
+    assert.equal(says({ saveCount: 1, leftAlone: 1 }), '1 day (nothing to record)');
+    assert.equal(says({ saveCount: 2, waiting: 1 }), '2 days (1 to record, 1 waiting for “Use a leave day”)');
+    assert.equal(says({ saveCount: 1, waiting: 1, delCount: 1 }), '1 day (nothing to record, 1 waiting for “Use a leave day”), 1 to remove');
+    assert.equal(says({}), '');
 });

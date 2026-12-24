@@ -57,7 +57,7 @@ describe('speaking for a month we have not got', () => {
         // Withheld: the defect this rule exists for — a base-roster key standing beside a panel that says we do not yet
         // know this month. Stale: the careless fix in the other direction — a device holding good cached data is showing
         // a grid, and stripping its key makes the app less useful for no gain in honesty.
-        assert.equal(legendShown('withhold', false), 'hide', 'a withheld month hides the legend');
+        for (const v of ['loading', 'unavailable']) assert.equal(legendShown(v, false), 'hide', `a month withheld (${v}) hides the legend`);
         assert.equal(legendShown('stale', false), 'render', 'a CACHED month keeps its key — stale is not withheld');
         assert.equal(legendShown('render', false), 'render', 'an authoritative month renders');
     });
@@ -73,7 +73,7 @@ describe('speaking for a month we have not got', () => {
     test('anything the rule does not recognise HIDES', () => {
         // Fail-closed: a display verdict added later that nobody wired through here must not
         // default into speaking. Silence is recoverable; a confident wrong key is not.
-        for (const v of ['', 'pending', 'loading', 'error', 'unknown']) {
+        for (const v of ['', 'pending', 'error', 'unknown']) {
             assert.equal(legendShown(v, false), 'hide', `${v} must not render`);
         }
     });
@@ -164,7 +164,7 @@ describe('a symbol with no explanation', () => {
 
 describe('standing down is not hiding', () => {
     test('Team View gets stand-down whatever the month says', () => {
-        for (const v of ['render', 'stale', 'withhold', 'anything']) {
+        for (const v of ['render', 'stale', 'loading', 'unavailable', 'anything']) {
             assert.equal(legendShown(v, true), 'stand-down', `${v} in Team View`);
         }
     });
@@ -179,9 +179,10 @@ describe('createLegend().update — the page is told what the rules decide', () 
     // index.html's own legend, drawn in a real DOM (test/fake-dom.mjs), so every id the module writes is the page's.
     const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
     const start = HTML.indexOf('<div class="legend" id="calendarLegend"');
-    const LEGEND = HTML.slice(start, HTML.indexOf('<div class="legend-item" id="legend-christmas"', start)) + '</div></div>';
-    /** @param {{ verdict: string, team?: boolean, types?: Set<string> }} o */
-    async function run({ verdict, team = false, types = new Set() }) {
+    const LEGEND = HTML.slice(start, HTML.indexOf('</div>', HTML.indexOf('id="legend-christmas"', start))) + '</div></div></div>';
+    /** The month is `month` of `year` and the types are THAT month's: asked for any other, there are none.
+     *  @param {{ verdict: string, team?: boolean, types?: Set<string>, firstRun?: boolean, month?: number, year?: number, roster?: string }} o */
+    async function run({ verdict, team = false, types = new Set(), firstRun = false, month = 8, year = 2026, roster = 'main' }) {
         const { domFrom, installDom } = await import('./fake-dom.mjs');
         const { document, window } = domFrom(LEGEND);
         const legend = /** @type {HTMLElement} */ (document.getElementById('calendarLegend'));
@@ -189,12 +190,14 @@ describe('createLegend().update — the page is told what the rules decide', () 
         const undo = installDom(document, window);
         try {
             createLegend({
-                getCurrentMember: () => ({ name: 'Fixture' }), getShiftTypesInMonth: () => types,
-                getDisplayYear: () => 2026, getDisplayMonth: () => 8, computeEaster,
-                displayVerdict: () => verdict, isTeamViewMode: () => team, resolveMemberRoster: () => ({ rosterType: 'main' }),
+                getCurrentMember: () => ({ name: 'Fixture' }),
+                getShiftTypesInMonth: (m, y, mo) => (m?.name === 'Fixture' && y === year && mo === month ? types : new Set()),
+                getDisplayYear: () => year, getDisplayMonth: () => month, computeEaster, isFirstRun: () => firstRun,
+                displayVerdict: () => verdict, isTeamViewMode: () => team, resolveMemberRoster: () => ({ rosterType: roster }),
             }).update();
         } finally { undo(); }
-        return { legend: legend.style.display, night: document.getElementById('legend-night')?.style.display };
+        const key = (/** @type {string} */ id) => document.getElementById(id)?.style.display;
+        return { legend: legend.style.display, night: key('legend-night'), christmas: key('legend-christmas'), easter: key('legend-easter') };
     }
     test('premise: index.html\'s legend is read, Night key and all', () => {
         assert.ok(LEGEND.includes('id="legend-night"') && LEGEND.includes('id="legend-row-2"'), 're-anchor this test');
@@ -210,5 +213,14 @@ describe('createLegend().update — the page is told what the rules decide', () 
     test('a month with a night shows the Night key, through the same update', async () => {
         assert.equal((await run({ verdict: 'render', types: new Set(['NIGHT']) })).night, '');
         assert.equal((await run({ verdict: 'render' })).night, 'none');
+        assert.equal((await run({ verdict: 'render', roster: 'dispatcher' })).night, '', 'a month on the Dispatcher roster keeps it');
+    });
+    test('Christmas and Easter are asked of the month on screen; the choose-your-name prompt has no key at all', async () => {
+        // Easter 2027 is 28 March.
+        for (const [month, christmas, easter] of [[11, '', 'none'], [2, 'none', ''], [3, 'none', 'none']]) {
+            const got = await run({ verdict: 'render', month: Number(month), year: 2027 });
+            assert.deepEqual([got.christmas, got.easter], [christmas, easter], `month ${month}`);
+        }
+        assert.equal((await run({ verdict: 'render', firstRun: true })).legend, 'none');
     });
 });

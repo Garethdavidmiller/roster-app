@@ -68,8 +68,8 @@ mock.module('../paycalc-settings.js', {
         getEffectiveContr:    () => 140,
         getProRateFactor:     /** @param {any} p */ p => _proRate(p),
         getPensionDefault:    /** @param {any} p */ p => (_optedOut(p) ? 0 : 147.36),
-        // The real rule over the two answers above: the default × the factor the caller passes.
-        joinerDefaultPension: /** @param {any} p @param {number} [f] */ (p, f = _proRate(p)) => (_optedOut(p) ? 0 : 147.36) * f,
+        // The real rule over the two answers above: the default × the factor the caller passes, to the penny.
+        joinerDefaultPension: /** @param {any} p @param {number} [f] */ (p, f = _proRate(p)) => parseFloat(((_optedOut(p) ? 0 : 147.36) * f).toFixed(2)),
         isPensionOptedOut:    /** @param {any} p */ p => _optedOut(p),
         isPeriodPriced:       () => true,   // a refused payslip: paycalc-grade-wiring.test.mjs
     },
@@ -271,7 +271,7 @@ describe('computeYearSoFar', () => {
         const y = computeYearSoFar(TY, OPTS);
         assert.equal(y.entered, 1);
 
-        const m = mirror({ oHrs: 4, pension: PENSION * F, london: LONDON * F });
+        const m = mirror({ oHrs: 4, pension: parseFloat((PENSION * F).toFixed(2)), london: LONDON * F });
         assert.ok(Math.abs(y.taxable - m.sacGross) < 0.01,
             `taxable was £${y.taxable.toFixed(2)}, a pro-rated payslip is £${m.sacGross.toFixed(2)}`);
         assert.ok(Math.abs(y.net - m.net) < 0.01, 'take-home follows the pro-rated pension through tax and NI');

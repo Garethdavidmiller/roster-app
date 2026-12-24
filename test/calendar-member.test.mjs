@@ -160,8 +160,8 @@ describe('saveSelectedMember', () => {
 // ── isFirstRun (first-run onboarding, H1) ─────────────────────────────────────
 
 describe('isFirstRun', () => {
-    // Note: the _hadSavedMemberAtStart (module-load snapshot) axis can't vary within a single
-    // module instance, so it's covered by the e2e suite. These test the two runtime axes plus
+    // The _hadSavedMemberAtStart (module-load snapshot) axis can't vary within one module instance:
+    // the tests below that import the module afresh cover it. These test the two runtime axes plus
     // the in-memory selection backstop.
     test('true for a brand-new visitor: no saved member, no session, nothing picked', () => {
         assert.equal(isFirstRun(), true);
@@ -299,6 +299,12 @@ describe('a signed-in login with no visible roster row', () => {
         assert.equal(isFirstRun(), true, 'a login with no roster was shown the default member');
         assert.equal(getSelectedMemberIndex(), 0, 'premise: the index callers fall back to');
         assert.equal(isFirstRun(), true, 'asking which member to draw held the default as a choice');
+    });
+
+    test('…and still does when the saved name is its own hidden row: a row nobody can pick is no pick', () => {
+        _session = HIDDEN;
+        store.set(MEMBER_KEY, 'C. Brown');   // saved before the row was hidden
+        assert.equal(isFirstRun(), true, 'the default member was drawn for a login with no roster');
     });
 
     test('the picker leads with the placeholder and selects nobody', () => {
@@ -655,6 +661,16 @@ describe('populateTeamMemberDropdown — who the picker offers', () => {
                 const expected = LIVE_MEMBERS.filter(m => !m.hidden).map(m => m.name);
                 assert.deepEqual([...offered].sort(), [...expected].sort(),
                     'the picker must offer every visible member and no name twice');
+            });
+        });
+
+        test('the live roster: choosing a name chooses THAT person — each option carries its own row\'s index', () => {
+            // calendar-app.js saves the option's value as the selection, so one off by the hidden rows above it would
+            // draw a colleague's month under the name just picked.
+            withRoster(LIVE_MEMBERS, () => {
+                const options = buildDropdown().options.filter(o => o.value !== '');
+                assert.ok(options.length > 1, 'premise: the picker offers the roster');
+                for (const o of options) assert.equal(LIVE_MEMBERS[Number(o.value)]?.name, o.textContent);
             });
         });
 
