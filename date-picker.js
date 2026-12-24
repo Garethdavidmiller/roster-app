@@ -19,7 +19,7 @@
  */
 
 import { DAY_NAMES, MONTH_NAMES } from './roster-data.js';
-import { formatWeekdayDate, formatISO, parseISODate } from './date-format.js';
+import { formatWeekdayDate, formatISO, parseISODate, sundayOf } from './date-format.js';
 import { createLightbox } from './overlay.js';
 import { wireSheetDrag } from './sheet-drag.js';
 
@@ -93,13 +93,6 @@ export function openDatePicker(input, opts = {}) {
     picker.open(input, opts.title || '', opts.week === true);
 }
 
-/** Pure: the Sunday that starts `iso`'s Sunday–Saturday week. @param {string} iso YYYY-MM-DD @returns {string} */
-function _sundayOf(iso) {
-    const d = parseISODate(iso);
-    d.setDate(d.getDate() - d.getDay());
-    return formatISO(d);
-}
-
 /** @returns {{ open: (input: HTMLInputElement, title?: string, week?: boolean) => void }|null} */
 function _ensurePicker() {
     if (_picker) return _picker;
@@ -159,7 +152,7 @@ function _ensurePicker() {
         monthEl.textContent = `${MONTH_NAMES[_mo]} ${_yr}`;
         const selISO   = _input && _input.value ? _input.value : '';
         const todayISO = formatISO(new Date());
-        const selWeek  = _week && selISO ? _sundayOf(selISO) : '';
+        const selWeek  = _week && selISO ? sundayOf(selISO) : '';
         const lastDay  = new Date(_yr, _mo + 1, 0).getDate();
         gridEl.classList.toggle('dp-week', _week);
         let html = '';
@@ -181,7 +174,7 @@ function _ensurePicker() {
             if (today) cls.push('dp-today');
             if (off)   cls.push('dp-off');
             // Week mode: the band runs across a grid ROW, its ends rounded at the week's ends or the month's.
-            const wk = _week ? _sundayOf(iso) : '';
+            const wk = _week ? sundayOf(iso) : '';
             if (_week) {
                 if (wk === selWeek) cls.push('dp-inweek');
                 if (dd.getDay() === 0 || day === 1)       cls.push('dp-wk-first');
