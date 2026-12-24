@@ -1254,6 +1254,7 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
         assert.equal(_server.has(FIXED), false);
     });
 
+    // @guards held-save-awaited
     test('any other failure is the caller\'s to report — never turned into an unchecked batch', async () => {
         const store = await seed([]);
         _txFails = Object.assign(new Error('Missing or insufficient permissions'), { code: 'permission-denied' });

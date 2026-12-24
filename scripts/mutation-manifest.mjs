@@ -442,6 +442,13 @@ const ENTRIES = [
         breaks: 'a week-grid change made on behalf is recorded as the member\'s own',
     },
     {
+        id: 'held-save-awaited',
+        file: 'admin-override-store.js',
+        find: '    await batch.commit();\n    return { checked: false, done: false };',
+        replace: '    batch.commit();\n    return { checked: false, done: false };',
+        breaks: 'Admin says "Saved" of a day still held on the phone, and never hears the server refuse it',
+    },
+    {
         id: 'week-write-authority',
         file: 'admin-overrides.js',
         find: "return unread() ? 'cache/load-failed' : auth.currentUser",
