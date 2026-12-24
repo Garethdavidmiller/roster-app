@@ -227,7 +227,7 @@ test('the rules accept any domain only for an Other Staff record, with isValidEm
 
 // The screens ask ONE decision (an outside review, 12 Dec 2026): neither calls the validators that make it.
 test('Settings and Operations decide a saved email only through contactEmailProblem', () => {
-    for (const f of ['settings-app.js', 'operations-accounts.js']) {
+    for (const f of ['settings-email-card.js', 'operations-accounts.js']) {
         const src = read(f);
         assert.match(src, new RegExp(`(?<![\\w$])${localName(src, 'contactEmailProblem')}\\(`), `${f} no longer asks contactEmailProblem`);
         // Named at all, an import included: under another name it decides just the same.

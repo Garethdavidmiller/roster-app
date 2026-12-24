@@ -71,7 +71,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | WHICH YEAR'S ALLOWANCE a leave day spends | `leave-year.js` · Admin's panel `admin-leave-year.js`, its save `admin-leave-year-save.js` |
 | WHICH YEAR the Admin AL figures describe | `admin-al-year.js` |
 | Admin's recorded-dates list | `admin-booked-periods.js` |
-| Settings | `settings-app.js` + `settings.html` (Password: `settings-password-card.js`; Install: `settings-install-card.js`; what a state means: `settings-status.js`) |
+| Settings | `settings-app.js` + `settings.html` (Work Email: `settings-email-card.js`; Password: `settings-password-card.js`; Install: `settings-install-card.js`; what a state means: `settings-status.js`) |
 | The Notifications card | `notif-card.js` · its words `notif-card-core.js` |
 | Push: subscribe, unsubscribe, VAPID key | `notif.js` |
 | The drawer's initials badge | `nav-panel-markup.js` (`avatarInitials`, `avatarHue`: `roster-data.js`) |
@@ -326,6 +326,7 @@ roster-app/
 ├── settings-password-card.js ← the Password card
 ├── settings-install-card.js ← the Install card, and the hold on the browser's install offer
 ├── settings-boot.js ← bootstrap for settings.html
+├── settings-email-card.js ← the Work Email card
 ├── windows-emoji.js ← the app's own emoji on a Windows computer
 ├── huddle.js ← the Huddle's manual upload card, with its DOCX→HTML
 ├── notif-card.js ← the Notifications card's wiring
@@ -1403,6 +1404,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `session.js` — `terminalAuthEvent` · `AUTH_KEY` · `SESSION_MS` · `SESSION_VER` · `sessionReady` · `resolveSession` · `getFirebaseIdentity` · `firebaseSessionIsNamed` · `signedInAs` · `getFirebaseAuthError` · `AUTH_RESTORE_TIMEOUT_MS` · `restoreFirstAuthUser` · `primeAuth` · `ensureFirebaseSession` · `isTransientAuthError` · `ensureNamedSession` · `refreshClaimsIfStale` · `getSession` · `saveSession` · `clearSession` · `reconcileExpiredIdentity` · `renewWhenServerVouches` · `renewInstalledSession` · `releasePushForEndingHold` · `ACCESS_DECISION_BUDGET_MS`
 - `settings-app.js` — `init`
 - `settings-boot.js` — none
+- `settings-email-card.js` — `initEmailCard`
 - `settings-install-card.js` — `captureInstallOffer` · `initDeviceCard`
 - `settings-password-card.js` — `passwordSaving` · `passwordTyped` · `initPasswordCard`
 - `settings-status.js` — `CARD_ORDER` · `shouldOpen` · `installNeed` · `summarise`

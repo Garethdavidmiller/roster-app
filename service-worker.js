@@ -407,6 +407,7 @@ const APP_FILES = [
     'session.js',
     'settings-app.js',
     'settings-boot.js',
+    'settings-email-card.js',
     'settings-install-card.js',
     'settings-password-card.js',
     'settings-status.js',

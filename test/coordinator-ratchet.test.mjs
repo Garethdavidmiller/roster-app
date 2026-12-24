@@ -109,7 +109,7 @@ const CAPS = {
     'operations-roster-upload.js':  1000,
     'nav-panel.js':             550,   // ← 20 Dec 2026, raised: the Travel links' tap counter, a listener of its own (wiring — when to count is recordOpen's and the rules')
     'overlay.js':               600,
-    'settings-app.js':          575,   // the whole-app audit: typed work holds back an update; the keyboard is handed back
+    'settings-app.js':          330,
     'operations-app.js':        320,
     'operations-reports.js':    221,   // the whole-app audit: a run's report survives an update
     'service-worker.js':       750,
