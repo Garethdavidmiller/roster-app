@@ -359,7 +359,7 @@ function build({ seed = {}, objects = [], keys = {}, maxFileBytes = 20 * 1024 * 
         setRevoked: (/** @type {boolean} */ r) => { tokenRevoked = r; }, ...fsFake, ...stFake };
 }
 
-// ── request/response fakes (the overtime-endpoints shape) ──────────────────────────────────────
+// ── request/response fakes ─────────────────────────────────────────────────────────────────────
 
 const PDF_BYTES = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n');
 
@@ -409,10 +409,10 @@ async function ingest(/** @type {any} */ eps, /** @type {any} */ reqOpts) {
 
 // ── ingestHuddle ───────────────────────────────────────────────────────────────────────────────
 
-/** A REAL member's decoded token (v24.23): the name, on the password account that name derives to.
- *  A bare `{ name }` is what a self-renamed anonymous session looks like, and is refused now. */
 /** An admin's token: the tier counts only at a roster address (`holdsRole`). */
 const ADMIN_CLAIMS = { admin: true, email: 'g.miller@myb-roster.local' };
+/** A REAL member's decoded token (v24.23): the name, on the password account that name derives to.
+ *  A bare `{ name }` is what a self-renamed anonymous session looks like, and is refused now. */
 const MEMBER_GM = { name: 'G. Miller', member: 'G. Miller', email: 'g.miller@myb-roster.local', firebase: { sign_in_provider: 'password' } };
 
 describe('ingestHuddle — the refusals, and that a refusal writes NOTHING', () => {
