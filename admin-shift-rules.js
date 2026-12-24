@@ -8,10 +8,10 @@
  * being rostered a duty they should not work. What comes back is the sentences, the dates that failed, so the caller
  * marks exactly those rows (re-deriving them is how message and highlight disagree), and WHICH rules broke.
  *
- * ── TWO OF THE THREE THE ADMIN MAY OVERRIDE ──
+ * ── TWO OF THE THREE THE MASTER ADMIN MAY OVERRIDE ──
  * Too little rest, and too many days in a row, may be saved by the master admin (`CONFIG.MASTER_ADMIN`) after reading
- * the warning; everybody else is refused, other admins included (owner decision). The longest shift is refused to everybody. Who is asking is
- * admin-week-save-flow.js's; `canOverride` here says only which rules allow it.
+ * the warning; everybody else is refused, other admins included (owner decision). The longest shift is refused to
+ * everybody. Who is asking is admin-week-save-flow.js's; `canOverride` here says only which rules allow it.
  *
  * ── DAYS IN A ROW (`checkDaysInARow`) ──
  * A day at work is a shift, RDW or an Other day (`isWorkedShift`). A Spare day not yet given a shift is NOT counted:
@@ -29,7 +29,8 @@
  *   · TIMED → its own times
  *   · untimed RDW → exempt: a rest day with an event on it, hours unknowable
  *   · untimed base → the BASE shift, because the member attends during it
- * A naive `split('-')` on `TRG 09:00-17:00` gives NaN and silently skips every check on that day.
+ * The day being SAVED is read the same way as the day next door (`constrainingTime`), or which of the two was saved last
+ * would decide the answer. A naive `split('-')` on `TRG 09:00-17:00` gives NaN and silently skips every check on that day.
  *
  * ── AND THE DAYS THAT REFUSE A CHANGE (`checkDayRules`) ──
  *   · a day before the member's start date: the Calendar, its legend and Team Week never show a change there
@@ -59,7 +60,7 @@ const MIN_REST_MINS = 12 * 60;
 const MAX_DAYS_IN_A_ROW = 13;
 
 /** @typedef {'length'|'rest'|'run'} ShiftRule */
-/** May the admin save past these broken rules? Never past the longest shift. @param {ShiftRule[]} broken @returns {boolean} */
+/** May the master admin save past these broken rules? Never past the longest shift. @param {ShiftRule[]} broken @returns {boolean} */
 export const canOverride = (broken) => broken.length > 0 && !broken.includes('length');
 
 /** @param {string} timeStr @returns {number} */
@@ -149,13 +150,8 @@ export function checkShiftRules({ toSave, isFixedType, resolveShift, baseShiftFo
     toSave.forEach(entry => {
         const { date, value, type } = entry;
         if (isFixedType(type)) return;
-        let checkValue = value;
-        if (type === 'other') {
-            const t = parseOtherValue(value);
-            if (!t || !t.time) return;               // nothing to check
-            checkValue = t.time;
-        }
-        if (!checkValue || !checkValue.includes('-')) return;
+        const checkValue = constrainingTime(value, () => baseShiftFor(date));
+        if (!checkValue) return;                     // nothing to check
 
         const [startStr, endStr] = checkValue.split('-');
         const startMins = parseMinutes(startStr);
