@@ -375,7 +375,7 @@ export function enhanceSelect(select, opts = {}) {
  * inside the gesture, and `onPick` is long after it. It runs AFTER `close()` begins, which synchronously returns focus
  * to the opener. A throwing callback costs the focus, never the pick.
  * @param {{ title: string, groups: SheetGroup[], current?: string, subtitle?: string,
- *           searchPlaceholder?: string, searchLabel?: string, drawName?: (name: HTMLElement) => void,
+ *           searchLabel?: string, drawName?: (name: HTMLElement) => void,
  *           onPick: (value: string) => void, onPreview?: (value: string) => void,
  *           focusOnPick?: (value: string) => (HTMLElement|null|undefined),
  *           createLightbox?: (opts: any) => { open: () => void, close: () => (Promise<void>|void) } }} opts
@@ -437,7 +437,7 @@ export function openOptionSheet(opts) {
     // (`.picker-sheet-overlay--search`).
     sheet.overlay.classList[searchable ? 'add' : 'remove']('picker-sheet-overlay--search');
     sheet.input.value = '';
-    sheet.input.placeholder = opts.searchPlaceholder || 'Search\u2026';
+    sheet.input.placeholder = 'Search\u2026';
     // A placeholder is not a label: it disappears as soon as anything is typed. The name says WHAT is being filtered.
     sheet.input.setAttribute('aria-label', opts.searchLabel || searchLabelFor(title));
     // `oninput`, not addEventListener, so a sheet opened by another control never runs the last one's handler.
