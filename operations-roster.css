@@ -92,13 +92,13 @@
 .roster-change-row--stacked > .roster-choice-btn { width: 100%; }
 /* `order` puts the action tag last visually while it stays early in the DOM, which keeps the
    day-then-state reading order for a screen reader without a second markup shape. */
-.roster-unread-head { display: flex; align-items: center; gap: 10px; text-align: left; }
+.roster-unread-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; text-align: left; }
 .roster-unread-head .roster-act { order: 2; margin-left: auto; }
 /* A COLUMN, so the garbled value leads and the instruction sits under it. As a wrapping row the
    two sat side by side on a wide card and stacked on a narrow one — the same two facts arranged by
    how long somebody's unreadable cell happened to be. */
 .roster-unread-head .roster-chg-vals {
-    order: 1; flex: 1; min-width: 0;
+    order: 1; flex: 1 1 7em; min-width: 0;   /* a basis, so at larger text the tag goes under the words, never over them */
     flex-direction: column; align-items: flex-start; gap: 2px;
 }
 /* An OPEN disclosure is not a CHOSEN value: open is an outline; chosen is the raised paper. */

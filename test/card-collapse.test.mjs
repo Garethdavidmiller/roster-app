@@ -194,13 +194,17 @@ describe('markFoldedRows — folded sections marked, and the ends of each run', 
     test('marking again after one opens moves the ends, and marking twice writes nothing', () => {
         const root = page(child('folded'), child('folded'), child('folded'));
         mark(root);
-        let writes = 0;
-        for (const k of root.children) { const toggle = k.classList.toggle; k.classList.toggle = function (/** @type {any[]} */ ...a) { writes++; return toggle.apply(this, a); }; }
+        let writes = 0, late = 0;
+        for (const k of root.children) {
+            const drawn = k.getClientRects; k.getClientRects = () => { if (writes) late++; return drawn(); };
+            const toggle = k.classList.toggle; k.classList.toggle = function (/** @type {any[]} */ ...a) { writes++; return toggle.apply(this, a); };
+        }
         mark(root);
         assert.equal(writes, 0, 'only a class that changed is written: the observer that calls this watches for change');
         root.children[1].querySelector('.collapse-chevron').classList.add('open');
         assert.deepEqual(mark(root), ['--first-last', '', '--first-last']);
         assert.ok(writes > 0, 'premise: the writes are counted');
+        assert.equal(late, 0, 'every card is measured before any is marked: a measurement after a mark lays the page out again');
     });
 });
 
