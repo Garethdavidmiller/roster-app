@@ -7,7 +7,7 @@
  *
  * The Hosting deploy runs THIS FILE on the iPhone's engine before it releases anything
  * (deploy-hosting.yml → `safari`, beside the signed-in journeys' iPhone half). It cannot run the
- * whole WebKit suite there: in branch CI that is nine jobs, the longest over twenty minutes, and the
+ * whole WebKit suite there: in branch CI that is a list of jobs, the longest over twenty minutes, and the
  * release would wait for all of them. So it asks the one question a release must not get wrong on
  * an iPhone: does every page still START? A module Safari's engine will not run takes its whole page
  * with it, and an installed phone updates INTO that version. The branch run that would have caught it

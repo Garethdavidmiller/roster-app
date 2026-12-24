@@ -565,11 +565,10 @@ test.describe('Windows High Contrast — Operations', () => {
             const share = await inkShare(seg);
             paint[tone] = share.toFixed(2);
             if (share < 0.2) faults.push(`the "${tone}" band is ${Math.round(share * 100)}% ink`);
-            const key = page.locator(`#pageSpeedContent .speed-dot--${tone}`).first();
-            if (await key.count()) {
-                const k = await inkShare(key);
-                if (k < 0.2) faults.push(`the legend's "${tone}" dot is ${Math.round(k * 100)}% ink`);
-            }
+            const key = page.locator(`#pageSpeedContent .speed-dot--${tone}`).filter({ visible: true }).first();
+            await expect(key, `premise: the legend draws a "${tone}" dot`).toBeVisible();
+            const k = await inkShare(key);
+            if (k < 0.2) faults.push(`the legend's "${tone}" dot is ${Math.round(k * 100)}% ink`);
         }
         expect(faults, faults.join('\n')).toEqual([]);
         // Three SHAPES: solid, a hatch, a cross-hatch — told apart by how much of each is ink, the theme having taken the colour.
