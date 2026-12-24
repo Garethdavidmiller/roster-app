@@ -548,7 +548,7 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
         const b = build({
             seed: {
                 'huddles/2026-04-01': { date: '2026-04-01', storagePath: 'huddles/2026-04-01-aa.pdf' },   // stale
-                'huddles/not-a-date': { date: '0000-00-00' },                                              // corrupt id
+                'huddles/2026-0': { date: '2026-0' },              // cut short, and as old as it says: its files would be the whole year's
                 'huddles/2026-08-01': { date: '2026-08-01', storagePath: 'huddles/2026-08-01-bb.pdf' },   // in window
             },
             objects: ['huddles/2026-04-01-aa.pdf', 'huddles/2026-04-01.pdf', 'huddles/2026-08-01-bb.pdf'],
@@ -557,7 +557,7 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
         assert.equal(out.code, 200);
         assert.ok(!b.store.has('huddles/2026-04-01'), 'stale doc pruned');
         assert.ok(b.store.has('huddles/2026-08-01'), 'in-window doc kept');
-        assert.ok(b.store.has('huddles/not-a-date'), 'a non-date id is never swept — the prefix-widening guard');
+        assert.ok(b.store.has('huddles/2026-0'), 'a non-date id is never swept — the prefix-widening guard');
         // BOTH the versioned and the legacy object for the stale date go; the in-window object stays
         assert.ok(b.deleted.includes('huddles/2026-04-01-aa.pdf'));
         assert.ok(b.deleted.includes('huddles/2026-04-01.pdf'));
