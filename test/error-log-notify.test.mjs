@@ -131,10 +131,13 @@ function world({ state = null, entries = [], accepted = (uids) => uids.length, e
     stub(firePath, { getFirestore: () => db, FieldValue: { serverTimestamp: () => SERVER_TS } });
     stub(authPath, { getAuth: () => ({ getUserByEmail: accounts(edit) }) });
     stub(storagePath, { getStorage: () => ({ bucket: () => ({}) }) });
+    // As the real one: with no key pair set first, a send fails.
+    let keys = '';
     stub(pushPath, {
-        setupWebPush: () => {},
+        setupWebPush: (/** @type {{ value: () => string }} */ priv, /** @type {string} */ pub) => { keys = priv.value() + pub; },
         fanOutPush: async () => { throw new Error('the Error Log notice was BROADCAST'); },
         sendTargetedPush: async (/** @type {any} */ payload, /** @type {string[]} */ uids, /** @type {string} */ tag) => {
+            assert.equal(keys, 'kp', 'sent before setupWebPush gave the key pair');
             w.sends.push({ payload, uids, tag });
             return accepted(uids);
         },
