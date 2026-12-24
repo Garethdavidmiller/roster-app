@@ -122,46 +122,6 @@ is kept at the tag `legacy-design-final` · **Owner:** the owner
 Its rules are `design/satin/SATIN_DESIGN_LANGUAGE.md`; §13 lists what is not designed yet. **Still owed: a read-through with a
 screen reader** on an iPhone: Safari's engine runs its tests in CI, but nobody has heard it.
 
-### Roster import — let the PDF's own grid decide the day
-**Status:** Committed — phases 1 and 2 shipped, phase 3 not started · **Owner:** Gareth · **Proof:** `experiments/roster-pdf-geometry/` · **Code:** `functions/roster-geometry.js`, `functions/roster-prompt.js` · **Contract:** `.claude/rules/roster-import.md`
-
-The import's model-side day-drift defences share one weakness: the row read, `sundayScan` and
-`columnScan` all come from ONE model call looking at ONE PDF, so when the model collapses a blank
-Sunday cell, every cross-check agrees with the wrong answer. The circuit breaker beside them
-compares against the member's own base roster — the one witness the PDF cannot influence — but that
-witness is deliberately WEAK, because a published roster legitimately carries leave, absence,
-overtime and swaps on top of the rotation. **The strong witness is in the file**: the table's
-vertical rules are DRAWN, at nine fixed x positions repeated on every content page, so assigning
-each text run by coordinate places every cell. Three phases, in this order:
-
-1. **A geometry WITNESS beside the AI result — shipped.** An AI day the physical cell cannot support
-   is **refused, not weighed**: deterministic, with no probabilistic reasoning, no second opinion and
-   no base-roster comparison. It runs in `parseRosterPDF` as the final gate, fails open everywhere,
-   and the review states when it could not run (`geometryCopy` in `roster-alignment.js`). A full
-   row offers nothing for a shifted claim to contradict, which is why phase 2 exists.
-2. **Geometry assigns the days — shipped.** When the grid can place every member the roster type
-   covers, the cells are extracted by coordinate and the model is handed them already separated, so
-   Monday can no longer become Sunday: nothing is left for it to decide. One miss falls the whole
-   document back to the PDF path, so a member legitimately absent from a week's sheet turns phase 2
-   off for that upload; the coordinator logs which path it took and why.
-3. **Deterministic parsing first, model as fallback** for the genuinely unusual cell — **not
-   started.** Measured over three real rosters (week ending 26 Sep 2026), **291 of 297 non-empty
-   cells are read by `normaliseShift` alone** once the duty-code line is dropped. What is left is
-   `PIDD TRG` ×4 (not in the prompt's vocabulary; it reads as UNKNOWN), and `Until 10:30` and
-   `Medical`, which genuinely want a person. `NA` and `NS` read as rest days on every day (owner,
-   6 Nov 2026), so neither needs the model. Phase 3 would make that share PROVABLE rather than
-   probable — a deterministic parser is testable in a way a model call is not, which is what would
-   finally close the "we cannot show the model normalises well" caveat phase 2 ships with.
-
-**The dependency decision is the owner's to reverse.** `pdfjs-dist` (pinned `6.5.438` since v25.91; the
-experiment established the v4 line) is a dependency of `functions/` — server-side, so the no-bundler rule
-does not bear on it, but "a few vetted libraries" is a discuss-first rule and this is the fourth.
-Declining it costs one line: with the package absent the adapter returns `pdfjs-unavailable` and the
-import behaves as it did before the witness. An archive from before a system change, or a scanned
-sheet with no text layer, reads as "no grid" and the witness stands aside, which is the right
-failure. What the PDF path still cannot see: `KNOWN_LIMITATIONS.md` → Roster data. How each phase
-shipped, including the wiring defects found on the way: git.
-
 ### Track E — the authentication decision
 **Status:** Conditional — E3 as designed is an owner decision · **Owner:** Gareth · **Design and status of record:** `SECURITY_RELEASE_PLAN.md` → Track E and its row
 

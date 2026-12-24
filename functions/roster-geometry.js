@@ -11,8 +11,8 @@
  * WHAT IT DOES: does the physical cell hold ANY text? **An AI day the physical cell cannot support is REFUSED, not
  * weighed** — no probability, no repair. A claim (anything not a rest day) in an empty cell becomes UNREADABLE and the
  * WHOLE row starts unticked. Measured: **zero false refusals**, every blank-Sunday collapse refused.
- * Not seen: a FULLY occupied week has no empty cell to contradict; `RD` in an occupied cell needs READING the text. (An
- * EMPTY read of a filled cell, and a rest read of an empty weekday cell, are roster-prompt.js's two review rules.)
+ * Not seen: a FULLY occupied week has no empty cell to contradict; `RD` in an occupied cell needs READING the text —
+ * which is what roster-grid-read.js does, with no AI, wherever this places every member.
  *
  * FAIL OPEN, EVERYWHERE, AND SAY SO: pdfjs missing, no grid, an unmatched name, no text layer — "no signal", never an
  * error or a refusal. The returned stats let the client SHOW when the witness did not run.
@@ -180,7 +180,7 @@ function rulesFromOperatorList(ops, OPS) {
 // A CELL'S DAY IS ITS COLUMN'S, SO THE COLUMNS' ORDER IS READ. Sunday first, as every roster measured prints: a
 // template printed Monday first would hand every row over a day early, every check agreeing. So a page whose header
 // names the days in any other order gives no rows, and the cell path runs only once a header has been read in order
-// (`buildCellTable`, roster-prompt.js). A page printing no header of its own is read Sunday first — until another page
+// (`buildCellTable`, roster-grid-read.js). A page printing no header of its own is read Sunday first — until another page
 // of the same file prints another order; then it gives no rows either, to the witness as much as to the cell path.
 
 /** A header cell's day, from any line or word of it ("Sunday", "Sun 30/08", "30/08 | Sun"), or undefined when it names
@@ -502,8 +502,8 @@ function geometryCoverage(stats, reviewedNames) {
 }
 
 /**
- * How long the caller WAITS for the grid read each time. It is awaited BEFORE the model call (a usable grid picks the
- * prompt); only a wait that gave up is repeated after the model answers (`settledGeometry`) — at worst two budgets.
+ * How long the caller WAITS for the grid read each time. It is awaited BEFORE any model call (a usable grid needs
+ * none); only a wait that gave up is repeated after the model answers (`settledGeometry`) — at worst two budgets.
  * **Stopping the wait is not stopping the work**: `workBudgetMs` bounds the CPU between pages.
  */
 const GEOMETRY_WAIT_BUDGET_MS = 8000;
@@ -543,7 +543,7 @@ async function awaitGeometryWithin(promise, ms = GEOMETRY_WAIT_BUDGET_MS) {
 
 /**
  * Reuse a settled geometry result; ask again ONLY when the early wait timed out (`wait-timeout`): the extraction is
- * still running, and reusing the fail-open object would lose the geometry path and the witness on a slow PDF. Any other
+ * still running, and reusing the fail-open object would lose the witness on a slow PDF. Any other
  * reason is settled, and re-asking would spend the budget again.
  * @param {RosterGeometry|null|undefined} early   what the pre-model wait returned
  * @param {Promise<RosterGeometry>} promise       the SAME extraction, still running on a timeout

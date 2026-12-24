@@ -94,7 +94,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | An Admin save or delete must not overwrite a colleague's newer edit — the checked commit, and what counts as changed | `admin-override-store.js` · `override-compare.js` · `admin-week-row-state.js` (what each row showed) · `admin-own-write.js` (the page's OWN write is not a colleague's: the rows it touched follow it) · the weekly roster import's Save: `roster-import-save.js` (`saveRosterWrites`) |
 | Inline date-range calendar widget (AL and Sick date pickers) | `admin-rangepicker.js` |
 | Roster PDF upload, review pipeline, cell state logic | `operations-roster-upload.js` |
-| Roster PDF parsing (Cloud Function) | `functions/index.js` (`parseRosterPDF`) + `functions/roster-parse-helpers.js` + `functions/roster-prompt.js` |
+| Roster PDF parsing (Cloud Function) | `functions/index.js` (`parseRosterPDF`) + `functions/roster-grid-read.js` (its own cells) or `functions/roster-prompt.js` (the AI) + `functions/roster-parse-helpers.js` |
 | Pay calculator coordinator — autosave, HPP, back-pay; the price-and-paint pass, calculate() | `paycalc-app.js` + `paycalc.html`; `paycalc-price-and-paint.js`; the inputs' wiring `paycalc-card-inputs.js` (the money cards), `paycalc-hours-inputs.js`, `paycalc-settings-inputs.js` |
 | Pay calculator lightboxes — About, the `?` panels' wiring, decimal converter | `paycalc-lightboxes.js` |
 | Pay calculator period arithmetic, select UI, nav | `paycalc-periods.js` |
@@ -1090,7 +1090,8 @@ roster-app/
     ├── roster-geometry.js        ← what the roster PDF's OWN GRID says about where each cell is — the import's only witness that is not the model. Tested by roster-geometry.test.mjs
     ├── roster-sunday-repair.js   ← layer 1 of the day-drift defence: the Sunday-anchored repair. Tested by roster-parse-helpers.test.mjs + index-endpoints.test.mjs
     ├── roster-week-heading.js   ← the week the roster SAYS it is for, read from its printed heading; a sheet for another week is refused. Tested by roster-geometry.test.mjs + index-endpoints.test.mjs
-    ├── roster-prompt.js          ← the two roster-parse prompts and the ONE code table they share. Tested by roster-cell-read.test.mjs + roster-prompt-parity.test.mjs
+    ├── roster-grid-read.js       ← the week read from the PDF's own cells by fixed rules, with no AI, where the grid places everyone. Tested by roster-grid-read.test.mjs + index-endpoints.test.mjs
+    ├── roster-prompt.js          ← how the AI is asked to read a roster the grid cannot place: the prompt, its code table and the model's settings. Tested by roster-prompt-parity.test.mjs + index-endpoints.test.mjs
     ├── cell-day-rules.js   ← what a roster cell means given WHICH DAY it is in, one function per rule. See also roster-parse-helpers.test.mjs, index-endpoints.test.mjs.
     ├── roster-other-days.js   ← what a roster cell reads as when it names an Other-family day. Tested by roster-parse-helpers.test.mjs + index-endpoints.test.mjs
     ├── member-identity.js         ← which member a verified ID token speaks for, or none — the server twin of `isMember()`. See also member-identity.test.mjs.
@@ -1438,7 +1439,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/admin-recipients.js` — `enabledAdminUids` · `isMembersOwnAccount`
 - `functions/auth-endpoints.js` — `buildAuthEndpoints`
 - `functions/caught.js` — `fieldsOf`
-- `functions/cell-day-rules.js` — `DAY_LABELS` · `valuesByDayKey` · `BLANK_CELL_TOKEN` · `LONE_DASHES` · `BLANK_READINGS` · `NOT_AVAILABLE_TOKENS` · `NOT_AVAILABLE_SUNDAY_TOKENS` · `SUNDAY` · `isBlankReading` · `isLoneDash` · `isPhysicallyBlank` · `printsNothing` · `isNotAvailable` · `isNotAvailableSunday` · `blankCellMeaning`
+- `functions/cell-day-rules.js` — `NAMES_A_STATUS` · `DAY_LABELS` · `valuesByDayKey` · `BLANK_CELL_TOKEN` · `LONE_DASHES` · `BLANK_READINGS` · `NOT_AVAILABLE_TOKENS` · `NOT_AVAILABLE_SUNDAY_TOKENS` · `SUNDAY` · `isBlankReading` · `isLoneDash` · `isPhysicallyBlank` · `printsNothing` · `isNotAvailable` · `isNotAvailableSunday` · `blankCellMeaning`
 - `functions/doc-link-rotation.js` — `rotateDocumentLinks` · `downloadUrl` · `pathOfDownloadUrl` · `keysOf` · `TOKEN_KEY` · `UNLINKED_MIN_AGE_MS`
 - `functions/doc-url-core.js` — `DOC_KINDS` · `kindFromBody` · `SIGNED_URL_TTL_MS` · `mayReceiveDocumentUrl` · `resolveKind` · `signedUrlExpiry` · `isSignablePathForKind`
 - `functions/documents.js` — `buildDocumentEndpoints`
@@ -1458,9 +1459,10 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/reset-request-rules.js` — `shouldRecordResetRequest` · `shouldNotifyAdmin` · `buildResetRequestNotice`
 - `functions/reset-request.js` — `buildResetRequestEndpoint`
 - `functions/roster-geometry.js` — `settledGeometry` · `GEOMETRY_WAIT_BUDGET_MS` · `GEOMETRY_WORK_BUDGET_MS` · `awaitGeometryWithin` · `GRID_COLUMNS` · `rulesFromOperatorList` · `assignRunsToGrid` · `readGridPage` · `extractRosterGeometry` · `matchGeometryRow` · `geometryCoverage` · `applyGeometryWitness` · `_isClaim` · `_nameTokens` · `_PATH_OP`
+- `functions/roster-grid-read.js` — `buildCellTable` · `readGridWeek`
 - `functions/roster-other-days.js` — `OTHER_DAY_ALIASES` · `readOtherDayCell` · `namesOtherDay`
 - `functions/roster-parse-helpers.js` — `normaliseShift` · `fileSignatureMatches` · `buildWeekDates` · `extractAIJson` · `HEADER_TO_INDEX` · `headerToDayIndex` · `mapColumnHeadersToDates` · `memberRows` · `buildSafeEntries` · `applyColumnScanCrossCheck` · `normaliseScanValue` · `reviewLabel` · `parseStrictIsoDate` · `isPayCutoffDay` · `nameToEmail` · `nameToPassword` · `surnameCore`
-- `functions/roster-prompt.js` — `buildPdfPrompt` · `SHIFT_VOCABULARY` · `buildCellTable` · `renderCellTable` · `buildCellPrompt` · `reviewBlankReadsOfFilledCells` · `reviewRestReadsOfEmptyCells` · `repeatedMembers` · `MODEL_REQUEST` · `DECLINED_ERROR`
+- `functions/roster-prompt.js` — `buildPdfPrompt` · `SHIFT_VOCABULARY` · `repeatedMembers` · `MODEL_REQUEST` · `DECLINED_ERROR`
 - `functions/roster-sunday-repair.js` — `applySundayScanCorrections` · `settleDisputedSundays`
 - `functions/roster-week-heading.js` — `weekEndingsOnPage` · `checkSheetWeek`
 <!-- exports:end -->

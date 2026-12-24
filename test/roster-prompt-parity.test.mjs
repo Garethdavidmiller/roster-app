@@ -26,8 +26,7 @@
  *      failure: teaching the parser a code the prompt never asks for makes that code unreachable,
  *      silently, because the AI never emits it.
  *
- * Every check reads the prompts the model is SENT — `buildPdfPrompt(...)` and `buildCellPrompt(...)`
- * called for real — never the source text around them. Until Dec 2026 they sliced the source, and
+ * Every check reads the prompt the model is SENT — `buildPdfPrompt(...)` called for real — never the source text around them. Until Dec 2026 they sliced the source, and
  * so missed what is only INTERPOLATED: the code table's own `Blank = …` row, one of the three places
  * the original defect lived, could go back to `= "RD"` with every test here green (whole-app
  * review, Dec 2026, by mutation). Only "there is one copy of the table" still reads source.
@@ -52,38 +51,20 @@ const INDEX   = readFileSync(new URL('./functions/index.js', REPO_ROOT_URL), 'ut
 const HELPERS = readFileSync(new URL('./functions/roster-parse-helpers.js', REPO_ROOT_URL), 'utf8');
 const PROMPTS = readFileSync(new URL('./functions/roster-prompt.js', REPO_ROOT_URL), 'utf8');
 
-/**
- * The code table — ONE copy, `SHIFT_VOCABULARY` (v24.04). It was inline in `functions/index.js`
- * until the geometry-first read gave the import a SECOND prompt; two copies is precisely the rot
- * this file exists to prevent, so both prompts interpolate this one.
- */
-const { SHIFT_VOCABULARY, buildPdfPrompt, buildCellPrompt } = createRequire(REPO_ROOT_URL)('./functions/roster-prompt.js');
+const { SHIFT_VOCABULARY, buildPdfPrompt } = createRequire(REPO_ROOT_URL)('./functions/roster-prompt.js');
 const { BLANK_CELL_TOKEN, isPhysicallyBlank } = createRequire(REPO_ROOT_URL)('./functions/cell-day-rules.js');
 
 /**
- * The two prompts exactly as the model receives them. The name is one no roster carries, so the
+ * The prompt exactly as the model receives it. The name is one no roster carries, so the
  * worked-example check at the foot of this file is not tripped by the names list itself.
  */
-const PDF_PROMPT  = buildPdfPrompt(['A. Person']);
-const CELL_PROMPT = buildCellPrompt([]);
-/** @type {[string, string][]} */
-const BOTH_PROMPTS = [['the PDF prompt', PDF_PROMPT], ['the cell prompt', CELL_PROMPT]];
+const PDF_PROMPT = buildPdfPrompt(['A. Person']);
 
-// ── ONE TABLE, AND BOTH PROMPTS MUST ACTUALLY USE IT (v24.04) ─────────────────────────────────
-//
-// Sharing the table only helps if both prompts interpolate it. A prompt that quietly grew its own
-// copy would pass every test below — they read the shared const — while instructing the model from
-// a table nothing checks. That is the same failure this file was written for, one level up.
-describe('the code table has ONE home, and both prompts interpolate it', () => {
-    // The cell prompt's half — `buildCellPrompt(...)` includes the table — is
-    // roster-cell-read.test.mjs's "it carries the ONE shared code table".
-    test('the PDF prompt carries SHIFT_VOCABULARY, and the source holds one copy of it', () => {
-        assert.ok(PDF_PROMPT.includes(SHIFT_VOCABULARY),
-            'buildPdfPrompt no longer includes the shared table');
-        assert.ok(!INDEX.includes('WHAT THE CODES MEAN:'),
-            'functions/index.js carries its own copy of the code table again — there must be exactly one');
-        assert.equal(PROMPTS.split('WHAT THE CODES MEAN:').length, 2,
-            'functions/roster-prompt.js carries a second copy of the code table — there must be exactly one');
+describe('the code table has one home', () => {
+    test('the prompt carries SHIFT_VOCABULARY, and the source holds one copy of it', () => {
+        assert.ok(PDF_PROMPT.includes(SHIFT_VOCABULARY), 'buildPdfPrompt no longer includes the table every check below reads');
+        assert.ok(!INDEX.includes('WHAT THE CODES MEAN:') && PROMPTS.split('WHAT THE CODES MEAN:').length === 2,
+            'there is a second copy of the code table, which nothing here checks');
     });
 });
 
@@ -105,10 +86,8 @@ describe('every code the PROMPT names is either accepted by the parser or waived
      * Codes the prompt tells the MODEL to convert, so `normaliseShift` never receives them.
      * Each needs a reason, because an unexplained entry here is how the rule gets hollowed out.
      *
-     *   GER            NOT a status code at all — Gerrards Cross, a LOCATION marker. The prompt
-     *                  asks for the time beside it. The parser reads "06:00-12:00 GER" (time
-     *                  first, trailing content) but not "GER 06:00-12:00", so the model's
-     *                  reordering is doing real work here rather than none.
+     *   GER            NOT a status code at all — Gerrards Cross, a LOCATION marker. The parser
+     *                  reads the time either side of it; "GER" with no time goes to the review.
      */
     const TRANSLATED_BY_THE_MODEL = new Set(['GER']);
 
@@ -319,7 +298,8 @@ describe('SC and SN are two codes, not one', () => {
 // ("Sunday is uncontracted so its blank means a rest day") must not trip the guard meant for the
 // INSTRUCTION, and an interpolated line must not escape it.
 describe('the prompt never asks the AI to interpret a blank cell', () => {
-    for (const [which, text] of BOTH_PROMPTS) test(`no instruction in ${which} turns a blank cell into RD`, () => {
+    test('no instruction in the prompt turns a blank cell into RD', () => {
+        const text = PDF_PROMPT;
         // Every shape the old instruction took, plus the near-misses a rewrite would reach for.
         // Deliberately matched across the WHOLE prompt, not one section: the three copies lived in
         // three different places (STEP 2, the code table, and RULES), and a section-scoped guard
@@ -349,7 +329,7 @@ describe('the prompt never asks the AI to interpret a blank cell', () => {
             .filter(l => /(?:blank|empty|dashed?)[^\n]{0,80}?(?:=|→|means?)\s*"?RD"?\b/i.test(l))
             .map(l => l.trim());
         assert.deepEqual(mapsBlankToRd, [],
-            `a line of ${which} maps an empty cell to RD:\n  ` + mapsBlankToRd.join('\n  '));
+            `a line of the prompt maps an empty cell to RD:\n  ` + mapsBlankToRd.join('\n  '));
         assert.deepEqual(hits, [],
             'the prompt tells the AI that a blank cell is RD. That instruction defeats the '
             + 'blank-weekday rule in buildSafeEntries: the model returns an explicit "RD", the key '
@@ -395,10 +375,8 @@ describe('the prompt never asks the AI to interpret a blank cell', () => {
         // The token is DECLARED in `functions/cell-day-rules.js` (v24.20) and imported here, so a
         // rename cannot leave this assertion passing on a stale copy.
         assert.ok(BLANK_CELL_TOKEN, 'BLANK_CELL_TOKEN is not exported by functions/cell-day-rules.js');
-        for (const [which, text] of BOTH_PROMPTS) {
-            assert.ok(text.includes(`"${BLANK_CELL_TOKEN}"`),
-                `the parser recognises "${BLANK_CELL_TOKEN}" but ${which} never asks the model to write it`);
-        }
+        assert.ok(PDF_PROMPT.includes(`"${BLANK_CELL_TOKEN}"`),
+            `the parser recognises "${BLANK_CELL_TOKEN}" but the prompt never asks the model to write it`);
         assert.ok(isPhysicallyBlank(BLANK_CELL_TOKEN) && isPhysicallyBlank(undefined),
             'isPhysicallyBlank must take the token and a missing day alike — it is what makes "the '
             + 'model said empty" and "the model never mentioned this day" take the same branch (v24.20).');
@@ -428,18 +406,16 @@ describe('the prompt never asks the AI to interpret a blank cell', () => {
 // missing, and arrives pre-ticked. An example name no roster carries is dropped by that filter.
 // The roster is imported at the top, not awaited inside the describe: the suites keep no async describe, so
 // scripts/mutate.mjs can run one test by name (roster-entry-control.test.mjs's header).
-describe('the prompts\' worked examples name nobody on any roster', () => {
+describe('the prompt\'s worked examples name nobody on any roster', () => {
     const names = teamMembers.map((/** @type {any} */ m) => m.name);
 
     test('the roster has names to look for — or this checks nothing', () => {
         assert.ok(names.length > 20, `only ${names.length} roster names were read`);
     });
 
-    for (const [which, text] of BOTH_PROMPTS) {
-        test(`${which} names nobody on a roster`, () => {
-            const named = names.filter((/** @type {string} */ n) => text.includes(n));
-            assert.equal(named.length, 0,
-                `${which} uses ${named.length} roster name(s) in its examples — use a name no roster carries ("A. Person")`);
-        });
-    }
+    test('the prompt names nobody on a roster', () => {
+        const named = names.filter((/** @type {string} */ n) => PDF_PROMPT.includes(n));
+        assert.equal(named.length, 0,
+            `the prompt uses ${named.length} roster name(s) in its examples — use a name no roster carries ("A. Person")`);
+    });
 });

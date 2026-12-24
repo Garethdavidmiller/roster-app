@@ -1427,7 +1427,7 @@ test.describe('operations: the roster read, cut off', () => {
         await choosePdf(page);
         await page.locator('#rosterParseBtn').click();
         await expect(page.locator('#rosterParseFeedback')).toHaveText(
-            'Reading the PDF — this takes about 15 seconds. Keep this screen open until it finishes.');
+            'Reading the PDF — this usually takes a few seconds, sometimes half a minute. Keep this screen open until it finishes.');
     });
 
     // …and leaving while it reads asks first (owner's call, 16 Dec 2026 — O1 of the audit): the read takes 15 to 130

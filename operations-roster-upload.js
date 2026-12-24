@@ -102,10 +102,10 @@ export const MAX_ROSTER_PDF_MB = 10;
  */
 export const PARSE_ABORT_MS = 130_000;
 
-/** How long the waiting line says a read takes; one that fails sooner cannot have "taken longer". */
+/** An AI read's usual time (a sheet the grid places takes a few seconds); one that fails sooner cannot have "taken longer". */
 export const PARSE_EXPECTED_MS = 15_000;
 /** The second sentence is for a phone: iOS suspends a page left for another app, request and all. */
-const PARSE_WAIT_LINE = `Reading the PDF — this takes about ${PARSE_EXPECTED_MS / 1000} seconds. Keep this screen open until it finishes.`;
+const PARSE_WAIT_LINE = 'Reading the PDF — this usually takes a few seconds, sometimes half a minute. Keep this screen open until it finishes.';
 
 /**
  * The words after "Couldn't read the roster: " for a read that failed BEFORE the server answered. SAFARI CALLS EVERY

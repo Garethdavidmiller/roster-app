@@ -118,13 +118,16 @@ function blankCellMeaning(dayIndex, dayLabel) {
         : `UNKNOWN|no ${dayLabel || 'day'} cell was read — check the PDF`;
 }
 
+/** A rest, leave, spare or absence code standing as a word of its own after a time — every code `normaliseShift` reads
+ * alone, dotted or slashed the same ways. Never a depot note ("GER", "CEA BL 4", "D123"). */
+const NAMES_A_STATUS = /(?:^|[\s|(])(?:A[./]?L|R[./]?D|S[./]?P|S[./]?N|S[./]?C|O[./]?D|H[./]?A|M[./]?L|C[./]?L|N[./]?[AS]|OFF|SPARE|SICK)\.?(?=$|[\s|)])/;
+
 /** The week's day names, Sunday first — indexed like `dates` and every cell row in the import. */
 const DAY_LABELS = Object.freeze(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
 
 /**
  * A model reply's values keyed by the first three letters of each key, lower-cased, the first key for a day
- * winning, so a "Sunday" key beside a "Sun" header still reads the cell. ONE helper, so buildSafeEntries and
- * roster-prompt.js's review rules cannot disagree about which value the model gave for a day.
+ * winning, so a "Sunday" key beside a "Sun" header still reads the cell.
  * @param {Record<string, unknown>} reply
  * @returns {Record<string, unknown>}
  */
@@ -139,6 +142,7 @@ function valuesByDayKey(reply) {
 }
 
 module.exports = {
+    NAMES_A_STATUS,
     DAY_LABELS,
     valuesByDayKey,
     BLANK_CELL_TOKEN,

@@ -109,7 +109,7 @@ const CAPS = {
     'docs/PAYCALC_BACKPAY.md':               16_600,   // 29 Nov 2026: split out of PAYCALC_REFERENCE.md, so the next award has room. 19 Dec 2026: the card's four parts and its one accrual (Release 2 of the evolution plan)
     'docs/PAYCALC_REFERENCE.md':             58_000,   // 29 Nov 2026: lowered, back pay moved to PAYCALC_BACKPAY.md. 19 Dec 2026: one figure per tax year and the lead year (Release 1 of the evolution plan)
     'docs/RECOVERY_RUNBOOK.md':              41_500,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
-    'docs/ROADMAP.md':                       42_000,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
+    'docs/ROADMAP.md':                       39_000,   // 24 Dec 2026: lowered, the roster import's last stage shipped and its entry gone. 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/SECURITY_RELEASE_PLAN.md':         32_500,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/VALIDATION_REGISTER.md':           16_000,
 };

@@ -11,7 +11,7 @@ paths:
   - "test/roster-parse-helpers.test.mjs"
   - "test/roster-prompt-parity.test.mjs"
   - "functions/roster-*.js"
-  - "test/roster-cell-read.test.mjs"
+  - "test/roster-grid-read.test.mjs"
   - "functions/cell-day-rules.js"
 ---
 
@@ -29,12 +29,14 @@ geometry gate still cannot see: **`docs/KNOWN_LIMITATIONS.md`**.
 
 ## The pipeline
 
-Admin uploads PDF → `parseRosterPDF` (model and its settings: `MODEL_REQUEST` in `functions/roster-prompt.js`) → JSON → review
-UI → Firestore. Works for CEA/Bilingual, CES, and Dispatcher rosters.
+Admin uploads PDF → `parseRosterPDF` → review UI → Firestore. Works for CEA/Bilingual, CES, and Dispatcher rosters.
+**Two reads, one per document:** where the PDF's own grid places every member, its cells are read by fixed rules and
+**no AI is asked** (`functions/roster-grid-read.js`); otherwise the AI reads the PDF (prompt, model and settings:
+`functions/roster-prompt.js`). The review and every check after it are the same for both.
 
-**Critical:** `RDW|HH:MM-HH:MM` pipe encoding — the AI returns `"RDW HH:MM-HH:MM"`, normalised to a
+**Critical:** `RDW|HH:MM-HH:MM` pipe encoding — the cell (or the AI) says `RDW` beside a time, normalised to a
 pipe on the server (`normaliseShift`, `functions/roster-parse-helpers.js`) and stripped to a plain
-time on save. **Do not strip `RDW` from the AI return value.**
+time on save. **Never strip `RDW` from what was read.**
 
 **`source: 'roster_import'`** on all roster-upload overrides — used by `computeCellStates()` for
 COVERED / DIFF / CONFLICT classification.
@@ -257,16 +259,27 @@ only genuinely independent evidence, so it must never be warn-only above a fully
 - **The review offers the original PDF**, because every message above ends in "check it against the
   PDF".
 
-## Phase 2 — the grid ASSIGNS the day, so the model cannot shift it
+## The grid read — the cells say it, and no AI is asked
 
-**The geometry witness (below) checks an answer the model is still free to get wrong. Phase 2 removes
-the freedom.** When the PDF's drawn grid can place every member the roster type covers, the cells are
-extracted by coordinate and the model is handed them already separated (`functions/roster-prompt.js`
-→ `buildCellTable` / `buildCellPrompt`). The model never assigns a day, so it cannot shift a row.
-`sundayScan` and `columnScan` are not asked for, because they exist to cross-check a day assignment
-nobody is making. **The witness alone is not enough**: on a row worked all seven days a shifted claim
-never lands in an empty cell, so most simulated one-day misreads pass it, and no tuning changes that
-(measured: `functions/roster-prompt.js` header).
+**The geometry witness (below) checks an answer a model is still free to get wrong. The grid read removes the
+model.** When the PDF's drawn grid can place every member the roster type covers (`buildCellTable`), each cell is
+taken by coordinate and `normaliseShift` reads what is printed in it (`readGridWeek`). Nothing can shift a row, report a
+filled cell as empty, or invent a rest day. Measured on fifteen real sheets (all three grades, weeks ending 5 December
+2026 to 2 January 2027): every member placed on every sheet, **1,451 of 1,453 filled cells read**, the other two, one-off
+notes, sent to the review. **The witness alone is not enough** on the AI's read: on a row worked
+all seven days a shifted claim never lands in an empty cell, so most simulated one-day misreads pass it.
+
+- **A cell the rules cannot read goes to the review naming what is printed**, never to the AI: a second reader of the
+  same cell would be believed, and the admin holds the PDF.
+- **With no time in it, a cell ending in TRG is a training day whatever comes before it, and one starting with
+  Assessment is an assessment day** (owner, 24 Dec 2026: "PIDD TRG is a training day", and the rule "is right for all
+  of them"). RDW is kept. A time, or another kind of day beside it ("AL TRG"), sends it to the review
+  (`wordyOtherDay`, `functions/roster-other-days.js`). The AI's code table says the same.
+- **A cell is read WHOLE, its lines joined** — never "take the first line". Every non-first line measured is a DUTY
+  code (`CEA 10`, `SUP 1`, `Dispatch`), dropped after a time; a non-worked day's code, annual leave included, is
+  printed exactly where a duty code would be.
+- **An empty cell keeps the day's rule**: rest on a Sunday, a question Monday to Saturday.
+- **The log counts cells and never quotes one**: beside a name and a date, an absence's printed code is its reason.
 
 **The day is the column's POSITION, so the column order is read, never assumed.** Every roster
 measured prints Sunday first, but a template printed Monday first would hand every row over a day
@@ -281,78 +294,47 @@ colleague's, or two people in one band — is `shared-row`, and the witness give
 
 **ALL OR NOTHING, PER DOCUMENT.** `buildCellTable` returns `usable: false` unless the grid places
 every name in `relevantNames` (already scoped by roster type). A member the grid missed would arrive
-with no cells, and "no cells" is indistinguishable from "a week of blanks" by the time it reaches
-`buildSafeEntries` — so one miss falls the WHOLE document back to the PDF path, which still has the
+with no cells, and "no cells" is indistinguishable from "a week of blanks"
+— so one miss falls the WHOLE document back to the PDF path, which still has the
 witness, the cross-checks and the breaker. Mixing two reads of one document, half by coordinate and
 half by the model's eye, with nothing on the review saying which row came from which, is the one
 shape that must not ship. **Gate on `relevantNames`, never on `activeMembers`**: that list spans all
 three roster types plus the hidden Management accounts, so it could never be satisfied.
 
-**The geometry read is on the critical path** — measured under a second per document against a ~15s
-model call; that is the cost of the guarantee.
-
 **`settledGeometry` re-asks on `wait-timeout` and ONLY on that.** `awaitGeometryWithin` is a
 `Promise.race`, so after a timeout the extraction is still running and reusing the fail-open object
-would lose BOTH the geometry path and the witness on a slow PDF. Every other fail-open reason
+would lose the witness on a slow PDF. Every other fail-open reason
 (`no-grid`, `no-rows`, `day-order`, `pdfjs-unavailable`, `unreadable-pdf`, `no-text`, `work-budget`,
 `threw`) is a settled answer, and re-asking it would spend the whole budget again on every ordinary fallback. The
 full reasoning is beside `settledGeometry` in `functions/roster-geometry.js`.
 
-**A member legitimately absent from one week's sheet turns the geometry path OFF for that upload.**
+**A member legitimately absent from one week's sheet turns the grid read OFF for that upload.**
 `parseRosterPDF` treats an absent member as advisory (`missingMembers`) — a leaver, a starter not yet
 on the rota, somebody printed elsewhere — but the gate cannot tell that apart from "the grid missed a
-row that IS on the page", and takes the safe reading. So phase 2 can go quiet for a roster type with
+row that IS on the page", and takes the safe reading. So the grid read can go quiet for a roster type with
 nothing looking broken; the coordinator logs which path it took, with the reason and the unmatched
 count, on every parse. Read that line first.
 
-**An EMPTY read of a FILLED cell is a question, not the day's default.** `buildSafeEntries` resolves a
-blank by the day — a rest day on Sunday — which is right when nobody knows what the cell held. On this
-path the server does, so `reviewBlankReadsOfFilledCells` (`roster-prompt.js`) sends such a cell to the
-review naming its printed text; otherwise a worked Sunday the model reported as BLANK becomes `RD`,
-matches the base Sunday and is never shown, and the witness cannot see it because `RD` is not a claim.
-A cell that SAYS rest is left alone, and the rule feeds nothing to the drift breaker.
-
-**And a REST DAY read for an EMPTY weekday cell is a question too** (`reviewRestReadsOfEmptyCells`,
-beside it). Monday to Saturday a blank is never a rest day, and a model that answered `RD` for it
-would otherwise be believed, because the witness refuses only claims — the second-roster case above.
-Sunday is left alone (a blank Sunday IS a rest day), and like its twin the rule feeds nothing to the
-drift breaker.
-
-**The cell table is JSON, one object per member, and that is a safety property.** A roster cell
-legitimately contains a pipe (`06:00-14:00 | CEA 1` is one cell's two printed lines), so a delimited
-table would draw its structure and its data from the same alphabet; as JSON a cell carrying newlines
-or quotes cannot forge a row or a day (`roster-prompt.js` header; pinned by the injection block in
-`roster-cell-read.test.mjs`).
-
-**LINES are read by CONTENT, never by position**: drop what looks like a duty code, normalise what
-remains — never "take the first line", the same positional reasoning that failed before. On the real
-files every non-first line of a cell is a DUTY code (`CEA 10`, `SUP 1`, `Dispatch`, `Shadow
-Nights`), because a non-worked day has no time line above its code (measured: `roster-prompt.js`
-header).
-
-**ONE code table, and both prompts interpolate it.** `SHIFT_VOCABULARY` lives in `roster-prompt.js`;
-two prompts with two copies would leave one unguarded. `roster-prompt-parity.test.mjs` reads the
-table there, asserts both prompts use it, and checks both directions of every prompt row, multi-word
-rows included: **every code the PROMPT names must be accepted by `normaliseShift` or waived by name**,
-and **every value the prompt tells the model to RETURN must be one `normaliseShift` accepts**. One code
-is waived, with its reason — `GER` (Gerrards Cross, a LOCATION marker, where the model's reordering
-does real work: the parser reads `06:00-12:00 GER` but not `GER 06:00-12:00`).
+**The AI's code table is held to `normaliseShift`.** `roster-prompt-parity.test.mjs` checks both directions of every
+row of `SHIFT_VOCABULARY` (`roster-prompt.js`): **every code the PROMPT names must be accepted by `normaliseShift` or
+waived by name** (only `GER`, a depot marker with no meaning alone), and **every value it tells the model to RETURN must
+be one `normaliseShift` accepts**.
 
 ## The geometry gate — the one independent witness
 
-`functions/roster-geometry.js` (ROADMAP "Roster import" phase 1). The roster's table rules are DRAWN
+`functions/roster-geometry.js`. The roster's table rules are DRAWN
 in the PDF, so assigning each text run by coordinate places every cell — on the row that drifts, not
 one text object sits in the Sunday column (the measurements are the module header's).
-`parseRosterPDF` reads that grid before the model call (phase 2 needs its cells) and applies it as the
+`parseRosterPDF` reads that grid first (above) and applies it to either read as the
 FINAL gate, after the column cross-check and the Sunday corrections: **an AI day landing in a
 physically EMPTY cell (or one printing only a dash) is refused, not weighed** — the cell becomes UNREADABLE and the row comes back
 as `geometryRefused`, which `roster-alignment.js` treats exactly like a base-roster drift (unticked,
 and counted toward the breaker). Zero false refusals on the corpus. It fails open everywhere and says
-so (`geometry.status`), and it cannot see a fully occupied week or an `RD` in an occupied cell —
-those are phases 2 and 3, and KNOWN_LIMITATIONS says so.
+so (`geometry.status`), and on an AI read it cannot see a fully occupied week or an `RD` in an occupied cell
+(KNOWN_LIMITATIONS).
 
 `pdfjs-dist@6.5.438` is a dependency of `functions/` (server-side; the fourth vetted library — the
-owner's call to keep, and one line to remove). Never pin it below 6.5.438, and run the real-pdfjs
+owner's call to keep: without it every sheet goes back to the AI). Never pin it below 6.5.438, and run the real-pdfjs
 tests before moving it: the module header of `functions/roster-geometry.js` says why for both. **6.x
 was proven on synthetic pages only**, and on the three drawings it cannot tell from a `re` (named in `isRectangleOp`) it reads no grid rather than a
 different one. So if an import's review says "The extra PDF layout check couldn't run for this file",

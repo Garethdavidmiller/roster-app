@@ -27,10 +27,9 @@ const {
 } = require('./roster-parse-helpers');
 const { applySundayScanCorrections, settleDisputedSundays } = require('./roster-sunday-repair');
 const { extractRosterGeometry, applyGeometryWitness, geometryCoverage, awaitGeometryWithin, settledGeometry } = require('./roster-geometry');
-const { buildPdfPrompt, buildCellTable, buildCellPrompt, reviewBlankReadsOfFilledCells, reviewRestReadsOfEmptyCells,
-    MODEL_REQUEST, DECLINED_ERROR, repeatedMembers } = require('./roster-prompt');
+const { buildCellTable, readGridWeek } = require('./roster-grid-read');
+const { buildPdfPrompt, MODEL_REQUEST, DECLINED_ERROR, repeatedMembers } = require('./roster-prompt');
 const { checkSheetWeek } = require('./roster-week-heading');
-const { DAY_LABELS: CELL_DAY_LABELS } = require('./cell-day-rules');
 const { requireAdmin, headerText, readRawBody: readCappedBody } = require('./request-helpers');
 const { londonIsoDate }          = require('./london-clock');
 const { buildDocumentEndpoints } = require('./documents');
@@ -140,12 +139,12 @@ function decodePdf(body) {
     return { pdf, base64 };
 }
 
-/** Which of the two paths this read takes, for the log — the line to read first when the geometry path goes quiet.
+/** Which of the two paths this read takes, for the log — the line to read first when the grid read goes quiet.
  *  @param {ReturnType<typeof buildCellTable>} cellTable @param {string} rosterType */
 function pathLine(cellTable, rosterType) {
-    if (cellTable.usable) return `[parseRosterPDF] geometry placed all ${cellTable.rows.length} ${rosterType} rows — the model is normalising cells, not reading a table`;
+    if (cellTable.usable) return `[parseRosterPDF] geometry placed all ${cellTable.rows.length} ${rosterType} rows — read from the cells, no AI`;
     const shared = cellTable.shared?.length ? `; one row matched by ${cellTable.shared.join(', ')}` : '';
-    return `[parseRosterPDF] geometry cannot place every ${rosterType} row (${cellTable.reason}; ${cellTable.unmatched.length} unmatched${shared}) — reading the PDF as before`;
+    return `[parseRosterPDF] geometry cannot place every ${rosterType} row (${cellTable.reason}; ${cellTable.unmatched.length} unmatched${shared}) — the AI is reading the PDF`;
 }
 
 /**
@@ -167,11 +166,11 @@ function modelFailure(err, outOfTime) {
 /**
  * Ask the model for the roster, and read its JSON (unvalidated: each layer after checks what it reads) — or the
  * sentence for the admin when there is no answer.
- * @param {ReturnType<typeof buildCellTable>} cellTable @param {string} pdfBase64 @param {string[]} names
+ * @param {string} pdfBase64 @param {string[]} names
  * @param {number} receivedAt  when the request arrived: the deadline counts from there
  * @returns {Promise<{ parsed?: any, error?: string }>}  one of the two
  */
-async function askModel(cellTable, pdfBase64, names, receivedAt) {
+async function askModel(pdfBase64, names, receivedAt) {
     /** @type {AbortSignal|null} */
     let deadline = null;
     try {
@@ -181,16 +180,12 @@ async function askModel(cellTable, pdfBase64, names, receivedAt) {
         // failures are still retried inside it.
         deadline = AbortSignal.timeout(Math.max(1_000, PARSE_MODEL_DEADLINE_MS - (Date.now() - receivedAt)));
 
-        // The PDF path sends the document itself: extracting text first destroys the table and misaligns day columns.
-        // The geometry path sends NO document: the cells are already placed, and attaching the PDF would put back what
-        // the model must not re-read.
+        // The document itself: extracting text first destroys the table and misaligns day columns.
         /** @type {import('@anthropic-ai/sdk/resources/messages').ContentBlockParam[]} */
-        const content = cellTable.usable
-            ? [{ type: 'text', text: buildCellPrompt(cellTable.rows) }]
-            : [
-                { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: pdfBase64 } },
-                { type: 'text', text: buildPdfPrompt(names) },
-            ];
+        const content = [
+            { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: pdfBase64 } },
+            { type: 'text', text: buildPdfPrompt(names) },
+        ];
         const message = await client.messages.create(
             { ...MODEL_REQUEST, messages: [{ role: 'user', content }] }, { signal: deadline });
 
@@ -212,16 +207,11 @@ async function askModel(cellTable, pdfBase64, names, receivedAt) {
 }
 
 /**
- * Why the model's answer cannot be used, before any cell of it is read — or null. `columnHeaders` IS REQUIRED ONLY ON
- * THE LEGACY PATH: `buildCellPrompt` asks only for `{ parsed }`, so requiring headers would reject EVERY geometry-path
- * upload. Never synthesised: a fabricated ['Sun','Mon',…] would pass every check while standing for a table nobody
- * read.
- * @param {any} parsed  the model's JSON @param {boolean} geometryPath @param {string[]} dates @returns {string|null}
+ * Why the model's answer cannot be used, before any cell of it is read — or null.
+ * @param {any} parsed  the model's JSON @param {string[]} dates @returns {string|null}
  */
-function answerProblem(parsed, geometryPath, dates) {
-    if (!parsed || !Array.isArray(parsed.parsed)
-        || (!geometryPath && !Array.isArray(parsed.columnHeaders))) return 'The AI returned an unexpected format — please try again';
-    if (geometryPath) return null;
+function answerProblem(parsed, dates) {
+    if (!parsed || !Array.isArray(parsed.parsed) || !Array.isArray(parsed.columnHeaders)) return 'The AI returned an unexpected format — please try again';
     // `columnDates` feeds the log line and nothing else: `buildSafeEntries` assigns every date.
     const { columnDates, error } = mapColumnHeadersToDates(parsed.columnHeaders, dates);
     if (error !== null) {   // null exactly when every header mapped (its JSDoc)
@@ -246,22 +236,83 @@ function logWitness(geoStats, reason) {
 /**
  * Cross-check status for the review UI: 'complete' — every member was checked against the column re-read; 'partial' —
  * some were; 'unavailable' — the AI omitted or garbled columnScan, so the independent check never ran (fail-open must
- * not be invisible); 'not-applicable' on the GEOMETRY path, whose prompt asks for no re-read: 'unavailable' would send
- * the admin to double-check exactly where the grid placed each day.
+ * not be invisible). A grid read answers 'not-applicable' (`gridRead`).
  * `checked` and `total` are both counted over safeEntries, never the filtered rows: mixing them lets a hallucinated row
  * push the ratio to 'complete' while a real member went unchecked.
- * @param {{ checked: number, total: number }} stats @param {boolean} geometryPath
+ * @param {{ checked: number, total: number }} stats
  */
-function crossCheckStatus({ checked, total }, geometryPath) {
-    if (geometryPath) return 'not-applicable';
-    if (checked === 0) return 'unavailable';
-    return checked >= total ? 'complete' : 'partial';
+function crossCheckStatus({ checked, total }) {
+    const status = checked === 0 ? 'unavailable' : checked >= total ? 'complete' : 'partial';
+    if (status !== 'complete') console.warn(`[parseRosterPDF] column cross-check ${status}: ${checked}/${total} members covered`);
+    return status;
 }
 
 /**
- * POST /parseRosterPDF — from the roster upload card (operations-roster-upload.js). Sends the model the PDF, or — where
- * its drawn grid places every member (roster-geometry.js) — those cells already separated, and returns each recognised
- * member's shifts for the week. Writes NOTHING to Firestore.
+ * One read of the sheet, by either path, before the PDF's own grid has judged it.
+ * @typedef {object} RosterRead
+ * @property {import('./roster-parse-helpers').SafeEntry[]} safeEntries
+ * @property {string} crossCheck  `crossCheckStatus`, or 'not-applicable'
+ * @property {Record<string, any>} choices  two candidate readings for a flagged cell, keyed "memberName|date"
+ * @property {string[]} duplicateMembers  each member the model listed more than once: one row stood
+ * @property {(geoStats: ReturnType<typeof applyGeometryWitness>) => void} settle  what waits for the grid's verdict
+ */
+
+/**
+ * The week as its own cells print it: no model, so nothing to cross-check ('unavailable' would send the admin to
+ * double-check by hand exactly where the grid placed each day).
+ * @param {ReturnType<typeof buildCellTable>['rows']} rows @param {string[]} dates @returns {RosterRead}
+ */
+function gridRead(rows, dates) {
+    const safeEntries = readGridWeek(rows, dates);
+    // A count, never a cell: beside a name and a date, an absence's printed code is its REASON, which is never stored.
+    const unread = safeEntries.flatMap(e => Object.values(e.shifts)).filter(v => v.startsWith('UNKNOWN|')).length;
+    console.log(`[parseRosterPDF] ${unread} of ${rows.length * dates.length} cells empty or not recognised — sent to review`);
+    return { safeEntries, crossCheck: 'not-applicable', choices: {}, duplicateMembers: [], settle() {} };
+}
+
+/**
+ * The AI's read of the whole PDF, checked against its own second reads — or the sentence for the admin.
+ * @param {string} pdfBase64 @param {string[]} names @param {string[]} dates @param {number} receivedAt
+ * @returns {Promise<RosterRead | { error: string }>}
+ */
+async function modelRead(pdfBase64, names, dates, receivedAt) {
+    const answer = await askModel(pdfBase64, names, receivedAt);
+    const error = answer.error ?? answerProblem(answer.parsed, dates);
+    if (error !== null) return { error };
+    const { parsed } = answer;
+
+    // A day the model did not report, or reported as BLANK, is resolved by COLUMN (blankCellMeaning).
+    const safeEntries = buildSafeEntries(parsed.parsed, parsed.columnHeaders, dates);
+    if (safeEntries.length === 0) return { error: 'The AI found no recognisable staff members — check the roster type is correct and try again' };
+
+    // ── The row read against the column scan ── the GENERAL day-shift defence. ⚠️ MUST run BEFORE the Sunday
+    // corrections: a lazily copied columnScan mirrors the raw row read and, run after, would REVERSE a correct Case-A
+    // repair.
+    const stats = applyColumnScanCrossCheck(safeEntries, parsed.columnScan, parsed.columnHeaders, dates);
+
+    // ── The Sunday scan ── blank-misread-as-Monday (Case A) and RDW-stripped (Case B). Through headerToDayIndex, the
+    // one header rule every layer uses: an exact "sun"/"sunday" test would switch the repair off for a dated header
+    // ("Sun 30/08"). A Sunday it cannot repair is settled after the grid. The cross-check's picks go in too: a row the
+    // repair moves takes its picks with it.
+    const hasSundayColumn = parsed.columnHeaders.some((/** @type {unknown} */ h) => headerToDayIndex(h) === 0);
+    const disputedSundays = applySundayScanCorrections(safeEntries, parsed.sundayScan, hasSundayColumn, dates, stats.choices);
+
+    // DO NOT send an unmarked plain-time Sunday to review: real rosters never mark a worked Sunday, and it would feed
+    // the client's circuit breaker an UNKNOWN where the strongest drift evidence is (.claude/rules/roster-import.md).
+
+    return {
+        safeEntries,
+        crossCheck: crossCheckStatus(stats),
+        choices: stats.choices || {},
+        duplicateMembers: repeatedMembers(parsed.parsed, names),
+        settle: geoStats => { settleDisputedSundays(safeEntries, disputedSundays, geoStats, dates, parsed.sundayScan); },
+    };
+}
+
+/**
+ * POST /parseRosterPDF — from the roster upload card (operations-roster-upload.js). Reads the cells of the PDF's own drawn
+ * grid by fixed rules where it places every member (roster-grid-read.js), or else has the AI read the PDF, and returns
+ * each recognised member's shifts for the week. Writes NOTHING to Firestore.
  *
  * Request headers:
  *   Authorization:    Bearer <Firebase-ID-token>  (admin custom claim required)
@@ -334,17 +385,15 @@ exports.parseRosterPDF = onRequest(
         }
 
         // ── The geometry read (roster-geometry.js) ──
-        // AWAITED BEFORE THE MODEL, the whole of phase 2: when the grid places every member, the model is handed cells
-        // already separated and never assigns a day. It cannot fail the request: extraction does not throw and the wait
-        // is bounded, so an unreadable grid falls through to the PDF path. Well under a second, before a ~15s call.
+        // When it places every member the week is read from its cells and no model is asked. It cannot fail the request:
+        // extraction does not throw and the wait is bounded, so an unreadable grid falls through to the AI.
         const geometryPromise = extractRosterGeometry(upload.pdf);
         const geometryEarly = await awaitGeometryWithin(geometryPromise);
         const cellTable = buildCellTable(geometryEarly, relevantNames);
-        const geometryPath = cellTable.usable;
         console.log(pathLine(cellTable, rosterType));
 
         // ── The sheet's own week, from its printed heading (roster-week-heading.js) ──
-        // A whole week out is the one misplacement the day-drift layers cannot see. Refused here, before the model (or
+        // A whole week out is the one misplacement the day-drift layers cannot see. Refused here, before the read (or
         // below, if the wait gave up first), and always before anything is written; an unreadable heading goes on, and
         // is logged.
         const refusedForWeek = (/** @type {import('./roster-geometry').RosterGeometry|null|undefined} */ geo) => {
@@ -355,62 +404,27 @@ exports.parseRosterPDF = onRequest(
         };
         if (refusedForWeek(geometryEarly)) return;
 
-        const answer = await askModel(cellTable, upload.base64, relevantNames, receivedAt);
-        const answerError = answer.error ?? answerProblem(answer.parsed, geometryPath, dates);
-        if (answerError !== null) {
-            res.status(502).json({ error: answerError });
+        const read = cellTable.usable
+            ? gridRead(cellTable.rows, dates)
+            : await modelRead(upload.base64, relevantNames, dates, receivedAt);
+        if ('error' in read) {
+            res.status(502).json({ error: read.error });
             return;
         }
-        const { parsed } = answer;
-
-        // A day the model did not report, or reported as BLANK, is resolved by COLUMN (blankCellMeaning). The geometry
-        // path's keys are the full day names the cell table stamped on every cell.
-        const headers = geometryPath ? CELL_DAY_LABELS : parsed.columnHeaders;
-        const safeEntries = buildSafeEntries(parsed.parsed, headers, dates);
-        // The server holds each cell's printed text here, so an EMPTY read of a filled cell is a question…
-        if (geometryPath) reviewBlankReadsOfFilledCells(safeEntries, parsed.parsed, cellTable.rows, dates);
-        // …and so is a REST DAY read for a weekday cell the grid shows EMPTY. Both rules: roster-prompt.js.
-        if (geometryPath) reviewRestReadsOfEmptyCells(safeEntries, cellTable.rows, dates);
-
-        if (safeEntries.length === 0) {
-            res.status(502).json({ error: 'The AI found no recognisable staff members — check the roster type is correct and try again' });
-            return;
-        }
-
-        // ── The row read against the column scan ── the GENERAL day-shift defence. ⚠️ MUST run BEFORE the Sunday
-        // corrections: a lazily copied columnScan mirrors the raw row read and, run after, would REVERSE a correct
-        // Case-A repair.
-        // NEITHER SCAN IS READ ON THE GEOMETRY PATH: both repairs MOVE a cell to another day, on a week whose days the
-        // grid already placed.
-        const columnScan = geometryPath ? undefined : parsed.columnScan;
-        const sundayScan = geometryPath ? undefined : parsed.sundayScan;
-        const _ccStats = applyColumnScanCrossCheck(safeEntries, columnScan, parsed.columnHeaders, dates);
-
-        // ── The Sunday scan ── blank-misread-as-Monday (Case A) and RDW-stripped (Case B). Through headerToDayIndex,
-        // the one header rule every layer uses: an exact "sun"/"sunday" test would switch the repair off for a dated
-        // header ("Sun 30/08").
-        const hasSundayColumn = geometryPath
-            || parsed.columnHeaders.some((/** @type {unknown} */ h) => headerToDayIndex(h) === 0);
-        // A Sunday it cannot repair is settled after the grid below. The cross-check's picks go in too: a row the
-        // repair moves takes its picks with it.
-        const disputedSundays = applySundayScanCorrections(safeEntries, sundayScan, hasSundayColumn, dates, _ccStats.choices);
-
-        // DO NOT send an unmarked plain-time Sunday to review: real rosters never mark a worked Sunday, and it would
-        // feed the client's circuit breaker an UNKNOWN where the strongest drift evidence is
-        // (.claude/rules/roster-import.md).
+        const { safeEntries } = read;
 
         // ── THE FINAL GATE: the PDF's own grid (roster-geometry.js) ──
         // Runs LAST, on the repaired row; the only check not from the model. A claim in a physically EMPTY cell is
         // REFUSED; it only ever turns a value into UNKNOWN, so it cannot reverse a repair. It fails open, and says so
         // in the response: a fail-open the admin cannot see is no defence.
         // ASK AGAIN IF THE EARLY WAIT GAVE UP, AND ONLY THEN: extraction is still running, and reusing the
-        // `wait-timeout` object would lose both the geometry path and the witness on a slow PDF (`settledGeometry`).
-        // It runs on the geometry path too, where it should refuse NOTHING: a refusal there means the halves disagree.
+        // `wait-timeout` object would lose the witness on a slow PDF (`settledGeometry`).
+        // It runs on a grid read too, where it should refuse NOTHING: a refusal there means the halves disagree.
         const geometry = await settledGeometry(geometryEarly, geometryPromise);
         // That early wait read no heading either.
         if (geometry !== geometryEarly && refusedForWeek(geometry)) return;
         const geoStats = applyGeometryWitness(safeEntries, geometry, dates);
-        settleDisputedSundays(safeEntries, disputedSundays, geoStats, dates, sundayScan);
+        read.settle(geoStats);
         logWitness(geoStats, geometry.reason);
 
         // The AI can hallucinate a name not in the prompt list.
@@ -435,19 +449,14 @@ exports.parseRosterPDF = onRequest(
         const missingMembers = relevantNames.filter(n => !returnedNames.has(n));
         if (missingMembers.length) console.warn(`[parseRosterPDF] ${missingMembers.length} roster member(s) absent from the AI output: ${missingMembers.join(', ')}`);
 
-        const crossCheck = crossCheckStatus(_ccStats, geometryPath);
-        if (crossCheck !== 'complete' && crossCheck !== 'not-applicable') console.warn(`[parseRosterPDF] column cross-check ${crossCheck}: ${_ccStats.checked}/${_ccStats.total} members covered`);
-
         res.status(200).json({
             weekEnding,
             rosterType,
             dates,
-            crossCheck,
+            crossCheck: read.crossCheck,
             missingMembers,
-            // Each one the model listed MORE THAN ONCE: one row stood, the rest were skipped.
-            duplicateMembers: repeatedMembers(parsed.parsed, relevantNames),
-            // The candidate values for each cell the cross-check flagged, offered as a pick, keyed "memberName|date".
-            choices: _ccStats.choices || {},
+            duplicateMembers: read.duplicateMembers,
+            choices: read.choices,
             // Whether the witness ran, and which rows it refused: those start unticked in the review
             // (roster-alignment.js). COUNTED OVER THE ROWS THE ADMIN WILL SEE: a hallucinated name has no physical row,
             // so it would turn a fully-checked review into a "1 of 2" banner. `geometryCoverage` says why recounting

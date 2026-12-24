@@ -261,6 +261,8 @@ anything in the import.** This section is the request/response reference and the
 - **CORS:** `cors: ADMIN_FUNCTION_ORIGINS` (`functions/index.js`) — `https://garethdavidmiller.github.io`,
   `https://myb-roster.web.app`, `https://myb-roster.firebaseapp.com`. Defence-in-depth on top of the
   token; add any new hosting domain there. (`ingestHuddle` keeps `cors: false` — server-to-server.)
+- **Usually no AI at all:** where the grid places every member, the cells are read by fixed rules
+  (`functions/roster-grid-read.js`) in a second or two. The settings below are for the sheets it cannot place.
 - **AI model and settings:** `MODEL_REQUEST` in `functions/roster-prompt.js` (model, thinking,
   `max_tokens`), sent as one non-streaming `messages.create` through `@anthropic-ai/sdk`,
   `timeoutSeconds: 120`. Its header holds the reasoning (why thinking stays off as far as the model
@@ -275,10 +277,9 @@ anything in the import.** This section is the request/response reference and the
   client, which refuses the whole read when three or more members drift the same way; and the PDF's own
   grid (`functions/roster-geometry.js`), which refuses an AI day in a physically EMPTY cell. **The row
   read and `columnScan` are not independent witnesses** (one model, one PDF, one call); the grid is the
-  strong witness. When the grid places every member, cells are extracted by coordinate and the model
-  only normalises them (`buildCellTable`) — it is sent no PDF; one unplaced name, a day header not read
-  Sunday to Saturday, or one row matched by two members falls the whole document back to the PDF path.
-- **Why direct PDF input on the fallback path:** text extraction destroys the table's columns; the model
+  strong witness. One unplaced name, a day header not read Sunday to Saturday, or one row matched by two
+  members (`buildCellTable`) sends the whole document to the AI.
+- **Why the AI is given the PDF itself:** text extraction destroys the table's columns; the model
   reads the visual layout.
 
 **Request format:**
@@ -323,7 +324,7 @@ Body:
 
 - **`crossCheck`** — `"complete"` (every member re-verified against a second, column-by-column reading —
   same model, same PDF, same call, so **not** an independent witness), `"partial"`, `"unavailable"` (the
-  AI omitted or garbled `columnScan`), or `"not-applicable"` on the geometry path. The review shows an
+  AI omitted or garbled `columnScan`), or `"not-applicable"` where the grid's own cells were read and no AI was asked. The review shows an
   advisory note unless it is `"complete"` or `"not-applicable"`.
 - **`missingMembers`** — members of this `rosterType` with NO row returned (a dropped row OR a genuine
   absence); listed on the review so a dropped member is visible.
@@ -347,8 +348,8 @@ Body:
 
 ### What the roster codes mean (do not weaken without testing)
 
-The code table the model is given is `SHIFT_VOCABULARY` in `functions/roster-prompt.js` — the ONE copy
-both prompts interpolate, held to `normaliseShift` in both directions by `roster-prompt-parity.test.mjs`.
+`normaliseShift` (`functions/roster-parse-helpers.js`) reads every cell. The table the AI is given for a sheet the grid
+cannot place, `SHIFT_VOCABULARY` in `functions/roster-prompt.js`, is held to `normaliseShift` in both directions by `roster-prompt-parity.test.mjs`.
 What each code becomes, and every rule about blank cells, Sundays and GUARDED rows, with its reason:
 `.claude/rules/roster-import.md`.
 

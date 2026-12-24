@@ -49,7 +49,7 @@ export const DATES = ['2026-08-30', '2026-08-31', '2026-09-01', '2026-09-02', '2
  *   · G. Miller's SUNDAY is physically EMPTY — the blank-cell contract, and the exact cell whose
  *     visual collapse used to shift a whole row onto the wrong days.
  *   · S. Siexample works all seven, so a shifted claim would land in no empty cell and the phase-1
- *     witness alone could not refuse it. That is why phase 2 exists.
+ *     witness alone could not refuse it. That is why the grid's own cells are read first.
  *   · `Vacant` is a row with a name and no cells; the print-date line is page furniture. Both must
  *     survive extraction without becoming a member.
  */

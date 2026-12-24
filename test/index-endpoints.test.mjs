@@ -141,19 +141,20 @@ stub(SDK_PATH, {
 // NOTHING else is: the handler, its validation, `buildSafeEntries`, the cross-checks and the witness
 // all run for real. `GEO.usable` is flipped per test and restored in a `finally`.
 const REAL_ROSTER_PROMPT = require('./functions/roster-prompt.js');
+const REAL_GRID_READ = require('./functions/roster-grid-read.js');
 const GEO = { usable: false, real: false, /** @type {any} */ row: null };
 const GEO_ROW = {
     memberName: 'L. Spexample',
     cells: ['', '05:30-11:30', 'RD', 'RD', '05:30-11:30', 'RD', 'RD'],
 };
-stub(require.resolve('./roster-prompt', { paths: [fnDir] }), {
-    ...REAL_ROSTER_PROMPT,
+stub(require.resolve('./roster-grid-read', { paths: [fnDir] }), {
+    ...REAL_GRID_READ,
     // `GEO.real` hands the call straight back to the REAL implementation, which is what the
     // full-path test below uses: with a genuinely openable PDF in the request, `extractRosterGeometry`,
     // `awaitGeometryWithin` and `buildCellTable` then ALL run for real, and the stub's shape stops
     // being something this file asserts about itself. See the "end to end" block at the bottom.
     buildCellTable: (geometry, memberNames) => (GEO.real
-        ? REAL_ROSTER_PROMPT.buildCellTable(geometry, memberNames)
+        ? REAL_GRID_READ.buildCellTable(geometry, memberNames)
         : GEO.usable
             ? { usable: true, rows: [GEO.row || GEO_ROW], unmatched: [], reason: '' }
             : { usable: false, rows: [], unmatched: ['forced'], reason: 'forced off for the legacy-path cases' }),
@@ -867,148 +868,57 @@ describe('parseRosterPDF — a meeting and "not available" come back as the revi
         } finally { console.warn = warn; }
     });
 
-    test('on the geometry path, where the model is handed the printed cells', async () => {
-        GEO.usable = true;
-        GEO.row = { memberName: 'L. Spexample',
-                    cells: ['NS', 'MTG', '10:00-14:00 | MTG', 'NA', 'NS', '09:00-11:00 | MTG RDW', 'N/A'] };
-        const warn = console.warn; console.warn = () => {};
-        try {
-            build({ aiReply: JSON.stringify({ parsed: [{
-                memberName: 'L. Spexample', Sunday: 'NS', Monday: 'MEET', Tuesday: 'MEET 10:00-14:00',
-                Wednesday: 'NA', Thursday: 'NS', Friday: 'MEET RDW 09:00-11:00', Saturday: 'NA',
-            }] }) });
-            check(await call(index.parseRosterPDF, rosterRequest()));
-        } finally {
-            console.warn = warn;
-            GEO.usable = false;
-            GEO.row = null;
-        }
+    test('on the grid path, from the printed cells themselves', async () => {
+        check(await onGridPath(['NS', 'MTG', '10:00-14:00 | MTG', 'NA', 'NS', '09:00-11:00 | MTG RDW', 'N/A']));
     });
 });
 
+// ── THE GRID PATH: NO MODEL AT ALL ─────────────────────────────────────────────────────────────
+/** One request with the grid placing this one member's cells, Sunday first. The model would answer with a throw. */
+async function onGridPath(/** @type {string[]} */ cells = GEO_ROW.cells) {
+    GEO.usable = true;
+    GEO.row = { memberName: 'L. Spexample', cells };
+    const { warn, log } = console;
+    /** @type {string[]} */
+    const lines = [];
+    console.warn = console.log = (...a) => { lines.push(a.join(' ')); };
+    try {
+        build({ aiThrows: 'the model was asked' });
+        const out = await call(index.parseRosterPDF, rosterRequest());
+        return { ...out, log: lines.join('\n') };
+    } finally {
+        Object.assign(console, { warn, log });
+        GEO.usable = false;
+        GEO.row = null;
+    }
+}
 
-// ── THE GEOMETRY PATH, EXECUTED (v24.12) ───────────────────────────────────────────────────────
-//
-// The reply below is EXACTLY what `buildCellPrompt`'s own OUTPUT FORMAT block asks the model for:
-// `parsed` alone, keyed by full day names, with no `columnHeaders`, `columnScan` or `sundayScan` —
-// because on this path the grid already decided the day and there was no table to read headers off.
-// Before v24.12 the coordinator required `columnHeaders` unconditionally and answered this with a
-// 502, so phase 2 could not succeed on any real upload: the better the grid read, the more certain
-// the failure.
-describe('parseRosterPDF — the geometry path', () => {
-    const GEOMETRY_REPLY = JSON.stringify({
-        parsed: [{
-            memberName: 'L. Spexample',
-            Sunday: 'BLANK', Monday: '05:30-11:30', Tuesday: 'RD', Wednesday: 'RD',
-            Thursday: '05:30-11:30', Friday: 'RD', Saturday: 'RD',
-        }],
+describe('parseRosterPDF — where the grid places everyone, the cells are read and no AI is asked', () => {
+    test('each day is what its own cell prints, on the day it is printed, and the model is never called', async () => {
+        const out = await onGridPath(['08:00-16:00 | CEA 3', '05:30-11:30 | CEA 4', '14:30-22:00 | CEA 9 RDW', 'AL', 'SC', 'RD', 'DISP TRG']);
+        assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
+        assert.deepEqual(Object.values(out.body.parsed[0].shifts), ['08:00-16:00', '05:30-11:30', 'RDW|14:30-22:00', 'AL', 'SICK', 'RD', 'TRG']);
+        assert.deepEqual(Object.keys(out.body.parsed[0].shifts), DATES);
+        assert.deepEqual(AI.calls, [], 'the AI was asked about a sheet the grid had already placed');
     });
 
-    /** Run one request with the geometry path forced on, and always put it back. */
-    const onGeometryPath = async (opts = {}) => {
-        GEO.usable = true;
-        try {
-            build({ aiReply: GEOMETRY_REPLY, ...opts });
-            return await call(index.parseRosterPDF, rosterRequest());
-        } finally {
-            GEO.usable = false;
-        }
-    };
-
-    test('a reply carrying no columnHeaders is ACCEPTED — the grid supplied the days', async () => {
-        const out = await onGeometryPath();
-        assert.equal(out.code, 200,
-            `the geometry path was rejected (${out.code}: ${JSON.stringify(out.body)}) — the `
-            + 'coordinator is requiring something buildCellPrompt never asks the model for');
+    test('the review is told there was nothing to cross-check, repeat or choose between', async () => {
+        const { body } = await onGridPath();
+        assert.equal(body.crossCheck, 'not-applicable', "'unavailable' would send the admin to check every day by hand");
+        assert.deepEqual([body.choices, body.duplicateMembers, body.geometryRefused], [{}, [], []]);
     });
 
-    test('and the days land where the GRID put them, not where a header row would', async () => {
-        const out = await onGeometryPath();
-        const row = (out.body.parsed || []).find(e => e.memberName === 'L. Spexample');
-        assert.ok(row, `no L. Spexample in the response: ${JSON.stringify(out.body).slice(0, 300)}`);
-        // Sunday is the week's first date and was BLANK; Monday carries the duty. A one-day drift
-        // — the defect the whole geometry programme exists to remove — moves the duty to Sunday.
-        assert.equal(row.shifts['2026-08-30'], 'RD', 'Sunday BLANK should resolve to a rest day');
-        assert.equal(row.shifts['2026-08-31'], '05:30-11:30', 'Monday should carry the duty');
+    test('an empty weekday and a cell no rule reads are questions; a blank Sunday is a rest day', async () => {
+        const out = await onGridPath(['', '', 'Medical', 'RD', 'RD', 'RD', 'RD']);
+        const [sun, mon, tue] = Object.values(out.body.parsed[0].shifts);
+        assert.equal(sun, 'RD');
+        assert.match(mon, /^UNKNOWN\|no Monday cell was read/);
+        assert.equal(tue, 'UNKNOWN|MEDICAL');
+        assert.match(out.log, /2 of 7 cells empty or not recognised/);
+        assert.doesNotMatch(out.log, /Medical/i, 'the log quoted a cell');
     });
 
-    test('the model is sent the CELLS and never the PDF — it must not re-read the table', async () => {
-        await onGeometryPath();
-        const blocks = modelCalls().at(-1).blocks;
-        assert.ok(blocks.length > 0, 'the harness recorded no content blocks');
-        assert.ok(blocks.some(b => b.type === 'text' && b.text.includes('ALREADY been separated into cells')),
-            'the cell prompt was not the input — the geometry path sent something else');
-        assert.ok(!blocks.some(b => b.type === 'document'),
-            'the PDF was attached on the geometry path — the model can re-read the table and '
-            + 'undo the grid\'s day assignment, which is the one thing this path exists to prevent');
-    });
-
-    test('a grid-placed read is not flagged as "couldn\'t be double-checked" (v24.23)', async () => {
-        // The cell prompt asks for no column re-read, so the cross-check never runs on this path —
-        // and 'unavailable' made the review tell the admin to double-check every day by hand on the
-        // one path where the PDF's own grid placed each of them.
-        const out = await onGeometryPath();
-        assert.equal(out.body.crossCheck, 'not-applicable');
-    });
-
-    // Whole-app review, Oct 2026. The cell prompt asks for neither scan, and both repairs MOVE a cell
-    // to another day. A model that volunteered them anyway had the right-shift repair realign a week
-    // whose days the grid had already placed — the drift this path exists to remove. The reply is
-    // the legacy-path DRIFTED shape (which the Sunday repair below DOES realign), so a geometry path
-    // that still read the keys would move the Sunday duty onto Monday.
-    test('a scan the model VOLUNTEERS is ignored — the grid placed the days, nothing re-places them', async () => {
-        const out = await onGeometryPath({ aiReply: JSON.stringify({
-            parsed: [{ memberName: 'L. Spexample', Sunday: '05:30-11:30', Monday: 'RD', Tuesday: 'RD',
-                Wednesday: '05:30-11:30', Thursday: 'RD', Friday: 'RD', Saturday: 'BLANK' }],
-            columnHeaders: DAY_HEADERS,
-            columnScan: { Sun: { 'L. Spexample': 'BLANK' }, Mon: { 'L. Spexample': '05:30-11:30' },
-                Tue: { 'L. Spexample': 'RD' }, Wed: { 'L. Spexample': 'RD' }, Thu: { 'L. Spexample': '05:30-11:30' },
-                Fri: { 'L. Spexample': 'RD' }, Sat: { 'L. Spexample': 'RD' } },
-            sundayScan: { 'L. Spexample': 'BLANK' },
-        }) });
-        assert.equal(out.code, 200);
-        const s = out.body.parsed[0].shifts;
-        assert.equal(s['2026-08-30'], '05:30-11:30', 'the grid put the duty on Sunday; a volunteered scan moved it');
-        assert.equal(s['2026-08-31'], 'RD', 'Monday was a rest day in its own cell');
-        assert.equal(s['2026-09-02'], '05:30-11:30', 'Wednesday keeps its own duty');
-    });
-
-    // Whole-app review, H3. On this path the server holds what every cell says, so a Sunday the
-    // model reported BLANK over a cell holding a shift must not become the rest day a blank Sunday
-    // otherwise is — that matched the base Sunday and the worked day vanished from the review.
-    test('a worked Sunday read as BLANK reaches the review as a question, not as a rest day', async () => {
-        GEO.row = { memberName: 'L. Spexample', cells: ['08:00-16:00 | CEA 3', ...GEO_ROW.cells.slice(1)] };
-        try {
-            const out = await onGeometryPath();
-            assert.equal(out.code, 200);
-            const sunday = out.body.parsed[0].shifts['2026-08-30'];
-            assert.ok(String(sunday).startsWith('UNKNOWN|'), `the worked Sunday came back as ${sunday}`);
-            assert.match(sunday, /08:00-16:00/, 'the review must say what the PDF cell holds');
-            assert.equal(out.body.parsed[0].shifts['2026-08-31'], '05:30-11:30', 'Monday is untouched');
-        } finally {
-            GEO.row = null;
-        }
-    });
-
-    // Test audit, 7 Nov 2026: the reverse of the case above, through the real handler, so the CALL
-    // is guarded as well as the rule. The reply reads Tuesday as a rest day; the grid shows Tuesday
-    // EMPTY. Monday to Saturday a blank is a question — the import must ask, not write the rest day.
-    test('a rest day read for an EMPTY weekday cell reaches the review as a question, not as a rest day', async () => {
-        GEO.row = { memberName: 'L. Spexample', cells: ['', '05:30-11:30', '', 'RD', '05:30-11:30', 'RD', 'RD'] };
-        try {
-            const out = await onGeometryPath();
-            assert.equal(out.code, 200);
-            const s = out.body.parsed[0].shifts;
-            assert.match(String(s['2026-09-01']), /^UNKNOWN\|this Tuesday cell is empty on the PDF/,
-                `the empty Tuesday came back as ${s['2026-09-01']}`);
-            assert.equal(s['2026-09-02'], 'RD', 'Wednesday prints RD, and is a rest day');
-            assert.equal(s['2026-08-30'], 'RD', 'a blank Sunday is still a rest day');
-        } finally {
-            GEO.row = null;
-        }
-    });
-
-    test('the LEGACY path still requires columnHeaders — the guard was narrowed, not removed', async () => {
+    test('the AI path still requires columnHeaders', async () => {
         build({ aiReply: JSON.stringify({ parsed: [PARSED_ROW] }) });   // GEO.usable stays false
         const out = await call(index.parseRosterPDF, rosterRequest());
         assert.equal(out.code, 502,
@@ -1019,132 +929,74 @@ describe('parseRosterPDF — the geometry path', () => {
 
 // ── END TO END: A REAL PDF, THE REAL EXTRACTOR, THE REAL HANDLER (v24.15) ───────────────────────
 //
-// Asked for by name in the v24.14 external review, and it closes a seam the block above cannot.
+// The blocks above stub `buildCellTable`; `roster-geometry.test.mjs` proves the extractor alone. Neither
+// asks whether the two AGREE, and once they did not: every sheet the grid placed was rejected with every
+// test green. So here nothing between the HTTP boundary and the model is stubbed.
 //
-// Everything so far proves ONE HALF each. `roster-geometry.test.mjs` drives a hand-built PDF
-// through the real `pdfjs` and proves the ADAPTER reads a drawn grid. The geometry-path tests above
-// stub `buildCellTable` and prove the COORDINATOR behaves once a grid is usable. Neither asks
-// whether the two AGREE — and a stub returning a shape the real extractor never produces leaves
-// both green with the wiring broken.
-//
-// That is not hypothetical. It is exactly what v24.12 had to fix: phase 2 geometry was present and
-// the coordinator rejected every document it placed, because it still demanded `columnHeaders` the
-// cell prompt does not ask the model for. Roughly 3,000 tests passed throughout.
-//
-// So here nothing between the HTTP boundary and the model is stubbed: `extractRosterGeometry` opens
-// a real PDF with real pdfjs, `awaitGeometryWithin` races it, and the REAL `buildCellTable` matches
-// real roster names against the rows it found. Only the model is faked, because it must be.
-//
-// THE PDF CARRIES THE WHOLE CEA ROSTER, and it has to. `buildCellTable` is all-or-nothing per
-// document — a single unplaced member makes it `usable: false` — so a two-row fixture would take
-// the legacy path and quietly test nothing. The names are read from `roster-members.json` at run
-// time rather than typed here, so the fixture tracks the roster instead of rotting against it.
+// THE PDF CARRIES THE WHOLE CEA ROSTER: `buildCellTable` is all or nothing, so a member left off sends the
+// read to the AI — which is how the second half reaches that path with a real grid to be judged by.
 describe('end to end: a real PDF through the real extractor and the real handler', () => {
     const CEA = require('./functions/roster-members.json').cea;
+    const FIRST = ['', 'RD', '06:20-14:20', '06:20-14:20', 'RD', '07:00-16:00', '07:00-15:00'];   // an EMPTY Sunday
+    const OTHERS = ['08:00-16:00', 'RD', 'RD', '08:00-16:00', '08:00-16:00', '08:00-16:00', '08:00-16:00'];
 
-    /** Every CEA on one page. Sunday is left PHYSICALLY EMPTY for the first member. */
-    const rowsFor = (names) => [
-        ['Sunday', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-        ...names.map((n, i) => i === 0
-            ? [n, '', 'RD', '06:20-14:20', '06:20-14:20', 'RD', '07:00-16:00', '07:00-15:00']
-            : [n, '08:00-16:00', 'RD', 'RD', '08:00-16:00', '08:00-16:00', '08:00-16:00', '08:00-16:00']),
-    ];
-
-    // 26 bands have to fit between the vertical rules (y 100..800), so the rows are shorter than
-    // the 50pt the two-row fixtures use. The extractor reads bands, not a fixed height.
-    const realPdf = () => buildPdf([rosterPage(rowsFor(CEA), { top: 800, rowH: 25 })]);
-
-    /** A model reply that echoes the cells back, keyed by the full day names the cell table stamps. */
-    const replyFor = (names) => JSON.stringify({
-        parsed: names.map((n, i) => (i === 0
-            ? { memberName: n, Sunday: 'BLANK', Monday: 'RD', Tuesday: '06:20-14:20', Wednesday: '06:20-14:20', Thursday: 'RD', Friday: '07:00-16:00', Saturday: '07:00-15:00' }
-            : { memberName: n, Sunday: '08:00-16:00', Monday: 'RD', Tuesday: 'RD', Wednesday: '08:00-16:00', Thursday: '08:00-16:00', Friday: '08:00-16:00', Saturday: '08:00-16:00' })),
-    });
-
-    /** One request with the REAL extractor in the loop, always put back. */
-    const throughRealGeometry = async () => {
+    /** The sheet and the request, with nothing stubbed but the model. `rows`: [name, ...seven cells]. */
+    const upload = async (/** @type {string[][]} */ rows, opts = {}) => {
         GEO.real = true;
         try {
-            build({ aiReply: replyFor(CEA) });
+            build({ aiThrows: 'the model was asked', ...opts });
             const req = rosterRequest();
-            req.rawBody = Buffer.from(realPdf().toString('base64'), 'utf8');
+            // 26 bands fit between the vertical rules (y 100..800), so the rows are shorter than usual.
+            const pdf = buildPdf([rosterPage([['Sunday', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], ...rows], { top: 800, rowH: 25 })]);
+            req.rawBody = Buffer.from(pdf.toString('base64'), 'utf8');
             return await call(index.parseRosterPDF, req);
         } finally {
             GEO.real = false;
         }
     };
+    const sheet = (/** @type {string[]} */ names) => names.map((n) => [n, ...(n === CEA[0] ? FIRST : OTHERS)]);
 
-    test('the real grid places every roster row, and the handler accepts it', async () => {
-        const out = await throughRealGeometry();
-        assert.equal(out.code, 200,
-            `the real geometry path was rejected (${out.code}: ${JSON.stringify(out.body).slice(0, 400)}). `
-            + 'Either the extractor is no longer placing every row, or the coordinator is demanding '
-            + 'something buildCellPrompt does not ask the model for — the v24.12 defect.');
-    });
-
-    test('and the model was sent CELLS, which is the proof the real path was taken', async () => {
-        await throughRealGeometry();
-        const blocks = modelCalls().at(-1).blocks;
-        assert.ok(blocks.some(b => b.type === 'text' && b.text.includes('ALREADY been separated into cells')),
-            'the cell prompt was not used — the real extractor fell back to the legacy path, so this '
-            + 'whole block silently stopped testing what it claims to');
-        assert.ok(!blocks.some(b => b.type === 'document'),
-            'the PDF was attached as well: on the geometry path the model must not re-read the table');
-    });
-
-    test('a physically EMPTY Sunday resolves to a rest day, and Monday keeps its own cell', async () => {
-        const out = await throughRealGeometry();
-        const row = (out.body.parsed || []).find(e => e.memberName === CEA[0]);
-        assert.ok(row, `no ${CEA[0]} in the response: ${JSON.stringify(out.body).slice(0, 300)}`);
-        // The one-day drift this programme exists to remove would move the duty onto Sunday.
-        assert.equal(row.shifts[DATES[0]], 'RD', 'the blank Sunday should resolve to a rest day');
-        assert.equal(row.shifts[DATES[1]], 'RD', 'Monday should keep its own cell');
-        assert.equal(row.shifts[DATES[2]], '06:20-14:20', 'Tuesday should carry the duty');
-    });
-
-    // THE WITNESS'S PLACE IN THE HANDLER (test audit, 22 Dec 2026). `applyGeometryWitness` is proved in its own suite and
-    // the review screen's use of `geometryRefused` in the client's; the three lines joining them were proved by nothing:
-    // hand the witness no rows, answer `geometryRefused: []`, or drop the known-name filter, and 204 handler tests passed.
-    // The model here reads a SHIFT in the first member's Sunday cell, which the sheet prints empty — a row a day out.
-    const shiftedReply = (extra = []) => JSON.stringify({ parsed: [
-        ...JSON.parse(replyFor(CEA)).parsed.map((r, i) => (i === 0 ? { ...r, Sunday: '06:20-14:20' } : r)), ...extra] });
-    const throughRealGeometryWith = async (aiReply) => {
-        GEO.real = true;
-        try {
-            build({ aiReply });
-            const req = rosterRequest();
-            req.rawBody = Buffer.from(realPdf().toString('base64'), 'utf8');
-            return await call(index.parseRosterPDF, req);
-        } finally {
-            GEO.real = false;
+    test('every member\'s week is what their own row prints, with no AI — an empty Sunday included', async () => {
+        const out = await upload(sheet(CEA));
+        assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 400));
+        assert.deepEqual(AI.calls, []);
+        assert.deepEqual(out.body.parsed.map((/** @type {any} */ e) => e.memberName).sort(), [...CEA].sort());
+        for (const { memberName, shifts } of out.body.parsed) {
+            const want = memberName === CEA[0] ? ['RD', ...FIRST.slice(1)] : OTHERS;
+            assert.deepEqual(DATES.map(d => shifts[d]), want, memberName === CEA[0] ? 'the first member' : 'another member');
         }
-    };
+        assert.equal(out.body.geometry.status, 'complete');
+        assert.deepEqual(out.body.geometryRefused, [], 'the grid refused a row it had itself placed');
+    });
 
-    test('a shift read where the sheet prints an empty cell is refused, and the response names the member', async () => {
-        const out = await throughRealGeometryWith(shiftedReply());
+    // THE WITNESS'S PLACE IN THE HANDLER, on the AI path. `applyGeometryWitness` is proved in its own suite and the
+    // review's use of `geometryRefused` in the client's; these prove the lines joining them. The last member is off the
+    // sheet, so the AI reads it, and reads a SHIFT in the first member's empty Sunday — a row a day out.
+    const printed = CEA.slice(0, -1);
+    const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const said = (/** @type {string} */ memberName, /** @type {string[]} */ cells) => ({ memberName, ...Object.fromEntries(cells.map((c, i) => [DAYS[i], c || 'BLANK'])) });
+    const aiReply = (/** @type {string} */ firstSunday, extra = []) => JSON.stringify({ columnHeaders: DAYS,
+        parsed: [said(CEA[0], [firstSunday, ...FIRST.slice(1)]), ...printed.slice(1).map((/** @type {string} */ n) => said(n, OTHERS)), ...extra] });
+
+    test('a member off the sheet sends it to the AI, and is named as missing', async () => {
+        const out = await upload(sheet(printed), { aiThrows: null, aiReply: aiReply('') });
         assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
-        assert.deepEqual(out.body.geometryRefused, [CEA[0]], 'the review is told whose row the grid refused');
-        const untouched = await throughRealGeometry();
-        assert.deepEqual(untouched.body.geometryRefused, [], 'and nobody\'s, on a week read as printed');
+        assert.equal(modelCalls().length, 1);
+        assert.ok(modelCalls()[0].blocks.some((/** @type {any} */ b) => b.type === 'document'), 'the AI was not given the PDF');
+        assert.deepEqual(out.body.missingMembers, [CEA.at(-1)]);
+        assert.deepEqual(out.body.geometryRefused, [], 'nothing refused on a week read as printed');
+    });
+
+    test('a shift the AI reads where the sheet prints an empty cell is refused, and the response names the member', async () => {
+        const out = await upload(sheet(printed), { aiThrows: null, aiReply: aiReply('06:20-14:20') });
+        assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
+        assert.deepEqual(out.body.geometryRefused, [CEA[0]]);
     });
 
     test('a refused row under a name that is on no roster is not named back to the browser', async () => {
-        // The sheet prints a row for somebody the roster does not know, and the model reads it a day out too. The
-        // response names only people the app knows: a name off a PDF is not one the review can act on.
-        const GHOST = 'Z. Ghostexample';
-        const ghostRow = { memberName: GHOST, Sunday: '06:20-14:20', Monday: 'RD', Tuesday: 'RD', Wednesday: '08:00-16:00', Thursday: '08:00-16:00', Friday: '08:00-16:00', Saturday: '08:00-16:00' };
-        const names = [CEA[0], GHOST, ...CEA.slice(1)];   // the ghost's row is drawn like the first member's: an empty Sunday
-        GEO.real = true;
-        let out;
-        try {
-            build({ aiReply: shiftedReply([ghostRow]) });
-            const req = rosterRequest();
-            const rows = rowsFor(names); rows[2] = [GHOST, '', ...rows[2].slice(2)];
-            req.rawBody = Buffer.from(buildPdf([rosterPage(rows, { top: 800, rowH: 25 })]).toString('base64'), 'utf8');
-            out = await call(index.parseRosterPDF, req);
-        } finally {
-            GEO.real = false;
-        }
+        const GHOST = 'Z. Ghostexample';   // drawn, like the first member, with an empty Sunday
+        const rows = sheet(printed); rows.splice(1, 0, [GHOST, ...FIRST]);
+        const out = await upload(rows, { aiThrows: null, aiReply: aiReply('06:20-14:20', [said(GHOST, ['06:20-14:20', ...FIRST.slice(1)])]) });
         assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
         assert.deepEqual(out.body.geometryRefused, [CEA[0]]);
         assert.ok(!JSON.stringify(out.body).includes(GHOST), 'the unknown name is nowhere in the response');

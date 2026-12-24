@@ -387,7 +387,7 @@ Daily Huddle PDF/DOCX → Power Automate → `ingestHuddle` → Firebase Storage
 
 ## Weekly Roster Upload
 
-Admin uploads PDF → `parseRosterPDF` (`MODEL_REQUEST` in `functions/roster-prompt.js`) → review UI → Firestore, for every grade's roster. **`source: 'roster_import'`** on every roster-upload override (`computeCellStates()` reads it). **Read `.claude/rules/roster-import.md` before changing anything in the import** — every rule in it is there because a week was written onto the wrong days, or nearly was. The request/response format: `OPERATIONS_REFERENCE.md`.
+Admin uploads PDF → `parseRosterPDF` (the PDF's own cells, by rule; the AI only where its grid misses somebody) → review UI → Firestore, for every grade's roster. **`source: 'roster_import'`** on every roster-upload override (`computeCellStates()` reads it). **Read `.claude/rules/roster-import.md` before changing anything in the import** — every rule in it is there because a week was written onto the wrong days, or nearly was. The request/response format: `OPERATIONS_REFERENCE.md`.
 
 ## Firebase Auth
 

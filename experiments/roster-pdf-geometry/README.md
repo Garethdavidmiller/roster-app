@@ -130,7 +130,8 @@ changed the phase-2 design rather than confirming it:
   `roster-prompt-parity.test.mjs` was written for does not get caught by geometry; it stops existing.
 - **297 non-empty cells, 288 read by `normaliseShift` alone** once the duty line is dropped — 97%,
   with no model involved. The nine that are not: `PIDD TRG` ×4, `NA` ×3, `Until 10:30`, `Medical`.
-  That is the phase 3 evidence, and it is stronger than this document assumed.
+  That is the phase 3 evidence, and it is stronger than this document assumed. **Phase 3 shipped in
+  December 2026** (`functions/roster-grid-read.js`): 1,451 of 1,453 cells over fifteen sheets, no model.
 
 Two defects were found the same way and fixed: an EMPTY `S Faure` placeholder row on the Dispatch
 sheet was blinding the witness to a real member on every import (v24.03), and `GER` — Gerrards

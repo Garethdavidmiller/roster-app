@@ -17,7 +17,7 @@
 const {
     BLANK_READINGS,
     isBlankReading, isNotAvailable, isNotAvailableSunday, blankCellMeaning,
-    DAY_LABELS, valuesByDayKey,
+    NAMES_A_STATUS, DAY_LABELS, valuesByDayKey,
 } = require('./cell-day-rules');
 const { readOtherDayCell, namesOtherDay } = require('./roster-other-days');
 const { isValidIsoDate, addDays } = require('./london-clock');
@@ -32,10 +32,6 @@ const { fieldsOf } = require('./caught');
  */
 const CLOCK_TIME = /(?<!\d)(?:\d{1,2}[:.]\d{2}|\d{3,4})(?!\d)/g;
 
-/** A rest, leave, spare or absence code standing as a word of its own after a time — every code `normaliseShift` reads
- * alone, dotted or slashed the same ways. Never a depot note ("GER", "CEA BL 4", "D123"). */
-const NAMES_A_STATUS = /(?:^|[\s|(])(?:A[./]?L|R[./]?D|S[./]?P|S[./]?N|S[./]?C|O[./]?D|H[./]?A|M[./]?L|C[./]?L|N[./]?[AS]|OFF|SPARE|SICK)\.?(?=$|[\s|)])/;
-
 /**
  * Normalise an AI shift value into the app's canonical format:
  *   "0530-1130", "05.30-11.30" → "05:30-11:30"
@@ -46,8 +42,8 @@ const NAMES_A_STATUS = /(?:^|[\s|(])(?:A[./]?L|R[./]?D|S[./]?P|S[./]?N|S[./]?C|O
  *   "NA", "N/A", "NS" → "RD"  (not available — a rest day on every day)
  *   "MTG", "MEET" → "MEET"; "10:00-14:00 MTG" → "MEET 10:00-14:00"  (a meeting keeps its times)
  * @param {string} raw - Shift value from Claude AI
- * @param {{ quiet?: boolean }} [opts] - `quiet` classifies without logging, for a caller that only asks what a PRINTED
- *   cell says (`cellSaysRest`)
+ * @param {{ quiet?: boolean }} [opts] - `quiet` reads without logging: the grid read (roster-grid-read.js) logs one count
+ *   for the whole week
  * @returns {string}   - Normalised shift value
  */
 function normaliseShift(raw, { quiet = false } = {}) {
@@ -115,7 +111,8 @@ function normaliseShift(raw, { quiet = false } = {}) {
     // NEVER WHEN THE CELL NAMES AN OTHER-FAMILY DAY ("06:00-14:00 TRG") — a plain shift would throw the code away.
     // NOR WHEN THE REST IS A STATUS CODE ("06:00-14:00 SC"): over the same base shift it would match, no row would be
     // drawn, and an absence or a day's leave would vanish. Both go to review.
-    const lead = s.match(/^(\d{1,2})[:.]?(\d{2})[\s\-–]+(\d{1,2})[:.]?(\d{2})\b/);
+    // An RDW marker or the depot code GER may stand BEFORE the time as well ("RDW 06:00-12:00 CEA 3", "GER 06:00-12:00").
+    const lead = s.match(/^(?:(?:RDW|GER)\s+)*(\d{1,2})[:.]?(\d{2})[\s\-–]+(\d{1,2})[:.]?(\d{2})\b/);
     if (lead && workedRange(lead[1], lead[2], lead[3], lead[4]) && !namesOtherDay(s) && !NAMES_A_STATUS.test(s.slice(lead[0].length))) {
         // …NOR WHEN THE REST IS A SECOND TIME RANGE ("06:00-10:00 / 14:00-18:00"): the WHOLE cell goes to review, as
         // half of it looks complete and is not. The app has no split shift.
@@ -176,11 +173,9 @@ function extractAIJson(text) {
     }
     // Walk from each candidate '{', tracking brace depth outside string literals. A span that PARSES is not necessarily
     // the payload ("blank cells are {} in this output"), so the payload is recognised by its shape, with the first
-    // parsed object a last resort. The geometry-path prompt asks for `{ parsed }` ALONE, so that is second-best to the
-    // full shape.
-    const hasParsed = (/** @type {any} */ v) => !!v && typeof v === 'object' && !Array.isArray(v) && Array.isArray(v.parsed);
-    const looksLikeRoster = (/** @type {any} */ v) => hasParsed(v) && Array.isArray(v.columnHeaders);
-    let fallback = null, haveFallback = false, parsedOnly = null;
+    // parsed object a last resort.
+    const looksLikeRoster = (/** @type {any} */ v) => Array.isArray(v.parsed) && Array.isArray(v.columnHeaders);
+    let fallback = null, haveFallback = false;
     let firstErr = null;
     let searchFrom = text.indexOf('{');
     while (searchFrom !== -1) {
@@ -207,14 +202,12 @@ function extractAIJson(text) {
         try {
             const candidate = JSON.parse(text.slice(searchFrom, end + 1));
             if (looksLikeRoster(candidate)) return candidate;         // the payload — done
-            if (!parsedOnly && hasParsed(candidate)) parsedOnly = candidate;
             if (!haveFallback) { fallback = candidate; haveFallback = true; }   // parsed, but not it
         } catch (e) {
             if (!firstErr) firstErr = e;             // remember the first failure for the message
         }
         searchFrom = text.indexOf('{', searchFrom + 1);   // not the payload — try the next candidate
     }
-    if (parsedOnly) return parsedOnly;
     if (haveFallback) return fallback;   // nothing matched the shape — behave as before
     throw new SyntaxError('No valid JSON object found in AI response' + (firstErr ? `: ${fieldsOf(firstErr).message}` : ''));
 }
@@ -435,7 +428,7 @@ function scanColumnsByDay(columnScan) {
  *
  * THE COLUMN SCAN IS NOT A WITNESS TO BLANKNESS (tried and refused): it uses 'blank', 'OFF' and '-' INTERCHANGEABLY
  * within one real CES row, so a rule on it would flag ordinary rest days across a whole CES roster. The witness is the
- * PDF's geometry (`reviewRestReadsOfEmptyCells`, roster-prompt.js); the PDF fallback's residual is in
+ * PDF's geometry (roster-grid-read.js reads the cell itself); the AI fallback's residual is in
  * KNOWN_LIMITATIONS.md.
  * @param {string} memberName @param {Record<string, unknown>} columnScan @param {Record<number, unknown>} scanByDay
  * @param {string[]} columnHeaders @param {string[]} dates

@@ -805,27 +805,24 @@ pattern — evidence that exists only where a week has SHAPE. On a flat line a o
 never three, so it rightly reports nothing (measured 2 Sep 2026: 60% of one-day shifts detected). So the
 people hardest to check by eye are the ones it cannot speak for.
 
-- **What still covers them:** the PDF's own grid — on the geometry path each day is placed by coordinate
-  once the header is read Sunday to Saturday (`readGridPage`, `functions/roster-geometry.js`); on the PDF
-  fallback the geometry witness still refuses a claim in an empty cell. When `geometry.status` is
+- **What still covers them:** the PDF's own grid — where it places everyone, each day is read from its own cell
+  once the header is read Sunday to Saturday (`readGridPage`, `functions/roster-geometry.js`); on the AI's
+  read of the PDF the geometry witness still refuses a claim in an empty cell. When `geometry.status` is
   `unavailable` these members have no independent check, and the review says so (`geometryCopy`).
 - **Decision:** recorded, not fixed — a fix needs a second pattern-independent witness or a weaker
   threshold, and the latter would trade silence for false refusals on the rotating links. Revisit if a
   flat-line member is ever the one a misread week lands on.
 
-### A rest day read for an empty weekday is believed on the PDF path — and a printed RD is never checked
+### On an AI read, a rest day for an empty weekday is believed — and a printed RD is never checked
 
 A blank cell is an ANSWER on Sunday (uncontracted) and a QUESTION Monday to Saturday, where unworked days
-are always stated explicitly (`buildSafeEntries`; the contract is `.claude/rules/roster-import.md`). On
-the geometry path the server knows which cells are empty, so an RD read for an empty weekday, or an
-empty read of a filled cell, goes to the review (`reviewRestReadsOfEmptyCells`,
-`reviewBlankReadsOfFilledCells`, `functions/roster-prompt.js`). **What still holds:**
+are always stated explicitly (`buildSafeEntries`; the contract is `.claude/rules/roster-import.md`). Where
+the grid places everyone no AI is asked, and neither fault below can happen (`functions/roster-grid-read.js`).
+**On the AI's read of the PDF** (whenever the grid cannot place every member):
 
-- **On the PDF path** (the fallback whenever the grid cannot place every member) the safety rests on the
-  model obeying the prompt: an `RD` written for an empty weekday imports as a rest day, and the geometry
-  witness cannot refute it. **Who notices:** the admin, on the review table every import passes through.
-- **On both paths a printed duty read as `RD` in an OCCUPIED cell is not checked** — telling them apart
-  means reading the text, phase 3 of `ROADMAP.md` → "Roster import".
+- **An `RD` written for an empty weekday imports as a rest day**: the safety rests on the model obeying the
+  prompt, and the geometry witness cannot refute it. **Who notices:** the admin, on the review table.
+- **A printed duty read as `RD` in an OCCUPIED cell is not checked.**
 - **Do not rebuild the cross-check on the column scan.** It was built and the fixtures refused it: the
   scan uses `blank`, `OFF` and `-` interchangeably, so a scan `blank` is no evidence of an empty cell.
   The reasoning is in `applyColumnScanCrossCheck`'s header (`functions/roster-parse-helpers.js`).
@@ -841,14 +838,13 @@ skipping a member blank Mon–Sat on a SECOND sheet wholesale is a product decis
 Sunday scan reads Sunday empty. A single wrong Sunday-scan reading can therefore misplace a week, and the
 geometry witness, where it can read the grid, refuses most of those (measured November 2026). **Decision:**
 recorded, not changed — a lazily copied column scan agrees with a drifted row, and on that row the Sunday
-scan is the only read that saw the empty cell. The geometry path asks for no scan.
+scan is the only read that saw the empty cell. A grid read has no scan.
 
 ### The sheet's own week is checked only where its heading can be read
 
 `checkSheetWeek` (`functions/roster-week-heading.js`) reads the printed `Week Ending: DD/MM/YYYY`
-heading, in the layout measured on a real CEA sheet (owner, 10 November 2026), and refuses a sheet for
-another week before anything is written. **Unchecked:** the CES and Dispatcher sheets (not yet
-measured), a scanned sheet (no text layer), and a grid read that never settles within its budget. Then
+heading (read on real sheets of all three grades, 24 December 2026) and refuses a sheet for
+another week before anything is written. **Unchecked:** a scanned sheet (no text layer), and a grid read that never settles within its budget. Then
 the upload proceeds as before the check, the Functions log says "the sheet's own week was not checked",
 and only the admin catches a whole week out.
 
