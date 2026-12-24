@@ -5,7 +5,7 @@
  * stored endpoint at all, and does a failed send mean the subscription is dead. `.claude/rules/notifications.md` →
  * "Only to a push service" and "VAPID fingerprint migration" are the contract. Pure.
  *
- * Tests: roster-parse-helpers.test.mjs and, through the real senders, push-transport.test.mjs.
+ * Tests: push-notices.test.mjs and, through the real senders, push-transport.test.mjs.
  */
 
 /**
