@@ -104,9 +104,10 @@ describe('a touch-only test runs on every touch engine', () => {
     test('every exemption still matches a real line — a stale one is a gate nobody is watching', () => {
         for (const e of SINGLE_PROJECT_EXEMPT) {
             for (const file of e.files) {
-                const src = readFileSync(`${SPEC_DIR}/${file}`, 'utf8');
-                assert.ok(src.includes(e.match),
-                    `${file} no longer contains ${e.match} — drop it from the exemption rather than `
+                // The LINE that gates, not the reason's words alone: left in a comment, they would excuse nothing.
+                const lines = readFileSync(`${SPEC_DIR}/${file}`, 'utf8').split('\n');
+                assert.ok(lines.some(l => l.includes(e.match) && NAMES_ONE_TOUCH_PROJECT.test(l)),
+                    `${file} no longer gates a test with ${e.match} — drop it from the exemption rather than `
                   + 'leaving it to excuse something else later');
             }
             assert.ok(e.why && e.why.length > 40, `${e.match} needs a reason, not a placeholder`);
@@ -118,7 +119,7 @@ describe('a touch-only test runs on every touch engine', () => {
         // added to a config and not to the list would silently stop being covered by every gate
         // above, and nothing else in the repo would notice.
         const declared = new Set();
-        for (const cfg of ['playwright.config.mjs', 'playwright.webkit.mjs']) {
+        for (const cfg of readdirSync('.').filter(f => /^playwright\..*mjs$/.test(f))) {   // every lane's, so a new one is read
             for (const m of readFileSync(`./${cfg}`, 'utf8').matchAll(/name:\s*'([\w-]+)'/g)) {
                 if (m[1].startsWith('mobile-')) declared.add(m[1]);
             }

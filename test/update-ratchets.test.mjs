@@ -1,7 +1,7 @@
 // @lane hygiene
 // update-ratchets.test.mjs — scripts/update-ratchets.mjs (`npm run ratchets:update`), run over a scratch tree.
 //
-// The tool edits five tests' figures in place, so what it must never do is the thing a ratchet exists to
+// The tool edits six tests' figures in place, so what it must never do is the thing a ratchet exists to
 // stop: raise a figure, or write one the test would then read differently. Checked here: it lowers each
 // kind of figure by its own test's rule, it refuses (and leaves alone) a file over its figure, every
 // comment and column survives, `--check` writes nothing, a clean tree is left byte-for-byte, and the

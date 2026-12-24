@@ -32,9 +32,11 @@ test('not again inside the window, then replaced rather than piled up', () => {
     _resetWarmForTests();
     const doc = fakeDoc();
     warmSignInConnections(/** @type {any} */ (doc), 1000);
+    const first = [...doc.head.links];
     assert.equal(warmSignInConnections(/** @type {any} */ (doc), 1000 + WARM_EVERY_MS - 1), false, 'too soon');
     assert.equal(warmSignInConnections(/** @type {any} */ (doc), 1000 + WARM_EVERY_MS), true, 'once the window has passed');
     assert.equal(doc.head.links.length, SIGN_IN_HOSTS.length, 'one hint per host, never a pile');
+    assert.ok(doc.head.links.every(l => !first.includes(l)), 'an old hint was kept: a browser opens a connection for a NEW one alone');
 });
 
 test('never throws, whatever the page', () => {
