@@ -1129,6 +1129,9 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
             ...cells.map((str, i) => ({ str, x: COL_X[i], y: 675 - 50 * r, w: 300 }))]);
         const { rows } = /** @type {any} */ (readGridPage({ items, vx: VX, hy: [700, 650, 600, 550, 500, 450] }));
         assert.deepEqual(rows[1].cells, ROSTER[2].slice(1));
+        // One wide day label is still the header, named where it starts.
+        const wide = items.map((it, i) => ({ ...it, w: i === 1 ? 300 : 10 }));
+        assert.equal(readGridPage({ items: wide, vx: VX, hy: [700, 650, 600, 550, 500, 450] })?.headers, 1);
     });
 
     test('garbage bytes never throw', async () => {

@@ -243,13 +243,34 @@ function headerDays(cells) {
 /** The order every read assumes: each header cell that names a day names its own column's. */
 const inWeekOrder = (/** @type {Array<number|undefined>} */ days) => days.every((d, i) => d === undefined || d === i);
 
+/** @typedef {{ s: string, x: number, y: number, to: number }} PlacedRun */
+
+/** A cell's text: its lines top first, each read left to right. @param {PlacedRun[]} cellRuns @returns {string} */
+function cellText(cellRuns) {
+    /** @type {Map<number, PlacedRun[]>} */
+    const lines = new Map();
+    for (const run of cellRuns) {
+        const key = Math.round(run.y);
+        const k = [...lines.keys()].find(v => Math.abs(v - key) < 4) ?? key;
+        lines.set(k, [...(lines.get(k) ?? []), run]);
+    }
+    return [...lines.entries()].sort((p, q) => q[0] - p[0])
+        .map(([, runs]) => runs.sort((p, q) => p.x - q.x).map(i => i.s).join('').replace(/\s+/g, ' ').trim())
+        .filter(Boolean).join(' | ');
+}
+
+/** Every run printed in a day's cell, one that crosses into or out of it marked (`readGridPage`).
+ *  @param {PlacedRun[][]} cells @param {number} day @returns {PlacedRun[]} */
+const runsIn = (cells, day) => cells.slice(0, day + 1).flatMap((runs, from) => runs.filter(run => run.to >= day)
+    .map(run => (run.to > from ? { ...run, s: `${ACROSS_DAYS}${run.s} ` } : run)));
+
 /**
  * One page: every text run in its (row, column) cell, as member rows; and its day header — `headers` read Sunday to
  * Saturday, `misordered` read in any other order. PURE (fixtures need no PDF). Null when the page does not carry the
  * nine-column grid (the caller counts it as rejected).
  * TEXT PRINTED PAST ITS OWN CELL (`w`, a run's printed width) — a long centred note, or two cells' text pdfjs joined —
  * could be any of the days it crosses, so each says so (`ACROSS_DAYS`) and the review asks. Read from where it starts, a
- * Monday shift was written on the Sunday. Where many cross, the font's widths are what is wrong, and none is believed.
+ * Monday shift was written on the Sunday. Where more than a quarter do, the font's widths are what is wrong, and none is believed.
  * @param {{ items: Array<{ str: string, x: number, y: number, w?: number }>, vx: number[], hy: number[] }} page
  * @returns {{ rows: Array<{ name: string, cells: string[], occupancy: boolean[] }>, headers: number, misordered: number }|null}
  */
@@ -259,10 +280,9 @@ function readGridPage({ items, vx, hy }) {
 
     // Top to bottom (PDF y grows upwards); a member's row is the band between two rules.
     const rows = [...hy].sort((p, q) => q - p);
-    /** @type {Map<number, { name: string[], cells: Array<Array<{ s: string, x: number, y: number }>> }>} */
+    /** Each run in the cell it starts in; `to` the last day it prints into. @type {Map<number, { name: string[], cells: PlacedRun[][] }>} */
     const byRow = new Map();
-    /** @type {Array<{ cells: Array<Array<{ s: string, x: number, y: number }>>, from: number, to: number, run: { s: string, x: number, y: number } }>} */
-    const placed = [];
+    let placed = 0, crossing = 0;
     for (const it of items || []) {
         const s = String(it.str ?? '').trim();
         if (!s) continue;
@@ -275,37 +295,21 @@ function readGridPage({ items, vx, hy }) {
         const r = /** @type {any} */ (byRow.get(ri));
         if (ci === 0) { r.name.push(s); continue; }
         const to = Math.max(ci, vx.findLastIndex((v, i) => i <= DAY_LABELS.length && v + 1 < x + (it.w || 0)));
-        placed.push({ cells: r.cells, from: ci - 1, to: to - 1, run: { s, x, y } });
+        r.cells[ci - 1].push({ s, x, y, to: to - 1 });
+        placed++;
+        if (to > ci) crossing++;
     }
-    const crossing = placed.filter(p => p.to > p.from).length;
-    const widthsHold = crossing <= 3 || crossing * 10 <= placed.length;
-    for (const { cells, from, to, run } of placed) {
-        if (to === from || !widthsHold) { cells[from].push(run); continue; }
-        for (let day = from; day <= to; day++) cells[day].push({ ...run, s: `${ACROSS_DAYS}${run.s} ` });
-    }
+    const widthsHold = crossing * 4 <= placed;
 
     /** @type {Array<{ name: string, cells: string[], occupancy: boolean[] }>} */
     const out = [];
     let headers = 0, misordered = 0;
     for (const [, r] of [...byRow.entries()].sort((p, q) => p[0] - q[0])) {
         const name = r.name.join(' ').replace(/\s+/g, ' ').trim();
-        const cells = r.cells.map((/** @type {Array<{ s: string, x: number, y: number }>} */ cellRuns) => {
-            // Group by line (y), top line first; within a line, left to right.
-            /** @type {Map<number, Array<{ s: string, x: number, y: number }>>} */
-            const lines = new Map();
-            for (const run of cellRuns) {
-                const key = Math.round(run.y);
-                const k = [...lines.keys()].find(v => Math.abs(v - key) < 4) ?? key;
-                if (!lines.has(k)) lines.set(k, []);
-                /** @type {any} */ (lines.get(k)).push(run);
-            }
-            return [...lines.entries()].sort((p, q) => q[0] - p[0])
-                .map(([, runs]) => runs.sort((p, q) => p.x - q.x).map(i => i.s).join('').replace(/\s+/g, ' ').trim())
-                .filter(Boolean).join(' | ');
-        });
-        // The day header, by what its cells NAME — read, then dropped like other furniture.
-        const days = headerDays(cells);
+        // The day header, by what its cells NAME (a long one named where it starts) — read, then dropped like other furniture.
+        const days = headerDays(r.cells.map(cellText));
         if (days) { if (inWeekOrder(days)) headers++; else misordered++; continue; }
+        const cells = (widthsHold ? DAY_LABELS.map((_, day) => runsIn(r.cells, day)) : r.cells).map(cellText);
         if (!name || FURNITURE_NAME.test(name)) continue;
         // No row rather than a guess: the member is then unplaced, and the caller falls back.
         if (NAME_WITH_TIMES.test(name) && printsNothing(cells[0])) continue;
