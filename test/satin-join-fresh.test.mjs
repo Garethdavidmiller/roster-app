@@ -50,9 +50,12 @@ function preludes(css) {
 // rules, and the comments that say where each came from, live in the pages' own sheets and the shared ones.
 test('every served stylesheet parses as rules: no prose escaped from a comment', () => {
     const sheets = readdirSync(ROOT).filter(f => f.endsWith('.css'));
-    assert.ok(sheets.length > 0, `premise: the served sheets are found (${sheets.length})`);
-    const bad = sheets.flatMap(f => preludes(readFileSync(join(ROOT, f), 'utf8'))
-        .filter(p => /[;§]/.test(p) && !/^@(import|charset|namespace)\b/.test(p))
+    assert.ok(sheets.includes('shared-cards.css'), `premise: the served sheets are found (${sheets.length})`);
+    const escaped = (/** @type {string} */ css) => preludes(css).filter(p => /[;§]/.test(p) && !/^@(import|charset|namespace)\b/.test(p));
+    // The very header that was found, and the same one closed where it should be.
+    assert.equal(escaped('/* from design/satin/*/print*.css; see §4 */\n@media screen { .a { color: red; } }').length, 1, 'premise: an early end is seen');
+    assert.deepEqual(escaped('/* see §4; and more */\n@media screen { .a { color: red; } .b { top: 0; } }'), []);
+    const bad = sheets.flatMap(f => escaped(readFileSync(join(ROOT, f), 'utf8'))
         .map(p => `${f}: "${p.slice(0, 90)}…"`));
     assert.deepEqual(bad, [], 'text outside any comment that a browser reads as a broken rule — usually a `*/` inside a comment '
         + '(a path like `a/*/b`) that ended it early; reword that comment');

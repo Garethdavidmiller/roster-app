@@ -91,6 +91,11 @@ describe('served markup never bakes a glyph into a live region', () => {
         `<[^>]*(?:aria-live=|role="(?:status|alert|alertdialog)")[^>]*>\\s*(?:${GLYPH_CLASS})\\s`,
         'g');
 
+    test('the pattern has teeth: a baked glyph is seen, a wrapped one is not', () => {
+        const seen = (/** @type {string} */ s) => [...s.matchAll(LIVE_OPEN)].length;
+        assert.deepEqual([seen('<p role="status">✓ Saved</p>'), seen('<p aria-live="polite">\n  ⚠️ Check</p>'), seen('<p role="status"><span aria-hidden="true">✓</span> Saved</p>')], [1, 1, 0]);
+    });
+
     for (const file of HTML) {
         test(file, () => {
             const hits = [...read(file).matchAll(LIVE_OPEN)].map((m) => m[0].slice(0, 110));
@@ -108,14 +113,17 @@ describe('a status line goes through setStatus, not straight to textContent', ()
         `([A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*)\\.(?:textContent|innerText)\\s*=\\s*([^;]{0,600});`, 'gs');
     const LEADING = new RegExp(`(['"\`])\\s?(?:${GLYPH_CLASS})\\s`);
     const BUTTONISH = /btn|button|chip/i;
+    const offendersIn = (/** @type {string} */ src) => [...stripComments(src).matchAll(ASSIGN)]
+        .filter((m) => LEADING.test(m[2])).map((m) => m[1]).filter((target) => !BUTTONISH.test(target));
+
+    test('the pattern has teeth: plain, through a ternary, by innerText — never a button, nor a glyph further in', () => {
+        assert.deepEqual(offendersIn("a.textContent = '✓ Saved'; b.textContent = ok ? 'Saved' : '⚠️ Not saved'; c.innerText = '✗ ' + why;"
+            + " saveBtn.textContent = '✓ Resolve'; d.textContent = 'Week 3 ✓ done';\n// e.textContent = '✓ no';"), ['a', 'b', 'c']);
+    });
 
     for (const file of JS) {
         test(file, () => {
-            const offenders = [...stripComments(read(file)).matchAll(ASSIGN)]
-                .filter((m) => LEADING.test(m[2]))
-                .map((m) => m[1])
-                .filter((target) => !BUTTONISH.test(target));
-            assert.deepEqual(offenders, [],
+            assert.deepEqual(offendersIn(read(file)), [],
                 `use setStatus(el, '…') from status-text.js so the leading glyph is not announced`);
         });
     }
@@ -131,12 +139,17 @@ describe('an innerHTML template wraps its leading glyph', () => {
         `\\.innerHTML\\s*\\+?=\\s*(['"\`])((?:\\\\.|(?!\\1)[\\s\\S]){0,200})`, 'g');
     const LEADS_WITH_GLYPH = new RegExp(`^(?:\\s*<(?!span\\s+aria-hidden)[^>]*>\\s*)?\\s?(?:${GLYPH_CLASS})\\s`);
 
+    const hitsIn = (/** @type {string} */ src) => [...stripComments(src).matchAll(TEMPLATE)]
+        .filter((m) => LEADS_WITH_GLYPH.test(m[2])).map((m) => m[0].slice(0, 110));
+
+    test('the pattern has teeth: at the front, and one tag in — never a wrapped one', () => {
+        assert.equal(hitsIn("a.innerHTML = '✓ Done'; b.innerHTML += `<p class=\"x\">⚠ Check</p>`;").length, 2);
+        assert.deepEqual(hitsIn("a.innerHTML = '<span aria-hidden=\"true\">✓</span> Done';"), []);
+    });
+
     for (const file of JS) {
         test(file, () => {
-            const hits = [...stripComments(read(file)).matchAll(TEMPLATE)]
-                .filter((m) => LEADS_WITH_GLYPH.test(m[2]))
-                .map((m) => m[0].slice(0, 110));
-            assert.deepEqual(hits, [],
+            assert.deepEqual(hitsIn(read(file)), [],
                 'lead with <span aria-hidden="true">…</span> instead of the bare glyph');
         });
     }
