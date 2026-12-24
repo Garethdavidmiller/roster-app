@@ -79,7 +79,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | Account status and reset requests | `operations-accounts.js` |
 | Staff Login Accounts | `operations-account-setup.js` |
 | Uploading a Huddle / a Circular or Newsletter | `huddle.js` / `operations-doc-uploads.js`, both over `doc-upload.js` |
-| The Error Log | capture `error-reporter.js` · rules `client-errors.js` · card `operations-errors.js` · the admin's notification `functions/error-log-notify.js`, `functions/error-log-notice.js` |
+| The Error Log | capture `error-reporter.js` · rules `client-errors.js` · card `operations-errors.js` · the master admin's notification `functions/error-log-notify.js`, `functions/error-log-notice.js` |
 | Usage and App Speed | `usage-reporter.js`, `usage-stats.js`, `operations-usage.js` · `perf-reporter.js`, `perf-stats.js`, `operations-speed.js` · `firestore.rules` (`analytics`) |
 | Document links: stop every old copy working | `operations-doc-links.js` · `functions/documents.js` (`rotateDocumentLinks`) · `functions/doc-link-rotation.js` |
 | The Annual Leave sheet card | `operations-al-sheet.js` (check) · `operations-al-save.js` (Save) · `al-leave-file.js` (the file) · `al-leave-compare.js` · `al-leave-plan.js` · `al-leave-log.js` · `al-leave-save.js` · `al-leave-words.js` · the file is made by `scripts/make-leave-file.mjs` · decisions: `docs/DECISIONS.md` → The annual leave uploader |
@@ -822,7 +822,7 @@ roster-app/
 │   ├── documents-endpoints.test.mjs ← functions/documents.js's handlers: no double push, no silent non-push
 │   ├── push-transport.test.mjs ← the two push senders: **too wide is a leak, miscounted is a lie**
 │   ├── push-notices.test.mjs ← every push PAYLOAD, and the push guards
-│   ├── error-log-notify.test.mjs ← the admin's devices only, once an hour
+│   ├── error-log-notify.test.mjs ← the master admin's devices only, once an hour
 │   ├── index-endpoints.test.mjs ← `parseRosterPDF` executed
 │   ├── page-visibility-parity.test.mjs ← **`hidden` must actually hide**
 │   ├── pre-commit-parity.test.mjs ← the pre-commit hook can READ what it checks
@@ -1072,7 +1072,7 @@ roster-app/
     ├── index.js ← the COMPOSITION ROOT, and `parseRosterPDF`. **Its exports ARE the deploy surface: a dropped export is a deleted function**
     ├── documents.js ← the DOCUMENT-AND-NOTIFICATION domain: `getDocumentUrl`, link rotation, create triggers, schedules
     ├── pay-reminder.js ← WHO the pay reminder reaches; documents.js decides WHEN
-    ├── error-log-notify.js ← sends the Error Log notification, to the admin's devices only
+    ├── error-log-notify.js ← sends the Error Log notification, to the master admin's devices only
     ├── error-log-notice.js ← that notification's rules and words
     ├── huddle-ingest.js ← the Power Automate Huddle upload
     ├── huddle-retention.js ← how long a Huddle is kept, and what may be deleted

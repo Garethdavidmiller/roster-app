@@ -384,10 +384,9 @@ every new screen. **Pictures, the full plan and the prototype's files** (the own
 **Status:** Conditional · **Trigger:** demonstrated request volume · **Also gated by:** the governance gate
 
 **Overtime availability came out of this entry** (archived on 4 December 2026) — as a DECLARATION rather than
-a request, which is why it cleared the governance gate this entry is still waiting on. Nobody
-approves or declines anything: staff state when they are free, a reviewer reads it, and the roster is
-planned from it. No outcome is recorded against a person, so there is nothing for the company to
-recognise or fail to recognise. Design: `docs/archive/README.md` says where it is kept.
+a request: nobody approved or declined anything and no outcome was recorded against a person, which is
+why it cleared the governance gate this entry is still waiting on. Design: `docs/archive/README.md` says
+where it is kept.
 
 What remains here is the genuinely approval-shaped case — **shift swaps**: staff submit a request, a
 supervisor approves or declines, and the outcome is recorded. The current auth model is sufficient

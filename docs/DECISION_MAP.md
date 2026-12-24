@@ -2,15 +2,12 @@
 
 *Not version-stamped; not a runtime asset. Checked by `test/decision-map.test.mjs`.*
 
-**Changing how the app decides something? Find the question here first.** One row a decision: the function that makes it,
-the files that ask it, a test that fails when it is wrong, and where the reason is written. The test holds every row to
-the code: the function is there, each file named does ask it, and a test named does reach it. “Its header” is the comment
-at the top of the owner's file, or beside the function.
+**Changing how the app decides something? Find the question here first.** One row a decision, and the test holds every
+row to the code. “Its header” is the comment at the top of the owner's file, or beside the function.
 
-- **Change the rule in its owner, never at a caller.** If a caller needs a different answer, that is a new question: give it a function of its own.
-- **"Asked by" is where to look next**, not a full list for a decision every page asks (those say "and more").
+- **Change the rule in its owner, never at a caller.** A caller that needs a different answer has a new question: give it a function of its own.
+- **"Asked by" is where to look next**, not always the full list.
 - **A new decision joins when a second file starts asking it**, or when getting it wrong costs somebody money, leave or a wrong shift.
-- Two questions that sound alike stay two rows. The last section names the pairs people confuse.
 
 ## What a day is
 
@@ -21,7 +18,10 @@ at the top of the owner's file, or beside the function.
 | Which record wins, when a day has two? | `override-utils.js` → `shouldReplaceOverride`, `winnersByDate` | `al-entitlement.js`, `al-leave-compare.js`, `admin-overrides.js`, `roster-review-states.js` | `override-utils` | its header |
 | What may a Sunday not hold? | `override-utils.js` → `SUNDAY_FORBIDDEN_TYPES`, `isOverrideDisplaySuppressed` | `paycalc-roster-suggestions.js`, `al-swapped-days.js`, `christmas-leave.js`, and the seven layers in `CLAUDE.md` | `override-utils`, `admin-bulk-apply` | `CLAUDE.md` |
 | Is a shift early, late or night, and what is it called? | `roster-data.js` → `getShiftKind`, `shiftBadgeParts` | `calendar-team-view.js`, `shift-words.js` | `roster-data` | `.claude/rules/roster-data.md` |
-| Which days are paydays and cut-offs? | `roster-data.js` → `getPaydaysAndCutoffs`, `isPayday`, `isCutoffDate` | `calendar-renderer.js`; the server's reminder has its own copy, held equal | `roster-data`, `payday-cutoff-parity` | `PAYCALC_REFERENCE.md` |
+| Which days are paydays and cut-offs? | `roster-data.js` → `getPaydaysAndCutoffs`, `isPayday`, `isCutoffDate` | `calendar-renderer.js`; the next row's copy, held equal | `roster-data`, `payday-cutoff-parity` | `PAYCALC_REFERENCE.md` |
+| Which morning does the pay reminder go? | `functions/roster-parse-helpers.js` → `isPayCutoffDay` | `functions/documents.js` (to whom: pay-reminder.js, beside it); settings-tips.js tells staff the day | `payday-cutoff-parity` | its header |
+| Which days are bank holidays? | `roster-data.js` → `getBankHolidays`, `isBankHoliday` | `calendar-renderer.js`, `paycalc-periods.js` | `roster-data` | `MAINTENANCE_CALENDAR.md` |
+| What is an Other day, and what does it pay? | `other-day.js` → `OTHER_FLAVOURS`, `resolveOtherPay` | `shift-words.js`, `admin-week-editor.js`, `paycalc-roster-suggestions.js` | `override-utils`, `paycalc-roster-suggestions` | `OTHER_DAYS.md` Phase B |
 | What time did somebody type? | `clock-input.js` → `readClockBox` | `admin-time-inputs.js`, `operations-roster-upload.js` | `clock-input` | its header |
 
 ## What the Calendar may show
@@ -50,11 +50,11 @@ at the top of the owner's file, or beside the function.
 
 | Question | Decided in | Asked by | Caught by | Why |
 |---|---|---|---|---|
-| Did the save happen, fail, or is it unknown? | `write-gate.js` → `runGatedWrite`, `isUnknownOutcome` | every write, through `firebase-client.js`; `operations-accounts.js`, `settings-email-card.js` | `claim-retry` | `AUTH_AND_SESSIONS.md` 22 |
+| Did the save happen, fail, or is it unknown, and what is somebody told then? | `write-gate.js` → `runGatedWrite`, `isUnknownOutcome`, `unconfirmedWriteLine` | every write, through `firebase-client.js`; `operations-accounts.js`, `settings-email-card.js` | `claim-retry` | `AUTH_AND_SESSIONS.md` 22 |
 | Has the day changed since it was shown? | `override-compare.js` → `sameOverrideRecord` | `admin-override-store.js`, `roster-import-save.js` | `override-utils`, `admin-override-store` | its header |
 | Have this member's saved changes been read? | `admin-override-coverage.js` → `hasAuthorityFor`, `unreadLine` | `admin-override-store.js`, `admin-range-booking.js`, `admin-week-save-flow.js` | `admin-override-coverage` | its header |
 | Is a shift too long, the rest too short, or the run of days too long? | `admin-shift-rules.js` → `checkShiftRules`, `checkDaysInARow` | `admin-overrides.js` | `admin-shift-rules` | its header |
-| Which of those may the admin save anyway? | `admin-shift-rules.js` → `canOverride` | `admin-week-save-flow.js` | `admin-week-save-flow` | its header |
+| Which of those may the master admin save anyway? | `admin-shift-rules.js` → `canOverride` | `admin-week-save-flow.js` | `admin-week-save-flow` | its header |
 | What does a printed roster cell mean? | `functions/roster-parse-helpers.js` → `normaliseShift`, `readPrintedCell` | `functions/roster-grid-read.js` | `roster-parse-helpers`, `roster-prompt-parity` | `.claude/rules/roster-import.md` |
 | What does the import offer for a day? | `roster-review-states.js` → `computeCellStates` | `operations-roster-upload.js` | `operations-roster-upload` | `.claude/rules/roster-import.md` |
 
@@ -98,4 +98,5 @@ at the top of the owner's file, or beside the function.
 | `getALEntitlement` (`al-contract.js`) and `entitlementFor` (`al-entitlement.js`) | The contract's figure, against the whole allowance: the clerks' figure and a worked Boxing Day's day in lieu. Only the second is ever shown. |
 | `resolveEffectiveShift` (`override-utils.js`) and `resolveDayShift` (`christmas-leave.js`) | One record over the pattern, against that and Christmas leave on top. A screen asks the second. |
 | `planPerson` (`al-leave-plan.js`) and `lineMoveFor` (`al-line-move.js`) | Match the clerks' sheet, against keep the same leave after the pattern changed. Both send through one checked commit. |
+| An admin (`CONFIG.ADMIN_NAMES`) and the master admin (`CONFIG.MASTER_ADMIN`) | Every admin tool, against three things on top: saving past a rest or days limit, the Error Log notice, and never being counted. Changing either: `OPERATIONS_REFERENCE.md`. |
 | A write refused and a write unknown | Refused: nothing changed, try again. Unknown: it may have landed, so look before trying again. |

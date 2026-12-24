@@ -54,8 +54,8 @@ what step 3 has DEPLOYED.
 - **"Reset to the default password and signed out"** — an account at a roster email with no custom claim (registered
   from outside), or a DISABLED account it re-enables (a returning leaver's). Tell the member their password is their
   surname. The card names who a run will reset before you press it.
-- **"Access reduced and signed out of every device"** — anyone a run took admin, manager or link designer from; their
-  password is untouched.
+- **"Access reduced and signed out of every device"** — anyone a run took admin or manager from; their password is
+  untouched.
 - **Failures:** `reclaim-failed` or `re-enable-failed` (the latter stays disabled), `lookup-failed` or `stamp-failed` —
   nothing was done or no claims stamped for that name. Run Set up accounts again.
 - **"A. Name (now another@address)"** in the leavers preview, or in "can still sign in" — an account that carries that
@@ -63,6 +63,16 @@ what step 3 has DEPLOYED.
   Set up accounts makes at the roster address.
 - A run with the leavers box ticked, the preview included, also switches off notifications that leavers disabled on an
   earlier run had saved again, and counts them. It says so when it could not.
+
+## An admin joins or steps down
+
+**Two lists in `roster-data.js`:** `ADMIN_NAMES` is every admin. `MASTER_ADMIN` is the one, who must be on it, who alone may
+save past the rest and days-in-a-row rules, gets the Error Log notice, and is never counted.
+- **Joining:** first check that Account status says **✓ Own** for them, or the admin's login opens with a surname. Then add the
+  name, `npm run generate:copies`, bump and merge; once Deploy Firebase Functions is green, press **Set up accounts**. They sign
+  out and in.
+- **Stepping down:** take the name off, then the same steps. The result says "Access reduced" and their devices are signed out.
+  The master admin going: name the next one in the same change.
 
 ## A member changes grade
 
@@ -174,7 +184,7 @@ Design and accepted risks: `AUTH_AND_SESSIONS.md` → "The reset-request queue".
 
 Operations → Usage → **People using the app** is an **exact** count of people, from `getSignInStats` (admin-only),
 which reads Firebase Auth's own records and returns integers only. It covers the current server-owned roster minus the
-admins. **Active in the last 7 / 30 days** is the later of an account's last sign-in and its last token refresh, so a
+master admin. **Active in the last 7 / 30 days** is the later of an account's last sign-in and its last token refresh, so a
 member who stays signed in still counts. `neverSignedIn` is the actionable figure. **Notifications on** counts
 `pushSubscriptions` records (devices, not people; the master admin's left out) and how many are Apple devices.
 
@@ -190,7 +200,7 @@ file's: `strip-comments.mjs --line`). Copy details never carries a name. Groupin
 
 ## The Error Log notification (the master admin's phone only)
 
-When new entries reach the Error Log, the admin's phone is told once — `🐛 Error Log — 3 new`, "1 error and 2 slow
+When new entries reach the Error Log, the master admin's phone is told once — `🐛 Error Log — 3 new`, "1 error and 2 slow
 saves. Tap to open the Error Log." — opening `operations.html#error-log`. Owner's request, 13 November 2026 ("only for
 my login the master admin").
 

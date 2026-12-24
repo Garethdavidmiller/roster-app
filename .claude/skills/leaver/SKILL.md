@@ -36,7 +36,8 @@ cannot open their own roster on their last week.
       It carries `hidden: true` too and is picked by its flag. It holds no role, so there is no step 2b.
 
 - [ ] **2b · If they held a ROLE, remove them from it too** — `CONFIG.ADMIN_NAMES`
-      or `CONFIG.MANAGER_NAMES` in `roster-data.js`. Those two lists are
+      or `CONFIG.MANAGER_NAMES` in `roster-data.js`. (The master admin: name the next one in
+      `CONFIG.MASTER_ADMIN` too, somebody on `ADMIN_NAMES`.) Those two lists are
       **not filtered by `hidden`**, and `setupRosterAuth` unions every role-holder into the set it
       processes precisely so a leaver sweep can never disable an admin by accident. A manager
       left in one is therefore **immune to step 5**: they keep a working login, and the
