@@ -54,14 +54,8 @@ function londonWallClock(ms) {
 }
 
 describe('the London clock — an hour wrong twice a year', () => {
-    test('12:00 is 12:00 as a person in London reads it, in both halves of the year', () => {
-        assert.equal(londonWallClock(clock.londonTimestamp('2026-08-18', 12)), '18/08/2026, 12:00');
-        assert.equal(londonWallClock(clock.londonTimestamp('2026-12-22', 12)), '22/12/2026, 12:00');
-    });
-
     test('it is a DIFFERENT instant in BST than in GMT — at noon, on the transition Sundays, and at midnight', () => {
-        // The wall-clock assertion passes even for a build that ignores timezones, because a naive UTC
-        // implementation also reads "12:00" in winter. The absolute instant is what catches it.
+        // The absolute instant, not the time it reads: a build that ignores timezones also reads "12:00" in winter.
         for (const [date, hour, iso, label] of [
             ['2026-08-18', 12, '2026-08-18T11:00:00.000Z', 'and it is a DIFFERENT instant in BST than in GMT'],
             ['2026-12-22', 12, '2026-12-22T12:00:00.000Z', 'and it is a DIFFERENT instant in BST than in GMT'],
@@ -170,12 +164,10 @@ describe('the module holds its shape', () => {
     });
 
     test('london-clock.js names no hour of its own — a policy hour stays with its feature', () => {
-        for (const name of ['DEADLINE_HOUR_LONDON', 'SCHEDULER_HOUR_LONDON', 'londonNoonTimestamp',
-            'londonMidnightTimestamp', 'lastSchedulerRun']) {
-            assert.doesNotMatch(CODE, new RegExp(`\\b${name}\\b`),
-                `${name} has moved into london-clock.js. It is a choice this depot made — a deadline, a `
-                + 'retention boundary, a cron hour — not a fact about the timezone.');
-        }
+        // Any name that says one, not the five Overtime used: those left the repository with it, so a list of them could not fail.
+        assert.deepEqual(CODE.match(/\w*(?:_HOUR|HOUR_|noon|midnight|deadline|retention|schedul|cutoff)\w*/gi) ?? [], [],
+            'a policy hour has moved into london-clock.js. It is a choice this depot made — a deadline, a '
+            + 'retention boundary, a cron hour — not a fact about the timezone.');
     });
 
     // ── Guard the guard ────────────────────────────────────────────────────────────────────────

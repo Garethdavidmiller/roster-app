@@ -200,7 +200,7 @@ function boxRestatements(css, own, wrap) {
             || [...own].some(c => new RegExp(`\\.${c}(?![\\w-])`).test(sel))
             || [...wrap].some(c => new RegExp(`\\.${c}(?![\\w-])[^,]*\\binput\\b`).test(sel));
         if (!aboutABox) continue;
-        const bad = ['width', 'height', 'accent-color', 'background-color', 'border-radius']
+        const bad = ['width', 'height', 'min-width', 'min-height', 'accent-color', 'background', 'background-color', 'border', 'border-color', 'border-radius']
             .filter(p => new RegExp(`(^|[\\s;])${p}\\s*:`).test(body));
         if (bad.length) offenders.push(`\`${sel}\` sets ${bad.join(', ')}`);
     }
@@ -472,8 +472,8 @@ test('a rule that styles bare `input` by element excludes the checkbox and radio
         if (f.includes('guide')) continue;   // the guides carry no form controls the app draws
         for (const m of rulesOf(strip(read(f)))) {
             const sel = m[1].trim().replace(/\s+/g, ' ').replace(/:has\([^)]*\)/g, '');
-            if (!BARE.test(sel) || !SKIN.test(m[2])) continue;
-            if (/input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\)/.test(sel)) continue;
+            // The excluded form is taken OUT and the rest asked: found anywhere in a list, it used to excuse the bare one beside it.
+            if (!BARE.test(sel.replaceAll('input:not([type="checkbox"]):not([type="radio"])', '')) || !SKIN.test(m[2])) continue;
             offenders.push(`${f}: \`${sel.slice(0, 90)}\``);
         }
     }
