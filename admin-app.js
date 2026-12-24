@@ -11,8 +11,8 @@
  */
 
 import { CONFIG, teamMembers } from './roster-data.js';
-import { MONTH_ABB, formatISO, isSunday } from './date-format.js';
-import { addDays, isRestGap, fmtPeriodDate, fmtPeriodRange } from './admin-period-dates.js';
+import { formatISO } from './date-format.js';
+import { isRestGap } from './admin-period-dates.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
 import { askBeforeSignOut, askBeforeLeavingByDrawer, signOutAndLeave, warnOnUnload, keepDraftWhenHidden, onReturnToPage, leaveAfterAsking, DISCARD_QUESTION } from './page-session.js';
 import { startPage } from './page-start.js';
@@ -42,7 +42,6 @@ import { refusePrintKey } from './print-notice.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { CARD_TIPS } from './admin-tips.js';
-import { mergeBookedPeriods } from './override-utils.js';
 import { consumesEntitlement, costsWithoutSpareCap, winningEntriesOfType } from './al-entitlement.js';
 import { christmasLeaveByYear, christmasLeaveDates } from './christmas-leave.js';
 import { createWeekSave } from './admin-week-save-flow.js';
@@ -615,15 +614,8 @@ export function init() {
         getEntries: (memberName, type) => winningEntriesOfType(getAllOverrides(), memberName, type),
         hasAuthority: hasOverrideAuthorityFor,
         memberFor:    name => teamMembers.find(m => m.name === name),
-        isSunday,
-        mergePeriods: mergeBookedPeriods,
-        isRestGap,
-        addDays,
-        monthAbb:     MONTH_ABB,
         // `consumesEntitlement` reads `replacedType` off it: without it a swapped-in working day reads as a rest day.
         memberDateMap: buildMemberDateMap,
-        fmtDate:      fmtPeriodDate,
-        fmtRange:     fmtPeriodRange,
         onDelete:     deletePeriodOverrides,
         onRendered:   boxId => _landing.settle(boxId),
     });
@@ -632,11 +624,8 @@ export function init() {
     const _linked = new URLSearchParams(location.search);
     for (const [q, box] of [['alYear', 'alBookedBox'], ['absenceYear', 'sickBookedBox']]) { if (/^\d{4}$/.test(_linked.get(q) ?? '')) _bookedPeriods.pin(box, String(_linked.get(q))); }
 
-    /** @param {Parameters<ReturnType<typeof createBookedPeriods>['render']>[0]} cfg */
-    function _renderBookedPeriods(cfg) { _bookedPeriods.render(cfg); }
-
     function updateSickBookedBox() {
-        _renderBookedPeriods({
+        _bookedPeriods.render({
             type:       'sick',
             memberName: sickMember.value,
             boxId:      'sickBookedBox',
@@ -692,7 +681,7 @@ export function init() {
 
     function updateALBookedBox() {
         const alFrom = /** @type {HTMLInputElement|null} */ (document.getElementById('alFrom'));
-        _renderBookedPeriods({
+        _bookedPeriods.render({
             type:       'annual_leave',
             memberName: alMember.value,
             boxId:      'alBookedBox',
