@@ -1199,7 +1199,12 @@ describe('a payslip whose saved hours cannot be read is NAMED, never dropped sil
         assert.ok(out.bpAmount > 0, 'premise: the rest of the window still prices');
         assert.match(els.backPayNotice.innerHTML, /Couldn’t read 1 saved payslip \(/);
         assert.ok(els.backPayNotice.innerHTML.includes(fd(victim.payday)), 'the unreadable payslip is not named');
-        assert.match(els.backPayNotice.innerHTML, /may be too low/);
+        assert.match(els.backPayNotice.innerHTML, /may be too low.* Open that payslip on the calculator and enter the hours again/);
+        // A read the phone REFUSED: the hours are still there, so nobody is told to type them again.
+        _ls.delete(periodKey(victim.num));
+        _refuseOnce.add(periodKey(victim.num));
+        calcBackPay();
+        assert.match(els.backPayNotice.innerHTML, /Couldn’t read 1 saved payslip.* Open that payslip on the calculator to load it again, then check again\./);
     });
 });
 
