@@ -267,8 +267,7 @@ model.** When the PDF's drawn grid can place every member the roster type covers
 taken by coordinate and `normaliseShift` reads what is printed in it (`readGridWeek`). Nothing can shift a row, report a
 filled cell as empty, or invent a rest day. Measured on fifteen real sheets (all three grades, weeks ending 5 December
 2026 to 2 January 2027): every member placed on every sheet, **1,451 of 1,453 filled cells read**, the other two, one-off
-notes, sent to the review. **The witness alone is not enough** on the AI's read: on a row worked
-all seven days a shifted claim never lands in an empty cell, so most simulated one-day misreads pass it.
+notes, sent to the review.
 
 - **A cell the rules cannot read goes to the review naming what is printed**, never to the AI: a second reader of the
   same cell would be believed, and the admin holds the PDF.
@@ -318,8 +317,9 @@ read from the cells and the review names them (`missingMembers`). A surname prin
 the names absent, is still a miss. Counted as one, a single colleague off the CEA sheet handed the week to the AI, which
 asked about rest days the sheet prints. The coordinator logs the path, the reason and the unmatched count: read that first.
 
-**On the AI's read, a day it called EMPTY is read from the PDF's own cell** (`fillFromGrid`), only where that cell prints
-something and the PDF agrees with every other day of the row. **A range over 12 hours is a question** (`normaliseShift`), and
+**On the AI's read, a member the grid placed is held to their own cells** (`holdToCells`): a day read as something else than
+its cell prints is a question offering both, and a day called EMPTY is read from its cell where the PDF agrees with the
+rest of the row. **A range over 12 hours is a question** (`normaliseShift`), and
 **a duty code beside RD or OFF is not the day** (`isRestDayWithDuty`).
 
 **The AI's code table is held to `normaliseShift`.** `roster-prompt-parity.test.mjs` checks both directions of every
@@ -337,8 +337,7 @@ FINAL gate, after the column cross-check and the Sunday corrections: **an AI day
 physically EMPTY cell (or one printing only a dash) is refused, not weighed** — the cell becomes UNREADABLE and the row comes back
 as `geometryRefused`, which `roster-alignment.js` treats exactly like a base-roster drift (unticked,
 and counted toward the breaker). Zero false refusals on the corpus. It fails open everywhere and says
-so (`geometry.status`), and on an AI read it cannot see a fully occupied week or an `RD` in an occupied cell
-(KNOWN_LIMITATIONS).
+so (`geometry.status`).
 
 `pdfjs-dist@6.5.438` is a dependency of `functions/` (server-side; the fourth vetted library — the
 owner's call to keep: without it every sheet goes back to the AI). Never pin it below 6.5.438, and run the real-pdfjs

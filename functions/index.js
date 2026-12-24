@@ -426,7 +426,7 @@ exports.parseRosterPDF = onRequest(
         const geometry = await settledGeometry(geometryEarly, geometryPromise);
         // That early wait read no heading either.
         if (geometry !== geometryEarly && refusedForWeek(geometry)) return;
-        const geoStats = applyGeometryWitness(safeEntries, geometry, dates);
+        const geoStats = applyGeometryWitness(safeEntries, geometry, dates, read.choices);
         read.settle(geoStats);
         logWitness(geoStats, geometry.reason);
 

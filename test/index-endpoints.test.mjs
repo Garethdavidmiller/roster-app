@@ -987,6 +987,14 @@ describe('end to end: a real PDF through the real extractor and the real handler
         assert.deepEqual(DATES.map(d => out.body.parsed.find((/** @type {any} */ e) => e.memberName === CEA[1]).shifts[d]), OTHERS);
     });
 
+    test('a day the AI reads as something else than its cell prints reaches the review as a question, with both readings to pick from', async () => {
+        const out = await upload([...sheet(printed), unplaced], { aiThrows: null, aiReply: aiReply('', [], [OTHERS[0], '22:00-06:00', ...OTHERS.slice(2)]) });
+        const { shifts } = out.body.parsed.find((/** @type {any} */ e) => e.memberName === CEA[1]);
+        assert.match(shifts[DATES[1]], /^UNKNOWN\|22:00-06:00 was read here, but the PDF’s own cell says /);
+        assert.deepEqual({ ...out.body.choices }, { [`${CEA[1]}|${DATES[1]}`]: ['22:00-06:00', OTHERS[1]] });
+        assert.deepEqual(DATES.slice(2).map(d => shifts[d]), OTHERS.slice(2));
+    });
+
     test('a shift the AI reads where the sheet prints an empty cell is refused, and the response names the member', async () => {
         const out = await upload([...sheet(printed), unplaced], { aiThrows: null, aiReply: aiReply('06:20-14:20') });
         assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));

@@ -11,8 +11,8 @@
  * WHAT IT DOES: does the physical cell hold ANY text? **An AI day the physical cell cannot support is REFUSED, not
  * weighed** — no probability, no repair. A claim (anything not a rest day) in an empty cell becomes UNREADABLE and the
  * WHOLE row starts unticked. Measured: **zero false refusals**, every blank-Sunday collapse refused.
- * Not seen: a FULLY occupied week has no empty cell to contradict; `RD` in an occupied cell needs READING the text —
- * which is what roster-grid-read.js does, with no AI, wherever this places every member.
+ * A day the AI read as something other than its cell PRINTS is asked about too (`holdToCells`): a FULLY occupied week read
+ * a day out has no empty cell to contradict it, and nor has an `RD` read where a shift is printed.
  *
  * FAIL OPEN, EVERYWHERE, AND SAY SO: pdfjs missing, no grid, an unmatched name, no text layer — "no signal", never an
  * error or a refusal. The returned stats let the client SHOW when the witness did not run.
@@ -492,20 +492,31 @@ function isClaim(v) {
 }
 
 /**
- * A day the AI called EMPTY is read from the PDF's own cell where that prints something (modifies in place): the admin
- * was being asked about rest days the sheet prints. **Only on a row the PDF agrees with on every other day**: a row
- * read a day out leaves an empty slot too, and answering it would hide the one sign of that. A value the AI did read is
- * never replaced, and a box that IS empty stays a question.
+ * Hold a row the AI read to what the PDF PRINTS in each of its cells (modifies `entry` and `choices` in place).
+ *  · A day the AI called EMPTY where the cell prints something is read from the cell — only on a row the PDF agrees with on
+ *    every other day: a row read a day out leaves an empty slot too, and answering it would hide the one sign of that.
+ *  · A day the AI read as something ELSE than the cell says is a question offering both, never written: that is how a row a
+ *    day out with no empty cell to refuse, or a rest day read where a shift is printed, reached the roster ticked. Asked only
+ *    where a header has said which day each column is (`dayHeaders`), and in the cell's own words where no rule reads it.
  * @param {{ memberName: string, shifts: Record<string, string> }} entry @param {{ cells?: string[] }} row @param {string[]} dates
+ * @param {boolean} headed @param {Record<string, any>} choices  the review's picks, keyed "memberName|date"
  */
-function fillFromGrid(entry, { cells }, dates) {
+function holdToCells(entry, { cells }, dates, headed, choices) {
     if (!Array.isArray(cells) || cells.length !== 7) return;
     const printed = cells.map((c, i) => (printsNothing(c) ? blankCellMeaning(i, DAY_LABELS[i]) : readPrintedCell(c)));
     const said = dates.map(d => entry.shifts[d]);
-    const askedAsEmpty = said.map((v, i) => i > 0 && v === blankCellMeaning(i, DAY_LABELS[i]));
     const rest = (/** @type {string} */ v) => (v === 'OFF' ? 'RD' : v);
-    if (said.some((v, i) => !askedAsEmpty[i] && rest(v) !== rest(printed[i]))) return;
-    dates.forEach((d, i) => { if (askedAsEmpty[i]) entry.shifts[d] = printed[i]; });
+    const askedAsEmpty = said.map((v, i) => i > 0 && v === blankCellMeaning(i, DAY_LABELS[i]));
+    const agrees = said.map((v, i) => askedAsEmpty[i] || rest(v) === rest(printed[i]));
+    dates.forEach((d, i) => {
+        if (askedAsEmpty[i]) { if (agrees.every(Boolean)) entry.shifts[d] = printed[i]; return; }
+        if (!headed || agrees[i] || said[i].startsWith('UNKNOWN|')) return;
+        if (printed[i].startsWith('UNKNOWN|')) { entry.shifts[d] = printed[i]; return; }
+        // Never the values: beside a name and a date, an absence is its own reason.
+        console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: the PDF's own cell says something else — sent to review`);
+        entry.shifts[d] = `UNKNOWN|${reviewLabel(said[i])} was read here, but the PDF’s own cell says ${reviewLabel(printed[i])}`;
+        choices[`${entry.memberName}|${d}`] = [said[i], printed[i]];
+    });
 }
 
 /**
@@ -513,12 +524,13 @@ function fillFromGrid(entry, { cells }, dates) {
  * @param {Array<{ memberName: string, shifts: Record<string, string> }>} safeEntries
  * @param {RosterGeometry|null|undefined} geometry
  * @param {string[]} dates   7 ISO dates, Sunday first
+ * @param {Record<string, any>} [choices]  the review's picks, added to in place (`holdToCells`)
  * @returns {{ status: 'complete'|'partial'|'unavailable', refused: Array<{ memberName: string, dates: string[] }>,
  *             checked: number, total: number, unmatched: string[], ran: boolean }}
  *   `ran`: `checked === 0` cannot tell "there was no grid" from "there was a grid and it matched nobody", and
  *   `geometryCoverage` has to.
  */
-function applyGeometryWitness(safeEntries, geometry, dates) {
+function applyGeometryWitness(safeEntries, geometry, dates, choices = {}) {
     const stats = { status: /** @type {'complete'|'partial'|'unavailable'} */ ('unavailable'),
         refused: /** @type {Array<{ memberName: string, dates: string[] }>} */ ([]),
         checked: 0, total: safeEntries.length, unmatched: /** @type {string[]} */ ([]), ran: false };
@@ -552,7 +564,7 @@ function applyGeometryWitness(safeEntries, geometry, dates) {
             refusedDates.push(d);
         }
         if (refusedDates.length) stats.refused.push({ memberName: entry.memberName, dates: refusedDates });
-        else fillFromGrid(entry, row, dates);
+        else holdToCells(entry, row, dates, Number(geometry.dayHeaders) > 0, choices);
     }
     stats.status = stats.checked === 0 ? 'unavailable' : stats.checked >= stats.total ? 'complete' : 'partial';
     return stats;

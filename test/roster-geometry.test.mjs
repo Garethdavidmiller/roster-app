@@ -594,14 +594,21 @@ describe('applyGeometryWitness — refused, not weighed', () => {
         assert.equal(asked({}, MILLER.map((c, i) => (i === 5 ? 'AL' : c)))[4], 'AL', 'whatever the box prints');
     });
 
-    // ── what it must not claim to see ──
-    test('a FULLY occupied week cannot be refused, however wrong — the witness speaks only where the grid is empty', () => {
-        const full = ['G. Miller', '06:00-14:00', '06:00-14:00', '06:00-14:00', '06:00-14:00', '06:00-14:00', '06:00-14:00', '06:00-14:00'];
-        const e = honest();   // a completely different week, all claims
-        DATES.forEach(d => { e.shifts[d] = '22:00-06:00'; });
-        const s = applyGeometryWitness([e], geo(full), DATES);
-        assert.deepEqual(s.refused, []);
-        assert.equal(s.checked, 1, 'checked, and found nothing to say');
+    // A row a day out with no empty cell to refuse, a rest day read where a shift is printed, one read in an empty box.
+    test('a day the AI read as something else than its cell prints is a question offering both — once a header has said whose column it is', () => {
+        const FULL = ['G. Miller', '10:00-16:00', 'RD', '06:20-14:20', 'SC', '06:00-14:00 | MATERNITY', '07:00-16:00', ''];
+        const read = ['10:00-16:00', '06:20-14:20', 'RD', 'OFF', '06:00-14:00', '07:00-16:00', 'RD'];
+        const held = (/** @type {number} */ dayHeaders) => {
+            const e = { memberName: 'G. Miller', shifts: Object.fromEntries(DATES.map((d, i) => [d, read[i]])) }, choices = {};
+            applyGeometryWitness([e], { ...geo(FULL), dayHeaders }, DATES, choices);
+            return { week: DATES.map(d => e.shifts[d]), choices };
+        };
+        const { week, choices } = held(1);
+        assert.deepEqual(week, ['10:00-16:00', 'UNKNOWN|06:20-14:20 was read here, but the PDF’s own cell says Rest day',
+            'UNKNOWN|Rest day was read here, but the PDF’s own cell says 06:20-14:20', 'UNKNOWN|Rest day was read here, but the PDF’s own cell says Absent',
+            'UNKNOWN|06:00-14:00 MATERNITY', '07:00-16:00', 'UNKNOWN|no Saturday cell was read — check the PDF']);
+        assert.deepEqual(choices, { [`G. Miller|${DATES[1]}`]: ['06:20-14:20', 'RD'], [`G. Miller|${DATES[2]}`]: ['RD', '06:20-14:20'], [`G. Miller|${DATES[3]}`]: ['OFF', 'SICK'] });
+        assert.deepEqual(held(0), { week: read, choices: {} }, 'no header read: which day a column is, is a guess');
     });
 
     test('an unmatched name is NO signal, counted so the admin can see the witness did not cover them', () => {
