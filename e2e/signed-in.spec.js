@@ -418,8 +418,8 @@ test('on behalf: a manager records a colleague\'s absence, and the colleague see
     const { context: theirs, page: phone } = await anotherPhone(browser, testInfo);
     await phone.goto('/');
     await signInFirstTime(phone, COLLEAGUE);
-    // The dated link AFTER signing in: `?date=` is honoured once and then taken off the address
-    // (calendar-state.js), and the sign-in reloads the page.
+    // The dated link AFTER signing in: `?date=` is honoured once, as the page loads, and then taken off the address
+    // (calendar-state.js).
     await phone.goto(`/?date=${day}`);
     await expect(phone.locator(`.calendar-day[data-detail-day="${dayLabel(day)}"]`)).toHaveAttribute('data-detail-shift-value', 'SICK');
     expectNothingLeftForGoogle(phone);
