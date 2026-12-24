@@ -179,7 +179,7 @@ const { confirmed, option: lostDevice } = await confirmWithOption({
     message: `Reset ${name}’s password to their surname default …`,
     confirmLabel: 'Reset password',
     danger: true,                                   // red: it destroys; otherwise navy
-    option: { label: 'Their phone was lost or stolen', hint: 'Sends them no notice, and forgets that phone’s notifications.' },
+    option: { label: 'Their phone is lost or stolen', hint: 'No reset notice is sent, …' },
 });
 if (!confirmed) return;                             // Cancel, Escape, Back and the backdrop all land here
 ```
@@ -267,12 +267,12 @@ what each line chooses:
 
 ```js
 // calendar-renderer.js — the day's kind is a CLASS, so every surface that draws a day takes the same --k / --ink
-const dayCell = document.createElement('div');
-dayCell.className = `calendar-day ${shiftClass}`;            // early-shift, late-shift, annual-leave, …
-dayCell.setAttribute('role', 'button');
-dayCell.setAttribute('aria-label', dayCellName({ weekday, day, badgeWord, timeShown, fullWords, markers, monthYear }));
-dayCell.dataset.detailShift = said;                           // what the day sheet reads; never re-parsed from words
-if (isToday) dayCell.classList.add('today');                  // gold = now, and nothing else
+const cell = document.createElement('div');
+cell.className = `calendar-day ${shiftClass}`;               // early-shift, late-shift, annual-leave, …
+cell.setAttribute('role', 'button');
+cell.setAttribute('aria-label', dayCellName({ weekday, day, badgeWord, timeShown, fullWords, markers, monthYear }));
+cell.dataset.detailShift = said;                              // what the day sheet reads; never re-parsed from words
+if (isToday) cell.classList.add('today');                     // gold = now, and nothing else
 ```
 
 ```js
