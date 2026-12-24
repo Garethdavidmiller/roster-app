@@ -27,9 +27,9 @@ test('not read is never "no changes": a failed read on a phone with no signal sa
     assert.doesNotMatch(unreadListHtml(true, false), /offline/);
 });
 
-test('nothing listed says why: a month filter is not "nothing saved"', () => {
-    assert.match(emptyListHtml('A <b>', false), /No recorded changes yet for A &lt;b&gt;/);
-    assert.match(emptyListHtml('', true), /No changes in the selected month\. Choose “All months”/);
+test('nothing listed says so, and names the member asked about', () => {
+    assert.match(emptyListHtml('A <b>'), /No recorded changes yet for A &lt;b&gt;/);
+    assert.match(emptyListHtml(''), /No recorded changes yet\. Any shifts/);
 });
 
 test('the count says when it is all staff and when a capped read hides older changes', () => {

@@ -710,7 +710,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             ccNote.setAttribute('role', 'status');
             // NEVER NAME THE MECHANISM: it is implementation language, and the column check is not
             // independent (the same model, same PDF, same call — it agrees with the row read precisely when
-            // the row read is wrong). Say what the ADMIN must do; OPERATIONS_REFERENCE holds the mechanism.
+            // the row read is wrong). Say what the ADMIN must do; UPLOADS_REFERENCE holds the mechanism.
             setStatus(ccNote, parsedResult.crossCheck === 'unavailable'
                 ? '⚠ These days couldn’t be double-checked automatically — compare each one with the PDF before saving, or read the roster again.'
                 : '⚠ Some days couldn’t be double-checked automatically — compare those days with the PDF before saving.');

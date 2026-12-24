@@ -4,7 +4,7 @@
  * the number of lines, what a cover week is, and whether a shift is early or late.
  *
  * Balanced V6 is the new link; Level Crossing and Middle Ground are what it was chosen from. New CEA Link and the Links
- * Selector draw all three, and **the new link goes into the roster from here** (OPERATIONS_REFERENCE.md → "When the new link
+ * Selector draw all three, and **the new link goes into the roster from here** (NEW_LINK_START.md → "When the new link
  * starts"), so a cell changed by hand here is a wrong shift on somebody's calendar.
  *
  * **A COPY, CELL FOR CELL**, of each design's `.json` in `docs/links-26/30-days-off/` (Balanced V6's in `balanced/`).

@@ -83,7 +83,7 @@ const CAPS = {
     '.claude/skills/leaver/SKILL.md':         7_000,
     '.claude/skills/new-notice/SKILL.md':     8_000,   // 21 Dec 2026: each notice's @removeAfter tag replaces remembering the monthly cleanup (new content)
     '.claude/skills/new-starter/SKILL.md':   15_000,
-    'README.md':                             18_300,   // 12 Dec 2026: "a stand-in must behave like what it stands in for" in "The test lanes"
+    'README.md':                             19_600,   // 24 Dec 2026: RAISED 18,300 -> 19,600, how to read a red WebKit job and the rules lane's Java, moved from KNOWN_LIMITATIONS (which fell 15,000). 12 Dec 2026: "a stand-in must behave like what it stands in for" in "The test lanes"
     'design/satin/SATIN_DESIGN_LANGUAGE.md': 120_500,   // 23 Dec 2026: §3.5, how to add colour, with each page's measured share (owner's ask); 117,500 before it
     'docs/A11Y_BASELINE.md':                 16_000,
     'docs/AL_WORKBOOK.md':                   83_500,   // 12 Dec 2026: §12 gains a row per copy of the workbook
@@ -92,18 +92,21 @@ const CAPS = {
     'docs/BRASS_PLAN.md':                    14_000,
     'docs/CALENDAR_DATA.md':                 16_600,   // 17 Dec 2026: invariants 3, 4, 11, 16, 17, 20 restated by the Calendar check (access gate on the leave read, no-answer keeps the own copy, months stamped as answered)
     'docs/DATA_MODEL.md':                    53_000,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
-    'docs/DECISIONS.md':                    42_000,   // 23 Dec 2026: RAISED 41,700 -> 42,000 for the owner's answer on release frequency. 23 Dec 2026: RAISED 40,500 -> 41,700 for the Link Designer page's removal: what stayed, where it went, what waits. 22 Dec 2026: RAISED 39,900 -> 40,500 for the five "Fill from calendar" behaviours the owner kept. 22 Dec 2026: comments stripped at publish, and why that is not the build step. 1 Dec 2026: lowered, the settled history moved to docs/archive/. 17 Dec 2026: the access gate, not a cache wipe, protects the next person on a device. 18 Dec 2026: the roster-data.js split reversed (owner) 19 Dec 2026: three decisions moved in from KNOWN_LIMITATIONS.md (whole-app docs check).
+    'docs/DECISIONS.md':                    42_700,   // 24 Dec 2026: RAISED 42,000 -> 42,700, three decisions moved from KNOWN_LIMITATIONS. 23 Dec 2026: RAISED 41,700 -> 42,000 for the owner's answer on release frequency. 23 Dec 2026: RAISED 40,500 -> 41,700 for the Link Designer page's removal: what stayed, where it went, what waits. 22 Dec 2026: RAISED 39,900 -> 40,500 for the five "Fill from calendar" behaviours the owner kept. 22 Dec 2026: comments stripped at publish, and why that is not the build step. 1 Dec 2026: lowered, the settled history moved to docs/archive/. 17 Dec 2026: the access gate, not a cache wipe, protects the next person on a device. 18 Dec 2026: the roster-data.js split reversed (owner) 19 Dec 2026: three decisions moved in from KNOWN_LIMITATIONS.md (whole-app docs check).
     'docs/FILE_INDEX.md':                   219_000,   // the ONE catalogue: one row per file, so it grows with every new module or suite (history in git log). RAISED 232,200 -> 232,400 for comment-size-ratchet.test.mjs's row (20 Dec 2026)
     'docs/GUIDE_SOURCES.md':                142_000,   // guides check 16 Dec 2026: 14 new sourced register rows, and many re-read rows' findings
+    'docs/NEW_LINK_START.md':                11_000,
+    'docs/OPERATIONS_RARE.md':               15_000,
     'docs/PHONE_RELEASE_CHECKLIST.md':       19_000,   // 23 Dec 2026: one page from two (12,000 + 10,500)
-    'docs/KNOWN_LIMITATIONS.md':             69_000,   // 23 Dec 2026: lowered, the previous design's section gone. 15 Dec 2026: lowered, the Link Designer's specs fixed (v29.33) and their entry gone. 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
+    'docs/KNOWN_LIMITATIONS.md':             57_000,   // 24 Dec 2026: lowered 69,000 -> 57,000, only what is true today. 23 Dec 2026: lowered, the previous design's section gone. 15 Dec 2026: lowered, the Link Designer's specs fixed (v29.33) and their entry gone. 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/LATENCY.md':                       4_000,   // 23 Dec 2026: November's sign-in figures, from the archive copy deleted that day. 22 Dec 2026: the tap and download findings, both still binding
+    'docs/UPLOADS_REFERENCE.md':               32_000,
     'docs/links-26/30-days-off/README.md':     23_000,
     'docs/links-26/README.md':                 30_000,
     'docs/links-26/RULES.md':                  12_000,
     'docs/links-bilingual/README.md':          9_500,   // 23 Dec 2026: takes its RULES.md (4,000 + 6,000)
     'docs/MAINTENANCE_CALENDAR.md':          17_300,   // 23 Dec 2026: RAISED 17,000 -> 17,300, four new dated jobs (Satin Part 3, Pages off, Link Designer's back end, the import's model). 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
-    'docs/OPERATIONS_REFERENCE.md':          91_000,   // 30 Nov 2026: the leave sheet's newer-record, carried-answer and stale-Undo rules. 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
+    'docs/OPERATIONS_REFERENCE.md':          39_000,   // 24 Dec 2026: lowered 91,000 -> 39,000, split by how often each part is used (the three below it). 30 Nov 2026: the leave sheet's newer-record, carried-answer and stale-Undo rules. 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/OTHER_DAYS.md':                    11_000,
     'docs/OWNER_GUIDE.md':                    7_000,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/PAYCALC_BACKPAY.md':               16_600,   // 29 Nov 2026: split out of PAYCALC_REFERENCE.md, so the next award has room. 19 Dec 2026: the card's four parts and its one accrual (Release 2 of the evolution plan)

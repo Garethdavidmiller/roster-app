@@ -16,9 +16,9 @@ paths:
 The Operations page is `operations.html`, `operations.css` and the `operations-*.js` modules, plus the
 leave sheet's and booked-leave cards' pure modules (`al-leave-*.js`, `al-line-move*.js`). It is the ADMIN's page: everything on it is an app
 or account matter, so its copy says "the admin" (CLAUDE.md → Staff-facing wording conventions). The modules'
-headers keep the reasoning; this routes to it. The working procedures (a reset, a leave sheet, a rotation) are
-`docs/OPERATIONS_REFERENCE.md`; the leave sheet's design decisions are `docs/DECISIONS.md` → The annual
-leave uploader (its Phase 3 is `docs/ROADMAP.md`); reading the clerks' workbook is `docs/AL_WORKBOOK.md` (`/al-workbook`). Rules that bind
+headers keep the reasoning; this routes to it. Procedures (a reset, a leave sheet):
+`docs/OPERATIONS_REFERENCE.md`, link rotation `OPERATIONS_RARE.md`, a new line `NEW_LINK_START.md`; the leave sheet's design decisions are `docs/DECISIONS.md` → The annual
+leave uploader; reading the clerks' workbook is `docs/AL_WORKBOOK.md` (`/al-workbook`). Rules binding
 more than this page are in CLAUDE.md; a member joins by `/new-starter` and leaves by `/leaver`.
 
 | Decision | Rule |

@@ -40,7 +40,13 @@ export default [
         rules: {
             // Catch bindings and vars named _ are intentionally unused (no-op catch / destructure discard).
             'no-unused-vars': ['warn', { argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
-            // Intentional empty catch blocks are allowed; empty function bodies are not.
+            // AN EMPTY CATCH IS ALLOWED, WITH ITS REASON BESIDE IT; empty function bodies are not. A catch that does nothing
+            // is right only where its failure changes nothing a person needs to know: a best-effort extra (telemetry,
+            // a warm-up, a repaint), browser storage refused, an optional platform call, a failure the function called has
+            // already reported, a barrier whose outcome is read next, an answer that may not be there, or clean-up of
+            // something already gone. e.g. `catch { /* storage unavailable */ }`. If no kind fits, log it
+            // (`console.warn('[tag] message:', e)`, which reaches DevTools and not the Error Log), and where a member lost
+            // something, the screen says so.
             'no-empty': ['error', { allowEmptyCatch: true }],
             'no-console': 'off',
         },

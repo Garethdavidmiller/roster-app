@@ -309,7 +309,7 @@ passes, and a figure a failed refresh leaves is the sheet's as LAST CHECKED (`al
 
 ## The Pay page's second notice: estimate last year's Holiday Pay Premium before January (owner, 16 Nov 2026)
 
-`hpp_2526`, 16 Nov 2026 to 15 Jan 2027, **re-posted 23 Dec 2026** (owner; twice that day, the second time revised) on a new flag for everybody with a 2025/26 payslip, to
+`hpp_2526`, 16 Nov 2026 to 15 Jan 2027, **re-posted 23 Dec 2026** (owner; twice that day, the second time revised) and **24 Dec** (redrawn: a payslip with the line to find; the Christmas message was offered again with it) on a new flag for everybody with a 2025/26 payslip, to
 send those with a rough estimate back to take last January's premium out of it. Run 1 was only for a member with a 2025/26
 payslip and no figure of their own (`premiumStillToEstimate`), a calendar fill included (18 Nov). Since 23 Dec 2026 (owner) the card asks for the premium that
 makes it high, the one already paid inside that year's pay, and takes it out: the app cannot know it, but the payslip says it.
@@ -339,7 +339,7 @@ The shared PIN was a barrier, not authentication; everyone signs in by name, and
 PIN's old view. **Three releases — client, server, cleanup — never one push** (RECOVERY_RUNBOOK.md →
 "Tightening a read rule — the order"); all three shipped, the last on 27 Nov 2026. **Not chosen:** keeping the
 PIN on Trains alone, or removing everything in one release. The release-by-release record is
-in git (above); the manual steps: OPERATIONS_REFERENCE.md → "The staff PIN (retired)".
+in git (above); the manual steps: OPERATIONS_RARE.md → "The staff PIN (retired)".
 
 ## What ROADMAP_HISTORY.md held that still binds (25 Nov 2026)
 
@@ -520,7 +520,7 @@ The Pay review asked; the owner's answer to all five was "stay as is". Do not re
 - A longer turn on a worked weekday is suggested as overtime.
 - A shift is priced wholly on the day it starts.
 
-## Three choices once filed as limitations (moved from KNOWN_LIMITATIONS.md, 19 Dec 2026)
+## Choices once filed as limitations (moved from KNOWN_LIMITATIONS.md, 19 and 24 Dec 2026)
 
 - **Two card-collapse systems — owner decision.** The Pay Calculator's cards animate open (`.collapsible-body`, a
   `max-height` reveal); the other pages' shared `.card-collapsible-body` is instant. Converging either way costs
@@ -532,3 +532,16 @@ The Pay review asked; the owner's answer to all five was "stay as is". Do not re
   (breaks are not in the data), so the only figure is the clock difference, which a member would read as paid.
   It is not hard (`admin-shift-rules.js` computes lengths), which is why it is written down. **Reopen:** a real
   paid-duration rule in the data.
+- **Operations reads both reports on every visit — not pursued (18 Dec 2026).** Usage and App Speed are read when the page
+  opens, whichever card the admin came for; the month's speed record is the largest document it reads. It also fills their
+  folded rows' chips. Reading each on first open was tried and backed out (11 Dec 2026): it works, and loses the chips. A small summary
+  document beside the speed record would close it, for a new write path, a rules change and a backend-first release — too much for a page only the admin opens.
+- **`calendar-app.js` and `admin-app.js` have no unit tests.** They are what remains once the pure logic is
+  extracted, so a unit harness would mock the whole page. Their seams are tested in the browser instead:
+  `personalActionsAllowed` at its call site (`e2e/calendar-day-detail.spec.js`), `_syncMemberFor`
+  (`e2e/admin-leave-booking.spec.js`), and every page calling `initErrorReporter`, `recordUsage` and `recordPageLatency`
+  inside its auth barrier (`page-contract-parity.test.mjs`) — before an identity each is refused in silence, and the Error Log then
+  looks healthy *because* it is broken.
+- **A back-pay lump on a payslip with no hours is left out of "This tax year so far" — judged correct.** The payslip is
+  listed under "Not entered yet", lump and all, while the result card shows the lump. Counting the lump alone would make
+  "N of M entered" and the money disagree. The HPP lump behaves the same (`paycalc-year-summary.test.mjs`).

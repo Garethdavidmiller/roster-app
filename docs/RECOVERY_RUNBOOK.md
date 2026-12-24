@@ -41,7 +41,7 @@ of a single record — *not* a full database restore. Reach for a full restore l
 | Firestore collections | **Do not keep a list here — read the `match /<collection>/…` blocks at the top level of `firestore.rules`** (`grep -n '^    match /' firestore.rules`): every one is a collection to scope, and a backup scoped from a hand-kept list silently omits whole features. What a scope gets wrong: losing `alUploads` makes the next annual-leave upload behave like the first, with no memory of leave an earlier Save brought in and the app has since cancelled; losing `errorLogNotice` costs nothing (the next check starts afresh). What each collection holds: `DATA_MODEL.md` |
 | Storage paths | `huddles/…`, `circulars/…`, `newsletters/…` |
 | Cloud Functions (europe-west2) | **Do not keep a second list here.** `functions-surface.test.mjs` pins the whole deploy surface in CI and is the only copy that cannot fall behind — read it. A rollback scoped from a hand-kept list misses whatever the list forgot. |
-| Live site | `https://myb-roster.web.app` (Firebase Hosting). The GitHub Pages mirror closed after 17 Dec 2026 and opens the app on no device (OPERATIONS_REFERENCE.md → "The Pages mirror — closed") |
+| Live site | `https://myb-roster.web.app` (Firebase Hosting). The GitHub Pages mirror closed after 17 Dec 2026 and opens the app on no device (OPERATIONS_RARE.md → "The Pages mirror — closed") |
 | Deploy mechanism | GitHub Actions via Workload Identity Federation → `github-deploy@myb-roster.iam.gserviceaccount.com`. Workflows: `deploy-functions.yml`, `deploy-hosting.yml`, `deploy-rules.yml`; `deploy-mirror.yml` still publishes the closed mirror |
 | Source of truth for a rollback | this git repo — `main` is what deploys |
 | **IAM prerequisite for `getDocumentUrl`** (first needed by the retired staff PIN's `unlockCalendarViewer`, deleted in its server release — KEEP it) | The Cloud Run runtime service account — currently `532910998075-compute@developer.gserviceaccount.com` — must hold **`roles/iam.serviceAccountTokenCreator` on itself**, and `iamcredentials.googleapis.com` must be enabled. Under Application Default Credentials the Admin SDK cannot sign locally (`getSignedUrl`); it calls the IAM Credentials API. **Gen-2 does not grant this by default and nothing in the repo can enforce it** — its absence caused the 10 Aug 2026 outage, in which every correct PIN returned 500 while every wrong one returned a healthy 401. Re-apply it if the runtime service account changes, if the function is given its own service account, or if the project is rebuilt (the command is §5b below). |
@@ -293,7 +293,7 @@ Each document is a Firestore doc (`circulars/{date}` etc.) **plus** a Storage fi
    git push origin main        # triggers deploy-functions.yml
    ```
    Watch the Actions run to green. **If `main` carries the status-check ruleset**
-   (OPERATIONS_REFERENCE.md → "Merging to main", step 1 — still open), a
+   (OPERATIONS_RARE.md → "Merging to main", step 1 — still open), a
    direct push is refused unless you are on its bypass list: push the revert to a branch and merge
    it as a pull request once CI passes. The same applies to every `git push origin main` below.
 2. **Emergency local redeploy** (if Actions itself is the problem), only from a checkout of today's
@@ -559,7 +559,8 @@ after step 1 means the condition was mistyped; re-run step 1 with the line exact
 
 - `CLAUDE.md` — project identity, deployment health checks, API-key referrer allowlist.
 - `DATA_MODEL.md` — every collection's fields, which is what a hand-restored record must match.
-- `OPERATIONS_REFERENCE.md` — Huddle/roster ingest flow and Security Rules detail.
+- `UPLOADS_REFERENCE.md` — how the Huddle, the roster PDF and the documents get in; `OPERATIONS_REFERENCE.md` — accounts, resets
+  and the Error Log.
 - `AUTH_AND_SESSIONS.md` — the claim model and the sign-in design; `SECURITY_RELEASE_PLAN.md` — the
   security work still to do.
 - `KNOWN_LIMITATIONS.md` — "The installed PWA masks live-site breakage" (why you must verify
@@ -570,7 +571,7 @@ after step 1 means the condition was mistyped; re-run step 1 with the line exact
 ## Tightening a read rule — the order is the whole safety story
 
 **The staff PIN's own rollout closed** (rules step 4 on 26 Aug 2026, verified in production on 27 Aug), and
-the PIN itself is retired (OPERATIONS_REFERENCE.md → "The staff PIN (retired)"). Its narrative — the brakes, the 10 Aug failure, the go/no-go
+the PIN itself is retired (OPERATIONS_RARE.md → "The staff PIN (retired)"). Its narrative — the brakes, the 10 Aug failure, the go/no-go
 readings — is in git (`git show 28b217d0:docs/ROADMAP_HISTORY.md` → "The Calendar PIN rollout"). **What stays here is the playbook it proved, for any change that TIGHTENS a read
 rule**; the step numbers are cited elsewhere, so they are kept.
 

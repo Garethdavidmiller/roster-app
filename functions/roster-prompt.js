@@ -486,7 +486,7 @@ function repeatedMembers(parsedMembers, names) {
  * schedule.
  * **THINKING IS OFF, as far as the model allows**: it spends `max_tokens` and truncated the JSON mid-object;
  * this is deterministic extraction (`max_tokens` 16000 for headroom; streaming thinking failed in production
- * — OPERATIONS_REFERENCE.md → parseRosterPDF). **Sonnet 5.5 has no `disabled`** (a 400 would fail every
+ * — UPLOADS_REFERENCE.md → parseRosterPDF). **Sonnet 5.5 has no `disabled`** (a 400 would fail every
  * upload); the lowest is `between_tools` (no extended thinking without tools), accepted only alone inside
  * `thinking` at effort `high` or below, so the effort is stated. index-endpoints.test.mjs pins each through
  * the real handler.

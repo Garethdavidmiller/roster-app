@@ -8,12 +8,14 @@
 #   · NOT functions/package.json — a Cloud Functions dependency is runtime, so its PR needs an app version
 #     bump (CLAUDE.md → Version bumping), which a bot cannot make: every one would fail `version`;
 #   · NOT @playwright/test — each release brings new browsers, and the visual baselines are redrawn from
-#     the upgrade's own CI render, by hand (KNOWN_LIMITATIONS.md → the Playwright upgrade);
+#     the upgrade's own CI render, by hand (README.md → "The test lanes");
 #   · NOT pdfjs-dist — the root copy must match functions/package.json's exact pin, which this file leaves alone;
 #   · NOT firebase — the rules tests' client SDK, and since 18 Dec 2026 THE pin the app's SDK is written from:
 #     `npm run generate:copies` writes firebase-client.js's gstatic URLs, FIREBASE_SDK_VERSION and the pages'
 #     preloads from it. A bot would move the pin and leave the app's copies unwritten — and a served change
 #     needs an app version bump, which a bot cannot make — so a release moves it by hand, then generates;
+#   · NOT @napi-rs/canvas — an `overrides` entry in both manifests, held so that an install cannot take a release under two
+#     weeks old; it moves by hand with pdfjs-dist, which brings it in.
 # axe WAS on this list until v25.27: 4.14 added WCAG 2.5.3's Label in Name rule to the gate, which failed 27 of
 # its states until the names were fixed (docs/A11Y_BASELINE.md → label-content-name-mismatch). A future axe that
 # finds something new will fail its own pull request here, which is exactly where it should.

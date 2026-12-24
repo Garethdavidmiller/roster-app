@@ -39,8 +39,8 @@
  *
  * By Aug 2026 this job was red on most pushes, and the failures were measured as flake, not signal:
  * across consecutive runs on the SAME commit the failing sets had zero overlap, and the commonest
- * failure reproduced locally 1 run in 6 on unchanged code (KNOWN_LIMITATIONS → "The webkit job is
- * intermittently red"). A job that is usually red teaches everyone to stop reading it — which
+ * failure reproduced locally 1 run in 6 on unchanged code (README.md →
+ * "How to read a red `webkit` job"). A job that is usually red teaches everyone to stop reading it — which
  * spends the entire value of running the engine at all.
  *
  * A retry here automates the discriminating test a human was doing by hand: an ENGINE difference —
@@ -145,8 +145,8 @@ import { devices } from '@playwright/test';
 // stay the descriptor's, because the ENGINE is what this lane tests and a UA string changes no
 // layout. Playwright 1.63 carries a 17 Pro descriptor (1.56 had none). Swapping to it would change only
 // the iOS number in the user agent (15_0 to 18_7), which the app never reads — print-guard.js says why
-// it stopped — so the lane keeps the 13's descriptor under this override. KNOWN_LIMITATIONS.md, "The
-// test matrix and the phones staff carry".
+// it stopped — so the lane keeps the 13's descriptor under this override. README.md, "The
+// test lanes", says what the lane leaves out.
 export const IPHONE_PRO_VIEWPORT = { width: 402, height: 874 };
 
 export default {

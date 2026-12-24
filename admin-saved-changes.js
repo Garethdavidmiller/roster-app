@@ -212,7 +212,7 @@ export function renderTable() {
     // Header chip: the count while collapsed, empty at zero (:empty hides it), "+" when capped.
     say('overridesCountChip', rows.length ? String(rows.length) + (capped ? '+' : '') : '');
 
-    if (!rows.length) { drawNoRows(emptyListHtml(memberFilter, !!monthFilter)); return; }
+    if (!rows.length) { drawNoRows(emptyListHtml(memberFilter)); return; }
     const kept = _drawCards(tableBody, rows, ticked);
     _updateBulkDeleteVisibility(kept !== ticked.size);
 }

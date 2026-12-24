@@ -30,8 +30,8 @@
 // ── TWO SOURCES, AND ONLY ONE IS THE RENDER THE LANE COMPARES AGAINST (10 November 2026) ──────
 //
 // The committed baselines are CI's render. A container's differs even on the same browser build and
-// Ubuntu — it breaks some lines of Inter a word differently (KNOWN_LIMITATIONS.md → "The Playwright
-// upgrade — the baselines come from CI's render") — so a baseline drawn here fails on CI. This script
+// Ubuntu — it breaks some lines of Inter a word differently (README.md → "The
+// test lanes") — so a baseline drawn here fails on CI. This script
 // used to draw them here and nothing else, while the lane's comment, README and CLAUDE.md said to take
 // them from the pull request's `visual-diffs` artifact. So:
 //

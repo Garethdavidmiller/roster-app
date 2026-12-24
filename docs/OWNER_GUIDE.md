@@ -24,7 +24,7 @@ nothing**: an installed app opens from its own saved copy even when the live sit
 |---|---|---|
 | "I can't sign in" | Operations → **Password Reset Requests** and **Account status** | Reset their password there. A lost or stolen phone: tick the lost-device box. `OPERATIONS_REFERENCE.md` → "Locked-out member → reset request queue" |
 | "My shift / leave is wrong" | Their Calendar, then Admin → **Change a Shift** for that week | If a roster upload put it wrong: `RECOVERY_RUNBOOK.md` → playbook B. If a record was deleted: playbook A |
-| "The Huddle isn't there" | Operations → the Daily Huddle card | The Power Automate flow: `OPERATIONS_REFERENCE.md` → "Huddle ingest — full detail", and its "Critical Power Automate gotchas" |
+| "The Huddle isn't there" | Operations → the Daily Huddle card | The Power Automate flow: `UPLOADS_REFERENCE.md` → "Huddle ingest — full detail", and its "Critical Power Automate gotchas" |
 | "I get no notifications" | Their **Settings → Notifications** card | On an iPhone the app must be installed on the Home Screen. Still on the old GitHub Pages address? It closed on 17 Dec 2026 — send them to myb-roster.web.app |
 | "My pay figure is wrong" | The Hours card on that payslip: is the badge **"⚠ Usual pattern only"**? Are rest-day hours in the **Rest Day Working** box? Is it the right payslip? | Re-fill from the calendar on a good connection. Then compare against their real payslip's lines |
 | "The app is blank / won't load" | The live check above | `RECOVERY_RUNBOOK.md` → playbook G (Hosting), or I (an outage) |
@@ -37,7 +37,7 @@ nothing**: an installed app opens from its own saved copy even when the live sit
 ## Every week
 
 - **Upload the roster PDF** — Operations → Weekly Roster. Read the review before saving: rows that start
-  unticked are the app asking you to look. `OPERATIONS_REFERENCE.md` → "Weekly Roster Upload — full detail".
+  unticked are the app asking you to look. `UPLOADS_REFERENCE.md` → "Weekly Roster Upload — full detail".
 - **The Daily Huddle arrives by itself** through Power Automate. Nothing to do unless it stops.
 - **The Weekly Retail Circular and Marylebone Newsletter** are uploaded on Operations when they come out.
 
@@ -92,9 +92,9 @@ These need your Google, Firebase or GitHub account, so Claude cannot do them for
   Manager. Never paste one into a chat or a file.
 - **Turning off the GitHub Pages address** — the app has not opened there since 18 December 2026; Pages
   itself goes off on Sunday 31 January 2027 (your decision, 23 December 2026). All that is still used there is the way to
-  move old Pay Calculator figures, so remind anyone who still has some by mid-January. `OPERATIONS_REFERENCE.md` → "The Pages mirror — closed".
+  move old Pay Calculator figures, so remind anyone who still has some by mid-January. `OPERATIONS_RARE.md` → "The Pages mirror — closed".
 - **Practise bringing a backup back** (not done yet; about an hour): `RECOVERY_RUNBOOK.md` → "6. The RESTORE DRILL".
-- **The retired staff PIN:** its secret was destroyed on 26 November 2026; what is left is optional (`OPERATIONS_REFERENCE.md` → "The staff PIN (retired)").
+- **The retired staff PIN:** its secret was destroyed on 26 November 2026; what is left is optional (`OPERATIONS_RARE.md` → "The staff PIN (retired)").
 
 ---
 
@@ -106,6 +106,9 @@ These need your Google, Firebase or GitHub account, so Claude cannot do them for
 | Why something is the way it is | `docs/DECISIONS.md`, or the file's own opening comment |
 | What is still limited or deferred | `docs/KNOWN_LIMITATIONS.md` |
 | What might come next | `docs/ROADMAP.md` |
-| How operations work in detail | `docs/OPERATIONS_REFERENCE.md` |
+| The regular jobs in detail | `docs/OPERATIONS_REFERENCE.md` |
+| How an upload works, when one has gone wrong | `docs/UPLOADS_REFERENCE.md` |
+| A job that comes up a few times a year | `docs/OPERATIONS_RARE.md` |
+| Bringing the new CEA link in | `docs/NEW_LINK_START.md` |
 | When things go badly wrong | `docs/RECOVERY_RUNBOOK.md` |
 | The rules Claude follows | `CLAUDE.md`, and `.claude/rules/` for each part of the app |

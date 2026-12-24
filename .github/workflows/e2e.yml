@@ -514,7 +514,7 @@ jobs:
     # browser is pinned — this one, webkit, csp, signed-in, visual, visual-webkit, and the deploy gate, live-health,
     # offline, warm-browser-cache and webkit-nightly. Playwright 1.63.0 (3 Nov 2026) supports 26.04, so what holds them now is the baselines: they
     # are CI's own render on 24.04. Move them all together, with every baseline redrawn from CI's render on the new
-    # image, as a change of its own (KNOWN_LIMITATIONS.md).
+    # image, as a change of its own (KNOWN_LIMITATIONS.md → "The browser jobs are held on Ubuntu 24.04").
     runs-on: ubuntu-24.04
     # ── ONE JOB PER SCREEN SIZE (3 Nov 2026) ─────────────────────────────────────────────────────
     #
@@ -1228,7 +1228,7 @@ jobs:
   # hinting — and moves whenever any of them does. The committed baselines are THIS job's render on
   # ubuntu-24.04, taken from a pull request's `visual-diffs` artifact; a dev container draws some
   # lines of Inter differently even on the same browser build, so never redraw them there
-  # (KNOWN_LIMITATIONS.md → "The Playwright upgrade"). A blocking job on that footing would go red
+  # (README.md → "The test lanes"). A blocking job on that footing would go red
   # for reasons nobody can act on, and the reliable way to make a red build green is to stop
   # believing it.
   #

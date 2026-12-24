@@ -500,6 +500,7 @@ describe('validateTeamMembers', () => {
         for (const lieuDays of [[], [1], 'two', null, { 2026: -1 }, { 2026: 1.5 }, { 26: 1 }]) {
             assert.ok(validating([{ ...ok, role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1, lieuDays }])
                 .some(e => /lieuDays must map a year/.test(e)), JSON.stringify(lieuDays));
+            assert.ok(validating([/** @type {any} */ ({ ...ok, proRatedAL: lieuDays })]).some(e => /proRatedAL must map a year/.test(e)), `proRatedAL ${JSON.stringify(lieuDays)}`);
         }
     });
 });

@@ -66,7 +66,7 @@ and the server uses an explicit alias table, so neither needs hand-edited UI):
    one pay-engine case each, badge words (`roster-data.test`).
 6. Copy strings that enumerate the flavours (only if wording should change): the admin `CARD_TIPS`
    (`admin-tips.js`; the week grid's own save error is built from `OTHER_FLAVOURS`), the `staff-guide.html` badge row and table,
-   and `paycalc-help.js` — plus the docs sweep (CLAUDE.md shift-types row, FILE_INDEX, OPERATIONS_REFERENCE).
+   and `paycalc-help.js` — plus the docs sweep (CLAUDE.md shift-types row, FILE_INDEX, UPLOADS_REFERENCE).
    The Sunday row note, pill aria-labels (`admin-week-editor.js`) and Sunday save error say "Other"
    and need nothing.
 7. One version bump; verify a new-flavour day at 375px in a private window.
