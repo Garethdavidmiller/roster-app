@@ -289,7 +289,7 @@ files, nearly all the app's, among the tools and settings. In order, each its ow
    list names it, so a new private file could go public by mistake; then only what is inside is. No web address changes and
    the app's own imports stand; the paths in tests, scripts, workflows and `.claude/rules` globs move. After Pages, which
    publishes from the top folder.
-2. **`docs/links-26` to the Link Designer's repository** — 38 MB of the 86 (owner, 22 Dec 2026), with `docs/links-bilingual`,
+2. **`docs/links-26` to the Link Designer's repository** — 38 MB of the 97 (owner, 22 Dec 2026), with `docs/links-bilingual`,
    whose tooling reads its `maths/`.
 3. **The Calendar's `index-*.css` files take the `calendar-` prefix** its code has. With step 1.
 
