@@ -495,9 +495,20 @@ test.describe('new link', () => {
         await expect.poll(() => video.evaluate((/** @type {HTMLVideoElement} */ v) => !v.paused && v.currentTime > 90 && v.currentTime < 100)).toBe(true);
         await expect(page.locator('.nl-stop.is-reached')).toHaveCount(4);
         await expect(page.locator('.nl-stop[aria-current="true"]')).toContainText('Gets harder');
-        await expect.poll(() => video.evaluate((/** @type {HTMLVideoElement} */ v) => [v.textTracks[0].mode, (v.textTracks[0].cues?.length ?? 0) > 20])).toEqual(['showing', true]);
+        // CAPTIONS ARE A CHOICE (owner, 24 Dec 2026): off until ticked, the player's own menu moves the tick, and the choice is kept.
+        const tick = page.getByLabel('Show captions'), shown = () => video.evaluate((/** @type {HTMLVideoElement} */ v) => [v.textTracks[0].mode, (v.textTracks[0].cues?.length ?? 0) > 20]);
+        await expect(tick).not.toBeChecked();
+        expect(asked, 'no captions asked for, none fetched').not.toContain('vtt');
+        await tick.check();
+        await expect.poll(shown).toEqual(['showing', true]);
+        await video.evaluate((/** @type {HTMLVideoElement} */ v) => { v.textTracks[0].mode = 'disabled'; });
+        await expect(tick).not.toBeChecked();
         await page.locator('#nlPackList a[data-file]').first().click();
         await expect.poll(() => video.evaluate((/** @type {HTMLVideoElement} */ v) => v.paused)).toBe(true);
+        await page.reload();
+        await expect(tick, 'the choice is kept').toBeChecked();
+        await play.click();
+        await expect.poll(shown).toEqual(['showing', true]);
     });
 
     test('a film that cannot load says so, and its button comes back to try again', async ({ page }) => {
