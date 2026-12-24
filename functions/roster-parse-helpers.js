@@ -106,11 +106,10 @@ function normaliseShift(raw, { quiet = false } = {}) {
     }
 
     // A valid time range with trailing content — "06:00-12:00 GER", a worked shift with a depot code. Extract the time:
-    // defaulting to 'RD' over a base RD would MATCH and silently drop the shift. ACCEPTED TRADE-OFF: a negating
-    // annotation ("06:00-12:00 CANCELLED") is extracted too; if such ever appear, gate on the trailing text.
+    // defaulting to 'RD' over a base RD would MATCH and silently drop the shift.
     // NEVER WHEN THE CELL NAMES AN OTHER-FAMILY DAY ("06:00-14:00 TRG") — a plain shift would throw the code away.
-    // NOR WHEN THE REST IS A STATUS CODE ("06:00-14:00 SC"): over the same base shift it would match, no row would be
-    // drawn, and an absence or a day's leave would vanish. Both go to review.
+    // NOR WHEN THE REST IS A STATUS CODE, OR SAYS NOT WORKED ("06:00-14:00 SC", "… CANCELLED"): over the same base shift
+    // it would match, no row would be drawn, and an absence or a day's leave would vanish. All go to review.
     // An RDW marker or the depot code GER may stand BEFORE the time as well ("RDW 06:00-12:00 CEA 3", "GER 06:00-12:00").
     const lead = s.match(/^(?:(?:RDW|GER)\s+)*(\d{1,2})[:.]?(\d{2})[\s\-–]+(\d{1,2})[:.]?(\d{2})\b/);
     if (lead && workedRange(lead[1], lead[2], lead[3], lead[4]) && !namesOtherDay(s) && !NAMES_A_STATUS.test(s.slice(lead[0].length))) {

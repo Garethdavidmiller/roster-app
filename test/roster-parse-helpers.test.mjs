@@ -280,6 +280,15 @@ describe('normaliseShift', () => {
         }
     });
 
+    test('a time beside a word that says it was not worked is a question: over the same base shift it would vanish', () => {
+        for (const word of ['Cancelled', 'CANC', 'Holiday', 'HOL', 'Annual Leave', 'Sickness', 'Absent', 'Not required']) {
+            assert.match(normaliseShift(`06:00-14:00 ${word}`, { quiet: true }), /^UNKNOWN\|/, word);
+        }
+        for (const duty of ['CEA BL 4', 'SUP 1', 'Dispatch', 'Shadow Nights', 'HDM', 'BIT', 'GER', 'Holborn']) {
+            assert.equal(normaliseShift(`06:00-14:00 ${duty}`, { quiet: true }), '06:00-14:00', duty);
+        }
+    });
+
     test('a time is read behind an RDW marker or the depot code GER, with a duty code after it', () => {
         for (const [raw, want] of [['GER 06:00-12:00', '06:00-12:00'], ['RDW 06:00-12:00 CEA 3', 'RDW|06:00-12:00'], ['06:00-12:00 CEA 9 RDW', 'RDW|06:00-12:00'],
             ['RDW GER 0600-1200', 'RDW|06:00-12:00'], ['GER 06:00-12:00 SC', 'UNKNOWN|GER 06:00-12:00 SC']]) {

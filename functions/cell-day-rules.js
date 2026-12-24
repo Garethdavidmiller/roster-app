@@ -119,8 +119,9 @@ function blankCellMeaning(dayIndex, dayLabel) {
 }
 
 /** A rest, leave, spare or absence code standing as a word of its own after a time — every code `normaliseShift` reads
- * alone, dotted or slashed the same ways. Never a depot note ("GER", "CEA BL 4", "D123"). */
-const NAMES_A_STATUS = /(?:^|[\s|(])(?:A[./]?L|R[./]?D|S[./]?P|S[./]?N|S[./]?C|O[./]?D|H[./]?A|M[./]?L|C[./]?L|N[./]?[AS]|OFF|SPARE|SICK)\.?(?=$|[\s|)])/;
+ * alone, dotted or slashed the same ways — or a plain word saying the shift was not worked ("CANCELLED", "HOLIDAY").
+ * Never a depot note ("GER", "CEA BL 4", "D123"). */
+const NAMES_A_STATUS = /(?:^|[\s|(])(?:A[./]?L|R[./]?D|S[./]?P|S[./]?N|S[./]?C|O[./]?D|H[./]?A|M[./]?L|C[./]?L|N[./]?[AS]|OFF|SPARE|SICK(?:NESS)?|ABSEN(?:T|CE)|(?:ANNUAL )?LEAVE|HOL(?:S|IDAYS?)?|CANC(?:ELLED)?|NOT)\.?(?=$|[\s|)])/;
 
 /** The week's day names, Sunday first — indexed like `dates` and every cell row in the import. */
 const DAY_LABELS = Object.freeze(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
