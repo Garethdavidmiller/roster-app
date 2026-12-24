@@ -561,6 +561,21 @@ test.describe('links selector', () => {
         await expect(page.locator('.month-year')).toHaveText('July 2028');
     });
 
+    // Android's largest text on a 360px phone. The hidden native week select kept its widest option's width and the key's
+    // longest words would not wrap, so the page came out wider than the phone and "With mine" sat off the bar's end.
+    test('under 2× text the page is no wider than a 360px phone, and every view is on the bar', async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 800 });
+        await seedSession(page, ADMIN);
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=7`);
+        await expect(page.locator('#selectorLegendBlank')).toBeVisible();   // January: the key at its longest
+        await scaleText(page, 2);
+        expect(await page.evaluate(() => /** @type {Element} */ (document.scrollingElement).scrollWidth)).toBe(360);
+        const mine = await page.locator('#selectorViewMine').boundingBox();
+        expect((mine?.x ?? 999) + (mine?.width ?? 0)).toBeLessThanOrEqual(360);
+        const name = await page.locator('.sp-page-head .sp-door-title').evaluate(e => { const c = getComputedStyle(e); return parseFloat(c.lineHeight) / parseFloat(c.fontSize); });
+        expect(name, 'the page\'s name on two lines, one not drawn over the other').toBeGreaterThan(1);
+    });
+
     test('With mine fits a 320px phone: no column off the edge, no time broken at its dash', async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 640 });
         await seedSession(page, ADMIN);

@@ -103,7 +103,7 @@
 @media print { .login-field label { font-size: var(--type-small); margin-bottom: 5px; } }
 /* First-timer helper under the password field — the initial password convention
    (surname) isn't guessable otherwise. Not a secret: protection is Firebase
-   rate-limiting + Firestore rules, so showing it costs nothing. (Onboarding H2.)
+   rate-limiting + Firestore rules, so showing it costs nothing.
    ONE pattern for "what this field wants" in all three cards: a hint UNDER the field, never
    words inside the eyebrow, which would put two treatments on one line. */
 .login-hint {
@@ -112,7 +112,7 @@
     margin-top: 5px;
     line-height: 1.35;
 }
-/* Password field + inline Show/Hide reveal toggle (A1). The reveal is safe — the initial
+/* Password field + inline Show/Hide reveal toggle. The reveal is safe — the initial
    password is the (non-secret) surname convention shown in .login-hint — and stops the blind-typing
    mistypes that trip the 30s lockout. The wrap positions the toggle inside the field's right edge;
    the input reserves room for it so masked dots never run under the button. */
@@ -129,10 +129,8 @@
 }
 @media print { .login-pw-toggle { top: 0; right: 0; height: 100%; padding: 0 12px; background: none; font-size: var(--type-small); font-weight: 700; color: var(--text-mid); border-radius: var(--radius-sm); } }
 @media (hover: hover) and (pointer: fine) { @media print { .login-pw-toggle:hover { color: var(--primary-blue); } } }
-/* Login overlay form fields — styled HERE in shared-login.css so every page's login renders them
-   identically. Previously only pages with a generic `select, input {}` rule (admin/operations)
-   styled these; settings fell back to raw browser controls — the "settings login looks weird on
-   desktop" report. Scoped to `.login-field` so it touches only the login overlay. */
+/* The sign-in fields — styled HERE, so every page's card draws them alike: a page's own field rules
+   reach only its `.container`. */
 .login-field select,
 .login-field .fieldpick,
 .login-field input:not([type="checkbox"]):not([type="radio"]) {
@@ -212,11 +210,8 @@
    so a keyboard user keeps the focus they pressed it with. A lighter navy, NOT a fade — "Trying…" is still read, and
    white over a 60% fade measured 4.4:1; this ground keeps it above 7:1. */
 #calNoConnRetry[aria-busy="true"] { background: color-mix(in oklab, var(--primary-blue) 78%, white); cursor: progress; transform: none; }
-/* The "— Select grade first —" state:
-     · `white` is the FOCUS ceiling in the three-surface model, so a DISABLED control wearing it reads
-       as the most active field; `--field-bg-disabled` is what every disabled field uses.
-     · the `background-color` LONGHAND, never `background`, which wipes the select's arrow
-       (.claude/rules/css-tokens.md). */
+/* The "— Select grade first —" state. On screen its look, a dashed edge and quiet words, is the Satin block's
+   (shared-cards.css). The `background-color` LONGHAND, never `background`, which wipes the select's arrow. */
 #loginNameTrigger:disabled,
 #loginName:disabled {
     cursor: default;
@@ -262,9 +257,8 @@
 @media (pointer: coarse) { a.login-back { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; } }
 /* [hidden] must beat the inline-block above: the Calendar's own front door hides its link (login-overlay.js). */
 .login-back[hidden] { display: none; }
-/* While a sign-in is genuinely in flight the Back link is inert — leaving mid-submit is the
-   "half signed-in" escape route the v14.75 login fix closed (JS preventDefault is the real guard;
-   this just makes the disabled state visible). */
+/* While a sign-in is in flight the Back link is inert: leaving mid-submit is a way to be half signed in (JS
+   preventDefault is the real guard; this makes the state visible). */
 .login-back--busy { opacity: 0.4; pointer-events: none; cursor: default; }
 /* As a BUTTON — the OTHER WAY IN on the Calendar's cards (the come-back form's "← Back"): the link's place
    under the primary action, no button chrome, a 44px target, and heavier and underlined than the sub-pages'

@@ -2,14 +2,11 @@
    the roster review's rows and their states (unreadable, set aside, guarded, changed), the form inputs, and the tablet and desktop layouts.
    operations.css's header names all 6 and says why their order is the cascade. */
 
-/* ONE DAY BLOCK FOR EVERY ROW (v22.17 polish). The five row states rendered the day three different
-   ways — stacked two-line on a DIFF row, inline one-line inside a choicebox, stacked again on an
-   unreadable one — so the single thing every row has in common was the thing that looked least
-   alike. The choicebox now nests the same `.roster-chg-day` the plain rows use, which is why this
-   rule only has to stop it shrinking. */
+/* ONE DAY BLOCK FOR EVERY ROW: the choicebox nests the same `.roster-chg-day` the plain rows use, so this rule only
+   has to stop it shrinking. */
 .roster-cb-day .roster-chg-day { flex: 0 0 auto; }
 /* "Your choice" tag rides in the day header (right-aligned) rather than a left column,
-   so the choicebox content uses the full card width (v15.67). Any tag, not only `.act-choice`:
+   so the choicebox content uses the full card width. Any tag, not only `.act-choice`:
    an unanswered row that offers readings wears `.act-read` there until it is answered. */
 .roster-cb-day .roster-act { margin-left: auto; align-self: center; }
 .roster-cb-opt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -25,15 +22,9 @@
    drew the not-chosen option identical to the chosen one. */
 .cv-dim { text-decoration: line-through; color: var(--text-mid); }
 .cv-dim .shift-badge { text-decoration: line-through; }
-/* Full-width choice row: the two buttons share the row 50/50 and wrap to stacked
-   full-width if the card is too narrow — they no longer overflow the card's right edge. */
-/* A GRID, NOT A RAGGED FLEX ROW (v22.17 polish). As a wrapping flex row the same control rendered
-   differently on every row — two wide buttons here, three uneven ones there, a narrow Skip stranded
-   beside a wide Neither — because the widths came from the option LABELS, which are data. A grid
-   makes the arrangement a property of the control instead of a property of somebody's shift. */
-/* The column's minimum is in `em`, so at a large text size the buttons STACK rather than
-   clip their own labels: a fixed 132px kept two columns at any size, and on a phone set large
-   "Swapped — record it" read "Swapped — recor". 10em is the old 132px at this card's ordinary size. */
+/* A GRID, NOT A WRAPPING FLEX ROW: the option LABELS are data, and a flex row takes its widths from them, so the same
+   control came out differently on every row. The column's minimum is in `em`, so at a large text size the buttons STACK
+   rather than clip their own labels ("Swapped — record it"). */
 .roster-pick {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr));
@@ -45,9 +36,9 @@
     box-shadow: inset 0 0 0 1px var(--border-light);
     font-size: var(--type-badge);
 }
-/* FOUR OPTIONS ARE TWO BY TWO (5 Dec 2026). In the wide desktop column three tracks fit, so the fourth,
-   "Neither — enter it", took a row alone. A track's minimum is at least half the row less half the gap, so
-   at most two fit; the 10em floor still stacks them under larger text. */
+/* FOUR OPTIONS ARE TWO BY TWO. In the wide desktop column three tracks fit, so the fourth, "Neither — enter it", took
+   a row alone. A track's minimum is half the row less the gap, so at most two fit; the 10em floor still stacks them
+   under larger text. */
 .roster-pick:has(> :nth-child(4):last-child) {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, max(10em, calc(50% - 4px))), 1fr));
 }
@@ -57,25 +48,16 @@
     padding: 7px 11px;
     /* A long choice ("💼 RDW 14:30-22:00") ran into its own border: it wraps instead. */
     cursor: pointer; white-space: normal; text-wrap: balance;
-    transition: background var(--dur-med), color var(--dur-med), border-color var(--dur-med);
+    transition: background var(--dur-med), color var(--dur-med);
 }
-/* The swapped-day question's answer in a guarded row — leave's colour, as in the hand-entry box and on Admin
-   (v25.21). A blocked row's rule in operations-reports.css still wins: it names this selector too. */
-.roster-choice-btn[data-swap].is-chosen { border-color: var(--al-deep); }
 /* A chosen answer — Skip included — is Satin's raised paper in its track (the end of operations-reports.css):
-   on a flagged row Skip is the DEFAULT, and a green default once read as "this will be saved" when it means
-   exactly the opposite (caught by rendering it, v19.32), so no chosen answer claims an outcome by its colour. */
-/* Skip used to need `flex: 0 0 auto` so a three-button row did not strand it alone at full width on
-   a narrow card (v19.32, caught by rendering the real table). `.roster-pick` is a GRID since v22.17
-   and every cell is equal by construction, so the special case is gone — the arrangement no longer
-   depends on how long anybody's shift label happens to be. */
+   on a flagged row Skip is the DEFAULT, and a green default reads as "this will be saved" when it means exactly the
+   opposite, so no chosen answer claims an outcome by its colour. A chosen swapped-day answer alone keeps leave's words. */
 @media (hover: hover) and (pointer: fine) {
-    .roster-choice-btn:not(.is-chosen):hover { border-color: var(--primary-blue); color: var(--primary-blue); }
+    .roster-choice-btn:not(.is-chosen):hover { color: var(--primary-blue); }
 }
-/* The whole member set aside — the same treatment as one row (see the dims note above), and it
-   was missed by the pass that fixed the other four because axe reports NOTHING here: measured,
-   every row sat at .35 and the scan came back clean, in violations and in `incomplete` alike.
-   So this one is held by the opacity contract in `e2e/axe.spec.js` rather than by the scan. */
+/* The whole member set aside — the same treatment as one row (the dims note, operations-roster.css). axe reports NOTHING
+   for a faded row here, so `e2e/axe.spec.js` checks the opacity itself. */
 .section-skipped .roster-change-row { pointer-events: none; }
 .roster-no-changes {
     padding: 18px; text-align: center;
@@ -120,8 +102,7 @@
 }
 /* No tick, so no action: a flat label rather than the tappable-looking pills the other rows use —
    "Will clear" included, which says what the answer does, not a control. "Not recorded" is this
-   label on every row that says it, an unreadable one answered "rest day" too (Nov 2026: scoped to
-   the guarded row, the same words were 9.5px dark there and 11px light here). */
+   label on every row that says it, an unreadable one answered "rest day" too. */
 .roster-change-guarded .act-clear,
 .act-none { color: var(--text-light); white-space: nowrap; }
 
@@ -192,7 +173,7 @@
 :where(.container) select, :where(.container) .fieldpick {
     background-image: var(--caret-chevron-small);
     background-repeat: no-repeat;
-    background-size: 0.75em auto;   /* its own 12px on a 16px field, in em so it grows with the phone's text (polish review, 26 Nov 2026) */
+    background-size: 0.75em auto;   /* its own 12px on a 16px field, in em so it grows with the phone's text */
     background-position: right 10px center;
 }
 :where(.container) select:focus-visible, :where(.container) .fieldpick:focus-visible, :where(.container) input:not([type="checkbox"]):not([type="radio"]):focus-visible {
@@ -221,21 +202,16 @@
     /* Cap the measure on card descriptions and note prose so they don't run ~105ch in the
        wide (~664px) right column. Forms, tables and data-viz keep the full column width. */
     .card .hint, .auth-desc, .usage-note, .speed-note { max-width: 64ch; }
-    /* …and a capped hint does not leave one word alone on its second line (desktop audit, Nov 2026):
-       `pretty` balances the last two lines, inside the same cap. */
+    /* …and a capped hint does not leave one word alone on its second line. */
     .card .hint { text-wrap: var(--wrap-prose); }
     .card-header .hint { max-width: none; }   /* a header's hint has its row's width: capped, three ended on one or two words */
     /* Cap the usage/speed bar charts — a 1fr bar track stretched to ~400px produces long, thin,
        hard-to-compare pills. ~540px keeps them a scannable length in the wide column. */
     .usage-bars, .speed-rows { max-width: 540px; }
-    /* …and the App Speed card's OTHER wide pieces share that measure (aesthetic pass, Oct 2026).
-       The verdict boxes, the full-width bars under them and the legend ran to the card's edge while
-       every row below stopped at 540px, so the card had two right edges ~80px apart and the rows
-       read as unfinished. One measure, one edge. */
+    /* …and the App Speed card's OTHER wide pieces share that measure, or the card has two right edges. */
     .speed-verdict, .speed-legend { max-width: 540px; }
     .speed-bar--overall { max-width: 512px; }   /* inside its panel, 14px in from each side (operations-reports.css) */
-    /* The Usage card's figure boxes too: they ran to the card's edge, 64px past the bars
-       beneath them — the two-right-edges fault the App Speed pass fixed on its own card. */
+    /* The Usage card's figure boxes too. */
     .usage-stats { max-width: 540px; }
 
     /* Wrappers become independent flex stacks placed in the two grid columns. */
