@@ -18,7 +18,8 @@ import { domFrom, installDom } from './fake-dom.mjs';
 
 const { store: _ls, refuse: { read: _failRead } } = installMemoryStorage();
 // session.js and paycalc-roster-suggestions.js reach firebase-client.js, which Node cannot load (paycalc-year-card.test.mjs).
-mock.module('../session.js', { namedExports: { getSession: () => null } });
+/** How often the pass asked who is signed in. */ let _whoAsked = 0;
+mock.module('../session.js', { namedExports: { getSession: () => { _whoAsked++; return null; } } });
 mock.module('../paycalc-roster-suggestions.js', {
     namedExports: { getOverridesFetchState: () => 'loaded', resetOverrides: () => {}, getRosterSuggestion: () => null,
         fetchOverridesForPeriod: async () => 'loaded' },
@@ -51,6 +52,14 @@ beforeEach(() => {
         becomeUnread: (part) => { unread.push(part); setUnread(part); calculate(); } });
 });
 afterEach(() => { setUnread(null); restore(); });
+
+// Every payslip of every year asks whose it is, several times over; asked of storage each time, a key pressed on a phone
+// cost some 700 reads before a figure moved (24 Dec 2026).
+test('one pass asks storage who is signed in once, however many payslips it prices', () => {
+    _whoAsked = 0;
+    assert.equal(calculate(), true);
+    assert.equal(_whoAsked, 1);
+});
 
 describe('the pass prices on nothing it could not read', () => {
     test('CONTROL: with every read answered, the payslip is priced', () => {

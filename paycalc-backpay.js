@@ -16,6 +16,7 @@ import { getPeriods, currentPeriodNum, periodByNum, todaysPeriodNum, payslipPeri
 import { paidInPeriodNum, _awardBackdateDate, accrueAwardWindow, awardWindow } from './paycalc-backpay-accrual.js';
 import { renderBpLedger, ledgerEstimate, bpTaxLineHtml } from './paycalc-backpay-ledger.js';
 import { awardGrade, getEffectiveContr, getProRateFactor, settledRate } from './paycalc-settings.js';
+import { asSignedInMember } from './paycalc-grade-setting.js';
 import { lsGet, lsGetChecked } from './ls.js';
 import { paySetVerified, payDel } from './paycalc-store.js';
 import { bpKey, readSavedPeriod } from './paycalc-migrations.js';
@@ -665,7 +666,10 @@ function _workedOutLump(pass, est, rates, allLocked) {
  * calculate(): the wrappers at the foot do.
  * @returns {BpResult}
  */
-export function calcBackPay() {
+export function calcBackPay() { return asSignedInMember(_calcBackPay); }
+
+/** @returns {BpResult} */
+function _calcBackPay() {
   // Before the boxes are read, so this pass prices and saves the adopted card.
   _adoptNewerSave();
 

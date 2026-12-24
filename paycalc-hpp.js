@@ -72,10 +72,13 @@ export function hppFigureFor(ty, { ytdUnread = false } = {}) {
   return {
     ok: actualRead.ok, ty, choice, damaged: state.damaged, source, amount: hasActual ? actual : estimate, estimate,
     partial, storeValue, hasActual, actual, actualRaw: actualRead.value,
-    stored: resolveHppForPeriod(null, storedRead.value).amount,
+    stored: _storedEstimate(storedRead.value),
     hours, ytd, ytdUnread: yUnread, exact, exactRaw: state.exact,
   };
 }
+
+/** A year's stored estimate as a figure; 0 for none. @param {string|null} raw */
+const _storedEstimate = raw => resolveHppForPeriod(null, raw).amount;
 
 /**
  * THE ONE WRITER of a year's stored premium estimate (`hppEstKey`, what the January payslip adds when ticked): the
@@ -173,10 +176,12 @@ export function calcHPP({ hold = false, ytdRead = true } = {}) {
     return /** @type {HppFigure} */ (figures.get(ty.label));
   };
   // The lead first: the viewed year's rough route reads the premium its January payslip carries.
-  for (const ty of [leadTy, viewedTy]) {
+  for (const ty of new Set([leadTy, viewedTy])) {
     if (!ty) continue;
-    keepYearFigure(ty, figure(ty));
-    figures.delete(ty.label);   // read again after the write, so a later reader sees what is stored now
+    const r = figure(ty);
+    keepYearFigure(ty, r);
+    // Only what is STORED can have changed: the rest of a year's figure never reads its own (hppFigureFor).
+    figures.set(ty.label, { ...r, stored: _storedEstimate(lsGetChecked(hppEstKey(ty)).value) });
   }
   const ctx = { viewedTy, viewedP, hold };
   restoreHppState(leadTy, 'lead');
