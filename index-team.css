@@ -75,11 +75,9 @@
             padding-bottom: 10px;
         }
         @media (min-width: 768px) {
-            /* The same 720px cluster as the tabs and the week row (640px cut a long surname short), so the card does not run the width
-               of a desktop grid with its names 1000px from their times. */
-            .tv-onwith { width: calc(100% - 12px); max-width: 720px; box-sizing: border-box; }
-            /* Two columns of roles, each one unbroken: one column put the names 600px from their shifts. */
-            .tv-onwith-roles { column-count: 2; column-gap: 24px; }
+            /* Two columns of roles, each one unbroken: one column put the names 600px from their shifts. 900px is what two
+               columns need for the longest surname on one line at a computer's text size. */
+            .tv-onwith-roles { column-count: 2; column-gap: 24px; max-width: 900px; }
             .tv-onwith-group { break-inside: avoid; }
         }
         .tv-onwith-head {
@@ -121,6 +119,7 @@
             border-radius: 50%;
             display: grid;
             place-items: center;
+            align-content: center;   /* its word, at no size, is a row of its own: shared out, the ✕ sat low */
             background: color-mix(in oklab, var(--primary-blue) 7%, white);
             text-decoration: none;
             font-size: 0;

@@ -1480,6 +1480,7 @@ test('operations: confirming the leaver disable keeps the first run\'s report', 
     // Not "Taken back": `reclaimed` also names a disabled account re-enabled — a returning leaver —
     // from whom nothing was taken (functions-core, 10 Nov 2026).
     await expect(result).toContainText('Reset to the default password and signed out (1): S. Siexample');
+    await expect(confirmLeavers(page), 'a button that disables accounts looks like one; it was the browser\'s own grey').toHaveClass(/btn-destroys/);
     await confirmLeavers(page).click();
     await expect(result).toContainText('Disabled leavers (1): B. Khexample');
     await expect(result, 'the names only the admin can act on must survive the confirm').toContainText('S. Siexample — tell them their password is their surname');

@@ -144,6 +144,7 @@ body.auth-ready .container { display: grid; }
 .huddle-feedback--err { color: var(--error-text); }
 /* Working spinner beside the roster-parse status text (B1) — a 15–90s parse with only static
    text reads as "stuck". Reduced-motion shows a static ring (no spin): a marker without movement. */
+.huddle-feedback--working > p:last-child { display: inline; }   /* the spinner stays on its last line */
 .huddle-feedback--working::after {
     content: '';
     display: inline-block;

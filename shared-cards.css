@@ -375,7 +375,7 @@ label.field-eyebrow { display: block; }
     .picker-opt + .picker-opt::before { content: ''; position: absolute; left: 12px; right: 12px; top: 0; border-top: 1px solid var(--border-light); pointer-events: none; }
     .picker-opt.is-current + .picker-opt::before, .picker-opt.is-current::before { display: none; }
     .picker-opt.is-current { background: white; box-shadow: var(--shadow-1), inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 58%, white); }
-    body.roster-page, body.card-page { --sp-today-disc: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%); --sp-dp-band: color-mix(in oklab, var(--primary-blue) 5%, white); }
+    body.roster-page, body.card-page { --sp-today-disc: radial-gradient(circle closest-side, var(--primary-blue) 62%, transparent 66%); --sp-dp-band: color-mix(in oklab, var(--primary-blue) 5%, white); }
     .dp-nav-btn::before { content: ''; position: absolute; inset: -4px; }
     @media (hover: hover) and (pointer: fine) {
         .dp-nav-btn:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
@@ -387,7 +387,7 @@ label.field-eyebrow { display: block; }
     .dp-week .dp-day.dp-inweek.dp-sel { background: white; }
     .dp-week .dp-day.dp-inweek.dp-sel::before { content: none; }
     .dp-day.dp-today { color: var(--accent-gold); font-weight: 700; background: var(--sp-today-disc); }
-    .dp-week .dp-day.dp-inweek.dp-today { color: var(--primary-blue); background: radial-gradient(closest-side, transparent 55%, var(--accent-gold) 57%, var(--accent-gold) 64%, transparent 66%), white; }
+    .dp-week .dp-day.dp-inweek.dp-today { color: var(--primary-blue); background: radial-gradient(circle closest-side, transparent 55%, var(--accent-gold) 57%, var(--accent-gold) 64%, transparent 66%), white; }
     .dp-week .dp-day.dp-today.dp-hoverweek:not(.dp-inweek) { background: var(--sp-today-disc), var(--sp-dp-band); }
     .dp-grid:not(.dp-week) .dp-day.dp-today:not(.dp-off):not(.dp-sel):hover { background: var(--sp-today-disc); }
     .dp-quick:not([hidden]) { display: flex; justify-content: center; gap: 8px; margin: 2px 0 10px; }
@@ -476,7 +476,7 @@ label.field-eyebrow { display: block; }
     .notice-photo-credit:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) a { color: var(--primary-blue); }
     .notice-series:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { color: var(--text-mid); }
     .notice-photo-open:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { border-radius: 10px; overflow: hidden; }
-    body:is(.card-page, .roster-page) button.btn-destroys.btn-destroys.btn-destroys { background: color-mix(in oklab, var(--error-red) 7%, white); color: var(--error-text); }   /* a quiet act that destroys, beside the navy act: the error's colour, never plain grey. Named three times to outrank each page's own quiet button */
+    body:is(.card-page, .roster-page) button.btn-destroys.btn-destroys.btn-destroys:not(:disabled) { background: color-mix(in oklab, var(--error-red) 7%, white); color: var(--error-text); }   /* a quiet act that destroys, beside the navy act: the error's colour, never plain grey. Named three times to outrank each page's own quiet button */
     .dialog-lb-content .dialog-btn-confirm.danger { background: var(--error-red); color: white; }
     #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) { grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: 38px auto; gap: 0; }
     #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) > .lightbox-print-btn { grid-column: 1 / -1; grid-row: 1 / span 2; align-self: stretch; height: auto; align-items: flex-start; line-height: 32px; padding-top: 6px; padding-bottom: 0; }
@@ -495,7 +495,10 @@ label.field-eyebrow { display: block; }
        card is in the page, not over it. Held by e2e/auth.spec.js → "nothing behind the sign-in card can be reached". */
     body:is(.card-page, .roster-page):has(:is(#loginOverlay:not(.login-overlay--inline), #pwForceOverlay).visible) :is(main, nav:not(#navPanel), #stickyTotal, .sp-page-head, #calendarLegend) { visibility: hidden; }
     #loginCard, #pwForceContent, .cal-lock-card, .role-card { width: 100%; max-width: none; margin: 0; box-sizing: border-box; display: block; background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3); padding: 16px 16px 18px; text-align: left; color: var(--text-dark); }
-    main > .role-card { box-shadow: none; }   /* it IS the sheet it stands on: a shadow there drew a grey rim under it */
+    /* A refusal is its page's only card: like the sign-in card it stands on the canvas, so the sheet it would stand on is not
+       drawn (on a computer New CEA Link's was a page-wide sheet with the words in its middle). No shadow: it drew a grey rim. */
+    main > .role-card { box-shadow: none; }
+    body main:has(> .role-card:not(.hidden)) { background: none; box-shadow: none; }
     #loginCard > img, #pwForceContent > img, .cal-lock-card > img, .role-card > img, #loginCard > .login-app-name, .cal-lock-card > .login-app-name, #loginCard > .login-subtitle, .role-card-icon { display: none; }
     .sp-door-head { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: center; }
     .sp-door-head > .sp-ptile { grid-row: 1 / span 2; width: 48px; height: 48px; border-radius: 10px; font-size: var(--type-xl); }

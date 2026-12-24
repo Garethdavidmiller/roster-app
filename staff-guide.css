@@ -256,5 +256,5 @@
     .feature-desc, .badge-desc, .nav-tip, .install-steps, .marker { font-size: var(--type-label); }
     /* The tips' grid ran straight into the paragraph under it, the one grid here with no gap below it
        (Nov 2026). Screen only: the printed sheets have no room to spare. */
-    .nav-grid + p, .markers + p { margin-top: 8px; }   /* the markers' chips sat flush on the paragraph too (26 Nov 2026) */
+    .nav-grid + p, .markers + p, .install-grid + p { margin-top: 8px; }
 }
