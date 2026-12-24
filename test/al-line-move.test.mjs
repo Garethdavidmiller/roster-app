@@ -53,6 +53,9 @@ test('the rest days just outside a holiday that now work are named, never added'
     const move = run(m, booked.map(d => leave(d)));
     assert.ok(move.beside.includes(sat));
     assert.ok(!move.add.some(a => a.date === sat));
+    // …unless something is already saved on it: a Rest Day Working they agreed to is not a day to ask about.
+    const rdw = { id: 'x', memberName: NAME, date: sat, type: 'rdw', value: '07:00-15:00', source: 'manual' };
+    assert.ok(!run(m, [...booked.map(d => leave(d)), rdw]).beside.includes(sat));
 });
 
 test('leave marked as a swapped working day comes back when the new line rests there, and is listed as marked', () => {
@@ -151,6 +154,14 @@ test('a January day added inside a holiday paid from last year is paid from last
         for (const a of own.add) assert.equal(a.leaveYear, null);
     }
     assert.ok(seen, 'premise: some day is added');
+    // Booked from both years: the day added goes with the booked day NEAREST it, not the first.
+    const pair = (() => { for (let was = 1; was <= WEEKS; was++) for (let now = 1; now <= WEEKS; now++) {
+        const m = mover(was, now, from), week = days('2027-01-18', 6), old = week.map(d => works(withoutMove(m, m.rosterChanges[0]), d));
+        const at = week.findIndex((d, i) => i > 1 && old[0] && old.slice(1, i + 1).every(w => !w) && old[i + 1] && works(m, d));
+        if (at > 0) return { m, first: week[0], day: week[at], next: week[at + 1] };
+    } throw new Error('premise: no line of that shape'); })();
+    const two = run(pair.m, [leave(pair.first), leave(pair.next, { leaveYear: 2026 })]);
+    assert.equal(two.add.find(a => a.date === pair.day)?.leaveYear, 2026);
 });
 
 test('a holiday that ends just before the move still names the rest day after the start day that now works, and never a day gone', () => {
@@ -195,6 +206,7 @@ test('no more January days are charged to last year than it has left: the rest c
         capped += move.add.filter(a => a.leaveYear === null).length;
         // Where a day given back leaves last year room for some of them, the EARLIEST are the ones it pays for.
         const paid = move.add.map(a => a.leaveYear === 2026);
+        if (paid.includes(false)) assert.equal(last.after, 0, `week ${was} to week ${now}: and every day it has left is used first`);
         assert.deepEqual(paid, [...paid].sort((a, b) => Number(b) - Number(a)), `week ${was} to week ${now}: ${JSON.stringify(move.add)}`);
         if (paid.includes(true) && paid.includes(false)) mixed++;
     }
@@ -232,11 +244,14 @@ test('a swapped day of the old line, before the move, is never taken back', () =
     assert.ok(seen, 'premise: some last week holds a swapped rest day');
 });
 
-test('a rest day recorded over a working day joins the two halves of a holiday', () => {
-    const { m, mon } = find((a, b) => a.startsWith('WWW') && b[1] === 'W');
+test('a rest day recorded over a working day joins the two halves of a holiday; a day they work between them does not', () => {
+    const { m, mon } = find((a, b) => a.startsWith('WWW') && b.startsWith('WWW'));
     const rest = { id: 'c', memberName: NAME, date: add(mon, 1), type: 'correction', value: 'RD', source: 'manual' };
-    const move = run(m, [leave(mon), rest, leave(add(mon, 2))]);
-    assert.deepEqual(move.held, [rest.date]);
+    const halves = [leave(mon), leave(add(mon, 2))], move = run(m, [...halves, rest]);
+    assert.deepEqual([move.held, move.holidays.map(h => h.held)], [[rest.date], [[rest.date]]], 'and the holiday is listed for it alone');
+    // Two single days off with a shift between: adding leave there would take a day they chose to work.
+    const apart = run(m, halves);
+    assert.deepEqual([apart.add, apart.holidays], [[], []], 'nothing is offered, and a holiday the move leaves alone is not listed');
 });
 
 test('25 and 26 December are neither added nor taken back', () => {
