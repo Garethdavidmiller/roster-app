@@ -36,9 +36,6 @@ import { DAY_NAMES as SHORT_DAY_NAMES, DAY_NAMES_FULL as FULL_DAY_NAMES, isSameD
 import { christmasDayName } from './override-utils.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
-/** No member is drawn, so no `permanentShift` forces a badge: every worked day wears its time's own kind. */
-const NO_MEMBER = Object.freeze({});
-
 /**
  * What the month (or year) adds up to, one item a count. A list, so a screen reader says how many and reads them
  * singly.
@@ -108,10 +105,10 @@ function totalsBlock(what, dates, year, firstMonth, totals, startLine) {
  */
 function cellName(date, shift, christmasLeave, markers) {
     const isWorkedDay = isWorkedShift(shift);
-    const { badge, timeShown } = dayCellParts(shift, undefined, isWorkedDay, '');
+    const { badge, timeShown } = dayCellParts(shift, isWorkedDay);
     return dayCellName({
         weekday: FULL_DAY_NAMES[date.getDay()], day: date.getDate(), badgeWord: badge.word, timeShown,
-        fullWords: christmasLeave ? CHRISTMAS_LEAVE_WORDS : shiftWords(shift, NO_MEMBER, false),
+        fullWords: christmasLeave ? CHRISTMAS_LEAVE_WORDS : shiftWords(shift),
         markers, monthYear: `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`,
     });
 }
@@ -144,14 +141,14 @@ function beforeStartCell(date, mine) {
     cell.className = 'calendar-day selector-blank';
     cell.dataset.blankDay = String(d);
     const was = mine ? rosterDayOn(mine, date).shift : '';
-    const wasWords = was ? shiftWords(was, mine ?? NO_MEMBER, false) : '';
+    const wasWords = was ? shiftWords(was) : '';
     cell.setAttribute('aria-label', `${FULL_DAY_NAMES[date.getDay()]} ${d} — before the new link starts${wasWords ? ` · your roster today: ${wasWords}` : ''} — ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`);
     cell.setAttribute('role', 'img');
     cell.setAttribute('tabindex', '-1');
     cell.dataset.tooltip = 'Before the new link starts';
     let wasHtml = '';
     if (was) {
-        const badge = shiftBadgeParts(was, mine ?? undefined);
+        const badge = shiftBadgeParts(was);
         cell.classList.add('selector-was');
         cell.dataset.kind = badge.cls.replace(/^badge-/, '');
         // The Calendar's own short word for a day with no times ("Rest", "AL", "Spare").
@@ -179,7 +176,7 @@ function proposalCell(date, { shift, line, christmasLeave }, { proposalName, cov
         isEaster: isEasterSunday(date), isPay: isPayday(date), isCutoff: isCutoffDate(date) };
     const markers = dayMarkers(marks);
     const extras = markers.map(m => m.label).join(', ');
-    const words = shiftWords(shift, NO_MEMBER, false);   // 'Annual Leave' on Christmas leave too: its shift is 'AL'
+    const words = shiftWords(shift);   // 'Annual Leave' on Christmas leave too: its shift is 'AL'
 
     cell.className = `calendar-day ${getShiftClass(shift)}`;
     cell.setAttribute('role', 'button');
@@ -202,7 +199,7 @@ function proposalCell(date, { shift, line, christmasLeave }, { proposalName, cov
     if (christmasLeave) cell.dataset.detailChristmas = christmasDayName(formatISO(date)) ?? '';
     if (markers.length) cell.dataset.detailMarkers = JSON.stringify(markers);
     for (const mark of /** @type {(keyof typeof MARK_CLASS)[]} */ (Object.keys(MARK_CLASS))) if (marks[mark]) cell.classList.add(MARK_CLASS[mark]);
-    cell.innerHTML = createDayCell(date, shift, undefined, isWorkedDay, '');
+    cell.innerHTML = createDayCell(date, shift, isWorkedDay);
     drawCellFace(cell, cellFace({ shift, isWorkedDay, markers, rest: getShiftClass(shift) === 'rest-day' }));
     return cell;
 }
@@ -283,9 +280,8 @@ const TOTAL_FILL = Object.freeze(/** @type {Record<string, string>} */ ({ early:
     spare: 'tv-spare', rest: 'tv-rest', christmasLeave: 'tv-al', sunday: 'tv-rdw', weekendsOff: 'tv-rest' }));
 
 /**
- * One column of a side-by-side table: a proposal from the chosen week, or the reader's own roster today, whose row
- * (`member`) decides a worked day's kind (`getShiftClass`).
- * @typedef {{ name: string, kind: 'proposal'|'mine', chosen?: boolean, member?: TeamMember|null,
+ * One column of a side-by-side table: a proposal from the chosen week, or the reader's own roster today.
+ * @typedef {{ name: string, kind: 'proposal'|'mine', chosen?: boolean,
  *   dayAt: (date: Date) => import('./links-selector-core.js').SelectorDay, isCover?: (line: number) => boolean }} TableColumn
  */
 
@@ -293,18 +289,17 @@ const TOTAL_FILL = Object.freeze(/** @type {Record<string, string>} */ ({ early:
  * One day of one column as a cell: Team Week View's text, colour class and spoken words. A cover week's spare day and a
  * Sunday shift say what they are, because a cell is all there is.
  * @param {import('./links-selector-core.js').SelectorDay} day @param {Date} date @param {boolean} cover
- * @param {TeamMember|null} [member] the column's roster row, for With mine's own column
  * @returns {{ html: string, cls: string, label: string }}
  */
-function tableCell(day, date, cover, member = null) {
+function tableCell(day, date, cover) {
     if (day.blank) return { html: '', cls: '', label: '' };
     const { shift, christmasLeave } = day;
-    const cls = TV_CLASS[/** @type {keyof typeof TV_CLASS} */ (getShiftClass(shift, member))] ?? '';
+    const cls = TV_CLASS[/** @type {keyof typeof TV_CLASS} */ (getShiftClass(shift))] ?? '';
     if (shift === 'RD' || shift === 'OFF') return { html: '–', cls, label: 'Rest day' };
     if (shift === 'SPARE') return { html: '📋 Spare', cls, label: cover ? 'Spare, a cover week' : 'Spare day' };
     if (shift === 'AL') return { html: '🏖️ AL', cls, label: christmasLeave ? CHRISTMAS_LEAVE_WORDS : 'Annual Leave' };
-    const { emoji } = shiftBadgeParts(shift, member ?? undefined);
-    const words = shiftWords(shift, member ?? NO_MEMBER, false);
+    const { emoji } = shiftBadgeParts(shift);
+    const words = shiftWords(shift);
     const sunday = date.getDay() === 0 && isWorkedShift(shift);
     // Emoji and time on ONE line where there is room, else the time under it: never broken at its dash.
     return { html: `<span class="cmp-ico" aria-hidden="true">${emoji}</span> ${timeInCell(shift)}`,
@@ -365,7 +360,7 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
             const isCover = !day.blank && day.shift === 'SPARE' && !!c.isCover?.(day.line);
             if (!day.blank && date.getDay() === 0 && isWorkedShift(day.shift)) sundayWorked = true;
             if (isCover) cover = true;
-            const cell = tableCell(day, date, isCover, c.member);
+            const cell = tableCell(day, date, isCover);
             return `<td class="tv-cell ${cell.cls}${colClass(c)}" aria-label="${escapeHtml(`${c.name}: ${cell.label}`)}">${cell.html}</td>`;
         }).join('');
         return `<tr>${dayHead}${cells}</tr>`;
@@ -383,7 +378,7 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
     const from = countedFrom(dates, year, month);
     const totalsRow = dates.length ? `<tbody class="cmp-totals"><tr class="cmp-week"><th scope="rowgroup" colspan="${span + 1}">`
         + `${escapeHtml(monthName)} in total${from ? `, ${escapeHtml(from)}` : ''}</th></tr>`
-        + totalsRows(columns.map(c => dayTotals(c.dayAt, dates, c.member))).map(r =>
+        + totalsRows(columns.map(c => dayTotals(c.dayAt, dates))).map(r =>
             `<tr class="cmp-total-row cmp-total--${r.key}"><th scope="row" class="tv-name-col cmp-total-name">`
             + `${r.icon ? `<span class="cmp-total-ico" aria-hidden="true">${r.icon}</span> ` : ''}${escapeHtml(r.label)}</th>`
             + r.counts.map((n, i) => `<td class="tv-cell cmp-total-n ${TOTAL_FILL[r.key] ?? ''}${colClass(columns[i])}">${n}</td>`).join('')
@@ -445,7 +440,7 @@ export function buildSelectorYear(proposal, startLine, year, opts = {}) {
                 const cls = TV_CLASS[/** @type {keyof typeof TV_CLASS} */ (getShiftClass(day.shift))] ?? '';
                 // A cover week's spare day says so, as the table's cell does.
                 const words = day.christmasLeave ? CHRISTMAS_LEAVE_WORDS
-                    : day.shift === 'SPARE' && isCoverLine(proposal, day.line) ? 'Spare, a cover week' : shiftWords(day.shift, NO_MEMBER, false);
+                    : day.shift === 'SPARE' && isCoverLine(proposal, day.line) ? 'Spare, a cover week' : shiftWords(day.shift);
                 const sunday = date.getDay() === 0 && isWorkedShift(day.shift) ? ', overtime' : '';
                 cells += `<td class="yr-day ${cls}${isToday}" aria-label="${weekday} ${d}: ${escapeHtml(words)}${sunday}">${d}</td>`;
             }

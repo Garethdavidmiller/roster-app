@@ -38,8 +38,6 @@
 //                            retired staff PIN showed (everyone's roster, read-only; the Huddle and the documents) plus their
 //                            own Settings. Always with `role: 'Other Staff'` and `hidden: true`; never on a role list
 //                            (validateTeamMembers refuses either). Like a manager's row, it is removed when they go.
-//   permanentShift {string}  Optional. 'early' | 'late' — overrides badge colour on worked days,
-//                            suppresses shift time. Remove to restore normal roster display.
 //   bilingualContract {boolean} Optional. A CEA on a BILINGUAL CONTRACT: the bilingual allowance, not the
 //                            CEA one (al-contract.js). The contract, never the line — a plain CEA is often on
 //                            a bilingual line, and then carries no flag.

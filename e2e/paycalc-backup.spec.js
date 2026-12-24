@@ -803,7 +803,7 @@ test('paycalc: away from an iPhone, Download backup stays a download and says wh
 // AT THE OLD ADDRESS A DOWNLOAD IS NOT A COPY YET (outside review of v30.70): pressing the button ended “We’ve moved”'s reminder
 // whether or not a file arrived, so one refused left the figures saved nowhere and nobody told. The member says when they have it.
 // A page each, never one reloaded: desktop WebKit keeps a module it has loaded, so a reload would not take the stand-in.
-for (const atOld of [false, true]) test(`paycalc: ${atOld ? 'at the old address, only “I’ve got the file” counts a download as a copy' : 'at the main address a download notes nothing and asks nothing'}`, async ({ page }) => {
+for (const atOld of [false, true]) test(`paycalc: ${atOld ? 'at the old address, only “I’ve got my copy” counts a download or copied text as a copy' : 'at the main address a download notes nothing and asks nothing'}`, async ({ page }) => {
     const errors = collectFatalErrors(page);
     await seedSession(page);
     await page.addInitScript(PT_QUIET);
@@ -827,6 +827,17 @@ for (const atOld of [false, true]) test(`paycalc: ${atOld ? 'at the old address,
         await got.click();
         await expect(page.locator('#ptSaveStatus')).toContainText('open the new app and restore it there');
         await expect(page.locator('#ptSaveStatus')).toBeFocused();
+        expect(await noted()).toBe('1');
+        // COPIED TEXT IS NOT A COPY KEPT (owner, 24 Dec 2026): it asks again, and still offers the button on a later visit.
+        await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } }));
+        await expect(got).toBeHidden();
+        await page.locator('#ptCopy').click();
+        await expect(page.locator('#ptSaveStatus')).toContainText('Copied.');
+        await expect(got).toBeVisible();
+        expect(await noted(), 'the clipboard loses it at the next copy').toBe('started');
+        await page.reload();
+        await expect(got).toBeVisible();
+        await got.click();
         expect(await noted()).toBe('1');
     } else expect(await noted()).toBeNull();
     await expect(got).toBeHidden();

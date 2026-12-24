@@ -385,7 +385,7 @@ test('day detail: an UNCHANGED day still leads with its own kind glyph', async (
         await expect(page.locator('#dayDetailChange')).toBeHidden();
         const glyph = page.locator('#dayDetailShiftGlyph');
         await expect(glyph, 'an unchanged day drew no kind glyph — the panel is monochrome again').toBeVisible();
-        await expect(glyph, `${base}: the panel leads with another kind's glyph`).toHaveText(shiftBadgeParts(base, member).emoji);
+        await expect(glyph, `${base}: the panel leads with another kind's glyph`).toHaveText(shiftBadgeParts(base).emoji);
         glyphs.push((await glyph.textContent()) ?? '');
         await page.locator('#dayDetailClose').click();
         await expect(page.locator('#dayDetailLightbox')).not.toHaveClass(/\bopen\b/);

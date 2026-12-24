@@ -6,7 +6,7 @@
 // embeds APP_VERSION.
 
 /** Single source of truth for the app version. `npm run bump next` writes it, never by hand. */
-export const APP_VERSION = '30.96';
+export const APP_VERSION = '30.98';
 
 // ── CONFIGURATION ──
 
@@ -67,7 +67,7 @@ export { teamMembers };
  * carries only data.
  * @typedef {{ name: string, currentWeek: number, rosterType: string, role: string,
  *   roleHistory?: Array<{ role: string, until: Date }>, hidden?: boolean, managerOnly?: boolean,
- *   otherStaff?: boolean, permanentShift?: string, bilingualContract?: boolean, startDate?: Date,
+ *   otherStaff?: boolean, bilingualContract?: boolean, startDate?: Date,
  *   noProRate?: boolean, proRatedAL?: Record<number, number>, lieuDays?: Record<number, number>,
  *   rosterChanges?: Array<{ from: Date, rosterType: string, currentWeek: number }> }} TeamMember
  */
@@ -484,16 +484,11 @@ export function isNightShift(timeStr) {
 }
 
 /**
- * Classify a worked shift; a member's permanentShift always wins. Shared by the day cells and Team Week View so both
- * agree.
+ * Classify a worked shift by its start time. Shared by the day cells and Team Week View so both agree.
  * @param {string} timeStr  Shift value (e.g. "06:00-14:00")
- * @param {Partial<TeamMember>|null} [member]
  * @returns {'early'|'late'|'night'}
  */
-export function getShiftKind(timeStr, member) {
-    if (member?.permanentShift === 'early' || member?.permanentShift === 'late') {
-        return member.permanentShift;
-    }
+export function getShiftKind(timeStr) {
     if (isNightShift(timeStr)) return 'night';
     return isEarlyShift(timeStr) ? 'early' : 'late';
 }
@@ -504,10 +499,9 @@ export const SHIFT_KIND_LABELS = Object.freeze({ early: 'Early shift', late: 'La
 /**
  * The day-cell CSS class for a shift value.
  * @param {string} timeStr  Shift value (e.g. "RD", "06:00-14:00")
- * @param {Partial<TeamMember>|null} [member]  its `permanentShift` forces a worked time's class, as `getShiftKind` honours it
  * @returns {string}  CSS class name
  */
-export function getShiftClass(timeStr, member) {
+export function getShiftClass(timeStr) {
     if (timeStr === 'RD' || timeStr === 'OFF') return 'rest-day';
     if (timeStr === 'SPARE') return 'spare-day';
     if (timeStr === 'RDW')   return 'rdw-day';
@@ -519,7 +513,7 @@ export function getShiftClass(timeStr, member) {
         console.warn(`[roster-data] Unknown shift value: "${timeStr}" — rendered as unknown-day`);
         return 'unknown-day';
     }
-    return `${getShiftKind(timeStr, member)}-shift`;
+    return `${getShiftKind(timeStr)}-shift`;
 }
 
 /**
@@ -527,11 +521,9 @@ export function getShiftClass(timeStr, member) {
  * elements with `textContent`: markup from a `data-` attribute is an injection surface) both build from this, so one
  * shift never gets two colours.
  * @param {string} timeStr
- * @param {Partial<TeamMember>|null} [member]  its `permanentShift` forces the kind, as `getShiftKind` honours it; the day
- *   panel passes it so it agrees with its cell
  * @returns {{cls: string, emoji: string, word: string, title?: string, timed?: boolean}}
  */
-export function shiftBadgeParts(timeStr, member) {
+export function shiftBadgeParts(timeStr) {
     if (!timeStr || timeStr === 'RD' || timeStr === 'OFF') return { cls: 'badge-rest',  emoji: '🏠', word: 'Rest' };
     if (timeStr === 'SPARE') return { cls: 'badge-spare', emoji: '📋', word: 'Spare' };
     if (timeStr === 'RDW')   return { cls: 'badge-rdw',   emoji: '💼', word: 'RDW',
@@ -543,7 +535,7 @@ export function shiftBadgeParts(timeStr, member) {
     if (_trg) return { cls: 'badge-other', emoji: '🏷️', word: OTHER_FLAVOURS[_trg.flavour].badge };
     if (!SHIFT_TIME_REGEX.test(timeStr)) return { cls: 'badge-unknown', emoji: '❓', word: 'Unknown' };
     // `timed` = the word is a CLASSIFICATION of a time, so a caller may show the time instead.
-    const kind = getShiftKind(timeStr, member);
+    const kind = getShiftKind(timeStr);
     if (kind === 'night') return { cls: 'badge-night', emoji: '🦉', word: 'Night', timed: true };
     return kind === 'early'
         ? { cls: 'badge-early', emoji: '☀️', word: 'Early', timed: true }
@@ -553,14 +545,14 @@ export function shiftBadgeParts(timeStr, member) {
 /**
  * An HTML badge `<span>`; icon and label are separate children so the parent's CSS decides stacked vs inline.
  * @param {string} timeStr  Shift value (e.g. "RD", "06:00-14:00")
- * @param {{showTime?: boolean, member?: Partial<TeamMember>|null}} [opts]  `showTime` draws a WORKED shift's badge as the
+ * @param {{showTime?: boolean}} [opts]  `showTime` draws a WORKED shift's badge as the
  *   time (`☀️ 06:20-14:20`), keeping the word in the accessible name, for Admin's week grid, where the badge is the
- *   only thing on the row; non-worked values ignore it: their word IS the information. `member`: see `shiftBadgeParts`
+ *   only thing on the row; non-worked values ignore it: their word IS the information
  * @returns {string}  HTML string (safe — no user data interpolated)
  */
-export function getShiftBadge(timeStr, opts = /** @type {{showTime?: boolean, member?: Partial<TeamMember>|null}} */ ({})) {
+export function getShiftBadge(timeStr, opts = /** @type {{showTime?: boolean}} */ ({})) {
     // `title` is not read here: the day panel says it in words, never a tooltip (no phone shows one).
-    const { cls, emoji, word, timed } = shiftBadgeParts(timeStr, opts.member);
+    const { cls, emoji, word, timed } = shiftBadgeParts(timeStr);
     const attr = (opts.showTime && timed) ? ` aria-label="${word} shift, ${timeStr.replace('-', ' to ')}"`
         : '';
     const body = (opts.showTime && timed) ? timeStr : word;

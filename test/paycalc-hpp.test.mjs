@@ -1039,8 +1039,25 @@ describe('the rough Year to Date premium takes the back-pay lump\'s arrears out 
         runYtd(t, carrier.num + 3, String(carrier.num + 2), taxable);
         assert.match(blockEl('basis').textContent, /This may include back pay/);
         assert.match(blockEl('basis').textContent, /pay-rise lump on your \d{1,2} [A-Z][a-z]+ 2025 payslip/);
+        assert.match(blockEl('basis').textContent, /so this figure may be a few pounds out\./);
         // Nothing was taken out: the figure is 7.69% of all £1,000.
         assert.equal(blockEl('amount').textContent, `£${(1000 * HPP_FRACTION).toFixed(2)}`);
+    });
+
+    // The owner, 24 Dec 2026: "A few pounds out, even if they had a £1500 hpp in January 2026 and not deducted it from the
+    // total?" No: £1,500 left in is £115 too high, so the small claim waits until that premium is typed.
+    test('the back pay is called "a few pounds" only once last January\'s premium is accounted for', (t) => {
+        _grade = 'ces';
+        const says = () => blockEl('basis').textContent;
+        runYtd(t, 49, '49', 60000);
+        assert.match(says(), /aren’t on record, so this figure may be too high\./);
+        assert.match(says(), /This is too high if your 16 January 2026 payslip had a Holiday Pay Premium: by about £8 for every £100 of it\./);
+        assert.doesNotMatch(says(), /few pounds/);
+        const pounds = () => Number(blockEl('amount').textContent.replace(/[£,]/g, '')), before = pounds();
+        _ls.set(hppActualKey(/** @type {any} */ ({ label: '2024/25' })), '1500.00'); calcHPP();
+        assert.ok(Math.abs(before - pounds() - 1500 * HPP_FRACTION) < 0.011, 'premise: that premium was £115 of it');
+        assert.match(says(), /may be a few pounds out\./);
+        assert.doesNotMatch(says(), /too high/);
     });
 
     test('a saved negative pension is priced at £0 here too, as the result card prices it (paycalc-2-16)', (t) => {
@@ -1298,8 +1315,8 @@ describe('figures typed before the year\'s first payslip give no rough premium (
 
 describe('the rough 2025/26 premium names last January\'s premium, which no record holds', () => {
     beforeEach(reset);
-    const SAYS = 'This may be a little high: your Year to Date pay includes any Holiday Pay Premium on your '
-        + '16 January 2026 payslip. Type it in the box below and it’s taken out.';
+    const SAYS = 'This is too high if your 16 January 2026 payslip had a Holiday Pay Premium: by about £8 for every £100 of it. '
+        + 'Type it in the box below and it’s taken out.';
     const JAN16 = getPeriods().find((/** @type {any} */ p) => p.payday.getFullYear() === 2026 && p.payday.getMonth() === 0 && p.payday.getDate() === 16);
     const KEY24 = hppActualKey(/** @type {any} */ ({ label: '2024/25' }));
     const field = () => _els.hppBeforeField;
@@ -1316,7 +1333,7 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         runYtd(t, 49, '49', holding(600) + 1300);
         assert.equal(blockEl('amount').textContent, `£${(1300 * HPP_FRACTION).toFixed(2)}`, 'only this year’s own premium pay earns');
         assert.ok(blockEl('basis').textContent.includes('The £600.00 premium on your 16 January 2026 payslip is taken out first.'), blockEl('basis').textContent);
-        assert.doesNotMatch(blockEl('basis').textContent, /little high/);
+        assert.doesNotMatch(blockEl('basis').textContent, /too high/);
         assert.equal(field().hidden, false, 'the box stays, holding what was typed');
         assert.equal(box().value, '600.00');
     });
@@ -1325,7 +1342,7 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         _ls.set(KEY24, '0.00');
         runYtd(t, 49, '49', holding(0) + 1300);
         assert.equal(blockEl('amount').textContent, `£${(1300 * HPP_FRACTION).toFixed(2)}`);
-        assert.doesNotMatch(blockEl('basis').textContent, /little high|taken out first/);
+        assert.doesNotMatch(blockEl('basis').textContent, /too high|taken out first/);
         assert.equal(box().value, '0.00');
     });
 
@@ -1345,7 +1362,7 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         runYtd(t, 49, '49', holding(600));
         assert.match(hint(), /leave this blank: it’s taken out already/);
         // An adjustment may be something else (a £20 expense took the caution away), so the tile still says it, for both readings.
-        assert.match(blockEl('basis').textContent, /little high.*Unless it’s the adjustment you added there, type it in the box below/);
+        assert.match(blockEl('basis').textContent, /too high if.*Unless it’s the adjustment you added there, type it in the box below/);
         _ls.set(KEY24, '600.00'); calcHPP();
         assert.match(hint(), /Remove it there, or it’s taken out twice/, 'typed as well: £115 came out twice (24-hour check, 23 Dec 2026)');
         _ls.delete(KEY24); _ls.set(hppEstKey({ label: '2024/25' }), '600.00'); calcHPP();
@@ -1379,7 +1396,7 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
 
     test('a figure copied before that payslip says nothing of it', (t) => {
         runYtd(t, 49, '46', 40000);                           // 19 Dec 2025: January is not in it yet
-        assert.doesNotMatch(blockEl('basis').textContent, /little high/);
+        assert.doesNotMatch(blockEl('basis').textContent, /too high/);
     });
 
     test('a member who started after that payslip says nothing of it', (t) => {
@@ -1389,7 +1406,7 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         // mutation testing found it — the 16 Jan 2026 payslip was never theirs to name.
         runYtd(t, 49, '49', 200000);
         assert.match(blockEl('basis').textContent, /^Rough estimate from your Year to Date pay up to your /, 'premise: the estimate is drawn, not refused');
-        assert.doesNotMatch(blockEl('basis').textContent, /little high/);
+        assert.doesNotMatch(blockEl('basis').textContent, /too high/);
         assert.equal(field().hidden, true, 'and is never asked for it');
         // Nor one who joined during the year's first payslip: 2024/25's premium was for work they had not started.
         _resetDom(); t.mock.timers.reset();
@@ -1405,21 +1422,21 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         _ls.set(hppEstKey(TY25), '300.00');
         runYtd(t, 61, '60', 45000);                           // covering the 15 Jan 2027 payslip
         assert.match(blockEl('basis').textContent, /^Rough estimate/, 'premise: the estimate is drawn');
-        assert.doesNotMatch(blockEl('basis').textContent, /little high/);
+        assert.doesNotMatch(blockEl('basis').textContent, /too high/);
     });
 
     test('2026/27\'s January premium with NO 2025/26 figure stored is said — never read as £0', (t) => {
         // The year is on record, so before this the premium on the 15 Jan 2027 payslip was taken out
         // as £0 — nothing came out, and nothing was said: the figure ran high with no word of it.
         runYtd(t, 61, '60', 45000);
-        assert.ok(blockEl('basis').textContent.includes('This may be a little high: your Year to Date pay includes any Holiday Pay '
-            + 'Premium on your 15 January 2027 payslip. Type it under “When your payslip arrives” and it’s taken out.'), blockEl('basis').textContent);
+        assert.ok(blockEl('basis').textContent.includes('This is too high if your 15 January 2027 payslip had a Holiday Pay '
+            + 'Premium: by about £8 for every £100 of it. Type it under “When your payslip arrives” and it’s taken out.'), blockEl('basis').textContent);
         assert.equal(field().hidden, true, 'the block for the year after has no box of its own');
         // A member not employed in 2025/26 had none to record, so there is nothing to say.
         _proRate = (/** @type {any} */ p) => (p.num - 48 >= TY26.first ? 1 : 0);
         _resetDom(); t.mock.timers.reset();
         runYtd(t, 61, '60', 45000);
-        assert.doesNotMatch(blockEl('basis').textContent, /little high/);
+        assert.doesNotMatch(blockEl('basis').textContent, /too high/);
     });
 
     // Never "may be low" alone: figures from a LATER payslip read against this one make it high.

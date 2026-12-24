@@ -74,7 +74,6 @@ const PUBLIC_MEMBER_FIELDS = /** @type {const} */ ({
     roleHistory:   'The grades held before the current `role`, each with its last day — `role`, dated '
         + '(owner, 13 Nov 2026). It adds nothing a stranger could not already read: a change of grade '
         + 'comes with a move onto that grade’s roster, which `rosterChanges` already dates.',
-    permanentShift:'Forces an early/late badge. A display hint.',
     bilingualContract: 'Whether this CEA holds a bilingual contract, which carries 34 days\u2019 '
         + 'leave rather than 32. A contractual grade, not a language skill and not a health or '
         + 'personal fact \u2014 the same class of thing as `role`, which is already public. It '
@@ -147,7 +146,6 @@ const PUBLIC_MEMBER_VALUES = /** @type {const} */ ({
     startDate:         isDay,
     proRatedAL:        isDaysByYear,
     lieuDays:          isDaysByYear,
-    permanentShift:    (/** @type {unknown} */ v) => v === 'early' || v === 'late',
     rosterChanges:     isEntries({ from: isDay, rosterType: v => PATTERNS.has(/** @type {string} */ (v)), currentWeek: isWeek }),
     roleHistory:       isEntries({ role: v => GRADES.has(/** @type {string} */ (v)), until: isDay }),
 });
@@ -166,13 +164,10 @@ describe('roster-data.js is world-readable, so what it carries is a decision', (
 
     test('and the list has not drifted into naming fields nobody ships', () => {
         // A stale allowlist is how the guard loosens without anybody deciding to loosen it: an entry
-        // left behind after a field is removed silently re-permits it years later. `permanentShift`
-        // is the one deliberate exception — it is documented in the field reference in
-        // .claude/rules/roster-data.md and no current member uses it, so it may sit here unused.
+        // left behind after a field is removed silently re-permits it years later.
         const seen = new Set();
         for (const m of teamMembers) Object.keys(m).forEach(k => seen.add(k));
-        const unused = Object.keys(PUBLIC_MEMBER_FIELDS)
-            .filter(k => !seen.has(k) && k !== 'permanentShift');
+        const unused = Object.keys(PUBLIC_MEMBER_FIELDS).filter(k => !seen.has(k));
         assert.deepEqual(unused, [],
             `PUBLIC_MEMBER_FIELDS permits fields no member carries: ${unused.join(', ')}. `
             + 'Remove them, so the list keeps describing what is actually published.');

@@ -86,8 +86,8 @@
 
     var pay = payFigures();
     /**
-     * Pay Calculator figures at this address, and whether a copy was made here (`saved`) or a download only started
-     * (`begun`) (storage-keys.js → OLD_PAY_SAVED). Storage unreadable: nothing to move. @returns {{ here: boolean,
+     * Pay Calculator figures at this address, and whether a copy was kept (`saved`) or only begun, a download or text
+     * copied (`begun`) (storage-keys.js → OLD_PAY_SAVED). Storage unreadable: nothing to move. @returns {{ here: boolean,
      * saved: boolean, begun: boolean }}
      */
     function payFigures() {

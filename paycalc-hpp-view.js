@@ -15,7 +15,7 @@
  * relative word would point at the wrong year.
  */
 
-import { HPP_PERCENT } from './paycalc-calc.js';
+import { HPP_FRACTION, HPP_PERCENT } from './paycalc-calc.js';
 import { getPeriods, periodByNum, payslipMayBeInHand } from './paycalc-periods.js';
 import { fmt, fdList, fdLong } from './paycalc-format.js';
 import { formatISO } from './date-format.js';
@@ -119,11 +119,14 @@ function _ytdBasis(r, isLead, now) {
   const yearLast = /** @type {Period|undefined} */ (periodsInTaxYear(r.ty, getPeriods()).pop());
   const part = t.upTo && yearLast && t.upTo.num < yearLast.num && payslipMayBeInHand(yearLast, now)
     ? ` <span class="hpp-partial-hint">It reads your figures as coming from that payslip, so it covers ${y} only up to there. If they are from a later payslip, choose it under “From which payslip?” in the Year to Date card — the Year to Date pay on your ${fdLong(yearLast.payday)} payslip covers the whole year.</span>` : '';
+  // THE SIZE OF EACH CAUTION (owner, 24 Dec 2026: "even if they had a £1500 hpp… and not deducted it?"). The back pay's own
+  // share is a few pounds, because the covered payslips' basic comes out at the new rate. A January premium left in is
+  // not: it is priced again whole, £115 on £1,500. So the small claim waits until that premium is accounted for.
   const lump = t.unpricedAward
-    ? ` <span class="hpp-partial-hint">This may include back pay: the pay-rise lump on your ${fdLong(t.unpricedAward.payday)} payslip is part of your Year to Date pay, and the rates needed to take it out aren’t on record, so this figure may be too high.</span>` : '';
+    ? ` <span class="hpp-partial-hint">This may include back pay: the pay-rise lump on your ${fdLong(t.unpricedAward.payday)} payslip is part of your Year to Date pay, and the rates needed to take it out aren’t on record, so this figure may be ${t.unrecordedPremium ? 'too high' : 'a few pounds out'}.</span>` : '';
   // An adjustment on that payslip may BE its premium, and is out already; any other is not it.
   const premium = t.unrecordedPremium
-    ? ` <span class="hpp-partial-hint">This may be a little high: your Year to Date pay includes any Holiday Pay Premium on your ${fdLong(t.unrecordedPremium.payday)} payslip. ${t.before?.asAdjustment ? 'Unless it’s the adjustment you added there, type it' : 'Type it'} ${isLead ? 'in the box below' : 'under “When your payslip arrives”'} and it’s taken out.</span>`
+    ? ` <span class="hpp-partial-hint">This is too high if your ${fdLong(t.unrecordedPremium.payday)} payslip had a Holiday Pay Premium: by about £${Math.round(HPP_FRACTION * 100)} for every £100 of it. ${t.before?.asAdjustment ? 'Unless it’s the adjustment you added there, type it' : 'Type it'} ${isLead ? 'in the box below' : 'under “When your payslip arrives”'} and it’s taken out.</span>`
     : isLead && t.before && t.before.amount > 0 ? ` <span class="hpp-partial-hint">The ${fmt(t.before.amount)} premium ${t.before.typed ? 'on' : 'estimated for'} your ${fdLong(t.before.payslip.payday)} payslip is taken out first.</span>` : '';
   return `Rough estimate from your Year to Date pay up to your ${fdLong(t.upTo.payday)} payslip: ${fmt(t.extra)} above basic pay and London Allowance × ${HPP_PERCENT}. It’s approximate: your own hours on each payslip give a closer figure.${part}${lump}${premium}`;
 }

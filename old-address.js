@@ -42,12 +42,16 @@ export function answeredOldAddress() { lsDel(ARRIVED_KEY); }
 
 /**
  * A pay backup was made. AT THE OLD ADDRESS that is what “We’ve moved” was asking for; anywhere else, nothing.
- * A DOWNLOAD ONLY STARTS: the page never learns whether the file arrived, so it is `started`, which changes what that
- * page asks. Only a copy known to have landed ('1') ends the reminder at the new address. THE LATEST COPY SPEAKS: the note
- * is the browser's, not a member's, so one colleague's saved copy must not silence the reminder over the next one's.
+ * A DOWNLOAD ONLY STARTS, and text on the clipboard is gone at the next copy: the page never learns whether either was
+ * kept, so both are `started`, which changes what that page asks. Only a copy known to have landed ('1') ends the
+ * reminder at the new address. THE LATEST COPY SPEAKS: the note is the browser's, not a member's, so one colleague's
+ * saved copy must not silence the reminder over the next one's.
  * @param {boolean} atOldAddress notif.js → onPagesMirror, handed in: importing it here would bring Firebase
  * @param {'1'|'started'} [how]
  */
 export function notePayCopySaved(atOldAddress, how = '1') {
     if (atOldAddress) lsSet(OLD_PAY_SAVED, how);
 }
+
+/** Was a copy begun here, and nobody has said it was kept? @param {boolean} atOldAddress as above */
+export const payCopyBegun = atOldAddress => atOldAddress && lsGet(OLD_PAY_SAVED) === 'started';

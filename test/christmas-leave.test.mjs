@@ -628,7 +628,7 @@ describe('dayKindOn', () => {
         for (const m of teamMembers) for (let d = new Date(2026, 11, 18); d <= new Date(2027, 0, 2); d.setDate(d.getDate() + 1)) {
             const iso = ISO(d), date = new Date(d);
             const drawn = resolveDayShift(null, getBaseShift(m, date), date.getDay() === 0, isChristmasLeaveDay(m, date), isChristmasOrBoxingDay(iso)).shift;
-            const want = shiftBadgeParts(drawn, m).cls.replace(/^badge-/, '');
+            const want = shiftBadgeParts(drawn).cls.replace(/^badge-/, '');
             assert.equal(dayKindOn(m, iso, null), want, `${iso}`);
             checked++;
         }

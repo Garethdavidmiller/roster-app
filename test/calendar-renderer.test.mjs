@@ -696,59 +696,37 @@ describe('buildCalendarContainer — transition-month week label', () => {
 describe('createDayCell', () => {
     const JAN_1 = new Date(2026, 0, 1);
 
-    // [shift, permanentShift, isWorked, rdwTime, what the cell must draw, what it must not, label]. Each permanent-shift
-    // row is over a time of the OTHER kind: over an early time 'early' (or a late time 'late') is what the time's own
-    // badge says anyway, so dropping either word from the permanent-shift branch left both rows green.
-    for (const [shift, permanentShift, worked, rdwTime, has, hasNot, label] of /** @type {Array<[string, string|undefined, boolean, string|undefined, string[], string[], string]>} */ ([
-        ['RD', undefined, false, undefined, ['badge-rest'], ['shift-time'], 'RD shift → rest badge, no shift-time div'],
-        ['AL', undefined, false, undefined, ['badge-al'], [], 'AL shift → AL badge'],
-        ['SICK', undefined, false, undefined, ['badge-sick'], [], 'SICK shift → absence badge'],
-        ['RDW', undefined, true, '09:00-17:00', ['badge-rdw', '09:00-'], [], 'RDW → RDW badge and rdwTime in output'],
-        ['14:00-22:00', 'early', true, undefined, ['badge-early'], ['badge-late'], 'worked shift with permanentShift=early → early badge overrides getShiftBadge (a late time)'],
-        ['06:00-14:00', 'late', true, undefined, ['badge-late'], ['badge-early'], 'worked shift with permanentShift=late → late badge overrides getShiftBadge (an early time)'],
-        ['06:00-14:00', undefined, true, undefined, ['shift-time', '06:00-'], [], 'worked shift with no permanentShift → shift-time div present'],
+    // [shift, isWorked, rdwTime, what the cell must draw, what it must not, label].
+    for (const [shift, worked, rdwTime, has, hasNot, label] of /** @type {Array<[string, boolean, string|undefined, string[], string[], string]>} */ ([
+        ['RD', false, undefined, ['badge-rest'], ['shift-time'], 'RD shift → rest badge, no shift-time div'],
+        ['AL', false, undefined, ['badge-al'], [], 'AL shift → AL badge'],
+        ['SICK', false, undefined, ['badge-sick'], [], 'SICK shift → absence badge'],
+        ['RDW', true, '09:00-17:00', ['badge-rdw', '09:00-'], [], 'RDW → RDW badge and rdwTime in output'],
+        ['06:00-14:00', true, undefined, ['shift-time', '06:00-'], [], 'worked shift → shift-time div present'],
         // A rostered-day training: shift is the training value, the hours slot shows the BASE shift time passed via the
         // rdwTime side-channel (same mechanism as RDW).
-        ['TRG', undefined, true, '06:00-14:00', ['badge-other', '>Train<', '06:00-'], [], 'training → 🏷️ badge with the flavour word, side-channel time in the hours slot'],
-        ['TRG RDW', undefined, true, 'RDW', ['badge-other', '<div class="shift-time">RDW</div>'], [], 'training rest-day → hours slot reads RDW'],
-        ['IND', 'early', true, '09:00-16:00', ['badge-other', '>Ind<'], ['badge-early'], 'training always gets its own badge even when permanentShift is set (no early/late misfire)'],
-        // Fixed-roster members (permanentShift) normally show no time line — but for training the hours slot is the only
-        // cell-level carrier of the times/RDW detail; RDW's time likewise, for consistency.
-        ['TRG RDW', 'early', true, 'RDW', ['<div class="shift-time">RDW</div>'], [], 'training hours slot shows for permanentShift members too (RDW/training exempt from the gate)'],
-        ['RDW', 'early', true, '09:00-17:00', ['09:00-'], [], 'RDW time also shows for permanentShift members'],
+        ['TRG', true, '06:00-14:00', ['badge-other', '>Train<', '06:00-'], [], 'training → 🏷️ badge with the flavour word, side-channel time in the hours slot'],
+        ['TRG RDW', true, 'RDW', ['badge-other', '<div class="shift-time">RDW</div>'], [], 'training rest-day → hours slot reads RDW'],
+        ['IND', true, '09:00-16:00', ['badge-other', '>Ind<'], ['badge-early'], 'training always gets its own badge (no early/late misfire)'],
         // Spare-week training: no base time to show → side-channel empty → badge only.
-        ['TRG', undefined, true, '', [], ['shift-time'], 'training never leaks its raw value into the hours slot'],
-        ['RDW', 'early', true, '09:00-17:00', ['badge-rdw'], ['badge-early'], 'RDW always gets its own badge even when permanentShift is set'],
+        ['TRG', true, '', [], ['shift-time'], 'training never leaks its raw value into the hours slot'],
+        ['RDW', true, '09:00-17:00', ['badge-rdw'], ['badge-early'], 'RDW always gets its own badge'],
         // Audit, 24 Dec 2026: a value nobody can read was drawn as a confident Late, its only clue (the value) hidden.
-        ['07:00-1500', 'late', true, undefined, ['badge-unknown', '07:00-'], ['badge-late'], 'a value the app cannot read stays Unknown, and on show, whatever the member\'s permanentShift'],
-        ['RD', undefined, false, undefined, ['<div class="day-number">1</div>'], [], 'day number is rendered inside day-number div'],
+        ['07:00-1500', true, undefined, ['badge-unknown', '07:00-'], ['badge-late'], 'a value the app cannot read stays Unknown, and on show'],
+        ['RD', false, undefined, ['<div class="day-number">1</div>'], [], 'day number is rendered inside day-number div'],
     ])) {
         test(label, () => {
-            const html = rdwTime === undefined ? createDayCell(JAN_1, shift, { permanentShift }, worked)
-                : createDayCell(JAN_1, shift, { permanentShift }, worked, rdwTime);
+            const html = rdwTime === undefined ? createDayCell(JAN_1, shift, worked)
+                : createDayCell(JAN_1, shift, worked, rdwTime);
             for (const s of has) assert.ok(html.includes(s), `draws ${s}`);
             for (const s of hasNot) assert.ok(!html.includes(s), `does not draw ${s}`);
         });
     }
 
     test('a stored value is written as words, never as markup', () => {
-        const html = createDayCell(JAN_1, '<img src=x onerror=1>', undefined, true);
+        const html = createDayCell(JAN_1, '<img src=x onerror=1>', true);
         assert.ok(!html.includes('<img'), `an unreadable old value became an element: ${html}`);
         assert.ok(html.includes('&lt;img'), 'premise: it is still shown');
-    });
-
-    test('a permanent-shift member\'s cell tells the day panel the kind it forces', () => {
-        // The cell's badge wears the member's kind whatever the time (above); the day panel built its
-        // glyph and its change pair from the time alone, so a 🌙 Late cell opened a ☀️ panel. The panel
-        // can only agree if the cell says so.
-        _member = { name: 'A. Person', currentWeek: 1, rosterType: 'main', permanentShift: 'late' };
-        _mockGetBaseShift = () => '06:00-14:00';
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 6);
-        assert.equal(cell?.dataset.detailShiftValue, '06:00-14:00', 'premise: an early time on the day');
-        assert.equal(cell?.dataset.detailPermanentShift, 'late');
-        _member = { name: 'A. Person', currentWeek: 1, rosterType: 'main' };
-        assert.equal(getDayCell(buildCalendarContainer(0, 2026), 6)?.dataset.detailPermanentShift, undefined,
-            'a member without one must not hand the panel a kind');
     });
 });
 
@@ -825,21 +803,16 @@ describe('buildCalendarContainer — a day cell\'s name contains what it shows (
     };
     const days = (/** @type {any} */ container) => container._children[1]._children.filter((/** @type {any} */ c) => c.dataset?.detailDay);
 
-    for (const permanentShift of [undefined, 'early', 'late']) {
-        test(`every cell, ${permanentShift ? `a permanent-${permanentShift} member` : 'a rotating member'}`, () => {
-            _member = { ...FAKE_MEMBER, ...(permanentShift ? { permanentShift } : {}) };
-            try {
-                const cells = days(build());
-                assert.equal(cells.length, 31);
-                for (const cell of cells) {
-                    const name = cell.getAttribute('aria-label');
-                    assert.ok(containsInOrder(name, shownText(cell)),
-                        `${cell.dataset.detailDay} prints "${shownText(cell).replace(/\s+/g, ' ').trim()}" but is named "${name}"`);
-                    assert.match(name, / — January 2026$/, 'the month still closes the name');
-                }
-            } finally { _member = FAKE_MEMBER; }
-        });
-    }
+    test('every cell', () => {
+        const cells = days(build());
+        assert.equal(cells.length, 31);
+        for (const cell of cells) {
+            const name = cell.getAttribute('aria-label');
+            assert.ok(containsInOrder(name, shownText(cell)),
+                `${cell.dataset.detailDay} prints "${shownText(cell).replace(/\s+/g, ' ').trim()}" but is named "${name}"`);
+            assert.match(name, / — January 2026$/, 'the month still closes the name');
+        }
+    });
 
     test('the words a badge abbreviates still follow it, and nothing is said twice', () => {
         const byDay = Object.fromEntries(days(build()).map((/** @type {any} */ c) => [c.dataset.detailDay.split(' ')[1], c.getAttribute('aria-label')]));
@@ -894,46 +867,12 @@ describe('buildCalendarContainer — shift classes', () => {
         assert.ok(cell?.dataset.tooltip?.includes('09:00-17:00'), 'tooltip should include RDW time');
     });
 
-    // THE CONSUMER OF `isWorkedShift`, WHICH IS WHY THAT MOCK ENTRY IS THE REAL FUNCTION.
-    // A permanent-shift member's worked days are forced to their one badge class; the guard that
-    // keeps standby, rest, leave and absence out of that branch is `isWorkedShift` alone. Drop a
-    // value from it and the cell silently gains `early-shift`/`late-shift` — a colour and a name
-    // that say the member is on duty. SPARE is the quiet one: it is the only value in the set with
-    // no override of its own on a normal roster week, so nothing else on the day contradicts it.
-    test('a SPARE day on a permanent-shift member draws as standby, not as their shift', () => {
-        _member = { name: 'G. Miller', currentWeek: 1, rosterType: 'main', permanentShift: 'early' };
-        _mockGetBaseShift = () => 'SPARE';
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
-        assert.ok(cell?._classes.has('spare-day'), 'SPARE keeps its own class');
-        assert.ok(!cell?._classes.has('early-shift'),
-            'the permanent-shift branch is for WORKED days — standby is not one');
-    });
-
-    test('and a rest day likewise — the same branch, the other end of the set', () => {
-        _member = { name: 'G. Miller', currentWeek: 1, rosterType: 'main', permanentShift: 'late' };
-        _mockGetBaseShift = () => 'RD';
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
-        assert.ok(cell?._classes.has('rest-day'));
-        assert.ok(!cell?._classes.has('late-shift'));
-    });
-
-    test('while a real turn DOES take the permanent-shift class', () => {
-        // Otherwise the two above would pass on a renderer that had lost the branch entirely.
-        // Deliberately `late` over an EARLY-classified time: `getShiftClass` answers 'early-shift'
-        // for any time value, so asserting 'early-shift' here passes with the branch gone — a
-        // tautology this test had on its first cut, found by mutating `isWorkedDay` to `false`.
-        // Only the permanent-shift branch can put 'late-shift' on a 06:00 turn.
-        _member = { name: 'G. Miller', currentWeek: 1, rosterType: 'main', permanentShift: 'late' };
-        _mockGetBaseShift = () => '06:00-14:00';
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
-        assert.ok(cell?._classes.has('late-shift'), 'a worked day still follows the permanent shift');
-        // And its twin, the same way round: only the branch can put 'early-shift' on a 14:00 turn. The Late half
-        // alone left "a permanent Early member is drawn as Late" green.
-        _member = { name: 'G. Miller', currentWeek: 1, rosterType: 'main', permanentShift: 'early' };
-        _mockGetBaseShift = () => '14:00-22:00';
-        const early = getDayCell(buildCalendarContainer(0, 2026), 2);
-        assert.ok(early?._classes.has('early-shift') && !early._classes.has('late-shift'),
-            `a permanent Early member's 14:00 turn is drawn as: ${[...early?._classes ?? []].join(' ')}`);
+    test('a SPARE day draws as standby, and a turn by its start time', () => {
+        for (const [shift, cls] of [['SPARE', 'spare-day'], ['06:00-14:00', 'early-shift'], ['14:00-22:00', 'late-shift']]) {
+            _mockGetBaseShift = () => shift;
+            const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
+            for (const c of ['spare-day', 'early-shift', 'late-shift']) assert.equal(cell?._classes.has(c), c === cls, `${shift}: ${c}`);
+        }
     });
 });
 
@@ -1167,25 +1106,12 @@ describe('buildCalendarContainer — the base-roster line', () => {
         assert.equal(cell?.dataset.detailBase, 'Early shift 06:00-14:00');
     });
 
-    test('a permanent-shift member still gets the TIME on the base line', () => {
-        // Their badge never varies, so the effective label omits the time by design. The base line
-        // is the one place the time is the whole answer: without it a 06:20 changed to 07:00 reads
-        // "Changed from Early shift", which states that something changed and not what.
-        _member = { name: 'G. Miller', currentWeek: 1, rosterType: 'main', permanentShift: 'early' };
+    test('a change that is only a time is said on both sides, spoken as well as shown', () => {
+        // "Changed from Early shift" would state that something changed and not what.
         _mockGetBaseShift = () => '06:20-14:20';
         _overrideCache.set('G. Miller|2026-01-02', { type: 'shift', value: '07:00-16:00', note: '', source: 'manual' });
         const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
         assert.equal(cell?.dataset.detailBase, 'Early shift 06:20-14:20');
-    });
-
-    test('…and the SPOKEN new side carries its time too — a change that is only a time is still said', () => {
-        // The headline leaves the time out for such a member (`detailShift`); the panel's one spoken
-        // sentence reads `detailNowSaid`, so it heard "changed to Early shift" and not what changed.
-        _member = { name: 'A. Person', currentWeek: 1, rosterType: 'main', permanentShift: 'early' };
-        _mockGetBaseShift = () => '06:20-14:20';
-        _overrideCache.set('A. Person|2026-01-02', { type: 'shift', value: '07:00-16:00', note: '', source: 'manual' });
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
-        assert.equal(cell?.dataset.detailShift, 'Early shift', 'premise: the headline omits the time by design');
         assert.equal(cell?.dataset.detailNowSaid, 'Early shift 07:00-16:00');
     });
 
@@ -1529,11 +1455,6 @@ describe('cellFace — the day\'s face says what its badge and time say', () => 
     test('a timed day: its kind\'s word, start and finish beneath, and its emoji in the corner', () => {
         assert.deepEqual(cellFace({ shift: '06:20-14:20', isWorkedDay: true, markers: NONE, rest: false }),
             { words: [['sf-kind', 'Early'], ['sf-start', '06:20'], ['sf-end', '14:20']], corner: '', glyph: '☀️' });
-    });
-    test('a member whose turns all wear one kind: the kind they wear, not the time\'s', () => {
-        const face = cellFace({ shift: '06:20-14:20', member: { permanentShift: 'late' }, isWorkedDay: true, markers: NONE, rest: false });
-        assert.equal(face.glyph, '🌙');
-        assert.deepEqual(face.words, [['sf-word', 'Late']], 'no time is printed for them, so none is drawn');
     });
     test('a value the app cannot read stays on show, broken after its first hyphen', () => {
         assert.deepEqual(cellFace({ shift: '07:00-1500', isWorkedDay: true, markers: NONE, rest: false }).words,

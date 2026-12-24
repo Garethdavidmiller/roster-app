@@ -225,7 +225,7 @@ function otherChoicesHtml({ baseShift, baseIsRest, xmasDue, xmasDay }, their) {
 
 /** A row's markup. @param {GridDay} day @param {boolean} isToday @param {string} badgeHTML the day's markers */
 function rowHtml(day, isToday, badgeHTML) {
-    const { member, date, dateISO, existing, baseShown, baseIsRest, xmasDue, xmasDay } = day;
+    const { date, dateISO, existing, baseShown, baseIsRest, xmasDue, xmasDay } = day;
     // A member booking for themselves reads "your", a manager "their".
     const [their, they] = _canPickMember ? ['their', 'they'] : ['your', 'you'];
     const name = DAY_NAMES[date.getDay()], number = date.getDate(), month = MONTH_ABB[date.getMonth()];
@@ -243,7 +243,7 @@ function rowHtml(day, isToday, badgeHTML) {
                 <span class="day-name">${name}</span>
                 <span class="day-date">${isToday ? `<span class="sp-today-num">${number}</span>` : number} ${month}${isToday ? '<span class="day-today-tag">Today</span>' : ''}${badgeHTML}${existing ? ' <span class="overwrite-badge"></span>' : ''}</span>
             </label>
-            <div class="col-base">${getShiftBadge(baseShown, { showTime: true, member })}</div>
+            <div class="col-base">${getShiftBadge(baseShown, { showTime: true })}</div>
             <div class="col-pills">
                 ${PILL_TYPES.map(t => typePillHtml(t)).join('\n                ')}
                 ${rowNotesHtml(day)}
