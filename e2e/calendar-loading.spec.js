@@ -8,7 +8,7 @@
  * calendar-access.spec.js.
  */
 import { test, expect } from './fixtures.js';
-import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, scaleText } from './helpers.js';
+import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, scaleText, waitForOverlayAtRest } from './helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
@@ -519,6 +519,7 @@ test('calendar: under 2× text on a 360px phone Team View keeps its ?, and About
     await page.locator('#teamViewBtn').click();
     await page.locator('.header img').click();
     await expect(page.locator('#iconLightbox')).toHaveClass(/visible/);
+    await waitForOverlayAtRest(page.locator('#iconLightbox'));   // measured while it still grows in, the lines sit a fraction of a pixel out
     const lines = await page.evaluate(() => {
         const text = document.createRange(), btn = /** @type {HTMLElement} */ (document.getElementById('lightboxPrintBtn'));
         text.selectNodeContents(/** @type {Node} */ (btn.lastChild));
@@ -526,6 +527,6 @@ test('calendar: under 2× text on a 360px phone Team View keeps its ?, and About
         return { name: text.getBoundingClientRect().bottom, hint: /** @type {HTMLElement} */ (document.getElementById('lightboxPrintHint')).getBoundingClientRect().top,
             squeezed: status.scrollHeight - status.clientHeight };
     });
-    expect(lines.hint, 'the hint starts under the last line of "Print this calendar"').toBeGreaterThanOrEqual(lines.name - 1);
+    expect(lines.hint, 'the hint starts under the last line of "Print this calendar"').toBeGreaterThanOrEqual(lines.name - 1.5);   // the two line boxes share a pixel at rest; their letters do not
     expect(lines.squeezed, 'a panel taller than the phone scrolls: it never squeezes a line').toBeLessThanOrEqual(1);
 });

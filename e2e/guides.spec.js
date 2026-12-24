@@ -239,6 +239,7 @@ for (const [guide, id, k, width] of /** @type {Array<[string, string, number, nu
         expect(geo.top, `#${id} starts under the header and chip bar (top ${geo.top}px, the stack ends ${geo.stack}px)`).toBeGreaterThanOrEqual(geo.stack);
         // …and an in-page jump made later keeps the same clearance: it is the measured margin that holds it.
         await page.evaluate(() => { location.hash = ''; window.scrollTo(0, 0); });
+        await settleFrames(page);   // Chromium goes to the top a frame later: asked at once, that could undo the jump (3 in 225)
         await page.evaluate((t) => { location.hash = t; }, id);
         await settleFrames(page);
         const jumped = await underStack(page, id);
