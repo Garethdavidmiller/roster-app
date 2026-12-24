@@ -41,6 +41,7 @@ at the top of the owner's file, or beside the function.
 | Does this day of leave cost one, and does a Spare week stop at four? | `al-entitlement.js` → `consumesEntitlement` | `admin-al-projection.js`, `al-leave-compare.js`, `admin-app.js` | `al-entitlement` | `.claude/rules/admin.md` |
 | May an absence go on Christmas Day or Boxing Day? | `christmas-leave.js` → `isChristmasWorkRecord` | `admin-shift-rules.js`, `admin-bulk-bar.js`, `al-swapped-days.js` | `admin-shift-rules`, `al-swapped-days` | `DECISIONS.md` |
 | Does a save go past the allowance? | `admin-al-projection.js` → `projectAlOverage` | `admin-al-week-save.js` | `admin-al-projection` | its header |
+| Is the clerks' allowance known well enough for that check? | `admin-al-projection.js` → `figuresTrust` | `admin-al.js`, `admin-sick.js`, `admin-week-save-flow.js`, `admin-saved-changes.js`, `admin-period-delete.js` | `admin-week-save-flow`, `admin-period-delete` | its header |
 | Which days does a range of leave write, and which does it ask about? | `al-swapped-days.js` → `rangeWriteDates`, `swapDecisionDates` | `admin-overrides.js`, `admin-al-projection.js` | `al-swapped-days` | its header |
 | Which year does a January day come out of? | `leave-year.js` → `leaveYearOf`, `nextLeaveYear` | `admin-al-projection.js`, `admin-overrides.js`, `al-entitlement.js` | `leave-year` | its header |
 | What does the clerks' sheet write? | `al-leave-plan.js` → `planPerson`, `saveRefusal` | `operations-al-save.js` | `al-leave-plan` | its header |

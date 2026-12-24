@@ -368,6 +368,9 @@ export function init() {
     /** The year the AL range picker is SHOWING, null until it crosses a year (admin-al-year.js). */
     let alPickerViewYear = /** @type {number|null} */ (null);
 
+    /** What the page knows of the clerks' allowances (admin-override-store.js), for every card that asks. */
+    const allowance = { state: allowanceFiguresState, held: allowanceFiguresHeld, whenReady: () => whenAllowanceFigures() };
+
     // Which year a January leave day comes out of. Built BEFORE `updateALBanner`, which reads it.
     const _leaveYearPanel = initLeaveYearPanel({
         getMember: () => teamMembers.find(m => m.name === alMember.value) ?? null,
@@ -375,7 +378,7 @@ export function init() {
         save: (args) => setLeaveYear({ ...args, changedBy: currentUser ?? '' }),
         onSaved: () => refreshLeaveViews(),
         // A move into the earlier year uses the clerks' figures, never the code's (admin-leave-year.js).
-        allowance: { state: allowanceFiguresState, whenReady: () => whenAllowanceFigures() },
+        allowance,
     });
 
     const _alBanner = createAlBanner({
@@ -386,7 +389,7 @@ export function init() {
         getPickerViewYear: () => alPickerViewYear,
         hasAuthority: hasOverrideAuthorityFor, getOverrides: getAllOverrides,
         leaveYearPanel: _leaveYearPanel,
-        allowance: { state: allowanceFiguresState, held: allowanceFiguresHeld, sheetLine: allowanceSheetLine },
+        allowance: { ...allowance, sheetLine: allowanceSheetLine },
     });
     function updateALBanner() { _alBanner.update(); }
 
@@ -586,7 +589,7 @@ export function init() {
         // ONLY the AL picker: the Absence card has no per-year figure.
         setALPickerYear: (/** @type {number} */ y) => { alPickerViewYear = y; },
         getCurrentUser: () => currentUser, showALConfirm: askAs('al'), hideALConfirm: () => hideALConfirm('al'), showInChangeAShift,
-        showSuccess: rangeSuccess, allowance: { state: allowanceFiguresState, whenReady: () => whenAllowanceFigures(), held: allowanceFiguresHeld },
+        showSuccess: rangeSuccess, allowance,
     })?.updateAlPreview ?? null;
 
     _refreshSickPreview = initSickSection({
@@ -597,13 +600,13 @@ export function init() {
         // An absence can take back a day in lieu, so this card asks too.
         showALConfirm: askAs('sick'),
         hideALConfirm: () => hideALConfirm('sick'),
-        allowance: { state: allowanceFiguresState, whenReady: () => whenAllowanceFigures(), held: allowanceFiguresHeld },
+        allowance,
     })?.updateSickPreview ?? null;
 
 
     const deletePeriodOverrides = createPeriodDelete({
         getOverrides: getAllOverrides, members: teamMembers, isRestGap, isRead: hasOverrideAuthorityFor,
-        figuresState: allowanceFiguresState, figuresHeld: allowanceFiguresHeld,
+        allowance,
         showConfirm: (q) => _confirmBar.show(q),
         sessionReady, signedIn: () => !!auth.currentUser,
         commit: (shown) => withSlowSaveNotice(writeWithClaimRetry(() => deleteIfUnchanged(shown)), { held: false }),

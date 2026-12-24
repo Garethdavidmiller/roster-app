@@ -25,7 +25,7 @@ import { isBeforeMemberStart, christmasDayName } from './override-utils.js';
 import { isChristmasClosureDate, isChristmasLeaveDay } from './christmas-leave.js';
 import { createRangeBookingSection } from './admin-range-booking.js';
 import { getAllOverrides } from './admin-overrides.js';
-import { projectAbsenceRange, lieuGoesWords, alsoNote, replacedWords } from './admin-al-projection.js';
+import { projectAbsenceRange, figuresTrust, lieuGoesWords, alsoNote, replacedWords } from './admin-al-projection.js';
 import { formatDisplay, namedDays, keepWholeHtml } from './admin-period-dates.js';
 import { TYPES } from './admin-shift-types.js';
 
@@ -104,9 +104,7 @@ export function initSickSection({
         // one working day is left alone records nothing, and Save is off. And the allowance they leave the member, by
         // the one rule (header).
         project: ({ member, dates, memberObj, ovByDate }) => {
-            return projectAbsenceRange({ member: memberObj, memberName: member, overrides: getAllOverrides(), ovByDate, dates,
-                // Only 'loaded' is trusted: otherwise a day in lieu taken back is warned about.
-                figuresUnchecked: !!allowance && allowance.state() !== 'loaded', figuresLastChecked: !!allowance?.held?.() });
+            return projectAbsenceRange({ member: memberObj, memberName: member, overrides: getAllOverrides(), ovByDate, dates, ...figuresTrust(allowance) });
         },
         renderReady: ({ member, dates, memberObj, memberOvByDate, rangeStr, projection: absence, sundays = [], sundayNote = '' }) => {
             // The count and the days left alone are read from the writer's own rule, never recounted here.
