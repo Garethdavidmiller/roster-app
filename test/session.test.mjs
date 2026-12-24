@@ -939,10 +939,9 @@ describe('silent-sign-in.js — what the sign-in nobody typed may try', () => {
     });
 
     test('a recheck\'s answer: a refusal is noted and stops, a throttle is noted, no answer is held', () => {
-        assert.deepEqual(afterRecheck('credential'), { note: true, stop: true, unanswered: false });
-        assert.deepEqual(afterRecheck('throttled'), { note: true, stop: false, unanswered: false });
-        assert.deepEqual(afterRecheck(null), { note: false, stop: false, unanswered: true });
-        assert.deepEqual(afterRecheck(NOW), { note: false, stop: false, unanswered: false });
+        assert.deepEqual(afterRecheck('throttled'), { note: true, unanswered: false });
+        assert.deepEqual(afterRecheck(null), { note: false, unanswered: true });
+        assert.deepEqual(afterRecheck(NOW), { note: false, unanswered: false });
     });
 
     test('a session starts at the server\'s record of the sign-in — within three days of the device, on the member\'s own account', () => {

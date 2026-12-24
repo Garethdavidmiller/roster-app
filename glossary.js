@@ -14,6 +14,7 @@
  *    what a word MEANS, not what it is worth.
  * 3. **`mentionsGlossaryTerm` is what puts the link on a panel**, so a term added here is found in every panel. Tests:
  *    glossary.test.mjs.
+ */
 
 /**
  * @typedef {{ term: string, full?: string, group: string, icon: string, line: string, match?: ReadonlyArray<RegExp> }} GlossaryEntry
