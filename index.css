@@ -94,7 +94,6 @@
             cursor: pointer;
             pointer-events: auto;
             transition: transform var(--dur-fast) var(--ease-standard);
-            /* Subtle ring — matches the sub-page header logos (shared.css .app-icon, v16.73). */
             /* Held, it opens iOS's image menu over the page (shared.css .app-icon has why). */
             -webkit-touch-callout: none;
             -webkit-user-select: none;
@@ -204,10 +203,10 @@
 
         .swipe-hint {
             /* On the navy body canvas — on-navy (light) text, not the card greys. */ opacity: 1;
-            transition: opacity var(--dur-slower) var(--ease-standard);   /* calendar-swipe-hint.js reads this back (`dismissSwipeHint`), and hides the line once it has run */
+            transition: color var(--dur-slower) var(--ease-standard);   /* calendar-swipe-hint.js reads this back (`dismissSwipeHint`), and hides the line once it has run */
             pointer-events: none; -webkit-user-select: none; user-select: none;
         }
-        .swipe-hint.fade-out { opacity: 0; pointer-events: none; }
+        #swipeHint.fade-out { color: transparent; pointer-events: none; }   /* the WORDS fade: the line is part of the sheet, and faded whole it opened a navy band above the key */
         /* Team View does not swipe (calendar-swipe.js returns early in it), so "Swipe to change
            month" above the week table is a false instruction (polish pass). `!important` because
            the one-time reveal sets an inline `display`. */
@@ -327,13 +326,6 @@
             .calendar-container:active { cursor: default; }
         }
         
-        .calendar-header {
-            flex-direction: row;
-            justify-content: center;
-            /* The net that stops the heading splitting: what does not fit drops beneath, whole. */
-            flex-wrap: wrap;
-        }
-
         .month-year {
             font-weight: 700;
             color: var(--primary-blue);
@@ -415,12 +407,6 @@
            that mechanism is incidental: scoping the tooltip's listeners to the grid would strand the tip. */
         body.lb-open #calTooltip { display: none; }
         @media print { #calTooltip { display: none !important; } }
-
-        /* today must come AFTER shift colour rules — equal specificity means
-           last rule wins, and blue should always override the shift colour */
-        .calendar-day.today {
-            --today-scale: 1.02;   /* 1.01 on a desktop — the ≥1024px block */
-        }
 
         /* The corner markers. Each keeps its own rule for its `content` — day-detail-explains.test.mjs
            reads the emoji from them. */

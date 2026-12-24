@@ -5,7 +5,7 @@
  * Register → activate any waiting worker immediately → on controllerchange, reload (or call beforeReload). An hourly
  * update check pauses while hidden and runs on return.
  *
- * No reload an update causes — the default, `reloadWhenNotBusy`, `reloadWhileHidden`, `reloadForUpdate`, `lazyImport`
+ * No reload an update causes — the default, `reloadWhenNotBusy`, `reloadWhileHidden`, `lazyImport`
  * — runs while a write no page started is on its way, whatever the page's own busy check says; and a notification tap
  * finds such a page busy. Why: the note beside `backgroundWriteOnItsWay`.
  */
@@ -160,15 +160,6 @@ function markUpdateReload() {
     try { sessionStorage.setItem(SW_RELOAD_KEY, String(Date.now())); } catch { /* sessionStorage unavailable */ }
 }
 
-/**
- * Reload onto the update that has just claimed this page: `reloadWhenNotBusy` for a page with nothing of its own to
- * wait for. The default path, and for a `beforeReload` that reloads directly once it has its answer.
- * @param {() => void} [reload]
- */
-export function reloadForUpdate(reload = () => window.location.reload()) {
-    reloadWhenNotBusy(() => false, reload);
-}
-
 /** Is `url` this very document — same origin, path and query, whatever its #hash? @param {unknown} url */
 function sameDocument(url) {
     if (typeof url !== 'string') return false;
@@ -257,7 +248,7 @@ export function registerServiceWorker({ beforeReload, bfcache = false, deferWhil
                         if (beforeReload) { beforeReload(); return; }
                         if (reloadFired) return;
                         reloadFired = true;   // fired, or armed behind a write no page started: one serves every update
-                        reloadForUpdate();
+                        reloadWhenNotBusy(() => false);   // held only by a write no page started
                     };
                     // ── A RELEASE MUST NOT TAKE THE PAGE AWAY WHILE SOMEBODY IS READING IT ──
                     //

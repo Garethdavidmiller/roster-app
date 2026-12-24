@@ -663,14 +663,14 @@ const ENTRIES = [
     // The rough Holiday Pay Premium, and a stored premium nobody could read (paycalc-hpp.js).
     {
         id: 'premium-negative-adjustment-stays',
-        file: 'paycalc-hpp.js',
+        file: 'paycalc-hpp-rough.js',
         find: 'if (adj > 0) sum += adj;',
         replace: 'sum += adj;',
         breaks: 'a negative payslip adjustment is taken out of the pay that is not premium, adding Holiday Pay Premium nobody earned',
     },
     {
         id: 'premium-short-figure-refused',
-        file: 'paycalc-hpp.js',
+        file: 'paycalc-hpp-rough.js',
         find: 'below: taxable - nonPremium < -0.005,',
         replace: 'below: false,',
         breaks: 'a Taxable Pay figure well under the expected pay is answered "£0.00", as a year with no overtime, instead of refused',

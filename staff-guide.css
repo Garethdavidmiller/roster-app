@@ -178,7 +178,6 @@
 @media print { .install-os { font-size: 11px; margin-bottom: 1px; } }
 .install-steps { color: var(--mid); line-height: 1.6; }
 @media print { .install-steps { font-size: 11px; } }
-/* Under larger text the pair stacks (see "ANDROID'S LARGEST TEXT" above). After the grid's own rule, which it beats on order. */
 
 /* ── AN ODD LAST ITEM SPANS BOTH COLUMNS ────────────────────────────────────────────────────
    Three of this page's two-column grids hold an odd number of things — nine shift badges, five
@@ -257,5 +256,5 @@
     .feature-desc, .badge-desc, .nav-tip, .install-steps, .marker { font-size: var(--type-label); }
     /* The tips' grid ran straight into the paragraph under it, the one grid here with no gap below it
        (Nov 2026). Screen only: the printed sheets have no room to spare. */
-    .nav-grid + p, .markers + p { margin-top: 8px; }   /* the markers' chips sat flush on the paragraph too (26 Nov 2026) */
+    .nav-grid + p, .markers + p, .install-grid + p { margin-top: 8px; }
 }

@@ -112,7 +112,7 @@ describe('the note and the chip carry ytdAnchorStatus, and are rewritten on ever
         assert.equal(els.ytdPremiumNote.classList.contains('ytd-premium-note--used'), false);
         els.ytdPay.value = '0';
         updateYtdNote(TY26, P(61), 58, false, '1257L', false, 'ytd');
-        assert.equal(els.ytdPremiumNote.classList.contains('ytd-premium-note--used'), false, '£0 is nothing to read (_ytdRoughHpp: taxable > 0)');
+        assert.equal(els.ytdPremiumNote.classList.contains('ytd-premium-note--used'), false, '£0 is nothing to read (ytdRoughHpp: taxable > 0)');
         updateYtdNote(TY26, P(61), 58, false, '1257L');
         assert.equal(els.ytdPremiumPart.hidden, true, 'no source handed in (no estimate on screen): the part is hidden');
     });

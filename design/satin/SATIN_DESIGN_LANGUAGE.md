@@ -271,7 +271,7 @@ const dayCell = document.createElement('div');
 dayCell.className = `calendar-day ${shiftClass}`;            // early-shift, late-shift, annual-leave, …
 dayCell.setAttribute('role', 'button');
 dayCell.setAttribute('aria-label', dayCellName({ weekday, day, badgeWord, timeShown, fullWords, markers, monthYear }));
-dayCell.dataset.detailShift = ttShift;                        // what the day sheet reads; never re-parsed from words
+dayCell.dataset.detailShift = said;                           // what the day sheet reads; never re-parsed from words
 if (isToday) dayCell.classList.add('today');                  // gold = now, and nothing else
 ```
 

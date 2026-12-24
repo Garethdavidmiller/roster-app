@@ -128,6 +128,7 @@ const { noteKnowledge, forget: _resetKnowledge } = await import('../calendar-dat
 
 const { createCalendarHeader, createDayCell, cellFace, getSwipeDirection, buildCalendarContainer, monthOnScreen, setSnapshotSource, rovingCellFor } =
     await import('../calendar-renderer.js');
+const { shiftExplanation } = await import('../shift-words.js');
 
 /** The month every grid test builds. Since v20.40 a container is only POPULATED when the month's
  *  overrides are known, so the shift-class/marker/structure suites below have to say so — otherwise
@@ -1053,6 +1054,25 @@ describe('who changed the day', () => {
         assert.equal(cell?.dataset.detailBy, undefined,
             'a row with no changedBy produced a provenance line anyway — this line names a real '
             + 'colleague, so an absent one is the only honest answer');
+    });
+});
+
+// THE LINE THAT SAYS WHAT A DAY MEANS, on the cell for the panel to read (test/day-detail-explains.test.mjs has the words;
+// this is the one place they are handed over, and deleting it left every suite green — 24 Dec 2026).
+describe('what a day means travels on its cell', () => {
+    const noteFor = (/** @type {string} */ base, /** @type {any} */ override) => {
+        _mockGetBaseShift = () => base;
+        if (override) _overrideCache.set('G. Miller|2026-01-02', { note: '', source: 'manual', ...override });
+        return getDayCell(buildCalendarContainer(0, 2026), 2)?.dataset.detailKindNote;
+    };
+    test('a Spare day, and Training on a rest day, each say what they are', () => {
+        assert.equal(noteFor('SPARE'), shiftExplanation('SPARE', false));
+        assert.ok(noteFor('SPARE'), 'premise: a Spare day has words');
+        assert.equal(noteFor('RD', { type: 'other', value: 'TRG RDW' }), shiftExplanation('TRG RDW', false));
+        assert.ok(noteFor('RD', { type: 'other', value: 'TRG RDW' }), 'premise: so does Training on a rest day');
+    });
+    test('an ordinary worked day says nothing more', () => {
+        assert.equal(noteFor('06:00-14:00'), undefined);
     });
 });
 

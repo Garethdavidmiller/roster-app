@@ -186,7 +186,7 @@
     .rp-day[data-kind="rest"]:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today) { border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
     .rp-today:not(.rp-from):not(.rp-to) { color: var(--accent-gold); font-weight: 700; background: var(--sp-today-disc); }
     .rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):hover { background: var(--sp-today-disc); }
-    .rp-today.rp-in-range:not(.rp-from):not(.rp-to) { color: var(--primary-blue); background: radial-gradient(closest-side, transparent 55%, var(--accent-gold) 57%, var(--accent-gold) 64%, transparent 66%), color-mix(in oklch, var(--page-accent) 20%, white); }
+    .rp-today.rp-in-range:not(.rp-from):not(.rp-to) { color: var(--primary-blue); background: radial-gradient(circle closest-side, transparent 55%, var(--accent-gold) 57%, var(--accent-gold) 64%, transparent 66%), color-mix(in oklch, var(--page-accent) 20%, white); }
     .al-booked-header { background: none; padding: 4px 8px 4px 14px; }
     .al-booked-box .collapse-chevron { flex: none; }
     .al-booked-box:not(:has(> .al-booked-body.open)) .collapse-chevron:not(:hover) { background: none; }   /* folded: a bare arrow, as every folded row's */
@@ -255,10 +255,10 @@
     .sick-preview.ready { background: color-mix(in oklab, var(--absence) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--absence) 34%, white); color: var(--absence-text); }
     .al-preview.error { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
     .al-banner-warning-msg:not([hidden]) { padding: 1px 9px; border-radius: var(--radius-pill); background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-small); font-weight: 600; display: table; margin: 8px auto 0; }
-    .hint > .al-left-chip.balance-low { color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
-    .hint > .al-left-chip.balance-none { color: var(--error-text); background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
+    .sp-hintline > .al-left-chip.balance-low { color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+    .sp-hintline > .al-left-chip.balance-none { color: var(--error-text); background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
     .list-feedback.success:not(:empty), .list-feedback:not(:empty) { margin: 10px 16px 14px; }
-    body .al-banner-numbers { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1.2fr) auto minmax(0, 1.35fr); align-items: center; width: 100%; }
+    body .al-banner-numbers { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1.2fr) auto minmax(0, 1.35fr); align-items: start; width: 100%; }   /* figures level with each other when one has words under it */
     body .al-banner-divider { width: 1px; height: 28px; align-self: center; background: color-mix(in oklab, var(--al) 26%, white); opacity: 1; }
     /* TWO BY TWO WHEN THE BANNER IS NARROW FOR ITS TEXT (admin-leave.css, `@container al-banner`, which asks the same
        question of today's flex row): Satin's row is a grid, which a flex-wrap cannot fold, so under a phone's larger

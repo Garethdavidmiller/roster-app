@@ -49,14 +49,9 @@ export {
     // getDocsFromCache reads ONLY the local cache: no network and no rule evaluation, so the calendar can paint
     // before an auth SESSION exists (AUTH_AND_SESSIONS.md → "The two-phase load (E1)") — but not before Auth has
     // initialised (CALENDAR_DATA.md 10). REJECTS on a miss.
-    // getDocFromCache: offline, plain getDoc rejects alike for a document the cache KNOWS was deleted and one it
-    // never held; this resolves a recorded deletion as not existing, and REJECTS a miss.
-    getDocs, getDocsFromCache, getDoc, getDocFromCache, onSnapshot,
-    // writes
-    addDoc, setDoc, deleteDoc, doc, serverTimestamp, writeBatch, runTransaction,
-    // `deleteField`: the Link Designer's RESTORE merges deletedAt/deletedBy away. A full setDoc would replace the
-    // patterns with whatever the restoring device holds.
-    deleteField,
+    getDocs, getDocsFromCache, getDoc, onSnapshot,
+    // writes. No page takes `setDoc` from here; the signed-in e2e lane does
+    setDoc, deleteDoc, doc, serverTimestamp, writeBatch, runTransaction,
 };
 
 /** Firestore collection names. Import these, never a bare string literal. */

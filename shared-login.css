@@ -341,9 +341,6 @@ button.login-back:focus-visible { outline: var(--focus-outline); outline-offset:
        scrolled inside itself at every laptop size, with "Report a bug" below its fold. */
     #iconLightboxContent { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); }
 }
-/* …and with a mouse the drawer keeps Reference on screen: an admin's eight pills put it under the fold at
-   650px, where the fade fell on empty navy. Density is a pointer decision (css-tokens.md). */
-
 /* ── Boot placeholder ────────────────────────────────────────────────────────────────────────────
    Admin and Operations hide `.container` until `body.auth-ready`, so before
    their JS runs the page is blank navy. Pure CSS both ways — removed the instant the class lands — so a

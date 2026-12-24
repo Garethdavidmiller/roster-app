@@ -44,8 +44,8 @@ body {
 }
 
 /* ── What this is ─────────────────────────────────────────────────────────────────────────────── */
-/* The page's lead, a note (shared.css .note-box) at the body's size: gold on paper, a breath of navy on screen (Satin). */
-.nl-callout { --note-ink: var(--text-dark); margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
+/* The page's lead, a note (shared-cards.css .note-box) at the body's size. */
+.nl-callout { margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
 /* ── Prose ────────────────────────────────────────────────────────────────────────────────────── */
 .nl-list { color: var(--text-dark); line-height: 1.5; margin: 0; padding-left: 18px; }
 

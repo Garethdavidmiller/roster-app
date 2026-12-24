@@ -28,12 +28,6 @@ const { readArchivedNotices, archiveNotice, dayHasPassed, noticeDateInFull, revi
 
 const NOTICES_KEY = KEY;
 const DAY = 86_400_000;
-/** Format a Date as the notice "D Mon YYYY" string. */
-const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function noticeDate(/** @type {number} */ daysAgo) {
-    const d = new Date(Date.now() - daysAgo * DAY);
-    return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-}
 /** The stored archive, as written — the write rules are about what reaches storage. @returns {any[]} */
 function readArchive() {
     return JSON.parse(store.get(NOTICES_KEY) || '[]');

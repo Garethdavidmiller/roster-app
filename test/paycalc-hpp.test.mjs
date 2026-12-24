@@ -168,8 +168,9 @@ globalThis.document = /** @type {any} */ ({
 
 const { isDataEmpty, fmt: fmtPounds } = await import('../paycalc-format.js');
 const { _decodeHours, _varPayForPeriod, resolveHppForPeriod, priorHppToStore, readHppState,
-        savedPeriodPension, premiumStillToEstimate, readPayslipHpp } = await import('../paycalc-hpp-reads.js');
-const { hppFromYtdTaxable, knownYtdLumps, calcHPP, restoreHppState, saveHppState, hppFigureFor, hppLeadYear, hppBlockYear }
+        savedPeriodPension, readPayslipHpp } = await import('../paycalc-hpp-reads.js');
+const { hppFromYtdTaxable, knownYtdLumps, premiumSource, premiumStillToEstimate } = await import('../paycalc-hpp-rough.js');
+const { calcHPP, restoreHppState, saveHppState, hppFigureFor, hppLeadYear, hppBlockYear }
     = await import('../paycalc-hpp.js');
 const { commitHppActual } = await import('../paycalc-hpp-confirm.js');
 const { hppDifference } = await import('../paycalc-hpp-view.js');
@@ -1778,6 +1779,33 @@ describe('a premium figure storage would not read is never written over or delet
         calcHPP();                                            // NOT held: nothing on screen is unread
         _fail.clear();
         assert.equal(_ls.get(hppEstKey(TY26)), '150.00', 'deleted because an unread figure read as £0');
+    });
+
+    // Last January's premium comes OUT of the Taxable Pay. Unread, it comes out as £0, and the figure is too high.
+    test('the premium inside the Taxable Pay unread: the higher figure without it is never stored', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: NOV10 });
+        _viewPNum = 58;
+        const inside = hppActualKey({ label: '2024/25' });
+        _ls.set(ytdPayKey(TY25), '60000.00'); _ls.set(ytdSrcKey(TY25), '49'); _ls.set(inside, '900.00');
+        calcHPP();
+        const right = _ls.get(hppEstKey(TY25));
+        _fail.add(inside);
+        calcHPP();
+        _fail.clear();
+        assert.equal(_ls.get(hppEstKey(TY25)), right, 'stored without last January’s premium taken out');
+        _ls.delete(inside);
+        calcHPP();
+        assert.ok(Number(_ls.get(hppEstKey(TY25))) > Number(right), 'premise: with none on record the figure is higher');
+    });
+
+    // A low figure swaps the source to the payslips; one it could not READ is no evidence that it is low.
+    test('a Taxable Pay that cannot be read in full is not taken for one that is too low', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: NOV10 });
+        const inside = hppActualKey({ label: '2024/25' });
+        _ls.set(ytdPayKey(TY25), '3045.22'); _ls.set(ytdSrcKey(TY25), '49'); saveHours(40, { otH: 10 });
+        assert.equal(premiumSource(TY25), 'hours', 'premise: read, it is refused for the payslips');
+        _fail.add(inside);
+        try { assert.equal(premiumSource(TY25), 'ytd'); } finally { _fail.clear(); }
     });
 
     // @guards premium-unread-figure-kept

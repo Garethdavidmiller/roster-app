@@ -52,11 +52,6 @@
             }
             @media print { .calendar-grid { flex: 1 1 auto; grid-auto-rows: minmax(90px, 1fr); } }
 
-            /* Today cell: keep highlight but tone down the scale on desktop
-               to avoid overflowing into neighbours; z-index ensures it sits above them */
-            .calendar-day.today {
-                --today-scale: 1.01;
-            }
             @media print { .calendar-day.today { z-index: 1; } }
 
             /* Desktop type, not a phone's 10px/11px in a 186px cell. The date number is decided, and

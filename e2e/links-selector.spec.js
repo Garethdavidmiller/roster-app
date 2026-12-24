@@ -356,6 +356,8 @@ test.describe('links selector', () => {
         await expect(card).toContainText('doesn’t apply to your contract');
         // the refusal itself never promises "not open to you yet" (the page's own words for everyone else say the link is
         // "not on your roster yet", which is true for everyone)
+        expect(await card.evaluate(c => getComputedStyle(/** @type {Element} */ (c.parentElement)).backgroundColor),
+            'the month’s square sheet shows behind the card’s round corners').toBe('rgba(0, 0, 0, 0)');
         await expect(card.locator('.role-card-title')).not.toContainText('yet');
         await expect(card.locator('.role-card-why')).not.toContainText('yet');
         await expect(page.locator('.calendar-day')).toHaveCount(0);

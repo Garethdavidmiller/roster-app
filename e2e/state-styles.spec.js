@@ -9,8 +9,13 @@
  */
 import { test, expect } from './fixtures.js';
 
+/** @type {[number, number]} */ const PHONE = [412, 915];
+/** A strip above a sheet, with the key under it hidden, as while a month is still being checked. */
+const STRIP = (/** @type {string} */ sheet) => `<div class="container"><div class="top-prompt">Turn on notifications?</div>
+    <div id="calendarDisplay"><div class="${sheet}">x</div></div><div id="calendarLegend" hidden></div><div id="swipeHint" hidden></div></div>`;
+
 /** `want`: a declaration, computed on an empty box beside it, so a token is compared by its value.
- *  @type {{ what: string, url: string, html: string, at: string, want: string }[]} */
+ *  @type {{ what: string, url: string, html: string, at: string, want: string, size?: [number, number] }[]} */
 const STATES = [
     { what: 'Account status: a member with a password of their own is a green pill', url: '/operations.html', at: '.acct-pw',
         html: '<span class="acct-pw">✓ Own</span>', want: 'background-color: color-mix(in oklab, var(--green) 10%, white); color: var(--success-text)' },
@@ -30,10 +35,35 @@ const STATES = [
         html: '<div class="override-card" data-type="">x</div>', want: 'background-color: white' },
     { what: 'New CEA Link: a night has the night colour', url: '/newlink.html', at: '.nl-d--night',
         html: '<span class="nl-d nl-d--night">22:00</span>', want: 'background-color: color-mix(in oklab, var(--night) 16%, white)' },
+    // The look over every screen of 24 Dec 2026.
+    { what: 'Calendar: a strip above the month joins its sheet on a phone', url: '/', size: PHONE, at: '.calendar-container', html: STRIP('calendar-container'),
+        want: 'border-top-left-radius: 0; border-top-style: solid; border-bottom-left-radius: var(--radius-panel)' },
+    { what: 'Calendar: on a computer, where no strip shows, the month keeps its corners', url: '/', at: '.calendar-container', html: STRIP('calendar-container'),
+        want: 'border-top-left-radius: var(--radius-panel); border-top-style: none' },
+    { what: 'Team View: a strip above it joins its sheet on a phone', url: '/', size: PHONE, at: '.team-view-container', html: STRIP('team-view-container'),
+        want: 'border-top-left-radius: 0; border-top-style: solid; border-bottom-left-radius: var(--radius-panel)' },
+    { what: 'New CEA Link: a refusal is the only card, with no sheet behind it', url: '/newlink.html', at: 'main',
+        html: '<main class="app"><div class="role-card">x</div></main>', want: 'background-color: transparent; box-shadow: none; display: block' },
+    { what: 'Pay: a difference stays beside its minus sign', url: '/paycalc.html', at: 'td',
+        html: '<table class="actual-cmp"><tbody><tr><td>−£2,003.16</td></tr></tbody></table>', want: 'white-space: nowrap' },
+    { what: 'Pay: a deduction with a long note keeps its figure on the first line', url: '/paycalc.html', at: '.sum-ded',
+        html: '<div class="sum-row sum-ded"><span class="lbl">Income Tax</span><span class="val">£1</span></div>', want: 'align-items: baseline' },
+    { what: 'a question’s buttons never break their words', url: '/admin.html', at: '.dialog-btn',
+        html: '<div class="dialog-actions"><button class="dialog-btn">Leave without saving</button></div>', want: 'white-space: nowrap' },
+    { what: 'a red button that is busy is grey, like any other', url: '/operations.html', at: 'button',
+        html: '<button class="btn-action btn-secondary btn-destroys" disabled>Disabling…</button>', want: 'background-color: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid)' },
+    { what: 'Record Annual Leave: today is a disc on a wide screen, not an oval', url: '/admin.html', size: [820, 1180], at: '.rp-today',
+        html: '<div class="rp-grid"><button class="rp-day rp-today">24</button></div>',
+        want: 'background-image: radial-gradient(circle closest-side, var(--primary-blue) 62%, transparent 66%)' },
+    { what: 'Operations: the spinner follows the words it belongs to', url: '/operations.html', at: 'p',
+        html: '<section class="huddle-feedback huddle-feedback--working"><p>Reading…</p></section>', want: 'display: inline' },
+    { what: 'Staff Guide: a heading first in its column on a phone has its hairline too', url: '/staff-guide.html', size: PHONE, at: 'h2',
+        html: '<div class="cols"><div></div><div><h2>x</h2></div></div>', want: 'border-top-width: 1px; border-top-style: solid' },
 ];
 
-for (const { what, url, html, at, want } of STATES) test(what, async ({ page }, info) => {
+for (const { what, url, html, at, want, size } of STATES) test(what, async ({ page }, info) => {
     test.skip(info.project.name !== 'chromium', 'one engine is enough: it asks which rule wins');
+    if (size) await page.setViewportSize({ width: size[0], height: size[1] });
     await page.goto(url);
     const { is, should } = await page.evaluate(({ html, at, want }) => {
         const host = document.createElement('div');
