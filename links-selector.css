@@ -4,8 +4,7 @@
  * The month is the Calendar's: index.css (with index-loading.css, its closing Satin rules) draws its grid, cells, key and
  * day panel, so a day of the new link looks exactly like a day on the Calendar. This file holds the rest, in three parts: the layout the Calendar has no
  * rule for (the views, the counts, what prints on which sheet); the page's own Satin dress, screen then paper; and the
- * marks a forced-colours theme would otherwise lose. Since the move to Satin only (v29.19) there is one design: a rule
- * here that a later Satin rule entirely restates is dead, and goes.
+ * marks a forced-colours theme would otherwise lose.
  */
 
 /* The page's colour (shared.css → "Page identity"): its drawer pill's sky blue, worn by the About badge and by a picker's
@@ -29,27 +28,23 @@
    (its look, and the reader's own day drawn quietly inside it, are the Satin rules below). */
 .calendar-day.selector-blank { cursor: default; background: transparent; border: 1px dashed var(--border-mid); }
 
-/* The day panel's last line: the same reminder as the note above the month, for a panel that covers it. On the panel's
-   dark glass, in the week line's own white (index.css → .day-detail-week: 4.5:1 over a light page under the glass). */
+/* The day panel's last line: the same reminder as the note above the month, for a panel that covers it. */
 .selector-day-note {
-    margin: 0;
+    margin: 2px 0 0;
     width: 100%;
     text-align: center;
     color: var(--text-mid);
     font-size: var(--type-small);
-    margin-top: 2px;
 }
 
-/* THE WAY TO NEW CEA LINK, AT THE TOP, beside the week picker (owner, 28 Nov 2026: under the key it was "badly positioned and
-   worded"), led by that page's own tile (the Satin rules below draw it). It presses as a button does. */
+/* THE WAY TO NEW CEA LINK, AT THE TOP, beside the week picker (owner, 28 Nov 2026), led by that page's own tile (the Satin rules below draw it). It presses as a button does. */
 .selector-onward { text-decoration: none; transition: transform var(--dur-fast) var(--ease-standard); display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px 0 8px; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; line-height: 1.2; }
 .selector-onward:active { transform: scale(var(--press-scale)); }
 
 /* ── 👤 WITH MINE: your roster beside the new link (links-selector-render.js → buildSelectorTable) ─────────────────
    Team Week View's table and cells (index.css → .team-table, .tv-cell, .tv-*), turned to a row per DATE and a column
    each, so the table fits a 320px phone with no sideways scroll: Team View's `min-width` and one-line cells are undone
-   here, and a time drops under its emoji rather than break at its dash. (The `cmp-` names are from Compare all, which
-   drew every proposal side by side until the vote.) */
+   here, and a time drops under its emoji rather than break at its dash. */
 .cmp-table { min-width: 0; table-layout: fixed; }
 .cmp-table thead th { vertical-align: middle; }
 @media print { .cmp-table thead th { white-space: normal; text-wrap: balance; line-height: 1.25; } }
@@ -102,7 +97,7 @@ body.selector-compare-active .selector-pay-key { display: none; }
 .yr-day { padding: 0; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; --k: var(--border-mid); height: 21px; border-radius: 7px; color: var(--text-dark); font-size: var(--type-badge); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
 @media print { .yr-day { height: 22px; --k: var(--border-mid); --ink: var(--pr-ink); background: color-mix(in oklab, var(--k) 14%, white) !important; box-shadow: none !important; border: 1px solid color-mix(in oklab, var(--k) 58%, white) !important; border-radius: 3px !important; color: var(--ink) !important; font-size: 7.5pt !important; font-weight: 700 !important; font-variant-numeric: tabular-nums; } }
 /* Before the link starts: a date inside a DASHED edge and no fill, as the month draws it (.calendar-day.selector-blank)
-   and the key's swatch shows it; bare, it read as a day with nothing set (5 Dec 2026). A border, since a dash cannot be
+   and the key's swatch shows it. A border, since a dash cannot be
    an inset shadow; the table's border-spacing gives it room. */
 .yr-day.yr-blank { font-weight: 400; background: transparent; border: 1px dashed var(--border-mid); box-shadow: none; color: var(--text-light); }
 /* The Year draws no holiday or pay markers, so its key does not name them. */
@@ -137,14 +132,13 @@ body.selector-year-active .selector-marker-key { display: none; }
     /* The note is how to use the screen; the printed masthead (print-masthead.js) already says on paper what it is. */
     .selector-note, #selectorNoteBox { display: none; }   /* the box by its id too: its screen rule (below) is an id */
 
-    /* A TABLE FLOWS FROM SHEET TO SHEET (an outside review, 11 Dec 2026: Compare all, since retired, and With my roster
-       printed a blank first sheet). The Calendar's print
+    /* A TABLE FLOWS FROM SHEET TO SHEET. The Calendar's print
        rules, which this page shares, keep the month whole on one sheet (index-print.css: #calendarDisplay and
        .calendar-container, break-inside: avoid) — right for a month grid, which fits. A comparison does not, so the
-       browser moved it whole to a second sheet and let it overflow from there. Here it may break between rows: never
+       browser leaves the first sheet blank and lets it overflow from the second. Here it may break between rows: never
        inside one, a week's heading kept with its first day, and the month's totals, the note under them and the key as one
-       block — so a sheet never holds the key alone (February 2027 did, before). The column heads repeat on each sheet, as a table's head does. Held by e2e/print.spec.js → "the Links
-       Selector's comparisons start on the first sheet". */
+       block — so a sheet never holds the key alone. The column heads repeat on each sheet, as a table's head does. Held by
+       e2e/print.spec.js → "the Links Selector's With mine prints from the first sheet". */
     body.selector-compare-active :is(#calendarDisplay, .calendar-container) {
         break-inside: auto !important; page-break-inside: auto !important;
         break-after: auto !important; page-break-after: auto !important;
@@ -302,13 +296,9 @@ body.selector-year-active .selector-marker-key { display: none; }
 }
 
 /* The Links Selector on paper: its totals, the reader's own days before the start, the Year view and the With mine table,
- * on top of the Calendar's own month and Team week paper (index-loading.css), which the Selector already wears.
- *
- * SATIN ON PAPER, THE REST OF IT (owner, 11 Dec 2026: "design the rest of the printouts in highly designed, highly polished
- * cohesive satin design"). The month printed in Satin from the first approval; what still printed in today's dress was the
- * screen's ringed count pills, the grey week bands and filled totals of the two tables, and the Year view's heavy tiles.
- * Each now takes a recipe the paper already has — the key's swatch and word, Team week's section rule, the month's tile —
- * so a Selector sheet laid beside a roster reads as the same paper. Every rule is `@media print`; it changes how a sheet looks, never what prints (the print rules at the top of this file decide that).
+ * on top of the Calendar's own month and Team week paper (index-loading.css). Each takes a recipe that paper already has —
+ * the key's swatch and word, Team week's section rule, the month's tile — so a Selector sheet laid beside a roster reads as
+ * the same paper. It changes how a sheet looks, never what prints (the print rules at the top of this file decide that).
  */
 @media print {
     /* ══ THE TOTALS — the key's recipe: a kind's emoji, its count in its ink, its word; no pill, no ring ══════════════ */

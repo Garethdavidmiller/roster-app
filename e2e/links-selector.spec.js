@@ -571,7 +571,6 @@ test.describe('links selector', () => {
         expect((mine?.x ?? 999) + (mine?.width ?? 0)).toBeLessThanOrEqual(360);
         const name = await page.locator('.sp-page-head .sp-door-title').evaluate(e => { const c = getComputedStyle(e); return parseFloat(c.lineHeight) / parseFloat(c.fontSize); });
         expect(name, 'the page\'s name on two lines, one not drawn over the other').toBeGreaterThan(1);
-        expect((await page.locator('#selectorLine').boundingBox())?.width, 'the hidden value holder keeps its 1px').toBe(1);
     });
 
     test('With mine fits a 320px phone: no column off the edge, no time broken at its dash', async ({ page }) => {

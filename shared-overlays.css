@@ -156,7 +156,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: reduce) { .lb-close.lb-close--pinned { transition: none; } }
 
 /* BOTTOM SHEETS ON A PHONE (owner, 29 Nov 2026): `.lb-sheet` on an overlay — the Calendar's day, leave and month
-   panels, the dropdown lists (select-sheet.js) and the date picker, one recipe. 600px and narrower, on screen, the
+   panels, the Travel sheet, the dropdown lists (select-sheet.js) and the date picker, one recipe. 600px and narrower, on screen, the
    panel rises from the bottom edge under a pointer-only handle, `.lb-sheet-grab`, whose drag closes it
    (sheet-drag.js, which asks `--lb-sheet`, never a width: this query is the breakpoint, and index.css's own sheet
    rules ask the same, sheet-drag.test.mjs). Wider, and on paper, nothing here applies. The page is DIMMED, NOT
@@ -245,11 +245,8 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     margin: 0;
     white-space: pre-line;   /* preserve the paragraph break in the overwrite-conflict message */
     /* The panel's one FLEXIBLE part: the title and the buttons stay put and a long message
-    scrolls between them. `overflow-y: auto` is doing two jobs here — it scrolls, AND it is
-    what lets the item shrink at all, because a flex item's automatic minimum size is zero
-    once its overflow is anything but `visible`. The obvious companion `min-height: 0` was
-    written here first and then MUTATED OUT to check: removing it changes nothing, so it is
-    gone rather than sitting in the file as a line whose purpose cannot be demonstrated. */
+    scrolls between them. `overflow-y: auto` scrolls, AND lets the item shrink at all (a flex
+    item's automatic minimum is zero once its overflow is not `visible`), so no `min-height: 0`. */
     overflow-y: auto;
     color: var(--text-dark);
     font-size: var(--type-body);
@@ -297,7 +294,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 /* ============================================================
    ABOUT LIGHTBOX (#iconLightbox) — every app page; about-lightbox.js.
    One order on every page: masthead, badge, the page's own note
-   or tips, Print, the link rows, Report a bug (desktop audit).
+   or tips, Print, the link rows, Report a bug.
    ============================================================ */
 
 /* Content card — layout only; structural rules from .lb-content. Its surface is the white paper
@@ -329,8 +326,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     font-weight: 700;
 }
 
-/* The About panel's link rows (a guide, Report a bug): soft tinted rows separated by spacing, not a
-   ledger of dividers. */
+/* The About panel's link rows (a guide, Report a bug). */
 .lightbox-bug-link {
     transition: background var(--dur-med), color var(--dur-med);
 }
@@ -341,8 +337,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 
 /* Forced set-password overlay (password-force.js, AUTH_AND_SESSIONS.md → "The forced password overlay"). It reuses the whole
    login-overlay visual family (shared-login.css) — only two elements are its own. */
-/* This overlay's subtitle is four lines of PROSE, not the login overlay's one-line "Settings · Sign
-   in" — so it follows the v18.89 rule and left-aligns. The title above it stays centred (masthead). */
+/* This overlay's subtitle is four lines of PROSE, not the sign-in card's one line, so it is left-aligned. */
 #pwForceContent .login-subtitle { text-wrap: var(--wrap-prose); }
 @media print { #pwForceContent .login-subtitle { text-align: left; margin-top: 10px; line-height: 1.45; } }   /* a paragraph under a two-line title, not a caption tight beneath it */
 
@@ -352,7 +347,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 .pwf-escape {
     display: block;
     width: 100%;
-    margin-top: 14px;   /* == .login-reset-request; same role, same offset (was 12px until v20.49) */
+    margin-top: 14px;   /* == .login-reset-request; same role, same offset */
     background: none;
     border: none;
     font-family: inherit;
@@ -366,9 +361,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 .pwf-escape:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 /* MUST out-specify the `display: block` above. The HTML `hidden` attribute works through a
    UA `display: none`, which any author display rule silently beats — so without this the escape hatch
-   rendered from the moment the overlay opened and the "mandatory" overlay was dismissible on sight,
-   i.e. the compel had no teeth at all. Caught by the e2e; it is invisible to code reading. Kept at 2.10, though
-   Satin has a companion too: the `display: block` this one answers is still here. */
+   shows from the moment the overlay opens, and the "mandatory" overlay can be dismissed on sight. */
 .pwf-escape[hidden] { display: none; }
 
 /* Login overlay's "ask the admin to reset your password" route (AUTH_AND_SESSIONS.md → "The reset-request queue").
@@ -507,24 +500,20 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 .picker-head { padding: 12px 52px 12px 12px; border-bottom: 0; }
 .picker-head b    { display: block; }
 .picker-head span { display: block; margin-top: 2px; }
-/* THE FILTER ON A LONG SHEET (`SEARCH_FROM`, select-sheet.js), STICKY with the title and ✕: a box that scrolls away
-   must be scrolled back to. The head drops its rule while it shows: two hairlines 50px apart read as a mis-drawn box. */
-.picker-head:has(+ .picker-search:not([hidden])) { border-bottom: 0; }
-/* One block: the sheet opens on its chosen row, which scrolled the title and ✕ of a
-   long list away. 6px is the ✕'s 14 less the panel's 8 padding, so it stays where it was. */
+/* The title, the ✕ and, on a long list, the search box (`SEARCH_FROM`, select-sheet.js), STICKY as one block: the sheet
+   opens on its chosen row, which would scroll them away. 6px is the ✕'s 14 less the panel's 8 padding, so it stays where it was. */
 /* Sticky over the sheet's top padding too (the Tips panel's recipe), or a scrolled row shows in the 8px above the title. */
 .picker-top { position: sticky; top: calc(-1 * var(--sheet-pad-x)); z-index: 1;
     margin-top: calc(-1 * var(--sheet-pad-x)); padding-top: var(--sheet-pad-x); }
 .picker-top > .lb-close { top: calc(6px + var(--sheet-pad-x)); right: 6px; z-index: 2; }
-.picker-search { padding: 4px 12px 10px; border-bottom: 1px solid var(--border-light); padding-bottom: 10px; position: relative; }
+.picker-search { padding: 4px 12px 10px; border-bottom: 1px solid var(--border-light); position: relative; }
 .picker-search-input {
     width: 100%;
     box-sizing: border-box;
     min-height: 44px;
     padding: 10px 12px;
     font-family: inherit;
-    /* Never below 16px on a focusable field (iOS zooms on focus). FLAT, not a coarse-pointer override: that has lost
-    to its own base rule three times here. */
+    /* Never below 16px on a focusable field (iOS zooms on focus). */
     font-size: var(--type-medium);
     transition: background-color var(--dur-fast) var(--ease-standard),
                 border-color     var(--dur-fast) var(--ease-standard);
@@ -615,7 +604,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     max-height: var(--modal-max-h);
 }
 /* The right margin keeps the title clear of the ✕. */
-.dp-title { margin: 2px 48px 12px 4px; margin-left: 0; }
+.dp-title { margin: 2px 48px 12px 0; }
 /* Day grid mirrors the admin range picker (.rp-*) so both calendars read as one component: flat borderless
    cells, and today a small dot. */
 .dp-nav { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 4px; }
@@ -780,7 +769,9 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     box-shadow: var(--shadow-3);
 }
 
-/* Header zone — badge, title, optional date. The 28px top padding is load-bearing: .lb-close is a
+/* THE THREE ZONES as the two seasonal cards draw them; every other notice has its own spacing, white paper and dark ink in
+   the Satin block (shared-cards.css).
+   Header zone — badge, title, optional date. The 28px top padding is load-bearing: .lb-close is a
    44px target at top:14px, so it occupies y 14–58, and this padding plus the badge's own height
    puts the title's first line at ~62px, clear of it. Reducing it puts the title under the ✕. */
 .notice-head {
@@ -805,10 +796,9 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 
 /* Action zone — CTA and dismiss. Sits hard against the body zone's padding, so the buttons read as
    belonging to the card rather than as two more evenly-spaced siblings. */
-.notice-actions { flex-direction: column; display: grid; gap: 8px; padding: 12px 18px max(18px, env(safe-area-inset-bottom)); background: none; border: 0; }
+.notice-actions { display: grid; gap: 8px; padding: 12px 18px max(18px, env(safe-area-inset-bottom)); background: none; border: 0; }
 
-/* Notice titles are informational, not a hero app-name — use a tighter card scale.
-   Context rule keeps the About lightbox .lightbox-app-name at its full size (--type-xl). */
+/* A notice's title takes the pop-ups' title size. */
 .notice-lb-content .lightbox-app-name {
     font-size: var(--type-large);   /* content-panel title role — unified across overlays */
     letter-spacing: -0.2px;
@@ -823,9 +813,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     margin-top: -4px;   /* pulls it under the title as one block, inside the header's own 12px gap */
 }
 
-/* Body copy — LEFT-ALIGNED, soft white. It was centred, which is fine for a line or two
-   and works against the reader beyond that: every line starts at a different x, so the eye has to
-   re-find the beginning of each one. Notice bodies routinely run 3–5 lines. */
+/* Body copy — LEFT-ALIGNED (css-tokens.md → "Prose is left-aligned"): notice bodies routinely run 3–5 lines. */
 .notice-body {
     color: rgba(255, 255, 255, 0.78);
     font-size: var(--type-label);
@@ -883,7 +871,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 .notice-main a { text-decoration: underline; text-underline-offset: 2px; }
 
 /* Primary CTA — tactile press. Usually a link; a <button> where the notice ACTS
-   rather than goes somewhere (the install notice's one-tap install, v24.91) — hence the border, font
+   rather than goes somewhere (the install notice's one-tap install) — hence the border, font
    and line-height a link inherits and a button does not, which leave a link unchanged. */
 .notice-cta {
     font-family: inherit;
@@ -896,8 +884,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 }
 .notice-cta:active { transform: scale(var(--press-scale)); }
 
-/* No "Not now" beside a notice's ✕ (owner, 9 Dec 2026: "This feels like duplication"): every notice is a one-off,
-   so it did what the ✕ does. `.notice-later` and its styles went with it. */
+/* No "Not now" beside a notice's ✕ (owner, 9 Dec 2026): it would do what the ✕ does. */
 @media (prefers-reduced-motion: reduce) {
     .notice-cta { transition: none; }
 }
@@ -920,12 +907,9 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    ABOUT LIGHTBOX EXTRAS — the update status, tips and Print.
    ============================================================ */
 
-/* Update status pill */
-/* THE UNMARKED STATE IS A STATE. Three states reach this element: `up-to-date`, `needs-update`, and
-   the bare class — "Couldn't check for an update" (`refreshUpdateStatus`'s catch, about-lightbox.js).
-   With nothing declared it inherited BLACK onto the dark panel, unreadable exactly when something has
-   gone wrong (only WebKit's scan reaches that state). So the base carries its own opaque pair, and
-   every state answers for its own contrast. */
+/* The update line. Three states reach it: `up-to-date`, `needs-update`, and the bare class — "Couldn't check for an
+   update" (`refreshUpdateStatus`'s catch, about-lightbox.js) — each with a ground and ink of its own in the Satin block
+   (shared-cards.css). */
 .lightbox-status {
     min-height: 24px;
 }
@@ -940,7 +924,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    hidden showed anyway. */
 .touch-only[hidden] { display: none; }
 
-/* The About panel's Print group: a bordered button and its caption, set apart by space, not a rule. */
+/* The About panel's Print group: its button and its caption, drawn as one row in the Satin block (shared-cards.css). */
 .lightbox-print-wrap {
     width: 100%;
     flex-direction: column;

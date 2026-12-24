@@ -55,9 +55,6 @@
     list-style: none;
     line-height: 1.4;
 }
-/* Each summary line's bullet is its kind's colour: the summary and the chips below it read as one key.
-   The words carry the meaning; the colour only joins them up. */
-.al-sheet-totals li::marker { color: var(--al-sheet-ink, var(--text-mid)); }
 .al-sheet-heading { margin: 6px 0 -4px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; }
 .al-sheet-people { display: flex; flex-direction: column; gap: 6px; }
 /* The people who agree, in one closed fold whose head is the group's heading and how many it holds. */
@@ -122,7 +119,7 @@
 
 .al-sheet-person-body { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px 32px; }
 .al-sheet-explain, .al-sheet-names { font-size: var(--type-label); color: var(--text-dark); }
-/* A colleague's name is one piece on a line: "A." / "Surname" broke across two (polish, 29 Nov 2026). */
+/* A colleague's name is one piece on a line, never "A." / "Surname". */
 .al-sheet-whole { white-space: nowrap; }
 .al-sheet-subhead { font-weight: 700; color: var(--primary-blue); font-size: var(--type-label); }
 .al-sheet-days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -146,10 +143,10 @@
 .al-sheet-more[open] > summary { margin-bottom: 8px; }
 @media (pointer: coarse) { .al-sheet-more > summary { min-height: 44px; align-items: center; } }
 .al-sheet-note { font-size: var(--type-small); color: var(--text-mid); }
-/* The Save (Phase 2b, operations-al-save.js): a rest day's two answers under the day, a person's box at
+/* The Save (operations-al-save.js): a rest day's two answers under the day, a person's box at
    the foot of their fold with the figures it would leave, and the Save itself under the list. The radios
    and the box are the app's own drawn controls (shared.css); only their layout is here. */
-.al-sheet-answer { flex-wrap: wrap; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr)); gap: 6px; margin-top: 8px; }
+.al-sheet-answer { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr)); gap: 6px; margin-top: 8px; }
 .al-sheet-answer label, .al-sheet-confirm {
     display: inline-flex;
     align-items: center;
@@ -184,11 +181,11 @@
 .al-sheet-chip--to-rest, .al-sheet-day--to-rest { --al-sheet-ink: var(--text-mid); --al-sheet-wash: white; }
 .al-sheet-chip--to-rest { box-shadow: inset 0 0 0 1px var(--border-mid); }
 
-/* The printed note (the page's .print-notice): hidden on screen; each design's print rules show it. */
+/* The printed note (the page's .print-notice): hidden on screen; the print rules show it (shared-cards.css). */
 .print-notice[hidden] { display: none; }
 
 @media print {
-    /* A4, stated (an outside review, 11 Dec 2026): with no size here the browser picks, and on a US-locale build it picks
+    /* A4, stated: with no size here the browser picks, and on a US-locale build it picks
        Letter — fip-guide.css measured it. The station's printers hold A4. */
     @page { size: A4 portrait; }
     /* Operations is an interactive-only page — nothing here is meaningful on paper, so every

@@ -25,11 +25,9 @@
 .pay-emoji { font-size: 17px; flex-shrink: 0; margin-top: 1px; line-height: 1; }
 .pay-name  { font-weight: 700; color: var(--navy); display: block; font-size: var(--type-body); }
 @media print { .pay-name { font-size: 11.5px; } }
-/* EACH RATE WEARS ITS ROW'S BADGE FROM THE PAY PAGE (v25.82; Satin's since v29.35): paycalc-satin.css
+/* EACH RATE WEARS ITS ROW'S BADGE FROM THE PAY PAGE, so a reader can match a row here to one there by sight: paycalc-satin.css
    `.rate-badge` and its `.badge-*` colours — the kind's colour as a 10% tint, a 1px inset ring of it at
-   40%, and its darker words, on a 7px corner. A worked Sunday and Boxing Day wear Rest Day Working's raspberry there,
-   as the Pay page has drawn them since its move to Satin only (2.8); the guide said blue and gold until v29.35. It was
-   one red word for every rate before v25.82, so a reader could not match a row here to the row on the page by sight.
+   40%, and its darker words, on a 7px corner. A worked Sunday and Boxing Day wear Rest Day Working's raspberry there.
    The guides load none of the app's tokens, so each badge's three colours are restated as the values the Pay page
    resolves to, and e2e/guides.spec.js compares them with the real badges. The ring is a shadow, so it takes no room
    and prints (print-color-adjust); with no modifier the badge falls back to the page's own card colours. */
@@ -82,27 +80,24 @@
 @media print {
     /* The bullet is a background, and paper drops backgrounds unless told otherwise — the same list
        guide-doc.css keeps for its own fills (`.steps li::before` among them). 6px centres it on the
-       10px print line, as 8px does on the 12px screen line. */
+       10px print line, as 8px does on the 14px screen line. */
     .guide-disc-list li::before { top: 6px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
-/* ── ON SCREEN, THE GUIDES' THREE TEXT SIZES (v26.24) ─────────────────────────────────────────────
-   guide-shell.css → "THE GUIDES' THREE TEXT SIZES"; the shared prose is in guide-doc.css. A pay type
-   was named at 11.5px, described at 10.5px and given its payslip line at 10px. Now: the name at the
+/* ── ON SCREEN, THE GUIDES' THREE TEXT SIZES ──────────────────────────────────────────────────────
+   guide-shell.css → "THE GUIDES' THREE TEXT SIZES"; the shared prose is in guide-doc.css. The name at the
    body size, the description at the label size, the payslip line at the small size — and the rate's
    badge (`.pay-rate`) keeps the Pay page's own size. The grouped list under "Entering your hours" is
    reading text. Screen only — the print block keeps its sizes.
-   And ONE COLUMN of pay types on screen: two to a row left each card about 120px of text, on a phone
-   and in the desktop's half-page column alike, so at these sizes a description ran to nine lines and
-   a payslip line broke mid-name. The FIP guide's "What you get" pair went to one column on a phone for
-   the same reason. Paper keeps two, which its A4 width has room for. */
+   And ONE COLUMN of pay types on screen: two to a row leaves each card about 120px of text, on a phone
+   and in the desktop's half-page column alike. Paper keeps two, which its A4 width has room for. */
 @media screen {
     .pay-slip, .pay-slip code { font-size: var(--type-small); }
-    /* Under Android's largest text (2×) the result table's longest words ran it 7px past a 320px phone (16 Dec 2026).
-       A word there may break, but only where a line cannot hold it. */
+    /* Under Android's largest text (2×) the result table's longest words run it past a 320px phone, so a word there may
+       break, but only where a line cannot hold it. */
     .cols td { overflow-wrap: anywhere; }
     /* …but `anywhere` also lets the table shrink the name column to a letter or two, so at ordinary sizes it broke
-       "Pension contribution" and "National Insurance" mid-word (guide check, 19 Dec 2026). A third of the table
+       "Pension contribution" mid-word. A third of the table
        keeps each name's words whole; at 2× the rule above still breaks one that cannot fit. */
     .cols td:first-child { width: 34%; }
 }
