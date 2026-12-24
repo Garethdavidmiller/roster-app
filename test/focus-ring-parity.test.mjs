@@ -202,8 +202,8 @@ test('the scan finds the focus rules, every exemption is in use, and each remova
 // when the drawing audit found Satin had moved it onto the page's light sheet, where gold measured 1.51:1 —
 // both rightly wear the navy ring now, e2e/paycalc-layout.spec.js → "a Tab stop wears the ring drawn for the
 // surface it is on".) Each must name a ring drawn for
-// a dark surface. A static floor beside the e2e (pages.spec.js → "keyboard focus is visible on the navy
-// surfaces"), which reads the computed ring: this one names the rule, that one proves the cascade lets
+// a dark surface. A static floor beside the e2e (satin-pages.spec.js → "every focus ring stands out from its
+// surface"), which reads the computed ring: this one names the rule, that one proves the cascade lets
 // it win.
 test('the controls on a navy surface name a ring drawn for one', () => {
     /** @type {Record<string, string[]>} each stylesheet → the focus selectors on navy that it owns */
