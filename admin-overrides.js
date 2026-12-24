@@ -82,10 +82,8 @@ export { isWorkingDate } from './al-entitlement.js';
  * @param {() => void} opts.onAfterSave called after any write; redraws the AL and absence views
  * @param {() => void} opts.markChanged marks the week grid as having unsaved changes
  * @param {(e: MouseEvent) => void} opts.onEditRow admin-app.js's handleEdit
- * @param {(msg: string, sub: string, pendingSave: null, pendingDelete: string[], resume: () => void,
- *          recheck: () => ({ headline: string, detail: string }|null)) => void} [opts.showALConfirm]
- *   the over-allowance bar, which a Saved Changes delete raises when it lowers an allowance; its last argument is the
- *   question asked again on new figures
+ * @param {(q: { msg: string, sub: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void}
+ *   [opts.showALConfirm] the over-allowance bar, which a Saved Changes delete raises when it lowers an allowance
  */
 export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = false, showSuccess, showError,
                                  onAfterSave, markChanged, onEditRow, showALConfirm }) {

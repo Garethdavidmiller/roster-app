@@ -1116,7 +1116,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-al-spare-note.js` — `spareShiftNote` · `spareDaysOf` · `spareWeekDaysOf`
 - `admin-al-week-save.js` — `planAlLeave` · `planAlWeekSave` · `planAlDelete`
 - `admin-al-year.js` — `alFigureYear`
-- `admin-al.js` — `triggerConfirmedALSave` · `initALSection`
+- `admin-al.js` — `initALSection`
 - `admin-app.js` — `init`
 - `admin-booked-periods.js` — `periodDelete` · `splitAtYearEnd` · `bookedYears` · `pickBookedYear` · `createBookedPeriods`
 - `admin-boot.js` — none

@@ -8,7 +8,7 @@ import { escapeHtml } from './html-utils.js';
 import { parseISODate } from './date-format.js';
 import { christmasDayName } from './override-utils.js';
 import { fmtPeriodDate } from './admin-period-dates.js';
-import { getAllOverrides, buildMemberDateMap } from './admin-overrides.js';
+import { getAllOverrides } from './admin-overrides.js';
 import { createRangeBookingSection } from './admin-range-booking.js';
 import { projectAlBooking, bookingOverage, lieuGoesWords, yearShiftWords, alsoNote, rangeSkippedDays, bookingTally } from './admin-al-projection.js';
 import { spareShiftNote, spareDaysOf, spareWeekDaysOf } from './admin-al-spare-note.js';
@@ -60,20 +60,6 @@ function recordedCore(n, m, held, free, capFreed, lieu = []) {
     return `${fresh ? `Recorded ${fresh} new day${fresh > 1 ? 's' : ''} of Annual Leave` : 'No new days of Annual Leave'} for ${m} (${[`${held} already booked`, noCost].filter(Boolean).join(', ')})`;
 }
 
-// Set by the confirm bar's "Save anyway" for one press.
-let _alBookingConfirmed = false;
-/** @type {any} */
-let _alSaveBtnRef       = null;
-
-/**
- * The confirm bar's "Save anyway" — an answer for THIS press only. A Save disabled since the bar went up ignores
- * `.click()`, and a flag left set would take the NEXT Save past the allowance check unasked, hence the `finally`.
- */
-export function triggerConfirmedALSave() {
-    _alBookingConfirmed = true;
-    try { _alSaveBtnRef?.click(); } finally { _alBookingConfirmed = false; }
-}
-
 /**
  * Sets up all Annual Leave booking interactivity.
  *
@@ -88,7 +74,7 @@ export function triggerConfirmedALSave() {
  * @param {() => void} deps.refreshLeaveViews redraws every view of the member's leave and absence
  * @param {() => (string|null)} deps.getCurrentUser a getter, not a value, so `changedBy` is right after an in-place
  *   sign-in
- * @param {Function} deps.showALConfirm
+ * @param {(q: any) => void} deps.showALConfirm the over-allowance bar (admin-range-booking.js, `cfg.showALConfirm`)
  * @param {Function} deps.hideALConfirm
  * @param {Function} deps.showInChangeAShift points Change a Shift at a member and date
  * @param {Function} deps.showSuccess the bottom toast
@@ -102,49 +88,12 @@ export function initALSection({
     updateALBanner, updateALBookedBox, refreshLeaveViews, setALPickerYear,
     getCurrentUser, showALConfirm, hideALConfirm, showInChangeAShift, showSuccess, allowance,
 }) {
-    // Taken at the top of each click, so an early return cannot leave the flag set for the next save.
-    let confirmedOverLimit = false;
-    // Did THIS press wait for the clerks' figures (`beforeCheck`)?
-    let waitedForFigures = false;
-    /** The answer the bar last put to the manager — what "Save anyway" agreed to. @type {ReturnType<typeof bookingOverage>} */
-    let asked = null;
-
     /**
-     * The over-allowance check, on the projection the preview renders and the save writes, so it cannot count a day
-     * the save skips (the rest days, owner decision) or miss one it writes.
-     *
-     * · It never passes on an allowance the page has not got: figures unread or failed, a booking that spends a day
-     *   warns that the sheet could not be checked, and the bar is asked again when they arrive.
-     * · "Save anyway" agrees to the answer it was SHOWN. A press can wait for figures still being read, and a LOWER
-     *   one landing in that wait would be saved past unasked. So a press that waited asks once more, only for a REAL
-     *   overage that is not the one agreed to.
-     * @param {{ member: string, dates: string[], memberObj: any }} ctx
+     * The over-allowance answer for a booking, on the figures held now and the projection the preview renders and the
+     * save writes, so it cannot count a day the save skips (the rest days, owner decision) or miss one it writes.
+     * @param {{ member: string, memberObj: any, projection: any }} ctx
      */
-    function checkEntitlement(ctx) {
-        if (confirmedOverLimit) {
-            if (!waitedForFigures) return false;
-            const now = overageFor(ctx);
-            const agreed = asked && !asked.unchecked && asked.headline === now?.headline && asked.detail === now?.detail;
-            return !!now && !now.unchecked && !agreed && ask(ctx, now);
-        }
-        const overage = overageFor(ctx);
-        return !!overage && ask(ctx, overage);
-    }
-
-    /** Put `overage` to the manager on the bar. @param {{ member: string, dates: string[], memberObj: any }} ctx
-     *  @param {NonNullable<ReturnType<typeof bookingOverage>>} overage @returns {true} */
-    function ask(ctx, overage) {
-        asked = overage;
-        // null: a range card, not the week grid. The last argument is the re-check on new figures; what it then shows
-        // is what "Save anyway" agrees to.
-        showALConfirm(overage.headline, overage.detail, null, [], null, undefined, () => (asked = overageFor(ctx)));
-        return true;
-    }
-
-    /** The over-allowance answer for a booking, on the figures held now. @param {{ member: string, dates: string[],
-     *  memberObj: any }} ctx */
-    function overageFor({ member, dates, memberObj }) {
-        const projection = projectAlBooking({ member: memberObj, dates, ovByDate: buildMemberDateMap(member), skipRestDays: true });
+    function overageFor({ member, memberObj, projection }) {
         return bookingOverage({
             member: memberObj, memberName: member, overrides: getAllOverrides(), projection,
             // Only 'loaded' is trusted: 'stale' warns too, naming the last known figure.
@@ -252,16 +201,8 @@ export function initALSection({
         // EVERY view, the Absence card's preview included: a list typed here would leave one drawn over the days
         // booked.
         afterSave: () => refreshLeaveViews(),
-        onClick: () => { confirmedOverLimit = _alBookingConfirmed; _alBookingConfirmed = false; waitedForFigures = false; },
-        // Wait, bounded, for the clerks' allowances; a "Save anyway" that waited is asked again (`checkEntitlement`).
-        beforeCheck: () => {
-            if (allowance?.state() !== 'checking') return null;
-            waitedForFigures = true;
-            return allowance.whenReady();
-        },
-        preSave: checkEntitlement,
+        allowance, overageFor, showALConfirm,
     });
-    _alSaveBtnRef = section.saveBtn;
 
     // Re-run when the member changes at the top bar, or the preview keeps naming the previous person.
     return { updateAlPreview: section.updatePreview };

@@ -333,8 +333,7 @@ function setup(roles = {}) {
         // RECORDED, not discarded: what a delete hands the week grid is the claim block 16 checks.
         onOwnWrite: (/** @type {any[]} */ rows) => { _ownWrites.push(rows); _order.push('week'); return _clears(rows); },
         formatDate: roles.formatDate ?? ((/** @type {string} */ s) => s),
-        showALConfirm: (/** @type {string} */ msg, /** @type {string} */ sub, /** @type {any} */ pendingSave,
-            /** @type {string[]} */ pendingDelete, /** @type {() => void} */ resume, /** @type {any} */ recheck) => { _bars.push({ msg, sub, pendingSave, pendingDelete, resume, recheck }); },
+        showALConfirm: (/** @type {any} */ q) => { _bars.push(q); },
     });
     // `_tableShowAllOverrides` is module state and survives a test. Put it back through the
     // module's own reset, or one test's toggle decides the next test's answer.
@@ -1186,7 +1185,7 @@ describe('17. a delete that would leave somebody over their allowance raises the
         assert.deepEqual(_planned.map(p => p.rows), [[worked]], 'the planner was asked about the row as shown');
         assert.equal(_planned[0].overrides, _rows, 'against every record the page holds');
         assert.ok(_planned[0].members.some((/** @type {any} */ m) => m.name) && typeof _planned[0].isRead === 'function');
-        assert.deepEqual(_bars.map(b => [b.msg, b.sub, b.pendingSave]), [[OVER.headline, OVER.detail, null]]);
+        assert.deepEqual(_bars.map(b => [b.msg, b.sub]), [[OVER.headline, OVER.detail]]);
         await _bars[0].resume();   // "Save anyway"
         assert.deepEqual(_deleted, ['bx'], 'the answer deletes it, without asking again');
         assert.equal(_bars.length, 1);

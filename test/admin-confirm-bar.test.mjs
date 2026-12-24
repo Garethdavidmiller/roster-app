@@ -59,23 +59,25 @@ function setUp({ busy = false, saveBatch } = {}) {
                   receipt: fakeEl('receipt'), listFeedback: fakeEl('listFeedback') };
     /** @type {any[][]} */ const saved = [];
     /** @type {string[]} */ const said = [];
-    let defaultResumes = 0, cancels = 0, held = 0;
+    let resumes = 0, cancels = 0, held = 0;
     const doc = fakeDoc();
     const above = { escape: false };
     const bar = createConfirmBar({
         bar: els.bar, msgEl: els.msg, subEl: els.sub, saveAnywayBtn: els.anyway, cancelBtn: els.cancel,
         activeElement: () => page.active, body: els.body,
         // As admin-app.js maps it: by the card that asked.
-        fallbackOpener: ({ owner }) => ({ week: els.weekSave, al: els.alSave, sick: els.sickSave, saved: els.listFeedback })[owner],
+        fallbackOpener: (owner) => ({ week: els.weekSave, al: els.alSave, sick: els.sickSave, saved: els.listFeedback })[owner],
         beforeShow: () => { held++; },
         isSaveInFlight: () => busy, onBusy: (m) => { said.push(m); },
         saveBatch: async (...a) => { saved.push(a); await saveBatch?.(...a); },
-        resumeDefault: () => { defaultResumes++; },
         afterCancel: () => { cancels++; },
         keyTarget: /** @type {any} */ (doc), escapeTakenElsewhere: () => above.escape,
         receipt: () => els.receipt,
     });
-    return { bar, els, saved, said, doc, above, get defaultResumes() { return defaultResumes; }, get cancels() { return cancels; },
+    /** A leave card's question, as most tests need one: who asks and what "Save anyway" runs is not their point. */
+    const ask = (/** @type {{ owner?: 'al'|'sick'|'saved', recheck?: any }} */ o = {}) =>
+        bar.show({ msg: 'Over', sub: 'by 1', owner: 'al', resume: () => { resumes++; }, ...o });
+    return { bar, ask, els, saved, said, doc, above, get resumes() { return resumes; }, get cancels() { return cancels; },
              get held() { return held; } };
 }
 const visible = (/** @type {any} */ els) => els.bar.classList.contains('visible');
@@ -83,7 +85,7 @@ const visible = (/** @type {any} */ els) => els.bar.classList.contains('visible'
 describe('a card may hide only its own question', () => {
     it('the AL card\'s question survives the week grid taking its own down, and goes when the AL card does', () => {
         const t = setUp();
-        t.bar.show({ msg: 'Over', sub: 'by 1', owner: 'al' });
+        t.ask();
         assert.equal(t.bar.owner(), 'al');
         for (const other of /** @type {const} */ (['week', 'sick', 'saved'])) {
             t.bar.hide(other);
@@ -131,24 +133,20 @@ describe('Save anyway', () => {
         assert.deepEqual(t.saved, [[[2], [], [], []]]);
     });
 
-    it('runs the asking range card\'s own resume, or the AL card\'s when it handed none', async () => {
+    it('runs the asking card\'s own resume, and writes no batch', async () => {
         const t = setUp();
-        let resumed = 0;
-        t.bar.show({ msg: 'Over', sub: '', resume: () => { resumed++; }, owner: 'sick' });
+        t.ask({ owner: 'sick' });
         await t.els.anyway.press();
-        assert.equal(resumed, 1);
-        assert.equal(t.defaultResumes, 0);
-        t.bar.show({ msg: 'Over', sub: '' });
-        await t.els.anyway.press();
-        assert.equal(t.defaultResumes, 1);
+        assert.equal(t.resumes, 1);
+        assert.deepEqual(t.saved, []);
     });
 
     it('a second press, or a press after the bar went, does nothing', async () => {
         const t = setUp();
-        t.bar.show({ msg: 'Over', sub: '' });
+        t.ask();
         await t.els.anyway.press();
         await t.els.anyway.press();
-        assert.equal(t.defaultResumes, 1, 'the press disarmed it');
+        assert.equal(t.resumes, 1, 'the press disarmed it');
     });
 
     it('waits for a save still sending: one write at a time, and the question stays', async () => {
@@ -165,7 +163,7 @@ describe('Cancel', () => {
     it('ends the question and returns focus to the control that asked', async () => {
         const t = setUp();
         page.active = t.els.alSave;
-        t.bar.show({ msg: 'Over', sub: '' });
+        t.ask();
         assert.equal(page.active, t.els.anyway, 'Save anyway takes focus when asked');
         await t.els.cancel.press();
         assert.ok(!visible(t.els));
@@ -200,7 +198,7 @@ describe('showing a question holds the success line first', () => {
     it('beforeShow runs once per question asked', () => {
         const t = setUp();
         t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } });
-        t.bar.show({ msg: 'Over', sub: '', owner: 'al' });
+        t.ask();
         assert.equal(t.held, 2);
     });
 });
@@ -243,11 +241,11 @@ describe('a question asked on figures the page had not got is asked again when t
     it('a bar that is down, or asked with no re-check, is left alone', () => {
         const t = setUp();
         let runs = 0;
-        t.bar.show({ msg: 'Over', sub: 'by 1', owner: 'al', recheck: () => { runs++; return null; } });
+        t.ask({ recheck: () => { runs++; return null; } });
         t.bar.hide();
         t.bar.recheck();
         assert.equal(runs, 0, 'a question taken down is not asked again');
-        t.bar.show({ msg: 'Over', sub: 'by 1', owner: 'sick' });
+        t.ask({ owner: 'sick' });
         t.bar.recheck();
         assert.equal(t.els.msg.textContent, 'Over', 'a card with no re-check keeps its words');
     });
@@ -275,7 +273,7 @@ describe('Escape is Cancel while the bar is the topmost question', () => {
     it('ends the question as Cancel does, focus back on the Save that asked', () => {
         const t = setUp();
         page.active = t.els.alSave;
-        t.bar.show({ msg: 'Over', sub: '' });
+        t.ask();
         t.doc.press('Escape');
         assert.ok(!visible(t.els), 'Escape left the question up');
         assert.equal(t.bar.owner(), null);
@@ -302,7 +300,7 @@ describe('Escape is Cancel while the bar is the topmost question', () => {
 
     it('an Escape something else has already answered (defaultPrevented) is not a second Cancel', () => {
         const t = setUp();
-        t.bar.show({ msg: 'Over', sub: '' });
+        t.ask();
         t.doc.press('Escape', true);
         assert.ok(visible(t.els), 'one Escape answered two questions');
         assert.equal(t.cancels, 0);
@@ -312,7 +310,7 @@ describe('Escape is Cancel while the bar is the topmost question', () => {
         const t = setUp();
         t.doc.press('Escape');
         assert.equal(t.cancels, 0, 'a bar that is down has no question to cancel');
-        t.bar.show({ msg: 'Over', sub: '' });
+        t.ask();
         t.doc.press('Enter');
         assert.ok(visible(t.els));
         assert.equal(t.cancels, 0);
