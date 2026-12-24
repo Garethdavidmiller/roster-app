@@ -200,8 +200,9 @@ test.describe('Operations drawing — larger text stays on the card', () => {
         await page.locator('#alSheetCheckBtn').click();
         const head = page.locator('#alSheetResult .al-sheet-person-head').first();
         await expect(head).toBeVisible();
-        const drawn = await head.evaluate(el => getComputedStyle(el, '::before').content);
-        expect(drawn, 'premise: the fold draws its arrow').toContain('▾');
+        const drawn = await head.evaluate(el => { const c = getComputedStyle(el, '::before'); return { content: c.content, wide: parseFloat(c.width), line: parseFloat(c.borderBottomWidth) }; });
+        expect(drawn.content, 'the arrow is a shape, with no character to read').toBe('""');
+        expect(Math.min(drawn.wide, drawn.line), 'premise: the fold draws its arrow').toBeGreaterThan(0);
         const snapshot = await page.locator('#alSheetResult').ariaSnapshot();
         expect(snapshot, 'a fold is read by its words, with no "▾" before a name').not.toContain('▾');
     });

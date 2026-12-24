@@ -1443,7 +1443,7 @@ test('operations annual leave sheet: an Undo keeps, and names, an allowance some
     await page.locator('.al-sheet-undo').click();
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
     await expect(feedback).toContainText(`${fx.B.name}’s ${fx.year} allowance was kept, because it has changed since.`);
-    await expect(feedback).toHaveClass(/huddle-feedback--err/);
+    await expect(feedback, 'part done, not a failure').toHaveClass(/huddle-feedback--warn/);
     expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || [])).not.toContain(`alAllowances/${fx.year}_${fx.B.name}`);
 });
 

@@ -1163,7 +1163,7 @@ test('Rangers guide: every ticket\'s card is whole on one sheet, the first of th
     const cards = await page.locator('.rr-card').evaluateAll(cs => cs.map(c => [c.querySelector('.rr-name')?.textContent?.trim() ?? 'no name',
         (c.lastElementChild?.textContent ?? '').trim().split(/\s+/).slice(-5).join(' ')]));
     expect(cards.length).toBeGreaterThan(6);
-    const flat = (/** @type {string} */ s) => s.replace(/\s+/g, '');
+    const flat = (/** @type {string} */ s) => s.replace(/\s+/g, '').replace(/[ʼ’]/g, '\'');   // the PDF's reader hands ’ back as ʼ
     for (const [name, end] of cards) expect(sheets.some(s => flat(s).includes(flat(name)) && flat(s).includes(flat(end))), `${name}, whole`).toBe(true);
 });
 
