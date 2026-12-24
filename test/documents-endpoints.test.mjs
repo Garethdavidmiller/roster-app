@@ -1134,8 +1134,11 @@ describe('the pay reminder reaches CEA and CES phones only — never a Dispatche
 
     test('when no member can be resolved, nothing is sent — never a fall-back to everyone', async () => {
         const w = buildDeviceWorld({ lookup: () => { throw Object.assign(new Error('auth unavailable'), { code: 'auth/internal-error' }); } });
-        await w.eps.sendPayReminderNotification.run({});
+        // It FAILS, so Cloud Scheduler tries again: a run that reached nobody and returned lost the reminder for four weeks.
+        await assert.rejects(w.eps.sendPayReminderNotification.run({}), /reached no device/);
         assert.deepEqual(w.sent, [], 'an Auth outage turned the targeted reminder into a broadcast');
+        const retry = w.eps.sendPayReminderNotification.__endpoint.scheduleTrigger.retryConfig;
+        assert.ok(retry.retryCount >= 1 && retry.minBackoffSeconds >= 60, `no second try is asked for: ${JSON.stringify(retry)}`);
     });
 
     test('one member whose lookup fails is skipped, and everyone else is still reached', async () => {
