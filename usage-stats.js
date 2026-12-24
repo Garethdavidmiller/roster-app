@@ -10,7 +10,7 @@
 /** Rolling window (days) for the "active accounts" metric. */
 export const ROLLING_WINDOW_DAYS = 30;
 /** Daily counter buckets older than this are pruned (a few days of slack over the window). */
-export const DAILY_RETENTION_DAYS = 35;
+const DAILY_RETENTION_DAYS = 35;
 
 /** No real month holds more than this under one counter key at one depot. */
 const COUNT_MAX = 1_000_000;
