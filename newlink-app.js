@@ -213,19 +213,22 @@ function wireFilm() {
     const stops = /** @type {HTMLButtonElement[]} */ ([...box.querySelectorAll('.nl-stop')]);
     /** Where a film still arriving is to start. */
     let from = 0;
+    /** Safari leaves a track added after the page has loaded switched off, `default` or not (CI's WebKit, 24 Dec 2026). */
+    const captionsOn = () => { if (video.textTracks[0]) video.textTracks[0].mode = 'showing'; };
     const watch = (/** @type {number} */ at) => {
         failed.hidden = true;
         if (video.hasAttribute('src')) { from = at; if (video.readyState) video.currentTime = at; video.play().catch(() => {}); return; }
         from = at;
         /** @type {HTMLTrackElement} */ (video.querySelector('track')).src = `./newlink-pack/${FILM.captions}`;
         video.src = `./newlink-pack/${FILM.file}`;
+        captionsOn();
         showing(true);
         video.focus();   // the button it was on has gone
         video.play().catch(() => {});   // a refusal leaves the browser's own play control; a film that cannot load is `error`, below
     };
     play.addEventListener('click', () => watch(0));
     for (const s of stops) s.addEventListener('click', () => watch(Number(s.dataset.at)));
-    video.addEventListener('loadedmetadata', () => { if (from) video.currentTime = from; });
+    video.addEventListener('loadedmetadata', () => { captionsOn(); if (from) video.currentTime = from; });
     // The line fills as the film goes: every stop reached, and the one being watched named to a screen reader.
     const fill = () => {
         const now = video.hasAttribute('src') ? stops.filter(s => Number(s.dataset.at) <= video.currentTime + 0.05).length - 1 : -1;

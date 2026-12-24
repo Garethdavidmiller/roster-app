@@ -495,7 +495,7 @@ test.describe('new link', () => {
         await expect.poll(() => video.evaluate((/** @type {HTMLVideoElement} */ v) => !v.paused && v.currentTime > 90 && v.currentTime < 100)).toBe(true);
         await expect(page.locator('.nl-stop.is-reached')).toHaveCount(4);
         await expect(page.locator('.nl-stop[aria-current="true"]')).toContainText('Gets harder');
-        expect(await video.evaluate((/** @type {HTMLVideoElement} */ v) => [v.textTracks[0].mode, (v.textTracks[0].cues?.length ?? 0) > 20])).toEqual(['showing', true]);
+        await expect.poll(() => video.evaluate((/** @type {HTMLVideoElement} */ v) => [v.textTracks[0].mode, (v.textTracks[0].cues?.length ?? 0) > 20])).toEqual(['showing', true]);
         await page.locator('#nlPackList a[data-file]').first().click();
         await expect.poll(() => video.evaluate((/** @type {HTMLVideoElement} */ v) => v.paused)).toBe(true);
     });
