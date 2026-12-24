@@ -151,6 +151,11 @@ function dayId() { return new Date(Date.UTC(2030, 0, 1) + (++_daySeq) * 86_400_0
  * @returns {[any, Record<string, unknown>]}
  */
 function dayDoc(db, coll, make, extra = {}) { const day = dayId(); return [doc(db, coll, day), { ...make(day), ...extra }]; }
+/** `assertFails`, naming the case that got through — it takes no message of its own.
+ *  @param {Promise<any>} pr @param {string} what */
+async function mustRefuse(pr, what) {
+    try { await assertFails(pr); } catch (e) { throw new Error(`${what}: ${e instanceof Error ? e.message : e}`, { cause: e }); }
+}
 /** An id that no run has written — for a document that must NOT exist. `uid()` restarts at doc_1 in
  *  every process, so against an emulator that outlived an earlier run its id may already be taken,
  *  and an "already gone" case would quietly test a document that is there. */
@@ -302,6 +307,18 @@ describe('overrides', () => {
         );
     });
 
+    // EVERY PAIR, not a sample: each type takes its own value and no other type's. A sick day is the one that matters
+    // most — its value is the fixed word, so no reason for an absence can ever be stored in its place.
+    test('each type takes its own value alone — every other type\'s value, and a reason, is refused', async () => {
+        const OWN = { spare_shift: ['SPARE'], shift: ['14:30-22:30'], rdw: ['14:30-22:30'], annual_leave: ['AL'], correction: ['RD'], sick: ['SICK'], other: ['TRG'] };
+        const values = [...new Set(Object.values(OWN).flat()), 'flu'];
+        for (const [type, own] of Object.entries(OWN)) {
+            for (const value of values.filter(v => !own.includes(v))) {
+                await mustRefuse(setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), { ...VALID_OVERRIDE(), type, value }), `${type} = ${value}`);
+            }
+        }
+    });
+
     test('auth cannot create with malformed time value for shift type', async () => {
         await assertFails(
             setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), { ...VALID_OVERRIDE(), type: 'shift', value: 'garbage' })
@@ -402,12 +419,15 @@ describe('overrides', () => {
         await assertFails(
             setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), { ...VALID_OVERRIDE(), note: 'x'.repeat(500) })
         );
+        // A list has a size as well, so only the type check refuses it.
+        await assertFails(setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), { ...VALID_OVERRIDE(), note: ['x'] }));
     });
 
-    test('auth cannot create with empty memberName', async () => {
-        await assertFails(
-            setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), { ...VALID_OVERRIDE(), memberName: '' })
-        );
+    // As the ADMIN: a member writing '' is refused for not being that member, whatever the name check says.
+    test('nobody can create with an empty memberName, the admin included', async () => {
+        await assertFails(setDoc(doc(adminDb(), 'overrides', uid()), { ...VALID_OVERRIDE(), memberName: '' }));
+        await assertFails(setDoc(doc(adminDb(), 'overrides', uid()), { ...VALID_OVERRIDE(), memberName: ['G. Miller'] }));   // a list has a size too
+        await assertFails(setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), { ...VALID_OVERRIDE(), memberName: '' }));
     });
 
     test('auth cannot create with empty value string', async () => {
@@ -474,13 +494,13 @@ describe('overrides — replacedType (v21.55)', () => {
     });
 });
 
-// ────────────────────────────────────────────────────────────────────────�
+// ─────────────────────────────────────────────────────────────────────────────
 // overrides — leaveYear (v25.18). A January leave day may come out of the PREVIOUS year's allowance
 // (owner, 3 Nov 2026). The rules hold the shape: annual leave, dated in January, naming the year
 // before as a whole number. Who may set it is the isolation the rest of the document already has —
 // a member on their own leave, a manager or the admin on anyone's — and these pin that it did not
 // widen or narrow. The cap ("no more than last year has left") is a count, which rules cannot take.
-// ────────────────────────────────────────────────────────────────────────�
+// ─────────────────────────────────────────────────────────────────────────────
 describe('overrides — leaveYear (v25.18)', () => {
     const JAN = (over = {}) => ({ ...VALID_OVERRIDE(), date: '2027-01-04', leaveYear: 2026, ...over });
 
@@ -912,6 +932,7 @@ describe('huddles / circulars / newsletters — who reads, who writes, and the r
         await assertSucceeds(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: 'x'.repeat(250_000) })));
         await assertFails(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: 'x'.repeat(250_001) })), 'over the cap');
         await assertFails(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: 12345 })), 'a non-string');
+        await assertFails(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: ['<p>'] })), 'a list, which has a size too');
         for (const coll of ['circulars', 'newsletters']) {
             await assertFails(setDoc(...dayDoc(adminDb(), coll, VALID_CIRCULAR, { htmlContent: '<p>' })), coll);
         }
@@ -1101,6 +1122,16 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
     test('a designer CANNOT write an over-long deletedBy (>100)', async () => {
         await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()),
             { ...DESIGN(), deletedAt: serverTimestamp(), deletedBy: 'x'.repeat(101) }));
+    });
+    // As the ADMIN, whose name a stamp does not check: a designer's wrong `deletedBy` or `updatedBy` is refused for not
+    // being their own, so with a designer the checks on the VALUE could go unseen.
+    test('the values themselves are checked, whoever writes: an empty name, a window that is no map, a stamp that is no short string', async () => {
+        const BIN = { deletedAt: serverTimestamp(), deletedBy: 'G. Miller' };
+        await assertSucceeds(setDoc(doc(adminDb(), 'linkDesigns', uid()), { ...DESIGN(), ...BIN, name: 'x'.repeat(100), window: { sun: {} } }));   // the control
+        for (const bad of [{ name: '' }, { window: '05:00' }, { updatedBy: ['x'] }, { updatedBy: 'x'.repeat(101) },
+            { ...BIN, deletedBy: ['x'] }, { ...BIN, deletedBy: 'x'.repeat(101) }]) {
+            await mustRefuse(setDoc(doc(adminDb(), 'linkDesigns', uid()), { ...DESIGN(), ...bad }), JSON.stringify(bad).slice(0, 80));
+        }
     });
     test('the widened hasOnly still rejects an unknown field', async () => {
         // The soft-delete pair widened the allowlist; this pins that it widened by exactly two.
@@ -1694,12 +1725,24 @@ describe('clientErrors', () => {
         );
     });
 
-    test('auth cannot create with timestamp as string', async () => {
-        await assertFails(
-            addDoc(collection(memberDb(), 'clientErrors'), {
-                ...VALID_ERROR(), timestamp: '2026-06-25',
-            })
-        );
+    // BACKDATED, not only malformed: a real Timestamp of the writer's choosing is what the pin to the server's clock is
+    // for (junk filed under last month never shows as new), and a rule asking only `is timestamp` passed on the string.
+    test('auth cannot create with a timestamp that is not the server\'s — a string, a past one or a future one', async () => {
+        for (const timestamp of ['2026-06-25', Timestamp.fromMillis(Date.UTC(2026, 0, 1)), Timestamp.fromMillis(Date.UTC(2099, 0, 1))]) {
+            await mustRefuse(addDoc(collection(memberDb(), 'clientErrors'), { ...VALID_ERROR(), timestamp }), String(timestamp));
+        }
+    });
+
+    test('auth cannot create with a name, page or version over its cap, or any words that are not a string', async () => {
+        const at = { memberName: 'n'.repeat(100), page: 'p'.repeat(100), appVersion: '9'.repeat(20) };
+        await assertSucceeds(addDoc(collection(memberDb(), 'clientErrors'), { ...VALID_ERROR(), ...at }));
+        for (const [field, value] of Object.entries(at)) {
+            await mustRefuse(addDoc(collection(memberDb(), 'clientErrors'), { ...VALID_ERROR(), [field]: value + 'x' }), `${field} over its cap`);
+        }
+        // A list has a size as well, so only the type check refuses it.
+        for (const field of ['memberName', 'page', 'message', 'stack', 'appVersion', 'userAgent']) {
+            await mustRefuse(addDoc(collection(memberDb(), 'clientErrors'), { ...VALID_ERROR(), [field]: ['x'] }), `${field} as a list`);
+        }
     });
 
     test('auth (non-admin) cannot read clientErrors', async () => {
@@ -1833,12 +1876,17 @@ describe('alAllowances (a year\'s leave allowance from the clerks\' sheet)', () 
         await refused(at({}, '2026_E. Somebody'), 'an id naming another member');
         for (const [over, what] of /** @type {const} */ ([
             [{ allowance: -1 }, 'a negative allowance'], [{ allowance: 61 }, 'an allowance past 60'], [{ allowance: 24.5 }, 'a fraction'],
-            [{ allowance: '24' }, 'a string allowance'], [{ year: 2024 }, 'a year before 2025'], [{ source: 'manual' }, 'another source'],
+            [{ allowance: '24' }, 'a string allowance'], [{ year: 2024 }, 'a year before 2025'], [{ year: 2036 }, 'a year after 2035'],
+            [{ source: 'manual' }, 'another source'], [{ fileDigest: ['x'] }, 'a digest that is a list'],
             [{ setBy: 'E. Colleague' }, 'somebody else named as the setter'], [{ setAt: new Date() }, 'a client clock'],
             [{ fileDigest: 'x'.repeat(101) }, 'a digest past 100'], [{ extra: 1 }, 'a field not in the shape'],
         ])) {
             const id = over.year ? `${over.year}_${NAME}` : `2026_${NAME}`;
             await refused(at(over, id), what);
+        }
+        // The bounds themselves are taken, or a refusal above could be of every write.
+        for (const over of [{ allowance: 0 }, { allowance: 60 }, { year: 2025 }, { year: 2035 }]) {
+            await assertSucceeds(at(over, `${over.year ?? 2026}_${NAME}`));
         }
         // An admin token that is no member identity cannot name itself, so it cannot write either.
         await refused(setDoc(doc(adminDb(), 'alAllowances', `2026_${NAME}`), FIG()), 'an admin with no bound name');
@@ -1913,7 +1961,11 @@ describe('leaveMoves (leave put right when a line changes)', () => {
             'no days at all': { added: [], removed: [], removedReplaced: [], removedYears: [] },
             'a string for a list': { added: 'x' }, 'too many added': { added: many(201) }, 'too many returned': { removed: many(201) },
             'more replaced than returned': { removedReplaced: many(3) }, 'more years than returned': { removedYears: many(3) },
-            'an empty version': { appVersion: '' }, 'no name': { memberName: '' },
+            'an empty version': { appVersion: '' }, 'no name': { memberName: '' }, 'a version past 16': { appVersion: '9'.repeat(17) },
+            'a name past 60': { memberName: 'x'.repeat(61) },
+            // One entry, not in a list: a string has a size too, so only the type check refuses it.
+            'a string for the days returned': { removed: 'xyz' }, 'a string for what they replaced': { removedReplaced: 'x' },
+            'a string for their years': { removedYears: 'x' },
         })) await refused(setDoc(fresh(db), { ...LOG(), ...more }), what);
         // Only added, or only returned, is a whole confirmation too; and the caps themselves are allowed.
         await written({ removed: [], removedReplaced: [], removedYears: [] });
@@ -1934,7 +1986,9 @@ describe('leaveMoves (leave put right when a line changes)', () => {
         for (const [what, more] of Object.entries({
             'a changed day list': { added: [] }, 'more undone than added': { undone: ['a', 'b'] }, 'more put back than returned': { restored: ['a', 'b', 'c'] },
             'somebody else’s name': { undoneBy: WHO }, 'the device’s own clock': { undoneAt: Timestamp.now() },
+            'a string for the days undone': { undone: 'x' }, 'a string for the days put back': { restored: 'x' },
         })) await refused(updateDoc(ref, { ...UNDO(), ...more }), what);
+        await refused(updateDoc(doc(adminDb(), 'leaveMoves', ref.id), { ...UNDO(), undoneBy: null }), 'an undo by nobody, from an admin token with no bound name');
         await assertSucceeds(updateDoc(ref, { ...UNDO(), undone: [], restored: [] }));
     });
 });
@@ -2304,9 +2358,10 @@ describe('linkTargetSets — saved generator target sets, per-creator write (v21
     // The claim is asked for at the DELETE too, not only the name (test audit, Dec 2026: with the delete opened
     // to any member this suite passed). The case it decides is a designer taken off the list, whose sets are
     // still in their name.
-    test('a creator who is no longer a designer cannot delete their own set — the claim is asked for, not only the name', async () => {
+    test('a creator who is no longer a designer can neither overwrite nor delete their own set — the claim is asked for, not only the name', async () => {
         const id = uid();
         await seedSet(id, 'S. Siexample');
+        await assertFails(setDoc(doc(namedDb('S. Siexample'), 'linkTargetSets', id), SET('S. Siexample')));
         await assertFails(deleteDoc(doc(namedDb('S. Siexample'), 'linkTargetSets', id)));
         await assertSucceeds(deleteDoc(doc(designerAs('S. Siexample', 'siexample'), 'linkTargetSets', id)));   // the control
     });
@@ -2348,6 +2403,11 @@ describe('linkTargetSets — saved generator target sets, per-creator write (v21
         await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), spareLines: 2.5 }));
         await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), name: '' }));
         await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), updatedAt: 'now' }));
+        // One past each limit; the limits themselves are taken by the test below.
+        const row = SET().slots[0];
+        for (const over of [{ name: 'n'.repeat(61) }, { slots: Array(61).fill(row) }, { spareLines: 30 }, { spareLines: -1 }]) {
+            await mustRefuse(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), ...over }), Object.keys(over)[0]);
+        }
     });
 
     test('a full table at the rules\' own limits is accepted, on a create and an overwrite', async () => {
@@ -2569,10 +2629,15 @@ describe('pushSubscriptions', () => {
             { ...VALID_SUB(), endpoint: 'https://fcm.googleapis.com/' + 'x'.repeat(2048) }));
     });
 
-    test('a member cannot create with an oversized p256dh or auth key, or keys that are not a map', async () => {
+    test('a member cannot create with an oversized p256dh or auth key, keys that are not a map, or an address or key that is no string', async () => {
         await assertFails(setDoc(doc(memberDb(), 'pushSubscriptions', uid()), { ...VALID_SUB(), keys: { p256dh: 'p'.repeat(256), auth: 'a' } }));
         await assertFails(setDoc(doc(memberDb(), 'pushSubscriptions', uid()), { ...VALID_SUB(), keys: { p256dh: 'p', auth: 'a'.repeat(64) } }));
         await assertFails(setDoc(doc(memberDb(), 'pushSubscriptions', uid()), { ...VALID_SUB(), keys: 'p256dh:p,auth:a' }));
+        // A list has a size as well, so only the type check refuses it — and the sender could send to none of these.
+        const { endpoint, keys } = VALID_SUB();
+        for (const bad of [{ endpoint: [endpoint] }, { keys: { ...keys, p256dh: ['abc123'] } }, { keys: { ...keys, auth: ['xyz789'] } }]) {
+            await mustRefuse(setDoc(doc(memberDb(), 'pushSubscriptions', uid()), { ...VALID_SUB(), ...bad }), JSON.stringify(bad));
+        }
     });
 
     test('a member cannot create with a subscribedAt that is not a timestamp', async () => {
@@ -2996,6 +3061,16 @@ describe('analytics', () => {
         await assertSucceeds(setDoc(doc(memberDb(), 'analytics', 'activeAccounts'), { months: { '2026-06': 1 } }));
     });
 
+    // The counters carry nobody's name: the pv_ and perf_ documents were held to that, and this one was not.
+    test('auth cannot write an active-accounts doc with an extra field, or a bucket that is no map', async () => {
+        await assertSucceeds(setDoc(doc(adminDb(), 'analytics', 'activeAccounts'), {}));   // nothing stored, so no wipe is in question
+        for (const bad of [{ ...VALID_ACTIVE(), memberName: 'G. Miller' }, { months: 'lots' }, { daily: 3 }]) {
+            await mustRefuse(setDoc(doc(memberDb(), 'analytics', 'activeAccounts'), bad), JSON.stringify(bad));
+        }
+        await assertSucceeds(setDoc(doc(memberDb(), 'analytics', 'activeAccounts'), VALID_ACTIVE()));   // the control
+        await mustRefuse(setDoc(doc(memberDb(), 'analytics', perfId()), { month: monthAt(), samples: 'fast' }), 'perf samples that are no map');
+    });
+
     test('auth can write a perf-latency doc (Project 0)', async () => {
         await assertSucceeds(setDoc(doc(memberDb(), 'analytics', perfId()), VALID_PERF()));
     });
@@ -3094,6 +3169,13 @@ describe('analytics', () => {
         await assertSucceeds(setDoc(doc(adminDb(), 'analytics', 'activeAccounts'), { months: { '2026-06': 3 }, daily: { '2026-06-25': 2, '2026-05-01': 1 } }));
         // A non-admin overwrite dropping keys is a WIPE → blocked.
         await assertFails(setDoc(doc(memberDb(), 'analytics', 'activeAccounts'), { months: {}, daily: {} }));
+        // …and each half on its own: with both gone at once, either check alone refuses the write above.
+        const months = { '2026-06': 3 }, daily = { '2026-06-25': 2, '2026-05-01': 1 };
+        for (const [what, left] of /** @type {const} */ ([['no months', { daily }], ['months emptied', { months: {}, daily }],
+            ['no daily', { months }], ['one day dropped', { months, daily: { '2026-06-25': 2 } }]])) {
+            await mustRefuse(setDoc(doc(memberDb(), 'analytics', 'activeAccounts'), left), what);
+        }
+        await assertSucceeds(setDoc(doc(memberDb(), 'analytics', 'activeAccounts'), { months, daily }));   // the control
         // The admin prune removes the stale daily bucket → allowed.
         await assertSucceeds(setDoc(doc(adminDb(), 'analytics', 'activeAccounts'), { months: { '2026-06': 3 }, daily: { '2026-06-25': 2 } }));
     });
