@@ -133,14 +133,14 @@ export const CALENDAR_NOTICES = Object.freeze([
     // ── Check a rough Holiday Pay Premium estimate (owner) ──
     // The short form of the Pay page's own, for whoever is paid the 2025/26 premium; its link opens the premium
     // card there. Its words are the Pay page's exactly: which payslip, which line, and the box of the same name.
-    // @removeAfter 2027-06-22 the Calendar's premium notice (hpp_2526, posted 24 Dec 2026), 180 days on — /new-notice's retire checklist
+    // @removeAfter 2027-06-23 the Calendar's premium notice (hpp_2526, posted 25 Dec 2026), 180 days on — /new-notice's retire checklist
     {
         id: 'premiumNotice', badge: '💷', tile: 'pay',
-        doneKey: 'myb_notice_premium_2526_2_done', starts: new Date(2026, 11, 24), lastDay: '15 Jan 2027',
-        theirs: 'premium', alsoAnswers: 'myb_pc_hpp_notice_2526_4_shown',   // the Pay page's own NOTICE_HPP_KEY, held equal by the test
+        doneKey: 'myb_notice_premium_2526_3_done', starts: new Date(2026, 11, 25), lastDay: '15 Jan 2027',
+        theirs: 'premium', alsoAnswers: 'myb_pc_hpp_notice_2526_5_shown',   // the Pay page's own NOTICE_HPP_KEY, held equal by the test
         title: 'Get your premium estimate right',
         words: [
-            'Your Holiday Pay Premium for 2025/26 is paid on <strong>15&nbsp;January&nbsp;2027</strong>. If you’ve made a rough estimate, it’s a little high until last January’s premium is taken out.',
+            'Your Holiday Pay Premium for 2025/26 is paid on <strong>15&nbsp;January&nbsp;2027</strong>. If you’ve made a rough estimate, it’s too high until last January’s premium is taken out: by about £8 for every £100 of that premium.',
             '<div class="payslip-peek" role="img" aria-label="Your 16 January 2026 payslip, with its Holiday Pay Premium line marked"><p class="payslip-peek-head"><span>Your payslip</span><span>16&nbsp;January&nbsp;2026</span></p>'
             + '<p class="payslip-peek-blank"></p><p class="payslip-peek-line"><span>Holiday Pay Premium</span><span>£&thinsp;?</span></p><p class="payslip-peek-blank"></p></div>',
             'Find this line and type its amount in. The calculator takes it out for you.',
@@ -148,10 +148,10 @@ export const CALENDAR_NOTICES = Object.freeze([
         ],
         go: { label: 'Put my estimate right&nbsp;&rarr;', href: './paycalc.html#hppCard' },
         record: {
-            id: 'hpp_2526_2', section: 'Pay', date: '24 Dec 2026',
+            id: 'hpp_2526_2', section: 'Pay', date: '25 Dec 2026',
             title: 'Get your premium estimate right',
-            body: 'Your 15\u00a0January\u00a02027 payslip carries the 2025/26 Holiday Pay Premium. A rough estimate of it may be a '
-                + 'little high until last January’s is taken out. On the Pay page (☰\u00a0then 💷\u00a0Pay), open 🏖️\u00a0Holiday Pay '
+            body: 'Your 15\u00a0January\u00a02027 payslip carries the 2025/26 Holiday Pay Premium. A rough estimate of it is too '
+                + 'high until last January’s is taken out, by about £8 for every £100 of that one. On the Pay page (☰\u00a0then 💷\u00a0Pay), open 🏖️\u00a0Holiday Pay '
                 + 'Premium and fill in the box called Holiday Pay Premium on your 16\u00a0January\u00a02026 payslip, with the figure from that payslip.',
         },
     },

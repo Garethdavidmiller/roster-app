@@ -48,7 +48,7 @@
     var MAIN = 'https://myb-roster.web.app/';
     // paycalc-migrations.js → DEVICE_KEYS: the device's own flags, which are not a member's figures.
     var DEVICE_KEYS = ['myb_pc_cea_migrated', 'myb_pc_pension_v882_migrated', 'myb_pc_ytd_notice_2_shown',
-        'myb_pc_hpp_notice_2526_shown', 'myb_pc_hpp_notice_2526_2_shown', 'myb_pc_hpp_notice_2526_3_shown', 'myb_pc_hpp_notice_2526_4_shown', 'myb_pc_ns_migrated', 'myb_pc_ns_claim', 'myb_pc_pay_welcome_shown',
+        'myb_pc_hpp_notice_2526_shown', 'myb_pc_hpp_notice_2526_2_shown', 'myb_pc_hpp_notice_2526_3_shown', 'myb_pc_hpp_notice_2526_4_shown', 'myb_pc_hpp_notice_2526_5_shown', 'myb_pc_ns_migrated', 'myb_pc_ns_claim', 'myb_pc_pay_welcome_shown',
         'myb_pc_ytd_notice_shown'];
 
     var loc = window.location;

@@ -1036,6 +1036,12 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
             expect(measured.filter(m => m.ratio < 4.5), `${id}: words below 4.5:1 on the card`).toEqual([]);
             await page.keyboard.press('Escape');
             await expect(page.locator(`#${id}Lb`)).not.toHaveClass(/\bopen\b/);
+            // The next card waits for this one's Back step to come off the history, as the app's own do (overlay.js). Opened
+            // sooner, the late step took the next card's, and its Escape left the page (CI WebKit, 24 Dec 2026).
+            await page.evaluate(async () => {
+                const { whenHistorySettled } = await import('./overlay.js');
+                await new Promise(r => whenHistorySettled(() => r(undefined)));
+            });
         }
     });
 
@@ -1072,7 +1078,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await seedSession(page);
         await page.addInitScript(() => {
             localStorage.setItem('myb_pc_ns_migrated', '1');
-            localStorage.removeItem('myb_pc_hpp_notice_2526_4_shown');
+            localStorage.removeItem('myb_pc_hpp_notice_2526_5_shown');
         });
         await page.goto('/paycalc.html');
         await expect(page.locator('#hppNoticeLb.visible')).toBeVisible({ timeout: 15_000 });

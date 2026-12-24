@@ -1242,7 +1242,7 @@ describe('knownYtdLumps — the award lump only once its payslip is covered', ()
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// THE JANUARY NOTICE (hpp_2526, run 4; owner, 24 Dec 2026)
+// THE JANUARY NOTICE (hpp_2526, run 5; owner, 24 Dec 2026)
 // ─────────────────────────────────────────────────────────────────────────────
 // The Pay page's notice sends a member back to the 2025/26 premium, to make an estimate or to adjust one.
 // Three things here, each against the REAL payslip grid this file loads: whose the premium is

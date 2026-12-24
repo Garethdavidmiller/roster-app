@@ -445,14 +445,14 @@ test('premium notice: opens on the Calendar, fits, and its link opens the premiu
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
         for (const [k, v] of Object.entries({ hpp_mode_2025_26: '{"mode":"ytd","exact":""}', ytd_src_2025_26: '49', ytd_pay_2025_26: '45000' })) localStorage.setItem(`myb_pc_gmiller_${k}`, v);
-        if (location.pathname !== '/') { if (sessionStorage.getItem('__pay') !== '1') localStorage.removeItem('myb_pc_hpp_notice_2526_4_shown'); return; }
-        for (const k of ['myb_notice_premium_2526_2_done', 'myb_pc_hpp_notice_2526_4_shown']) localStorage.removeItem(k);
+        if (location.pathname !== '/') { if (sessionStorage.getItem('__pay') !== '1') localStorage.removeItem('myb_pc_hpp_notice_2526_5_shown'); return; }
+        for (const k of ['myb_notice_premium_2526_3_done', 'myb_pc_hpp_notice_2526_5_shown']) localStorage.removeItem(k);
     });
     await page.goto('/');
     await expect(page.locator('#premiumNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
     await waitForOverlayAtRest(page.locator('#premiumNoticeContent'));
     expect(await page.locator('#premiumNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight), 'it fits without scrolling').toBeLessThanOrEqual(0);
-    await page.evaluate(() => document.addEventListener('click', () => sessionStorage.setItem('__pay', localStorage.getItem('myb_pc_hpp_notice_2526_4_shown') ?? 'unset')));
+    await page.evaluate(() => document.addEventListener('click', () => sessionStorage.setItem('__pay', localStorage.getItem('myb_pc_hpp_notice_2526_5_shown') ?? 'unset')));
     await page.locator('#premiumNoticeGo').click();
     await expect(page).toHaveURL(/\/paycalc\.html#hppCard$/);
     expect(await page.evaluate(() => sessionStorage.getItem('__pay')), 'the link answers the Pay page\'s notice too').toBe('1');

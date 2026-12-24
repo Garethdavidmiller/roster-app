@@ -130,7 +130,7 @@ async function openAsPromotedManager(/** @type {import('@playwright/test').Page}
     await seedSession(page, PROMOTED_MANAGER);
     // The ownership prompt and the premium notice are answered, so neither covers the controls this test presses.
     await page.addInitScript(() => {
-        for (const k of ['myb_pc_ns_migrated', 'myb_pc_hpp_notice_2526_4_shown']) localStorage.setItem(k, '1');
+        for (const k of ['myb_pc_ns_migrated', 'myb_pc_hpp_notice_2526_5_shown']) localStorage.setItem(k, '1');
     });
     await page.goto(path);
 }
