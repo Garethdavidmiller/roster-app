@@ -309,8 +309,10 @@ function isHousekeeping(tail, value) {
 }
 
 /**
- * What replacing `here` with `arriving` would do, as a member would say it: the entries they would LOSE, and those that
- * would CHANGE to the copy's. Two inventories side by side made them find the missing payslip themselves.
+ * What replacing `here` with `arriving` would do, as a member would say it: what they would LOSE, and what would CHANGE
+ * to the copy's. Two inventories side by side made them find the missing payslip themselves.
+ * ONE ANSWER A NAME: several entries read as "Your settings", so it is lost only when the copy holds nothing of it —
+ * never "the copy doesn’t have it" over a copy that does, nor "changes to" over a payslip the copy has empty.
  * @param {Record<string,string>} here @param {Record<string,string>} arriving both under `prefix`
  * @param {string} prefix `pcPrefix()`
  * @returns {{ same: boolean, empty: boolean, lost: string[], changed: string[] }} `same`: every entry already matches;
@@ -318,19 +320,20 @@ function isHousekeeping(tail, value) {
  */
 export function restoreChanges(here, arriving, prefix) {
     const tailOf = (/** @type {string} */ k) => k.slice(prefix.length);
-    const mine = keysWithFigures(Object.keys(here), prefix, k => here[k]).filter(k => !isHousekeeping(tailOf(k), here[k]));
-    const has = (/** @type {string} */ k) => Object.prototype.hasOwnProperty.call(arriving, k);
-    const rank = (/** @type {string} */ k) => KEY_KINDS.findIndex(kind => kind.id === classifyPayKey(tailOf(k)).kind);
+    const entered = (/** @type {Record<string,string>} */ data) =>
+        keysWithFigures(Object.keys(data), prefix, k => data[k]).filter(k => !isHousekeeping(tailOf(k), data[k]));
+    const rank = (/** @type {string} */ k) => (KEY_KINDS.findIndex(kind => kind.id === classifyPayKey(tailOf(k)).kind) + 1) || Infinity;
     const periodOf = (/** @type {string} */ k) => classifyPayKey(tailOf(k)).period ?? 0;
-    const names = (/** @type {string[]} */ keys) => [...new Set(keys
-        .sort((a, b) => rank(a) - rank(b) || periodOf(b) - periodOf(a))
-        .map(k => { const n = nameOfEntry(k, prefix).replace(/^the /, ''); return n.charAt(0).toUpperCase() + n.slice(1); }))];
+    const nameOf = (/** @type {string} */ k) => { const n = nameOfEntry(k, prefix).replace(/^the /, ''); return n.charAt(0).toUpperCase() + n.slice(1); };
+    const mine = entered(here), theirs = new Set(entered(arriving).map(nameOf));
+    const differ = [...new Set(mine.filter(k => here[k] !== arriving[k])
+        .sort((a, b) => rank(a) - rank(b) || periodOf(b) - periodOf(a)).map(nameOf))];
     const all = new Set([...Object.keys(here), ...Object.keys(arriving)]);
     return {
         same: [...all].every(k => here[k] === arriving[k]),
         empty: !mine.length,
-        lost: names(mine.filter(k => !has(k))),
-        changed: names(mine.filter(k => has(k) && arriving[k] !== here[k])),
+        lost: differ.filter(n => !theirs.has(n)),
+        changed: differ.filter(n => theirs.has(n)),
     };
 }
 

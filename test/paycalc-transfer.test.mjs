@@ -946,6 +946,17 @@ describe('what replacing would do, in a member’s words', () => {
         });
     });
 
+    test('one answer a name: changed where the copy holds some of it, lost where it holds none', () => {
+        const [YTD, SET] = ['Year to Date figures 2026/27', 'Your settings'];
+        for (const [here, copy, lost, changed] of /** @type {any[]} */ ([
+            [{ code: '1257L', grade: 'roster' }, { code: '1100L' }, [], [SET]],   // an older copy, without the grade
+            [{ hpp_actual_2025_26: '900', hpp_inc_2025_26: '1' }, { hpp_actual_2025_26: '900' }, [], ['Holiday Pay Premium 2025/26']],
+            [{ p52: H(8) }, { p52: H(0) }, ['Payslip paid 5 June 2026 (P12)'], []],   // the copy’s payslip is saved empty
+            [{ ytd_pay_2026_27: '30000', ytd_tax_2026_27: '4000' }, { ytd_pay_2026_27: '', ytd_tax_2026_27: '' }, [YTD], []],
+            [{ later: 'x', p52: H(1) }, {}, ['Payslip paid 5 June 2026 (P12)', 'Something this version does not recognise'], []],
+        ])) assert.deepEqual(changes(here, copy), { same: false, empty: false, lost, changed });
+    });
+
     test('the same copy is the same; one figure apart is not', () => {
         assert.equal(changes({ p52: H(1), setup: '1' }, { p52: H(1), setup: '1' }).same, true);
         assert.equal(changes({ p52: H(1) }, { p52: H(2) }).same, false);
@@ -978,6 +989,8 @@ describe('what replacing would do, in a member’s words', () => {
         const hurt = ask({ damagedNote: '\n\nDAMAGED', changes: { same: false, empty: false, lost: ['A'], changed: ['H'] } });
         assert.ok(hurt.indexOf('• A') < hurt.indexOf('DAMAGED') && hurt.indexOf('DAMAGED') < hurt.indexOf('• H'), 'damage is read before the detail');
         assert.match(ask({}), /Nothing you have entered here would be lost\./);
+        assert.match(ask({ changes: { same: false, empty: false, lost: ['A'], changed: [] } }), /You would lose[^•]*• A\n\nThe copy holds/);
+        assert.match(ask({ changes: { same: false, empty: false, lost: [], changed: ['H'] } }), /close the app\.\n\nThese would change[^•]*• H\n\nThe copy holds/);
         assert.match(ask({ exportedAt: 'rubbish' }), /^This copy replaces what is on this device,/);
     });
 
