@@ -287,10 +287,11 @@ describe('normaliseShift', () => {
     });
 
     test('a time beside a word that says it was not worked is a question: over the same base shift it would vanish', () => {
-        for (const word of ['Cancelled', 'CANC', 'Holiday', 'HOL', 'Annual Leave', 'Sickness', 'Absent', 'Not required']) {
+        for (const word of ['Cancelled', 'CANC', 'Holiday', 'HOL', 'Annual Leave', 'Sickness', 'Absent', 'Not required',
+            'Rest day', 'Day in lieu', 'Maternity', 'Paternity', 'Compassionate', 'Bereavement', 'Hospital appt']) {
             assert.match(normaliseShift(`06:00-14:00 ${word}`, { quiet: true }), /^UNKNOWN\|/, word);
         }
-        for (const duty of ['CEA BL 4', 'SUP 1', 'Dispatch', 'Shadow Nights', 'HDM', 'BIT', 'GER', 'Holborn']) {
+        for (const duty of ['CEA BL 4', 'SUP 1', 'Dispatch', 'Shadow Nights', 'HDM', 'BIT', 'GER', 'Holborn', 'Forest Hill']) {
             assert.equal(normaliseShift(`06:00-14:00 ${duty}`, { quiet: true }), '06:00-14:00', duty);
         }
     });
@@ -347,12 +348,12 @@ describe('normaliseShift', () => {
         const real = console.warn;
         console.warn = (...a) => lines.push(a.join(' '));
         try {
-            assert.equal(normaliseShift('06:00-12:00 hospital appt'), '06:00-12:00');
-            assert.equal(normaliseShift('06:00-12:00 RDW hospital appt'), 'RDW|06:00-12:00');
+            assert.equal(normaliseShift('06:00-12:00 surgery'), '06:00-12:00');
+            assert.equal(normaliseShift('06:00-12:00 RDW surgery'), 'RDW|06:00-12:00');
             assert.equal(normaliseShift('compassionate'), 'UNKNOWN|COMPASSIONATE', 'the review still shows what was read');
         } finally { console.warn = real; }
         assert.equal(lines.length, 3, 'each still says what was done');
-        for (const line of lines) assert.doesNotMatch(line, /hospital|compassionate/i, `the log quoted the cell: ${line}`);
+        for (const line of lines) assert.doesNotMatch(line, /surgery|compassionate/i, `the log quoted the cell: ${line}`);
     });
 });
 

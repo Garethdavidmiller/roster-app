@@ -38,7 +38,7 @@
 
 'use strict';
 
-const { reviewLabel, headerToDayIndex, readPrintedCell } = require('./roster-parse-helpers');
+const { reviewLabel, headerToDayIndex, readPrintedCell, ACROSS_DAYS } = require('./roster-parse-helpers');
 const { weekEndingsOnPage } = require('./roster-week-heading');
 const { BLANK_CELL_TOKEN, printsNothing, blankCellMeaning, DAY_LABELS } = require('./cell-day-rules');
 const { fieldsOf } = require('./caught');
@@ -186,9 +186,10 @@ function rulesFromOperatorList(ops, OPS) {
 }
 
 /**
- * Does the line at this height divide two rows? A rule between rows crosses a whole cell; an UNDERLINE stops with its
- * words. Taken for a rule, one underlined time would split its row in two, and the status code printed under it (or
- * under any other day of that week) would sit in a band with no name and be lost: a sick day read as the shift above it.
+ * Does the line at this height divide two rows? A rule between rows crosses the row; an UNDERLINE stops with its words,
+ * though a long note's can cross its whole cell. Taken for a rule, one underline would split its row in two, and that
+ * week's text on the side with no name would be lost: a worked Sunday read as rest, a sick day as the shift above it. So:
+ * at least half the row's cells, each crossed whole.
  * @param {number} y @param {Array<{ y: number, from: number, to: number }>} drawn @param {number[]} columns
  */
 function dividesRows(y, drawn, columns) {
@@ -198,8 +199,9 @@ function dividesRows(y, drawn, columns) {
         const last = runs[runs.length - 1];
         if (last && from <= last.to + 2) last.to = Math.max(last.to, to); else runs.push({ from, to });
     }
-    return columns.slice(1).some((right, i) => runs.some(r =>
+    const crossed = columns.slice(1).filter((right, i) => runs.some(r =>
         Math.min(r.to, right) - Math.max(r.from, columns[i]) >= 0.9 * (right - columns[i])));
+    return crossed.length * 2 >= columns.length - 1;
 }
 
 // ── 2. Text runs → cells ──
@@ -245,7 +247,10 @@ const inWeekOrder = (/** @type {Array<number|undefined>} */ days) => days.every(
  * One page: every text run in its (row, column) cell, as member rows; and its day header — `headers` read Sunday to
  * Saturday, `misordered` read in any other order. PURE (fixtures need no PDF). Null when the page does not carry the
  * nine-column grid (the caller counts it as rejected).
- * @param {{ items: Array<{ str: string, x: number, y: number }>, vx: number[], hy: number[] }} page
+ * TEXT PRINTED PAST ITS OWN CELL (`w`, a run's printed width) — a long centred note, or two cells' text pdfjs joined —
+ * could be any of the days it crosses, so each says so (`ACROSS_DAYS`) and the review asks. Read from where it starts, a
+ * Monday shift was written on the Sunday. Where many cross, the font's widths are what is wrong, and none is believed.
+ * @param {{ items: Array<{ str: string, x: number, y: number, w?: number }>, vx: number[], hy: number[] }} page
  * @returns {{ rows: Array<{ name: string, cells: string[], occupancy: boolean[] }>, headers: number, misordered: number }|null}
  */
 function readGridPage({ items, vx, hy }) {
@@ -256,6 +261,8 @@ function readGridPage({ items, vx, hy }) {
     const rows = [...hy].sort((p, q) => q - p);
     /** @type {Map<number, { name: string[], cells: Array<Array<{ s: string, x: number, y: number }>> }>} */
     const byRow = new Map();
+    /** @type {Array<{ cells: Array<Array<{ s: string, x: number, y: number }>>, from: number, to: number, run: { s: string, x: number, y: number } }>} */
+    const placed = [];
     for (const it of items || []) {
         const s = String(it.str ?? '').trim();
         if (!s) continue;
@@ -266,7 +273,15 @@ function readGridPage({ items, vx, hy }) {
         if (ci < 0) continue;
         if (!byRow.has(ri)) byRow.set(ri, { name: [], cells: DAY_LABELS.map(() => []) });
         const r = /** @type {any} */ (byRow.get(ri));
-        if (ci === 0) r.name.push(s); else r.cells[ci - 1].push({ s, x, y });
+        if (ci === 0) { r.name.push(s); continue; }
+        const to = Math.max(ci, vx.findLastIndex((v, i) => i <= DAY_LABELS.length && v + 1 < x + (it.w || 0)));
+        placed.push({ cells: r.cells, from: ci - 1, to: to - 1, run: { s, x, y } });
+    }
+    const crossing = placed.filter(p => p.to > p.from).length;
+    const widthsHold = crossing <= 3 || crossing * 10 <= placed.length;
+    for (const { cells, from, to, run } of placed) {
+        if (to === from || !widthsHold) { cells[from].push(run); continue; }
+        for (let day = from; day <= to; day++) cells[day].push({ ...run, s: `${ACROSS_DAYS}${run.s} ` });
     }
 
     /** @type {Array<{ name: string, cells: string[], occupancy: boolean[] }>} */
@@ -351,7 +366,8 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
                 const page = await doc.getPage(p);
                 const tc = await page.getTextContent();
                 if (!tc.items.length) { textRead = true; continue; }  // an empty page is not a rejection
-                const items = tc.items.map((/** @type {{ str: string, transform: number[] }} */ it) => ({ str: it.str, x: it.transform[4], y: it.transform[5] }));
+                const items = tc.items.map((/** @type {{ str: string, transform: number[], width: number }} */ it) => ({ str: it.str,
+                    x: it.transform[4], y: it.transform[5], w: it.width * (it.str.trimEnd().length / (it.str.length || 1)) }));
                 result.weekEndings.push(...weekEndingsOnPage(items)); // before the grid: it may reject the page
                 result.letters += lettersOf(items.map((/** @type {{ str: string }} */ i) => i.str).join('')) + ' ';
                 textRead = true;

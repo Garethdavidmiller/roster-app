@@ -1089,6 +1089,9 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
         const read = async (/** @type {string[]} */ lines) => (await extractRosterGeometry(buildPdf([lines]))).rows;
         const rows = await read([...rosterPage(ROSTER), ...under]);
         assert.equal(rows.find(r => r.name === 'S. Siexample')?.cells[3], '08:00-16:00 | SC', 'the code under the line was lost, and the day read as a worked shift');
+        // …however long its words: one line the width of its cell lost whatever the whole row prints above it.
+        const long = await read([...rosterPage(ROSTER), `BT /F1 9 Tf ${COL_X[6]} 590 Td (RDW) Tj ET`, `${VX[4]} 582 m ${VX[5]} 582 l S`]);
+        assert.equal(long.find(r => r.name === 'S. Siexample')?.cells[6], 'RDW | 08:00-16:00');
         // The same page with every row rule drawn as eight separate cell borders.
         const pieces = rosterPage(ROSTER).flatMap(l => {
             const m = /^25\.3 (\S+) m 822\.5 \1 l S$/.exec(l);
@@ -1096,6 +1099,29 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
         });
         assert.ok(pieces.length > rosterPage(ROSTER).length, 'the row rules were redrawn cell by cell');
         assert.deepEqual(await read(pieces), await read(rosterPage(ROSTER)));
+    });
+
+    // A long centred note starts in the day before its own; pdfjs also joins two cells' text that all but touch.
+    test('text printed across two days is a question on both, never the day it happens to start in', async () => {
+        const { readGridWeek } = require('./functions/roster-grid-read.js');
+        const row = 700 - 50 - 25;
+        const read = async (/** @type {string[]} */ extra) => {
+            const page = rosterPage(ROSTER.map(r => (r[0] === 'G. Miller' ? [r[0], '', '', ...r.slice(3)] : r)));
+            const { rows } = await extractRosterGeometry(buildPdf([[...page, ...extra]]));
+            return Object.values(readGridWeek([{ memberName: 'G. Miller', cells: rows[0].cells }], DATES)[0].shifts);
+        };
+        const note = (/** @type {number} */ x) => `BT /F1 9 Tf ${x} ${row} Td (10:30-14:30 CEA 3) Tj ET`;
+        const week = await read([note(VX[2] - 15)]);
+        for (const day of [0, 1]) assert.match(week[day], /^UNKNOWN\|“10:30-14:30 CEA 3” is printed across more than one day/, `day ${day}`);
+        assert.deepEqual(week.slice(2), ['06:20-14:20', '06:20-14:20', 'RD', '07:00-16:00', '07:00-15:00'], 'and nobody else\'s day');
+        assert.deepEqual((await read([note(VX[2] + 3)])).slice(0, 2), ['RD', '10:30-14:30'], 'control: inside its own cell, it is read');
+    });
+
+    test('a page whose every time seems to cross has a font with wrong widths: each is read where it starts', () => {
+        const items = ROSTER.flatMap(([name, ...cells], r) => [{ str: name, x: NAME_X, y: 675 - 50 * r, w: 300 },
+            ...cells.map((str, i) => ({ str, x: COL_X[i], y: 675 - 50 * r, w: 300 }))]);
+        const { rows } = /** @type {any} */ (readGridPage({ items, vx: VX, hy: [700, 650, 600, 550, 500, 450] }));
+        assert.deepEqual(rows[1].cells, ROSTER[2].slice(1));
     });
 
     test('garbage bytes never throw', async () => {

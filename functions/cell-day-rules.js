@@ -119,10 +119,11 @@ function blankCellMeaning(dayIndex, dayLabel) {
 }
 
 /** A rest, leave, spare or absence code standing as a word of its own after a time — every code `normaliseShift` reads
- * alone, dotted or slashed the same ways — or a plain word saying the shift was not worked ("CANCELLED", "HOLIDAY").
+ * alone, dotted or slashed the same ways — or a plain word saying the shift was not worked ("CANCELLED", "HOLIDAY"), a
+ * code spelled out included ("REST DAY", "MATERNITY").
  * Only a letter or a digit joins a code to its neighbour: "/SC" and "*SC*" are the code, "GER", "CEA BL 4" and "D123"
  * are not. */
-const NAMES_A_STATUS = /(?<![A-Z0-9])(?:A[./]?L|R[./]?D|S[./]?P|S[./]?N|S[./]?C|O[./]?D|H[./]?A|M[./]?L|C[./]?L|N[./]?[AS]|OFF|SPARE|SICK(?:NESS)?|ABSEN(?:T|CE)|LEAVE|HOL(?:S|IDAYS?)?|CANC(?:ELLED)?|NOT)(?![A-Z0-9])/;
+const NAMES_A_STATUS = /(?<![A-Z0-9])(?:A[./]?L|R[./]?D|S[./]?P|S[./]?N|S[./]?C|O[./]?D|H[./]?A|M[./]?L|C[./]?L|N[./]?[AS]|OFF|SPARE|SICK(?:NESS)?|ABSEN(?:T|CE)|LEAVE|HOL(?:S|IDAYS?)?|CANC(?:ELLED)?|NOT|REST|LIEU|HOSPITAL|MATERNITY|PATERNITY|COMPASSIONATE|BEREAVEMENT)(?![A-Z0-9])/;
 
 /** What may stand beside a printed rest day and change nothing: a duty code ("CEA 3", "CEA BL 4", "SUP 1", "D123",
  *  "Dispatch"), the depot code, or a bank holiday. Never a clock time: a duty number is three digits at most. */
