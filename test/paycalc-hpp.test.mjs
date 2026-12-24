@@ -290,29 +290,16 @@ describe('isDataEmpty', () => {
 describe('_decodeHours', () => {
     beforeEach(reset);
 
-    test('bhHrs and bhOtHrs pass through only when hasBankHoliday; boxHrs (with minutes) only when hasBoxingDay', () => {
+    test('every row is its hours AND its minutes; the Bank Holiday and Boxing Day rows only on a payslip with the day', () => {
+        const saved = { satH: 1, satM: 6, bhH: 2, bhM: 12, bhOtH: 3, bhOtM: 18, otH: 4, otM: 24, rdwH: 5, rdwM: 30, sunH: 6, sunM: 36, boxH: 7, boxM: 42 };
         // Every pairing of the two flags, so each field is shown to follow its OWN flag and not the other's.
         for (const [bh, box] of [[false, false], [true, false], [false, true], [true, true]]) {
             _hasBankHolidayVal = bh;
             _hasBoxingDayVal = box;
-            const h = _decodeHours(P(50), { bhH: 4, bhM: 0, bhOtH: 2, bhOtM: 0, boxH: 2, boxM: 30 });
-            assert.equal(h.bhHrs,   bh ? 4 : 0, `bh ${bh}, box ${box}: bhHrs`);
-            assert.equal(h.bhOtHrs, bh ? 2 : 0, `bh ${bh}, box ${box}: bhOtHrs`);
-            assert.ok(Math.abs(h.boxHrs - (box ? 2.5 : 0)) < 0.001, `bh ${bh}, box ${box}: boxHrs ${h.boxHrs}`);
+            const got = Object.fromEntries(Object.entries(_decodeHours(P(50), saved)).map(([k, v]) => [k, +v.toFixed(9)]));
+            assert.deepEqual(got, { satHrs: 1.1, bhHrs: bh ? 2.2 : 0, bhOtHrs: bh ? 3.3 : 0, otHrs: 4.4, rdwHrs: 5.5, sunHrs: 6.6, boxHrs: box ? 7.7 : 0 }, `bh ${bh}, box ${box}`);
+            assert.ok(Object.values(_decodeHours(P(50), {})).every(v => v === 0), 'nothing saved is nothing, never NaN');
         }
-    });
-
-    test('converts satM minutes to fractional hours', () => {
-        const h = _decodeHours(P(50), { satH: 7, satM: 30 });
-        assert.ok(Math.abs(h.satHrs - 7.5) < 0.001, `expected 7.5, got ${h.satHrs}`);
-    });
-
-    test('returns zero for all fields when data object is empty', () => {
-        const h = _decodeHours(P(50), {});
-        assert.equal(h.satHrs, 0);
-        assert.equal(h.otHrs,  0);
-        assert.equal(h.rdwHrs, 0);
-        assert.equal(h.sunHrs, 0);
     });
 
     test('hours saved as TEXT are read as the figures they are, garbage as 0 (paycalc-2-15)', () => {
