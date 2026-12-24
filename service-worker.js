@@ -952,7 +952,8 @@ self.addEventListener("message", event => {
         console.log(`[SW ${APP_VERSION}] SKIP_WAITING received — activating`);
         self.skipWaiting();
     }
-    // No REVALIDATION_COUNT reply: an older page that still asks gets none and records nothing.
+    // Which release is in charge: a page asks once as it opens, in case it missed the claim (sw-register.js).
+    if (event.data && event.data.type === 'myb-version?' && event.ports && event.ports[0]) event.ports[0].postMessage({ version: APP_VERSION });
 });
 
 // ── PUSH — incoming notifications (every notifying feature) ──
