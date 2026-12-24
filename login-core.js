@@ -1,56 +1,50 @@
 // @ts-check
 /**
- * login-core.js — the sign-in card's DOM-FREE rules: one sign-in attempt (`runNamedSignIn`), which links the
- * card's explanation may carry (`isAboutLinkAllowed`), what a failed reset request says
- * (`resetRequestFailureLine`), the forced set-password step's marker held across a typed attempt
- * (`holdPasswordMarker` / `releasePasswordMarker`) and a page's own sign-in explanation (`signInAboutFor`).
+ * login-core.js — the sign-in card's DOM-FREE rules: one sign-in attempt (`runNamedSignIn`), the links its
+ * explanation may carry, what a failed reset request says, the set-password step's marker held across an attempt, and
+ * a page's own sign-in explanation (`signInAboutFor`).
  *
- * login-overlay.js keeps the card's markup and wiring, and imports and re-exports these, so every caller and
- * login-overlay.test.mjs reach them there. Imports no session state: `runNamedSignIn` is handed everything it
- * touches. The marker is localStorage only, through ls.js.
+ * login-overlay.js keeps the markup and wiring and re-exports these. No session state is imported: `runNamedSignIn`
+ * is handed everything it touches. The marker is localStorage only.
  */
 
 import { isCredentialRejection } from './auth-identity.js';
-// The one deadline helper, from its home with the save sequence: own-password.js imports nothing but
-// auth-identity.js, so the card's rules load without Firebase (and in a Node test).
+// own-password.js imports only auth-identity.js, so these rules load without Firebase.
 import { withTimeout } from './own-password.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
 import { PW_FORCE_PENDING_PREFIX } from './storage-keys.js';
 
 /**
- * How long one sign-in may take before the APP ends it. Not `AUTH_RESTORE_TIMEOUT_MS` (8 seconds, the bound on
- * finding a SAVED identity): on patchy station Wi-Fi that would say "Couldn’t complete sign-in" while Firebase
- * signs the colleague in a moment later. 8 seconds is
- * only when the card says the attempt is taking longer than usual (login-overlay.js); the attempt runs to an
- * answer, or to this. Past it the card says so, and an answer that still arrives opens the page (`late`,
- * below; `awaitLateSignIn`) — for a member whose session this device already holds. A FIRST sign-in's late answer is
- * signed back out: on a shared device nothing stays signed in behind a card that said it failed.
+ * How long one sign-in may take before the APP ends it. Not `AUTH_RESTORE_TIMEOUT_MS` (8 seconds, for finding a SAVED
+ * identity): on patchy station Wi-Fi that would report a failure while Firebase signs the colleague in a moment
+ * later. At 8 seconds the card only says it is taking longer than usual. Past this, an answer that still arrives
+ * opens the page (`late`, below; `awaitLateSignIn`) — for a member whose session this device already holds. A FIRST
+ * sign-in's late answer is signed back out: on a shared device nothing stays signed in behind a card that said it
+ * failed.
  */
 export const SIGN_IN_GIVE_UP_MS = 30_000;
 
 /**
- * The DOM-free core of a sign-in attempt (exported for tests). Establishes the member's named Firebase
- * session, time-boxed, and commits the LOCAL session ONLY if auth genuinely resolves — so a slow/hung auth
- * can never leave a "half signed-in" state (AUTH_AND_SESSIONS.md → "The login freeze"). The caller passes the
- * already-name-bound session helpers and applies the button/error effects from the result. A
- * resolved-but-NOT-named result is a failure: there is no anonymous session to accept.
+ * The DOM-free core of a sign-in attempt. Establishes the member's named Firebase session, time-boxed, and commits
+ * the LOCAL session ONLY if auth genuinely resolves, so a hung auth never leaves a "half signed-in" state
+ * (AUTH_AND_SESSIONS.md → "The login freeze"). Resolved but NOT named is a failure: there is no anonymous session to
+ * accept.
  * @param {object} deps
  * @param {() => Promise<boolean>} deps.ensureNamedSession  pre-bound to the member name
- * @param {() => boolean} deps.saveSession                  pre-bound to the member name; returns false if storage is blocked
+ * @param {() => boolean} deps.saveSession                  pre-bound to the member name; false if storage is blocked
  * @param {() => void} deps.clearSession
  * @param {() => (string|null|undefined)} deps.getAuthError
  * @param {(code: any) => boolean} deps.isTransient
- * @param {(code: any) => boolean} [deps.isCredential]  a DEFINITIVE credential rejection — by default
- *   the shared `isCredentialRejection` (auth-identity.js) the sign-in ladder itself stops on
- * @param {() => boolean} [deps.keepsLocalSession]  true when this device already holds a session for
- *   the SAME member — a failed attempt then leaves it alone (v24.56; see the failure branch)
- * @param {() => void} [deps.releaseEndedHold]  runs just before a failure clears the session, and
- *   releases this device's push record when the session is ANOTHER member's (audit A1) — not awaited
- * @param {number} [deps.timeoutMs]  when the app ends the attempt (`SIGN_IN_GIVE_UP_MS`)
+ * @param {(code: any) => boolean} [deps.isCredential]  a DEFINITIVE credential rejection
+ * @param {() => boolean} [deps.keepsLocalSession]  true when this device already holds a session for the SAME member
+ *   — a failed attempt then leaves it alone
+ * @param {() => void} [deps.releaseEndedHold]  runs just before a failure clears the session: releases this device's
+ *   push record when the session is ANOTHER member's — not awaited
+ * @param {number} [deps.timeoutMs]
  * @returns {Promise<{ ok: boolean, error?: string, kind?: 'timeout'|'ratelimit'|'transient'|'credential'|'other'|'storage', late?: Promise<boolean> }>}
- *   ok=true ⇒ local session saved; caller runs onSuccess. On failure, `kind` names the cause
- *   ('credential' = wrong password → the caller's lockout counts it; others must not). A 'timeout' carries
- *   `late`: the attempt itself, which may still answer — true only for a named session that answer made.
+ *   ok=true ⇒ local session saved; caller runs onSuccess. `kind` names a failure's cause (only 'credential' counts
+ *   towards the lockout). A 'timeout' carries `late`: the attempt itself, true only for a named session it still
+ *   made.
  */
 export async function runNamedSignIn({ ensureNamedSession, saveSession, clearSession, getAuthError, isTransient, isCredential = isCredentialRejection, keepsLocalSession = () => false, releaseEndedHold = () => {}, timeoutMs = SIGN_IN_GIVE_UP_MS }) {
     let named = false, authResolved = true, threw = false;
@@ -58,43 +52,35 @@ export async function runNamedSignIn({ ensureNamedSession, saveSession, clearSes
     try {
         named = await withTimeout(attempt, timeoutMs);
     } catch {
-        authResolved = false;   // the app ended it: past `timeoutMs` with no answer
+        authResolved = false;   // past `timeoutMs` with no answer
     }
-    // A sign-in that THREW is a failure that has happened, not one still pending: said as the timeout
-    // always said it (no answer was read), but with no `late` — nothing is left to arrive.
+    // A sign-in that THREW has failed: worded as the timeout, but with no `late` — nothing is left to arrive.
     if (threw) authResolved = false;
     if (!authResolved || !named) {
-        // Never leave a stale session behind a failed sign-in — UNLESS it is this member's own. A returning
-        // member on the Calendar's come-back card holds a live 60-day session whose Firebase identity has
-        // gone; a mistyped password or a timeout must not wipe it, and with it the silent re-sign-in that
-        // would work once back online. Somebody else's session on this device still goes — with their push
-        // record.
+        // Never leave a stale session behind a failed sign-in — UNLESS it is this member's own. A returning member
+        // can hold a live 60-day session whose Firebase identity has gone; a mistyped password or a timeout must not
+        // wipe it, and with it the silent re-sign-in that would work once back online. Somebody else's session still
+        // goes, with their push record.
         if (!keepsLocalSession()) { releaseEndedHold(); clearSession(); }
-        // `kind` lets the caller act on the CAUSE (only a genuine wrong password drives the client lockout; a
-        // network/rate-limit failure must not). Messages follow AUTH_AND_SESSIONS.md → "Sign-in error copy" +
-        // the house wording rule (an account matter → "the admin").
+        // `kind` is the CAUSE: only a wrong password may drive the lockout. Messages: AUTH_AND_SESSIONS.md → "Sign-in
+        // error copy"; an account matter names "the admin".
         if (!authResolved) return { ok: false, kind: 'timeout', error: 'Couldn’t complete sign-in — check your connection and try again.', ...(threw ? {} : { late: attempt.then(Boolean) }) };
         const code = getAuthError();
         if (code === 'auth/too-many-requests') return { ok: false, kind: 'ratelimit', error: 'Too many attempts — wait a few minutes and try again.' };
-        // A browser that could not sign an account OUT is transient to the session (it keeps the 60-day
-        // session — session.js) but it is no network fault: the card says what the 'other' line says.
+        // A browser that could not sign an account OUT is transient to the session (session.js), but no network
+        // fault: the card says the 'other' line.
         if (isTransient(code) && !/-shed-failed$/.test(String(code))) return { ok: false, kind: 'transient', error: 'Couldn’t reach sign-in — check your connection and try again.' };
-        // Definitive credential rejection — a wrong/forgotten password AND an account never provisioned
-        // (auth/user-not-found), whose remedy is set-up, not a reset; so the wording names "the admin" and
-        // promises no reset. ONE sentence for both, so the card never tells a stranger which it was.
+        // A wrong password AND an account never provisioned (whose remedy is set-up, so no reset is promised). ONE
+        // sentence for both, so the card never tells a stranger which it was.
         if (isCredential(code)) return { ok: false, kind: 'credential', error: 'Password not recognised — check it and try again. Forgotten it, or new here? Use the button below to ask the admin.' };
-        // EVERYTHING ELSE IS NOT A PASSWORD PROBLEM: a site missing from the API key's allowed referrers, a
-        // disabled account, sign-in switched off, or an account restored here that could not be signed out. Not
-        // counted towards the lockout, no reset prompt (a reset cannot answer these), the typed password kept
-        // for the retry. The sentence names no cause and no account state, so it reads the same for every
-        // name; "the admin" because each cause is an app or account matter.
+        // EVERYTHING ELSE IS NOT A PASSWORD PROBLEM (a site missing from the API key's referrers, a disabled account,
+        // sign-in switched off…): not counted towards the lockout, no reset prompt, the typed password kept. The
+        // sentence names no cause, so it reads the same for every name.
         return { ok: false, kind: 'other', error: 'Couldn’t sign you in. Try again — if it keeps happening, ask the admin.' };
     }
-    // Commit ONLY now that auth has genuinely resolved. If the write is swallowed (storage blocked — on an
-    // iPhone, Safari's Block All Cookies; Private Browsing has not refused storage since iOS 11), fail
-    // cleanly: without the local session every page re-check returns null and would loop back to this
-    // overlay. Sign back out (clearSession) so no signed-in Firebase identity is stranded with no app
-    // session, and tell the user why.
+    // Commit ONLY now that auth has resolved. If storage is blocked (Safari's Block All Cookies), fail cleanly:
+    // without the local session every page would loop back to this overlay. clearSession, so no Firebase identity is
+    // stranded with no app session.
     if (!saveSession()) {
         clearSession();
         return { ok: false, kind: 'storage', error: 'This device is set to stop websites saving anything, and the app needs that to keep you signed in. On an iPhone: Settings → Apps → Safari (older iPhones: Settings → Safari), turn off Block All Cookies, then sign in again. Anywhere else, ask the admin.' };
@@ -103,9 +89,9 @@ export async function runNamedSignIn({ ensureNamedSession, saveSession, clearSes
 }
 
 /**
- * Whether a link may go on the sign-in card's explanation: a same-origin RELATIVE path ("./…") and nothing
- * else — not absolute, not protocol-relative "//host", not `javascript:`; this card is every page's way in.
- * Pure, so unit-tested (login-overlay.test.mjs); `fillAbout` drops a refused link silently.
+ * Whether a link may go on the sign-in card's explanation: a same-origin RELATIVE path ("./…") and nothing else — not
+ * absolute, not "//host", not `javascript:`. This card is every page's way in. `fillAbout` drops a refused link
+ * silently.
  * @param {unknown} href
  * @returns {boolean}
  */
@@ -113,11 +99,14 @@ export function isAboutLinkAllowed(href) {
     return typeof href === 'string' && /^\.\/[\w.\-/#?=&]*$/.test(href);
 }
 
-/** What the card says when a reset request fails — PURE. A TIMEOUT may have arrived (the server records
- *  before it answers, so "couldn't send" would have them ask again, for the throttle to drop it); a 404
- *  (the server's staff list lacks the name) and a 503 (requests switched off) are ANSWERS that trying
- *  again will not change, so each sends them to the admin. @param {any} err  `requestPasswordReset`'s
- *  rejection ("Server responded <status>: …") @param {boolean} timedOut @returns {string} */
+/**
+ * What the card says when a reset request fails — PURE. A TIMEOUT may have arrived (told "couldn't send", they ask
+ * again and the throttle drops it); a 404 (not on the server's staff list) and a 503 (requests switched off) are
+ * ANSWERS that trying again will not change, so each sends them to the admin.
+ * @param {any} err  `requestPasswordReset`'s rejection ("Server responded <status>: …")
+ * @param {boolean} timedOut
+ * @returns {string}
+ */
 export function resetRequestFailureLine(err, timedOut) {
     if (timedOut) return 'Couldn’t confirm the request reached the admin — it may have gone through. If your password isn’t reset soon, contact the admin directly.';
     const status = /^Server responded (\d{3})\b/.exec(String(err?.message ?? ''))?.[1];
@@ -126,45 +115,41 @@ export function resetRequestFailureLine(err, timedOut) {
     return 'Couldn’t send the request — check your connection, or contact the admin directly.';
 }
 
-// ── THE SET-PASSWORD STEP'S MARKER IS WRITTEN WHEN A TYPED ATTEMPT STARTS ──────
+// ── THE SET-PASSWORD STEP'S MARKER IS WRITTEN WHEN A TYPED ATTEMPT STARTS ──
 //
-// The forced set-password step (password-force.js) runs only where a one-shot marker says a real sign-in has
-// just happened. Firebase announces the new user to every `onAuthStateChanged` listener BEFORE the sign-in
-// call returns, and two listeners act at once: the Calendar's late-identity watcher (which grants once
-// nothing is in flight — after `SIGN_IN_GIVE_UP_MS`, nothing is) and page-session's late-identity hold (which
-// reloads even mid-attempt). A marker written once the attempt answered was too late: the page opened without
-// it, and a member on their surname default was never asked to choose a password.
+// The forced step (password-force.js) runs only where a one-shot marker says a real sign-in has just happened.
+// Firebase announces the new user BEFORE the sign-in call returns, and two listeners open the page at once: the
+// Calendar's late-identity watcher and page-session's late-identity hold. A marker written after the answer would be
+// too late, and a member on their surname default would never be asked to choose a password.
 //
-// So the marker is written as the attempt STARTS, and held while any typed attempt for that member could
-// still sign them in — the attempt in flight, and one the app ended whose answer may yet arrive (`late`). It
-// goes only when every one has answered NO, so a failed sign-in leaves nothing to ambush a later ordinary
-// load (password-force.js → "WHY IT IS LOGIN-GATED"). Counted, not flagged: an ended attempt can answer while
-// a second is in flight, and the first NO must not take the second's marker. A marker already there when the
-// first attempt began is somebody else's (a sign-in another page has not consumed yet) and is left alone.
+// So it is written as the attempt STARTS and held while any typed attempt for that member could still sign them in,
+// one the app ended included (`late`). It goes only when every one has answered NO, so a failed sign-in never
+// ambushes a later ordinary load (password-force.js → "WHY IT IS LOGIN-GATED"). Counted, not flagged: the first NO
+// must not take a second attempt's marker. A marker already there when the first attempt began is another page's, not
+// yet consumed, and is left alone.
 //
-// A LATE ANSWER AFTER A NEWER ATTEMPT THAT FAILED still signs them in, and keeps the marker: it was their own
-// correct password, Firebase holds that account whatever the card does (session.js leaves a same-member
-// landing alone unless the session was cleared), and the watcher and hold would open the page on it anyway.
-// The card opens the page (`awaitLateSignIn`). One that lands while the retry is STILL IN FLIGHT is held for
-// it (`_heldLateSignIn`) and opens the page if the retry fails, so long as the card still shows them and
-// Firebase still holds their account — and when the app ends the retry too, the retry's own answer is still
-// waited for, since it holds the marker until it comes. What supersedes it is checked there: a card moved to
-// somebody else or taken down, a sign-out since, or a newer attempt for ANOTHER member (which clears the
-// session, so session.js signs the late landing back out and it answers false).
+// A LATE ANSWER AFTER A NEWER ATTEMPT THAT FAILED still signs them in, and keeps the marker: it was their own correct
+// password, and Firebase holds that account whatever the card does. The card opens the page (`awaitLateSignIn`). One
+// that lands while a retry is STILL IN FLIGHT is held (`_heldLateSignIn`) and opens the page if the retry fails, so
+// long as the card still shows them and Firebase still holds their account. A card moved to somebody else, a
+// sign-out, or a newer attempt for ANOTHER member supersedes it.
 //
-// Cost: a page closed mid-attempt leaves the marker behind, and that member's next grant asks
-// `passwordStatus` once — showing the step only to a member still on the surname default. Making each
-// listener wait for the card instead would oblige every listener added later to remember to wait too.
+// Cost: a page closed mid-attempt leaves the marker, and that member's next grant asks `passwordStatus` once.
 
-/** Typed attempts, per member, that could still sign that member in. Module-level, so a card rebuilt on
- *  the same page (page-session's "signed in again" card) shares the count. @type {Map<string, number>} */
+/**
+ * Typed attempts, per member, that could still sign that member in. Module-level, so a card rebuilt on the same page
+ * shares the count. @type {Map<string, number>}
+ */
 const _markerHolds = new Map();
-/** Members whose marker stays when their last hold is released: one of the attempts signed them in, or
- *  the marker was there before the first one began. Lives only while holds are outstanding. @type {Set<string>} */
+/**
+ * Members whose marker stays when their last hold is released: an attempt signed them in, or the marker was there
+ * first. @type {Set<string>}
+ */
 const _markerKept = new Set();
 
-/** A typed attempt for `name` is starting: the marker is in place before Firebase can announce anybody.
- *  @param {string} name */
+/**
+ * A typed attempt for `name` is starting: write the marker before Firebase can announce anybody. @param {string} name
+ */
 export function holdPasswordMarker(name) {
     const key = PW_FORCE_PENDING_PREFIX + name;
     if (!_markerHolds.has(name) && lsGet(key)) _markerKept.add(name);
@@ -172,8 +157,10 @@ export function holdPasswordMarker(name) {
     lsSet(key, '1');
 }
 
-/** A typed attempt for `name` has answered: `signedIn` when that answer signed them in. The marker goes
- *  only when this was the last attempt outstanding and none of them did. @param {string} name @param {boolean} signedIn */
+/**
+ * A typed attempt for `name` has answered. The marker goes only when this was the last outstanding and none signed
+ * them in. @param {string} name @param {boolean} signedIn
+ */
 export function releasePasswordMarker(name, signedIn) {
     if (signedIn) _markerKept.add(name);
     const left = (_markerHolds.get(name) ?? 1) - 1;
@@ -182,11 +169,10 @@ export function releasePasswordMarker(name, signedIn) {
     if (!_markerKept.delete(name)) lsDel(PW_FORCE_PENDING_PREFIX + name);
 }
 
-// ── WHAT A PAGE IS, ON ITS SIGN-IN CARD (owner decision) ─────────────────────────────────────────
-// Admin, Pay, New link and the Links Selector pass their own explanation (`about`) to initLoginOverlay; the pages below
-// are read here by page label, so the card says the same thing at load AND when a session is lost mid-visit
-// (page-session.js passes no `about` for these pages). Each says what the page holds, that you sign in as
-// yourself to use it, and has the shared-screen footnote. `e2e/auth.spec.js` holds every page's card to it.
+// ── WHAT A PAGE IS, ON ITS SIGN-IN CARD (owner decision) ──
+// Admin, Pay, New link and the Links Selector pass their own `about`; these pages are read here by label, so the card
+// says the same at load AND when a session is lost mid-visit. Each says what the page holds, that you sign in as
+// yourself, and the shared-screen footnote (`e2e/auth.spec.js`).
 export const SHARED_SCREEN = 'On a shared screen, sign out from the menu when you finish.';
 const SIGN_IN_ABOUT_BY_PAGE = Object.freeze({
     Settings: Object.freeze({
@@ -206,8 +192,8 @@ const SIGN_IN_ABOUT_BY_PAGE = Object.freeze({
 });
 
 /**
- * The sign-in card's explanation for a page that does not pass its own (the note above).
- * @param {string} pageLabel  initLoginOverlay's `pageLabel`
+ * The sign-in card's explanation for a page that does not pass its own.
+ * @param {string} pageLabel
  * @returns {{ lines: readonly string[], footnote: string } | null}
  */
 export function signInAboutFor(pageLabel) {

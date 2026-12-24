@@ -1,25 +1,22 @@
 // @ts-check
 /**
- * account-calls.js — the browser's side of three ACCOUNT endpoints: the admin's Reset
- * (`resetMemberPassword`), the admin's provisioning audit (`getAccountSetupGaps`) and the locked-out member's
- * reset request (`requestPasswordReset`).
+ * account-calls.js — the browser's side of three ACCOUNT endpoints: the admin's Reset (`resetMemberPassword`), the
+ * admin's provisioning audit (`getAccountSetupGaps`) and a locked-out member's reset request
+ * (`requestPasswordReset`).
  *
- * A factory with the one Firebase handle it needs injected (`auth`), as own-password.js: firebase-client.js
- * builds it once and re-exports the three under their old names, so firebase-client.test.mjs drives them
- * through the real module. Imports nothing from firebase-client.js, so the two make no cycle
- * (import-graph.test.mjs).
+ * A factory taking `auth`, so it imports nothing from firebase-client.js (no cycle); firebase-client.js builds it
+ * once and re-exports the three.
  *
- * The one rule all three keep: a deadline ABOVE the endpoint's own ceiling (fetch-timeout.js), and a WRITE
- * that times out says it may still have happened — the server can finish after we stop waiting.
+ * The rule all three keep: a deadline ABOVE the endpoint's own ceiling (fetch-timeout.js), and a WRITE that times out
+ * says it may still have happened — the server can finish after we stop waiting.
  */
 
 import { fetchWithTimeout, isFetchTimeout } from './fetch-timeout.js';
 import { functionUrl } from './function-url.js';
 
 /**
- * The code `resetMemberPassword` gives a failure BEFORE anything was sent: the admin's sign-in could not be
- * renewed (offline, most often), so nothing was reset — the one failure that knows that for certain, which
- * Operations says beside Retry (operations-reset.js `resetFailure`).
+ * `resetMemberPassword` failed BEFORE anything was sent: the one failure that knows for certain that nothing was
+ * reset. Operations says so beside Retry (operations-reset.js `resetFailure`).
  */
 export const RESET_NOT_SENT = 'reset/not-sent';
 
@@ -27,35 +24,28 @@ export const RESET_NOT_SENT = 'reset/not-sent';
  * @param {{ auth: { currentUser: any } }} deps
  */
 export function buildAccountCalls({ auth }) {
-    /**
-     * Admin-only Cloud Function that resets a member's Firebase password back to their surname default and
-     * stamps `passwordStatus.resetAt` (server-side). As operations-account-setup.js's setupRosterAuth caller:
-     * a FRESH admin ID token as a Bearer header on every call.
-     */
     const RESET_PASSWORD_URL = functionUrl('resetMemberPassword');
 
     /**
-     * Reset a member's password to the surname default (admin break-glass). Requires the caller's admin
-     * claim (enforced server-side). A reset always signs the member out on every device.
-     * @param {string} memberName @param {{ lostDevice?: boolean }} [opts] a lost phone: no notice, every push record released — sent only for `true` itself
+     * Reset a member's password to the surname default (admin claim enforced server-side, which also stamps
+     * `passwordStatus.resetAt`). It always signs the member out on every device.
+     * @param {string} memberName
+     * @param {{ lostDevice?: boolean }} [opts] a lost phone: no notice, every push record released — only for `true`
+     *   itself
      * @returns {Promise<any>} the function's JSON response
      */
     async function resetMemberPassword(memberName, { lostDevice = false } = {}) {
         const user = auth.currentUser;
-        // NOTHING HAS BEEN SENT YET, and with no admin signed in nothing can be: marked as the renewal
-        // failure below is, so the row says nothing changed rather than a bare "Retry". `signedOut`: no
-        // signal is not the cause here, and Retry cannot mend it.
+        // NOTHING HAS BEEN SENT YET, here or in the renewal below: marked, so the row says nothing changed rather
+        // than a bare "Retry". `signedOut`: the cause is not the signal, and Retry cannot mend it.
         if (!user) throw Object.assign(new Error('No admin is signed in here, so the reset was not sent'), { code: RESET_NOT_SENT, signedOut: true });
-        // NOTHING HAS BEEN SENT YET: a renewal that fails here means the request never left this device. Marked, the
-        // row says nothing changed, rather than a bare "Retry" with no reason.
         let token;
         try {
             ({ token } = await user.getIdTokenResult(/* forceRefresh */ true));
         } catch (err) {
             throw Object.assign(new Error('Couldn’t renew the admin sign-in, so the reset was not sent', { cause: err }), { code: RESET_NOT_SENT });
         }
-        // 65s: above the endpoint's own 60s ceiling (see fetch-timeout.js — a client that gives up
-        // first reports a working server as broken).
+        // 65s: above the endpoint's own 60s ceiling.
         let r;
         try {
             r = await fetchWithTimeout(RESET_PASSWORD_URL, {
@@ -63,39 +53,34 @@ export function buildAccountCalls({ auth }) {
                 headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
                 body:    JSON.stringify(lostDevice === true ? { member: memberName, lostDevice: true } : { member: memberName }),
             }, 65_000);
-            // Read INSIDE the try: the body shares the deadline, and a body cut off by it is a timeout too.
+            // Read INSIDE the try: the body shares the deadline, so one cut off by it is a timeout too.
             if (!r.ok) { const e = await r.text(); throw new Error(`Server responded ${r.status}: ${e}`); }
             return await r.json();
         } catch (err) {
-            // A WRITE. The abort stopped us waiting, not the server working, so this must not claim the
-            // reset did not happen — the admin needs to go and look rather than reset a second time.
+            // A WRITE: the abort stopped us waiting, not the server working. Never claim the reset did not happen.
             if (isFetchTimeout(err)) throw new Error('Timed out waiting for the server — the reset may still have gone through. Check Account status before trying again.', { cause: err });
             throw err;
         }
     }
 
-    /** Admin-only Cloud Function returning who is not properly provisioned. */
     const ACCOUNT_GAPS_URL = functionUrl('getAccountSetupGaps');
 
     /**
-     * Which roster members are not properly set up, and which leavers still can sign in (admin only —
-     * enforced server-side). A pure read: nothing is created, disabled or re-claimed by asking.
+     * Which roster members are not properly set up, and which leavers can still sign in (admin only, enforced
+     * server-side). A pure read.
      *
-     * Unlike `getSignInStats` this returns NAMES, deliberately — a count of gaps the admin cannot act on is
-     * worse than none. Both groups are named after the button that fixes them: everything in `setUp` is fixed
-     * by Set up accounts; `leavers` needs the separate confirmed disable sweep.
+     * It returns NAMES deliberately: a count of gaps the admin cannot act on is worse than none. `setUp` is fixed by
+     * Set up accounts; `leavers` needs the separate confirmed disable sweep.
      *
-     * `refused` present means the server could not see the roster's accounts and declined to answer — **which
-     * is not the same as "no gaps"** and must never be rendered as one.
+     * `refused` present means the server could not see the accounts and declined to answer — **not the same as "no
+     * gaps"**, and never rendered as one.
      * @returns {Promise<{ refused?: string, setUp: {name: string, why: 'no-account'|'other-member'|'disabled'|'claims'|'unstamped'}[], leavers: string[] }>}
      */
     async function getAccountSetupGaps() {
         const user = auth.currentUser;
         if (!user) throw new Error('Not signed in');
         const { token } = await user.getIdTokenResult(/* forceRefresh */ true);
-        // A READ, so a timeout may say plainly that it failed: no try here, because fetchWithTimeout already gives a
-        // body cut off by the deadline its timeout code (the siblings catch only to reword it). 65s clears the 60s
-        // server ceiling.
+        // A READ, so a timeout may say plainly that it failed: no try. 65s clears the server's 60s ceiling.
         const r = await fetchWithTimeout(ACCOUNT_GAPS_URL, {
             method:  'GET',
             headers: { 'Authorization': `Bearer ${token}` },
@@ -108,16 +93,14 @@ export function buildAccountCalls({ auth }) {
     const REQUEST_RESET_URL = functionUrl('requestPasswordReset');
 
     /**
-     * Ask the admin to reset a member's password. Called from the LOGIN OVERLAY by someone NOT signed in, so
-     * it sends **no auth token** — the reason this route is a server endpoint: a locked-out member cannot
-     * write to Firestore at all (the `resetRequests` rules deny every client write). The endpoint validates
-     * the name against the server-owned roster and records a request; it never resets anything.
-     * @param {string} memberName  the name the member picked in the login dropdown (never free-typed)
+     * Ask the admin to reset a member's password. Called from the LOGIN OVERLAY by someone NOT signed in, so it sends
+     * **no auth token**: a locked-out member cannot write to Firestore. The endpoint checks the name against the
+     * server's roster and records a request; it never resets anything.
+     * @param {string} memberName  as picked in the login dropdown (never free-typed)
      * @returns {Promise<any>}
      */
     async function requestPasswordReset(memberName) {
-        // 35s: above the endpoint's own 30s ceiling. This is the call the review named — a stalled
-        // transport left the login card's button on "Sending…" indefinitely, with no way back.
+        // 35s: above the endpoint's own 30s ceiling.
         let r;
         try {
             r = await fetchWithTimeout(REQUEST_RESET_URL, {
@@ -125,13 +108,12 @@ export function buildAccountCalls({ auth }) {
                 headers: { 'Content-Type': 'application/json' },
                 body:    JSON.stringify({ member: memberName }),
             }, 35_000);
-            // Read INSIDE the try: the body shares the deadline, and a body cut off by it is a timeout too.
+            // Read INSIDE the try, as above.
             if (!r.ok) { const e = await r.text(); throw new Error(`Server responded ${r.status}: ${e}`); }
             return await r.json();
         } catch (err) {
-            // The request MAY have been recorded — the server writes the row before responding. So the
-            // overlay says "couldn't confirm", never "not sent": a member told it failed would ask again, and
-            // the throttle would silently drop the repeat.
+            // The request MAY have been recorded, so say "couldn't confirm", never "not sent": told it failed, a
+            // member asks again and the throttle silently drops the repeat.
             if (isFetchTimeout(err)) throw new Error('Timed out waiting for the server — your request may still have been sent.', { cause: err });
             throw err;
         }

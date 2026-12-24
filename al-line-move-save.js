@@ -1,24 +1,23 @@
 // @ts-check
 /**
- * al-line-move-save.js — booked leave put right for a new line, one person at a time, against Firestore. WHAT changes is
- * al-line-move.js's; this plans the writes, sends them, and takes them back. The card is operations-line-move.js.
+ * al-line-move-save.js — booked leave put right for a new line, one person at a time, against Firestore. WHAT changes
+ * is al-line-move.js's; this plans the writes, sends them, and takes them back. The card is operations-line-move.js.
  *
  * ── THE LEAVE AND ITS RECORD ARE ONE WRITE ── A confirmation covers one person, so their days fit one transaction, and
- * the record its Undo needs (`leaveMoves`, DATA_MODEL.md) goes in it. Either everything lands or nothing does: there is
- * no read-back, and no Save that could not be recorded. (The Annual Leave sheet saves many people in many parts, so it
- * writes its log afterwards, from what landed: al-leave-save.js.)
+ * the record its Undo needs (`leaveMoves`, DATA_MODEL.md) goes in it. Everything lands or nothing does: no read-back,
+ * and no Save that could not be recorded.
  *
  * ── CHECKED ── Each day must still be what the check read (`commitIfUnchanged`, admin-override-store.js): leave gone,
- * changed or booked since refuses the whole person, naming the days — a day left as it is included, or the receipt would
- * say "left" of one somebody has just changed. After a lost answer the record itself says whether it
- * landed. Never held offline, for the sheet's reason: it would land unchecked, hours later.
+ * changed or booked since refuses the whole person, naming the days. A day left as it is is checked too, or the receipt
+ * would say "left" of one somebody has just changed. After a lost answer the record itself says whether it landed.
+ * Never held offline: it would land unchecked, hours later.
  *
  * ── THE UNDO ── The leave sheet's own planner (`planUndo`, al-leave-log.js): a day still carrying this record's id is
- * taken back, a day given back is put back as it was, and a day anybody has changed since is left alone and named. A day
- * that was left as it is has nothing to take back: with its record undone, the card asks about it again.
+ * taken back, a day given back is put back as it was, and a day changed since is left alone and named. A day left as it
+ * is has nothing to take back: with its record undone, the card asks about it again.
  *
- * ── KEPT FOR A YEAR ── A record names a colleague against their leave, so each confirmation clears those of moves over a
- * year old. Nothing here quotes a name into the console.
+ * ── KEPT FOR A YEAR ── A record names a colleague against their leave, so each confirmation clears those of moves over
+ * a year old. Nothing here quotes a name into the console.
  */
 
 import { db, collection, query, where, getDocs, doc, writeBatch, serverTimestamp, writeWithClaimRetry, COLLECTIONS } from './firebase-client.js';
@@ -37,15 +36,15 @@ import { formatISO, parseISODate } from './date-format.js';
  * @typedef {{ id: string, memberName: string, moveFrom: string, savedAt?: any, savedBy: string, appVersion: string, added: string[],
  *             removed: string[], removedReplaced: string[], removedYears: string[], left?: string[], undoneAt?: any }} MoveRecord
  *   `left`: the days left as they are; absent on a record written before 23 Dec 2026
- * @typedef {{ ok: boolean, why: null|'changed'|'offline'|'failed', dates: string[], err: unknown }} Sent
- *   `why` 'changed': a day was not what the check read, so nothing was written, and `dates` names it;
- *   `err`: the failure, for the words that tell an unknown outcome from a failure (claim-retry.js)
- */
+  * @typedef {{ ok: boolean, why: null|'changed'|'offline'|'failed', dates: string[], err: unknown }} Sent
+  *   `why` 'changed': a day was not what the check read, so nothing was written, and `dates` names it;
+  *   `err`: for the words that tell an unknown outcome from a failure (claim-retry.js)
+  */
 
 /** Records of moves older than this are cleared (header). */
 const KEEP_DAYS = 365;
 
-/** Admin's checked commit, loaded when it is first needed, as the leave sheet's is. */
+/** Admin's checked commit, loaded when it is first needed. */
 const adminStore = () => import('./admin-override-store.js').catch((/** @type {unknown} */ err) => {
     throw Object.assign(new Error('the checked commit could not be loaded'), { code: STORE_UNLOADED, cause: err });
 });
@@ -53,8 +52,8 @@ const adminStore = () => import('./admin-override-store.js').catch((/** @type {u
 /**
  * The writes that put one person right, and the record that undoes them. Pure.
  * @param {{ move: LineMove, records: any[], changedBy: string }} a `records`: the rows `move` was read from
- * @returns {{ writes: PlannedWrite[], leaves: PlannedWrite[], record: Omit<MoveRecord, 'id'|'savedAt'> }} `leaves`: what the days
- *   left would have been, never written: only checked
+ * @returns {{ writes: PlannedWrite[], leaves: PlannedWrite[], record: Omit<MoveRecord, 'id'|'savedAt'> }} `leaves`: what
+ *   the days left would have been: checked, never written
  */
 export function planMove({ move, records, changedBy }) {
     const { name } = move;
@@ -71,7 +70,7 @@ export function planMove({ move, records, changedBy }) {
 }
 
 /**
- * The records of every move from `since` on, newest first; refused when answered from the cache, as every read here is.
+ * The records of every move from `since` on, newest first; refused when answered from the cache.
  * @param {string} since 'YYYY-MM-DD', the earliest move on the card @returns {Promise<MoveRecord[]>}
  */
 export async function readMoveRecords(since) {
@@ -83,10 +82,8 @@ export async function readMoveRecords(since) {
     return out.sort((a, b) => at(b) - at(a));
 }
 
-/**
- * Send one checked transaction and say how it ended. @param {(store: typeof import('./admin-override-store.js')) => Promise<unknown>} commit
- * @returns {Promise<Sent>}
- */
+/** Send one checked transaction and say how it ended.
+ * @param {(store: typeof import('./admin-override-store.js')) => Promise<unknown>} commit @returns {Promise<Sent>} */
 async function send(commit) {
     if (globalThis.navigator?.onLine === false) return { ok: false, why: 'offline', dates: [], err: null };
     /** @type {string|undefined} */ let refused;
@@ -103,7 +100,7 @@ async function send(commit) {
     }
 }
 
-/** The rows a set of writes must still find as the check read them, and the empty days they must still find empty. @param {PlannedWrite[]} writes */
+/** The rows a set of writes must still find as read, and the empty days it must still find empty. @param {PlannedWrite[]} writes */
 const checksFor = writes => ({ rows: writes.flatMap(w => (w.shown?.id === w.fixedId && w.fields ? [w.shown, ...w.replaces] : w.replaces)),
     mustBeAbsent: writes.filter(w => w.fields && w.shown?.id !== w.fixedId).map(w => w.fixedId) });
 
@@ -137,8 +134,8 @@ export async function undoMove({ record, records, undoneBy }) {
     const undone = [...plan.remove.map(r => dayKey(r.memberName, r.date)), ...plan.gone].sort();
     const restored = [...plan.restore.map(w => dayKey(record.memberName, w.date)), ...plan.already].sort();
     const said = { undone, restored, kept: plan.kept };
-    // Every day changed since: there is nothing to take back, and no Undo is claimed — unless it also holds days left as
-    // they are, which the Undo puts back to be asked about.
+    // Every day changed since: no Undo is claimed, unless the record also holds days left as they are, which the
+    // Undo puts back to be asked about.
     if (!undone.length && !restored.length && !record.left?.length) return { ok: true, why: null, dates: [], err: null, ...said };
     const ref = doc(db, COLLECTIONS.leaveMoves, record.id);
     const sent = await send(store => store.commitIfUnchanged(plan.remove, tx => {

@@ -2,20 +2,15 @@
 /**
  * operations-roster-upload.js — the Weekly Roster card on the Operations page: the COORDINATOR of the import.
  *
- * Owns: the upload form (file, roster type, the week and when it is held), the call to `parseRosterPDF` and
- *   what a failed read says, the safety read of what is already saved (`fetchOverridesForWeek`, fail closed),
- *   drawing the review and wiring its controls, the Save's receipt and refusals, the badges a review value
- *   wears (`shiftDisplay`, `manualShiftDisplay`), and whether leaving the page would lose work
- *   (`rosterUploadWork`).
- * Does NOT own: what state a cell is in, what a control does to it, what Save writes
- *   (roster-review-states.js); a row's markup (roster-review-rows.js); the entry control
- *   (roster-entry-control.js); the guards (roster-cell-rules.js); the day-drift verdict (roster-alignment.js);
- *   the checked Save itself (roster-import-save.js). Called by operations-app.js via `initRosterUpload()`.
+ * Owns: the upload form, the call to `parseRosterPDF` and what a failed read says, the safety read of what is already
+ * saved (`fetchOverridesForWeek`, fail closed), drawing the review and wiring its controls, the Save's receipt and
+ * refusals, the badges a review value wears, and whether leaving the page would lose work (`rosterUploadWork`).
+ * Does NOT own: a cell's state, what a control does to it, or what Save writes (roster-review-states.js); a row's
+ * markup (roster-review-rows.js); the entry control (roster-entry-control.js); the guards (roster-cell-rules.js); the
+ * day-drift verdict (roster-alignment.js); the checked Save itself (roster-import-save.js).
  *
- * READ FIRST: `.claude/rules/roster-import.md` — the contract for this whole pipeline. It holds the
- * review's unreadable-cell control, the `UNKNOWN|<raw>` sentinel, the day-drift defence and why its
- * three "layers" are not three witnesses, the geometry gate, and what a blank cell means on each
- * day. Every rule in it is there because a week was written onto the wrong days, or nearly was.
+ * READ FIRST: `.claude/rules/roster-import.md`, the contract for this whole pipeline. Every rule in it is there
+ * because a week was written onto the wrong days, or nearly was.
  */
 
 import { MONTH_ABB, getShiftBadge } from './roster-data.js';
@@ -32,8 +27,7 @@ import { computeCellStates, RDW_PREFIX, isRdwEncoded, stripRdw, isUnknownEncoded
     pickConflict, unsavedWork } from './roster-review-states.js';
 import { reviewRow } from './roster-review-rows.js';
 import { formatDisplay } from './admin-period-dates.js';
-// RE-EXPORTED, not re-implemented (roster-cell-rules.js, roster-review-states.js): the suites drive them
-// through this module.
+// RE-EXPORTED, not re-implemented: the suites drive them through this module.
 export { shiftValueToOverrideType, isZeroLengthRange, computeCellStates };
 import { setStatus } from './status-text.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE, UNCONFIRMED_LINE, signedOutLine } from './claim-retry.js';
@@ -44,15 +38,19 @@ import { saveRosterWrites, IMPORT_CHANGED_CODE, refusalLine } from './roster-imp
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-/** How a review row names its day: "Mon" and "2 Nov". Built once, for the first draw and every redraw.
- *  @param {string} date ISO @returns {{ dayName: string, dateStr: string }} */
+/**
+ * How a review row names its day: "Mon" and "2 Nov".
+ * @param {string} date ISO @returns {{ dayName: string, dateStr: string }}
+ */
 function dayLabel(date) {
     const d = parseISODate(date);
     return { dayName: DAY_NAMES[d.getDay()], dateStr: `${d.getDate()} ${MONTH_ABB[d.getMonth()]}` };
 }
 
-/** Paint a DIFF or REMOVE_IMPORT row's tick, and its skipped dimming, from its answer.
- *  @param {Element} rowEl the `.roster-change-row` @param {boolean} on ticked */
+/**
+ * A DIFF or REMOVE_IMPORT row's tick, and its skipped dimming.
+ * @param {Element} rowEl the `.roster-change-row` @param {boolean} on ticked
+ */
 function paintTick(rowEl, on) {
     const tick = rowEl.querySelector('.roster-tick');
     if (tick) {
@@ -63,8 +61,10 @@ function paintTick(rowEl, on) {
     rowEl.classList.toggle('is-skipped', !on);
 }
 
-/** Paint a CONFLICT row from its answer: the pressed button, and the value that will NOT be written dimmed.
- *  @param {Element} rowEl the `.roster-change-row` @param {boolean} usesPDF "Use new roster" is the answer */
+/**
+ * A CONFLICT row: the pressed button, and the value that will NOT be written dimmed.
+ * @param {Element} rowEl the `.roster-change-row` @param {boolean} usesPDF "Use new roster" is the answer
+ */
 function paintConflict(rowEl, usesPDF) {
     rowEl.querySelectorAll('.roster-choice-btn[data-pick]').forEach(b => {
         const on = (/** @type {HTMLElement} */ (b).dataset.pick === 'pdf') === usesPDF;
@@ -75,16 +75,13 @@ function paintConflict(rowEl, usesPDF) {
     rowEl.querySelector('.roster-cv-pdf')?.classList.toggle('cv-dim', !usesPDF);
 }
 
-/** What `rosterUploadWork` asks — the card's own answer once `initRosterUpload` has run.
- *  @type {() => import('./unsaved-work.js').WorkState|null} */
+/** What `rosterUploadWork` asks; set by `initRosterUpload`. @type {() => import('./unsaved-work.js').WorkState|null} */
 let _workAtRisk = () => null;
 
 /**
- * WHAT ROSTER WORK WOULD LEAVING THE PAGE NOW LOSE? 'saving' while a PDF is being read (the read and the check of
- * what is saved, 15–130 seconds) and while a Save is sending — both sent, no answer yet; 'editing' while a review is
- * on screen holding anything not yet saved (`unsavedWork`, roster-review-states.js: a write Save would make, or an
- * entry begun). Null before the card is set up, and once a review is saved, cancelled or refused. Operations reports
- * it (unsaved-work.js), so its sign-out, logo, drawer and unload questions ask it (operations-app.js).
+ * WHAT ROSTER WORK WOULD LEAVING THE PAGE NOW LOSE? 'saving' while a PDF is being read or a Save is sending (sent, no
+ * answer yet); 'editing' while a review holds anything not yet saved (`unsavedWork`, roster-review-states.js); null
+ * otherwise. The page's sign-out, logo, drawer and unload questions ask it (operations-app.js).
  * @returns {import('./unsaved-work.js').WorkState|null}
  */
 export function rosterUploadWork() {
@@ -92,34 +89,31 @@ export function rosterUploadWork() {
 }
 
 /**
- * The largest roster PDF this card sends, in MB: HALF the server's cap (`MAX_UPLOAD_MB`, doc-upload.js, which
- * `MAX_FILE_BYTES` in functions/index.js is generated from), on purpose — this page reads the whole file into
- * memory as base64 before it sends it (`fileToBase64`), so a 20 MB file is about 27 MB of text, and briefly a
- * second copy as the prefix is cut: memory an iPhone may not give a page. The lower cap only refuses early, with
- * its own message. Never ABOVE the server's — a file it accepts would be refused after a 15–130 s upload — and
- * `npm run generate:copies` refuses to run if it is (generate-copies.mjs → upload-cap).
+ * The largest roster PDF this card sends, in MB: HALF the server's cap (`MAX_UPLOAD_MB`, doc-upload.js), because
+ * `fileToBase64` reads the whole file into memory, and briefly a second copy of it: memory an iPhone may not give a
+ * page. Never ABOVE the server's, or a file is refused after a 15–130 s upload; `npm run generate:copies` refuses to
+ * run if it is (upload-cap).
  */
 export const MAX_ROSTER_PDF_MB = 10;
 
-/** How long the browser waits for the roster parse before giving up: the server's own 120s limit
- *  (`parseRosterPDF`'s `timeoutSeconds`) plus headroom, as fetch-timeout.js's table says. Below it,
- *  a parse about to succeed is reported as a failure. Pinned to the server's figure by
- *  operations-roster-upload.test.mjs. */
+/**
+ * How long the browser waits for the parse: the server's own 120s limit (`parseRosterPDF`'s `timeoutSeconds`) plus
+ * headroom. Below it, a parse about to succeed is reported as a failure. Pinned by operations-roster-upload.test.mjs.
+ */
 export const PARSE_ABORT_MS = 130_000;
 
-/** How long the waiting line says a read takes; one that fails sooner cannot have "taken longer".
- *  Exported for operations-roster-upload.test.mjs, which pins `parseFailureLine`'s boundaries against it. */
+/** How long the waiting line says a read takes; one that fails sooner cannot have "taken longer". */
 export const PARSE_EXPECTED_MS = 15_000;
 /** The second sentence is for a phone: iOS suspends a page left for another app, request and all. */
 const PARSE_WAIT_LINE = `Reading the PDF — this takes about ${PARSE_EXPECTED_MS / 1000} seconds. Keep this screen open until it finishes.`;
 
 /**
- * The words after "Couldn't read the roster: " for a read that failed BEFORE the server answered.
- * SAFARI CALLS EVERY NETWORK FAILURE "Load failed", so "the PDF may be large" sent the admin to shrink a
- * PDF that was fine. It is a DROPPED CONNECTION when the device is offline, the screen was left during the
- * read, or the "Load failed" came before the read could have finished; only a late one, or this page's own
- * timeout while online, is a slow read. Exported for operations-roster-upload.test.mjs.
- * @param {{ name?: string }|null|undefined} err  whatever the read threw @param {{ online: boolean, elapsedMs: number, wasHidden: boolean }} seen
+ * The words after "Couldn't read the roster: " for a read that failed BEFORE the server answered. SAFARI CALLS EVERY
+ * NETWORK FAILURE "Load failed", so it is a DROPPED CONNECTION when the device is offline, the screen was left during
+ * the read, or it came before the read could have finished; only a late one, or this page's own timeout while online,
+ * is a slow read, where the PDF's size is worth mentioning.
+ * @param {{ name?: string }|null|undefined} err  whatever the read threw
+ * @param {{ online: boolean, elapsedMs: number, wasHidden: boolean }} seen
  * @returns {string|null}  null for anything that is not a failure in transit
  */
 export function parseFailureLine(err, { online, elapsedMs, wasHidden }) {
@@ -136,9 +130,8 @@ export function parseFailureLine(err, { online, elapsedMs, wasHidden }) {
 }
 
 /**
- * The words after "Couldn't read the roster: " for a refusal with no words of its own: `parseRosterPDF`'s
- * own are JSON with a sentence; a non-JSON body is the platform in front of it (a gateway answering a parse
- * past the 120-second limit). Never "contact support": the reader is the admin.
+ * The same for a refusal with no words of its own: `parseRosterPDF`'s own are JSON with a sentence, so a non-JSON
+ * body is the platform in front of it. Never "contact support": the reader is the admin.
  * @param {number} status @returns {string}
  */
 export function statusFailureLine(status) {
@@ -149,17 +142,17 @@ export function statusFailureLine(status) {
 }
 
 /**
- * Badge HTML (+ raw time for worked shifts) for one shift value in the review table — pure, exported
- * for tests. A worked shift on a Sunday renders as RDW: Sundays are uncontracted, so it is overtime.
+ * Badge HTML (and the time, for worked shifts) for one shift value in the review. A worked shift on a Sunday renders
+ * as RDW: Sundays are uncontracted, so it is overtime.
  * @param {string} shiftStr
  * @param {string|null} date       ISO date — detects a Sunday worked shift
  * @returns {string} HTML
  */
 export function shiftDisplay(shiftStr, date = null) {
     if (isUnknownEncoded(shiftStr)) {
-        // WHOSE WORDS. The server upper-cases a cell it cannot read before quoting it (`normaliseShift`), so
-        // a value with a lower-case letter is a sentence the import wrote — "no Monday cell was read — check
-        // the PDF" — and quoted, it would read as text printed on the roster.
+        // WHOSE WORDS. The server upper-cases a cell it cannot read before quoting it (`normaliseShift`), so a value
+        // with a lower-case letter is a sentence the import wrote; quoted, it would read as text printed on the
+        // roster.
         const said = stripUnknown(shiftStr);
         const words = /[a-z]/.test(said) ? escapeHtml(said) : `couldn’t read “${escapeHtml(said)}”`;
         return `<span class="review-shift-unreadable">⚠ ${words}</span>`;
@@ -168,8 +161,8 @@ export function shiftDisplay(shiftStr, date = null) {
         const time = stripRdw(shiftStr);
         return `${getShiftBadge('RDW')}<span class="review-shift-time">${escapeHtml(time)}</span>`;
     }
-    // Other-family values: the badge alone hid the RDW marker — but TRG vs TRG RDW decides
-    // between "nothing to pay" and the 8h RDW default, so the review must show it (and any times).
+    // Other-family values show the RDW marker and any times: TRG against TRG RDW decides between "nothing to pay" and
+    // the 8h RDW default.
     const _o = parseOtherValue(shiftStr);
     if (_o && (_o.rdw || _o.time)) {
         const detail = [_o.rdw ? 'RDW' : '', _o.time ?? ''].filter(Boolean).join(' ');
@@ -184,10 +177,9 @@ export function shiftDisplay(shiftStr, date = null) {
 }
 
 /**
- * Render a stored MANUAL override value for the review table, restoring the 💼 RDW badge: a stored rdw
- * override's value is the bare time (the RDW-ness is in `type`), so it is re-encoded "RDW|<time>" for
- * shiftDisplay — or a CONFLICT shows a saved RDW as a normal shift. DATED like every other value on the row,
- * so a Sunday time reads as RDW wherever it is drawn. Pure, exported for tests.
+ * A stored MANUAL override value. A stored rdw's value is the bare time (the RDW-ness is in `type`), so it is
+ * re-encoded, or a CONFLICT shows a saved RDW as a normal shift. DATED like every other value on the row, so a Sunday
+ * time reads as RDW.
  * @param {{manualValue: string|null, manualType?: string|null}} s
  * @param {string|null} [date] ISO date of the row
  * @returns {string} HTML
@@ -200,26 +192,23 @@ export function manualShiftDisplay(s, date = null) {
     return shiftDisplay(/** @type {string} */ (v), date);
 }
 
-// THE SAVE is roster-import-save.js's, re-exported under its old name for the suites that drive it.
+// Under its old name, for the suites that drive it.
 export { saveRosterWrites as _saveOverrideBatches } from './roster-import-save.js';
 
 /**
- * Fetch all override documents for a specific set of dates from Firestore.
- * We only fetch dates in the roster week — no need to load the full cache.
+ * Every override document for the roster week's dates.
  *
- * FAIL CLOSED: a getDocs failure must NOT resolve to "no existing overrides" — the review would mark rows
- * safe while BLIND to manual changes and prior imports, and Save overwrite them. It throws a tagged
- * `conflictReadFailed`; the parse handler stops, says so, and never renders an applyable review.
- *
- * @param {string[]} dates - Array of YYYY-MM-DD strings (the 7 days of the week)
- * @returns {Promise<Array<any>>} Array of override objects { id, memberName, date, value, source, ... }
+ * FAIL CLOSED: a failed read must NOT resolve to "no existing overrides", or the review marks rows safe while BLIND
+ * to manual changes and prior imports, and Save overwrites them. It throws a tagged `conflictReadFailed`, and the
+ * parse handler never renders an applyable review.
+ * @param {string[]} dates YYYY-MM-DD, the 7 days of the week
+ * @returns {Promise<Array<any>>}
  */
 export async function fetchOverridesForWeek(dates) {
     try {
         const q    = query(collection(db, COLLECTIONS.overrides), where('date', 'in', dates));
         const snap = await getDocs(q);
-        // AN OFFLINE-CACHE ANSWER IS NOT AN ANSWER: offline, getDocs answers from the device, which may know
-        // nothing of this week (the refusal admin-override-store.js applies to its own reads).
+        // AN OFFLINE-CACHE ANSWER IS NOT AN ANSWER: the device may know nothing of this week.
         if (/** @type {{ metadata?: { fromCache?: boolean } }} */ (snap).metadata?.fromCache) throw Object.assign(new Error('served from the offline cache'), { code: 'cached-read' });
         // A record this device saved but has not sent yet is its own copy (override-compare.js).
         return snap.docs.map(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => overrideFromSnapshot(d));
@@ -232,17 +221,15 @@ export async function fetchOverridesForWeek(dates) {
 }
 
 /**
- * Initialise the weekly roster upload pipeline.
- * Wires up all DOM event listeners for the Roster Upload card in operations.html.
- *
+ * Wire up the Roster Upload card in operations.html.
  * @param {object}   opts
- * @param {string}   opts.currentUser    - Logged-in member name (written to changedBy on saves)
+ * @param {string}   opts.currentUser    - written to changedBy on saves
  * @param {string}   opts.parseUrl       - Cloud Function URL for parseRosterPDF
- * @param {Function} opts.getIdToken     - Async function returning the current user's Firebase ID token
+ * @param {Function} opts.getIdToken     - async, the current user's Firebase ID token
  */
 export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
 
-    const esc = escapeHtml;  // local alias
+    const esc = escapeHtml;
 
     const card           = document.getElementById('rosterUploadCard');
     const rosterTypeEl   = /** @type {HTMLSelectElement|null} */ (document.getElementById('rosterType'));
@@ -261,43 +248,36 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
 
     if (!card || !rosterTypeEl || !weekEndingEl || !fileInput || !parseBtn) return;
 
-    // Reveal the card for admin users
     card.style.display = '';
 
-    // In-memory store for the parsed result and computed cell states.
     // Cleared by "Upload a different file", after a Save, and when the safety read fails.
-    /** @type {any} */ let _parsedResult = null;      // response from parseRosterPDF Cloud Function
-    /** @type {Map<string, CellState>|null} */ let _cellStates = null;   // `computeCellStates`, keyed "memberName|date" 
+    /** @type {any} */ let _parsedResult = null;
+    /** @type {Map<string, CellState>|null} */ let _cellStates = null;   // keyed "memberName|date"
     /** @type {Map<string, any>} */ let _shown = new Map();   // every record the review LOADED, by id: what a deleted one must still be
-    /** @type {File|null} */ let _parsedFile = null;  // the PDF that WAS read — the picker may hold a newer one
-    // A SAVE STILL WAITING FOR THE SERVER keeps every way to a second one shut: any touch in the review
-    // re-runs refreshOutcome, which would hand Save back mid-save, and a roster import mints new ids, so a
-    // second press writes a second copy of every row (slow-save.js's rule 2).
+    /** @type {File|null} */ let _parsedFile = null;  // the PDF that WAS read; the picker may hold a newer one
+    // A SAVE STILL WAITING FOR THE SERVER keeps every way to a second one shut: any touch in the review re-runs
+    // refreshOutcome, which would hand Save back mid-save, and a roster import mints new ids, so a second press
+    // writes a second copy of every row (slow-save.js's rule 2).
     let _saving = false;
-    let _readWeek = '';   // the week ending a read in flight was SENT with — see the week's change listener
+    let _readWeek = '';   // the week ending a read in flight was SENT with
     const lockForSave = (/** @type {boolean} */ on) => {
         _saving = on; changeList.inert = on; cancelBtn.disabled = on; fileInput.disabled = on;
         parseBtn.disabled = on || !fileInput.files?.length;
     };
-    // The drawn review's own refresh — the Save button's count and the summary — for a path outside the
-    // review that must put them back (a failed Save). Replaced by every draw.
+    // The drawn review's own refresh, for a failed Save, which is outside it. Replaced by every draw.
     let refreshShownOutcome = () => {};
-    // The answer `rosterUploadWork` gives: a read in flight (`_readWeek` is set from the press until the read
-    // and its safety check settle) or a Save sending, then a review on screen holding work. `_saving` comes
-    // first: the review stays on screen, holding its writes, until the Save settles, and that work is sent.
+    // `_readWeek` is set from the press until the read and its safety check settle. `_saving` comes first: the review
+    // stays on screen, holding its writes, until the Save settles.
     _workAtRisk = () => {
         if (_readWeek || _saving) return 'saving';
         return _cellStates && reviewSection.classList.contains('visible') && unsavedWork(_cellStates) ? 'editing' : null;
     };
 
-    // The week the form offers first: from Thursday the following week, which is the one a Thursday
-    // release covers (owner decision — the rule and its reasoning are in roster-alignment.js).
-    // ASKED AGAIN while nobody has picked one — as the picker opens and as Read roster is pressed — as the
-    // upload cards' dates are (doc-upload.js): set once at load, a page opened on a Wednesday and used on
-    // Thursday sends that release with the week before's date, and a scanned PDF lands seven days early.
-    // A READ ONCE SENT HOLDS ITS WEEK until another file is chosen: a retry (Read roster again, or "Read the
-    // roster again" after a refused read) sends the SAME file, so it must send the same week — else a retry
-    // across midnight on a Wednesday goes with the following week.
+    // The week the form offers first: from Thursday, the following week (owner decision — roster-alignment.js has the
+    // rule). ASKED AGAIN while nobody has picked one, as the picker opens and as Read roster is pressed: set once at
+    // load, a page opened on a Wednesday and used on Thursday sends that release with the week before's date, and a
+    // scanned PDF lands seven days early. A READ ONCE SENT HOLDS ITS WEEK until another file is chosen: a retry sends
+    // the SAME file, so it must send the same week, even across midnight on a Wednesday.
     let _weekTouched = false;
     let _weekSent = false;
     const _refreshDefaultWeek = () => {
@@ -310,12 +290,10 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     _refreshDefaultWeek();
     weekEndingEl.addEventListener('date-picker-opening', _refreshDefaultWeek);
 
-    // ---- Snap any non-Saturday selection to the next Saturday ----
-    // HTML date inputs have no day-of-week restriction, so it is enforced here.
+    // Snap any other day to the next Saturday: a date input has no day-of-week restriction.
     weekEndingEl.addEventListener('change', () => {
-        // LOCKED WHILE A READ IS OUT: the date picker's trigger does not follow the input's `disabled`, so a
-        // week picked mid-read is put back here, before the trigger re-reads the value — the form must show
-        // the week that was SENT, which is the week the review is for.
+        // LOCKED WHILE A READ IS OUT: the picker's trigger does not follow the input's `disabled`, so a week picked
+        // mid-read is put back. The form must show the week that was SENT, which the review is for.
         if (_readWeek) { weekEndingEl.value = _readWeek; return; }
         _weekTouched = true;
         if (!weekEndingEl.value) return;
@@ -328,7 +306,6 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         }
     });
 
-    // ---- Show chosen filename and enable parse button ----
     fileInput.addEventListener('change', () => {
         const file = fileInput.files?.[0];
         _weekSent = false;   // another file: the week it is for is asked again (above)
@@ -360,7 +337,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         parseBtn.disabled      = false;
     });
 
-    // ---- "Read Roster" button ----
+    // ── Read roster ──
     parseBtn.addEventListener('click', async () => {
         const file       = fileInput.files?.[0];
         _refreshDefaultWeek();
@@ -369,14 +346,11 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
 
         if (!file || !weekEnding) return;
 
-        // Reset UI + lock the form so a mid-parse change to the roster type, week,
-        // or file can't silently mismatch the in-flight request (which captured the
-        // originals above).
+        // Lock the form, so a change mid-parse cannot mismatch the request, which captured the originals above.
         parseFeedback.textContent = '';
         parseFeedback.className   = 'huddle-feedback';
         reviewSection.classList.remove('visible');
-        // The last Save's receipt sits outside the review, so it goes with it: "Done — 12 changes applied"
-        // above a read that then fails reads as this read's outcome.
+        // The last Save's receipt goes with the review, or it reads as this read's outcome.
         applyFeedback.textContent = '';
         applyFeedback.className   = 'huddle-feedback';
         parseBtn.disabled         = true;
@@ -387,7 +361,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         _readWeek                   = weekEnding;
         _weekSent                   = true;
 
-        // What a failure's words depend on (`parseFailureLine`): when the read went, and if it was left.
+        // What a failure's words depend on (`parseFailureLine`).
         let readStartedAt = 0, leftDuringRead = false;
         const noteLeft = () => { if (document.visibilityState === 'hidden') leftDuringRead = true; };
 
@@ -395,15 +369,13 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             const base64 = await fileToBase64(file);
 
             parseFeedback.textContent = PARSE_WAIT_LINE;
-            // A moving indicator alongside the (changing) status text — a 15–130s wait with only static text
-            // reads as "stuck", and reloading throws away the whole parse. Removed in the finally so it never
-            // lingers; CSS drops the motion under reduced-motion.
+            // A moving indicator: a 15–130s wait with only static text reads as "stuck", and reloading throws away
+            // the whole parse. Removed in the finally; CSS drops the motion under reduced-motion.
             parseFeedback.className   = 'huddle-feedback huddle-feedback--working';
 
             const idToken = await getIdToken();
-            // iOS Safari aborts uncontrolled fetches at ~60s: an explicit AbortController gives a known window
-            // and a typed AbortError — ABOVE the server's 120s limit, never below (fetch-timeout.js → "Choosing
-            // a budget"), or a parse about to succeed is reported as failed. Pinned by operations-roster-upload.test.mjs.
+            // iOS Safari aborts uncontrolled fetches at ~60s; an explicit AbortController gives a known window and a
+            // typed AbortError. Above the server's limit, never below (`PARSE_ABORT_MS`).
             const abortCtrl  = new AbortController();
             const abortTimer = setTimeout(() => abortCtrl.abort(), PARSE_ABORT_MS);
             readStartedAt  = Date.now();
@@ -423,15 +395,13 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 });
                 if (!response.ok) {
                     const errData = await response.json().catch(() => ({}));
-                    // The server's message is written for the admin ("check the roster type is correct"),
-                    // so carry it; a body with no words gets the status's (statusFailureLine).
+                    // The server's message is written for the admin; a body with no words gets the status's.
                     const words = typeof errData.error === 'string' ? errData.error : '';
                     throw Object.assign(new Error(words || `Server error (${response.status})`),
                         { adminLine: words || statusFailureLine(response.status) });
                 }
-                // THE BODY IS INSIDE THE BOUND TOO. `fetch` resolves on the headers, so a timer cleared there
-                // leaves a body that stalls after them on "Reading…" for ever — the hole fetch-timeout.js
-                // closes for its own callers.
+                // THE BODY IS INSIDE THE BOUND TOO: `fetch` resolves on the headers, so a timer cleared there leaves
+                // a stalled body on "Reading…" for ever.
                 _parsedResult = await response.json();
             } finally {
                 clearTimeout(abortTimer);
@@ -444,7 +414,6 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             _shown = new Map(existingOverrides.map((/** @type {{ id: string }} */ o) => [o.id, o]));
             parseFeedback.textContent = '';
 
-            // Compute cell states and render the review table
             _cellStates = computeCellStates(_parsedResult, existingOverrides);
             renderReviewTable(_parsedResult, _cellStates);
 
@@ -452,9 +421,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             console.error('[RosterUpload] Parse failed:', err);
             const _err = /** @type {{ conflictReadFailed?: boolean, adminLine?: string, name?: string }} */ (err);
             if (_err.conflictReadFailed) {
-                // The PDF parsed fine, but the existing-overrides SAFETY read failed — fail closed:
-                // wipe any stale review state so an earlier parse's table can't be applied against
-                // this now-unverified upload, and keep the review hidden.
+                // The PDF parsed, but the existing-overrides SAFETY read failed. Fail closed: wipe the review state,
+                // so an earlier parse's table cannot be applied against this unverified upload.
                 _cellStates = null;
                 reviewSection.classList.remove('visible');
                 parseFeedback.textContent = 'Couldn’t check the changes already saved, so the roster was not applied. Check your connection and try again.';
@@ -482,10 +450,9 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         }
     });
 
-    // ---- "Upload a different file" — or, on a refused read, "Read the roster again" ----
+    // ── "Upload a different file" or, on a refused read, "Read the roster again" ──
     cancelBtn.addEventListener('click', () => {
-        // On a refused read the button DOES what its label says — reads the same file again — rather than
-        // clearing the form and the chosen PDF with it.
+        // On a refused read the button DOES what its label says, rather than clearing the chosen PDF.
         const again = [...(_cellStates?.values() ?? [])].some(st => st.rosterBlocked) && !!fileInput.files?.length;
         reviewSection.classList.remove('visible');
         _parsedResult = null;
@@ -498,12 +465,11 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         parseBtn.disabled         = true;
     });
 
-    // ---- "Save changes" button ----
+    // ── Save changes ──
     applyBtn.addEventListener('click', async () => {
         if (!_parsedResult || !_cellStates) return;
 
-        // What this Save writes, per row, including the hard gate on a refused read: one pure rule
-        // (roster-review-states.js), so the decision is tested by what it returns.
+        // Includes the hard gate on a refused read (roster-review-states.js).
         const toWrite = collectRosterWrites(_cellStates);
 
         if (toWrite.length === 0) {
@@ -521,15 +487,14 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             const refused = await saveRosterWrites(toWrite, currentUser, _shown);
             const applied = toWrite.length - refused;
 
-            // The older copies a written row took with it are SAID, never silent, as Admin's delete names
-            // them. A refused row removed none.
+            // The older copies a written row took with it are SAID, never silent. A refused row removed none.
             const dups = toWrite.reduce((n, w) => n + (w.deleteOnly || !(typeof w.value === 'string' && isZeroLengthRange(w.value)) ? (w.alsoDelete?.length ?? 0) : 0), 0);
             applyFeedback.textContent = `Done — ${applied} change${applied !== 1 ? 's' : ''} applied to the roster.`
                 + (dups ? ` ${dups} earlier entr${dups === 1 ? 'y' : 'ies'} for the same day${dups === 1 ? '' : 's'} also removed.` : '')
                 + (refused ? ` ${refused} with a start time equal to its finish ${refused === 1 ? 'was' : 'were'} not written.` : '');
             applyFeedback.className   = 'huddle-feedback huddle-feedback--ok';
 
-            // Clear the review table so it can't be applied twice
+            // So it cannot be applied twice.
             reviewSection.classList.remove('visible');
             _parsedResult = null;
             _cellStates   = null;
@@ -540,9 +505,9 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         } catch (err) {
             console.error('[RosterUpload] Apply failed:', err);
             const _applyErr = /** @type {any} */ (err);
-            // A DAY CHANGED SINCE THE READ: the refused part wrote nothing, so the week is read again and the
-            // review redrawn (no second read of the PDF; a failed re-read closes it). Every OTHER row keeps the
-            // admin's answers, Skip all included (`carryReviewAnswers` — roster-import.md says why).
+            // A DAY CHANGED SINCE THE READ: the refused part wrote nothing, so the week is read again and the review
+            // redrawn (no second read of the PDF; a failed re-read closes it). Every OTHER row keeps the admin's
+            // answers, Skip all included (`carryReviewAnswers`; roster-import.md says why).
             if (_applyErr?.code === IMPORT_CHANGED_CODE) {
                 try {
                     const skipped = [...changeList.querySelectorAll('.roster-person-section.section-skipped')]
@@ -569,10 +534,9 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             }
             // A sign-out is AMBIGUOUS even on chunk 1 (the batch may still land): close as partial.
             if (_applyErr?.partialCommit || _applyErr?.code === SIGNED_OUT_CODE) {
-                // Earlier chunks committed before the failure — partial import is live in Firestore. CLOSE
-                // the review (its remaining rows are now ambiguous against the partially-applied state;
-                // reading the roster again re-reads the truth through the fail-closed conflict-read). This
-                // page has no Saved Changes list, so none is named.
+                // Earlier chunks are live in Firestore, so the remaining rows are ambiguous against them: CLOSE the
+                // review. Reading the roster again gets the truth through the fail-closed read. This page has no
+                // Saved Changes list, so none is named.
                 reviewSection.classList.remove('visible');
                 _parsedResult = null;
                 _cellStates   = null;
@@ -591,34 +555,26 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 applyBtn.textContent = 'Save changes';
                 return;
             }
-            // ONLY OUR OWN WORDS ARE SHOWN: the wait for this device's unsent saves (`unsent`) words its
-            // reason for the admin; anything else is Firestore's own English ("Transaction too big"), which is
-            // not, so it gets the plain sentence.
+            // ONLY OUR OWN WORDS ARE SHOWN: the wait for this device's unsent saves (`unsent`) words its reason for
+            // the admin; anything else is Firestore's own English, so it gets the plain sentence.
             const detail = _applyErr?.code === 'permission-denied'
                 ? 'your session may have expired. Try signing out and back in.'
                 : (_applyErr?.unsent && _applyErr.message) || 'something unexpected went wrong. Read the roster again to see what was saved, then try again.';
             applyFeedback.textContent = `Couldn’t save — ${detail}`;
             applyFeedback.className   = 'huddle-feedback huddle-feedback--err';
-            // The review stays, so its button gets its count back ("Save 12 changes"), not a bare label.
+            // The review stays, so its button gets its count back.
             lockForSave(false);
             refreshShownOutcome();
         } finally { lockForSave(false); }
     });
 
-    // ------------------------------------------------------------------
-    // HELPERS
-    // ------------------------------------------------------------------
 
-    /**
-     * Read a File object and return its contents as a base64 string.
-     * @param {File} file
-     * @returns {Promise<string>}
-     */
+    /** @param {File} file @returns {Promise<string>} its contents as base64 */
     function fileToBase64(file) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onload  = () => {
-                // result is "data:application/pdf;base64,AAAA…" — strip the prefix
+                // "data:application/pdf;base64,AAAA…" — strip the prefix.
                 const base64 = /** @type {string} */ (reader.result).split(',')[1];
                 resolve(base64);
             };
@@ -630,35 +586,33 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     }
 
     /**
-     * Render the post-parse review UI as a list of per-person cards.
-     * Only people with a row to show — a change, a question, or a day the app declined to record.
-     * Uses event delegation on changeList so no listener accumulation on re-render.
-     *
+     * Draw the review: a card for each person with a row to show — a change, a question, or a day the app declined to
+     * record.
      * @param {any} parsedResult
      * @param {Map<string, CellState>} cellStates  `computeCellStates`'s, which carries the read's verdict
      */
     function renderReviewTable(parsedResult, cellStates) {
         const { dates, parsed, weekEnding } = parsedResult;
-        /** A guarded row's inner HTML for `member|date` — answered and skipped through here, and drawn through the
-         *  SAME `reviewRow` as the first draw, so a redraw cannot lose what the first one showed. @param {string} key @param {CellState} s */
+        /**
+         * A guarded row's inner HTML, through the SAME `reviewRow` as the first draw, so a redraw cannot lose what
+         * the first one showed.
+         * @param {string} key @param {CellState} s
+         */
         const guardedInner = (key, s) => {
             const date = key.slice(key.lastIndexOf('|') + 1);
             return reviewRow({ key, s, date, ...dayLabel(date), shiftDisplay, manualShiftDisplay }).html;
         };
 
-        // Recompute what pressing "Save changes" will actually do, and refresh BOTH the Save
-        // button (label carries the running count + disables when nothing will be written) and
-        // the plain-language outcome summary above the list. The counts and the words are
-        // roster-review-states.js's (`reviewOutcome`, `outcomeHtml`), taken from the Save's own writes.
+        // What "Save changes" will actually do, on the button and in the summary above the list, taken from the
+        // Save's own writes (`reviewOutcome`, `outcomeHtml`).
         function refreshOutcome() {
-            if (_saving) return;   // never re-arm Save while one is sending (see lockForSave)
+            if (_saving) return;   // never re-arm Save while one is sending (lockForSave)
             const o = reviewOutcome(cellStates, entryLeftAsRest);
-            // A refused read has no outcome to summarise: "Save 41 changes" beside
-            // "nothing has been selected" is what makes a safety gate read as a suggestion.
+            // A refused read has no outcome to summarise: "Save 41 changes" would make a safety gate read as a
+            // suggestion.
             if (o.blocked) {
-                // The Save button is REMOVED, not relabelled: a disabled control reading "Read the roster
-                // again" puts an instruction on a dead control, above the button that actually does that
-                // ("Upload a different file") — it looks like the way forward and it is not.
+                // REMOVED, not relabelled: "Read the roster again" on a disabled control looks like the way forward,
+                // above the button that actually does it.
                 applyBtn.hidden = true;
                 applyBtn.disabled = true;
                 cancelBtn?.classList.add('roster-cancel-btn--primary');
@@ -681,46 +635,37 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
 
         changeList.innerHTML = '';
 
-        // ---- The original roster ----
-        // Two silent traps. (1) The button is DELEGATED like every other control here — its own
-        // `addEventListener` would not survive the clone at the foot of this function (`cloneNode` copies no
-        // listeners), and a dead button looks perfect in a screenshot. (2) It DOWNLOADS: a `blob:` document
-        // inherits this page's `object-src 'none'`, which blocks the embed Chrome renders a PDF in, so a tab
-        // opened on it paints blank. Admitting `blob:` to `object-src` was declined (owner decision): a
-        // permanent relaxation on every page, both origins, for one button. e2e/operations-roster.spec.js takes
-        // delivery of the file, not its button.
+        // ── The original roster ──
+        // Two silent traps. (1) The button is DELEGATED: its own listener would not survive the clone at the foot of
+        // this function (`cloneNode` copies no listeners). (2) It DOWNLOADS: a `blob:` document inherits this page's
+        // `object-src 'none'`, which blocks Chrome's PDF embed, so a tab opened on it paints blank. Admitting `blob:`
+        // to `object-src` was declined (owner decision): a permanent relaxation on every page for one button.
         const pdfFile = _parsedFile;
         if (pdfFile) {
-            // In parts, so Satin can draw it as a file's row: a tile, the name, the file as the quiet line
-            // (owner decision). The 📄 is not read aloud: the words say what it is.
+            // In parts, so Satin can draw it as a file's row (owner decision). The 📄 is not read aloud.
             changeList.insertAdjacentHTML('beforeend', `<button type="button" class="roster-download-pdf">`
                 + `<span class="rdp-icon" aria-hidden="true">📄</span> <span class="rdp-name">Download the original roster</span> `
                 + `<span class="rdp-file">${esc(pdfFile.name)}</span></button>`);
         }
 
-        // ---- Cross-check confidence note ----
-        // The server's column cross-check FAILS OPEN when the AI omits columnScan — sensible for
-        // availability, but the reduced confidence must not be invisible to the admin. Only shown
-        // when the field is present and not 'complete', so an older deployed Function stays silent
-        // rather than false-alarming. 'not-applicable': the grid placed every day, so there is nothing
-        // to double-check.
+        // ── Cross-check confidence note ──
+        // The server's column cross-check FAILS OPEN when the AI omits columnScan, and the reduced confidence must
+        // not be invisible. Only when the field is present: an older Function sends none. 'not-applicable': the grid
+        // placed every day, so there is nothing to double-check.
         if (parsedResult.crossCheck && parsedResult.crossCheck !== 'complete' && parsedResult.crossCheck !== 'not-applicable') {
             const ccNote = document.createElement('div');
             ccNote.className = 'roster-crosscheck-note note-box note-box--amber';
             ccNote.setAttribute('role', 'status');
-            // NEVER NAME THE MECHANISM: it is implementation language, and the column check is not
-            // independent (the same model, same PDF, same call — it agrees with the row read precisely when
-            // the row read is wrong). Say what the ADMIN must do; OPERATIONS_REFERENCE holds the mechanism.
+            // NEVER NAME THE MECHANISM: the column check is not independent (the same model, PDF and call; it agrees
+            // with the row read precisely when the row read is wrong). Say what the ADMIN must do.
             setStatus(ccNote, parsedResult.crossCheck === 'unavailable'
                 ? '⚠ These days couldn’t be double-checked automatically — compare each one with the PDF before saving, or read the roster again.'
                 : '⚠ Some days couldn’t be double-checked automatically — compare those days with the PDF before saving.');
             changeList.appendChild(ccNote);
         }
-        // ---- Missing-member note ----
-        // The server flags any roster member of this type it never found a row for. A dropped row is
-        // invisible in the list below (the person just isn't shown), so surface the names explicitly.
-        // Advisory — could be a genuine absence (leaver/starter/other page). Guarded on the field so an older
-        // deployed Function stays silent rather than false-alarming.
+        // ── Missing-member note ──
+        // Every member of this roster type the server found no row for: a dropped row is invisible in the list below.
+        // Advisory; it could be a genuine absence. An older Function sends no field.
         if (Array.isArray(parsedResult.missingMembers) && parsedResult.missingMembers.length) {
             const mmNote = document.createElement('div');
             mmNote.className = 'roster-crosscheck-note note-box note-box--amber';
@@ -729,10 +674,10 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             mmNote.innerHTML = `<span aria-hidden="true">⚠</span> <strong>Not found in this read:</strong> ${names}. If they should be on this roster, check the PDF — the read may have skipped a row — or read the roster again.`;
             changeList.appendChild(mmNote);
         }
-        // ---- A member the read listed more than once ----
+        // ── A member the read listed more than once ──
         // The server keeps ONE row per name, the first that is not empty (a Dispatch sheet prints an empty
-        // placeholder row above the real one), and names each member it skipped a row for: one line per name.
-        // An older Function sends no field, which is read as none.
+        // placeholder row above the real one), and names each member it skipped a row for. No field from an older
+        // Function is read as none.
         for (const name of Array.isArray(parsedResult.duplicateMembers) ? parsedResult.duplicateMembers : []) {
             const dupNote = document.createElement('div');
             dupNote.className = 'roster-crosscheck-note note-box note-box--amber';
@@ -740,16 +685,15 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             dupNote.innerHTML = `<span aria-hidden="true">⚠</span> ${esc(name)} appeared more than once in the read; the first row that was not empty was used. Check it against the PDF.`;
             changeList.appendChild(dupNote);
         }
-        // ---- THE CIRCUIT BREAKER ---- Why several same-direction drifts mean a parser
-        // failure rather than a coincidence of rotas: roster-alignment.js. The verdict is the one the states
+        // ── THE CIRCUIT BREAKER ──
+        // Several same-direction drifts are a parser failure (roster-alignment.js). The verdict is the one the states
         // were decided with (`alignmentOf`), never a second assessment.
         const alignment = alignmentOf(cellStates);
         if (alignment.blocked) {
             const stop = document.createElement('div');
             stop.className = 'roster-alignment-stop';
             stop.setAttribute('role', 'alert');
-            // NAME THEM, BUT CAP THE LIST. On a fifteen-person roster this can be eight names, and a
-            // banner that runs to four lines of names buries the sentence that matters.
+            // NAME THEM, BUT CAP THE LIST: four lines of names bury the sentence that matters.
             const shown = alignment.suspects.slice(0, 4).map(/** @param {string} n */ n => esc(n)).join(', ');
             const more  = alignment.suspects.length - 4;
             const who   = more > 0 ? `${shown} and ${more} more` : shown;
@@ -758,9 +702,9 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             changeList.appendChild(stop);
         }
 
-        // ---- DID THE SECOND WITNESS RUN? ---- The refusals it found are already on the
-        // rows above; this is the one thing no row can say for itself — that some rows, or all of
-        // them, were never asked about. Silence means it ran on everyone (roster-alignment.js).
+        // ── DID THE SECOND WITNESS RUN? ──
+        // The one thing no row can say for itself: that some rows, or all, were never asked about. Silence means it
+        // ran on everyone (roster-alignment.js).
         const geoNote = geometryCopy(parsedResult?.geometry);
         if (geoNote) {
             const g = document.createElement('div');
@@ -770,14 +714,12 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             changeList.appendChild(g);
         }
 
-        // ---- Build per-person sections ----
+        // ── Per-person sections ──
         let sectionsShown = 0;
 
         for (const entry of parsed) {
             if (!memberOnReview(entry.memberName)) continue;
 
-            // Which of this person's days get a row, what the badge counts and whether Skip all is offered:
-            // `personSummary` (roster-review-states.js), where the reasons are.
             const { changedDates, pendingCount, canWrite } = personSummary(entry.memberName, dates, cellStates);
             if (changedDates.length === 0) continue;
 
@@ -785,8 +727,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             section.className = 'roster-person-section' + (alignment.blocked ? ' roster-blocked' : '');
             section.dataset.member = entry.memberName;
 
-            // Person header. No count and no Skip all where every row is a notice: a "0"
-            // badge reads as an alert, and Skip all would have nothing to skip.
+            // No count and no Skip all where every row is a notice: a "0" badge reads as an alert.
             section.innerHTML = `
                 <div class="roster-person-header">
                     <span class="roster-person-name">${esc(entry.memberName)}</span>
@@ -794,8 +735,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                     ${canWrite ? `<button type="button" class="roster-skip-all-btn" data-member="${esc(entry.memberName)}" aria-pressed="false">Skip all</button>` : ''}
                 </div>`;
 
-            // Day-drift: the one check that does NOT come from the model (roster-alignment.js). The rows
-            // start unticked — computeCellStates owns that decision.
+            // Day-drift: the one check that does NOT come from the model (roster-alignment.js). Its rows start
+            // unticked, which computeCellStates decides.
             const drift = alignment.byMember.get(entry.memberName) || null;
             if (drift && !alignment.blocked) {
                 section.classList.add('roster-person-suspect');
@@ -806,28 +747,26 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 section.appendChild(warn);
             }
 
-            // One row per changed day
             for (const date of changedDates) {
                 const key = `${entry.memberName}|${date}`;
                 const s   = /** @type {CellState} */ (cellStates.get(key));   // `changedDates` holds only days with a state
 
                 const row = document.createElement('div');
-                // The row's markup, per state, is roster-review-rows.js's; the clicks on it are wired below.
                 const drawn = reviewRow({ key, s, date, ...dayLabel(date), shiftDisplay, manualShiftDisplay });
                 row.className   = drawn.className;
                 row.dataset.key = key;
                 row.innerHTML   = drawn.html;
                 section.appendChild(row);
             }
-            // A refused read's controls do nothing, so they SAY so: disabled, and off the Tab
-            // order, rather than live-looking buttons that ignore a press.
+            // A refused read's controls do nothing, so they SAY so: disabled, and off the Tab order.
             if (alignment.blocked) section.querySelectorAll('button').forEach(b => { b.disabled = true; });
 
             changeList.appendChild(section);
             sectionsShown++;
         }
 
-        // ---- Event delegation (replace old listener to avoid accumulation) ----
+        // ── Event delegation ──
+        // The list is replaced by its clone, so listeners do not accumulate over re-renders.
         const newList = /** @type {HTMLElement} */ (changeList.cloneNode(true));
         /** @type {Node} */ (changeList.parentNode).replaceChild(newList, changeList);
         changeList = newList;
@@ -843,9 +782,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 setTimeout(() => URL.revokeObjectURL(url), 60_000);  // immediate revoke cancels it on Android
                 return;
             }
-            // WHAT A CONTROL DOES TO ITS ROW is roster-review-states.js's (`pressTick`, `skipRow`, `answerSwap`,
-            // `pickReading`, `toggleEntryOpen`, `pickConflict`), where Node tests it; this only paints.
-            // A tick (DIFF + REMOVE_IMPORT). On a refused read the press changes nothing (`pressTick`).
+            // WHAT A CONTROL DOES TO ITS ROW is roster-review-states.js's, where Node tests it; this only paints. A
+            // tick (DIFF + REMOVE_IMPORT) changes nothing on a refused read (`pressTick`).
             const tickBtn = /** @type {HTMLElement|null} */ (target.closest('.roster-tick'));
             if (tickBtn) {
                 const s = cellStates.get(tickBtn.dataset.key ?? '');
@@ -856,11 +794,11 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 return;
             }
 
-            // A refused read has no per-row anything: conflict choices and Skip-all are as inert as
-            // the ticks. Placed here rather than in each branch so a control added later inherits it.
+            // A refused read's conflict choices and Skip all are as inert as its ticks. Placed here so a control
+            // added later inherits it.
             if (target.closest('.roster-blocked')) return;
 
-            // Skip all / Restore for a person — every row of the section, by `skipRow`'s rules.
+            // Skip all / Restore for a person.
             const skipAllBtn = /** @type {HTMLElement|null} */ (target.closest('.roster-skip-all-btn'));
             if (skipAllBtn) {
                 const memberName = skipAllBtn.dataset.member ?? '';
@@ -875,8 +813,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                     const key = rowHtml.dataset.key ?? '';
                     const s = cellStates.get(key);
                     if (!s) return;
-                    // inert removes the row's controls from the tab order while skipped,
-                    // so they aren't keyboard-focusable behind the dimmed overlay.
+                    // Keeps a skipped row's controls out of the tab order.
                     rowHtml.inert = nowSkipped;
                     const repaint = skipRow(s, nowSkipped);
                     if (repaint === 'tick') paintTick(rowEl, s.chosen !== false);
@@ -888,10 +825,9 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 return;
             }
 
-            // ---- The in-place entry for an unreadable cell ----
-            // Any control INSIDE the entry editor: a type pill, an Other flavour, the RDW tick.
-            // `entryClick` owns which of those exist and what each does to the draft; this only
-            // redraws the control — never the list, see `redrawEntry`'s header for the measurement.
+            // ── The in-place entry for an unreadable cell ──
+            // Any control INSIDE the editor. `entryClick` owns what each does to the draft; this redraws the control
+            // only, never the list (`redrawEntry`'s header says why).
             const entryHit = /** @type {HTMLElement|null} */ (
                 target.closest('.roster-entry-pill, .roster-entry-flavour, .roster-entry-rdw-cb, .roster-entry-swap-btn'));
             if (entryHit) {
@@ -918,7 +854,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                     rowEl.innerHTML = guardedInner(key, s);
                     /** @type {HTMLElement|null} */ (rowEl.querySelector(`[data-swap="${choiceBtn.dataset.swap}"]`))?.focus();
                 } else if (choiceBtn.dataset.opt === 'enter') {
-                    // In place, never a re-render — `redrawEntry`'s header has the measurement.
+                    // In place, never a re-render (`redrawEntry`).
                     toggleEntry(rowEl, choiceBtn, key, s, toggleEntryOpen(s));
                     return;
                 } else if (choiceBtn.dataset.opt !== undefined) {
@@ -931,12 +867,10 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             }
         });
 
-        // A time box changes the draft on every keystroke, not on blur: an admin who types a time and presses
-        // Save without leaving the field would otherwise save nothing, with the value visibly on screen.
-        // `input` also fires for the native picker.
-        // `shape` is the keystroke rule while typing and the settled one when the box is LEFT: a three-digit
-        // "240" stays as typed until then, because it may be the start of "2400" (clock-input.js), and only
-        // leaving it says it is 02:40.
+        // A time box changes the draft on every keystroke, not on blur: an admin who types a time and presses Save
+        // without leaving the field would otherwise save nothing, with the value on screen. `shape` is the keystroke
+        // rule while typing and the settled one when the box is LEFT: "240" may be the start of "2400", and only
+        // leaving it says it is 02:40 (clock-input.js).
         const entryTime = (/** @type {Event} */ e, /** @type {(el: HTMLInputElement) => string} */ shape) => {
             const el = /** @type {HTMLInputElement} */ (e.target);
             if (!el.classList?.contains('roster-entry-time')) return;
@@ -947,9 +881,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             el.value = shaped;
             s.draft = { ...s.draft, [el.dataset.part === 'to' ? 'to' : 'from']: el.value };
             commitEntry(s);
-            // PATCH THE ROW, do not re-render it: a full render on every keystroke would destroy the input
-            // being typed into, and leaving the row alone would leave it reading "couldn't read — check the
-            // paper roster" while the summary above had already counted the entry.
+            // PATCH THE ROW, do not re-render it: a full render would destroy the input being typed into, and leaving
+            // the row alone would leave it reading "couldn't read" over a counted entry.
             paintUnreadableRow(el.closest('.roster-change-row'), s);
             refreshOutcome();
         };
@@ -960,27 +893,22 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         changeList.addEventListener('input', /** @param {InputEvent} e */ e => entryTime(e, /** @param {HTMLInputElement} el */ el => shapeClockBoxInPlace(el, e)));
         changeList.addEventListener('focusout', /** @param {FocusEvent} e */ e => entryTime(e, /** @param {HTMLInputElement} el */ el => readClockBox(el).shown));
 
-        // ---- Empty state ----
         if (sectionsShown === 0) {
-            // APPENDED, not assigned: the notes above ("Not found in this read: …", the PDF download)
-            // still apply when nothing changed, and assigning innerHTML would wipe them.
+            // APPENDED, not assigned: the notes above and the PDF download still apply when nothing changed.
             changeList.insertAdjacentHTML('beforeend', `<div class="roster-no-changes"><span aria-hidden="true">✓</span> The roster matches what’s already saved — no changes needed.</div>`);
         }
-        refreshOutcome();   // fills the outcome summary + sets the Save button label/disabled state
+        refreshOutcome();
 
-        // ---- Week-ending heading (the counts now live in the outcome summary above the list) ----
         reviewLabel.textContent = `Week ending ${formatDisplay(weekEnding)}`;   // the app's one date format
 
         reviewSection.classList.add('visible');
         applyFeedback.textContent = '';
         applyFeedback.className   = 'huddle-feedback';
 
-        // Move focus to the summary so screen-reader users are told the review is
-        // ready after the ~15s parse, and the section scrolls into view.
+        // So a screen-reader user is told the review is ready, and the section scrolls into view.
         reviewLabel.tabIndex = -1;
         reviewLabel.focus();
     }
 
-    // Card collapse is wired centrally in operations-app.js via initCardCollapse.
 }
 

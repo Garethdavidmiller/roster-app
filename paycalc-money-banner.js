@@ -2,32 +2,20 @@
 /**
  * paycalc-money-banner.js — the two opt-in money banners on the result card.
  *
- * Owns: what the back-pay and Holiday Pay Premium banners SAY, the three states each can be in, and their
- * controls — the opt-in ticks and the "view … card" links, with the HPP card's link to the back-pay card
- * (`wireBannerTicks`). And the green-note slot's other tenant, the "Coming up" rows (`paintComing`), with every
- * way between the three cards: a row to its card, the premium's rough source to
- * the Year to Date box, and the Year to Date card's "For the premium" back to the premium card.
- * Does NOT own: the amounts (paycalc-backpay.js / paycalc-hpp.js), whether the lump is added to the
- * estimate (`takeHomeInputs`, paycalc-calc.js — the rule the ticks below feed), or which rows show and what they
- * say (paycalc-lumps-coming.js).
+ * Owns: what the back-pay and Holiday Pay Premium banners SAY, their three states (the sum is included · it is
+ * available and NOT included · nothing to say), and their controls (`wireBannerTicks`). Also the green-note
+ * slot's "Coming up" rows (`paintComing`) and every link between the premium, back-pay and Year to Date cards.
+ * Does NOT own: the amounts (paycalc-backpay.js / paycalc-hpp.js), whether the lump is added to the estimate
+ * (`takeHomeInputs`, paycalc-calc.js — the rule the ticks feed), or which rows show (paycalc-lumps-coming.js).
  *
- * ── WHY ONE MODULE FOR TWO BANNERS ──────────────────────────────────────────────────────────────
+ * **The invariant: a banner may only say "Includes" when the sum is actually in the figure above it.** The two
+ * states differ by hundreds of pounds and a member cannot see the difference, so the word and the tick must be
+ * the same fact.
  *
- * They are the same shape twice. Each has THREE states — the sum is included · the sum is available and NOT
- * included · there is nothing to say — and each pairs a sentence with an opt-in tick.
+ * **A figure that is not yet confirmed says so, in both states**: "Estimated …". Dropping the hedge makes an
+ * unconfirmed number read as a settled one.
  *
- * **The invariant: a banner may only say "Includes" when the sum is actually in the figure above it.** Those
- * two states differ by hundreds of pounds and the difference is invisible: a member who reads "could land on
- * this payslip" as "is on this payslip" has no way to notice. The word and the tick have to be the same fact.
- *
- * A second rule falls out of the first and is easy to lose in a tidy-up: **a figure that is not yet confirmed
- * says so, on both paths.** Back pay hedges with "Estimated … could land"; HPP with "Estimated Holiday Pay
- * Premium". Dropping the hedge makes an unconfirmed number read as a settled one.
- *
- * The copy builders are PURE, so both banners' wording can be held side by side and asserted not to
- * contradict their own tick. `paintBanner` is the only part that touches the page, and it hides the banner by
- * the same route on both — a banner left visible with stale text is the third way this goes wrong. Tested by
- * paycalc-money-banner.test.mjs.
+ * The copy builders are PURE; only `paintBanner` touches the page. Tests: paycalc-money-banner.test.mjs.
  */
 
 import { fmt, estimated } from './paycalc-format.js';
@@ -40,34 +28,31 @@ import { formatISO } from './date-format.js';
 
 
 /**
- * The back-pay banner's words. `included` is the opt-in tick's own state, and it decides between the two
- * sentences — never the availability, which is only whether there is anything to offer.
+ * The back-pay banner's words. `thisPeriod` (the tick's state) decides between the sentences, never availability.
  *
- * The note says how to make a lump WORKED OUT from hours closer, so it is empty for one the member typed from the
- * payslip (`fromPayslip`): hours change nothing there. And it shows only while the back-pay card NAMES payslips
- * counted at the basic-rate arrears only (`missing`): with every payslip's hours in, "fill in
- * your hours" would ask for something already done.
+ * The note says how to improve a lump WORKED OUT from hours, so it is empty for one typed from the payslip
+ * (`fromPayslip`), and shows only while the back-pay card names payslips with no hours saved (`missing`): it
+ * must not ask for something already done.
  *
- * A confirmed award's lump "will land" only until its payslip arrives: from the payslip's cut-off it may be
- * in the member's hand (`inHand`, paycalc-periods.js → payslipMayBeInHand), and the lump IS on it.
+ * A confirmed award's lump "will land" only until its payslip may be in the member's hand (`inHand`,
+ * paycalc-periods.js → payslipMayBeInHand); from then it IS on it.
  *
  * @param {object} s
  * @param {number} s.thisPeriod   the lump actually added to this estimate (0 = opted out)
  * @param {number} s.amount       the lump available on this payslip
  * @param {boolean} s.isEstimate  the award is not yet confirmed
  * @param {string} s.aprilYear    the tax year the award backdates to, e.g. "2026"
- * @param {boolean} [s.fromPayslip]  the lump was typed from the payslip rather than worked out
- * @param {number} [s.missing]    how many payslips the card names as having no hours saved
- * @param {boolean} [s.inHand]    this payslip may already be in the member's hand (from its cut-off)
+ * @param {boolean} [s.fromPayslip]
+ * @param {number} [s.missing]
+ * @param {boolean} [s.inHand]
  * @returns {{ text: string, note: string }}
  */
 export function backPayBannerCopy({ thisPeriod, amount, isEstimate, aprilYear, fromPayslip = false, inHand = false, missing = 0 }) {
     return {
         text: thisPeriod > 0
             ? `✓ Includes ${estimated('back pay lump sum', isEstimate)} of ${fmt(thisPeriod)}`
-            // A CONFIRMED award definitely lands ("will", and "is on" once its payslip arrives); an
-            // unconfirmed one stays hedged ("could"). Either way it is opt-in, so every sentence ends
-            // by saying it is not added.
+            // CONFIRMED is definite ("will land", "is on"); unconfirmed stays hedged ("could"). Both are opt-in,
+            // so both end by saying the sum is not added.
             : isEstimate
                 ? `ℹ️ Estimated back pay lump sum of ${fmt(amount)} could land on this payslip — not added to this estimate`
                 : `ℹ️ Your back pay lump sum of ${fmt(amount)} ${inHand ? 'is on' : 'will land on'} this payslip — not added to this estimate`,
@@ -76,13 +61,10 @@ export function backPayBannerCopy({ thisPeriod, amount, isEstimate, aprilYear, f
 }
 
 /**
- * The HPP banner's words. Same two sentences, and one deliberate difference: the note appears ONLY when the
- * member has opted in to a figure that is still an estimate — the only state where there is something to do
- * when the payslip arrives.
+ * The HPP banner's words. The note appears ONLY when the member has opted in to a figure that is still an
+ * estimate: the only state with something to do when the payslip arrives.
  *
- * A CONFIRMED premium is never hedged: it is the figure the member copied off this very payslip (the HPP card
- * asks for the January payslip's Holiday Pay Premium line, and this banner shows only on that payslip), so it
- * IS on this payslip — "could land" undersold a fact the member had just read.
+ * A CONFIRMED premium is never hedged: the member copied it off this very payslip, so it IS on it.
  *
  * @param {object} s
  * @param {number} s.forPeriod    the premium actually added to this estimate (0 = opted out)
@@ -96,7 +78,7 @@ export function hppBannerCopy({ forPeriod, amount, isEstimate, inHand = false })
         text: forPeriod > 0
             ? `✓ Includes ${isEstimate ? 'estimated ' : ''}Holiday Pay Premium of ${fmt(amount)}`
             : isEstimate
-                // The January payslip is decided (invariant 4), so once it may be in hand nothing is still to "land".
+                // The January payslip is decided (invariant 4), so once it may be in hand nothing is "to land".
                 ? `ℹ️ Estimated Holiday Pay Premium of ${fmt(amount)} could ${inHand ? 'be' : 'land'} on this payslip — not added to this estimate`
                 : `ℹ️ Your Holiday Pay Premium of ${fmt(amount)} is on this payslip — not added to this estimate`,
         note: (forPeriod > 0 && isEstimate)
@@ -106,25 +88,21 @@ export function hppBannerCopy({ forPeriod, amount, isEstimate, inHand = false })
 }
 
 /**
- * Paint one banner, or hide it.
- *
- * `available` is the ONLY thing that decides visibility, and `included` the only thing that decides
- * the wording — keeping them separate is what stops "there is a sum here" from being rendered as
- * "the sum is in your total".
+ * Paint one banner, or hide it. `available` ALONE decides visibility and `included` ALONE the tick: that keeps
+ * "there is a sum here" from being shown as "the sum is in your total".
  *
  * @param {object} cfg
  * @param {string} cfg.rootId @param {string} cfg.textId @param {string} cfg.tickId @param {string} cfg.noteId
  * @param {boolean} cfg.available    is there a sum to talk about on this payslip at all
- * @param {boolean} cfg.included     is it in the figure above (the tick's state)
+ * @param {boolean} cfg.included     is it in the figure above
  * @param {{text: string, note: string}} cfg.copy
- * @param {string} [cfg.tickYear]    HPP only — the tax year the once-wired change listener targets
+ * @param {string} [cfg.tickYear]    HPP only — the tax year the tick's listener targets
  */
 export function paintBanner({ rootId, textId, tickId, noteId, available, included, copy, tickYear }) {
     const root = document.getElementById(rootId);
     if (!root) return;
     if (!available) {
-        // Hidden, and nothing else touched. The text is deliberately left as it was: it is not
-        // readable, and rewriting it would be one more place for the two to disagree.
+        // The text is left as it was: hidden, it is not readable.
         root.style.display = 'none';
         return;
     }
@@ -140,16 +118,14 @@ export function paintBanner({ rootId, textId, tickId, noteId, available, include
     root.style.display = '';
 }
 
-/** Open a card from a banner's link (card-collapse.js → openCard), with a smooth scroll.
- *  @param {string} cardId @param {string} bodyId @param {string} toggleId */
+/** Open a card from a banner's link. @param {string} cardId @param {string} bodyId @param {string} toggleId */
 const viewCard = (cardId, bodyId, toggleId) => { openCard(cardId, bodyId, toggleId, { smooth: true }); };
 
 /** What the "Coming up" slot last held, so an unchanged calculation leaves its buttons (and a focused one) alone. */
 let _comingShown = /** @type {string|null} */ (null);
 /**
- * Paint the "Coming up" rows (paycalc-lumps-coming.js → comingRowsHtml) into the green-note slot, or empty it —
- * written on EVERY calculation, the unread and unpriced ones included, so a row never outlives the payslip it was
- * worked out for. @param {string} html
+ * Paint the "Coming up" rows (paycalc-lumps-coming.js → comingRowsHtml), or empty the slot. Called on EVERY
+ * calculation, unread and unpriced ones included, so a row never outlives its payslip. @param {string} html
  */
 export function paintComing(html) {
     const slot = document.getElementById('lumpsComing');
@@ -158,8 +134,8 @@ export function paintComing(html) {
     _comingShown = html;
 }
 
-/** Where each cross-link lands: the card, and the element focus moves to — a row opens its card at part 1, "When,
- *  and for what" (`tabindex="-1"` in the page), so a screen reader starts where the eye does. */
+/** Where each cross-link lands: the card, and the element focus moves to, so a screen reader starts where the eye
+ *  does (`tabindex="-1"` in the page). */
 const CARDS = /** @type {const} */ ({
     hpp: ['hppCard', 'hppCardBody', 'hppCardToggle', 'hppWhen'],
     bp: ['backPayCard', 'backPayBody', 'backPayCardToggle', 'bpAwardScope'],
@@ -173,15 +149,14 @@ const goTo = (which) => {
     openCard(cardId, bodyId, toggleId, { smooth: true, focusId });
 };
 
-/** The premium card, opened at part 1 with focus there (the notice's button, paycalc-lightboxes.js). */
+/** The premium card, opened at part 1 (the notice's button, paycalc-lightboxes.js). */
 export const showPremiumCard = () => goTo('hpp');
 
 /**
- * A link to ANOTHER payslip's Year to Date card (`./paycalc.html?payday=<date>#payslipCard`, written by the premium
- * and back-pay cards) is a page load — and the browser makes none when the address already names that payslip. The
- * address never follows the picker, so the link only scrolled to the card of the payslip on screen. Then the payslip
- * is put on screen here, by the picker's own `change` (the page's period change), and its card opened. Any other
- * click stays the browser's.
+ * A card's link to ANOTHER payslip's Year to Date card (`./paycalc.html?payday=<date>#payslipCard`) is a page load,
+ * but the browser makes none when the address already names that payslip — and the address never follows the picker,
+ * so the link would only scroll to the payslip on screen's card. In that case the payslip is changed here, through
+ * the picker's own `change`, and its card opened. Any other click stays the browser's.
  * @param {MouseEvent} e
  */
 function payslipLinkInPlace(e) {
@@ -200,9 +175,7 @@ function payslipLinkInPlace(e) {
     goTo('ytd');
 }
 
-/** The cross-links the evolution plan's §2 adds, delegated where the page rewrites them on every calculation:
- *  the "Coming up" rows, the premium card's "Year to Date ›" and "From which payslip? ›", the Year to Date
- *  card's "Holiday Pay Premium ›", and both cards' links to another payslip (`payslipLinkInPlace`). */
+/** The links between the cards, delegated because the page rewrites them on every calculation. */
 function wireCrossLinks() {
     for (const id of ['hppCard', 'backPayCard']) document.getElementById(id)?.addEventListener('click', payslipLinkInPlace);
     document.getElementById('lumpsComing')?.addEventListener('click', (e) => {
@@ -219,33 +192,28 @@ function wireCrossLinks() {
 }
 
 /**
- * "For the premium" speaks of the payslip's OWN tax year ("your 2026/27 Holiday Pay Premium …"), so its link opens
- * THAT year's block — never simply the card's lead: while the card leads with 2025/26, 2026/27 is "the one after",
- * which is opened and focused (its toggle names the year). Where the payslip's year is the lead, the card opens at
- * part 1 as a row's link does.
+ * The Year to Date card's "For the premium" speaks of the payslip's OWN tax year, so its link opens THAT year's
+ * block. Where that is "the one after" the card's lead, the second block is opened and focused; where it is the
+ * lead, the card opens at part 1.
  */
 function toOwnYearsPremium() {
-    // Each element carries the year it is about, stamped where it is painted: the link by updateYtdNote (the
-    // payslip's year), the toggle by renderHppNext (the year after the lead) — so nothing here works a year out.
+        // Each element is stamped with its year where it is painted (updateYtdNote, renderHppNext), so nothing here
+        // works a year out.
     const own = document.getElementById('ytdPremiumLink')?.getAttribute('data-year');
     const toggle = document.getElementById('hppNextToggle');
     if (!own || !toggle || toggle.hidden || toggle.getAttribute('data-year') !== own) { goTo('hpp'); return; }
     openCard('hppCard', 'hppCardBody', 'hppCardToggle');
-    // Through the toggle's own click (paycalc-card-inputs.js → toggleHppNext), as openCard opens a card by its header.
+    // The toggle's own click (paycalc-card-inputs.js → toggleHppNext) does the opening.
     if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
     toggle.focus();
 }
 
 /**
- * Wire the two banners' controls, once, at init: each opt-in tick, each "view … card" link, and the HPP
- * card's "Expecting a pay rise? Calculate back pay →" link, which goes the same way as the banner's — then the
- * "Coming up" rows and the premium ↔ Year to Date links (`wireCrossLinks`).
+ * Wire the banners' ticks and links, and the links between the cards, once at init.
  *
- * THE HPP TICK targets the tax year stamped on it at paint (`paintBanner`'s `tickYear`, as `data-year`) — the
- * year whose premium lands on the payslip on screen — so this one listener is always about the right year;
- * the flag it sets (`hppIncKey`) is the `premium.included` that `takeHomeInputs` reads. THE BACK-PAY TICK is
- * a proxy for the card's own (hidden) `#bpIncludeTick`, the state-holder: setting that and firing its change
- * reuses the card's whole persist-and-re-price.
+ * THE HPP TICK targets the tax year stamped on it at paint (`data-year`), so one listener is always about the right
+ * year; its flag (`hppIncKey`) is the `premium.included` that `takeHomeInputs` reads. THE BACK-PAY TICK is a proxy
+ * for the card's hidden `#bpIncludeTick`, the state-holder: firing its change reuses the card's persist-and-re-price.
  * @param {{ calculate: () => void }} deps  the coordinator's re-price
  */
 export function wireBannerTicks({ calculate }) {

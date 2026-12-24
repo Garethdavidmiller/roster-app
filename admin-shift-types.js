@@ -2,18 +2,13 @@
 /**
  * admin-shift-types.js — the shift-type table the Change-a-Shift surface is built from.
  *
- * ── WHY IT IS ITS OWN MODULE ───────────────────────────────────────────────────────────
+ * ── WHY IT IS ITS OWN MODULE ──
+ * The week editor, the Saved Changes list, the save receipt and admin-app.js's bulk bar all read `TYPES` and
+ * `PILL_TYPES`. Kept in admin-overrides.js, each would import the coordinator back: a cycle, which
+ * `import-graph.test.mjs` refuses. So: pure data, no DOM, and one import, a leaf.
  *
- * `TYPES` and `PILL_TYPES` are read by the week editor (which draws a pill per entry), the Saved Changes list
- * (which labels a row from it), the save receipt, and `admin-app.js` (which builds the bulk bar from it).
- * Kept in `admin-overrides.js`, every one of them would import the coordinator back — a cycle, which
- * `import-graph.test.mjs` refuses. So the table lives where nothing depends on anything: pure data, no DOM,
- * and one import — the Other-day words from override-utils.js, a leaf that imports nothing of this feature.
- * It is not the coordinator's private state; it is the vocabulary the whole feature speaks.
- *
- * **`PILL_TYPES` remains the ONE declaration of which pills exist and in what order.** Both pill rows are
- * generated from it — the per-row grid in the week editor and the bulk bar in `admin-app.js` — and neither
- * may restate the list, which is why the arrays live together rather than beside their renderers.
+ * **`PILL_TYPES` is the ONE declaration of which pills exist and in what order.** Both pill rows (each day of the
+ * week grid, and the bulk bar) are generated from it, and neither may restate the list.
  */
 
 import { OTHER_FLAVOURS, parseOtherValue } from './override-utils.js';
@@ -26,34 +21,26 @@ export const TYPES = {
     annual_leave: { label: 'Annual Leave',     pill: 'AL',       fixed: true,  fixedValue: 'AL' },
     correction:   { label: 'Set as Rest Day',  pill: 'Rest Day', fixed: true,  fixedValue: 'RD' },
     sick:         { label: 'Absent',           pill: 'Absent',   fixed: true,  fixedValue: 'SICK' },
-    // The Other family — the flavours of `OTHER_FLAVOURS`, override-utils.js (OTHER_DAYS.md). NOT fixed — the time inputs show —
-    // but times are OPTIONAL: blank is VALID (pay defaults apply: base shift on a rostered
-    // day, 8h RDW on an Other rest-day). Value is composed at save time from the row's
-    // flavour buttons + RDW tick + optional times: FLAVOUR[" RDW"][" HH:MM-HH:MM"].
-    // `timesOptional` is READ by the pill handler (admin-week-editor.js: no focus on the time box,
-    // whose keyboard would cover the flavour chips); the collector, validateShiftRules and the
-    // prefill still branch on type === 'other' explicitly.
+    // The Other family (`OTHER_FLAVOURS`; OTHER_DAYS.md). NOT fixed, as the time inputs show, but blank times are
+    // VALID: pay then uses the base shift on a rostered day, 8h RDW on a rest day. Value composed at save: FLAVOUR["
+    // RDW"][" HH:MM-HH:MM"].
+    // `timesOptional` is read by the pill handler (no focus on the time box, whose keyboard would cover the flavour
+    // chips); the collector, validateShiftRules and the prefill branch on type === 'other'.
     other:        { label: 'Other',            pill: 'Other',    fixed: false, timesOptional: true },
-    // No rows for `allocated`, `overtime` or `swap`: no record is of those types (all were converted).
-    // Their names live on only as a historic `replacedType` (LEGACY_OVERRIDE_TYPES,
-    // override-utils.js), which nothing here labels.
+    // No rows for `allocated`, `overtime` or `swap`: no record is of those types. The names live on only as a
+    // historic `replacedType` (LEGACY_OVERRIDE_TYPES, override-utils.js).
 };
 
-/** Ordered list of type keys for the per-row and bulk-bar pill buttons (single source of truth).
- *  Order: AL · Shift · RDW · Absent · Rest Day · Other — do not reorder; matches admin.html label order.
- *  Spare moved OUT of the top pill row into the Other submenu: it's a rarely-used
- *  standby placeholder (only reached to correct an error), so it doesn't earn a top-level pill.
- *  It stays its OWN override type (`spare_shift`/'SPARE', 📋 purple badge) — only the entry
- *  point moved: picking "Spare" in the Other submenu writes a spare_shift, not an 'other' day.
- */
+/** The type pills, in order: AL · Shift · RDW · Absent · Rest Day · Other. Do not reorder; it matches admin.html.
+ *  Spare is in the Other submenu, not here: a rarely used standby placeholder. It stays its OWN type
+ *  (`spare_shift`/'SPARE'): picking it there writes a spare_shift, not an 'other' day. */
 export const PILL_TYPES = ['annual_leave', 'shift', 'rdw', 'sick', 'correction', 'other'];
 
 /**
- * A type pill's ACCESSIBLE NAME: what the pill shows, then what that stands for where the two differ — "RDW,
- * Rest Day Working", "AL, Annual Leave" — or the full label alone where it already contains what the pill
- * shows ("Set as Rest Day"). The visible labels stay short, AL above all (.claude/rules/admin.md), so the
- * expansion lives in the name: a screen reader reads it, and a voice user, who says what they see, still
- * reaches the pill by its words (WCAG 2.5.3 Label in Name).
+ * A type pill's ACCESSIBLE NAME: what it shows, then what that stands for where the two differ ("RDW, Rest Day
+ * Working"), or the full label alone where it already contains what is shown ("Set as Rest Day"). The visible labels
+ * stay short, AL above all (.claude/rules/admin.md), so the expansion lives in the name, and a voice user still
+ * reaches the pill by what they see (WCAG 2.5.3).
  * @param {string} type @returns {string}
  */
 export function pillName(type) {
@@ -64,9 +51,8 @@ export function pillName(type) {
 }
 
 /**
- * One type pill as BOTH pill rows draw it — each day of the week grid (admin-week-editor.js) and the bulk
- * bar (admin-app.js) — so the two cannot say different things. Named by `pillName` wherever that differs
- * from what it shows; a day that cannot take a type renames that pill with the reason (admin-day-pills.js).
+ * One type pill as BOTH pill rows draw it, so they cannot say different things. Named by `pillName` where that
+ * differs from what it shows; a day that cannot take a type renames that pill with the reason (admin-day-pills.js).
  * @param {string} type one of PILL_TYPES @returns {string} HTML
  */
 export function typePillHtml(type) {
@@ -74,40 +60,29 @@ export function typePillHtml(type) {
     return `<button class="type-pill-btn pill-${type}" data-type="${type}" aria-pressed="false"${name === shown ? '' : ` aria-label="${name}"`}>${shown}</button>`;
 }
 
-// Override types a Sunday RD-correction during an AL/absence booking must never overwrite, and that end a run
-// of leave (admin-period-dates.js): the WORKED days (`shift`, `rdw` — real overtime) and a Spare turn, which is
-// NOT worked (`isWorkedShift` is false for SPARE) but is a standby the member was rostered for. The name is
-// older than the Spare member; renaming it touches every slice, so the comment says it. The three retired types are not in it: no record is of
-// them (owner decision), so do not add them back as a defence.
+// Types a Sunday RD-correction during an AL/absence booking must never overwrite, and that end a run of leave
+// (admin-period-dates.js): the WORKED days (`shift`, `rdw`) and a Spare turn, which despite the name is NOT worked
+// but is a standby the member was rostered for. No record is of the three retired types (owner decision): do not add
+// them back as a defence.
 export const WORKED_OVERRIDE_TYPES = new Set(['rdw', 'shift', 'spare_shift']);
 
 
 /**
- * What a Saved Changes row should PRINT for an override's raw value — or `''` when printing it would only
- * repeat the badge beside it.
+ * What a Saved Changes row PRINTS for an override's raw value, or `''` when it would only repeat the badge.
  *
- * ── WHY THIS EXISTS ────────────────────────────────────────────────────────────────────────────
+ * A `fixed` type's value is DERIVED from the type: "Annual Leave AL", or **"Absent SICK"**, and `SICK` is a word this
+ * app does not put in front of staff. The value is kept wherever it CARRIES something: a shift's times, an Other
+ * day's flavour. The test is the `fixed` flag, not a list of types to hide, so a later type is handled by its own
+ * declaration.
  *
- * A row renders a type badge and then the stored value, which for a `fixed` type is DERIVED from that type
- * and so says nothing new: **“Absent SICK”**, **“Annual Leave AL”**. The first is worse than clutter — `SICK`
- * is a word this app does not put in front of staff (CLAUDE.md's wording conventions: the reason for an
- * absence is never stored, and "Absent" is the term).
+ * It fails toward SHOWING: an unknown type, or a value that disagrees with its fixed one, is printed, being exactly
+ * the row an admin needs to see.
  *
- * The value is kept wherever it CARRIES something the badge cannot: a shift's times, an RDW's times, an Other
- * day's flavour. So the test is not a list of types to hide but the same `fixed` flag that makes the value
- * derivable — a type added later is handled by its own declaration, not by somebody remembering this function
- * exists.
- *
- * It fails toward SHOWING: an unknown type, or a value that does not match the fixed one it should have, is
- * printed. A row whose data disagrees with its own type is exactly the row an admin needs to see.
- *
- * AN OTHER DAY PRINTS ITS WORD, NEVER ITS CODE ("Training", not "TRG RDW 09:00-17:00"), as the save receipt,
- * the week grid and the leave sheet check do. `OTHER_FLAVOURS` is the one table of the words, and the
- * receipt's own form is kept — the word, then RDW, then the times. A value the grammar cannot read is printed
- * as stored, by the rule above.
+ * AN OTHER DAY PRINTS ITS WORD, NEVER ITS CODE ("Training", not "TRG RDW 09:00-17:00"): the word from
+ * `OTHER_FLAVOURS`, then RDW, then the times. A value the grammar cannot read is printed as stored.
  * @param {string} type  the override's type
  * @param {string} value the stored value
- * @returns {string} the text to print, or `''` to print nothing
+ * @returns {string} `''` to print nothing
  */
 export function rowValueText(type, value) {
     const meta = TYPES[type];

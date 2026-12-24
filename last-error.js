@@ -2,17 +2,14 @@
 /**
  * last-error.js — the last error this page caught, remembered for the bug report.
  *
- * error-reporter.js notes every error it catches that its noise filter keeps, whether or not it reaches the
- * Error Log (a repeated, held or over-the-limit one is still the last thing that went wrong), and the About
- * panel's "Report a bug" email quotes it (about-lightbox.js). Matching that line to an Error Log entry is how a
- * colleague's email and the admin's log are read together (owner decision).
+ * error-reporter.js notes every error its noise filter keeps, whether or not it reaches the Error Log, and the About
+ * panel's "Report a bug" email quotes it (about-lightbox.js), so a colleague's email can be matched to the admin's log
+ * (owner decision).
  *
- * ITS OWN MODULE, WITH NO IMPORTS, because the two that share it must not share their dependencies: the
- * reporter needs Firebase, and the About panel must open, and its email work, on a page whose Firebase never
- * arrived — the very page somebody is most likely to report.
+ * ITS OWN MODULE, WITH NO IMPORTS: the reporter needs Firebase, and the About panel must work on a page whose Firebase
+ * never arrived — the very page somebody is most likely to report.
  *
- * Kept for this page load only, in memory: a message can carry a colleague's data (a name in a failed
- * record), and nothing here is stored on the device.
+ * Kept in memory for this page load only, never stored on the device: a message can carry a colleague's name.
  *
  * @module last-error
  */
@@ -36,8 +33,7 @@ export function noteLastError(message, at = new Date()) {
 }
 
 /**
- * The bug report's line for it: the message and the time on the 24-hour clock, or "none" — which is a
- * finding too (the fault was not one the page could catch).
+ * The bug report's line for it, or "none" — a finding too: the fault was not one the page could catch.
  * @returns {string}
  */
 export function lastErrorLine() {

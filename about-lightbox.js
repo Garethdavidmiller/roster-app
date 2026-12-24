@@ -1,17 +1,12 @@
 // @ts-check
 /**
- * about-lightbox.js — Shared About (#iconLightbox) panel for every app page.
+ * about-lightbox.js — the About panel (#iconLightbox) on every app page.
  *
- * One implementation of the version display, service-worker update status, pre-filled bug-report mailto link
- * and optional print button, for every page coordinator (copies drift — missing focus traps, missing initial focus).
- *
- * Owns: open/close lifecycle (via createLightbox), SW status refresh, bug link, the panel's page links (each
- * replaces the panel's history entry — `followLinkOutOf`, overlay.js), and `wireHeaderLogo` — the sub-page
+ * Owns: its open/close (createLightbox), the version and update status, the bug-report mailto, the optional print
+ * button, the panel's page links (each replaces the panel's history entry), and `wireHeaderLogo`, the sub-page
  * header logo's back-to-calendar wiring.
- * Does NOT own: the trigger that OPENS About — each page wires its drawer logo to the returned `.open` (the
- * calendar header logo opens About; sub-page header logos navigate back to the calendar and only the drawer
- * logo opens About). Store `.open`, never the returned object: Trains stored the object and called it, so its
- * About panel never opened.
+ * Does NOT own: the trigger that opens About — each page wires its drawer logo to the returned `.open` (on the
+ * Calendar the header logo opens it too). Store `.open`, never the returned object: calling the object opens nothing.
  *
  * @module about-lightbox
  */
@@ -25,8 +20,7 @@ import { isIOS, isStandalone } from './display-mode.js';
 import { lastErrorLine } from './last-error.js';
 
 /**
- * About's update line: each state's class and words, the one table of them. e2e/axe.spec.js scans every state from
- * here, so a state added or reworded is scanned as it ships, not as a copy remembered it.
+ * About's update line: each state's class and words, the one table of them. e2e/axe.spec.js scans them all.
  * @type {Readonly<Record<'failed'|'current'|'ready', Readonly<{ cls: string, text: string }>>>}
  */
 export const UPDATE_STATUS = Object.freeze({
@@ -35,32 +29,21 @@ export const UPDATE_STATUS = Object.freeze({
     ready:   Object.freeze({ cls: 'lightbox-status needs-update', text: '↻ Update ready — it will apply next time you reopen the app' }),
 });
 
-/**
- * Show one update state on the line.
- * @param {HTMLElement} el @param {keyof typeof UPDATE_STATUS} state
- */
+/** Show one update state on the line. @param {HTMLElement} el @param {keyof typeof UPDATE_STATUS} state */
 export function showUpdateStatus(el, state) {
     setStatus(el, UPDATE_STATUS[state].text);
     el.className = UPDATE_STATUS[state].cls;
 }
 
 /**
- * Wire up the page's #iconLightbox. Safe no-op (returns null) if the page
- * has no #iconLightbox.
+ * Wire up the page's #iconLightbox. Returns null (and does nothing) if the page has none.
  *
  * @param {object} [opts]
- * @param {string}   [opts.appLabel='Marylebone Roster'] - App name used in the bug-report subject/body
- * @param {Function} [opts.getUserName] - Returns who is reporting, for the bug report's User line:
- *                                        the signed-in user's name (the Calendar also says how it was
- *                                        opened without one); omit on pages without a session (no
- *                                        User line is added)
- * @param {() => string[]} [opts.getReportLines] - Further auto-filled lines for the bug report, each
- *                                        "Label: value", after the User line (the Calendar's says whose
- *                                        calendar was on screen, which need not be the reporter's)
- * @param {Function} [opts.onOpen]      - Page-specific extra work on open (e.g. calendar's
- *                                        team-view content swap), run before the panel shows
- * @param {() => void} [opts.printFn] - Replaces window.print() for the optional
- *                                        #lightboxPrintBtn (e.g. calendar's landscape team print)
+ * @param {string}   [opts.appLabel='Marylebone Roster'] - app name in the bug report
+ * @param {Function} [opts.getUserName] - who is reporting, for the User line; omit on pages without a session
+ * @param {() => string[]} [opts.getReportLines] - further "Label: value" lines, after the User line
+ * @param {Function} [opts.onOpen] - page-specific work on open, run before the panel shows
+ * @param {() => void} [opts.printFn] - replaces window.print() for #lightboxPrintBtn
  * @returns {{ open: () => void, close: () => void }|null}
  */
 export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName, getReportLines, onOpen, printFn } = {}) {
@@ -82,13 +65,12 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
         statusEl.className = 'lightbox-status';
         (navigator.serviceWorker?.getRegistration() ?? Promise.resolve(null))
             .then(reg => {
-                // A held release counts too — the worker skipWaiting()s, so `waiting` is never set while
-                // a reload waits for the member to look away (hasPendingUpdate, sw-register.js).
+                // A held release counts too: the worker skipWaiting()s, so `waiting` is never set while a
+                // reload waits for the member to look away.
                 showUpdateStatus(statusEl, !!reg?.waiting || hasPendingUpdate() ? 'ready' : 'current');
             })
-            // The CHECK itself failed (registration lookup rejected) — we don't actually know the app
-            // is current, so don't show a green "Up to date" tick. A resolved-but-null registration
-            // (no waiting worker) is the normal "no update" case and is handled in .then above.
+            // The CHECK failed, so we do not know the app is current: no green tick. (No registration at all is
+            // the normal "no update" case, handled above.)
             .catch(() => showUpdateStatus(statusEl, 'failed'));
     }
 
@@ -98,17 +80,10 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
         const date  = new Date().toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
         const user  = getUserName?.();
         const more  = getReportLines?.() ?? [];
-        // TWO THINGS AN iPHONE'S REPORT CANNOT SAY FOR ITSELF. Whether it came
-        // from the home-screen app — half the iOS behaviour differs there, and the user agent is the same
-        // either way — and which iOS: from iOS 26 Safari freezes the version in the user agent at 18_7,
-        // so the line below would report every newer iPhone as 18.7. The first is read here; the second
-        // only the reporter knows, so it is a line for them to fill, with where to find it, above the
-        // auto-filled block (an iPad that reports itself as a Mac is caught by its touch points).
-        //
-        // FOUR MORE THE ADMIN CANNOT ASK FOR AFTERWARDS: which ADDRESS (the main one, or the closed GitHub
-        // Pages mirror's one way through — it serves no headers, so it fails differently), whether the
-        // phone thought it was ONLINE, the SCREEN in CSS pixels (most layout faults depend on it), and the last
-        // error this page caught — the line that matches the email to its Error Log entry (last-error.js).
+        // What the admin cannot ask for afterwards. INSTALLED APP: half of iOS behaviour differs there and the user
+        // agent is the same. iOS VERSION: Safari froze the user agent's at 18_7, so only the reporter can fill it in.
+        // ADDRESS: the closed Pages mirror serves no headers and fails differently. ONLINE. SCREEN, in CSS pixels:
+        // most layout faults depend on it. The LAST ERROR matches the email to its Error Log entry.
         const installed = isStandalone();
         const ua    = navigator.userAgent;
         const ios   = isIOS();
@@ -127,10 +102,8 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
         bugLink.href = `mailto:${CONFIG.SUPPORT_EMAIL}?subject=${encodeURIComponent(`Bug Report — ${appLabel} Version ${APP_VERSION}`)}&body=${encodeURIComponent(body)}`;
     }
 
-    // ONE TAP, ONE PRINT. The panel stays on screen, and tappable, through its close fade, so each further
-    // tap on Print would queue another print (the dialog came back after the first was closed; in a
-    // home-screen app two "Printing isn't available here" dialogs stacked). One print per opening; opening
-    // again re-arms the button.
+    // ONE PRINT PER OPENING: the panel stays tappable through its close fade, and each further tap would queue
+    // another print (or stack another "Printing isn't available here" dialog).
     let printQueued = false;
 
     const lb = createLightbox({
@@ -143,26 +116,20 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
         },
     });
 
-    // A PAGE LINK REPLACES THE PANEL'S HISTORY ENTRY — "Calendar", a guide, Admin, Operations: followed as
-    // plain links, the page they opened sat on top of the panel's own entry, and one Back from it landed on a
-    // step of this page nothing answered (`followLinkOutOf`, overlay.js, says why). On the PANEL, so every
-    // page's links are covered. The unsaved-work question still comes first: it listens on the document in
-    // the capture phase and re-clicks the link on "Leave" (page-session.js). Mail, a new tab and an external
-    // `_blank` link are left to the browser.
+    // A PAGE LINK REPLACES THE PANEL'S HISTORY ENTRY (`followLinkOutOf` says why). On the PANEL, so every page's
+    // links are covered. The unsaved-work question still comes first: it listens in the capture phase and re-clicks
+    // the link on "Leave" (page-session.js). Mail and new-tab links are left to the browser.
     content?.addEventListener('click', e => { followLinkOutOf(lb, /** @type {MouseEvent} */ (e)); });
 
-    // Optional print button — close first so the lightbox isn't in the output, then print once the close has
-    // LANDED: `lb.close()` resolves when the fade (or its fallback, or the reduced-motion finish) AND the
-    // Back echo are both done — no fixed timer making reduced-motion users wait for a close already finished.
-    // Through the print guard: in a home-screen app on iOS 27 `window.print()` does nothing, so the tap
-    // explains and offers Safari instead — on every page that has this button.
+    // Close first, so the panel is not in the printout; `lb.close()` resolves once the fade AND the Back echo are
+    // done. Through the print guard: in a home-screen app on iOS 27 `window.print()` does nothing, so the tap
+    // explains and offers Safari instead.
     const printBtn = document.getElementById('lightboxPrintBtn');
     if (printBtn) printBtn.addEventListener('click', () => {
         if (printQueued) return;
         printQueued = true;
-        // Landed, not merely started: the close pops the lightbox's history entry, and the dialog the explain
-        // path opens pushes its own — before the echo, the echo would consume the dialog's entry and the next
-        // hardware Back would leave the page. The print path touches no history.
+        // Landed, not merely started: the explain path's dialog pushes its own history entry, which the close's
+        // echo would otherwise consume, and the next hardware Back would leave the page.
         lb.close().then(() => printOrExplain({ print: printFn ?? (() => window.print()), explain: () => explainNoPrint(confirmDialog) }));
     });
 
@@ -170,19 +137,15 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
 }
 
 /**
- * The sub-page header logo is a BACK-TO-CALENDAR control (About lives on the drawer logo).
- *
- * ONE copy, so no page can ship an `#appIcon` labelled "Back to calendar" with nobody wiring it. Idempotent
- * (`data-wired`): no page wires it twice today, and the guard is cheap insurance. The only module allowed to wire `#appIcon`: page-contract-parity.test.mjs refuses any other.
- * @param {() => void} [onActivate] - What a tap does. Default: go to the app root. A page with
- *   unsaved work passes its own confirm-then-go here, exactly as its other exits do.
+ * The sub-page header logo is a BACK-TO-CALENDAR control (About lives on the drawer logo). ONE copy, and the only
+ * module allowed to wire `#appIcon` (page-contract-parity.test.mjs). Idempotent (`data-wired`).
+ * @param {() => void} [onActivate] - what a tap does; a page with unsaved work passes its own confirm-then-go
  */
 export function wireHeaderLogo(onActivate = () => { window.location.href = './'; }) {
     const icon = document.getElementById('appIcon');
     if (!icon || icon.dataset.wired) return;
     icon.dataset.wired = '1';
     icon.setAttribute('aria-label', 'Back to calendar');
-    // Keyboard-operable: the logo is an interactive control.
     icon.setAttribute('role', 'button');
     icon.tabIndex = 0;
     icon.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); icon.click(); } });

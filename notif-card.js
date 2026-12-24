@@ -1,41 +1,29 @@
 // @ts-check
 /**
- * notif-card.js — the Settings page's Notifications card: reads this device's state, paints it, and wires
- * Enable and Disable.
+ * notif-card.js — the Settings page's Notifications card: reads this device's state, paints it, wires its buttons.
  *
- * Owns: the card's wiring — when it reads, what it paints, its two buttons, and the one re-registration
- * Settings makes as it opens.
- * Does NOT own: the words or the state reported for each case (notif-card-core.js, pure), the push lifecycle
- * and the VAPID key (notif.js), what a card state means to the summary (settings-status.js), or the rest of
- * Settings (settings-app.js, which calls `initNotificationsCard` once).
- * Edit here for: when the card re-reads, the buttons' behaviour, the card's markup hooks.
+ * Does NOT own: the words or the state reported for each case (notif-card-core.js, pure), the push lifecycle and the
+ * VAPID key (notif.js), or what a card state means to the summary (settings-status.js).
  *
- * ── IT RE-READS WHEN THE ANSWER CAN HAVE CHANGED ELSEWHERE ────────────────────────────────────────
+ * ── IT RE-READS WHEN THE ANSWER CAN HAVE CHANGED ELSEWHERE ──
+ * The permission is changed OUTSIDE the page, in the phone's settings. So it re-reads when the page becomes visible, on
+ * a back/forward cache restore, when the browser reports the permission changed, and when another control changes the
+ * setting (`myb:notif-changed`, the drawer's bell). An older read is never painted over a later one (`_gen`), nor any
+ * read while a button's action is in flight; that action repaints when it ends.
  *
- * The permission is changed OUTSIDE the page (a member follows the card's steps in the phone's settings and
- * comes back). So it re-reads when the page becomes visible, on a back/forward cache restore (`pageshow` with
- * `persisted`), when the browser reports the permission changed (Permissions API, where there is one), and
- * when another control changes the setting (`myb:notif-changed` — the drawer's bell). An older read is never
- * painted over a later one (`_gen`), and no read is painted while a button's action is in flight; that action
- * repaints when it ends.
+ * ── SETTINGS RE-REGISTERS THE DEVICE ONCE (owner decision) ──
+ * Every other read here is `peekNotifState`, which writes nothing. A record released at a sign-out
+ * (`releaseDevicePush`) would otherwise be saved again only by a signed-in Calendar load, and Settings could read "✓
+ * On" with nothing behind it. So once the session is ready the card runs `getNotifState()` ONCE, which re-saves the
+ * record when it needs it.
  *
- * ── SETTINGS RE-REGISTERS THE DEVICE ONCE (owner decision) ───────────────────────────────────
- *
- * Every other read here is `peekNotifState`, which writes nothing. But a record released at a sign-out
- * (`releaseDevicePush`) was otherwise saved again only by a signed-in Calendar load, so Settings could read
- * "✓ On" with nothing behind it. So once the session is ready, the card runs `getNotifState()` ONCE: it
- * re-saves the `pushSubscriptions` record at once when the account it was saved under differs (or is
- * unknown), and at most once a day otherwise.
- *
- * ── ENABLE ASKS AT ONCE, SAVES AFTER THE SESSION, AND NEVER WAITS FOR EVER ON THE BROWSER ──────────
- *
- * `savePushSubscription` names the record's owner from the account signed in AT THAT MOMENT, so the subscribe
- * waits for `sessionReady` — but the PERMISSION REQUEST does not: iPhone Safari (and Firefox) show the prompt
- * only while the tap's user activation lasts. The handler calls `enableNotifications` before it awaits
- * anything, and passes the wait as its `beforeSubscribe`. And `Notification.requestPermission()` may never
- * settle (Chrome's quiet prompt is a small icon a member can miss), so after `askLimitMs` unanswered the
- * button comes back with a line saying the browser is still asking. Only the ASK is bounded here; the
- * subscribe and its save have their own limits (notif.js).
+ * ── ENABLE ASKS AT ONCE, SAVES AFTER THE SESSION, AND NEVER WAITS FOR EVER ON THE BROWSER ──
+ * `savePushSubscription` names the record's owner from the account signed in AT THAT MOMENT, so the subscribe waits for
+ * `sessionReady`. The PERMISSION REQUEST does not: iPhone Safari (and Firefox) show the prompt only while the tap's
+ * user activation lasts. So `enableNotifications` is called before anything is awaited, with the wait as
+ * `beforeSubscribe`. `Notification.requestPermission()` may never settle (Chrome's quiet prompt is easy to miss), so
+ * after `askLimitMs` the button comes back with a line saying the browser is still asking. Only the ASK is bounded
+ * here; the subscribe and its save have their own limits (notif.js).
  */
 
 import { notifSupported, peekNotifState, getNotifState, enableNotifications, disableNotifications,
@@ -48,22 +36,19 @@ import { initCardCollapse } from './overlay.js';
 const ASK_LIMIT_MS = 15_000;
 
 /**
- * Wire the Notifications card. Used by settings.html, where notifications are available to all staff.
+ * Wire the Notifications card (settings.html, for all staff).
  *
  * @param {object} [opts]
  * @param {(state: 'ok'|'error'|'action'|'blocked'|'n/a', chip: string, tone?: 'plain') => void} [opts.onState]
- *   called whenever the card learns what state this device is in, so Settings can put a chip in the
- *   header and count the card in its summary WITHOUT this module importing that page. `tone` is passed
- *   only to stop the chip being coloured by its state: an `ok` "Off" the member chose.
- * @param {boolean} [opts.payReminders] whether THIS member is sent the pay reminder — only CEA and CES
- *   are (`sentPayReminder`, pay-audience.js — the server's own rule); without it the card names the rest alone.
- * @param {boolean} [opts.adminNotices] whether THIS member is the admin, sent the two admin-only kinds — Reset
- *   requests and the Error Log (`enabledAdminUids`, functions/admin-recipients.js); listed to nobody else.
- * @param {Promise<boolean>} [opts.sessionReady] the page's `sessionReady` (session.js): Enable's subscribe
- *   waits for it (the permission request does not), and the once-per-open re-registration runs when it resolves true.
- * @param {number} [opts.askLimitMs] how long Enable waits on an unanswered permission question.
- * @returns {{ setOpen(open: boolean): void }} the card's collapse handle, so a caller can open it once
- *   it knows the state warrants it.
+ *   called whenever the card learns this device's state, so Settings can chip and count the card WITHOUT this module
+ *   importing that page. `tone` only stops the chip being coloured by its state: an `ok` "Off" the member chose.
+ * @param {boolean} [opts.payReminders] whether THIS member is sent the pay reminder: only CEA and CES are
+ *   (`sentPayReminder`, pay-audience.js, the server's own rule)
+ * @param {boolean} [opts.adminNotices] whether THIS member is the admin, sent the two admin-only kinds: Reset requests
+ *   and the Error Log (`enabledAdminUids`, functions/admin-recipients.js); listed to nobody else
+ * @param {Promise<boolean>} [opts.sessionReady] the page's `sessionReady` (session.js)
+ * @param {number} [opts.askLimitMs] how long Enable waits on an unanswered permission question
+ * @returns {{ setOpen(open: boolean): void }} the card's collapse handle
  */
 export function initNotificationsCard({ onState, payReminders = false, adminNotices = false, sessionReady = Promise.resolve(false),
     askLimitMs = ASK_LIMIT_MS } = {}) {
@@ -72,8 +57,7 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
     const disableBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('notifDisableBtn'));
     const deniedMsg  = /** @type {HTMLElement|null} */ (document.getElementById('notifDeniedMsg'));
 
-    // What the card lists — before the support check, because the subtitle shows on every device. The
-    // pay reminder only to the members it is sent to; the admin's two only to the admin.
+    // Before the support check, because the subtitle shows on every device.
     for (const id of ['notifHintPay', 'notifKindPay']) {
         const el = document.getElementById(id);
         if (el) el.hidden = !payReminders;
@@ -108,15 +92,13 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
         if (enableBtn)  enableBtn.hidden  = true;
         if (disableBtn) disableBtn.hidden = true;
         showKinds(words.kinds);
-        // Not a to-do and not a fault: this device cannot do it (or not until it is installed, which the
-        // Install card's own to-do names), so it must neither nag nor hold back a complete summary.
+        // Not a to-do and not a fault: it must neither nag nor hold back a complete summary.
         onState?.(words.report, words.chip);
         return collapse;
     }
 
-    // REPORT BEFORE BAILING. `unknown` outranks every answer in the summary, so a silent return froze
-    // Settings on "Checking your settings…". The markup is missing, so nothing was learnt: `n/a` would claim
-    // this device cannot do notifications, a different, unearned statement.
+    // REPORT BEFORE BAILING: `unknown` outranks every answer in the summary, so a silent return froze Settings on
+    // "Checking your settings…". Missing markup means nothing was learnt, so not `n/a`, which would claim otherwise.
     if (!statusMsg || !enableBtn || !disableBtn || !deniedMsg) {
         onState?.('error', 'Couldn’t check');
         return collapse;
@@ -151,11 +133,9 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
     }
 
     /**
-     * FOCUS STAYS ON THE CARD (owner decision). The button pressed is disabled while it works and then
-     * hidden (Turn on gives way to Turn off), which drops focus to `<body>`. When focus has fallen there (and
-     * only then: a member who has moved on keeps their place), it goes to whichever button the card now
-     * shows. A card with neither (blocked) leaves it; the status line, a live region, says
-     * what happened.
+     * FOCUS STAYS ON THE CARD (owner decision). The button pressed is disabled and then hidden, which drops focus to
+     * `<body>`. Only then does it go to whichever button now shows: a member who has moved on keeps their place. A card
+     * with neither (blocked) leaves it; the status line, a live region, says what happened.
      */
     function keepFocus() {
         if (document.activeElement && document.activeElement !== document.body) return;
@@ -177,25 +157,23 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
     const safeRefresh = (/** @type {() => Promise<any>} */ read = peekNotifState) =>
         refresh(read).catch(err => console.warn('[Notifications] Refresh error:', err));
 
-    // Changed elsewhere — see the header.
+    // Changed elsewhere (see the header).
     document.addEventListener('myb:notif-changed', () => safeRefresh());
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') safeRefresh(); });
     window.addEventListener('pageshow', (e) => { if (/** @type {PageTransitionEvent} */ (e).persisted) safeRefresh(); });
     try {
         navigator.permissions?.query({ name: /** @type {PermissionName} */ ('notifications') })
             .then(status => status.addEventListener('change', () => safeRefresh()))
-            .catch(() => { /* no Permissions API for notifications here — the other three still re-read */ });
+            .catch(() => { /* no Permissions API for notifications here; the other three still re-read */ });
     } catch { /* a browser whose query throws synchronously */ }
 
     _enableBtn.addEventListener('click', async () => {
         _busy = true;
         _enableBtn.disabled = true;
         _enableBtn.textContent = 'Turning on…';
-        // NOTHING IS AWAITED BEFORE THIS CALL: it asks for permission at once, inside the tap, which iPhone
-        // Safari requires; the session is awaited after the answer, before the subscribe (see the header).
-        // ONE ENABLE AT A TIME: past the ask limit the button comes back while the first enable is still
-        // running, and a second tap must not start a second permission request, subscribe and save — it waits
-        // on the one in flight.
+        // NOTHING IS AWAITED BEFORE THIS CALL, which asks for permission inside the tap (see the header).
+        // ONE ENABLE AT A TIME: past the ask limit the button comes back with the first enable still running, so a
+        // second tap waits on that one rather than starting a second request, subscribe and save.
         if (!_enabling) {
             const enabling = { settled: false, result: Promise.resolve(/** @type {string} */ ('off-lapsed')) };
             enabling.result = enableNotifications({ beforeSubscribe: () => Promise.resolve(sessionReady) })
@@ -206,8 +184,7 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
         const enabling = _enabling;
         const run = enabling.result;
         const timer = setTimeout(() => {
-            // Bounded on the ASK alone (the subscribe's own limits are notif.js's). The button comes back;
-            // answered later, the enable still finishes and repaints the card.
+            // The ASK alone is bounded. Answered later, the enable still finishes and repaints the card.
             if (enabling.settled || Notification.permission !== 'default') return;
             _busy = false;
             safeRefresh().then(() => { if (!enabling.settled) _statusMsg.textContent = STILL_ASKING_LINE; });
@@ -216,8 +193,7 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
         clearTimeout(timer);
         _busy = false;
         await safeRefresh();
-        // A failed subscribe must not leave the card exactly as it was, as if the tap had not landed.
-        // (A dismissed prompt is 'off-default' and a refusal 'denied' — both say so above.)
+        // A failed subscribe must not leave the card as it was, as if the tap had not landed.
         if (result === 'off-lapsed') _statusMsg.textContent = ENABLE_FAILED_LINE;
         keepFocus();
     });
@@ -234,7 +210,7 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
     });
 
     safeRefresh();
-    // Once per open, signed in: re-save this device's record (see the header), then paint what it found.
+    // Once per open, signed in: re-save this device's record (see the header), then paint.
     Promise.resolve(sessionReady)
         .then(ok => (ok ? safeRefresh(getNotifState) : undefined))
         .catch(err => console.warn('[Notifications] Re-registration failed:', err));

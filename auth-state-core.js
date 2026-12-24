@@ -2,30 +2,25 @@
 /**
  * auth-state-core.js — the PURE identity state machine (AUTH_AND_SESSIONS.md → Architecture, Layer 1).
  *
- * No DOM, no Firebase, no localStorage, no redirects, no overlays — only `reduceAuthState(prevState, event) →
- * nextState`. The imperative shell (`auth-state.js`) translates real Firebase/localStorage signals into
- * events, owns the single in-flight resolution, and renders; this module owns ONLY the status determination,
- * deterministic and unit-testable — no global that concurrent calls race (the root of the "works after
- * reload" class of bug).
+ * No DOM, Firebase, localStorage, redirects or overlays: only `reduceAuthState(prevState, event) → nextState`.
+ * session.js turns real signals into events and owns the single in-flight resolution; `auth-state.js` holds the
+ * state. No global here for concurrent calls to race.
  *
- * **Identity states are facts about who the user is** — `initialising` / `resolving` / `named` / `anonymous`
- * / `signedOut` / `degraded` / `error`. They are NOT page-authorisation outcomes: the same `named` user is
- * "allowed" on Admin but "forbidden" on Operations, so `needsLogin` / `forbidden` are POLICY decisions
+ * **Identity states are facts about who the user is.** They are NOT page-authorisation outcomes: the same `named`
+ * user is allowed on Admin and forbidden on Operations, so `login` / `forbidden` are POLICY decisions
  * (`requirePageAuth`), never states here.
  *
- * Consumed via the store (`auth-state.js`) by the write coordinators, fed by `session.js`, and mapped 1:1
- * onto the outcomes the characterisation tests pin (`session.test.mjs`): a named sign-in → `named`; a
- * transient blip → `degraded` (retryable); any other named failure → `signedOut`.
+ * Outcomes (pinned by `session.test.mjs`): a named sign-in → `named`; a transient blip → `degraded` (retryable); any
+ * other named failure → `signedOut`.
  *
- * `anonymous` and `error` have NO live producer. They stay on purpose: the policy layer answers both with
- * `login`, still right if either reappears, and removing a state is a bigger change than retiring the path
- * that reached it.
+ * `anonymous` and `error` have NO live producer. They stay on purpose: the policy layer answers both with `login`,
+ * still right if either reappears.
  */
 
 /** @typedef {'initialising'|'resolving'|'named'|'anonymous'|'signedOut'|'degraded'|'error'} AuthStatus */
 /** @typedef {{ status: AuthStatus, member: string|null, error: string|null }} AuthState */
 
-/** Every valid identity status (for the shell + tests to reference). */
+/** Every valid identity status. */
 export const AUTH_STATUSES = Object.freeze(
     /** @type {AuthStatus[]} */ (['initialising', 'resolving', 'named', 'anonymous', 'signedOut', 'degraded', 'error']),
 );
@@ -39,13 +34,10 @@ function make(/** @type {AuthStatus} */ status, /** @type {string|null} */ membe
 }
 
 /**
- * Pure transition: given the current state and an event, return the next state. Always returns a NEW frozen
- * object (never mutates `state`); an unknown event type returns `state` unchanged (Redux convention), so
- * out-of-vocabulary events are inert.
+ * Pure transition. Always returns a NEW frozen object, except that an unknown event type returns `state` unchanged.
  *
- * Events (dispatched by the shell from real auth signals):
- *  - `RESOLVE_START { member }` — begin establishing the named identity of `member` (its one
- *    producer, session.js's `ensureNamedSession`, always names one).
+ * Events:
+ *  - `RESOLVE_START { member }` — begin establishing `member`'s named identity (session.js's `ensureNamedSession`).
  *  - `NAMED { member }`         — the member's named session is confirmed.
  *  - `ANONYMOUS`                — an anonymous session is active (no live producer).
  *  - `NONE { error }`           — no session could be established; recoverable → `signedOut`.
@@ -54,8 +46,7 @@ function make(/** @type {AuthStatus} */ status, /** @type {string|null} */ membe
  *  - `FATAL { error }`          — non-recoverable → `error`.
  *  - `SIGN_OUT`                 — explicit logout → `signedOut`.
  *
- * Concurrency: this reducer is stateless; preventing STALE events (a result from a superseded resolution) is
- * the shell's job — it owns the single in-flight resolution and a generation token.
+ * STALE events (a result from a superseded resolution) are the shell's job to prevent, not this reducer's.
  * @param {AuthState} state
  * @param {{ type: string, member?: string|null, error?: string|null }} event
  * @returns {AuthState}

@@ -1,27 +1,30 @@
 // @ts-check
 /**
- * operations-line-move.js — the "Booked leave on a new line" card on Operations: for everybody moving to a new line, what
- * the move does to the leave they have booked, and one button each that puts it right. WHAT is right is al-line-move.js's,
- * the save and its Undo al-line-move-save.js's, the words al-line-move-words.js's.
+ * operations-line-move.js — the "Booked leave on a new line" card on Operations: for everybody moving to a new line,
+ * what the move does to the leave they have booked, and one button each that puts it right. WHAT is right is
+ * al-line-move.js's, the save and its Undo al-line-move-save.js's, the words al-line-move-words.js's.
  *
- * ── SHOWN ONLY WHEN SOMEBODY IS MOVING ── The card is `hidden` in the markup and stays so until the roster holds a move
- * ahead, or one of the last four weeks (`lineMoveToCheck`): most of the year there is nothing for it to say.
+ * ── SHOWN ONLY WHEN SOMEBODY IS MOVING ──
+ * The card stays `hidden` until the roster holds a move ahead, or one of the last four weeks (`lineMoveToCheck`).
  *
- * ── ONE PERSON AT A TIME (owner, 22 Dec 2026) ── No "save all". Each person's button says what it will do, in days; what
- * was worked out is on screen above it; and after it only that person is read again.
+ * ── ONE PERSON AT A TIME (owner) ──
+ * No "save all". Each button says what it will do, in days; what was worked out is on screen above it; and after it
+ * only that person is read again.
  *
- * ── NOTHING IS CHOSEN FOR THE ADMIN ── Leave recorded over a swapped or changed shift may still stand on the new line, and
- * nothing stored can say (al-line-move.js → `marked`). It starts unticked and stays leave unless the admin ticks it.
+ * ── NOTHING IS CHOSEN FOR THE ADMIN ──
+ * Leave recorded over a swapped or changed shift may still stand on the new line, and nothing stored can say
+ * (al-line-move.js → `marked`). It stays leave unless the admin ticks it.
  *
- * ── A DAY CAN BE LEFT AS IT IS (owner, 23 Dec 2026) ── A day to add starts ticked, because a holiday stays whole; one
- * unticked, or a marked day left unticked, is saved as "left" (al-line-move.js), so everybody can be finished and nobody
- * is asked twice. The button always says how many it leaves. An unsaved answer outlives a refused save, "Check again" and a
- * failed read, for as long as its day is still asked about.
+ * ── A DAY CAN BE LEFT AS IT IS (owner) ──
+ * A day to add starts ticked, because a holiday stays whole; one unticked, or a marked day left unticked, is saved as
+ * "left", so everybody can be finished and nobody is asked twice. The button says how many it leaves. An unsaved
+ * answer outlives a refused save, "Check again" and a failed read, for as long as its day is still asked about.
  *
- * ── AN ANSWER THE SERVER DID NOT GIVE IS NEVER "NOTHING TO DO" ── A failed read shows no list at all. After a save or an
- * Undo whose outcome is unknown the person is read again, and the list says what is there, not what was sent.
+ * ── AN ANSWER THE SERVER DID NOT GIVE IS NEVER "NOTHING TO DO" ──
+ * A failed read shows no list at all. After a save or an Undo whose outcome is unknown the person is read again, and
+ * the list says what is there, not what was sent.
  *
- * The list borrows the Annual Leave sheet's look (`al-sheet-*`, operations-leave.css): the same people, days and pills.
+ * The list borrows the Annual Leave sheet's look (`al-sheet-*`, operations-leave.css).
  */
 import { sessionReady, getSession } from './session.js';
 import { teamMembers } from './roster-data.js';
@@ -47,12 +50,12 @@ const KINDS = /** @type {const} */ ([{ of: 'add', key: 'to-leave' }, { of: 'back
 let _working = false;
 let _shown = false;
 let _ticks = false;
-/** True while a check, a save or an Undo runs, a list is on screen or an answer is unsaved: what holds an update's reload. */
+/** What holds an update's reload. */
 export const lineMoveBusy = () => _working || _shown || _ticks;
-/** True while a ticked day is unsaved, or a save runs: what leaving the page asks about. */
+/** What leaving the page asks about. */
 export const lineMoveUnsaved = () => _working || _ticks;
 
-/** Everybody whose move is to be checked, by name. @param {string} todayStr @returns {Mover[]} */
+/** Everybody whose move is to be checked. @param {string} todayStr @returns {Mover[]} */
 function movers(todayStr) {
     return teamMembers.filter(m => !m.hidden).flatMap(member => {
         const change = lineMoveToCheck(member, todayStr);
@@ -60,12 +63,11 @@ function movers(todayStr) {
     }).sort((a, b) => a.member.name.localeCompare(b.member.name));
 }
 
-/** Wire the card; a page without it, or a roster with nobody moving, is left alone (header). */
+/** Wire the card (header). */
 export function initLineMoveCard() {
     const byId = (/** @type {string} */ id) => document.getElementById(id);
     const card = byId('lineMoveCard'), who = byId('lineMoveWho');
     if (!card || !who) return;
-    // The card's own parts, in the same markup (operations.html).
     const feedback = /** @type {HTMLElement} */ (byId('lineMoveFeedback')), result = /** @type {HTMLElement} */ (byId('lineMoveResult'));
     const checkBtn = /** @type {HTMLButtonElement} */ (byId('lineMoveCheckBtn'));
     const today = () => formatISO(londonDate(Date.now()));
@@ -83,7 +85,7 @@ export function initLineMoveCard() {
     };
     /** @param {boolean} on */
     const lock = on => { _working = on; checkBtn.disabled = on; result.inert = on; };
-    /** The earliest move on the card: what the saved records are read from. */
+    /** What the saved records are read from. */
     const since = () => people.map(p => p.from).sort()[0] ?? today();
     const standing = (/** @type {Mover} */ p) => kept.filter(r => r.memberName === p.member.name && r.moveFrom === p.from && !('undoneAt' in r));
     const moveOf = (/** @type {Mover} */ p) => {
@@ -93,12 +95,19 @@ export function initLineMoveCard() {
         const marked = read(new Set()).marked;
         return read(new Set(marked.filter(d => !p.ticked.has(d))));
     };
-    /** Is there anything here for the admin to answer? A marked day under a confirmation from before "left" was recorded was answered by it. @param {Mover} p @param {import('./al-line-move.js').LineMove} m */
+    /**
+     * Is there anything for the admin to answer? A marked day was answered by a confirmation from before "left" was
+     * recorded.
+     * @param {Mover} p @param {import('./al-line-move.js').LineMove} m
+     */
     const toAnswer = (p, m) => m.add.length > 0 || m.back.length > 0 || m.leaving.some(d => !m.marked.includes(d))
         || (m.marked.length > 0 && !standing(p).some(r => !Array.isArray(r.left)));
 
-    /** The ticks for days still asked about STAY, and the rest go: a save that landed asks about none of its days again, and
-     *  after one that did not, an untick that vanished would book, on the next press, a day the person means to work. @param {Mover} p */
+    /**
+     * The ticks for days still asked about STAY, and the rest go: after a save that did not land, an untick that
+     * vanished would book, on the next press, a day the person means to work.
+     * @param {Mover} p
+     */
     const keepAnswers = p => {
         const m = moveOf(p), asked = new Set([...m.marked, ...m.add.map(a => a.date), ...m.leaving]);
         for (const set of [p.ticked, p.skipped]) for (const d of [...set]) if (!asked.has(d)) set.delete(d);
@@ -109,8 +118,8 @@ export function initLineMoveCard() {
         say([W.checking], 'working');
         try {
             await sessionReady;
-            // THE ADMIN'S ANSWERS COME TOO (outside review of v30.70): a day unticked, then "Check again", came back ticked, and the
-            // next Save booked leave on a day that person means to work. Held through a failed read as well, for the next one.
+            // THE ADMIN'S ANSWERS COME TOO, and through a failed read: a day unticked must not come back ticked and
+            // be booked by the next Save.
             const before = new Map(people.map(({ member, from, ticked, skipped }) => [`${member.name}|${from}`, { ticked, skipped }]));
             people = movers(today()).map(p => ({ ...p, ...before.get(`${p.member.name}|${p.from}`) }));
             const [rows, records] = await Promise.all([readMemberRecords(people.map(p => p.member.name)), readMoveRecords(since())]);
@@ -156,7 +165,7 @@ export function initLineMoveCard() {
         feedback.focus();
     }
 
-    /** What a save or an Undo that did not land says. @param {import('./al-line-move-save.js').Sent} sent @param {string} name @param {string} what */
+    /** @param {import('./al-line-move-save.js').Sent} sent @param {string} name @param {string} what */
     const notSent = (sent, name, what) => (sent.why === 'changed' ? changedWords(name, sent.dates) : unconfirmedWriteLine(sent.err, what, 'the list below')
         ?? (sent.why === 'offline' ? W.saveOffline : `${what === 'this Undo' ? 'Not undone' : `Nothing was saved for ${name}`}. Check your connection and try again.`));
 
@@ -181,14 +190,14 @@ export function initLineMoveCard() {
         });
     };
 
-    /** A tile: its dates, what the move does to them, and whatever it adds. @param {string} dates @param {string} key @param {string} words @param {Node[]} [more] */
+    /** @param {string} dates @param {string} key @param {string} words @param {Node[]} [more] */
     const tile = (dates, key, words, more = []) => {
         const li = el('li', `al-sheet-day al-sheet-day--${key}`);
         li.append(el('span', 'al-sheet-date', dates), el('span', 'al-sheet-app', words), ...more);
         return li;
     };
 
-    /** One person's fold. @param {Mover} p @returns {HTMLElement} */
+    /** @param {Mover} p @returns {HTMLElement} */
     function person(p) {
         const block = el('details', 'al-sheet-person'), head = el('summary', 'al-sheet-person-head'), body = el('div', 'al-sheet-person-body');
         const top = el('span', 'al-sheet-person-top'), figures = el('span', 'al-sheet-figures'), pills = el('span', 'al-sheet-chips');
@@ -239,12 +248,14 @@ export function initLineMoveCard() {
         return block;
     }
 
-    /** A tile's ticks, side by side where there is room. @param {Node[]} boxes */
+    /** @param {Node[]} boxes */
     const answers = boxes => { const wrap = el('span', 'al-sheet-answer'); wrap.append(...boxes); return wrap; };
 
     /**
-     * One day's own answer (header). @param {Set<string>} set the days answered against the default @param {string} d
-     * @param {string} text @param {string} name its accessible name, where the text does not say the day @param {boolean} inSet is a day in `set` a ticked one? @param {() => void} changed
+     * One day's own answer (header).
+     * @param {Set<string>} set the days answered against the default @param {string} d
+     * @param {string} text @param {string} name its accessible name, where the text does not say the day
+     * @param {boolean} inSet is a day in `set` a ticked one? @param {() => void} changed
      */
     function tick(set, d, text, name, inSet, changed) {
         const label = el('label'), box = /** @type {HTMLInputElement} */ (el('input'));
@@ -256,7 +267,7 @@ export function initLineMoveCard() {
         return label;
     }
 
-    /** A folding group: its title, how many, and its people. @param {string} title @param {Mover[]} list @param {boolean} [open] */
+    /** @param {string} title @param {Mover[]} list @param {boolean} [open] */
     function group(title, list, open = false) {
         const g = /** @type {HTMLDetailsElement} */ (el('details', 'al-sheet-group')), head = el('summary', 'al-sheet-group-head'), inside = el('div', 'al-sheet-people');
         head.append(el('h3', 'al-sheet-heading', title), el('span', 'al-sheet-count', String(list.length)));
@@ -266,7 +277,7 @@ export function initLineMoveCard() {
         return g;
     }
 
-    /** The days to tell the clerks about, as text and a button that copies it. @param {string} text */
+    /** The days to tell the clerks about, with a button that copies them. @param {string} text */
     function clerks(text) {
         const box = el('div', 'line-move-clerks'), list = el('p', 'line-move-list', text);
         const copy = /** @type {HTMLButtonElement} */ (el('button', 'roster-cancel-btn', W.copy));
@@ -294,7 +305,7 @@ export function initLineMoveCard() {
             list.append(...look.map(person));
             parts.push(list);
         }
-        // Open: a day this card only points out is one the admin has to be shown (owner, 22 Dec 2026).
+        // Open: a day this card only points out is one the admin has to be shown (owner).
         if (mention.length) parts.push(group(W.mention, mention, true));
         if (done.length) parts.push(group(W.done, done));
         if (settled.length) parts.push(group(W.settled, settled));
@@ -302,7 +313,8 @@ export function initLineMoveCard() {
         if (text) parts.push(clerks(text));
         result.replaceChildren(...parts);
         result.hidden = false;
-        // The heading's tile says it too (operations-reports.css): orange while somebody is waiting, green when nobody is.
+        // The heading's tile says it too (operations-reports.css): orange while somebody is waiting, green when
+        // nobody is.
         if (card) card.dataset.found = look.length ? 'todo' : 'done';
         _shown = true;
         checkBtn.textContent = W.again;

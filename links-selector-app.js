@@ -2,30 +2,24 @@
 /**
  * links-selector-app.js — coordinator for links-selector.html, the Links Selector.
  *
- * Choose a starting week and see the new CEA link month by month as the Calendar shows your roster, with its swipe
- * (Month) — or Year (twelve small months, buildSelectorYear) or With mine (the reader's own roster today beside the new
- * link, buildSelectorTable). Neither is ever where the page opens by itself (owner decision: "not as the default
- * view"): only its button or an address asking for it (`?view=year|mine`), and this device never keeps one. The rules
- * are links-selector-core.js, the month links-selector-render.js; this file wires the page: the sign-in gate, the week
- * picker, the views, the month buttons and swipe, and the day panel.
+ * Choose a starting week and see the new CEA link month by month as the Calendar shows your roster (Month), as twelve
+ * small months (Year), or beside the reader's own roster today (With mine). The page never opens by itself on the last
+ * two (owner decision: "not as the default view"): only their button or an address asking for one (`?view=year|mine`),
+ * and this device never keeps one. The rules are links-selector-core.js, the months links-selector-render.js; this file
+ * wires the page.
  *
- * ── WHO IT IS FOR ──────────────────────────────────────────────────────────────────────────────
- *
+ * ── WHO IT IS FOR ──
  * The New CEA Link page's audience (owner: "Same as new link page"): auth-policy.js → `PAGE_POLICIES.selector`, read
  * for the page and its drawer pill together.
  *
- * ── THE NEW LINK ALONE ─────────────────────────────────────────────────────────────────────────
- *
+ * ── THE NEW LINK ALONE ──
  * The vote chose the design (newlink-config.js → CHOSEN, read through `chosenProposal`), so the page shows that one
- * alone (owner decision: "Winner only"): its name in the page head, no Compare all, and
- * every sentence saying the new link is not on the roster yet — the note, the day panel, the printout, About, the ?
- * panel and the sign-in card. An address naming another proposal opens the new link and says so
- * (links-selector-core.js → `initialChoice`, `ignoredWords`).
+ * alone (owner decision: "Winner only"), and every sentence says the new link is not on the roster yet. An address
+ * naming another proposal opens the new link and says so (links-selector-core.js → `initialChoice`, `ignoredWords`).
  *
- * ── WHAT IT NEVER DOES ─────────────────────────────────────────────────────────────────────────
- *
+ * ── WHAT IT NEVER DOES ──
  * Read or write Firestore for the roster, or draw anybody's leave, absences or changed shifts (owner: "Leave out"). It
- * signs in like every page, so the error reporter and usage count work; nothing else is sent.
+ * signs in only so the error reporter and usage count work.
  */
 
 import { SHARED_SCREEN } from './login-core.js';
@@ -66,16 +60,15 @@ import { FIRST_MONTH, LAST_MONTH, inRange, openingMonth, stepMonth, shiftTypesIn
     lineOn, ignoredWords, refusalWords, rosterDayOn, isCoverLine, dayOn, shiftTypesInYear, countedDates, MONTH_VIEW, YEAR_VIEW, MINE_VIEW, WEEK_WHY, preferenceAsk } from './links-selector-core.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
-/** New CEA Link, opened on one proposal's weeks: its `weeks` word (newlink-app.js → WEEKS_PARAM), then a sheet code. */
+/** New CEA Link, opened on one proposal's weeks (newlink-app.js → WEEKS_PARAM). */
 const NEWLINK_WEEKS = './newlink.html?weeks=';
 
-/** How long after the session settles the first-visit panel waits: the notices' own delay (/new-notice → "Show delay"). */
+/** The notices' own delay (/new-notice → "Show delay"). */
 const WELCOME_DELAY_MS = 1500;
 
-/** The proposal chosen as the new link (the header, THE NEW LINK ALONE). */
 const WINNER = chosenProposal();
 
-/** Has the new link started, today? Asked each time words are written, never kept: the page can be left open across the day. */
+/** Asked each time words are written, never kept: the page can be left open across the day the new link starts. */
 const startedNow = () => linkStarted(LINK_STARTS, formatISO(new Date()));
 
 /** What the page is and who it is for, on the sign-in card and on the card a colleague it is not for is shown. */
@@ -89,8 +82,8 @@ const ABOUT = Object.freeze({
 
 /** Coordinator body, invoked by links-selector-boot.js. */
 export function init() {
-    registerServiceWorker();   // BEFORE the sign-in gate, as every page: a signed-out view must still take an update
-    reconcileExpiredIdentity().catch(() => {});   // it handles and logs its own failures
+    registerServiceWorker();   // BEFORE the sign-in gate: a signed-out view must still take an update
+    reconcileExpiredIdentity().catch(() => {});   // it logs its own failures
     startPage({ page: 'selector', label: 'Links Selector', about: { ...ABOUT, footnote: SHARED_SCREEN }, refusalKeepsSession: true,
         run: (member) => start(member, true),
         refuse: (_decision, { member }) => start(/** @type {string} */ (member), false) });
@@ -110,8 +103,7 @@ function start(member, admitted) {
     });
     openAbout = initAboutLightbox({ appLabel: 'Marylebone Roster — Links Selector', getUserName: () => member })?.open ?? null;
     wireHeaderLogo();
-    // The ? panel's words, and the drawer's Glossary, which shares the panel: one set-up for both paths (a refusal
-    // removes the ? button, so only the Glossary opens it there).
+    // The drawer's Glossary shares the ? panel, so it is set up for a refusal too.
     const tips = initTipsLightbox(CARD_TIPS);
     if (!admitted) {
         showNotForYou(member);
@@ -123,22 +115,20 @@ function start(member, admitted) {
     markPageReady();
 }
 
-/** The one card a signed-in colleague the page is not for is shown — the app's refusal card. @param {string} member */
+/** The app's refusal card, for a signed-in colleague the page is not for. @param {string} member */
 function showNotForYou(member) {
     const { title, why } = refusalWords({ otherStaff: rolesFor(member).otherStaff === true });
-    // The page admits exactly New CEA Link's audience, so whoever is refused here is refused there too: About's link
-    // there goes, as it would lead to a second refusal.
+    // Whoever is refused here is refused on New CEA Link too, so About's link there goes.
     document.getElementById('selectorNewlinkLink')?.remove();
     const card = roleCard('selectorNotForYou', { icon: '🗓️', title, why, about: ABOUT.lines });
     document.querySelector('nav.controls')?.remove();
-    document.getElementById('selectorNoteBox')?.remove();   // the head and its ?: the card below says what the page is
+    document.getElementById('selectorNoteBox')?.remove();
     document.getElementById('calendarLegend')?.remove();
-    document.getElementById('selectorPrintHead')?.remove();   // nothing chosen to print
+    document.getElementById('selectorPrintHead')?.remove();
     const display = document.getElementById('calendarDisplay');
     display?.replaceChildren(card);
     display?.setAttribute('aria-label', title);   // the landmark holds the card, not a month
-    // The card alone, as a refusal page is everywhere: no sheet round it, no page head over it (New CEA Link keeps its
-    // head hidden, for its spacing — the same on screen), no note about a shared address, and no views to choose.
+    // The card alone, as a refusal page is everywhere.
     const sheet = document.querySelector('.container > .sp-sheet');
     if (sheet) sheet.replaceWith(...[...sheet.children].filter(c => c.id === 'calendarDisplay'));
     document.getElementById('selectorBar')?.remove();
@@ -148,12 +138,10 @@ function showNotForYou(member) {
 const SELECTOR_ROW_QUERY = '(min-width: 1024px)';
 
 /**
- * THE SELECTOR'S CONTROLS IN THE PAGE ON A COMPUTER (owner decision). On a phone
- * Start and the three views are the floating bar, where a thumb is. From 1024px — where the Calendar's month and Admin's
- * panel take their computer layout (the end of shared-cards.css) — the bar is a row in the sheet, beside the
- * week picker, above the grid: Start the quiet act on its own, the views one segmented track. Laid
- * over the grid, the bar would cover a week; in the page, the duties get the screen to themselves. The same element moves, so every listener, name and state goes with it; the window can be
- * narrowed or widened, so it moves back.
+ * THE SELECTOR'S CONTROLS IN THE PAGE ON A COMPUTER (owner decision). On a phone Start and the three views are a
+ * floating bar, where a thumb is. From 1024px, where the bar would cover a week, it is a row in the sheet beside the
+ * week picker. The same element moves, so every listener, name and state goes with it, and it moves back if the window
+ * narrows.
  * @param {HTMLElement} bar the bar (`#selectorBar`)
  * @param {HTMLElement} controls the pickers' block, `#selectorControls`
  * @param {Window} [win]
@@ -170,17 +158,15 @@ function placeSelectorBar(bar, controls, win = window) {
     wide?.addEventListener?.('change', place);
 }
 
-/** The bar, hidden in the markup until the first month is drawn (never behind the sign-in screen, nor on a refused page),
- *  then in its place for the screen's width. */
+/** Show the bar, hidden in the markup until the first month: never behind the sign-in screen, nor on a refusal. */
 function showSelectorBar() {
     const bar = document.getElementById('selectorBar'), controls = document.getElementById('selectorControls');
     if (bar && controls) { placeSelectorBar(bar, controls); bar.hidden = false; }
 }
 
 /**
- * THE DAY PANEL — the Calendar's, with what a day of the new link has. On a phone a bottom sheet, as the Calendar's (owner
- * decision): same handle and drag, the tapped day ringed and kept in view above it (calendar-day-sheet.js), the ring
- * removed as it closes. Every word is read from the cell (links-selector-render.js writes them).
+ * THE DAY PANEL — the Calendar's, with what a day of the new link has. On a phone a bottom sheet, as the Calendar's
+ * (owner decision). Every word is read from the cell (links-selector-render.js writes them).
  * @param {(id: string) => HTMLElement} el
  * @returns {(cell: HTMLElement) => void} opens the panel for a day cell; a day before the start opens nothing
  */
@@ -194,7 +180,7 @@ function wireDayPanel(el) {
     wireSheetDrag({ handle: el('dayDetailGrab'), panel: el('dayDetailContent'), close: dayLb.close });
     return function openDayDetail(cell) {
         const d = cell.dataset;
-        if (!d.detailDay) return;   // a day before the start: nothing to show, and Enter on one opens nothing
+        if (!d.detailDay) return;   // a day before the start opens nothing
         el('dayDetailDate').textContent = d.detailDay || '';
         const week = el('dayDetailWeek'); week.textContent = d.detailWeek || ''; week.hidden = !d.detailWeek;
         const who = el('dayDetailWho'); who.textContent = d.detailWho || ''; who.hidden = !d.detailWho;
@@ -234,17 +220,16 @@ function wireDayPanel(el) {
         openCell?.classList.remove('dd-open-day');
         openCell = cell;
         cell.classList.add('dd-open-day');
-        el('dayDetailContent').dataset.kind = daySheetKind(cell, d.detailShiftWords || '');   // the tint of the day tapped
+        el('dayDetailContent').dataset.kind = daySheetKind(cell, d.detailShiftWords || '');
         dayLb.open();
     };
 }
 
 /**
  * THE PAGE HEAD'S LINE, for the view: which link this is, the day it starts, and the one thing the page could mislead
- * about — it is not on anybody's roster yet (left out once it has started); or, beside it, that "your roster today" is the
- * pattern without anything recorded. ONE LINE AND A BIT, every one (owner decision: a long top looks "messy", and the
- * calendar comes first). That who starts on which week is decided later is said where a week is chosen (the picker's own
- * line); the rest is the ? panel's. "Date not final" while the day is provisional (`startQualifier`).
+ * about: it is not on anybody's roster yet, or "your roster today" is the pattern without anything recorded. ONE LINE
+ * AND A BIT, every one (owner decision: a long top looks "messy", and the calendar comes first); the rest is the ?
+ * panel's. "Date not final" while the day is provisional (`startQualifier`).
  * @param {Date} startDay the Sunday the new link starts
  * @param {boolean} started from `startedNow`
  * @returns {Record<string, [string, string]>} the view → its bold lead and the rest
@@ -261,12 +246,12 @@ function notesFor(startDay, started) {
 
 /**
  * The kinds of day the reader's own roster has in a month, in the key's words ('SPARE', 'AL'), by `rosterDayOn` as the
- * column draws it — so the key never names a day the column does not show. @param {TeamMember|null|undefined} member @param {number} y @param {number} m
+ * column draws it, so the key never names a day the column does not show.
+ * @param {TeamMember|null|undefined} member @param {number} y @param {number} m
  */
 function rosterTypesInMonth(member, y, m) {
     const types = new Set();
-    // Only the days the table draws: 1–16 January 2027 fold into one "before the new link" row, so a
-    // spare day there would name Spare in a key no column shows.
+    // Only the days the table draws: the days before the new link fold into one row, so a spare day there has no cell.
     for (const date of countedDates(y, m)) {
         const { shift } = rosterDayOn(member, date);
         if (shift === 'SPARE' || shift === 'AL') types.add(shift);
@@ -290,32 +275,27 @@ function runSelector(member, tips) {
     const display = el('calendarDisplay');
     const announcer = document.getElementById('ariaAnnouncer');
 
-    // THE MONTH'S HEADING: the real arrows in the month on screen, copies beside it (calendar-month-head.js), from the
-    // first month drawn.
+    // The real arrows in the month on screen, copies beside it (calendar-month-head.js).
     initMonthHeads({ prev: document.getElementById('prevMonth'), next: document.getElementById('nextMonth') });
 
     const choice = initialChoice(location.search, storedChoice(), WINNER);
     const proposal = WINNER;
     let line = choice.line;
-    // The reader's own roster line, for With mine: a teamMembers row that is not an Other Staff login; without one the
-    // button is not offered, and an address asking for that view opens the month and says so. A MANAGER'S ROW IS NOT A
-    // ROSTER: a `managerOnly` row's pattern fields are placeholders (roster-member-data.js), so it drew a manager the
-    // main link's first week as theirs. Left out as the rest of the app does (pay-audience.js, calendar-own-copy.js),
-    // with a `hidden` leaver.
+    // The reader's own roster line, for With mine; without one the button is not offered. A MANAGER'S ROW IS NOT A
+    // ROSTER: a `managerOnly` row's pattern fields are placeholders (roster-member-data.js), and would draw a manager
+    // the main link's first week as theirs.
     const myRow = teamMembers.find(m => m.name === member && !isOtherStaff(m) && !m.hidden && !m.managerOnly) ?? null;
     const ignored = [...choice.ignored];
     if (choice.view === MINE_VIEW && !myRow) ignored.push('view');
     /** @type {string} */
     let view = choice.view === MINE_VIEW && !myRow ? MONTH_VIEW : choice.view;
-    // The month the address names (a shared link, or a reload of one), else today's: an address with no month, or one
-    // the page cannot show, opens where it always has (links-selector-core.js → initialChoice).
+    // The month the address names, else today's.
     let { year, month } = choice.month ?? openingMonth();
 
-    // The new link's name, from the one setting (newlink-config.js → CHOSEN), where the markup labels it.
-    // Chosen as the option is made, so the picker is never told one value and shown another.
+    // Selected as the option is made, so the picker is never told one value and shown another.
     lineSel.replaceChildren(...lineOptions(proposal).map(o => new Option(o.label, o.value, false, o.value === String(line))));
     const paintLine = enhanceSelect(lineSel, { title: 'Which week do you start on?', subtitle: startedNow() ? 'Any week shows its own months.' : 'Who starts on which week is decided later, so try a few.', placeholder: 'Choose a week', searchLabel: 'Search weeks', createLightbox,
-        // The closed picker says "Week 21 · cover", so it holds one line beside the way to New CEA Link; the list and the spoken name keep the whole words.
+        // "Week 21 · cover" holds one line; the list and the spoken name keep the whole words.
         face: (label) => ({ shown: label.replace(/ week$/, ''), spoken: label }) });
 
     const startDay = startDate();
@@ -324,24 +304,22 @@ function runSelector(member, tips) {
         const NOTES = notesFor(startDay, startedNow());
         const [lead, rest] = NOTES[view] ?? NOTES[MONTH_VIEW] ?? ['', ''];
         note.replaceChildren(Object.assign(document.createElement('strong'), { textContent: lead }), rest);
-        // Why a week is chosen, and the ask, which goes once its last day is over: on a page left open too.
+        // The ask goes once its last day is over: on a page left open too.
         el('selectorWhy').textContent = [WEEK_WHY, preferenceAsk()].filter(Boolean).join(' ');
     };
-    // An address that named something this page cannot show says so, and what it shows instead — never a quiet swap.
+    // An address that named something this page cannot show says so — never a quiet swap.
     const linkNote = el('selectorLinkNote');
     linkNote.textContent = ignoredWords(ignored, proposalDisplayName(proposal), line);
     linkNote.hidden = !linkNote.textContent;
     el('selectorStartDate').textContent = formatDayMonth(startDay);
-    // It goes to the MONTH the new link starts (in the Year view, its year): said as what it does.
+    // Named for what it does: it goes to the MONTH the new link starts.
     el('selectorStartBtn').setAttribute('aria-label', `${formatDayMonth(startDay)}: go to the month the new link starts`);
 
     const openDayDetail = wireDayPanel(el);
 
-    // ── the month ───────────────────────────────────────────────────────────────────────────────
-    /**
-     * WHAT THE VIEW SHOWS, in one place: the table's caption, the printout's title and what is said on a change of view
-     * all read it, so the three cannot drift. The month and the Year are the new link by name.
-     */
+    // ── the month ──
+    /** WHAT THE VIEW SHOWS: the table's caption, the printout's title and the announcement all read it, so they cannot
+     *  drift. */
     const caption = () => view === MINE_VIEW ? `Your roster today beside ${proposalDisplayName(proposal)}` : proposalDisplayName(proposal);
     const build = (/** @type {number} */ y, /** @type {number} */ m) => {
         if (view === MINE_VIEW && myRow) return buildSelectorTable([
@@ -352,38 +330,33 @@ function runSelector(member, tips) {
             { firstMonth: y === FIRST_MONTH.year ? FIRST_MONTH.month : 0, lastMonth: y === LAST_MONTH.year ? LAST_MONTH.month : 11 });
         return buildSelectorMonth(proposal, proposalDisplayName(proposal), line, y, m, { onDayDetail: openDayDetail, mine: myRow });
     };
-    // A step is a month, or in the Year view a year — so Prev and Next, ← →, PgUp/PgDn and the swipe all move by what is
-    // shown (`stepMonth`).
+    // A step is a month, or in the Year view a year, for every control (`stepMonth`).
     const shift = (/** @type {number} */ delta) => stepMonth({ year, month }, delta, view === YEAR_VIEW);
     const title = () => `${view === YEAR_VIEW ? year : `${MONTH_NAMES[month]} ${year}`} — Links Selector — Marylebone Roster`;
     const prevBtn = /** @type {HTMLButtonElement} */ (el('prevMonth'));
     const nextBtn = /** @type {HTMLButtonElement} */ (el('nextMonth'));
-    // THE CALENDAR'S WAY AT THE ENDS (calendar-month-nav.js → paintEndButton, which its updateNavButtonState uses too):
-    // `aria-disabled` and faded, never `disabled` — a disabled button drops its focus, leaving the keyboard on <body>.
-    // The press is refused in `step`.
+    // THE CALENDAR'S WAY AT THE ENDS (`paintEndButton`): `aria-disabled` and faded, never `disabled`, which would drop
+    // the focus to <body>. The press is refused in `step`.
     function updateNav() {
         for (const [btn, delta] of /** @type {Array<[HTMLButtonElement, number]>} */ ([[prevBtn, -1], [nextBtn, 1]])) {
             const to = shift(delta);
             paintEndButton(btn, !inRange(to.year, to.month));
-            // Said as what it moves: a month, or in the Year view a year.
             btn.setAttribute('aria-label', `${delta < 0 ? 'Prev' : 'Next'} ${view === YEAR_VIEW ? 'year' : 'month'}`);
         }
     }
-    /** The printed masthead's words (links-selector.html → #selectorPrintChoice): the choice, and when it was printed. */
+    /** The printed masthead's words (links-selector.html → #selectorPrintChoice). */
     function stampPrint() {
         const now = new Date();
         const what = view === YEAR_VIEW ? `${caption()} (${proposal.ref}), the year ${year}` : `${caption()} (${proposal.ref})`;
         const not = startedNow() ? 'the new link' : view === MINE_VIEW ? 'the new link is not on your roster yet' : 'the new link, not on your roster yet';
         el('selectorPrintChoice').textContent = `${what} · starting in week ${line}${startedNow() ? '' : `, from ${formatDayMonthYear(startDay)}${startQualifier()}`} · ${not} · ${printedStamp(now, formatClock(now))}`;
-        refreshPrintMasthead();   // the masthead reads these words; it is told now, not a frame later
+        refreshPrintMasthead();   // told now, not a frame later
     }
-    // THE CALENDAR'S KEY RULE (calendar-legend.js), handed this page's month: an item shows only in a month that has
-    // it. No member is drawn, so "member" is an empty one (never Dispatcher, so no Night key) and the month is always a
-    // drawn grid ('render'). This page's own two follow its month too: the days before the start, and Today, drawn only
-    // where today has a line — not before the link starts.
+    // THE CALENDAR'S KEY RULE (calendar-legend.js), handed this page's month. No member is drawn, so "member" is an
+    // empty one (never Dispatcher, so no Night key) and the month is always 'render'. The two items below are this
+    // page's own.
     const legend = createLegend({
         getCurrentMember: () => ({}),
-        // With mine: what either column has. Year: what any month has.
         getShiftTypesInMonth: (_m, y, mo) => view === YEAR_VIEW ? shiftTypesInYear(proposal, line, y)
             : view === MINE_VIEW && myRow ? new Set([...shiftTypesInMonth(proposal, line, y, mo), ...rosterTypesInMonth(myRow, y, mo)])
             : shiftTypesInMonth(proposal, line, y, mo),
@@ -397,34 +370,30 @@ function runSelector(member, tips) {
     const blankWords = blankKey?.querySelector('.legend-text');
     function updateLegend() {
         legend.update();
-        // The days before the start: the Year's first month drawn (its first is the start's month, `build`), else the
-        // month shown — never January by itself, which the Year does not draw for a start later in the year.
+        // The days before the start: in the Year, asked of the first month it draws, never January by itself.
         const blanks = view === YEAR_VIEW ? hasBlankDays(year, year === FIRST_MONTH.year ? FIRST_MONTH.month : 0) : hasBlankDays(year, month);
         if (blankKey) blankKey.style.display = blanks ? '' : 'none';
-        // The dashed swatch names what those days show: the reader's own roster, which only the MONTH draws in them (the
-        // Year's squares carry the date alone; the table folds them into "Before the new link starts").
+        // Only the MONTH draws the reader's own roster in those days.
         if (blankWords) blankWords.textContent = view === MONTH_VIEW && myRow ? 'Your roster, before the new link' : 'Before the new link';
         const todayKey = document.getElementById('selectorLegendToday');
         const now = new Date();
-        // In the Year view today is on whichever small month holds it, not the month the page last showed.
+        // In the Year view today is on whichever small month holds it.
         const todayShown = now.getFullYear() === year && (view === YEAR_VIEW || now.getMonth() === month) && lineOn(1, now) !== null;
         if (todayKey) todayKey.style.display = todayShown ? '' : 'none';
     }
     /**
      * Draw the shown month. @param {{ keepDay?: boolean }} [opts] `keepDay`: a redraw of the SAME month (a return to
-     * the app, or the date turning) gives the keyboard back to the same day, as the Calendar's background repaint does
-     * (`focusDay`) — a day before the start included, by its `blankDay`; a press that changes the month gives it to the
-     * new grid's entry day.
+     * the app, or the date turning) gives the keyboard back to the same day, a day before the start included
+     * (`blankDay`); a press that changes the month gives it to the new grid's entry day.
      */
     function render({ keepDay = false } = {}) {
-        // A finger still resting on the month this replaces must not slide the old panels in afterwards (calendar-swipe.js).
+        // A finger still resting on the old month must not slide its panels in afterwards (calendar-swipe.js).
         abandonPendingGesture();
-        writeNote();   // its words follow the date (`startedNow`), so a page left open says so too
-        // KEEP THE KEYBOARD ON THE GRID, as the Calendar's renderCalendar does: replacing the month drops a focused day to
-        // <body>, and then ← → change the month instead of moving between days.
+        writeNote();   // its words follow the date, on a page left open too
+        // KEEP THE KEYBOARD ON THE GRID: replacing the month drops a focused day to <body>, where ← → change the month.
         const active = document.activeElement;
         const onCell = active instanceof HTMLElement && active.classList.contains('calendar-day');
-        // …and a Year month's name, which ← → step past by a year: the same month's name in the new year keeps it.
+        // …and a Year month's name keeps it in the new year.
         const onMonthName = active instanceof HTMLElement && active.classList.contains('yr-open') ? active.dataset.month ?? null : null;
         const day = onCell && keepDay ? /** @type {HTMLElement} */ (active).dataset.detailDay ?? null : null;
         const blankDay = onCell && keepDay ? /** @type {HTMLElement} */ (active).dataset.blankDay ?? null : null;
@@ -443,11 +412,10 @@ function runSelector(member, tips) {
     }
     /**
      * THE ONE WRITER OF THE ADDRESS: proposal, week, view and month on screen, so a link copied at any moment opens
-     * what is shown. Every draw writes it, and so does a swipe's commit (which moves the month without a draw).
-     * Replaced, never pushed: a month is not a page to go Back to. WRITTEN ONCE THE HISTORY HAS SETTLED
-     * (`whenHistorySettled`): the month picker's close `history.back()` lands AFTER its draw, so an address written at
-     * once would go onto the picker's own Back entry and be thrown away with it. Read as it lands, so it is the choice on
-     * screen then.
+     * what is shown. Every draw writes it, and so does a swipe's commit. Replaced, never pushed: a month is not a page
+     * to go Back to.
+     * WRITTEN ONCE THE HISTORY HAS SETTLED: the month picker's closing `history.back()` lands AFTER its draw, so an
+     * address written at once would go onto the picker's own Back entry and be thrown away with it.
      */
     function writeAddress() {
         whenHistorySettled(() => {
@@ -464,38 +432,36 @@ function runSelector(member, tips) {
         return true;
     }
     /**
-     * A press of Prev or Next (and PgUp/PgDn and ← →). Refused mid-swipe, as the Calendar's are: a month drawn under a
-     * finger would be overtaken by the swipe's commit. At the faded end button a true no-op. @param {number} delta
+     * A press of Prev or Next, or their keys. Refused mid-swipe: a month drawn under a finger would be overtaken by the
+     * swipe's commit. At the faded end button a true no-op. @param {number} delta
      */
     function step(delta) {
         if (isSwipeCooldown()) return;
         if (changeMonth(delta)) { render(); announce(); }
     }
 
-    // The way to New CEA Link opens on the new link's weeks (newlink-app.js reads `weeks`). Its name is read in a
-    // visually-hidden span after the words. A screen reader reads a gap before that span, so it starts with a word or a
-    // dash, never a comma or a colon (else "proposal , starting with"). The visible words stay first and in order in the name, as axe's label-content-name-mismatch asks.
+    // The link's name is read in a visually-hidden span after the words. A screen reader reads a gap before that span,
+    // so it starts with a dash, never a comma or a colon. The visible words stay first in the name (axe's
+    // label-content-name-mismatch).
     /** @type {HTMLAnchorElement} */ (el('selectorOnward')).href = `${NEWLINK_WEEKS}${encodeURIComponent(proposal.code)}`;
     el('selectorOnwardFrom').textContent = `— ${proposalDisplayName(proposal)}`;
 
-    // ── the three views: Month | Year | With mine ──────────────────────────────────────────────────
-    // Every one always named, the shown one pressed (Team Week View's grade tabs). A press on the shown one does
-    // nothing. With mine only for a reader with a roster line.
+    // ── the three views: Month | Year | With mine ──
+    // The shown one is pressed. With mine only for a reader with a roster line.
     const viewBtns = /** @type {Array<[HTMLElement, string]>} */ ([[el('selectorViewMonth'), MONTH_VIEW], [el('selectorViewYear'), YEAR_VIEW],
         [el('selectorViewMine'), MINE_VIEW]]);
     el('selectorViewMine').hidden = !myRow;
     if (!myRow) document.getElementById('selectorTipMine')?.remove();   // About offers only what is here
     function paintView() {
         for (const [btn, v] of viewBtns) btn.setAttribute('aria-pressed', v === view ? 'true' : 'false');
-        // The table's class (links-selector.css), named when the table was Compare all's too.
         document.body.classList.toggle('selector-compare-active', view === MINE_VIEW);
         document.body.classList.toggle('selector-year-active', view === YEAR_VIEW);
     }
-    /** This device keeps the week on screen — never the view or the month (the address carries those). */
+    /** This device keeps the week — never the view or the month (the address carries those). */
     const remember = () => lsSet(SELECTOR_CHOICE, JSON.stringify({ line }));
     /**
-     * A NEW VIEW of the same choice: drawn, and said. The week is kept as a choice's is, but a note about the address
-     * followed stays: it is still true of what is shown (`chosen` is for a new week).
+     * A NEW VIEW of the same choice. A note about the address followed stays: it is still true (`chosen` is for a new
+     * week).
      * @param {string} v
      */
     function showView(v) {
@@ -510,8 +476,7 @@ function runSelector(member, tips) {
         if (announcer) announcer.textContent = view === YEAR_VIEW ? monthWords() : `${caption()}, ${monthWords()}`;
     });
 
-    // A month's name in the Year view opens that month, day by day, where the day panel has what a small cell cannot say.
-    // The keyboard goes into the new grid, on its entry day, as the Calendar's month picker leaves it on the month.
+    // A month's name in the Year view opens that month, and the keyboard goes to its entry day.
     display.addEventListener('click', (e) => {
         const open = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.yr-open'));
         if (!open || isSwipeCooldown()) return;
@@ -521,8 +486,8 @@ function runSelector(member, tips) {
         rovingCellFor(display, null)?.focus({ preventScroll: true });
     });
 
-    /** A new week: kept in the address (the redraw writes it) and on this device, then drawn. The view and the month
-     *  stay in the ADDRESS only. What the address followed named is behind the reader now. */
+    /** A new week: kept on this device and, by the redraw, in the address. What the address followed named is behind
+     *  the reader now. */
     function chosen() {
         remember();
         linkNote.hidden = true;
@@ -542,23 +507,19 @@ function runSelector(member, tips) {
         year = FIRST_MONTH.year; month = FIRST_MONTH.month;
         render(); announce();
     });
-    // THE CALENDAR'S OWN KEYS AND HOVER LINE (calendar-keyboard.js), not a copy: ← → change the month until a day has
-    // focus, then walk the days; PgUp/PgDn change the month; Enter opens a day; T goes to this month; P prints — with
-    // the Calendar's guards (an open overlay, the drawer, a swipe in flight), registered in its order. No team view or
-    // first run here; the one LOCKED state is the lost-session sign-in card (page-session.js), behind which the keys
-    // must not move the month. Enter on a payday opens the day like any other.
+    // THE CALENDAR'S OWN KEYS AND HOVER LINE (calendar-keyboard.js), not a copy, registered in its order. The one
+    // LOCKED state here is the lost-session sign-in card (page-session.js), behind which the keys must not move the
+    // month.
     initCalendarShortcuts({
         getAccessType: () => (document.getElementById('loginOverlay') ? 'none' : 'named'),
         isTeamViewMode: () => false, isFirstRun: () => false,
         jumpToCurrentWeek: () => {},
         goToToday: () => { ({ year, month } = openingMonth()); render(); announce(); },
-        // Through the print guard, as the Calendar's `p` is: in a home-screen app on iPhone or iPad `window.print()` does
-        // nothing, so the key explains and offers Safari (docs-notifs-10).
+        // Through the print guard: in a home-screen app on iPhone or iPad `window.print()` does nothing.
         print: () => printOrExplain({ print: () => { stampPrint(); window.print(); }, explain: () => explainNoPrint(confirmDialog) }),
     });
     initCalendarKeyboard({ navigateToPaycalc: () => false, openDayDetail });
-    // THE CALENDAR'S MONTH PICKER (owner decision), opened by the
-    // month's name, handed this page's month and its two years; every month of both is in range.
+    // THE CALENDAR'S MONTH PICKER (owner decision), handed this page's month and its two years.
     initMonthJump({
         renderCalendar: render, announceMonthChange: announce,
         getAccessType: () => (document.getElementById('loginOverlay') ? 'none' : 'named'),
@@ -570,16 +531,13 @@ function runSelector(member, tips) {
     });
     initCalendarTooltip();
 
-    // With `months` given, the swipe builds, bounds, titles and settles through the page's own months, so two
-    // Calendar-only deps are never called here — passed because the signature is the Calendar's. The key IS updated on
-    // a commit.
+    // With `months` given, the swipe works through this page's own months; two Calendar-only deps are never called.
     initSwipeHandler({
         isTeamViewMode: () => false,
         changeMonth,
         renderCalendar: render,
-        // A swipe's commit never calls render(), so it updates the key, stamps the printed heading (or Safari's
-        // AirPrint, with no `beforeprint`, printed the year swiped away from) and keeps the address on the month swiped
-        // to.
+        // A swipe's commit never calls render(), so the key, the printed heading (Safari's AirPrint fires no
+        // `beforeprint`) and the address are brought up to date here.
         updateLegend: () => { updateLegend(); stampPrint(); writeAddress(); },
         updateNavButtonState: updateNav,
         openDayDetail: null,
@@ -592,24 +550,19 @@ function runSelector(member, tips) {
         },
     });
 
-    // The print time is stamped again as the browser prints, where it says it is printing (Safari's AirPrint does not —
-    // CLAUDE.md, the iOS hazards — and keeps the time of the last redraw or the P key). The masthead's own
-    // `beforeprint` (print-masthead.js) runs FIRST, whatever the phase asked for, and builds the
-    // masthead from the last redraw's words; so `stampPrint` brings the masthead up to date itself, at once.
+    // Stamped again as the browser prints. The masthead's own `beforeprint` runs FIRST and builds from the last
+    // redraw's words, so `stampPrint` refreshes it itself.
     window.addEventListener('beforeprint', stampPrint);
-    /** Redraw the shown month where nothing is in the way: NOT under an open panel (it returns focus to its day on close,
-     *  and a redraw would remove that day, leaving the keyboard on <body>), and NOT mid-swipe (its panels live in the
-     *  grid a redraw replaces — calendar-redraw.js). The next press draws afresh. */
+    /** Redraw the shown month where nothing is in the way: NOT under an open panel (its day would be removed, leaving
+     *  the keyboard on <body>), and NOT mid-swipe (its panels live in the grid a redraw replaces). */
     const redrawInPlace = () => {
         if (document.body.classList.contains('lb-open') || isSwipeGestureActive()) return;
         render({ keepDay: true });
     };
-    // An installed app is reopened, not reloaded: the shown month is redrawn, so today's ring and the Today key move
-    // with the date; the month stays where it was left.
+    // An installed app is reopened, not reloaded: today's ring and the Today key move with the date.
     onReturnToPage(0, redrawInPlace);
-    // …and a page LEFT OPEN past midnight (a station computer) moves its ring and key with the date too, as the
-    // Calendar's does (calendar-state.js → watchLocalDate). One second past midnight, so the date has turned; re-aimed
-    // each night, and the return above covers a timer a backgrounded tab held back.
+    // …and on a page LEFT OPEN past midnight. One second past, so the date has turned; the return above covers a timer
+    // a backgrounded tab held back.
     const armMidnight = () => {
         const n = new Date();
         const next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 1);
@@ -619,20 +572,14 @@ function runSelector(member, tips) {
 
     paintLine();
     paintView();
-    // The address says what is shown, from the first paint (render writes it) — a link copied straight away is the view
-    // on screen, its month included.
     render();
     showSelectorBar();
 
-    // ── what it is and how to read it ─────────────────────────────────────────────────────────
-    // The app's own ? and Tips panel (tips-lightbox.js); the FIRST-VISIT ORIENTATION is that panel opened by itself
-    // (owner decision), not a dated
-    // notice, which expires and is then marked seen unshown. Flagged as it opens, so leaving without closing it does
-    // not reshow it; never stacked on another overlay (`openNoticeIfClear` defers it, unflagged, to the next visit);
-    // not where storage keeps no flag, where it would open every visit.
-    // AFTER THE SESSION HAS SETTLED, plus the notices' 1500ms (/new-notice): a colleague whose password was just reset
-    // is asked for a new one (password-force.js) then, and the panel opened at once would sit UNDER that card, closing
-    // on its Escape. Asked then, `openNoticeIfClear` sees the card and waits a visit.
+    // THE FIRST-VISIT ORIENTATION is the ? panel opened by itself (owner decision), not a dated notice. Flagged as it
+    // opens, so leaving without closing it does not reshow it; never stacked on another overlay (`openNoticeIfClear`
+    // leaves it, unflagged, for the next visit); not where storage keeps no flag, or it would open every visit.
+    // AFTER THE SESSION HAS SETTLED, plus the notices' delay: a colleague asked for a new password (password-force.js)
+    // then would otherwise have this panel UNDER that card, closing on its Escape.
     if (tips && !lsGet(SELECTOR_WELCOME_SEEN) && lsAvailable()) {
         sessionReady.catch(() => {}).finally(() => setTimeout(() => {
             if (openNoticeIfClear({ open: () => tips.open('selector') })) lsSet(SELECTOR_WELCOME_SEEN, '1');

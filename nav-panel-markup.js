@@ -3,14 +3,13 @@
  * nav-panel-markup.js — The drawer's HTML: the overlay, the panel (its head, the pills, Latest, Reference and
  * the footer) and its two lightboxes, built once per `initNavPanel` and appended to document.body.
  *
- * nav-panel.js wires what this draws. WHAT it draws is DATA — nav-destinations.js's NAV_PAGES,
- * NAV_INFORMATION and NAV_GUIDES, filtered by `visiblePills` — and the drawer's SHAPE (four zones, one pill
+ * WHAT it draws is DATA (nav-destinations.js, filtered by `visiblePills`), and the drawer's SHAPE (four zones, one pill
  * per row, Reference expanded, `aria-expanded` the fold's only state) is argued in nav-panel.js's header.
  *
  * Two rules that live in THIS file:
  *   · the member's name and initials go in by `textContent`, never into the template (XSS);
- *   · every id the wiring looks up is written here (`navPanel`, `navNotifBell`, `navGuidesToggle`, …): an id
- *     renamed here is a control that nav-panel.js, nav-bell.js or nav-guide-fold.js silently stops wiring.
+ *   · every id the wiring looks up is written here: one renamed here is a control nav-panel.js, nav-bell.js or
+ *     nav-guide-fold.js silently stops wiring.
  */
 
 import { notifSupported } from './notif.js';
@@ -20,32 +19,28 @@ import { docDateLabel } from './doc-dates.js';
 import { NAV_PAGES, NAV_INFORMATION, NAV_GUIDES, visiblePills } from './nav-destinations.js';
 
 /**
- * A document row's label with the latest issue's date under it (doc-dates.js), so a member can tell before
- * opening it whether it is the one they have read. The date is refreshed each time the drawer opens
- * (nav-panel.js, as it opens); an unknown date leaves the line empty, and `:empty` hides it.
+ * A document row's label with the latest issue's date under it (doc-dates.js), so a member can tell whether it is the
+ * one they have read. Refreshed each time the drawer opens; an unknown date leaves it empty, and `:empty` hides it.
  * @param {string} label @param {'huddle'|'circular'|'newsletter'} kind
  */
 function docRowLabel(label, kind) {
     return `<span class="nav-doc-text">${label}<span class="nav-doc-date" data-doc-date="${kind}">${docDateLabel(kind)}</span></span>`;
 }
 
-/** Build and inject the overlay + drawer HTML into document.body (nav-panel.js calls it once per `initNavPanel`).
+/** Build and inject the overlay + drawer HTML into document.body.
  * @param {string} currentPage
  * @param {string|null|undefined} memberName
  * @param {(() => void)|null|undefined} onSignOut
  * @param {import('./nav-destinations.js').NavGates} gates  the pill gates, as `visiblePills` reads them
  */
 export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
-    // Render every permitted destination. The current page is shown too — as an
-    // inert "you are here" pill (aria-current) rather than being filtered out —
-    // so the drawer doubles as a map, not just a list of exits.
+    // The current page is shown too, as an inert "you are here" pill, so the drawer doubles as a map.
     const pills = visiblePills(NAV_PAGES, gates, currentPage)
         .map(p => p.current
             ? `<span class="nav-panel-pill ${p.colorClass} nav-panel-pill--current" aria-current="page">${p.label}</span>`
             : `<a href="${p.url}" class="nav-panel-pill ${p.colorClass}">${p.label}</a>`)
         .join('');
 
-    // The Latest documents: one flat list (nav-destinations.js).
     const infoLinks = `
         <ul class="nav-panel-links">
             ${NAV_INFORMATION.map(link => {
@@ -56,31 +51,24 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
             }).join('')}
         </ul>`;
 
-    // Travel — ONE row (owner, 21 Dec 2026), which opens the Travel sheet (travel-sheet.js), the same sheet as the
-    // Calendar bar's 🚆. Six rows of websites here pushed Reference below the fold on a phone, and listed twice what
-    // the sheet lists once. The row stays in the app (the sheet opens over this page), so it has no ↗; the sites in
-    // the sheet carry theirs. Its second line says what the sites answer, not which they are (owner, 21 Dec 2026).
+    // Travel — ONE row (owner), which opens the Travel sheet (travel-sheet.js), the same as the Calendar bar's 🚆: a row
+    // per website pushed Reference below the fold on a phone. It stays in the app, so it has no ↗. Its second line says
+    // what the sites answer, not which they are (owner).
     const liveLinks = `<li><button type="button" class="nav-panel-link nav-panel-link--travel nav-panel-link--stacked" data-opens-over="travel" aria-haspopup="dialog"><span aria-hidden="true">🚆</span><span class="nav-link-text"><span class="nav-link-title">Live Trains &amp; Tube</span><span class="nav-link-sub">Departures, delays, routes</span></span></button></li>`;
 
-    // Guides — expanded by default; the toggle can collapse the list. They navigate in the SAME TAB,
-    // and the click handler appends ?from=<this page> so the guide's ← comes back HERE (guide-back.js).
+    // Guides navigate in the SAME TAB; the click handler appends ?from=<this page> (guide-back.js).
     const guideLinks = NAV_GUIDES
         .map(g => `<li><a href="${g.url}" class="nav-panel-link nav-panel-link--guide nav-panel-link--stacked" data-open-id="${g.openId}"><span aria-hidden="true">${g.icon}</span><span class="nav-link-text"><span class="nav-link-title">${g.label}</span><span class="nav-link-sub">${g.sub}</span></span></a></li>`)
         .join('')
-        // App Notices joins the guides, not the Workplace documents: it is a changelog for the app, and
-        // both are "look something up", never a document you open on a shift. It goes LAST — it is the
-        // rarest thing in the drawer.
-        // The glossary (glossary.js): the roster's words, one line each, shown in the page's own ? panel.
+        // The glossary and App Notices join the guides: both are "look something up", never a document you open on a
+        // shift. App Notices goes LAST — the rarest thing in the drawer.
         + `<li><button type="button" class="nav-panel-link nav-panel-link--glossary nav-panel-link--stacked" data-opens-over="glossary"><span aria-hidden="true">📖</span><span class="nav-link-text"><span class="nav-link-title">Glossary</span><span class="nav-link-sub">What RDW, AL, Spare and the rest mean</span></span></button></li>`
-        // A line saying what it holds, as every row in Reference has (NAV_GUIDES): "App Notices" alone named
-        // something a reader had to know already.
+        // A line saying what it holds, as every row in Reference has.
         + `<li><button type="button" class="nav-panel-link nav-panel-link--notices nav-panel-link--stacked"><span aria-hidden="true">📣</span><span class="nav-link-text"><span class="nav-link-title">App Notices</span><span class="nav-link-sub">Messages this app has shown you, kept for six months</span></span></button></li>`;
 
-    // The bell only where the device supports Web Push (notif.js folds in the iOS-must-be-standalone rule): a
-    // COMPACT icon button next to Sign out (owner: a labelled full-width row was tried and reverted twice);
-    // settings.html's Notifications card is the canonical surface. Signed-in only — `onSignOut` as well as
-    // notifSupported(), as its footer is: a subscription write with nobody signed in is one the rules DENY,
-    // and a control that cannot succeed must not be offered.
+    // The bell only where the device supports Web Push: a COMPACT icon button next to Sign out (owner: never a labelled
+    // full-width row); Settings' Notifications card is the canonical surface. Signed-in only: the rules DENY a
+    // subscription write with nobody signed in, and a control that cannot succeed must not be offered.
     const bellHtml = (onSignOut && notifSupported()) ? `
                     <button class="nav-panel-bell" id="navNotifBell" type="button"
                             aria-label="Notifications — checking…"
@@ -194,11 +182,9 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
     tmp.innerHTML = html;
     while (tmp.firstChild) document.body.appendChild(tmp.firstChild);
 
-    // Set member name safely via textContent (XSS-safe — no innerHTML for user data)
+    // textContent, never innerHTML, for user data (XSS).
     if (!memberName) {
-        // No member (a footer is drawn only with Sign out, so this is defensive): nobody to name. Drop the avatar
-        // entirely rather than leaving an initial-less coloured circle — an empty badge beside empty
-        // text reads as a rendering fault, and there is no identity here to represent.
+        // Defensive (a footer is drawn only with Sign out): drop the avatar rather than leave an empty coloured circle.
         document.getElementById('navPanelAvatar')?.remove();
     }
     if (memberName) {

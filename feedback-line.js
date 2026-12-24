@@ -2,27 +2,17 @@
 /**
  * feedback-line.js — a feedback line's fade: ONE per line, cancelled by every later write to it.
  *
- * Owns: `holdFeedback` (stop a pending fade before writing) and `fadeFeedback` (fade the line back to
- *   its idle class after a while).
- * Does NOT own: what a line says (status-text.js writes the words and the glyph).
- * Used by: the range cards (admin-range-booking.js), the Recorded-dates deletes
- *   (admin-period-delete.js) and Saved Changes (admin-saved-changes.js). Tested by two-tap.test.mjs.
- *
- * ── WHY ONE FADE PER LINE ───────────────────────────────────────────────────────────────────────
- *
- * The range cards write the same feedback line the Recorded-dates list's deletes report on. With a timer
- * per writer, a fade started for an earlier message takes a later one down — an error three seconds after
- * a delete, or a receipt meant never to time out. So the pending fade is kept per element, here, and every
- * writer of a shared line holds it before writing. Its own module, as two-tap.js is: its subject is the
- * line, not the list.
+ * Several cards write the same line (the range cards and the Recorded-dates deletes). With a timer per writer, a fade
+ * started for an earlier message takes a later one down — an error, or a receipt meant never to time out. So the
+ * pending fade is kept per element, here, and every writer of a shared line holds it before writing.
+ * Does NOT own: what a line says (status-text.js). Tests: two-tap.test.mjs.
  */
 
-/** Each feedback line's pending fade. ONE per line, cancelled by every later write to it. */
+/** Each feedback line's pending fade. */
 const _fades = new WeakMap();
 
 /**
- * Stop a feedback line's pending fade. Every writer of a shared line calls this before it writes:
- * else a fade started for an earlier message takes a later one down.
+ * Stop a feedback line's pending fade. Every writer of a shared line calls this before it writes.
  * @param {Element|null|undefined} el
  */
 export function holdFeedback(el) {

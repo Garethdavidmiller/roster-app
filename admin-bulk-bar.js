@@ -2,15 +2,14 @@
 /**
  * admin-bulk-bar.js — the week card's bulk bar: tick days, choose a type, "Apply to ticked days".
  *
- * Owns: the type armed on the bar, its count and greyed-out Apply (the rule is `bulkApplyWaitingFor`,
- *   admin-bulk-apply.js, beside this), the three tick buttons, and the Apply press that stages each ticked row.
- * Does NOT own: the rows' look in each state (`_activateRow` / `_deactivateRow`, admin-week-row-state.js), the
- *   grid, the Save button's read of what is staged, or any save (admin-week-editor.js).
+ * Owns: the type armed on the bar, its count and greyed-out Apply (the rule is admin-bulk-apply.js), the three tick
+ * buttons, and the Apply press that stages each ticked row.
+ * Does NOT own: the rows' look in each state (admin-week-row-state.js), the grid, the Save button's read of what is
+ * staged, or any save (admin-week-editor.js).
  *
- * It is told four things — the member's records, the dirty marker, the success line and the editor's recount
- * (`updateSaveBtn`). The recount is INJECTED, not imported, because the editor calls `updateBulkSelCount`
- * from it: importing it back would be a cycle. Tested by test/admin-bulk-bar.test.mjs and, through the page,
- * e2e/admin-week-grid.spec.js.
+ * The editor's recount (`updateSaveBtn`) is INJECTED, not imported, because the editor calls `updateBulkSelCount`
+ * from it: importing it back would be a cycle.
+ * Tests: test/admin-bulk-bar.test.mjs, e2e/admin-week-grid.spec.js.
  */
 
 import { teamMembers, getBaseShift } from './roster-data.js';
@@ -24,23 +23,22 @@ import { bulkApplyWaitingFor, bulkSkippedLine } from './admin-bulk-apply.js';
 import { _activateRow, _deactivateRow } from './admin-week-row-state.js';
 import { setStatus } from './status-text.js';
 
-/** The type currently armed on the bulk bar. */
 let _bulkActiveType = '';
 
-/** What the bar is told by the editor that wires it (see the header). */
+/** What the editor that wires the bar hands it. */
 let _deps = {
     /** @type {(m: string) => Map<string, any>} */ memberDateMap: () => new Map(),
     /** @type {() => void} */ markChanged: () => {},
     /** @type {() => void} */ recount: () => {},
 };
 
-/** What a press of Apply did or refused, said BESIDE the bar — at the card's foot it would sit ~560px below the
- *  button and under the Unsaved bar. '' clears; the next
- *  change to the bar clears it (`updateBulkSelCount`), because it describes a press the bar has moved on from. */
+/** What a press of Apply did or refused, said BESIDE the bar: at the card's foot it would sit under the Unsaved bar.
+ *  '' clears, and so does the next change to the bar. */
 const _bulkSay = (/** @type {string} */ msg, /** @type {'error'|'success'} */ tone = 'error') => { const el = document.getElementById('bulkFeedback');
     if (el) { el.className = msg ? `feedback ${tone}` : 'feedback'; setStatus(el, msg ? (tone === 'error' ? '⚠ ' : '✓ ') + msg : ''); } };
 
-/** The bulk bar as the grid stands — recounted by the editor's `updateSaveBtn` on every change: the count, and Apply greyed out with the reason under it (admin-bulk-apply.js). */
+/** The bulk bar as the grid stands: the count, and Apply greyed out with the reason under it. The editor's
+ *  `updateSaveBtn` calls this on every change. */
 export function updateBulkSelCount() {
     _bulkSay('');   // whatever a press refused, the bar has changed since
     const ticked = [...(document.getElementById('weekGrid')?.querySelectorAll('.day-cb:checked') ?? [])]
@@ -54,10 +52,9 @@ export function updateBulkSelCount() {
 }
 
 /**
- * Why Apply leaves a ticked day alone for `type`, beyond the Sunday rule (admin-bulk-apply.js names
- * each): before the member's start date, or — for Absent — a rest day by `isWorkingDate`, so a
- * swapped-in shift saved on a rest day counts as work here too. (The Absence card also passes over a rest
- * day's RDW or free leave, which an absence would hide; the grid records what it is told on such a day.)
+ * Why Apply leaves a ticked day alone for `type`, beyond the Sunday rule: before the start date, or, for Absent, a
+ * rest day by `isWorkingDate`, so a shift swapped onto a rest day counts as work. (The Absence card also passes over
+ * a rest day's RDW or free leave; the grid records what it is told.)
  * @param {string} type @returns {(date: string) => import('./admin-bulk-apply.js').LeftAlone}
  */
 function _leftAloneBy(type) {
@@ -66,19 +63,17 @@ function _leftAloneBy(type) {
     const map    = member && type === 'sick' ? _deps.memberDateMap(name) : null;
     return d => !member ? '' : isBeforeMemberStart(member, parseISODate(d)) ? 'start'
         : !map || isWorkingDate(member, d, map) ? ''
-        // Christmas Day and Boxing Day are named as themselves; then rest by the base roster, or a working day
-        // a SAVED change has set as rest — each said apart (admin-bulk-apply.js).
+        // Christmas Day and Boxing Day first, as themselves; then rest by the base roster, or set as rest by a SAVED
+        // change.
         : isChristmasClosureDate(d) ? 'christmas'
         : isRestShift(getBaseShift(member, parseISODate(d))) ? 'rest' : 'setRest';
 }
 
-// ── BULK BAR ──────────────────────────────────────────────────────────────────
 /**
- * True when the bar holds the admin's own choices: a day ticked (the choice of days for Apply, which stages nothing),
- * a type pressed, or a time typed. A full redraw of the week unticks every day and calls `resetBulkPills`, so a
- * BACKGROUND one — a load landing, or one of the page's own writes (admin-own-write.js) — asks this beside the staged
- * rows (`holdsWork`, admin-overrides.js): else a manager who ticked Mon–Fri and chose a type while a slow delete
- * was out would lose both the moment it landed. The unsaved-changes guard does not: a tick is not data.
+ * True when the bar holds the admin's own choices: a day ticked, a type pressed or a time typed. A full redraw
+ * unticks every day and clears the pills, so a BACKGROUND one (a load landing, or the page's own write) asks this
+ * beside the staged rows (`holdsWork`, admin-overrides.js), or those choices vanish mid-use. The unsaved-changes
+ * guard does not ask: a tick is not data.
  * @returns {boolean}
  */
 export function bulkWorkOnScreen() {
@@ -87,8 +82,8 @@ export function bulkWorkOnScreen() {
 }
 
 /**
- * Clears the active bulk-bar type pill, hides the time inputs, resets values, and recounts the
- * "N days selected" line — here, because a week SWIPE settles by calling this on a fresh panel.
+ * Clears the active type pill, the times and their inputs, and recounts the "N days selected" line — here, because a
+ * week SWIPE settles by calling this on a fresh panel.
  */
 export function resetBulkPills() {
     _bulkActiveType = '';
@@ -100,15 +95,15 @@ export function resetBulkPills() {
     if (bulkTimeGroup) bulkTimeGroup.style.display = 'none';
     if (bulkStart) bulkStart.value = '';
     if (bulkEnd)   bulkEnd.value   = '';
-    // The LABEL span, not the button's textContent, which would wipe its step-number circle.
+    // The LABEL span: the button's textContent would wipe its step-number circle.
     const bulkApplyLabel = document.getElementById('bulkApplyLabel');
     if (bulkApplyLabel) bulkApplyLabel.textContent = 'Apply to ticked days';
     updateBulkSelCount();
 }
 
 /**
- * Wire the bar's listeners — ONCE per page life: the editor calls this inside its own once-only guard, and the
- * deps it passes read the editor's live state, so nothing here needs re-telling.
+ * Wire the bar's listeners, ONCE per page life: the editor calls this inside its once-only guard, and the deps read
+ * its live state.
  * @param {typeof _deps} deps
  */
 export function initBulkBar(deps) {
@@ -121,15 +116,15 @@ export function initBulkBar(deps) {
     const weekGrid      = document.getElementById('weekGrid');
 
     if (bulkTypePills) {
-        // DELEGATED ON THE CONTAINER: `#bulkTypePills` ships empty and `admin-app.js` fills it at init,
-        // and the wiring runs once — per-pill listeners would depend on the order and die on a rebuild.
+        // DELEGATED ON THE CONTAINER: `#bulkTypePills` ships empty and admin-app.js fills it, so per-pill listeners
+        // would depend on the order.
         bulkTypePills.addEventListener('click', (e) => {
             const pill = /** @type {HTMLButtonElement|null} */ (
                 /** @type {Element} */ (e.target).closest('.type-pill-btn'));
             if (!pill || !bulkTypePills.contains(pill)) return;
             const type    = pill.dataset.type ?? '';
             const already = pill.classList.contains('active');
-            resetBulkPills();   // pills, times, label and Apply back to rest; a second press stops there
+            resetBulkPills();   // a second press of the same pill stops here
             if (already) return;
             pill.classList.add('active');
             pill.setAttribute('aria-pressed', 'true');
@@ -141,15 +136,14 @@ export function initBulkBar(deps) {
     }
 
     /**
-     * Deselect one out-of-selection row for the bulk tick buttons, which ONLY TICK DAYS — they never unstage an
-     * edit, and so never mark the week changed. Three cases:
-     *  · UNTOUCHED prefilled row (existingId + prefilled-existing): visually uncheck only —
-     *    _deactivateRow would clear dataset.type and stage a DELETE of the saved doc.
-     *  · EDITED row — a saved record changed (existingId, prefilled class removed) or a change staged on an
-     *    empty day (dataset.type): leave the checkbox CHECKED and the edit staged. Unchecked while the collector
-     *    still saves it, the box would lie; deactivated, a saved row stages a silent delete and an empty day's
-     *    staged change is thrown away (Mon–Fri would un-stage a Saturday's RDW).
-     *  · Plain ticked row, nothing staged: deactivate (untick, clear any times typed).
+     * Deselect one row for the tick buttons, which ONLY TICK DAYS: they never unstage an edit or mark the week
+     * changed.
+     *  · UNTOUCHED prefilled row (existingId + prefilled-existing): uncheck visually only. _deactivateRow would clear
+     *    dataset.type and stage a DELETE of the saved doc.
+     *  · EDITED row (a saved record changed, or a change staged on an empty day): leave it CHECKED and staged.
+     *    Unchecked while the collector still saves it, the box would lie; deactivated, it stages a silent delete or
+     *    throws the change away.
+     *  · Plain ticked row, nothing staged: deactivate.
      * @param {HTMLElement} row @param {HTMLInputElement} checkbox
      */
     function _bulkDeselectRow(row, checkbox) {
@@ -184,15 +178,14 @@ export function initBulkBar(deps) {
     document.getElementById('bulkSelWorking')?.addEventListener('click', () => {
         const memberName = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'))?.value;
         const member = memberName ? teamMembers.find(m => m.name === memberName) : null;
-        // Priority-correct, once: manual beats roster_import per date.
         const selMemberDateMap = memberName ? _deps.memberDateMap(memberName) : null;
         weekGrid?.querySelectorAll('.day-row').forEach(rowEl => {
             const row      = /** @type {HTMLElement} */ (rowEl);
             const dateISO  = row.dataset.date ?? '';
             const checkbox = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-cb'));
             if (!checkbox) return;
-            // The cards' rule (`isWorkingDate`): a saved rest-day correction makes a day rest, and a
-            // shift swapped onto a rest day makes it worked — the AL card charges that day, so this ticks it.
+            // The cards' rule (`isWorkingDate`): a saved rest-day correction makes a day rest, and a shift swapped
+            // onto a rest day makes it worked, as the AL card charges it.
             if (member && selMemberDateMap && isWorkingDate(member, dateISO, selMemberDateMap)) {
                 checkbox.checked = true;
                 if (!row.dataset.type) row.classList.add('selected');
@@ -211,7 +204,7 @@ export function initBulkBar(deps) {
             checkbox.checked = true;
             if (!row.dataset.type) row.classList.add('selected');
         });
-        // No _markChanged: ticking alone stages nothing (the collector keys off dataset.type).
+        // No _markChanged: see bulkSelMonFri.
         _deps.recount();
     });
 
@@ -227,17 +220,17 @@ export function initBulkBar(deps) {
             if (!checkbox || !checkbox.checked) return;
             const date = row.dataset.date ?? '';
             ticked.push(date);
-            if (isForbiddenOnSunday(_bulkActiveType) && isSunday(date)) { skipped.push({ date, why: 'sunday' }); return; } // Layer 2 of the Sunday rule — the list is `SUNDAY_FORBIDDEN_TYPES` (override-utils.js).
+            if (isForbiddenOnSunday(_bulkActiveType) && isSunday(date)) { skipped.push({ date, why: 'sunday' }); return; } // Layer 2 of the Sunday rule (`SUNDAY_FORBIDDEN_TYPES`, override-utils.js).
             const why = leftAlone(date);
-            if (why) { skipped.push({ date, why }); return; }   // Absent on a rest day; any day before the start date
+            if (why) { skipped.push({ date, why }); return; }
             const pills   = row.querySelectorAll('.type-pill-btn');
             const startEl = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-start'));
             const endEl   = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-end'));
-            // User-edited — cleared FIRST, so _activateRow sees a staged row (the rest-day warning shows only on one).
+            // Cleared FIRST, so _activateRow sees a staged row (the rest-day warning shows only on one).
             row.classList.remove('prefilled-existing');
-            // …and any acceptance of the rest-day warning goes with it (owner decision): the bulk bar may not
-            // accept the warning for a row, so leave applied to a ticked rest day shows it UNACCEPTED, and Save
-            // refuses the day until it is accepted on the row (admin-week-collect.js).
+            // Any acceptance of the rest-day warning goes too (owner decision): the bulk bar may not accept it for a
+            // row, so leave applied to a rest day shows it UNACCEPTED and Save refuses the day until it is accepted
+            // there.
             delete row.dataset.alSwap;
             row.querySelectorAll('.al-swap-btn').forEach(b => b.setAttribute('aria-pressed', 'false'));
             _activateRow(row, checkbox, pills, startEl, endEl, _bulkActiveType);
@@ -247,13 +240,12 @@ export function initBulkBar(deps) {
                 if (bulkEnd?.value && endEl)     endEl.value   = bulkEnd.value;
             }
         });
-        // Backstops: Apply is greyed out for both of these before a press (admin-bulk-apply.js).
+        // Backstops: Apply is greyed out for both before a press.
         if (!ticked.length) { _bulkSay('Tick some days first — use the buttons above, or tick days in the week below.'); return; }
         if (applied === 0)  { _bulkSay(bulkApplyWaitingFor(ticked, _bulkActiveType, leftAlone) || 'Nothing applied.'); return; }
         _deps.markChanged();
-        _deps.recount();   // …and with it the bulk bar's count and Apply
-        // Name the ticked days left alone, so "All 7 → 4 applied" isn't a surprise.
+        _deps.recount();
         const said = bulkSkippedLine(applied, skipped, formatDisplay);
-        if (said) _bulkSay(said, 'success');   // staged, not saved: beside the bar, and never the save's toast
+        if (said) _bulkSay(said, 'success');   // staged, not saved: beside the bar, never the save's toast
     });
 }

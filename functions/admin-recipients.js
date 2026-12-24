@@ -1,36 +1,28 @@
 'use strict';
 
 /**
- * functions/admin-recipients.js — WHO a notice meant for the admin may go to. One rule, every sender.
+ * functions/admin-recipients.js — WHO a notice meant for the admin may go to. One rule for both senders: the
+ * reset-request doorbell (./reset-request.js) and the Error Log notice (./error-log-notify.js). A looser answer
+ * (whatever account holds the admin's derived address) would name a locked-out colleague on a stranger's lock
+ * screen.
  *
- * Two notices are addressed to the admin and to nobody else: the reset-request doorbell
- * (./reset-request.js) and the Error Log notice (./error-log-notify.js). Each starts from the admin
- * NAMES in roster-members.json `roles.admin` and has to turn them into accounts — ONE way, strictly:
- * a loose answer (whatever account holds the admin's derived address) is the one that would name a
- * locked-out colleague on a stranger's lock screen.
+ * ── THE RULE ──
+ * An admin name's own account (the address `nameToEmail` derives), ENABLED, carrying `admin === true` strictly.
+ * Anything else is dropped with a warning, never replaced:
+ *   · no account, or a failed lookup: an unresolvable admin must not become "everyone";
+ *   · disabled: its devices are not the admin's any more;
+ *   · no `admin` claim: an account Set up accounts has not made an admin is not one, whatever its address.
+ * An empty answer sends nothing; `sendTargetedPush` never widens, and neither does this.
  *
- * ── THE RULE ─────────────────────────────────────────────────────────────────────────────────────
- *
- * An admin name's own account (the address `nameToEmail` derives), ENABLED, carrying `admin === true`
- * strictly. Anything else is dropped with a warning, never replaced:
- *   · no account, or a lookup that failed → dropped: an unresolvable admin must not become "everyone";
- *   · disabled → dropped: a disabled account's devices are not the admin's any more;
- *   · no `admin` claim → dropped: an account Set up accounts has not made an admin (registered from
- *     outside, or never stamped) is not the admin, whatever address it sits at.
- * An empty answer sends nothing — `sendTargetedPush` never widens, and neither does this.
- *
- * `firebase-admin/auth` is required at CALL time, not at load, so a test that stands a fresh fake in
- * `require.cache` for each case is the one this function asks (error-log-notify.test.mjs does).
+ * `firebase-admin/auth` is required at CALL time, so each test case's fresh fake is the one asked.
  */
 
 const { nameToEmail } = require('./roster-parse-helpers');
 const { fieldsOf } = require('./caught');
 
 /**
- * Is this the member's OWN account — enabled, and carrying the `member`
- * claim Set up accounts stamps with their roster name? The same strictness as `enabledAdminUids`, for
- * the notices addressed to a member (the pay reminder): an account that merely
- * sits at the derived address is not the member.
+ * Is this the member's OWN account — enabled, and carrying the `member` claim with their roster name? For the
+ * notices addressed to a member (the pay reminder): an account merely at the derived address is not the member.
  * @param {import('firebase-admin/auth').UserRecord|null|undefined} user  an Auth user record, or null
  * @param {string} name  the roster name the notice is for
  * @returns {boolean}
@@ -41,7 +33,7 @@ function isMembersOwnAccount(user, name) {
 }
 
 /**
- * The accounts an admin notice may go to: each admin name's own account, enabled, with the `admin` claim.
+ * The accounts an admin notice may go to, by the header's rule.
  * @param {string[]|undefined} names  roster-members.json roles.admin
  * @param {string} logTag  the sender's log prefix, e.g. '[errorLog]'
  * @returns {Promise<string[]>} uids, in the order of `names`; never anyone not named

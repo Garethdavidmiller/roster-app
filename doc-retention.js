@@ -2,52 +2,39 @@
 /**
  * doc-retention.js — the six-month sweep behind Circular and Newsletter uploads.
  *
- * ── WHY IT IS ITS OWN MODULE ───────────────────────────────────────────────────────────
- * The only DESTRUCTIVE operation the browser performs on shared data, so it must be testable: inside
- * `firebase-client.js` (which imports the SDK from gstatic and cannot load in Node) it could have no test.
- * Every Firebase handle is INJECTED, so
- * `doc-retention.test.mjs` drives the sweep against fakes — replaying the stale-delete interleaving, and a
- * clock months fast, neither reachable from a browser test.
+ * The only DESTRUCTIVE operation the browser performs on shared data. Every Firebase handle is INJECTED so
+ * `doc-retention.test.mjs` can drive it in Node against a stale-delete race and a clock months fast.
  *
- * ── THE TWO RULES THAT MATTER ───────────────────────────────────────────────────────────────────
- * **The clock must be the server's.** A cutoff from `new Date()` is a deletion driven by whichever admin
- * device uploaded; one running months fast silently takes months of current documents (a hazard met once
- * already, on the page that is now gone). No server time, no sweep: retention is housekeeping and
- * runs again on the next upload.
+ * ── THE TWO RULES THAT MATTER ──
+ * **The clock must be the server's.** A cut-off from `new Date()` would let one admin device running months fast
+ * delete current documents. No server time, no sweep: retention is housekeeping and runs again on the next upload.
  *
- * **Delete only what you read.** The query is a snapshot, and a re-upload for one of those dates between the
- * query and the delete would destroy the FRESH metadata while the cleanup removed the stale object — the
- * document gone and a newer file orphaned. Each delete re-reads inside a transaction and stands down if the
- * storage path has moved.
+ * **Delete only what you read.** A re-upload for a date between the query and the delete would have its FRESH
+ * metadata destroyed and its file orphaned. So each delete re-reads inside a transaction and stands down if the
+ * storage path moved.
  *
- * The right long-term home is a scheduled Cloud Function, where the time is trusted by construction. This makes the existing path safe rather than pretending it is finished.
+ * The right long-term home is a scheduled Cloud Function, where the time is trusted (KNOWN_LIMITATIONS → document
+ * retention).
  */
 
 import { sixMonthCutoffISO, legacyDocPath } from './storage-utils.js';
 
 /**
- * Delete Firestore documents (and matching Storage files) for a collection whose `date` field is older than 6
- * months. Called fire-and-forget after each successful upload to cap collection growth.
- *
- * Each document is deleted independently — one failure does not abort the rest. Firestore first, Storage only
- * on success, so a partial failure leaves an orphaned Storage file (invisible to users) rather than a
- * Firestore doc with a broken storageUrl (a user-facing 404).
+ * Delete a collection's documents (and their Storage files) whose `date` is over 6 months old. Fire-and-forget after
+ * an upload. Each is deleted independently. Firestore first, Storage only on success, so a partial failure leaves an
+ * orphaned file nobody sees rather than a document whose link is a 404.
  * @param {string}   collectionName - 'circulars' or 'newsletters'
- * @param {string}   excludeDate    - Date string of the just-uploaded doc to skip — prevents
- *                                    immediately pruning a historical correction (date > 6 months old)
- * @param {object}   storage        - Firebase Storage instance
- * @param {Function} refFn          - Firebase Storage `ref` function
- * @param {Function} deleteObject   - Firebase Storage `deleteObject` function
+ * @param {string}   excludeDate    - the date just uploaded, skipped so an old issue filed late is not pruned at once
+ * @param {object}   storage
+ * @param {Function} refFn          - Storage `ref`
+ * @param {Function} deleteObject   - Storage `deleteObject`
  * @param {{ db: any, doc: Function, getDoc: Function, collection: Function, query: Function,
  *          where: Function, getDocs: Function, runTransaction: Function }} fs
- *                                  - the Firestore handles, injected so this is testable in Node
  * @returns {Promise<void>}
  */
 export async function pruneOldDocs(collectionName, excludeDate, storage, refFn, deleteObject, fs) {
-    // TRUSTED TIME (the header's first rule). The doc we just wrote carries a server `uploadedAt`; reading it
-    // back costs one read and needs no new infrastructure. Unreadable or missing → SKIP: retention is
-    // housekeeping and runs again on the next upload. The right long-term home is a scheduled Function
-    // (KNOWN_LIMITATIONS → document retention).
+    // TRUSTED TIME (the header's first rule): the document just written carries a server `uploadedAt`, so read it
+    // back.
     let serverNow;
     try {
         const anchor = await fs.getDoc(fs.doc(fs.db, collectionName, excludeDate));
@@ -60,20 +47,18 @@ export async function pruneOldDocs(collectionName, excludeDate, storage, refFn, 
         console.warn(`[pruneOldDocs] ${collectionName} no server timestamp to anchor the cutoff — skipping`);
         return;
     }
-    // The month-underflow-safe 6-month cutoff lives in storage-utils.js so it can be unit-tested.
     const cutoffStr = sixMonthCutoffISO(serverNow);
     const q = fs.query(fs.collection(fs.db, collectionName), fs.where('date', '<', cutoffStr));
     const snap = await fs.getDocs(q);
     await Promise.all(snap.docs
         .filter(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => d.id !== excludeDate)
         .map(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ async d => {
-            // legacyDocPath is the fallback for documents from before `storagePath` existed — it honours the
-            // doc's own fileType (default 'pdf'), the same one rule the upload engine's own cleanup reads
-            // (documents-client.js), so the two deciders of "which old object do we delete" cannot drift.
+            // legacyDocPath: for documents from before `storagePath` existed. documents-client.js's cleanup reads the
+            // same rule, so the two deciders of "which old object do we delete" cannot drift.
             const _docData    = d.data() || {};
             const storagePath = _docData.storagePath ?? legacyDocPath(collectionName, d.id, _docData.fileType);
             try {
-                // DELETE ONLY WHAT WE READ (the header's second rule): re-read, and stand down if the path has moved.
+                // The header's second rule: re-read, and stand down if the path has moved.
                 const removed = await fs.runTransaction(fs.db, async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
                     const ref  = fs.doc(fs.db, collectionName, d.id);
                     const cur  = await tx.get(ref);

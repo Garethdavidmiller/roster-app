@@ -3,41 +3,21 @@
 /**
  * functions/london-clock.js — an ISO calendar date, and the instant it names in London.
  *
- * ── WHY THIS IS ITS OWN MODULE ──────────────────────────────────────────────────────────────────
+ * **This module requires nothing** — no Firebase, no date library, no sibling — so the DST pathologies are tested at
+ * the minute either side of a transition in `test:hygiene`, with no install. `london-clock.test.mjs` asserts it.
  *
- * A feature USES the London clock; it does not own it. A deadline or a purge date is policy this depot
- * chose. "What is the UTC offset in London at this instant" is not — it is the same answer for anybody
- * who asks.
- *
- * ── THE PROPERTY THAT MAKES THIS TESTABLE, AND HOW IT DECAYS ────────────────────────────────────
- *
- * **This module requires nothing.** Not Firebase, not a date library, not a sibling. That is what
- * lets the DST pathologies be tested at the minute either side of a transition with no fixtures and
- * no emulator — and it is why `london-clock.test.mjs` runs in `test:hygiene` (every branch) rather
- * than `test:functions` (which needs `functions/node_modules`). It is asserted, not hoped for, in
- * `london-clock.test.mjs`, because the first time somebody wants a helper in here the property goes
- * without anything visibly breaking.
- *
- * ── WHAT IS DELIBERATELY NOT HERE ───────────────────────────────────────────────────────────────
- *
- * The HOURS that matter to a feature stay with the feature: a deadline, a retention boundary or a
- * scheduler's run each encodes a choice this depot made rather than a fact about the timezone, and so
- * does the Sunday→Saturday ROSTER week, which is this railway's shape, not the calendar's.
- *
- * The line to hold: if changing it would change what the app PROMISES somebody, it is not clock
- * code. If it would only change whether the app is telling the truth about the time, it is.
+ * NOT HERE: the HOURS that matter to a feature (a deadline, a retention boundary, a scheduler's run) and the
+ * Sunday→Saturday ROSTER week, which are this depot's choices, not facts about the timezone. The line to hold: if
+ * changing it would change what the app PROMISES somebody, it is not clock code.
  */
 
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * The UTC offset Europe/London was on at a given instant, in minutes east of UTC (+0 GMT, +60 BST).
- *
- * Derived from `Intl`, never from month arithmetic: the UK's transition dates are "last Sunday in
- * March/October", which is exactly the kind of rule that gets hand-coded slightly wrong and then
- * fails twice a year. Formatting the instant in London and reading it back as though it were UTC
- * gives the offset directly, and the runtime's own tz database stays the authority.
+ * The UTC offset Europe/London was on at a given instant, in minutes east of UTC (+0 GMT, +60 BST). From `Intl`, never
+ * month arithmetic: a hand-coded "last Sunday in March/October" fails twice a year. Formatting the instant in London
+ * and reading it back as though it were UTC gives the offset directly.
  * @param {number} utcMs
  * @returns {number} minutes
  */
@@ -60,27 +40,18 @@ function londonOffsetMinutes(utcMs) {
 /**
  * The epoch-ms instant of `hour:00:00` Europe/London on an ISO calendar date.
  *
- * NO PRODUCTION CALLER since the Overtime page was archived: it and `londonOffsetMinutes`
- * are kept, tested, because restoring Overtime is a revert of the archive commit
- * (docs/archive/OVERTIME_AVAILABILITY.md), and its deadlines need them back as they were.
+ * NO PRODUCTION CALLER since the Overtime page was archived: it and `londonOffsetMinutes` are kept, tested, because
+ * restoring Overtime is a revert of the archive commit (docs/archive/OVERTIME_AVAILABILITY.md), and its deadlines need
+ * them back as they were.
  *
- * ── WHY TWO PASSES, HONESTLY ────────────────────────────────────────────────────────────────────
- * For the three hours Overtime used — 00:00 and 12:00, and 05:00 for its scheduler — ONE pass is
- * already correct everywhere, including on both transition days, and mutation-testing confirms it
- * (removing the second pass leaves every noon and midnight assertion green). The reason is
- * arithmetic: the guess is at most |offset| = 1h from the answer, and the UK moves its clocks at
- * 01:00–02:00 local, so neither the guess nor the answer straddles a transition at those hours.
+ * ── WHY TWO PASSES ──
+ * At 00:00, 05:00 and 12:00, the hours Overtime used, ONE pass is already correct: the guess is at most 1h out, and the
+ * UK moves its clocks at 01:00–02:00, so neither guess nor answer straddles a transition. The second pass is for the
+ * NEXT hour somebody uses: at 01:00 on spring-forward, which does not exist, it resolves forward (to 02:00 BST) instead
+ * of back into the previous day.
  *
- * The second pass is here for the NEXT hour somebody uses. It diverges only where local time is
- * pathological — 01:00 on spring-forward, which does not exist — and there it resolves forward
- * (01:00 → 02:00 BST) instead of backwards into the previous day. That is the conventional
- * resolution and the one a reader expects. It is one extra `Intl` read, it is pinned by
- * `london-clock.test.mjs`, and it is what stops a future deadline time from shipping an hour out.
- *
- * ⚠️ 00:00, 05:00 and 12:00 are all safe from the two pathologies of local-time arithmetic. **If you
- * add an hour between 01:00 and 02:00, decide first** what a non-existent time (spring gap) and a
- * doubled time (autumn overlap) should mean for a DEADLINE — "which 01:30 was I supposed to submit
- * by" is not a question to answer at the keyboard.
+ * ⚠️ **If you add an hour between 01:00 and 02:00, decide first** what a non-existent time (spring gap) and a doubled
+ * time (autumn overlap) should mean for a DEADLINE.
  * @param {string} isoDate "YYYY-MM-DD"
  * @param {number} hour    0–23
  * @returns {number} epoch ms
@@ -100,11 +71,10 @@ function londonIsoDate(utcMs) {
     return parts;   // en-CA formats as YYYY-MM-DD
 }
 
-// ── Calendar helpers (pure date arithmetic, no timezone) ────────────────────────────────────────
+// ── Calendar helpers (pure date arithmetic, no timezone) ──
 
 /**
- * True for a real "YYYY-MM-DD" that names a date which actually exists.
- * The round-trip is the point: `2026-02-30` parses happily and rolls into March otherwise.
+ * Does this "YYYY-MM-DD" name a date that exists? The round-trip is the point: `2026-02-30` rolls into March.
  * @param {unknown} isoDate
  */
 function isValidIsoDate(isoDate) {
@@ -114,13 +84,13 @@ function isValidIsoDate(isoDate) {
     return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 }
 
-/** Day of week for an ISO date, 0=Sunday…6=Saturday. Timezone-free — it names a calendar date. @param {string} isoDate @returns {number} */
+/** Day of week for an ISO date, 0=Sunday…6=Saturday. @param {string} isoDate @returns {number} */
 function isoDayOfWeek(isoDate) {
     const [y, m, d] = isoDate.split('-').map(Number);
     return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
-/** Shift an ISO date by whole days. Pure calendar arithmetic; DST cannot affect a date count. @param {string} isoDate @param {number} days @returns {string} */
+/** Shift an ISO date by whole days. @param {string} isoDate @param {number} days @returns {string} */
 function addDays(isoDate, days) {
     const [y, m, d] = isoDate.split('-').map(Number);
     const dt = new Date(Date.UTC(y, m - 1, d + days));

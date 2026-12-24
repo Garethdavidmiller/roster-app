@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * al-line-move-words.js — every sentence of the "Booked leave on a new line" card (operations-line-move.js), pure and
- * tested as text (al-line-move-words.test.mjs). What a day IS is al-line-move.js's; this says it.
+ * al-line-move-words.js — every sentence of the "Booked leave on a new line" card (operations-line-move.js). Pure.
+ * What a day IS is al-line-move.js's. Tests: al-line-move-words.test.mjs.
  *
  * The clerks' list is the one text that leaves the app: names and dates, and nothing about why anybody is off.
  */
@@ -49,8 +49,9 @@ export const MOVE_WORDS = Object.freeze({
     addDay: 'Add',
 });
 
-/** What the move does to days of one kind, on the tile that lists them. Never what a day COSTS: a Spare week uses at most
- *  four leave days, so a day added there can be free and one given back can return nothing — `allowanceWords` has the figure. @type {Record<'add'|'back'|'held'|'beside'|'left', (n: number) => string>} */
+/** What the move does to days of one kind. Never what a day COSTS: a Spare week uses at most four leave days, so a day
+ *  added there can be free and one given back can return nothing (`allowanceWords` has the figure).
+ *  @type {Record<'add'|'back'|'held'|'beside'|'left', (n: number) => string>} */
 export const KIND_WORDS = Object.freeze({
     add: n => `Works on the new line. ${n === 1 ? 'It becomes' : 'They become'} leave, so the holiday stays whole. If they booked this leave knowing the new line, ask them: untick a day they mean to work.`,
     left: n => `Already answered: left as ${n === 1 ? 'it is' : 'they are'}.`,
@@ -58,10 +59,10 @@ export const KIND_WORDS = Object.freeze({
     held: n => `Works on the new line, but something else is recorded, so ${n === 1 ? 'it’s' : 'they’re'} left alone. Look at ${n === 1 ? 'it' : 'them'} in Admin.`,
     beside: n => `Works on the new line, next to the holiday. Not booked off: ask them whether they want ${n === 1 ? 'it' : 'them'}.`,
 });
-/** A tile's dates. The year is the holiday heading's, or the one day's own where there is no heading. @param {string[]} dates @param {boolean} year */
+/** A tile's dates; `year` only where no holiday heading gives it. @param {string[]} dates @param {boolean} year */
 export const tileDates = (dates, year) => andList(dates.map(d => formatWeekdayDate(parseISODate(d), year)));
 
-/** Who is moving, before any check: known from the roster alone. @param {Array<{ from: string }>} moves @returns {string} */
+/** Who is moving, before any check. @param {Array<{ from: string }>} moves @returns {string} */
 export function movingWords(moves) {
     const starts = [...new Set(moves.map(m => m.from))].sort();
     const who = count(moves.length, 'person', 'people');
@@ -76,9 +77,10 @@ export const headline = (look, all) => (look === 0 ? `Nothing left to put right 
 /** A holiday's own heading. @param {{ start: string, end: string }} h */
 export const holidayWords = h => (h.start === h.end ? dayWords(h.start) : `${dayWords(h.start)} to ${dayWords(h.end)}`);
 
-/** "12 days left", and past nothing "2 days over allowance": never a minus (al-entitlement.js, OVER, NOT MINUS). @param {number} n */
+/** "12 days left", "2 days over allowance": never a minus (al-entitlement.js, OVER, NOT MINUS). @param {number} n */
 const leftDays = n => (n < 0 ? `${days(-n)} over allowance` : `${days(n)} left`);
-/** A person's allowance, one phrase a year: either side of what the button would do, or, with nothing to do, what is left. @param {LineMove} move @returns {string} */
+/** A person's allowance, one phrase a year: before and after what the button would do, or what is left.
+ *  @param {LineMove} move @returns {string} */
 export function allowanceWords(move) {
     const changes = move.add.length > 0 || move.back.length > 0;
     return move.years.filter(y => y.before !== null && y.after !== null).map(({ year, before, after }) =>
@@ -119,7 +121,8 @@ export const undoAsk = r => {
         r.removed.length ? `${days(r.removed.length)} put back` : ''].filter(Boolean))}. A day changed since is left alone.${again}`;
 };
 
-/** What the Undo did. @param {{ undone: string[], restored: string[], kept: string[] }} u @param {string} name @param {number} [left] days the undone confirmation had left as they were @returns {string[]} */
+/** What the Undo did. @param {{ undone: string[], restored: string[], kept: string[] }} u @param {string} name
+ *  @param {number} [left] days the undone confirmation had left as they were @returns {string[]} */
 export function undoneWords({ undone, restored, kept }, name, left = 0) {
     const did = andList([undone.length ? `${days(undone.length)} of leave taken off` : '', restored.length ? `${days(restored.length)} put back` : '', left ? `${days(left)} to look at again` : ''].filter(Boolean));
     return [did ? `Undone for ${name}: ${did}.` : MOVE_WORDS.undoNothing,
@@ -130,8 +133,8 @@ export function undoneWords({ undone, restored, kept }, name, left = 0) {
 export const changedWords = (name, dates) => `Nothing was saved for ${name}. ${dates.length ? `${andList(dates.map(dayWords))} changed` : 'A day changed'} after the check, so look at the list below again first.`;
 
 /**
- * The clerks' list, as text to copy: each person put right, the days to write in and the days to take off, taken together
- * over every confirmation of theirs that still stands.
+ * The clerks' list, as text to copy: each person's days to write in and take off, over every confirmation of theirs
+ * that still stands.
  * @param {MoveRecord[]} records not undone @returns {string}
  */
 export function clerksList(records) {

@@ -1,35 +1,28 @@
 // @ts-check
 /**
- * storage-utils.js — pure helpers for the Firebase Storage upload/open paths.
+ * storage-utils.js — pure helpers for the Firebase Storage upload/open paths. No imports, so unit-testable in Node;
+ * firebase-client.js re-exports these.
  *
- * No imports (no Firebase, no DOM state), so unit-testable in Node — firebase-client.js imports the SDK from
- * gstatic and re-exports these.
- *
- * Owns: `isSafeStorageUrl` (the download-URL allowlist — a security control), `resolveDocumentOpenUrl` (which
- * url a document opens with), `isDocxUpload`, `officeViewerUrl` (the Word-open wrapper), the retention cutoff
- * and the Storage path/type helpers. Does NOT own the upload sequence (documents-client.js).
+ * Owns: `isSafeStorageUrl` (the download-URL allowlist — a security control), `resolveDocumentOpenUrl` (which url a
+ * document opens with), the Word-open wrapper, the retention cutoff and the Storage path/type helpers. Not the upload
+ * sequence (documents-client.js).
  */
 
 /** This project's Storage buckets. A download URL must live under one of these. */
 const STORAGE_BUCKETS = ['myb-roster.appspot.com', 'myb-roster.firebasestorage.app'];
 
 /**
- * Microsoft's Office Online viewer, full-page variant. A browser has no native renderer for a .docx, so a raw
- * .docx URL just downloads; this viewer renders it (with its images) in the browser. Full-page `view.aspx` —
- * NOT the iframe-only `embed.aspx` — because it opens as a top-level tab / in-app Custom Tab (as PDFs do),
- * which keeps CSP untouched (no framed third party).
+ * Microsoft's Office Online viewer: a browser cannot render a .docx, so a raw URL just downloads. Full-page
+ * `view.aspx`, NOT the iframe-only `embed.aspx`: it opens as a top-level tab, so CSP needs no framed third party.
  */
 const OFFICE_VIEWER_BASE = 'https://view.officeapps.live.com/op/view.aspx?src=';
 
 /**
- * True only for HTTPS URLs on a Firebase Storage hostname this app uses, under one of THIS project's buckets.
- * Single source of truth for "is this download URL safe to open in a new tab" — guards against malformed
- * Firestore data, a compromised admin account, or a future rule mistake pointing a document button at an
- * arbitrary URL. Used by the nav-panel openers, the doc viewer, and the Huddle viewer's "Open" button.
+ * True only for HTTPS URLs on a Firebase Storage hostname this app uses, under one of THIS project's buckets. Guards
+ * every document opener against malformed Firestore data, a compromised admin account, or a future rule mistake.
  *
- * The bucket segment MUST be anchored with a trailing '/' — a bare prefix ('/myb-roster') would also match an
- * attacker-registered global bucket named 'myb-rosterX' (GCS bucket names are globally unique and unclaimed
- * variants can be registered), defeating the whole check.
+ * The bucket segment MUST be anchored with a trailing '/': a bare prefix would also match an attacker-registered
+ * bucket named 'myb-rosterX' (bucket names are global).
  * @param {unknown} url
  * @returns {boolean}
  */
@@ -46,10 +39,8 @@ export function isSafeStorageUrl(url) {
 }
 
 /**
- * True if this upload should be treated as a Word (.docx) file. Matches the accept predicate (`isDocxFile` in
- * doc-upload.js, which huddle.js uses too) — extension OR the exact docx MIME — so detection agrees with what
- * the picker accepted. Extension alone would mis-classify a .docx picked with a correct MIME but no extension
- * (cloud / Android content-URI pickers) as a PDF, then reject it at the signature check.
+ * Is this upload a Word (.docx) file? Extension OR the exact docx MIME, as the picker accepts (`isDocxFile`,
+ * doc-upload.js): a .docx picked with no extension (cloud / Android pickers) must not be taken for a PDF.
  * @param {File} file
  * @returns {boolean}
  */
@@ -59,59 +50,46 @@ export function isDocxUpload(file) {
 }
 
 /**
- * Wrap a document download URL in Microsoft's Office Online viewer so a Word (.docx) circular / newsletter
- * OPENS in the browser instead of downloading. Only for `fileType === 'docx'` (PDFs render inline). The URL
- * should already have passed `isSafeStorageUrl` (the viewer fetches whatever `src` you give it).
+ * A .docx wrapped to OPEN in the browser. The URL must already have passed `isSafeStorageUrl`: the viewer fetches
+ * whatever `src` you give it.
  * @param {string} storageUrl - a Firebase Storage download URL
- * @returns {string} an Office Online viewer URL that renders the document
+ * @returns {string}
  */
 export function officeViewerUrl(storageUrl) {
     return OFFICE_VIEWER_BASE + encodeURIComponent(storageUrl);
 }
 
 /**
- * How close to its expiry a signed url stops being chosen. The Office viewer fetches a .docx
- * server-side AFTER the tap, so a url with seconds left can lapse between the tap and the fetch.
+ * How close to its expiry a signed url stops being chosen: the Office viewer fetches a .docx server-side AFTER the
+ * tap.
  */
 export const SIGNED_URL_MARGIN_MS = 60_000;
 
 /**
- * WHICH URL a document opens with, and what to wrap it in — the whole decision, in one place.
+ * WHICH URL a document opens with, and what to wrap it in — ONE PURE FUNCTION, because three surfaces open these
+ * documents and a security fallback implemented three times is wrong in at least one.
  *
- * ONE PURE FUNCTION because three surfaces open these documents (the nav drawer, `calendar-doc-viewer.js`,
- * `calendar-huddle-viewer.js`), and a fallback implemented three times — a security fallback included — is
- * wrong in at least one of them.
+ * ── THE RULE ──
+ * Prefer the SIGNED url (`getDocumentUrl` — 15 minutes); fall back to the stored permanent one. Both are checked by
+ * `isSafeStorageUrl` *here*, so no caller reaches `window.open` past the allowlist.
  *
- * ── THE RULE ────────────────────────────────────────────────────────────────────────────────────
- *
- * Prefer the SIGNED url (`getDocumentUrl` — 15 minutes, bounded). Fall back to the stored permanent one. Both
- * are checked by `isSafeStorageUrl` *here*, so a caller cannot skip the allowlist: the signed URL arrives
- * from our own Function over HTTPS, but it is still a URL this app is about to hand to `window.open`, and the
- * allowlist exists so that no path reaches that call unchecked.
- *
- * ── THE FALLBACK IS THE POINT, NOT A CONVENIENCE ────────────────────────────────────────────────
- *
- * The signing endpoint answers 503 without its IAM grant, 403 a session whose claim has lapsed, 404 before
- * anything is published, or times out. In EVERY case a member must still open the document as before — so an
- * absent `signed` is ordinary input, not an error. The only state refused is one where NEITHER url is usable:
- * the document genuinely cannot be opened and the caller must say so rather than open something.
+ * ── THE FALLBACK IS THE POINT, NOT A CONVENIENCE ──
+ * Signing can answer 503, 403 or 404, or time out, and in EVERY case a member must still open the document — so an
+ * absent `signed` is ordinary input, not an error. Only when NEITHER url is usable is null returned, and the caller
+ * must say so.
  * @param {{ signed?: any, stored?: string|null, fileType?: string|null, storagePath?: string|null }} doc
- *   `signed` is `{ url, expiresAt, fileType, storagePath }` (document-url.js); anything else is "none".
- *   `storagePath` is the path of the document the CALLER is holding.
+ *   `signed` is `{ url, expiresAt, fileType, storagePath }` (document-url.js); anything else is "none". `storagePath`
+ *   is the path of the document the CALLER is holding.
  * @param {number} [now]  epoch ms — resolve at the TAP, so an expired link is never opened
  * @returns {{ url: string, signed: boolean } | null} null when nothing safe is available
  */
 export function resolveDocumentOpenUrl({ signed, stored, fileType, storagePath }, now = Date.now()) {
     const s = signed && typeof signed === 'object' ? signed : null;
-    // STILL LIVE AT THE TAP, not merely when minted. Callers resolve inside the click handler —
-    // synchronously, so the gesture survives — and a url within a minute of expiry is passed over for the
-    // stored one, because the Office viewer's own fetch happens after the tap.
-    // THE SAME FILE, not merely the same kind. The server signs whatever is latest when IT looks, and the
-    // caller holds whatever was latest when Firestore was read; an upload between the two would make the
-    // button describe one document while opening another. So a url for any other file — or one that names
-    // no file — is passed over for this document's own stored url. The server names the file on every
-    // signed answer and refuses to sign without one, so a document with no storagePath never
-    // matches either.
+    // STILL LIVE AT THE TAP, not merely when minted. Resolve inside the click handler, synchronously, so the gesture
+    // survives.
+    // THE SAME FILE, not merely the same kind: the server signs whatever is latest when IT looks, so an upload since
+    // Firestore was read would make the button open a different document from the one it describes. A url for any
+    // other file, or one naming none, is passed over for the stored url.
     const sameFile = !!s && typeof s.storagePath === 'string' && s.storagePath !== '' && s.storagePath === storagePath;
     const fresh = sameFile && isSafeStorageUrl(s.url)
         && typeof s.expiresAt === 'number' && now < s.expiresAt - SIGNED_URL_MARGIN_MS;
@@ -119,21 +97,18 @@ export function resolveDocumentOpenUrl({ signed, stored, fileType, storagePath }
         : isSafeStorageUrl(stored) ? { url: /** @type {string} */ (stored), signed: false, type: fileType }
         : null;
     if (!pick) return null;
-    // A browser has no renderer for a .docx, so opening it directly just downloads it. The wrap is applied
-    // AFTER the choice, so a signed url reaches the Office viewer the same way a stored one does. The type
-    // belongs to the CHOSEN url: the server's for a signed one, the document's for a stored one.
+    // The wrap is applied AFTER the choice, and the type belongs to the CHOSEN url: the server's for a signed one,
+    // the document's for a stored one.
     return { url: pick.type === 'docx' ? officeViewerUrl(pick.url) : pick.url, signed: pick.signed };
 }
 
 
 /**
- * The "YYYY-MM-DD" retention cutoff six months before `now` — documents dated strictly before it are pruned
- * (circulars/newsletters keep 6 months). Unit-testable for its month-underflow clamp: a bare `setMonth()`
- * overflows on a month-end with no counterpart (31 Aug → "31 Feb" → 3 Mar), prematurely deleting docs ~5
- * months 29 days old. Clamping the day to the target month's last valid day prevents that. Pure — pass `new
- * Date()` at the call site.
+ * The "YYYY-MM-DD" retention cutoff six months before `now`; documents dated strictly before it are pruned. The day
+ * is clamped to the target month's last: a bare `setMonth()` overflows (31 Aug → "31 Feb" → 3 Mar) and would delete
+ * documents early.
  * @param {Date} now
- * @returns {string} cutoff date as "YYYY-MM-DD"
+ * @returns {string}
  */
 export function sixMonthCutoffISO(now) {
     const tm = now.getMonth() - 6;
@@ -143,13 +118,9 @@ export function sixMonthCutoffISO(now) {
 }
 
 /**
- * The Storage object path for a document uploaded BEFORE the versioned-path scheme — a fixed
- * `{collection}/{date}.{ext}` per date, honouring the doc's own fileType with a 'pdf' default (a legacy doc
- * with no fileType is a PDF).
- *
- * ONE RULE, in the two places that decide which old Storage object to DELETE (the upload engine and
- * `pruneOldDocs`): a drift does not error — it quietly orphans a file, or removes the wrong one. `||`, not
- * `??`: a doc carrying `fileType: ''` falls back to 'pdf' rather than producing `date..`.
+ * The Storage object path of a document uploaded BEFORE the versioned-path scheme (no fileType means a PDF). ONE RULE
+ * for the two places that decide which old object to DELETE (the upload and `pruneOldDocs`): a drift silently orphans
+ * a file, or removes the wrong one. `||`, not `??`: `fileType: ''` must fall back to 'pdf' too.
  * @param {string} collectionName - 'huddles' | 'circulars' | 'newsletters'
  * @param {string} dateId         - the doc id, "YYYY-MM-DD"
  * @param {string} [fileType]     - the legacy doc's stored fileType, if any
@@ -160,16 +131,12 @@ export function legacyDocPath(collectionName, dateId, fileType) {
 }
 
 /**
- * The VERSIONED Storage object path for an upload — `{collection}/{date}-{uploadId}.{ext}`. The suffix keeps
- * the OLD file alive until Firestore commits (a re-upload, a PDF↔DOCX swap included, never orphans the
- * previous object mid-commit).
+ * The VERSIONED Storage object path for an upload. The suffix keeps the OLD file alive until Firestore commits.
  *
  * Two properties callers rely on, both pinned by tests:
- *  · it starts with `{collection}/{date}-` — the server-side huddle prune (pruneOldHuddles in
- *  functions/huddle-retention.js) deletes a date's objects only under exactly that prefix, so a path outside
- *  it would never be reclaimed;
- *  · the uploadId is generated at the CALL site (`Date.now`+`Math.random` — impure), never here, so this
- *  stays pure.
+ *  · it starts with `{collection}/{date}-`: the server-side huddle prune (functions/huddle-retention.js) deletes only
+ *    under that prefix, so any other path would never be reclaimed;
+ *  · the uploadId is generated at the CALL site, never here, so this stays pure.
  * @param {string} collectionName
  * @param {string} date       - "YYYY-MM-DD"
  * @param {string} uploadId   - short random suffix, caller-generated
@@ -181,10 +148,9 @@ export function versionedDocPath(collectionName, date, uploadId, fileType) {
 }
 
 /**
- * The upload Content-Type for a detected fileType, set EXPLICITLY on every upload — Android sometimes reports
- * a .docx (a ZIP) as application/zip or application/octet-stream, which trips the Storage content-type rule.
- * (The same map exists server-side in functions/huddle-ingest.js — CommonJS, so it cannot import this module;
- * the normaliseSurname trade.)
+ * The upload Content-Type, set EXPLICITLY on every upload: Android sometimes reports a .docx as application/zip,
+ * which trips the Storage content-type rule. (functions/huddle-ingest.js holds the same map; CommonJS cannot import
+ * this.)
  * @param {'pdf'|'docx'} fileType
  * @returns {string}
  */

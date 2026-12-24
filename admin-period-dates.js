@@ -2,33 +2,19 @@
 /**
  * admin-period-dates.js — what a run of booked dates IS, and what it reads as.
  *
- * Owns: the pure answers the Recorded-dates lists and the receipts are built from — step a date (`addDays`),
- *   decide whether a day between two bookings breaks the run (`isRestGap`), and put a date
- *   (`fmtPeriodDate`) or a range (`fmtPeriodRange`) into the words a manager reads — and name the
- *   days a refused save found changed (`namedDays`), in the same words — and keep a date, a pair of
- *   times or a name on one line where the page writes them (`keepWholeParts`, `keepWholeHtml`,
- *   `receiptListNode`), and a failed read's ↻ Try again (`retryButtonHtml`).
- * Does NOT own: the list, its year selector, the merge, or any DOM of its own. Those are
- *   `admin-booked-periods.js`, which takes `addDays` and `isRestGap` as injected handles; the rest are
- *   imported directly by the modules that word a date, a list or a receipt.
- * Edit here for: what counts as a gap, or how a period is worded.
- * Nothing here touches a DOM, a session or Firestore, so it loads in Node and is tested directly.
+ * Owns: stepping a date, deciding whether a day between two bookings breaks the run (`isRestGap`), the words for a
+ * date, a range or a list of days, keeping a date, a pair of times or a name on one line, and a failed read's ↻ Try
+ * again.
+ * Does NOT own: the list, its year or the merge (admin-booked-periods.js). No DOM, session or Firestore of its own.
  *
- * ── THE RULE WORTH KNOWING: A GAP IS NOT THE SAME AS A DAY OFF ─────────────────────────────────
- *
- * `isRestGap` decides whether two bookings either side of a date are ONE period or two. A Sunday is always a
- * gap — Sundays are uncontracted for every grade, so leave is never recorded on one and a Sunday sitting
- * between two booked weeks interrupts nothing. A day the member's BASE roster gives them off is a gap for the
- * same reason: they were not due to work it — UNLESS A RECORD SHOWS THEY CAME BACK FOR IT: Rest Day Working,
- * a shift swapped onto it, a Spare turn or an Other day is somebody at work (its type is in
- * `WORKED_OVERRIDE_TYPES`, or — an Other day's way — its value is a worked shift), and two runs of leave either
- * side of it are two bookings. Asked of the
- * member's records in play (`ovByDate`); without them, the base roster alone — which is how the ✕ asks, on
- * purpose: its reach and its edge Sunday walk the days the booking itself spanned, whatever has been recorded
- * on them since (admin-booked-periods.js, `computePeriodDeleteIds`). Anything else — including a day whose
- * base shift cannot be resolved, which is what a null member gives — is NOT a gap, so the run is split.
- * Splitting wrongly shows a manager two short periods instead of one; MERGING wrongly claims leave across a
- * day that was worked, which is the direction that misreads the record.
+ * ── THE RULE WORTH KNOWING: A GAP IS NOT THE SAME AS A DAY OFF ──
+ * `isRestGap` decides whether two bookings either side of a date are ONE period or two. A Sunday is always a gap: it
+ * is uncontracted, so it interrupts nothing. So is a day the BASE roster gives off — UNLESS A RECORD SHOWS THEY CAME
+ * BACK FOR IT (Rest Day Working, a swapped-in shift, a Spare turn, an Other day), which makes two bookings. Asked
+ * with the member's records (`ovByDate`); without them, the base roster alone, which is how the ✕ asks, on purpose:
+ * it walks the days the booking itself spanned (admin-booked-periods.js, `computePeriodDeleteIds`). Anything else, a
+ * day whose base shift cannot be resolved included, is NOT a gap: splitting wrongly shows two short periods, but
+ * MERGING wrongly claims leave across a day that was worked.
  */
 
 import { DAY_NAMES, MONTH_ABB, getBaseShift, isWorkedShift } from './roster-data.js';
@@ -51,29 +37,25 @@ export function addDays(dateStr, n) {
 /**
  * @param {string} dateStr
  * @param {TeamMember|null|undefined} memberObj
- * @param {Map<string, any>|null} [ovByDate] the member's records in play, keyed by date: a base rest day
- *        one of them shows was WORKED is not a gap (header)
+ * @param {Map<string, any>|null} [ovByDate] the member's records in play, by date (header)
  */
 export function isRestGap(dateStr, memberObj, ovByDate = null) {
-    if (isSunday(dateStr)) return true; // Sunday — uncontracted
+    if (isSunday(dateStr)) return true;
     if (!memberObj) return false;
     const held = ovByDate && typeof ovByDate.get === 'function' ? ovByDate.get(dateStr) : null;
-    // Came back for it: RDW, a swapped-in shift, a Spare turn (its value is not a worked shift, its type is
-    // at work) — the type; an Other day (`other` is not in that set) — its value.
+    // By type: RDW, a swapped-in shift, a Spare turn. By value: an Other day, whose type is not in that set.
     if (held && (WORKED_OVERRIDE_TYPES.has(held.type) || (held.value && isWorkedShift(held.value)))) return false;
     const shift = getBaseShift(memberObj, parseISODate(dateStr));
     return isRestShift(shift);
 }
 
-/** "Fri 18 Sep" — `formatWeekdayDate`'s spelling, read off a YYYY-MM-DD (date-format.js owns the words).
- *  @param {string} d */
+/** "Fri 18 Sep". @param {string} d */
 export function fmtPeriodDate(d) {
     return formatWeekdayDate(parseISODate(d));
 }
 
 /**
- * "Mon 3 – Fri 7 Aug" within one month; otherwise each end in full. The YEAR is compared too: 5 Dec to 3 Dec
- * a year later is not one month.
+ * "Mon 3 – Fri 7 Aug" within one month; otherwise each end in full. The YEAR is compared too.
  * @param {string} start
  * @param {string} end
  */
@@ -86,19 +68,14 @@ export function fmtPeriodRange(start, end) {
     return `${fmtPeriodDate(start)} – ${fmtPeriodDate(end)}`;
 }
 
-/**
- * Formats YYYY-MM-DD as "18 March 2026" — `formatDayMonthYear`'s spelling (date-format.js owns the words).
- * Returns "—" for empty input. admin-overrides.js re-exports it.
- * @param {string} str
- */
+/** YYYY-MM-DD as "18 March 2026"; "—" for empty input. @param {string} str */
 export function formatDisplay(str) {
     return str ? formatDayMonthYear(parseISODate(str)) : '—';
 }
 
 /**
- * The days a refused save names: "Tue 3 Nov", "Tue 3 Nov and Wed 4 Nov", "Tue 3 Nov, Wed 4 Nov
- * and Thu 5 Nov" — past three, the first two and a count, so a long range cannot fill the line. "a day
- * in this save" when there is none to name.
+ * The days a refused save names: up to three in full, past that the first two and a count, so a long range cannot
+ * fill the line. "a day in this save" when there is none to name.
  * @param {string[]} dates YYYY-MM-DD, in the order to name them
  */
 export function namedDays(dates) {
@@ -108,15 +85,13 @@ export function namedDays(dates) {
     return named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`;
 }
 
-// ── A DATE, A PAIR OF TIMES OR A NAME IS NEVER SPLIT ACROSS TWO LINES ────────────────────────────────
-// A browser may break a line after an en dash and at every space, so at 320px, or with a phone's larger text,
-// "RDW 13:30–" / "21:00", "4 December 2026 – 6" / "December 2026" and "for D." / "Minto" would happen. Each
-// such run goes in a `.keep-whole` span (`white-space: nowrap`, admin.css), so a line breaks only BETWEEN
-// them. The words do not change: `textContent` reads the same sentence.
+// ── A DATE, A PAIR OF TIMES OR A NAME IS NEVER SPLIT ACROSS TWO LINES ──
+// A browser may break after an en dash and at every space, so at 320px or with larger text a date or a time would
+// split. Each such run goes in a `.keep-whole` span (`nowrap`, admin.css). `textContent` is unchanged.
 const WHOLE = /(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) )?\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?: \d{4})?|\d\d:\d\d[–-]\d\d:\d\d/;
 
 /**
- * `text` cut into [piece, keptWhole] runs — for a line built as nodes from data, where no markup is assembled.
+ * `text` cut into [piece, keptWhole] runs, for a line built as nodes.
  * @param {string} text @param {string[]} [names] @returns {Array<[string, boolean]>}
  */
 export function keepWholeParts(text, names = []) {
@@ -135,8 +110,7 @@ export function keepWholeParts(text, names = []) {
 }
 
 /**
- * `text` as escaped HTML with each date and each pair of clock times kept on one line — and each of
- * `names` (a member's name) too, wherever it appears.
+ * `text` as escaped HTML with each date, pair of clock times and any of `names` kept on one line.
  * @param {string} text @param {string[]} [names] @returns {string}
  */
 export function keepWholeHtml(text, names = []) {
@@ -145,9 +119,7 @@ export function keepWholeHtml(text, names = []) {
 }
 
 /**
- * A failed read's way back on this page: the same button as the Operations reporting cards' (`card-retry-btn`,
- * operations-reports.js) — a real `<button>`, a thumb's size, the words "↻ Try again". It is drawn by Saved Changes,
- * by the week grid and asked for by the leave cards (`RETRY_LINE`, admin-range-booking.js).
+ * A failed read's way back: the same button as the Operations reporting cards' (`card-retry-btn`).
  * @param {string} attrs the id or data attribute its handler finds it by
  * @returns {string}
  */
@@ -156,9 +128,8 @@ export function retryButtonHtml(attrs) {
 }
 
 /**
- * A receipt's day lines as a `<ul>`, each date and pair of times kept on one line (`keepWholeParts`) — built as
- * nodes, because the lines carry names and values that are data. The week grid's receipt and the range cards' use
- * it, so the two cannot wrap a line differently.
+ * A receipt's day lines as a `<ul>`, for the week grid and the range cards alike. Built as nodes: the lines carry
+ * data.
  * @param {Document} doc @param {string[]} lines
  * @returns {HTMLUListElement}
  */

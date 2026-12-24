@@ -2,24 +2,17 @@
 /**
  * auth-policy.js — the page-AUTHORISATION layer (AUTH_AND_SESSIONS.md → Architecture, Layer 2).
  *
- * Authentication ("who are you?") is `auth-state.js` (the store). This module answers "is this identity
- * allowed on this page?" via a declarative policy map (`PAGE_POLICIES`) and a PURE decision function
- * (`requirePageAuth`). `needsLogin`/`forbidden` are decisions here, never identity states — the same `named`
- * user is allowed on Admin but forbidden on Operations.
+ * "Who are you?" is `auth-state.js`; this answers "is this identity allowed on this page?" with a declarative map
+ * (`PAGE_POLICIES`) and a PURE decision function (`requirePageAuth`). `login`/`forbidden` are decisions here, never
+ * identity states: the same `named` user is allowed on Admin and forbidden on Operations.
  *
- * ── THE INVARIANT (read first) ────────────────────────────────────────────────────────────
- * This is CLIENT-side UX, NEVER the security boundary. The real boundary is Firestore Rules + Cloud Functions
- * claim checks (server-side). A decision here only chooses what the client *renders* and *attempts*; it can
- * never grant access the server would refuse. So the role check below (does the member's NAME appear in
- * CONFIG.ADMIN_NAMES / MANAGER_NAMES) is a UX optimisation, not enforcement.
+ * ── THE INVARIANT (read first) ──
+ * This is CLIENT-side UX, NEVER the security boundary: that is Firestore Rules + the Cloud Functions claim checks. A
+ * decision here only chooses what the client *renders* and *attempts*, so the role check (is the NAME in
+ * CONFIG.ADMIN_NAMES / MANAGER_NAMES) is a convenience, not enforcement.
  *
- * The policy is PAGE-level; a finer read-vs-write distinction could grow the keys `page → page.action`
- * without changing the reducer.
- *
- * Pure: `requirePageAuth(snapshot, policy, roles)` has no I/O; `rolesFor(member)` (which reads CONFIG) and
- * `requirePage(snapshot, page)` are the only impure bits. Every protected coordinator calls
- * `requirePage(...)` for its access gate, and `guardNamedSession` (page-session.js) for the B1 enforcement
- * decision.
+ * Only `rolesFor` (reads CONFIG) and `requirePage` are impure. Every protected page asks through `requirePage`, and
+ * `guardNamedSession` (page-session.js) acts on the answer.
  */
 import { CONFIG, teamMembers, isOtherStaff } from './roster-data.js';
 
@@ -34,41 +27,36 @@ export const DECISIONS = Object.freeze(['allow', 'soft-allow', 'login', 'forbidd
 const NEWLINK_ROLES = /** @type {string[]} */ (Object.freeze(['admin', 'newlinkPreview', 'newlinkAudience']));
 
 /**
- * Per-page access policy — the single home for "what does this page require?", grounded in the coordinators'
- * actual gates:
- *  - operations: admin ONLY (non-admins, incl. managers, are redirected) → role ['admin'].
- *  - admin / settings: ANY named user (staff get self-service; the admin/manager split gates ACTIONS, not
- *    page access) → role null.
+ * Per-page access policy — the single home for "what does this page require?":
+ *  - operations: admin ONLY (managers included in the refusal).
+ *  - admin / settings: ANY named user (the admin/manager split gates ACTIONS, not page access).
  *  - paycalc: any identity, SOFT (a local-first calculator — never blocked).
- *  - calendar: no named session required at the PAGE level — the Calendar's own gate (calendar-access.js)
- *    decides, and only a member's sign-in opens it; an anonymous session grants nothing. guides: no auth.
+ *  - calendar: its own gate (calendar-access.js) decides, and only a member's sign-in opens it; an anonymous session
+ *    grants nothing. guides: no auth.
  *
  * There is no `staffPin` flag: the shared staff PIN is retired (owner decision) and its account deleted.
  *
- * `otherStaff: true` — an "Other Staff" login may open this page (owner decision): somebody with no
- * roster and no manager or admin rights, signed in under their own name, shown the Calendar and their
- * own Settings. Every other NAMED page refuses them (`requirePageAuth`), the Pay Calculator included. The
- * pill gate that hides the rest from their drawer is `isNotOtherStaff` (`navGatesFor`), and
- * nav-gates.test.mjs holds the two to one answer. UX like the rest: the rules treat them as a member with no
- * roster — who can read the roster, and write nothing of anybody else's.
+ * `otherStaff: true` — an "Other Staff" login may open this page (owner decision): somebody with no roster and no
+ * manager or admin rights, signed in under their own name, shown the Calendar and their own Settings. Every other
+ * NAMED page refuses them, the Pay Calculator included. `isNotOtherStaff` (`navGatesFor`) hides the rest from their
+ * drawer, and nav-gates.test.mjs holds the two to one answer. UX like the rest: to the rules they are a member with
+ * no roster, who can read the roster and write nothing of anybody else's.
  * @type {Record<string, PagePolicy>}
  */
 export const PAGE_POLICIES = Object.freeze({
-    // Named-only — by its OWN gate (calendar-access.js), not this flag: the page must load for a
-    // signed-out reader to show the lock card, and a `true` here means startPage, which those cards replace.
+    // Named-only by its OWN gate (calendar-access.js), not this flag: the page must load for a signed-out reader to
+    // show the lock card. `true` here would mean startPage, which those cards replace.
     calendar:   { requireNamed: false, otherStaff: true },
     guides:     { requireNamed: false },
     paycalc:    { requireNamed: true,  soft: true,  role: null },
     settings:   { requireNamed: true,  role: null, otherStaff: true },
     admin:      { requireNamed: true,  role: null },
     operations: { requireNamed: true,  role: ['admin'] },
-    // The new link: OPEN (owner decision) — `newlinkAudience`, every colleague on a normal CEA contract, and the
-    // managers, plus the preview list (CONFIG.NEWLINK_PREVIEW). This line IS the switch: 'newlinkAudience' out of
-    // it closes the page, and newlink-config.test.mjs holds it to newlink-config.js → audienceNames(). Signed-in
-    // only (owner decision).
+    // OPEN (owner decision) to `newlinkAudience` — colleagues on a normal CEA contract, and the managers — plus the
+    // preview list. This line IS the switch: take 'newlinkAudience' out and the page closes. newlink-config.test.mjs
+    // holds it to newlink-config.js → audienceNames(). Signed-in only (owner decision).
     newlink:    { requireNamed: true,  role: NEWLINK_ROLES },
-    // The Links Selector: exactly the New link page's audience (owner decision) — the same list, not a copy.
-    // Read here, so the page and `canOpenSelector` agree.
+    // Exactly the New link page's audience (owner decision): the same list, not a copy.
     selector:   { requireNamed: true,  role: NEWLINK_ROLES },
 });
 
@@ -78,8 +66,7 @@ function decide(/** @type {AuthDecision['decision']} */ decision, /** @type {str
 }
 
 /**
- * PURE page-authorisation decision. Given the identity snapshot, a page policy, and the member's
- * role flags, return what the page should do. Never throws; defensive about missing inputs.
+ * PURE page-authorisation decision. Never throws; defensive about missing inputs.
  *
  * @param {{ status?: string, member?: string|null }} snapshot - from getAuthSnapshot()
  * @param {PagePolicy} policy
@@ -90,20 +77,18 @@ export function requirePageAuth(snapshot, policy, roles = {}) {
     const status = (snapshot && snapshot.status) || 'initialising';
     const p = policy || {};
 
-    // 1. Public page (calendar/guides) — no named session required. The SERVER still gates any
-    //    data; this is page access only.
+    // 1. Public page: page access only — the SERVER still gates any data.
     if (!p.requireNamed) return decide('allow', 'public page');
 
-    // 1b. An "Other Staff" login opens only the pages marked for it (`otherStaff` above): the Calendar and
-    //     Settings. Asked BEFORE the soft rule, so the Pay Calculator refuses them too — it never prices a grade
-    //     it has no rates for, and its own role card says so on the page (paycalc-role-card.js).
+    // 1b. An "Other Staff" login opens only the pages marked for it. Asked BEFORE the soft rule, so the Pay
+    //     Calculator refuses them too: it never prices a grade it has no rates for (paycalc-role-card.js says so on
+    //     the page).
     if (status === 'named' && /** @type {{ otherStaff?: boolean }} */ (roles).otherStaff && !p.otherStaff) {
         return decide('forbidden', 'named Other Staff — not a page for that grade');
     }
 
-    // 2. Soft page (paycalc) — a local-first tool that must NEVER be blocked by the IDENTITY'S STATE. Named →
-    //    full access; anything else → soft-allow (works locally, cloud features degrade). Soft therefore never
-    //    yields login or pending — and forbidden only for the grade refused above.
+    // 2. Soft page (paycalc) — NEVER blocked by the IDENTITY'S STATE: anything but named is soft-allow (works
+    //    locally, cloud features degrade). So never login or pending, and forbidden only for the grade above.
     if (p.soft) {
         return status === 'named'
             ? decide('allow', 'named (soft page, full access)')
@@ -119,16 +104,14 @@ export function requirePageAuth(snapshot, policy, roles = {}) {
                 ? decide('allow', `named with required role [${p.role.join('|')}]`)
                 : decide('forbidden', `named but lacks role [${p.role.join('|')}]`);
         }
-        // Still establishing, or a transient blip. Decide NOTHING yet: `degraded` grants no
-        // authority (the invariant) but is retryable, so it is "pending", not "login" — nothing is
-        // cleared. `guardNamedSession` (page-session.js) asks ONCE: on `pending` it shows the sign-in
-        // over the kept session and reloads if the member's own identity lands late.
+        // Still establishing, or a transient blip. Decide NOTHING yet: `degraded` grants no authority but is
+        // retryable, so "pending", not "login" — nothing is cleared. `guardNamedSession` (page-session.js) then shows
+        // the sign-in over the kept session, and reloads if the member's own identity lands late.
         case 'initialising':
         case 'resolving':
         case 'degraded':
             return decide('pending', `identity ${status}`);
-        // Terminal "no named session" → prompt sign-in. `anonymous` on a named-required page
-        // means the named sign-in fell back/failed; `error` is non-recoverable (→ re-auth).
+        // Terminal: no named session, so prompt sign-in.
         case 'anonymous':
         case 'signedOut':
         case 'error':
@@ -138,52 +121,44 @@ export function requirePageAuth(snapshot, policy, roles = {}) {
 }
 
 /**
- * Glue: derive a member's role flags from CONFIG (the role source of truth). Impure only in that
- * it reads CONFIG — deterministic and side-effect-free.
+ * A member's role flags from CONFIG (the role source of truth). None of them is a claim.
  * @param {string|null|undefined} member
  * @returns {{ admin: boolean, manager: boolean, newlinkPreview: boolean, newlinkAudience: boolean, otherStaff: boolean }}
  */
 export function rolesFor(member) {
     const m = member || null;
     return {
-        // Not a claim: the "Other Staff" grade (owner decision) — a login with no roster and no rights beyond a
-        // member's, read from the member's own row (roster-member-data.js → `otherStaff`). It TAKES pages away
-        // rather than granting them: `requirePageAuth` refuses such a login every page not marked `otherStaff`.
+        // The "Other Staff" grade (owner decision), from the member's own row. It TAKES pages away rather than
+        // granting them: `requirePageAuth` refuses every page not marked `otherStaff`.
         otherStaff: !!m && teamMembers.some(t => t.name === m && isOtherStaff(t)),
-        // Not a claim either: who the New link page is for (owner decision) — every colleague on a normal
-        // CEA contract, and the managers. The CONTRACT, not the line, and never a CEA bilingual contract,
-        // whose holders keep their own links (owner decision). Spelt out here rather than imported:
-        // newlink-config.js → audienceNames() is the page's own copy, and newlink-boundary.test.mjs keeps the
-        // page's modules out of this one, which every roster page loads. newlink-config.test.mjs holds the
-        // two to one answer for every name on the roster.
+        // Who the New link page is for (owner decision): every colleague on a normal CEA contract, and the managers.
+        // The CONTRACT, not the line, and never a CEA bilingual contract, whose holders keep their own links (owner
+        // decision). Spelt out rather than imported from newlink-config.js → audienceNames():
+        // newlink-boundary.test.mjs keeps that page's modules out of this one, which every roster page loads.
+        // newlink-config.test.mjs holds the two to one answer.
         newlinkAudience: !!m && (isNormalCeaContract(m) || (CONFIG.MANAGER_NAMES || []).includes(m)),
-        // Not a claim either: who besides the admin may see the New link page while it is a preview.
-        // The page reads nothing from the server, so there is nothing for a claim to protect.
+        // Who besides the admin may see the New link page while it is a preview. The page reads nothing from the
+        // server, so a claim would protect nothing.
         newlinkPreview: !!m && (CONFIG.NEWLINK_PREVIEW || []).includes(m),
-        // Every CONFIG list defensively defaulted so this fail-closed helper never throws if a
-        // list were ever absent.
+        // Every CONFIG list is defaulted, so this fail-closed helper never throws if one is absent.
         admin:    !!m && (CONFIG.ADMIN_NAMES || []).includes(m),
         manager:  !!m && (CONFIG.MANAGER_NAMES || []).includes(m),
     };
 }
 
 /**
- * Is this member, by the roster, on a normal CEA contract — the colleagues the new link is for? A current member (not a
- * leaver, not a manager's row) whose role is CEA and whose contract is not the bilingual one.
- * Admin's leave notice asks it by itself (admin-notice.js): `canOpenNewlink` also admits people whose link does not change.
+ * Is this a current member (not a leaver, not a manager's row) on a normal CEA contract, not the bilingual one — the
+ * colleagues the new link is for? Admin's leave notice asks this alone (admin-notice.js): `canOpenNewlink` also
+ * admits people whose link does not change.
  * @param {string} member
  */
 export function isNormalCeaContract(member) {
     return teamMembers.some(t => t.name === member && t.role === 'CEA' && !t.bilingualContract && !t.hidden && !t.managerOnly);
 }
 /**
- * May this member open the New link page — the admin, a named previewer (CONFIG.NEWLINK_PREVIEW), a colleague on a
- * normal CEA contract or a manager?
- *
- * ONE declaration, like `canOpenSelector`, for the same reason: every page draws the drawer, and the
- * pill must be offered from all of them (page-contract-parity fails a page that does not pass it). It
- * says the same as `PAGE_POLICIES.newlink`, which newlink-config.test.mjs holds it to for every name
- * on the roster. UX only, like everything here.
+ * May this member open the New link page? ONE declaration, because every page draws the drawer and offers the pill
+ * (page-contract-parity fails a page that does not pass it). newlink-config.test.mjs holds it to
+ * `PAGE_POLICIES.newlink` for every name on the roster. UX only.
  * @param {string|null|undefined} member
  */
 export function canOpenNewlink(member) {
@@ -192,23 +167,21 @@ export function canOpenNewlink(member) {
 }
 
 /**
- * May this member open the Links Selector? Whoever may open the New link page. Read from `PAGE_POLICIES.selector`
- * itself, and nav-gates.test.mjs holds the two together. UX only.
+ * May this member open the Links Selector? Whoever may open the New link page. nav-gates.test.mjs holds the two
+ * together. UX only.
  * @param {string|null|undefined} member
  */
 export function canOpenSelector(member) {
-    // Asked of the policy's own role list, so the pill cannot read the switch one way and the page the other.
+    // Asked of the policy's own role list, so the pill and the page cannot disagree.
     const r = /** @type {Record<string, boolean>} */ (rolesFor(member));
     return (PAGE_POLICIES.selector.role || []).some(role => r[role] === true);
 }
 
 /**
- * The drawer's pill gates for this member — the four `initNavPanel` options `PILL_GATES` (nav-destinations.js)
- * reads. EVERY page spreads this rather than building its own (a hand-built gate can draw a paused page's
- * pill for every member). `nav-gates.test.mjs` holds the pills it draws to what
- * `requirePage` admits, for every member and both directions. `null` (signed out) gets every gate false but
- * `isNotOtherStaff`. UX only.
- * @param {string|null|undefined} member
+ * The drawer's pill gates for this member — the four `initNavPanel` options `PILL_GATES` (nav-destinations.js) reads.
+ * EVERY page spreads this rather than building its own: a hand-built gate can draw a paused page's pill for
+ * everybody. `nav-gates.test.mjs` holds the pills to what `requirePage` admits, both directions. UX only.
+ * @param {string|null|undefined} member  `null` (signed out) gets every gate false but `isNotOtherStaff`
  * @returns {{ isAdmin: boolean, canOpenNewlink: boolean, canOpenSelector: boolean, isNotOtherStaff: boolean }}
  */
 export function navGatesFor(member) {
@@ -217,24 +190,22 @@ export function navGatesFor(member) {
         isAdmin:         r.admin,
         canOpenNewlink:  canOpenNewlink(member),
         canOpenSelector: canOpenSelector(member),
-        // TRUE for nobody signed in, deliberately: their drawer keeps every ungated pill
-        // (nav-gates.test.mjs says why). Only an Other Staff login loses Admin and Pay (`otherStaffHidden`).
+        // TRUE for nobody signed in, deliberately: their drawer keeps every ungated pill (nav-gates.test.mjs says
+        // why). Only an Other Staff login loses Admin and Pay (`otherStaffHidden`).
         isNotOtherStaff: !r.otherStaff,
     };
 }
 
 /**
- * Convenience for coordinators: look up the page's policy + the member's roles and decide.
- * Fails CLOSED on an unknown page name (strictest sensible default — named admin required) so a
- * misconfiguration can never accidentally grant access.
+ * Look up the page's policy and the member's roles, and decide. Fails CLOSED on an unknown page name (named admin
+ * required), so a misconfiguration can never grant access.
  * @param {{ status?: string, member?: string|null }} snapshot
  * @param {string} pageName
  * @returns {AuthDecision}
  */
 export function requirePage(snapshot, pageName) {
-    // An OWN-property lookup, never a bare index: that would match Object.prototype members ('toString',
-    // 'constructor', …), returning a truthy FUNCTION as the "policy" — requirePageAuth would then see
-    // requireNamed undefined and ALLOW it as a public page, inverting the fail-closed guarantee.
+    // An OWN-property lookup, never a bare index: 'toString' or 'constructor' would match Object.prototype, return a
+    // truthy FUNCTION as the "policy", and be ALLOWED as a public page.
     const policy = Object.prototype.hasOwnProperty.call(PAGE_POLICIES, pageName) ? PAGE_POLICIES[pageName] : null;
     const roles  = rolesFor(snapshot && snapshot.member);
     if (!policy) {

@@ -1,16 +1,13 @@
 // @ts-check
 /**
  * admin-feedback.js — Change a Shift's feedback: the line under the week editor and the toast at the foot of the
- * page. A success can carry a receipt (one line per changed day, in a fold); an error scrolls into view;
- * clearing the line also takes the week card's over-allowance question down (`onHide`).
- *
- * Out of admin-app.js, its handles handed in, as the save flow and the allowance banner are. What each line says is
- * the caller's; when a line fades is decided here:
- *   - a success with NO receipt fades after 7 seconds; a receipt never times out, because its fold is a control
- *     and a timer would drop focus on <body> mid-check;
+ * page. A success can carry a receipt (one line per changed day, in a fold). What each line says is the caller's;
+ * when it fades is decided here:
+ *   - a success with NO receipt fades after 7 seconds; a receipt never times out, because its fold is a control and a
+ *     timer would drop focus on <body> mid-check;
  *   - the toast fades after 4 seconds;
- *   - `holdLine` stops a pending fade: the over-allowance question must not be taken down by an earlier
- *     success line's timer (admin-confirm-bar.js → `beforeShow`).
+ *   - `holdLine` stops a pending fade, so an earlier success line's timer cannot take the over-allowance question
+ *     down (admin-confirm-bar.js → `beforeShow`).
  */
 
 import { receiptListNode } from './admin-period-dates.js';
@@ -18,7 +15,7 @@ import { setStatus } from './status-text.js';
 
 /**
  * @param {{ doc: Document, line: HTMLElement, onHide: () => void }} deps
- *   line — the feedback line (#formFeedback); onHide — what else clearing the line clears
+ *   line — #formFeedback; onHide — what else clearing the line clears (the week card's over-allowance question)
  * @returns {{ showSuccess: (msg: string, lines?: string[]) => void, showToast: (msg: string) => void,
  *   showError: (msg: string) => void, hideFeedback: () => void, holdLine: () => void }}
  */
@@ -29,9 +26,8 @@ export function createFeedback({ doc, line, onHide }) {
     /** @type {ReturnType<typeof setTimeout>|undefined} */ let _feedbackTimer;
     /**
      * @param {string} msg
-     * @param {string[]} [lines] one per changed DAY — rendered as an expandable receipt. Built with DOM
-     *   nodes rather than markup: the lines carry member-entered times and notes, and textContent
-     *   cannot be made to mean anything but text.
+     * @param {string[]} [lines] one per changed DAY, as an expandable receipt. DOM nodes, never markup: the lines
+     *   carry member-entered text.
      */
     function showSuccess(msg, lines) {
         clearTimeout(_feedbackTimer);
@@ -46,17 +42,14 @@ export function createFeedback({ doc, line, onHide }) {
             details.appendChild(receiptListNode(document, lines));
             formFeedback.appendChild(details);
         }
-        // A RECEIPT DOES NOT TIME OUT: the fold is an interactive control, and a timer would drop focus
-        // on <body> mid-check. It stays until the next save, error or member change replaces it.
+        // A receipt does not time out (header).
         if (!lines?.length) _feedbackTimer = setTimeout(hideFeedback, 7000);
 
-        // Also show a bottom-anchored toast so confirmation is visible regardless of scroll position
         showToast('✓ ' + msg);
     }
 
     /**
-     * The bottom-anchored confirmation, visible wherever the page is scrolled: the inline lines sit at
-     * the TOP of their cards, a screen's height above the control used. Save and a recorded-dates delete.
+     * The bottom confirmation, visible wherever the page is scrolled: the inline lines sit at the TOP of their cards.
      * @param {string} msg
      */
     function showToast(msg) {
@@ -76,8 +69,8 @@ export function createFeedback({ doc, line, onHide }) {
         formFeedback.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
-    /** Clears the week editor feedback area — its words and any receipt too, not only the class that shows it: the
-     *  confirm bar reads the line's text to decide whether it is a place to send the keyboard (admin-confirm-bar.js). */
+    /** Clears the words and any receipt too, not only the class: the confirm bar reads the line's text to decide
+     *  whether the keyboard can go there. */
     function hideFeedback() {
         formFeedback.className = 'feedback';
         formFeedback.textContent = '';

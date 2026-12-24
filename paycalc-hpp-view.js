@@ -1,23 +1,18 @@
 // @ts-check
 /**
- * paycalc-hpp-view.js — THE ONE PLACE THAT DECIDES WHAT THE HOLIDAY PAY PREMIUM CARD SAYS AND ASKS (owner, 23 Dec 2026).
+ * paycalc-hpp-view.js — THE ONE PLACE THAT DECIDES WHAT THE HOLIDAY PAY PREMIUM CARD SAYS AND ASKS (owner).
  *
- * Owns: `premiumView` — for one tax year, everything a block of the card shows, as plain values: part 1's sentence, the
- *   tile (its title, its figure, green or not, and the words under it), the one thing the card asks for next (`ask`), the
- *   premium already inside the year's pay (`before`), and part 4 (`confirmView`) — and `hppTileReading`, which the result
- *   card's "Coming up" row reads too.
- * Does NOT own: any figure (it reads the `HppFigure` of paycalc-hpp.js → hppFigureFor), any storage, or the page:
- *   paycalc-hpp-card.js and paycalc-hpp-confirm.js paint what this returns and decide nothing.
+ * Owns `premiumView` — everything a block of the card shows for one tax year, as plain values — part 4 (`confirmView`)
+ * and `hppTileReading`, which the result card's "Coming up" row reads too. Does NOT own any figure (it reads
+ * hppFigureFor's `HppFigure`), any storage, or the page: paycalc-hpp-card.js and paycalc-hpp-confirm.js paint this and
+ * decide nothing.
  *
- * WHY ONE PLACE. The premium's faults were each a situation nobody had listed — a year ended with nothing entered, a
- * premium already inside the pay, one payslip filled in later — because what to ask and what to show were decided a line
- * at a time while painting. Here a situation goes in and the whole card comes out, so
- * test-fixtures/premium-situations.mjs can list every one with what the card must say, and both this module
- * (paycalc-hpp-view.test.mjs) and the real page (e2e/paycalc-premium.spec.js) are held to that list. A new question or
- * sentence is decided here, and its situation joins the list.
+ * WHY ONE PLACE: a situation goes in and the whole card comes out, so test-fixtures/premium-situations.mjs can list
+ * every situation with what the card must say, and hold this module and the real page to it. A new question or sentence
+ * is decided here, and its situation joins the list.
  *
- * NAMED YEARS EVERYWHERE (C10): nothing here says "this year's" or "last year" — a 2026/27 payslip's card leads with
- * 2025/26, so a relative word would point at the wrong year.
+ * NAMED YEARS EVERYWHERE (C10): never "this year's" or "last year". A 2026/27 payslip's card leads with 2025/26, so a
+ * relative word would point at the wrong year.
  */
 
 import { HPP_PERCENT } from './paycalc-calc.js';
@@ -43,13 +38,13 @@ import { hppPayslipForTaxYear, periodsInTaxYear } from './paycalc-hpp-schedule.j
  * @typedef {{ kind: 'fill'|'taxable-here'|'taxable-held'|'taxable-there'|'taxable-later'|'figure'|'nothing', label: string, html: string }} PremiumAsk
  */
 
-/** "for your work from April 2025 to March 2026" — the year a premium is FOR, in words (C1). @param {TaxYear} ty */
+/** The work a premium is FOR, in words (C1). @param {TaxYear} ty */
 const hppWorkSpan = ty => `April ${ty.hppPaidJan - 2} to March ${ty.hppPaidJan - 1}`;
 
 /**
- * Part 1: the lead year in plain words, and the payslip that carries it — in the past tense once that payday has
- * passed, and pointing at the one box that matters once it can be in hand: the member has the real figure, and the
- * estimate's own questions come first on the card. @param {TaxYear} ty @param {Period|null} carrier
+ * Part 1: the lead year in plain words and the payslip that carries it: past tense once that payday has passed, and
+ * pointing at the box for the real figure once that payslip can be in hand. @param {TaxYear} ty
+ * @param {Period|null} carrier
  * @param {boolean} confirmed its premium is typed already @param {Date} now @returns {string} HTML
  */
 function _whenHtml(ty, carrier, confirmed, now) {
@@ -66,7 +61,7 @@ export function premiumNoteHtml(ty) {
   return `<strong>How it’s calculated (confirmed by Chiltern payroll):</strong> Your pay above basic — all your overtime, Rest Day Working, Sunday, Bank Holiday Overtime and Boxing Day pay, and the extra quarter on rostered Saturdays and bank holidays — × ${HPP_PERCENT} (that’s 4 weeks’ leave out of 52). Basic pay, London Allowance, peer training, expenses and bonuses are not included. The <strong>${ty.label}</strong> premium covers your work from ${hppWorkSpan(ty)}; Chiltern pay it in <strong>January ${ty.hppPaidJan}</strong>, and it shows as <strong>Holiday Pay Premium</strong> on that payslip. The more of that year’s payslips you enter above, the closer the estimate gets.`;
 }
 
-// ── HOW MUCH ─────────────────────────────────────────────────────────────────────────────────────
+// ── How much ──
 
 /** The hours route's basis: the count, the extra pay, and what is still missing. @param {HppFigure} r @returns {string} HTML */
 function _hoursBasis(r) {
@@ -101,10 +96,11 @@ function _noneBasis(r, now) {
   return h.total === 1 ? `Your ${y} payslip has no hours entered yet.` : `None of your ${h.total} payslips for ${y} has hours entered yet.`;
 }
 
-/** The rough route's refusals — each names what is missing, and for which year's payslip. @param {HppFigure} r @param {Date} now @returns {string} */
+/** The rough route's refusals: each names what is missing, and for which year. @param {HppFigure} r @param {Date} now
+ *  @returns {string} */
 function _ytdRefusal(r, now) {
   const y = r.ty.label, t = r.ytd;
-  if (r.ytdUnread) return `No estimate until your ${y} Year to Date figures have loaded.`;   // a named year (C10), never "this tax year's"
+  if (r.ytdUnread) return `No estimate until your ${y} Year to Date figures have loaded.`;
   if (t.taxable <= 0) return t.empty && _lastInHand(r.ty, now) ? `No Taxable Pay for ${y} yet — type it below.` : `No Taxable Pay for ${y} yet — see below for the payslip it comes from.`;
   if (t.early) return `Your ${y} Year to Date figures were entered before your first ${y} payslip, so they can’t be used for this. In the Year to Date Figures card on a ${y} payslip, choose which payslip they came from, or copy in the figures from your latest payslip.`;
   if (t.count === 0) return `No ${y} payslips have been paid yet, so there’s nothing to estimate from — try again once the year is under way.`;
@@ -113,7 +109,8 @@ function _ytdRefusal(r, now) {
   return `No premium pay in your ${y} Year to Date pay.`;
 }
 
-/** The rough route's basis, with the cautions that stay on the card (owner, 16 Nov 2026). @param {HppFigure} r @param {boolean} isLead @param {Date} now @returns {string} HTML */
+/** The rough route's basis, with the cautions that stay on the card (owner). @param {HppFigure} r
+ *  @param {boolean} isLead @param {Date} now @returns {string} HTML */
 function _ytdBasis(r, isLead, now) {
   const t = r.ytd, y = r.ty.label;
   const yearLast = /** @type {Period|undefined} */ (periodsInTaxYear(r.ty, getPeriods()).pop());
@@ -121,7 +118,7 @@ function _ytdBasis(r, isLead, now) {
     ? ` <span class="hpp-partial-hint">It reads your figures as coming from that payslip, so it covers ${y} only up to there. If they are from a later payslip, choose it under “From which payslip?” in the Year to Date card — the Year to Date pay on your ${fdLong(yearLast.payday)} payslip covers the whole year.</span>` : '';
   const lump = t.unpricedAward
     ? ` <span class="hpp-partial-hint">This may include back pay: the pay-rise lump on your ${fdLong(t.unpricedAward.payday)} payslip is part of your Year to Date pay, and the rates needed to take it out aren’t on record, so this figure may be too high.</span>` : '';
-  // An adjustment on that payslip may BE its premium (some had put it there), and is out already; any other is not it.
+  // An adjustment on that payslip may BE its premium, and is out already; any other is not it.
   const premium = t.unrecordedPremium
     ? ` <span class="hpp-partial-hint">This may be a little high: your Year to Date pay includes any Holiday Pay Premium on your ${fdLong(t.unrecordedPremium.payday)} payslip. ${t.before?.asAdjustment ? 'Unless it’s the adjustment you added there, type it' : 'Type it'} ${isLead ? 'in the box below' : 'under “When your payslip arrives”'} and it’s taken out.</span>`
     : isLead && t.before && t.before.amount > 0 ? ` <span class="hpp-partial-hint">The ${fmt(t.before.amount)} premium ${t.before.typed ? 'on' : 'estimated for'} your ${fdLong(t.before.payslip.payday)} payslip is taken out first.</span>` : '';
@@ -138,8 +135,8 @@ function _knownBasis(r, isLead, now) {
   return r.source === 'ytd' ? _ytdBasis(r, isLead, now) : _hoursBasis(r);
 }
 
-/** The warnings a figure carries: payslips not read, a choice not read, and — when the figure is partial — the
- *  figure the January payslip uses instead. @param {HppFigure} r @param {boolean} isLead @param {Date} now @returns {string} HTML */
+/** The warnings a figure carries: payslips not read, a choice not read, and, when partial, the figure the January
+ *  payslip uses instead. @param {HppFigure} r @param {boolean} isLead @param {Date} now @returns {string} HTML */
 function _warnings(r, isLead, now) {
   let html = '';
   const s = r.hours.skipped.length;
@@ -161,18 +158,16 @@ function _warnings(r, isLead, now) {
   return html;
 }
 
-/** A figure worked out with a payslip that could not be read, beside a COMPLETE one on record: the complete one is
- *  what the January payslip adds, so the partial is said, never headlined in green.
- *  @param {HppFigure} r */
+/** A figure worked out with an unreadable payslip, beside a COMPLETE one on record, which is what the January payslip
+ *  adds: the partial is said, never headlined in green. @param {HppFigure} r */
 const _incomplete = r => r.partial && !r.hasActual && !r.damaged && r.stored > 0 && fmt(r.stored) !== fmt(r.amount);
 
 /** @typedef {{ ok: boolean, known: boolean, amount: number, source: HppFigure['source'], incomplete: boolean,
  *  damaged: boolean }} HppTileReading */
 /**
- * What a block's tile HEADLINES for its year — the ONE reading of a figure, which the tile paints and the result card's
- * "Coming up" row repeats (paycalc-lumps-coming.js), so the row can never show a £ the card does
- * not: `amount` is the tile's own figure, an incomplete one included, and `incomplete` / `damaged` say the words the
- * card puts beside it. @param {HppFigure} r @param {boolean} isLead @returns {HppTileReading}
+ * What a block's tile HEADLINES for its year: the ONE reading of a figure, painted by the tile and repeated by the
+ * "Coming up" row (paycalc-lumps-coming.js), so the row never shows a £ the card does not. `amount` is the tile's own
+ * figure, an incomplete one included. @param {HppFigure} r @param {boolean} isLead @returns {HppTileReading}
  */
 export function hppTileReading(r, isLead) {
   return { ok: r.ok, known: r.source !== 'none', amount: r.amount, source: r.source,
@@ -180,8 +175,7 @@ export function hppTileReading(r, isLead) {
 }
 
 /**
- * THE TILE: the figure or "Not estimated yet", its title, and every word under it. `green` is a figure the member can
- * rely on: never one worked out with a payslip missing beside a complete one on record, which is said, not headlined.
+ * THE TILE. `green` is a figure the member can rely on: never one missing a payslip beside a complete one on record.
  * @param {HppFigure} r @param {boolean} isLead @param {Date} now
  */
 function _tile(r, isLead, now) {
@@ -195,11 +189,10 @@ function _tile(r, isLead, now) {
   };
 }
 
-// ── WHAT THE CARD ASKS FOR ───────────────────────────────────────────────────────────────────────
+// ── What the card asks for ──
 
-/** The way from the rough source to the Year to Date card's "For the premium" part (the plan's §2 cross-links): a
- *  button that opens the card on screen with the cursor in its Taxable Pay box — only where that card is the block's
- *  year, so the box it opens is the one the rough route reads (wired by paycalc-money-banner.js → wireBannerTicks). */
+/** Opens the Year to Date card on screen at its Taxable Pay box. Only where that card is the block's year, so the box
+ *  it opens is the one the rough route reads (wired by paycalc-money-banner.js → wireBannerTicks). */
 const YTD_LINK = ' <button type="button" class="bp-ytd-link" data-hpp-ytd="here">Year to Date ›</button>';
 
 /** The year's last payslip, when it may be in the member's hand: its Year to Date box covers the whole year.
@@ -209,9 +202,9 @@ function _lastInHand(ty, now) {
   return last && payslipMayBeInHand(last, now) ? last : null;
 }
 
-/** What the year's pair already holds — never a box over it (call 8: a pair with anything in it is the member's) —
- *  and "From which payslip?", the anchoring picker in the Year to Date card: opened in place on a payslip of the
- *  year, or on the payslip the figures come from otherwise. @param {HppFigure} r @param {OnScreen} on @param {Period} last */
+/** What the year's pair already holds (never a box over it: a pair with anything in it is the member's), with "From
+ *  which payslip?" opened in place on a payslip of the year, else on the payslip the figures come from.
+ *  @param {HppFigure} r @param {OnScreen} on @param {Period} last */
 function _ytdHaveHtml(r, on, last) {
   const y = r.ty.label, from = r.ytd.early ? null : r.ytd.upTo;
   const src = from ? `, from your <strong>${fdLong(from.payday)}</strong> payslip` : ', not yet tied to a payslip';
@@ -221,10 +214,9 @@ function _ytdHaveHtml(r, on, last) {
   return `Reads your ${y} Year to Date Taxable Pay, <strong>${fmt(r.ytd.taxable)}</strong>${src}.${link}`;
 }
 
-/** The rough source's ask. The year's Taxable Pay is read from the Year to Date box on the year's LAST payslip, which
- *  covers the whole year: with that payslip in hand and the year's pair EMPTY, it is typed in place
- *  (paycalc-ytd-in-place.js); with Taxable Pay in the pair, it is shown, with "From which payslip?" linked; and
- *  otherwise the payslip to copy it from is named, with a link to it when it is not the payslip on screen.
+/** The rough source's ask. The year's LAST payslip covers the whole year: with it in hand and the year's pair EMPTY,
+ *  Taxable Pay is typed in place (paycalc-ytd-in-place.js); with Taxable Pay in the pair, it is shown; otherwise the
+ *  payslip to copy it from is named.
  *  @param {HppFigure} r @param {OnScreen} on @param {Date} now @returns {PremiumAsk} */
 function _askTaxable(r, on, now) {
   const last = _lastInHand(r.ty, now), y = r.ty.label;
@@ -253,17 +245,17 @@ function _ask(r, on, now) {
 }
 
 /**
- * THE PREMIUM ALREADY INSIDE THE YEAR (owner, 23 Dec 2026). A year's Taxable Pay holds the premium its own January payslip
- * paid, which was for the year before; untold, the rough route takes 7.69% of it again. The app cannot see it, so it asks —
- * optional, and on the lead block only: the block after it has its January premium typed under "When your payslip arrives".
- * Asked only once the Year to Date figure covers that payslip.
+ * THE PREMIUM ALREADY INSIDE THE YEAR (owner). A year's Taxable Pay holds the premium its own January payslip paid, for
+ * the year before; untold, the rough route takes 7.69% of it again. The app cannot see it, so it asks: optional, only
+ * once the Year to Date figure covers that payslip, and on the lead block only (the block after it has its January
+ * premium typed under "When your payslip arrives").
  * @param {HppFigure} r @returns {{ on: string, label: string, raw: string|null, html: string }|null}
  */
 function _before(r) {
   const b = r.choice === 'ytd' && !r.ytdUnread && r.ytd.taxable > 0 ? r.ytd.before : null;
   if (!b) return null;
   const on = `your ${fdLong(b.payslip.payday)} payslip`;
-  // Taken out ONCE: with no figure here an adjustment holding it is enough; with one, typed or estimated, both would come out.
+  // Taken out ONCE: with no figure here an adjustment holding it is enough; with one, both would come out.
   const already = !b.asAdjustment ? '' : b.amount > 0
     ? ' Added it as <strong>Any other payslip adjustment</strong> on that payslip as well? Remove it there, or it’s taken out twice.'
     : ' Already added it as <strong>Any other payslip adjustment</strong> on that payslip? Then leave this blank: it’s taken out already.';
@@ -272,7 +264,7 @@ function _before(r) {
       : `Optional. It was for ${b.ty.label} but is counted in this pay, so typing it makes the estimate closer. No <strong>Holiday Pay Premium</strong> line on that payslip? Type 0.`) + already };
 }
 
-/** Each source's current figure beside its radio — "≈ £…", the gap between them being the clue to missing hours (C13).
+/** Each source's current figure beside its radio: the gap between them is the clue to missing hours (C13).
  *  @param {HppFigure} r */
 function _amounts(r) {
   return {
@@ -298,16 +290,15 @@ export function premiumView(r, { isLead, viewedTy = null, viewedP = undefined, n
 }
 /** @typedef {ReturnType<typeof premiumView>} PremiumView */
 
-// ── WHEN YOUR PAYSLIP ARRIVES ────────────────────────────────────────────────────────────────────
+// ── When your payslip arrives ──
 
 /** The estimate's name in the rows, by where it came from. @param {'hours'|'ytd'|'exact'} choice */
 const _estimateName = choice => (choice === 'ytd' ? 'Rough estimate' : choice === 'exact' ? 'Your figure' : 'Estimate from your payslips');
 
 /**
- * The difference between the payslip's premium and the estimate, in words: "£154.26 less", "£12.00 more" or "the
- * same" under a penny — never a bare minus sign. Null with no estimate to compare.
- * WHY is said only where it can be true: missing payslips make the estimate from hours too LOW, never too high, and
- * neither the rough estimate nor the member's own figure is worked out from them.
+ * The payslip's premium against the estimate, in words, never a bare minus sign; "the same" under a penny. Null with no
+ * estimate to compare. WHY is said only where it can be true: missing payslips make the estimate from hours too LOW,
+ * never too high, and neither the rough estimate nor the member's own figure is worked out from them.
  * @param {number} estimate @param {number} payslip @param {'hours'|'ytd'|'exact'} [choice] where the estimate came from
  * @returns {{ short: string, sentence: string }|null}
  */
@@ -324,10 +315,9 @@ export function hppDifference(estimate, payslip, choice = 'hours') {
 }
 
 /**
- * Part 4 for the lead year: before its January payslip can be in hand, one sentence saying when the box opens; from its
- * cut-off (`payslipMayBeInHand`, the app's one rule), or whenever a figure is stored — a wrong figure is never locked in —
- * the box; and once a figure is in it, the rows: the estimate (named by its source, "—" with none), the payslip's figure,
- * and the difference in words.
+ * Part 4 for the lead year. Until its January payslip can be in hand (`payslipMayBeInHand`, the app's one rule), one
+ * sentence saying when the box opens; from then, or whenever a figure is stored (a wrong figure is never locked in),
+ * the box; and once a figure is in it, the rows.
  * @param {HppFigure} r @param {Date} [now]
  */
 export function confirmView(r, now = new Date()) {
@@ -343,7 +333,7 @@ export function confirmView(r, now = new Date()) {
       : `Once ${on} arrives, type its premium here to see it beside the estimate.`,
     label: `Holiday Pay Premium on ${on}`,
     hint: r.hasActual ? 'Clear the box to go back to the estimate.'
-      : 'Find the <strong>Holiday Pay Premium</strong> line on that payslip and type it here.',   // the label above names it
+      : 'Find the <strong>Holiday Pay Premium</strong> line on that payslip and type it here.',
     rows: r.hasActual ? {
       estimateName: _estimateName(r.choice), estimate: est > 0 ? fmt(est) : '—', payslip: fmt(r.actual), diff: diff ? diff.short : '—',
       hint: `${diff ? `${diff.sentence} ` : ''}It joins your take-home only when you tick it in the green note on that payslip.`,

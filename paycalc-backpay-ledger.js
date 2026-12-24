@@ -1,26 +1,18 @@
 // @ts-check
 /**
- * paycalc-backpay-ledger.js — the back-pay card's part 4, "When your payslip arrives": the words under the box that
- *   takes the figure printed on the payslip, the three rows that keep the ESTIMATE beside it, and the card's sentence
- *   on how the lump is taxed, with its way to Year to Date.
+ * paycalc-backpay-ledger.js — the back-pay card's part 4, "When your payslip arrives": the words under the box for
+ * the payslip's figure, the rows that keep the ESTIMATE beside it, and the sentence on how the lump is taxed.
  *
- * Owns: bpDifference (the gap in words), renderBpLedger (the box's hint and the estimate / your payslip /
- *   difference rows), bpTaxLineHtml (the tax sentence and its link) and wireBpYtdLink (that link, on the payslip
- *   on screen).
- * Does NOT own: any figure. The estimate is the card's one accrual (paycalc-backpay-accrual.js →
- *   accrueAwardWindow), worked out by calcBackPay and handed in; the typed figure is today's manual mode's
- *   (`bpManualAmt`, its blob, switch and default unchanged), and it alone joins the take-home, through the opt-in
- *   tick, exactly as before. Nothing here writes.
+ * Does NOT own any figure, and writes nothing. The estimate is the card's one accrual (accrueAwardWindow), handed in
+ * by calcBackPay; the typed figure is `bpManualAmt`, and it alone joins the take-home, through the opt-in tick.
  *
- * WHY THE ESTIMATE STAYS. A typed figure that REPLACED the estimate would let a member whose back pay was well under
- * the estimate read "the app agrees" — and the payslip may split the lump over several lines. So the rows show both
- * figures and the difference in words, and the hint asks for every line added together, in the card's help's own
+ * WHY THE ESTIMATE STAYS: if a typed figure REPLACED it, a member paid well under the estimate would read "the app
+ * agrees", and the payslip may split the lump over several lines. The hint asks for every line added together in plain
  * words: the payslip's exact line names wait for a real award payslip (owner decision), so none is invented here.
  *
- * NO ESTIMATE IS NEVER £0. With no usable hourly-rate pair (`needs-rate`: CES 2025/26's old rate is not on record;
- * `rate-order`), or a window that accrued nothing, the estimate row reads "—" and no difference is worked out
- * (invariant 1). The rows carry no `data-row`: the same-£ guard records the lump in play (`bp-total`), and these
- * are a display beside it.
+ * NO ESTIMATE IS NEVER £0. With no usable rate pair, or a window that accrued nothing, the row reads "—" and no
+ * difference is worked out (invariant 1). The rows carry no `data-row`: the same-£ guard records the lump in play
+ * (`bp-total`), and these are only a display beside it.
  */
 
 import { fmt, fdLong } from './paycalc-format.js';
@@ -28,8 +20,8 @@ import { formatISO } from './date-format.js';
 import { openCard } from './card-collapse.js';
 
 /**
- * The payslip's back pay against the estimate, in words: "£148.46 less", "£12.00 more" or "the same" under a
- * penny — never a bare minus sign. Null with no estimate to compare.
+ * The payslip's back pay against the estimate, in words: "£148.46 less", "£12.00 more", or "the same" under a
+ * penny; never a bare minus sign. Null with no estimate to compare.
  * @param {number|null} estimate @param {number} payslip @returns {{ short: string, sentence: string }|null}
  */
 export function bpDifference(estimate, payslip) {
@@ -48,9 +40,8 @@ const $ = id => document.getElementById(id);
 const _text = (id, text) => { const el = $(id); if (el) el.textContent = text; };
 
 /**
- * What part 4 needs of the window's accrual: its total as the estimate (none with no usable rate pair, or a window
- * that accrued nothing), and how complete it is — payslips that could not be read, and payslips with no hours saved,
- * which the accrual counts at the basic-rate arrears only.
+ * What part 4 needs of the accrual: its total as the estimate (null with no usable rate pair, or where nothing
+ * accrued), and how complete it is.
  * @param {import('./paycalc-backpay-accrual.js').BackPayAccrual|null} est
  * @returns {{ estimate: number|null, skipped: number, missing: number }}
  */
@@ -60,12 +51,11 @@ export function ledgerEstimate(est) {
 }
 
 /**
- * Part 4's words and rows. `payslip` is the typed figure (null or 0: nothing typed, so no rows); `estimate` the
- * accrual's total (null: none to compare, "—"); `skipped` how many saved payslips the accrual could not read, and
- * `missing` how many it counted at the basic-rate arrears only because no hours are saved — either makes the estimate
- * low, and the hint says so, or a payslip figure above it would read as payroll's mistake.
- * Called on EVERY exit of calcBackPay — with no `payslip` where the card shows no typed figure — so no row outlives
- * the render that drew it, and the hint names the payslip that carries the lump before anything is typed.
+ * Part 4's words and rows. `payslip` is the typed figure (null or 0: no rows); `estimate` null draws "—"; `skipped`
+ * payslips could not be read and `missing` ones had no hours saved. Either makes the estimate low, and the hint says
+ * so, or a payslip figure above it would read as payroll's mistake.
+ * Called on EVERY exit of calcBackPay, so no row outlives the render that drew it and the hint always names the
+ * payslip that carries the lump.
  * @param {{ estimate: number|null, payslip: number|null, payday: Date|null, skipped?: number, missing?: number }|null} s
  */
 export function renderBpLedger(s) {
@@ -84,8 +74,7 @@ export function renderBpLedger(s) {
   _text('bpLedgerHint', diff ? `${diff.sentence}${_lowNotes(s.missing ?? 0, s.skipped ?? 0)}` : 'There’s no estimate to compare it with.');
 }
 
-/** Why the estimate may be low: payslips counted at the basic-rate arrears only, and payslips that could not be read.
- *  @param {number} missing @param {number} skipped @returns {string} */
+/** Why the estimate may be low. @param {number} missing @param {number} skipped @returns {string} */
 function _lowNotes(missing, skipped) {
   const one = (/** @type {number} */ n) => (n === 1 ? 'payslip' : 'payslips');
   let out = '';
@@ -95,10 +84,9 @@ function _lowNotes(missing, skipped) {
 }
 
 /**
- * The tax sentence (C8) — the lump is taxed as PAY on that one payslip, never "in full" — in the past tense once
- * that payslip may be in the member's hand (`inHand`: its cut-off, the clock the banner reads), and its way to Year
- * to Date: on the payslip that carries the lump, a button that opens the Year to Date box there; anywhere else, a
- * link to that payslip's. Every input is app-internal, so nothing needs escaping.
+ * The tax sentence: the lump is taxed as PAY on that one payslip, never "in full"; past tense once that payslip may be
+ * in the member's hand (`inHand`: its cut-off). On the payslip that carries the lump, the link opens Year to Date
+ * there; elsewhere it goes to that payslip's. Every input is app-internal, so nothing needs escaping.
  * @param {{ inHand: boolean, payday: Date, here: boolean }} o @returns {string} HTML
  */
 export function bpTaxLineHtml({ inHand, payday, here }) {
@@ -109,8 +97,8 @@ export function bpTaxLineHtml({ inHand, payday, here }) {
 }
 
 let _ytdWired = false;
-/** The tax sentence's button, on the payslip on screen: opens the Year to Date box with the cursor in its first
- *  field, as the take-home's "Add them" does. Delegated, because calcBackPay rewrites the notice on every render. */
+/** The tax sentence's button: opens the Year to Date box with the cursor in its first field. Delegated, because
+ *  calcBackPay rewrites the notice on every render. */
 export function wireBpYtdLink() {
   const card = $('backPayCard');
   if (_ytdWired || !card) return;

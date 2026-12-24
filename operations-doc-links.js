@@ -1,82 +1,62 @@
 // @ts-check
 /**
- * operations-doc-links.js — Operations → Document links: give every stored Huddle, Circular and Newsletter
- * file a NEW link, so that every old copy of its link stops working (owner decision — ARCHITECTURE.md
- * EXC-007). The work is the server's: `rotateDocumentLinks` in functions/documents.js, whose rules (the three
- * steps, what it leaves alone) are functions/doc-link-rotation.js.
+ * operations-doc-links.js — Operations → Document links: give every stored Huddle, Circular and Newsletter file a NEW
+ * link, so that every old copy of its link stops working (owner decision — ARCHITECTURE.md EXC-007). The work is the
+ * server's (`rotateDocumentLinks`, functions/documents.js); its rules are functions/doc-link-rotation.js.
  *
- * ── CHECK FIRST, THEN REPLACE, BEHIND A CONFIRM ──────────────────────────────
- * "Check the links" asks for a PREVIEW (`rotate: false`), which counts and changes nothing, and says in plain
- * words what a run would touch. Only then is "Replace the links" offered, and it asks again before it runs.
- * The server is the safety, not this card: a body that does not say `rotate: true` exactly is a preview there
- * too.
+ * ── CHECK FIRST, THEN REPLACE, BEHIND A CONFIRM ──
+ * "Check the links" asks for a PREVIEW (`rotate: false`), which changes nothing and says what a run would touch. Only
+ * then is "Replace the links" offered, and it asks again. The server is the safety: a body that does not say `rotate:
+ * true` exactly is a preview there too.
  *
- * ── THREE OUTCOMES, THREE SENTENCES ──────────────────────────────────────────
- * It worked · it did not run · nobody knows. A run whose answer never came back may well have finished, so it
- * is never reported as failed — and never as done; it says so, and that running it again is safe (a run only
- * ever issues fresh keys). A refusal (4xx, but not a 408 timeout) and the endpoint's own "could not read"
- * (503 with `changed: false` — the platform has 503s of its own) both mean nothing ran, as does a request
- * that never LEFT (no sign-in token; `requestLinkRotation` marks it). A failed fetch is still nobody-knows:
- * "Failed to fetch" is said both when it never connected and when the connection dropped after the request
- * had gone.
+ * ── THREE OUTCOMES, THREE SENTENCES ──
+ * It worked · it did not run · nobody knows. A run whose answer never came back may have finished, so it is reported
+ * as neither failed nor done: it says so, and that running it again is safe (a run only ever issues fresh keys).
+ * "Nothing ran" is said for a refusal (4xx, but not a 408 timeout), the endpoint's own "could not read" (503 with
+ * `changed: false` — the platform has 503s of its own), and a request that never LEFT (no sign-in token). A failed
+ * fetch is nobody-knows: "Failed to fetch" is also said when the connection dropped after the request had gone.
  *
- * ── A PREVIEW THAT COULD NOT CHECK SAYS SO ───────────────────────────────────
- * Files whose keys could not be read are counted in no box, so a preview that read none of them looks exactly
- * like one that found nothing worth replacing. When nothing can be offered and some files went unchecked, the
- * card leads with that and asks for another check — never "No file has a link that still works", which may be
- * untrue of every one of them.
+ * ── A PREVIEW THAT COULD NOT CHECK SAYS SO ──
+ * Unread files are counted in no box, so when nothing can be offered and some went unchecked, the card leads with
+ * that — never "No file has a link that still works", which may be untrue of every one of them.
  *
- * ── NEWER FIELDS MAY BE ABSENT ───────────────────────────────────────────────
- * `unlinkedTooNew`, `recordsDeadLink` and `recordsMended` (all three in the server's header) are newer than
- * the card, and Functions and Hosting deploy in parallel, so an older server's report lacks them: each is
- * read as none. Present and malformed, any of them makes the answer unreadable like any other count. An older
- * card ignores all three, and still offers Replace for a dead link, whose file it counts as in use.
+ * ── NEWER FIELDS MAY BE ABSENT ──
+ * Functions and Hosting deploy in parallel, so an older server's report may lack `unlinkedTooNew`, `recordsDeadLink`
+ * and `recordsMended`: each is read as none. Present and malformed, any of them makes the answer unreadable.
  *
- * ── A DOCUMENT WHOSE LINK NO LONGER OPENS ITS FILE ───────────────────────────
- * Said in what it means for staff — nothing, until the app's fresh link cannot be had, because that is what
- * they open documents with — and that Replace mends it. Such a document's file is always counted as in use
- * (the server counts dead links nowhere else), so Replace is already offered for it; adding it to the offer
- * separately would offer Replace with no file to confirm. A run then says how many it gave a working link
- * (`recordsMended`): the check promised it.
+ * ── A DOCUMENT WHOSE LINK NO LONGER OPENS ITS FILE ──
+ * Staff still open it, with the app's fresh link; only the fallback is broken, and Replace mends it. Its file is
+ * always counted as in use, so Replace is already offered for it; adding it to the offer separately would offer
+ * Replace with no file to confirm. A run then says how many it mended (`recordsMended`).
  *
- * ── AN UPDATE WAITS FOR THE ANSWER ──────────────────────────────────
- * A run can take minutes, and its report is the only record of what it did: a check made after a run reads
- * exactly like one made before it. So while a check or a run waits for its answer,
- * `docLinksRequestInFlight()` is true and Operations holds an update's reload (operations-app.js `_opsBusy`),
- * or a release landing mid-run would reload the page under it with nobody left to read what it did. The count
- * covers the request, from the token to the answer; once the report is on screen the page is no longer busy.
+ * ── AN UPDATE WAITS FOR THE ANSWER ──
+ * A run can take minutes, and its report is the only record of what it did. So while a check or a run waits, from the
+ * token to the answer, `docLinksRequestInFlight()` holds an update's reload (operations-app.js `_opsBusy`).
  *
- * Exported pieces are pure apart from `initDocLinksCard` and the count it keeps, so the wording and the
- * request are tested in Node (operations-doc-links.test.mjs) and the wiring in the browser
- * (e2e/operations-documents.spec.js).
+ * The wording and the request are pure, and tested in Node (operations-doc-links.test.mjs).
  */
 import { fetchWithTimeout, serverRefusal } from './fetch-timeout.js';
 import { endpointSentence, isMarkup } from './operations-reset.js';
 import { functionUrl } from './function-url.js';
 
-/** Admin-only Cloud Function — a preview unless the body says `rotate: true`. */
+/** A preview unless the body says `rotate: true`. */
 export const ROTATE_LINKS_URL = functionUrl('rotateDocumentLinks');
 /** Past the endpoint's own 300 s limit, so the platform's answer arrives before this gives up. */
 const ROTATE_TIMEOUT_MS = 310_000;
 
-/** This card's requests still waiting for an answer — a check or a run (the header). */
 let _inFlight = 0;
 
-/**
- * Whether a check or a run is still waiting for the server's answer — Operations' sign that an
- * update's reload must wait (operations-app.js `_opsBusy`).
- * @returns {boolean}
- */
+/** Operations' sign that an update's reload must wait (header). @returns {boolean} */
 export function docLinksRequestInFlight() {
     return _inFlight > 0;
 }
 
-/** "1 file" / "3 files". @param {number} n @param {string} one @param {string} many */
+/** @param {number} n @param {string} one @param {string} many */
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /**
- * Files a link this cannot read may open: left exactly as they are, old links and all. Named in a
- * preview and in a run's report alike, so nobody takes a held file for a replaced one.
+ * Files a link this cannot read may open: left exactly as they are. Named in a preview and a run's report alike, so
+ * nobody takes a held file for a replaced one.
  * @param {number} n
  */
 const heldLine = (n) => (n === 1
@@ -84,38 +64,29 @@ const heldLine = (n) => (n === 1
     : `${n} files are left as they are, old links and all: documents’ links this can’t read may open them.`);
 
 /**
- * Unused files from the last day, whose links a run leaves working: an upload may still be saving
- * the document that names one (the server's header).
+ * Unused files from the last day keep their links: an upload may still be saving the document that names one.
  * @param {number} n @param {boolean} ran  a run's report rather than a preview's
  */
 const tooNewLine = (n, ran) => (n === 1
     ? `1 file from the last day isn’t used by the app, so its link ${ran ? 'was' : 'is'} left working, in case an upload is still saving the document that uses it. Check again tomorrow to finish it.`
     : `${n} files from the last day aren’t used by the app, so their links ${ran ? 'were' : 'are'} left working, in case uploads are still saving the documents that use them. Check again tomorrow to finish them.`);
 
-/**
- * Documents whose stored link names a key their file no longer carries. Staff still open them; only
- * the fallback is broken, and a run mends it (the server's header).
- * @param {number} n
- */
+/** Documents whose stored link names a key their file no longer carries (header). @param {number} n */
 const deadLinkLine = (n) => (n === 1
     ? '1 document’s link no longer opens its file. Staff still open the document — the app opens it with a fresh link of its own, and uses this one only if that fails. Replacing the links fixes it.'
     : `${n} documents’ links no longer open their files. Staff still open the documents — the app opens them with fresh links of its own, and uses these only if that fails. Replacing the links fixes them.`);
 
-/**
- * Documents whose dead stored link a run moved onto its file's new key, so it opens the file again —
- * what the preview's dead-link line said Replace would do (the server's header).
- * @param {number} n
- */
+/** Documents a run mended. @param {number} n */
 const mendedLine = (n) => (n === 1
     ? '1 document whose link no longer opened its file now has a working link.'
     : `${n} documents whose links no longer opened their files now have working links.`);
 
-/** What `requestLinkRotation` throws when the request never left, so nothing reached the server. */
+/** What `requestLinkRotation` throws when the request never left. */
 const NOT_SENT = 'doc-links/not-sent';
 
 /**
- * Ask the server for a preview, or for a run. A token that cannot be had is thrown as NOT_SENT: no
- * request left, so a run cannot have started (`runFailure`).
+ * Ask the server for a preview, or for a run. A token that cannot be had is thrown as NOT_SENT: a run cannot have
+ * started.
  * @param {{ rotate: boolean, getToken: () => Promise<string>, fetchFn?: typeof fetchWithTimeout }} opts
  * @returns {Promise<any>} the server's report
  */
@@ -135,12 +106,12 @@ export async function requestLinkRotation({ rotate, getToken, fetchFn = fetchWit
     return r.json();
 }
 
-/** A count this card can read. @param {any} n */
+/** @param {any} n */
 const isCount = (n) => Number.isInteger(n) && n >= 0;
 
 /**
- * A report this card can read — every count a number, and the failures a list. The newer counts may
- * be absent (an older server — the header), but not malformed.
+ * A report this card can read: every count a number, and the failures a list. The newer counts may be absent
+ * (header).
  * @param {any} r
  */
 function isReport(r) {
@@ -151,8 +122,7 @@ function isReport(r) {
 }
 
 /**
- * What a preview found, as the lines the card shows. `null`: an answer that cannot be read — which is
- * NOT "nothing to replace", and must never be shown as one.
+ * What a preview found, as lines. `null`: an answer that cannot be read — NOT "nothing to replace".
  * @param {any} report
  * @returns {{ lines: string[], canReplace: boolean } | null}
  */
@@ -186,7 +156,7 @@ export function describePreview(report) {
             : `${recordsUnreadable} documents have links this can’t read. They will be left as they are.`);
     }
     if (report.held) lines.push(heldLine(report.held));
-    // A dead link's file is among those in use, so `linked` already offers Replace for it (the header).
+    // A dead link's file is among those in use, so `linked` already offers Replace for it.
     const canReplace = linked + unlinkedWithKey > 0;
     if (canReplace) {
         if (unchecked) lines.push(`${count(unchecked, 'file', 'files')} couldn’t be checked.`);
@@ -207,8 +177,7 @@ export function describePreview(report) {
 }
 
 /**
- * What a run did. `null` for an answer that cannot be read. A run that changed nothing does not
- * begin "Done.".
+ * What a run did; `null` for an answer that cannot be read. One that changed nothing does not begin "Done.".
  * @param {any} report
  * @returns {{ lines: string[], ok: boolean } | null}  ok: nothing failed
  */
@@ -245,7 +214,7 @@ export function describeResult(report) {
     return { lines, ok: failed.length === 0 };
 }
 
-/** The HTTP status and parsed JSON body of an error the request threw. @param {any} err */
+/** @param {any} err */
 function answerOf(err) {
     const m = /^Server responded (\d{3}): ([\s\S]*)$/.exec(String((err && err.message) || ''));
     if (!m) return { status: null, body: null };
@@ -255,17 +224,15 @@ function answerOf(err) {
 }
 
 /**
- * A refusal's reason, fit to show. The endpoint's own refusals are sentences; the platform's (a 404
- * before the function is deployed, say) are web pages, and a page is not a reason — the page's one test
- * for that is operations-reset.js's `isMarkup`.
+ * A refusal's reason, fit to show: the platform's (a 404 before the function is deployed, say) is a web page, not a
+ * reason.
  * @param {{ status: number, reason: string }} refused
  */
 const reasonOf = (refused) => (isMarkup(refused.reason) ? `the server answered ${refused.status}` : refused.reason);
 
 /**
- * Why a CHECK failed. Nothing changes on a check, so there is no unknown to report — only the cause, and the
- * connection is named only when no answer came at all — never "check your connection" for a 500 or the endpoint's
- * own 503 (as `gapsFailureLine`, operations-account-setup.js).
+ * Why a CHECK failed. The connection is named only when no answer came at all — never for a 500 or the endpoint's own
+ * 503.
  * @param {any} err
  */
 export function checkFailure(err) {
@@ -279,13 +246,11 @@ export function checkFailure(err) {
         : `Couldn’t check the links: the server answered ${answered[1]}. Try again in a few minutes.`;
 }
 
-/** Not known to have finished, and not known not to have. */
 const UNKNOWN = 'It isn’t known whether it finished. Press Replace the links again to make sure — running it twice is safe.';
 
 /**
- * Why a RUN failed — or that nobody knows whether it did. "Nothing was changed" is said only where it is
- * known: the endpoint itself said so, or the request never left. The platform's own 503 (an instance dying)
- * and a 408 timeout may both come mid-run.
+ * Why a RUN failed — or that nobody knows whether it did. "Nothing was changed" is said only where it is known
+ * (header): the platform's own 503 and a 408 may both come mid-run.
  * @param {any} err
  */
 export function runFailure(err) {
@@ -302,11 +267,9 @@ export function runFailure(err) {
 }
 
 /**
- * Wire the card. Called once by operations-app.js; its collapse is wired there, with the others.
- * `askToConfirm` is overlay.js's `confirmDialog`, passed in because overlay.js touches `window` as it loads,
- * and this module's wording is tested in Node. Replace stays after a run that failed on a file, or whose
- * answer was lost or could not be read, so the retry is one press away; otherwise it goes, and a file changed
- * mid-run is finished by checking again.
+ * Wire the card, once. `askToConfirm` is overlay.js's `confirmDialog`, passed in because overlay.js touches `window`
+ * as it loads. Replace stays after a run that failed on a file or whose answer was lost, so the retry is one press
+ * away; otherwise it goes.
  * @param {{ auth: any, askToConfirm: (opts: any) => Promise<boolean>, fetchFn?: typeof fetchWithTimeout }} deps
  */
 export function initDocLinksCard({ auth, askToConfirm, fetchFn }) {
@@ -320,7 +283,7 @@ export function initDocLinksCard({ auth, askToConfirm, fetchFn }) {
         if (!user) throw new Error('Not signed in');
         return (await user.getIdTokenResult(/* forceRefresh */ true)).token;
     };
-    /** One request, counted from the token to the answer (`docLinksRequestInFlight`). @param {boolean} rotate */
+    /** Counted from the token to the answer. @param {boolean} rotate */
     const ask = async (rotate) => {
         _inFlight++;
         try {
@@ -339,7 +302,6 @@ export function initDocLinksCard({ auth, askToConfirm, fetchFn }) {
             out.append(p);
         }
     };
-    /** How many files the last preview said a run would touch. */
     let toReplace = 0;
 
     checkBtn.addEventListener('click', async () => {
@@ -379,7 +341,6 @@ export function initDocLinksCard({ auth, askToConfirm, fetchFn }) {
             const done = describeResult(await ask(true));
             if (!done) { show(['Couldn’t read the answer.', UNKNOWN], 'err'); return; }
             show(done.lines, done.ok ? 'ok' : 'err');
-            // A run that left a file unchanged keeps the button, so a retry is one press away.
             replaceBtn.hidden = done.ok;
         } catch (err) {
             console.warn('[docLinks] run failed', err);

@@ -1,12 +1,9 @@
 // @ts-check
-// Pay-calculator form-field input helpers, extracted from paycalc-app.js. They read/normalise the numbers a
-// member types into the hours & figures fields, and own the live "= 7h 30m" decimal-conversion hint and the
-// Tax Code box's warning.
+// Pay-calculator form-field input helpers: they read the numbers a member types into the hours and figures fields, and
+// own the live "= 7h 30m" hint and each box's own warning.
 //
-// They depend ONLY on the DOM (`document`) plus the helpers imported below — NO coordinator closure state —
-// so they are unit-testable in Node against a fake `document` (paycalc-inputs.test.mjs). The event WIRING
-// that USES them (autoDecimalHours, onHhMm) stays in the coordinator, because it closes over
-// calculate()/autosave()/period state.
+// They depend ONLY on the DOM and the imports below, never coordinator state, so they are unit-testable against a fake
+// `document`. The event WIRING is paycalc-hours-inputs.js and the coordinator's.
 
 import { parseSmartFloat, parseSmartFloatOrNull, moneyTextReads, moneyTextComplete } from './number-utils.js';
 import { clampMinute, decimalToHM } from './paycalc-format.js';
@@ -15,8 +12,7 @@ import { setStatus } from './status-text.js';
 
 /** @param {string} id */
 export function numVal(id) {
-    // iOS keyboards can insert smart hyphens/minus and curly quotes; parseSmartFloat
-    // strips them so parseFloat doesn't silently return NaN on otherwise-valid input.
+    // parseSmartFloat strips the smart minus and curly quotes an iOS keyboard inserts.
     return parseSmartFloat(/** @type {HTMLInputElement} */ (document.getElementById(id))?.value ?? '');
 }
 
@@ -26,19 +22,16 @@ export function pctVal(id) {
 }
 
 /** @param {string} id */
-// Floors at zero: on desktop the numeric field accepts a typed/pasted "-5", which would otherwise subtract
-// pay. Used only for hour/minute reads (hhmmDec) — never a signed field.
+// Floors at zero: a typed "-5" would subtract pay. For hour/minute reads only, never a signed field.
 export function intVal(id)    { return Math.max(0, parseInt(/** @type {HTMLInputElement} */ (document.getElementById(id))?.value ?? '') || 0); }
 
 /**
- * Can an hours box's text be READ at all? Blank, a whole number, a decimal (point or comma) or a clock time
- * ("7:30") — and the shapes each passes through as it is typed ("7.", ".", "7:"), so nothing flashes a warning
- * on the way to a figure. PURE.
+ * Can an hours box's text be READ at all? Blank, a whole number, a decimal (point or comma) or a clock time ("7:30"),
+ * and the shapes each passes through as it is typed ("7.", ".", "7:"), so nothing flashes on the way to a figure. PURE.
  *
- * ANYTHING ELSE IS UNREADABLE, AND PRICES NOTHING (owner decision). "7 30", "7h30", "1e3" and "-5" must never
- * fall to `parseInt`, which prices 7, 7, 1 and 0 while the box goes on showing the text. Such a box adds no
- * hours (its minutes box still reads), is stored as no hours, keeps its text untruncated, and says why under it
- * (`paintHoursWarning`) until it reads.
+ * ANYTHING ELSE IS UNREADABLE, AND PRICES NOTHING (owner decision). "7 30", "7h30", "1e3" and "-5" must never fall to
+ * `parseInt`, which prices 7, 7, 1 and 0. Such a box adds no hours (its minutes box still reads), is stored as no
+ * hours, keeps its text and says why under it (`paintHoursWarning`).
  * @param {string} raw the hours box's text
  * @returns {boolean}
  */
@@ -51,40 +44,31 @@ export function hoursTextReads(raw) {
 export const HOURS_UNREADABLE = '⚠ Hours need a number like 7, 7.5 or 7:30';
 
 /**
- * What an hours box holding MORE than whole hours means, as hours + minutes — or null for whole hours or
- * nothing, which the box's own integer read handles. PURE. Two shapes:
- *  - a decimal, "7.5" → 7h 30m — and with a decimal COMMA, "7,5", which a decimal-comma region's
- *    keypad offers (how a bare ",5" parses is `parseSmartFloat`'s rule);
- *  - a clock time, "7:30" → 7h 30m: the box is text, so a desk keyboard can type one, and `parseInt`
- *    stopped at the colon (priced and saved as 7h while still reading "7:30"). Minutes above 59 are
- *    held at 59, as the minutes box holds them.
- * The ONE reader behind the price (`hmPair`), the live "= 7h 30m" preview and the blur split, so what is
- * priced, what is stored and what the member sees afterwards cannot disagree.
+ * What an hours box holding MORE than whole hours means, as hours + minutes, or null for whole hours or nothing. PURE.
+ *  - a decimal: "7.5" or, from a decimal-comma keypad, "7,5" → 7h 30m;
+ *  - a clock time: "7:30" → 7h 30m, minutes above 59 held at 59, as the minutes box holds them.
+ * The ONE reader behind the price (`hmPair`), the live preview and the blur split, so the three cannot disagree.
  * @param {string} raw the hours box's text
  * @returns {{ h: number, m: number } | null}
  */
 export function hoursTextToHM(raw) {
   const s = String(raw ?? '').trim();
-  if (!hoursTextReads(s)) return null;   // "7.5.3" is not 7h 30m: an unreadable box prices nothing (hmPair)
-  // A separator alone ("." or ",", a slip on the decimal keypad) is a figure not yet typed, not 0h 0m: read as
-  // 0h 0m it REPLACED the minutes box, so a saved 0h 30m lost its 30 minutes on the blur split.
+  if (!hoursTextReads(s)) return null;   // "7.5.3" is not 7h 30m
+  // A separator alone (".") or with nothing after it ("8.", "8:") is a figure not yet typed. Read as 0h 0m or 8h 0m it
+  // would REPLACE the minutes box, losing the minutes already there.
   if (!/\d/.test(s)) return null;
-  // The same for a separator with nothing after it ("8.", "8,", "8:"): whole hours, the rest not yet typed. Read
-  // as 8h 0m it blanked the minutes box, so 7h 30m with its hours retyped as "8." was priced and saved as 8h 00m.
   if (/[.,:]$/.test(s)) return null;
   const clock = /^(\d*):(\d{0,2})$/.exec(s);
   if (clock) return clock[1] || clock[2] ? { h: parseInt(clock[1] || '0', 10), m: clampMinute(parseInt(clock[2] || '0', 10)) } : null;
-  // An hours figure has no thousands, so a comma here is only ever a decimal comma — read as a point.
+  // An hours figure has no thousands, so a comma is only ever a decimal comma.
   return /[.,]/.test(s) ? decimalToHM(Math.max(0, parseSmartFloat(s.replace(',', '.')))) : null;
 }
 
 /**
- * An hours/minutes pair as whole hours + minutes, reading a DECIMAL or a clock time still in the hours box
- * the way the blur split (`autoDecimalHours`) will write it (`hoursTextToHM`), the minutes box REPLACED —
- * otherwise "7.5" priced 7h live, and any autosave while the field was focused stored 7h. An hours box that
- * cannot be read (`hoursTextReads`) gives NO hours — never `parseInt`'s truncation — and the minutes box reads
- * as it always does. The ONE reader for the price and the stored figure (paycalc-form-data.js), so the two
- * agree on an unreadable box too.
+ * An hours/minutes pair as whole hours + minutes. A decimal or clock time still in the hours box is read as the blur
+ * split will write it, the minutes box REPLACED; otherwise "7.5" prices and saves 7h. An unreadable hours box gives NO
+ * hours, never `parseInt`'s truncation, and its minutes box still reads. The ONE reader for the price and the stored
+ * figure (paycalc-form-data.js).
  * @param {string} hId @param {string} mId
  * @returns {{ h: number, m: number }}
  */
@@ -107,11 +91,10 @@ export function clampMins(mId) {
   const v  = parseInt(el.value);
   if (isNaN(v)) return;
   const c = clampMinute(v);
-  if (c !== v) el.value = String(c); // only rewrite when out of range (preserves a typed "05")
+  if (c !== v) el.value = String(c); // only when out of range (preserves a typed "05")
 }
 
-// Find (or lazily create) the live decimal-conversion hint that sits beneath an
-// hours field's hrs:mins pair. Returns null if the field/markup is missing.
+// The live decimal hint beneath an hours pair, created on first need. Null if the markup is missing.
 /**
  * @param {string} hId
  * @param {boolean} make
@@ -132,16 +115,11 @@ export function _decHintEl(hId, make) {
 }
 
 /**
- * The Decimal Hours Converter's answer for what the member typed: "7 hrs 30 mins", "15 mins", "7 hrs", or "–"
- * when there is nothing usable to convert. PURE.
+ * The Decimal Hours Converter's answer: "7 hrs 30 mins", "15 mins", "7 hrs", or "–" when there is nothing usable. PURE.
  *
- * A decimal COMMA is a decimal point here too, as in every other figure box on the page (a decimal-comma
- * region's keypad offers ","). `parseSmartFloatOrNull`, not `parseSmartFloat`: that one floors a blank or
- * unreadable box to 0, and the card would answer "0 mins" to a question nobody had asked yet.
- *
- * It answers ONLY for what it can read whole: a plain number, or a clock time. The parser alone stops at the
- * first character it cannot use, so it would answer "7 hrs" to "7:30" and "1000 hrs" to "1e3". A clock time
- * with 60 minutes or more is not one, and answers "–".
+ * `parseSmartFloatOrNull`, not `parseSmartFloat`, which floors a blank box to 0 and would answer "0 mins" to nothing.
+ * It answers ONLY for a plain number or a clock time under 60 minutes: the parser alone stops at the first character it
+ * cannot use, so "7:30" would read "7 hrs" and "1e3" "1000 hrs".
  * @param {string} raw the box's text
  * @returns {string}
  */
@@ -150,7 +128,7 @@ export function decimalHoursText(raw) {
   const clock = /^(\d*):(\d{1,2})$/.exec(s);
   const hm = clock ? (+clock[2] < 60 ? { h: +(clock[1] || 0), m: +clock[2] } : null)
     : /^(\d+[.,]?\d*|[.,]\d+)$/.test(s)
-      ? decimalToHM(/** @type {number} */ (parseSmartFloatOrNull(s.replace(',', '.'))))   // "7," is 7, as in hoursTextToHM; paycalc-format.js (60→next-hour guard)
+      ? decimalToHM(/** @type {number} */ (parseSmartFloatOrNull(s.replace(',', '.'))))   // "7," is 7
       : null;
   if (!hm) return '–';
   const hrs = `${hm.h} hr${hm.h !== 1 ? 's' : ''}`;
@@ -160,8 +138,7 @@ export function decimalHoursText(raw) {
   return `${hrs} ${mins}`;
 }
 
-// Live "= 7h 30m" preview shown WHILE a decimal (or a clock time) is being typed, so the on-blur
-// split is a visible transformation rather than a silent one (trust on a pay form).
+// Live preview WHILE a decimal is typed, so the on-blur split is visible rather than silent.
 /** @param {string} hId */
 export function decPreview(hId) {
   const hm = hoursTextToHM(/** @type {HTMLInputElement} */ (document.getElementById(hId)).value);
@@ -175,14 +152,10 @@ export function decPreview(hId) {
 }
 
 /**
- * The Tax Code box's own warning, for a code `computeTax` does not recognise: said where the code is typed,
- * as the Income Tax row says it under the figure, in `taxCodeNotRecognised`'s words. Built on first need (the
- * box's markup has no slot for it) and named by the box's `aria-describedby`, so a screen reader hears it on
- * returning to the box.
+ * The Tax Code box's own warning, for a code `computeTax` does not recognise, in `taxCodeNotRecognised`'s words. Built
+ * on first need and named by the box's `aria-describedby`, so a screen reader hears it on returning to the box.
  *
- * HELD BACK WHILE THE BOX HAS FOCUS: every code passes through unrecognised shapes on the way ("1257" before
- * "1257L"), and a red line flashing at each keystroke is noise. It appears once the member leaves the box,
- * which the coordinator recalculates on.
+ * HELD BACK WHILE THE BOX HAS FOCUS: every code passes through unrecognised shapes on the way ("1257" before "1257L").
  * @param {{ code: string, recognised: boolean }} s  `computeTax`'s `code` and `recognised`
  * @returns {void}
  */
@@ -206,17 +179,14 @@ export function paintTaxCodeWarning({ code, recognised }) {
 }
 
 /**
- * An hours box's own warning while its text cannot be read (`hoursTextReads`): said under the row the box is in,
- * in the Tax Code box's style (`paintTaxCodeWarning`) — a `.val-warn` built on first need, a status region, and
- * named by the box's `aria-describedby`. Shown AS IT IS TYPED, unlike the tax code's: no figure passes through
- * an unreadable shape on its way to a readable one, so the line never flashes for a figure being typed.
+ * An hours box's own warning while its text cannot be read, built like the Tax Code box's. Shown AS IT IS TYPED: no
+ * figure passes through an unreadable shape on its way to a readable one.
  *
- * It sits in the row's `.h-info`, beside Saturday's contracted-hours cap (`#satWarn`), in the same grid cell
- * (paycalc-satin.css → `.hours-row .val-warn`). The two are never up together: an unreadable box adds no hours,
- * so the cap's ⚠ (more hours than contracted) cannot hold while this one does.
+ * It shares the row's `.h-info` with Saturday's contracted-hours cap (`#satWarn`). The two are never up together: an
+ * unreadable box adds no hours, so the cap cannot hold.
  *
- * Painted by the coordinator before every price (paycalc-app.js → `calculate`), so a payslip loaded, cleared or
- * filled over a box takes its line down with it. Writes only on a change, so a screen reader hears it once.
+ * Painted before every price, so a payslip loaded, cleared or filled over a box takes its line down with it. Writes
+ * only on a change, so a screen reader hears it once.
  * @param {string} hId the hours box's id
  * @returns {void}
  */
@@ -243,11 +213,10 @@ export function paintHoursWarning(hId) {
 }
 
 /**
- * Every box a member types MONEY into. Each is read whole or not at all
- * (number-utils.js → `parseSmartFloat`), so "12abc" or "1e6" prices and stores nothing, and the box says why under it
- * (`paintMoneyWarning`). Not here: the premium card's two Taxable Pay boxes, which say their own on commit
- * (paycalc-card-inputs.js → 'invalid'), and the Pay rise % box (`pctVal`). paycalc-money-boxes.test.mjs holds this
- * list to every money box in paycalc.html.
+ * Every box a member types MONEY into. Each is read whole or not at all (`parseSmartFloat`), so "12abc" or "1e6" prices
+ * and stores nothing, and the box says why. Not here: the premium card's two Taxable Pay boxes, which say their own on
+ * commit (paycalc-card-inputs.js), and the Pay rise % box (`pctVal`). paycalc-money-boxes.test.mjs holds this list to
+ * paycalc.html.
  */
 export const MONEY_BOXES = Object.freeze(['pensionAmt', 'otherAdj', 'actualNetInput', 'actualGrossInput', 'actualPensionInput',
   'actualTaxInput', 'actualNiInput', 'ytdPay', 'ytdTax', 'hppExactAmt', 'hppNextExactAmt', 'priorHppActualInput', 'hppBeforeIn',
@@ -256,27 +225,25 @@ export const MONEY_BOXES = Object.freeze(['pensionAmt', 'otherAdj', 'actualNetIn
 /** What an unreadable money box says under it, in the hours boxes' style. */
 export const MONEY_UNREADABLE = '⚠ Type an amount in pounds and pence, for example 1,234.56';
 
-/** The attribute a money box carries from the moment it is LEFT until it is typed in again (`wireMoneyBoxesLeft`). */
+/** What a money box carries from the moment it is LEFT until it is typed in again. */
 export const MONEY_LEFT_ATTR = 'data-money-left';
 
 /**
- * Is this money box's text unreadable IN ITS STATE? While it is typed in, the shapes on the way to a figure read
- * (`moneyTextReads`); once it has been left, only a finished figure or a blank does (`moneyTextComplete`) — so a
- * "." left in a box is said under it, never quietly taken as "no figure" (which would
- * DELETE a confirmed premium). PURE but for the box it is given.
+ * Is this money box's text unreadable IN ITS STATE? While it is typed in, the shapes on the way to a figure read; once
+ * left, only a finished figure or a blank does, so a "." left in a box is said under it, never taken as "no figure"
+ * (which would DELETE a confirmed premium). PURE but for the box it is given.
  * @param {HTMLInputElement} input @returns {boolean}
  */
 function moneyBoxUnread(input) {
-  // A box nobody is typing in has been left too, though no `change` said so: a figure restored on load ("." saved
-  // mid-typing) was otherwise never warned about.
+  // A box nobody is typing in counts as left though no `change` fired: a figure restored on load.
   const left = input.getAttribute(MONEY_LEFT_ATTR) === '1' || input.ownerDocument?.activeElement !== input;
   return left ? !moneyTextComplete(input.value) : !moneyTextReads(input.value);
 }
 
 /**
- * Mark a money box LEFT when its `change` fires, and typed-in again on its next `input`, then paint its warning.
- * Both in the CAPTURE phase, so the mark is in place before any of the box's own handlers re-price the page —
- * `change` fires while the box still holds focus, so focus cannot say whether it was left. Wired once, by the page.
+ * Mark a money box LEFT on `change` and typed-in again on its next `input`, then paint its warning. In the CAPTURE
+ * phase, so the mark is in place before the box's own handlers re-price the page; focus cannot say, because `change`
+ * fires while the box still holds it. Wired once, by the page.
  * @param {Document} doc @param {readonly string[]} ids the money boxes (MONEY_BOXES) @returns {void}
  */
 export function wireMoneyBoxesLeft(doc, ids) {
@@ -291,10 +258,8 @@ export function wireMoneyBoxesLeft(doc, ids) {
 }
 
 /**
- * A money box's own warning while its text cannot be read (`moneyBoxUnread`): `paintHoursWarning`'s recipe — a
- * `.val-warn` status region built on first need, named by the box's `aria-describedby`, the box `aria-invalid` —
- * under the box's £ (or under a row of two boxes, so the row is not split). Shown as it is typed: no figure
- * passes through an unreadable shape on its way. Writes only on a change, so a screen reader hears it once.
+ * A money box's own warning while its text cannot be read: `paintHoursWarning`'s recipe, with the box `aria-invalid`.
+ * Writes only on a change, so a screen reader hears it once.
  * @param {string} id the money box's id
  * @returns {void}
  */
@@ -310,7 +275,7 @@ export function paintMoneyWarning(id) {
     warn.id = wid;
     warn.className = 'val-warn';
     warn.setAttribute('role', 'status');
-    // Under its £ box; where the £ box is one of a ROW of two (back pay's Old → New), under the row, never between them.
+    // Under its £ box, or under the whole row where it is one of two (back pay's Old → New), never between them.
     const pfx = input.closest('.pfx'), pair = pfx?.parentElement?.closest('.field-pair');
     (pair && pair === pfx?.parentElement ? pair : pfx ?? input).after(warn);
     const named = (input.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
@@ -323,11 +288,10 @@ export function paintMoneyWarning(id) {
 }
 
 /**
- * Let go of the field being typed in, so whatever it does on leaving — a `change` handler, the "7.5" → 7h 30m
- * split — happens NOW, while the page is still on the payslip it was typed for. Only a field: a focused
- * button or bar keeps its focus. Used by `wireIosTap`'s `releaseFocus`, and by the coordinator when the page
- * is hidden: the prior-year Holiday Pay Premium commits only on `change`, so a figure typed and then swiped
- * away from was lost whenever the page did not come back.
+ * Let go of the field being typed in, so whatever it does on leaving (a `change` commit, the "7.5" split) happens NOW,
+ * while the page is still on the payslip it was typed for. Only a field: a focused button keeps its focus. Also called
+ * when the page is hidden: the prior-year premium commits only on `change`, so a figure typed and swiped away from
+ * would be lost.
  * @returns {void}
  */
 export function commitFocusedField() {
@@ -338,44 +302,34 @@ export function commitFocusedField() {
 /**
  * Wire an element so its action fires on iOS even when tapping it dismisses the soft keyboard.
  *
- * THE FAILURE: tapping a button while a number input is focused makes iOS dismiss the keyboard first, and the
- * viewport shift cancels the touch-to-click synthesis — `click` never fires, so on a form you type hours into
- * the button "doesn't always work". `touchend` fires BEFORE the dismissal, so the action runs from there on
- * touch devices, with `click` kept for mouse/keyboard/assistive tech.
+ * THE FAILURE: tapping a button while a field is focused makes iOS dismiss the keyboard first, and the viewport shift
+ * cancels the `click`. `touchend` fires BEFORE that, so touch acts from there, with `click` kept for mouse, keyboard
+ * and assistive tech.
  *
  * Two guards, both load-bearing:
- *  - `preventDefault()` on the touchend (registered passive:false — iOS defaults touchend to
- *    passive) suppresses the synthesised click where it WOULD have fired, so the action never runs
- *    twice; a TIME WINDOW covers browsers that synthesise one anyway. Not a sticky boolean cleared
- *    by the expected click: that click often never arrives, and the flag then swallowed the next
- *    genuine mouse click or keyboard Enter on a hybrid device. A synthesised click follows its touch
- *    within a few hundred milliseconds; anything later is a new gesture and must always work.
- *  - A movement gate: the fill controls are full-width rows a scroll flick can begin and END on,
- *    and "Replace with calendar values" is destructive. A touch that moved more than the slop, or
- *    was ever multi-finger, is a scroll, not a tap, and falls through to the browser.
+ *  - `preventDefault()` on the touchend (passive:false: iOS defaults it to passive) suppresses the synthesised click,
+ *    and a TIME WINDOW covers browsers that send one anyway. Never a sticky boolean: that click often never arrives,
+ *    and the flag would swallow the next genuine click or Enter.
+ *  - A movement gate: a scroll flick can begin and END on the full-width fill rows, and "Replace with calendar values"
+ *    is destructive. A touch that moved past the slop, or was ever multi-finger, is not a tap.
  *
- * `releaseFocus`: the `preventDefault()` that stops the duplicate click ALSO cancels the tap's move of focus,
- * so the field keeps it — and a field that commits only on `change` (the prior-year Holiday Pay Premium)
- * commits LATER, after the action has moved the page to another payslip or tax year. With the option, the
- * touch path lets go of the field first (`commitFocusedField`), as a native tap would. For navigation, the
- * peer stepper, Save and the take-home bar; NOT for the ± sign button, whose own field the member is still
- * typing in, nor the calendar fill, which leaves the keyboard where it was.
+ * `releaseFocus`: that `preventDefault()` ALSO cancels the tap's move of focus, so a field that commits only on
+ * `change` would commit after the page had moved to another payslip. With it, the field is let go of first. For
+ * navigation, the peer stepper, Save and the take-home bar; NOT the ± sign button, whose field is still being typed in,
+ * nor the calendar fill, which leaves the keyboard where it was.
  *
  * @param {HTMLElement} el
- * @param {(e: Event) => void} action  Receives the triggering event (touchend or click), so
- *   delegated callers can read `e.target`.
+ * @param {(e: Event) => void} action  receives the triggering event, so delegated callers can read `e.target`
  * @param {{ releaseFocus?: boolean }} [opts]
  */
 export function wireIosTap(el, action, { releaseFocus = false } = {}) {
   const SLOP = 12;
-  /** How long a synthesised click may trail its touch. Generous — the cost of being too long is a
-   *  deliberate second activation within the window being dropped (a double-tap, which nothing
-   *  here does); the cost of being too short is running the action twice on one tap. */
+  /** How long a synthesised click may trail its touch. Too long drops a double-tap, which nothing here uses; too short
+   *  runs the action twice on one tap. */
   const CLICK_ECHO_MS = 700;
   let sx = 0, sy = 0, moved = false, lastTouchActivation = 0;
-  // A DISABLED CONTROL MUST NOT ACT — on any path. The browser suppresses `click` on a disabled button but
-  // NOT touch events, so the `touchend` route would fire a greyed-out button on a phone and not on a desktop.
-  // Checked at EVENT time, not wiring time: every consumer toggles `disabled` while the page is open.
+  // A DISABLED CONTROL MUST NOT ACT: the browser suppresses `click` on a disabled button but NOT touch events. Checked
+  // at EVENT time, because consumers toggle `disabled` while the page is open.
   const inert = () => /** @type {any} */ (el).disabled === true
       || el.getAttribute?.('aria-disabled') === 'true';
   el.addEventListener('touchstart', (e) => {
@@ -395,8 +349,7 @@ export function wireIosTap(el, action, { releaseFocus = false } = {}) {
     action(e);
   }, { passive: false });
   el.addEventListener('click', (e) => {
-    // Only an echo of the touch we just handled is suppressed. A click arriving later is a real
-    // one — from a mouse, a keyboard, or assistive tech — and always runs.
+    // Only an echo of the touch just handled is suppressed; a later click is a real one and always runs.
     if (Date.now() - lastTouchActivation < CLICK_ECHO_MS) { lastTouchActivation = 0; return; }
     if (inert()) return;
     action(e);

@@ -1,17 +1,15 @@
 // @ts-check
 /**
- * admin-al-banner.js — the Annual Leave card's allowance banner and its header chip: taken, booked and
- * remaining for the year `admin-al-year.js` picks, what the allowance is made of, and whether it is the
- * clerks' figure at all (`#alBannerUnchecked`). Hidden — the banner AND the chip — when there is nothing
- * truthful to state.
+ * admin-al-banner.js — the Annual Leave card's allowance banner and its header chip: taken, booked and remaining for
+ * the year `admin-al-year.js` picks, what the allowance is made of, and whether it is the clerks' figure at all.
+ * Banner and chip are both hidden when there is nothing truthful to state.
  *
- * It decides nothing: the figures are `alPosition`'s and `balanceFace`'s (al-entitlement.js), the year
- * `alFigureYear`'s, and the line about the clerks' sheet `allowanceSheetLine`'s (al-allowance-state.js).
- * Every page handle and every reader that touches Firebase is handed in, as admin-booked-periods.js is, so
- * this module imports no Firebase.
+ * It decides nothing: the figures come from al-entitlement.js, the year from `alFigureYear`, the line about the
+ * clerks' sheet from al-allowance-state.js. Page handles and Firebase readers are handed in, so this module imports
+ * no Firebase.
  *
- * WHAT CALLS IT: `refreshLeaveViews` in admin-app.js, which redraws every view of the member's leave
- * together, and the AL card (admin-al.js), which is handed `update` as `updateALBanner`.
+ * Called by `refreshLeaveViews` (admin-app.js), which redraws every view of the member's leave together, and by the
+ * AL card (admin-al.js).
  */
 
 import { formatISO } from './date-format.js';
@@ -25,19 +23,14 @@ import { alFigureYear } from './admin-al-year.js';
  *           getOverrides: () => any[], leaveYearPanel: { refresh: () => void }|null|undefined,
  *           allowance: { state: () => 'loaded'|'checking'|'stale'|'unchecked', held: () => boolean,
  *                        sheetLine: (known: { state: 'loaded'|'checking'|'stale'|'unchecked', held: boolean, entitlement: number }) => string|null } }} deps
- *   `getMemberName`: the AL card's member, or null when the card is not on the page; `memberFor`: that member's
- *   roster row, leavers included (a lookup, never a list); `getShiftDate`: the
- *   Change a Shift week's date; `getPickerViewYear`: the year the AL range picker is SHOWING, or null until it
- *   crosses a year (admin-al-year.js); `leaveYearPanel`: refreshed at the same moment as the banner
- *   (admin-leave-year.js); `allowance`: the clerks' figures' state, whether a figure is held, and the line
- *   that says so (admin-override-store.js)
+ *   `getMemberName`: null when the card is not on the page; `memberFor`: that member's roster row, leavers included;
+ *   `getShiftDate`: the Change a Shift week's date; `getPickerViewYear`: the year the AL range picker SHOWS, null
+ *   until it crosses a year (admin-al-year.js); `leaveYearPanel`: admin-leave-year.js; `allowance`: the clerks'
+ *   figures' state (admin-override-store.js)
  * @returns {{ update: () => void }}
  */
 export function createAlBanner({ doc, getMemberName, memberFor, getShiftDate, getPickerViewYear, hasAuthority, getOverrides, leaveYearPanel, allowance }) {
-    /**
-     * Refreshes the AL entitlement banner above the Annual Leave card: taken, booked and remaining
-     * for the year `admin-al-year.js` picks. Hidden when there is nothing truthful to state.
-     */
+    /** Redraw the banner and the header chip. */
     function updateALBanner() {
         const banner      = /** @type {HTMLElement} */ (doc.getElementById('alBanner'));
         const remEl       = /** @type {HTMLElement} */ (doc.getElementById('alBannerRemaining'));
@@ -47,11 +40,10 @@ export function createAlBanner({ doc, getMemberName, memberFor, getShiftDate, ge
         const warnEl      = /** @type {HTMLElement} */ (doc.getElementById('alBannerWarn'));
         const memberName  = getMemberName();
         if (memberName === null || !banner) return;
-        leaveYearPanel?.refresh();   // the same moment as this banner, before any exit below
+        leaveYearPanel?.refresh();   // before any exit below
 
-        /** Hide every figure this card states — the banner AND the header chip, or the previous
-         *  member's leave left sits under the new member's name. ONE exit for every way to have nothing
-         *  truthful to say. */
+        /** The ONE exit for having nothing truthful to say. It hides the chip too, or the previous member's leave left
+         *  sits under the new member's name. */
         const showNothing = () => {
             banner.hidden = true;
             const _hb = doc.getElementById('alHeaderBalance');
@@ -63,16 +55,13 @@ export function createAlBanner({ doc, getMemberName, memberFor, getShiftDate, ge
         const member      = memberFor(memberName);
         if (!member)      { showNothing(); return; }
 
-        // Nor for a member whose overrides were never read: unread and no leave are the same empty slice.
+        // Overrides never read look exactly like no leave.
         if (!hasAuthority(memberName)) { showNothing(); return; }
 
-        // WHICH YEAR THESE FOUR FIGURES DESCRIBE — the precedence between the four places this page implies
-        // one is `admin-al-year.js`, tested with no DOM.
         const alFrom  = /** @type {HTMLInputElement|null} */ (doc.getElementById('alFrom'));
         const yearStr = alFigureYear({ pickedFrom: alFrom?.value, pickerViewYear: getPickerViewYear(),
                                        shiftDate: getShiftDate(), today: new Date() });
-        // The banner and the two save-time cap checks must answer ONE question the same way —
-        // al-entitlement.js has the two rules.
+        // One answer for this banner and the two save-time cap checks (al-entitlement.js).
         const { entitlement, taken, booked, remaining } = alPosition({
             overrides: getOverrides(),
             member,
@@ -80,12 +69,11 @@ export function createAlBanner({ doc, getMemberName, memberFor, getShiftDate, ge
             todayStr: formatISO(new Date()),
         });
 
-        // NO ENTITLEMENT ON RECORD → SHOW NO FIGURES: every number here derives from it. Both are
-        // checked — they are null together — so the type checker can prove the arithmetic never sees one.
+        // No entitlement on record: show no figures, since every one derives from it. The two are null together; both
+        // are tested so the type checker can prove it.
         if (entitlement === null || remaining === null) { showNothing(); return; }
 
-        // OVER, NOT MINUS, as the Calendar's leave panel says it (`balanceFace`; owner decision): past
-        // the allowance the figure loses its minus and its label says "Over" — "-3" reads as an error code.
+        // Owner decision: past the allowance it reads "3 Over", never "-3", which looks like an error code.
         const face = balanceFace(remaining);
         remEl.textContent    = face.figure;
         const remLbl = doc.getElementById('alBannerLblRemaining');
@@ -93,24 +81,21 @@ export function createAlBanner({ doc, getMemberName, memberFor, getShiftDate, ge
         takenEl.textContent  = String(taken);
         bookedEl.textContent = String(booked);
         entEl.textContent    = String(entitlement);
-        // …AND WHICH YEAR: a save keeps the picker on the year it booked.
+        // Name the year: after a save the picker stays on the year it booked.
         const entLbl = doc.getElementById('alBannerLblEntitlement');
         if (entLbl) entLbl.textContent = `${yearStr} allowance`;   // the Calendar's word for it
 
-        // What the entitlement is made of, in ONE line shared with the Calendar's leave panel
-        // (`entitlementNote`). Never `entitlement - 22`, which goes negative for a mid-year joiner.
+        // One line shared with the Calendar's leave panel. Never `entitlement - 22`: negative for a mid-year joiner.
         const breakdownEl = doc.getElementById('alBannerBreakdown');
         if (breakdownEl) {
-            // A figure the latest read could not refresh is the sheet's as last checked, never its figure now (store header).
+            // A figure the latest read could not refresh is said to be as last checked.
             const note = entitlementNote({ member, year: yearStr, overrides: getOverrides(), sheetLastChecked: allowance.state() !== 'loaded' });
             if (note) breakdownEl.textContent = note;
             breakdownEl.hidden = !note;
         }
-        // …and whether it is the clerks' figure at all: unread, it is the app's own, said so; a refresh that failed
-        // keeps the last known figure, said to be as last checked (al-allowance-state.js → `allowanceSheetLine`).
-        // THAT FIGURE IS THE CLERKS': the sheet never holds a Boxing Day day in
-        // lieu, so the line names the allowance WITHOUT it — `entitlement` less `boxingDayLieuIn`, as the leave
-        // sheet's comparison takes it off — and the breakdown line above says what the day in lieu adds.
+        // Whether it is the clerks' figure at all, and if so as last checked (`allowanceSheetLine`). Their sheet
+        // never holds a Boxing Day day in lieu, so this line names the allowance WITHOUT it; the breakdown above says
+        // what it adds.
         const figuresEl = doc.getElementById('alBannerUnchecked');
         if (figuresEl) {
             const clerks = entitlement - boxingDayLieuIn(member, yearStr, getOverrides());
@@ -124,24 +109,21 @@ export function createAlBanner({ doc, getMemberName, memberFor, getShiftDate, ge
         banner.classList.toggle('al-banner-low',     face.tone === 'low');
 
         warnEl.hidden      = remaining > 0;
-        // An allowance of NOUGHT (a joiner whose figure the clerks have not set yet) is not one that was used up.
+        // An allowance of nought (a joiner whose figure is not set yet) was not used up.
         warnEl.textContent = remaining < 0 ? `${Math.abs(remaining)} over allowance`
             : entitlement === 0 ? `No allowance in ${yearStr}` : 'Allowance used up';
 
-        // Show remaining balance on the collapsed card header so staff see it at a glance
+        // The balance on the collapsed card's header.
         const headerBalEl = doc.getElementById('alHeaderBalance');
         const headerRemEl = doc.getElementById('alHeaderRemaining');
         if (headerBalEl && headerRemEl) {
             headerRemEl.textContent = face.figure;
-            // "2026: 3 over", never "2026: -3 left" (`balanceFace`).
             const headerWordEl = doc.getElementById('alHeaderWord');
             if (headerWordEl) headerWordEl.textContent = face.short;
-            // …AND WHICH YEAR: the banner's, which can be next year's in December. "2026: 12 left"
-            // rather than "2026 AL left: 12", which wrapped the card's title onto two lines at 375px.
+            // Name the year: it can be next year's in December. Short, or the card's title wraps at 375px.
             const headerYearEl = doc.getElementById('alHeaderYear');
             if (headerYearEl) headerYearEl.textContent = yearStr;
             headerBalEl.hidden = false;
-            // The shared .card-year-chip; .al-left-chip modifiers colour the low/none states.
             headerBalEl.className = 'card-year-chip al-left-chip'
                 + (face.tone === 'none' ? ' balance-none' : face.tone === 'low' ? ' balance-low' : '');
         }

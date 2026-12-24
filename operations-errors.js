@@ -1,10 +1,7 @@
 // @ts-check
 /**
- * operations-errors.js — the Error Log card on operations.html.
- *
- * One of the three reporting cards (operations-reports.js's header says why they are split). It awaits
- * `sessionReady`, reads Firestore, and renders into its own card by id; it touches no coordinator state and
- * no other card.
+ * operations-errors.js — the Error Log card on operations.html. It reads Firestore and renders into its own card; it
+ * touches no coordinator state and no other card.
  */
 import { sessionReady } from './session.js';
 import { formatDayMonth, formatDayMonthYear, formatClock } from './date-format.js';
@@ -17,28 +14,23 @@ import { attentionBadge } from './operations-attention.js';
 import { unconfirmedWriteLine } from './claim-retry.js';
 import { withSlowSaveNotice } from './slow-save.js';
 
-/** A line under a control that says what became of its write, as the Account status rows do.
- *  @param {string} text @returns {HTMLSpanElement} */
+/** A line under a control that says what became of its write. @param {string} text @returns {HTMLSpanElement} */
 function writeLine(text) {
     const msg = Object.assign(document.createElement('span'), { className: 'email-set-error', textContent: text });
     msg.setAttribute('role', 'alert');
     return msg;
 }
-/** Whether the notification-tap re-read below is wired — once per page. */
 let _tapRereadWired = false;
 /**
- * Numbers each read. Two can overlap (a notification tap, a retry, the refresh after "Resolve all shown"),
- * and only the NEWEST may paint: an older snapshot landing last would repaint the card, chip and strip with
- * entries since resolved.
+ * Numbers each read. Two can overlap, and only the NEWEST may paint: an older snapshot landing last would repaint the
+ * card, chip and strip with entries since resolved.
  */
 let _loadSeq = 0;
 /**
- * A tap on the admin's Error Log notification (functions/error-log-notify.js) while Operations is ALREADY
- * open only changes the hash, so without this the card opens over the entries read at page load — "2 new"
- * beside a log without them. The page's deep link (operations-app.js) opens the card and STRIPS the hash in
- * the same event, so this reads the hash the event carried (`newURL`), never `location.hash`. It lives here
- * rather than beside that deep link because the re-read must carry this card's `opts`, and they arrive here.
- * Wired once, from the first call; a re-entry reuses it.
+ * A tap on the Error Log notification while Operations is ALREADY open only changes the hash, so without this the
+ * card opens over the entries read at page load. operations-app.js STRIPS the hash in the same event, so this reads
+ * the one the event carried (`newURL`), never `location.hash`. It lives here because the re-read must carry this
+ * card's `opts`. Wired once.
  * @param {object} opts  initErrorLog's own options, forwarded
  */
 function _rereadOnNotificationTap(opts) {
@@ -52,7 +44,7 @@ function _rereadOnNotificationTap(opts) {
 }
 
 /** One record as the reader hands it over. @typedef {Awaited<ReturnType<typeof getClientErrors>>['errors'][number]} Entry */
-/** One fault: every record of it, newest first (client-errors.js → groupClientErrors). @typedef {ReturnType<typeof groupClientErrors<Entry>>[number]} Group */
+/** One fault: every record of it, newest first. @typedef {ReturnType<typeof groupClientErrors<Entry>>[number]} Group */
 
 /** @template {keyof HTMLElementTagNameMap} K @param {K} tag @param {string} className @param {string} [text] */
 function make(tag, className, text) {
@@ -62,13 +54,15 @@ function make(tag, className, text) {
     return el;
 }
 
-/** Who it happened to — null for a session that named nobody, which records 'unknown'. @param {Entry} e @returns {string|null} */
+/** Null for a session that named nobody, which records 'unknown'. @param {Entry} e @returns {string|null} */
 const namedMember = (e) => (typeof e.memberName === 'string' && e.memberName && e.memberName !== 'unknown' ? e.memberName : null);
-/** …and in words: said as what it is, not as a name. @param {Entry} e */
+/** @param {Entry} e */
 const memberWords = (e) => namedMember(e) ?? 'Name not known';
 
-/** The row's title: the message, less the prefix a diagnostic's chip already says ("Slow save").
- *  @param {Entry} err @param {boolean} diagnostic */
+/**
+ * The message, less the prefix a diagnostic's chip already says ("Slow save").
+ * @param {Entry} err @param {boolean} diagnostic
+ */
 function rowTitle(err, diagnostic) {
     const msg = String(err.message ?? '—');
     if (!diagnostic) return msg;
@@ -76,7 +70,7 @@ function rowTitle(err, diagnostic) {
     return title.charAt(0).toUpperCase() + title.slice(1);
 }
 
-/** The row's tile: where the fault was, or what became of it. @param {Entry} err @param {boolean} diagnostic @param {{ emoji: string }|null} pageMeta */
+/** @param {Entry} err @param {boolean} diagnostic @param {{ emoji: string }|null} pageMeta */
 function tileIcon(err, diagnostic, pageMeta) {
     if (err.resolved) return '✓';
     if (diagnostic) return '⏱';
@@ -84,9 +78,9 @@ function tileIcon(err, diagnostic, pageMeta) {
 }
 
 /**
- * The head: the page's tile, the message as the row's title, and one quiet line of where and when.
+ * The head: the page's tile, the message as the title, and one quiet line of where and when.
  * @param {Group} g @param {boolean} diagnostic
- * @param {{ emoji: string, label: string }|null} pageMeta  the page's, from the one table both other reporting cards read
+ * @param {{ emoji: string, label: string }|null} pageMeta
  * @returns {{ summary: HTMLElement, tile: HTMLElement }}
  */
 function rowHead(g, diagnostic, pageMeta) {
@@ -110,7 +104,7 @@ function rowHead(g, diagnostic, pageMeta) {
 }
 
 /**
- * What the admin needs at a glance: how often, on what, and the context that changes the diagnosis.
+ * How often, on what, and the context that changes the diagnosis.
  * @param {Group} g @param {boolean} diagnostic @returns {{ text: string, kind: string }[]}
  */
 function chipsFor(g, diagnostic) {
@@ -125,21 +119,21 @@ function chipsFor(g, diagnostic) {
         { text: ctx.some(c => c.installed === true) ? 'Installed app' : '', kind: 'context' },
         { text: ctx.some(c => c.address === 'pages') ? 'GitHub Pages copy' : '', kind: 'context' },
         { text: ctx.some(c => c.early) ? 'During start-up' : '', kind: 'context' },
-        // A browser refusing to link two scripts: a new version took over while the page was still loading, and the
-        // reload that follows an update cured it (client-errors.js → isMidLoadUpdateError). Said, so it is not chased.
+        // A new version took over while the page was loading, and the reload that follows an update cured it
+        // (isMidLoadUpdateError). Said, so it is not chased.
         { text: ctx.some(c => c.midLoad) ? 'Update arrived mid-load' : '', kind: 'update' },
         { text: resolvedAt && `Resolved ${resolvedAt}`, kind: 'resolved' },
     ].filter(c => c.text);
 }
 
-/** One report's line: when, who, on what, and which version. @param {Entry} e */
+/** @param {Entry} e */
 function reportLine(e) {
     const at = e.timestamp?.toDate ? e.timestamp.toDate() : null;
     return [at ? `${formatDayMonth(at)}, ${formatClock(at)}` : '—', memberWords(e),
         deviceLabel(e.userAgent) ?? 'Device not known', `v${e.appVersion ?? '—'}`].join(' · ');
 }
 
-/** Everything else, folded: each report's time, device and version, and the stack. @param {Group} g */
+/** Everything else, folded: each report, and the stack. @param {Group} g */
 function rowDetails(g) {
     const details = make('details', 'error-stack-details');
     details.append(make('summary', '', g.count > 1 ? `Details · ${g.count} reports` : 'Details'));
@@ -149,9 +143,8 @@ function rowDetails(g) {
     details.append(list);
     if (g.first.stack) {
         const pre = make('pre', 'error-stack', g.first.stack);
-        // The stack scrolls inside its own box (Satin §6.9), so a keyboard must be able to reach it:
-        // a named region in the Tab order (axe: scrollable-region-focusable). Its
-        // ring is the page's `.error-stack:focus-visible` (operations-accounts.css).
+        // The stack scrolls inside its own box, so a keyboard must reach it: a named region in the Tab order (axe:
+        // scrollable-region-focusable).
         pre.tabIndex = 0;
         pre.setAttribute('role', 'region');
         pre.setAttribute('aria-label', 'Technical details');
@@ -160,14 +153,14 @@ function rowDetails(g) {
     return details;
 }
 
-/** An action button in the row's foot. @param {string} className @param {string} text */
+/** @param {string} className @param {string} text */
 function actionButton(className, text) {
     const btn = make('button', `btn-action btn-secondary ${className}`, text);
     btn.type = 'button';
     return btn;
 }
 
-/** "Copy details": the fault as Claude is to read it. @param {Group} g */
+/** @param {Group} g */
 function copyButton(g) {
     const btn = actionButton('error-copy-btn', '⎘ Copy details');
     const say = (/** @type {string} */ text) => {
@@ -175,9 +168,8 @@ function copyButton(g) {
         setTimeout(() => { btn.textContent = '⎘ Copy details'; }, 2000);
     };
     btn.addEventListener('click', () => {
-        // Guard first: on iOS (and any non-secure context) `navigator.clipboard` can be
-        // undefined, so `navigator.clipboard.writeText` would throw synchronously — the
-        // `.catch()` below only handles a rejected Promise, not that throw.
+        // `navigator.clipboard` can be undefined (iOS, any non-secure context), which throws before a promise exists
+        // to `.catch()`.
         if (!navigator.clipboard?.writeText) { say('✗ Copy unavailable'); return; }
         navigator.clipboard.writeText(_formatForClaude(g.first, g)).then(() => say('✓ Copied')).catch(() => say('✗ Copy failed'));
     });
@@ -186,24 +178,14 @@ function copyButton(g) {
 
 /**
  * @param {{onAttention?: (count: number, extra: {truncated: boolean}) => void, onWithdraw?: () => void}} [opts]
- *   `onWithdraw` — the count has become UNKNOWN (a refresh failed): the strip withdraws its
- *   item, exactly as the header chip clears. It kept "3 unresolved errors" above a failed panel.
- *   `onAttention` feeds the Needs-attention strip — called at the SAME moments the header count
- *   chip is set, with the same pair the chip is spelled from (`attentionBadge`), so the strip and the
- *   chip cannot disagree. Deliberately NOT called when the card
- *   load fails: the strip only claims what is known, and a reassuring zero from a failed read
- *   would be a lie (operations-attention.js header).
+ *   `onAttention` feeds the Needs-attention strip, at the SAME moments and with the same pair as the header chip, so
+ *   the two cannot disagree. NOT called when the load fails: a reassuring zero from a failed read would be a lie.
+ *   `onWithdraw` — a refresh failed, so the count is UNKNOWN and the strip drops its item as the chip clears.
  *
- *   ── `opts` IS FORWARDED THROUGH EVERY RE-ENTRY, AND THAT IS THE WHOLE POINT ──────────
- *   This card re-invokes ITSELF twice — the in-place refresh after "Resolve all shown", and the
- *   retry button on a failed load. Called bare, the re-render sets the header chip while
- *   `onAttention` is undefined, so the chip and the strip disagree in both directions — up to a
- *   strip ABSENT over a card showing errors, a false all-clear on the page's own index of what
- *   needs attention.
- *
- *   `operations-account-setup.js` never had this because its `loadGaps` is a CLOSURE over `onAttention`; this is
- *   a module-level function re-invoked by name, so the options have to travel by hand. If you add
- *   another re-entry point, pass `opts`.
+ *   ── `opts` IS FORWARDED THROUGH EVERY RE-ENTRY ──
+ *   This card re-invokes ITSELF: after "Resolve all shown", from the retry button, on a notification tap. Called
+ *   bare, `onAttention` is undefined and the strip can be ABSENT over a card showing errors, a false all-clear. If
+ *   you add another re-entry point, pass `opts`.
  */
 async function initErrorLog(opts = {}) {
     const { onAttention } = opts;
@@ -218,26 +200,24 @@ async function initErrorLog(opts = {}) {
         const got = (await withClaimRetry(getClientErrors)) || {};
         if (superseded()) return;   // a newer read owns the card now
         const { errors = [], truncated = false } = got;
-        // More than 200 RESOLVED records exist, and the reader took an unordered 200 of them, so the
-        // resolved rows below are the newest of that 200 — not necessarily the newest (pwa-5). Read
-        // loosely: a reader without the flag has not cut the list.
+        // More than 200 RESOLVED records exist, and the reader took an unordered 200, so the resolved rows below may
+        // not be the newest. Read loosely: a reader without the flag has not cut the list.
         const resolvedTruncated = /** @type {any} */ (got).resolvedTruncated === true;
 
-        // Read again on every return to this tab, and the admin leaves it with a row's Details open to paste into Claude.
+        // The admin leaves this tab with a row's Details open to paste into Claude, and every return reads again.
         const putBack = keepPlace(content);
         content.innerHTML = '';
 
-        // Visually-hidden live region so resolving an error is announced to AT
-        // (the row just gains a strikethrough class otherwise — a silent change).
+        // Announces a resolve to a screen reader; on screen the row only gains a strikethrough.
         const errStatus = document.createElement('div');
         errStatus.className = 'sr-only';
         errStatus.setAttribute('role', 'status');
         errStatus.setAttribute('aria-live', 'polite');
         content.appendChild(errStatus);
 
-        // No-silent-caps: more than 100 unresolved ENTRIES exist and 100 are shown. "Resolve all
-        // shown" re-reads and pulls the next batch; a per-row Resolve does not, so the note says how
-        // the rest arrive. Entries, not errors: slow-save diagnostics share the cap and are not errors.
+        // No silent caps: more than 100 unresolved ENTRIES exist and 100 are shown. "Entries", not errors: slow-save
+        // diagnostics share the cap. The note says how the rest arrive, because a per-row Resolve does not fetch
+        // them.
         if (truncated) {
             const note = document.createElement('p');
             note.className = 'error-truncation-note note-box note-box--amber';
@@ -246,19 +226,15 @@ async function initErrorLog(opts = {}) {
             content.appendChild(note);
         }
 
-        // Resolve-all toolbar — after a bad release spikes many similar errors, one tap per row is a grind.
-        // This resolves every unresolved error currently shown, then refreshes the card in place to pull the
-        // next batch.
+        // Resolve all: after a bad release one tap per row is a grind. It resolves what is shown, then refreshes in
+        // place to pull the next batch.
         let unresolvedShown = errors.filter(e => !e.resolved);
-        // Header count chip: the unresolved backlog at a glance while the card is collapsed.
-        // A floor ("2+") when the query cap hid entries; empty (→ :empty hides it) at a known zero — AND at a zero
-        // that is only a floor (`errorChipText`), which the strip says in words.
-        // Re-set on every render (resolve-all does a full refresh) and on each per-row resolve (via
-        // _syncResolveAllBtn below), so it never goes stale.
+        // Header count chip, for the collapsed card (`errorChipText`). Re-set on every render and every per-row
+        // resolve.
         const _countChip = document.getElementById('errorLogCountChip');
         const _setCountChip = () => {
-            // A resolve pressed in THIS list can land after the card has read again; the newer read owns the
-            // chip and the strip then, and this list's count would overwrite theirs.
+            // A resolve pressed in THIS list can land after the card has read again; the newer read owns the chip and
+            // the strip.
             if (superseded()) return;
             // Diagnostics are listed and resolvable, but never COUNTED as errors.
             const n = unresolvedShown.filter(e => !isDiagnosticEntry(e)).length;
@@ -266,12 +242,13 @@ async function initErrorLog(opts = {}) {
             onAttention?.(n, { truncated });
         };
         _setCountChip();
-        /** Keep the resolve-all button's count in step as individual resolves prune the
-         *  snapshot; disable it when nothing unresolved remains shown. Assigned below. */
+        /** Keeps the resolve-all button's count in step with individual resolves. Assigned below. */
         let _syncResolveAllBtn = () => {};
-        /** Each open row's own settling, so a "Resolve all shown" that partly failed draws the rows it DID resolve as
-         *  resolved — left open, their own Resolve would re-stamp them (a new 90-day clock), and the group count and
-         *  the chip would disagree. Filled as the rows are drawn. @type {Array<(ok: Set<string>) => void>} */
+        /**
+         * Each open row's own settling, so a "Resolve all shown" that partly failed draws the rows it DID resolve as
+         * resolved: left open, their own Resolve would re-stamp them (a new 90-day clock).
+         * @type {Array<(ok: Set<string>) => void>}
+         */
         const settleOpenRows = [];
         if (unresolvedShown.length > 0) {
             const bar = document.createElement('div');
@@ -292,40 +269,36 @@ async function initErrorLog(opts = {}) {
                 allBtn.disabled = true;
                 allBtn.textContent = 'Resolving…';
                 bar.querySelector('.email-set-error')?.remove();
-                // The batch is captured ONCE: a row's own Resolve finishing meanwhile replaces
-                // `unresolvedShown` with a shorter array, and matching results by index against THAT would
-                // blame a neighbour — "try again" then re-stamping a row that had resolved.
+                // Captured ONCE: a row's own Resolve finishing meanwhile shortens `unresolvedShown`, and matching
+                // results by index against THAT would blame a neighbour.
                 const batch   = unresolvedShown;
                 const count   = batch.length;
                 const results = await Promise.allSettled(batch.map(e => withSlowSaveNotice(resolveClientError(e.id))));
-                // …and a failure the row's own Resolve has since made good is no failure.
+                // A failure the row's own Resolve has since made good is no failure.
                 const failedItems = batch.filter((e, i) => results[i].status === 'rejected' && unresolvedShown.some(u => u.id === e.id));
-                // An outcome nobody knows (signed out mid-write, or refused by the page's write gate after
-                // one) is said so, and the button stays off: another press would only be refused.
+                // An outcome nobody knows is said so, and the button stays off: the write gate would refuse another
+                // press.
                 const unknown = results.map(r => (r.status === 'rejected' ? unconfirmedWriteLine(r.reason, 'this batch of resolves', 'the Error Log') : null)).find(Boolean);
                 if (failedItems.length) {
-                    // Retry only the ones that FAILED — re-resolving the already-succeeded rows would
-                    // reset their 90-day retention clock and inflate the count.
+                    // Retry only the ones that FAILED: re-resolving the others would reset their 90-day retention
+                    // clock.
                     const succeeded = count - failedItems.length;
                     unresolvedShown = failedItems;
                     const ok = new Set(batch.filter((_, i) => results[i].status === 'fulfilled').map(e => e.id));
                     for (const settle of settleOpenRows) settle(ok);
-                    // Chip in step with the pruned snapshot: this path sets its own "✗ N didn't resolve"
-                    // button text and so bypasses `_syncResolveAllBtn`, which would leave the header chip on
-                    // the pre-resolve count.
+                    // This path sets its own button text, so it bypasses `_syncResolveAllBtn` and must set the chip
+                    // itself.
                     _setCountChip();
                     allBtn.disabled = !!unknown;
                     allBtn.textContent = unknown ? `${failedItems.length} not confirmed` : `✗ ${failedItems.length} didn’t resolve — try again`;
                     if (unknown) bar.append(writeLine(unknown));
                     errStatus.textContent = `${succeeded} resolved, ${failedItems.length} ${unknown ? 'not confirmed' : 'failed'}`;
-                    return;   // leave the failed rows waiting, so the admin can retry just them
+                    return;   // the failed rows stay, to be retried
                 }
                 content.setAttribute('aria-busy', 'true');
-                await initErrorLog(opts);   // in-place refresh — pulls the next batch, no page reload
-                // Announce on the FRESH live region, after aria-busy cleared (the refresh's finally removes
-                // it): set before the refresh, the message sat inside an aria-busy subtree that was then
-                // destroyed, and screen readers heard nothing. It names what it resolved: a slow-save
-                // diagnostic is not an error, and the chip and the strip leave it out.
+                await initErrorLog(opts);   // pulls the next batch
+                // On the FRESH live region, after aria-busy cleared: set before the refresh, a screen reader heard
+                // nothing. A slow-save diagnostic is not called an error.
                 const freshStatus = content.querySelector('[role="status"]');
                 const diag = batch.filter(isDiagnosticEntry).length;
                 const said = [[count - diag, 'error'], [diag, 'slow-save diagnostic']]
@@ -344,7 +317,7 @@ async function initErrorLog(opts = {}) {
             return;
         }
 
-        // Said once, where the resolved rows begin (or at the end, when none of them is shown).
+        // Said once, where the resolved rows begin (or at the end, when none is shown).
         let resolvedCapSaid = !resolvedTruncated;
         const sayResolvedCap = () => {
             const note = Object.assign(document.createElement('p'), { className: 'error-truncation-note error-resolved-cap-note note-box note-box--amber',
@@ -352,12 +325,11 @@ async function initErrorLog(opts = {}) {
             content.appendChild(note);
             resolvedCapSaid = true;
         };
-        // ONE ROW A FAULT (owner decision): the same fault on ten phones is one row, saying how often and how
-        // many people, and its Resolve resolves every copy (client-errors.js → groupClientErrors). A resolved fault
-        // that comes back is a new row: "it came back" is the finding.
-        /** The heading over each run of rows — what is waiting, then what was resolved. */
+        // ONE ROW A FAULT (owner decision): the same fault on ten phones is one row, and its Resolve resolves every
+        // copy (groupClientErrors). A resolved fault that comes back is a new row: "it came back" is the finding.
+        /** The heading over each run of rows. */
         let labelled = '';
-        /** "Waiting on you · N", kept, so a row resolved in this list takes its count down at once. */
+        /** "Waiting on you · N", kept, so a row resolved here takes its count down at once. */
         /** @type {HTMLElement|null} */ let openLabel = null;
         let openCount = 0;
         const sayLabel = (/** @type {'open'|'resolved'} */ state, /** @type {number} */ n) => {
@@ -370,14 +342,14 @@ async function initErrorLog(opts = {}) {
         };
         /**
          * The row's own Resolve: every report of the fault at once.
-         * @param {Group} g @param {{ row: HTMLElement, tile: HTMLElement, actions: HTMLElement, diagnostic: boolean }} at
+         * @param {Group} g
+         * @param {{ row: HTMLElement, tile: HTMLElement, actions: HTMLElement, diagnostic: boolean }} at
          */
         const addResolve = (g, { row, tile, actions, diagnostic }) => {
             const labelFor = (/** @type {number} */ n) => (n > 1 ? `✓ Resolve all ${n}` : '✓ Resolve');
             const resolveBtn = actionButton('error-resolve-btn', labelFor(g.count));
             let rowResolved = false;
-            /** Draw the row resolved where it stands, and take the group's count down now rather than at the
-             *  next read. Once only, whichever Resolve landed it. */
+            /** Draw the row resolved where it stands. Once only, whichever Resolve landed it. */
             const markResolved = () => {
                 if (rowResolved) return;
                 rowResolved = true;
@@ -397,34 +369,28 @@ async function initErrorLog(opts = {}) {
                 // Read BEFORE the button is disabled: disabling a focused control drops the focus to <body>.
                 const hadFocus = document.activeElement === resolveBtn;
                 resolveBtn.disabled = true;
-                // Every report of the fault at once. withSlowSaveNotice: a write the server has not answered
-                // says so, as Admin's and Settings' do, rather than sitting on a disabled button.
                 // The list is taken ONCE: "Resolve all shown", landing during the wait, replaces `g.ids`, and the
-                // answers below are matched to it by position.
+                // answers below are matched by position.
                 const ids = g.ids;
                 const results = await Promise.allSettled(ids.map(id => withSlowSaveNotice(resolveClientError(id))));
                 const okIds = ids.filter((_, i) => results[i].status === 'fulfilled');
-                // Prune what landed from the resolve-all snapshot: without this, a later "Resolve all shown"
-                // re-stamps it (fresh resolvedAt → a NEW 90-day retention clock) and overcounts.
+                // Prune what landed, or a later "Resolve all shown" re-stamps it (a NEW 90-day clock) and overcounts.
                 unresolvedShown = unresolvedShown.filter(u => !okIds.includes(u.id));
                 _syncResolveAllBtn();
                 const failed = results.filter(r => r.status === 'rejected');
                 if (!failed.length) {
                     markResolved();
-                    // Focus moves on BEFORE the button goes — to the next fault still waiting, else to the
-                    // list — so a keyboard user carries on from here rather than from the top of the page.
+                    // Focus moves on BEFORE the button goes, so a keyboard user carries on from here.
                     if (hadFocus && focusDropped(resolveBtn)) focusAfterResolve(content, row);
                     resolveBtn.remove();
                     errStatus.textContent = resolvedLine({ count: g.count, diagnostic, name: namedMember(g.first) });
                     return;
                 }
-                // An UNKNOWN outcome is not a failure (AUTH_AND_SESSIONS 22): the write may still land, and
-                // the page's write gate refuses the next one — so it says which, and Resolve stays off
-                // rather than inviting a press that can only be refused.
+                // An UNKNOWN outcome is not a failure (AUTH_AND_SESSIONS 22): the write may still land, and the write
+                // gate refuses the next one, so Resolve stays off.
                 const reason = /** @type {PromiseRejectedResult} */ (failed[0]).reason;
                 const unknown = unconfirmedWriteLine(reason, 'this resolve', 'the Error Log');
                 if (unknown) { actions.append(writeLine(unknown)); return; }
-                // Only the ones that failed are tried again.
                 g.ids = g.ids.filter(id => !okIds.includes(id));
                 resolveBtn.disabled = false;
                 if (hadFocus && focusDropped(resolveBtn)) resolveBtn.focus();
@@ -467,12 +433,10 @@ async function initErrorLog(opts = {}) {
     } catch (e) {
         console.error('[ErrorLog]', e);
         if (superseded()) return;   // a newer read owns the card, its chip and the strip
-        // The count is now UNKNOWN — clear the header chip rather than let a pre-failure count (possibly just
-        // resolved server-side) keep advertising on the collapsed card. Re-looked-up because _countChip is
-        // scoped inside the try.
+        // The count is UNKNOWN: clear the chip rather than let an old count keep advertising on the collapsed card.
         const _chip = document.getElementById('errorLogCountChip');
         if (_chip) _chip.textContent = '';
-        opts.onWithdraw?.();   // …and the strip with it — one fact, two voices
+        opts.onWithdraw?.();   // …and the strip with it
         cardLoadError(content, 'Couldn’t load error log — check your connection.', () => initErrorLog(opts));
     } finally {
         if (!superseded()) content.removeAttribute('aria-busy');
@@ -480,10 +444,9 @@ async function initErrorLog(opts = {}) {
 }
 
 /**
- * The header chip's text. `attentionBadge`'s spelling — "3", or "3+" when the read was cut — with one
- * exception (owner decision): a cut list in which no SHOWN entry is a counted error (all slow-save
- * diagnostics, or every error shown already resolved one by one) is BLANK, never "0+", which reads as nonsense
- * on a folded card. The card's amber note says the rest are still to load, and the strip says it in words.
+ * The header chip's text: `attentionBadge`'s spelling, with one exception (owner decision). A cut list in which no
+ * SHOWN entry is a counted error is BLANK, never "0+", which reads as nonsense on a folded card; the amber note says
+ * the rest are still to load, and the strip says it in words.
  * @param {number} n counted errors shown and unresolved @param {boolean} truncated the read was cut
  * @returns {string}
  */
@@ -492,9 +455,8 @@ function errorChipText(n, truncated) {
 }
 
 /**
- * What the live region says when one row's Resolve lands — the row's own words: a slow-save diagnostic is
- * not called an error (as "Resolve all shown" says), and a session that named nobody is "name not known",
- * as the row says, never "Error from unknown".
+ * What the live region says when one row's Resolve lands, in the row's own words: a slow save is not called an error,
+ * and a session that named nobody is never "Error from unknown".
  * @param {{ count: number, diagnostic: boolean, name: string|null }} what
  * @returns {string}
  */
@@ -505,17 +467,18 @@ function resolvedLine({ count, diagnostic, name }) {
     return name ? `${Kind} from ${name} marked resolved` : `${Kind} marked resolved — name not known`;
 }
 
-/** Has a just-disabled control lost the focus to nowhere — still on it, or fallen to <body>? Anywhere else,
- *  the admin moved it while the write ran, and it is theirs. @param {HTMLElement} btn */
+/**
+ * Has a just-disabled control lost the focus to nowhere? Anywhere else, the admin moved it, and it is theirs.
+ * @param {HTMLElement} btn
+ */
 function focusDropped(btn) {
     const at = document.activeElement;
     return !at || at === btn || at === document.body;
 }
 
 /**
- * After a row's Resolve: the next row's Resolve still waiting, else the list itself (focusable from code
- * only), which is where the next thing to read is.
- * @param {HTMLElement} content the card's list @param {HTMLElement} row the row just resolved
+ * After a row's Resolve: the next Resolve still waiting, else the list itself (focusable from code only).
+ * @param {HTMLElement} content @param {HTMLElement} row the row just resolved
  */
 function focusAfterResolve(content, row) {
     /** @type {Element|null} */ let next = row.nextElementSibling;
@@ -529,9 +492,8 @@ function focusAfterResolve(content, row) {
 }
 
 /**
- * Build the plain-text block that gets pasted into Claude for diagnosis. It carries no member's name: the row
- * shows whose error it was, and a block pasted into a chat outside the app does not need to — the message,
- * page, version, device and time are the diagnosis.
+ * The plain-text block to paste into Claude. It carries NO MEMBER'S NAME: it goes into a chat outside the app, and
+ * the message, page, version, device and time are the diagnosis.
  */
 function _formatForClaude(/** @type {any} */ err, /** @type {{ count: number, people: number, unnamed: number, entries: Array<{ appVersion?: string }> } | null} */ g = null) {
     const at = err.timestamp?.toDate ? err.timestamp.toDate() : null;
@@ -544,7 +506,7 @@ function _formatForClaude(/** @type {any} */ err, /** @type {{ count: number, pe
         `Time:        ${when}`,
         `Device:      ${err.userAgent ?? '—'}`,
         ...(err.context ? [`Context:     ${err.context}`] : []),
-        // How widespread, without whom: the copy goes into a chat outside the app (the test pins it nameless).
+        // How widespread, without whom (the test pins it nameless).
         ...(g && g.count > 1 ? [`Seen:        ${g.count} times, ${g.people + g.unnamed} ${g.people + g.unnamed === 1 ? 'session' : 'sessions'}, versions ${[...new Set(g.entries.map(e => e.appVersion))].join(', ')}`] : []),
         '',
         `Error: ${err.message ?? '—'}`,

@@ -2,36 +2,24 @@
 /**
  * calendar-legend.js — WHICH KEYS THE MONTH LEGEND SHOWS, AND WHETHER IT SHOWS AT ALL.
  *
- * The legend is a KEY to the grid, so it answers two questions, easy to confuse, with different consequences:
- *   · WHICH ITEMS apply to this member in this month — `legendVisibility`. Getting this wrong shows
- *     a key for a symbol that is not on the grid, or hides one that is. Visible, and merely untidy.
- *   · WHETHER THE LEGEND APPLIES AT ALL — `legendShown`. Getting this wrong misleads: with a month
- *     WITHHELD the grid is not shown, and a legend derived from the BASE roster would announce this
- *     month's shift types beside a panel saying we do not yet know them.
+ * Two questions with different consequences:
+ *   · WHICH ITEMS apply to this member in this month — `legendVisibility`. Wrong, it is merely untidy.
+ *   · WHETHER THE LEGEND APPLIES AT ALL — `legendShown`. Wrong, it misleads: with a month WITHHELD, a legend derived
+ *     from the BASE roster would announce shift types beside a panel saying we do not yet know them.
  *
- * ── THE RULE THAT MUST NOT MOVE ─────────────────────────────────────────────────────────────────
- * The shown/hidden decision belongs to the legend UPDATE, not to a render. A swipe COMMIT calls the legend
- * update and never `renderCalendar` — the incoming carousel panel simply becomes the live view — so in
- * `renderCalendar` it was wrong in both directions: swiping from a withheld month onto a good one left the
- * legend hidden, and onto an unfetched one left it up over the wait panel. The legend update is the one
- * function every navigation path calls, which makes it the choke point — the argument that put the grid gate
- * in `buildCalendarContainer`. `e2e/calendar-*.spec.js` pins the swipe case; the pure rules here are pinned
- * by `calendar-legend.test.mjs`.
+ * ── THE RULE THAT MUST NOT MOVE ──
+ * The shown/hidden decision belongs to the legend UPDATE, not to a render. A swipe COMMIT calls the legend update and
+ * never `renderCalendar`: the incoming carousel panel simply becomes the live view. Decided in `renderCalendar`, a
+ * swipe from a withheld month onto a good one leaves the legend hidden, and the reverse leaves it up over the wait
+ * panel. Tests: `e2e/calendar-*.spec.js` (the swipe), `calendar-legend.test.mjs` (the pure rules).
  *
- * **Team View owns the legend while it is active** (`applyTeamViewChrome` hides it), so this stands down
- * rather than fighting it. Leaving Team View calls `renderCalendar`, which comes back through here and
- * settles the real answer.
- *
- * ── WHAT AN EDIT CAN SILENTLY BREAK ─────────────────────────────────────────────────────────────
- * 1. **Row 2 is shown when ANY of its five items is** — it is their container, so a sixth item added
- *    to the row and not to that test leaves the row collapsed over a key that is present.
- * 2. **Easter is not a fixed month.** It falls in March or April, so the month is computed per year
- *    and compared; hardcoding April hides the key in a March Easter year (2024, 2027).
- * 3. **`legendShown` is asked about KNOWLEDGE, not about data.** `'stale'` still shows — a cached
- *    month is a grid, and a grid gets its key. Only a withheld month hides it.
- * 4. Every collaborator is INJECTED. This module imports NOTHING, which is what lets the two rules
- *    be tested in Node with no DOM and no Firebase — and importing `calendar-state.js` or
- *    `calendar-overrides.js` back would also be a cycle.
+ * ── WHAT AN EDIT CAN SILENTLY BREAK ──
+ * 1. **Row 2 is shown when ANY of its five items is**: it is their container.
+ * 2. **Easter is not a fixed month.** It falls in March or April, so compare per year; never hardcode April.
+ * 3. **`legendShown` is asked about KNOWLEDGE, not about data.** `'stale'` still shows: a cached month is a grid, and a
+ *    grid gets its key. Only a withheld month hides it.
+ * 4. Every collaborator is INJECTED and this module imports NOTHING, so its rules load in Node; importing
+ *    `calendar-state.js` or `calendar-overrides.js` would also be a cycle.
  */
 
 /**
@@ -46,8 +34,7 @@
  */
 export function legendVisibility({ types, isDispatcher, displayMonth, easterMonth }) {
     const has = (/** @type {string} */ t) => !!types && types.has(t);
-    // The five that share row 2. Named once, so the row's own test below cannot fall out of step
-    // with them — that is rule 1, and a sixth item added here joins the container automatically.
+    // Named once, so the row's own test below cannot fall out of step with them (rule 1).
     const rowTwo = {
         'legend-spare': has('SPARE'),
         'legend-rdw':   has('RDW'),
@@ -58,19 +45,18 @@ export function legendVisibility({ types, isDispatcher, displayMonth, easterMont
     return {
         ...rowTwo,
         'legend-row-2':     Object.values(rowTwo).some(Boolean),
-        // THE NIGHT KEY FOLLOWS THE DAYS SHOWN: else a CEA with a changed night gets a dark Night cell and no key for it. `NIGHT` is a day drawn as one (getShiftTypesInMonth); a Dispatcher's
-        // months keep the key, nights being their grade's work (the Staff Guide counts it among the keys always shown).
+        // THE NIGHT KEY FOLLOWS THE DAYS SHOWN: a CEA with a changed night gets the key for it. A Dispatcher always
+        // keeps it, nights being their grade's work (the Staff Guide counts it among the keys always shown).
         'legend-night':     has('NIGHT') || !!isDispatcher,
         'legend-christmas': displayMonth === 11,
-        // Rule 2: Easter moves between March and April, so this is a comparison and never a literal.
+        // Rule 2.
         'legend-easter':    displayMonth === easterMonth,
     };
 }
 
 /**
- * Is the member on the DISPATCHER roster on any day of this month? PURE. Asked per DAY because a scheduled
- * roster move (`rosterChanges`) can start or end mid-month — the base `rosterType` would keep the Night key
- * up for months after a move away from Dispatch, and down after a move onto it.
+ * Is the member on the DISPATCHER roster on any day of this month? PURE. Asked per DAY because a scheduled roster move
+ * (`rosterChanges`) can start or end mid-month; the base `rosterType` would be wrong for months after one.
  * @param {import('./roster-data.js').TeamMember|null|undefined} member @param {number} year @param {number} month 0-11
  * @param {(member: any, date: Date) => any} resolve  `resolveMemberRoster`, injected (rule 4)
  * @returns {boolean}
@@ -87,13 +73,10 @@ export function onDispatcherRosterIn(member, year, month, resolve) {
 /**
  * Is the legend shown at all? PURE, and THREE answers rather than two.
  *
- * `'stand-down'` is not a synonym for `'hide'`. Team View owns the legend while it is active, so the correct
- * behaviour is to WRITE NOTHING — writing `none` looks identical today, because `applyTeamViewChrome` hides
- * it anyway, but the moment Team View wants its own legend this module would silently fight the element's
- * owner. Leaving Team View calls `renderCalendar`, which comes back through here and settles the real answer.
+ * `'stand-down'` is not `'hide'`: Team View owns the legend while it is active (`applyTeamViewChrome` hides it), so
+ * WRITE NOTHING. Leaving Team View calls `renderCalendar`, which comes back through here.
  *
- * A FIRST RUN HIDES IT: nobody has picked a name, so the grid is the choose-your-name prompt — a key there
- * would describe the default member's month, which nobody chose.
+ * A FIRST RUN HIDES IT: a key beside the choose-your-name prompt would describe a month nobody chose.
  * @param {string} display   the `decideDisplay` verdict for the displayed month
  * @param {boolean} isTeamViewMode  Team View owns the legend while it is active
  * @param {boolean} [firstRun]  no member chosen yet (`isFirstRun`, calendar-member.js)
@@ -102,7 +85,7 @@ export function onDispatcherRosterIn(member, year, month, resolve) {
 export function legendShown(display, isTeamViewMode, firstRun = false) {
     if (isTeamViewMode) return 'stand-down';
     if (firstRun) return 'hide';
-    // Rule 3: a cached month is still a grid, and a grid gets its key.
+    // Rule 3.
     return (display === 'render' || display === 'stale') ? 'render' : 'hide';
 }
 
@@ -143,7 +126,7 @@ export function createLegend(deps) {
         }
 
         const shown = legendShown(deps.displayVerdict(), deps.isTeamViewMode(), !!deps.isFirstRun?.());
-        if (shown === 'stand-down') return;                 // Team View owns it — write NOTHING.
+        if (shown === 'stand-down') return;
         const legendEl = /** @type {HTMLElement|null} */ (document.querySelector('.legend'));
         if (legendEl) legendEl.style.display = shown === 'render' ? '' : 'none';
     }

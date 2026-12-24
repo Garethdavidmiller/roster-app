@@ -1,30 +1,22 @@
 // @ts-check
 /**
  * al-allowance-figures.js — the year's leave allowances taken from the clerks' sheet (Firestore
- * `alAllowances`), as this page has read them. Pure and import-free: what it holds is handed in by a reader
- * (al-allowance-read.js on the Calendar and Admin, the leave sheet's check on Operations), and
- * `getALEntitlement` (al-contract.js) asks it, so no surface needs a figure passed through it by hand.
+ * `alAllowances`), as this page has read them. Pure and import-free: a reader hands the figures in, and
+ * `getALEntitlement` (al-contract.js) asks for them.
  *
- * Owns: the figures this page holds, the shape a stored figure must have, its document id, and how the
- *   leave sheet's log names one a Save set and what its Undo does with it (`allowanceEntry`, `undoAllowanceStep`).
+ * Owns: the figures held, the shape a stored figure must have, its document id, and how the leave sheet's log
+ *   names one a Save set and what its Undo does with it (`allowanceEntry`, `undoAllowanceStep`).
  * Does NOT own: reading them (al-allowance-read.js; operations-al-sheet.js and operations-al-save.js for the
- *   leave sheet), or
- *   what a figure means — al-contract.js applies it, al-entitlement.js explains it.
+ *   leave sheet), or what a figure means (al-contract.js applies it, al-entitlement.js explains it).
  *
- * ── WHY A HELD SET, NOT AN ARGUMENT (owner decision) ─────────────────────────────────────────────
+ * ── A HELD SET, NOT AN ARGUMENT (owner decision) ──
+ * The allowance is asked for in a chain back to the first Christmas the rules apply to (al-entitlement.js →
+ * `boxingDayLieuYear`). Passed as an argument, one forgotten call would quietly read the code's figure. With
+ * nothing loaded (offline, a failed read, a test) every answer is exactly the code's.
  *
- * The allowance is asked for in a chain: a year's figure decides whether the Boxing Day before was spent that
- * December, and so back to the first Christmas the rules apply to (al-entitlement.js → `boxingDayLieuYear`).
- * Threaded through every call of `entitlementFor`, one forgotten argument would quietly read the code's
- * figure. So the one function that decides a contract figure asks this module, and every surface gets the
- * stored figure by loading it. Loaded nothing — offline, a failed read, a test — and every answer is exactly
- * the code's.
- *
- * ── A FIGURE THAT IS NOT WHOLE IS NO FIGURE ─────────────────────────────────────────────────────
- *
- * `allowanceRow` takes only what the rules let in (firestore.rules → alAllowances): a member's name, a year
- * 2025–2035, a whole number of days 0–60, `source: 'leave_sheet'`. Anything else — a test's seeded override
- * row, a hand-edited document — is ignored, so it can never become somebody's allowance.
+ * ── A FIGURE THAT IS NOT WHOLE IS NO FIGURE ──
+ * `allowanceRow` takes only what firestore.rules → alAllowances lets in; anything else (a test's override row,
+ * a hand-edited document) is ignored, so it can never become somebody's allowance.
  */
 
 /** The years a stored figure may be for — firestore.rules' bounds. */
@@ -35,10 +27,8 @@ export const ALLOWANCE_MAX = 60;
 /** @type {Map<string, number>} "<year>_<name>" → whole days */
 let _figures = new Map();
 
-/**
- * The document id of a member's figure for a year: "<year>_<memberName>", as the rules require.
- * @param {number|string} year @param {string} name @returns {string}
- */
+/** The document id: "<year>_<memberName>", as the rules require.
+ * @param {number|string} year @param {string} name @returns {string} */
 export const allowanceDocId = (year, name) => `${Number(year)}_${name}`;
 
 /**
@@ -65,10 +55,9 @@ export function storedAllowance(name, year) {
 }
 
 /**
- * Take what a read found, as the answer for what it asked about: every figure this page held within
- * `scope` goes, and the rows found take their place — so a figure removed since (an Undo) is not kept.
- * A row outside the scope, or not shaped as a stored figure, is ignored.
- * @param {any[]} rows @param {{ names?: string[], years?: number[] }} scope  a member's figures, or a set of years'
+ * Take what a read found as the whole answer for `scope`: figures held within it go and the rows found take
+ * their place, so one removed since (an Undo) is not kept. Rows outside the scope or misshapen are ignored.
+ * @param {any[]} rows @param {{ names?: string[], years?: number[] }} scope
  * @returns {boolean} whether any figure this page holds changed
  */
 export function setAllowanceFigures(rows, scope) {
@@ -90,8 +79,8 @@ export function setAllowanceFigures(rows, scope) {
 }
 
 /**
- * Run `fn` as if `name` held `allowance` for `year` (null: as if none), then put the held figures back —
- * how the leave sheet's Save shows a person's figures AFTER it sets their allowance. Synchronous only.
+ * Run `fn` as if `name` held `allowance` for `year` (null: none), then put the held figures back: how the
+ * leave sheet's Save shows a person's figures AFTER it sets their allowance. Synchronous only.
  * @template T @param {string} name @param {number} year @param {number|null} allowance @param {() => T} fn @returns {T}
  */
 export function withStoredAllowance(name, year, allowance, fn) {
@@ -102,10 +91,8 @@ export function withStoredAllowance(name, year, allowance, fn) {
     try { return fn(); } finally { _figures = was; }
 }
 
-/**
- * A Save's allowance as its log keeps it: "Name|YYYY|<old>|<new>", <old> empty where none was stored (al-leave-plan.js header).
- * @param {string} name @param {{ year: number, old: number|null, next: number }} a @returns {string}
- */
+/** A Save's allowance as its log keeps it: "Name|YYYY|<old>|<new>", <old> empty where none was stored.
+ * @param {string} name @param {{ year: number, old: number|null, next: number }} a @returns {string} */
 export const allowanceEntry = (name, a) => `${name}|${a.year}|${a.old ?? ''}|${a.next}`;
 
 /**
@@ -118,12 +105,10 @@ export function parseAllowanceEntry(entry) {
 }
 
 /**
- * What an Undo does with one allowance its Save set (al-leave-save.js header), given the document as the server holds it
- * now (null: none):
- *   'put-back' — it still holds the Save's figure, from the Save's file, set by the Save's author: the old
- *                figure is written back, or the document removed where there was none;
- *   'already'  — it already holds what the Undo would leave (the old figure, or nothing): an earlier press
- *                cut short, or somebody, put it back, and it counts as put back;
+ * What an Undo does with one allowance its Save set, given the document as the server holds it now (null: none):
+ *   'put-back' — it still holds this Save's figure, file and author: write the old figure back, or remove the
+ *                document where there was none;
+ *   'already'  — it already holds what the Undo would leave (an earlier press cut short): counts as put back;
  *   'kept'     — anything else: somebody has set it since, and it is theirs.
  * @param {{ old: number|null, next: number }} entry @param {any} current @param {{ fileDigest?: string, savedBy?: string }} log
  * @returns {'put-back'|'already'|'kept'}

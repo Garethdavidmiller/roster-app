@@ -2,29 +2,22 @@
 /**
  * admin-leave-year-save.js — the save behind the "which year's allowance" panel.
  *
- * Moves one January leave day between the two allowances it may come out of: the previous year's (`leaveYear`
- * set) or its own (`leaveYear: null`, the field absent). The day stays annual leave and nothing else about it
- * changes. The owner's decisions are in leave-year.js; the CAP — a day moves back only while the previous year
- * has a day left, or stays at 0 or above once it has moved, its Boxing Day day in lieu counted (al-entitlement.js
- * `movesBackWithin`) — is the panel's to refuse (`leaveYearChoices.prevOpen`), because it is a count across
- * documents that the rules cannot take and the panel is where it is shown.
+ * Moves one January leave day between the previous year's allowance (`leaveYear` set) and its own (`leaveYear: null`,
+ * the field absent). Nothing else about the day changes. The owner's decisions are in leave-year.js. The CAP on
+ * moving back is the panel's to refuse (`leaveYearChoices.prevOpen`): it is a count across documents, which the rules
+ * cannot take.
  *
- * ── THE SAME WRITE AS EVERY MANUAL SAVE ─────────────────────────────────────────────────────────
+ * ── THE SAME WRITE AS EVERY MANUAL SAVE ──
+ * Delete-then-set onto the fixed id (override-id.js), `source: 'manual'` — the only source a member or manager may
+ * write — carrying what the record already said: `replacedType`, so a swapped-in day still costs a day, and its
+ * `note`.
  *
- * Delete-then-set onto the fixed id (override-id.js), `source: 'manual'` — the only source a member or
- * manager may write, so an imported leave day becomes the member's own record — and carrying what the record
- * already said: `replacedType`, so a swapped-in day still costs a day after it moves, and its `note`.
- *
- * ── A STALE PAGE MAY NOT WRITE A DAY OFF BACK INTO EXISTENCE ────────────────────────────────────
- *
- * The save is a fresh annual-leave record, so on a page loaded this morning it would resurrect leave
- * cancelled on another device since, or write leave over a shift a manager has just given. So the check and
- * the write are ONE transaction (`commitIfUnchanged`, admin-override-store.js): the record shown must still
- * be there and unchanged, every record the save deletes must be the one this page loaded, and the fixed id
- * must hold nothing it has not — a separate re-read and batch let a shift saved between the two be turned
- * back into leave. The fields carried over are read from the server's copy inside the transaction, never the
- * page's. What it cannot see — a re-import on another device that adds a record beside the one shown — is the
- * saves' accepted last-writer-wins.
+ * ── A STALE PAGE MAY NOT WRITE A DAY OFF BACK INTO EXISTENCE ──
+ * The save is a fresh annual-leave record, so on a page loaded this morning it could resurrect cancelled leave, or
+ * write leave over a new shift. So the check and the write are ONE transaction (`commitIfUnchanged`): the record
+ * shown must still be there and unchanged, every record deleted must be the one this page loaded, and the fixed id
+ * must hold nothing it has not. The fields carried over come from the server's copy, never the page's. A re-import on
+ * another device that adds a record beside the one shown is not seen: last writer wins, as for every save.
  */
 
 import { db, doc, serverTimestamp, auth, writeWithClaimRetry, COLLECTIONS } from './firebase-client.js';
@@ -40,13 +33,13 @@ import { syncWeekAfterOwnWrite } from './admin-own-write.js';
 import { withSlowSaveNotice } from './slow-save.js';
 
 /**
- * What this save's own refusals say. `saveFailureMessage` shows a refusal's `line` as it is; thrown as bare
- * messages, all three would read "check your connection".
+ * This save's own refusals: `saveFailureMessage` shows a refusal's `line` as it is, where a bare message would read
+ * "check your connection".
  */
 const REFUSALS = {
     'auth/session-expired': "You’ve been signed out, so nothing was saved — please sign in again.",
-    // The range card's cure (admin-range-booking.js `RETRY_LINE`), never a reload: that re-runs sign-in and every
-    // card, and throws away what is staged in the week grid.
+    // The range card's cure (admin-range-booking.js `RETRY_LINE`), never a reload, which throws away what is staged
+    // in the week grid.
     'cache/load-failed':    "This member’s saved changes couldn’t be loaded, so nothing was saved — open Saved Changes and select ↻ Try again.",
     'leave-year/invalid':   "That year can’t be chosen for this day, so nothing was saved.",
 };
@@ -56,11 +49,10 @@ const refusal = (code) => Object.assign(new Error(code), { line: REFUSALS[code] 
 /**
  * Move one January leave day to `leaveYear`'s allowance (or back to its own, with null).
  * @param {{ memberName: string, date: string, leaveYear: number|null, changedBy: string }} opts
- * @returns {Promise<string[]>} the day, when a change staged on it in Change a Shift was cleared because
- *          the move changed it (admin-own-write.js) — for the panel to say; otherwise empty
- * @throws {Error} 'auth/session-expired', 'cache/load-failed' or 'leave-year/invalid' (as the message,
- *         with the words in `line`), a stale-page refusal carrying `line`, or a Firestore error —
- *         `saveFailureMessage` words every one of them
+ * @returns {Promise<string[]>} the day, when the move cleared a change staged on it in Change a Shift
+ *   (admin-own-write.js), for the panel to say; otherwise empty
+ * @throws {Error} one of `REFUSALS`' codes, a stale-page refusal carrying `line`, or a Firestore error;
+ *   `saveFailureMessage` words every one
  */
 export async function setLeaveYear({ memberName, date, leaveYear, changedBy }) {
     await sessionReady;
@@ -78,16 +70,12 @@ export async function setLeaveYear({ memberName, date, leaveYear, changedBy }) {
 
     const fixedId = manualOverrideId(memberName, date);
     const dropped = new Set(idsReplacedBy(memberName, date, shown.id));
-    // …AND EVERY OTHER JANUARY LEAVE DAY OF THE YEAR, AS THIS PAGE LOADED IT. The cap (the previous year kept at
-    // 0 or above — header) is a count across these days, and two editors moving DIFFERENT days, each
-    // checking only their own, can both see the last day free and take the year to 33 of 32. Checked in the
-    // same transaction, a colleague's move of any of them changes a record this save read, so the second save
-    // is re-run, finds it changed, and is refused with the same line as a change to the day itself.
+    // AND EVERY OTHER JANUARY LEAVE DAY OF THE YEAR. The cap is a count across them, so two editors moving DIFFERENT
+    // days could each see the last day free and take the year over. Checked in the same transaction, the second save
+    // is refused.
     const january = `${date.slice(0, 4)}-01-`;
-    // EACH SIBLING'S FIXED ID TOO. A colleague's move of an IMPORTED day deletes the import and writes the
-    // day at its fixed id (`idsReplacedBy`): a record gone is no difference to the check, so read only at the
-    // import's id, that move goes unseen. The fixed id is read as this page holds it (usually nothing), so
-    // the moved day written there is a change; a sibling already at its fixed id is one id, read once.
+    // EACH SIBLING'S FIXED ID TOO: a move of an IMPORTED day deletes the import and writes at the fixed id, and a
+    // record gone is no difference to the check.
     const siblings = [...buildMemberDateMap(memberName).values()]
         .filter(o => o && o.type === 'annual_leave' && String(o.date).startsWith(january) && o.date !== date && o.id)
         .flatMap(o => [o.id, manualOverrideId(memberName, o.date)]);
@@ -102,30 +90,29 @@ export async function setLeaveYear({ memberName, date, leaveYear, changedBy }) {
             && [...dropped].every(id => latest.get(id) === null);
     };
     const { done, latest } = await withSlowSaveNotice(writeWithClaimRetry(() => commitIfUnchanged(
-        // The record shown — which must still be there — every record the save deletes, and the fixed id
-        // it lands on: each still what this page loaded for it, or, where it loaded nothing, nothing.
+        // Each still what this page loaded for it, or, where it loaded nothing, nothing.
         [shown, ...dropped, fixedId, ...siblings],
         (/** @type {import('./admin-override-store.js').DayWriter} */ tx, /** @type {Map<string, any>} */ latest) => {
-            const now = latest.get(shown.id);   // the server's copy, equal to `shown` by the check
+            const now = latest.get(shown.id);   // the server's copy
             for (const id of dropped) tx.delete(doc(db, COLLECTIONS.overrides, id));
             fields = { memberName, date, type: 'annual_leave', value: 'AL', note: now.note ?? '', source: 'manual', changedBy,
                        replacedType: nextReplacedType(now, 'annual_leave'), leaveYear };
             tx.set(doc(db, COLLECTIONS.overrides, fixedId), buildOverrideWrite(fields, serverTimestamp()));
         },
-        // A re-run after a commit whose answer was lost reads THIS move — another year, another stamp — and
-        // must not call it a colleague's change and say nothing was saved (commitIfUnchanged).
+        // A re-run after a lost answer reads THIS move, and must not call it a colleague's change
+        // (commitIfUnchanged).
         { mustExist: [shown.id], line: LEAVE_YEAR_CHANGED_LINE, alreadyDone: movedHere })), { held: false });
-    const saved = done ? latest.get(fixedId) : null;   // already there: the server's own copy, its stamp included
+    const saved = done ? latest.get(fixedId) : null;   // already there: the server's own copy
     const docs = [saved ? buildOverrideCacheRecord(fixedId, saved, saved.createdAt) : buildOverrideCacheRecord(fixedId, fields, new Date())];
 
-    // The same landing as the other two writes (admin-overrides.js): any load in flight first, then
-    // a merge by id, so a snapshot newer than the commit cannot leave the day in the cache twice.
+    // As the other two writes (admin-overrides.js): any load in flight first, then a merge by id, so a snapshot newer
+    // than the commit cannot leave the day in the cache twice.
     await whenLoadSettled().catch(() => {});
     const newIds = new Set(docs.map(d => d.id));
     mutateCache(rows => [...rows.filter(o => !dropped.has(o.id) && !newIds.has(o.id)), ...docs]);
     mutateCache(rows => [...rows].sort((a, b) => (b.date || '').localeCompare(a.date || '')));
     renderTable();
-    // The week follows the move: all of it with nothing staged, else this day's row — the record a save of the day
-    // compares with — a change staged on it cleared rather than saved over the moved leave (admin-own-write.js).
+    // The week follows the move: a change staged on this day is cleared, never saved over the moved leave
+    // (admin-own-write.js).
     return syncWeekAfterOwnWrite(docs);
 }

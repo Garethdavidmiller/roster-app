@@ -1,38 +1,32 @@
 // @ts-check
 /**
- * password-force.js — the MANDATORY "set your own password" overlay (AUTH_AND_SESSIONS.md → "The forced
- * password overlay"): compelling an un-migrated member to replace their surname password. Injects its own
- * markup (the `login-overlay.js` pattern). Not the candidate ladder (session.js), the rules
- * (`validateNewPassword`, auth-identity.js), the migration flag (`passwordStatus`, stamped by
- * `changeOwnPassword`) or the admin reset.
+ * password-force.js — the MANDATORY "set your own password" overlay (AUTH_AND_SESSIONS.md → "The forced password
+ * overlay"): compelling an un-migrated member to replace their surname password. Injects its own markup. Not the
+ * rules (`validateNewPassword`, auth-identity.js), the save sequence (own-password.js) or the admin reset.
  *
- * ── WHY IT IS SAFE TO BLOCK ── (a dismissible nudge migrated about one member a day)
- *  1. **The roster is not behind this on a sub-page** (the marker is consumed here, so the Calendar still
- *     shows their shifts). On the Calendar itself, property 3 is what keeps it from being a lockout.
- *  2. **It fails open BEFORE showing**: a slow or failed `getPasswordStatus`, a non-`named` identity, or a
- *     member this device knows has their own password → it does not appear, and tries next open.
- *  3. **It fails open AFTER showing too**: on any auth failure typing cannot fix (`too-many-requests`,
- *     network, a TIMEOUT), and after three failed attempts of any kind, "Continue for now" appears; it stamps
- *     nothing, so they are asked again next open. A HANG is not a rejection — `SAVE_TIMEOUT_MS`
- *     (own-password.js) converts it. When adding any await inside the overlay, time-box it or this property
- *     is void.
+ * ── WHY IT IS SAFE TO BLOCK ── (a dismissible nudge migrated almost nobody)
+ *  1. **The roster is not behind this on a sub-page**: the Calendar still shows their shifts. On the Calendar itself,
+ *     property 3 keeps it from being a lockout.
+ *  2. **It fails open BEFORE showing**: a slow or failed `getPasswordStatus`, a non-`named` identity, or a member
+ *     this device knows has their own password → it does not appear, and tries next open.
+ *  3. **It fails open AFTER showing too**: on any failure typing cannot fix (`too-many-requests`, network, a
+ *     TIMEOUT), and after three failed attempts of any kind, "Continue for now" appears; it stamps nothing, so they
+ *     are asked again next open. A HANG is not a rejection — `SAVE_TIMEOUT_MS` (own-password.js) converts it. When
+ *     adding any await inside the overlay, time-box it or this property is void.
  *
- * ── WHEN IT ASKS: AFTER A SIGN-IN, AND ON AN ORDINARY OPEN ── The installed app now stays signed in
- * (`renewInstalledSession`), and the owner's condition was "you should still be made to reset the surname
- * password" (owner decision). So it also asks once a page has loaded, for a member this device has not seen
- * confirmed as having their own password (`PW_OWN_KNOWN_PREFIX`, sparing a read every open), asking for the
- * current password from the start (`askCurrent`).
+ * ── WHEN IT ASKS: AFTER A SIGN-IN, AND ON AN ORDINARY OPEN ── The installed app stays signed in, and the owner's
+ * condition was "you should still be made to reset the surname password" (owner decision). So it also asks on an
+ * ordinary open, for a member this device has not seen confirmed as having their own password
+ * (`PW_OWN_KNOWN_PREFIX`), asking for the current password from the start (`askCurrent`).
  *
- * ── THE SIGN-IN MARKER ── `login-overlay.js` sets a one-shot `myb_pw_force_pending_<member>` on a CONFIRMED
- * sign-in; it says the sign-in was RECENT, so `updatePassword` needs no old password (else
- * `requires-recent-login` asks and reauthenticates). It is consumed EVEN WHEN not shown, so it never
- * resurfaces on a later load as a sign-in.
+ * ── WHY IT IS LOGIN-GATED: THE SIGN-IN MARKER ── A one-shot `myb_pw_force_pending_<member>`, written as a typed
+ * sign-in starts (login-core.js), says the sign-in was RECENT, so `updatePassword` needs no old password (else
+ * `requires-recent-login` asks for it). It is consumed EVEN WHEN not shown, so it never resurfaces on a later load as
+ * a sign-in.
  *
- * ── THE CALENDAR RUNS IT TOO ── Its front door is a sign-in (`showSignInPanel`), so calendar-app.js runs
- * this after a `named` grant when the marker is present; property 3 keeps it from being a lockout. The
- * Calendar passes `ensureNamedSession` as `ready`: its boot confirms an identity without feeding the auth
- * store, so the gate would otherwise refuse after the marker was consumed, and the member would never be
- * asked.
+ * ── THE CALENDAR RUNS IT TOO ── after a `named` grant, passing `ensureNamedSession` as `ready`: its boot confirms an
+ * identity without feeding the auth store, so the gate would otherwise refuse after the marker was consumed, and the
+ * member would never be asked.
  */
 
 import { lsGet, lsSet, lsDel } from './ls.js';
@@ -46,12 +40,13 @@ import { getAuthSnapshot } from './auth-state.js';
 import { lockBodyScroll, unlockBodyScroll } from './overlay.js';
 import { markFault } from './status-text.js';
 
-/** "This device has seen the server say `<member>` has their own password" — this module's alone. It
- *  keeps the ordinary-open check (see the header) from costing a read on every open of every member
- *  who has moved on. Any read that says otherwise deletes it, and an admin reset signs the device out. */
+/**
+ * "This device has seen the server say `<member>` has their own password": spares members who have moved on a read
+ * every open. Any read that says otherwise deletes it.
+ */
 const PW_OWN_KNOWN_PREFIX = 'myb_pw_own_known_';
 
-/** How long to wait for the owner-only `passwordStatus` read before giving up for this login. */
+/** How long to wait for the `passwordStatus` read before giving up for this login. */
 const STATUS_READ_TIMEOUT_MS = 4000;
 
 /** Failed save attempts before the escape hatch appears regardless of the error. */
@@ -62,9 +57,8 @@ const ESCAPE_AFTER_FAILURES = 3;
  * PURE gate decision. All four conditions are load-bearing:
  *  · `flagOn` — CONFIG.FORCE_PASSWORD_SET, the one-line kill switch.
  *  · `occasion` — a confirmed sign-in, or an ordinary open; never anything else.
- *  · `authStatus` — exactly `'named'`. NOT "an auth user exists": on paycalc (`soft`) a member can be locally
- *  signed in with a FAILED Firebase session, and `updatePassword` cannot succeed — a hard block would trap
- *  them.
+ *  · `authStatus` — exactly `'named'`, NOT "an auth user exists": on paycalc (`soft`) a member can be locally signed
+ *    in with a FAILED Firebase session, where `updatePassword` cannot succeed and a hard block would trap them.
  *  · `!migrated` — nothing to compel once they have their own password.
  * @param {{ flagOn: boolean, occasion: 'sign-in'|'open'|null, authStatus: string, migrated: boolean }} input
  * @returns {boolean}
@@ -76,7 +70,6 @@ export function shouldForcePasswordSet({ flagOn, occasion, authStatus, migrated 
     return !migrated;
 }
 
-/** Build the overlay markup once and return its element refs. */
 function _mount() {
     const existing = document.getElementById('pwForceOverlay');
     if (existing) return existing;
@@ -85,9 +78,8 @@ function _mount() {
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-label', 'Set your own password');
-    // No ✕, no backdrop-close, no Escape handler — mandatory by construction. This is a deliberate
-    // exception to the createLightbox lifecycle (CLAUDE.md), for the same reason as the work-email
-    // check: every dismissal path createLightbox provides is one this overlay must not have.
+    // No ✕, no backdrop-close, no Escape handler — mandatory by construction. A deliberate exception to
+    // createLightbox (CLAUDE.md): every dismissal path it provides is one this overlay must not have.
     el.innerHTML = `
         <div id="pwForceContent">
             <img src="icon-v2-192.png" alt="" aria-hidden="true">
@@ -129,9 +121,8 @@ function _mount() {
 }
 
 /**
- * Could the set-password step have anything to do for this member on this load? A sign-in marker, or no
- * record that this device has seen their own password — read from local storage only, so the Calendar
- * can skip the session step on every load of a member who has moved on.
+ * Could the set-password step have anything to do for this member on this load? Local storage only, so the Calendar
+ * can skip the session step for a member who has moved on.
  * @param {string} member @returns {boolean}
  */
 export function passwordStepMayBeDue(member) {
@@ -139,9 +130,8 @@ export function passwordStepMayBeDue(member) {
 }
 
 /**
- * Show the mandatory overlay and resolve when it closes (set or escaped).
- * @param {string} member @param {{ askCurrent?: boolean }} [opts]
- * @returns {Promise<void>}
+ * Show the mandatory overlay and resolve when it closes (set or escaped). @param {string} member @param {{
+ * askCurrent?: boolean }} [opts] @returns {Promise<void>}
  */
 function _show(member, { askCurrent = false } = {}) {
     const overlay  = /** @type {HTMLElement} */ (_mount());
@@ -155,14 +145,13 @@ function _show(member, { askCurrent = false } = {}) {
     const escBtn   = /** @type {HTMLButtonElement} */ (document.getElementById('pwfEscape'));
     const form     = /** @type {HTMLFormElement|null} */ (document.getElementById('pwfForm'));
     const userEl   = /** @type {HTMLInputElement|null} */ (document.getElementById('pwfUsername'));
-    // Whose password this is, for the password manager — the roster name the sign-in card files it under.
+    // For the password manager: the roster name the sign-in card files it under.
     if (userEl) userEl.value = member;
-    // On an ordinary open the last sign-in may be weeks old, and Firebase changes a password only after a
-    // recent one: ask for the current password from the start rather than after a refusal.
+    // On an ordinary open the last sign-in may be weeks old: ask for the current password from the start rather than
+    // after a refusal.
     curWrap.hidden = !askCurrent;
 
-    // Hide whatever is behind from assistive tech while a modal is up (the login overlay can still be
-    // mounted on the in-place sign-in path).
+    // Hide a login overlay still mounted behind from assistive tech.
     const loginOverlay = document.getElementById('loginOverlay');
     loginOverlay?.setAttribute('aria-hidden', 'true');
 
@@ -186,39 +175,30 @@ function _show(member, { askCurrent = false } = {}) {
             escBtn.hidden = false;
         }
 
-        // `.visible` is NOT decoration: shared-login.css keeps `.login-error` at `display: none` and only
-        // `.login-error.visible` is shown — textContent alone leaves the message INVISIBLE, and a test
-        // asserting textContent passes right through that. The box is display:none while empty, so it is NOT
-        // the live region: its always-rendered parent is (calendar-lock-cards.js `say` has the reasoning).
+        // `.visible` is NOT decoration: shared-login.css shows only `.login-error.visible`, so textContent alone
+        // leaves the message INVISIBLE, and a test asserting textContent passes right through that. Display:none
+        // while empty, so NOT the live region: its always-rendered parent is.
         const setError = (/** @type {string} */ msg, /** @type {HTMLElement|null} */ at = null) => {
             errorEl.classList.toggle('visible', !!msg);
             errorEl.textContent = msg;
-            markFault([newEl, confEl, curEl], 'pwfError', at);   // the box the message is about says so too
+            markFault([newEl, confEl, curEl], 'pwfError', at);
         };
 
-        // NEVER SUBMITTED ANYWHERE, AND A SUBMIT NEVER CLOSES IT. The form is
-        // for the password manager; every submit is cancelled here, and nothing below listens for one,
-        // so a mandatory overlay cannot be dismissed by a submit from any source.
+        // NEVER SUBMITTED ANYWHERE, AND A SUBMIT NEVER CLOSES IT: the form is for the password manager.
         form?.addEventListener('submit', e => e.preventDefault());
 
-        // The fields carry enterkeyhint="next"/"go", so the Android keyboard shows a Go key. The form
-        // deliberately has no submit button, so the browser submits nothing on Enter by itself (a mandatory
-        // overlay must not be submittable by stray means) — the key is wired explicitly, and the form is
-        // submitted only once the write is CONFIRMED.
-        // FROM THE FIELDS ONLY: on the whole overlay it also caught Enter on "Continue for now",
-        // re-submitting the password write instead of letting the member out (property 3). A focused button
-        // activates itself. ALL THREE fields, the current-password box included.
-        // The key does what the keyboard LABELS it: the new password's "next" moves to Confirm, as Settings'
-        // card does; Confirm's (and the current password's) "go" saves.
+        // The Go key is wired explicitly, because the form deliberately has no submit button; it is submitted only
+        // once the write is CONFIRMED. FROM THE FIELDS ONLY: on the whole overlay it would also catch Enter on
+        // "Continue for now" and re-submit the write (property 3). The key does what the keyboard LABELS it: "next"
+        // moves to Confirm, "go" saves.
         overlay.addEventListener('keydown', e => {
-            // Not the Enter that confirms an input method's composition, with Show on.
+            // Not the Enter that confirms an input method's composition.
             if (e.key !== 'Enter' || e.isComposing || saveBtn.disabled || ![newEl, confEl, curEl].includes(/** @type {any} */ (e.target))) return;
             e.preventDefault();
             if (e.target === newEl) confEl.focus(); else saveBtn.click();
         });
 
-        // A plain button whose name says what it will do — not a toggle as well, which read "Hide
-        // password, pressed" (sessions-5; the sign-in card's `setPasswordShown` has the reasoning).
+        // A plain button, not a toggle (login-overlay.js `setPasswordShown` says why).
         toggle.addEventListener('click', () => {
             const show = newEl.type === 'password';
             newEl.type = confEl.type = show ? 'text' : 'password';
@@ -232,102 +212,82 @@ function _show(member, { askCurrent = false } = {}) {
             setError('');
             const next    = newEl.value.trim();
             const confirm = confEl.value.trim();
-            // Shared rules — identical to the Settings card by construction (auth-identity.js).
             const invalid = validateNewPassword(member, next, confirm);
             if (invalid) {
-                // Focus the field the message is about — derived exactly, and since the
-                // sign-in check in ONE place both password surfaces read.
                 const at = newPasswordProblemField(next, confirm) === 'confirm' ? confEl : newEl;
                 setError(invalid, at);
                 at.focus();
                 return;
             }
-            const startFocus = document.activeElement;   // see the caret, in `finally`
+            const startFocus = document.activeElement;   // for the caret, in `finally`
             saveBtn.disabled = true;
             saveBtn.textContent = 'Saving…';
             holdFields(true);
-            /** Where the caret goes after a refusal. @type {HTMLElement|null} */
+            /** @type {HTMLElement|null} */
             let refocus = null;
             try {
-                // The sequence is own-password.js's (`runPasswordSave`, shared with Settings' card). It
-                // re-authenticates first only if the current-password field is showing — a plain
-                // updatePassword was then already refused for staleness (credentialCandidatesFor pads an
-                // un-migrated short surname as sign-in does, so "C. Reen" typing "reen" can complete this).
-                // The WRITE is timed alone and may come back PENDING — "we don't know", never "it failed" —
-                // and it is COUNTED while it runs, so a release's reload waits for it on every
-                // page (sw-register.js reads the count).
+                // Re-authenticates first only if the current-password field is showing. The WRITE is timed alone and
+                // may come back PENDING — "we don't know", never "it failed" — and it is COUNTED while it runs, so a
+                // release's reload waits for it.
                 const res = await runPasswordSave({ member, current: curWrap.hidden ? null : curEl.value, next,
                     reauthenticate: reauthenticateWithPassword, change: changeOwnPassword, track: trackBackgroundWrite });
                 if (res.status === 'pending') { onIndeterminate(res.settled); return; }
-                // The password IS changed at this point. A missing migration stamp is a soft note
-                // (changeOwnPassword's contract, in own-password.js), never a failure — do not re-prompt.
+                // The password IS changed. A missing migration stamp is never a failure — do not re-prompt.
                 if (res.status === 'ok') { onWriteConfirmed(); return; }
                 failures++;
-                const reauthed = res.reauthed;   // which STAGE the failure came from (the shared ladder, auth-identity.js)
+                const reauthed = res.reauthed;
                 const code = /** @type {any} */ (res.error)?.code || '';
                 if (code === 'auth/requires-recent-login') {
-                    // The sign-in wasn't recent enough after all (the assumption this overlay is built
-                    // on). Ask for the current password rather than dead-ending.
+                    // Not recent enough after all: ask for the current password rather than dead-ending.
                     curWrap.hidden = false;
                     setError('For your security, confirm your current password as well.', curEl);
                     refocus = curEl;
                 } else {
-                    // The ladder Settings → Password reads too (auth-identity.js), so the two cannot drift.
-                    // An empty current-password box is named rather than spent on "try again shortly".
+                    // The ladder Settings → Password reads too.
                     const f = passwordChangeFailure(code, reauthed);
                     refocus = f.focus === 'current' ? curEl : f.focus === 'new' ? newEl : null;
                     setError(f.message, refocus);
-                    // A rate limit or a hang cannot be typed past (a hang is indistinguishable from
-                    // being offline): the member must not be trapped behind either. The ladder
-                    // (`passwordChangeFailure`'s `escape`) says which.
+                    // A rate limit or a hang cannot be typed past, so the member must not be trapped behind either.
                     if (f.escape) offerEscape();
                 }
                 if (failures >= ESCAPE_AFTER_FAILURES) offerEscape();
-                // No field to point at: the way out if one is offered, else Save — never nowhere inside
-                // a mandatory overlay.
+                // No field to point at: the way out if one is offered, else Save — never nowhere.
                 refocus ??= escBtn.hidden ? saveBtn : escBtn;
             } finally {
-                // NOT re-enabled after an indeterminate write — onIndeterminate owns the button from then on:
-                // a second save racing a first that may still land would re-authenticate with a password the
-                // late write may already have replaced.
+                // NOT re-enabled after an indeterminate write: a second save racing one that may still land would
+                // re-authenticate with a password already replaced. onIndeterminate owns the button.
                 if (!_indeterminate) {
                     saveBtn.disabled = false;
                     saveBtn.textContent = 'Set password →';
                     holdFields(false);
                 }
-                // Only where the member left it (Settings' card does the same): a field they have
-                // moved to while the save was out keeps them.
+                // Only where the member left it: a field they have moved to keeps them.
                 const here = document.activeElement;
                 if (refocus && (here === startFocus || here === saveBtn || here === document.body || !here)) refocus.focus();
             }
         });
 
-        /** The three boxes are held while a save is out, as Settings' card holds
-         *  them: the password SET is the one read at the press, and a correction typed meanwhile would be filed by
-         *  the password manager (`onWriteConfirmed` → `requestSubmit`) as one the account never had. Read-only,
-         *  not disabled, so the boxes still go with that submit. @param {boolean} on */
+        /**
+         * Hold the three boxes while a save is out: a correction typed meanwhile would be filed by the password
+         * manager as a password the account never had. Read-only, not disabled, so they still go with that submit.
+         * @param {boolean} on
+         */
         function holdFields(on) { for (const el of [curEl, newEl, confEl]) if (el) el.readOnly = on; }
 
-        /** The write completed: finish the flow. Shared by the in-time and the LATE success paths. */
+        /** Shared by the in-time and the LATE success paths. */
         function onWriteConfirmed() {
-            lsSet(PW_OWN_KNOWN_PREFIX + member, '1');   // the next open need not ask the server again
-            // Now, and only now, tell the password manager — through the form it watches, before the
-            // overlay closes. A write the server refused (a stale sign-in, no connection) must never leave
-            // Keychain holding a password the account does not have. The submit itself is cancelled above.
+            lsSet(PW_OWN_KNOWN_PREFIX + member, '1');
+            // Only now tell the password manager, through the form it watches and before the overlay closes: a
+            // refused write must never leave Keychain holding a password the account does not have.
             form?.requestSubmit();
-            // Let the host page refresh anything showing migration state. On settings.html the
-            // Password card read passwordStatus BEFORE this overlay ran, so without this its
-            // header chip still said "using surname" until a reload.
+            // Let the host page refresh anything showing migration state (Settings' Password card).
             document.dispatchEvent(new CustomEvent('myb:password-set'));
             close();
         }
 
         /**
-         * The write passed its deadline but is STILL RUNNING. Tell the truth — we do not know whether it
-         * worked — and keep watching, rather than reporting a failure that may become a success.
-         *
-         * The member is told to KEEP the new password and try it first — safe under both outcomes: landed, it
-         * is their password; not, trying it once costs one attempt. The escape is offered immediately — a
+         * The write passed its deadline but is STILL RUNNING: say we do not know, and keep watching. The member is
+         * told to KEEP the new password and try it first, safe under both outcomes. The escape is offered at once: a
          * compulsory overlay must never hold someone on an outcome nobody can resolve.
          * @param {Promise<{status:string, error?:any}>} settled
          */
@@ -344,7 +304,7 @@ function _show(member, { askCurrent = false } = {}) {
                     onWriteConfirmed();              // it landed after all — finish normally
                     return;
                 }
-                // It answered, so a retry is safe, and they get the real reason — a lost connection is still "we don't know".
+                // It answered, so a retry is safe, and they get the real reason.
                 _indeterminate = false;
                 saveBtn.disabled = false;
                 saveBtn.textContent = 'Set password →';
@@ -353,14 +313,12 @@ function _show(member, { askCurrent = false } = {}) {
             });
         }
 
-        // Focus trap. Its own, as the retired work-email check's was, not overlay.js's trapFocus, because the
-        // focusable set CHANGES at runtime here (the current-password field and the escape button
-        // both appear conditionally), so it must be recomputed on each Tab.
+        // Its own focus trap, not overlay.js's: the focusable set CHANGES at runtime here, so it is recomputed on
+        // each Tab.
         overlay.addEventListener('keydown', e => {
             if (e.key !== 'Tab') return;
-            // `tabindex="-1"` is out: the hidden username field is laid out (it is clipped, not
-            // display:none), so without that it would be the trap's FIRST stop — one Tab can never
-            // land on, and Shift+Tab from New password would leave the overlay instead of wrapping.
+            // `tabindex="-1"` is out: the hidden username field is laid out (clipped, not display:none), so it would
+            // be the trap's FIRST stop and Shift+Tab from New password would leave the overlay.
             const focusable = /** @type {HTMLElement[]} */ (Array.from(overlay.querySelectorAll(
                 'button:not([disabled]), input:not([tabindex="-1"])',
             ))).filter(el => !el.closest('[hidden]') && !el.hasAttribute('hidden') && el.offsetParent !== null);
@@ -372,44 +330,36 @@ function _show(member, { askCurrent = false } = {}) {
 
         lockBodyScroll();
         overlay.classList.add('visible');
-        // Focus SYNCHRONOUSLY: this overlay has no transition, so a deferring timer only creates a race —
-        // anything reaching the fields inside that window has focus yanked back to the first input mid-input
-        // (two fills landing in one field).
+        // Focus SYNCHRONOUSLY: a deferring timer would yank focus back to the first input mid-typing.
         if (!overlay.contains(document.activeElement)) newEl.focus();
     }));
 }
 
 /**
- * Compel a member still on the surname to set their own password: after a confirmed sign-in, and on an
- * ordinary open unless this device has seen the server confirm their own (owner decision).
- * Fire-and-forget; never awaited on the login path.
+ * Compel a member still on the surname to set their own password: after a confirmed sign-in, and on an ordinary open
+ * unless this device has seen the server confirm their own (owner decision). Fire-and-forget; never awaited on the
+ * login path.
  * @param {string|null|undefined} member
- * @param {{ ready?: Promise<any> }} [opts]  `ready` is a barrier that resolves once the Firebase session is
- *   settled. The named pages call this as they open and pass their `sessionReady`, so the marker is spent
- *   at once, not only after the session settles; the Calendar passes its own
- *   `ensureNamedSession` (see the header), and paycalc calls it from inside its own post-auth callback and
- *   passes nothing. Raced with a timeout so a page whose barrier never resolves degrades to "don't show"
- *   instead of hanging.
- * @returns {Promise<boolean>} whether the overlay was shown. It settles only once the overlay has closed
- *   (or was never shown), which is why the Calendar and the Pay Calculator queue their own notices
- *   behind it.
+ * @param {{ ready?: Promise<any> }} [opts]  `ready` resolves once the Firebase session is settled. Named pages call
+ *   this as they open and pass `sessionReady`, so the marker is spent at once; the Calendar passes its own
+ *   `ensureNamedSession` (header); paycalc calls it after auth and passes nothing. Timed, so a barrier that never
+ *   resolves degrades to "don't show".
+ * @returns {Promise<boolean>} whether the overlay was shown. It settles only once the overlay has closed (or was
+ *   never shown), so the Calendar and the Pay Calculator queue their notices behind it.
  */
 export async function initPasswordForce(member, { ready } = {}) {
     if (!member) return false;
     const pendingKey = PW_FORCE_PENDING_PREFIX + member;
     const knownKey = PW_OWN_KNOWN_PREFIX + member;
     const afterSignIn = !!lsGet(pendingKey);
-    // One-shot: consume BEFORE any await (see header). A sign-in also forgets what this device knew of the
-    // member's own password, before the read: a reset ends in a sign-in on the surname, and a read that then
-    // failed would keep the old "own password" and skip every later open for good. A sign-in with a failed
-    // read is asked again next open.
+    // One-shot: consume BEFORE any await. A sign-in also forgets what this device knew, before the read: a reset ends
+    // in a sign-in on the surname, and if that read then failed the old "own password" would skip every later open
+    // for good.
     if (afterSignIn) { lsDel(pendingKey); lsDel(knownKey); }
-    // The flag is checked AFTER consuming the marker, deliberately: checked first, a flag-OFF deployment
-    // would leave markers in localStorage, and the day the flag went on every one of those members would be
-    // ambushed on an ordinary page load rather than at their next sign-in.
+    // Checked AFTER consuming the marker, deliberately: checked first, a flag-OFF deployment would leave markers
+    // behind, and every one of those members would be ambushed the day the flag went on.
     if (!CONFIG.FORCE_PASSWORD_SET) return false;
-    // An ORDINARY open asks too (owner decision), except where this device has already seen the
-    // server say the member has their own password — so only a member still on the surname pays a read.
+    // Only a member not known to have their own password pays a read.
     if (!afterSignIn && lsGet(knownKey)) return false;
 
     if (ready) {
@@ -420,8 +370,7 @@ export async function initPasswordForce(member, { ready } = {}) {
             ]);
         } catch { /* a rejected barrier is just "not settled" — the identity check below decides */ }
     }
-    // Identity must be NAMED — see shouldForcePasswordSet. Checked after the barrier so the store
-    // reflects the terminal state, not the in-flight one.
+    // Checked after the barrier, so the store reflects the terminal state, not the in-flight one.
     const authStatus = getAuthSnapshot().status;
 
     /** @type {any} */
@@ -429,15 +378,14 @@ export async function initPasswordForce(member, { ready } = {}) {
     /** @type {ReturnType<typeof setTimeout>|undefined} */ let readTimer;
     try {
         status = await Promise.race([
-            // Never this device's offline copy: it can say "surname" after a change made on another device,
-            // and a cached answer is refused as a read that could not be made (fail open, flag left alone).
+            // Never this device's offline copy: it can say "surname" after a change made on another device.
             getPasswordStatus(member, { refuseCached: true }),
             new Promise((_, reject) => { readTimer = setTimeout(() => reject(new Error('passwordStatus read timed out')), STATUS_READ_TIMEOUT_MS); }),
         ]);
     } catch {
         return false;      // fail open: never block on a read we couldn't complete
     } finally {
-        clearTimeout(readTimer);   // the read answered; its losing timer has nothing left to do
+        clearTimeout(readTimer);
     }
 
     const migrated = isPasswordMigrated(status);
@@ -451,11 +399,9 @@ export async function initPasswordForce(member, { ready } = {}) {
     })) return false;
 
     try {
-        // NOTE for whoever adds a second post-login overlay: anything that must happen when this one OPENS
-        // has to fire before this await. The promise settles only when the member CLOSES the overlay, and a
-        // modal with no ✕ is exactly what people navigate away from — so "on close" never runs for them (a
-        // one-shot marker cleared after such an await survived and ambushed the member on a later ordinary
-        // load).
+        // NOTE for whoever adds a second post-login overlay: anything that must happen when this one OPENS has to
+        // fire before this await. It settles only when the member CLOSES the overlay, and people navigate away from a
+        // modal with no ✕, so "on close" never runs for them.
         await _show(member, { askCurrent: !afterSignIn });
     } catch (e) {
         console.warn('[Auth] forced password overlay failed to run:', e);

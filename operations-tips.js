@@ -1,9 +1,7 @@
 // @ts-check
 /**
- * operations-tips.js — CARD_TIPS for operations.html's `?` panels.
- *
- * Data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins, as every
- * page's tips are: content is not coordination, so it stays out of `operations-app.js`.
+ * operations-tips.js — CARD_TIPS for operations.html's `?` panels: data, no DOM, in the shape `tips-lightbox.js`
+ * renders and `tips-content.test.mjs` pins.
  */
 import { isRecentIssue } from './newsletter-recency.js';
 import { LEAVE_FILE_MAX_AGE_DAYS } from './al-leave-file.js';
@@ -11,12 +9,10 @@ import { SAVE_WORDS } from './al-leave-words.js';
 
 /**
  * The Newsletter card's receipt words. The ☰ button offers an issue for six weeks from its date
- * (newsletter-recency.js, owner decision), so the receipt and the sign-out line ask THAT rule of
- * the date just uploaded: an older issue is filed, but no ☰ button will offer it, and the admin is
- * told so. Both are given the ISO date (doc-upload.js). The header hint (operations.html) and the `?`
- * panel (below) state the same rule. An old issue's sign-out line never sends the admin to "#newsletter"
- * — words for a developer, and a link that opens the NEWEST issue, not the one just filed; an upload for
- * the same date replaces the first, so uploading again is the check that always works.
+ * (newsletter-recency.js, owner decision), so the receipt and the sign-out line ask THAT rule of the date just
+ * uploaded: an older issue is filed, but no ☰ button will offer it, and the admin is told so. Its sign-out line never
+ * sends the admin to "#newsletter", which opens the NEWEST issue; uploading again is the check that always works. The
+ * header hint (operations.html) and the `?` panel below state the same rule.
  */
 export const NEWSLETTER_CARD = {
     /** @param {string} iso */
@@ -63,17 +59,17 @@ export const CARD_TIPS = {
         title: 'Weekly Roster',
         sections: [
             { heading: 'How it works', items: [
-                // The type menu's words (operations.html): "CEA / Bilingual", "Dispatchers".
                 { icon: '1️⃣', html: 'Choose the <strong>roster type</strong> (CEA / Bilingual, CES, or Dispatchers) and the <strong>week ending date</strong> — always a Saturday, and a date that is not one is moved forward to the next Saturday for you.' },
                 { icon: '2️⃣', html: 'Choose the PDF roster file and select <strong>Read roster</strong> — the app reads the shifts. It usually takes about 15 seconds, sometimes longer: keep this screen open until it finishes. The spinner means it is still working.' },
-                // The review's own controls (operations-roster-upload.js): a per-day ✓ tick, on by default, and Skip all /
-                // Restore per person. There is no per-day Save or Skip button on a changed day.
+                // The review has a per-day ✓ tick, on by default, and Skip all / Restore per person; no per-day Save
+                // or Skip on a changed day (operations-roster-upload.js).
                 { icon: '3️⃣', html: 'Review each person’s days. A day the new roster changes has a <strong>✓</strong> tick and will be saved; select the tick to leave that day as it is. <strong>Skip all</strong> leaves a whole person as they are, and <strong>Restore</strong> brings them back.' },
                 { icon: '4️⃣', html: 'Select <strong>Save changes</strong> to write the ticked days to the roster.' },
             ]},
             { heading: 'Conflicts', items: [
                 { icon: '⚠️', html: 'If a day already has a <strong>recorded change</strong> that differs from the PDF, both are shown. It starts on <strong>Keep saved</strong>; choose <strong>Use new roster</strong> to take the PDF’s instead.' },
-                // Two readings to pick from offer Skip and "Neither — enter it"; no reading at all offers "Enter the shift".
+                // Two readings to pick from offer Skip and "Neither — enter it"; no reading at all offers "Enter the
+                // shift".
                 { icon: '❓', html: 'A day the app <strong>couldn’t read</strong> saves nothing until you answer it: pick one of the readings it offers, or <strong>Neither — enter it</strong> to type it in. Where it has no reading to offer, <strong>Enter the shift</strong> does the same.' },
                 { icon: '🔄', html: 'Old roster uploads are replaced automatically — only your manual changes show a warning if the new PDF disagrees.' },
             ]},
@@ -83,11 +79,11 @@ export const CARD_TIPS = {
         title: 'Staff Login Accounts',
         sections: [{ items: [
             { icon: '🔐', html: 'Creates a sign-in account for every active staff member so the app knows who is saving changes.' },
-            // The check list above the button (operations-account-setup.js).
             { icon: '🔎', html: 'The card checks first. <strong>“members are not set up”</strong> names anyone with no account or the wrong permissions; <strong>“leavers can still sign in”</strong> names anyone who has left and still has a working account. <strong>✓ Everyone on the roster has a login</strong> means there is nothing to do.' },
             { icon: '✅', html: 'Safe to run any time for everyone already set up — a working account keeps its password, and a new joiner gets an account with their surname as the password.' },
             { icon: '🔁', html: 'It <strong>resets</strong> two kinds of account to the surname default and signs them out: one with <strong>no permissions</strong> (registered outside the app) and one that is <strong>disabled</strong>. The card names them before you press, and the result names them again — tell them their password is their surname.' },
-            // The server reads the DEPLOYED roster-members.json, so a press before the starter's release is live creates nothing.
+            // The server reads the DEPLOYED roster-members.json, so a press before the starter's release is live
+            // creates nothing.
             { icon: '👤', html: 'Run this when someone <strong>joins</strong> — once the app update that adds them to the roster has gone live. Before that there is no account for it to create.' },
             { icon: '🚪', html: 'Tick <strong>“Disable accounts for anyone no longer on the roster”</strong> and run it when someone <strong>leaves</strong> — their account is disabled so they can no longer sign in.' },
         ]}],
@@ -168,7 +164,7 @@ export const CARD_TIPS = {
         ],
     },
     'reset-requests': {
-        title: 'Password Reset Requests',   // no emoji: no other Operations panel's title wears one (the card's header does)
+        title: 'Password Reset Requests',   // no emoji: no other Operations panel's title wears one
         sections: [{ items: [
             { icon: '🔑', html: 'Staff who select <strong>“Can’t get in? Ask the admin to reset your password”</strong> on the sign-in card appear here. Nothing is reset automatically — <strong>you</strong> do it, from Account status below.' },
             { icon: '⚠️', html: '<strong>Requests are not verified.</strong> The sign-in card has no way to prove who is asking, so anyone could file a request in someone else’s name. <strong>Confirm with the member before resetting</strong> — a reset puts them back on their surname default and signs them out on every device.' },
@@ -186,15 +182,13 @@ export const CARD_TIPS = {
                 { icon: '🔒', html: 'Each person can only see their <strong>own</strong> email; as admin you see everyone’s. Use the <strong>grade filter</strong> to track each grade.' },
             ]},
             { heading: 'Work email', items: [
-                // Settings is open to ANY named user — `auth-policy.js` gates it on `requireNamed`
-                // with no role. This said CEA/CES/Dispatcher, and that Management had no
-                // Settings page, which would have had an admin doing by hand what the
-                // member can do themselves.
+                // Settings is open to ANY named user (`auth-policy.js`: `requireNamed`, no role), Management
+                // included.
                 { icon: '⚙️', html: 'Anyone who can sign in can add their own email in ☰ → <strong>Settings → Work Email</strong> — the Management grade included. That is the easiest way to get them registered.' },
                 { icon: '📝', html: 'You can do it on anyone’s behalf here — <strong>Set email</strong> or <strong>Edit</strong> to enter one, and a separate <strong>Remove</strong> button to clear it. Useful if somebody is having trouble doing it themselves.' },
             ]},
             { heading: 'Resetting a password', items: [
-                // Reset is offered to EVERYONE (see `buildRow`), and the new password is compelled, not optional.
+                // Reset is offered to EVERYONE, and the new password is compelled, not optional.
                 { icon: '↩️', html: '<strong>Reset</strong> is offered next to <strong>everyone</strong>. Use it if someone has forgotten their password — it goes back to their <strong>surname default</strong> and they’re signed out on every device. Resetting an account that is already on the default is harmless, and still signs them out on every device.' },
                 { icon: '🔒', html: 'They sign in with their surname again, and the app then <strong>asks them to choose a new password</strong> before they can carry on.' },
                 { icon: '📵', html: 'If their phone is <strong>lost or stolen</strong>, tick the box in the Reset dialog. No reset notice is sent — it would show on that phone — and their notifications stop on every device, so <strong>tell them yourself</strong>.' },
@@ -259,10 +253,10 @@ export const CARD_TIPS = {
             ]},
             { heading: 'Resolving errors', items: [
                 { icon: '✓', html: '<strong>Resolve</strong> marks an error as reviewed. It stays in the list, dimmed, so you can see what you have been through (up to 30), and moves below the unresolved ones the next time the card loads.' },
-                // operations-errors.js: the toolbar button re-reads and pulls the next batch; a single row's Resolve does not.
+                // The toolbar button re-reads and pulls the next batch; a single row's Resolve does not.
                 { icon: '☑️', html: '<strong>✓ Resolve all shown</strong> resolves every entry in the list at once, then loads the next batch — useful after a bad release.' },
                 { icon: '🔄', html: 'There is nothing to tidy up: a resolved error is deleted by itself after 90 days.' },
-                // operations-errors.js `errorChipText`: a cut list with no counted error shown has no count (never "0+").
+                // `errorChipText`: a cut list with no counted error shown has no count (never "0+").
                 { icon: '➕', html: 'A count ending in <strong>+</strong> means more than 100 entries are unresolved, so not all of them have loaded. If none of those shown is an error, the card shows no count until the rest load. <strong>✓ Resolve all shown</strong> loads the rest; resolving one at a time does not.' },
             ]},
             { heading: 'What to act on', items: [

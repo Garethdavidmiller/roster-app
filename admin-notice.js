@@ -1,22 +1,22 @@
 // @ts-check
 /**
- * admin-notice.js — Admin's one-time notice: record your agreed 2027 leave (`leave-2027`; owner, 23 Dec 2026).
+ * admin-notice.js — Admin's one-time notice: record your agreed 2027 leave (`leave-2027`; owner).
  *
- * Owns: who it is for, when it may open, its own words for a colleague moving to the new link, and what its button does.
- * Does NOT own: the card (notice-card.js), its dates and answers (notice-engine.js), nor the leave card it opens
- *   (`openLeaveCard` is admin-app.js's).
+ * Owns: who it is for, when it may open, its own words for a colleague moving to the new link, and what its button
+ * does.
+ * Does NOT own: the card (notice-card.js), its dates and answers (notice-engine.js), nor the leave card it opens.
  *
- *  · FOR WHOEVER HAS AN ALLOWANCE FOR 2027, asked of `entitlementFor`, the leave card's own question. Refused → unflagged:
- *    the flag is the DEVICE's, and the next person signed in here may be somebody it is for.
- *  · ONLY A COLLEAGUE THE NEW LINK IS FOR IS TOLD TO CHECK AGAIN (`isNormalCeaContract`). CESs, Dispatchers and
- *    bilingual contracts keep their own links, so for them nothing moves and the line would only worry them.
- *  · ITS WORDS SAY "AGREED", because the app records leave and asks nobody for it. And they say "once your new shifts show
- *    on the Calendar", not "when the link starts": the start day is not agreed, leave is judged against the new line from
- *    the release that brings the moves in, and it is something the reader can see for themselves.
- *  · IT GIVES WAY to anything the page must ask first. The coordinator calls it after the records are read and the
- *    unsaved-changes offer is answered; a set-password step that may still be coming holds it to a later load.
- *  · A link to a list INSIDE a card (the Calendar's "Leave dates") is not covered. A link to the leave card is: that is the
- *    reader this is for, and closing it leaves them on the card.
+ *  · FOR WHOEVER HAS AN ALLOWANCE FOR 2027 (`entitlementFor`). Refused → unflagged: the flag is the DEVICE's, and the
+ *    next person signed in here may be somebody it is for.
+ *  · ONLY A COLLEAGUE THE NEW LINK IS FOR IS TOLD TO CHECK AGAIN (`isNormalCeaContract`): for everybody else nothing
+ *    moves and the line would only worry them.
+ *  · IT SAYS "AGREED", because the app records leave and asks nobody for it; and "once your new shifts show on the
+ *    Calendar", not "when the link starts", because the start day is not agreed and this is something the reader can
+ *    see.
+ *  · IT GIVES WAY to anything the page must ask first: it is called after the records are read and the
+ *    unsaved-changes offer answered, and a set-password step that may be coming holds it to a later load.
+ *  · A link to a list INSIDE a card is not covered by it. A link to the leave card is: closing the notice leaves the
+ *    reader there.
  */
 import { openNoticeIfClear } from './overlay.js';
 import { noticeCard, noticeIsDue, afterTheClose } from './notice-engine.js';
@@ -26,7 +26,6 @@ import { entitlementFor } from './al-entitlement.js';
 import { NESTED_DEEP_LINKS } from './admin-deep-link.js';
 import { teamMembers } from './roster-data.js';
 
-/** For a colleague moving to the new link only (header). */
 const CHECK_AGAIN = 'The new link, Balanced&nbsp;V6, will change your rest days. Once your new shifts show on the Calendar, <strong>check each holiday again</strong> and adjust any days that need it.';
 
 // @removeAfter 2027-06-21 the 2027 leave notice (leave-2027, posted 23 Dec 2026), 180 days on — /new-notice's retire checklist

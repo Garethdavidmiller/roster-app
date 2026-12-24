@@ -1,35 +1,25 @@
 // @ts-check
 /**
- * login-markup.js — the sign-in card's markup, and nothing else: no imports, no DOM, no state.
- *
- * WHY ITS OWN MODULE: it is what the unit suites draw in a real DOM (test/fake-dom.mjs) to stand in for the card.
- * A hand-built fake answers only the selectors its author thought of, and can hide a real fault. Drawn from here, a
- * test's card IS the card login-overlay.js mounts, so it cannot drift from it.
+ * login-markup.js — the sign-in card's markup, and nothing else: no imports, no DOM, no state. Its own module so the
+ * unit suites can draw the REAL card (test/fake-dom.mjs), which cannot drift from what login-overlay.js mounts.
  */
 
 /**
- * Canonical label for the reset-request control — restored after every send, success or failure. MARKUP, not
- * text: the question and the request are each one `.login-reset-clause` span, so the only place the line can
- * break is BETWEEN them (`text-wrap: balance` alone split it in the wrong place). The accessible name and
- * `textContent` are unchanged. A constant with no interpolation, so writing it as HTML carries nothing from
- * outside.
+ * Label for the reset-request control, restored after every send. MARKUP, not text: each clause is one span, so the
+ * line can only break BETWEEN them. No interpolation, so writing it as HTML carries nothing from outside.
  */
 export const RESET_BTN_LABEL = '<span class="login-reset-clause">Can’t get in?</span> '
     + '<span class="login-reset-clause">Ask the admin to reset your password</span>';
 
 /**
- * Build the overlay markup. `pageLabel` sets the subtitle ("Admin" → "Admin · Sign in"). `alternative`
- * replaces the back link with a button the caller wires; `about` reserves the page's own explanation under
- * the subtitle and a footnote at the foot — both filled with textContent by `fillAbout`, never interpolated.
- * EVERY card carries the notice line (WHY the card is up, when not obvious — "access has expired"), empty
- * unless there is one; an empty one takes no room (shared-login.css).
- *  @param {string} pageLabel
- *  @param {{ label: string, hint?: string, lead?: boolean }|null} alternative  `lead`: drawn first, under the notice, and
- *    the "← Back to calendar" link stays at the foot
- *  @param {import('./login-overlay.js').LoginAbout|null} about
- *  @param {boolean} [showBackLink]  false on the page the link would lead to (the Calendar's own front
- *    door), where "Back to calendar" only reloads the card it is on. The link is still drawn, `hidden`:
- *    the busy class it wears while a sign-in is in flight is what the Calendar reads (`signInInFlight`).
+ * The overlay markup. The caller's own words (`alternative`, `about`, the notice) are filled in with textContent,
+ * never interpolated. EVERY card carries the notice line (WHY the card is up), empty unless there is one.
+ * @param {string} pageLabel  the subtitle: "Admin" → "Admin · Sign in"
+ * @param {{ label: string, hint?: string, lead?: boolean }|null} alternative  a button in place of the back link;
+ *   with `lead` it is drawn first, under the notice, and the link stays at the foot
+ * @param {import('./login-overlay.js').LoginAbout|null} about
+ * @param {boolean} [showBackLink]  false on the Calendar's own front door, where the link only reloads the card.
+ *   Still drawn, `hidden`: the Calendar reads the busy class it wears in flight (`signInInFlight`).
  */
 export function overlayHtml(pageLabel, alternative, about, showBackLink = true) {
     return `

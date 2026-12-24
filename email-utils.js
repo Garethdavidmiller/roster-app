@@ -1,17 +1,15 @@
 // @ts-check
 /**
  * email-utils.js — what a work email address may be: its shape, the Chiltern domain, the Other Staff exception (any
- * domain, owner decision), and the short form the account card types. It reads the domain and the member table FROM
- * roster-data.js, one way only: roster-data.js imports nothing from here.
+ * domain, owner decision), and the short form the account card types. roster-data.js never imports this.
  */
 import { CONFIG, teamMembers, isOtherStaff } from './roster-data.js';
 
 /**
  * The single email validator — the SHAPE of an address, letter for letter the pattern the staffContact rule in
  * firestore.rules builds from `emailLocal()` and `emailDomain()` (firestore-contract-parity.test.mjs holds them equal).
- * A local part of letters, digits and . _ % + ' - that never starts, ends or doubles a dot; an @; then labels of letters,
- * digits and inner hyphens, one dot apart, ending in a run of two or more letters. So no spaces, commas, brackets or
- * `domain..com` (a looser `[^\s@]+@[^\s@]+\.…` takes all three).
+ * A dot never starts, ends or doubles in the local part, and labels are one dot apart, so `domain..com`, spaces,
+ * commas and brackets are refused (a looser `[^\s@]+@[^\s@]+\.…` takes them all).
  * @param {string} v
  * @returns {boolean}
  */
@@ -23,9 +21,8 @@ export function isValidEmail(v) {
 export const CONTACT_EMAIL_MAX = 200;
 
 /**
- * A valid Chiltern WORK email: domain exactly `CONFIG.WORK_EMAIL_DOMAIN` (case-insensitive). The "@" anchor
- * rejects look-alikes and subdomains. Mirrors the staffContact write rule in firestore.rules — keep the two
- * in sync.
+ * A valid Chiltern WORK email: domain exactly `CONFIG.WORK_EMAIL_DOMAIN`, any case. The "@" anchor rejects look-alikes
+ * and subdomains. Mirrors the staffContact write rule in firestore.rules — keep the two in sync.
  * @param {string} v
  * @returns {boolean}
  */
@@ -36,11 +33,10 @@ export function isChilternWorkEmail(v) {
 }
 
 /**
- * MAY THIS MEMBER'S EMAIL BE ON ANY DOMAIN? Only an Other Staff login's (owner decision): somebody with no
- * roster need not have a Chiltern mailbox, so their work email may be their own employer's. Everyone else is held
- * to `CONFIG.WORK_EMAIL_DOMAIN`. The client copy of `otherStaffNames()` in firestore.rules, which
- * generate:copies writes from the same rows — that copy is the protection, this one drives the screens.
- * @param {string|null|undefined} memberName  the record's name (whose email it is, not who is typing it)
+ * MAY THIS MEMBER'S EMAIL BE ON ANY DOMAIN? Only an Other Staff login's (owner decision): somebody with no roster need
+ * not have a Chiltern mailbox. The client copy of `otherStaffNames()` in firestore.rules, which generate:copies writes
+ * from the same rows — that copy is the protection, this one drives the screens.
+ * @param {string|null|undefined} memberName  whose email it is, not who is typing it
  * @returns {boolean}
  */
 export function emailMayBeAnyDomain(memberName) {
@@ -48,11 +44,8 @@ export function emailMayBeAnyDomain(memberName) {
 }
 
 /**
- * WHAT IS WRONG WITH THIS ADDRESS FOR THIS RECORD, if anything — the ONE decision Settings and Operations both ask
- * (so the two screens cannot drift), and exactly what the
- * staffContact rule in firestore.rules accepts: no more than CONTACT_EMAIL_MAX characters, the shape `isValidEmail`
- * checks, and Chiltern's domain unless the record is an Other Staff login's (`emailMayBeAnyDomain`). Each screen words
- * the answer in its own voice; none decides it.
+ * WHAT IS WRONG WITH THIS ADDRESS FOR THIS RECORD, if anything — the ONE decision Settings and Operations both ask, and
+ * exactly what the staffContact rule in firestore.rules accepts. Each screen words the answer; neither decides it.
  * @param {string} v  the full address, as it would be saved
  * @param {string|null|undefined} memberName  whose record it is
  * @returns {'empty'|'too-long'|'invalid'|'not-chiltern'|null}  null when the record may hold it
@@ -67,9 +60,8 @@ export function contactEmailProblem(v, memberName) {
 }
 
 /**
- * The LOCAL PART of a work email — what a member types beside the `@chilternrailways.co.uk` suffix. Strips
- * ONLY our domain: stripping any `@…` would let the save complete a foreign address into a plausible wrong
- * Chiltern one, so a foreign domain stays visible for `isChilternWorkEmail` to refuse.
+ * The LOCAL PART of a work email — what a member types beside the `@chilternrailways.co.uk` suffix. Strips ONLY our
+ * domain: stripping any `@…` would let the save complete a foreign address into a plausible wrong Chiltern one.
  * @param {string} v  a full address, or a local part already
  * @returns {string}
  */
@@ -81,9 +73,8 @@ export function workEmailLocalPart(v) {
 }
 
 /**
- * The inverse: the full address to SAVE. Idempotent on our domain (safe after autofill), never rewrites a
- * foreign domain onto ours, and NOR AN ADDRESS WHOSE `@` WAS DELETED: text already ending in our domain is
- * returned as it is, for `isValidEmail` to refuse.
+ * The inverse: the full address to SAVE. Never rewrites a foreign domain onto ours, and text already ending in our
+ * domain (whole, or with its `@` deleted) is returned as it is, for `isValidEmail` to judge.
  * @param {string} v  a local part, or a full address already
  * @returns {string}  '' when there is nothing to save
  */

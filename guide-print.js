@@ -1,38 +1,29 @@
 // @ts-check
 // guide-print.js — the ⤓ PDF button on every guide, and the FIP guide's per-country print buttons.
 //
-// A MODULE, so that it can import the print guard: in a home-screen web app on iOS 27 `window.print()`
-// does nothing (print-guard.js has the reference), and a button that silently does nothing is the worst
-// kind of broken. All five guides load this one file as `<script type="module">`.
+// A MODULE, so that it can import the print guard: in a home-screen app on iOS 27 `window.print()` does nothing
+// (print-guard.js), so the tap must explain itself instead.
 //
-// ONE DELEGATED LISTENER, on the document, in the bubble phase. The FIP guide's per-country buttons
-// are created at runtime and prepare the page in their own handlers (fip-guide.js) — bound on the
-// button itself, so they run first — and then this prints. The ⤓ button's capture-phase
-// prepare in fip-guide.js runs before this for the same reason. Nothing here prepares anything;
-// it only decides between printing and explaining.
+// ONE DELEGATED LISTENER, on the document, in the bubble phase, so the FIP guide's own handlers (fip-guide.js) have
+// already prepared the page. Nothing here prepares anything; it only decides between printing and explaining.
 import { printOrExplain, openInSafari, PRINT_UNAVAILABLE_TEXT, OPEN_IN_SAFARI_LABEL } from './print-guard.js';
 import { emojiOnWindows } from './windows-emoji.js';
 
-// THE APP'S EMOJI ON A WINDOWS PC: Windows draws its own flat emoji, so there the guides, as every page, take the app's Noto set (`html.sp-win`, the emoji block at the
-// end of guide-shell.css). Here because every guide loads this module, and only the
-// browser can answer the question.
+// THE APP'S EMOJI ON A WINDOWS PC (`html.sp-win`, the end of guide-shell.css): here because every guide loads it.
 try { emojiOnWindows(); } catch (err) { console.error('[guide] emoji:', err); }
 
 const NOTICE_ID = 'printUnavailable';
 
 /**
- * Say why the button did nothing, once, with the one tap that fixes it — under the door that holds the ⤓ (under the
- * header on a page with no door).
+ * Say why the button did nothing, with the one tap that fixes it — under the door that holds the ⤓, or under the header
+ * on a page with no door (never straight under a header: Satin's navy corners hang 24px below it).
  *
- * TWO THINGS SO A SCREEN READER HEARS IT. A live region inserted with its words already in
- * it is often not announced, and focus then moves to the button, which reads only "Open in Safari, button". So the
- * button is DESCRIBED by the words (`aria-describedby`), which a reader announces on focus whatever the region did.
- * And not straight under the header: Satin's navy corners hang 24px below it, over the strip's first line.
+ * The button is DESCRIBED by the words (`aria-describedby`): a live region inserted with its words already in it is
+ * often not announced, and focus then moves to a button that reads only "Open in Safari".
  */
 function explain() {
-    // A page that PREPARED for this print undoes it now: the FIP guide opens every country card before
-    // deciding, and with no print coming neither `afterprint` nor a return to the page ever fires, so
-    // every card would stay open on an installed iOS 27 app.
+    // A page that PREPARED for this print undoes it now (the FIP guide opened every card): with no print coming, no
+    // `afterprint` ever fires.
     document.dispatchEvent(new Event('guide:print-refused'));
     let notice = document.getElementById(NOTICE_ID);
     if (!notice) {

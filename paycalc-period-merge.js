@@ -5,13 +5,12 @@
  * Owns: the three-way merge of one payslip's saved entries (`planPeriodSave`) — the version this form was
  * opened from (the BASE), what storage holds NOW (the DISK) and what the form says (the FORM) — and the
  * question put to the member when the merge cannot decide (`periodSaveQuestion`).
- * Does NOT own: reading or writing storage, the dialog, or WHEN a save runs (paycalc-app.js's autosave), nor
- * how a field is read from the form (paycalc-form-data.js). Pure: no DOM, no storage.
+ * Does NOT own: reading or writing storage, the dialog, WHEN a save runs (paycalc-app.js's autosave), or how a
+ * field is read from the form (paycalc-form-data.js). Pure.
  * Edit here for: a new saved field's merge unit and plain-English name (`PERIOD_UNITS`).
  *
- * WHY IT EXISTS: a save that writes the whole form lets a second tab's save put its stale Saturday back over
- * the first tab's new one — "Entries saved" in both, and one change gone. A browser tab can sit open for
- * days, so this is ordinary use, not a race.
+ * WHY: a save that writes the whole form puts a second tab's stale Saturday back over the first tab's new one,
+ * with "Entries saved" in both. A tab can sit open for days, so this is ordinary use, not a race.
  *
  * THE RULE, per unit:
  *   - only this tab changed it since the base  → the form's value;
@@ -19,21 +18,18 @@
  *   - both, to the same value                  → that value;
  *   - both, to different values                → a CONFLICT: nothing is written and the member is
  *                                                asked which to keep. Never a silent pick.
- * A payslip CLEARED elsewhere (base held entries, disk holds none) is asked about too: merging field by field
- * would write back half of what the other tab deliberately removed, and dropping this tab's edit would lose
- * what the member just typed. Saved entries changed elsewhere into something unreadable are asked about
- * rather than overwritten. A disk still byte-identical to the base takes the form exactly as it is — the
- * single-tab path, unchanged.
+ * A payslip CLEARED elsewhere is asked about too: merging would write back half of what the other tab removed, and
+ * dropping this tab's edit would lose what the member just typed. So is one changed elsewhere into something
+ * unreadable. A disk byte-identical to the base takes the form exactly as it is (the single-tab path).
  *
- * AN HOURS ROW IS ONE UNIT, not two fields: merged field by field, 8h → 3h in one tab and 8h → 8h 30m in the
- * other wrote 3h 30m, a figure nobody typed.
+ * AN HOURS ROW IS ONE UNIT, not two fields: merged by field, 8h → 3h in one tab and 8h → 8h 30m in the other
+ * makes 3h 30m, a figure nobody typed.
  *
- * A CALENDAR SUGGESTION IS NOT AN EDIT (paycalc.md: viewing never saves). When storage has a figure there
- * that another tab TYPED, that figure wins over the gold suggestion, rather than being asked about as though
- * this tab had changed it.
+ * A CALENDAR SUGGESTION IS NOT AN EDIT (viewing never saves): a figure another tab TYPED wins over the gold
+ * suggestion, unasked.
  *
- * The `storage` event is only a prompt to pull the other tab's figures early: every save checks the disk
- * itself, because a tab can miss the event (asleep, discarded, or still loading).
+ * The `storage` event is only a prompt to pull the other tab's figures early: every save checks the disk itself,
+ * because a tab can miss the event (asleep, discarded, or still loading).
  */
 
 import { HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
@@ -41,15 +37,13 @@ import { emptyPeriodData } from './paycalc-form-data.js';
 import { isSavedPeriodShape } from './paycalc-inventory.js';
 
 /**
- * One merge unit: the saved fields it spans, its plain-English name (the row's own title on the
- * page), and how its value is said aloud.
+ * One merge unit: the saved fields it spans, the row's own title on the page, and how its value is said.
  * @typedef {{ id: string, fields: string[], label: string, kind: 'hours'|'money'|'pension'|'tick'|'days' }} PeriodUnit
  */
 
 /**
- * Every saved field of a payslip, grouped into the units a merge decides. Each `readFormData` key
- * appears exactly once (paycalc-period-merge.test.mjs holds that), so a new saved field that is not
- * given a unit here fails a test instead of being silently dropped from a merged save.
+ * Every saved field, grouped into the units a merge decides. Each `readFormData` key appears exactly once
+ * (paycalc-period-merge.test.mjs), or a merged save would silently drop it.
  * @type {PeriodUnit[]}
  */
 export const PERIOD_UNITS = [
@@ -66,12 +60,11 @@ export const PERIOD_UNITS = [
     { id: 'actualNi',       fields: ['actualNi'],       label: 'National Insurance on your payslip',     kind: 'money' },
 ];
 
-/** What an ABSENT key means, field by field — the saved schema itself (`emptyPeriodData`), never a
- *  copy of it, so a field added there cannot merge as 0: hours 0, ticks false, figures null. The
- *  pension, which the schema leaves out on purpose, reads null ("the period default"). */
+/** What an ABSENT key means — the saved schema itself (`emptyPeriodData`), never a copy, so a new field cannot
+ *  merge as 0. The pension, which the schema leaves out on purpose, reads null ("the period default"). */
 const DEFAULTS = /** @type {Record<string, any>} */ ({ ...emptyPeriodData(), pension: null });
 
-/** A field's value in a saved or read period, with an absent key read as its default.
+/** A field's value, an absent key read as its default.
  *  @param {Record<string, any>|null|undefined} d @param {string} f */
 function _field(d, f) {
     const v = d?.[f];
@@ -94,8 +87,8 @@ function _parse(raw) {
 }
 
 /**
- * The stored payslip a form was last in step with: what storage held when the form was loaded, or
- * what this tab last wrote and read back. `raw` is the exact stored string (null for nothing stored).
+ * The stored payslip a form was last in step with: the exact string storage held when the form was loaded, or that
+ * this tab last wrote and read back (null for nothing stored).
  * @typedef {{ raw: string|null }} PeriodBase
  */
 
@@ -106,10 +99,9 @@ function _parse(raw) {
 
 /**
  * What a save may do.
- *   - `write`: store `data`; `fromDisk` names the units taken from storage, which the form should be
- *     brought up to (empty on the single-tab path).
+ *   - `write`: store `data`; `fromDisk` names the units taken from storage, which the form must be brought up to.
  *   - `conflict`: write nothing yet — ask. `mine` keeps this tab's values for the conflicting units,
- *     `theirs` keeps the stored ones; both carry every other unit merged.
+ *     `theirs` the stored ones; both carry every other unit merged.
  *   - `cleared`: the payslip was cleared elsewhere since the form was loaded — ask.
  *   - `unreadable`: what storage holds changed and cannot be read — ask before replacing it.
  * @typedef {{ kind: 'write', data: Record<string, any>, fromDisk: string[] }
@@ -119,8 +111,7 @@ function _parse(raw) {
  */
 
 /**
- * Plan a payslip's save: merge the form into what storage holds now, against the version the form
- * was opened from. Pure.
+ * Plan a payslip's save (the header's rule).
  * @param {object} a
  * @param {PeriodBase} a.base      the stored payslip the form was last in step with
  * @param {string|null} a.diskRaw  what storage holds for the payslip now (null for nothing)
@@ -157,9 +148,8 @@ export function planPeriodSave({ base, diskRaw, form, suggested = new Set() }) {
 }
 
 /**
- * Has this tab changed anything since `base`? A calendar suggestion on screen is not a change.
- * The `storage` prompt asks it before showing a payslip another tab cleared: a form with nothing of
- * its own can follow the clear at once; one with edits waits for its next save, which asks.
+ * Has this tab changed anything since `base`? A calendar suggestion is not a change. Asked before following another
+ * tab's clear: a form with nothing of its own follows at once; one with edits waits for its next save, which asks.
  * @param {PeriodBase} base @param {Record<string, any>} form @param {Set<string>} [suggested]
  * @returns {boolean}
  */
@@ -169,8 +159,7 @@ export function formChangedSince(base, form, suggested = new Set()) {
 }
 
 /**
- * The units whose fields are in `fromDisk`, as a set of saved field names — what the form must be
- * brought up to after a merged write.
+ * The saved field names of `unitIds` — what the form must be brought up to after a merged write.
  * @param {string[]} unitIds @returns {Set<string>}
  */
 export function fieldsOfUnits(unitIds) {
@@ -202,9 +191,8 @@ export function unitValueText(u, v) {
 }
 
 /**
- * The question for a plan that cannot be written without the member: its title, its message and
- * which answer each button gives. Confirm keeps what is on THIS screen; Cancel takes the other
- * tab's. Plain text (the dialog sets it as textContent).
+ * The question for a plan that cannot be written without the member. Confirm keeps what is on THIS screen; Cancel
+ * takes the other tab's. Plain text (the dialog sets it as textContent).
  * @param {PeriodSavePlan} plan  a `conflict`, `cleared` or `unreadable` plan
  * @returns {{ title: string, message: string, confirmLabel: string, cancelLabel: string }}
  */

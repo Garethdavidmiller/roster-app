@@ -1,18 +1,16 @@
 // @ts-check
 /**
- * write-gate.js — what a write whose outcome is UNKNOWN stops, and the words for it: the signed-out code
- * and line, the one-unconfirmed-write gate (`runGatedWrite`), and the count of background writes no page
- * started (`trackBackgroundWrite`), which every update reload waits for. No imports, so it runs in a Node
- * test. Re-exported by claim-retry.js, the one place callers import it from.
+ * write-gate.js — what a write whose outcome is UNKNOWN stops, and the words for it: the signed-out code and line,
+ * the one-unconfirmed-write gate (`runGatedWrite`), and the count of background writes no page started, which every
+ * update reload waits for. No imports. Re-exported by claim-retry.js, the one place callers import it from.
  */
 
 /** The code a request rejects with when its account signs out before it settles. */
 export const SIGNED_OUT_CODE = 'auth/signed-out-during-request';
 
 /**
- * The one sentence every write surface uses for SIGNED_OUT_CODE. "Confirmed", never
- * "failed": the write is held for that account and usually lands when the same member signs back
- * in, so a surface saying "failed — try again" invited a second copy of something already queued.
+ * The one sentence every write surface uses for SIGNED_OUT_CODE. "Confirmed", never "failed": the write is held for
+ * that account and usually lands when the member signs back in, so "try again" would invite a second copy.
  * @param {string} what         the thing written, e.g. 'this delete'
  * @param {string} whereToCheck where the reader can see whether it landed
  * @returns {string}
@@ -21,17 +19,15 @@ export function signedOutLine(what, whereToCheck) {
     return `You were signed out before ${what} was confirmed. Sign in again, then check ${whereToCheck}.`;
 }
 
-// ── ONE WRITE OF UNKNOWN OUTCOME STOPS THE NEXT ──────────────────────
+// ── ONE WRITE OF UNKNOWN OUTCOME STOPS THE NEXT ──
 //
-// abandonOnSignOut ends the WAIT; it does not cancel the WRITE, which Firestore keeps for that account and
-// may still send. Where a save mints fresh document ids — roster import, a long leave range, a new Link
-// Designer design — a second attempt would write a SECOND copy beside the first, with nothing on screen to
-// say so and no rule to stop it (overrides have no uniqueness on member + date); delete the winning copy and
-// the other takes its place.
+// abandonOnSignOut ends the WAIT; it does not cancel the WRITE, which Firestore keeps for that account and may still
+// send. Where a save mints fresh document ids (roster import, a long leave range), a second attempt would write a
+// SECOND copy, with nothing on screen to say so and no rule to stop it (overrides have no uniqueness on member +
+// date).
 //
-// So the rule is made once, here, not remembered at every caller: once a write on this page has ended
-// unconfirmed, no new write starts until the page is reloaded — and a reload re-reads the store, where a
-// write still held for this account shows as pending. Reads are unaffected.
+// So once a write on this page has ended unconfirmed, no new write starts until a reload, which re-reads the store,
+// where a write still held for this account shows as pending. Reads are unaffected.
 
 /** The code a write is refused with while an earlier one on this page is unconfirmed. */
 export const UNCONFIRMED_CODE = 'writes/unconfirmed';
@@ -47,13 +43,11 @@ export function hasUnconfirmedWrite() { return _unconfirmedWrites > 0; }
 /** Test seam only — a page's state lasts until reload, so nothing in the app resets it. */
 export function _resetUnconfirmedWrites() { _unconfirmedWrites = 0; }
 
-// ── WRITES NO PAGE STARTED, COUNTED WHERE THEY START ──────────────────────────
-// The "you have set your own password" record is written by `changeOwnPassword` in the background, after the
-// password has changed — from Settings' card or the forced change, which can open on any page — and the
-// forced change's password write is counted the same way. A reload landing in that moment could lose one, and
-// the member was made to choose a password again at the next sign-in. Counted here, every update reload on
-// every page waits for them: sw-register.js reads `backgroundWritesInFlight` itself, as does every busy check
-// that reads `writesInFlight` (slow-save.js). No notice is shown: the member did not ask for these writes.
+// ── WRITES NO PAGE STARTED, COUNTED WHERE THEY START ──
+// The forced change's password write, and the "you have set your own password" record `changeOwnPassword` writes
+// after any change. A reload landing on one would make the member choose a password again at the next sign-in, so
+// every update reload (sw-register.js) and every busy check that reads `writesInFlight` (slow-save.js) waits. No
+// notice is shown: the member did not ask for these writes.
 let _background = 0;
 
 /**
@@ -71,8 +65,8 @@ export function trackBackgroundWrite(p) {
 export function backgroundWritesInFlight() { return _background; }
 
 /**
- * Run a WRITE through the gate: refused while an earlier write is unconfirmed, and recorded as
- * unconfirmed itself if it ends with SIGNED_OUT_CODE. Pass-through otherwise.
+ * Run a WRITE through the gate: refused while an earlier one is unconfirmed, and recorded as unconfirmed if it ends
+ * with SIGNED_OUT_CODE.
  * @template T
  * @param {() => Promise<T>} run
  * @returns {Promise<T>}
@@ -88,8 +82,8 @@ export async function runGatedWrite(run) {
 }
 
 /**
- * ONE DECISION: is this write's outcome UNKNOWN — signed out mid-write (it may still send), or refused because an
- * earlier one was? Its control then stays off until reload: pressed again, it could only be refused (AUTH_AND_SESSIONS 22).
+ * ONE DECISION: is this write's outcome UNKNOWN? Its control then stays off until reload: pressed again, it could
+ * only be refused (AUTH_AND_SESSIONS 22).
  * @param {unknown} err
  * @returns {boolean}
  */
@@ -99,8 +93,7 @@ export function isUnknownOutcome(err) {
 }
 
 /**
- * The line for a write whose outcome is unknown — signed out mid-write, or refused because an
- * earlier one was — or null for any other error, which keeps the caller's own wording.
+ * The line for a write whose outcome is unknown, or null for any other error, which keeps the caller's own wording.
  * @param {unknown} err
  * @param {string} what          the thing written, e.g. 'this delete'
  * @param {string} whereToCheck  where the reader can see whether it landed

@@ -1,6 +1,6 @@
 // @ts-check
-// Safe localStorage wrappers — iOS Safari private mode throws SecurityError on any access.
-// Imported by most page modules (grep `from './ls.js'`): nothing calls localStorage directly.
+// Safe localStorage wrappers — iOS Safari private mode throws SecurityError on any access. Nothing calls localStorage
+// directly.
 import { isStandalone } from './display-mode.js';
 let _lsWarnFired = false;
 /** @param {any} err */
@@ -16,10 +16,9 @@ export function lsSet(k, v) { try { localStorage.setItem(k, v); }        catch(e
 /** @param {string} k */
 export function lsDel(k)    { try { localStorage.removeItem(k); }        catch(e) { _warnOnce(e); } }
 /**
- * A localStorage write whose SUCCESS is verified, for a MOVE (write the new key, delete the old). `lsSet`
- * swallows failures on purpose (iOS private mode, full quota), but a migration read that silence as success
- * and deleted the only copy, then marked itself done (reproduced on the CEA-code and namespace migrations).
- * So this reads the value BACK. Not the default: ~200 ordinary preference writes do not need it.
+ * A localStorage write whose SUCCESS is verified by reading it BACK, for a MOVE. `lsSet` swallows failures on
+ * purpose, and a migration that read that silence as success would delete the only copy. Not the default: ordinary
+ * preference writes do not need it.
  * @param {string} k
  * @param {any} v
  * @returns {boolean} true only if the value was stored AND reads back identical
@@ -33,12 +32,8 @@ export function lsSetVerified(k, v) {
 }
 
 /**
- * Move a value between keys, deleting the source ONLY once the destination is verified.
- *
- * The invariant, and the whole point of the function: **never delete source data until the
- * destination has been read back**. A caller that cannot move the value keeps BOTH sides — the old
- * key stays, so the migration can run again on a later load when storage is working.
- *
+ * Move a value between keys. **Never delete source data until the destination has been read back**: a caller that
+ * cannot move the value keeps the old key, so the migration can run again when storage is working.
  * @param {string} fromKey
  * @param {string} toKey
  * @param {string|null} [value]  what to write (defaults to the source's current value)
@@ -48,14 +43,13 @@ export function lsMove(fromKey, toKey, value) {
     const v = value === undefined ? lsGet(fromKey) : value;
     if (v === null) return false;                 // nothing to move
     if (!lsSetVerified(toKey, v)) return false;   // destination not safe — keep the source
-    // A MOVE IS FINISHED ONLY WHEN THE SOURCE IS GONE, else a migration records itself complete with the
-    // old key still there. Both copies are safe, so nothing is lost: the caller is told, and a later run,
-    // finding the destination already filled, only removes the source — it never writes over it.
+    // A MOVE IS FINISHED ONLY WHEN THE SOURCE IS GONE, else a migration records itself complete with the old key
+    // still there. A later run, finding the destination filled, only removes the source.
     return lsDelVerified(fromKey);
 }
 
 /**
- * Remove a key and confirm it is gone. True only when a read afterwards finds nothing.
+ * Remove a key. True only when a read afterwards finds nothing.
  * @param {string} k
  * @returns {boolean}
  */
@@ -67,11 +61,9 @@ export function lsDelVerified(k) {
 }
 
 /**
- * A CHECKED read: says whether the read itself worked. `lsGet` answers null both for "nothing there"
- * and for "storage would not answer", which is right for a preference and wrong for any caller whose
- * READ DECIDES A WRITE OR A DELETE — a migration that took "could not read" for "absent" deleted the
- * only copy of a tax code, wrote an older value over a newer one, and recorded itself finished
- * (paycalc-migrations.js). Such a caller acts only on `ok: true`; on `ok: false` it changes nothing.
+ * A CHECKED read: says whether the read itself worked. `lsGet` answers null both for "nothing there" and for "storage
+ * would not answer", which is wrong for any caller whose READ DECIDES A WRITE OR A DELETE: a migration taking "could
+ * not read" for "absent" deletes the only copy. Such a caller acts only on `ok: true`.
  * @param {string} k
  * @returns {{ ok: boolean, value: string|null }} `ok` false when the read threw; `value` null when absent (or unread)
  */
@@ -80,52 +72,42 @@ export function lsGetChecked(k) {
     catch (e) { _warnOnce(e); return { ok: false, value: null }; }
 }
 
-/** Put a key back to what it held before a write: removed if it held nothing. @param {string} k @param {string|null} before */
+/** Put a key back to what it held before a write (null: nothing). @param {string} k @param {string|null} before */
 function _restore(k, before) {
     if (before === null) lsDelVerified(k); else lsSetVerified(k, before);
 }
 
 /**
- * Write TWO keys, or neither. `lsSetVerified(a) && lsSetVerified(b)` reports failure but leaves the first key
- * changed — the pay calculator's bulk fill saved Calendar hours without their roster snapshot, reading as
- * hand-entered and unreachable by the retry. **Never leave storage in a state no caller intended**: the first
- * key is put back if the second will not go. The rollback may fail too; `false` is returned either way.
+ * Write TWO keys, or neither. **Never leave storage in a state no caller intended**: half a pair (Calendar hours
+ * without their roster snapshot, say) misreads as something else, so both are put back if either will not go. The
+ * rollback may fail too; `false` is returned either way.
  * @param {string} keyA @param {string} valueA
  * @param {string} keyB @param {string} valueB
  * @returns {boolean} true only when BOTH keys were written and read back
  */
 export function lsSetBothVerified(keyA, valueA, keyB, valueB) {
-    // A COPY TO PUT BACK, OR NO WRITE AT ALL: a key whose old value could
-    // not be read has nothing trustworthy to restore it to, so nothing is written.
+    // A COPY TO PUT BACK, OR NO WRITE AT ALL.
     const a = lsGetChecked(keyA);
     const b = lsGetChecked(keyB);
     if (!a.ok || !b.ok) return false;
     const beforeA = a.value;                        // null when the key held nothing
     const beforeB = b.value;
-    // A did not VERIFY — which, as for B below, is not the same as A did not LAND, so A is put back too,
-    // else an A that landed under a failed read-back stays changed beside the old B. Restoring a key that
-    // never changed is the cheap direction to be wrong.
+    // Not VERIFIED is not the same as not LANDED: a write can succeed under a read-back that fails. So a failed key
+    // is put back as well as the other one; restoring a key that never changed is a no-op.
     if (!lsSetVerified(keyA, valueA)) { _restore(keyA, beforeA); return false; }
     if (lsSetVerified(keyB, valueB)) return true;
-    // B did not VERIFY, which is not the same as B did not LAND: a write that succeeded under a read-back
-    // that failed looks the same as one that never happened. Rolling back only A would leave the OTHER
-    // half-state (old A beside new B), so both keys are put back. Restoring a key that never changed is a
-    // no-op — the cheap direction to be wrong in.
     _restore(keyA, beforeA);
     _restore(keyB, beforeB);
     return false;
 }
 
-/** The key `lsAvailable` writes, reads back and removes at once. Device-level and never a pay key
- *  (no `myb_pc_` prefix), so no backup, inventory or ownership scan can ever count it. */
+/** The key `lsAvailable` probes with. No `myb_pc_` prefix, so no backup, inventory or ownership scan counts it. */
 const PROBE_KEY = 'myb_ls_probe';
 
 /**
- * Will this browser let the app SAVE? True only when a probe write reads back (then removed). A WRITE,
- * because storage refuses in two shapes and a read catches one: a throwing getter (the member meets the
- * sign-in card anyway), or working reads with failing writes (a full quota) — a page renders and loses every
- * figure typed while saying "Saved automatically". Not cached: storage can fill
- * mid-session. One tiny write; ask when wanted, not in a loop.
+ * Will this browser let the app SAVE? A probe WRITE, because storage can refuse in a second shape that a read misses:
+ * working reads with failing writes (a full quota), where a page loses every figure typed while saying "Saved
+ * automatically". Not cached: storage can fill mid-session. Not for a loop.
  * @returns {boolean}
  */
 export function lsAvailable() {
@@ -138,19 +120,16 @@ export function lsAvailable() {
 }
 
 /**
- * Snapshot of all localStorage key names (empty array if storage is unavailable). Uses the length/key(i)
- * enumeration so it never clashes with object methods, and returns a snapshot so callers can safely delete
- * keys while iterating.
- *  @returns {string[]}
+ * Every localStorage key name (empty if storage is unavailable). A snapshot, so callers can delete while iterating.
+ * @returns {string[]}
  */
 export function lsKeys() { return lsKeysChecked().keys; }
 
 /**
- * A CHECKED enumeration — `lsKeys` with the failure told apart. `lsKeys` answers `[]` both for "no
- * keys" and for "storage would not list them", so a migration that enumerated nothing recorded
- * itself done over data it had never seen. A caller that will set a flag or delete on the strength
- * of the list acts only on `ok: true`.
- * @returns {{ ok: boolean, keys: string[] }} `ok` false when the enumeration threw part-way; `keys` empty then
+ * `lsKeys` with the failure told apart: `[]` also means "storage would not list them", and a migration would record
+ * itself done over data it had never seen. A caller that will set a flag or delete on the strength of the list acts
+ * only on `ok: true`.
+ * @returns {{ ok: boolean, keys: string[] }} `keys` is empty when `ok` is false
  */
 export function lsKeysChecked() {
     try {
@@ -163,17 +142,17 @@ export function lsKeysChecked() {
     } catch(e) { _warnOnce(e); return { ok: false, keys: [] }; }
 }
 
-/** Device flag: what the durability request last knew — `granted`, or the levers that held when it
- *  last asked (`tab`, `installed`, `notifications`, `installed+notifications`). The pre-Nov-2026 value
- *  `1` was written however the request went, and reads as asked in a tab. */
+/**
+ * What the durability request last knew: `granted`, or the levers that held when it last asked (`tab`, `installed`,
+ * `notifications`, `installed+notifications`). An old value `1` reads as asked in a tab.
+ */
 const PERSIST_ASKED_KEY = 'myb_storage_persist_asked';
 const PERSIST_GRANTED = 'granted';
 
 /**
- * What can turn a browser's "no" into a "yes" without a prompt: running INSTALLED, and notifications
- * allowed — both on Chrome's list of what earns persistence, and installing is the lever WebKit
- * names. Engagement is on Chrome's list too, but nothing marks the day it changes, and asking on every
- * open would re-raise Firefox's doorhanger for a member who dismissed it without answering.
+ * What can turn a browser's "no" into a "yes" without a prompt: running INSTALLED, and notifications allowed.
+ * Engagement counts too, but nothing marks the day it changes, and asking on every open would re-raise Firefox's
+ * doorhanger.
  * @returns {string[]}
  */
 function _persistLevers() {
@@ -188,19 +167,14 @@ function _persistLevers() {
 }
 
 /**
- * Ask the browser to make this origin's storage DURABLE — once, and once more each time a lever that can
- * change its answer starts to hold (owner decision). The pay figures exist only in localStorage; without a
- * grant they are evictable (measured: `persisted()` false, ~820MB quota).
- * On Chromium the grant is by heuristic (installed / engaged), unprompted, and covers the whole ORIGIN.
- * Safari has had the Storage API since iOS 17 and grants by heuristic (e.g. a Home Screen app), so on an
- * iPhone this call is made; whether a tab is granted, or spared Safari's seven-day deletion, is unmeasured
- * (PHONE_RELEASE_CHECKLIST.md → iPhone C; KNOWN_LIMITATIONS → "iPhones keep two separate copies…").
- * ONLY WHEN THERE IS SOMETHING TO LOSE (`keyPrefix`): Firefox shows a doorhanger, which a first-run visitor
- * would meet with nothing at stake.
- * A REFUSAL IS NOT FOR EVER: Chrome's likely first answer, in an uninstalled tab, is a silent no, so a yes
- * ends it and a no is asked again once per lever that starts to hold since (`_persistLevers`) — no nagging
- * (Chrome and Safari never prompt; Firefox remembers its own answer).
- * Fire-and-forget; every branch wrapped.
+ * Ask the browser to make this origin's storage DURABLE — once, and once more each time a lever that can change its
+ * answer starts to hold (owner decision). The pay figures exist only in localStorage, which is evictable without a
+ * grant. Chromium and Safari (iOS 17+) grant by heuristic, unprompted; whether a Safari tab is spared its seven-day
+ * deletion is unmeasured (KNOWN_LIMITATIONS → "iPhones keep two separate copies…").
+ * ONLY WHEN THERE IS SOMETHING TO LOSE (`keyPrefix`): Firefox shows a doorhanger, which a first-run visitor would
+ * meet with nothing at stake.
+ * A REFUSAL IS NOT FOR EVER: Chrome's likely first answer, in an uninstalled tab, is a silent no, so it is asked
+ * again once per lever (`_persistLevers`).
  * @param {string} keyPrefix only ask once this device holds at least one key starting with it
  * @returns {void}
  */
@@ -211,14 +185,13 @@ export function requestPersistentStorage(keyPrefix) {
         if (asked === PERSIST_GRANTED) return;                      // durable already — nothing to ask
         if (!lsKeys().some(k => k.startsWith(keyPrefix))) return;   // nothing worth protecting yet
         const levers = _persistLevers();
-        // Asked before: ask again only for a lever that has not held at any earlier ask. `1` and
-        // `tab` name none.
+        // Ask again only for a lever that held at no earlier ask. `1` and `tab` name none.
         const before = asked === null ? null : asked.split('+');
         if (before && levers.every(l => before.includes(l))) return;
         const s = /** @type {any} */ (navigator).storage;
-        // No API (older engines, Linux WebKit): nothing recorded, so an update that brings it asks.
+        // No API: nothing recorded, so an update that brings it asks.
         if (!s || typeof s.persist !== 'function') return;
-        // Every lever seen at any ask so far, so each one earns ONE more ask, ever. Before the await.
+        // Every lever seen so far, so each earns ONE more ask, ever. Written before the await.
         const seen = [...new Set([...(before ?? []), ...levers])].filter(l => l === 'installed' || l === 'notifications');
         lsSet(PERSIST_ASKED_KEY, seen.join('+') || 'tab');
         s.persist()

@@ -1,68 +1,50 @@
 // @ts-check
 /**
  * mirror-gate.js — CLASSIC (non-module) script: at the GitHub Pages mirror the app does not open, on any device
- * (owner decision). The page is replaced by `moved.html`, a page saying the app has moved,
- * linking to the same page at myb-roster.web.app, with the steps for the device it is on.
+ * (owner decision). The page is replaced by `moved.html`, which links to the same page at myb-roster.web.app with the
+ * steps for the device it is on. It is a same-origin file because `script-src 'self'` forbids inline scripts.
  *
- * ONE FILE, TWO JOBS, so the rules below exist once: on every app page and guide it is the GATE; on `moved.html` it
- * FILLS the page (the button's address, the Pay Calculator's way through) or, where the page is not due, sends the
- * reader back to the app.
+ * ONE FILE, TWO JOBS: on every app page and guide it is the GATE; on `moved.html` it FILLS the page or, where the
+ * page is not due, sends the reader back to the app.
  *
- * ── WHO IS SENT AWAY ───────────────────────────────────────────────────────────────────────────────────────────
+ * ── WHO IS SENT AWAY ──
+ * Every device at the mirror, the installed app included. No clock is read. The installed app reaches `moved.html`
+ * from its own cache (precached, matched with its query ignored), so it shows offline too.
  *
- * Every device at the mirror: computers, phones, tablets and the installed app. No clock is read. The installed app
- * reaches `moved.html` from its own cache — the service worker precaches it, and a navigation is matched with its
- * query ignored — so it shows offline too.
+ * A computer gets the bookmark steps, anything else the phone steps. A computer is a browser tab, not the home-screen
+ * app, with a FINE primary pointer; an iPad with a keyboard keeps a coarse one, so it counts as a tablet.
  *
- * The page shows a computer the bookmark steps and anything else the phone steps (`fill`, below). A computer is the
- * mirror's address in a browser tab, not the home-screen app, with a FINE primary pointer. An iPad with a keyboard
- * keeps a coarse primary pointer, so it counts as a tablet.
+ * ── WHY A PAGE OF ITS OWN ──
+ * A page stopped in its head (`window.stop()`) never paints in Chromium, so a message drawn in place would be a blank
+ * window. `location.replace` leaves before any stylesheet or module loads, and Back does not return to the gate.
  *
- * ── WHY A PAGE OF ITS OWN, NOT THE MESSAGE DRAWN HERE ──────────────────────────────────────────────────────────
+ * ── THE ONE WAY THROUGH: PAY FIGURES SAVED AT THIS ADDRESS ──
+ * Storage belongs to an ADDRESS, so a member's Pay Calculator figures here would be left behind unsaid. A browser
+ * holding them (any `myb_pc_` key but the device's own flags — paycalc-migrations.js → DEVICE_KEYS, copied below,
+ * held equal by mirror-gate.test.mjs) is told so on `moved.html` and offered the Pay Calculator HERE to save a
+ * backup: `paycalc.html?keep=pay`, the only address the gate lets through, and only for such a browser.
  *
- * Not `window.stop()` and the message drawn in place: a page stopped in its head never paints in Chromium, so the
- * message would be a blank window. `location.replace` leaves before any stylesheet or module of the app loads (this runs in the
- * head, straight after its policy line, as in a guide), and Back does not return to the gate.
+ * The button keeps the page's file name, query and hash, so a bookmark of Pay becomes a bookmark of Pay, and adds
+ * `from=old`, or `from=old-pay` while no copy of the figures is known to be saved (old-address.js). Only a plain file
+ * name is carried, never a path, so nothing typed into the address bar can steer the link off the main address.
  *
- * ── THE ONE WAY THROUGH: PAY FIGURES SAVED AT THIS ADDRESS ─────────────────────────────────────────────────────
+ * ── THE INSTALLED APP ON ANDROID: THE BUTTON OPENS THE BROWSER ──
+ * An installed Android app opens another site in its own viewer, with no ⋮ menu, so the new address could not be
+ * added to the home screen from it (owner). There, and only there, the button is an Android `intent:` address naming
+ * the browser the app was installed from (its user agent: Samsung Internet, Edge, Firefox, else Chrome), with the
+ * plain address as `browser_fallback_url`. The page's hash cannot ride in it (`#` starts the intent's part), so this
+ * path drops it.
  *
- * Not a redirect with no exception: storage belongs to an ADDRESS, so a member's Pay Calculator figures here
- * would be left behind unsaid. A browser holding them (any
- * `myb_pc_` key that is not one of the device's own flags — paycalc-migrations.js → DEVICE_KEYS, copied below and
- * held equal by mirror-gate.test.mjs) is told so on `moved.html`, and offered the Pay Calculator HERE to save a
- * backup (💾 Move Your Pay Data). That is `paycalc.html?keep=pay`, the only address the gate lets through, and only
- * for such a browser.
- *
- * The button keeps the page's own file name, query and hash, so a bookmark of Pay becomes a
- * bookmark of Pay, and adds `from=old`, or `from=old-pay` while no copy of the figures here is known to be saved (old-address.js).
- * Only a plain file name is carried, never a path, so nothing typed into the address bar can steer
- * the link off the main address.
- *
- * ── THE INSTALLED APP ON ANDROID: THE BUTTON OPENS THE BROWSER ───────────────────────────────────────────────────
- *
- * An installed app on Android opens a link to another site in its own viewer, which has no address bar and no ⋮
- * menu, so the new address could not be added to the home screen from it (owner, 21 Dec 2026). There, and only
- * there, the button is an Android `intent:` address naming the browser the app was installed from (its user agent:
- * Samsung Internet, Edge, Firefox, else Chrome), which opens the new address in that browser proper. Its
- * `browser_fallback_url` is the plain address, for a phone without that browser. The page's own hash cannot ride in an
- * `intent:` address (its `#` starts the intent's part), so this one path drops it. The step under the button says
- * what to do if the browser still does not appear.
- *
- * ── THE PHONE'S STEPS: ONLY ITS OWN WORDS ───────────────────────────────────────────────────────────────────────
- *
- * "For dummies" (owner, 21 Dec 2026): the phone's steps come in variants, and `fill` shows one of each — by phone
- * (`data-device`: ios as display-mode.js → isIOS reads it, android, else other, which names both) and by where the
- * page is open (`data-in`: a browser tab, or the installed app, whose link may open with no address bar).
- *
- * CSP: `script-src 'self'` forbids inline scripts, so this is a same-origin file. Guarded on `document`, so loading
- * it in a unit test without one is a no-op.
+ * ── THE PHONE'S STEPS: ONLY ITS OWN WORDS ──
+ * "For dummies" (owner): the steps come in variants, and `fill` shows one of each — by phone (`data-device`: ios as
+ * display-mode.js → isIOS reads it, android, else other, which names both) and by where the page is open (`data-in`:
+ * a browser tab, or the installed app).
  */
 (function () {
     'use strict';
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
-    // Where the app lives now — mirror-move-words.js → MAIN_ADDRESS (a classic script cannot import it; the test holds
-    // the two equal).
+    // mirror-move-words.js → MAIN_ADDRESS: a classic script cannot import it, so the test holds the two equal.
     var MAIN = 'https://myb-roster.web.app/';
     // paycalc-migrations.js → DEVICE_KEYS: the device's own flags, which are not a member's figures.
     var DEVICE_KEYS = ['myb_pc_cea_migrated', 'myb_pc_pension_v882_migrated', 'myb_pc_ytd_notice_2_shown',
@@ -80,7 +62,7 @@
     var ua = userAgent();
     var androidApp = isAndroidApp();
 
-    /** Is this the installed app, and is its pointer a finger? What cannot be read keeps its default. */
+    /** What cannot be read keeps its default. */
     function readDisplay() {
         try {
             standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
@@ -88,23 +70,26 @@
             if (window.matchMedia) coarse = window.matchMedia('(pointer: coarse)').matches;
         } catch (_e) { /* keep the defaults */ }
     }
-    /** The browser's user agent, or '' where it cannot be read. @returns {string} */
+    /** '' where it cannot be read. @returns {string} */
     function userAgent() {
         try { return String((window.navigator && window.navigator.userAgent) || ''); } catch (_e) { return ''; }
     }
-    /** Which phone's words to show (THE PHONE'S STEPS, above). @returns {'ios' | 'android' | 'other'} */
+    /** Which phone's words to show. @returns {'ios' | 'android' | 'other'} */
     function deviceKind() {
         var nav = /** @type {{ platform?: string, maxTouchPoints?: number }} */ (window.navigator || {});
         if (/iPad|iPhone|iPod/.test(ua) || ((nav.platform === 'MacIntel' || /Macintosh/.test(ua)) && (nav.maxTouchPoints || 0) > 1)) return 'ios';
         return /Android/i.test(ua) ? 'android' : 'other';
     }
-    /** The installed app on Android (THE INSTALLED APP ON ANDROID, above). @returns {boolean} */
+    /** @returns {boolean} */
     function isAndroidApp() { return standalone && /Android/i.test(ua); }
     var due = /github\.io$/i.test(loc.hostname);
 
     var pay = payFigures();
-    /** Pay Calculator figures at this address, and whether a copy of them was made here or, a download, only started (storage-keys.js → OLD_PAY_SAVED).
-     *  Storage unreadable: nothing here to move. @returns {{ here: boolean, saved: boolean, begun: boolean }} */
+    /**
+     * Pay Calculator figures at this address, and whether a copy was made here (`saved`) or a download only started
+     * (`begun`) (storage-keys.js → OLD_PAY_SAVED). Storage unreadable: nothing to move. @returns {{ here: boolean,
+     * saved: boolean, begun: boolean }}
+     */
     function payFigures() {
         try {
             for (var i = 0; i < window.localStorage.length; i++) {
@@ -124,7 +109,7 @@
 
     if (!onMoved) { gate(); return; }
 
-    /** THE GATE: at the mirror, off to `moved.html`, carrying the page asked for (`askedFor` reads it back there). */
+    /** THE GATE: at the mirror, off to `moved.html`, carrying the page asked for (`askedFor` reads it back). */
     function gate() {
         if (!due) return;
         if (file === 'paycalc.html' && pay.here && /[?&]keep=pay(&|$)/.test(loc.search)) return;
@@ -134,13 +119,12 @@
         loc.replace('./moved.html' + q);
     }
 
-    // THE MOVED PAGE. Not due (the main address, or anywhere but the mirror): this page is not for them — back to the
-    // page they asked for, at this address.
+    // THE MOVED PAGE. Not due here: back to the page they asked for, at this address.
     var asked = askedFor();
     var hash = asked.hash ? '#' + asked.hash : '';
     if (!due) { loc.replace('./' + asked.page + (asked.search ? '?' + asked.search : '') + hash); return; }
 
-    // `from` tells the app who came in this way (old-address.js): its Calendar says to install it, and what is still here.
+    // `from` tells the app who came in this way (old-address.js).
     var from = 'from=old' + (payAtRisk ? '-pay' : '');
     var target = MAIN + asked.page + '?' + (asked.search ? asked.search + '&' : '') + from + hash;
 
@@ -153,7 +137,7 @@
         return { page: plainPage(get('p').toLowerCase()), search: get('q'), hash: get('h') };
     }
 
-    /** The installed Android app's way out to the browser (above). @returns {string} */
+    /** @returns {string} */
     function intentHref() {
         var pkg = /SamsungBrowser\//.test(ua) ? 'com.sec.android.app.sbrowser'
             : /EdgA\//.test(ua) ? 'com.microsoft.emmx'
@@ -179,9 +163,8 @@
         show('mmPay', pay.here);
         show('mmPayAsk', !pay.begun);
         show('mmPayDone', pay.begun);
-        // While figures are still only here, saving them is the page's one navy act, and the way on is the quiet one.
+        // While figures are still only here, saving them is the page's one navy act.
         if (pay.here && !pay.begun && document.body) document.body.className += ' mm-pay-first';
-        // The steps for this device: a computer's bookmark (shown by default), or a phone's home screen.
         show('mmDesk', computer);
         show('mmPhone', !computer);
         show('mmOnce', !computer);

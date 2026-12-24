@@ -1,23 +1,17 @@
 // @ts-check
 /**
- * calendar-month-jump.js — the Calendar's month/year jump picker (`#monthJumpOverlay`), opened from the month heading.
+ * calendar-month-jump.js — the month/year jump picker (`#monthJumpOverlay`), opened from the month heading: its
+ * selects, opening and closing it, and Go to month. Its markup is in index.html.
  *
- * Owns: filling the two selects once, opening the picker from the heading (click, Enter, Space), Go to month
- * and Cancel, and closing it when Calendar access is lost.
- * Does NOT own: the displayed month (calendar-state.js), drawing it (`renderCalendar`, handed in), announcing
- * it (`announceMonthChange`, handed in), or whether the Calendar is open (`getAccessType`, handed in;
- * calendar-access.js decides).
- * Edit here for: the picker's behaviour. Its markup is in index.html.
+ * Does NOT own: the displayed month (calendar-state.js), or whether the Calendar is open (`getAccessType`, handed
+ * in).
  *
- * THE LINKS SELECTOR'S MONTH HEADING TOO (owner decision). That page draws the Calendar's month and
- * heading but keeps its own month: it hands in `month` — what is shown, how to move it, and the years it may
- * reach — and the picker reads and writes that instead of calendar-state.js. Without `month`, the Calendar's
- * own state and CONFIG's years.
+ * THE LINKS SELECTOR'S MONTH HEADING TOO (owner decision). That page keeps its own month, so it hands in `month`
+ * (what is shown, how to move it, the years it may reach) in place of calendar-state.js and CONFIG's years.
  *
- * ON A PHONE A BOTTOM SHEET (owner decision), as the day and leave panels are: the markup's `lb-sheet`
- * shapes it (shared.css) and its handle, `#monthJumpGrab`, closes it by a press or a drag down through the
- * picker's own close (sheet-drag.js) — so a month dragged away is a Cancel, never a Go. The Links Selector's
- * copy of the markup is the same sheet, with the same handle.
+ * ON A PHONE A BOTTOM SHEET (owner decision), as the day and leave panels are. Its handle, `#monthJumpGrab`, closes
+ * it by a press or a drag down, through the picker's own close: a month dragged away is a Cancel, never a Go. The
+ * Links Selector's copy of the markup is the same.
  */
 
 import { CONFIG, MONTH_NAMES } from './roster-data.js';
@@ -27,14 +21,16 @@ import { getDisplayMonth, getDisplayYear, setDisplayMonth, setDisplayYear } from
 import { wireSheetDrag } from './sheet-drag.js';
 
 /**
+ * A page's own month, and the years it may show.
  * @typedef {{ get: () => { year: number, month: number }, set: (year: number, month: number) => void,
- *   firstYear: number, lastYear: number }} MonthSource  a page's own month, and the years it may show
+ *   firstYear: number, lastYear: number }} MonthSource
  */
 
 /**
- * Wire the picker. A page without `#monthJumpOverlay` gets nothing, and returns null.
- * @param {{ renderCalendar: () => void, announceMonthChange: () => void, getAccessType: () => string, month?: MonthSource }} deps
- * @returns {{ open: () => void, close: () => void }|null} the picker, for a test; the page keeps nothing
+ * Wire the picker. A page without `#monthJumpOverlay` gets null.
+ * @param {{ renderCalendar: () => void, announceMonthChange: () => void, getAccessType: () => string, month?: MonthSource }}
+ *   deps
+ * @returns {{ open: () => void, close: () => void }|null} for a test; the page keeps nothing
  */
 export function initMonthJump({ renderCalendar, announceMonthChange, getAccessType, month = undefined }) {
     /** @type {MonthSource} */
@@ -51,21 +47,17 @@ export function initMonthJump({ renderCalendar, announceMonthChange, getAccessTy
     const btnCancel  = document.getElementById('monthJumpCancel');
     if (!overlay) return null;
 
-    // Populate year select once (CONFIG.MIN_YEAR..MAX_YEAR, or the page's own years)
     for (let y = source.firstYear; y <= source.lastYear; y++) {
         const opt = document.createElement('option');
         opt.value = String(y); opt.textContent = String(y);
         selYear.appendChild(opt);
     }
-    // Populate month select once
     MONTH_NAMES.forEach((name, i) => {
         const opt = document.createElement('option');
         opt.value = String(i); opt.textContent = name;
         selMonth.appendChild(opt);
     });
 
-    // Shared canonical lifecycle — gives this picker its focus restore
-    // (closing would otherwise drop keyboard focus to <body>).
     // No .lb-close button here: Cancel is the close control.
     const picker = createLightbox({
         overlay,
@@ -78,10 +70,9 @@ export function initMonthJump({ renderCalendar, announceMonthChange, getAccessTy
         },
     });
 
-    // The phone sheet's handle: a press or a drag down is a Cancel (header). No handle, nothing.
     wireSheetDrag({ handle: document.getElementById('monthJumpGrab'), panel: card, close: picker.close });
 
-    // Delegated click: any .month-year element (rebuilt on each render)
+    // Delegated: the .month-year element is rebuilt on each render.
     (/** @type {HTMLElement} */ (document.getElementById('calendarDisplay'))).addEventListener('click', e => {
         if (/** @type {Element} */ (e.target).closest('.month-year')) picker.open();
     });
@@ -91,10 +82,8 @@ export function initMonthJump({ renderCalendar, announceMonthChange, getAccessTy
         }
     });
 
-    // A LOST GRANT TAKES THE PICKER WITH IT, as it takes the leave and day panels:
-    // left open over the lock card, "Go to month" moved and PERSISTED the month behind it, so the
-    // member signed back in to a month they had not chosen — the keyboard already refuses
-    // (calendar-keyboard.js → `initCalendarShortcuts`), and Go to month refuses below as well.
+    // A LOST GRANT TAKES THE PICKER WITH IT: left open over the lock card, "Go to month" would move and PERSIST the
+    // month behind it. The keyboard refuses too (calendar-keyboard.js), and so does Go to month below.
     onCalendarAccess(({ open }) => { if (!open) picker.close(); });
     btnConfirm?.addEventListener('click', () => {
         if (getAccessType() === 'none') { picker.close(); return; }
@@ -102,9 +91,8 @@ export function initMonthJump({ renderCalendar, announceMonthChange, getAccessTy
         picker.close();
         renderCalendar();
         announceMonthChange();
-        // renderCalendar() rebuilt the heading the focus restore pointed
-        // at — move focus onto the freshly rendered equivalent.
-        // The heading of the month ON SCREEN: never a parked neighbour's, nor the stored copy's.
+        // renderCalendar() rebuilt the heading the focus restore pointed at, so focus its replacement: the month ON
+        // SCREEN's, never a parked neighbour's or the stored copy's.
         /** @type {HTMLElement} */ (document.querySelector('#calendarDisplay > .calendar-container:not(.carousel-panel) .month-year'))?.focus();
     });
 

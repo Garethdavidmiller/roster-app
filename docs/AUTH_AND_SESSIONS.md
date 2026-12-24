@@ -116,7 +116,7 @@ facts only**:
 | `degraded` | a sign-in that never reached an answer (retryable) |
 | `error` | a non-recoverable auth or session problem |
 
-`needsLogin` and `forbidden` are deliberately **not** identity states — the same `named` user is
+`login` and `forbidden` are deliberately **not** identity states — the same `named` user is
 forbidden on Operations and allowed on Admin. They are policy outcomes, Layer 2.
 
 ### Layer 2 — the page-auth policy (authorisation) — pure

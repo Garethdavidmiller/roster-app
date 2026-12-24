@@ -1,16 +1,14 @@
 // @ts-check
 /**
- * settings-tips.js — CARD_TIPS for settings.html's `?` panels.
- *
- * Data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins; `settings-app.js`
- * only hands it to `initTipsLightbox` (through `cardTipsFor`, for an Other Staff login's Work Email line).
+ * settings-tips.js — CARD_TIPS for settings.html's `?` panels: data, no DOM, in the shape `tips-lightbox.js` renders
+ * and `tips-content.test.mjs` pins.
  *
  * The Password panel states the new password's minimum as a written figure, not from MIN_PASSWORD_LENGTH:
- * `settings-status.test.mjs` → "the password minimum the page states" reads the figure from THIS file's text,
- * beside the page's and the staff guide's, and fails when any of them differs from the constant.
+ * `settings-status.test.mjs` → "the password minimum the page states" reads the figure from THIS file's text, beside
+ * the page's and the staff guide's, and fails when any of them differs from the constant.
  */
 
-/** Tips content keyed by the `data-card` attribute on each `.btn-card-tips` button. */
+/** Keyed by the `data-card` attribute on each `.btn-card-tips` button. */
 export const CARD_TIPS = {
     'password': {
         title: 'Password',
@@ -27,7 +25,7 @@ export const CARD_TIPS = {
         title: 'Work Email',
         sections: [
             { items: [
-                // The field takes the part before the @ (placeholder firstname.surname) and shows the domain beside it (settings.html).
+                // The field takes the part before the @ and shows the domain beside it (settings.html).
                 { icon: '✉️', html: 'Use your <strong>Chiltern work email</strong>. Type only the part before the @ — firstname.surname — and the rest is already shown beside the box.' },
                 { icon: '🔑', html: 'It is for <strong>account recovery</strong>. Self-service recovery isn’t available yet. For now, ask the admin if you forget your password — or, when you’re signed out, select <strong>“Can’t get in?”</strong> on the sign-in card, which asks them for you. They reset it to your surname, and you choose a new one as you sign in.' },
                 { icon: '🔒', html: 'Only you and the admin can see this email. It is not shown to your manager or to anyone else. It doesn’t change how you sign in.' },
@@ -37,16 +35,15 @@ export const CARD_TIPS = {
     'notifications': {
         title: 'Notifications',
         sections: [
-            // Every kind the card lists (settings.html), and nothing else: a member turning notifications on
-            // agrees to this list. tips-content.test.mjs holds the two lists to each other.
+            // Every kind the card lists (settings.html), and nothing else: a member turning notifications on agrees
+            // to this list. tips-content.test.mjs holds the two lists to each other.
             { heading: 'What you’ll get', items: [
                 { icon: '📋', html: '<strong>Daily Huddle</strong> — when a new Huddle is uploaded, usually the evening before the day it covers.' },
                 { icon: '📰', html: '<strong>Weekly Retail Circular</strong> — when a new one is posted.' },
                 { icon: '🗞️', html: '<strong>Marylebone Newsletter</strong> — when a new one is posted.' },
                 { icon: '💷', html: '<strong>Pay reminder</strong> — for CEA and CES colleagues: on the cut-off Saturday, six days before payday, to enter your hours.' },
                 { icon: '🔑', html: '<strong>Password reset</strong> — only if the admin resets your password, so you know to sign in again.' },
-                // The admin's alone, as the card lists them (notif-card.js, `adminNotices`): tips-lightbox.js drops an
-                // `adminOnly` item for everyone else.
+                // The admin's alone: tips-lightbox.js drops an `adminOnly` item for everyone else.
                 { icon: '🙋', adminOnly: true, html: '<strong>Reset requests</strong> — when a colleague asks for a password reset from the sign-in card.' },
                 { icon: '🐛', adminOnly: true, html: '<strong>Error Log</strong> — when new entries are recorded, at most once an hour.' },
             ]},
@@ -57,14 +54,12 @@ export const CARD_TIPS = {
                 { icon: '🚫', html: 'If you chose <strong>Don’t allow</strong> when your phone asked, the button cannot ask again — your phone will not let it. Turn them back on in your phone’s or browser’s settings — the card shows you where.' },
             ]},
             { heading: 'iPhone users', items: [
-                // Browser-neutral: every iOS browser is WebKit, so this reaches Chrome/Edge/Firefox too. A
-                // POINTER, NOT A SECOND COPY of the install steps: the Install card lists the taps, as the
-                // Notifications card's iPhone line points at it (notif-card-core.js).
+                // Browser-neutral: every iOS browser is WebKit. A POINTER, NOT A SECOND COPY of the install steps,
+                // which the Install card lists.
                 { icon: '🍎', html: 'Notifications only work on iPhone if the roster has been <strong>added to your Home Screen</strong> first — the <strong>Install on this device</strong> card shows how — then open it from there and turn notifications on.' },
             ]},
         ],
     },
-    // The Install card has its siblings' header, `?` included.
     'install': {
         title: 'Install on this device',
         sections: [
@@ -92,12 +87,12 @@ export const CARD_TIPS = {
     },
 };
 
-/** An Other Staff login's first Work Email tip: their address may be on any domain (owner decision). */
+/** An Other Staff login's address may be on any domain (owner decision). */
 const ANY_DOMAIN_EMAIL_TIP = { icon: '✉️', html: 'Type your <strong>whole work email address</strong>. It does not have to be a Chiltern one.' };
 
 /**
- * The tips for this reader. An Other Staff login types a whole address on any domain (`emailMayBeAnyDomain`,
- * email-utils.js), so their Work Email panel says so in place of the Chiltern line; everyone else gets CARD_TIPS.
+ * The tips for this reader: an Other Staff login's Work Email panel has the any-domain line in place of the Chiltern
+ * one.
  * @param {{ anyDomainEmail: boolean }} reader
  * @returns {typeof CARD_TIPS}
  */

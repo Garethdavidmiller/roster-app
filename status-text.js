@@ -2,54 +2,38 @@
 /**
  * status-text.js — the leading GLYPH on a transient status message, and who hears it.
  *
- * ── THE PROBLEM ─────────────────────────────────────────────────────────────────────────────────
+ * ── THE PROBLEM ──
+ * Transient status lines lead with a glyph (`✓ Settings saved`, `⚠ No working days in that range`), and most land in an
+ * `aria-live` region. `⚠️` and `✅` are announced by name in every screen reader; `✓`, `✗` and `↻` depend on punctuation
+ * verbosity. The glyph is decoration: the text beside it says what happened. axe cannot see this, because `aria-hidden`
+ * on a decorative glyph is a judgement about MEANING (A11Y_BASELINE.md).
  *
- * About fifty transient status lines lead with a glyph — `✓ Settings saved`, `⚠ No working days in that
- * range`, `↻ Updating shifts…` — and most land in an `aria-live` region. `⚠️` and `✅` are emoji, announced by
- * name in every screen reader; `✓`, `✗` and `↻` are announced or not depending on punctuation verbosity. So
- * the same message reads differently on different machines, prefixed with a word that is not part of the
- * sentence. The glyph is decoration: the text beside it says what happened. axe cannot see this
- * (`aria-hidden` on a decorative glyph is a judgement about MEANING), which is why it has its own helper
- * (A11Y_BASELINE.md).
+ * ── WHY THE GLYPH IS SPLIT OFF RATHER THAN PASSED SEPARATELY ──
+ * A separate glyph argument would make every caller that composes its message take it apart first, and that migration
+ * gets half-done. So the glyph vocabulary is CLOSED (`STATUS_GLYPHS`), and a string that does not start with one passes
+ * through untouched: "always use setStatus" is a rule somebody can follow without checking.
  *
- * ── WHY THE GLYPH IS SPLIT OFF RATHER THAN PASSED SEPARATELY ────────────────────────────────────
+ * ── WHAT IT DELIBERATELY DOES NOT CHANGE ──
+ * `el.textContent` still reads back exactly the string passed in; know that before "simplifying" this to `innerHTML`.
+ * Rendering is byte-identical, so the visual baselines cannot confirm this works. Tests: status-text.test.mjs, and
+ * `status-glyph-parity.test.mjs` for the call sites.
  *
- * `setStatus(el, '✓ Saved')` is a one-token change at each call site; a separate glyph argument would make
- * every caller that composes its message take it apart first, and a migration whose cost scales with the
- * sites gets half-done — the sites left behind look identical in the source. So the glyph vocabulary is
- * CLOSED (`STATUS_GLYPHS`), and a string that does not start with one passes through untouched: `setStatus`
- * is safe for any status line, which makes "always use setStatus" a rule somebody can follow without
- * checking.
+ * BUTTONS ARE OUT OF SCOPE. `✓ Resolve` on a button is a stable LABEL: the glyph is part of its accessible name,
+ * announced once on focus.
  *
- * ── WHAT IT DELIBERATELY DOES NOT CHANGE ────────────────────────────────────────────────────────
- *
- * `el.textContent` still reads back exactly the string passed in (a text node inside a child span is still
- * text content) — know that before "simplifying" this to `innerHTML`. Rendering is byte-identical, so the
- * visual baselines cannot confirm this works: `status-text.test.mjs` tests the helper, and
- * `status-glyph-parity.test.mjs` holds the call sites to it.
- *
- * BUTTONS ARE OUT OF SCOPE. `✓ Resolve` on a button is a stable LABEL: the glyph is part of its accessible
- * name (what `getByRole(name:)` matches), and a button is announced once on focus, not mid-reading.
- *
- * ── AND WHEN A LINE IS HEARD AT ALL: `speakAfterMount` ──────────────────────────────
- *
- * A live region announces what CHANGES while it is in the accessibility tree, and the tree catches up between
- * tasks, never inside one. So a region put on the page and filled in the same task — the line after the
- * mount, a microtask, a settled promise — is CREATED with its words, and nobody hears it. It lives here
- * because this module is already loaded wherever a status line is written, and has no imports.
+ * ── AND WHEN A LINE IS HEARD AT ALL: `speakAfterMount` ──
+ * A live region announces what CHANGES while it is in the accessibility tree, and the tree catches up between tasks,
+ * never inside one. So a region put on the page and filled in the same task (a microtask or a settled promise included)
+ * is CREATED with its words, and nobody hears it. It lives here because this module is already loaded wherever a status
+ * line is written.
  */
 
 /**
  * The closed set of leading status glyphs, ordered longest-first.
  *
- * `⚠️` is U+26A0 plus the variation selector U+FE0F, so it STARTS WITH the bare `⚠`. Matching the short form
- * first would leave the selector at the head of the announced string — invisible in an editor and a diff,
- * read out by some screen readers.
- *
- * Today the `rest.startsWith(' ')` guard below also catches that (an orphaned selector is not a space), so a
- * mutation reversing the order changes no behaviour. It is still an invariant, pinned by
- * `status-text.test.mjs`, because the space guard is a rule about SENTENCES and could be relaxed later by
- * someone who has no idea it is holding this up.
+ * `⚠️` is `⚠` plus the invisible variation selector U+FE0F. Matching the short form first would leave the selector at
+ * the head of the announced string, where some screen readers read it out. Today the `rest.startsWith(' ')` guard below
+ * also catches that, but it is a rule about SENTENCES and could be relaxed, so the order is still an invariant.
  * @type {string[]}
  */
 export const STATUS_GLYPHS = ['⚠️', 'ℹ️', '✅', '⚠', 'ℹ', '✓', '✗', '↻', '⎘', '⏳'];
@@ -65,8 +49,7 @@ export function splitStatusGlyph(text) {
     const s = typeof text === 'string' ? text : String(text ?? '');
     for (const g of STATUS_GLYPHS) {
         if (!s.startsWith(g)) continue;
-        // Only a glyph followed by a SPACE is decoration in front of a sentence. A glyph alone, or one
-        // running straight into a word, carries meaning on its own and is left alone.
+        // Only a glyph followed by a SPACE is decoration. Alone, or running straight into a word, it carries meaning.
         const rest = s.slice(g.length);
         if (!rest.startsWith(' ')) continue;
         return { glyph: g, rest: rest.slice(1) };
@@ -85,8 +68,7 @@ export function setStatus(el, text) {
     if (!el) return;
     const { glyph, rest } = splitStatusGlyph(text);
     if (!glyph) { el.textContent = typeof text === 'string' ? text : String(text ?? ''); return; }
-    // Built as nodes rather than an innerHTML template: `rest` routinely carries a member name, a file name
-    // or an error message, and this module must not become the one place a status line can inject markup.
+    // Nodes, never innerHTML: `rest` routinely carries a member name, a file name or an error message.
     el.textContent = '';
     const span = el.ownerDocument.createElement('span');
     span.setAttribute('aria-hidden', 'true');
@@ -96,14 +78,9 @@ export function setStatus(el, text) {
 }
 
 /**
- * Write into a live region put on the page in THIS task — once the browser has drawn it empty.
- *
- * The write waits for the next frame, where the accessibility tree is brought up to date, and then a task
- * (see the header) — as the month announcer (`announceMonthChange`, calendar-app.js) does. It is skipped when
- * the region has left the page by then: whatever replaced it says its own words. Without
- * `requestAnimationFrame` (a Node test), a task alone. The timing is pinned by status-text.test.mjs; each
- * caller's moment by session.test.mjs, calendar-access.test.mjs and e2e/calendar-access.spec.js, where
- * `recordFirstFrameText` reads what a region said at its first frame.
+ * Write into a live region put on the page in THIS task, once the browser has drawn it empty: the next frame, where the
+ * accessibility tree is brought up to date, then a task (see the header). Skipped when the region has left the page by
+ * then: whatever replaced it says its own words. Without `requestAnimationFrame` (a Node test), a task alone.
  * @param {Element|null|undefined} region  the live region, or the box inside it that is written
  * @param {() => void} write
  */
@@ -115,10 +92,9 @@ export function speakAfterMount(region, write) {
 }
 
 /**
- * WHICH BOX A REFUSAL IS ABOUT (accessibility audit, 22 Dec 2026; WCAG 3.3.1). A message is spoken once, as it arrives;
- * a reader who moves away and comes back to the box heard only its label. So the box at fault says so itself —
- * `aria-invalid`, and the message read with it — and every other box of the form is cleared of it, so one that has been
- * put right never still says it is wrong. Its own help line (`aria-describedby` in the markup) is kept, after the message.
+ * WHICH BOX A REFUSAL IS ABOUT (WCAG 3.3.1). A message is spoken once, as it arrives, so a reader who comes back to the
+ * box would hear only its label. So the box at fault says so itself, with `aria-invalid` and the message read with it,
+ * and every other box of the form is cleared. Its own help line (`aria-describedby`) is kept, after the message.
  * @param {Array<Element|null|undefined>} boxes  every box of the form @param {string} messageId  the message's id
  * @param {Element|null} [at]  the box at fault; none clears them all
  */

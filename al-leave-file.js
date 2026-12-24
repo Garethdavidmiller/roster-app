@@ -2,52 +2,38 @@
 /**
  * al-leave-file.js — the LEAVE FILE: what a valid one is, and how to tell it is the one that was made.
  *
- * ── WHY THERE IS A FILE BETWEEN THE WORKBOOK AND THE APP ────────────────────────────────────────
+ * ── WHY THERE IS A FILE BETWEEN THE WORKBOOK AND THE APP ──
+ * The clerks' annual-leave workbook is a quota grid, not a leave register (docs/AL_WORKBOOK.md §1), full of traps
+ * for a reader. So the app never reads it: a session does, following AL_WORKBOOK.md (scripts/make-leave-file.mjs,
+ * "Stage 1"), and writes this file; the Operations card reads the FILE (operations-al-sheet.js, "Stage 2"). Both
+ * import this module, so they cannot disagree about what is valid or how the seal is worked out
+ * (docs/DECISIONS.md → The annual leave uploader).
  *
- * The clerks' annual-leave workbook is a quota grid, not a leave register (docs/AL_WORKBOOK.md §1),
- * and every rule for reading it was learnt by getting it wrong once: the 2021 decoy sheet, comments
- * merged across 23 sheets, duplicate rows, misspelt names, Sunday tags in four spellings. So the app
- * never reads the workbook. A session reads it, following AL_WORKBOOK.md (scripts/make-leave-file.mjs,
- * "Stage 1"), and writes this file; the Operations card reads the FILE (operations-al-sheet.js,
- * "Stage 2"). This module is the contract between the two, and both import it, so they cannot
- * disagree about what a valid file is or how its seal is worked out (docs/DECISIONS.md → The annual leave uploader).
+ * ── WHAT THE FILE PROMISES, AND HOW THE APP CHECKS IT RATHER THAN TRUSTING IT ──
+ *   · Names are the APP's, never the sheet's. Every sheet row a person has is listed (`sheetRows`), with which was
+ *     used and why, because the sheet can hold one person twice (§8 defect 1).
+ *   · Every day says where it was found and whether the sheet's own total counts it (`foundIn`, `countedBySheet`),
+ *     so a misspelt day, or an over-quota day with a blank count, is still that person's leave (owner decision)
+ *     and is not mistaken for one the sheet charged.
+ *   · The sheet's printed figures travel with it, and `personSums` re-adds every person's days against them, so a
+ *     day THE SHEET COUNTS that was dropped while the file was made fails HERE. A day it does NOT count (a misspelt
+ *     grid name, a dated comment beside a blank count, a person with no totals row) has no printed figure to fail
+ *     against: `corrected` is worked out from those same days. Only Stage 1's own tests check those.
+ *   · A person's grade is the grade of the row their figures come from.
+ *   · A RULING the owner has made on a workbook defect is recorded on the person (`rulings`), so a reader sees it
+ *     and the next run carries it (scripts/make-leave-file.mjs → THE RULINGS). The sums ACCEPT each by exactly its
+ *     size, only on the row it names: a Used TYPED over its COUNTIF (AL_WORKBOOK.md §8 defect 10; owner decision)
+ *     is checked against the days counted from the grid instead, and one name in two slots on one date (defect 13;
+ *     owner decision) lets the printed Used be one more than the days, for that date, which must be one of the
+ *     person's grid days. A ruling the days do not bear out fails the sum it excuses.
+ *   · A SEAL (`digest`): SHA-256 over one canonical form of everything else, every string in Unicode NFC. A file
+ *     edited by hand is refused, never half-trusted (owner decision): a correction goes back through a session, the
+ *     only place the method lives. A copy that only changed form (re-indented, keys reordered, a byte-order mark,
+ *     decomposed accents) is the same file.
  *
- * ── WHAT THE FILE PROMISES, AND HOW THE APP CHECKS IT RATHER THAN TRUSTING IT ───────────────────
- *
- *   · Names are the APP's, never the sheet's. Every sheet row a person has is listed (`sheetRows`),
- *     with which one was used and why, because the sheet holds the same person twice (§8 defect 1).
- *   · Every day says where it was found and whether the sheet's own total counts it (`foundIn`,
- *     `countedBySheet`), so a misspelt day or an over-quota day with a blank count is still that
- *     person's leave (owner decision) and is not mistaken for one the sheet charged.
- *   · The sheet's own printed figures travel with it, and `personSums` re-adds every person's days
- *     against them. A day THE SHEET COUNTS — a grid day its own COUNTIF finds, a plain-name Sunday, an
- *     over-quota day dated in column E — that was dropped while the file was made then fails HERE: it
- *     does not pass because the stage that made the file marked its own work. A day the sheet does
- *     NOT count (a misspelt grid name, a dated comment beside a blank count, a person with no totals
- *     row) has no printed figure to fail against: `corrected` is worked out from those same days, so a
- *     dropped one moves both sides and still agrees. Those are checked only by Stage 1's own tests.
- *   · A person's grade is the grade of the row their figures come from, and the two must agree.
- *   · A RULING the owner has made on a workbook defect is recorded on the person it was applied to
- *     (`rulings`, version 2), so a reader of the file sees it and the next run carries it
- *     (scripts/make-leave-file.mjs → THE RULINGS). Each is a difference the sums ACCEPT, by exactly its
- *     size and only on the row it names: a Used TYPED over its COUNTIF (AL_WORKBOOK.md §8 defect 10;
- *     owner decision) is checked against the days counted from the grid in its place, and one name
- *     in two slots on one date (defect 13; owner decision) lets the printed Used be one more than
- *     the days, for that date, which must be one of the person's grid days. A ruling the days do not
- *     bear out fails the sum it excuses — it is never a free pass.
- *   · A SEAL (`digest`): SHA-256 over one canonical form of everything else, every string in Unicode
- *     NFC. A file edited by hand is refused, never half-trusted (owner decision) — a
- *     correction goes back through a session, which is the only place the method lives. A copy that
- *     only changed form is the same file: re-indented, its keys reordered, a byte-order mark added (a
- *     `Blob.text()` drops one, Node's `readFileSync` keeps it), or its accents decomposed (`ö` as `o`
- *     and U+0308, which some copies make). Each of those once read as "changed since made" in one of
- *     the two stages and not the other.
- *
- * ── REFUSALS ARE RETURNED, NEVER THROWN ─────────────────────────────────────────────────────────
- *
- * The file names people against their dates of leave. A thrown error reaches the Error Log with its
- * message (error-reporter.js keeps 300 characters of any uncaught one), and `JSON.parse`'s message
- * quotes the text it failed on. So every way a file can be wrong comes back as a coded refusal, and
+ * ── REFUSALS ARE RETURNED, NEVER THROWN ──
+ * The file names people against their dates of leave. A thrown error reaches the Error Log with its message, and
+ * `JSON.parse`'s quotes the text it failed on. So every way a file can be wrong comes back as a coded refusal, and
  * the parse error's own message is never read, kept or shown.
  *
  * Pure: no DOM, no Firebase, no app module. It must load in Node (Stage 1) and in the browser alike.
@@ -55,16 +41,14 @@
 
 export const LEAVE_FILE_FORMAT = 'myb-annual-leave';
 /**
- * Version 2 adds a person's `rulings`. A version 1 file is still READ — it is a version 2
- * file with no rulings, and may not carry any — so a file made before stays readable; an app copy older
- * than version 2 refuses a new file as "made by a newer method", never as a malformed one.
- * Version 3 adds column E's `countedTwice`: a comment date the grid already counts, so the sheet takes that
- * day off twice and the corrected figure gives it back (AL_WORKBOOK.md §5), rather than an undated day.
- * Version 4 adds leave named only in a COMMENT on a slot the clerks closed (`slot-comment`, and the name map's
- * `slots`). No figure on the sheet counts it. In the sheet's own January it is leave the YEAR BEFORE pays for,
- * and its `leaveYear` says so (AL_WORKBOOK.md §5); the card lets the admin choose again (al-leave-plan.js).
- * The script writes the LOWEST version that holds what a file carries, so a copy of the app not yet reloaded still
- * reads a file that needs nothing newer.
+ * Every version is still READ, so an older file stays usable; an app copy older than the file refuses it as "made
+ * by a newer method". The script writes the LOWEST version that holds what a file carries.
+ *   2 — a person's `rulings`; a version 1 file may not carry any.
+ *   3 — column E's `countedTwice`: a comment date the grid already counts, so the sheet takes that day off twice
+ *       and the corrected figure gives it back (AL_WORKBOOK.md §5).
+ *   4 — leave named only in a COMMENT on a slot the clerks closed (`slot-comment`, and the name map's `slots`). No
+ *       figure on the sheet counts it. In the sheet's own January the YEAR BEFORE pays for it, and its `leaveYear`
+ *       says so (AL_WORKBOOK.md §5); the card lets the admin choose again (al-leave-plan.js).
  */
 export const LEAVE_FILE_VERSION = 4;
 /** Every version this copy reads. */
@@ -72,11 +56,10 @@ const VERSIONS_READ = Object.freeze([1, 2, 3, 4]);
 /** How old the clerks' copy may be before the card warns that it needs a fresh one (owner decision). */
 export const LEAVE_FILE_MAX_AGE_DAYS = 14;
 /**
- * The real 2026 file is about 200 KB; a file ten times that is not one. Measured two ways, on purpose: the
- * card refuses a chosen file by its size in BYTES before reading it (`File.size`, operations-al-sheet.js),
- * and `readLeaveFile` refuses text longer than this many CHARACTERS (UTF-16 code units — pasted text has no
- * byte size). A file is never fewer bytes than characters, so a file the card lets through always passes
- * here; only pasted text with many accented letters can be a little over in bytes and still be read.
+ * About ten times a real file. Measured two ways on purpose: the card refuses a file by its size in BYTES before
+ * reading it (`File.size`, operations-al-sheet.js), and `readLeaveFile` refuses text longer than this many
+ * CHARACTERS (pasted text has no byte size). A file is never fewer bytes than characters, so one the card lets
+ * through always passes here.
  */
 export const LEAVE_FILE_MAX_BYTES = 2_000_000;
 
@@ -84,8 +67,8 @@ export const GRADES = Object.freeze(['CEA', 'CES', 'DISP']);
 const DAY_KINDS = Object.freeze(['leave', 'sunday-tag', 'sunday-counted']);
 
 /**
- * Where a day was found, which kinds of day it may be, and whether the sheet's own total counts it.
- * Fixed per place, so `countedBySheet` can be checked rather than believed.
+ * Where a day was found, which kinds of day it may be, and whether the sheet's own total counts it. Fixed per
+ * place, so `countedBySheet` is checked rather than believed.
  * @type {Readonly<Record<string, { kinds: string[], counted: boolean }>>}
  */
 export const FOUND_IN = Object.freeze({
@@ -100,14 +83,13 @@ export const FOUND_IN = Object.freeze({
 
 /** Why a sheet row was NOT the one used for a person. */
 const ROW_WHY = Object.freeze(['duplicate-identical', 'duplicate-stale', 'duplicate-missing-column-e', 'duplicate-chosen']);
-/** Why somebody on the sheet is not in the file's people. Codes, so there is no free text to render. */
+/** Why somebody on the sheet is not in the file's people. Codes, so no free text is rendered. */
 export const NOT_IMPORTED_REASONS = Object.freeze(['leaver', 'manager', 'no-allowance', 'not-in-app']);
 /** Why a person's corrected remaining differs from the sheet's printed one. */
 const CORRECTED_BECAUSE = Object.freeze(['grid-misspelt', 'slot-comment', 'column-e-blank', 'sunday-counted', 'used-typed', 'double-slot', 'column-e-twice']);
 /**
- * The rulings a person may carry, and each one's fields (header). `key` is what the next run matches
- * on: the grade block and the row's spelling (`<grade>|<spelling>`, the spelling in NFC lower case with
- * single spaces), and for a double slot the date too — never a row number, which moves between copies.
+ * The rulings a person may carry, and each one's fields (header). `key` is what the next run matches on:
+ * `<grade>|<spelling>` (`keySpelling`), plus the date for a double slot. Never a row number: rows move between copies.
  */
 const RULING_FIELDS = /** @type {Readonly<Record<string, string[]>>} */ (Object.freeze({
     'typed-used':  ['kind', 'key', 'spelt', 'row', 'typed', 'counted'],
@@ -129,12 +111,11 @@ const SEAL = /^sha256:[0-9a-f]{64}$/;
  * @typedef {{ carriedForward: number, allowance: number, used: number, columnE: number, remaining: number }} Printed
  * @typedef {{ row: number, spelt: string, grade: string, used: boolean, why?: string, printed: Printed }} SheetRow
  * @typedef {{ datedDays: number, joinerReduction: number, lump: number, unexplained: number, countedTwice?: number }} ColumnE
- *   countedTwice — from version 3, only when above 0: days column E counts that the row's grid count already does
+  *   countedTwice — from version 3, only when above 0
  * @typedef {{ kind: 'typed-used', key: string, spelt: string, row: number, typed: number, counted: number }
  *          | { kind: 'double-slot', key: string, spelt: string, row: number, date: string }} Ruling
- *   `typed-used`: the row's Used is the figure `typed`, not a COUNTIF; its days were counted from the grid
- *   in its place, `counted` of them. `double-slot`: the person's name is in two slots of the row's block on
- *   `date`, one day of leave, and the printed Used counts it twice.
+  *   `typed-used`: the row's Used is the typed figure, not a COUNTIF; the grid gave `counted` days in its place.
+  *   `double-slot`: the name is in two slots on `date`, one day of leave the printed Used counts twice.
  * @typedef {{ name: string, grade: string, sheetRows: SheetRow[], columnE: ColumnE|null,
  *             corrected: { remaining: number, because: string[] }|null, rulings?: Ruling[] }} LeavePerson
  * @typedef {{ name: string, date: string, kind: string, foundIn: string, countedBySheet: boolean, leaveYear?: number }} LeaveDay
@@ -145,16 +126,15 @@ const SEAL = /^sha256:[0-9a-f]{64}$/;
  *             nameMap: { rows: Record<string, string|null>, cells: Record<string, string|null>, tags: Record<string, string|null>, slots?: Record<string, string|null> },
  *             unplacedSundayTags: number, people: LeavePerson[], days: LeaveDay[],
  *             notImported: Array<{ name: string, reason: string }>, absentFromWorkbook: string[] }} LeaveFile
- *   a file `readLeaveFile` has VERIFIED — sealed, and every field as `validateLeaveFile` requires it
- */
+  *   a file `readLeaveFile` has VERIFIED: sealed, and every field as `validateLeaveFile` requires it
+  */
 
-// ── The canonical form and the seal ─────────────────────────────────────────────────────────────
+// ── The canonical form and the seal ──
 
 /**
- * One JSON text for a value: object keys sorted (JavaScript's default string order), no whitespace,
- * arrays in their own order, every scalar exactly as `JSON.stringify` writes it. Both stages seal
- * and check through this one function, and al-leave-file.test.mjs pins it to a fixed vector, so a
- * change here is a change of format, not a refactor.
+ * One JSON text for a value: object keys sorted (JavaScript's default string order), no whitespace, arrays in
+ * their own order, every scalar as `JSON.stringify` writes it. Both stages seal and check through it, and the test
+ * pins it to a fixed vector: a change here is a change of FORMAT, not a refactor.
  * @param {unknown} value
  * @returns {string}
  */
@@ -174,11 +154,9 @@ async function sha256Hex(text) {
 }
 
 /**
- * The same value with every string in it — keys too — in Unicode NFC. The workbook and the roster
- * write NFC, so this changes nothing in a file as Stage 1 makes it, and a file sealed before it was
- * added still verifies; what it changes is a COPY that was decomposed on the way (`ö` as `o` + U+0308),
- * which is the file that was made, not an edited one. Built with `Object.fromEntries`, so a key named
- * `__proto__` stays a key and never becomes a prototype.
+ * The same value with every string in it, keys too, in Unicode NFC, so a COPY decomposed on the way (`ö` as `o` +
+ * U+0308) is still the file that was made. Built with `Object.fromEntries`, so a key named `__proto__` stays a key
+ * and never becomes a prototype.
  * @param {unknown} value
  * @returns {any}
  */
@@ -192,9 +170,8 @@ function inNfc(value) {
 }
 
 /**
- * The seal a file should carry: SHA-256 over the canonical form of every field but `digest`, every
- * string in NFC first (header). Normalised BEFORE the canonical form is made, never after: the form
- * sorts keys, and decomposing a key can move it past another (`o` + U+0308 sorts before `p`, `ö` after).
+ * The seal a file should carry (header). Normalised BEFORE the canonical form is made, never after: the form sorts
+ * keys, and decomposing a key can move it past another (`o` + U+0308 sorts before `p`, `ö` after).
  * @param {Record<string, unknown>} file
  * @returns {Promise<string>} `sha256:<hex>`
  */
@@ -213,7 +190,7 @@ export async function sealLeaveFile(file) {
     return { ...file, digest: await leaveFileDigest(file) };
 }
 
-// ── Small pure date helpers (no app import: this module loads in Node without the roster) ─────────
+// ── Small pure date helpers (no app import: this module loads in Node without the roster) ──
 
 /** @param {unknown} s @returns {s is string} a real calendar date, `YYYY-MM-DD` */
 export function isRealIsoDate(s) {
@@ -235,9 +212,7 @@ export function isChristmasIso(iso) {
 }
 
 /**
- * Whole days from the clerks' last save to `todayStr`, or null when the file does not know it. The
- * save time is stored in UTC and counted from the clerks' LONDON day (`londonDayOf`), so a save in the
- * hour after midnight on a summer night is not read as the day before.
+ * Whole days from the clerks' last save (its LONDON day) to `todayStr`, or null when the file does not know it.
  * @param {{ source?: { clerksLastSaved?: string|null } }} file
  * @param {string} todayStr `YYYY-MM-DD`
  * @returns {number|null}
@@ -252,10 +227,8 @@ export function leaveFileAgeDays(file, todayStr) {
 }
 
 /**
- * The LONDON calendar day an instant falls on, as 'YYYY-MM-DD', or null for one that is not an instant. The
- * clerks' save time is stored in UTC, and its first ten characters are the UTC day: a save made at 00:30 on a
- * summer night would read as the day before. Through `Intl`, not an app module, because this one loads in
- * Node as well as the browser (header).
+ * The LONDON calendar day an instant falls on, or null for one that is not an instant. The save time is stored in
+ * UTC, whose first ten characters would put a save at 00:30 on a summer night on the day before.
  * @param {string} iso
  * @returns {string|null}
  */
@@ -268,22 +241,23 @@ export function londonDayOf(iso) {
     return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
-// ── The sums the sheet's own figures must agree with ────────────────────────────────────────────
+// ── The sums the sheet's own figures must agree with ──
 
 /**
- * Is this a day of the sheet's own January that the YEAR BEFORE pays for (version 4)? A next-January day's
- * `leaveYear` is the sheet's own year, so only a comment on a closed slot can be one.
+ * Is this a day of the sheet's own January that the YEAR BEFORE pays for? A next-January day's `leaveYear` is the
+ * sheet's own year, so only a comment on a closed slot can be one.
  * @param {{ foundIn: string, date: string, leaveYear?: number }} d @returns {boolean}
  */
 export const paidByYearBefore = d => d.foundIn === 'slot-comment' && d.leaveYear === Number(d.date.slice(0, 4)) - 1
     && d.date.slice(5, 7) === '01';
 
-/** The name map's parts a file may hold: `slots` from version 4, and only when it is there. @param {{ version: number, nameMap?: { slots?: unknown } }} file @returns {string[]} */
+/** The name map's parts a file may hold: `slots` from version 4.
+ *  @param {{ version: number, nameMap?: { slots?: unknown } }} file @returns {string[]} */
 const nameMapKeys = file => ['rows', 'cells', 'tags', ...(file.version >= 4 && file.nameMap?.slots !== undefined ? ['slots'] : [])];
 
 /**
  * Is a day's kind one its place can hold, counted as that place is, in a version that has the place?
- * An own entry only: `FOUND_IN.constructor` is Object, and its missing `kinds` threw.
+ * An own entry only: `FOUND_IN.constructor` is Object, and its missing `kinds` would throw.
  * @param {{ kind?: unknown, foundIn?: unknown, countedBySheet?: unknown }} d @param {number} version @returns {boolean}
  */
 function placeOk(d, version) {
@@ -294,9 +268,8 @@ function placeOk(d, version) {
 }
 
 /**
- * The `leaveYear` a day must carry. A day in NEXT January on this year's sheet comes out of this year's
- * allowance, and says so; one named only on a closed slot of the sheet's own January comes out of the year
- * before's (version 4); any other day carries none.
+ * The `leaveYear` a day must carry: NEXT January comes out of this year's allowance; a day named only on a closed
+ * slot of the sheet's own January, out of the year before's; any other day carries none.
  * @param {LeaveDay} d @param {number} year the sheet's @returns {number|undefined}
  */
 function leaveYearDue(d, year) {
@@ -310,18 +283,14 @@ export function usedRow(person) {
 }
 
 /**
- * Which of the four sums fail for one person, given their days. Empty means the file agrees with the
- * sheet's printed figures:
+ * Which of the sums fail for one person, given their days. Empty means the file agrees with the sheet:
  *   used       — days the row's own count finds (the grid, a plain-name Sunday) = the printed Used;
  *   column-e   — dated over-quota days + the undated parts = the printed column E;
- *   remaining  — every row: carried forward + allowance − (Used + column E) = the printed Remaining,
- *                which is the sheet's own formula (AL_WORKBOOK.md §3), so a misread figure shows;
- *   corrected  — the corrected remaining = the printed one, less the leave the sheet's total misses,
- *                plus a Sunday it charges, plus what the used row's rulings say its Used overstates,
- *                and `because` names exactly those.
- * A ruling on the used row (header) moves the `used` sum by exactly its size: a typed Used must be the
- * printed one, and the days the grid gives must be the `counted` the ruling says; a double slot lets the
- * printed Used be one more than the days. A ruling on another of the person's rows moves nothing.
+ *   remaining  — every row: carried forward + allowance − (Used + column E) = the printed Remaining, the sheet's
+ *                own formula (AL_WORKBOOK.md §3), so a misread figure shows;
+ *   corrected  — the corrected remaining = the printed one, less the leave the sheet's total misses, plus a Sunday
+ *                it charges, plus what the used row's rulings say its Used overstates; `because` names exactly those.
+ * A ruling on the used row moves the `used` sum by exactly its size (header); one on another row moves nothing.
  * A person with no totals row has no figures: every leave day must then be `no-totals-row` or `slot-comment`.
  * A `slot-comment` day the year before pays for moves nothing here; one of this year's own is leave the total misses.
  * @param {LeavePerson} person
@@ -342,15 +311,14 @@ export function personSums(person, days) {
     const ruled = (Array.isArray(person.rulings) ? person.rulings : []).filter(r => r && r.row === row.row);
     const typed = ruled.filter(r => r.kind === 'typed-used');
     const doubles = ruled.filter(r => r.kind === 'double-slot').length;
-    // What the printed Used overstates the days by: the typed figure over the grid's count, and one per
-    // date a name is in two slots.
+    // What the printed Used overstates the days by.
     const typedOver = typed.reduce((n, r) => n + (r.kind === 'typed-used' ? r.typed - r.counted : 0), 0);
-    // (That a typed figure is the one its row prints, and no ruling is there twice, is the validator's.)
+    // (That a typed figure is the one its row prints, and that no ruling is there twice, the validator checks.)
     if (count(d => d.foundIn === 'grid') + typedOver + doubles !== row.printed.used) out.push('used');
     const e = person.columnE;
     const dated = count(d => d.foundIn === 'column-e');
     const twice = e?.countedTwice ?? 0;   // column E's days the grid already counts: taken off twice, given back
-    // A day counted twice is one the row's own count finds: never more of them than the grid gives this person.
+    // Never more days counted twice than the grid gives this person.
     if (!e || e.datedDays !== dated || twice > count(d => d.foundIn === 'grid')
         || dated + e.joinerReduction + e.lump + e.unexplained + twice !== row.printed.columnE) out.push('column-e');
     for (const r of rows) {
@@ -369,17 +337,15 @@ export function personSums(person, days) {
     return out;
 }
 
-// ── Reading a file ──────────────────────────────────────────────────────────────────────────────
+// ── Reading a file ──
 
 /**
- * Read a leave file from its text: refused by name, never defaulted. Order matters — the seal is
- * checked before the structure, because a file that is not what was made is refused as such
- * whatever else is wrong with it, and a sealed file that still fails is a fault in Stage 1.
+ * Read a leave file from its text: refused by name, never defaulted. The seal is checked before the structure: a
+ * file that is not what was made is refused as such whatever else is wrong with it, and a sealed file that still
+ * fails is a fault in Stage 1.
  *
- * Both stages read through this, so they agree on what a file is: a leading byte-order mark is not
- * part of it (the card's `Blob.text()` drops one; Stage 1's `readFileSync` kept it, and `--previous`
- * was refused as "not JSON"), and the file handed back is its NFC form (header), so its names match
- * the roster's however the copy spelt its accents.
+ * A leading byte-order mark is not part of the file (`Blob.text()` drops one, Node's `readFileSync` keeps it), and
+ * the file handed back is its NFC form, so its names match the roster's however the copy spelt its accents.
  * @param {string} text
  * @returns {Promise<{ ok: true, file: LeaveFile } | { ok: false, refusals: Refusal[] }>}
  */
@@ -389,7 +355,7 @@ export async function readLeaveFile(text) {
     if (!body.trim()) return { ok: false, refusals: [{ code: 'empty' }] };
     if (body.length > LEAVE_FILE_MAX_BYTES) return { ok: false, refusals: [{ code: 'too-large' }] };
     /** @type {any} */ let raw;
-    // The parse error is DISCARDED, not reported: its message quotes the file (header).
+    // The parse error is DISCARDED: its message quotes the file (header).
     try { raw = JSON.parse(body); } catch { return { ok: false, refusals: [{ code: 'not-json' }] }; }
     if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.format !== LEAVE_FILE_FORMAT) {
         return { ok: false, refusals: [{ code: 'not-a-leave-file' }] };
@@ -400,29 +366,26 @@ export async function readLeaveFile(text) {
     }
     if (typeof raw.digest !== 'string' || !SEAL.test(raw.digest)) return { ok: false, refusals: [{ code: 'not-sealed' }] };
     const file = inNfc(raw);
-    // `crypto.subtle` exists only in a secure context. The app is always served over HTTPS, but a
-    // page without it must still refuse rather than throw (header).
+    // `crypto.subtle` exists only in a secure context; a page without it must refuse, not throw (header).
     /** @type {string} */ let seal;
     try { seal = await leaveFileDigest(file); } catch { return { ok: false, refusals: [{ code: 'cannot-check-seal' }] }; }
-    // A file sealed before the seal was worked out over NFC was hashed as its text stood. Stage 1 wrote
-    // NFC then too, so the two agree for every such file; this is for one whose sheet spellings were
-    // not, which must still read as the file that was made.
+    // A file sealed over its text as it stood, before the seal was worked out over NFC, must still read as the file
+    // that was made.
     if (seal !== raw.digest) {
         const { digest: _ignored, ...rest } = raw;
         /** @type {string} */ let asWritten;
         try { asWritten = 'sha256:' + await sha256Hex(canonicalJson(rest)); } catch { return { ok: false, refusals: [{ code: 'cannot-check-seal' }] }; }
         if (asWritten !== raw.digest) return { ok: false, refusals: [{ code: 'changed-since-made' }] };
     }
-    // A sealed file the validator did not foresee must still be REFUSED, never thrown: the error's
-    // message would reach the Error Log, and the file names people (header).
+    // A sealed file the validator did not foresee must be REFUSED, never thrown (header).
     /** @type {Refusal[]} */ let refusals;
     try { refusals = validateLeaveFile(file); } catch { return { ok: false, refusals: [{ code: 'bad-field' }] }; }
     return refusals.length ? { ok: false, refusals } : { ok: true, file };
 }
 
-// ── What each part of a file must be ────────────────────────────────────────────────────────────
+// ── What each part of a file must be ──
 
-/** @typedef {Record<string, any>} Loose  an object of the file nobody has checked yet: what the rules below are for */
+/** @typedef {Record<string, any>} Loose  an object of the file nobody has checked yet */
 
 const isObj = (/** @type {unknown} */ v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const isName = (/** @type {unknown} */ v) => typeof v === 'string' && v.trim() === v && v.length > 0 && v.length <= NAME_MAX;
@@ -461,7 +424,7 @@ const sheetRowOk = r => holdsOnly(r, ['row', 'spelt', 'grade', 'used', 'why', 'p
 /** @param {Loose} e @param {number} version */
 const columnEOk = (e, version) => holdsOnly(e, ['datedDays', 'joinerReduction', 'lump', 'unexplained', 'countedTwice'])
     && ['datedDays', 'joinerReduction', 'lump', 'unexplained'].every(k => isCount(e[k]))
-    // Present only from version 3, and only above 0 (header).
+    // Present only from version 3, and only above 0.
     && (e.countedTwice === undefined || (version >= 3 && isCount(e.countedTwice) && e.countedTwice > 0));
 
 /** @param {Loose} c */
@@ -469,8 +432,7 @@ const correctedOk = c => holdsOnly(c, ['remaining', 'because']) && Number.isInte
     && Array.isArray(c.because) && c.because.every((/** @type {string} */ b) => CORRECTED_BECAUSE.includes(b));
 
 /**
- * A person's figures: none without a row. A person's grade is the grade of the row their figures come from (header): the
- * card draws the grade beside figures that were read from that row's block, and the two must say the same.
+ * A person's figures: none without a row, and their grade is that row's (header).
  * @param {Loose} p @param {number} version
  */
 function figuresOk(p, version) {
@@ -480,8 +442,8 @@ function figuresOk(p, version) {
 }
 
 /**
- * A person's rulings (header): absent, or — from version 2 — a non-empty list, each on one of the person's own rows, in that
- * row's grade and spelling, its key made from them, no ruling twice. A typed Used names the figure that row prints.
+ * A person's rulings (header): absent, or (from version 2) a non-empty list, each on one of the person's own rows,
+ * in that row's grade and spelling, its key made from them, none twice. A typed Used names the figure that row prints.
  * @param {{ rulings?: unknown, sheetRows: SheetRow[] }} p a person whose rows have passed
  * @param {{ version: number, source: LeaveFile['source'] }} file
  */
@@ -511,8 +473,7 @@ const personOk = (p, file) => holdsOnly(p, ['name', 'grade', 'sheetRows', 'colum
     && p.sheetRows.every(sheetRowOk) && figuresOk(p, file.version) && rulingsOk(p, file);
 
 /**
- * Why a day, whose person and date have passed, is not one the app can hold; null when it is. In this order: the first that
- * applies is the one said.
+ * Why a day, whose person and date have passed, is not one the app can hold (the first that applies); null when it is.
  * @param {LeaveDay} d @param {LeaveFile} file @returns {string|null}
  */
 function dayRefusal(d, file) {
@@ -525,9 +486,8 @@ function dayRefusal(d, file) {
 }
 
 /**
- * Every structural rule and every sum, for a file already parsed. The seal is NOT checked here
- * (`readLeaveFile` does, and Stage 1 runs this before sealing). At most MAX_REFUSALS are returned,
- * the last of them saying how many more there were.
+ * Every structural rule and every sum, for a file already parsed. The seal is NOT checked here (`readLeaveFile`
+ * does, and Stage 1 runs this before sealing). At most MAX_REFUSALS, the last saying how many more there were.
  * @param {any} file
  * @returns {Refusal[]}
  */
@@ -561,7 +521,7 @@ export function validateLeaveFile(file) {
         const grid = new Set(daysOf(p.name).filter(d => d.foundIn === 'grid').map(d => d.date));
         if ((p.rulings ?? []).some(r => r.kind === 'double-slot' && !grid.has(r.date))) bad(`people:${p.name}`);
     }
-    // the sums, person by person — the file must agree with the sheet's own printed figures
+    // The file must agree with the sheet's own printed figures.
     for (const p of people.values()) for (const sum of personSums(p, daysOf(p.name))) refuse({ code: `sum-${sum}`, name: p.name });
 
     refuseListedTwice(file, new Set(people.keys()), refuse);
@@ -569,8 +529,7 @@ export function validateLeaveFile(file) {
 }
 
 /**
- * The people whose own entries pass, by name, and the names whose entry was refused: such a person is not refused AGAIN for
- * each of their days.
+ * The people whose own entries pass, by name, and the names refused, so they are not refused AGAIN for each day.
  * @param {LeaveFile} file @param {(r: Refusal) => void} refuse
  */
 function readPeople(file, refuse) {
@@ -610,7 +569,7 @@ function readDays(file, people, malformed, refuse) {
     return name => byName.get(name) ?? [];
 }
 
-/** Who is not in the file, and why: nobody is in two of its lists. @param {Loose} file @param {Set<string>} listed @param {(r: Refusal) => void} refuse */
+/** Nobody is in two of the file's lists. @param {Loose} file @param {Set<string>} listed @param {(r: Refusal) => void} refuse */
 function refuseListedTwice(file, listed, refuse) {
     /** @param {string} field @param {(v: any) => boolean} ok @param {(v: any) => string} nameOf */
     const list = (field, ok, nameOf) => {
@@ -624,7 +583,7 @@ function refuseListedTwice(file, listed, refuse) {
     list('absentFromWorkbook', isName, n => n);
 }
 
-// ── What a refusal says ─────────────────────────────────────────────────────────────────────────
+// ── What a refusal says ──
 
 const SUM_WORDS = /** @type {Record<string, string>} */ ({
     'sum-used': 'the days in the grid do not add up to the sheet’s own Used figure',
@@ -638,9 +597,8 @@ const REFUSAL_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const REFUSAL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
     'October', 'November', 'December'];
 /**
- * A refusal's date in the words the leave card uses for a day ("Tue 24 February 2026", as `dayLabel` in
- * al-leave-words.js) — spelt here because this module imports no app module. A date that is not a real one is
- * quoted as it stands: it is what the refusal is about.
+ * A refusal's date as the leave card writes a day ("Tue 24 February 2026", `dayLabel` in al-leave-words.js), spelt
+ * here because this module imports no app module. One that is not a real date is quoted as it stands.
  * @param {string} s
  */
 function refusalDay(s) {
@@ -650,7 +608,7 @@ function refusalDay(s) {
 }
 
 /**
- * The sentence for a refusal — plain text, for `textContent` and for the Stage 1 script's output.
+ * The sentence for a refusal: plain text, for `textContent` and for Stage 1's output.
  * @param {Refusal} r
  * @returns {string}
  */

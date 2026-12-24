@@ -1,61 +1,43 @@
 'use strict';
 
 /**
- * functions/account-lifecycle.js — the pure rules Set up accounts and the admin reset apply at the
- * edges of an account's life (the sections below keep their audit labels). No Firebase, no HTTP — it requires only the
- * pure account-rules.js — so every rule is tested on its own (account-lifecycle.test.mjs) and
- * through the real handlers (auth-endpoints.test.mjs). auth-endpoints.js is the orchestration.
+ * functions/account-lifecycle.js — the pure rules Set up accounts and the admin reset apply at the edges
+ * of an account's life. No Firebase, no HTTP; auth-endpoints.js is the orchestration.
+ * Tests: account-lifecycle.test.mjs, and through the real handlers in auth-endpoints.test.mjs.
  *
- * ── A PASSWORD WRITE THAT THROWS IS EITHER REFUSED OR UNKNOWN (audit E1) ─────────────────────────
+ * ── A PASSWORD WRITE THAT THROWS IS EITHER REFUSED OR UNKNOWN (audit E1) ──
+ * resetMemberPassword stamps `resetAt` FIRST (AUTH_AND_SESSIONS 23), then writes the password. If that throws:
+ *   · Auth REFUSED it, so nothing changed. The stamp is put back: left behind, it shows the member as on their
+ *     surname default while their own password still works.
+ *   · Nobody knows (network failure, timeout, an unrecognised error). The stamp is KEPT, the safe direction:
+ *     a stale one only asks for a new password; a missing one lets an old device sign back in with the surname.
+ * So the refusals are a short ALLOWLIST. `updateUser` WRITES and then READS the account back, so
+ * `auth/internal-error`, `auth/quota-exceeded` and the like can arrive AFTER the password changed. Only a code
+ * that cannot arise once the write has landed proves nothing changed.
  *
- * resetMemberPassword stamps `resetAt` FIRST (AUTH_AND_SESSIONS 23), then writes the password. When
- * that write throws, one of two things is true, and they need opposite remedies:
- *   · Auth REFUSED it, and nothing changed. A stamp left behind shows the member as back on their
- *     surname — Account status "Default", Settings and the forced overlay all say so — while their own
- *     password still works. So the stamp is put back.
- *   · Nobody knows: a network failure, a timeout, an error nothing here recognises. The password may
- *     have changed. The stamp is KEPT — the safe direction: a stale stamp only shows "Default" and asks
- *     for a new password, while a missing one would let an old device sign itself back in with the
- *     surname.
- * So the refusals are an ALLOWLIST, and a short one. What is NOT on it matters as much: the Admin SDK's
- * `updateUser` WRITES and then READS the account back, so `auth/internal-error`, `auth/quota-exceeded`
- * and their like can come from that read, AFTER the password changed. Only a code that cannot arise
- * once the write has landed proves nothing changed: the SDK's own checks of its arguments, made before
- * any request, and the service refusing the password or not finding the account.
+ * ── A TIER TAKEN AWAY STOPS AT ONCE (audit D3) ──
+ * A token already issued carries the old claims until it renews, up to an hour. So taking a tier away revokes
+ * the refresh tokens: `requireAdmin` verifies with `checkRevoked`, so the Functions refuse the old tier at once
+ * (the Firestore rules read the token itself and catch up when it renews). Never for the same tier or a higher
+ * one: a revocation signs the member out of every device.
  *
- * ── A TIER TAKEN AWAY STOPS AT ONCE (audit D3) ──────────────────────────────────────────────────
- *
- * setCustomUserClaims replaces an account's claims, but a token already issued carries the old ones
- * until it renews — up to an hour, in which a member just taken off the admin, manager or designer
- * list still has that tier. So when Set up accounts takes one away, it revokes the account's refresh
- * tokens: `requireAdmin` verifies with `checkRevoked`, so the Cloud Functions refuse the old tier at
- * once (the Firestore rules read the token itself, and catch up when it renews). Never for the same
- * tier or a higher one: a revocation signs the member out of every device.
- *
- * ── A LEAVER ALREADY DISABLED CAN STILL BE SENT EVERY BROADCAST (audit D2) ─────────────────────
- *
- * The confirmed leaver sweep disables an account and deletes the push records it owns. But a phone
- * still holding a valid ID token — up to an hour after the sweep — can save its record again, because
- * the push-record rule cannot see `disabled`, and `fanOutPush` consults no owner; and the sweep's
- * filter skips a disabled account, so no later run would look again. So every run with the leavers box
- * ticked also releases the records of the leavers already disabled — the PREVIEW run too (21 Dec 2026):
- * Operations offers a Confirm only while an enabled leaver is found, so on the confirm alone nothing
- * could reach these until somebody else left. Judged by the sweep's own filter (`computeOrphanLabels`),
- * which keeps every current member, and any account this app never stamped, out of it.
+ * ── A LEAVER ALREADY DISABLED CAN STILL BE SENT EVERY BROADCAST (audit D2) ──
+ * The sweep disables an account and deletes its push records, but a phone holding a valid ID token can save its
+ * record again for up to an hour: the push-record rule cannot see `disabled`, `fanOutPush` consults no owner, and
+ * the sweep skips a disabled account. So every run with the leavers box ticked also releases the records of the
+ * leavers already disabled — the PREVIEW too, because Operations offers a Confirm only while an enabled leaver is
+ * found. Judged by the sweep's own filter (`computeOrphanLabels`), which leaves out every current member and any
+ * account this app never stamped.
  *
  * ── A CONFIRM DISABLES WHAT THE ADMIN READ, NOT WHAT THE SERVER FINDS LATER (D1) ──
- *
- * The confirm may come an hour after the preview, and recomputing then would disable an account that
- * became a leaver since (a roster change deployed in between, an account made at a leaver address) on
- * a Confirm button that never named it. So the client sends back the previewed uids and the sweep
- * disables only the OVERLAP with what it finds afresh (`sweepAgainstPreview`): a previewed account no
- * longer a leaver, and a leaver nobody previewed, are both left alone and reported, so the admin
- * previews again. A confirm WITHOUT the list is an Operations page cached from before the uids were
- * sent; it disables every leaver found, which is all that page can ask for.
+ * An account can become a leaver between the preview and the confirm. So the client sends back the previewed
+ * uids and the sweep disables only the OVERLAP with what it finds afresh (`sweepAgainstPreview`); a previewed
+ * account no longer a leaver, and a leaver nobody previewed, are left alone and reported. A confirm WITHOUT the
+ * list comes from an older cached Operations page: it disables every leaver found, all that page can ask for.
  */
 const { computeOrphanLabels } = require('./account-rules');
 
-/** Auth codes that PROVE a password write changed nothing — the header says why the list is short. */
+/** Auth codes that PROVE a password write changed nothing — the header says why so few. */
 const PASSWORD_WRITE_REFUSALS = new Set([
     'auth/invalid-password',   // the new password refused — the SDK's length check, or the service's
     'auth/user-not-found',     // no such account: none to sign in to, whatever the stamp says
@@ -65,8 +47,7 @@ const PASSWORD_WRITE_REFUSALS = new Set([
 ]);
 
 /**
- * Does this error from a password write PROVE nothing changed? Only a code on the allowlist does;
- * no code, an app or network error, or any other Auth code is an UNKNOWN outcome.
+ * Does this error from a password write PROVE nothing changed? Anything off the allowlist is UNKNOWN.
  * @param {any} err
  * @returns {boolean}
  */
@@ -75,11 +56,9 @@ function passwordWriteRefused(err) {
 }
 
 /**
- * What the admin is told when a reset's password write threw: the status, and a sentence that is true
- * in every branch — "nothing was changed" only when the write was refused AND its stamp went back.
- * A refusal is a 4xx (404 for a missing account, as before; 409 otherwise), so Operations shows it as
- * a refusal with its reason; an unknown outcome is a 500 that says resetting again is safe, which it
- * is — the stamp is still there, and a second reset only repeats what the first may have done.
+ * What the admin is told when a reset's password write threw. "Nothing was changed" only when the write was
+ * refused AND its stamp went back. A refusal is a 4xx, so Operations shows its reason; an unknown outcome is a
+ * 500 saying resetting again is safe — the stamp is still there, and a second reset only repeats the first.
  * @param {string} member
  * @param {any} err  what the password write threw
  * @param {{ restored: boolean }} outcome  whether the stamp was put back (only ever tried on a refusal)
@@ -99,15 +78,13 @@ function unwrittenResetAnswer(member, err, { restored }) {
     };
 }
 
-/** The claims a tier adds above `name`/`member` — what a re-stamp can take away (the header, D3). */
+/** The claims a tier adds above `name`/`member` — what a re-stamp can take away (D3). */
 const ELEVATED_CLAIMS = Object.freeze(['admin', 'manager', 'linksDesigner']);
 
 /**
- * Which elevated claims an account HELD before a re-stamp and will not hold after it. Only `true`
- * counts as held, as the rules read it. An account with nothing before — new, or taken back — loses
- * nothing, and neither does one whose tier stays or RISES: manager → admin drops `manager` only on
- * paper, because admin outranks it and claimsForTier never stamps both.
- * @param {Record<string, any>|null|undefined} before  the account's customClaims, as read before the stamp
+ * Which elevated claims an account HELD (strictly `true`, as the rules read it) and will not hold after a
+ * re-stamp. manager → admin is no loss: admin outranks manager, and claimsForTier never stamps both.
+ * @param {Record<string, any>|null|undefined} before  the account's customClaims, read before the stamp
  * @param {Record<string, any>} after                  the claims being stamped (claimsForTier)
  * @returns {string[]}  in ELEVATED_CLAIMS order; empty when nothing is taken away
  */
@@ -118,9 +95,8 @@ function elevatedClaimsLost(before, after) {
 }
 
 /**
- * The uids of the leaver accounts that are ALREADY disabled (the header, D2): exactly the accounts the
- * sweep would take if they were still enabled — asked of `computeOrphanLabels` itself rather than a
- * restated filter, so the two can never disagree about who is a leaver and who is a member.
+ * The uids of leaver accounts ALREADY disabled (D2). Asks `computeOrphanLabels` as if they were still enabled,
+ * never a restated filter, so this and the sweep cannot disagree about who is a leaver.
  * @param {Array<{ uid?: string, email?: string, disabled?: boolean, customClaims?: any }>|undefined} users
  * @param {Set<string>} activeEmails  the current roster's account emails, as the sweep holds them
  * @returns {string[]}
@@ -132,14 +108,13 @@ function disabledLeaverUids(users, activeEmails) {
 }
 
 /**
- * Which of the leavers found NOW a confirmed sweep may disable, given the uids the admin previewed (the
- * header, D1). `confirmUids` null is a client older than the preview's uids: every leaver found, as
- * before — kept ONLY for such a client, and the one branch to delete once none can be left.
+ * Which of the leavers found NOW a confirmed sweep may disable, given the uids previewed (D1). `confirmUids`
+ * null is an older client: every leaver found. Delete that branch once no such client can be left.
  * @template {string|undefined} Uid  `string` for real accounts (computeOrphanLabels keeps it)
  * @param {Array<{ uid: Uid, label: string }>} orphans  computeOrphanLabels, at the confirm
  * @param {string[]|null} confirmUids  the previewed uids (parseSetupActionFlags), or null
  * @returns {{ toDisable: Array<{ uid: Uid, label: string }>, skipped: string[], notPreviewed: string[] }}
- *          `skipped` — previewed uids that are no longer leavers; `notPreviewed` — labels of leavers left alone
+ *          `skipped` — previewed uids no longer leavers; `notPreviewed` — labels of leavers left alone
  */
 function sweepAgainstPreview(orphans, confirmUids) {
     const found = Array.isArray(orphans) ? orphans : [];

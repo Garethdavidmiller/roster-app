@@ -1,19 +1,12 @@
 'use strict';
 
 /**
- * functions/reset-request.js — `requestPasswordReset`, the doorbell a locked-out member rings for the
- * admin, and the one push that rings it.
+ * functions/reset-request.js — `requestPasswordReset`, the doorbell a locked-out member rings for the admin, and the
+ * one push that rings it. Built by auth-endpoints.js; its pure decisions are reset-request-rules.js.
  *
- * Self-contained: its own constants, throttle and notification, sharing only the roster and the push
- * transport. auth-endpoints.js BUILDS it and returns it beside the others.
- *
- * THE KILL SWITCH STAYS IN auth-endpoints.js, ON PURPOSE: `RESET_REQUESTS_ENABLED` is where the
- * break-glass instructions say it is (AUTH_AND_SESSIONS.md → "The reset-request queue"), handed in
- * here as `enabled`; an incident switch never moves without its instructions. Only `true` opens the
- * door, so a builder that forgets to pass it closes it — the visible failure.
- *
- * The pure decisions it asks — the throttle, the coalescing window, the notice's words — are in
- * reset-request-rules.js and unit-tested; auth-endpoints.test.mjs drives this handler for real.
+ * THE KILL SWITCH STAYS IN auth-endpoints.js, ON PURPOSE: `RESET_REQUESTS_ENABLED` is where the break-glass
+ * instructions say it is (AUTH_AND_SESSIONS.md → "The reset-request queue"), handed in here as `enabled`. Only `true`
+ * opens the door, so a builder that forgets to pass it closes it — the visible failure.
  */
 
 const { onRequest } = require('firebase-functions/v2/https');
@@ -37,7 +30,7 @@ const rosterMembers = require('./roster-members.json');
  * @param {string}   deps.VAPID_PUBLIC_KEY
  * @param {string}   deps.STAFF_SITE_URL
  * @param {string[]} deps.ADMIN_FUNCTION_ORIGINS
- * @param {boolean}  deps.enabled  the kill switch (`RESET_REQUESTS_ENABLED`, auth-endpoints.js); only `true` opens
+ * @param {boolean}  deps.enabled  the kill switch; only `true` opens
  * @param {number}   [deps.resetRequestAnswerFloorMs]  the test seam for RESET_REQUEST_ANSWER_FLOOR_MS;
  *                                                   index.js passes nothing, so production keeps it
  */
@@ -47,71 +40,54 @@ function buildResetRequestEndpoint({ VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_
 /**
  * requestPasswordReset — a locked-out member asks the admin to reset their password.
  *
- * THE APP'S ONLY PUBLIC UNAUTHENTICATED ENDPOINT, and deliberately so. A member who has forgotten
- * their password has no Firebase identity, and nothing in the app signs in anonymously, so a direct
- * Firestore write is impossible for exactly the person who needs this. An anonymous session on the
- * protected pages is refused outright (AUTH_AND_SESSIONS.md 9), and a client-writable collection is
- * worse; here the rules stay fully CLOSED to clients (`allow write: if false` on resetRequests — only
- * this function's Admin SDK writes), and every validation is server-side and unbypassable.
+ * THE APP'S ONLY PUBLIC UNAUTHENTICATED ENDPOINT, deliberately: a member who has forgotten their password has no
+ * Firebase identity, so a direct Firestore write is impossible for exactly the person who needs this (an anonymous
+ * session is refused outright: AUTH_AND_SESSIONS.md 9). `resetRequests` stays CLOSED to clients (`allow write: if
+ * false`), and every validation is server-side.
  *
- * It records a request and NOTHING ELSE. It never resets a password: an unauthenticated caller who
- * could force any member back to the guessable surname default, and with token revocation boot them
- * off their devices, is exactly what must not exist. The admin resets from Operations → Account
- * status. The human in the loop IS the authentication — a doorbell, not a recovery mechanism.
+ * It records a request and NOTHING ELSE. It never resets a password: an unauthenticated caller who could force a member
+ * back to the guessable surname default, and sign them out, must not exist. The human in the loop IS the authentication
+ * — a doorbell, not a recovery mechanism.
  *
  * How the abuse surface is bounded:
- *  · **The doc ID is the member name**, so the collection can never exceed the roster. Flooding is
- *    impossible BY CONSTRUCTION, not by rate limiting — the worst case is one stale row per member.
- *  · **The name must be on the server-owned roster** (`processMembers`: roster-members.json, B4), so
- *    the name the admin card renders came from OUR list, never the request body.
- *  · **No free text of any kind is stored.** An unauthenticated endpoint writing caller-controlled
- *    strings into an admin UI is an injection surface for no benefit.
+ *  · **The doc ID is the member name**, so the collection can never exceed the roster: flooding is impossible BY
+ *    CONSTRUCTION, not by rate limiting.
+ *  · **The name must be on the server-owned roster**, so the name the admin card renders came from OUR list, never the
+ *    request body.
+ *  · **No free text of any kind is stored**: caller-controlled strings in an admin UI are an injection surface.
  *  · **Throttled** per member (shouldRecordResetRequest) so repeat taps don't inflate the count.
  *  · **maxInstances** caps the cost of a flood. (The eventual real control is App Check — Track D.)
- *  · **No enumeration**: it answers the same way for any roster name whether or not an account exists,
- *    and the roster names are already public in the login dropdown, so nothing new is revealed.
- *  · **No "who is locked out" oracle**: a recorded request and a throttled repeat get the same body,
- *    and neither is answered before RESET_REQUEST_ANSWER_FLOOR_MS, so their timing matches too.
+ *  · **No enumeration**: it answers the same way for any roster name whether or not an account exists; the names are
+ *    already public in the login dropdown.
+ *  · **No "who is locked out" oracle**: a recorded request and a throttled repeat get the same body, neither before
+ *    RESET_REQUEST_ANSWER_FLOOR_MS, so their timing matches too.
  *
  * Body: { member: string }. Always 200 for a valid roster name.
  */
 const RESET_REQUEST_THROTTLE_MS = 10 * 60 * 1000;   // 10 minutes
-// No answer to a valid name before this long after the request began (functions-core-4). A throttled
-// repeat takes two round trips and a recorded request four to six plus a push, so without it the
-// TIMING names who is locked out right now — what the identical body exists to hide. Sized above the
-// recorded path's ordinary time AND one backoff of its two-attempt claim (at 2 s a burst's retry
-// showed). A push slow enough to pass it, or a large deliberate burst queued on the rows' locks, still
-// shows — the price of not making a locked-out member wait longer, and every name such a burst probes
-// is recorded where the admin sees it.
+// No answer to a valid name before this long after the request began. A throttled repeat takes far fewer round trips
+// than a recorded request and its push, so the TIMING would name who is locked out right now, which the identical body
+// exists to hide. Sized above the recorded path's ordinary time AND one backoff of its two-attempt claim (2 s was not
+// enough). A slow push or a large deliberate burst still shows: the price of not making a locked-out member wait
+// longer, and every name such a burst probes is recorded where the admin sees it.
 const RESET_REQUEST_ANSWER_FLOOR_MS = 3_000;
 const answerFloorMs = typeof resetRequestAnswerFloorMs === 'number' && Number.isFinite(resetRequestAnswerFloorMs) ? resetRequestAnswerFloorMs : RESET_REQUEST_ANSWER_FLOOR_MS;
-// How long the admin notification may take before the member is answered anyway, well inside the 30s
-// timeout: the request is the product, the push a courtesy that must never cost the product.
+// How long the admin notification may take before the member is answered anyway, well inside the 30s timeout: the
+// request is the product, the push a courtesy.
 const ADMIN_NOTIFY_BUDGET_MS = 10_000;
-// Each admin push's own bound, well inside that budget (functions-core-6): after the lookups, the
-// transport's default 10 s meant a stalled push service always outlasted it.
+// Each admin push's own bound: the transport's default 10 s would always outlast that budget.
 const ADMIN_NOTIFY_SEND_TIMEOUT_MS = 5_000;
-// One admin push per this window, however many DIFFERENT members ask inside it: the per-member
-// throttle cannot bound a walk of the public roster; this can. Long enough to absorb a scripted
-// burst, short enough that a genuine second request later in a shift still rings (shouldNotifyAdmin).
+// One admin push per this window, however many DIFFERENT members ask (shouldNotifyAdmin). Long enough to absorb a
+// scripted burst, short enough that a genuine second request later in a shift still rings.
 const ADMIN_NOTIFY_COALESCE_MS = 5 * 60 * 1000;   // 5 minutes
-// How long one request's claim to be the sender holds the others back: the whole notify budget and a
-// margin. A claim whose sender died is ignored after this, so a crash costs one window, not the queue.
+// How long one request's claim to be the sender holds the others back: the whole notify budget and a margin. A claim
+// whose sender died is ignored after this, so a crash costs one window, not the queue.
 const ADMIN_NOTIFY_CLAIM_MS = ADMIN_NOTIFY_BUDGET_MS + 5_000;
 
 /**
- * Push the "someone asked for a password reset" notice to the ADMIN's devices only.
- *
- * Two lookups, both of which fail closed rather than widening the audience:
- *  · admin name → the admin's own account, ENABLED and carrying the `admin` claim (`enabledAdminUids`,
- *    ./admin-recipients.js — this notice names a locked-out colleague). A name that resolves to
- *    anything else is dropped — an unresolvable admin must not become "send to everyone".
- *  · uid → their own push subscriptions (sendTargetedPush).
- *
- * The headline states the queue DEPTH, so read `resetRequests` AFTER the write — inside the claim's
- * transaction, which is also what makes one push per burst hold (see the comment there). The
- * collection is bounded by the roster (doc id = member name), so this is a ~50-doc metadata read.
- *
+ * Push the "someone asked for a password reset" notice to the ADMIN's devices only. It names a locked-out colleague, so
+ * both lookups fail closed rather than widening the audience: admin name → their own ENABLED account carrying the
+ * `admin` claim (`enabledAdminUids`), and uid → their own push subscriptions (sendTargetedPush).
  * @param {string} member                  who asked (from the server-owned roster)
  * @param {string[]} adminNames            roster-members.json roles.admin
  * @param {import('firebase-functions/params').SecretParam} vapidPrivate
@@ -121,19 +97,15 @@ async function notifyAdminOfResetRequest(member, adminNames, vapidPrivate) {
     const uids = await enabledAdminUids(adminNames, '[requestPasswordReset]');
     if (uids.length === 0) return;   // sendTargetedPush would refuse anyway; skip the VAPID setup
 
-    // ONE PUSH PER BURST, DECIDED BY A CLAIM TAKEN IN A TRANSACTION. The per-member throttle cannot
-    // bound a caller walking the public roster, and read → send → stamp let every request in a
-    // parallel burst read the rows before any push was stamped: fifty names, fifty pushes. One
-    // transaction reads every row and marks THIS one as the sender unless a push was ACCEPTED inside
-    // the window (`notifiedAt` — a failed push must not silence the next member) or another request is
-    // sending now (`notifyClaimedAt`). Transactions over the same rows commit one at a time, so one
-    // request in a burst wins and the rest find its claim.
-    //  · TWO attempts, not the SDK's five: each retry backs off 0.5–3.4 s, so a burst held recorded
-    //    requests past the answer floor throttled ones met (RESET_REQUEST_ANSWER_FLOOR_MS).
-    //  · A push that reached nobody is tried ONCE more, with the queue as it then stands: the requests
-    //    that found its claim stood aside for it, and would otherwise wait for the next request.
+    // ONE PUSH PER BURST, DECIDED BY A CLAIM TAKEN IN A TRANSACTION. With read → send → stamp, every request in a
+    // parallel burst reads the rows before any push is stamped: fifty names, fifty pushes. So one transaction reads
+    // every row and marks THIS one as the sender, unless a push was ACCEPTED inside the window (`notifiedAt`) or
+    // another request is sending now (`notifyClaimedAt`). Transactions over the same rows commit one at a time, so one
+    // wins and the rest find its claim. The queue depth is read there too, after the write. · TWO attempts, not the
+    // SDK's five: each retry backs off 0.5–3.4 s, which would hold recorded requests past the answer floor
+    // (RESET_REQUEST_ANSWER_FLOOR_MS). · A push that reached nobody is tried ONCE more: the requests that stood aside
+    // for its claim would otherwise wait for the next request.
     const rows = getFirestore().collection('resetRequests');
-    // `t` is a stored Firestore field, so its type is whatever the row was written with: checked here.
     const ms = (/** @type {any} */ t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : NaN);
     for (let round = 0; round < 2; round++) {
         let pending = 1;
@@ -144,8 +116,8 @@ async function notifyAdminOfResetRequest(member, adminNames, vapidPrivate) {
                 const others = snap.docs.filter(d => d.id !== member).map(d => d.data());
                 const now = Date.now();
                 if (!shouldNotifyAdmin(others.map(o => ms(o.notifiedAt)), now, ADMIN_NOTIFY_COALESCE_MS)) return false;
-                // Held while |Δ| < life: a claim stamped a moment AHEAD of this clock still holds (unlike a
-                // future `notifiedAt`), and one far ahead — a clock far out — cannot hold the queue for ever.
+                // |Δ|: a claim stamped a moment AHEAD of this clock still holds (unlike a future `notifiedAt`), and one
+                // far ahead cannot hold the queue for ever.
                 if (others.some(o => Math.abs(now - ms(o.notifyClaimedAt)) < ADMIN_NOTIFY_CLAIM_MS)) return false;
                 tx.update(rows.doc(member), { notifyClaimedAt: FieldValue.serverTimestamp() });
                 return true;
@@ -155,9 +127,9 @@ async function notifyAdminOfResetRequest(member, adminNames, vapidPrivate) {
                 return;
             }
         } catch (e) {
-            // ABORTED (10): the burst held these rows past the last retry, and one of its requests claimed.
-            // NOT_FOUND (5): the admin cleared this row first. Stand aside for both. Anything else is a read
-            // that failed: notify with a count of 1, as before — a possibly-low count still does its job.
+            // ABORTED (10): one of the burst's requests claimed. NOT_FOUND (5): the admin cleared this row first. Stand
+            // aside for both. Anything else is a read that failed: notify with a count of 1, a possibly-low count still
+            // doing its job.
             if (fieldsOf(e).code === 10 || fieldsOf(e).code === 5) {
                 console.log('[requestPasswordReset] notification left to the burst for', member, fieldsOf(e).code);
                 return;
@@ -184,11 +156,10 @@ async function notifyAdminOfResetRequest(member, adminNames, vapidPrivate) {
         } catch (e) {
             console.warn('[requestPasswordReset] the admin push failed for', member, fieldsOf(e).message);
         }
-        // Release the claim however the send ended, and record that the admin was REACHED only when a
-        // subscription accepted the push, so the next member in the window rings the phone instead of
-        // inheriting a silence. Wrapped: a lost write costs a duplicate notification at worst.
-        // update(), never a merge-set (functions-core-6): this can run after the member was answered
-        // and the admin has cleared the row, and a merge brought it back as a request nobody made.
+        // Release the claim however the send ended, and stamp `notifiedAt` only when a subscription accepted, so the
+        // next member in the window rings the phone instead of inheriting a silence. A lost write costs a duplicate
+        // notification at worst. update(), never a merge-set: this can run after the admin has cleared the row, and a
+        // merge would bring it back as a request nobody made.
         try {
             await rows.doc(member).update(accepted > 0
                 ? { notifiedAt: FieldValue.serverTimestamp(), notifyClaimedAt: FieldValue.delete() }
@@ -204,17 +175,14 @@ async function notifyAdminOfResetRequest(member, adminNames, vapidPrivate) {
 const requestPasswordReset = onRequest(
     {
         region: REGION, timeoutSeconds: 30, cors: ADMIN_FUNCTION_ORIGINS, maxInstances: 3,
-        // For the admin notification only: a missing/rotated key degrades to "the row is there, the
-        // phone stays quiet".
+        // For the admin notification only: with a missing key the row is still there, the phone stays quiet.
         secrets: [VAPID_PRIVATE_KEY],
     },
     async (req, res) => {
         // Measured from the top, so the floor covers every round trip either path makes.
         const answerNotBefore = Date.now() + answerFloorMs;
         if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
-        // The kill switch, server-side (this file's header). 503 rather than 404: honest about the
-        // endpoint existing but closed, revealing nothing about the roster. The client link is hidden
-        // separately by CONFIG.PASSWORD_RESET_REQUESTS.
+        // The kill switch. 503 rather than 404: it exists but is closed, and says nothing about the roster.
         if (enabled !== true) { res.status(503).json({ error: 'Reset requests are temporarily unavailable' }); return; }
 
         const body = readJsonBody(req);   // a Buffer body used to answer 400 "Missing member" (functions-core-8)
@@ -223,8 +191,7 @@ const requestPasswordReset = onRequest(
 
         const cfg = resolveRosterAuthConfig(rosterMembers);
         if (cfg.error) { res.status(500).json({ error: 'Server roster config invalid' }); return; }
-        // Unknown name → 404 with a generic message. The roster IS public (login dropdown), so this
-        // reveals nothing; it just stops junk names creating rows.
+        // The roster IS public (login dropdown), so this reveals nothing; it stops junk names creating rows.
         if (!cfg.processMembers.includes(member)) {
             res.status(404).json({ error: 'Unknown member' });
             return;
@@ -233,14 +200,10 @@ const requestPasswordReset = onRequest(
         try {
             const docRef = getFirestore().collection('resetRequests').doc(member);
 
-            // Whether a Firebase account exists, and is enabled, decides the remedy the admin needs:
-            // Reset, or Set up accounts. The login overlay must not distinguish these (it would leak
-            // which names are provisioned); the admin's own card has no such constraint.
-            //
-            // A FAILURE HERE MUST NOT LOSE THE REQUEST — a transient Auth blip must not trade the whole
-            // doorbell for a nicety. `provisioned` is CLEARED when it cannot be determined (with
-            // `disabled`: an older row's answer must not stand in), and the card treats unknown as
-            // "check yourself".
+            // Whether an account exists, and is enabled, decides the admin's remedy: Reset, or Set up accounts. Only
+            // the admin's card may say which; the login overlay must not (it would leak which names are provisioned). A
+            // FAILURE HERE MUST NOT LOSE THE REQUEST. `provisioned` is then CLEARED, with `disabled` (an older row's
+            // answer must not stand in), and the card treats unknown as "check yourself".
             /** @type {boolean|null} */
             let provisioned = true;
             let disabled = false;
@@ -254,10 +217,8 @@ const requestPasswordReset = onRequest(
                 }
             }
 
-            // TRANSACTION, not read-then-write: a sequential get→set let 40 concurrent taps record 40
-            // inside the window the throttle exists to collapse to 1 (and write ONE document past
-            // Firestore's ~1/s guidance). The count is what the admin reads as "how stuck is this
-            // person", so it has to mean something.
+            // TRANSACTION, not read-then-write: concurrent taps would each record inside the window the throttle exists
+            // to collapse to 1, and the admin reads the count as "how stuck is this person".
             const recorded = await getFirestore().runTransaction(async tx => {
                 const snap   = await tx.get(docRef);
                 const stamp  = snap.exists ? snap.data()?.requestedAt : null;
@@ -278,14 +239,11 @@ const requestPasswordReset = onRequest(
             console.log('[requestPasswordReset]', recorded ? 'recorded' : 'throttled', 'for', member,
                         'provisioned:', provisioned);
 
-            // Tell the admin ONLY on a genuinely-recorded request: the throttle is the notification's
-            // rate limit too. It can NEVER fail the request: the doorbell is the row, and a push outage
-            // turned into a 500 would send the member away thinking nobody heard.
-            // TIME-BOXED, and that is the load-bearing part: the try/catch survives only a REJECTION,
-            // and none of the notify path's network calls is guaranteed to settle. Unbounded, a hung push
-            // service ate the function's 30s and Cloud Run answered an error to a member whose request
-            // WAS recorded. The race stops the WAITING, not the work, so each send has its own bound and
-            // the stamp it ends with cannot re-create a cleared row (ADMIN_NOTIFY_SEND_TIMEOUT_MS).
+            // Tell the admin ONLY on a recorded request. It can NEVER fail the request: a push outage turned into a 500
+            // would send the member away thinking nobody heard. TIME-BOXED, and that is the load-bearing part: a
+            // try/catch survives only a REJECTION, and none of these network calls is guaranteed to settle. Unbounded,
+            // a hung push service would eat the function's 30s and answer an error to a member whose request WAS
+            // recorded. The race stops the WAITING, not the work, hence each send's own bound and the `update()` above.
             if (recorded) {
                 /** @type {ReturnType<typeof setTimeout>|undefined} */ let notifyTimer;
                 try {
@@ -298,14 +256,13 @@ const requestPasswordReset = onRequest(
                 } catch (e) {
                     console.warn('[requestPasswordReset] admin notify failed for', member, fieldsOf(e).message);
                 } finally {
-                    // The losing timer must not run on for its full 10s after the answer has gone.
+                    // Or the losing timer runs on for its full 10s after the answer has gone.
                     clearTimeout(notifyTimer);
                 }
             }
-            // IDENTICAL body either way. A `throttled: true` is an oracle: anyone could poll the 50
-            // public names and learn who is locked out RIGHT NOW — a ready-made pretext for a "hi, it's
-            // IT about your password reset" call. The distinction stays in the log line. AND NO SOONER
-            // than the floor, or the timing says it instead (RESET_REQUEST_ANSWER_FLOOR_MS).
+            // IDENTICAL body either way: a `throttled: true` is an oracle — anyone could poll the 50 public names and
+            // learn who is locked out RIGHT NOW, a ready-made pretext for a "hi, it's IT about your password reset"
+            // call. AND NO SOONER than the floor, or the timing says it instead.
             const holdMs = answerNotBefore - Date.now();
             if (holdMs > 0) await new Promise((resolve) => setTimeout(resolve, holdMs));
             res.json({ ok: true });

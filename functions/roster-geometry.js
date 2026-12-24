@@ -1,50 +1,39 @@
 /**
- * roster-geometry.js — what the roster PDF's OWN GRID says about where each cell is, and the one refusal that
- * follows from it. Tested by roster-geometry.test.mjs (test:functions); the pipeline's contract is
- * `.claude/rules/roster-import.md`.
+ * roster-geometry.js — what the roster PDF's OWN GRID says about where each cell is, and the one refusal that follows
+ * from it. Tests: roster-geometry.test.mjs; the pipeline's contract is `.claude/rules/roster-import.md`.
  *
  * THE PROBLEM: the row read, `sundayScan` and `columnScan` are ONE model's readings of ONE PDF and repeat one
- * positional mistake together; `roster-alignment.js` is independent but WEAK by design (rosters legitimately
- * carry leave, overtime, swaps). The STRONG witness is in the file: the table's rules are DRAWN (stroked
- * `moveTo`/`lineTo` at nine fixed x positions on every page measured — 12 documents,
- * `experiments/roster-pdf-geometry/`), and on a drifted row NOT ONE text object falls inside the Sunday
- * column.
+ * positional mistake together; `roster-alignment.js` is independent but WEAK by design (rosters legitimately carry
+ * leave, overtime, swaps). The STRONG witness is in the file: the table's rules are DRAWN (stroked `moveTo`/`lineTo` at
+ * nine fixed x positions on every page of 12 documents measured, `experiments/roster-pdf-geometry/`), and on a drifted
+ * row NOT ONE text object falls inside the Sunday column.
  *
- * WHAT IT DOES (ROADMAP phase 1): does the physical cell hold ANY text? **An AI day the physical cell cannot
- * support is REFUSED, not weighed** — no probability, no repair. A claim (anything not a rest day) in an
- * empty cell becomes UNREADABLE and the WHOLE row starts unticked (the row is misaligned). Measured: **zero
- * false refusals**, every blank-Sunday collapse refused.
- * Not seen: a FULLY occupied week has no empty cell to contradict (it may still trip `roster-alignment.js`);
- * `RD` in an occupied cell needs READING the text (phase 3). (An EMPTY read of a filled cell is
- * `reviewBlankReadsOfFilledCells`; a rest read of an empty weekday cell `reviewRestReadsOfEmptyCells`,
- * roster-prompt.js.)
+ * WHAT IT DOES: does the physical cell hold ANY text? **An AI day the physical cell cannot support is REFUSED, not
+ * weighed** — no probability, no repair. A claim (anything not a rest day) in an empty cell becomes UNREADABLE and the
+ * WHOLE row starts unticked. Measured: **zero false refusals**, every blank-Sunday collapse refused.
+ * Not seen: a FULLY occupied week has no empty cell to contradict; `RD` in an occupied cell needs READING the text. (An
+ * EMPTY read of a filled cell, and a rest read of an empty weekday cell, are roster-prompt.js's two review rules.)
  *
- * FAIL OPEN, EVERYWHERE, AND SAY SO: pdfjs missing, no grid, an unmatched name, no text layer — "no signal",
- * never an error or a refusal. The returned stats let the client SHOW when the witness did not run.
+ * FAIL OPEN, EVERYWHERE, AND SAY SO: pdfjs missing, no grid, an unmatched name, no text layer — "no signal", never an
+ * error or a refusal. The returned stats let the client SHOW when the witness did not run.
  *
  * HAZARDS geometry introduces (each found on real files, each tested):
- *   · **The print footer sits INSIDE the grid** ("Page 1 of 3" in the Tuesday column) — filtered by name AND
- *   content.
+ *   · **The print footer sits INSIDE the grid** ("Page 1 of 3" in the Tuesday column) — filtered by name AND content.
  *   · **`Vacant` is a real row name, three times** — a member matching MORE than one row gets no signal.
  *   · **Three of six pages can be empty** — skipped by CONTENT, never page number.
- * Not met yet: rules are read in RAW path coordinates and text in TRANSFORMED ones, so a page under a scaling
- * `cm` places no row and fails open (`no-rows`).
+ *   · Rules are read in RAW path coordinates and text in TRANSFORMED ones, so a page under a scaling `cm` places no row
+ *     and fails open (`no-rows`).
  *
- * pdfjs is PINNED EXACTLY, to 6.5.438, here and in the root's copy (dependency-pin-parity.test.mjs). This
- * reads `OPS.constructPath`'s argument shape directly; a change does not throw, it makes every document
- * `no-grid` SILENTLY — run the real-pdfjs tests in roster-geometry.test.mjs on any new version before the pin
- * moves.
- *   · the encoding is `rulesFromOperatorList`'s header; against 4.10.38 the rows read the same on all but
- *   three synthetic drawings (named in `isRectangleOp`), where 6.x reads NO grid and the review says so —
- *   never a different grid;
- *   · the legacy build stays — from 5.x it polyfills `Map.prototype.getOrInsertComputed`, which Node 22 and
- *   24.22 lack;
- *   · `isEvalSupported` is gone (pdf.js PR 21005); WebAssembly is turned off (`useWasm: false`);
- *   · NEVER below 6.5.438: earlier 5.x/6.x can HANG synchronously on a malformed Type 4 function (pdf.js PR
- *   22365), and no time budget can stop a synchronous loop;
+ * pdfjs is PINNED EXACTLY, to 6.5.438, here and in the root's copy (dependency-pin-parity.test.mjs). This reads
+ * `OPS.constructPath`'s argument shape directly; a change there does not throw, it makes every document `no-grid`
+ * SILENTLY — run the real-pdfjs tests in roster-geometry.test.mjs on any new version before the pin moves.
+ *   · NEVER below 6.5.438: earlier 5.x/6.x can HANG synchronously on a malformed Type 4 function (pdf.js PR 22365), and
+ *     no time budget can stop a synchronous loop;
+ *   · on three synthetic drawings (named in `isRectangleOp`) 6.x reads NO grid where v4 read one, and the review says
+ *     so — never a different grid;
+ *   · the legacy build stays: it polyfills `Map.prototype.getOrInsertComputed`, which Node 22 and 24.22 lack;
  *   · the optional native canvas is pinned too (`overrides`, 1.2.1);
- *   · the in-app PDF viewer runs this version too, by decision rather than by tie: its
- *   own pin moves on its own (pdf-viewer.js; DECISIONS.md).
+ *   · the in-app PDF viewer's pin moves on its own (pdf-viewer.js; DECISIONS.md).
  */
 
 'use strict';
@@ -54,7 +43,7 @@ const { weekEndingsOnPage } = require('./roster-week-heading');
 const { BLANK_CELL_TOKEN, printsNothing, DAY_LABELS } = require('./cell-day-rules');
 const { fieldsOf } = require('./caught');
 
-/** Nine vertical rules: NAME + seven days. Anything else is not the roster grid. */
+/** Nine vertical rules bounding NAME + seven days. Anything else is not the roster grid. */
 const GRID_COLUMNS = 9;
 
 /** Row names that are the table's own furniture, never a member. */
@@ -62,13 +51,11 @@ const FURNITURE_NAME = /^(Sunday|Weekly|MARYLEBONE|Marylebone|Week|Print Date)/i
 /** The one cell content that marks the print footer wherever its name landed. */
 const FOOTER_CELL = /\bPage\s+\d+\s+of\s+\d+\b/i;
 
-// ── 1. The drawn rules ──────────────────────────────────────────────────────────────────────────
+// ── 1. The drawn rules ──
 
 /**
- * The codes pdfjs writes into a path's data, since 5.4.394 (its `DrawOPS`, which the library does
- * not export, so they are restated here). A renumbering would read no rule at all — every roster
- * `no-grid`, silently — and the real-pdfjs test that pins these codes to the installed library is
- * what says so (roster-geometry.test.mjs).
+ * The codes pdfjs writes into a path's data (its `DrawOPS`, which the library does not export). A renumbering would
+ * read no rule at all — every roster `no-grid`, silently — so the real-pdfjs test pins these to the installed library.
  */
 const PATH_OP = Object.freeze({ moveTo: 0, lineTo: 1, curveTo: 2, quadraticCurveTo: 3, closePath: 4 });
 /** How many numbers follow each code. A code missing here cannot be stepped over safely. */
@@ -76,10 +63,9 @@ const PATH_OP = Object.freeze({ moveTo: 0, lineTo: 1, curveTo: 2, quadraticCurve
 const PATH_OPERANDS = Object.freeze({ 0: 2, 1: 2, 2: 6, 3: 4, 4: 0 });
 
 /**
- * Split one path's data into subpaths — `[{ points: [[x, y], …], ops: [code, …] }]`. Null when the
- * data holds a code this reader does not know, or runs short: an operand cannot be stepped over
- * without knowing how many there are, and reading past one turns every later number into a phantom
- * point. The caller reads nothing from such a path.
+ * Split one path's data into subpaths — `[{ points: [[x, y], …], ops: [code, …] }]`. Null when the data holds an
+ * unknown code or runs short: without knowing how many operands to step over, every later number becomes a phantom
+ * point, so the caller reads nothing from such a path.
  * @param {ArrayLike<number>} data
  */
 function subpathsOf(data) {
@@ -93,8 +79,7 @@ function subpathsOf(data) {
         if (n === undefined || k + 1 + n > data.length) return null;
         if (op === PATH_OP.moveTo || !current) { current = { ops: [], points: [] }; subpaths.push(current); }
         current.ops.push(op);
-        // The operands' LAST pair is where the pen ends: a line's or a move's only point, and a
-        // curve's end point (a closePath has none).
+        // The operands' LAST pair is where the pen ends (a closePath has none).
         current.points.push(n ? [data[k + n - 1], data[k + n]] : []);
         k += 1 + n;
     }
@@ -102,13 +87,12 @@ function subpathsOf(data) {
 }
 
 /**
- * Whether a subpath is EXACTLY what pdfjs writes for a PDF `re` (`buildPath`, 6.5.438): move to the corner,
- * line along x, along y, back along x, close — or for zero width/height, a move, one line and a close. The
- * corner order is the only trace of a `re` 6.x leaves (v4 kept every `re` out of the rules).
- * A hand-drawn box in any other order is read (as v4 did). One drawn in a `re`'s own order and closed with
- * `h`, or `m l h S`, cannot be told apart and is skipped — reading LESS fails open with the review saying so;
- * reading MORE could hand the cell read a WRONG grid, putting a duty on the wrong day. A run of closes counts
- * as one (`re h S` is still a `re`).
+ * Whether a subpath is EXACTLY what pdfjs writes for a PDF `re` (`buildPath`): move to the corner, line along x, along
+ * y, back along x, close — or for zero width/height, a move, one line and a close. The corner order is the only trace
+ * of a `re` that 6.x leaves.
+ * A hand-drawn box in any other order is read. One drawn in a `re`'s own order and closed with `h`, or `m l h S`,
+ * cannot be told apart and is skipped: reading LESS fails open with the review saying so; reading MORE could hand over
+ * a WRONG grid, putting a duty on the wrong day. A run of closes counts as one (`re h S` is still a `re`).
  * @param {{ ops: number[], points: number[][] }} subpath
  */
 function isRectangleOp({ ops: codes, points: pts }) {
@@ -127,25 +111,22 @@ function isRectangleOp({ ops: codes, points: pts }) {
 }
 
 /**
- * Every vertical and horizontal rule STROKED on the page, clustered to 2px. They are line segments, not
- * rectangles (looking for rectangles reported zero rules — a confident wrong answer).
- * The 5.4.394+ encoding: each `constructPath` is `[paintOp, [pathData…], bbox]`, each path ONE flat array of
- * codes (`PATH_OP`) and absolute coordinates; any other shape reads no rule (`no-grid`).
- * A RECTANGLE IS NOT A RULE: what a `re` becomes is skipped (`isRectangleOp`), else a clip or shaded cell
- * adds columns.
- * `s`, `b` and `b*` make pdfjs append a close nobody drew; it is dropped first. Kept, a rule stroked with `s`
- * looked like a zero-width `re` (no grid), and a `re` painted with `s`/`b` read as four rules (a worked
- * Sunday dropped as rest). The real-pdfjs test pins the appended close to the installed library.
- * A curve's end point is NOT the current point, as under v4 (how the corpus was measured); its operands are
- * stepped over (`subpathsOf`).
+ * Every vertical and horizontal rule STROKED on the page, clustered to 2px. They are line segments, not rectangles.
+ * Each `constructPath` is `[paintOp, [pathData…], bbox]`, each path ONE flat array of codes (`PATH_OP`) and absolute
+ * coordinates; any other shape reads no rule (`no-grid`).
+ * A RECTANGLE IS NOT A RULE: a `re` is skipped (`isRectangleOp`), else a clip or shaded cell adds columns.
+ * `s`, `b` and `b*` make pdfjs append a close nobody drew; it is dropped first. Kept, a rule stroked with `s` looks
+ * like a zero-width `re` (no grid), and a `re` painted with `s`/`b` reads as four rules (a worked Sunday dropped as
+ * rest).
+ * A curve's end point is NOT taken as the current point, which is how the corpus was measured.
  * @param {{ fnArray: number[], argsArray: any[] }} ops   a pdfjs operator list
  * @param {Record<string, number>} OPS                     pdfjs's OPS enum
  * @returns {{ vx: number[], hy: number[] }}               ascending x positions, ascending y positions
  */
 function rulesFromOperatorList(ops, OPS) {
     const vx = new Set(), hy = new Set();
-    // The paint operators that close as they paint (the header). Only real numbers: an OPS table
-    // without these names must not make every `undefined` paint operator look like one.
+    // The paint operators that close as they paint (above). Only real numbers: without these names in OPS, every
+    // `undefined` paint operator would look like one.
     const closesAsItPaints = new Set([OPS.closeStroke, OPS.closeFillStroke, OPS.closeEOFillStroke]
         .filter(op => typeof op === 'number'));
     for (let i = 0; i < ops.fnArray.length; i++) {
@@ -158,7 +139,7 @@ function rulesFromOperatorList(ops, OPS) {
             if (!data || typeof data.length !== 'number') continue;
             const subpaths = subpathsOf(data);
             if (!subpaths) continue;
-            // pdfjs added its close at the END of the buffer, so it is the last code of the last path.
+            // pdfjs adds its close at the END of the buffer: the last code of the last path.
             const last = subpaths[subpaths.length - 1];
             if (addedClose && p === paths.length - 1 && last?.ops[last.ops.length - 1] === PATH_OP.closePath) {
                 last.ops.pop();
@@ -194,20 +175,16 @@ function rulesFromOperatorList(ops, OPS) {
     return { vx: cluster(vx, 2), hy: cluster(hy, 2) };
 }
 
-// ── 2. Text runs → cells ────────────────────────────────────────────────────────────────────────
-
-// ── A CELL'S DAY IS ITS COLUMN'S, SO THE COLUMNS' ORDER IS READ ─────────────────────────────────
+// ── 2. Text runs → cells ──
 //
-// Every cell takes its day from its column's POSITION — Sunday first, as every roster measured
-// prints. A template printed Monday first would hand every row over a day early, every check
-// agreeing. So the header is read before it is dropped: a page whose header names the days in any
-// other order gives no rows (`extractRosterGeometry`), and the cell path runs only once a header has
-// been read in order (`buildCellTable`, roster-prompt.js). A page printing no header of its own is
-// read Sunday first — until another page of the same file prints another order; then it gives no
-// rows either, to the witness as much as to the cell path.
+// A CELL'S DAY IS ITS COLUMN'S, SO THE COLUMNS' ORDER IS READ. Sunday first, as every roster measured prints: a
+// template printed Monday first would hand every row over a day early, every check agreeing. So a page whose header
+// names the days in any other order gives no rows, and the cell path runs only once a header has been read in order
+// (`buildCellTable`, roster-prompt.js). A page printing no header of its own is read Sunday first — until another page
+// of the same file prints another order; then it gives no rows either, to the witness as much as to the cell path.
 
-/** A header cell's day — `headerToDayIndex` of a line or a word of it — or undefined when it names
- *  none, or more than one. "Sunday", "Sun 30/08" and "30/08 | Sun" all name Sunday.
+/** A header cell's day, from any line or word of it ("Sunday", "Sun 30/08", "30/08 | Sun"), or undefined when it names
+ * none, or more than one.
  *  @param {string} cell @returns {number|undefined} */
 function dayNamedBy(cell) {
     const found = new Set();
@@ -220,15 +197,13 @@ function dayNamedBy(cell) {
     return found.size === 1 ? [...found][0] : undefined;
 }
 
-/** How many of a band's seven day cells must name a day for it to be the day header: SIX. One may be
- *  unreadable (a label printed left of its rule lands in the name column), and with six read, no order
- *  but Sunday to Saturday can pass: a reorder moves at least two days, and only one cell is left to
- *  hide one in. */
+/** How many of a band's seven day cells must name a day for it to be the day header: SIX. One may be unreadable (a
+ * label printed left of its rule lands in the name column), and with six read no order but Sunday to Saturday can pass,
+ * because a reorder moves at least two days. */
 const DAY_HEADER_MIN = 6;
 
 /**
- * The days a band names, when it is the day header — its name cell, furniture or empty, plays no part
- * — or null when it is not.
+ * The days a band names, when it is the day header — its name cell plays no part — or null when it is not.
  * @param {string[]} cells @returns {Array<number|undefined>|null}
  */
 function headerDays(cells) {
@@ -240,9 +215,8 @@ function headerDays(cells) {
 const inWeekOrder = (/** @type {Array<number|undefined>} */ days) => days.every((d, i) => d === undefined || d === i);
 
 /**
- * Assign every text run on one page to its (row, column) cell. PURE (fixtures need no PDF). **Exported for
- * the tests; production never calls it** — `extractRosterGeometry` reads pages through `readGridPage`, which
- * also counts the day header.
+ * Assign every text run on one page to its (row, column) cell. **Exported for the tests; production never calls it** —
+ * `extractRosterGeometry` uses `readGridPage`, which also counts the day header.
  * @param {{ items: Array<{ str: string, x: number, y: number }>, vx: number[], hy: number[] }} page
  * @returns {Array<{ name: string, cells: string[], occupancy: boolean[] }>|null}
  *   null when the page does not carry the nine-column grid (the caller counts it as rejected)
@@ -253,9 +227,8 @@ function assignRunsToGrid(page) {
 }
 
 /**
- * One page: its member rows, and its day header — `headers` read Sunday to Saturday, `misordered`
- * read in any other order. PURE, as `assignRunsToGrid`.
- *
+ * One page: its member rows, and its day header — `headers` read Sunday to Saturday, `misordered` read in any other
+ * order. PURE (fixtures need no PDF).
  * @param {{ items: Array<{ str: string, x: number, y: number }>, vx: number[], hy: number[] }} page
  * @returns {{ rows: Array<{ name: string, cells: string[], occupancy: boolean[] }>, headers: number, misordered: number }|null}
  */
@@ -263,8 +236,7 @@ function readGridPage({ items, vx, hy }) {
     if (!Array.isArray(vx) || vx.length !== GRID_COLUMNS) return null;
     if (!Array.isArray(hy) || hy.length < 2) return null;
 
-    // Rows: the horizontal rules, top to bottom (PDF y grows upwards). A member's row is the band
-    // between two of them.
+    // Top to bottom (PDF y grows upwards); a member's row is the band between two rules.
     const rows = [...hy].sort((p, q) => q - p);
     /** @type {Map<number, { name: string[], cells: Array<Array<{ s: string, x: number, y: number }>> }>} */
     const byRow = new Map();
@@ -300,39 +272,34 @@ function readGridPage({ items, vx, hy }) {
                 .map(([, runs]) => runs.sort((p, q) => p.x - q.x).map(i => i.s).join('').replace(/\s+/g, ' ').trim())
                 .filter(Boolean).join(' | ');
         });
-        // The day header, by what its cells NAME (above) — read, then dropped like other furniture.
+        // The day header, by what its cells NAME — read, then dropped like other furniture.
         const days = headerDays(cells);
         if (days) { if (inWeekOrder(days)) headers++; else misordered++; continue; }
         if (!name || FURNITURE_NAME.test(name)) continue;
-        // The footer, by CONTENT — its name is not always the first thing in the row.
+        // The footer, by CONTENT: its name is not always the first thing in the row.
         if (cells.some(c => FOOTER_CELL.test(c))) continue;
-        // A cell printing only a dash is EMPTY, as it is to every read of a cell (`printsNothing`).
+        // A cell printing only a dash is EMPTY (`printsNothing`).
         out.push({ name, cells, occupancy: cells.map(c => !printsNothing(c)) });
     }
     return { rows: out, headers, misordered };
 }
 
-// ── 3. The adapter — the only code that touches pdfjs ───────────────────────────────────────────
+// ── 3. The adapter — the only code that touches pdfjs ──
 
 /** @typedef {{ available: boolean, reason?: string, rows: Array<{ name: string, cells: string[], occupancy: boolean[] }>, pagesRead: number, pagesRejected: number, weekEndings?: Array<{ printed: string, iso: string|null }>, dayHeaders?: number, pagesMisordered?: number }} RosterGeometry */
 
 /**
- * Read the roster PDF's grid. NEVER THROWS — a failure is `available: false` or fewer pages, so the import
- * proceeds as before. Also gathers the `Week Ending:` headings (`weekEndings`) from every page with text
- * (roster-week-heading.js), and the day headers (`dayHeaders`): a page whose header is not Sunday to Saturday
- * is REJECTED, rows and all (`pagesMisordered`), and after one is, a page with no header gives no rows
- * either.
+ * Read the roster PDF's grid. NEVER THROWS — a failure is `available: false` or fewer pages, so the import proceeds
+ * without it. Also gathers the `Week Ending:` headings from every page with text (roster-week-heading.js), and counts
+ * the day headers; `pagesMisordered` are the pages refused for their day order (section 2).
  * @param {Buffer|Uint8Array} pdfBytes
- * @param {{ loadPdfjs?: () => Promise<any>, workBudgetMs?: number, now?: () => number }} [deps]
- *   injectable for tests; default imports the pinned pdfjs-dist (6.5.438), and the budget and clock are
- *   GEOMETRY_WORK_BUDGET_MS and `Date.now`
+ * @param {{ loadPdfjs?: () => Promise<any>, workBudgetMs?: number, now?: () => number }} [deps]  injectable for tests
  * @returns {Promise<RosterGeometry>}
  */
 async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOMETRY_WORK_BUDGET_MS, now = Date.now } = {}) {
     /** @type {RosterGeometry & { weekEndings: NonNullable<RosterGeometry['weekEndings']> }} */
     const result = { available: false, rows: [], pagesRead: 0, pagesRejected: 0, weekEndings: [], dayHeaders: 0, pagesMisordered: 0 };
-    /** Each page's rows, kept apart until every page is read: whether a page with no day header of its
-     *  own can be believed depends on the OTHER pages (below the loop). */
+    /** Kept apart until every page is read: whether a page with no day header can be believed depends on the OTHERS. */
     /** @type {Array<{ page: number, rows: RosterGeometry['rows'], headed: boolean }>} */
     const pageRows = [];
     const deadline = now() + workBudgetMs;
@@ -347,15 +314,13 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
     let task = null;
     try {
         const data = pdfBytes instanceof Uint8Array ? new Uint8Array(pdfBytes) : new Uint8Array(Buffer.from(pdfBytes));
-        // useWasm:false — nothing in a PDF is compiled into code that runs here (by default PDF.js
-        // compiles Type 4 functions to WebAssembly). The hang a malformed Type 4 function caused is
-        // bounded on BOTH routes only from 6.5.438 (pdf.js PR 22365): never pin below it.
+        // useWasm:false — nothing in a PDF is compiled into code that runs here (by default PDF.js compiles Type 4
+        // functions to WebAssembly).
         task = pdfjs.getDocument({ data, useSystemFonts: true, verbosity: 0, useWasm: false });
         const doc = await task.promise;
         for (let p = 1; p <= doc.numPages; p++) {
-            // Checked BETWEEN pages, where the loop is genuinely between awaits. Pages already read
-            // are kept: they are real evidence about the rows they cover, and stopping early is
-            // reported honestly as `partial` rather than thrown away as nothing.
+            // Checked BETWEEN pages. Pages already read are kept: real evidence about the rows they cover, reported
+            // honestly as `partial`.
             if (now() >= deadline) {
                 result.reason = 'work-budget';
                 console.warn(`[roster-geometry] stopped after ${result.pagesRead} page(s) — the ${workBudgetMs}ms work budget was spent`);
@@ -371,7 +336,7 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
                 const read = readGridPage({ items, vx, hy });
                 if (read === null) { result.pagesRejected++; continue; }
                 if (read.misordered) {
-                    // Every cell here would be handed over under another day's name (section 2).
+                    // Every cell here would be handed over under another day's name.
                     result.pagesRejected++;
                     result.pagesMisordered = (result.pagesMisordered || 0) + 1;
                     console.warn(`[roster-geometry] page ${p}: its header does not run Sunday to Saturday — no row on it is read`);
@@ -392,9 +357,8 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
     } finally {
         try { if (task) await task.destroy(); } catch { /* nothing left to free */ }
     }
-    // A continuation page (no day header of its own) is read Sunday first — unless a page of the SAME
-    // file printed another order; then its rows are left out of the witness and the disputed-Sunday
-    // settlement too, which read rows by position just the same (section 2).
+    // A continuation page (no day header) is read Sunday first, unless another page of the SAME file printed another
+    // order (section 2).
     for (const { page, rows, headed } of pageRows) {
         if (!headed && result.pagesMisordered && rows.length) {
             console.warn(`[roster-geometry] page ${page}: no day header, and another page's runs in another order — no row on it is read`);
@@ -403,8 +367,8 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
         result.rows.push(...rows);
     }
     result.available = result.rows.length > 0;
-    // The honest reason: a page READ that placed no member row is `no-rows`, not `no-text` (a scanned
-    // sheet); a grid refused for its day order is `day-order`, not `no-grid` (the operator list).
+    // The honest reason: a page READ that placed no member row is `no-rows`, not `no-text` (a scanned sheet); a grid
+    // refused for its day order is `day-order`, not `no-grid` (the operator list).
     if (!result.available && !result.reason) {
         result.reason = result.pagesMisordered ? 'day-order'
             : result.pagesRead ? 'no-rows' : result.pagesRejected ? 'no-grid' : 'no-text';
@@ -412,21 +376,22 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
     return result;
 }
 
-// ── 4. The witness ──────────────────────────────────────────────────────────────────────────────
+// ── 4. The witness ──
 
-/** Letters only, lower-cased, as a sorted token list — "G. Miller", "Miller G" and "Miller, G." agree. @param {unknown} name @returns {string[]} */
+/** Letters only, lower-cased, sorted — "G. Miller", "Miller G" and "Miller, G." agree.
+ *  @param {unknown} name @returns {string[]} */
 function nameTokens(name) {
     return String(name || '').toLowerCase().split(/[^a-z]+/).filter(Boolean).sort();
 }
 
 /**
- * The geometry rows for one member — exactly one, or none. Tier 1: the same letters in any order ("G. Miller"
- * ≡ "Miller G"). Tier 2, only if tier 1 finds nothing: a unique row sharing the surname whose other token
- * starts with the same letter. More than one candidate is NO signal.
- * THE ONE TIE-BREAK: a real Dispatch sheet has an EMPTY placeholder row above the real one, so a tie breaks
- * when EXACTLY ONE tied row has content; two with content stay refused. It never promotes a non-match.
- * ONE ROW CAN STILL ANSWER TWO MEMBERS (tier 2, or two people in one band) — the callers refuse it:
- * `buildCellTable` calls such a grid unusable, and the witness gives neither a signal.
+ * The geometry rows for one member — exactly one, or none. Tier 1: the same letters in any order. Tier 2, only if tier
+ * 1 finds nothing: a unique row sharing the surname whose other token starts with the same letter. More than one
+ * candidate is NO signal.
+ * THE ONE TIE-BREAK: a real Dispatch sheet has an EMPTY placeholder row above the real one, so a tie breaks when
+ * EXACTLY ONE tied row has content. It never promotes a non-match.
+ * ONE ROW CAN STILL ANSWER TWO MEMBERS (tier 2, or two people in one band) — the callers refuse it: `buildCellTable`
+ * calls such a grid unusable, and the witness gives neither a signal.
  * @template {{ name: string, occupancy: boolean[] }} Row
  * @param {string} memberName
  * @param {Row[]} rows
@@ -460,7 +425,8 @@ function soleOccupied(tied) {
     return occupied.length === 1 ? occupied[0] : null;
 }
 
-/** A parsed value that asserts SOMETHING happened on the day — the only kind an empty cell can refute. @param {unknown} v @returns {boolean} */
+/** Does this value assert SOMETHING happened on the day — the only kind an empty cell can refute?
+ *  @param {unknown} v @returns {boolean} */
 function isClaim(v) {
     if (typeof v !== 'string') return false;
     const s = v.trim();
@@ -476,9 +442,8 @@ function isClaim(v) {
  * @param {string[]} dates   7 ISO dates, Sunday first
  * @returns {{ status: 'complete'|'partial'|'unavailable', refused: Array<{ memberName: string, dates: string[] }>,
  *             checked: number, total: number, unmatched: string[], ran: boolean }}
- *   `ran` says whether the witness got past its own preconditions at all. It exists because
- *   `checked === 0` cannot distinguish "there was no grid to compare against" from "there was a
- *   grid and it matched nobody", and `geometryCoverage` below has to tell those apart.
+ *   `ran`: `checked === 0` cannot tell "there was no grid" from "there was a grid and it matched nobody", and
+ *   `geometryCoverage` has to.
  */
 function applyGeometryWitness(safeEntries, geometry, dates) {
     const stats = { status: /** @type {'complete'|'partial'|'unavailable'} */ ('unavailable'),
@@ -488,9 +453,8 @@ function applyGeometryWitness(safeEntries, geometry, dates) {
     if (!Array.isArray(dates) || dates.length < 7) return stats;
     stats.ran = true;
 
-    // A ROW TWO MEMBERS MATCH SPEAKS FOR NEITHER (`matchGeometryRow` says how one can): its cells are
-    // at most one person's. Both count as not covered, which the review states, and a disputed Sunday
-    // of theirs goes to the review (`settleDisputedSundays`).
+    // A ROW TWO MEMBERS MATCH SPEAKS FOR NEITHER. Both count as not covered, which the review states, and a disputed
+    // Sunday of theirs goes to the review (`settleDisputedSundays`).
     const rowOf = new Map(safeEntries.map(e => [e, matchGeometryRow(e.memberName, geometry.rows)]));
     /** @type {Map<object, number>} */
     const holders = new Map();
@@ -506,8 +470,8 @@ function applyGeometryWitness(safeEntries, geometry, dates) {
             const d = dates[i];
             const v = entry.shifts[d];
             if (!isClaim(v) || row.occupancy[i]) continue;
-            // THE RULE. Not weighed, not repaired — refused, with both facts stated. A cell printing
-            // only a dash is empty to the grid (`printsNothing`), and the admin is told what it holds.
+            // THE RULE: refused, not weighed or repaired. A dash-only cell is empty to the grid, and the admin is told
+            // what it holds.
             const printed = String(/** @type {any} */ (row).cells?.[i] ?? '').trim();
             const cell = printed && printsNothing(printed) ? `holds only "${printed}"` : 'is empty';
             console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: "${v}" was read for ${DAY_LABELS[i]}, but the PDF's ${DAY_LABELS[i]} cell on that row is EMPTY — refused (the row is probably a day out)`);
@@ -521,20 +485,15 @@ function applyGeometryWitness(safeEntries, geometry, dates) {
 }
 
 /**
- * The coverage figure the ADMIN is shown — counted over the rows that reach the review, not over
- * everything the model returned. `applyGeometryWitness` runs before hallucinated names are filtered
- * out, and an invented name can only ever be `unmatched`, so it would make a fully checked review
- * read `partial` — a warning that cries wolf. Both figures here come from ONE population, and
- * recounting can only ever REMOVE an unchecked row, never add a checked one.
- *
+ * The coverage figure the ADMIN is shown, counted over the rows that reach the review. `applyGeometryWitness` runs
+ * before hallucinated names are filtered out, and an invented name can only ever be `unmatched`, so it would make a
+ * fully checked review read `partial`. Recounting can only REMOVE an unchecked row, never add a checked one.
  * @param {{ checked: number, total: number, unmatched: string[], ran: boolean }} stats  from applyGeometryWitness
  * @param {string[]} reviewedNames  the member names that actually reach the review table
  * @returns {{ status: 'complete'|'partial'|'unavailable', checked: number, total: number }}
  */
 function geometryCoverage(stats, reviewedNames) {
-    // The witness never ran — no grid, no pdfjs, a timeout. `unmatched` is empty in that case, so
-    // recounting would call every reviewed row "checked" and report a check that never happened.
-    // This branch is the whole reason `ran` exists.
+    // The witness never ran, so `unmatched` is empty and recounting would report a check that never happened.
     if (!stats || !stats.ran) return { status: 'unavailable', checked: 0, total: reviewedNames.length };
     const unmatched = new Set(stats.unmatched);
     const total = reviewedNames.length;
@@ -543,23 +502,19 @@ function geometryCoverage(stats, reviewedNames) {
 }
 
 /**
- * How long the caller WAITS for the grid read each time. The read is awaited BEFORE the model call (a usable
- * grid picks the prompt), so it is on the critical path; only a wait that gave up is repeated after the model
- * answers (`settledGeometry`) — at worst two budgets. **Stopping the wait is not stopping the work** (as
- * `fetch-timeout.js`): `workBudgetMs` bounds the CPU between pages; this bounds the wait.
+ * How long the caller WAITS for the grid read each time. It is awaited BEFORE the model call (a usable grid picks the
+ * prompt); only a wait that gave up is repeated after the model answers (`settledGeometry`) — at worst two budgets.
+ * **Stopping the wait is not stopping the work**: `workBudgetMs` bounds the CPU between pages.
  */
 const GEOMETRY_WAIT_BUDGET_MS = 8000;
 
-/** The absolute cap on the extraction itself, checked between pages. Generous: a read that outlasts
- *  the first wait goes on running through the model call, and the corpus reads 12 documents in well
- *  under a second each — this is for the pathological case, not the ordinary one. */
+/** The cap on the extraction itself, checked between pages. For the pathological file: a real one reads in under a
+ * second, and a read that outlasts the first wait goes on through the model call. */
 const GEOMETRY_WORK_BUDGET_MS = 45000;
 
 /**
- * Wait for the witness, but not for ever. Returns whatever it produced, or a fail-open
- * `RosterGeometry` saying it timed out — the same shape `applyGeometryWitness` already handles, so
- * the timeout lands on `status: 'unavailable'` and reaches the admin through the review banner
- * rather than being assumed away.
+ * Wait for the witness, but not for ever. A timeout is a fail-open `RosterGeometry`, which reads as
+ * `unavailable` and reaches the admin through the review banner.
  * @param {Promise<RosterGeometry>} promise
  * @param {number} [ms]
  * @returns {Promise<RosterGeometry>}
@@ -571,7 +526,7 @@ async function awaitGeometryWithin(promise, ms = GEOMETRY_WAIT_BUDGET_MS) {
     const timedOut = { available: false, reason: 'wait-timeout', rows: [], pagesRead: 0, pagesRejected: 0 };
     try {
         return await Promise.race([
-            // A function documented never to throw rejected — the import survives it: fail open.
+            // Documented never to throw; if it does, fail open.
             promise.catch(err => {
                 console.warn(`[roster-geometry] the witness rejected, which it is not meant to do: ${err && err.message}`);
                 return { available: false, reason: 'threw', rows: [], pagesRead: 0, pagesRejected: 0 };
@@ -587,10 +542,9 @@ async function awaitGeometryWithin(promise, ms = GEOMETRY_WAIT_BUDGET_MS) {
 }
 
 /**
- * Reuse a settled geometry result; ask again ONLY when the early wait timed out (`wait-timeout`) — the
- * extraction is still running, and reusing the fail-open object would lose the geometry path and the witness
- * on a slow PDF. Any other reason is settled; re-asking would spend the budget again. A function, so the
- * coordinator has no branch to get wrong.
+ * Reuse a settled geometry result; ask again ONLY when the early wait timed out (`wait-timeout`): the extraction is
+ * still running, and reusing the fail-open object would lose the geometry path and the witness on a slow PDF. Any other
+ * reason is settled, and re-asking would spend the budget again.
  * @param {RosterGeometry|null|undefined} early   what the pre-model wait returned
  * @param {Promise<RosterGeometry>} promise       the SAME extraction, still running on a timeout
  * @param {(p: Promise<RosterGeometry>) => Promise<RosterGeometry>} [again]  injectable for tests

@@ -1,20 +1,18 @@
 // @ts-check
 /**
  * print-masthead.js — the masthead every app printout opens with (owner decision), so a roster, a team week and a pay
- * estimate laid side by side read as papers from the same app (SATIN_DESIGN_LANGUAGE.md §6.12; the end of
- * shared-cards.css draws it, in print only):
+ * estimate read as papers from the same app (SATIN_DESIGN_LANGUAGE.md §6.12; the end of shared-cards.css draws it):
  *
  *     MARYLEBONE ROSTER · <the tool>                       Printed Fri 11 December 2026 · 09:00
  *     <whose / what it is>                                  ← the title
  *     <which month, week, period or proposal>               ← the context line
  *
- * IT SAYS NOTHING THE PAGE DOES NOT: every word is read from what the page already stamps for its own printout (the
- * Calendar's `data-member-name` and `data-print-date`, Team View's print header, the Selector's print line, Pay's
- * `data-print-line`) or from the page's own head. Only New CEA Link, which printed no time, gets one made here.
+ * IT SAYS NOTHING THE PAGE DOES NOT: every word is read from what the page already stamps for its own printout, or from
+ * the page's own head. Only a print time the page does not carry is made here.
  *
- * BUILT AT LOAD AND KEPT CURRENT, NEVER ONLY AT `beforeprint`: Safari fires no `beforeprint` for AirPrint (CLAUDE.md, the
- * iOS hazards), so a masthead built only then would be missing from exactly the phones that print that way. It is
- * rebuilt whenever what it reads changes (one rebuild a frame), and again at `beforeprint` where that fires.
+ * BUILT AT LOAD AND KEPT CURRENT, NEVER ONLY AT `beforeprint`: Safari fires no `beforeprint` for AirPrint, so it would
+ * be missing from exactly the phones that print that way. It is rebuilt whenever what it reads changes (one rebuild a
+ * frame), and again at `beforeprint` where that fires.
  *
  * `hidden` on screen; only the print block shows it. Started by page-shell.js on every app page.
  */
@@ -23,7 +21,6 @@ import { printedStamp, formatClock } from './date-format.js';
 /** @param {Element|null|undefined} e */
 const words = (e) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
-/** "Printed Fri 11 December 2026 · 09:00", the app's own wording for the stamp. */
 const stampNow = () => { const now = new Date(); return printedStamp(now, formatClock(now)); };
 
 /** "…· Printed Wed 15 July 2026 · 09:00" → what comes before, and the stamp. @param {string} s */
@@ -41,8 +38,8 @@ function printDocument(doc = document) {
     const b = doc.body;
     if (b.classList.contains('satinsel')) {   // before the Calendar: the Selector wears .satinpage too
         const { before, printed } = splitPrinted(words(doc.getElementById('selectorPrintChoice')));
-        // "Balanced V6 (MB-26-V6 · 1818a1c2), the year 2027 · …": the name, then the reference and the rest (leading
-        // separators dropped). Compare names no proposal, so its first phrase is the title and the rest the line beneath.
+        // "Balanced V6 (MB-26-V6 · 1818a1c2), the year 2027 · …": the name, then the reference and the rest. Compare
+        // names no proposal, so its first phrase is the title.
         const m = before.match(/^([^(]+)\(([^)]*)\)[\s,·]*(.*)$/);
         if (m) return { tool: 'Links Selector', title: m[1].trim(), sub: [m[2], m[3]].filter(Boolean).join(' · '), printed };
         const [title, ...rest] = before.split(' · ');
@@ -60,8 +57,7 @@ function printDocument(doc = document) {
         const member = b.classList.contains('calendar-unlocked') ? header?.getAttribute('data-member-name') : '';
         return { tool: 'Roster', title: member || 'Calendar', sub: words(doc.querySelector('.week-info-text')), printed };
     }
-    // Admin, Settings and Operations print a note, not the page (`.print-notice`; the end of shared-cards.css): the masthead
-    // names the page, and the note says the rest.
+    // Admin, Settings and Operations print a note, not the page (`.print-notice`): the masthead names the page.
     const notice = doc.querySelector('body > .print-notice');
     if (notice && b.classList.contains('satinadmin')) {
         return { tool: '', title: words(notice.querySelector('.print-notice-page')), sub: '', printed: stampNow() };
@@ -104,12 +100,11 @@ function build() {
     for (const [cls, v] of /** @type {[string, string][]} */ ([['pr-tool', doc.tool], ['pr-printed', doc.printed], ['pr-title', doc.title], ['pr-sub', doc.sub]])) {
         const part = /** @type {HTMLElement} */ (mast.querySelector('.' + cls));
         if (part.textContent !== v) part.textContent = v;
-        // Only a CHANGE is written: setting `hidden` to what it already is still counts as one, and woke the pill check
-        // (`chipsBesideTitlesOnResize`), whose class changes woke this. Admin, Settings and Operations, whose masthead has
-        // empty parts, ran that circle every frame for as long as they stood open (whole-app audit, 22 Dec 2026).
+        // Only a CHANGE is written: setting `hidden` to what it already is still wakes the pill check
+        // (`chipsBesideTitlesOnResize`), whose class changes wake this, and the two ran each other every frame.
         if (part.hidden !== !v) part.hidden = !v;
     }
-    // First in the sheet's flow: a page's printed note, else the Calendar's and the Selector's print container, else the body.
+    // First in the sheet's flow: a page's printed note, else the print container, else the body.
     const host = document.querySelector('body > .print-notice') ?? document.querySelector('body > .container') ?? document.body;
     if (host.firstElementChild !== mast) host.prepend(mast);
 }
@@ -118,16 +113,16 @@ function build() {
 const rebuild = () => { try { build(); } catch (err) { console.error('[print-masthead] could not build:', err); } };
 
 /**
- * Bring the printed masthead up to date NOW, where this page started one — for a page that has just written what it reads
- * (links-selector-app.js stamps the print time in its own `beforeprint`, which may run after the one below, and the
- * observer's rebuild waits a frame the print snapshot does not). A page with no masthead is left alone.
+ * Bring the masthead up to date NOW, for a page that has just written what it reads: links-selector-app.js stamps the
+ * print time in its own `beforeprint`, which may run after the one below, and the observer waits a frame the print
+ * snapshot does not. A page with no masthead is left alone.
  */
 export function refreshPrintMasthead() {
     if (!document.body.dataset.printMast) return;
     rebuild();
 }
 
-/** Start the printed masthead on this page: built now, kept current, and rebuilt at `beforeprint`. */
+/** Start the printed masthead on this page. */
 export function startPrintMasthead() {
     if (document.body.dataset.printMast) return;
     document.body.dataset.printMast = '1';

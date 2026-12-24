@@ -1,30 +1,21 @@
 'use strict';
 
 /**
- * functions/roster-week-heading.js — the week the roster SAYS it is for, and the refusal when that is
- * not the week chosen on the upload form (import-server-2).
+ * functions/roster-week-heading.js — the week the roster SAYS it is for, and the refusal when that is not the week
+ * chosen on the upload form. `roster-geometry.js` collects the headings; `functions/index.js` checks them. Tests:
+ * roster-geometry.test.mjs, index-endpoints.test.mjs. Contract: `.claude/rules/roster-import.md`.
  *
- * `roster-geometry.js` collects the headings from the text runs it already reads, and
- * `functions/index.js` checks them before the model is asked anything — or, when its early wait on
- * that read gave up, once the read settles, as the geometry witness is re-asked. Tested by
- * roster-geometry.test.mjs and, through the handler, index-endpoints.test.mjs. The import's contract
- * is `.claude/rules/roster-import.md`.
+ * ── A WHOLE WEEK OUT, WHICH NOTHING ELSE CAN SEE ──
+ * Every date an import writes comes from the week chosen on the form, so a sheet read against the wrong week lands
+ * every row seven days out; the day-drift defences compare one day either way and cannot see it. On a real CEA roster
+ * page 1 prints `Week Ending:` and a `DD/MM/YYYY` date above the grid, as two text runs on one line; continuation pages
+ * do not repeat it. It is the PDF's own text, so this check does not depend on the model.
  *
- * ── A WHOLE WEEK OUT, WHICH NOTHING ELSE CAN SEE ────────────────────────────────────────────────
- *
- * Every date an import writes comes from the week chosen on the form. A sheet read against the wrong
- * week lands every row seven days out, and the day-drift defences cannot see it: they compare one day
- * either way. Measured on a real CEA roster: page 1 prints `Week Ending:` and a `DD/MM/YYYY` date
- * above the drawn grid, as two text runs on one line; continuation pages do not repeat it. That is the
- * PDF's own text, so this check — layer 4 of the day-drift defence — does not depend on the model.
- *
- * ── NEVER GUESS, IN EITHER DIRECTION ────────────────────────────────────────────────────────────
- *
- * A heading that names a real Saturday other than the week chosen REFUSES the whole read, with a
- * message naming both weeks. Anything less certain refuses nothing and is logged: no text layer (a
- * scanned sheet), a layout without the heading (the Supervisor and Dispatch sheets are not measured),
- * a date that is not a calendar date or not a Saturday. Only `DD/MM/YYYY` after the label is read,
- * because the footer's `Print Date:` carries a date too, and it is never the week.
+ * ── NEVER GUESS, IN EITHER DIRECTION ──
+ * A heading that names a real Saturday other than the week chosen REFUSES the whole read, with a message naming both
+ * weeks. Anything less certain refuses nothing and is logged: no text layer (a scanned sheet), a layout without the
+ * heading (the Supervisor and Dispatch sheets are not measured), a date that is not a Saturday. Only a date after the
+ * label is read: the footer's `Print Date:` carries one too, and it is never the week.
  */
 
 const { isValidIsoDate, isoDayOfWeek } = require('./london-clock');
@@ -33,15 +24,14 @@ const { DAY_LABELS } = require('./cell-day-rules');
 /** The label, then the date. Runs are joined with spaces, so a date split across runs still reads. */
 const WEEK_ENDING = /\bWeek\s*Ending\s*:?\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})(?!\d)/gi;
 
-/** Runs whose baselines lie within this many points are one printed line. On the measured sheet the
- *  label and its date share a baseline exactly, and printed lines are about 18 points apart. */
+/** Runs whose baselines lie within this many points are one printed line; lines are about 18 points apart. */
 const SAME_LINE_PT = 3;
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
     'September', 'October', 'November', 'December'];
 
 /**
- * Every `Week Ending: DD/MM/YYYY` one page's text runs carry, wherever on the page they sit.
+ * Every `Week Ending: DD/MM/YYYY` one page's text runs carry.
  * @param {Array<{ str?: any, x?: number, y?: number }>} runs   pdfjs text items, flattened
  * @returns {Array<{ printed: string, iso: string|null }>}  `iso` is null unless the date is a real Saturday
  */
@@ -78,7 +68,6 @@ function longDate(iso) {
  * Is the sheet for the week chosen?
  * @param {{ weekEndings?: Array<{ printed: string, iso: string|null }>, reason?: string,
  *           pagesRead?: number, pagesRejected?: number }|null|undefined} geometry
- *   the grid read, which gathers the headings from every page with text, grid or not
  * @param {string} weekEnding  the X-Week-Ending the handler has validated as a Saturday
  * @returns {{ status: 'match'|'mismatch'|'unread', note: string, message?: string, sheetWeek?: string }}
  *   `note` is for the log; `message` is the admin's sentence, on a mismatch only

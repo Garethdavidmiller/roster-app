@@ -1,73 +1,57 @@
 // @ts-check
 // splash-watchdog.js — CLASSIC (non-module) recovery script for index.html only.
 //
-// Loaded as a plain `<script defer src>` (NOT `type="module"`), so it is INDEPENDENT of the app's ES-module
-// graph. That is the whole point: the only code that removes the launch splash lives inside calendar-app.js,
-// so if the module graph fails to LOAD (a failed gstatic SDK import, a corrupt/mixed/stale service-worker
-// cache, any broken module) the splash stays up FOREVER. This watchdog runs regardless: one guarded
-// auto-reload, then a manual Reload / Reset-cache panel.
+// Loaded as a plain `<script defer src>` (NOT `type="module"`), so it is INDEPENDENT of the app's ES-module graph. That
+// is the whole point: the only code that removes the launch splash lives inside calendar-app.js, so if the module graph
+// fails to LOAD (a failed gstatic SDK import, a stale service-worker cache, any broken module) the splash stays up
+// FOREVER. This runs regardless: one guarded auto-reload, then a manual Reload / Reset-cache panel.
 //
-// ── IT WATCHES THE PAGE, NOT THE SPLASH ────────────────────────────────────────────────
+// ── IT WATCHES THE PAGE, NOT THE SPLASH ──
+// `calendar-app.js` dismisses the splash at module-execution time, while the ACCESS DECISION resolves later, so "splash
+// gone" can still be a page showing nothing at all. The question is "is anything usable on screen?": the splash gone
+// AND the Calendar rendered, or a lock card up, or the member's own stored roster, or an error banner. The boot
+// skeleton is deliberately NOT on that list: at 20s a skeleton is a load that has failed.
 //
-// `calendar-app.js` dismisses the splash at module-execution time (so a locked visitor is not trapped behind
-// a loading screen), while the ACCESS DECISION resolves later. So "splash gone" can still be a page showing
-// nothing at all — no roster, no unlock card, no error.
-//
-// The question is "is anything usable on screen?": the splash gone AND the Calendar rendered, or an
-// unlock/sign-in card up, or the member's own stored roster up, or an error banner showing. The boot skeleton
-// is deliberately NOT on that list — at 20s a skeleton is a load that has failed.
-//
-// CSP note: `script-src 'self'` forbids inline scripts, so this must be a same-origin file. Runtime-only
-// (guarded on `document`) so importing it in tests is a no-op.
+// `script-src 'self'` forbids inline scripts, so this must be a same-origin file. Guarded on `document` so importing it
+// in tests is a no-op.
 (function () {
     'use strict';
-    if (typeof document === 'undefined') return;   // test/SSR context — no splash to watch
+    if (typeof document === 'undefined') return;
 
-    var TIMEOUT_MS = 20000;                 // splash clears within ~1-2s once JS runs. 20s (not 10s): a genuine
-                                            // FIRST install over poor mobile can take >10s to fetch ~400 KB
-                                            // of gstatic SDK + the module graph; a 10s window auto-reloaded a
-                                            // healthy slow load and then showed a false "stale copy" panel.
+    // 20s, not 10s: a healthy FIRST install over poor mobile can take >10s to fetch the SDK and the module graph, and
+    // must not be reloaded and shown a false recovery panel.
+    var TIMEOUT_MS = 20000;
     var RELOAD_KEY = 'myb_splash_reloaded'; // sessionStorage guard: AT MOST one auto-reload per launch (no loop)
 
     /**
-     * Is there anything on screen the member can actually use or act on? `#errorBanner` and
-     * `#calendarDisplay` are in index.html on every load, so testing their mere existence would read every
-     * stuck launch as usable.
+     * Is there anything on screen the member can use or act on? `#errorBanner` and `#calendarDisplay` are in index.html
+     * on every load, so their mere existence says nothing.
      */
     function pageIsUsable() {
-        // Any lock card — the sign-in card, the re-lock card, or the one saying the sign-in form could not
-        // load — is a working page with a next step on it. Asked by the slot's CLASS, never a list of ids
-        // — an id list can miss a card with an id of its own, which would be reloaded and covered by the recovery panel.
+        // Any lock card is a working page with a next step on it. Asked by the slot's CLASS, never a list of ids, which
+        // can miss a card that would then be reloaded and covered.
         if (document.querySelector('section.cal-lock')) return true;
-        // The member's own stored roster (`calendarSnapshot`): their real shifts, labelled as the stored copy
-        // and painted before the access decision (CALENDAR_DATA.md 17). It is the answer the member came for,
-        // so reloading over it or covering it would take it away. Unlike the skeleton, it carries data.
+        // The member's own stored roster, labelled as the stored copy and painted before the access decision
+        // (CALENDAR_DATA.md, invariant 17). It is the answer the member came for; a reload would take it away.
         if (document.getElementById('calendarSnapshot')) return true;
-        // An error banner: not a happy outcome, but it is calendar-app.js's own catch reporting,
-        // which means the app ran. Reloading over the top of it would hide the message.
+        // An error banner is calendar-app.js's own catch reporting, so the app ran. A reload would hide the message.
         var banner = document.getElementById('errorBanner');
         if (banner && banner.classList.contains('visible')) return true;
-        // The Calendar itself. `firstElementChild` rather than a class name: the renderer owns its
-        // markup and this file must not have an opinion about it.
+        // The Calendar itself. The renderer owns its markup, so this names no class of it.
         var display = document.getElementById('calendarDisplay');
         return !!(display && display.firstElementChild);
     }
 
-    // ── 20 SECONDS OF THE PAGE BEING SEEN, NOT 20 SECONDS FROM LOAD ──────
+    // ── 20 SECONDS OF THE PAGE BEING SEEN, NOT 20 SECONDS FROM LOAD ──
+    // A hidden page cannot finish loading here: the splash comes down inside a requestAnimationFrame, and a hidden page
+    // runs none. That is ordinary (an update reloads the Calendar WHILE hidden, `reloadWhileHidden`, sw-register.js; a
+    // member switches away during a cold launch), so a timer from load would reload or cover a healthy page.
     //
-    // A hidden page cannot finish loading here: the Calendar takes its splash down inside a
-    // requestAnimationFrame, and a hidden page runs no frames. That is ordinary — an update reloads the
-    // Calendar WHILE hidden (`reloadWhileHidden`, sw-register.js), and a member can switch away during a cold
-    // launch — and a timer from load met them on return with an unasked-for reload or a recovery panel over a
-    // page that was fine.
+    // So a page hidden at any time in its window is not judged: the next time it is looked at, a fresh window starts. A
+    // HEALTHY verdict is taken whenever it is true, because it reloads nothing and covers nothing.
     //
-    // So a page hidden when its window ends, or at any time since it began, is not judged: the next time it
-    // is looked at, a fresh 20s window starts. A HEALTHY verdict is taken whenever it is true — it reloads
-    // nothing and covers nothing — so only the stuck verdict waits for a page on screen for its whole window.
-    //
-    // A HEALTHY CHECK GIVES THE RELOAD BACK, so "one reload" means one per STUCK LAUNCH, not one per tab
-    // (otherwise every later stuck launch in the tab skipped the reload that would fix it). The loop guard is
-    // unchanged — a launch still stuck after its reload finds the flag.
+    // A HEALTHY CHECK GIVES THE RELOAD BACK, so "one reload" means one per STUCK LAUNCH, not one per tab. A launch
+    // still stuck after its reload finds the flag, so it cannot loop.
     var timer = 0;
     var hiddenInWindow = false;   // hidden at any time since the current window began
     var waiting = false;          // a window ended while hidden; the next look starts a fresh one
@@ -81,7 +65,6 @@
         timer = setTimeout(check, TIMEOUT_MS);
     }
 
-    /** A page looked away from is marked; a page looked at again after that gets a fresh window. */
     function onVisibility() {
         if (done) return;
         if (document.visibilityState === 'hidden') { hiddenInWindow = true; return; }
@@ -93,7 +76,7 @@
         done = true;
         clearTimeout(timer);
         document.removeEventListener('visibilitychange', onVisibility);
-        try { sessionStorage.removeItem(RELOAD_KEY); } catch (_e) { /* unavailable — nothing was stored */ }
+        try { sessionStorage.removeItem(RELOAD_KEY); } catch (_e) { /* unavailable: nothing was stored */ }
     }
 
     /** The end of a window. */
@@ -101,27 +84,25 @@
         if (done) return;
         var splash = document.getElementById('splash');
         var splashUp = !!(splash && document.body.contains(splash) && !splash.classList.contains('hidden'));
-        // Healthy: the splash has gone AND something usable replaced it. Either half alone is not enough — a
-        // splash still up is the original stuck launch, and a splash gone with an empty page is the
-        // blank-page case.
+        // Either half alone is not enough: a splash still up is a stuck launch, and a splash gone with an empty page is
+        // the blank-page case.
         if (!splashUp && pageIsUsable()) { standDown(); return; }
 
-        // Not seen for the whole window, so not judged (the note above).
+        // Not seen for the whole window, so not judged.
         if (document.visibilityState === 'hidden') { waiting = true; return; }
-        if (hiddenInWindow) { arm(); return; }   // looked away and back again: the window runs from now
+        if (hiddenInWindow) { arm(); return; }
 
-        // First stuck detection this launch: try ONE reload — it picks up a freshly-deployed SW and re-runs
-        // the module load (the common mid-deploy case). Guarded so it can NEVER loop: only reload if the flag
-        // was recorded; if sessionStorage is unavailable (iOS private mode) go straight to the panel.
+        // Try ONE reload: it picks up a freshly-deployed SW and re-runs the module load (the common mid-deploy case).
+        // Only if the flag was recorded, so it can NEVER loop; without sessionStorage (iOS private mode), the panel.
         done = true;
         document.removeEventListener('visibilitychange', onVisibility);
         var canReload = false;
         try {
             if (!sessionStorage.getItem(RELOAD_KEY)) {
                 sessionStorage.setItem(RELOAD_KEY, '1');
-                canReload = true;   // flag recorded → safe to auto-reload exactly once
+                canReload = true;
             }
-        } catch (_e) { /* sessionStorage unavailable → don't auto-reload (can't guard the loop) */ }
+        } catch (_e) { /* sessionStorage unavailable: the loop cannot be guarded, so no reload */ }
         if (canReload) { location.reload(); return; }
 
         showRecovery(splash);
@@ -131,15 +112,12 @@
     arm();
 
     /**
-     * Replace the splash with a self-contained recovery panel — or BUILD one where the splash has already
-     * gone (the blank-page case). Inline styles (so it renders even if index.css never loaded) and
-     * textContent only (no injection surface).
+     * Replace the splash with a self-contained recovery panel, or BUILD one where the splash has already gone. Inline
+     * styles, so it renders even if index.css never loaded; textContent only.
      *  @param {HTMLElement|null} splash
      */
     function showRecovery(splash) {
-        // The splash was dismissed and nothing usable arrived. Recreate the same full-screen surface rather
-        // than appending to a page whose layout we cannot rely on: the fixed inset makes it readable whatever
-        // did or did not render underneath.
+        // Recreate the full-screen surface rather than append to a page whose layout we cannot rely on.
         if (!splash || !document.body.contains(splash)) {
             splash = document.createElement('div');
             splash.id = 'splash';
@@ -149,7 +127,7 @@
         while (splash.firstChild) splash.removeChild(splash.firstChild);
         splash.classList.remove('hidden');
         splash.setAttribute('aria-hidden', 'false');
-        // An alertdialog NAMED from its title and holding focus: a role switched on an element already on the
+        // An alertdialog NAMED from its title and holding focus, because a role switched on an element already on the
         // page is the case a screen reader is least likely to announce.
         splash.setAttribute('role', 'alertdialog');
         splash.setAttribute('aria-modal', 'true');
@@ -166,9 +144,7 @@
 
         var sub = document.createElement('div');
         sub.id = 'splashRecoveryText';
-        // Neutral wording: one auto-reload has already been tried, so the cause could be a slow network OR a
-        // stale/broken cache — don't assert "stale copy" (wrong for a first install with no cache). Reload /
-        // Reset cover both.
+        // Neutral wording: the cause could be a slow network OR a stale cache, and a first install has no cache.
         sub.textContent = 'The app took too long to start. Try reloading.';
         sub.style.cssText = 'font:14px/1.4 system-ui,-apple-system,sans-serif;color:#fff;opacity:.8;text-align:center;max-width:280px;margin-bottom:22px';
 
@@ -195,29 +171,21 @@
         wrap.appendChild(reloadBtn);
         wrap.appendChild(resetBtn);
         splash.appendChild(wrap);
-        // Focus moves INTO the dialog, on its first action — what opening an alertdialog means, and
-        // what makes a screen reader read the name and the description above.
+        // What makes a screen reader read the name and the description above.
         try { reloadBtn.focus(); } catch (_e) { /* nothing focusable here — the panel still shows */ }
     }
 
     /**
-     * THIS APP's cache clear: unregister the service workers that serve this app, delete the caches this app
-     * owns, clear the reload guard, then reload — without the user hunting through OS app-storage settings.
+     * THIS APP's cache clear: unregister its service worker, delete its caches, clear the reload guard, then reload.
      * Best-effort: always reloads even if a step fails.
      *
-     * SCOPED, not origin-wide: the GitHub Pages mirror's origin (`garethdavidmiller.github.io`) can host
-     * other apps, and "Reset app" must not take out their offline data. What breaks this app is its own stale
-     * cache.
+     * SCOPED, not origin-wide: the GitHub Pages mirror's origin can host other apps, and "Reset app" must not take out
+     * their offline data. Both filters fail towards doing LESS: an unreadable scope or unexpected cache name is left
+     * alone, because the alternative to an incomplete reset is deleting somebody else's data.
      *
-     * Both filters FAIL OPEN in the direction of doing LESS, right for a destructive action: an unreadable
-     * scope or unexpected cache name is left alone. The cost is a reset that occasionally does not clear
-     * everything; the alternative is deleting somebody else's data.
-     *
-     * The SW filter matches the SCRIPT, not the scope: a ROOT scope (`/`) is a prefix of `/roster-app/` by
-     * definition, so another app's root-scoped worker would match. `sw-register.js` registers
-     * `./service-worker.js`, so our registration's script URL is that file in this directory. All three
-     * worker slots are consulted (which is populated depends on the lifecycle); a registration with none of
-     * them is not ours to remove.
+     * The SW filter matches the SCRIPT, not the scope: a ROOT scope (`/`) is a prefix of `/roster-app/`, so another
+     * app's root-scoped worker would match. `sw-register.js` registers `./service-worker.js`, so ours is that file in
+     * this directory. All three worker slots are consulted; a registration with none of them is not ours to remove.
      */
     function resetApp() {
         var done = false;
@@ -227,22 +195,17 @@
             try { sessionStorage.removeItem(RELOAD_KEY); } catch (_e) { /* ignore */ }
             location.reload();
         };
-        // Guarantee a reload even if a SW/cache op HANGS (the wedged-storage state this targets): Promise.all
-        // settles only when EVERY job settles, and a .catch handles a rejection, not a hang — so a real
-        // timeout race, or the button sits on "Resetting…" forever.
+        // Even if a SW/cache op HANGS (the wedged-storage state this targets): a .catch handles a rejection, not a
+        // hang, and the button would sit on "Resetting…" forever.
         setTimeout(reload, 4000);
         var jobs = [];
-        // The exact script THIS app registers — `sw-register.js` calls register('./service-worker.js'),
-        // so it resolves against our own directory and is ours alone.
         var ourScript = location.pathname.replace(/[^/]*$/, '') + 'service-worker.js';
         if ('serviceWorker' in navigator) {
             jobs.push(navigator.serviceWorker.getRegistrations()
                 .then(function (regs) {
                     return Promise.all(regs.filter(function (r) {
-                        // OURS means it is running OUR service-worker file. A scope test cannot say
-                        // that: every parent scope can control this page, root included.
                         var w = r.active || r.waiting || r.installing;
-                        if (!w || !w.scriptURL) return false;      // nothing to identify — leave it
+                        if (!w || !w.scriptURL) return false;
                         try { return new URL(w.scriptURL).pathname === ourScript; }
                         catch (_e) { return false; }
                     }).map(function (r) { return r.unregister(); }));
@@ -253,8 +216,7 @@
             jobs.push(caches.keys()
                 .then(function (keys) {
                     return Promise.all(keys.filter(function (k) {
-                        // Every cache this app creates is named in service-worker.js and starts
-                        // with this prefix — the versioned app cache and the SDK cache both.
+                        // The prefix of every cache service-worker.js creates.
                         return k.indexOf('myb-roster') === 0;
                     }).map(function (k) { return caches.delete(k); }));
                 })

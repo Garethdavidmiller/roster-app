@@ -1,36 +1,21 @@
 'use strict';
 
 /**
- * functions/roster-sunday-repair.js — the Sunday-anchored day-shift repair (layer 1 of the drift
- * defence), and what happens to a Sunday it could not repair.
+ * functions/roster-sunday-repair.js — the Sunday-anchored day-shift repair (layer 1 of the drift defence), and what
+ * happens to a Sunday it could not repair.
  *
- * Requires `cell-day-rules.js` and `roster-parse-helpers.js`; nothing requires it but
- * `functions/index.js` and the tests.
+ * **`.claude/rules/roster-import.md` IS THE CONTRACT FOR THIS PIPELINE — read it before changing anything here.**
  *
- * ** `.claude/rules/roster-import.md` IS THE CONTRACT FOR THIS PIPELINE — read it before changing
- * anything here.**
- *
- * ── THREE RULES ─────────────────────────────────────────────────────────────────────────────────
- *
- * 1. **The empty trailing slot is the blank-Saturday QUESTION.** A row that skipped its blank Sunday
- *    ends with nothing in the Saturday slot, which arrives as `BLANK` and which `buildSafeEntries`
- *    turns into the "no Saturday cell was read" question. Only that question is the empty slot: a
- *    Saturday reading `RD` is a printed rest code, so its row is disputed rather than shifted (the
- *    branch below says why).
- *
- * 2. **The partial branch must not overwrite the Sunday claim**: setting Sunday to `RD` would erase
- *    the one value the geometry witness (roster-geometry.js, applied later) could refuse — and a
- *    refusal is what unticks the member's whole row on the review. So the claim is left where it is
- *    and the member is returned as DISPUTED; `settleDisputedSundays` runs after the witness and sends
- *    to review any disputed Sunday the witness could not look at. A Sunday the grid shows as occupied
- *    keeps the row read when the scan called it EMPTY: the physical fact beats a second reading by
- *    the same model. When the scan saw a printed rest code the grid agrees with the scan, not the row
- *    read, and the Sunday goes to review (re-review R-A1).
- *
- * 3. **Only the ROW READ's own Sunday is a Case A claim.** The column cross-check runs first, and
- *    when the column scan misread an empty Sunday as a shift it left a question there naming both
- *    readings — which, taken for a claim, would move a correctly read week a day right. The
- *    question's pick says what the row read gave, and only that is asked.
+ * ── THREE RULES ──
+ * 1. **The empty trailing slot is the blank-Saturday QUESTION.** A row that skipped its blank Sunday ends with nothing
+ *    in the Saturday slot, which `buildSafeEntries` turns into the "no Saturday cell was read" question. Only that is
+ *    the empty slot: a Saturday reading `RD` is a printed rest code, so its row is disputed rather than shifted.
+ * 2. **The partial branch must not overwrite the Sunday claim**: setting Sunday to `RD` would erase the one value the
+ *    geometry witness (applied later) could refuse, and a refusal is what unticks the member's whole row. So the claim
+ *    stays and the member is returned as DISPUTED; `settleDisputedSundays` runs after the witness.
+ * 3. **Only the ROW READ's own Sunday is a Case A claim.** The column cross-check runs first, and where the column scan
+ *    misread an empty Sunday as a shift it left a question naming both readings — which, taken for a claim, would move
+ *    a correctly read week a day right. The question's pick says what the row read gave, and only that is asked.
  */
 
 const { blankCellMeaning, isPhysicallyBlank, isLoneDash, isNotAvailable, isNotAvailableSunday } = require('./cell-day-rules');
@@ -39,41 +24,27 @@ const { reviewLabel } = require('./roster-parse-helpers');
 /** The value `buildSafeEntries` writes for a Saturday the model reported empty. */
 const BLANK_SATURDAY = blankCellMeaning(6, 'Saturday');
 
-/** The Sunday scan saw NOTHING in the cell (no answer, BLANK or EMPTY) — the only reading the PDF
- *  grid can contradict. A scan that wrote a dash answered about a mark, so it is a rest code below,
- *  not this (`isPhysicallyBlank` says why). */
+/** The Sunday scan saw NOTHING in the cell — the only reading the PDF grid can contradict (`isPhysicallyBlank`). */
 const scanSawEmpty = (/** @type {unknown} */ raw) => isPhysicallyBlank(raw);
 
-/** The Sunday scan saw a printed rest code. NA and NS on a Sunday are both the rest day a Sunday
- *  already is (cell-day-rules.js, which also reads `N.A.` as `NA`). OFF is the rest code the CES and
- *  bilingual sheets PRINT (roster-prompt.js), as the column scan reads it (BLANK_SCAN_TOKENS) — left
- *  out, a slid CES or bilingual week is not realigned here. A lone dash is any of `LONE_DASHES`. */
+/** The Sunday scan saw a printed rest code. OFF is the one the CES and bilingual sheets PRINT; left out, a slid CES or
+ * bilingual week is not realigned here. */
 const scanSawRestCode = (/** @type {unknown} */ raw) => {
     const s = String(raw).trim().toUpperCase();
     return s === 'RD' || isLoneDash(s) || s === 'OFF' || isNotAvailable(s) || isNotAvailableSunday(s);
 };
 
 /**
- * Apply Sunday scan corrections to safe entries (modifies in place).
- *
- * The AI commits to what it sees in each Sunday cell via sundayScan (a dedicated "look at ONLY
- * the Sunday column" pass) before producing the full parsed output. It catches:
- *   Case A — DAY-SHIFT: the AI skips the blank Sunday cell and shifts the whole row LEFT —
- *     Monday's shift lands in the Sun key, …, and the Saturday slot is left empty (the
- *     blank-Saturday question). That signature is exactly a one-day left-shift,
- *     so a one-day RIGHT-shift deterministically undoes it. If Saturday is occupied the shift can't
- *     be cleanly reversed, and the Sunday claim is left for the witness (see the header).
+ * Apply Sunday scan corrections to safe entries (modifies in place). In `sundayScan` the AI commits to what it sees in
+ * ONLY the Sunday column. It catches:
+ *   Case A — DAY-SHIFT: the AI skips the blank Sunday cell, so the whole row lands one day LEFT and the Saturday slot
+ *   is left empty. A one-day RIGHT-shift deterministically undoes exactly that; with Saturday occupied it cannot.
  *   Case B — worked Sunday with RDW stripped — sundayScan="RDW HH:MM" but parsed has plain time.
- *
  * @param {import('./roster-parse-helpers').SafeEntry[]} safeEntries - modified in place
- * @param {Record<string, any>|null|undefined} sundayScan - { memberName: scanValue } from AI output,
- *                                   UNVALIDATED: each value is checked as it is read
+ * @param {Record<string, any>|null|undefined} sundayScan - { memberName: scanValue } from AI output, UNVALIDATED
  * @param {boolean}  hasSundayColumn
  * @param {string[]} dates          - 7 ISO dates; dates[0] is Sunday, dates[6] Saturday
- * @param {Record<string, any>} [choices] - the column cross-check's two-way picks, keyed
- *   "memberName|date" (modified in place). A Sunday holding the cross-check's question is judged
- *   by the row read's own value in its pick (`rowReadOf`), and a right-shifted row takes its picks
- *   with it — see `shiftChoices`.
+ * @param {Record<string, any>} [choices] - the column cross-check's picks, keyed "memberName|date" (modified in place)
  * @returns {string[]} members whose Sunday claim the scan disputes and nothing could repair
  */
 function applySundayScanCorrections(safeEntries, sundayScan, hasSundayColumn, dates, choices) {
@@ -95,35 +66,28 @@ function applySundayScanCorrections(safeEntries, sundayScan, hasSundayColumn, da
         const sunShift = entry.shifts[sunDate];
         const rowSun   = rowReadOf(entry, sunDate, choices);   // header, rule 3
 
-        // Case A: scan says the Sunday cell is blank, but the AI put SOMETHING there.
-        // NA and NS on a Sunday are both blank-equivalent: the rest day a Sunday already is (cell-day-rules.js).
-        // OFF is a rest day (the CES and bilingual rosters print it), not a claim — without this a
-        // correct OFF week was right-shifted a day.
+        // Case A: the scan says blank, but the AI put SOMETHING there. OFF is a rest day, not a claim: without it a
+        // correct OFF week is right-shifted a day.
         const isBlank = scanSawEmpty(scanStr) || scanSawRestCode(scanStr);
         if (isBlank && rowSun !== 'RD' && rowSun !== 'OFF') {
             const sat = entry.shifts[satDate];
-            // THE EMPTY SLOT IS `BLANK_SATURDAY`, AND ONLY THAT. A Saturday reading RD is a rest code
-            // somebody PRINTED (NA and NS included, which read as RD). Counted as empty, a correctly
-            // read week with a printed rest Saturday, whose Sunday the scan mistook for blank, would be
-            // right-shifted a day with nothing to say so; no real left-shift has been seen here with an
-            // RD Saturday. So it is disputed, and the witness or the review settles it.
+            // ONLY `BLANK_SATURDAY` IS THE EMPTY SLOT (rule 1). With a printed RD counted as empty, a correctly read
+            // week whose Sunday the scan mistook for blank would be right-shifted a day with nothing to say so.
             if (sat === BLANK_SATURDAY) {
-                // Clean left-shift signature (Sat empty) → RIGHT-shift the whole row to undo it:
-                // each day takes the value the AI mis-placed one slot earlier; Sunday becomes RD;
-                // the old (empty) Saturday slot falls off. Provably reverses a one-day left-shift.
+                // Each day takes the value the AI misplaced one slot earlier; the old (empty) Saturday slot falls off.
                 for (let i = 6; i >= 1; i--) entry.shifts[dates[i]] = entry.shifts[dates[i - 1]];
                 entry.shifts[sunDate] = 'RD';
                 if (choices) shiftChoices(choices, entry.memberName, dates);
                 console.warn(`[parseRosterPDF] ${entry.memberName}: sundayScan="${scanRaw}" (blank) but parsed Sunday="${sunShift}" and Saturday empty — day-shift detected, RIGHT-shifted the week to realign`);
             } else {
-                // Can't cleanly reverse (Saturday is occupied). Leave the claim for the witness.
+                // Saturday is occupied: leave the claim for the witness (rule 2).
                 disputed.push(entry.memberName);
                 console.warn(`[parseRosterPDF] ${entry.memberName}: sundayScan="${scanRaw}" (blank) but parsed Sunday="${sunShift}" with a non-empty Saturday — left for the PDF grid to settle; a wider shift may remain, CHECK THE REVIEW TABLE`);
             }
             continue;
         }
 
-        // Case B: scan says RDW shift but AI stripped the RDW prefix
+        // Case B.
         if (scanStr.includes('RDW') && isPlainTime(sunShift)) {
             console.warn(`[parseRosterPDF] ${entry.memberName}: sundayScan="${scanRaw}" (RDW) but parsed Sunday="${sunShift}" (plain time) — adding RDW prefix`);
             entry.shifts[sunDate] = `RDW|${sunShift}`;
@@ -133,9 +97,8 @@ function applySundayScanCorrections(safeEntries, sundayScan, hasSundayColumn, da
 }
 
 /**
- * The value the ROW READ gave this member for `date`. The column cross-check runs first and turns a
- * disagreement into a question naming both readings; its pick keeps them as values, the row read
- * first (`applyColumnScanCrossCheck`), so that is where the row read's value still is.
+ * The value the ROW READ gave this member for `date`. Where the column cross-check left a question, its pick keeps both
+ * readings as values, the row read first (`applyColumnScanCrossCheck`).
  * @param {{ memberName: string, shifts: Record<string, any> }} entry
  * @param {string} date
  * @param {Record<string, any>} [choices]
@@ -148,12 +111,8 @@ function rowReadOf(entry, date, choices) {
 }
 
 /**
- * Move a right-shifted row's two-way picks with its cells (modifies in place). The column
- * cross-check runs FIRST and files each pick under the day it flagged; when the clean repair then
- * moves that cell one day right, a pick left behind would sit on a Sunday that is now RD, and the
- * moved cell, still a question naming both readings, would offer nothing to choose. So they travel
- * together; the old Saturday's pick falls off with the old Saturday.
- *
+ * Move a right-shifted row's picks with its cells (modifies in place). Left behind, a pick would sit on a Sunday that
+ * is now RD, and the moved cell, still a question, would offer nothing to choose.
  * @param {Record<string, any>} choices
  * @param {string} memberName
  * @param {string[]} dates  7 ISO dates, Sunday first
@@ -169,14 +128,10 @@ function shiftChoices(choices, memberName, dates) {
 }
 
 /**
- * After the geometry witness: a disputed Sunday the witness did not look at goes to review
- * (modifies in place). One it refused is already a question; one whose cell the grid shows as
- * OCCUPIED keeps the row read — but ONLY when the scan saw a literally empty cell, which the grid
- * then contradicts. A printed rest code (NS, NA, RD) is ink in that cell: the grid's "occupied"
- * AGREES with the scan and is no evidence for the worked shift the row read put there. A DASH the
- * grid reads as empty (`printsNothing`, cell-day-rules.js), so a claim on a dash-printed Sunday was
- * refused above; a scan that wrote a dash beside an occupied cell is still a question.
- *
+ * After the geometry witness: a disputed Sunday goes to review (modifies in place), unless the witness already refused
+ * it, or the grid shows its cell OCCUPIED and the scan called it literally EMPTY: then the row read stands, because the
+ * physical fact beats a second reading by the same model. A printed rest code or a dash is ink in that cell, so there
+ * the grid's "occupied" AGREES with the scan and is no evidence for the worked shift.
  * @param {import('./roster-parse-helpers').SafeEntry[]} safeEntries
  * @param {string[]} disputed   from applySundayScanCorrections
  * @param {{ ran?: boolean, unmatched?: string[] }|null|undefined} geoStats  from applyGeometryWitness
