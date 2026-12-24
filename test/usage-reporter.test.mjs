@@ -41,7 +41,7 @@ mock.module('../ls.js', {
 });
 const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
 mock.module('../roster-data.js', {
-    namedExports: { ..._realRosterData, CONFIG: { ADMIN_NAMES: ['G. Miller'] } },
+    namedExports: { ..._realRosterData, CONFIG: { ADMIN_NAMES: ['G. Miller', 'F. Adminexample'], MASTER_ADMIN: 'G. Miller' } },
 });
 // Whether THIS load was a release reload — App Speed's shared answer (perf-reporter.js), set per test.
 let _release = false;
@@ -54,10 +54,18 @@ const { recordUsage, recordOpen } = await import('../usage-reporter.js');
 beforeEach(() => { _ls.clear(); _pageViews = []; _activeAccounts = []; _release = false; _answer = true; });
 
 describe('recordUsage — admin exclusion + page-view/active-account gating', () => {
-    test('a SIGNED-IN admin records NOTHING (page view AND active account suppressed)', () => {
+    test('the SIGNED-IN master admin records NOTHING (page view AND active account suppressed)', () => {
         recordUsage('paycalc', 'G. Miller');
         assert.deepEqual(_pageViews, []);
         assert.deepEqual(_activeAccounts, []);
+    });
+
+    test('another admin counts as staff do, except on Operations (owner, 24 Dec 2026)', () => {
+        recordUsage('operations', 'F. Adminexample');
+        assert.deepEqual([_pageViews, _activeAccounts.length], [[], 0], 'the page only an admin opens');
+        recordUsage('paycalc', 'F. Adminexample');
+        recordOpen('huddle', 'F. Adminexample');
+        assert.deepEqual([_pageViews, _activeAccounts.length], [['paycalc', 'huddle'], 1]);
     });
 
     test('a load with nobody signed in records the view but NO account', () => {
@@ -201,7 +209,7 @@ describe('a REFUSED write is not counted as done', () => {
 });
 
 describe('recordOpen — admin exclusion, no dedup', () => {
-    test('an ADMIN identity records no open', () => {
+    test('the MASTER ADMIN records no open', () => {
         recordOpen('huddle', 'G. Miller');
         assert.deepEqual(_pageViews, []);
     });

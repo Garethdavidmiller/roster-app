@@ -7,6 +7,18 @@
  * server never stores who was active, only how many.
  */
 
+import { CONFIG } from './roster-data.js';
+
+/**
+ * Is this load left out of every count? The master admin's always: they test the app. Another admin's on Operations alone:
+ * they use the rest of the app as staff do (owner decision). Asked by usage-reporter.js and perf-reporter.js; the server's own count of
+ * people is `getSignInStats`.
+ * @param {string|null|undefined} signedIn @param {string} [page] the page id
+ */
+export function leftOutOfCounts(signedIn, page = '') {
+    return !!signedIn && (signedIn === CONFIG.MASTER_ADMIN || (page === 'operations' && CONFIG.ADMIN_NAMES.includes(signedIn)));
+}
+
 /** Rolling window (days) for the "active accounts" metric. */
 export const ROLLING_WINDOW_DAYS = 30;
 /** Daily counter buckets older than this are pruned (a few days of slack over the window). */

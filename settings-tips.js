@@ -8,6 +8,8 @@
  * the page's and the staff guide's, and fails when any of them differs from the constant.
  */
 
+import { CONFIG } from './roster-data.js';
+
 /** Keyed by the `data-card` attribute on each `.btn-card-tips` button. */
 export const CARD_TIPS = {
     'password': {
@@ -45,7 +47,7 @@ export const CARD_TIPS = {
                 { icon: '🔑', html: '<strong>Password reset</strong> — only if the admin resets your password, so you know to sign in again.' },
                 // The admin's alone: tips-lightbox.js drops an `adminOnly` item for everyone else.
                 { icon: '🙋', adminOnly: true, html: '<strong>Reset requests</strong> — when a colleague asks for a password reset from the sign-in card.' },
-                { icon: '🐛', adminOnly: true, html: '<strong>Error Log</strong> — when new entries are recorded, at most once an hour.' },
+                { icon: '🐛', adminOnly: true, html: '<strong>Error Log</strong> — for ' + CONFIG.MASTER_ADMIN + ' only: when new entries are recorded, at most once an hour.' },
             ]},
             { heading: 'How it works', items: [
                 { icon: '🔔', html: 'A notification is a short message on your phone’s lock screen, even when the roster is closed. Tap it to open the right page.' },
@@ -79,8 +81,8 @@ export const CARD_TIPS = {
                 { icon: '🔒', html: 'That is deliberate: <strong>pay data is never sent to the server</strong>. So moving it to a new phone is something you do yourself, below.' },
             ]},
             { heading: 'Moving it', items: [
-                { icon: '📄', html: 'The button opens the <strong>pay calculator</strong>, where you can download a backup or copy it as text — the controls live there because that is where the data is.' },
-                { icon: '⚠️', html: 'Restoring <strong>replaces</strong> what is on the device — it does not merge. Take a backup of the new device first if it already has figures on it.' },
+                { icon: '📄', html: 'The button opens the <strong>pay calculator</strong>, where you save a copy, send it to yourself and restore it on the new phone. The steps are on the card.' },
+                { icon: '⚠️', html: 'Restoring <strong>replaces</strong> what is on the device — it does not merge. You see what would be lost first, and can undo it until you close the app.' },
                 { icon: '🙋', html: 'A backup belongs to the member who made it. Restoring somebody else’s is refused, because staff share devices.' },
             ]},
         ],

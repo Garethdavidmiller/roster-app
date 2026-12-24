@@ -153,7 +153,20 @@
 .pt-status { font-size: var(--type-small); margin: 4px 0 0; color: var(--text-mid); }
 /* --ok and --warn draw as the app's one receipt (shared.css → THE RECEIPT); a line with neither stays plain. */
 .pt-status:empty { display: none; }
-#ptSaveStatus + .btn-action { margin-top: 10px; }   /* "I’ve got the file", at the old address after a download */
+/* What the last restore did, and Undo under it. */
+.pt-receipt { margin-bottom: 14px; }
+.pt-receipt .btn-action { margin-top: 10px; }
+/* The warning a copy needs, in one line beside its lock. */
+.pt-private { display: flex; gap: 6px; margin: 0 0 14px; font-size: var(--type-small); color: var(--text-mid); }
+.pt-steps-title { font-size: var(--type-small); font-weight: 600; color: var(--text-dark); }
+.pt-steps { margin: 6px 0 0; padding-left: 20px; font-size: var(--type-small); color: var(--text-mid); }
+.pt-steps li + li { margin-top: 4px; }
+/* The paste box, folded: most copies arrive as a file, and an open box asked everybody what to put in it. */
+.pt-name { white-space: nowrap; }
+#ptRestorePart .pt-actions { margin-bottom: 4px; }
+.pt-paste-fold summary { cursor: pointer; min-height: 44px; display: list-item; align-content: center; font-size: var(--type-small); font-weight: 600; color: var(--primary-blue); }
+.pt-paste-fold summary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-field); }
+#ptSaveStatus + .btn-action { margin-top: 10px; }   /* "I’ve got my copy", at the old address after a download */
 
 /* ── A ROLE THIS CALCULATOR HAS NO CONFIRMED RATES FOR ────────────────────────────────────────
    `body.role-unsupported` (paycalc-app.js). Two-part selectors: `.pc-side` is `display: contents` on mobile and

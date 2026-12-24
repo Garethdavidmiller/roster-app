@@ -24,7 +24,7 @@ mock.module('../firebase-client.js', {
 });
 const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
 mock.module('../roster-data.js', {
-    namedExports: { ..._realRosterData, CONFIG: { ADMIN_NAMES: ['G. Miller'] } },
+    namedExports: { ..._realRosterData, CONFIG: { ADMIN_NAMES: ['G. Miller', 'F. Adminexample'], MASTER_ADMIN: 'G. Miller' } },
 });
 
 global.sessionStorage = /** @type {any} */ ({
@@ -123,6 +123,23 @@ describe('the developer\'s own loads are excluded at every point', () => {
         assert.deepEqual(_samples, [], 'no sample of any kind');
         assert.equal(_ss.has(LOGIN_KEY), false, 'so it cannot mis-time a later staff load');
         assert.equal(_ss.has(SW_KEY), false, 'so it cannot mis-label a later staff load');
+    });
+
+    test('another admin\'s loads are timed, except on Operations', async () => {
+        const { leftOutOfCounts } = await import('../usage-stats.js');
+        assert.deepEqual(['calendar', 'admin', '', 'operations'].map(p => leftOutOfCounts('F. Adminexample', p)), [false, false, false, true]);
+        assert.deepEqual(['calendar', 'operations'].map(p => leftOutOfCounts('G. Miller', p)), [true, true]);
+        assert.deepEqual(['operations', ''].map(p => leftOutOfCounts('S. Siexample', p)), [false, false]);
+        assert.equal(leftOutOfCounts(null, 'operations'), false);
+    });
+    for (const [page, timed] of /** @type {[string, boolean][]} */ ([['operations', false], ['calendar', true]])) test(`…through the real call: ${page}`, async () => {
+        const { recordPageLatency, markPageReady } = await load(`other-admin-${page}`, { nav: { domContentLoadedEventEnd: 700 }, paint: 300 });
+        clock.now = 800;
+        recordPageLatency(page, 'F. Adminexample');
+        clock.now = 2000;
+        markPageReady();
+        await settle();
+        assert.equal(_samples.length > 0, timed);
     });
 
     test('a load with no name (a sign-in page, signed out) is a staff load, not the developer\'s', async () => {

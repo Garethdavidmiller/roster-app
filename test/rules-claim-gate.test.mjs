@@ -23,7 +23,7 @@
  *     cannot launder the rule that calls it, and weakening `isMember()` fails here too;
  *   · `memberName()` compared with something (never `== null`, which is a stranger's), or with `!= null` — a value, not a test, so it is the one
  *     word taken on trust, and its body is pinned below (null unless `isMember()`);
- *   · a claim compared EQUAL to true — `token.admin`, `token.manager`, `token.linksDesigner`,
+ *   · a claim compared EQUAL to true — `token.admin`, `token.manager`,
  *     directly or through `token.get(…)` — or the server-set `member` claim. NOT `calendarViewer`
  *     since the retired staff PIN's server release (Nov 2026): that claim grants nothing any more,
  *     and a token still carrying it is a stranger's, so a rule that asks only for it is flagged;
@@ -155,7 +155,7 @@ function returned(body) {
     return body.slice(from, walk(body, from, (c, _i, depth) => depth === 0 && c === ';')).trim();
 }
 
-const CLAIMS = '(?:admin|manager|linksDesigner)';
+const CLAIMS = '(?:admin|manager)';
 /** The words that require a claim or an identity in one comparison, positively. */
 const VOCABULARY = [
     new RegExp(`request\\.auth\\.token\\.${CLAIMS}\\s*==\\s*true\\b`),
@@ -269,8 +269,8 @@ describe('every rule that asks for a session also asks for a claim', () => {
 
 // A TIER IS READ THROUGH ITS HELPER, WHICH ALSO CHECKS THE ADDRESS (owner, 21 Dec 2026). A rule reading the claim itself
 // would honour it on an account no reset or leaver step can find.
-test('no rule reads admin, manager or linksDesigner except inside the helper that also checks the address', () => {
-    const TIER = /token\.(?:get\(\s*')?(?:admin|manager|linksDesigner)\b/g;
+test('no rule reads admin or manager except inside the helper that also checks the address', () => {
+    const TIER = /token\.(?:get\(\s*')?(?:admin|manager)\b/g;
     for (const file of FILES) {
         const src = blankComments(source(file));
         const helpers = [...parseRules(source(file)).functions].filter(([n]) => ['isAdmin', 'isManager', 'isLinksWriter'].includes(n))
@@ -346,7 +346,7 @@ describe('guard the guard', () => {
     test('and passes each way the real rules ask', () => {
         const members = [
             'request.auth != null && request.auth.token.admin == true',
-            "request.auth != null && request.auth.token.get('linksDesigner', false) == true",
+            "request.auth != null && request.auth.token.get('manager', false) == true",
             'request.auth != null && (isMember() || request.auth.token.manager == true)',
             'request.auth != null && memberName() == resource.data.memberName',
             'request.auth != null && ((resource == null && memberName() != null) || request.auth.token.admin == true)',
@@ -355,7 +355,7 @@ describe('guard the guard', () => {
             'false',
         ];
         for (const c of members) assert.ok(!flagged(c), `a rule that asks for a claim was flagged: ${c}`);
-        assert.ok(!flagged('isWriter()', 'function isWriter() { return request.auth != null && request.auth.token.linksDesigner == true; }'),
+        assert.ok(!flagged('isWriter()', 'function isWriter() { return request.auth != null && request.auth.token.manager == true; }'),
             'a helper is judged by its own body');
     });
 

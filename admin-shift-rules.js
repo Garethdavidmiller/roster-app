@@ -9,8 +9,8 @@
  * marks exactly those rows (re-deriving them is how message and highlight disagree), and WHICH rules broke.
  *
  * ── TWO OF THE THREE THE ADMIN MAY OVERRIDE ──
- * Too little rest, and too many days in a row, may be saved by the admin (`CONFIG.ADMIN_NAMES`) after reading the
- * warning; managers and staff are refused (owner decision). The longest shift is refused to everybody. Who is asking is
+ * Too little rest, and too many days in a row, may be saved by the master admin (`CONFIG.MASTER_ADMIN`) after reading
+ * the warning; everybody else is refused, other admins included (owner decision). The longest shift is refused to everybody. Who is asking is
  * admin-week-save-flow.js's; `canOverride` here says only which rules allow it.
  *
  * ── DAYS IN A ROW (`checkDaysInARow`) ──

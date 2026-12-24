@@ -97,8 +97,8 @@ test('an account whose claims name another member is somebody else\'s; this addr
 
 // holdsRole (owner, 21 Dec 2026) — a tier counts only on an account at its roster address. Checked for every REAL
 // role-holder, because the way this rule could go wrong is to lock the only admin out.
-test('every listed admin, manager and designer holds their tier at their own address, and nowhere else', () => {
-    const tiers = /** @type {const} */ ([['admin', CONFIG.ADMIN_NAMES], ['manager', CONFIG.MANAGER_NAMES], ['linksDesigner', CONFIG.LINKS_DESIGNERS]]);
+test('every listed admin and manager holds their tier at their own address, and nowhere else', () => {
+    const tiers = /** @type {const} */ ([['admin', CONFIG.ADMIN_NAMES], ['manager', CONFIG.MANAGER_NAMES]]);
     for (const [role, names] of tiers) {
         assert.ok(names.length > 0, role);
         for (const name of names) {

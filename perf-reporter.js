@@ -33,7 +33,7 @@
 
 import { recordPerfSample } from './firebase-client.js';
 import { bucketDuration, loginDurationBucket, deviceClass } from './perf-stats.js';
-import { CONFIG } from './roster-data.js';
+import { leftOutOfCounts } from './usage-stats.js';
 import { SW_UPDATE_RELOAD as SW_RELOAD_KEY } from './storage-keys.js';
 import { isStandalone } from './display-mode.js';
 import { updateCausedLoad, loadStartEpoch } from './sw-register.js';   // the marker's writer judges it
@@ -305,15 +305,15 @@ function _whenDomReadyKnown(cb) {
 /**
  * Record this page's latency (bucketed), anonymously. Best-effort and silent.
  * @param {string} page - stable page id: 'calendar' | 'admin' | 'paycalc' | …
- * @param {string|null} [identity] - the signed-in member's name; an admin's session is the developer testing the app,
- *   so NOTHING is recorded for it
+ * @param {string|null} [identity] - the signed-in member's name; NOTHING is recorded for a load
+ *   `leftOutOfCounts`
  * @returns {void}
  */
 export function recordPageLatency(page, identity = null) {
     try {
         // An excluded load still CONSUMES both one-shot markers below, so it can't leave one to mis-time a later
         // staff load.
-        const excluded = !!(identity && CONFIG.ADMIN_NAMES.includes(identity));
+        const excluded = leftOutOfCounts(identity, page);
         const { mode, device } = envContext();
 
         // Sign-in time, under the synthetic page id 'login': one number, not split by destination. The marker is
@@ -436,7 +436,7 @@ export const NO_DOC_TIMING = Object.freeze({ shown() {}, failed() {}, closed() {
  * · failed() → `docFailed`: "Couldn't load", timed to the message, by the same rules;
  * · closed() → `docLeft`: closed before either; leaving the page does the same, sent at once;
  * · cancel() → nothing: superseded by another tap, locked, or there was no document to show.
- * The admin's own opens are not timed. Never throws.
+ * The master admin's own opens are not timed. Never throws.
  * @param {string} kind 'huddle' | 'circular' | 'newsletter'
  * @param {string|null} identity the signed-in member, for the admin exclusion
  * @param {{ fromLoad?: boolean }} [opts]
@@ -444,7 +444,7 @@ export const NO_DOC_TIMING = Object.freeze({ shown() {}, failed() {}, closed() {
  */
 export function startDocTiming(kind, identity, { fromLoad = false } = {}) {
     try {
-        if (identity && CONFIG.ADMIN_NAMES.includes(identity)) return NO_DOC_TIMING;
+        if (leftOutOfCounts(identity)) return NO_DOC_TIMING;
         const t0 = fromLoad ? 0 : performance.now();
         if (_lastHiddenAt >= t0 || globalThis.document?.visibilityState === 'hidden') return NO_DOC_TIMING;
         const typedBefore = _awaitingInputAt !== null && _awaitingInputAt <= t0;

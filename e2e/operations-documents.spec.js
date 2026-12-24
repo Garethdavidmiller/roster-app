@@ -4,7 +4,6 @@
 import { test, expect, isoDaysAgo } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import { seedSession, openCardTips } from './helpers.js';
-import { readFileSync } from 'node:fs';
 import { parseISODate, formatDayMonthYear } from '../date-format.js';
 
 // A date with its year is written with the month IN FULL (owner, 22 Nov 2026 — date-format.js).
@@ -366,24 +365,4 @@ test('operations document links: a check or a run still waiting for its answer h
     held.shift()?.();
     await expect(result).toContainText('Done. 3 files have new links');
     expect(await busy(), 'the report is on screen, so an update need wait no longer').toBe(false);
-});
-
-// @removeAfter 2027-03-31 the Saved link designs card's test, with operations-link-designs.js
-test('Saved link designs: one press downloads what the removed Link Designer page held, and deletes nothing', async ({ page }) => {
-    await page.addInitScript(() => {
-        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-        w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns: { 1: { mon: 'RD' } }, revision: 2, updatedBy: 'Q. Example' }];
-    });
-    await seedSession(page, 'G. Miller');
-    await page.goto('/operations.html');
-    await page.locator('#linkDesignsChevron').click();
-    const saved = page.waitForEvent('download');
-    await page.locator('#linkDesignsBtn').click();
-    const file = await saved;
-    expect(file.suggestedFilename()).toMatch(/^link-designs-\d{4}-\d\d-\d\d\.json$/);
-    const held = JSON.parse(readFileSync(await file.path(), 'utf8'));
-    expect(held.designs[0]).toEqual({ id: 'd1', name: 'Design A', patterns: { 1: { mon: 'RD' } }, revision: 2 });
-    await expect(page.locator('#linkDesignsResult')).toContainText('Nothing was deleted.');
-    // The stub's two records of a delete (e2e-firebase-stub.js): one at a time, and by batch.
-    expect(await page.evaluate(() => { const r = /** @type {any} */ (window).__E2E; return [...(r.deletedPaths || []), ...(r.batchDeletes || [])]; })).toEqual([]);
 });

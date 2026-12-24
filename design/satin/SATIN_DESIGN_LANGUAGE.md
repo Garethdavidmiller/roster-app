@@ -947,7 +947,7 @@ Admin's recipe whole, its head "Pay Calculator" (§6.2); what only Pay has is in
   check's verdict is a tile in its meaning (green matches, orange differs); an open section drops its datum, as Admin's; Add is a quiet
   circle, and set to deduct it takes the error's tint (it decides whether money is added or taken off).
 - **Words that act on a line of facts** ("Clear all entries", the calendar link) are 30px boxes with a 44px reach (§7.1).
-- **Move Your Pay Data**: two jobs, each a titled part under a hairline; Download the navy act, Copy beside it.
+- **Move Your Pay Data**: two jobs, each a titled part under a hairline; one navy act (Send, Download, or Restore where nothing is saved); the paste box folded.
 
 **At 1.5× and 2× text, and under High Contrast** (`e2e/paycalc-larger.spec.js`; `e2e/forced-colors.spec.js` → "Pay's states keep
 their edges"): an emoji in a fixed box grows the box with it (`max(28px, 1.75em)` for a card head's tile), a £ before a figure leaves room

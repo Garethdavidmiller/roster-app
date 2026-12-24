@@ -315,7 +315,6 @@ roster-app/
 ├── operations-al-sheet.js ← the Annual Leave sheet card: the check
 ├── operations-al-save.js ← that card's Save, receipt and Undo
 ├── operations-line-move.js ← the "Booked leave on a new line" card
-├── operations-link-designs.js ← the Saved link designs card: downloads the removed Link Designer's work
 ├── operations-doc-uploads.js ← the Circular and Newsletter upload cards' configuration
 ├── operations-status-chips.js ← each folded section's state on its row
 ├── operations-tips.js ← Operations' `?` words
@@ -411,6 +410,7 @@ roster-app/
 ├── paycalc-inventory.js ← what a stored pay key IS
 ├── paycalc-transfer.js ← the BACKUP FORMAT; `validateBackup` is the TRUST BOUNDARY
 ├── paycalc-transfer-card.js ← the "Move Your Pay Data" card. Restore REPLACES, never merges
+├── paycalc-restore-note.js ← what a restore leaves for the next page: its receipt, and the undo
 ├── paycalc-calc.js ← the pay maths: tax, NI, loans, gross, grades, tax years
 ├── paycalc-price-and-paint.js ← the ONE price-and-paint pass (`createCalculate`)
 ├── paycalc-card-inputs.js ← what each back-pay and premium control re-runs
@@ -569,7 +569,6 @@ roster-app/
 │   ├── operations-accounts.test.mjs ← Account status and the reset-request queue, as the cards run
 │   ├── unsaved-work.test.mjs ← asked fresh, replaced by name, a throw counts
 │   ├── operations-attention.test.mjs ← claiming too little or too much
-│   ├── operations-link-designs.test.mjs ← the file and its words
 │   ├── operations-doc-links.test.mjs ← what the card says and sends
 │   ├── operations-reset.test.mjs ← every sentence, held to the answer
 │   ├── operations-status-chips.test.mjs ← only a date this load heard
@@ -749,6 +748,7 @@ roster-app/
 │   ├── paycalc-grade.test.mjs ← which grade each day was worked under
 │   ├── paycalc-pension.test.mjs ← the timeline and its parse boundary
 │   ├── paycalc-inventory.test.mjs ← every key builder in the tree, both ways
+│   ├── paycalc-restore-note.test.mjs ← a restore's receipt and undo: one member's, one tab's
 │   ├── paycalc-transfer.test.mjs ← the backup's trust boundary and round trip
 │   ├── typecheck-scope.test.mjs ← what `npm run typecheck` covers
 │   ├── lint-scope.test.mjs ← each file linted in its own environment; skips without ESLint
@@ -952,7 +952,7 @@ roster-app/
 │   ├── admin-helpers.js ← shared by the admin specs
 │   ├── clock-box-properties.spec.js ← a clock box under seeded random edits; desktop only
 │   ├── operations.spec.js ← who may open Operations, upload cards, attention strip, offline
-│   ├── operations-documents.spec.js ← document uploads, Document links, Saved link designs
+│   ├── operations-documents.spec.js ← document uploads, Document links
 │   ├── operations-reports.spec.js ← App Speed and Usage
 │   ├── operations-accounts.spec.js ← Account status, Reset, reset requests, login accounts
 │   ├── operations-error-log.spec.js ← the Error Log
@@ -1303,7 +1303,6 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `operations-doc-uploads.js` — `initDocumentUploadCards`
 - `operations-errors.js` — `initErrorLog` · `errorChipText` · `resolvedLine`
 - `operations-line-move.js` — `lineMoveBusy` · `lineMoveUnsaved` · `initLineMoveCard`
-- `operations-link-designs.js` — `cleaned` · `packDesigns` · `initLinkDesignsCard`
 - `operations-reports.js` — `keepPlace` · `PRIVACY_FOOTER` · `PAGE_META` · `OPEN_META` · `metaFor` · `reportHeading` · `STAFF_PAGE_IDS` · `popularityRows` · `cardLoadError` · `monthToggle` · `monthLabel` · `relativeTime`
 - `operations-reset.js` — `LOST_PHONE` · `resetQuestion` · `isMarkup` · `endpointSentence` · `resetFailure` · `resetOutcome`
 - `operations-roster-upload.js` — `rosterUploadWork` · `MAX_ROSTER_PDF_MB` · `PARSE_ABORT_MS` · `PARSE_EXPECTED_MS` · `parseFailureLine` · `statusFailureLine` · `shiftDisplay` · `manualShiftDisplay` · `fetchOverridesForWeek` · `initRosterUpload`
@@ -1367,6 +1366,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-period-merge.js` — `PERIOD_UNITS` · `planPeriodSave` · `formChangedSince` · `fieldsOfUnits` · `unitValueText` · `periodSaveQuestion`
 - `paycalc-periods.js` — `CONFIG` · `getPeriods` · `periodByNum` · `payslipPeriodNum` · `computeEarliestVisiblePNum` · `payslipsShownTo` · `setEarliestVisiblePeriod` · `getEarliestVisiblePNum` · `visiblePeriods` · `isTaxYearVisible` · `todaysPeriodNum` · `currentTaxYear` · `taxYearBegun` · `currentPeriodNum` · `viewedPeriod` · `hasBoxingDay` · `bhsForYear` · `hasBankHoliday` · `CONDITIONAL_ROWS` · `updateBhRows` · `_setSelectPeriod` · `appendPayslipOptions` · `offerRecordedPayslip` · `periodLinkMissNote` · `periodPaidInMonth` · `buildPeriodSelect` · `payslipMayBeInHand` · `ytdSourceOffered` · `ytdAutoSource` · `ytdSourceToStamp` · `YTD_SRC_EARLY` · `ytdSourceAfterRetype` · `ytdAnchorStatus` · `buildYtdSourceSelect` · `buildBackPayPeriodSelect` · `updateTyTabs` · `taxYearTabTarget` · `todaysVisiblePeriodNum` · `jumpToTaxYear` · `prevPeriod` · `nextPeriod` · `ytdHelpsNextPayslip` · `ytdUpdateFrom`
 - `paycalc-price-and-paint.js` — `createCalculate`
+- `paycalc-restore-note.js` — `dropHeld` · `holdBefore` · `noteRestored` · `restoreNoteFor`
 - `paycalc-result-headline.js` — `headlineLabels` · `renderResultHeadline` · `renderUnpricedPayslip` · `renderActualCheck` · `wireActualCheckSpeech` · `renderYtdLine` · `wireYtdLine`
 - `paycalc-role-card.js` — `PAYCALC_GUIDE_URL` · `unsupportedRoleCopy` · `paintRoleCard` · `PAYCALC_SIGN_IN_ABOUT`
 - `paycalc-roster-hint.js` — `_confBadge` · `snapKey` · `recordCalendarFigures` · `_restoreRosterSuggested` · `updateRosterHint` · `updateJoinerNotice` · `toggleRosterDays` · `clearRosterSuggestedAll` · `_applyRosterSuggestion` · `fillCategoryFromRoster` · `refreshFromCalendarInBackground` · `fillFromRoster`
@@ -1377,7 +1377,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-sticky-total.js` — `stickyBarShows` · `scrollToClearBar` · `initPaycalcStickyTotal`
 - `paycalc-store.js` — `setUnread` · `unreadNow` · `paySet` · `payDel` · `paySetVerified` · `payDelVerified` · `paySetBothVerified`
 - `paycalc-transfer-card.js` — `initTransferCard`
-- `paycalc-transfer.js` — `BACKUP_FORMAT` · `BACKUP_VERSION` · `KEY_RE` · `selectBackupKeys` · `collectBackupEntries` · `unreadableBackupLine` · `summarise` · `buildBackup` · `validateBackup` · `rekeyEntries` · `restoredLine` · `backupFilename` · `applyRestore`
+- `paycalc-transfer.js` — `BACKUP_FORMAT` · `FILE_STEM` · `BACKUP_VERSION` · `KEY_RE` · `selectBackupKeys` · `collectBackupEntries` · `unreadableBackupLine` · `summarise` · `buildBackup` · `validateBackup` · `rekeyEntries` · `restoreChanges` · `savedOn` · `replaceQuestion` · `receiptLine` · `restoredLine` · `backupFilename` · `applyRestore`
 - `paycalc-unread.js` — `UNREAD_LINE` · `SETTINGS_UNREAD_LINE` · `HPP_UNREAD_LINE` · `unreadPart` · `unreadLine` · `unreadNote` · `notSavedWhileUnread` · `skippedAdvice` · `UNREAD_INERT` · `UNREAD_DISABLED` · `paintUnread`
 - `paycalc-welcome.js` — `WELCOME_GLOSS` · `welcomeDefaults` · `readWelcomeSettings` · `paintWelcomeDefaults` · `confirmFromWelcome` · `clearWelcomeWarning` · `clearWelcomeLine`
 - `paycalc-year-card.js` — `initYearCard` · `renderYearCard` · `runFillForYear`
@@ -1431,7 +1431,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `unsaved-work.js` — `reportWork` · `workHeld` · `workAtRisk` · `signInUnderWay` · `_resetUnsavedWorkForTest`
 - `upload-commit.js` — `resolveUploadCommit`
 - `usage-reporter.js` — `recordUsage` · `recordOpen`
-- `usage-stats.js` — `ROLLING_WINDOW_DAYS` · `storedCount` · `monthKey` · `prevMonthKey` · `dayKey` · `shouldCountMonth` · `rollingMove` · `recentDayKeys` · `sumDailyWindow` · `orderPageCounts` · `staleDailyKeys` · `originLabel`
+- `usage-stats.js` — `leftOutOfCounts` · `ROLLING_WINDOW_DAYS` · `storedCount` · `monthKey` · `prevMonthKey` · `dayKey` · `shouldCountMonth` · `rollingMove` · `recentDayKeys` · `sumDailyWindow` · `orderPageCounts` · `staleDailyKeys` · `originLabel`
 - `warm-connections.js` — `SIGN_IN_HOSTS` · `WARM_EVERY_MS` · `warmSignInConnections` · `_resetWarmForTests`
 - `windows-emoji.js` — `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont`
 - `write-gate.js` — `SIGNED_OUT_CODE` · `SIGNED_OUT_LINE` · `signedOutLine` · `UNCONFIRMED_CODE` · `UNCONFIRMED_LINE` · `hasUnconfirmedWrite` · `_resetUnconfirmedWrites` · `trackBackgroundWrite` · `backgroundWritesInFlight` · `runGatedWrite` · `isUnknownOutcome` · `unconfirmedWriteLine`

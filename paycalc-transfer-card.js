@@ -23,6 +23,13 @@
  *    be read; a restore that cannot read what it would replace writes nothing. "Nothing was changed" appears only where
  *    that is true.
  *
+ * ── WHAT IT SHOWS FOLLOWS WHAT IS HERE ──
+ * A phone with no figures is somebody bringing theirs in, so the card opens on Restore and the Save half is gone; with
+ * figures, Save leads. Each phone reads its own words: an iPhone's two copies, and the button it sends with.
+ *
+ * ── A RESTORE CAN BE UNDONE, IN THIS TAB ── what was here is held before the question (paycalc-restore-note.js), and put
+ * back by the same all-or-nothing replace.
+ *
  * Every control is disabled when the member cannot be identified, **the paste pair included**: one paste could
  * otherwise delete two members' pay history on a shared device.
  */
@@ -40,11 +47,58 @@ const memberName = () => getLoggedMember()?.name || '';
 import { APP_VERSION } from './roster-data.js';
 import { confirmDialog, openCardNamedByHash } from './overlay.js';
 import {
-    selectBackupKeys, buildBackup, validateBackup, rekeyEntries, backupFilename, restoredLine,
+    selectBackupKeys, buildBackup, validateBackup, rekeyEntries, backupFilename, restoredLine, restoreChanges, replaceQuestion, receiptLine, FILE_STEM,
     applyRestore as applyStorageRestore, collectBackupEntries, unreadableBackupLine,
 } from './paycalc-transfer.js';
 import { inventoryOf, inventoryLines, keysWithFigures } from './paycalc-inventory.js';
+import { holdBefore, noteRestored, dropHeld, restoreNoteFor } from './paycalc-restore-note.js';
 import { plural } from './paycalc-format.js';
+
+/** No backup is near this; a film chosen by mistake is, and reading one whole can take the page down. */
+const MAX_BACKUP_BYTES = 5_000_000;
+
+/** The backup as a text file: the same words, under a name a phone will share. @param {string} text @param {string} name */
+const textFile = (text, name) => new File([text], name.replace(/\.json$/, '.txt'), { type: 'text/plain' });
+
+/** @param {File} f */
+const canSend = (f) => typeof navigator.share === 'function' && !!navigator.canShare?.({ files: [f] });
+
+/**
+ * The buttons and the words this device needs. WHICH BUTTON SENDS IT: an iPhone's Download already opens the share
+ * sheet, so it is named for that. Android's download goes to a folder and stops there, so where the phone will share it,
+ * Send leads: as TEXT, because Chromium shares .txt files and not .json ones. A computer keeps Download, and so does the
+ * OLD ADDRESS: the new app is on the same phone, so the file only has to be saved, never sent.
+ * @param {HTMLButtonElement|null} dlBtn @param {HTMLInputElement|null} fileInput
+ * @param {(id: string, on: boolean) => void} show
+ * @returns {{ ios: boolean, saveLabel: string }} `saveLabel`: what Download is called here, for the lines that name it
+ */
+function fitToPhone(dlBtn, fileInput, show) {
+    const ios = isIOS(), old = onPagesMirror();
+    const sends = ios ? canSend(new File(['{}'], `${FILE_STEM}.json`, { type: 'application/json' }))
+        : !old && window.matchMedia('(pointer: coarse)').matches && canSend(textFile('{}', `${FILE_STEM}.json`));
+    if (ios && sends && dlBtn) dlBtn.textContent = 'Send or save a copy';
+    if (!ios && sends) {
+        show('ptShare', true);
+        dlBtn?.classList.replace('btn-primary', 'btn-secondary');
+    }
+    const saveLabel = dlBtn?.textContent ?? 'Download backup';
+    const say = (/** @type {string} */ id, /** @type {string} */ words) => { const el = document.getElementById(id); if (el) el.textContent = words; };
+    if (sends) {
+        say('ptStepSave', ios ? saveLabel : 'Send a copy');
+        say('ptStepHow', 'send it to yourself, by email for example');
+    }
+    if (old) {
+        say('ptStepsTitle', 'Moving to the new app');
+        say('ptStepFrom', 'Here');
+        say('ptStepHow', ios ? 'choose Save to Files' : 'keep the file');
+        say('ptStepWhere', 'In the new app');
+    }
+    show('ptIphone', ios);
+    // An iPhone goes straight to Files with the list; Android greys out a file whose kind a messaging app has changed,
+    // the right one included, so there anything may be chosen and `validateBackup` decides.
+    if (!ios) fileInput?.removeAttribute('accept');
+    return { ios, saveLabel };
+}
 
 /** Wire the card. Safe no-op when the page has no transfer card. */
 export function initTransferCard() {
@@ -60,11 +114,15 @@ export function initTransferCard() {
     const gotBtn    = /** @type {HTMLButtonElement|null} */ (document.getElementById('ptGotFile'));
     const restoreBtn= /** @type {HTMLButtonElement|null} */ (document.getElementById('ptRestore'));
     const fileInput = /** @type {HTMLInputElement|null} */ (document.getElementById('ptFile'));
+    const shareBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('ptShare'));
+    const undoBtn   = /** @type {HTMLButtonElement|null} */ (document.getElementById('ptUndo'));
     const pasteBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('ptPasteGo'));
     const pasteText = /** @type {HTMLTextAreaElement|null} */ (document.getElementById('ptPaste'));
     /** Every control that acts on pay data — the PASTE pair too, or the destructive path stays live for an
      *  unidentifiable member. */
-    const allControls = [dlBtn, copyBtn, restoreBtn, pasteBtn, pasteText];
+    const allControls = [shareBtn, dlBtn, copyBtn, restoreBtn, pasteBtn, pasteText];
+    /** @param {string} id @param {boolean} on */
+    const show = (id, on) => document.getElementById(id)?.toggleAttribute('hidden', !on);
 
     /** Write a feedback line. Each half of the card has its own, beside its buttons, so it is never off-screen.
      *  @param {HTMLElement|null} el @param {string} msg @param {'ok'|'warn'|''} [tone] */
@@ -83,18 +141,18 @@ export function initTransferCard() {
         return selectBackupKeys(lsKeys(), pcPrefix());
     }
 
-    /** This member's pay data as one string to compare, so a change in another tab shows. NULL when any value could not
-     *  be read: a refused read is not an absent payslip.
-     *  @param {string[]} keys @returns {string|null} */
+    /** This member's pay data, sorted by key, so two of these compare as text and a change in another tab shows. NULL
+     *  when any value could not be read: a refused read is not an absent payslip.
+     *  @param {string[]} keys @returns {Record<string, string>|null} */
     function snapshotOf(keys) {
-        /** @type {[string, string|null][]} */
-        const pairs = [];
+        /** @type {Record<string, string>} */
+        const held = {};
         for (const k of [...keys].sort()) {
             const r = lsGetChecked(k);
             if (!r.ok) return null;
-            pairs.push([k, r.value]);
+            if (r.value !== null) held[k] = r.value;
         }
-        return JSON.stringify(pairs);
+        return held;
     }
 
     /** This member's keys by a CHECKED enumeration, or null when storage would not list them.
@@ -135,13 +193,17 @@ export function initTransferCard() {
         }
         allControls.forEach(b => { if (b) b.disabled = false; });
         const keys = ownKeys();
-        if (!keys.length) {
-            summaryEl.textContent = 'Nothing saved on this device yet.';
-            paintInventory([]);
-            if (dlBtn) dlBtn.disabled = true;
-            if (copyBtn) copyBtn.disabled = true;
-            return;
-        }
+        // NOTHING ANYBODY ENTERED: the app's own marks are not figures (`restoreChanges`), and offering to save them put
+        // two buttons and a list above the one thing a new phone is here for.
+        const all = Object.fromEntries(keys.map(k => [k, lsGet(k) ?? '']));
+        const holds = !restoreChanges(all, {}, pcPrefix()).empty;
+        show('ptSavePart', holds);
+        show('ptRestoreWhy', holds);
+        show('ptRestoreNew', !holds);
+        document.getElementById('ptRestoreTitle')?.classList.toggle('first', !holds);
+        restoreBtn?.classList.toggle('btn-primary', !holds);
+        restoreBtn?.classList.toggle('btn-secondary', holds);
+        if (!holds) { paintInventory([]); return; }
         // ITEMISE, don't total: a payslip count hides the pension timeline, back pay and Year to Date figures. "On this
         // device", not "Saved on this device", which under SAVE A COPY reads as "already backed up".
         summaryEl.textContent = 'On this device:';
@@ -169,22 +231,34 @@ export function initTransferCard() {
         return { text: JSON.stringify(blob, null, 2), name: backupFilename(member, now) };
     }
 
+    const { ios, saveLabel } = fitToPhone(dlBtn, fileInput, show);
+
+    shareBtn?.addEventListener('click', () => {
+        const b = makeBackup('Send a copy', 'Nothing was sent.');   // in the tap, as Download's
+        if (!b) { saveStatus('There is nothing to save yet.', 'warn'); return; }
+        if ('unreadable' in b) { saveStatus(b.unreadable, 'warn'); return; }
+        navigator.share({ files: [textFile(b.text, b.name)] }).then(
+            () => { notePayCopySaved(onPagesMirror());
+                saveStatus('Handed to the app you chose. Check it has arrived before you clear this phone.', 'ok'); },
+            (err) => saveStatus(err?.name === 'AbortError' ? 'Not sent — you closed the list of apps.'
+                : 'Couldn’t open the list of apps. Use Download backup instead.', 'warn'));
+    });
+
     dlBtn?.addEventListener('click', () => {
         // BUILT SYNCHRONOUSLY, IN THE TAP: an await before navigator.share() would spend the user gesture.
-        const b = makeBackup('Download backup', 'Nothing was saved.');
+        const b = makeBackup(saveLabel, 'Nothing was saved.');
         if (!b) { saveStatus('There is nothing to save yet.', 'warn'); return; }
         if ('unreadable' in b) { saveStatus(b.unreadable, 'warn'); return; }
         // ON AN IPHONE, THE SHARE SHEET, NOT A DOWNLOAD: a blob download in the Home Screen app may open a preview,
         // while the share sheet offers Save to Files, and its promise says how it ended (not WHICH destination was
         // chosen).
         const file = new File([b.text], b.name, { type: 'application/json' });
-        if (isIOS() && typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
+        if (ios && canSend(file)) {
             navigator.share({ files: [file] }).then(
-                () => { notePayCopySaved(onPagesMirror()); saveStatus(`Done. If you chose Save to Files, look for ${b.name} in the Files app — `
-                    + 'treat that file like a payslip.', 'ok'); },
+                () => { notePayCopySaved(onPagesMirror()); saveStatus(`Done. If you chose Save to Files, look for ${b.name} in the Files app.`, 'ok'); },
                 (err) => saveStatus(err?.name === 'AbortError'
-                    ? 'Not saved — the share sheet was closed. Tap Download backup again and choose Save to Files.'
-                    : "Couldn’t open the share sheet. Try Download backup again, or use Copy as text.", 'warn'));
+                    ? `Not saved — the share sheet was closed. Tap ${saveLabel} again and choose Save to Files, or an app to send it with.`
+                    : `Couldn’t open the share sheet. Try ${saveLabel} again, or use Copy as text.`, 'warn'));
             return;
         }
         const url = URL.createObjectURL(new Blob([b.text], { type: 'application/json' }));
@@ -200,8 +274,7 @@ export function initTransferCard() {
         // never a green "Saved as …". At the old address the member says so, and only that ends the reminder
         // (old-address.js).
         startedCopy();
-        saveStatus(`Downloading ${b.name}. If you’re asked, choose Download — it goes to your Downloads. `
-            + 'Treat that file like a payslip.');
+        saveStatus(`Downloading ${b.name}. If you’re asked, choose Download — it goes to your Downloads.`);
     });
 
     /** At the old address, a copy is on its way and only the member can say it arrived: note it, and offer the button. */
@@ -228,8 +301,8 @@ export function initTransferCard() {
             // NOT YET A COPY KEPT (owner, 24 Dec 2026): the next thing copied replaces it, so the reminder goes on until they say.
             startedCopy();
             // The clipboard gets the SHARPER warning: history and cross-device sync can keep it long after the paste.
-            saveStatus('Copied. Paste it under “Restore a backup” on the phone, Home Screen app or web address you are moving '
-                 + 'to, then copy something else — this is your pay data in readable text and some devices keep clipboard history.', 'ok');
+            saveStatus('Copied. On the phone, Home Screen app or web address you are moving to, look under “Restore a backup”, '
+                 + 'select “Copied it as text instead?” and paste it there. Then copy something else — this is your pay data in readable text, and some devices keep what you copy.', 'ok');
         } catch {
             saveStatus("Couldn’t copy — use Download backup instead.", 'warn');
         }
@@ -241,6 +314,7 @@ export function initTransferCard() {
         const file = fileInput.files && fileInput.files[0];
         fileInput.value = '';                   // so re-picking the same file fires again
         if (!file) return;
+        if (file.size > MAX_BACKUP_BYTES) { status(`That file is too big to be a pay backup. Look for one whose name starts ${FILE_STEM}.`, 'warn'); return; }
         /** @type {string} */
         let text;
         try { text = await file.text(); }
@@ -282,27 +356,28 @@ export function initTransferCard() {
         // asked again with what is here now.
         const shown = snapshotOf(existing);
         if (shown === null) { status(UNREAD_BEFORE_RESTORE, 'warn'); return; }
-        const arriving = inventoryLines(res.inventory).map(l => `• ${l}`).join('\n');
-        if (existing.length) {
-            const here = inventoryLines(inventoryOf(keysWithFigures(existing, pcPrefix(), lsGet), pcPrefix())).map(l => `• ${l}`).join('\n');
+        // Re-keyed from the slug the ladder CHECKED, never re-read from the blob.
+        const entries = rekeyEntries(res.blob.data, res.srcSlug, memberSlug(member));
+        const changes = restoreChanges(shown, entries, pcPrefix());
+        if (changes.same) { payFiguresArrived(); status('That copy matches what is already here, so nothing needed to change.', 'ok'); return; }
+
+        // Held before the question, so the undo it offers is one the browser has kept.
+        dropHeld();
+        const undoable = !changes.empty && holdBefore(shown);
+        if (!changes.empty) {
             const ok = await confirmDialog({
                 title: 'Replace your pay data?',
-                // THE DECISION LEADS, THE DETAIL FOLLOWS: the dialog scrolls, and the consequence and the damage
-                // warning must not sit below the fold. The words name Cancel, so its label is passed.
-                message: 'Restoring replaces what is here and can’t be undone — anything on this device that is '
-                       + 'not in the backup will be lost. To keep a copy first, choose Cancel and use Download backup.'
-                       + `${damagedNote}\n\n`
-                       + `The backup holds:\n${arriving}\n\nThis device currently holds:\n${here}`,
+                message: replaceQuestion({ changes, exportedAt: res.blob.exportedAt, inventory: res.inventory, damagedNote, undoable }),
                 confirmLabel: 'Replace my pay data',
-                cancelLabel: 'Cancel',
+                cancelLabel: 'Cancel',   // the words name it
                 danger: true,
             });
-            if (!ok) { status('Nothing was changed.'); return; }
+            if (!ok) { dropHeld(); status('Nothing was changed.'); return; }
         } else if (damagedNote) {
             // Nothing to lose, but the damage still has to be said.
             const ok = await confirmDialog({
                 title: 'Some of this backup is damaged',
-                message: `${damagedNote.trimStart()}\n\nThe backup holds:\n${arriving}`,
+                message: `${damagedNote.trimStart()}\n\nThe copy holds:\n${inventoryLines(res.inventory).map(l => `• ${l}`).join('\n')}`,
                 confirmLabel: 'Restore anyway',
             });
             if (!ok) { status('Nothing was changed.'); return; }
@@ -310,48 +385,80 @@ export function initTransferCard() {
 
         const nowKeys = ownKeysChecked();
         const now = nowKeys && snapshotOf(nowKeys);
-        if (now === null) { status(UNREAD_BEFORE_RESTORE, 'warn'); return; }
-        if (now !== shown) {
+        if (!now) { dropHeld(); status(UNREAD_BEFORE_RESTORE, 'warn'); return; }
+        if (JSON.stringify(now) !== JSON.stringify(shown)) {
+            dropHeld();
             status('Your pay data on this device changed while that question was open, so nothing was changed. '
                  + 'Here is what it holds now.', 'warn');
             return applyRestore(text);
         }
 
-        // Over the UNION of both sides, so a rollback also undoes a key the backup CREATED. Re-keyed from the slug the
-        // ladder CHECKED, never re-read from the blob.
-        const entries = rekeyEntries(res.blob.data, res.srcSlug, memberSlug(member));
-        // PAST THE WRITE GATE (paycalc-store.js; named in paycalc-store-parity.test.mjs): a REPLACE from a checked file
-        // the member chose, never a figure off the screen.
-        const outcome = applyStorageRestore({ read: lsGetChecked, set: lsSet, del: lsDel, existing, entries });
-
-        if (!outcome.ok) {
-            // EACH RESULT ITS OWN WORDS, and "nothing was changed" only where a read-back proved it.
-            if (outcome.reason === 'unreadable') { status(UNREAD_BEFORE_RESTORE, 'warn'); return; }
-            if (outcome.reason === 'surplus-remains') {
-                // The old data would not go: a MERGE, not the replace the member agreed to, so never reported as
-                // success.
-                status('Your backup was written, but some of the old pay data on this device could not be '
-                     + 'removed, so both are now present. Reload this page and restore the same backup again; if it still '
-                     + 'fails, contact the admin.', 'warn');
-                return;
-            }
-            // 'part-restored' — and anything else a read-back did not prove restored.
-            if (!outcome.restored) {
-                status("This device’s storage stopped the restore part-way and could not put everything back, so "
-                     + 'some of your pay data here may now be from the backup and some from before. Keep your backup '
-                     + 'file and restore from the same file again. If that fails too, free up some space on the '
-                     + 'phone and try once more, and if it still fails, contact the admin.', 'warn');
-                return;
-            }
-            status("This device’s storage refused the restore, so nothing was changed. Free up some space on the "
-                 + 'phone and try again — your backup is still fine.', 'warn');
-            return;
-        }
-
+        const failed = replaceAll(existing, entries, 'restore the same backup again');
+        if (failed) { dropHeld(); status(failed, 'warn'); return; }
         payFiguresArrived();
         status(restoredLine(res.inventory), 'ok');
+        noteRestored(memberSlug(member), receiptLine(res.inventory, res.blob.exportedAt));
+        reloadOntoReceipt();
+    }
+
+    /**
+     * The REPLACE, for a restore and its undo alike. Over the UNION of both sides, so a rollback also undoes a key the
+     * new data CREATED. PAST THE WRITE GATE (paycalc-store.js; named in paycalc-store-parity.test.mjs): checked data the
+     * member chose, never a figure off the screen.
+     * @param {string[]} existing @param {Record<string, string>} entries @param {string} again how to try once more
+     * @returns {string} what went wrong, EACH RESULT ITS OWN WORDS, or '' when it is in. "Nothing was changed" only
+     *   where a read-back proved it
+     */
+    function replaceAll(existing, entries, again) {
+        const outcome = applyStorageRestore({ read: lsGetChecked, set: lsSet, del: lsDel, existing, entries });
+        if (outcome.ok) return '';
+        if (outcome.reason === 'unreadable') return UNREAD_BEFORE_RESTORE;
+        // The old data would not go: a MERGE, not the replace the member agreed to, so never reported as success.
+        if (outcome.reason === 'surplus-remains') {
+            return 'The figures were written, but some of the pay data that was here could not be removed, so both are now '
+                + `present. Reload this page and ${again}; if it still fails, contact the admin.`;
+        }
+        // 'part-restored' — and anything else a read-back did not prove restored.
+        if (!outcome.restored) {
+            return "This device’s storage stopped part-way and could not put everything back, so some of your pay data "
+                + 'here may now be new and some from before. Keep your backup file. Free up some space on the phone, then '
+                + `${again}. If that fails too, contact the admin.`;
+        }
+        return "This device’s storage refused the change, so nothing was changed. Free up some space on the phone, then "
+            + `${again}.`;
+    }
+
+    /** Every card reads its figures at load, so the page reloads, back onto this card, where the receipt is. */
+    function reloadOntoReceipt() {
+        history.replaceState(history.state, '', '#payTransferCard');
         setTimeout(() => window.location.reload(), 800);
     }
+
+    // THE RECEIPT, and the way back. Undo needs a fresh question: anything typed since the restore goes with it.
+    const note = restoreNoteFor(memberSlug(memberName()));
+    if (note) {
+        show('ptReceipt', true);
+        write(document.getElementById('ptReceiptLine'), note.line, 'ok');
+        show('ptUndo', !!note.before);
+    }
+    undoBtn?.addEventListener('click', async () => {
+        const before = note?.before;
+        if (!before) return;
+        const ok = await confirmDialog({
+            title: 'Put back what was here?',
+            message: 'Your pay data goes back to how it was before you restored the copy. Anything you have entered since then goes.',
+            confirmLabel: 'Put it back', cancelLabel: 'Cancel', danger: true,
+        });
+        if (!ok) return;
+        const line = document.getElementById('ptReceiptLine');
+        const existing = ownKeysChecked();
+        const failed = existing ? replaceAll(existing, before, 'select Undo again') : UNREAD_BEFORE_RESTORE;
+        if (failed) { write(line, failed, 'warn'); return; }
+        write(line, 'Your earlier figures are back. Reloading…', 'ok');
+        undoBtn.disabled = true;
+        noteRestored(memberSlug(memberName()), 'Your earlier figures are back.');
+        reloadOntoReceipt();
+    });
 
     // Paste path: same ladder.
     pasteBtn?.addEventListener('click', async () => {

@@ -73,8 +73,8 @@ only worth keeping if an unrun check looks different from a passed one.
 - [ ] **Pay Calculator, keypad up:** focus the Rest Day Working hours (portrait and landscape). The
       take-home £ stays visible, the box is clear of the blue bar, and the bar and peer ± act on the
       FIRST tap.
-- [ ] **Pay Calculator, Download backup:** the share sheet opens; *Save to Files* saves it and the
-      status says so; cancelling says nothing was saved.
+- [ ] **Pay Calculator, Move Your Pay Data:** *Send or save a copy* (Android: *Send a copy*) opens the share sheet, and
+      *Restore from a file* can choose it.
 - [ ] **Save straight from a time box:** Change a Shift, type a row's times, and tap Save with the keyboard still up. The first
       tap saves. (Emulation may need two: KNOWN_LIMITATIONS → "Admin's Save may miss the first tap".)
 - [ ] **Leave, from a warning over the drawer:** change a row → ☰ → Calendar → **Leave**. The Calendar opens. (An older WebKit crashed

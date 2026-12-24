@@ -3,6 +3,7 @@
  * operations-tips.js — CARD_TIPS for operations.html's `?` panels: data, no DOM, in the shape `tips-lightbox.js`
  * renders and `tips-content.test.mjs` pins.
  */
+import { CONFIG } from './roster-data.js';
 import { isRecentIssue } from './newsletter-recency.js';
 import { LEAVE_FILE_MAX_AGE_DAYS } from './al-leave-file.js';
 import { SAVE_WORDS } from './al-leave-words.js';
@@ -95,14 +96,6 @@ export const CARD_TIPS = {
             { icon: '👀', html: '<strong>Check the links</strong> only counts. Nothing changes until you press <strong>Replace the links</strong> and confirm.' },
             { icon: '🔄', html: '<strong>Replace the links</strong> gives every file a new link, and old copies stop working straight away. Staff notice nothing: the app opens documents with short-lived links of its own.' },
             { icon: '🚨', html: 'Use it if a document link has been shared somewhere it shouldn’t be. Running it again is always safe.' },
-        ]}],
-    },
-    'link-designs': {
-        title: 'Saved link designs',
-        sections: [{ items: [
-            { icon: '📐', html: 'A <strong>link</strong> is the pattern of weeks a team works through. The Link Designer was the page for drawing new ones; that work now happens outside this app.' },
-            { icon: '💾', html: 'The designs saved in that page are still stored. <strong>Download the designs</strong> puts them all in one file, to keep.' },
-            { icon: '🔒', html: 'Keep the file to yourself. It leaves out who saved each design, but some of them may be ideas nobody has been shown yet.' },
         ]}],
     },
     'line-move': {
@@ -211,7 +204,7 @@ export const CARD_TIPS = {
                 { icon: '👀', html: 'How many times each page was opened, and each document, guide and Travel link. A page counts when it <strong>loads</strong>: going back to the app while it is still open does not count again. Guides count when opened from the <strong>☰ menu</strong>. <strong>This month / Last month</strong> switches the window.' },
             ]},
             { heading: 'What is never counted', items: [
-                { icon: '🚫', html: '<strong>Your own visits while signed in as admin</strong>, a device nobody has signed in on, and the <strong>reload the app does by itself</strong> after an update.' },
+                { icon: '🚫', html: '<strong>' + CONFIG.MASTER_ADMIN + '’s own visits</strong>, another admin’s visits to <strong>Operations</strong>, a device nobody has signed in on, and the <strong>reload the app does by itself</strong> after an update.' },
                 { icon: '🔒', html: 'Completely <strong>anonymous</strong> — the card counts <em>how many</em> people, devices and page opens, never <em>who</em> did what. No names and no per-person history are stored.' },
             ]},
         ],

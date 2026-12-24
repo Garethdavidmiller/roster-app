@@ -2,7 +2,7 @@
 
 # Operations Reference — the regular jobs
 
-*Last updated: December 2026 — v30.90 · Updated every 0.10 version*
+*Last updated: December 2026 — v31.00 · Updated every 0.10 version*
 
 What the person running the app does most weeks and whenever people change: the steps and facts, for the owner and for
 an editor. What changed at which version is in git, not here. Three companions hold what is needed less often:
@@ -176,7 +176,7 @@ Operations → Usage → **People using the app** is an **exact** count of peopl
 which reads Firebase Auth's own records and returns integers only. It covers the current server-owned roster minus the
 admins. **Active in the last 7 / 30 days** is the later of an account's last sign-in and its last token refresh, so a
 member who stays signed in still counts. `neverSignedIn` is the actionable figure. **Notifications on** counts
-`pushSubscriptions` records (devices, not people; the admin's left out) and how many are Apple devices.
+`pushSubscriptions` records (devices, not people; the master admin's left out) and how many are Apple devices.
 
 ---
 
@@ -188,13 +188,13 @@ new row. Details folds each report's time, person, device and version, and the s
 file's: `strip-comments.mjs --line`). Copy details never carries a name. Grouping: `groupClientErrors`
 (`client-errors.js`); card: `operations-errors.js`.
 
-## The Error Log notification (the admin's phone only)
+## The Error Log notification (the master admin's phone only)
 
 When new entries reach the Error Log, the admin's phone is told once — `🐛 Error Log — 3 new`, "1 error and 2 slow
 saves. Tap to open the Error Log." — opening `operations.html#error-log`. Owner's request, 13 November 2026 ("only for
 my login the master admin").
 
-- **Who gets it:** the name in `roles.admin` of `roster-members.json`, on an enabled account with the `admin` claim,
+- **Who gets it:** the name in `roles.master` of `roster-members.json` (`CONFIG.MASTER_ADMIN`), on an enabled account with the `admin` claim,
   on each device where that login turned notifications on (on an iPhone, only in the installed app). Sent with
   `sendTargetedPush`, never `fanOutPush`.
 - **What it never says:** a name, page, version or message. Counts only — it shows on a lock screen.

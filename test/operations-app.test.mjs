@@ -45,7 +45,6 @@ mock.module('../function-url.js', { namedExports: { functionUrl: (/** @type {str
 mock.module('../huddle.js', { namedExports: { initHuddleUpload: record('initHuddleUpload') } });
 mock.module('../operations-doc-uploads.js', { namedExports: { initDocumentUploadCards: record('initDocumentUploadCards') } });
 mock.module('../operations-doc-links.js', { namedExports: { initDocLinksCard: noop, docLinksRequestInFlight: () => state.docLinks } });
-mock.module('../operations-link-designs.js', { namedExports: { initLinkDesignsCard: noop } });
 mock.module('../operations-al-sheet.js', { namedExports: {
     initAlSheetCard: noop, alSheetBusy: () => state.alBusy || state.al, alSheetUnsaved: () => state.al } });
 mock.module('../operations-line-move.js', { namedExports: {

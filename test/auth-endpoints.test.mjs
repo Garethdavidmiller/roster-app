@@ -54,10 +54,9 @@ const ADMIN    = 'G. Miller';
 const MEMBER   = 'L. Spexample';        // on the roster, and not the admin
 const MEMBER2  = 'A. Haexample';        // a SECOND ordinary member, for the coalescing cases
 const MANAGER  = 'D. Waexample';        // roles.manager
-const DESIGNER = 'M. Roexample';        // NOT an admin; a link designer only in a list made for the test — see withDesigners
 /** The server's roster-members.json with the colleagues above added: what `build` serves unless a test brings its own. */
 const SERVER_ROSTER = withInventedOnRoster(JSON.parse(readFileSync(new URL('functions/roster-members.json', REPO_ROOT_URL), 'utf8')),
-    { cea: [MEMBER, MEMBER2, DESIGNER], manager: [MANAGER] });
+    { cea: [MEMBER, MEMBER2], manager: [MANAGER] });
 const ADMIN_UID = 'uid_admin_gm';
 /** The push key pair every build hands the endpoints, so a test can ask WHICH keys a send was set up with. */
 const VAPID_SECRET = { value: () => 'private' };
@@ -524,6 +523,14 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
         assert.deepEqual(stamps, [], 'a reset REQUEST stamped resetAt');
         assert.deepEqual(Object.keys(db._dump('resetRequests')), [MEMBER]);
         assert.deepEqual(db._dump('passwordStatus'), {});
+    });
+
+    test('every admin on the list is told, whoever is covering (owner, 24 Dec 2026)', async (t) => {
+        const other = SERVER_ROSTER.roles.admin.find((/** @type {string} */ n) => n !== ADMIN);
+        if (!other) return t.skip('one admin on the list');
+        const { eps, sends } = build({ existingUsers: [{ uid: 'uid_cover', email: emailFor(other), customClaims: { admin: true, name: other, member: other } }] });
+        await call(eps.requestPasswordReset, reqFor(MEMBER));
+        assert.deepEqual(sends.map((s) => s.uids), [[ADMIN_UID, 'uid_cover']]);
     });
 
     test('an admin whose uid cannot be resolved sends NOTHING, rather than falling back', async () => {
@@ -1365,39 +1372,30 @@ describe('setupRosterAuth stamps claims from the SERVER roster, never the reques
             members: [MEMBER],
             admin:   [MEMBER],
             manager: [MEMBER],
-            designer: [MEMBER],
             adminNames: [MEMBER],
         }));
 
         assert.deepEqual(claimFor(authOps, MEMBER), { name: MEMBER, member: MEMBER },
             'an ordinary member gets the name claim and nothing else, however they ask');
-        assert.deepEqual(claimFor(authOps, ADMIN), { admin: true, name: ADMIN, member: ADMIN, linksDesigner: true },
+        assert.deepEqual(claimFor(authOps, ADMIN), { admin: true, name: ADMIN, member: ADMIN },
             'and the real admin keeps admin — the body could not demote them either');
     });
 
-    // The real designer list has been the admin alone since 9 Nov 2026 (owner: "hide the link designer page from
-    // everyone apart from me"), so a designer who is NOT the admin exists only in a list made for the test.
-    const withDesigners = (/** @type {string[]} */ designer) => ({ ...SERVER_ROSTER, roles: { ...SERVER_ROSTER.roles, designer } });
-
     // @guards setup-admin-set
-    test('the manager and designer tiers come from the server lists too', async () => {
-        const { eps, authOps } = build({ rosterJson: withDesigners([ADMIN, DESIGNER]) });
+    test('the manager tier comes from the server list too', async () => {
+        const { eps, authOps } = build();
         await call(eps.setupRosterAuth, asAdmin({}));
         assert.deepEqual(claimFor(authOps, MANAGER), { manager: true, name: MANAGER, member: MANAGER });
-        assert.deepEqual(claimFor(authOps, DESIGNER), { name: DESIGNER, member: DESIGNER, linksDesigner: true });
     });
 
-    // TAKING A DESIGNER OFF THE LIST TAKES THE CLAIM AWAY, ON THE NEXT RUN. The client list hides the page; what stops a
-    // former designer SAVING a design is this claim going, and it goes only because the handler stamps the claims it
-    // computes rather than adding to the ones an account already has. So the account starts WITH the claim: a handler
-    // that merged would leave it there, and this fails.
-    test('a designer taken off the server list loses linksDesigner the next time it runs', async () => {
-        const former = { uid: uidFor(DESIGNER), email: emailFor(DESIGNER), displayName: DESIGNER, disabled: false,
-            customClaims: { name: DESIGNER, member: DESIGNER, linksDesigner: true } };
-        const { eps, authOps } = build({ existingUsers: [former], rosterJson: withDesigners([ADMIN]) });
+    // A CLAIM THE SERVER NO LONGER GIVES GOES ON THE NEXT RUN: the handler stamps the claims it computes rather than adding
+    // to the ones an account has. So the account starts WITH one, and a handler that merged would leave it there.
+    test('a claim no longer given is gone the next time it runs', async () => {
+        const former = { uid: uidFor(MEMBER2), email: emailFor(MEMBER2), displayName: MEMBER2, disabled: false,
+            customClaims: { name: MEMBER2, member: MEMBER2, linksDesigner: true } };
+        const { eps, authOps } = build({ existingUsers: [former] });
         await call(eps.setupRosterAuth, asAdmin({}));
-        assert.deepEqual(claimFor(authOps, DESIGNER), { name: DESIGNER, member: DESIGNER });
-        assert.equal(claimFor(authOps, ADMIN)?.linksDesigner, true, 'and the one name left keeps it');
+        assert.deepEqual(claimFor(authOps, MEMBER2), { name: MEMBER2, member: MEMBER2 });
     });
 
     test('a non-admin caller creates no accounts and sets no claims', async () => {
@@ -1714,13 +1712,13 @@ describe('a new account\'s first claim stamp is retried once', () => {
 
 // ── A TIER TAKEN AWAY STOPS AT ONCE (sign-in audit D3, Nov 2026) ────────────────────────────────
 // setCustomUserClaims replaces the claims, but a token already issued keeps the old ones until it
-// renews — up to an hour of a removed manager, admin or designer still holding the tier. Now the
+// renews — up to an hour of a removed manager or admin still holding the tier. Now the
 // account's refresh tokens are revoked when a run takes one away, so every checkRevoked endpoint
 // refuses the old tier at once. Never for the same tier or a higher one: a revocation signs the member
 // out of every device.
 describe('setupRosterAuth signs out an account whose tier it takes away', () => {
     const roster = (/** @type {any} */ roles) => ({ activeMembers: [ADMIN, MEMBER, MANAGER],
-        roles: { admin: [ADMIN], manager: [], designer: [], ...roles } });
+        roles: { admin: [ADMIN], manager: [], ...roles } });
     const holding = (name, claims) => ({ uid: uidFor(name), email: emailFor(name), displayName: name, disabled: false,
         customClaims: { name, member: name, ...claims } });
     const revokesOf = (authOps, name) => authOps.filter((o) => o.op === 'revokeRefreshTokens' && o.uid === uidFor(name));
@@ -1728,7 +1726,6 @@ describe('setupRosterAuth signs out an account whose tier it takes away', () => 
     for (const [what, claims, roles] of [
         ['a manager taken off the manager list', { manager: true }, {}],
         ['an admin taken off the admin list', { admin: true }, {}],
-        ['a designer taken off the designer list', { linksDesigner: true }, {}],
         // A claim set in the console names nobody (`name` and `member` absent): still held, and still taken away.
         ['a member given admin by hand, who is not on the admin list', { admin: true, name: undefined, member: undefined }, {}],
     ]) {
@@ -1748,7 +1745,7 @@ describe('setupRosterAuth signs out an account whose tier it takes away', () => 
         ['the same tier', { manager: true }, { manager: [MEMBER] }],
         ['a rise from member to manager', {}, { manager: [MEMBER] }],
         ['a rise from manager to admin', { manager: true }, { admin: [ADMIN, MEMBER] }],
-        ['a designer kept, beside a new tier', { linksDesigner: true }, { manager: [MEMBER], designer: [MEMBER] }],
+        ['a retired claim, which grants nothing', { linksDesigner: true }, {}],
     ]) {
         test(`${what} signs nobody out`, async () => {
             const { eps, authOps } = build({ rosterJson: roster(roles), existingUsers: [holding(MEMBER, claims)] });
@@ -1957,7 +1954,7 @@ describe('setupRosterAuth previews leavers before it disables them', () => {
         const managerAccount = { uid: uidFor(MANAGER), email: emailFor(MANAGER), displayName: MANAGER, disabled: false,
             customClaims: { name: MANAGER, member: MANAGER, manager: true } };
         const { eps, authOps } = build({
-            rosterJson: { activeMembers: [ADMIN, MEMBER], roles: { admin: [ADMIN], manager: [MANAGER], designer: [] } },
+            rosterJson: { activeMembers: [ADMIN, MEMBER], roles: { admin: [ADMIN], manager: [MANAGER] } },
             existingUsers: [managerAccount],
         });
         const out = await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: [managerAccount.uid] }));
@@ -2134,7 +2131,7 @@ describe('setupRosterAuth refuses a server roster it cannot trust', () => {
     /** A healthy fixture, so each broken one below differs in exactly ONE field. */
     const HEALTHY = {
         activeMembers: [ADMIN, MEMBER, MANAGER],
-        roles: { admin: [ADMIN], manager: [MANAGER], designer: [] },
+        roles: { admin: [ADMIN], manager: [MANAGER] },
     };
 
     test('a roster with NO admin is refused before any claim is stamped', async () => {
@@ -2229,7 +2226,7 @@ describe('setupRosterAuth refuses a second roster entry that derives the same lo
         assert.equal(emailFor(twin), emailFor(MEMBER), 'fixture check: the two names collide');
         const { eps, authOps } = build({ rosterJson: {
             activeMembers: [ADMIN, MEMBER, twin, MANAGER],
-            roles: { admin: [ADMIN], manager: [MANAGER], designer: [] },
+            roles: { admin: [ADMIN], manager: [MANAGER] },
         } });
         const out = await call(eps.setupRosterAuth, asAdmin({}));
         assert.equal(out.code, 200, JSON.stringify(out.body));
@@ -2247,7 +2244,7 @@ describe('setupRosterAuth refuses a second roster entry that derives the same lo
 describe('setupRosterAuth reports the names it could not provision, and carries on with the rest', () => {
     test('roster entries that are not names are reported, and hold nobody else up', async () => {
         const { eps, authOps } = build({ rosterJson: {
-            activeMembers: [ADMIN, 42, 'Mononym', '   ', MEMBER], roles: { admin: [ADMIN], manager: [], designer: [] } } });
+            activeMembers: [ADMIN, 42, 'Mononym', '   ', MEMBER], roles: { admin: [ADMIN], manager: [] } } });
         const out = await call(eps.setupRosterAuth, asAdmin({}));
         assert.equal(out.code, 200, JSON.stringify(out.body));
         assert.deepEqual(out.body.created, [ADMIN, MEMBER]);
@@ -2321,7 +2318,6 @@ describe('getAccountSetupGaps — the provisioning audit', () => {
     const SETS = {
         adminSet:    new Set(rosterCfg.admin),
         managerSet:  new Set(rosterCfg.manager),
-        designerSet: new Set(rosterCfg.designer),
     };
     /** The whole roster, provisioned exactly as Set up accounts would leave it. */
     const fullyProvisioned = () => rosterCfg.processMembers.map((name) => ({
@@ -2469,8 +2465,8 @@ describe('getSignInStats — the exact sign-in count', () => {
     const { resolveRosterAuthConfig } = require('./functions/account-rules.js');
     const { nameToEmail } = require('./functions/roster-parse-helpers.js');
     const rosterCfg = resolveRosterAuthConfig(SERVER_ROSTER);
-    const adminSet = new Set(rosterCfg.admin);
-    const members = rosterCfg.processMembers.filter((n) => !adminSet.has(n));
+    const masterSet = new Set(rosterCfg.master);
+    const members = rosterCfg.processMembers.filter((n) => !masterSet.has(n));
     const DAY = 24 * 60 * 60 * 1000;
     const ago = (days) => new Date(Date.now() - days * DAY).toUTCString();
     const account = (name, lastSignIn, extra = {}) => ({
@@ -2496,12 +2492,13 @@ describe('getSignInStats — the exact sign-in count', () => {
         }
     });
 
-    test('an admin never counts, however recently they signed in', async () => {
-        const users = [...members.map((n) => account(n, null)), ...rosterCfg.admin.map((n) => account(n, ago(0)))];
+    test('the master admin never counts, however recently they signed in, and another admin does', async () => {
+        const users = [...members.map((n) => account(n, null)), ...rosterCfg.master.map((n) => account(n, ago(0)))];
         const { eps } = build({ existingUsers: users });
         const out = await call(eps.getSignInStats, getReq());
-        assert.equal(out.body.total, members.length, 'admins are left out of the allowlist');
+        assert.equal(out.body.total, members.length, 'the master admin is left out of the allowlist');
         assert.equal(out.body.last7, 0);
+        for (const n of rosterCfg.admin.filter((a) => !masterSet.has(a))) assert.ok(members.includes(n), `premise: ${n} is among those counted`);
     });
 
     test('an account that is not on the SERVER roster changes nothing', async () => {

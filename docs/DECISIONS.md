@@ -459,8 +459,8 @@ page, and one app change in six had to edit it.
   `newlink-proposals.js`. The maths `docs/links-26/tooling` runs on is `docs/links-26/maths`, and goes when that folder does.
 - **The addresses:** `link-designer.html` is a redirect stub to the Calendar. The Operations reports keep its past visits
   under an "(archived)" name.
-- **The saved designs were not touched.** Operations → Saved link designs downloads all of them. The database rules, the
-  designer permission and the data wait for the owner: ROADMAP.md → "Link Designer: close the back end".
+- **What it had saved** (one design, four staffing setups) could go, the owner said on 24 Dec 2026, and its card, rules and
+  permission went that day. The data is the owner's to delete (ROADMAP.md).
 - **Not chosen:** keeping the page without its tests, an app of its own for the page (20,500 shared lines to copy), or a
   folder here for link design (tied to this app's tests).
 

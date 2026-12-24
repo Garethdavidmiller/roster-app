@@ -14,7 +14,7 @@
  * Home Screen app and Safari, counts twice. It is the TREND, with a monthly history. The exact count of people is the
  * server's (`getSignInStats`), shown above it; neither replaces the other.
  *
- * ── ONLY THE MEMBER SIGNED IN COUNTS, AND A SIGNED-IN ADMIN IS LEFT OUT ──
+ * ── ONLY THE MEMBER SIGNED IN COUNTS; WHOSE LOADS DO NOT IS `leftOutOfCounts` (usage-stats.js) ──
  * The identity is the SESSION's, never the Calendar's selection, which says whose roster is on screen, not who is
  * looking at it. A load with nobody signed in records the page view and no account.
  *
@@ -25,18 +25,17 @@
 
 import { recordPageView, recordActiveAccount } from './firebase-client.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
-import { monthKey, shouldCountMonth, rollingMove } from './usage-stats.js';
-import { CONFIG } from './roster-data.js';
+import { monthKey, shouldCountMonth, rollingMove, leftOutOfCounts } from './usage-stats.js';
 import { loadFollowedRelease } from './perf-reporter.js';
 
 /**
  * Record a page view and, when a member is signed in, count them toward the active-account metric.
  * @param {string} page - stable page id: 'calendar' | 'admin' | 'paycalc' | …
- * @param {string|null} [signedIn] - the member SIGNED IN on this device, or null. A signed-in admin records NOTHING,
- *   so the figures reflect real staff.
+ * @param {string|null} [signedIn] - the member SIGNED IN on this device, or null. One `leftOutOfCounts`
+ *   records NOTHING, so the figures reflect real staff.
  */
 export function recordUsage(page, signedIn = null) {
-    if (signedIn && CONFIG.ADMIN_NAMES.includes(signedIn)) return;
+    if (leftOutOfCounts(signedIn, page)) return;
     if (loadFollowedRelease()) return;
 
     try { recordPageView(page); } catch (_e) { /* best-effort */ }
@@ -104,10 +103,10 @@ function _undoIfRefused(written, undo) {
  * nav-panel-markup.js stamps each guide's id from NAV_GUIDES (nav-destinations.js); it is never matched from the
  * href, because './paycalc-guide.html'.includes('guide.html') is true.
  * @param {string} itemId - stable open id (see list above)
- * @param {string|null} [signedIn] - the member SIGNED IN on this device, for the admin exclusion; null records
+ * @param {string|null} [signedIn] - the member SIGNED IN on this device, for the master admin's exclusion; null records
  *   anonymously. Never the Calendar's selected member.
  */
 export function recordOpen(itemId, signedIn = null) {
-    if (signedIn && CONFIG.ADMIN_NAMES.includes(signedIn)) return;
+    if (leftOutOfCounts(signedIn)) return;
     try { recordPageView(itemId); } catch (_e) { /* best-effort */ }
 }

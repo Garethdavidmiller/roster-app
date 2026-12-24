@@ -1643,14 +1643,17 @@ test('settings: Turn on notifications saves this device\'s subscription under th
 // ── THE ADMIN'S OWN NOTIFICATIONS ARE LISTED TO THE ADMIN ALONE (owner, 26 Nov 2026) ─────────────────
 // Password reset is everybody's; Reset requests and the Error Log go to the admin's devices only
 // (functions/admin-recipients.js), so the card and its ? panel name them to the admin and nobody else.
-for (const isAdmin of [false, true]) {
-    test(`settings: Password reset is listed to everybody; Reset requests and the Error Log ${isAdmin ? 'to the admin' : 'not to a member'}`, async ({ page }) => {
-        const name = isAdmin ? CONFIG.ADMIN_NAMES[0]
+for (const who of ['a member', 'another admin', 'the master admin']) {
+    test(`settings: Password reset is listed to everybody, Reset requests to admins, the Error Log to the master admin — ${who}`, async ({ page }) => {
+        const isAdmin = who !== 'a member', isMaster = who === 'the master admin';
+        const other = CONFIG.ADMIN_NAMES.find(n => n !== CONFIG.MASTER_ADMIN);
+        test.skip(who === 'another admin' && !other, 'no second admin on the list');
+        const name = isAdmin ? /** @type {string} */ (isMaster ? CONFIG.MASTER_ADMIN : other)
             : /** @type {string} */ (teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.managerOnly && !CONFIG.ADMIN_NAMES.includes(m.name))?.name);
         await settingsWithPush(page, name);
         await expect(page.locator('#notifKinds')).toContainText('Password reset');
         await expect(page.locator('#notifKindResetRequests')).toBeVisible({ visible: isAdmin });
-        await expect(page.locator('#notifKindErrorLog')).toBeVisible({ visible: isAdmin });
+        await expect(page.locator('#notifKindErrorLog')).toBeVisible({ visible: isMaster });
         await page.locator('#notificationsCard .btn-card-tips').click();
         const tips = page.locator('#tipsLbBody');
         await expect(tips).toContainText('Password reset');

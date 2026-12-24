@@ -88,7 +88,7 @@ mock.module('../firebase-client.js', {
             if (_deferCacheDocs) await new Promise(r => _cacheReleases.push(() => r(undefined)));
             return { size: docs.length, empty: docs.length === 0, forEach: cb => docs.forEach(cb) };
         },
-        COLLECTIONS: { overrides: 'overrides', linkDesigns: 'linkDesigns' },
+        COLLECTIONS: { overrides: 'overrides' },
     },
 });
 // The legend asks christmas-leave.js about 25/26 December, which reads the member's

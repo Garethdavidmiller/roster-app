@@ -113,7 +113,7 @@ const CAPS = {
     'docs/PAYCALC_BACKPAY.md':               16_600,   // 29 Nov 2026: split out of PAYCALC_REFERENCE.md, so the next award has room. 19 Dec 2026: the card's four parts and its one accrual (Release 2 of the evolution plan)
     'docs/PAYCALC_REFERENCE.md':            54_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/RECOVERY_RUNBOOK.md':              37_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
-    'docs/ROADMAP.md':                       36_000,   // 24 Dec 2026: lowered, its closing index was ARCHITECTURE.md's over again.
+    'docs/ROADMAP.md':                       34_000,   // 24 Dec 2026: lowered, its closing index was ARCHITECTURE.md's over again.
     'docs/SECURITY_RELEASE_PLAN.md':         29_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/VALIDATION_REGISTER.md':           12_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
 };
