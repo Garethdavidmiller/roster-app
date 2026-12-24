@@ -223,7 +223,9 @@ function offeredReadings(candidates, baseShift, date) {
  * @returns {CellState['state']}
  */
 function stateOverImport({ existing, printed, normParsed, guarded, christmas, rdwMatches, matchesBase }) {
-    if (existing && normRest(existing.value) === normParsed && rdwMatches) return 'COVERED';
+    // An absence the guard made a rest day is still a question, over an earlier upload's rest day too (last branch).
+    const asks = isLeaveOnRest(guarded, printed) && !christmas;
+    if (existing && normRest(existing.value) === normParsed && rdwMatches && !asks) return 'COVERED';
     // A genuine change, or a stale import to replace: approving deletes it (replaceId) and writes the new value.
     if (!matchesBase) return 'DIFF';
     // PDF now matches the base roster.
@@ -239,7 +241,7 @@ function stateOverImport({ existing, printed, normParsed, guarded, christmas, rd
     //    "Back to normal" row, unticked as every row on those two days starts.
     if (isLeaveOnRest(guarded, printed)) {
         if (normRest(existing.value) === printed) return 'COVERED';
-        if (!christmas) return 'GUARDED';
+        if (asks) return 'GUARDED';
     }
     return 'REMOVE_IMPORT';
 }

@@ -101,8 +101,7 @@ conflict would show "AL" on both sides, so its cost is asked by the leave sheet 
 (`roster-review-states.js` says why).
 
 - A `GUARDED` row carries no tick, writes nothing, is excluded from the person's pending badge, and
-  says which guard fired (`normaliseCellValue` returns `guarded`, so the reason is derived once rather
-  than re-inferred at the call site).
+  says which guard fired (`normaliseCellValue` returns `guarded`, so the reason is derived once).
 - **A rest-day ABSENCE row ASKS** (owner: "why can't I enter the correct shift there?") — "Was it a swapped
   working day?" with *Swapped — record it* / *Rest day — leave it*. Only "swapped" writes, and it
   writes the roster's own `SICK` stamped `replacedType` via `replacedTypeForSwap`, because
@@ -110,8 +109,8 @@ conflict would show "AL" on both sides, so its cost is asked by the leave sheet 
   nothing (above), and so does entering it in the review's entry control.
 - **"Rest day — leave it" writes nothing new, but removes an earlier record on that day**, because the
   PDF now says it is not a working day (`guardedWrites`, `deleteOnly`) — an UPLOAD's record, never a hand-made one.
-- **Over leave or a rest day entered BY HAND the absence is asked the same way** (owner, 23 Dec 2026; it was
-  `COVERED`, so nobody was told). Only "swapped" replaces the entry.
+- **Over leave or a rest day entered BY HAND, or an earlier upload's rest day, the absence is asked the same way**
+  (owner, 23 Dec 2026). Only "swapped" replaces a hand-made entry.
 - **Unanswered writes nothing** — asked, never defaulted — and **Skip all takes an answer back** (an
   answered swap is a write, so a skipped section must not still write it).
 - Sundays and breaker-refused reads ask nothing, and nor do 25 and 26 December from 2026: the app's
@@ -281,6 +280,7 @@ all seven days a shifted claim never lands in an empty cell, so most simulated o
   printed exactly where a duty code would be. **A status code beside a time goes to the review, however it is joined on**
   (`/SC`, `*SC*`, `[AL]`: `NAMES_A_STATUS`), never dropped as a duty code: over the same base shift no row would show it.
 - **An empty cell keeps the day's rule**: rest on a Sunday, a question Monday to Saturday.
+- **Text printed across two days' cells is a question on each** (`ACROSS_DAYS`), never the day it starts in.
 - **The log counts cells and never quotes one**: beside a name and a date, an absence's printed code is its reason.
 
 **The day is the column's POSITION, so the column order is read, never assumed.** Every roster

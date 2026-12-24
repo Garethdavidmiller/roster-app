@@ -987,11 +987,12 @@ describe('computeCellStates — review state machine', () => {
         // confirmed leave: an answered swap is itself a roster_import, and the next upload of the
         // SAME PDF treated it as stale. A different old import on the day now asks the question;
         // the same one is COVERED. Neither is a default delete.
-        test('a different old import under a guarded absence day ASKS — it is never a default delete', () => {
+        // The rest day is one the base has caught up with (a move to a new line): COVERED, it said nothing at all.
+        for (const [type, value] of [['shift', '07:00-15:00'], ['correction', 'RD']]) test(`an old import of ${value} under a guarded absence day ASKS — never a default delete, never silent`, () => {
             assert.ok(restMember);
             const c = computeCellStates(
                 { parsed: [{ memberName: restMember.name, shifts: { [WD]: 'SICK' } }], dates: [WD] },
-                [{ memberName: restMember.name, date: WD, value: '07:00-15:00', type: 'shift', source: 'roster_import', id: 'i9' }],
+                [{ memberName: restMember.name, date: WD, value, type, source: 'roster_import', id: 'i9' }],
             ).get(`${restMember.name}|${WD}`);
             assert.equal(c.state, 'GUARDED');
             assert.equal(c.chosen, null, 'nothing is pre-ticked');
