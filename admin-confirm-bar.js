@@ -1,11 +1,13 @@
 // @ts-check
 /**
- * admin-confirm-bar.js — the over-allowance question on admin.html: "This takes them over their allowance" with Save
- * anyway / Cancel, fixed at the foot of the page. Built by admin-app.js.
+ * admin-confirm-bar.js — the "are you sure?" bar on admin.html, fixed at the foot of the page: "This takes them over
+ * their allowance" with Save anyway / Cancel, and, for the admin alone, a broken rest or days-in-a-row rule with Override
+ * and save / Cancel (admin-week-save-flow.js). Built by admin-app.js.
  *
  * Owns: whose question the bar is asking, what "Save anyway" then does (the week grid's held batch, or the asking
  * card's own resume), and where focus goes.
- * Does NOT own: whether a save is over the allowance (each asking card decides that and ASKS), or the write.
+ * Does NOT own: whether a save is over the allowance or breaks a rule (each asking card decides that and ASKS), who may
+ * override, or the write.
  * Tests: admin-confirm-bar.test.mjs.
  *
  * ── WHOSE QUESTION THE BAR IS ASKING ──
@@ -43,10 +45,11 @@
 /** @typedef {{ toSave: any[], toDelete: any[], skipped?: string[], kept?: string[] }} HeldBatch */
 /** @typedef {() => ({ headline: string, detail: string }|null)} Recheck  the asker's check, run again */
 /**
- * One question. The week grid hands its held save (`batch`); any other card names itself (`owner`) and hands what "Save
- * anyway" runs (`resume`).
- * @typedef {{ msg: string, sub: string, recheck?: Recheck|null } & ({ batch: HeldBatch, owner?: 'week', resume?: undefined }
- *   | { batch?: undefined, owner: Exclude<BarOwner, 'week'>, resume: () => void })} BarQuestion
+ * One question. The week grid hands its held save (`batch`), or for an override its whole save to run again (`resume`);
+ * any other card names itself (`owner`) and hands what "Save anyway" runs (`resume`). `yes`: the button's words; `onCancel`: what a
+ * Cancel then says.
+ * @typedef {{ msg: string, sub: string, yes?: string, onCancel?: () => void, recheck?: Recheck|null } & ({ batch: HeldBatch, owner?: 'week', resume?: undefined }
+ *   | { batch?: undefined, owner: BarOwner, resume: () => any })} BarQuestion
  */
 /** What the bar says when the booking now fits. "Go ahead", not "record it": a delete asks this bar too. */
 const RECHECK_FITS = Object.freeze({ msg: 'Now checked against the clerks’ leave sheet: within the allowance',
@@ -82,21 +85,25 @@ export function createConfirmBar(deps) {
     /** @type {(() => void)|null} */ let resume = null;
     /** @type {HTMLElement|null} */ let opener = null;
     /** @type {Recheck|null} */ let again = null;
+    /** @type {(() => void)|null} */ let declined = null;
 
     /** Ask. @param {BarQuestion} q */
-    function show({ msg, sub, batch: held, resume: onAnyway, owner: asker = 'week', recheck: check = null }) {
+    function show({ msg, sub, yes = 'Save anyway', batch: held, resume: onAnyway, owner: asker = 'week', recheck: check = null, onCancel }) {
         owner = asker;
         again = check;
+        declined = onCancel ?? null;
         deps.beforeShow?.();
         batch = held ? { toSave: held.toSave, toDelete: held.toDelete ?? [], skipped: held.skipped ?? [], kept: held.kept ?? [] } : null;
         resume = onAnyway ?? null;
         msgEl.textContent = msg;
         subEl.textContent = sub;
+        saveAnywayBtn.textContent = yes;
         saveAnywayBtn.disabled = false;
         // The control that asked, which Cancel goes back to.
         const asked = deps.activeElement();
         opener = asked && asked !== deps.body ? /** @type {HTMLElement} */ (asked) : deps.fallbackOpener(owner);
         bar.classList.add('visible');
+        subEl.tabIndex = subEl.scrollHeight > subEl.clientHeight ? 0 : -1;   // warnings that scroll are reached by the keyboard too
         saveAnywayBtn.focus();
     }
 
@@ -108,6 +115,7 @@ export function createConfirmBar(deps) {
         batch = null;
         resume = null;
         again = null;
+        declined = null;
         saveAnywayBtn.disabled = true;
     }
 
@@ -117,15 +125,18 @@ export function createConfirmBar(deps) {
     saveAnywayBtn.addEventListener('click', async () => {
         if (saveAnywayBtn.disabled) return;
         // ONE WRITE AT A TIME, from this button too.
-        if (batch && deps.isSaveInFlight()) return deps.onBusy('Another change is still saving — try again when it has finished.');
+        const week = owner === 'week';
+        if (week && deps.isSaveInFlight()) return deps.onBusy('Another change is still saving — try again when it has finished.');
         saveAnywayBtn.disabled = true;
         // Before the bar goes, never left on this hidden button (header).
         const asker = opener;
         if (canHold(asker)) /** @type {HTMLElement} */ (asker).focus({ preventScroll: true });
-        if (batch) {
-            const { toSave, toDelete, skipped = [], kept = [] } = batch;
+        if (week) {
+            const held = batch, rerun = resume;
             hide();
-            await deps.saveBatch(toSave, toDelete, skipped, kept);
+            if (held) await deps.saveBatch(held.toSave, held.toDelete, held.skipped ?? [], held.kept ?? []);
+            else await rerun?.();
+            if (owner) return;   // an override led to the allowance question, which has the keyboard
             // The save disabled the control that asked: its receipt takes the keyboard, unless something has already
             // put it somewhere real.
             const now = deps.activeElement();
@@ -140,9 +151,11 @@ export function createConfirmBar(deps) {
     });
 
     function cancel() {
+        const say = declined;
         hide();
         deps.afterCancel?.();
         if (canHold(opener)) /** @type {HTMLElement} */ (opener).focus();
+        say?.();
     }
     cancelBtn.addEventListener('click', cancel);
 

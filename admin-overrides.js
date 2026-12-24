@@ -18,7 +18,7 @@ import { saveFailureMessage } from './claim-retry.js';
 import { sessionReady } from './session.js';
 import { replacedTypeOnWrite, rangeWriteDates } from './al-swapped-days.js';
 import { rangeSundayCorrections } from './admin-al-projection.js';
-import { checkShiftRules } from './admin-shift-rules.js';
+import { checkShiftRules, checkDaysInARow } from './admin-shift-rules.js';
 import { buildSaveReceipt } from './admin-save-receipt.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { drawnRecords, drawnDays, sendingEntries } from './admin-week-row-state.js';
@@ -300,29 +300,32 @@ export function getEffectiveShift(memberName, dateISO, batch, toDelete = []) {
 }
 
 /**
- * Checks toSave against the shift rules and marks the failing rows with .row-error. The rules are `checkShiftRules`
- * (admin-shift-rules.js, no DOM). This marks exactly the rows it was told failed: re-deriving them from the messages
+ * Checks toSave against the shift rules and marks the failing rows with .row-error. The rules are `checkShiftRules` and
+ * `checkDaysInARow` (admin-shift-rules.js, no DOM). This marks exactly the rows it was told failed: re-deriving them from the messages
  * is how a highlight and its sentence disagree.
  * @param {any[]}  toSave
  * @param {string} memberName
  * @param {string[]} [toDelete] as `getEffectiveShift`
- * @returns {string[]} error sentences (empty = valid)
+ * @returns {{ errors: string[], broken: import('./admin-shift-rules.js').ShiftRule[] }} the sentences (empty = valid),
+ *   and which rules they are
  */
 export function validateShiftRules(toSave, memberName, toDelete = []) {
     const weekGrid = document.getElementById('weekGrid');
     const memberObj = teamMembers.find(m => m.name === memberName);
-    const { errors, failedDates } = checkShiftRules({
-        toSave,
+    const resolveShift = (/** @type {string} */ iso) => getEffectiveShift(memberName, iso, toSave, toDelete);
+    const shift = checkShiftRules({
+        toSave, resolveShift,
         isFixedType: t => Boolean(TYPES[t]?.fixed),
-        resolveShift: iso => getEffectiveShift(memberName, iso, toSave, toDelete),
         baseShiftFor: iso => (memberObj ? getBaseShift(memberObj, parseISODate(iso)) : ''),
         formatDate: formatDisplay,
         shiftDate: addDays,
     });
-    failedDates.forEach(date => {
+    const run = checkDaysInARow({ toSave, resolveShift, shiftBefore: iso => getEffectiveShift(memberName, iso, []),
+        formatDate: formatDisplay, shiftDate: addDays });
+    [...shift.failedDates, ...run.failedDates].forEach(date => {
         weekGrid?.querySelector(`.day-row[data-date="${date}"]`)?.classList.add('row-error');
     });
-    return errors;
+    return { errors: [...shift.errors, ...run.errors], broken: [...shift.broken, ...run.broken] };
 }
 
 /**

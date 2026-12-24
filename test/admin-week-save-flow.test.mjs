@@ -45,6 +45,9 @@ const SWAP_ANSWERS = new Map([['2026-12-08', true]]);
 /** The rows whose rest-day warning was drawn again. @type {any[]} */ let warned = [];
 /** Were the clerks' figures only held from an earlier read? */ let figuresHeld = false;
 /** What the rest-gap and shift-length rules answer, and what they were asked. @type {string[]} */ let ruleErrors = [];
+/** @type {string[]} */ let broken = [];
+/** Is this the admin? */ let isAdmin = false;
+/** The override question, as the bar was handed it. @type {any[]} */ let overrides = [];
 /** @type {any[][]} */ let ruleCalls = [];
 /** What the rows collect. @type {any[]} */ let collected;
 /** The saved records the rows ask to REMOVE, and what the rows refuse. Both were fixed at "none" until the test audit
@@ -67,7 +70,7 @@ function held() {
 mock.module('../admin-overrides.js', {
     namedExports: {
         executeSave: async (/** @type {any[]} */ ...args) => { order.push('commit'); committed.push(args); },
-        validateShiftRules: (/** @type {any[]} */ ...a) => { ruleCalls.push(a); order.push('rules'); return ruleErrors; },
+        validateShiftRules: (/** @type {any[]} */ ...a) => { ruleCalls.push(a); order.push('rules'); return { errors: ruleErrors, broken }; },
         formatDisplay: (/** @type {string} */ s) => s,
         setSaveInFlight: (/** @type {boolean} */ on, { grid = false } = {}) => {
             page.inFlight = !!on; page.weekHeld = !!on && grid;
@@ -115,6 +118,7 @@ function build(/** @type {string[]} */ dates = []) {
         doc: /** @type {any} */ ({ querySelector: one }), weekGrid,
         fieldMember: /** @type {any} */ ({ get value() { return chosen; } }),
         showError: (m) => { errors.push(m); }, hideFeedback: () => {}, askOverAllowance: (o) => { order.push('asked'); asked.push(o); },
+        mayOverride: () => isAdmin, askOverride: (o) => { overrides.push(o); },
     });
     /** The dates of the rows marked as refused. */
     const marked = () => rows.filter(r => r.marks.has('row-error')).map(r => r.dataset.date);
@@ -122,6 +126,7 @@ function build(/** @type {string[]} */ dates = []) {
 }
 
 beforeEach(() => {
+    broken = []; isAdmin = false; overrides = [];
     order = []; committed = []; figures = held(); authority = true; planned = []; figState = 'checking';
     ruleErrors = []; ruleCalls = []; changedUnder = []; plan = { skipped: [], keptLeave: [], overage: null }; asked = [];
     collected = [{ memberName: WHO, date: '2026-12-08', type: 'annual_leave', value: 'AL' }];
@@ -203,17 +208,19 @@ describe('the leave planner is handed what the page knows', () => {
 // the real handler: the rules' answer stops the save, is said, and nothing is planned or written.
 describe('Save refuses what the 12-hour rules refuse', () => {
     const SHIFT = { memberName: WHO, date: '2026-12-08', type: 'shift', value: '06:00-19:00' };
-    for (const [rule, line] of [
-        ['the longest shift', '2026-12-08: shift is 13 hours long — the longest allowed is 12 hours'],
-        ['the shortest rest', '2026-12-08: only 9 hours’ rest after the 2026-12-07 shift — there must be at least 12 hours’ rest'],
+    for (const [rule, line, kind, tail = ''] of [
+        ['the longest shift', '2026-12-08: shift is 13 hours long — the longest allowed is 12 hours', 'length'],
+        ['the shortest rest', '2026-12-08: only 9 hours’ rest after the 2026-12-07 shift — there must be at least 12 hours’ rest', 'rest', '. If it’s right, ask the admin to save it.'],
+        ['the most days in a row', '2026-12-01 to 2026-12-14: 14 days at work in a row — the most allowed is 13', 'run', '. If it’s right, ask the admin to save it.'],
     ]) {
         it(`${rule}: refused at Save, said, and nothing written`, async () => {
             collected = [SHIFT];
-            ruleErrors = [line];
+            ruleErrors = [line]; broken = [kind];
             figures.release('loaded'); figState = 'loaded';
             const { save, errors } = build();
             await save();
-            assert.deepEqual(errors, [line], 'the rule’s own words are what the page says');
+            assert.deepEqual(errors, [line + tail], 'the rule’s own words, and who can save it, are what the page says');
+            assert.equal(overrides.length, 0, 'nobody but the admin is offered an override');
             assert.equal(committed.length, 0, 'nothing written');
             assert.equal(planned.length, 0, 'nothing planned past the refusal');
             assert.equal(page.inFlight, false, 'and the page is given back');
@@ -229,6 +236,60 @@ describe('Save refuses what the 12-hour rules refuse', () => {
         assert.equal(ruleCalls[0][1], WHO);
         assert.ok(order.indexOf('records ready') < order.indexOf('rules'), order.join(' → '));
         assert.equal(committed.length, 1, 'no refusal: written');
+    });
+});
+
+// ONLY THE ADMIN MAY OVERRIDE (owner, 24 Dec 2026): the rest and the days in a row, never the longest shift.
+describe('the admin is asked, and an override runs the whole save again', () => {
+    const SHIFT = { memberName: WHO, date: '2026-12-08', type: 'shift', value: '06:00-14:00' };
+    const REST = 'only 9 hours’ rest', RUN = '14 days in a row';
+    const press = async () => { collected = [SHIFT]; figures.release('loaded'); figState = 'loaded'; isAdmin = true; const p = build(['2026-12-08']); await p.save(); return p; };
+
+    it('asked, nothing written; the override writes what the rows hold then', async () => {
+        ruleErrors = [REST]; broken = ['rest'];
+        const { errors } = await press();
+        assert.deepEqual([errors, committed.length, planned.length, page.inFlight], [[], 0, 0, false]);
+        assert.deepEqual([overrides[0].msg, overrides[0].sub], ['Override this rule for Q.\u00a0Tester?', REST], 'the usual words');
+        overrides[0].onCancel();
+        assert.deepEqual(errors.splice(0), [REST], 'and a Cancel leaves them on the page, beside the day it marked');
+        const later = { ...SHIFT, value: '07:00-15:00' };
+        collected = [later];
+        await overrides[0].resume();
+        assert.deepEqual(committed.map(c => c[0]), [[later]], 'collected again, not a batch held from before');
+        assert.equal(overrides.length, 1, 'and asked once');
+    });
+    it('two warnings stand on a line each', async () => {
+        ruleErrors = [REST, RUN]; broken = ['rest', 'run'];
+        await press();
+        assert.deepEqual([overrides[0].msg, overrides[0].sub], ['Override these rules for Q.\u00a0Tester?', `• ${REST}\n• ${RUN}`]);
+    });
+    it('a warning that was not on the bar is asked, never overridden unread', async () => {
+        ruleErrors = [REST]; broken = ['rest'];
+        await press();
+        ruleErrors = [REST, RUN]; broken = ['rest', 'run'];
+        await overrides[0].resume();
+        assert.deepEqual([committed.length, overrides.length], [0, 2]);
+        await overrides[1].resume();
+        assert.equal(committed.length, 1);
+    });
+    it('no longer the admin when the rules are asked again: a new warning is refused', async () => {
+        ruleErrors = [REST]; broken = ['rest'];
+        const { errors } = await press();
+        isAdmin = false; ruleErrors = [RUN]; broken = ['run'];
+        await overrides[0].resume();
+        assert.deepEqual([committed.length, errors.length], [0, 1]);
+    });
+    it('the longest shift is refused to the admin too, and with it the rest of the save', async () => {
+        ruleErrors = ['shift is 13 hours long', REST]; broken = ['length', 'rest'];
+        const { errors } = await press();
+        assert.deepEqual([errors, overrides.length, committed.length], [['shift is 13 hours long · only 9 hours’ rest'], 0, 0]);
+    });
+    it('leave over the allowance is still its own question after an override', async () => {
+        ruleErrors = [REST]; broken = ['rest'];
+        await press();
+        plan = { skipped: [], keptLeave: [], overage: { headline: 'Over', detail: 'by 1' } };
+        await overrides[0].resume();
+        assert.deepEqual([asked.length, committed.length], [1, 0]);
     });
 });
 

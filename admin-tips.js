@@ -24,6 +24,8 @@ export const CARD_TIPS = {
                 { icon: '🗓️', html: 'A <strong>Sunday</strong> offers only <strong>RDW</strong>, <strong>Rest Day</strong> and, under <strong>Other</strong>, <strong>Spare</strong>. Sundays are not contracted, so leave and absence cannot be recorded on one and a worked Sunday is always RDW. <strong>Christmas Day</strong> and <strong>Boxing Day</strong> can’t be an Other day (training, meetings and the rest) or a Spare turn.' },
                 { icon: '🎨', html: 'A row already carrying a change shows <strong>Saved</strong> beside its date. Saving over one replaces what was there, so check those rows before you save.' },
                 // Owner decision: a tick chooses a day for Apply, and never removes anything.
+                // Owner decision: only the admin may override, never a manager (admin-week-save-flow.js).
+                { icon: '⏰', html: 'A change is not saved if it leaves less than <strong>12 hours’ rest</strong> between two shifts, or puts somebody at work more than <strong>13 days in a row</strong>. Spare days with no shift yet are not counted. If it’s right, ask the admin, who can save it.' },
                 { icon: '🗑️', html: 'To remove a saved change, select its type again — the day reads <strong>⚠ Removing</strong> — then <strong>Save changes</strong>. A tick only chooses a day for <strong>Apply</strong>.' },
                 // Both ways, for both pointers: a mouse cannot swipe.
                 { icon: '↔️', html: 'Move between weeks with <strong>‹</strong> and <strong>›</strong>, or swipe the week sideways on a phone. <strong>📍 Back to this week</strong> returns you to the current week.' },
