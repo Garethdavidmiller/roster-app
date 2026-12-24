@@ -20,14 +20,12 @@
  * another device that adds a record beside the one shown is not seen: last writer wins, as for every save.
  */
 
-import { db, doc, serverTimestamp, auth, writeWithClaimRetry, COLLECTIONS } from './firebase-client.js';
-import { sessionReady } from './session.js';
+import { db, doc, serverTimestamp, writeWithClaimRetry, COLLECTIONS } from './firebase-client.js';
 import { buildOverrideWrite, buildOverrideCacheRecord, nextReplacedType } from './override-utils.js';
 import { manualOverrideId } from './override-id.js';
 import { isValidLeaveYear, canChooseLeaveYear } from './leave-year.js';
-import { whenOverridesReady, whenLoadSettled, hasOverrideAuthorityFor, idsReplacedBy, mutateCache,
-         commitIfUnchanged, LEAVE_YEAR_CHANGED_LINE } from './admin-override-store.js';
-import { buildMemberDateMap } from './admin-overrides.js';
+import { whenLoadSettled, idsReplacedBy, mergeWritten, commitIfUnchanged, LEAVE_YEAR_CHANGED_LINE } from './admin-override-store.js';
+import { buildMemberDateMap, writeBlock } from './admin-overrides.js';
 import { renderTable } from './admin-saved-changes.js';
 import { syncWeekAfterOwnWrite } from './admin-own-write.js';
 import { withSlowSaveNotice } from './slow-save.js';
@@ -55,11 +53,8 @@ const refusal = (code) => Object.assign(new Error(code), { line: REFUSALS[code] 
  *   `saveFailureMessage` words every one
  */
 export async function setLeaveYear({ memberName, date, leaveYear, changedBy }) {
-    await sessionReady;
-    await whenOverridesReady();
-    if (!hasOverrideAuthorityFor(memberName)) await whenLoadSettled().catch(() => {});
-    if (!hasOverrideAuthorityFor(memberName)) throw refusal('cache/load-failed');
-    if (!auth.currentUser) throw refusal('auth/session-expired');
+    const blocked = await writeBlock([memberName]);
+    if (blocked) throw refusal(blocked);
     if (!canChooseLeaveYear(date) || (leaveYear !== null && !isValidLeaveYear(date, leaveYear))) {
         throw refusal('leave-year/invalid');
     }
@@ -103,16 +98,14 @@ export async function setLeaveYear({ memberName, date, leaveYear, changedBy }) {
         // (commitIfUnchanged).
         { mustExist: [shown.id], line: LEAVE_YEAR_CHANGED_LINE, alreadyDone: movedHere })), { held: false });
     const saved = done ? latest.get(fixedId) : null;   // already there: the server's own copy
-    const docs = [saved ? buildOverrideCacheRecord(fixedId, saved, saved.createdAt) : buildOverrideCacheRecord(fixedId, fields, new Date())];
+    const moved = saved ? buildOverrideCacheRecord(fixedId, saved, saved.createdAt) : buildOverrideCacheRecord(fixedId, fields, new Date());
 
     // As the other two writes (admin-overrides.js): any load in flight first, then a merge by id, so a snapshot newer
     // than the commit cannot leave the day in the cache twice.
     await whenLoadSettled().catch(() => {});
-    const newIds = new Set(docs.map(d => d.id));
-    mutateCache(rows => [...rows.filter(o => !dropped.has(o.id) && !newIds.has(o.id)), ...docs]);
-    mutateCache(rows => [...rows].sort((a, b) => (b.date || '').localeCompare(a.date || '')));
+    mergeWritten([moved], dropped);
     renderTable();
     // The week follows the move: a change staged on this day is cleared, never saved over the moved leave
     // (admin-own-write.js).
-    return syncWeekAfterOwnWrite(docs);
+    return syncWeekAfterOwnWrite([moved]);
 }

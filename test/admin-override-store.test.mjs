@@ -466,8 +466,9 @@ describe('2 · the cache claims to know what it never read', () => {
         _handler = async () => [row('a1', 'A. One', '2026-09-01')];
         await store.loadOverrides({ member: 'A. One' });
 
-        store.mutateCache(rows => [...rows, row('a9', 'A. One', '2026-09-09')]);
-        assert.equal(store.getAllOverrides().length, 2);
+        store.mergeWritten([row('a9', 'A. One', '2026-09-09')], ['a1']);
+        store.mergeWritten([row('a9', 'A. One', '2026-09-09'), row('a10', 'A. One', '2026-10-01')]);   // again, as after a load
+        assert.deepEqual(store.getAllOverrides().map(o => o.id), ['a10', 'a9'], 'each record once, newest first, the replaced one gone');
         assert.equal(store.coversAllStaff(), false);
     });
 });
