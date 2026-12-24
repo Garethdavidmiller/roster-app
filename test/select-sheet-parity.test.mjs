@@ -206,7 +206,7 @@ function findEnhanced() {
     const unresolved = /** @type {string[]} */ ([]);
     for (const f of MODULES) {
         const src = publicNames(strip(read(f)));
-        for (const m of src.matchAll(/initSelectSheets\(\s*\[([\s\S]*?)\]\s*[,)]/g)) {
+        for (const m of src.matchAll(/initSelectSheets\(\s*\[((?:[^[\]]|\[[^[\]]*\])*)\]\s*[,)]/g)) {   // one level of [ ] inside: a spec's `things`
             const specs = [...m[1].matchAll(/\bid:\s*['"]([^'"]+)['"]/g)].map(x => x[1]);
             if (!specs.length) unresolved.push(`${f}: initSelectSheets([…]) with no readable ids`);
             for (const id of specs) ids.add(id);

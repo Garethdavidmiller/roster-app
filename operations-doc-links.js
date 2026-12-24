@@ -207,8 +207,8 @@ export function describeResult(report) {
     if (report.held) lines.push(heldLine(report.held));
     if (failed.length) {
         lines.push(failed.length === 1
-            ? '1 file couldn’t be changed, and its old link still works. Press Replace the links again — it’s safe to run again.'
-            : `${failed.length} files couldn’t be changed, and their old links still work. Press Replace the links again — it’s safe to run again.`);
+            ? '1 file couldn’t be changed, and its old link still works. Select Replace the links again — it’s safe to run again.'
+            : `${failed.length} files couldn’t be changed, and their old links still work. Select Replace the links again — it’s safe to run again.`);
     }
     if (!lines.length) lines.push('Nothing needed changing.');
     return { lines, ok: failed.length === 0 };
@@ -246,7 +246,7 @@ export function checkFailure(err) {
         : `Couldn’t check the links: the server answered ${answered.status}. Try again in a few minutes.`;
 }
 
-const UNKNOWN = 'It isn’t known whether it finished. Press Replace the links again to make sure — running it twice is safe.';
+const UNKNOWN = 'It isn’t known whether it finished. Select Replace the links again to make sure — running it twice is safe.';
 
 /**
  * Why a RUN failed — or that nobody knows whether it did. "Nothing was changed" is said only where it is known

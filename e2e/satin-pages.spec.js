@@ -2538,7 +2538,7 @@ test('satin pages: the states the sweep found — notes, second acts, locked fie
         ['/admin.html', `<p id="sweepNoteAmber" class="note-box note-box--amber">Check this first.</p>
             <p id="sweepNoteError" class="note-box note-box--error">That did not work.</p>
             <p id="sweepNoteGold" class="note-box note-box--gold">Worth knowing.</p>
-            <button id="sweepRetry" type="button" class="btn-action btn-secondary card-retry-btn">↻ Try again</button>
+            <button id="sweepRetry" type="button" class="btn-action btn-secondary card-retry-btn">Try again</button>
             <div id="sweepLeaveYear" class="al-leaveyear"><div class="al-leaveyear-title">Which year’s allowance</div></div>`],
         ['/operations.html', `<p id="sweepAuth" class="ops-auth-warning note-box note-box--error">Sign in again.</p>
             <div id="sweepOther" class="roster-entry-other"><div class="roster-entry-flavours">

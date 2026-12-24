@@ -272,7 +272,7 @@ describe('the search box is named in English', () => {
     // caller passes; the callers ask QUESTIONS, and the rule welded them into "Search whose roster are
     // you reading?". A question, or a label with figures and marks in it, has no noun to keep.
     test('a question, or a label that is not plain words, makes the box just "Search"', () => {
-        for (const title of ['Whose roster are you reading?', 'Which member are you working on?', 'Which pay period?',
+        for (const title of ['Whose roster are you reading?', 'Whose week are you changing?', 'Which pay period?',
             'Opted out from which period?', 'Paid off from which period?', 'Paid in which period?', 'Show which month?',
             'Line 3 · Mon']) {
             assert.equal(searchLabelFor(title), 'Search', `"${title}" is not something to weld onto "Search"`);

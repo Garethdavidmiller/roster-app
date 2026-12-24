@@ -163,7 +163,7 @@ describe('a period delete', () => {
         commit = async () => { throw new Error('network'); };
         const fb = fakeEl();
         await del('annual_leave', WHO, '2026-11-02', '2026-11-03', fb, btn, 2, { resume: () => {} });
-        assert.equal(fb.textContent, '⚠ Could not delete — check your connection and try again.');
+        assert.equal(fb.textContent, '⚠ Couldn’t delete — check your connection and try again.');
         assert.doesNotMatch(fb.textContent, /save/i);
         assert.equal(fb.className, 'feedback error');
         assert.deepEqual(order, ['commit'], 'nothing is redrawn as deleted');

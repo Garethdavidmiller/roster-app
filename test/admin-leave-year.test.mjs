@@ -66,7 +66,7 @@ describe('what the panel offers', () => {
         assert.match(button(html, '2027-01-05', 2026), / disabled/);
         assert.doesNotMatch(button(html, '2027-01-06', 2027), / disabled/, 'moving forward is never held');
         assert.doesNotMatch(button(html, '2027-01-06', 2026), / disabled/, 'nor a day’s own pressed year');
-        assert.match(html, /The allowance figures could not be checked yet, so no more days can be moved to 2026 for now\./);
+        assert.match(html, /The allowance figures couldn’t be checked yet, so no more days can be moved to 2026 for now\./);
         assert.doesNotMatch(leaveYearPanelHtml([group()]), /could not be checked/);
     });
 
@@ -387,7 +387,7 @@ describe('the wiring, with a stand-in page', () => {
             const d = deps({ save: async (/** @type {any} */ a) => { saved.push(a); }, allowance });
             const panel = initLeaveYearPanel(d);
             panel.refresh();
-            assert.match(d.body.innerHTML, /could not be checked yet/);
+            assert.match(d.body.innerHTML, /couldn’t be checked yet/);
             const tap = async (/** @type {number} */ year) => {
                 const btn = { disabled: false, dataset: { date: '2027-01-05', year: String(year) }, getAttribute: () => 'false' };
                 await d.body.listeners[0]({ target: { closest: () => btn } });
@@ -395,7 +395,7 @@ describe('the wiring, with a stand-in page', () => {
             // A tap drawn before the figures failed: waited for, asked again, refused, nothing saved.
             await tap(2026);
             assert.deepEqual([saved, waited], [[], 1]);
-            assert.match(d.feedback.textContent, /Not moved — the allowance figures could not be checked/);
+            assert.match(d.feedback.textContent, /Not moved — the allowance figures couldn’t be checked/);
             // Forward is never held.
             await tap(2027);
             assert.deepEqual([saved.length, waited], [1, 1]);
@@ -406,7 +406,7 @@ describe('the wiring, with a stand-in page', () => {
             allowance.whenReady = async () => { waited++; state = 'loaded'; };
             await tap(2026);
             assert.deepEqual(saved.at(-1), { memberName: 'G. Miller', date: '2027-01-05', leaveYear: 2026 });
-            assert.doesNotMatch(d.body.innerHTML, /could not be checked yet/);
+            assert.doesNotMatch(d.body.innerHTML, /couldn’t be checked yet/);
         });
     });
 });

@@ -124,7 +124,7 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
                             aria-expanded="true" aria-controls="navGuideSearchZone navGuidesList">
                         <span class="nav-panel-guides-heading">Reference</span>
                         <span class="nav-panel-guides-count" aria-hidden="true">${NAV_GUIDES.length + 2}</span>
-                        <span class="nav-panel-guides-arrow" aria-hidden="true">▾</span>
+                        <span class="disclosure-arrow" aria-hidden="true">▾</span>
                     </button>
                     <div id="navGuideSearchZone">
                         <input id="navGuideSearchInput" class="nav-gs-input" type="search"
@@ -154,9 +154,9 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
             <div class="lb-content" id="navNoticesContent">
                 <button type="button" id="navNoticesClose" class="lb-close" aria-label="Close">✕</button>
                 <div class="nav-cs-title"><span class="sp-ptile" aria-hidden="true">📣</span> App Notices</div>
-                <p class="nav-notices-intro">The notices this app has shown on this phone or computer, newest first. Each stays for six months.</p>
+                <p class="nav-notices-intro" id="navNoticesIntro">The notices this app has shown on this phone or computer, newest first. Each stays for six months.</p>
                 <div id="navNoticesList" class="nav-notices-list" tabindex="0" role="group" aria-label="Notices shown on this device"></div>
-                <div id="navNoticesEmpty" class="nav-notices-empty" hidden>Notices shown on this device appear here.</div>
+                <div id="navNoticesEmpty" class="nav-notices-empty" hidden>Nothing here yet. When the app shows you a notice on this phone or computer, it stays here for six months.</div>
             </div>
         </div>`;
 

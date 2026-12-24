@@ -171,7 +171,7 @@ describe('Save holds the week still from the press', () => {
         authority = false; loadFailed = true;
         figures.release('unchecked');
         await save();
-        assert.match(errors[0], /^Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again\./);
+        assert.match(errors[0], /^Couldn’t load this person’s saved changes — open Saved Changes and select Try again\./);
     });
 });
 
@@ -452,7 +452,7 @@ describe('Save refuses, says why, and writes nothing', () => {
 
     it('no member chosen: asked to choose one, and nothing is written', async () => {
         chosen = '';
-        assert.deepEqual(await press(), ['Select a staff member at the top first.']);
+        assert.deepEqual(await press(), ['Choose a name at the top first.']);
         assert.equal(committed.length, 0);
     });
 

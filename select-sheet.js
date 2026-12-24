@@ -261,8 +261,9 @@ function ensureSheet() {
  * A CALLER'S OWN FACE (the Pay Calculator's payslip): `face` turns the chosen option's words into what the closed
  * control SHOWS and what it is CALLED after its title. Only the face: the list, the search and the sizer keep the
  * option's own words, so the control's width does not change. `drawName` draws each row's name in the sheet.
+ * `things` says what the list counts (`['person', 'people']`): "45 people", where "45 options" told nobody anything.
  * @param {HTMLSelectElement|null} select
- * @param {{ title?: string, subtitle?: string, placeholder?: string, triggerClass?: string, searchLabel?: string,
+ * @param {{ title?: string, subtitle?: string, things?: [string, string], placeholder?: string, triggerClass?: string, searchLabel?: string,
  *           face?: (label: string) => { shown: string, spoken: string },
  *           drawName?: (name: HTMLElement) => void,
  *           focusOnPick?: (value: string) => (HTMLElement|null|undefined),
@@ -341,6 +342,7 @@ export function enhanceSelect(select, opts = {}) {
         openOptionSheet({
             title,
             subtitle: opts.subtitle,
+            things: opts.things,
             searchLabel: opts.searchLabel,
             groups: readGroups(select),
             current: select.value,
@@ -374,7 +376,7 @@ export function enhanceSelect(select, opts = {}) {
  * `focusOnPick` returns the field to type into next, focused INSIDE THE TAP: iOS raises its keyboard only for a focus
  * inside the gesture, and `onPick` is long after it. It runs AFTER `close()` begins, which synchronously returns focus
  * to the opener. A throwing callback costs the focus, never the pick.
- * @param {{ title: string, groups: SheetGroup[], current?: string, subtitle?: string,
+ * @param {{ title: string, groups: SheetGroup[], current?: string, subtitle?: string, things?: [string, string],
  *           searchLabel?: string, drawName?: (name: HTMLElement) => void,
  *           onPick: (value: string) => void, onPreview?: (value: string) => void,
  *           focusOnPick?: (value: string) => (HTMLElement|null|undefined),
@@ -390,6 +392,8 @@ export function openOptionSheet(opts) {
     const groups = opts.groups || [];
     const count = groups.reduce((n, g) => n + g.options.length, 0);
     const searchable = shouldOfferSearch(count);
+    const [one, many] = opts.things ?? ['option', 'options'];
+    const counted = `${count} ${count === 1 ? one : many}`;
 
     /** The current row as last painted. @type {any} */
     let currentRow = null;
@@ -398,8 +402,8 @@ export function openOptionSheet(opts) {
         const shown = filterGroups(groups, query);
         const showing = shown.reduce((n, g) => n + g.options.length, 0);
         sheet.sub.textContent = query.trim()
-            ? `${showing} of ${count}`
-            : (opts.subtitle || (count === 1 ? '1 option' : `${count} options`));
+            ? `${showing} of ${counted}`
+            : (opts.subtitle || counted);
         sheet.list.textContent = '';
         currentRow = null;
         for (const g of shown) {
@@ -483,7 +487,7 @@ function centreRow(panel, row) {
  * Enhance several selects by id. Missing ids are skipped, so one call site can serve several pages. Each id is looked
  * up ONCE: a select built later is skipped in silence, so enhance that one where it is built (Operations'
  * `#acctGradeFilter`). Returns each id's `refresh()`. `face` and `drawName` are enhanceSelect's.
- * @param {Array<{ id: string, title: string, placeholder?: string, searchLabel?: string,
+ * @param {Array<{ id: string, title: string, subtitle?: string, things?: [string, string], placeholder?: string, searchLabel?: string,
  *                 face?: (label: string) => { shown: string, spoken: string } }>} specs
  * @param {{ createLightbox?: (opts: any) => { open: () => void, close: () => (Promise<void>|void) },
  *           drawName?: (name: HTMLElement) => void }} [opts]
@@ -494,7 +498,7 @@ export function initSelectSheets(specs, opts = {}) {
     const refreshers = {};
     for (const spec of specs) {
         const el = /** @type {HTMLSelectElement|null} */ (document.getElementById(spec.id));
-        refreshers[spec.id] = enhanceSelect(el, { title: spec.title, placeholder: spec.placeholder, searchLabel: spec.searchLabel,
+        refreshers[spec.id] = enhanceSelect(el, { title: spec.title, subtitle: spec.subtitle, things: spec.things, placeholder: spec.placeholder, searchLabel: spec.searchLabel,
             face: spec.face, drawName: opts.drawName });
     }
     return refreshers;

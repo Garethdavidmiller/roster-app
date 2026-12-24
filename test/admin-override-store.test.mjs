@@ -580,7 +580,7 @@ describe('4 · the screen says something untrue', () => {
         el('fieldMember').value = 'A. One';
         await store.loadOverrides({ everyone: false, member: 'A. One' });
         assert.equal(calls.grid, 1, 'a stopped load must not keep saying "Loading…"');
-        assert.match(_els.overrideTableBody.innerHTML, /↻ Try again/);
+        assert.match(_els.overrideTableBody.innerHTML, /Try again/);
         assert.equal(_els.listCount.textContent, 'Error');
 
         // RETRY, NOT RELOAD — it must re-run the query, and re-resolve the member FROM THE PAGE, or
@@ -1404,21 +1404,21 @@ describe('deleteFailureLine — one wording for every failed delete', () => {
     test('a refusal shows its own line, which names the days', async () => {
         const { store } = await freshStore();
         const err = Object.assign(new Error('x'), { code: store.DELETE_REFUSED, line: 'Someone else has changed Mon 2 Nov since your list loaded, so nothing was deleted.' });
-        assert.equal(line(err, 'Could not delete'), '⚠ Someone else has changed Mon 2 Nov since your list loaded, so nothing was deleted.');
+        assert.equal(line(err, 'Couldn’t delete'), '⚠ Someone else has changed Mon 2 Nov since your list loaded, so nothing was deleted.');
     });
 
     test('offline is offline, never blamed on anything else', () => {
-        assert.equal(line({ code: 'unavailable' }, 'Could not delete'), '⚠ You appear to be offline — reconnect and try again.');
+        assert.equal(line({ code: 'unavailable' }, 'Couldn’t delete'), '⚠ You appear to be offline — reconnect and try again.');
     });
 
     test('an unknown outcome is never called a failure — it may still land', () => {
-        assert.equal(line({ code: 'auth/signed-out-during-request' }, 'Could not delete'),
+        assert.equal(line({ code: 'auth/signed-out-during-request' }, 'Couldn’t delete'),
             '⚠ You were signed out before this delete was confirmed. Sign in again, then check Saved Changes.');
         assert.match(line({ code: 'writes/unconfirmed' }, 'Couldn’t delete those changes'), /^⚠ An earlier change on this page was not confirmed/);
     });
 
     test('anything else leads with what failed, and says where the fix is', () => {
-        assert.equal(line({ code: 'permission-denied' }, 'Could not delete'), '⚠ Could not delete — you may have been signed out. Please sign in again.');
+        assert.equal(line({ code: 'permission-denied' }, 'Couldn’t delete'), '⚠ Couldn’t delete — you may have been signed out. Please sign in again.');
         assert.equal(line(new Error('network'), 'Couldn’t delete those changes'), '⚠ Couldn’t delete those changes — check your connection and try again.');
     });
 
@@ -1426,7 +1426,7 @@ describe('deleteFailureLine — one wording for every failed delete', () => {
         const { store } = await freshStore();
         for (const err of [{ code: 'permission-denied' }, new Error('x'), { code: 'unavailable' }, { code: 'auth/signed-out-during-request' },
             { code: store.DELETE_REFUSED, line: 'Nothing was deleted.' }, null, undefined]) {
-            assert.doesNotMatch(line(err, 'Could not delete'), /couldn.t save|could not save|save failed/i, String(err?.code ?? err));
+            assert.doesNotMatch(line(err, 'Couldn’t delete'), /couldn.t save|could not save|save failed/i, String(err?.code ?? err));
         }
     });
 });

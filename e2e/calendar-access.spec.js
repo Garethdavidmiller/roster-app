@@ -864,7 +864,7 @@ test('a MIGRATED member whose identity is gone is offered their own sign-in', as
     // The name trigger above already proves the right grade's list was populated; this pins that
     // the grade control itself holds a value rather than the placeholder.
     await expect(page.locator('#loginGrade')).not.toHaveValue('');
-    await expect(page.locator('#loginGradeTrigger')).toHaveAttribute('aria-label', /Select your grade\. \S/);
+    await expect(page.locator('#loginGradeTrigger')).toHaveAttribute('aria-label', /Choose your grade\. \S/);
     await expect(page.locator('#loginPassword')).toBeFocused();
 });
 

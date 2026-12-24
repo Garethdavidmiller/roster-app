@@ -344,14 +344,14 @@ describe('a member whose saved changes have not arrived', () => {
 
     test('a name the roster no longer has is SAID, never an empty card with no words (audit, 16 Dec 2026)', () => {
         const g = renderFor('Nobody On The Roster');
-        assert.match(g.innerHTML, /<div class="week-empty">This staff member isn’t on the roster any more — choose another above\.<\/div>/);
+        assert.match(g.innerHTML, /<div class="week-empty">This person isn’t on the roster any more\. Choose another name above\.<\/div>/);
         assert.equal(byId.get('bulkBar').style.display, 'none');
     });
 
     test('draws a LOADING state, never seven blank base-roster days', () => {
         _authority = false;
         const g = renderFor(MEMBER);
-        assert.match(g.innerHTML, /Loading this member’s saved changes|Loading this member's saved changes/,
+        assert.match(g.innerHTML, /Loading this person’s saved changes|Loading this person's saved changes/,
             'an unread member must say so — base-roster days with no overrides on them are '
             + 'indistinguishable from a week with nothing recorded');
         assert.equal(g.children.length, 0, 'no week panel may be built over an unread slice');
@@ -370,7 +370,7 @@ describe('a member whose saved changes have not arrived', () => {
             '"Loading…" over a load that has stopped leaves the admin waiting instead of acting');
         assert.match(g.innerHTML, /Couldn’t load|Couldn't load/);
         assert.match(g.innerHTML, /role="alert"/, 'a stopped load is an alert, not a status');
-        assert.match(g.innerHTML, /↻ Try again/);
+        assert.match(g.innerHTML, /Try again/);
         assert.equal(byId.get('bulkBar').style.display, 'none', 'a stopped load has no week to act on, so no panel');
     });
 
@@ -399,7 +399,7 @@ describe('a member whose saved changes have not arrived', () => {
 
     test('no member selected is its own state, and does not claim to be loading', () => {
         const g = renderFor('');
-        assert.match(g.innerHTML, /Select a staff member and date above/);
+        assert.match(g.innerHTML, /Choose a name and a week above/);
         assert.doesNotMatch(g.innerHTML, /Loading/);
     });
 

@@ -220,6 +220,8 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     // Resolved on each call: the overlay is rebuilt on a re-show, so a held reference would be detached.
     const gradeTrigger = () => /** @type {HTMLButtonElement|null} */ (overlay.querySelector('#loginGradeTrigger'));
     const nameTrigger  = () => /** @type {HTMLButtonElement|null} */ (overlay.querySelector('#loginNameTrigger'));
+    /** The three boxes a refusal can be about. */
+    const faultBoxes = () => [gradeTrigger(), nameTrigger(), passwordInput];
     const passwordInput = /** @type {HTMLInputElement} */ (overlay.querySelector('#loginPassword'));
     const pwToggle      = /** @type {HTMLButtonElement} */ (overlay.querySelector('#loginPwToggle'));
     const submitBtn     = /** @type {HTMLButtonElement} */ (overlay.querySelector('#loginSubmit'));
@@ -267,12 +269,12 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     function populateNames(grade) {
         nameSelect.innerHTML = '';
         if (!grade) {
-            nameSelect.appendChild(new Option('— Select grade first —', ''));
+            nameSelect.appendChild(new Option('Choose your grade first', ''));
             nameSelect.disabled = true;
             return;
         }
         // "Nothing chosen yet", never a row to offer: hidden, or the sheet draws it ticked.
-        const placeholder = new Option('— Select your name —', '', true, true);
+        const placeholder = new Option('Choose your name', '', true, true);
         placeholder.disabled = true; placeholder.hidden = true;
         nameSelect.appendChild(placeholder);
         getMembersForGrade(grade).forEach(m => nameSelect.appendChild(new Option(/** @type {import('./roster-data.js').TeamMember} */ (m).name, /** @type {import('./roster-data.js').TeamMember} */ (m).name)));
@@ -285,7 +287,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
 
     // THE APP'S OWN PICKER (CLAUDE.md → "No native <select> POPUP"). `createLightbox` is INJECTED: without it the
     // trigger silently does nothing, so every caller must pass it.
-    const refreshGrade = enhanceSelect(gradeSelect, { title: 'Select your grade', createLightbox });
+    const refreshGrade = enhanceSelect(gradeSelect, { title: 'Choose your grade', things: ['grade', 'grades'], createLightbox });
     // ── THE PASSWORD BOX IS FOCUSED INSIDE THE TAP ON A NAME ──
     // iOS raises its keyboard only for a focus made synchronously inside the tap, and `change` fires only after the
     // sheet has closed. `focusOnPick` runs IN the tap. It empties the box there too, for a DIFFERENT name, and notes
@@ -293,7 +295,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     // not then wipe it.
     let _pwClearedFor = '';
     const refreshName = enhanceSelect(nameSelect, {
-        title: 'Select your name', createLightbox,
+        title: 'Choose your name', things: ['person', 'people'], searchLabel: 'Search names', createLightbox,
         focusOnPick: (value) => {
             if (!value) return null;
             if (value !== nameSelect.value) { passwordInput.value = ''; _pwClearedFor = value; }
@@ -351,7 +353,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
      */
     function personChanged() {
         errorEl.classList.remove('visible');
-        markFault([passwordInput], 'loginError');   // the box is no longer called wrong, nor described by their message
+        markFault(faultBoxes(), 'loginError');   // the box is no longer called wrong, nor described by their message
         resetResetRequest();
         setPasswordShown(false);
         showLockFor();
@@ -408,7 +410,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         // Display:none while empty, so NOT the live region: its always-rendered parent is.
         errorEl.classList.add('visible');
         errorEl.textContent = msg;
-        markFault([passwordInput], 'loginError', at);
+        markFault(faultBoxes(), 'loginError', at);
     }
 
     /**
@@ -604,10 +606,10 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             // fallback is applied inside ensureFirebaseSession (credentialCandidatesFor).
             const typedPw = passwordInput.value;
             errorEl.classList.remove('visible');
-            markFault([passwordInput], 'loginError');
+            markFault(faultBoxes(), 'loginError');
 
-            if (!gradeSelect.value)   { showError('Choose your grade first.'); gradeTrigger()?.focus(); return; }
-            if (!name)                { showError('Choose your name first.'); nameTrigger()?.focus(); return; }
+            if (!gradeSelect.value)   { showError('Choose your grade first.', gradeTrigger()); gradeTrigger()?.focus(); return; }
+            if (!name)                { showError('Choose your name first.', nameTrigger()); nameTrigger()?.focus(); return; }
             if (!typedPw.trim())      { showError('Enter your password.', passwordInput); passwordInput.focus(); return; }
 
             lsSet(GRADE_KEY, gradeSelect.value);

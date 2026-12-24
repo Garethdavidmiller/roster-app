@@ -560,7 +560,7 @@ export function init() {
     });
 
     /** The over-allowance bar as one card asks it (admin-confirm-bar.js → `show`). @param {'al'|'sick'|'saved'} owner
-     *  @returns {(q: { msg: string, sub: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void} */
+     *  @returns {(q: { msg: string, sub: string, yes?: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void} */
     const askAs = (owner) => (q) => _confirmBar.show({ ...q, owner });
     /** A range card's success is the bottom toast ONLY (owner decision): Change a Shift's line would replace its
      *  receipt, and its fade take the week's question down. */
@@ -574,8 +574,8 @@ export function init() {
     // value holders, and a second picker would move what the SAVE reads under another person's name
     // (select-sheet-parity refuses a hidden id).
     initSelectSheets([
-        { id: 'fieldMember',          title: 'Which member are you working on?', searchLabel: 'Search staff' },
-        { id: 'overridesMonthFilter', title: 'Show which month?' },
+        { id: 'fieldMember',          title: 'Whose week are you changing?', things: ['person', 'people'], searchLabel: 'Search names' },
+        { id: 'overridesMonthFilter', title: 'Show which month?', subtitle: 'The list below shows only that month.' },
     ], { createLightbox });
 
     _refreshAlPreview = initALSection({

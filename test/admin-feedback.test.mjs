@@ -69,7 +69,7 @@ test('a receipt never times out: its fold is a control', (t) => {
     const { fb, line } = page();
     fb.showSuccess('Saved 2 days', ['Mon 1 Dec: AL', 'Tue 2 Dec: AL']);
     assert.equal(line.children.at(-1).tagName, 'details');
-    assert.equal(line.children.at(-1).children[0].textContent, 'Show the 2 days');
+    assert.equal(line.children.at(-1).children[0].textContent, 'What changed, day by day');
     t.mock.timers.tick(60_000);
     assert.equal(line.className, 'feedback success');
 });

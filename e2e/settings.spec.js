@@ -221,10 +221,10 @@ test('settings: a Save refused before the saved email loads keeps its reason whe
     if (!(await cardOpen(page, 'contactBody'))) await page.locator('#contactChevron').click();
     await page.locator('#workEmailInput').fill('not an address');
     await page.locator('#workEmailSaveBtn').click();
-    await expect(page.locator('#contactFeedback')).toHaveText('That doesn’t look like a valid email address.');
+    await expect(page.locator('#contactFeedback')).toHaveText('That doesn’t look like an email address. Check it and save again.');
     await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseGetDoc());
     await expect(page.locator('#contactStatusChip'), 'premise: the read has landed').toHaveText('Not saved');
-    await expect(page.locator('#contactFeedback')).toHaveText('That doesn’t look like a valid email address.');
+    await expect(page.locator('#contactFeedback')).toHaveText('That doesn’t look like an email address. Check it and save again.');
     await expect(page.locator('#workEmailInput')).toHaveAttribute('aria-invalid', 'true');
 });
 
@@ -323,7 +323,7 @@ test('settings: an Other Staff login saves a work email on any domain, typed who
     // Still an address: a word with no @ is refused, never completed to a Chiltern one they did not give.
     await page.locator('#workEmailInput').fill('q.example');
     await page.locator('#workEmailSaveBtn').click();
-    await expect(page.locator('#contactFeedback')).toHaveText('That doesn’t look like a valid email address.');
+    await expect(page.locator('#contactFeedback')).toHaveText('That doesn’t look like an email address. Check it and save again.');
 
     // The ? panel says any domain will do, in place of "Use your Chiltern work email".
     await page.locator('.btn-card-tips[data-card="work-email"]').click();
@@ -407,7 +407,7 @@ test('settings: an address over 200 characters is refused here, saying so', asyn
     await expect(page.locator('#contactFeedback')).toHaveText('That address is too long. An email address can be up to 200 characters.');
     await page.locator('#workEmailInput').fill('g..miller');
     await page.locator('#workEmailSaveBtn').click();
-    await expect(page.locator('#contactFeedback')).toHaveText('That doesn’t look like a valid email address.');
+    await expect(page.locator('#contactFeedback')).toHaveText('That doesn’t look like an email address. Check it and save again.');
     const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || []).filter((/** @type {any} */ w) => /staffContact/.test(w.path)));
     expect(written, 'nothing was sent').toEqual([]);
 });

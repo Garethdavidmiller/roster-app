@@ -525,7 +525,7 @@ describe('Reset app clears THIS app, and still clears it', () => {
         const caches = cacheNames && { keys: cacheKeys ?? (async () => [...cacheNames]), delete: async (/** @type {string} */ k) => { deleted.push(k); return true; } };
         const w = launch({ page: 'stuck', store: new Map([[RELOAD_KEY, '1']]), world: { navigator: noWorkers ? {} : navigator, caches, path } });
         w.fire();
-        const button = allUnder(w.panelEl() ?? el('none')).find(n => /^Still stuck\?/.test(n.textContent));
+        const button = allUnder(w.panelEl() ?? el('none')).find(n => n.textContent === 'Reset the app');
         assert.ok(button, 'the recovery panel has no Reset button');
         button.click();
         for (let i = 0; i < 8; i++) await Promise.resolve();

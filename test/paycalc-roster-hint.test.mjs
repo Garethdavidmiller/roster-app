@@ -462,7 +462,7 @@ describe('the fill receipt says what happened, and nothing it cannot do', () => 
         assert.deepEqual([_els.sunH.value, _els.sunM.value], ['8', '55'], 'a suggestion nothing had saved is still written');
         assert.equal(JSON.parse(String(localStorage.getItem(snapKey(Number(A))))).bhH, 7, 'a kept figure\'s snapshot moved');
         assert.equal(_els.rosterHintText.textContent, '✓ Filled Sunday Working from your usual pattern only — recorded shift '
-            + 'changes could not be loaded (check signal) · kept what you had for Rostered Saturday + Bank Holiday Rostered');
+            + 'changes couldn’t be loaded (check your connection) · kept what you had for Rostered Saturday + Bank Holiday Rostered');
         const again = fillFromRoster(autosave);                                  // CONTROL: the changes load, and Replace replaces
         _resolveFetch('loaded');
         await again;
@@ -765,7 +765,7 @@ describe('the card and the fill ask about the payslip on screen, not the last on
         _resolveFetch('base-only');                    // this payslip's own fetch: no signal
         await run;
         assert.equal(_els.bhH.value, '7', "7h of bank holiday was cleared on the strength of another payslip's recorded changes");
-        assert.match(_els.rosterHintText.textContent, /could not be loaded/,
+        assert.match(_els.rosterHintText.textContent, /couldn’t be loaded/,
             'the receipt told the member this payslip has no special-rate shifts — a fact nobody established');
     });
 

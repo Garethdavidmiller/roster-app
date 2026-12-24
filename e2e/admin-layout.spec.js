@@ -342,7 +342,7 @@ test('admin: a Saved Changes row is one row — controls side by side, under 64p
     await expect(card.locator('.oc-member')).toBeHidden();
     // …and returns for All staff, where it is what tells the rows apart.
     await page.locator('#showAllOverridesBtn').click();
-    await expect(page.locator('#showAllOverridesBtn')).toHaveText('This member only');
+    await expect(page.locator('#showAllOverridesBtn')).toHaveText('This person only');
     await expect(page.locator('.override-card').first().locator('.oc-member')).toBeVisible();
 });
 

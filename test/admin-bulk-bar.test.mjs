@@ -128,8 +128,13 @@ test('Absent applied to a Sunday and a worked day stages only the worked day, an
     assert.ok(calls.recount >= 1, 'the editor recounts the grid');
     // Said BESIDE the bar that was pressed, as a receipt — not at the card's foot, ~560px below it.
     const said = byId.get('bulkFeedback');
-    assert.match(said.textContent, /^✓ .*Sunday skipped \(not a contracted day\)/);
-    assert.match(said.className, /\bsuccess\b/);
+    assert.equal(said.textContent, '1 day set below, not saved yet. Sunday skipped (not a contracted day).');
+    assert.match(said.className, /\bstaged\b/, 'nothing is saved, so never the green tick');
+    // …and Apply steps back, leaving Save changes the one act; retyping a time, or any change to the bar, lights it again.
+    assert.equal(byId.get('bulkApplyBtn').disabled, true);
+    updateBulkSelCount();
+    assert.equal(byId.get('bulkApplyBtn').disabled, false);
+    assert.equal(said.textContent, '');
 });
 
 test('resetBulkPills disarms the bar, so a later press applies nothing', () => {
@@ -261,7 +266,7 @@ test('Absent names each day it passes over for what it is: before the start, a r
         arm('sick');
         apply();
         assert.deepEqual(rows.map(r => r.dataset.type), [undefined, 'sick', undefined, undefined, undefined], 'only the worked Monday is staged');
-        assert.equal(byId.get('bulkFeedback').textContent, '✓ Set 1 day — 2 January 2027 skipped: a rest day on the base roster, so nothing is recorded; '
+        assert.equal(byId.get('bulkFeedback').textContent, '1 day set below, not saved yet. 2 January 2027 skipped: a rest day on the base roster, so nothing is recorded; '
             + '22 December 2026 skipped: set as a rest day by a saved change, so nothing is recorded; '
             + '25 December 2026 skipped: the station is closed, so nothing is recorded; '
             + '18 December 2026 skipped: before the start date, so nothing is recorded.');

@@ -402,7 +402,7 @@ export function guardCopy(guard, asks = false, christmas = false, handMade = fal
         return 'The app’s Christmas leave decides 25 and 26 December, so nothing is recorded.';
     }
     if (guard === 'before-start') {
-        return 'Before this member\u2019s start date, so nothing is recorded.';
+        return 'Before this person\u2019s start date, so nothing is recorded.';
     }
     if (guard === 'christmas-spare') {
         // Owner decision: "Christmas days and Boxing days cannot be spare days even if they fall in a usually spare
@@ -627,11 +627,11 @@ export function outcomeHtml(o) {
     }
     if (!lines.length) return '';
     const hint = (o.updates > 0 || o.clears > 0)
-        ? `<p class="ro-hint">Ticked rows will save — tap a ✓ to skip that row.${
+        ? `<p class="ro-hint">Ticked rows will save — select a ✓ to skip that row.${
             o.anySuspect ? ' Rows flagged as possibly a day out start unticked; tick only what you have checked against the PDF.' : ''}</p>`
         : '';
     // An h3: it sits straight under the card's h2 (axe heading-order).
-    return `<h3 class="ro-h">When you tap “Save changes”</h3>${lines.join('')}${hint}`;
+    return `<h3 class="ro-h">When you save</h3>${lines.join('')}${hint}`;
 }
 
 /** The states that get a row: a change, a question, or a day the app declined to record.

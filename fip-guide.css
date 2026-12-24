@@ -283,13 +283,16 @@ summary::-webkit-details-marker { display: none; }
 @media (hover: hover) and (pointer: fine) {
     summary:hover { background: color-mix(in oklab, var(--navy) 5%, white); }
 }
+/* The app's one chevron (shared-cards.css), drawn: the ▾ in the markup is not in Inter. */
 summary .chevron {
-    font-size: 11px;
+    display: inline-grid; place-items: center; width: 14px; height: 14px;
+    font-size: 0;
     color: var(--light);
     transition: transform 0.2s;
     flex-shrink: 0;
     margin-left: 8px;
 }
+summary .chevron::before { content: ''; width: 7px; height: 7px; border: 0 solid currentColor; border-width: 0 2px 2px 0; border-radius: 1px; transform: translateY(-2px) rotate(45deg); }
 details[open] > summary .chevron { transform: rotate(180deg); }
 /* A reader who asked for less motion gets the turn without the swing. The chevron flips at once;
    the shell's chips already move nothing but colour. */

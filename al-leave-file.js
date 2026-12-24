@@ -636,6 +636,6 @@ export function describeRefusal(r) {
     case 'cannot-check-seal': return 'This browser cannot check the file’s seal, so it is not used. Open Operations over https and try again.';
     case 'more': return `And ${r.field} more.`;
     case 'bad-field': return `Part of the file is not in the expected form${r.field ? ` (${r.field})` : ''}.`;
-    default: return typeof r.code === 'string' && Object.hasOwn(SUM_WORDS, r.code) ? `${who}${SUM_WORDS[r.code]}.` : 'The file could not be read.';
+    default: return typeof r.code === 'string' && Object.hasOwn(SUM_WORDS, r.code) ? `${who}${SUM_WORDS[r.code]}.` : 'The file couldn’t be read.';
     }
 }

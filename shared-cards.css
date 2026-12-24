@@ -72,10 +72,21 @@
     color: transparent;
 }
 .collapse-chevron.open { transform: rotate(180deg); }
-/* THE SAME ▾ INSIDE A CARD, turned over by `aria-expanded`, never rewritten (disclosure-arrow-parity.test.mjs). */
-.disclosure-arrow { display: inline-block; transition: transform var(--dur-base) var(--ease-standard); }
+/* THE SAME CHEVRON WITHOUT ITS CIRCLE, for whatever opens inside a card or the menu: a button's `.disclosure-arrow` (turned
+   over by `aria-expanded`) and a `<details class="fold">`'s heading (by `open`; `:where`, so a page's own heading layout
+   wins). DRAWN, in the ink of the words beside it: the ▾ in the markup is not in Inter, so each phone drew its own
+   triangle. disclosure-arrow-parity.test.mjs. */
+.disclosure-arrow { display: inline-grid; place-items: center; width: 14px; height: 14px; flex: none; font-size: 0; vertical-align: middle; transition: transform var(--dur-base) var(--ease-standard); }
+:where(.disclosure-arrow, .fold > summary)::before {
+    content: ''; width: 7px; height: 7px; flex: none; border: 0 solid currentColor; border-width: 0 2px 2px 0; border-radius: 1px;
+    transform: translateY(-2px) rotate(45deg);
+}
 [aria-expanded="true"] > .disclosure-arrow { transform: rotate(180deg); }
-@media (prefers-reduced-motion: reduce) { .disclosure-arrow { transition: none; } }
+:where(.fold > summary) { display: flex; align-items: center; gap: 10px; list-style: none; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+:where(.fold > summary)::-webkit-details-marker { display: none; }
+:where(.fold > summary)::before { margin: 0 2px; transition: transform var(--dur-base) var(--ease-standard); }
+:where(.fold[open] > summary)::before { transform: translateY(2px) rotate(225deg); }
+@media (prefers-reduced-motion: reduce) { .disclosure-arrow { transition: none; } :where(.fold > summary)::before { transition: none; } }
 
 /* ── THE RECEIPT under a pressed button, one box on every page; each page keeps its element and spacing. A page
    clears a line by emptying it, so the tint is `:not(:empty)` or an empty coloured box is left behind. */
@@ -381,7 +392,7 @@ label.field-eyebrow { display: block; }
     }
     .dp-week .dp-day.dp-wk-first.dp-inweek:not(.dp-off) { box-shadow: inset 0 1.5px 0 var(--dp-edge), inset 0 -1.5px 0 var(--dp-edge), inset 1.5px 0 0 var(--dp-edge); }
     .dp-week .dp-day.dp-wk-last.dp-inweek:not(.dp-off) { box-shadow: inset 0 1.5px 0 var(--dp-edge), inset 0 -1.5px 0 var(--dp-edge), inset -1.5px 0 0 var(--dp-edge); }
-    .dp-day.dp-sel { background: none; color: var(--primary-blue); font-weight: 700; border-radius: 0; position: relative; }
+    .dp-day.dp-sel { background: none; color: var(--primary-blue); font-weight: 700; border-radius: 50%; position: relative; }
     .dp-day.dp-sel::before { content: ''; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: inset 0 0 0 2px var(--primary-blue); pointer-events: none; }
     .dp-week .dp-day.dp-inweek.dp-sel { background: white; }
     .dp-week .dp-day.dp-inweek.dp-sel::before { content: none; }

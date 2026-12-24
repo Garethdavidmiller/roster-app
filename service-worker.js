@@ -785,7 +785,7 @@ self.addEventListener("fetch", event => {
         // page.
         const match      = isNavigation && PAGE_FALLBACKS.find(([seg]) => path.endsWith(`/${seg}.html`));
         const fallback   = match ? match[1] : (isNavigation ? './index.html' : null);
-        const offlineMsg = `${match ? match[2] : 'The Calendar'} hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.`;
+        const offlineMsg = `${match ? match[2] : 'The Calendar'} hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then select Try again.`;
         // This version's cache first, then the newest older one (never caches.match — pwa.md). ignoreSearch:
         // navigations are stored under the bare path. Every lookup is caught, so broken storage still reaches the
         // floor.
@@ -797,12 +797,13 @@ self.addEventListener("fetch", event => {
         /**
          * The synthesised last resort (iOS can evict ALL Cache Storage). "Try again" RELOADS: an installed app has no
          * address bar, and a reload keeps the fragment a notification tap carried (#huddle), which never reaches a
-         * service worker. The inline handler is allowed because a synthesised response carries no CSP.
+         * service worker. The inline handler is allowed because a synthesised response carries no CSP. The look is the
+         * launch's (splash-watchdog.js draws the same panel), typed out: no stylesheet can be read here.
          */
         const offlinePage = () => {
             if (!isNavigation) return Response.error();
             return new Response(
-                `<!DOCTYPE html><html lang="en-GB"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Offline — Marylebone Roster</title></head><body style="font-family:sans-serif;padding:20px"><h1>Offline</h1><p>${offlineMsg}</p><p><button type="button" onclick="location.reload()" style="font:inherit;padding:8px 14px">Try again</button></p></body></html>`,
+                `<!DOCTYPE html><html lang="en-GB"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Offline — Marylebone Roster</title><style>body{margin:0;min-height:100vh;box-sizing:border-box;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#001e3c;color:#fff;font:16px/1.45 system-ui,-apple-system,sans-serif;text-align:center}h1{margin:0 0 8px;font-size:20px;line-height:1.3}p{margin:0 0 24px;max-width:320px;opacity:.85}button{min-height:48px;min-width:200px;padding:0 24px;border:0;border-radius:12px;background:#fff;color:#001e3c;font:600 16px system-ui,-apple-system,sans-serif}button:focus-visible{outline:3px solid #fff;outline-offset:3px}</style></head><body><h1>You’re offline</h1><p>${offlineMsg}</p><button type="button" onclick="location.reload()">Try again</button></body></html>`,
                 { headers: { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' }, status: 200 }
             );
         };

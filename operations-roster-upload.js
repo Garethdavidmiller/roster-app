@@ -136,7 +136,7 @@ export function parseFailureLine(err, { online, elapsedMs, wasHidden }) {
 export function statusFailureLine(status) {
     if (status === 504 || status === 408) return 'The server stopped the read because it took too long. Try again — if it happens twice, try again later.';
     if (status === 413) return 'The file is too large for the server to read. Try a smaller PDF.';
-    if (status >= 500) return `The server could not finish the read (error ${status}). Try again in a few minutes.`;
+    if (status >= 500) return `The server couldn’t finish the read (error ${status}). Try again in a few minutes.`;
     return `The server refused the read (error ${status}). Try again.`;
 }
 

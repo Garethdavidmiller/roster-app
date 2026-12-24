@@ -127,12 +127,12 @@ test('paycalc: the payslip actuals sheet reports a save or a clear the browser r
     await page.locator('#actualsInput').fill(pasted);
     await page.locator('#actualsImport').click();
     await expect(page.locator('#actualsStatus')).toHaveText(
-        'These figures could not be saved on this device. Your text is still in the box, so you can try again.');
+        'These figures couldn’t be saved on this device. Your text is still in the box, so you can try again.');
     await expect(page.locator('#actualsInput')).toHaveValue(pasted);
 
     await page.locator('#actualsClear').click();
     await expect(page.locator('#actualsStatus')).toHaveText(
-        'The stored figures could not be removed from this device. Please try again.');
+        'The stored figures couldn’t be removed from this device. Try again.');
     expect(await page.evaluate(() => /** @type {any} */ (window).__noReload), 'the page reloaded over a failure').toBe(true);
     await expect(page.locator('#actualsLightbox.visible')).toBeVisible();
 });

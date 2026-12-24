@@ -98,6 +98,7 @@
     .stepper-val { min-width: 2ch; border: 0; background: none; color: var(--primary-blue); font-weight: 700; text-align: center; }
     .show-more-btn, .bd-btn { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
     .val-warn { background: none; border: 0; padding: 4px 0 0; color: var(--orange-text); font-size: var(--type-small); font-weight: 600; }
+    .val-warn.is-fault { color: var(--error-text); }   /* the box could not be used; the rest only ask for a check */
     .pc-side { border-top: 1px solid var(--border-light); padding: 14px 16px 2px; }
     .result-card { margin: 0; padding: 0; border: 0; border-radius: 0; overflow: visible; background: none; box-shadow: none; color: var(--text-dark); }
     @media (max-width: 1023px) {
@@ -188,7 +189,6 @@
     .adj-sign-btn::before { content: ''; position: absolute; inset: -4px; }
     .stepper { gap: 8px; overflow: visible; }
     .stepper-val { font-size: var(--type-button); }
-    .disclosure-arrow { font-size: var(--type-badge); }
     #disclaimerToggleLabel { text-decoration: underline; text-underline-offset: 2px; } #disclaimerToggle { text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; vertical-align: middle; }
     .save-row .clear-btn { margin-left: auto; white-space: nowrap; }
     .pbl-item strong { font-weight: 700; }

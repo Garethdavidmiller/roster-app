@@ -407,7 +407,7 @@ export function renderWeekGrid() {
     if (!memberName || !dateStr) {
         // Somebody who cannot pick a member has their own, unless they left the roster while signed in and
         // admin-app.js cleared the selects; "Select a date above" would then be untrue.
-        const why = _canPickMember ? 'Select a staff member and date above to load the week.'
+        const why = _canPickMember ? 'Choose a name and a week above to see their days.'
             : !memberName ? NOT_ON_ROSTER_LINE : 'Select a date above to load the week.';
         if (weekGrid) weekGrid.innerHTML = `<div class="week-empty">${why}</div>`;
         if (bulkBar)  { bulkBar.style.display = 'none'; bulkBar.inert = false; }
@@ -422,14 +422,14 @@ export function renderWeekGrid() {
         if (weekGrid) {
             if (loadFailedFor(memberName)) {
                 weekGrid.innerHTML = '<div class="week-empty" role="alert">' + (globalThis.navigator?.onLine === false
-                    ? 'You’re offline — this member’s saved changes can’t be checked until you reconnect.'
-                    : 'Couldn’t load this member’s saved changes.')
+                    ? 'You’re offline — this person’s saved changes can’t be checked until you reconnect.'
+                    : 'Couldn’t load this person’s saved changes.')
                     + `<br>${retryButtonHtml('id="retryWeekLink"')}</div>`;
                 const r = document.getElementById('retryWeekLink');
                 const again = () => { loadOverrides({ everyone: false, member: memberName }); };   // this member: a capped re-read never covers them
                 r?.addEventListener('click', again);
             } else {
-                weekGrid.innerHTML = '<div class="week-empty" role="status">Loading this member’s saved changes…</div>';
+                weekGrid.innerHTML = '<div class="week-empty" role="status">Loading this person’s saved changes…</div>';
             }
         }
         // THE MANY-DAYS PANEL KEEPS ITS PLACE WHILE THE WEEK LOADS: shown only on arrival, it would push the week
@@ -449,7 +449,7 @@ export function renderWeekGrid() {
     // A name the roster no longer has (unreachable from the select today): said, never an empty card.
     if (!teamMembers.find(m => m.name === memberName)) {
         if (weekGrid) weekGrid.innerHTML = `<div class="week-empty">${_canPickMember
-            ? 'This staff member isn’t on the roster any more — choose another above.' : NOT_ON_ROSTER_LINE}</div>`;
+            ? 'This person isn’t on the roster any more. Choose another name above.' : NOT_ON_ROSTER_LINE}</div>`;
         if (bulkBar) { bulkBar.style.display = 'none'; bulkBar.inert = false; }
         updateSaveBtn();
         return;

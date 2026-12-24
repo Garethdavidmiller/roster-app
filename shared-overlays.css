@@ -255,7 +255,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 .dialog-input {
     font-size: var(--type-medium);   /* >=16px — never trip iOS focus-zoom on a focusable field */
     padding: 10px 12px;
-    width: 100%;
+    width: 100%; min-height: 44px;
     transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
     border: 0;
     border-radius: var(--radius-field);

@@ -558,10 +558,10 @@ describe('what the admin is told', () => {
 
     test('a cache that never loaded says to retry the READ, not the save', async () => {
         // recordRangeOverrides refused to write against an empty cache — pressing Save again would
-        // meet the same empty cache. Saved Changes' ↻ Try again reads the records again (loadOverrides),
+        // meet the same empty cache. Saved Changes' Try again reads the records again (loadOverrides),
         // which is what changes the answer, and keeps what is staged where a reload would discard it.
         const fb = await failWith(Object.assign(new Error('cache/load-failed'), {}));
-        assert.equal(fb.textContent, "⚠ Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again.");
+        assert.equal(fb.textContent, "⚠ Couldn’t load this person’s saved changes — open Saved Changes and select Try again.");
     });
 
     test('an expired session says so, rather than blaming the connection', async () => {
@@ -833,7 +833,7 @@ describe('F. a save on a member whose records have not been read is refused, not
         await save();
         assert.equal(_writes.length, 0, 'the write must not run on two pictures of the member');
         assert.equal(calls.checked.length, 0, 'the allowance check must not run on records that have not arrived');
-        assert.match(el('alFeedback').textContent, /Still loading this member’s saved changes — try again in a moment/);
+        assert.match(el('alFeedback').textContent, /Still loading this person’s saved changes — try again in a moment/);
         assert.equal(el('alFeedback').className, 'feedback error');
     });
 
@@ -843,7 +843,7 @@ describe('F. a save on a member whose records have not been read is refused, not
         _authority = false; _loadFailed = true;
         await save();
         assert.equal(_writes.length, 0);
-        assert.match(el('alFeedback').textContent, /Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again\./);
+        assert.match(el('alFeedback').textContent, /Couldn’t load this person’s saved changes — open Saved Changes and select Try again\./);
     });
 
     test('with no signal it says that, before Save and at it — not that a read is on its way', async () => {
@@ -853,7 +853,7 @@ describe('F. a save on a member whose records have not been read is refused, not
             const { section } = wire();
             _authority = false;
             setRange(section, '2026-10-05', '2026-10-07');
-            const line = "You’re offline, so this member’s saved changes can’t be checked — reconnect, then try again.";
+            const line = "You’re offline, so this person’s saved changes can’t be checked — reconnect, then try again.";
             assert.equal(el('alPreview').textContent, line);
             await save();
             assert.equal(el('alFeedback').textContent, `⚠ ${line}`);
@@ -880,11 +880,11 @@ describe('F. a save on a member whose records have not been read is refused, not
         setRange(section, '2026-10-05', '2026-10-07');
         assert.equal(drawn.length, 0, 'nothing is drawn from records that have not been read');
         assert.equal(el('alPreview').className, 'al-preview empty');
-        assert.equal(el('alPreview').textContent, "Loading this member’s saved changes…", 'it redraws itself, so it asks nothing of the reader');
+        assert.equal(el('alPreview').textContent, "Loading this person’s saved changes…", 'it redraws itself, so it asks nothing of the reader');
         assert.equal(el('alSaveBtn').disabled, true);
         _loadFailed = true;
         section.updatePreview();
-        assert.match(el('alPreview').textContent, /Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again\./);
+        assert.match(el('alPreview').textContent, /Couldn’t load this person’s saved changes — open Saved Changes and select Try again\./);
         _authority = true; _loadFailed = false;
         section.updatePreview();
         assert.equal(drawn.length, 1);

@@ -46,14 +46,15 @@ export function bulkApplyWaitingFor(tickedDates, type, leftAlone = () => '') {
 }
 
 /**
- * What Apply says about the ticked days it left alone — each named, with why — or '' when it left none.
+ * What Apply did: how many days it changed, that they are NOT SAVED, and each ticked day it left alone, with why.
  * @param {number} applied  how many days took the type
  * @param {Array<{ date: string, why: 'sunday' | 'rest' | 'setRest' | 'christmas' | 'start' }>} skipped
  * @param {(iso: string) => string} fmt
  * @returns {string}
  */
-export function bulkSkippedLine(applied, skipped, fmt) {
-    if (!skipped.length) return '';
+export function bulkAppliedLine(applied, skipped, fmt) {
+    const did = `${applied} day${applied !== 1 ? 's' : ''} set below, not saved yet.`;
+    if (!skipped.length) return did;
     const of = (/** @type {string} */ w) => skipped.filter(s => s.why === w).map(s => fmt(s.date));
     const list = (/** @type {string[]} */ a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0]);
     const rest = of('rest'), setRest = of('setRest'), xmas = of('christmas'), start = of('start'), parts = [];
@@ -62,5 +63,5 @@ export function bulkSkippedLine(applied, skipped, fmt) {
     if (setRest.length) parts.push(`${list(setRest)} skipped: set as ${setRest.length > 1 ? 'rest days' : 'a rest day'} by a saved change, so nothing is recorded`);
     if (xmas.length) parts.push(`${list(xmas)} skipped: the station is closed, so nothing is recorded`);
     if (start.length) parts.push(`${list(start)} skipped: before the start date, so nothing is recorded`);
-    return `Set ${applied} day${applied !== 1 ? 's' : ''} — ${parts.join('; ')}.`;
+    return `${did} ${parts.join('; ')}.`;
 }

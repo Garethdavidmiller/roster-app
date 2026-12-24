@@ -19,7 +19,7 @@ import { isWorkingDate } from './al-entitlement.js';
 import { formatDisplay } from './admin-period-dates.js';
 import { isChristmasWorkRecord } from './christmas-leave.js';
 import { TYPES } from './admin-shift-types.js';
-import { bulkApplyWaitingFor, bulkSkippedLine } from './admin-bulk-apply.js';
+import { bulkApplyWaitingFor, bulkAppliedLine } from './admin-bulk-apply.js';
 import { _activateRow, _deactivateRow } from './admin-week-row-state.js';
 import { setStatus } from './status-text.js';
 
@@ -33,9 +33,9 @@ let _deps = {
 };
 
 /** What a press of Apply did or refused, said BESIDE the bar: at the card's foot it would sit under the Unsaved bar.
- *  '' clears, and so does the next change to the bar. */
-const _bulkSay = (/** @type {string} */ msg, /** @type {'error'|'success'} */ tone = 'error') => { const el = document.getElementById('bulkFeedback');
-    if (el) { el.className = msg ? `feedback ${tone}` : 'feedback'; setStatus(el, msg ? (tone === 'error' ? '⚠ ' : '✓ ') + msg : ''); } };
+ *  '' clears, and so does the next change to the bar. `staged` is neutral, never the green tick: nothing is saved yet. */
+const _bulkSay = (/** @type {string} */ msg, /** @type {'error'|'staged'} */ tone = 'error') => { const el = document.getElementById('bulkFeedback');
+    if (el) { el.className = msg ? `feedback ${tone}` : 'feedback'; setStatus(el, msg ? (tone === 'error' ? '⚠ ' : '') + msg : ''); } };
 
 /** The bulk bar as the grid stands: the count, and Apply greyed out with the reason under it. The editor's
  *  `updateSaveBtn` calls this on every change. */
@@ -49,6 +49,15 @@ export function updateBulkSelCount() {
     if (count) count.textContent = n > 0 ? `${n} day${n > 1 ? 's' : ''} selected` : '';
     if (apply) apply.disabled = !!why;
     if (hint && hint.textContent !== why) hint.textContent = why;
+}
+
+/** Apply has just done its work: it steps back, so Save changes is the one navy act left. The next change to the bar or
+ *  the week lights it again (`updateBulkSelCount`). */
+function _restApply() {
+    const apply = /** @type {HTMLButtonElement|null} */ (document.getElementById('bulkApplyBtn'));
+    if (!apply) return;
+    if (document.activeElement === apply) document.getElementById('bulkFeedback')?.focus({ preventScroll: true });   // a disabled button drops the keyboard
+    apply.disabled = true;
 }
 
 /**
@@ -209,6 +218,9 @@ export function initBulkBar(deps) {
         _deps.recount();
     });
 
+    // A time retyped after Apply is a new thing to apply.
+    for (const box of [bulkStart, bulkEnd]) box?.addEventListener('input', updateBulkSelCount);
+
     bulkApplyBtn?.addEventListener('click', () => {
         if (!_bulkActiveType) { _bulkSay('Choose a type in step 2 first, then select Apply.'); return; }
         const typeMeta = TYPES[_bulkActiveType], leftAlone = _leftAloneBy(_bulkActiveType);
@@ -246,7 +258,7 @@ export function initBulkBar(deps) {
         if (applied === 0)  { _bulkSay(bulkApplyWaitingFor(ticked, _bulkActiveType, leftAlone) || 'Nothing applied.'); return; }
         _deps.markChanged();
         _deps.recount();
-        const said = bulkSkippedLine(applied, skipped, formatDisplay);
-        if (said) _bulkSay(said, 'success');   // staged, not saved: beside the bar, never the save's toast
+        _bulkSay(bulkAppliedLine(applied, skipped, formatDisplay), 'staged');   // beside the bar, never the save's toast
+        _restApply();
     });
 }

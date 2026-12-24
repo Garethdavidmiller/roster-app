@@ -42,7 +42,9 @@
         cursor: pointer;
         color: var(--primary-blue);
         font-weight: 600;
+        position: relative;
     }
+    .net-ytd-btn::before { content: ''; position: absolute; inset: -10px -4px; }
     /* The navy ring: Satin draws this line on the pale green take-home tile, where gold measured 1.26:1 (the drawing
        audit's B5); gold was right only on the old navy panel. */
     .net-ytd-btn:focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-radius: var(--radius-xs); }

@@ -349,7 +349,7 @@
          --modal-wide      confirm/prompt dialogs and Tips, whose prose needs the measure
        --modal-cap is the single viewport cap: 90vw, so the WIDEST overlay (the dialog), where a
        clipped message matters most, keeps its room. */
-    --modal-standard: 340px;
+    --modal-standard: 340px;   /* both one step wider where the reading sizes are (below) */
     --modal-wide:     380px;
     --modal-cap:      90vw;
     /* ONE HEIGHT CAP: the largest that still leaves the backdrop showing to tap. `dvh`, because on iOS `vh`
@@ -438,6 +438,8 @@
 @media (min-width: 1200px) {
     body.sp-rail:has(> #navPanel) {
         --type-micro: 12px; --type-badge: 13px; --type-small: 14px; --type-label: 15px; --type-body: 16px; --type-button: 16px;
+        /* …and the pop-ups with them: 16px words in a phone's width broke at 37 characters, a long narrow column. */
+        --modal-standard: 400px; --modal-wide: 460px;
     }
 }
 

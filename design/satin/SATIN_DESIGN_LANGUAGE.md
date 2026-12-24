@@ -143,6 +143,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 | **A section of a card page** | one task on a page | `.card` > `.card-header.card-header-toggle` (`h2` with its emoji in `span[aria-hidden]`, `.hint`, `.card-header-actions`) + `.card-collapsible-body` > `.card-body` (`.card-explainer` first) | [`settings.html`](../../settings.html) → `#contactCard` |
 | The section's ? | its tips | `.btn-card-tips` `data-card="…"`, wired by **`initTipsLightbox`** ([`tips-lightbox.js`](../../tips-lightbox.js)) | every card page |
 | The section's open/close | fold it | `.collapse-chevron` in `.card-header-actions` | `#contactChevron` |
+| Something smaller that opens | show more | `.disclosure-arrow` in a button, or `<details class="fold">` | `#rosterDaysToggle` |
 | A field and its name | one value | `<label class="field-eyebrow" for="…">` over the field. In a pop-up the field is `.dialog-input`; on a page, the page's field class | `#workEmailInput` (Settings) |
 | A tick box / radio | on or off | a plain `<input type="checkbox">` — `shared-base.css` draws it. In a dialog, `.dialog-option` | `confirmWithOption` |
 | A one-line choice (tabs) | two to four answers | the **compact segment** (§6.1) — no shared class yet: copy Pay's `#tyTabs` rules (`paycalc-satin.css`) | Pay `#tyTabs`, New CEA Link `#nlWeeksTabs` |
@@ -161,7 +162,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 |---|---|---|
 | `.month-jump-actions button` (`index-viewers.css`) | the month jump's own buttons, older than the dialog parts | `.dialog-actions` + `.dialog-btn` |
 | `.contact-label`, `.pt-paste-label`, `.al-sheet-paste-label`, Pay's `.field > label` | each page's own label class; one rule draws them all alike | `label.field-eyebrow` |
-| `.time-error-msg` + `.input-error` (Admin), `.val-warn` (Pay) | each page's own field error | the pattern in §0.3 A until a shared one exists |
+| `.time-error-msg` (Admin), `.val-warn` (Pay) | each page's own error LINE | §0.3 A; the field's look is shared |
 | Pay's `.field` wrapper | Pay's own layout | a `<div>` per field in the dialog's gap |
 | A hand-written lightbox lifecycle | three deliberate exceptions only (`createLightbox`'s JSDoc) | `createLightbox()` |
 | A native `<select>` popup, a `title` tooltip, `alert` / `confirm` / `prompt` | CLAUDE.md forbids each | `enhanceSelect`, words on the page, `confirmDialog` / `promptDialog` |
@@ -244,19 +245,17 @@ What the classes cannot tell you:
   picker opens **over** the dialog and hands focus back to its own field when it closes. If your action re-draws the
   opener, move focus to its replacement once the close has landed — `await dialog.close()` resolves then (or use
   `createLightbox`'s `afterClose`) — as `doReset` and `calendar-month-jump.js` do.
-- **Its width is set**: `.dialog-lb-content` takes `--modal-wide` (380px, capped at 90% of a phone). Don't set one.
+- **Its width is set**: `.dialog-lb-content` takes `--modal-wide` (380px, 460 beside the rail; capped at 90% of a phone). Don't set one.
 - **Validation is said where the fault is** (§6, Error).
-  - The **field's edge** in the error's colour (`box-shadow: inset 0 0 0 1.5px var(--error-red)`, as Admin's
-    `.time-input.input-error` in `admin.css`) and `aria-invalid="true"`. A whole **row or box** at fault takes the error's
-    tint as well (`--error-bg`).
+  - The **field** at fault: `aria-invalid="true"`, which draws the red edge and tint on every page (`shared-base.css`). A form's
+    boxes go through **`markFault`** (`status-text.js`), which ties the message to the box. Never colour one by hand.
   - **One line under it** in `--error-text` at `--type-small`, starting "⚠ ", tied to the field by `aria-describedby`. Keep
     that line in the markup, **empty** (`:empty { display: none }`), with `role="status"`, and write its words with
     **`setStatus(el, '⚠ …')`** ([`status-text.js`](../../status-text.js), which keeps the ⚠ from being read aloud): a region
     already there is announced when its words change; one un-hidden at that moment may not be.
   - **When**: as the person **leaves** the field or presses Save, never on each keystroke. On Save with an error, keep the
     dialog open, focus the first field at fault, and keep Save enabled.
-  - **There is no shared error class yet**: style the line and the edge in the page's own stylesheet from those tokens
-    (Admin's is `admin-grid.css` → `.time-error-msg`).
+  - Words that only ask for a **check** (the figure was used) are orange, and the field is not marked.
 - **A dialog or a sheet?** A question or a short form is the centred dialog. A picker, or a form that fills the lower half
   of a phone, is a sheet (`lb-sheet`) — and on a computer every sheet becomes a centred pop-up at one of the set widths
   (§6.1, "Sides").
@@ -326,7 +325,7 @@ A change is done when **all** of these hold, and not before:
 
    | You built | Compare with (`coverage.spec.mjs` item) | Must match |
    |---|---|---|
-   | a form dialog | `form-dialog.spec.mjs`; `ops-reset-choice` | width `min(--modal-wide, 90%)`: 380 on a computer, 351 on a 390px phone · 20/18/18 padding · title 18/700 · label 13/600 4px over its field · no ✕ · acts 14/600, 44px |
+   | a form dialog | `form-dialog.spec.mjs`; `ops-reset-choice` | width `min(--modal-wide, 90%)`: 460 beside the rail, 351 on a 390px phone · 20/18/18 padding · title 18/700 · label 13/600 4px over its field · no ✕ · acts 14/600, 44px |
    | a question | `settings-confirm`, `pay-restore-confirm` | the same, with no fields |
    | an information pop-up | `about-calendar`, `tips-admin`, `calendar-notice-std` | ✕ 14px in from the corner · title 18/700 |
    | a sheet or picker | `calendar-month-jump`, `calendar-name-sheet`, `admin-week-picker` | 20px sides · handle · rows 48px |
@@ -775,7 +774,7 @@ It lives in the shared Satin block, and a pop-up has no rules of its own: that i
 | **A list to choose from** | 48px rows under inset hairlines; the group label carries a **count pill** ("CEA 25"); the one you have is **a white card with a navy edge at 3:1, its name bold, its navy ✓**; the search is the app's field with a magnifier. Names stay plain: no coloured initials (§12) |
 | **A month to choose from** | headed like the month: the title between the 36px quiet arrow circles; today the navy disc with gold digits; the chosen week a white band with a navy edge across its row, a chosen day ringed in a 2px navy line — a line, never a navy fill; today inside the chosen week keeps its gold ring |
 | **Acts** | 44px, 12px corners, **14px / 600** — a size under a page's 15: navy for the act, a quiet navy tint for "Cancel"/"Not now", red for a destroying act; full width, stacked, in a notice |
-| **Sides** | a sheet 20px either side, its handle spanning the same (`--sheet-pad-x`); a centred pop-up 18. On a computer every pop-up takes one of the set widths: `--modal-standard` (340), `--modal-wide` (380), or the day sheet's 360 by decision |
+| **Sides** | a sheet 20px either side, its handle spanning the same (`--sheet-pad-x`); a centred pop-up 18. On a computer every pop-up takes one of the set widths: `--modal-standard` (400), `--modal-wide` (460), or the day sheet's 360 by decision |
 | **"More below"** | the fade reaches the panel's edge (with an 18px foot it is moved down by 18px) |
 
 **The pop-ups that are more than a list or a question:**
@@ -1342,5 +1341,5 @@ So nobody assumes it is:
 - **With a screen reader:** VoiceOver and TalkBack are a person's job, on a phone.
 - **On a real Windows PC**, where the emoji set (§8) is the part a Linux browser cannot show.
 - **On real paper** (§6.12): measured as Chromium PDFs; Safari's print, an iPhone's AirPrint and a station printer have not been tried.
-- **A shared class** for the compact segment (§6.1) and for a field's error (§0.3 A): each page still has its own.
+- **A shared class** for the compact segment (§6.1): each page still has its own.
 - **Real people doing real tasks** — the recommended next check.

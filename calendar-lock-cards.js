@@ -116,7 +116,7 @@ export async function showSignInPanel(notice = '') {
 }
 
 /** The fallback card's words, declared once so the tests read them. */
-export const SIGN_IN_UNAVAILABLE_LINE = 'The sign-in form could not load. Check your connection and try again.';
+export const SIGN_IN_UNAVAILABLE_LINE = 'The sign-in form couldn’t load. Check your connection and try again.';
 
 /**
  * The front door's FALLBACK: the sign-in form's module could not load (rule 3). It offers a reload, because a failed

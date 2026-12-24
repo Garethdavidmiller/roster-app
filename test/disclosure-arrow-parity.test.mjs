@@ -18,7 +18,10 @@
  *  2. Every `.disclosure-arrow` in markup (HTML, or HTML built in a script) is the ▾ and is `aria-hidden`:
  *     the button's words and its `aria-expanded` already say everything, and "black down-pointing small
  *     triangle" read out after them says nothing.
- *  3. shared.css turns it over from `aria-expanded="true"`, and stands its motion down for reduced motion.
+ *  3. shared-cards.css DRAWS it (the ▾ is not in Inter, so each phone drew its own triangle), turns it over from
+ *     `aria-expanded="true"`, and stands its motion down for reduced motion.
+ *  4. Every `<details>` an app page builds wears `.fold`, which draws the same mark: the platform's triangle, a turned
+ *     "›" and a typed "▾" were three more drawings of it (December 2026). The guides keep their own `.chevron`, drawn alike.
  */
 
 import { test } from 'node:test';
@@ -73,9 +76,30 @@ test('2. every .disclosure-arrow is the ▾, hidden from a screen reader', () =>
 test('3. shared-cards.css turns the arrow over by aria-expanded, and keeps still for reduced motion', () => {
     const css = read('shared-cards.css').replace(/\s+/g, ' ');   // shared.css's card components (STYLESHEET_PARTS)
     assert.match(css, /\[aria-expanded="true"\] > \.disclosure-arrow \{ transform: rotate\(180deg\); \}/);
-    assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.disclosure-arrow \{ transition: none; \} \}/);
+    assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.disclosure-arrow \{ transition: none; \}/);
+    assert.match(css, /\.disclosure-arrow \{[^}]*font-size: 0;/, 'the ▾ itself is not shown');
+    assert.match(css, /:where\(\.disclosure-arrow, \.fold > summary\)::before \{ content: '';[^}]*currentColor;[^}]*rotate\(45deg\);/, 'one drawing for both');
     // …and no script turns it by hand: the glyph is constant, the state is the attribute.
     for (const f of SERVED.filter(x => x.endsWith('.js'))) {
         assert.doesNotMatch(read(f), /disclosure-arrow[^\n]*textContent\s*=/, `${f} writes a disclosure arrow's glyph`);
+    }
+});
+
+test('4. every <details> of an app page is a .fold, and nothing else draws its mark', () => {
+    let seen = 0;
+    const bare = [];
+    for (const f of SERVED.filter(x => !x.endsWith('.css') && !/-guide\.(html|js)$/.test(x))) {
+        const text = withoutComments(f, read(f));
+        for (const m of [...text.matchAll(/<details\b[^>]*>/g), ...text.matchAll(/(?:el|make)\('details'[^)]*\)/g),
+            ...text.matchAll(/createElement\('details'\);\s*\S+\.className = '[^']*'/g)]) {
+            seen++;
+            if (!/\bfold\b/.test(m[0])) bare.push(`${f}: ${m[0]}`);
+        }
+    }
+    assert.ok(seen >= 8, `premise: the pages' folds are found (saw ${seen})`);
+    assert.deepEqual(bare, []);
+    for (const f of SERVED.filter(x => x.endsWith('.css'))) {
+        assert.doesNotMatch(withoutComments(f, read(f)), /content:\s*'▾'/, `${f} types an arrow`);
+        assert.doesNotMatch(withoutComments(f, read(f)), /list-style:\s*revert/, `${f} keeps the platform's triangle`);
     }
 });

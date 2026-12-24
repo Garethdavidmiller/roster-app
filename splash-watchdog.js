@@ -140,35 +140,42 @@
         var title = document.createElement('div');
         title.id = 'splashRecoveryTitle';
         title.textContent = 'Marylebone Roster couldn’t finish loading';
-        title.style.cssText = 'font:600 18px/1.3 system-ui,-apple-system,sans-serif;color:#fff;text-align:center;margin-bottom:8px';
+        title.style.cssText = 'font:700 20px/1.3 system-ui,-apple-system,sans-serif;color:#fff;text-align:center;max-width:320px;margin-bottom:8px';
 
         var sub = document.createElement('div');
         sub.id = 'splashRecoveryText';
         // Neutral wording: the cause could be a slow network OR a stale cache, and a first install has no cache.
-        sub.textContent = 'The app took too long to start. Try reloading.';
-        sub.style.cssText = 'font:14px/1.4 system-ui,-apple-system,sans-serif;color:#fff;opacity:.8;text-align:center;max-width:280px;margin-bottom:22px';
+        sub.textContent = 'The app took too long to start. Check your connection, then reload.';
+        sub.style.cssText = 'font:16px/1.45 system-ui,-apple-system,sans-serif;color:#fff;opacity:.85;text-align:center;max-width:320px;margin-bottom:24px';
 
         var reloadBtn = document.createElement('button');
         reloadBtn.type = 'button';
         reloadBtn.textContent = 'Reload';
-        reloadBtn.style.cssText = 'font:600 16px system-ui,-apple-system,sans-serif;padding:12px 30px;border:0;border-radius:10px;background:#f5c800;color:#001e3c;cursor:pointer;margin-bottom:14px';
+        reloadBtn.style.cssText = 'font:600 16px system-ui,-apple-system,sans-serif;min-height:48px;min-width:200px;padding:0 24px;border:0;border-radius:12px;background:#fff;color:#001e3c;cursor:pointer;margin-bottom:32px';
         reloadBtn.addEventListener('click', function () { location.reload(); });
 
         var resetBtn = document.createElement('button');
         resetBtn.type = 'button';
-        resetBtn.textContent = 'Still stuck? Reset the app (start fresh)';
-        resetBtn.style.cssText = 'font:13px system-ui,-apple-system,sans-serif;padding:8px 16px;border:0;background:transparent;color:#fff;opacity:.85;text-decoration:underline;cursor:pointer';
+        resetBtn.textContent = 'Reset the app';
+        resetBtn.style.cssText = 'font:600 16px system-ui,-apple-system,sans-serif;min-height:44px;min-width:200px;padding:0 24px;border:1px solid rgba(255,255,255,.4);border-radius:12px;background:transparent;color:#fff;cursor:pointer';
         resetBtn.addEventListener('click', function () {
             resetBtn.disabled = true;
             resetBtn.textContent = 'Resetting…';
             resetApp();
         });
 
+        // What a reset does and what it leaves alone: "start fresh" read as losing one's pay figures. It clears the app's
+        // files only (`resetApp`), never localStorage or the sign-in.
+        var resetNote = document.createElement('div');
+        resetNote.textContent = 'Still stuck? Resetting downloads the app again. You stay signed in, and your pay figures are kept.';
+        resetNote.style.cssText = 'font:14px/1.45 system-ui,-apple-system,sans-serif;color:#fff;opacity:.85;text-align:center;max-width:320px;margin-bottom:12px';
+
         var wrap = document.createElement('div');
         wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:24px;box-sizing:border-box';
         wrap.appendChild(title);
         wrap.appendChild(sub);
         wrap.appendChild(reloadBtn);
+        wrap.appendChild(resetNote);
         wrap.appendChild(resetBtn);
         splash.appendChild(wrap);
         // What makes a screen reader read the name and the description above.

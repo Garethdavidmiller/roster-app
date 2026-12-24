@@ -121,7 +121,7 @@ export function init() {
     initDatePickers(['huddleDate', 'circularDate', 'newsletterDate', 'rosterWeekEnding'], { shortMonth: true });
 
     // The roster-type select is disabled during a parse, which fires no event — hence select-sheet's observer.
-    initSelectSheets([{ id: 'rosterType', title: 'Roster type' }], { createLightbox });
+    initSelectSheets([{ id: 'rosterType', title: 'Roster type', subtitle: 'Which grade’s roster is this PDF?' }], { createLightbox });
 
     // ── Collapsible card headers ──
     initCardCollapse('huddleToggleHeader',         'huddleBody',         'huddleChevron');

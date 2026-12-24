@@ -29,6 +29,7 @@
 import { periodDelete } from './admin-booked-periods.js';
 import { planAlDelete } from './admin-al-week-save.js';
 import { withClearedDays } from './admin-own-write.js';
+import { DELETE_ANYWAY } from './admin-confirm-bar.js';
 import { deleteFailureLine } from './admin-override-store.js';
 import { holdFeedback, fadeFeedback } from './feedback-line.js';
 import { setStatus } from './status-text.js';
@@ -43,7 +44,7 @@ import { scrollMotion } from './card-collapse.js';
  *   isRestGap: (iso: string, memberObj: any) => boolean,
  *   isRead: (memberName: string) => boolean,
  *   figuresState: () => string, figuresHeld: () => boolean,
- *   showConfirm: (q: { msg: string, sub: string, resume: () => void, owner: 'al'|'sick',
+ *   showConfirm: (q: { msg: string, sub: string, yes?: string, resume: () => void, owner: 'al'|'sick',
  *                 recheck: () => ({ headline: string, detail: string }|null) }) => void,
  *   sessionReady: Promise<any>,
  *   signedIn: () => boolean,
@@ -81,7 +82,7 @@ export function createPeriodDelete(deps) {
         if (overage && ask.resume) {
             const resume = ask.resume, atPress = { shown, said };
             btn.focus?.();   // what the bar's Cancel goes back to
-            deps.showConfirm({ msg: overage.headline, sub: overage.detail, resume: () => resume(atPress), owner: type === 'sick' ? 'sick' : 'al', recheck: overageNow });
+            deps.showConfirm({ msg: overage.headline, sub: overage.detail, yes: DELETE_ANYWAY, resume: () => resume(atPress), owner: type === 'sick' ? 'sick' : 'al', recheck: overageNow });
             return 'asked';
         }
         const idSet = new Set(shown.map(o => o.id));
@@ -120,7 +121,7 @@ export function createPeriodDelete(deps) {
                 // Never blamed on the connection when it was a refusal, and never "Couldn't save"
                 // (`deleteFailureLine`).
                 holdFeedback(feedbackEl);
-                setStatus(feedbackEl, deleteFailureLine(err, 'Could not delete'));
+                setStatus(feedbackEl, deleteFailureLine(err, 'Couldn’t delete'));
                 feedbackEl.className = 'feedback error';
                 // An error has to be READ, so it stays inline and is brought into view: the control can be a screen
                 // below it.

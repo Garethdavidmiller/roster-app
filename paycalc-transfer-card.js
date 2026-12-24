@@ -257,7 +257,7 @@ export function initTransferCard() {
             navigator.share({ files: [file] }).then(
                 () => { notePayCopySaved(onPagesMirror()); saveStatus(`Done. If you chose Save to Files, look for ${b.name} in the Files app.`, 'ok'); },
                 (err) => saveStatus(err?.name === 'AbortError'
-                    ? `Not saved — the share sheet was closed. Tap ${saveLabel} again and choose Save to Files, or an app to send it with.`
+                    ? `Not saved — the share sheet was closed. Select ${saveLabel} again and choose Save to Files, or an app to send it with.`
                     : `Couldn’t open the share sheet. Try ${saveLabel} again, or use Copy as text.`, 'warn'));
             return;
         }
@@ -415,12 +415,12 @@ export function initTransferCard() {
         if (outcome.reason === 'unreadable') return UNREAD_BEFORE_RESTORE;
         // The old data would not go: a MERGE, not the replace the member agreed to, so never reported as success.
         if (outcome.reason === 'surplus-remains') {
-            return 'The figures were written, but some of the pay data that was here could not be removed, so both are now '
+            return 'The figures were written, but some of the pay data that was here couldn’t be removed, so both are now '
                 + `present. Reload this page and ${again}; if it still fails, contact the admin.`;
         }
         // 'part-restored' — and anything else a read-back did not prove restored.
         if (!outcome.restored) {
-            return "This device’s storage stopped part-way and could not put everything back, so some of your pay data "
+            return "This device’s storage stopped part-way and couldn’t put everything back, so some of your pay data "
                 + 'here may now be new and some from before. Keep your backup file. Free up some space on the phone, then '
                 + `${again}. If that fails too, contact the admin.`;
         }

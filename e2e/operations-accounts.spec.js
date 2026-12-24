@@ -443,7 +443,7 @@ test('operations account status: an Other Staff row takes an email on any domain
     await expect(other.locator('.email-set-form input')).toHaveAttribute('placeholder', 'name@theircompany.co.uk');
     await other.locator('.email-set-form input').fill('q.example');
     await other.locator('.email-set-save').click();
-    await expect(other.locator('.email-set-error'), 'never completed to a Chiltern address').toHaveText('Please enter a valid email address');
+    await expect(other.locator('.email-set-error'), 'never completed to a Chiltern address').toHaveText('⚠ That doesn’t look like an email address. Check it and save again.');
     await other.locator('.email-set-form input').fill('q.example@agency.example.co.uk');
     await other.locator('.email-set-save').click();
     await expect(page.locator('.acct-row', { hasText: NAME })).toContainText('q.example@agency.example.co.uk');
@@ -465,7 +465,7 @@ test('operations account status: the email box is held while its save is out, an
     const input = row.locator('.email-set-form input');
     await input.fill('a..b');
     await row.locator('.email-set-save').click();
-    await expect(row.locator('.email-set-error')).toHaveText('Please enter a valid email address');
+    await expect(row.locator('.email-set-error')).toHaveText('⚠ That doesn’t look like an email address. Check it and save again.');
     await context.setOffline(true);
     await input.fill('a.b');
     await row.locator('.email-set-save').click();
@@ -653,7 +653,7 @@ test('operations account status: deleting the @ from a saved email is refused, n
     await expect(input).toHaveValue('a.haexamplechilternrailways.co.uk');
     await row.locator('.email-set-save').click();
     await expect(input, 'the domain is not added a second time').toHaveValue('a.haexamplechilternrailways.co.uk');
-    await expect(row.locator('.email-set-error')).toHaveText('Please enter a valid email address');
+    await expect(row.locator('.email-set-error')).toHaveText('⚠ That doesn’t look like an email address. Check it and save again.');
     await expect(row.locator('.email-set-form'), 'nothing was saved').toHaveCount(1);
 });
 
@@ -1293,7 +1293,7 @@ test('operations: account gaps reach the card BY NAME and the strip by group', a
     await expect(gaps).toContainText('B. Khexample');
     // Each line names the button that fixes it — the grouping is BY REMEDY, so a group that does
     // not state its remedy has thrown away the reason for grouping that way.
-    await expect(gaps).toContainText('Press Set up accounts below');
+    await expect(gaps).toContainText('Select Set up accounts below');
     await expect(gaps).toContainText('Tick the leavers box below');
 });
 
@@ -1333,7 +1333,7 @@ test('operations: a return to the tab asks the account audit again', async ({ pa
 
 // WHAT PRESSING WILL DO, SAID BEFORE IT IS PRESSED (sign-in audit E6, 13 Nov 2026). Set up accounts takes back an account
 // with no permissions at all and re-enables a disabled one, each on the surname default with every device signed out —
-// and both were listed with "Press Set up accounts below." alone. The card, its ? panel and the reset queue's ? panel
+// and both were listed with "Select Set up accounts below." alone. The card, its ? panel and the reset queue's ? panel
 // now say it; the names are operations-account-setup.test.mjs's to pin, this proves the real page shows them.
 test('operations: the account gaps name who Set up accounts will reset, before it is pressed', async ({ page }) => {
     await seedSession(page);
@@ -1348,7 +1348,7 @@ test('operations: the account gaps name who Set up accounts will reset, before i
     const gaps = page.locator('#authSetupGaps');
     await expect(gaps).toContainText('S. Siexample (no permissions)');
     await expect(gaps).toContainText('B. Khexample (account disabled)');
-    await expect(gaps.locator('.auth-gap-fix')).toHaveText(['Press Set up accounts below.',
+    await expect(gaps.locator('.auth-gap-fix')).toHaveText(['Select Set up accounts below.',
         'It will reset the passwords of S. Siexample and B. Khexample to their surnames and sign them out — tell them afterwards.']);
     await expect(page.locator('#authSetupBody .auth-desc')).toContainText('resets two kinds of account to the surname default and signs them out');
 
@@ -1538,7 +1538,7 @@ test('operations: Set up accounts names who lost access, and counts a disabled l
     await page.locator('#authSetupBtn').click();
     await expect(result).toContainText('Already existed');
     await expect(result).not.toContainText('Notifications switched off');
-    await expect(result).toContainText('A leaver’s notifications could not be switched off. Run Set up accounts again');
+    await expect(result).toContainText('A leaver’s notifications couldn’t be switched off. Run Set up accounts again');
 });
 
 // ── THE DESKTOP AUDIT (Nov 2026) ─────────────────────────────────────────────────────────────────

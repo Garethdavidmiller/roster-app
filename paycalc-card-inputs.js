@@ -158,8 +158,9 @@ function _commitYtdInPlace(block, calculate, enter) {
     const res = box.value.trim() === '' ? null : commitYtdPayInPlace(ty, box.value);
     const held = res === 'not-kept' ? unreadNow() : null;
     const line = !res || res === 'written' || res === 'not-empty' ? '' : held ? notSavedWhileUnread(held) : ytdInPlaceWarn(ty.label)[res];
-    if (warn) { setStatus(warn, line); warn.classList.toggle('show', !!line); }
-    if (res === 'invalid' || res === 'not-positive') box.setAttribute('aria-invalid', 'true'); else box.removeAttribute('aria-invalid');
+    const fault = res === 'invalid' || res === 'not-positive';
+    if (warn) { setStatus(warn, line); warn.classList.toggle('show', !!line); warn.classList.toggle('is-fault', fault); }
+    if (fault) box.setAttribute('aria-invalid', 'true'); else box.removeAttribute('aria-invalid');
     if (res !== 'written' && res !== 'not-empty') return;
     // THE YEAR ON SCREEN: its Year to Date boxes load only as a payslip opens, so bring them up to the pair just
     // written, or the next Settings save writes their blank over it. AT THE WRITE, never in the repaint below, which

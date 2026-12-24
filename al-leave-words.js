@@ -287,7 +287,7 @@ export function reasonWords(reason) {
 /** The card's fixed lines and headings. */
 export const CARD_WORDS = Object.freeze({
     checking: 'Checking the file and reading the app’s records…',
-    unreadable: 'That file could not be read. Choose it again.',
+    unreadable: 'That file couldn’t be read. Choose it again.',
     offline: 'You’re offline, so the app’s own records can’t be read, and a check against this device’s copy could call leave missing that isn’t. Try again with a connection.',
     readFailed: 'The app’s records couldn’t be read. Check your connection and try again.',
     failed: 'The check stopped part way. Nothing was saved. Try again, and if it happens again, make a fresh leave file.',
@@ -369,7 +369,7 @@ export function overallWords(look, people) {
 export const oldWords = maxAge => `That is more than ${maxAge} days old. Ask the clerks for a fresh copy before relying on what follows.`;
 
 /** Sunday tags nobody could be tied to. @param {number} n */
-export const unplacedWords = n => `${n} Sunday ${n === 1 ? 'tag' : 'tags'} on the sheet could not be tied to anybody the app holds.`;
+export const unplacedWords = n => `${n} Sunday ${n === 1 ? 'tag' : 'tags'} on the sheet couldn’t be tied to anybody the app holds.`;
 
 /** A day of leave only the app holds. @param {number|null} chargedTo the year whose allowance it costs; null when it costs nothing */
 export const appOnlyWords = chargedTo => (chargedTo === null ? 'Costs nothing in the app' : `Costs a day of ${chargedTo}’s allowance in the app`);
@@ -449,7 +449,7 @@ export const SAVE_WORDS = Object.freeze({
     undo: 'Undo this Save',
     undoUnmarked: 'This Save can’t be undone here. It was made before the app marked the days a Save adds, so a day changed since can’t be told apart from one it added. To take a day back, change it in Admin.',
     undoing: 'Undoing the Save…',
-    undoStopped: 'The Undo stopped part way. Press Undo again to finish it: what it has already taken back counts as taken back.',
+    undoStopped: 'The Undo stopped part way. Select Undo again to finish it: what it has already taken back counts as taken back.',
     undoNothing: 'Nothing was taken back: every day it added has changed since.',
     undoNothingRemoved: 'Nothing was put back: every day it removed has changed since.',
     undoNothingEither: 'Nothing was undone: every day it added or removed has changed since.',
@@ -457,9 +457,9 @@ export const SAVE_WORDS = Object.freeze({
     undoNothingLeft: 'Nothing was taken back: each day it added has changed since, or is already gone.',
     undoNothingLeftBoth: 'Nothing was undone: each day it added or removed has changed since, or is already gone.',
     notStarted: 'The Save couldn’t start, so nothing was saved. Reload the page, then check again and save.',
-    undoNotStarted: 'The Undo couldn’t start, so nothing was taken back. Reload the page and press Undo again.',
-    undoOffline: 'You’re offline, so nothing was taken back. Press Undo again with a connection.',
-    undoUnread: 'The app’s records couldn’t be read, so nothing was taken back. Check your connection and press Undo again.',
+    undoNotStarted: 'The Undo couldn’t start, so nothing was taken back. Reload the page and select Undo again.',
+    undoOffline: 'You’re offline, so nothing was taken back. Select Undo again with a connection.',
+    undoUnread: 'The app’s records couldn’t be read, so nothing was taken back. Check your connection and select Undo again.',
     recheckFailed: 'The check after it stopped part way. Check again to see what the app now holds.',
     // A title and a line: untitled, the dialog's accessible name would be the whole sentence.
     clearTitle: 'Clear the check?',

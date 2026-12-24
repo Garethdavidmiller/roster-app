@@ -103,7 +103,7 @@ html { color-scheme: only light; -webkit-text-size-adjust: 100%; text-size-adjus
    multi-line headings, avoid orphan lines in prose. Additive; degrades to normal wrapping on
    engines without text-wrap. Uses :where() so it never raises specificity over page CSS. */
 :where(h1, h2, h3, h4, h5, h6) { text-wrap: balance; }
-:where(p) { text-wrap: var(--wrap-prose); }
+:where(body, p) { text-wrap: var(--wrap-prose); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 /* A form control takes the browser's own font, not the page's: the FIP country finder's clear ✕ was Arial.

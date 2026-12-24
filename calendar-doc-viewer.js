@@ -281,7 +281,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
             const againBtn = document.createElement('button');
             againBtn.type = 'button';
             againBtn.className = 'doc-open-btn';
-            againBtn.textContent = '↻ Try again';
+            againBtn.textContent = 'Try again';
             // FOCUS TO THE PANEL FIRST: the retry removes this button, and focus on a removed node falls to the page.
             // The panel (`tabindex="-1"`, createLightbox) keeps it in the dialog until the result takes it.
             againBtn.addEventListener('click', () => { content?.focus({ preventScroll: true }); openDoc(key); });

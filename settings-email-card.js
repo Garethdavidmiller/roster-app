@@ -173,10 +173,10 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
         // rule's.
         const problem = contactEmailProblem(email, member);
         if (problem) {
-            setFeedback({ 'empty': 'Please enter your work email address.',
+            setFeedback({ 'empty': 'Enter your work email address.',
                 'too-long': `That address is too long. An email address can be up to ${CONTACT_EMAIL_MAX} characters.`,
-                'invalid': 'That doesn’t look like a valid email address.',
-                'not-chiltern': `Please use your Chiltern work email (ending @${CONFIG.WORK_EMAIL_DOMAIN}).` }[problem], 'err', emailInput);
+                'invalid': 'That doesn’t look like an email address. Check it and save again.',
+                'not-chiltern': `Use your Chiltern work email, ending @${CONFIG.WORK_EMAIL_DOMAIN}.` }[problem], 'err', emailInput);
             emailInput.focus(); return;
         }
 

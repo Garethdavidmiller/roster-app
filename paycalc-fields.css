@@ -164,7 +164,7 @@
 /* The paste box, folded: most copies arrive as a file, and an open box asked everybody what to put in it. */
 .pt-name { white-space: nowrap; }
 #ptRestorePart .pt-actions { margin-bottom: 4px; }
-.pt-paste-fold summary { cursor: pointer; min-height: 44px; display: list-item; align-content: center; font-size: var(--type-small); font-weight: 600; color: var(--primary-blue); }
+.pt-paste-fold summary { min-height: 44px; font-size: var(--type-small); font-weight: 600; color: var(--primary-blue); }
 .pt-paste-fold summary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-field); }
 #ptSaveStatus + .btn-action { margin-top: 10px; }   /* "I’ve got my copy", at the old address after a download */
 

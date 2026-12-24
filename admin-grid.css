@@ -221,8 +221,7 @@
 
         .col-time .time-sep { font-size: var(--type-small); color: var(--text-light); flex-shrink: 0; }
 
-        /* Time input inline validation */
-        .time-input.input-error { box-shadow: inset 0 0 0 1.5px var(--error-red); border-color: var(--error-red) !important; background-color: var(--error-bg) !important; }
+        /* A time that cannot be read: the box's look is every field's (shared-base.css, `aria-invalid`); the words are here. */
         .time-error-msg {
             color: var(--error-text);
             font-size: var(--type-small);
@@ -387,7 +386,9 @@
             margin-top: 12px;
         }
 
-        .feedback.success { display: block; }
+        .feedback.success, .feedback.staged { display: block; }
+        /* Done to the week on screen, not saved: a breath of navy, never the save's green. */
+        .feedback.staged { padding: 10px 14px; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
         /* The member's name in a range card's receipt stays on one line (polish round 2): "…for R." /
            "Forrester-Blackstock" broke at 390px. Same rule as `.grid-preview strong` above. */
         .feedback-name { white-space: nowrap; }
@@ -431,6 +432,7 @@
             cursor: pointer;
             touch-action: manipulation;
         }
+        .al-confirm-bar .btn-confirm-save.al-confirm-yes--delete { background: var(--error-red); }   /* removing: the app's red act */
         .al-confirm-bar .btn-confirm-cancel {
             background: color-mix(in oklab, var(--primary-blue) 7%, white);
             color: var(--primary-blue);

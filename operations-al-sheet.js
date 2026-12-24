@@ -313,7 +313,7 @@ function render(root, file, c, todayStr, review) {
     // The people who agree are the reassurance, not the work: open, forty folds would push who was not compared and
     // who is missing far below.
     if (agreeing.length) {
-        const group = el('details', 'al-sheet-group');
+        const group = el('details', 'al-sheet-group fold');
         const head = el('summary', 'al-sheet-group-head');
         head.append(el('h3', 'al-sheet-heading', CARD_WORDS.agree), el('span', 'al-sheet-count', String(agreeing.length)));
         const list = el('div', 'al-sheet-people');
@@ -351,7 +351,7 @@ function render(root, file, c, todayStr, review) {
  */
 function personBlock(p, file, review) {
     const year = file.year;
-    const block = el('details', 'al-sheet-person');
+    const block = el('details', 'al-sheet-person fold');
     const summary = el('summary', 'al-sheet-person-head');
     const top = el('span', 'al-sheet-person-top');
     top.append(el('span', 'al-sheet-name', p.name), el('span', 'al-sheet-grade', p.grade));
@@ -385,7 +385,7 @@ function personBlock(p, file, review) {
         body.append(extraList(p.beyond.map(d => [d, CARD_WORDS.beyondDay]), 'beyond'));
     }
     if (rest.length) {
-        const more = el('details', 'al-sheet-more');
+        const more = el('details', 'al-sheet-more fold');
         more.append(el('summary', '', moreDaysWords(rest.length)));
         more.append(dayList(rest, year));
         body.append(more);

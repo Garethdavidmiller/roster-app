@@ -6,7 +6,7 @@
   .decimal-conv-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .decimal-conv-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 130px; }
   .decimal-hrs-input {
-    width: 100%; padding: 10px 12px; border: var(--field-border);
+    width: 100%; min-height: 44px; padding: 10px 12px; border: var(--field-border);
     border-radius: var(--radius-field); font-size: var(--type-medium); font-family: inherit;
     background-color: var(--field-bg); color: var(--text-dark);
     transition: border-color var(--dur-med), background-color var(--dur-med);

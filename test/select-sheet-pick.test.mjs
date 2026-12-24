@@ -562,9 +562,9 @@ describe('on a real page', () => {
         const type = (/** @type {string} */ text) => { s.box.value = text; s.box.dispatchEvent(new Event('input', { bubbles: true })); };
         assert.deepEqual([s.search.hidden, s.overlay.classList.contains('picker-sheet-overlay--search'), s.names().length], [false, true, 16], 'sixteen names and no search box');
         type('dispatch');
-        assert.deepEqual([s.names(), sheetOf(document).count, s.empty()], [['Member D'], '1 of 16', null]);
+        assert.deepEqual([s.names(), sheetOf(document).count, s.empty()], [['Member D'], '1 of 16 options', null]);
         type('zz');
-        assert.deepEqual([s.names(), sheetOf(document).count, s.empty()], [[], '0 of 16', 'No match for “zz”.'], 'a search that matched nobody must not read as an empty roster');
+        assert.deepEqual([s.names(), sheetOf(document).count, s.empty()], [[], '0 of 16 options', 'No match for “zz”.'], 'a search that matched nobody must not read as an empty roster');
         // The same sheet serves every control: the next one opens on its own list, unfiltered.
         openSheet({ title: 'Whose roster?', groups: roster });
         assert.deepEqual([s.box.value, s.names().length, sheetOf(document).count], ['', 16, '16 options'], 'the last search was still in the box');

@@ -855,7 +855,7 @@ test('header and cards: with reduced motion on, the logo does not grow and the a
     await openMenu(page);
     // UNDER 1ms IS FINISHED, NOT EASING: Satin's reduce-motion rule (shared-cards.css, Satin's block; was design/satin/shared/overlays.css) ends every
     // transition in 0.01ms rather than none, so `transitionend` still fires for the sheets that wait on it.
-    const moving = await page.evaluate(() => [...document.querySelectorAll('.app-icon, .collapse-chevron, .nav-panel-guides-arrow')]
+    const moving = await page.evaluate(() => [...document.querySelectorAll('.app-icon, .collapse-chevron, .disclosure-arrow')]
         .filter(el => getComputedStyle(el).transitionDuration.split(',').some(d => parseFloat(d) * (d.trim().endsWith('ms') ? 1 : 1000) >= 1))
         .map(el => el.id || el.className));
     expect(moving, 'still easing under reduced motion').toEqual([]);
@@ -1009,17 +1009,16 @@ test('App Notices: an empty archive shows its message, with no empty list left i
     const m = await page.evaluate(() => {
         const list = /** @type {HTMLElement} */ (document.getElementById('navNoticesList'));
         const panel = /** @type {HTMLElement} */ (document.getElementById('navNoticesContent'));
-        // The line above the message is the panel's intro (what it is for, 24 Nov 2026), under the heading.
-        const heading = /** @type {HTMLElement} */ (panel.querySelector(':scope > .nav-notices-intro'));
+        // The line above the message is the heading: the intro is about a list, and goes with it (24 Dec 2026).
+        const heading = /** @type {HTMLElement} */ (panel.querySelector(':scope > .nav-cs-title'));
         const message = /** @type {HTMLElement} */ (document.getElementById('navNoticesEmpty'));
         return { hidden: list.hidden, boxes: list.getClientRects().length, gap: parseFloat(getComputedStyle(panel).rowGap),
-                 // Satin's intro keeps a margin of its own under it, on top of the column's gap.
                  margin: parseFloat(getComputedStyle(heading).marginBottom),
                  under: message.offsetTop - (heading.offsetTop + heading.offsetHeight) };
     });
     expect(m.hidden, 'premise: nav-drawer-lightboxes.js hides the list of an empty archive').toBe(true);
     expect(m.boxes, 'the hidden list is still laid out').toBe(0);
-    expect(Math.round(m.under), 'the message sits one gap (and the intro\'s margin) under the intro, not two').toBe(m.gap + m.margin);
+    expect(Math.round(m.under), 'the message sits one gap (and the heading\'s margin) under the heading, not two').toBe(m.gap + m.margin);
     await expect(page.getByRole('group', { name: /Notices shown on this device/ }),
         'an empty group is still offered to a screen reader').toHaveCount(0);
 });

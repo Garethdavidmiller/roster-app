@@ -418,8 +418,8 @@ test('the counted lines, singular and plural', () => {
     assert.equal(overallWords(0, 1), 'The one person compared agrees with the app.');
     assert.equal(overallWords(0, 0), 'Nobody on the sheet could be compared with the app.');
     assert.match(oldWords(14), /more than 14 days old/);
-    assert.equal(unplacedWords(1), '1 Sunday tag on the sheet could not be tied to anybody the app holds.');
-    assert.equal(unplacedWords(2), '2 Sunday tags on the sheet could not be tied to anybody the app holds.');
+    assert.equal(unplacedWords(1), '1 Sunday tag on the sheet couldn’t be tied to anybody the app holds.');
+    assert.equal(unplacedWords(2), '2 Sunday tags on the sheet couldn’t be tied to anybody the app holds.');
     // Which year's allowance, named — "costs nothing" said otherwise of a day charged to next year.
     assert.equal(appOnlyWords(2026), 'Costs a day of 2026’s allowance in the app');
     assert.equal(appOnlyWords(2027), 'Costs a day of 2027’s allowance in the app');
@@ -706,7 +706,7 @@ test('the lines a Save or an Undo ends on when it could not finish each say what
     assert.match(SAVE_WORDS.undoNotStarted, /nothing was taken back/);
     // An Undo that could not read the records sent nothing either, and its button is still on screen.
     for (const line of [SAVE_WORDS.undoOffline, SAVE_WORDS.undoUnread]) {
-        assert.match(line, /nothing was taken back\. .*[Pp]ress Undo again/);
+        assert.match(line, /nothing was taken back\. .*[Ss]elect Undo again/);
         assert.doesNotMatch(line, /part way/);
     }
     assert.match(SAVE_WORDS.undoOffline, /^You’re offline/);
@@ -715,7 +715,7 @@ test('the lines a Save or an Undo ends on when it could not finish each say what
     // Recorded, but the logs could not be read back: the Undo comes with the next check.
     assert.match(SAVE_WORDS.recordedUndoLater, /^This Save is recorded\. .*check again with a connection/);
     // An Undo cut short is finished by pressing it again, and nothing it took back comes back.
-    assert.match(SAVE_WORDS.undoStopped, /Press Undo again to finish it/);
+    assert.match(SAVE_WORDS.undoStopped, /Select Undo again to finish it/);
     assert.doesNotMatch(SAVE_WORDS.undoStopped, /Nothing about it was recorded/);
 });
 

@@ -334,7 +334,7 @@ test('operations offline: an empty reset queue from the cache says it could not 
     const queue = page.locator('#resetRequestsContent');
     await expect(queue).toContainText('Couldn’t load the password reset requests — check your connection.');
     await expect(queue, 'a cache that never heard of a request is not "nothing outstanding"').not.toContainText('No outstanding requests');
-    await expect(queue.locator('.card-retry-btn'), 'the card offers its retry (the card itself stays collapsed)').toHaveText('↻ Try again');
+    await expect(queue.locator('.card-retry-btn'), 'the card offers its retry (the card itself stays collapsed)').toHaveText('Try again');
     await expect(page.locator('#resetRequestsCountChip')).toHaveText('');
     // …and the strip says so too (owner, 10 Nov 2026): the card stays closed, so a strip with no
     // reset item read exactly like "nothing outstanding".

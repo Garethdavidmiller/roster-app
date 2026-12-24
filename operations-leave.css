@@ -63,29 +63,13 @@
 .al-sheet-group[open] > .al-sheet-group-head { margin-bottom: 6px; }
 @media (pointer: coarse) { .al-sheet-group-head { min-height: 44px; } }
 
-/* One person: a fold whose closed row is the summary. A <summary> laid out as a grid loses its ::marker
-   in Chromium (flex does the same), so the chevron is drawn in a column of its own, and the
-   body starts at the text's edge: one left edge from the name to the last day. */
-.al-sheet-person-head, .al-sheet-more > summary, .al-sheet-group-head { list-style: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
-.al-sheet-person-head::-webkit-details-marker, .al-sheet-more > summary::-webkit-details-marker,
-.al-sheet-group-head::-webkit-details-marker { display: none; }
-.al-sheet-person-head::before, .al-sheet-more > summary::before, .al-sheet-group-head::before {
-    /* the app's one disclosure arrow (shared.css → .disclosure-arrow). The second `content` gives it no words, so a
-       fold is read by its words alone, never with a "▾" in front of a name; an engine without the `/ ''` form keeps the
-       first line. */
-    content: '▾'; content: '▾' / ''; color: var(--text-mid); line-height: 1; display: inline-block;
-    transition: transform var(--dur-fast) var(--ease-standard);
-}
-.al-sheet-person[open] > .al-sheet-person-head::before, .al-sheet-more[open] > summary::before,
-.al-sheet-group[open] > .al-sheet-group-head::before { transform: rotate(180deg); }
-@media (prefers-reduced-motion: reduce) {
-    .al-sheet-person-head::before, .al-sheet-more > summary::before, .al-sheet-group-head::before { transition: none; }
-}
+/* One person: a fold whose closed row is the summary, its chevron the app's one (`.fold`, shared-cards.css) in a column of
+   its own, so the body starts at the text's edge: one left edge from the name to the last day. */
 .al-sheet-person-head {
-    display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 3px 8px;
+    display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 3px 8px; align-items: normal;
     padding: 10px 12px; border-radius: var(--radius);
 }
-.al-sheet-person-head::before { grid-column: 1; grid-row: 1; align-self: center; font-size: var(--type-small); }
+.al-sheet-person-head::before { grid-column: 1; grid-row: 1; align-self: center; color: var(--text-mid); }
 .al-sheet-person-head > * { grid-column: 2; min-width: 0; }
 .al-sheet-person-head:focus-visible, .al-sheet-more > summary:focus-visible,
 .al-sheet-group-head:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
@@ -136,10 +120,9 @@
 .al-sheet-removal { display: block; margin-top: 2px; font-size: var(--type-small); color: var(--text-mid); }
 .al-sheet-removal--goes { font-weight: 600; color: var(--al-warning); }
 .al-sheet-more > summary {
-    display: flex; align-items: baseline; gap: 8px; padding: 4px 0; border-radius: var(--radius-xs);
+    padding: 4px 0; border-radius: var(--radius-xs);
     font-size: var(--type-small); font-weight: 600; color: var(--text-mid);
 }
-.al-sheet-more > summary::before { font-size: var(--type-badge); }
 .al-sheet-more[open] > summary { margin-bottom: 8px; }
 @media (pointer: coarse) { .al-sheet-more > summary { min-height: 44px; align-items: center; } }
 .al-sheet-note { font-size: var(--type-small); color: var(--text-mid); }

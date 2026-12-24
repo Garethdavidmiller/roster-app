@@ -376,15 +376,9 @@
     .error-chip--context, .error-chip--diagnostic { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); }
     .error-chip--resolved, .error-chip--update { background: color-mix(in oklab, var(--green) 12%, white); box-shadow: none; color: var(--success-text); }
     .error-stack-details { margin: 0; padding-left: 48px; }
-    .error-stack-details > summary { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; list-style: none; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
-    .error-stack-details > summary::-webkit-details-marker { display: none; }
+    .error-stack-details > summary { position: relative; display: inline-flex; min-height: 28px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
     .error-stack-details > summary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-    .error-stack-details > summary::before { content: '›'; content: '›' / ''; display: inline-block; width: 10px; font-size: var(--type-large); line-height: 1; transition: transform var(--dur-med) var(--ease-standard); }
-    .error-stack-details[open] > summary::before { transform: rotate(90deg); }
     .error-stack-details > summary::after { content: ''; position: absolute; inset: -8px -6px; }
-    @media (prefers-reduced-motion: reduce) {
-        .error-stack-details > summary::before { transition: none; }
-    }
     .error-reports { margin: 6px 0 0; padding: 0; list-style: none; color: var(--text-mid); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
     .error-reports li { padding: 6px 0; }
     .error-reports li + li { border-top: 1px solid var(--border-light); }

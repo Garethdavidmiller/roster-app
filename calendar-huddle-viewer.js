@@ -462,7 +462,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         body.innerHTML = state === 'none'
             ? '<div class="huddle-open-prompt"><p>No Daily Huddle has been uploaded yet.</p></div>'
             : '<div class="huddle-open-prompt"><p class="huddle-error">Couldn’t load the Daily Huddle.</p>'
-              + '<button type="button" id="huddleRetryBtn" class="huddle-open-btn">↻ Try again</button></div>';
+              + '<button type="button" id="huddleRetryBtn" class="huddle-open-btn">Try again</button></div>';
         say(state === 'none' ? 'No Daily Huddle has been uploaded yet.' : 'Couldn’t load the Daily Huddle.');
         const retry = document.getElementById('huddleRetryBtn');
         retry?.addEventListener('click', () => {

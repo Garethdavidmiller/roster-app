@@ -135,7 +135,7 @@ function reportLine(e) {
 
 /** Everything else, folded: each report, and the stack. @param {Group} g */
 function rowDetails(g) {
-    const details = make('details', 'error-stack-details');
+    const details = make('details', 'error-stack-details fold');
     details.append(make('summary', '', g.count > 1 ? `Details · ${g.count} reports` : 'Details'));
     const list = make('ul', 'error-reports');
     for (const e of g.entries.slice(0, 10)) list.append(make('li', '', reportLine(e)));

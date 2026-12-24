@@ -322,7 +322,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
      */
     const januaryFold = p => {
         if (!p.days.some(d => d.kind === 'leave' && d.date.startsWith(`${file.year}-01-`) && !JANUARY_SETTLED.includes(d.state))) return null;
-        const fold = /** @type {HTMLDetailsElement} */ (el('details', 'al-sheet-more al-sheet-january'));
+        const fold = /** @type {HTMLDetailsElement} */ (el('details', 'al-sheet-more al-sheet-january fold'));
         const head = el('summary'), how = el('p', 'al-sheet-note'), group = el('div', 'al-sheet-answer al-sheet-january-days'), left = el('p', 'al-sheet-note');
         group.setAttribute('role', 'group');
         fold.append(head, how, group, left);

@@ -34,9 +34,9 @@ export function createFeedback({ doc, line, onHide }) {
         setStatus(line, '✓ ' + msg);
         if (lines?.length) {
             const details = doc.createElement('details');
-            details.className = 'save-receipt';
+            details.className = 'save-receipt fold';
             const summary = doc.createElement('summary');
-            summary.textContent = `Show the ${lines.length === 1 ? 'day' : lines.length + ' days'}`;
+            summary.textContent = 'What changed, day by day';   // true folded and open
             details.appendChild(summary);
             details.appendChild(receiptListNode(doc, lines));
             line.appendChild(details);

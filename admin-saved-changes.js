@@ -22,6 +22,7 @@ import { teamMembers } from './roster-data.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
 import { planAlDelete } from './admin-al-week-save.js';
 import { TYPES } from './admin-shift-types.js';
+import { DELETE_ANYWAY } from './admin-confirm-bar.js';
 import { savedChangeCardHtml, unreadListHtml, emptyListHtml, listCountText, monthLabel } from './admin-saved-changes-render.js';
 import { getAllOverrides, removeFromCache, isTruncated, coversAllStaff, OVERRIDES_QUERY_CAP, loadOverrides, withManualDuplicates,
          asShown, deleteIfUnchanged, deleteChunks, staleDeleteVerdict, DELETE_REFUSED, deleteFailureLine, hasOverrideAuthorityFor, loadFailedFor,
@@ -65,7 +66,7 @@ let _currentIsManager = false;
 /** @type {(iso: string) => string} */        let formatDisplay   = (s) => s;
 /** The page's over-allowance bar; without it a delete asks nothing. `resume` is what "Save anyway" runs, `recheck` the
  *  question asked again on new figures (admin-confirm-bar.js).
- *  @type {((q: { msg: string, sub: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void)|null} */
+ *  @type {((q: { msg: string, sub: string, yes?: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void)|null} */
 let _showALConfirm = null;
 
 /** Delegated listeners are attached once per page life. */
@@ -121,7 +122,7 @@ function _drawAllStaffButton(selectedMember, showAll) {
     if (!showAllBtn) return;
     // Never on selectedMember alone, which self-service has.
     showAllBtn.hidden = !selectedMember || !_mayViewAll();
-    showAllBtn.textContent = showAll ? 'This member only' : 'All staff';
+    showAllBtn.textContent = showAll ? 'This person only' : 'All staff';
 }
 
 /** The months these rows fall in, newest first, the chosen one kept, or the role's default on a new list.
@@ -271,7 +272,7 @@ async function _deleteRow(btn, confirmed, atPress) {
     if (overage && _showALConfirm) {
         disarmConfirm(btn, '✕');
         btn.focus?.();   // the bar's Cancel goes back to the focused element
-        _showALConfirm({ msg: overage.headline, sub: overage.detail, resume: () => _deleteRow(btn, true, { ids, shown }), recheck: () => _deleteOverage(shown) });
+        _showALConfirm({ msg: overage.headline, sub: overage.detail, yes: DELETE_ANYWAY, resume: () => _deleteRow(btn, true, { ids, shown }), recheck: () => _deleteOverage(shown) });
         return;
     }
     // "Save anyway" had focus and its bar goes: focus follows the delete, as from the ✕.
@@ -298,7 +299,7 @@ async function _deleteRow(btn, confirmed, atPress) {
         btn.disabled = false;
         disarmConfirm(btn, '✕');
         if (hadFocus && focusStillWith(btn)) btn.focus();
-        _sayList(deleteFailureLine(err, 'Could not delete'), 'error');
+        _sayList(deleteFailureLine(err, 'Couldn’t delete'), 'error');
     }
 }
 
@@ -359,7 +360,7 @@ function _initOverridesTable() {
         const overage = confirmed || !_showALConfirm ? null : _deleteOverage([...shown.values()]);
         if (overage && _showALConfirm) {
             bulkDeleteBtn.focus?.();   // what the bar's Cancel goes back to
-            _showALConfirm({ msg: overage.headline, sub: overage.detail, resume: () => _bulkDelete(bulkDeleteBtn, picked, true, { chunks, shown }),
+            _showALConfirm({ msg: overage.headline, sub: overage.detail, yes: DELETE_ANYWAY, resume: () => _bulkDelete(bulkDeleteBtn, picked, true, { chunks, shown }),
                 recheck: () => _deleteOverage([...shown.values()]) });
             return;
         }

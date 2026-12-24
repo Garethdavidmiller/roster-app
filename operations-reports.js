@@ -113,7 +113,7 @@ function cardLoadError(content, message, retryFn) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn-action btn-secondary card-retry-btn';
-    btn.textContent = '↻ Try again';
+    btn.textContent = 'Try again';
     btn.addEventListener('click', () => {
         if (document.activeElement === btn) {
             content.tabIndex = -1;

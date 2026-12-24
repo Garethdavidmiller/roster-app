@@ -23,27 +23,27 @@ export function loneSurvey() {
         // A block that holds words of its own (not only child blocks).
         const own = [...el.childNodes].some(n => n.nodeType === 3 && (n.textContent ?? '').trim());
         if (!own) continue;
-        const r = document.createRange(); r.selectNodeContents(el);
-        const rects = [...r.getClientRects()].filter(b => b.width > 0.5 && b.height > 0.5);
-        if (rects.length < 2) continue;
-        const tops = [...new Set(rects.map(b => Math.round(b.top)))].sort((a, b) => a - b);
-        // Lines: rects grouped by top within half a line.
-        const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
-        /** @type {number[]} */ const lines = [];
-        for (const t of tops) if (!lines.length || t - lines[lines.length - 1] > lh * 0.5) lines.push(t);
-        if (lines.length < 2) continue;
-        const text = (el.innerText || '').trim();
-        // No rendered words (a folded card's body keeps its boxes, but innerText reads it as not rendered): not a line spent.
-        if (!text) continue;
-        const words = text.split(/\s+/);
-        const last = words[words.length - 1] ?? '';
-        // The last line's width: one short word alone?
-        const lastTop = lines[lines.length - 1];
-        const lastRects = rects.filter(b => Math.round(b.top) >= lastTop - 1);
-        const lastWidth = lastRects.reduce((w, b) => Math.max(w, b.right), 0) - Math.min(...lastRects.map(b => b.left));
-        const elWidth = el.getBoundingClientRect().width;
-        if (last.length <= 10 && lastWidth < elWidth * 0.25 && !/\s/.test(text.slice(text.lastIndexOf('\n') + 1).trim().replace(/^\S+$/, ''))) {
-            lone.push({ el: name(el), text: text.slice(-48), word: last });
+        // WHERE THE LAST TWO WORDS WERE DRAWN, by their own boxes: `innerText` holds no break where a line wraps, so reading
+        // the words' text could never see a lone one (it reported none, on every page, until Dec 2026).
+        /** @type {Array<{ word: string, box: DOMRect, node: Node }>} */ const words = [];
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+            if (!t.parentElement?.checkVisibility?.()) continue;
+            for (const m of (t.textContent ?? '').matchAll(/[^\s]+/g)) {   // \s takes the no-break space too: a held pair is judged by the word before it
+                const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length);
+                const box = r.getBoundingClientRect();
+                if (box.width > 1 && box.height > 1) words.push({ word: m[0], box, node: t });
+            }
+        }
+        if (words.length < 4) continue;
+        const last = words[words.length - 1], prev = words[words.length - 2];
+        if (last.box.top < prev.box.bottom - 2) continue;   // side by side: not alone
+        // A line that ends there on purpose (its own block, or a <br>) is a line, not a wrap.
+        const between = document.createRange(); between.setStart(prev.node, 0); between.setEnd(last.node, last.node.textContent?.length ?? 0);
+        const block = (/** @type {Node} */ n) => { let p = n.parentElement; while (p && /^inline/.test(getComputedStyle(p).display)) p = p.parentElement; return p; };
+        if (block(prev.node) !== block(last.node) || between.cloneContents().querySelector('br')) continue;
+        if (last.word.length <= 12 && last.box.width < el.getBoundingClientRect().width * 0.3) {
+            lone.push({ el: name(el), text: words.slice(-7).map(w => w.word).join(' '), word: last.word });
             for (const d of el.querySelectorAll('*')) seen.add(d);
         }
     }

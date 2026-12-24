@@ -722,14 +722,14 @@ export function init() {
     // (paycalc-copy-parity.test.mjs); the loan stop never says "paid off".
     /** @type {Record<string, () => void>} */
     const _sheets = initSelectSheets([
-        { id: 'periodSelect',      title: 'Which payslip?', searchLabel: 'Search payslips', face: periodFace },
-        { id: 'gradeSelect',       title: 'Your grade' },
-        { id: 'gradeFrom',         title: 'Use this grade from which payslip?', searchLabel: 'Search payslips' },
-        { id: 'studentLoan',       title: 'Student loan plan' },
-        { id: 'pensionOptOutFrom', title: 'Not in the scheme from which payslip?', searchLabel: 'Search payslips' },
-        { id: 'slPaidOffFrom',     title: 'Student loan stopped being deducted?', searchLabel: 'Search payslips' },
-        { id: 'ytdSrcSelect',      title: 'From which payslip?' },
-        { id: 'backPayPeriod',     title: 'Which payslip carries this lump sum?', searchLabel: 'Search payslips' },
+        { id: 'periodSelect',      title: 'Which payslip?', things: ['payslip', 'payslips'], searchLabel: 'Search payslips', face: periodFace },
+        { id: 'gradeSelect',       title: 'Your grade', things: ['grade', 'grades'] },
+        { id: 'gradeFrom',         title: 'Use this grade from which payslip?', things: ['payslip', 'payslips'], searchLabel: 'Search payslips' },
+        { id: 'studentLoan',       title: 'Student loan plan', subtitle: 'Only if your payslip shows a student loan deduction.' },
+        { id: 'pensionOptOutFrom', title: 'Not in the scheme from which payslip?', things: ['payslip', 'payslips'], searchLabel: 'Search payslips' },
+        { id: 'slPaidOffFrom',     title: 'Student loan stopped being deducted?', things: ['payslip', 'payslips'], searchLabel: 'Search payslips' },
+        { id: 'ytdSrcSelect',      title: 'From which payslip?', things: ['payslip', 'payslips'] },
+        { id: 'backPayPeriod',     title: 'Which payslip carries this lump sum?', things: ['payslip', 'payslips'], searchLabel: 'Search payslips' },
     ], { createLightbox, drawName: drawNowDot });   // the payslip being paid now has a gold dot in every list
 
     initTransferCard();   // late: the backup card reads the per-member namespace runMigrations() chose

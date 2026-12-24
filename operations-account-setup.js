@@ -31,7 +31,7 @@ function setupFailureLine(status, body) {
 }
 
 /** No Firebase user even after the restore: the sign-in is the cause, never the connection. */
-const SIGN_IN_UNCONFIRMED = 'Your admin sign-in could not be confirmed on this device. Sign out, sign back in, then try again.';
+const SIGN_IN_UNCONFIRMED = 'Your admin sign-in couldn’t be confirmed on this device. Sign out, sign back in, then try again.';
 /** What `loadGaps` throws when there is nobody to ask as; the endpoint is not called. */
 const NO_ADMIN_HERE = new Error('No Firebase user on this device');
 
@@ -43,7 +43,7 @@ const NO_ADMIN_HERE = new Error('No Firebase user on this device');
  *   @returns {string}
  */
 function gapsFailureLine(err) {
-    if (err === NO_ADMIN_HERE) return 'Couldn’t check the accounts — your admin sign-in could not be confirmed on this device. Sign out, sign back in, then try again.';
+    if (err === NO_ADMIN_HERE) return 'Couldn’t check the accounts — your admin sign-in couldn’t be confirmed on this device. Sign out, sign back in, then try again.';
     const refused = serverRefusal(err);
     if (refused) return `Couldn’t check the accounts: ${isMarkup(refused.reason) ? `the server answered ${refused.status}` : refused.reason.trim().replace(/[.\s]+$/, '')}.`;
     const answered = serverAnswer(err);
@@ -66,7 +66,7 @@ const sentenceOf = (err) => `${String(/** @type {{ message?: unknown }|null} */ 
  */
 function leaverPushLines({ disabledLeaverPushRemoved: n = 0, leaverPushFailed = 0 }) {
     const lines = n > 0 ? [`🔕 Notifications switched off on ${n} device${n !== 1 ? 's' : ''} of leavers disabled earlier`] : [];
-    if (leaverPushFailed > 0) lines.push('⚠️ A leaver’s notifications could not be switched off. Run Set up accounts again with the leavers box ticked.');
+    if (leaverPushFailed > 0) lines.push('⚠️ A leaver’s notifications couldn’t be switched off. Run Set up accounts again with the leavers box ticked.');
     return lines;
 }
 
@@ -97,7 +97,7 @@ function runLines(data, appended, previewLabels) {
         [confirmSkipped.map(/** @param {string} uid */ uid => previewLabels.get(uid) || uid),
             '⏭️ Not disabled — no longer found as a leaver since the preview'],
         [notPreviewed, '⚠️ Not disabled — not in the preview you confirmed',
-            ' — press Set up accounts again with the leavers box ticked to preview them.'],
+            ' — select Set up accounts again with the leavers box ticked to preview them.'],
     ];
     const lines = named.filter(([names]) => names.length)
         .map(([names, opening, after = '']) => `${opening} (${names.length}): ${names.join(', ')}${after}`);
@@ -285,13 +285,13 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                 gapsEl.append(gapLine('auth-gap-line',
                     setUp.length === 1 ? 'member is not set up' : 'members are not set up',
                     setUp.map(/** @param {any} g */ g => `${g.name} (${WHY_TEXT[g.why] || g.why})`),
-                    [...(pressMends ? ['Press Set up accounts below.'] : []), ...(resets.length ? [resetWarning(resets)] : []), ...refusals]));
+                    [...(pressMends ? ['Select Set up accounts below.'] : []), ...(resets.length ? [resetWarning(resets)] : []), ...refusals]));
             }
             if (leavers.length) {
                 gapsEl.append(gapLine('auth-gap-line auth-gap-line--leaver',
                     leavers.length === 1 ? 'leaver can still sign in' : 'leavers can still sign in',
                     leavers,
-                    ['Tick the leavers box below, then press Set up accounts.']));
+                    ['Tick the leavers box below, then select Set up accounts.']));
             }
         }
         gapsEl.hidden = false;
@@ -309,7 +309,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
         const retryBtn = document.createElement('button');
         retryBtn.type = 'button';
         retryBtn.className = 'btn-action btn-secondary card-retry-btn';
-        retryBtn.textContent = '↻ Try again';
+        retryBtn.textContent = 'Try again';
         retryBtn.addEventListener('click', () => { retryBtn.disabled = true; loadGaps(); });
         gapsEl.append(p, retryBtn);
         gapsEl.hidden = false;
@@ -421,7 +421,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                         // Re-enable, so a transient or expired-token failure can be retried. "Press again" is offered
                         // only when nothing ran: after a run nobody knows the end of, the line's own next step is to
                         // look first.
-                        const again = /** @type {{ unknown?: boolean }} */ (e)?.unknown ? '' : ' Press Confirm to try again.';
+                        const again = /** @type {{ unknown?: boolean }} */ (e)?.unknown ? '' : ' Select Confirm to try again.';
                         resultEl.insertAdjacentHTML('beforeend', `<p class="auth-result-error">❌ ${escapeHtml(sentenceOf(e))}${again}</p>`);
                         confirmBtn.disabled = false;
                         confirmBtn.textContent = confirmLabel;

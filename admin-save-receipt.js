@@ -112,7 +112,7 @@ export function buildSaveReceipt({ toSave, removed, memberName, formatDate, desc
         // happened.
         rows.push(r?.date
             ? { date: r.date, text: `${formatDate(r.date)} — removed` }
-            : { date: '\uffff', text: 'A change was removed (its date could not be read)' });
+            : { date: '\uffff', text: 'A change was removed (its date couldn’t be read)' });
     });
 
     // A DAY DELIBERATELY LEFT ALONE IS PART OF WHAT HAPPENED: named, and NOT counted as a change. It may already hold

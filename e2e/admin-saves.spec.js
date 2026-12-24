@@ -528,19 +528,19 @@ test('admin: the first read of saved changes waits for the silent sign-in, and t
     await page.waitForFunction(() => document.body.classList.contains('auth-ready'));
     await expect.poll(() => page.evaluate(() => (/** @type {any} */ (window).__E2E.signIns || []).length),
         { message: 'premise: the silent sign-in is out' }).toBeGreaterThan(0);
-    await expect(page.locator('#weekGrid')).toContainText("Loading this member’s saved changes");
+    await expect(page.locator('#weekGrid')).toContainText("Loading this person’s saved changes");
     expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.docReads || 0), 'no read before the session is there').toBe(0);
 });
 
 // …AND WHILE THAT FIRST READ IS OUT, THE WEEK SAYS SO. It showed the page's static "Select a staff member
 // and date above to load the week" — over a member bar and a week label already showing both.
-test('admin: while the first read is out, the week says it is loading, not "select a staff member"', async ({ page }) => {
+test('admin: while the first read is out, the week says it is loading, not "choose a name"', async ({ page }) => {
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true, docsHeld: true }; });
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__E2E.docReads || 0), { message: 'premise: the read is out' }).toBeGreaterThan(0);
-    await expect(page.locator('#weekGrid')).toContainText('Loading this member’s saved changes');
-    await expect(page.locator('#weekGrid')).not.toContainText('Select a staff member');
+    await expect(page.locator('#weekGrid')).toContainText('Loading this person’s saved changes');
+    await expect(page.locator('#weekGrid')).not.toContainText('Choose a name');
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });
     await page.waitForSelector('.day-row', { timeout: 10000 });
 });
@@ -601,7 +601,7 @@ test('admin: switching member fetches THAT member, and their week is not drawn a
         await expect.poll(async () => page.evaluate(() => (window.__E2E?.whereCalls || [])
             .filter(w => w[0] === 'memberName').map(w => w[2])),
         { message: 'selecting a member must fetch that member' }).toContain(other);
-        await expect(page.locator('#weekGrid'), 'unread: the week says so').toContainText('Loading this member’s saved changes');
+        await expect(page.locator('#weekGrid'), 'unread: the week says so').toContainText('Loading this person’s saved changes');
         await expect(page.locator('#weekGrid .day-row'), 'and is not drawn as seven days with nothing recorded').toHaveCount(0);
         // And the grid comes back: the loading state is a moment, not a dead end.
         await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });
@@ -1176,7 +1176,7 @@ test('admin: "All staff" fetches everyone rather than listing whoever happened t
 
         await expect.poll(wholeReads, { message: 'turning on All staff must read everyone’s saved changes' }).toBeGreaterThan(0);
         await expect(showAll, 'and the toggle flips so it can be turned back off')
-            .toHaveText('This member only');
+            .toHaveText('This person only');
     });
 
 // WHO A WRITE CAN BE FOR — the coordinator's own guards (shell audit, 16 Dec 2026). Each line below was deleted or

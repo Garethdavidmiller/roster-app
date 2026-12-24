@@ -228,7 +228,7 @@ test('moved.html shows each phone only its own steps, and where it cannot tell, 
     const at = (/** @type {object} */ o) => run({ path: '/roster-app/moved.html', coarse: true, ...o }).variants;
     const ANDROID = 'Mozilla/5.0 (Linux; Android 14) Chrome/131.0.0.0 Mobile Safari/537.36';
     const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 Safari/604.1';
-    assert.deepEqual(at({ ua: ANDROID }), ['It opens the new address.', 'Tap ⋮, then Add to Home screen', '⋮ is the browser’s menu, at the top right in Chrome (in Samsung Internet it is ≡, at the bottom). Then tap Install, or Add to Home screen.']);
+    assert.deepEqual(at({ ua: ANDROID }), ['It opens in this browser. Stay there for step 2.', 'Tap ⋮, then Add to Home screen', '⋮ is the browser’s menu, at the top right in Chrome (in Samsung Internet it is ≡, at the bottom). Then tap Install, or Add to Home screen.']);
     assert.deepEqual(at({ ua: IPHONE }).slice(1, 2), ['Tap Share, then Add to Home Screen']);
     assert.deepEqual(at({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15' }).slice(1, 2), ['Add it to your home screen'],
         'a Mac with no touch is not an iPad');

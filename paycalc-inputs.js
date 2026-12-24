@@ -181,6 +181,18 @@ export function paintTaxCodeWarning({ code, recognised }) {
     }
     if (show) setStatus(warn, taxCodeNotRecognised(code).field);
     else warn.textContent = '';
+    _paintFault(input, warn, show);
+}
+
+/**
+ * A box whose text cannot be used, and its line: the box is marked at fault (`aria-invalid`, which shared-base.css draws)
+ * and the line takes the error's ink. A line that only asks the member to CHECK a figure it has used (`#satWarn`,
+ * `#pensionWarn`) never comes here, and stays the caution's orange.
+ * @param {Element} input @param {Element} warn @param {boolean} show
+ */
+function _paintFault(input, warn, show) {
+    if (show) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+    warn.classList.toggle('is-fault', true);
     warn.classList.toggle('show', show);
 }
 
@@ -216,7 +228,7 @@ export function paintHoursWarning(hId, reads = hoursTextReads, words = HOURS_UNR
   if (show === warn.classList.contains('show')) return;
   if (show) setStatus(warn, words);
   else warn.textContent = '';
-  warn.classList.toggle('show', show);
+  _paintFault(input, warn, show);
 }
 
 /**
@@ -289,9 +301,9 @@ export function paintMoneyWarning(id) {
     input.setAttribute('aria-describedby', [...named, wid].join(' '));
   }
   if (show === warn.classList.contains('show')) return;
-  if (show) { setStatus(warn, MONEY_UNREADABLE); input.setAttribute('aria-invalid', 'true'); }
-  else { warn.textContent = ''; input.removeAttribute('aria-invalid'); }
-  warn.classList.toggle('show', show);
+  if (show) setStatus(warn, MONEY_UNREADABLE);
+  else warn.textContent = '';
+  _paintFault(input, warn, show);
 }
 
 /**

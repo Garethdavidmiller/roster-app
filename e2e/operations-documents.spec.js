@@ -302,7 +302,7 @@ test('operations document links: a run that left a file, or whose answer is lost
 
     await replace.click();
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
-    await expect(result).toHaveText('It isn’t known whether it finished. Press Replace the links again to make sure — running it twice is safe.');
+    await expect(result).toHaveText('It isn’t known whether it finished. Select Replace the links again to make sure — running it twice is safe.');
     await expect(result).toHaveClass(/huddle-feedback--err/);
     await expect(replace, 'one press away from making sure').toBeVisible();
     await expect(replace).toBeEnabled();

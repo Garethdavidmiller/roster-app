@@ -79,7 +79,7 @@ export function paintReset(btn, name, ledger) {
     if (ledger.busy(name).reset) { btn.disabled = true; say(btn, 'Resetting…', `Resetting ${name}’s password`); return; }
     btn.disabled = false;
     const was = ledger.said(name).reset;
-    if (was === 'done') say(btn, 'Reset ✓', `Reset done for ${name} — press to reset their password again`);
+    if (was === 'done') say(btn, 'Reset ✓', `Reset done for ${name} — select to reset their password again`);
     else if (was === 'retry') say(btn, 'Try again', `Try again: reset ${name}’s password`);
     else sayReset(btn, name);
 }

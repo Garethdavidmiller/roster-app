@@ -218,7 +218,7 @@ export function createRangeBookingSection(cfg) {
         const member = cfg.memberSelect.value;
         const dates  = getDates();
 
-        if (!member)                         { _setEmpty('Select a staff member in Change a Shift.'); return; }
+        if (!member)                         { _setEmpty('Choose a name in Change a Shift first.'); return; }
         if (!fromInput.value || !toInput.value) { _setEmpty('Select a date range to see a preview.'); return; }
         if (dates === null)                  { _setError('The end date must be on or after the start date.'); return; }
 

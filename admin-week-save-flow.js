@@ -46,7 +46,7 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         try {
         hideFeedback();
         const memberName = fieldMember.value;
-        if (!memberName) return showError('Select a staff member at the top first.');
+        if (!memberName) return showError('Choose a name at the top first.');
 
         weekGrid.querySelectorAll('.day-row.row-error').forEach(r => r.classList.remove('row-error'));
 

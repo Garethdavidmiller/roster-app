@@ -864,7 +864,7 @@ describe('computeCellStates — review state machine', () => {
             assert.equal(st(WED).state, 'DIFF', 'the start day itself is reviewed as any other day');
             const writes = collectRosterWrites(states);
             assert.deepEqual(writes.map(w => w.date), [WED], 'only the start day is written');
-            assert.equal(guardCopy('before-start'), 'Before this member’s start date, so nothing is recorded.');
+            assert.equal(guardCopy('before-start'), 'Before this person’s start date, so nothing is recorded.');
         } finally {
             teamMembers.splice(teamMembers.indexOf(starter), 1);
         }
@@ -1618,7 +1618,7 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
             assert.ok(html.includes(words), `missing: ${words}`);
         }
         // An h3, straight under the card's h2: an h4 skipped a level (axe heading-order; drawing audit B8).
-        assert.match(html, /^<h3 class="ro-h">When you tap “Save changes”<\/h3>/);
+        assert.match(html, /^<h3 class="ro-h">When you save<\/h3>/);
         assert.ok(!outcomeHtml({ ...zero, unreadable: 2 }).includes('Ticked rows will save'), 'no hint when nothing saves');
         assert.ok(outcomeHtml(reviewOutcome(states([{ state: 'DIFF', chosen: true, parsedShift: '07:00-15:00' }])))
             .includes('<strong>1</strong> day will be updated'), 'through the counts');
@@ -3046,7 +3046,7 @@ describe('a roster read that fails in transit says what happened', () => {
         assert.match(statusFailureLine(504), /^The server stopped the read because it took too long\. Try again/);
         assert.match(statusFailureLine(408), /took too long/);
         assert.match(statusFailureLine(413), /too large/);
-        assert.match(statusFailureLine(500), /^The server could not finish the read \(error 500\)/);
+        assert.match(statusFailureLine(500), /^The server couldn’t finish the read \(error 500\)/);
         assert.match(statusFailureLine(503), /\(error 503\)/);
         assert.match(statusFailureLine(429), /^The server refused the read \(error 429\)/);
         for (const s of [400, 413, 429, 500, 502, 503, 504]) assert.doesNotMatch(statusFailureLine(s), /support/i, String(s));

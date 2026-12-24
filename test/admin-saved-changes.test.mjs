@@ -601,7 +601,7 @@ describe('5. claiming a completeness the cache does not have', () => {
         await fire('overridesMonthFilter', 'change');
 
         assert.equal(el('listCount').textContent, '5 saved changes (all staff)');
-        assert.equal(el('showAllOverridesBtn').textContent, 'This member only');
+        assert.equal(el('showAllOverridesBtn').textContent, 'This person only');
     });
 
     test('after the all-staff read failed, ONE tap on "All staff" asks again — never a dead first tap (4 Dec 2026)', async () => {
@@ -623,7 +623,7 @@ describe('5. claiming a completeness the cache does not have', () => {
         _rows = [...MINE, ...THEIRS]; _coversAll = true; // this time the read lands
         renderTable();
         assert.equal(el('listCount').textContent, '5 saved changes (all staff)');
-        await fire('showAllOverridesBtn', 'click');      // and ONE tap on "This member only" goes back
+        await fire('showAllOverridesBtn', 'click');      // and ONE tap on "This person only" goes back
         assert.equal(el('listCount').textContent, '2 saved changes');
         assert.equal(el('showAllOverridesBtn').textContent, 'All staff');
     });
@@ -855,7 +855,7 @@ describe('9. an empty list for a member whose records were never read says so', 
         assert.match(el('overrideTableBody').innerHTML, /Couldn’t load saved changes\./);
         assert.equal(el('listCount').textContent, 'Error');
         const target = domFrom(el('overrideTableBody').innerHTML).document.querySelector('.card-retry-btn');
-        assert.match(el('overrideTableBody').innerHTML, /<button type="button" class="btn-action btn-secondary card-retry-btn" data-retry-member>↻ Try again<\/button>/,
+        assert.match(el('overrideTableBody').innerHTML, /<button type="button" class="btn-action btn-secondary card-retry-btn" data-retry-member>Try again<\/button>/,
             'a real button, as the Operations cards draw it: Enter and Space click it');
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });
         assert.deepEqual(_loads, [{ everyone: false, member: 'S. Siexample' }]);
@@ -873,7 +873,7 @@ describe('9. an empty list for a member whose records were never read says so', 
         renderTable();                                 // which fails too
         assert.deepEqual(_loads, [{ everyone: true }, { everyone: true }]);
         assert.doesNotMatch(el('overrideTableBody').innerHTML, /No recorded changes/);
-        assert.match(el('overrideTableBody').innerHTML, /↻ Try again/);
+        assert.match(el('overrideTableBody').innerHTML, /Try again/);
     });
 
     test('a member who HAS been read and has nothing still gets the empty sentence', () => {
@@ -982,7 +982,7 @@ describe('12. a refused delete is not blamed on the connection', () => {
         _rows = [change('G. Miller', '2026-09-01')];
         _commit = async () => { throw REFUSED(); };
         await rowDelete('G. Miller-2026-09-01');
-        assert.match(el('listFeedback').textContent, /Could not delete — you may have been signed out/);
+        assert.match(el('listFeedback').textContent, /Couldn’t delete — you may have been signed out/);
         assert.doesNotMatch(el('listFeedback').textContent, /connection/);
     });
 
