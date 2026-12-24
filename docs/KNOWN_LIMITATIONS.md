@@ -20,7 +20,6 @@ run or read a test is README.md → "The test lanes" · what a failed release ne
 
 ## Phones, tablets and the installed app
 
-
 ### iPhones keep two separate copies of what the app stores, and Safari clears one of them
 
 Two iOS behaviours, reported rather than documented by Apple (WebKit bug 181849; WebKit's tracking prevention). Android
@@ -131,7 +130,6 @@ pull back a reader who has moved (`e2e/guides.spec.js` → "a deep link does not
 
 ## Saving, and more than one person or tab
 
-
 ### Two editors on one day: warned whenever the server can be asked
 
 Every manual record has one fixed id per member and date (`manualOverrideId`, `override-id.js`). Every Admin save of a day
@@ -186,7 +184,6 @@ re-recording the shift restores both display and evidence. **Decision:** not cod
 be restored anyway. If it recurs without the re-record, store more than the type.
 
 ## Admin and Operations
-
 
 ### Admin's Save may miss the first tap after typing a time — seen only under iPhone emulation
 
@@ -291,7 +288,6 @@ loaded". **"Usable" is a smaller population:** an open that had to sign in first
 
 ## Pay calculator
 
-
 ### 2027/28: two figures are last year's until they are published
 
 2027/28 is in the calculator (owner, 23 Dec 2026), its payslips paid 9 April 2027 to 10 March 2028. **Plan 4
@@ -335,7 +331,6 @@ happen today:** `MAX_YEAR` is 2030, no year to 2030 has one, and the first is ab
 entry when its cut-off lands in `year`.
 
 ## Roster data
-
 
 ### The base-roster drift detector is BLIND on a flat pattern — measured 60% coverage
 
@@ -602,7 +597,6 @@ threat model. **Revisit when** the app is advertised more widely or becomes offi
 
 ## Releases, the live site and the tools
 
-
 ### ⚠️ The installed PWA masks live-site breakage — verify the URLs, not your phone
 
 An installed PWA launches, and updates, from its service-worker cache even when the **live deployment is completely broken** — a splash
@@ -616,9 +610,8 @@ that never clears, a `404`, a CSP violation, a missing API-key referrer entry. T
   splash as current. Neither replaces the manual check.
 - **One red line is the policy working:** a refused `www.google.com/images/cleardot.gif` after leaving a page with an open Firestore
   connection (`e2e/csp.spec.js` names it).
-- **A deploy-ignore pattern must never match a file the app imports at runtime.** That outage was a `**/*.mjs` in `firebase.json`'s hosting
-  `ignore` dropping `purify.es.mjs`. No test guards this direction: when adding a runtime asset with a test-like extension, check every
-  `ignore` glob.
+- **A deploy-ignore pattern must never match a file the app loads.** That outage was a `**/*.mjs` in `firebase.json`'s hosting
+  `ignore` dropping `purify.es.mjs`; `hosting-ignore-parity.test.mjs` now fails on one.
 
 ---
 
