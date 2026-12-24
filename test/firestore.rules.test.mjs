@@ -1229,6 +1229,14 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
             });
             await assertFails(setDoc(doc(M(), 'linkDesigns', id), { updatedAt: kept, updatedBy: 'Q. Example' }, { merge: true }));
         });
+        test('…and so is one that changes who binned a design, or when, and keeps the other', async () => {
+            const id = uid();
+            await testEnv.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'linkDesigns', id),
+                { ...DESIGN(), deletedAt: past(), deletedBy: 'S. Siexample' }));
+            await assertFails(setDoc(doc(M(), 'linkDesigns', id), { deletedBy: 'M. Roexample' }, { merge: true }));
+            await assertFails(setDoc(doc(M(), 'linkDesigns', id), { deletedAt: serverTimestamp() }, { merge: true }));
+            await assertSucceeds(setDoc(doc(M(), 'linkDesigns', id), { name: 'Renamed' }, { merge: true }));   // the pair carried whole
+        });
         test('a colleague\'s full write over a binned design is refused — it would undo the delete', async () => {
             // This test used to ACCEPT the write below as "a restore": a different designer replacing a
             // binned design with new content, which is exactly what a save queued offline does on sync.
@@ -1874,6 +1882,7 @@ describe('alAllowances (a year\'s leave allowance from the clerks\' sheet)', () 
         const at = (/** @type {any} */ over, /** @type {string} */ id = `2026_${NAME}`) => setDoc(doc(db, 'alAllowances', id), FIG(over));
         await refused(at({}, `2027_${NAME}`), 'an id naming another year');
         await refused(at({}, '2026_E. Somebody'), 'an id naming another member');
+        for (const memberName of ['Xy', 'x'.repeat(61)]) await refused(at({ memberName }, `2026_${memberName}`), `a name of ${memberName.length} characters`);
         for (const [over, what] of /** @type {const} */ ([
             [{ allowance: -1 }, 'a negative allowance'], [{ allowance: 61 }, 'an allowance past 60'], [{ allowance: 24.5 }, 'a fraction'],
             [{ allowance: '24' }, 'a string allowance'], [{ year: 2024 }, 'a year before 2025'], [{ year: 2036 }, 'a year after 2035'],
@@ -1962,7 +1971,7 @@ describe('leaveMoves (leave put right when a line changes)', () => {
             'a string for a list': { added: 'x' }, 'too many added': { added: many(201) }, 'too many returned': { removed: many(201) },
             'more replaced than returned': { removedReplaced: many(3) }, 'more years than returned': { removedYears: many(3) },
             'an empty version': { appVersion: '' }, 'no name': { memberName: '' }, 'a version past 16': { appVersion: '9'.repeat(17) },
-            'a name past 60': { memberName: 'x'.repeat(61) },
+            'a name past 60': { memberName: 'x'.repeat(61) }, 'a name that is a list': { memberName: ['x', 'y', 'z'] }, 'a version that is a list': { appVersion: ['1'] },
             // One entry, not in a list: a string has a size too, so only the type check refuses it.
             'a string for the days returned': { removed: 'xyz' }, 'a string for what they replaced': { removedReplaced: 'x' },
             'a string for their years': { removedYears: 'x' },
@@ -2979,10 +2988,16 @@ describe('analytics', () => {
         }));
     });
 
-    test('an open counter must be an int', async () => {
-        await assertFails(setDoc(doc(memberDb(), 'analytics', pvId()), {
-            month: monthAt(), counts: { huddle: 'lots' },
-        }));
+    // EVERY id on the rules' own list, because each has its own line there: a string stored in one is read as nought by
+    // the Usage card, so that page's bar is gone for the month, and `increment` then starts it again from one.
+    test('every counter the rules allow must be a whole number', async () => {
+        const list = /function pvCountIds\(\) \{\s*return \[([\s\S]*?)\];/.exec(readFileSync(join(__dir, 'firestore.rules'), 'utf8'))?.[1] ?? '';
+        const ids = [...list.matchAll(/'([^']+)'/g)].map(m => m[1]);
+        assert.ok(ids.length >= 15 && ids.includes('huddle'), `the rules' list was not read: ${ids}`);
+        for (const id of ids) {
+            await mustRefuse(setDoc(doc(memberDb(), 'analytics', pvId()), { month: monthAt(), counts: { [id]: 'lots' } }), id);
+        }
+        await assertSucceeds(setDoc(doc(memberDb(), 'analytics', pvId()), { month: monthAt(), counts: Object.fromEntries(ids.map(id => [id, 1])) }));
     });
 
     // A RETIRED ID (whole-app fix, 10 Nov 2026). Rules judge the RESULTING document, and the allowlist
