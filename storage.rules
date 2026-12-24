@@ -7,11 +7,23 @@ service firebase.storage {
     function isDocFolder(folder) {
       return folder in ['huddles', 'circulars', 'newsletters'];
     }
-    // The admin claim, on an account at a roster sign-in address only — firestore.rules → `isAdmin` says why.
+    // The admin claim, only at the account's own roster sign-in address. These three are firestore.rules' own, word
+    // for word (its comments say why each line is there): the two services share no code, so
+    // rules-claim-gate.test.mjs holds the copies equal. Change both together.
+    function memberEmailFor(n) {
+      let parts = n.split(' ');
+      return parts[0].lower().replace('[^a-z]', '')
+        + '.' + parts[1:parts.size()].join('').replace('\\x{0130}', 'i').replace('\\x{212A}', 'k')
+          .lower().replace('[^a-z]', '')
+        + '@myb-roster.local';
+    }
+    function atRosterAddress() {
+      let email = request.auth.token.get('email', '');
+      let member = request.auth.token.get('member', null);
+      return email.matches('[^@]+@myb-roster[.]local') && (member == null || email == memberEmailFor(member));
+    }
     function isAdmin() {
-      return request.auth != null
-        && request.auth.token.get('admin', false) == true
-        && request.auth.token.get('email', '').matches('[^@]+@myb-roster[.]local');
+      return request.auth != null && request.auth.token.get('admin', false) == true && atRosterAddress();
     }
     match /{folder}/{fileName} {
       // READ IS ADMIN-ONLY. These rules gate only DIRECT Storage SDK reads (get, list,

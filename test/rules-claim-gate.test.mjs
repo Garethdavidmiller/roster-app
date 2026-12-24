@@ -279,6 +279,18 @@ test('no rule reads admin, manager or linksDesigner except inside the helper tha
     }
 });
 
+// Two services, one rule, and no way to share code between them: storage.rules carries copies.
+test('storage.rules decides who is the admin exactly as firestore.rules does', () => {
+    const helper = (/** @type {string} */ file, /** @type {string} */ name) => {
+        const defs = parseRules(source(file)).functions.get(name) ?? [];
+        assert.equal(defs.length, 1, `${file}: expected one ${name}(), found ${defs.length}`);
+        return defs[0].body.replace(/\s+/g, ' ').trim();
+    };
+    for (const name of ['memberEmailFor', 'atRosterAddress', 'isAdmin']) {
+        assert.equal(helper('storage.rules', name), helper('firestore.rules', name), `${name}() has drifted between the two files`);
+    }
+});
+
 describe('guard the guard', () => {
     /** One collection's rule inside a minimal file, beside the real helpers' shapes. */
     const fixture = (/** @type {string} */ condition, /** @type {string} */ extra = '') => `

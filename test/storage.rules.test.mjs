@@ -8,7 +8,7 @@
  *
  * Covers storage.rules' one document block, folder by folder (huddles, circulars, newsletters):
  *   read: admin only; create/update: admin + ≤20 MB (inclusive) + PDF or DOCX;
- *   delete: admin only (no request.resource check); the admin claim counts at a roster address only
+ *   delete: admin only (no request.resource check); the admin claim counts at the account's own roster address only
  *   catch-all — everything else, a look-alike folder included: allow read, write: if false
  *
  * The 20 MB cap is proved by BEHAVIOUR, at its boundary in each folder (exactly 20 MiB stored, one
@@ -16,12 +16,14 @@
  * the cap no longer rests on reading the rules' text.
  */
 import { test, describe, before, after } from 'node:test';
+import assert from 'node:assert/strict';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { ref, uploadBytes, getBytes, deleteObject } from 'firebase/storage';
 import { nameToEmail } from '../auth-identity.js';
+import { teamMembers } from '../roster-data.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -93,9 +95,17 @@ function managerStorage() {
 function viewerStorage() {
     return testEnv.authenticatedContext('calendar-viewer', { calendarViewer: true }).storage();
 }
-/** Authenticated admin (admin custom claim). */
-function adminStorage() {
-    return testEnv.authenticatedContext('uid_admin', { admin: true, email: 'g.miller@myb-roster.local' }).storage();
+/** The admin as Set up accounts makes one: a named member with the `admin` claim. */
+function adminStorage(name = 'G. Miller') {
+    return testEnv.authenticatedContext('uid_admin', memberClaims(name, { admin: true })).storage();
+}
+/** The admin claim set by hand (RECOVERY_RUNBOOK.md), which names nobody: a roster address is enough. */
+function handSetAdminStorage() {
+    return testEnv.authenticatedContext('uid_hand_admin', { admin: true, email: 'g.miller@myb-roster.local' }).storage();
+}
+/** The admin claim at a roster address that is not the one its `member` derives to. */
+function mismatchedAdminStorage() {
+    return testEnv.authenticatedContext('uid_other_admin', memberClaims('G. Miller', { admin: true, email: 'q.example@myb-roster.local' })).storage();
 }
 /**
  * The admin claim on an account whose address has LEFT the roster domain (AUTH_AND_SESSIONS 26): no reset,
@@ -137,6 +147,7 @@ describe('huddles / circulars / newsletters', () => {
         // (storage-rules-static.test.mjs), and deleting the clause left every case in this file green.
         ['an admin claim at an address outside the roster domain', movedAdminStorage],
         ['an admin claim with no address', addresslessAdminStorage],
+        ['an admin claim at another member\'s address', mismatchedAdminStorage],
         ['no session', anonStorage]]);
     const pdf = (/** @type {any} */ storage, /** @type {string} */ p) => uploadBytes(ref(storage, p), PDF_BYTES, { contentType: 'application/pdf' });
 
@@ -172,6 +183,25 @@ describe('huddles / circulars / newsletters', () => {
             await assertSucceeds(deleteObject(ref(adminStorage(), p)));
         });
     }
+});
+
+// The other direction, a LOCKOUT: the address rule must admit the real admin whoever holds the claim. Every name is
+// tried, because the rules work the address out from the name themselves.
+describe('the real admin is never locked out', () => {
+    test('an admin claim set by hand, naming nobody, still reads, uploads and deletes', async () => {
+        const p = upath('circulars');
+        await assertSucceeds(uploadBytes(ref(handSetAdminStorage(), p), PDF_BYTES, { contentType: 'application/pdf' }));
+        await assertSucceeds(getBytes(ref(handSetAdminStorage(), p)));
+        await assertSucceeds(deleteObject(ref(handSetAdminStorage(), p)));
+    });
+    test('every name on the roster, and letters outside A–Z, would be recognised as admin at its own address', async () => {
+        const names = [...teamMembers.map(m => m.name), 'C. Frexample-Chexample', 'İ. Test', '\u212A. Test', 'A. İnce', 'A. \u212Aay', 'A. Éclair'];
+        assert.ok(names.length > 40, `expected the whole roster, got ${names.length} names`);
+        for (const name of names) {
+            await assertSucceeds(getBytes(ref(adminStorage(name), 'huddles/seed.pdf')))
+                .catch(err => { throw new Error(`${name} (${nameToEmail(name)}) is locked out: ${err.message}`); });
+        }
+    });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
