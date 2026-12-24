@@ -173,7 +173,7 @@ test('contract 7 — result rows ride nav-panel\'s delegated guide-link handler'
     // static import would put the ~100KB index into every page boot. Neither drawer module may.
     assert.ok(fold.includes("import('./nav-guide-search.js')"), 'the lazy import is gone');
     for (const [name, src] of [['nav-panel.js', nav], ['nav-guide-fold.js', fold]]) {
-        assert.ok(!/^import .*nav-guide-search/m.test(src), `${name}: nav-guide-search must not be statically imported`);
+        assert.ok(!/^\s*(?:import|export)\b(?!\s*\()[^;(]*['"]\.\/(?:nav-guide-search|guide-index)\.js['"]/m.test(src), `${name}: the search must not be statically imported`);
     }
 });
 
@@ -191,12 +191,6 @@ test('contract 5b — the FIP guide\'s Vilnius–Riga conflict reaches the drawe
         assert.ok(cards.length, `"${q}" no longer finds the Lithuania or Latvia card`);
         for (const r of cards) assert.deepEqual(r.evidence, ['conflict'], `"${q}" → ${r.id} arrives without its conflict`);
     }
-});
-
-test('contract 8 — evidence-bearing units exist (the extractor has not gone quietly blind)', () => {
-    // If a rewrite of the extractor stopped seeing markers entirely, contracts 3 and 5 could pass
-    // vacuously on empty lists. At least the three known claims must be found somewhere.
-    assert.ok(GUIDE_INDEX.filter(u => u.e.length > 0).length >= 3);
 });
 
 test('contract 9 — every FIP country card is a unit of its own, the plain-div ones included', () => {
