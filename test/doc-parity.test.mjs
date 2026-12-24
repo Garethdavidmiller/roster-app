@@ -1140,14 +1140,13 @@ test('every .claude/rules file names a paths: list, and every glob in it matches
 
 // …AND EVERY SERVER FILE AND RULES FILE LOADS ONE, OR IS LISTED AS NEEDING NONE (audit, 24 Dec 2026): the file that decides
 // who is a leaver, and the admin gate itself, opened with no rule file at all.
-const NO_AREA_RULES = ['functions/caught.js', 'functions/doc-link-rotation.js', 'functions/doc-url-core.js',
-    'functions/huddle-retention.js', 'functions/london-clock.js', 'functions/region.js'];
+const NO_AREA_RULES = ['caught', 'doc-link-rotation', 'doc-url-core', 'huddle-retention', 'london-clock', 'region'];
 test('every functions/ module and both security rules files load an area rule file, or are listed as needing none', () => {
     const path = createRequire(REPO_ROOT_URL)('node:path');
     const globs = readdirSync(new URL('./.claude/rules/', REPO_ROOT_URL)).filter(n => n.endsWith('.md'))
         .flatMap(f => [...(/^---\n([\s\S]*?)\n---/.exec(read(`./.claude/rules/${f}`))?.[1] ?? '').matchAll(/^\s*-\s*"([^"]+)"/gm)].map(m => m[1]));
     const bare = repoFiles().filter(f => /^functions\/[^/]+\.js$|^(?:firestore|storage)\.rules$/.test(f)).filter(f => !globs.some(g => path.matchesGlob(f, g)));
-    assert.deepEqual(bare.sort(), NO_AREA_RULES, 'give it a line in the `paths:` of the rule file for its area (.claude/rules), or list it here');
+    assert.deepEqual(bare.sort(), NO_AREA_RULES.map(n => `functions/${n}.js`), 'give it a line in the `paths:` of the rule file for its area (.claude/rules), or list it here');
 });
 
 // ── CONTRACT 9: every `X.md → "Heading"` pointer lands on text that exists ──────────────────────
