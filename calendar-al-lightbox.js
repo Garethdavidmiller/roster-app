@@ -17,12 +17,11 @@ import { onCalendarAccess, hasCalendarAccess } from './calendar-access-state.js'
 import { getAccessType } from './calendar-access.js';
 import { personalActionsAllowed } from './calendar-access-core.js';
 import { getSession } from './session.js';
-import { shiftBadgeParts } from './roster-data.js';
 import { formatISO, parseISODate } from './date-format.js';
 import { getCurrentMember, isFirstRun } from './calendar-member.js';
 import { getDisplayYear } from './calendar-state.js';
 import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
-import { paydayForCutoff, CONFIG } from './roster-data.js';
+import { paydayForCutoff, shiftBadgeParts, CONFIG } from './roster-data.js';
 import { countedAlDates, alPosition, entitlementNote, balanceFace, boxingDayLieuYear, boxingDayLieuIn } from './al-entitlement.js';
 import { christmasLeaveDates, christmasLeaveLine, christmasDueLine, boxingDayForAllowance, CHRISTMAS_LEAVE_FROM_YEAR } from './christmas-leave.js';
 import { carryLine } from './leave-year.js';
@@ -113,7 +112,7 @@ function _markerChip(m) {
 }
 
 /**
- * Initialise the Annual Leave lightbox and the day-detail lightbox.
+ * Initialise the Annual Leave lightbox and the day-detail lightbox. The two share nothing but the loss of access.
  *
  * @param {{ navigateToPaycalc?: (paydayIso: string) => void, isTeamView?: () => boolean,
  *           openWhoIsOn?: (who: { name: string, iso: string }) => void }} [deps]
@@ -124,7 +123,24 @@ function _markerChip(m) {
  * @returns {{ openDayDetail: (cell: HTMLElement) => void, closeALLightbox: () => void }}
  */
 export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoIsOn } = {}) {
-  // ── ANNUAL LEAVE LIGHTBOX ──
+  const leave = initLeavePanel(isTeamView);
+  const day = initDayPanel({ navigateToPaycalc, openWhoIsOn });
+  // ACCESS LOST WITH A PANEL OPEN: both panels show what only access may show, and the lock card goes up UNDERNEATH
+  // them, so they close the moment the state is shut. A GRANT LANDING WITH THE LEAVE PANEL UP loads it, in place of its
+  // dashes.
+  onCalendarAccess(({ open, changed }) => {
+    if (!open) { leave.close(); day.close(); return; }
+    if (changed) leave.reloadIfOpen();
+  });
+  return { openDayDetail: day.open, closeALLightbox: leave.close };
+}
+
+/**
+ * THE ANNUAL LEAVE PANEL (`#alLightbox`), opened by the bar's 🏖️ AL.
+ * @param {(() => boolean)|undefined} isTeamView
+ * @returns {{ close: () => void, reloadIfOpen: () => void }}
+ */
+function initLeavePanel(isTeamView) {
   const lb          = document.getElementById('alLightbox');
   const takenEl     = /** @type {HTMLElement} */ (document.getElementById('alLbTaken'));
   const bookedEl    = /** @type {HTMLElement} */ (document.getElementById('alLbBooked'));
@@ -495,8 +511,16 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
 
   document.getElementById('alBtn')?.addEventListener('click', () => alLb.open());
 
-  // ── DAY DETAIL LIGHTBOX ──
-  // Opened on every pointer type: the hover tooltip only previews it, and touch has no hover.
+  return { close: alLb.close, reloadIfOpen: () => { if (lb?.classList.contains('open')) loadALStats(); } };
+}
+
+/**
+ * THE DAY PANEL (`#dayDetailLightbox`), opened on every pointer type: the hover tooltip only previews it, and touch
+ * has no hover.
+ * @param {{ navigateToPaycalc?: (paydayIso: string) => void, openWhoIsOn?: (who: { name: string, iso: string }) => void }} deps
+ * @returns {{ open: (cell: HTMLElement) => void, close: () => void }}
+ */
+function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
   const dayLb    = document.getElementById('dayDetailLightbox');
   const dateEl   = /** @type {HTMLElement} */ (document.getElementById('dayDetailDate'));
   const weekEl   = /** @type {HTMLElement} */ (document.getElementById('dayDetailWeek'));
@@ -557,7 +581,6 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     el.append(ic, tx);
     return el;
   }
-
 
   // THE DAY CELL THAT HAD FOCUS when the panel opened, given it back on close. A read landing meanwhile rebuilds the
   // grid, and a detached cell cannot take focus (it falls to <body>, where ← → change month), so the same day in the
@@ -648,7 +671,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
   /** The shift, and the sentences that explain it. @param {DOMStringMap} d */
   function sayWhatItIs(d) {
     // Separate spans, so a 320px wrap breaks between words and time, never inside the value (`splitShiftLine`,
-    // calendar-renderer.js). No fall-back for an older renderer's dataset: a release's modules are served together.
+    // shift-words.js). No fall-back for an older renderer's dataset: a release's modules are served together.
     wordsEl.textContent = d.detailShiftWords || '';
     line(timeEl, d.detailShiftTime);
     // What a Spare, Rest Day Working or Other day means — the renderer's sentence (`shiftExplanation`).
@@ -757,13 +780,5 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     dayPanel.toggleAttribute('data-changed', !changeEl.hidden);
   }
 
-  // ACCESS LOST WITH A PANEL OPEN: both panels show what only access may show, and the lock card goes up UNDERNEATH
-  // them, so they close the moment the state is shut. A GRANT LANDING WITH THE LEAVE PANEL UP loads it, in place of its
-  // dashes.
-  onCalendarAccess(({ open, changed }) => {
-    if (!open) { alLb.close(); detailLb?.close(); return; }
-    if (changed && lb?.classList.contains('open')) loadALStats();
-  });
-
-  return { openDayDetail, closeALLightbox: alLb.close };
+  return { open: openDayDetail, close: () => { detailLb?.close(); } };
 }
