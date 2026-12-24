@@ -41,6 +41,7 @@ import { writesInFlight } from './slow-save.js';
 import { docUploadInFlight } from './doc-upload.js';
 import { initStatusChips } from './operations-status-chips.js';
 import { reportWork, workAtRisk } from './unsaved-work.js';
+import { scrollMotion } from './card-collapse.js';
 
 // Three cards whose modules own no page are reported here; the email editor reports itself (operations-accounts.js).
 reportWork('the Annual Leave sheet', () => (alSheetUnsaved() ? 'editing' : null));
@@ -161,7 +162,7 @@ export function init() {
         card.setOpen(true);
         document.getElementById(cardId)?.scrollIntoView({
             block: 'start',
-            behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+            behavior: scrollMotion(),
         });
     }
     /**

@@ -11,6 +11,7 @@
  */
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 
 /** @type {Map<string, Set<Function>>} */
 const winListeners = new Map();
@@ -177,5 +178,25 @@ describe('markFoldedRows — folded sections marked, and the ends of each run', 
         assert.equal(page.writes, 0, 'only a class that changed is written: the observer that calls this watches for change');
         const opened = [kids[0], Object.assign(child('open'), { classes: kids[1].classes, classList: kids[1].classList }), kids[2]];
         assert.deepEqual(mark(opened), ['--first-last', '', '--first-last']);
+    });
+});
+
+describe('scrollMotion — a reader who asked for less motion gets none', () => {
+    test('glides, unless the device asks for less motion; and never throws where there is no matchMedia', async () => {
+        const { scrollMotion } = await import('../card-collapse.js');
+        const had = g.matchMedia;
+        try {
+            const asks = (/** @type {boolean} */ on) => { g.matchMedia = (/** @type {string} */ q) => ({ matches: on && q === '(prefers-reduced-motion: reduce)' }); };
+            asks(true); assert.equal(scrollMotion(), 'auto');
+            asks(false); assert.equal(scrollMotion(), 'smooth');
+            g.matchMedia = undefined; assert.equal(scrollMotion(), 'smooth');
+        } finally { g.matchMedia = had; }
+    });
+
+    test('no page module glides by hand: a browser does not honour the setting for a script', () => {
+        const root = new URL('../', import.meta.url);
+        const byHand = readdirSync(root).filter(f => f.endsWith('.js'))
+            .filter(f => /behavior:\s*'smooth'/.test(readFileSync(new URL(f, root), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')));
+        assert.deepEqual(byHand, []);
     });
 });

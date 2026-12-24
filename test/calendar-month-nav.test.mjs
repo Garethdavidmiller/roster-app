@@ -50,6 +50,12 @@ describe('adminDateFor — the date the Admin button opens on', () => {
         assert.equal(adminDateFor(2025, 11, today), '2025-12-01');
     });
 
+    test('in Team View it follows the WEEK on screen, whatever month the Calendar is on', () => {
+        assert.equal(adminDateFor(2026, 5, today, new Date(2026, 11, 13)), '2026-12-17', 'this week: today');
+        assert.equal(adminDateFor(2026, 11, today, new Date(2027, 0, 3)), '2027-01-03', 'another week: its Sunday');
+        assert.equal(adminDateFor(2026, 11, today, new Date(2026, 11, 20)), '2026-12-20', 'next week, though the month is today\'s');
+    });
+
     test('padded to the date the link carries (`?date=YYYY-MM-DD`)', () => {
         assert.equal(adminDateFor(2026, 0, new Date(2026, 0, 5)), '2026-01-05');
         assert.match(adminDateFor(2026, 8, today), /^\d{4}-\d{2}-\d{2}$/);

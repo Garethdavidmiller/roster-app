@@ -25,6 +25,8 @@
  *     `getElementById` cannot throw.
  */
 
+import { scrollMotion } from './card-collapse.js';
+
 /**
  * Deep-link targets INSIDE a card with a fold of their own, by element id.
  * @type {Record<string, {body: string, chevron: string}>}
@@ -94,7 +96,7 @@ export function createDeepLinkLanding(win) {
         win.requestAnimationFrame(() => win.requestAnimationFrame(() => {
             win.scrollTo(win.scrollX, win.scrollY);
             if (settling && now() - smoothAt < CARD_SCROLL_IN_FLIGHT_MS) { el.scrollIntoView({ block: 'start' }); return; }
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            el.scrollIntoView({ behavior: scrollMotion(), block: 'start' });
             smoothAt = now();
         }));
     };

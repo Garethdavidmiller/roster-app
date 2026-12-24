@@ -339,6 +339,7 @@ exports.parseRosterPDF = onRequest(
         cors:           ADMIN_FUNCTION_ORIGINS,
         timeoutSeconds: 120,            // the model call is held to PARSE_MODEL_DEADLINE_MS inside this
         memory:         '512MiB',       // a 20 MB PDF held as base64 and bytes, plus the pdfjs grid read
+        concurrency:    1,              // one file at a time in each copy: two at the size limit together would not fit in its memory
     },
     async (req, res) => {
         // PARSE_MODEL_DEADLINE_MS counts from here.

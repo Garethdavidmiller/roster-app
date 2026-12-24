@@ -19,7 +19,7 @@
  */
 
 import { fmt, estimated } from './paycalc-format.js';
-import { openCard } from './card-collapse.js';
+import { openCard, scrollMotion } from './card-collapse.js';
 import { TAX_YEARS } from './paycalc-calc.js';
 import { hppIncKey } from './paycalc-migrations.js';
 import { paySet, payDel } from './paycalc-store.js';
@@ -163,7 +163,7 @@ export function showPremiumCard() {
     goTo('hpp');
     const box = premiumBoxWaiting();
     if (!box) return;
-    const show = () => box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const show = () => box.scrollIntoView({ behavior: scrollMotion(), block: 'center' });
     // The card slides open, so the box is not where it will be until that ends; with no slide it is there already.
     if (opening) body.addEventListener('transitionend', function ended(e) { if (e.target === body) { body.removeEventListener('transitionend', ended); show(); } });
     show();

@@ -71,6 +71,19 @@ test('calendar: Team View follows the date to the new week, and returns to this 
     await expect(week, 'back after half an hour, still on a browsed week').toHaveText('15–21 Nov 2026');
 });
 
+// The Admin button opens Change a Shift on the week the reader was looking at, in Team View too: it asked only the
+// month behind it, so a browsed week had to be found again.
+test('calendar: from Team View, Admin opens on the week on screen', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 10, 11, 12, 0, 0) });
+    await page.goto('/');
+    await page.locator('#teamViewBtn').click();
+    await page.locator('#tvNextWeek').click();
+    await page.locator('#tvNextWeek').click();
+    await expect(page.locator('#tvWeekJump')).toHaveText('22–28 Nov 2026');
+    await page.locator('#adminBtn').click();
+    await page.waitForURL(/admin\.html\?date=2026-11-22/);
+});
+
 // The page's arrow/t/p shortcuts listen on `document`, so they heard keys another control had
 // already handled (a grade tab's arrows changed the WEEK too) and browser chords (Alt+→ changed the
 // month on top of "forward"; Ctrl+P printed twice).

@@ -59,6 +59,7 @@ import { resolveDeepLink, createDeepLinkLanding } from './admin-deep-link.js';
 import { withSlowSaveNotice, writesInFlight } from './slow-save.js';
 import { initWeekHead } from './admin-week-head.js';
 import { showLeaveNotice } from './admin-notice.js';
+import { scrollMotion } from './card-collapse.js';
 
 /**
  * Admin's sign-in card (login-overlay.js → `about`; owner decision): Pay's arrangement, with Pay's own-name clause
@@ -502,7 +503,7 @@ export function init() {
             renderWeekGrid();
             // The row may come from a capped All-staff read, which covers nobody.
             ensureMemberLoaded(memberName).catch(() => { /* the load path renders its own retry */ });
-            /** @type {HTMLElement} */ (document.querySelector('.card')).scrollIntoView({ behavior: 'smooth', block: 'start' });
+            /** @type {HTMLElement} */ (document.querySelector('.card')).scrollIntoView({ behavior: scrollMotion(), block: 'start' });
         };
         if (confirmNavigate(go)) go();
     }
