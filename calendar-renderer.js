@@ -276,6 +276,11 @@ export function getSwipeDirection(/** @type {number} */ startX, /** @type {numbe
  * must not be on screen at all. The copy names what is missing, because a rest day drawn without its overrides
  * looks exactly like a rest day.
  *
+ * THE MONTH'S SHAPE, EMPTY (owner decision: "Turn the prototypes into reality"). Under the message sits a ghost of
+ * the month, its weekday row and one empty tile a day, with NO times, words or numbers in it. The page keeps the
+ * month's height, so nothing jumps when the month arrives, and the message is a card over the ghost
+ * (index-loading.css, `.cp-ghost` and `.cp-card`). The ghost is `aria-hidden`: a screen reader hears the message alone.
+ *
  * THE MONTH'S SHAPE, EMPTY (owner decision): under the message sits a ghost of the month with NO times, words or
  * numbers in it: what the month will look like, never what it holds. It keeps the page's height, so nothing jumps
  * when the month arrives. It is `aria-hidden`: a screen reader hears the message alone.

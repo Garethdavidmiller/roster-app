@@ -1200,7 +1200,7 @@ describe('knownYtdLumps — the award lump only once its payslip is covered', ()
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// THE JANUARY NOTICE (hpp_2526, run 2; owner, 23 Dec 2026)
+// THE JANUARY NOTICE (hpp_2526, run 4; owner, 24 Dec 2026)
 // ─────────────────────────────────────────────────────────────────────────────
 // The Pay page's notice sends a member back to the 2025/26 premium, to make an estimate or to adjust one.
 // Three things here, each against the REAL payslip grid this file loads: whose the premium is
@@ -1483,7 +1483,7 @@ describe('the January notice\'s dates and link are the payslip grid\'s own', () 
     const carrier = /** @type {any} */ (hppPayslipForTaxYear(TY25, getPeriods()));
 
     test('the year it names is the one the January 2027 payslip pays', () => {
-        assert.equal(/paid the premium for <strong>(\d{4}\/\d{2})<\/strong>/.exec(CARD)?.[1], TY25.label, 'the card');
+        assert.deepEqual([...new Set(CARD.match(/\b\d{4}\/\d{2}\b/g))], [TY25.label], 'the card names one tax year');
         assert.ok(RECORD.includes(`the ${TY25.label} Holiday Pay Premium`), 'and App Notices');
         // …and the year it opens for, which only its source states: the one tax year held there by a name.
         const named = [...readFileSync(new URL('./paycalc-notice.js', REPO_ROOT_URL), 'utf8').matchAll(/\bconst\s+[\w$]+\s*=\s*['"](\d{4}\/\d{2})['"]/g)].map(m => m[1]);
@@ -1498,13 +1498,12 @@ describe('the January notice\'s dates and link are the payslip grid\'s own', () 
         const inside = /** @type {any} */ (januaryPayslipInTaxYear(TY25, getPeriods()));
         assert.equal(_fdLong(last.payday), '13 March 2026', 'premise: the grid’s last 2025/26 payday');
         assert.equal(_fdLong(inside.payday), '16 January 2026', 'premise: the January payday inside 2025/26');
-        for (const [day, why] of [[_fdLong(last.payday), 'whose Year to Date box holds the whole year'], [_fdLong(inside.payday), 'whose premium comes out'],
-            [_fdLong(carrier.payday), 'which carries the 2025/26 premium']]) {
+        for (const [day, why] of [[_fdLong(inside.payday), 'whose premium comes out'], [_fdLong(carrier.payday), 'which carries the 2025/26 premium']]) {
             assert.ok(words(CARD).includes(day), `the card names ${day}, ${why}`);
             assert.ok(words(RECORD).includes(day), `and so does App Notices: ${day}`);
         }
-        assert.ok(words(CARD).includes(`the <strong>Taxable Pay</strong> in the Year to Date box on your <strong>${_fdLong(last.payday)}</strong> payslip`));
-        assert.ok(words(CARD).includes(`from your <strong>${_fdLong(inside.payday)}</strong> payslip, and it’s taken out`));
+        // The one a first estimate starts from is App Notices' to name: the card's button lands on the box that asks for it.
+        assert.ok(words(RECORD).includes(`Taxable Pay from your ${_fdLong(last.payday)} payslip`));
     });
 
     test('on every payslip in its window the card leads with the year it is about, so its button opens the right one', () => {

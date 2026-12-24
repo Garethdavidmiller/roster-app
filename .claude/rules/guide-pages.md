@@ -68,7 +68,7 @@ paths:
   (`script-src 'self'`) blocks them. All guide JS is in external files, and every guide loads the same
   three of its own: `guide-back.js`, `guide-print.js` (which also gives a Windows PC the app's emoji) and the chip bar's
   `guide-chips.js` — plus the app's `mirror-gate.js`, as every app page does (at the GitHub Pages mirror it
-  replaces the page with the "the app has moved" page: every device since 18 December 2026). The new design (Satin) is the guides' only design since v29.24: each wears `satinguide` and draws the
+  replaces the page with the "the app has moved" page: every device since 18 December 2026). The new design (Satin) is the guides' only design since v29.24: each draws the
   app's masthead and its own door in its markup, and Satin's rules end `guide-shell.css`. The FIP guide alone
   loads a fourth, the module `fip-guide.js`, AFTER `guide-chips.js`: its country finder (folding as the drawer's
   search does, with `foldWords` from `guide-search.js`), the opening of a country's
@@ -113,7 +113,7 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
   (`button, input, select, textarea { font-family: inherit }`), because a control does not take the
   page's font by itself.
 - **The design is Satin's** (v29.24; the accessibility pass of 10 Dec 2026):
-  its rules END `guide-shell.css`, under `body.satinguide`, and outrank the older ones above them. **Do
+  its rules END `guide-shell.css`, for the screen only, so they win over the ones above them. **Do
   not "restore" a look the older rules or an old note describe** — the gold chosen chip, the gold header
   rule, the gold-dash heading on screen, the `←` and the "⤓ PDF" button were all replaced on purpose. A
   rule above the Satin block that Satin outranks on every guide is dead, and is deleted rather than
@@ -235,9 +235,7 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
   Safari" button is described by the line's words, so a screen reader hears why when focus lands there.
 
 **Still per-page in each page's own CSS file (keep aligned by eye):**
-- **Background:** on screen, Satin's surface on every guide (`--sg-surface`, which `--bg` points at under
-  `body.satinguide`). The pre-Satin grounds — `--bg` `#f4f5f8` (`guide-shell.css`) on the FIP, Railcard and Rangers guides, `#eef1f6`
-  (`--page-bg`, `guide-doc.css`) on the Staff and Pay Calculator guides — are what Satin covers on screen. No white "page" card.
+- **Background:** on screen, Satin's surface on every guide (`--sg-surface`, which `--bg` points at). No white "page" card.
 - **Card corner:** on screen Satin's 14px on every guide's cards (10px on a box inside one); paper keeps
   each page's 12px.
 - **The Pay Calculator Guide's rate cards are one column on screen** and two on paper: two to a row

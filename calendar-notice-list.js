@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * calendar-notice-list.js — THE CALENDAR'S ONE-TIME NOTICES, one entry each. A new notice is a new entry and
- * nothing else; the new-notice skill has the steps and the table of what is live.
+ * nothing else; the new-notice skill has the steps, and `npm run notices` says what is live.
  *
  * DATA ONLY. An entry's shape is `Notice` (notice-card.js, which draws it); notice-engine.js decides when it opens
  * and what answers it; calendar-notices.js holds the queue and what each `theirs` asks.
@@ -21,10 +21,11 @@ export const CALENDAR_NOTICES = Object.freeze([
     // Christmas. Source: Seneca, On the Happy Life (De Vita Beata) 24, "ubicumque homo est, ibi beneficii locus
     // est"; written about AD 58, so "nearly two thousand years ago". ITS OWN LOOK (owner: "traditional seasonal,
     // classy, mature"): `.notice-lb-content--christmas`, index-panels.css.
+    // Offered again to everybody on 24 Dec (owner), so its flag is a second one.
     // @removeAfter 2027-06-20 the Christmas notice (christmas-2026, posted 22 Dec 2026), 180 days on — /new-notice's retire checklist
     {
         id: 'christmasNotice', badge: '🎄', tile: 'season', section: 'Christmas', look: 'christmas',
-        doneKey: 'myb_notice_christmas_2026_done', starts: new Date(2026, 11, 22), lastDay: '27 Dec 2026',
+        doneKey: 'myb_notice_christmas_2026_2_done', starts: new Date(2026, 11, 22), lastDay: '27 Dec 2026',
         words: [
             'At Christmas, nearly everyone is trying to get somewhere that matters to them. Most of the people we help on '
             + 'their way, we will never see again, and they will never know our names.',
@@ -131,27 +132,27 @@ export const CALENDAR_NOTICES = Object.freeze([
     },
     // ── Check a rough Holiday Pay Premium estimate (owner) ──
     // The short form of the Pay page's own, for whoever is paid the 2025/26 premium; its link opens the premium
-    // card there.
-    // @removeAfter 2027-06-21 the Calendar's premium notice (hpp_2526, posted 23 Dec 2026), 180 days on — /new-notice's retire checklist
+    // card there. Its words are the Pay page's exactly: which payslip, which line, and the box of the same name.
+    // @removeAfter 2027-06-22 the Calendar's premium notice (hpp_2526, posted 24 Dec 2026), 180 days on — /new-notice's retire checklist
     {
         id: 'premiumNotice', badge: '💷', tile: 'pay',
-        doneKey: 'myb_notice_premium_2526_done', starts: new Date(2026, 11, 23), lastDay: '15 Jan 2027',
-        theirs: 'premium', alsoAnswers: 'myb_pc_hpp_notice_2526_3_shown',   // the Pay page's own NOTICE_HPP_KEY, held equal by the test
-        title: 'Check your Holiday&nbsp;Pay&nbsp;Premium estimate',
+        doneKey: 'myb_notice_premium_2526_2_done', starts: new Date(2026, 11, 24), lastDay: '15 Jan 2027',
+        theirs: 'premium', alsoAnswers: 'myb_pc_hpp_notice_2526_4_shown',   // the Pay page's own NOTICE_HPP_KEY, held equal by the test
+        title: 'Get your premium estimate right',
         words: [
-            'On <strong>15&nbsp;January&nbsp;2027</strong> you’re paid the Holiday Pay Premium for 2025/26. It makes up for '
-            + 'annual leave being paid at your basic rate.',
-            '<strong>Already made a rough estimate?</strong> It may be a little high: add the premium you were paid last '
-            + 'January to put it right. <strong>Not made one yet?</strong> You can on the same card, in <span '
-            + 'class="nav-path">☰ then 💷 Pay</span>.',
+            'Your Holiday Pay Premium for 2025/26 is paid on <strong>15&nbsp;January&nbsp;2027</strong>. If you’ve made a rough estimate, it may be a little high: last January’s premium is still in it.',
+            '<div class="payslip-peek" role="img" aria-label="Your 16 January 2026 payslip, with its Holiday Pay Premium line marked"><p class="payslip-peek-head"><span>Your payslip</span><span>16&nbsp;January&nbsp;2026</span></p>'
+            + '<p class="payslip-peek-blank"></p><p class="payslip-peek-line"><span>Holiday Pay Premium</span><span>£&thinsp;?</span></p><p class="payslip-peek-blank"></p></div>',
+            'Find this line and type its amount in. The calculator takes it out for you.',
+            '<span class="notice-aside">No estimate yet? The same button starts one.</span>',
         ],
-        go: { label: 'Open 🏖️&nbsp;Holiday Pay Premium&nbsp;&rarr;', href: './paycalc.html#hppCard' },
+        go: { label: 'Put my estimate right&nbsp;&rarr;', href: './paycalc.html#hppCard' },
         record: {
-            id: 'hpp_2526_2', section: 'Pay', date: '23 Dec 2026',
-            title: 'Check your Holiday Pay Premium estimate',
+            id: 'hpp_2526_2', section: 'Pay', date: '24 Dec 2026',
+            title: 'Get your premium estimate right',
             body: 'Your 15\u00a0January\u00a02027 payslip carries the 2025/26 Holiday Pay Premium. A rough estimate of it may be a '
-                + 'little high until the premium on your 16\u00a0January\u00a02026 payslip is taken out: open 🏖️\u00a0Holiday Pay '
-                + 'Premium on the Pay page (☰\u00a0then 💷\u00a0Pay) and type it in.',
+                + 'little high until last January’s is taken out. On the Pay page (☰\u00a0then 💷\u00a0Pay), open 🏖️\u00a0Holiday Pay '
+                + 'Premium and fill in the box called Holiday Pay Premium on your 16\u00a0January\u00a02026 payslip, with the figure from that payslip.',
         },
     },
     // ── What Team Week View is for (owner) ── For members on the roster; its button opens Team View.

@@ -134,7 +134,7 @@ test('links selector — month (P key)', async ({ page }) => {
 async function pay(page, fill, name, { period = null, extras = false } = {}) {
     await prepDevice(page, { width: 1366, height: 900 });
     await page.addInitScript(() => {
-        for (const k of ['myb_pc_ytd_notice_2_shown', 'myb_pc_hpp_notice_2526_3_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
+        for (const k of ['myb_pc_ytd_notice_2_shown', 'myb_pc_hpp_notice_2526_4_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
     });
     await recordPrints(page);
     await page.goto('/paycalc.html' + Q);

@@ -73,7 +73,7 @@ import { classifyPayKey } from './paycalc-inventory.js';
 
 import { setStatus } from './status-text.js';
 import { wireYtdLine, wireActualCheckSpeech } from './paycalc-result-headline.js';
-import { wireBannerTicks } from './paycalc-money-banner.js';
+import { wireBannerTicks, premiumBoxWaiting } from './paycalc-money-banner.js';
 import { initPaycalcStickyTotal } from './paycalc-sticky-total.js';
 import { createClearConfirm } from './paycalc-clear-confirm.js';
 import { createSaveLine, saveStatusWords, settingsReread } from './paycalc-save-line.js';
@@ -725,7 +725,7 @@ export function init() {
     initTransferCard();   // late: the backup card reads the per-member namespace runMigrations() chose
     // The premium notices' links open these cards, held in view.
     openCardNamedByHash('payslipCard', 'payslipCardBody', 'payslipCardToggle');
-    openCardNamedByHash('hppCard', 'hppCardBody', 'hppCardToggle');
+    openCardNamedByHash('hppCard', 'hppCardBody', 'hppCardToggle', premiumBoxWaiting);   // the Calendar's premium notice's link
     wireYtdLine();
     wireActualCheckSpeech();   // the verdict is spoken on `change`, never per keystroke
     wireSettingsCard({ openCardNamedByHash });

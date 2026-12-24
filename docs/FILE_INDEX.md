@@ -965,6 +965,7 @@ roster-app/
 │   ├── newlink.spec.js ← New CEA Link, including who is sent back
 │   ├── links-selector.spec.js ← the Links Selector, including who is refused
 │   ├── large-screens.spec.js ← layout faults found on laptops and tablets
+│   ├── state-styles.spec.js ← the look of states no other test puts on a page, one row a state
 │   ├── responsive.spec.js ← desktop geometry at 1024–1440px
 │   ├── iphone-audit.spec.js ← every page on three iPhones, the drawer and sheets open
 │   ├── axe.spec.js ← the BLOCKING accessibility gate (`@a11y`)
@@ -1349,7 +1350,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-lightboxes.js` — `initPaycalcAbout` · `initPaycalcLightboxes`
 - `paycalc-lumps-coming.js` — `COMING_BEFORE` · `COMING_LABEL` · `lumpsComing` · `comingRowsHtml` · `ytdNudgeLump`
 - `paycalc-migrations.js` — `PAY_DATA_GENERATION` · `memberSlug` · `keyOwnerSlug` · `pcPrefix` · `SK` · `setPaycalcNamespace` · `markNotLegacy` · `periodKey` · `parseSavedPeriod` · `readSavedPeriod` · `taxYearSlug` · `hppEstKey` · `hppActualKey` · `hppIncKey` · `hppModeKey` · `bpKey` · `ytdPayKey` · `ytdSrcKey` · `ytdTaxKey` · `NOTICE_HPP_KEY` · `isActualsDev` · `readPayslipActuals` · `writePayslipActuals` · `clearPayslipActuals` · `DEVICE_KEYS` · `RETIRED_DEVICE_KEYS` · `hasPendingLegacyMigration` · `resolveLegacyMigration` · `runMigrations`
-- `paycalc-money-banner.js` — `backPayBannerCopy` · `hppBannerCopy` · `paintBanner` · `paintComing` · `showPremiumCard` · `wireBannerTicks`
+- `paycalc-money-banner.js` — `backPayBannerCopy` · `hppBannerCopy` · `paintBanner` · `paintComing` · `premiumBoxWaiting` · `showPremiumCard` · `wireBannerTicks`
 - `paycalc-notice.js` — `PREMIUM_NOTICE` · `showPremiumNotice`
 - `paycalc-payslip-header.js` — `paintPayslipHeader` · `buildTyTabs` · `stampPaycalcPrintLine` · `periodFace` · `drawNowDot`
 - `paycalc-pension.js` — `parsePensionTimeline` · `pensionTimelineReadable` · `serialisePensionTimeline` · `isOptedOutAt` · `withPensionChange` · `withOptOutStartAt` · `optOutStartRefusedBy` · `withRejoinAt` · `optOutStartsAt` · `migrateLegacyOptOut`

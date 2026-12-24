@@ -287,7 +287,7 @@ test('a markup-hidden element with a display rule also has its [hidden] companio
 //
 // The two contracts above ask whether the text `<selector>[hidden]` appears in the sheet. That is satisfied by a rule
 // that does not hide (`.login-back[hidden] { opacity: 0 }` passed) and by one too WEAK to beat the display it answers:
-// `.nav-panel-bell[hidden]` loses to `body.satinnav .nav-panel-bell { display: grid }`, which is the header's own trap —
+// `.nav-panel-bell[hidden]` loses to `.nav-panel-bell { display: grid }`, which is the header's own trap —
 // an author `display` out-specifying the rule that hides — one layer up, and it passed too. So each hidden ELEMENT is
 // read once more, as the cascade reads it: every rule that shows it must be answered by a rule on that element that
 // declares `display: none` under `[hidden]` and is at least as specific (or `!important`, or the page-wide rule).

@@ -196,7 +196,7 @@ export function ytdTaxKey(ty)     { return `${pcPrefix()}ytd_tax_${taxYearSlug(t
  * The Holiday Pay Premium notice's seen-flag (`hpp_2526`). Device-level, so it must be in `_ACTIVE_DEVICE_KEYS`:
  * an undeclared `myb_pc_` key reads as unnamespaced pay data and fires the ownership prompt.
  */
-export const NOTICE_HPP_KEY = 'myb_pc_hpp_notice_2526_3_shown';
+export const NOTICE_HPP_KEY = 'myb_pc_hpp_notice_2526_4_shown';
 
 // ── DEVICE-LOCAL PAYSLIP ACTUALS ── The member's own real payslip figures by ISO payday, for the
 // actual-vs-estimate comparison. ONLY in their own browser, never in a served file; seeded by the owner-only
@@ -238,7 +238,7 @@ export function clearPayslipActuals() { return payDelVerified(payslipActualsKey(
 const _ACTIVE_DEVICE_KEYS = [
     'myb_pc_cea_migrated',
     'myb_pc_pension_v882_migrated',
-    'myb_pc_hpp_notice_2526_3_shown',   // the Holiday Pay Premium notice, run 3
+    'myb_pc_hpp_notice_2526_4_shown',   // the Holiday Pay Premium notice, run 4
     'myb_pc_ns_migrated',
     'myb_pc_ns_claim',                // who answered "mine" while their copy is unfinished (NS_CLAIM_KEY)
 ];
@@ -255,7 +255,8 @@ const _RETIRED_DEVICE_KEYS = [
     'myb_pc_ytd_notice_shown',    // the Year to Date notice, run 1
     'myb_pc_ytd_notice_2_shown',  // and run 2
     'myb_pc_hpp_notice_2526_shown',   // the Holiday Pay Premium notice, run 1
-    'myb_pc_hpp_notice_2526_2_shown', // and run 2
+    'myb_pc_hpp_notice_2526_2_shown', // run 2
+    'myb_pc_hpp_notice_2526_3_shown', // and run 3
 ];
 
 export const DEVICE_KEYS = new Set([..._ACTIVE_DEVICE_KEYS, ..._RETIRED_DEVICE_KEYS]);

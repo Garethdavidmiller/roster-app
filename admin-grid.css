@@ -77,6 +77,9 @@
            `auto` last column sizes to each one's own content — "Base roster" is 76.5px and a badge is
            110px, so the header's column sat 34px out of step with the column it labels. */
         .week-grid-header {
+            padding: 0 12px 4px;
+            color: var(--text-light);
+            font-size: var(--type-badge);
             display: grid;
             grid-template-columns: 32px 1fr var(--wg-base-col);
             gap: 8px;
@@ -90,6 +93,13 @@
            explicit track keeps its GAP while empty, so an untouched row paid 2 × 8px of blank under
            its content. The pills and the time name their rows, which exist only while occupied. */
         .day-row {
+            --k: var(--primary-blue);
+            padding: 9px 12px;
+            min-height: 52px;
+            border: 0;
+            border-radius: 10px;
+            background: white;
+            box-shadow: inset 0 0 0 1px var(--border-light);
             display: grid;
             grid-template-columns: 32px 1fr var(--wg-base-col);
             gap: 8px;
@@ -98,8 +108,8 @@
                         border-color var(--dur-fast) var(--ease-standard),
                         box-shadow var(--dur-fast) var(--ease-standard);
         }
-        .day-row .col-check { grid-column: 1; grid-row: 1; }
-        .day-row .col-day   { grid-column: 2; grid-row: 1; }
+        .day-row .col-check { position: relative; z-index: 1; grid-column: 1; grid-row: 1; }
+        .day-row .col-day   { position: relative; align-self: stretch; align-content: center; grid-column: 2; grid-row: 1; cursor: pointer; }
         .day-row .col-base  { grid-column: 3; grid-row: 1; justify-self: end; }
         .day-row .col-pills { grid-column: 1 / -1; grid-row: 2; display: flex; }
         .day-row .col-time  { grid-column: 1 / -1; grid-row: 3; }
@@ -109,9 +119,6 @@
            Mon–Fri selection the bulk bar exists to encourage. */
         .day-row:not(.active):not(.selected) .col-pills { display: none; }
         .day-row:not(.active) .col-time  { display: none; }
-
-        /* An expanded row is already made tall by its pills and times. */
-        .day-row.active, .day-row.selected { padding-top: 10px; padding-bottom: 10px; }
 
         @media (max-width: 680px) {
             /* Shared label style for inline col labels injected via ::before */
@@ -125,7 +132,6 @@
             .day-row.active .col-pills::before,
             .day-row.selected .col-pills::before { content: 'Type'; }
             .day-row.active .col-time::before    { content: 'Time'; }
-
         }
 
         .col-check {
@@ -134,13 +140,9 @@
             justify-content: center;
         }
 
-
         /* The day's name and date are the row's LABEL (Oct 2026 review): on a phone the row opened only
            through its 22px checkbox, and now the whole day column is a target for it too. */
-        .day-row .col-day { cursor: pointer; }
-        .col-day .day-name {
-            font-weight: 700;
-        }
+        .col-day .day-name { font-size: var(--type-button); color: var(--primary-blue); font-weight: 700; }
 
         /* A WRAPPING FLEX LINE, not inline text (polish pass, owner report from a Galaxy). The date
            line carries up to two chips — "Today" and the saved-change badge — and on a phone with
@@ -151,6 +153,8 @@
            own baselines. The ≥1024px pointer rule below turns it back to `inline`, where it is one
            line beside the day name. */
         .col-day .day-date {
+            font-size: var(--type-label);
+            color: var(--text-mid);
             display: flex;
             flex-wrap: wrap;
             align-items: center;
@@ -166,7 +170,6 @@
         }
 
         .col-pills {
-            display: flex;
             gap: 4px;
             flex-wrap: wrap;
             /* LEFT AT EVERY WIDTH, the card's one left edge (polish pass, Nov 2026). Centred on phones
@@ -181,11 +184,10 @@
             font-size: var(--type-badge);
             padding: 5px 15px;
             min-height: 34px;
-            border-width: 1px;
         }
         /* …and the bulk bar's are the same capsules for a mouse: they kept the 44px touch height, a 36×44
            AL beside the rows' 46×34 (desktop audit, Nov 2026). A touch screen keeps its own sizes, below. */
-        @media (pointer: fine) { .bulk-type-group .type-pill-btn { padding: 5px 15px; min-height: 34px; border-width: 1px; } }
+        @media (pointer: fine) { .bulk-type-group .type-pill-btn { padding: 5px 15px; min-height: 34px; } }
 
         .col-time {
             display: flex;
@@ -206,6 +208,7 @@
         /* Selector includes element type (specificity 0,2,1) to beat the page's
            input[type="text"]{width:100%} rule, which scores (0,1,1) */
         .col-time input.time-input {
+            min-height: 44px;
             flex: 0 0 90px;
             width: 90px;
             max-width: 90px;
@@ -219,10 +222,11 @@
         .col-time .time-sep { font-size: var(--type-small); color: var(--text-light); flex-shrink: 0; }
 
         /* Time input inline validation */
-        .time-input.input-error {
-            background-color: var(--error-bg) !important;
-        }
+        .time-input.input-error { box-shadow: inset 0 0 0 1.5px var(--error-red); border-color: var(--error-red) !important; background-color: var(--error-bg) !important; }
         .time-error-msg {
+            color: var(--error-text);
+            font-size: var(--type-small);
+            font-weight: 600;
             display: none;
             padding-top: 2px;
             flex-basis: 100%;
@@ -240,9 +244,7 @@
         .day-row.active.fixed-type .time-note { display: block; }
 
         /* RD disambiguation hint — shown when Shift is chosen on a base rest day */
-        .col-rd-hint {
-            grid-column: 1 / -1;
-        }
+        .col-rd-hint { background: none; border: 0; border-radius: 0; padding: 8px 0 0; margin-top: 2px; border-top: 1px solid color-mix(in oklab, var(--k) 18%, white); color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; grid-column: 1 / -1; }
         .col-rd-hint[hidden] { display: none; }
 
         /* What the day markers mean. One quiet row under the grid, listing only the icons
@@ -266,6 +268,13 @@
            exactly the reason that one's is: `display: flex` out-specifies the hidden attribute, so the
            group would draw on every row. */
         .col-al-swap {
+            background: none;
+            border: 0;
+            border-radius: 0;
+            padding: 8px 0 0;
+            margin-top: 2px;
+            gap: 8px;
+            border-top: 1px solid color-mix(in oklab, var(--k) 18%, white);
             grid-column: 1 / -1;
             display: flex;
             flex-wrap: wrap;
@@ -286,12 +295,7 @@
             transition: background var(--dur-fast) var(--ease-standard),
                         border-color var(--dur-fast) var(--ease-standard);
         }
-        .al-swap-btn[aria-pressed="true"] {
-            border-color: var(--al-deep);
-        }
         .al-swap-btn:active { scale: var(--press-scale); }
-
-
 
         /* "Has override" badge — shown when a day already has a saved override: "✓ Saved" while untouched,
            "Updating" once changed, "⚠ Removing" once unticked. Its colours are Satin's (admin.css). */
@@ -305,25 +309,36 @@
 
         /* Today's row — the day's name in navy, and a background tint. */
         .day-row.today .col-day .day-name { color: var(--primary-blue); font-weight: 700; }
-        .day-row.today:not(.active):not(.has-override):not(.selected) { background: var(--today-print); }
 
         /* TODAY IS NOT SAID IN COLOUR ALONE. The row was blue text on a pale band and
            nothing else — no word anywhere, so the one thing it was telling you was exactly the thing
            a colour-blind reader, a printed page or a stranger to the page could not receive. */
         .day-today-tag {
+            background: none;
+            color: var(--gold-text);
+            font-size: var(--type-small);
+            font-weight: 700;
+            letter-spacing: 0;
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+            margin: 0;
+            padding: 0;
             display: inline-block;
             border-radius: var(--radius-pill);
             vertical-align: 1px;
         }
 
         /* Row with a validation error (e.g. time not filled) — highlighted red */
-        .day-row.row-error { border-left-color: var(--error-red) !important; }
+        .day-row.row-error { background: var(--error-bg) !important; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--error-red) 60%, white) !important; border-left-color: var(--error-red) !important; }
 
         /* The day column is the tick's label, so a mouse is told the row is a target (desktop audit) —
            rows in no state only, and Today keeps its ivory and takes just the edge. */
         @media (hover: hover) and (pointer: fine) {
             .day-row:not(.active):not(.selected):not(.has-override):not(.row-error):hover { border-color: var(--border-mid); }
-            .day-row:not(.today):not(.active):not(.selected):not(.has-override):not(.row-error):hover { background: var(--surface-sunken); }
         }
 
         .week-empty {
@@ -344,6 +359,13 @@
            Deliberately type-neutral (sunken neutral, not a shift colour) so it never reads
            as one particular override type. ---- */
         .grid-preview {
+            background: white;
+            border: 0;
+            box-shadow: inset 0 0 0 1px var(--border-light);
+            border-radius: 10px;
+            color: var(--text-mid);
+            font-size: var(--type-label);
+            padding: 10px 14px;
             display: flex;
             align-items: center;
             gap: 8px;
@@ -353,11 +375,11 @@
         .grid-preview[hidden] { display: none; }
         /* nowrap (polish pass): the two figures are "N days" and a member's name, and a name broke
            across lines at its initial — "for L." / "Springer." — at 390px. */
-        .grid-preview strong { font-weight: 700; white-space: nowrap; }
+        .grid-preview strong { color: var(--primary-blue); white-space: nowrap; }
         /* What each staged day becomes (owner, 27 Nov 2026): under the sentence, one day a line, the time
            pair kept whole. The emoji stays at the top of a preview that grows to more than one line. */
         .grid-preview:has(.grid-preview-days) { align-items: flex-start; }
-        .grid-preview-days { list-style: none; margin: 4px 0 0; padding: 0; font-variant-numeric: tabular-nums; }
+        .grid-preview-days { color: var(--primary-blue); list-style: none; margin: 4px 0 0; padding: 0; font-variant-numeric: tabular-nums; }
         .grid-preview-days li { overflow-wrap: anywhere; text-wrap: var(--wrap-prose); }   /* pretty: no "Rest" / "day" orphan */
         /* A date, a pair of times or a member's name is never split across two lines (polish, 29 Nov 2026):
            "RDW 13:30–" / "21:00" and "for D." / "Minto" at 320px. The page's lines wrap them in this span
@@ -379,6 +401,14 @@
 
         /* ---- Annual Leave over-limit confirm bar (fixed bottom sheet) ---- */
         .al-confirm-bar {
+            background: var(--surface);
+            border: 0;
+            border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+            box-shadow: var(--shadow-3);
+            color: var(--text-dark);
+            padding: 18px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+            gap: 12px;
+            align-items: flex-start;
             position: fixed;
             bottom: 0;
             left: 0;
@@ -397,17 +427,22 @@
             transform: translateY(0);
             transition: transform var(--dur-slow) var(--ease-standard);
         }
-        .al-confirm-bar .al-confirm-icon { flex-shrink: 0; }
         .al-confirm-bar .al-confirm-body { flex: 1; }
-        .al-confirm-bar .al-confirm-msg  { font-weight: 700; }
-        .al-confirm-bar .al-confirm-btns { display: flex; flex-wrap: wrap; }
+        .al-confirm-bar .al-confirm-msg  { color: var(--primary-blue); font-size: var(--type-button); line-height: 1.4; margin-bottom: 3px; font-weight: 700; }
+        .al-confirm-bar .al-confirm-btns { gap: 8px; display: flex; flex-wrap: wrap; }
         .al-confirm-bar .btn-confirm-save {
+            background: var(--primary-blue);
+            color: white;
             font-family: inherit;
-            cursor: pointer; touch-action: manipulation;
+            cursor: pointer;
+            touch-action: manipulation;
         }
         .al-confirm-bar .btn-confirm-cancel {
+            background: color-mix(in oklab, var(--primary-blue) 7%, white);
+            color: var(--primary-blue);
             font-family: inherit;
-            cursor: pointer; touch-action: manipulation;
+            cursor: pointer;
+            touch-action: manipulation;
         }
         .al-confirm-bar .btn-confirm-save:focus-visible,
         .al-confirm-bar .btn-confirm-cancel:focus-visible {
@@ -417,6 +452,10 @@
 
         /* ---- Save toast — bottom-anchored confirmation ---- */
         #saveToast {
+            border-radius: 22px;
+            font-size: var(--type-label);
+            font-weight: 600;
+            padding: 11px 18px;
             position: fixed;
             bottom: max(24px, env(safe-area-inset-bottom));
             left: 50%;
@@ -424,10 +463,10 @@
             background: var(--primary-blue);
             color: white;
             /* IT WRAPS (whole-app review, 24 Nov 2026). It carries the range card's whole receipt — "Recorded 5 days of
-               Annual Leave for <name> (+ 1 day recorded at no cost)" — and a period delete's, and on one line, centred,
-               a phone cut both ends off: the ✓ and the name. So it may take two lines, inside the screen's gutters, as
-               a rounded box rather than a pill, which a second line turns into a lozenge — the slow-save notice's
-               corner, its neighbour at the foot of the screen (shared.css). */
+            Annual Leave for <name> (+ 1 day recorded at no cost)" — and a period delete's, and on one line, centred,
+            a phone cut both ends off: the ✓ and the name. So it may take two lines, inside the screen's gutters, as
+            a rounded box rather than a pill, which a second line turns into a lozenge — the slow-save notice's
+            corner, its neighbour at the foot of the screen (shared.css). */
             width: max-content;
             max-width: calc(100vw - 32px);
             box-sizing: border-box;

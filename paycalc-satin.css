@@ -3,397 +3,305 @@
    paycalc.css's header names all 9 and says why their order is the cascade. */
 
 /* ══ SATIN — the Pay Calculator's own rules ══
- * Straight after paycalc-fields.css, before paycalc-paper.css. `body.satinpay` and `body.satinadmin` are on the page's
- * markup; the card pages' shared recipe (the end of shared-cards.css) is scoped the same way. The pay estimate on paper is
- * paycalc-paper.css's.
+ * Straight after paycalc-fields.css, on top of the card pages' shared recipe (the end of shared-cards.css). The pay
+ * estimate on paper is paycalc-paper.css's.
  */
 @media screen {
-    body.satinpay main { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 6px; box-shadow: var(--shadow-3); gap: 0; }
-    body.satinpay .pc-work, body.satinpay .pc-side { gap: 0; }
-    body.satinpay .content-card { background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; border-top: 1px solid var(--border-light); }
-    body.satinpay.role-unsupported .sp-page-head { display: none; }
-    body.satinpay .content-card .card-header { background: none; border-bottom: 0; }
-    body.satinpay .card-year-chip:not(:empty) { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
-    body.satinpay .ytd-status-chip:not(:empty) { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
+    .pc-work, .pc-side { gap: 0; }
+    body.role-unsupported .sp-page-head { display: none; }
+    .content-card .card-header { background: none; border-bottom: 0; }
+    body .card-year-chip:not(:empty) { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
+    body .ytd-status-chip:not(:empty) { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     /* The payslip the figures were copied from points on to the one that uses them (call 12): sunken, never the orange. */
-    body.satinpay .ytd-status-chip.ytd-status-chip--plain { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
-    body.satinpay .ytd-status-chip.ytd-status-chip--live { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); color: var(--success-text); }
-    body.satinpay .card-explainer { color: var(--text-dark); line-height: 1.4; }
-    body.satinpay .setup-banner, body.satinpay .privacy-note-standalone { margin: 10px 16px 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
-    body.satinpay .setup-banner h2 { margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-medium); letter-spacing: -0.02em; line-height: 1.25; }
-    body.satinpay .setup-banner p { margin: 0; color: var(--text-dark); }
-    body.satinpay .setup-banner p + p { margin-top: 6px; }
-    body.satinpay .setup-banner a { color: var(--primary-blue); font-weight: 700; }
-    body.satinpay .privacy-note-standalone { font-size: var(--type-label); color: var(--text-mid); }
-    body.satinpay .period-controls { display: grid; column-gap: 8px; row-gap: 0; align-items: center; margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); }
-    body.satinpay .period-controls > * { grid-column: 1 / -1; }
-    body.satinpay .ty-tabs { grid-row: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5em), 1fr)); font-size: var(--type-label); gap: 2px; margin: 0 0 12px; padding: 3px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinpay .ty-tab { min-height: 32px; margin: 0; padding: 0 8px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; font-variant-numeric: tabular-nums; position: relative; }
-    body.satinpay .ty-tab::before { content: ''; position: absolute; inset: -7px -1px; }
-    body.satinpay .ty-tab.active { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
-    body.satinpay .period-nav { display: contents; }
-    body.satinpay #prevBtn, body.satinpay #nextBtn { min-height: 0; border: 0; display: grid; place-items: center; overflow: visible; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; position: relative; }
-    body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { position: absolute; display: grid; place-items: center; padding-bottom: 2px; color: var(--primary-blue); font-size: var(--type-title); font-weight: 600; line-height: 1; }
-    body.satinpay #prevBtn::after { content: '‹'; content: '‹' / ''; }
-    body.satinpay #nextBtn::after { content: '›'; content: '›' / ''; }
-    body.satinpay #prevBtn:disabled, body.satinpay #nextBtn:disabled { background: none; box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinpay #prevBtn:disabled::after, body.satinpay #nextBtn:disabled::after { color: var(--text-light); }
-    body.satinpay .period-controls > .sp-sub { grid-row: 4; grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; }
-    body.satinpay #todayPeriodBtn:not(.hidden) { position: relative; margin: 0; border: 0; place-items: center; }
-    body.satinpay #todayPeriodBtn::before { content: ''; position: absolute; }
+    body .ytd-status-chip.ytd-status-chip--plain { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
+    body .ytd-status-chip.ytd-status-chip--live { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); color: var(--success-text); }
+    .card-explainer { color: var(--text-dark); line-height: 1.4; font-size: var(--type-label); }
+    .setup-banner, .privacy-note-standalone { margin: 10px 16px 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
+    .setup-banner p + p { margin-top: 6px; }
+    .setup-banner a { color: var(--primary-blue); font-weight: 700; }
+    .privacy-note-standalone { font-size: var(--type-label); color: var(--text-mid); }
+    .period-controls > * { grid-column: 1 / -1; }
+    .ty-tab::before { content: ''; position: absolute; inset: -7px -1px; }
+    .ty-tab.active { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
+    #prevBtn, #nextBtn { min-height: 0; border: 0; display: grid; place-items: center; overflow: visible; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; position: relative; grid-row: 3; justify-self: center; width: 36px; height: 36px; margin: 0; padding: 0; border-radius: 50%; color: transparent; font-size: 0; }
+    #prevBtn::after, #nextBtn::after { position: absolute; display: grid; place-items: center; padding-bottom: 2px; color: var(--primary-blue); font-size: var(--type-title); font-weight: 600; line-height: 1; inset: -4px; }
+    #prevBtn:disabled, #nextBtn:disabled { background: none; box-shadow: inset 0 0 0 1px var(--border-light); }
+    #prevBtn:disabled::after, #nextBtn:disabled::after { color: var(--text-light); }
+    .period-controls > .sp-sub { grid-row: 4; grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; row-gap: 4px; column-gap: 10px; }
+    #todayPeriodBtn:not(.hidden) { position: relative; margin: 0; border: 0; place-items: center; width: auto; height: auto; min-height: 24px; padding: 0 2px; border-radius: var(--radius-xs); display: inline-flex; align-items: center; gap: 4px; background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; }
+    #todayPeriodBtn::before { content: ''; position: absolute; inset: -10px -4px; }
     /* "Which payslip?" over the title it names (Release 9): a field's name, 13px / 600 quiet ink, 2px over its picker. */
-    body.satinpay .period-pick-label { grid-row: 2; justify-self: center; margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
-    body.satinpay #periodSelectTrigger { grid-row: 3; justify-self: center; align-self: center; position: relative; display: inline-flex; align-items: center; width: auto; max-width: 100%; min-height: 0; height: auto; padding: 2px 20px 2px 6px; border: 0; outline: 0; border-radius: var(--radius-button); box-shadow: none; background-color: transparent; background-position: right 2px center; background-size: 0.62em auto; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; text-align: center; }
-    @container pc-period (max-width: 300px) { body.satinpay #periodSelectTrigger { padding-inline: 2px 16px; } }   /* a 320px phone, or 412px at 1.3 times: "Paid 18 Dec 2026" keeps to one line between the arrows */
-    body.satinpay .period-controls > .fieldpick .fieldpick-face { display: block; white-space: normal; text-wrap: balance; line-height: 1.2; }
-    body.satinpay .sp-now-dot { display: inline-block; width: 9px; height: 9px; margin: 0 2px 0 1px; vertical-align: middle; position: relative; top: -0.06em; border-radius: 50%; background: var(--accent-gold); box-shadow: 0 0 0 1.5px var(--primary-blue); font-size: inherit; line-height: 1; color: transparent; overflow: hidden; }
-    body.satinpay .period-controls > .fieldpick .fieldpick-sizer { display: none; }
-    body.satinpay #periodSelectTrigger:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
-    body.satinpay #periodSelectTrigger::before { content: ''; position: absolute; inset: -10px -4px; }
-    body.satinpay .period-link-note { margin: 8px 0 0; }
-    body.satinpay .pm-range { color: var(--text-dark); font-size: var(--type-body); font-weight: 600; }
-    body.satinpay .pm-sub { color: var(--text-mid); font-size: var(--type-label); }
-    body.satinpay .period-badge { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border: 0; border-radius: var(--radius-pill); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 1.5; }
+    .period-pick-label { grid-row: 2; justify-self: center; margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
+    body[data-app-page="paycalc"] #periodSelectTrigger { grid-row: 3; justify-self: center; align-self: center; position: relative; display: inline-flex; align-items: center; width: auto; max-width: 100%; min-height: 0; height: auto; padding: 2px 20px 2px 6px; border: 0; outline: 0; border-radius: var(--radius-button); box-shadow: none; background-color: transparent; background-position: right 2px center; background-size: 0.62em auto; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; text-align: center; }
+    @container pc-period (max-width: 300px) { body[data-app-page="paycalc"] #periodSelectTrigger { padding-inline: 2px 16px; } }   /* a 320px phone, or 412px at 1.3 times: "Paid 18 Dec 2026" keeps to one line between the arrows */
+    .period-controls > .fieldpick .fieldpick-face { display: block; white-space: normal; text-wrap: balance; line-height: 1.2; }
+    .sp-now-dot { display: inline-block; width: 9px; height: 9px; margin: 0 2px 0 1px; vertical-align: middle; position: relative; top: -0.06em; border-radius: 50%; background: var(--accent-gold); box-shadow: 0 0 0 1.5px var(--primary-blue); font-size: inherit; line-height: 1; color: transparent; overflow: hidden; }
+    .period-controls > .fieldpick .fieldpick-sizer { display: none; }
+    body #periodSelectTrigger:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
+    #periodSelectTrigger::before { content: ''; position: absolute; inset: -10px -4px; }
+    .pm-range { font-size: var(--type-body); }
     /* The one reading rhythm, 1.4: the line wraps once it counts the calendar's figures not saved (owner's call 1). */
-    body.satinpay .save-status { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
-    body.satinpay .save-status.saved { color: var(--success-text); }
-    body.satinpay .save-status.corrupt, body.satinpay .save-status.failed { color: var(--error-text); }   /* it failed: the error's ink, as Your Settings' own "Not saved" */
-    body.satinpay .clear-btn { color: var(--error-text); font-size: var(--type-label); font-weight: 600; min-height: 30px; }
-    body.satinpay .roster-view-link { color: var(--primary-blue); }
-    body.satinpay .roster-card { margin: 4px 0 14px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
-    body.satinpay .roster-card-title { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
-    body.satinpay .roster-state-badge { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); border: 0; color: var(--success-text); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 1.5; }
-    body.satinpay .roster-rows { row-gap: 0; margin: 8px 0 4px; }
-    body.satinpay .roster-row { margin: 0; padding: 10px calc(20px + 1em) 10px 2px; border: 0; border-radius: 0; background: none; box-shadow: none; min-height: 44px; border-top: 1px solid color-mix(in oklab, var(--primary-blue) 13%, white); }
-    body.satinpay .roster-row:hover { background: none; }
-    body.satinpay .roster-row.roster-row--matched, body.satinpay .roster-row.roster-row--differs { --k: var(--success-green); margin: 6px 0 0; padding: 10px calc(20px + 1em) 10px 12px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    body.satinpay .roster-row.roster-row--differs { --k: var(--orange); }
+    .save-status.saved { color: var(--success-text); }
+    .save-status.corrupt, .save-status.failed { color: var(--error-text); }   /* it failed: the error's ink, as Your Settings' own "Not saved" */
+    .roster-view-link { color: var(--primary-blue); }
+    .roster-row.roster-row--matched, .roster-row.roster-row--differs { --k: var(--success-green); margin: 6px 0 0; padding: 10px calc(20px + 1em) 10px 12px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    .roster-row.roster-row--differs { --k: var(--orange); }
     /* THE FOURTH TILE (owner's call 1, 19 Dec 2026): the calendar's figure is in the boxes and counted, not saved. The
        gold of "came from your calendar" with the boxes' own dashed edge, which says "not kept yet" (a dash cannot be a
        box-shadow, so this tile alone draws its edge as a border, 1px narrower padding each side to stay level). */
-    body.satinpay .roster-row.roster-row--unsaved { --k: var(--accent-gold); margin: 6px 0 0; padding: 9px calc(19px + 1em) 9px 11px; border: 1px dashed color-mix(in oklab, var(--accent-gold) 30%, var(--gold-text)); border-radius: var(--radius-button); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: none; }
-    body.satinpay .roster-row-unsaved { color: var(--gold-text); font-weight: 600; }
-    body.satinpay .roster-row:is(.roster-row--matched, .roster-row--differs, .roster-row--unsaved) + .roster-row:not(.roster-row--matched, .roster-row--differs, .roster-row--unsaved) { margin-top: 6px; }
-    body.satinpay .roster-row:is(.roster-row--matched, .roster-row--differs, .roster-row--unsaved):hover { background: color-mix(in oklab, var(--k) 22%, white); }
+    .roster-row.roster-row--unsaved { --k: var(--accent-gold); margin: 6px 0 0; padding: 9px calc(19px + 1em) 9px 11px; border: 1px dashed color-mix(in oklab, var(--accent-gold) 30%, var(--gold-text)); border-radius: var(--radius-button); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: none; }
+    .roster-row-unsaved { color: var(--gold-text); font-weight: 600; }
+    .roster-row:is(.roster-row--matched, .roster-row--differs, .roster-row--unsaved) + .roster-row:not(.roster-row--matched, .roster-row--differs, .roster-row--unsaved) { margin-top: 6px; }
+    .roster-row:is(.roster-row--matched, .roster-row--differs, .roster-row--unsaved):hover { background: color-mix(in oklab, var(--k) 22%, white); }
     /* The → or ✓ stands 12px in from the row's right edge, out of the flow, so every row keeps 12px + the glyph (1em,
        the row's own size, so it grows with larger text — polish pass 2's review: a fixed 31px let "16h 30m entered" run
        under the → at 2×) + 8px that its text never enters (owner's screenshot, 16 Dec 2026: "1 day" under the ✓). */
-    body.satinpay .roster-row > .roster-cat-arrow, body.satinpay .roster-row > .roster-cat-match { right: 12px; }
-    body.satinpay .roster-card-note { color: var(--text-mid); font-size: var(--type-small); }
-    body.satinpay .fill-roster-btn { min-height: 44px; border-radius: var(--radius-button); background: var(--primary-blue); color: white; border: 0; font-size: var(--type-button); font-weight: 600; box-shadow: none; }
+    .roster-row > .roster-cat-arrow, .roster-row > .roster-cat-match { right: 12px; }
     /* "Show days": the one disclosure recipe (§6.7), white on the box's breath of navy; the underlined word already stood 44px tall (polish pass 2, L2). */
-    body.satinpay .roster-days-toggle { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-button); background: white; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
-    body.satinpay .roster-days-toggle:focus-visible { outline-offset: 2px; border-radius: var(--radius-button); }
-    body.satinpay .sec-hd { margin: 16px 0 8px; padding: 0; border: 0; color: var(--text-mid); }
-    body.satinpay .hours-row { --k: var(--border-mid); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center; margin: 0 0 8px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--k) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); }
-    body.satinpay .hours-row:has(.badge-sat) { --k: var(--orange); }
-    body.satinpay .hours-row:has(:is(.badge-sun, .badge-rdw, .badge-box)) { --k: var(--rdw); }
-    body.satinpay .hours-row:has(.badge-ot) { --k: var(--ot); }
-    body.satinpay .hours-row:has(.badge-bh) { --k: var(--al); }
-    body.satinpay .hours-row:has(.badge-peer) { --k: var(--other); }
-    body.satinpay .hours-row > .h-info { display: contents; }
-    body.satinpay .hours-row .h-title { grid-column: 1; grid-row: 1; }
-    body.satinpay .hours-row .rate-badge { grid-column: 1; grid-row: 2; justify-self: start; margin: 0; }
-    body.satinpay .hours-row > :not(.h-info) { grid-column: 2; grid-row: 1 / 3; }
-    body.satinpay .hours-row .h-sub { grid-column: 1 / -1; grid-row: 3; margin-top: 4px; }
-    body.satinpay .hours-row .val-warn { grid-column: 1 / -1; grid-row: 4; }
+    .sec-hd { margin: 16px 0 8px; padding: 0; border: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: normal; }
+    .hours-row { --k: var(--border-mid); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center; margin: 0 0 8px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--k) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); }
+    .hours-row:has(.badge-sat) { --k: var(--orange); }
+    .hours-row:has(:is(.badge-sun, .badge-rdw, .badge-box)) { --k: var(--rdw); }
+    .hours-row:has(.badge-ot) { --k: var(--ot); }
+    .hours-row:has(.badge-bh) { --k: var(--al); }
+    .hours-row:has(.badge-peer) { --k: var(--other); }
+    .hours-row > .h-info { display: contents; }
+    .hours-row .h-title { grid-column: 1; grid-row: 1; }
+    .hours-row .rate-badge { grid-column: 1; grid-row: 2; justify-self: start; margin: 0; }
+    .hours-row > :not(.h-info) { grid-column: 2; grid-row: 1 / 3; }
+    .hours-row .h-sub { grid-column: 1 / -1; grid-row: 3; margin-top: 4px; }
+    .hours-row .val-warn { grid-column: 1 / -1; grid-row: 4; }
     @container pc-hours (max-width: 21em) {
-        body.satinpay .hours-row > :not(.h-info) { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
-        body.satinpay .hours-row .h-sub { grid-row: 4; }
-        body.satinpay .hours-row .val-warn { grid-row: 5; }
+        .hours-row > :not(.h-info) { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
+        .hours-row .h-sub { grid-row: 4; }
+        .hours-row .val-warn { grid-row: 5; }
     }
-    body.satinpay .h-title { color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; letter-spacing: -0.01em; }
-    body.satinpay .h-sub { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
-    body.satinpay .h-payslip { color: var(--text-light); }
-    body.satinpay .rate-badge { --k: var(--border-mid); border: 0; border-radius: 7px; padding: 2px 7px; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; font-variant-numeric: tabular-nums; }
-    body.satinpay .rate-badge.badge-sat { --k: var(--orange); color: var(--orange-text); }
-    body.satinpay .rate-badge.badge-bh { --k: var(--al); color: var(--al-text); }
-    body.satinpay .rate-badge.badge-sun, body.satinpay .rate-badge.badge-rdw, body.satinpay .rate-badge.badge-box { --k: var(--rdw); color: var(--rdw-text); }
-    body.satinpay .rate-badge.badge-ot { --k: var(--ot); color: var(--ot-text); }
-    body.satinpay .rate-badge.badge-peer { --k: var(--other); color: var(--other-text); }
-    body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]) { border: var(--field-border); border-radius: var(--radius-field); background-color: var(--field-bg); box-shadow: none; color: var(--text-dark); font-weight: 400; letter-spacing: normal; font-variant-numeric: tabular-nums; }
+    .h-title { color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; letter-spacing: -0.01em; }
+    .rate-badge { border: 0; border-radius: 7px; padding: 2px 7px; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); font-size: var(--type-badge); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .rate-badge.badge-sat { --k: var(--orange); color: var(--orange-text); }
+    .rate-badge.badge-bh { --k: var(--al); color: var(--al-text); }
+    .rate-badge.badge-sun, .rate-badge.badge-rdw, .rate-badge.badge-box { --k: var(--rdw); color: var(--rdw-text); }
+    .rate-badge.badge-ot { --k: var(--ot); color: var(--ot-text); }
+    .rate-badge.badge-peer { --k: var(--other); color: var(--other-text); }
+    body[data-app-page="paycalc"] .hhmm-field input:not([type="checkbox"]):not([type="radio"]) { border: var(--field-border); border-radius: var(--radius-field); background-color: var(--field-bg); box-shadow: none; color: var(--text-dark); font-weight: 400; letter-spacing: normal; font-variant-numeric: tabular-nums; }
     /* A FIGURE THE CALENDAR SUGGESTED IS GOLD (owner, 16 Dec 2026; drawing audit B1): drawn as the plain field, "the
        calendar's, not saved" (invariant 11) looked like "mine, saved", and the ? panel and the guide said "filled fields
        turn gold". A gold ground and a deeper gold edge; the figure keeps the field's dark ink; focused, it turns white. */
-    body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested:not(:focus-visible) { border: var(--field-border); border-color: color-mix(in oklab, var(--accent-gold) 20%, var(--gold-text)); background-color: color-mix(in oklab, var(--accent-gold) 16%, white); }
+    body[data-app-page="paycalc"] .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested:not(:focus-visible) { border: var(--field-border); border-color: color-mix(in oklab, var(--accent-gold) 20%, var(--gold-text)); background-color: color-mix(in oklab, var(--accent-gold) 16%, white); }
     /* …and NOT SAVED YET, a dashed edge on the same gold (owner's call 1; paycalc-calendar-figures.js paints the class).
        A dash survives High Contrast, which repaints every colour, so the difference is kept there too; on paper the
        boxes print bare, as every figure does. */
-    body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested.roster-unsaved:not(:focus-visible) { border-style: dashed; }
-    body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"])::placeholder { color: var(--text-light); }
-    body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]):focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); background-color: white; box-shadow: var(--focus-ring); }
-    body.satinpay .hhmm-lbl { color: var(--text-light); font-size: var(--type-badge); font-weight: 600; letter-spacing: normal; }
-    body.satinpay .hhmm-sep { color: var(--text-light); }
-    body.satinpay .stepper { border: 0; background: none; box-shadow: none; align-items: center; }
-    body.satinpay .stepper button { width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; position: relative; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-weight: 700; }
-    body.satinpay .stepper button::before { content: ''; position: absolute; inset: -4px; }
-    body.satinpay .stepper-val { min-width: 2ch; border: 0; background: none; color: var(--primary-blue); font-weight: 700; text-align: center; }
-    body.satinpay .show-more-btn, body.satinpay .bd-btn { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
-    body.satinpay .show-more-btn { margin: 12px 0 0; width: 100%; }
-    body.satinpay .val-warn { background: none; border: 0; padding: 4px 0 0; color: var(--orange-text); font-size: var(--type-small); font-weight: 600; }
+    body .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested.roster-unsaved:not(:focus-visible) { border-style: dashed; }
+    .hhmm-field input:not([type="checkbox"]):not([type="radio"])::placeholder { color: var(--text-light); }
+    body[data-app-page="paycalc"] .hhmm-field input:not([type="checkbox"]):not([type="radio"]):focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); background-color: white; box-shadow: var(--focus-ring); }
+    .hhmm-lbl { color: var(--text-light); font-size: var(--type-badge); font-weight: 600; letter-spacing: normal; }
+    .stepper { border: 0; background: none; box-shadow: none; align-items: center; }
+    .stepper button::before { content: ''; position: absolute; inset: -4px; }
+    .stepper-val { min-width: 2ch; border: 0; background: none; color: var(--primary-blue); font-weight: 700; text-align: center; }
+    .show-more-btn, .bd-btn { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
+    .val-warn { background: none; border: 0; padding: 4px 0 0; color: var(--orange-text); font-size: var(--type-small); font-weight: 600; }
     /* Left, on the card's one edge (the calendar box's 14px), the fact bold and the detail plain (polish pass 2: it was the card's one centred line). */
-    body.satinpay .boxing-banner { border: 0; border-radius: 10px; background: color-mix(in oklab, var(--rdw) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rdw) 40%, white); color: var(--rdw-text); font-weight: 400; text-align: left; text-wrap: wrap; }
-    body.satinpay .boxing-banner.visible { padding: 10px 14px; }
-    body.satinpay .pc-side { border-top: 1px solid var(--border-light); padding: 14px 16px 2px; }
-    body.satinpay .result-card { margin: 0; padding: 0; border: 0; border-radius: 0; overflow: visible; background: none; box-shadow: none; color: var(--text-dark); }
+    .pc-side { border-top: 1px solid var(--border-light); padding: 14px 16px 2px; }
+    .result-card { margin: 0; padding: 0; border: 0; border-radius: 0; overflow: visible; background: none; box-shadow: none; color: var(--text-dark); }
     @media (max-width: 1023px) {
-        body.satinpay .result-card { margin: 4px 16px 2px; }
+        .result-card { margin: 4px 16px 2px; }
     }
     @media (min-width: 1024px) {
-        body.satinpay .pc-side { padding-inline: 0; }
-        body.satinpay .result-card { margin-inline: 16px; }
+        .pc-side { padding-inline: 0; }
+        .result-card { margin-inline: 16px; }
     }
-    body.satinpay .result-net { margin: 0; padding: 14px 14px 12px; border: 0; border-radius: 10px; text-align: left; background: color-mix(in oklab, var(--green) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white); }
-    body.satinpay .net-label { color: var(--success-text) !important; }
-    body.satinpay .result-net::before, body.satinpay .result-net::after, body.satinpay .result-card::before, body.satinpay .result-card::after { display: none; }
-    body.satinpay .net-label { font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none; opacity: 1; text-align: left; }
-    body.satinpay .net-amount { margin: 2px 0 0; color: var(--primary-blue); font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; text-shadow: none; text-align: left; }
-    body.satinpay .net-period { margin: 2px 0 0; color: var(--text-dark); font-size: var(--type-button); font-weight: 600; opacity: 1; text-align: left; }
-    body.satinpay .net-hint, body.satinpay .net-ytd, body.satinpay .net-unpriced { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; text-align: left; opacity: 1; }
-    body.satinpay .net-ytd-btn { color: var(--primary-blue); font-weight: 600; }
-    body.satinpay .prov-chips { justify-content: flex-start; margin: 10px 0 0; }
-    body.satinpay .prov-chip { border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 1.5; }
+    .result-net { margin: 0; padding: 14px 14px 12px; border: 0; border-radius: 10px; text-align: left; background: color-mix(in oklab, var(--green) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white); }
+    .net-label { color: var(--success-text) !important; }
+    .result-net::before, .result-net::after, .result-card::before, .result-card::after { display: none; }
+    .net-label { font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none; opacity: 1; text-align: left; }
+    .net-amount { margin: 2px 0 0; color: var(--primary-blue); font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; text-shadow: none; text-align: left; }
+    .net-period { margin: 2px 0 0; color: var(--text-dark); font-size: var(--type-button); font-weight: 600; opacity: 1; text-align: left; }
+    .net-hint, .net-ytd, .net-unpriced { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; text-align: left; opacity: 1; }
+    .prov-chip { border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 1.5; }
     /* Money added is yours, so green (§6.7); hours the calendar gave are gold, as their boxes are. Each on paper or its own tint, over the green tile. */
-    body.satinpay .prov-chip--add { background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white); color: var(--success-text); }
-    body.satinpay .prov-chip--calendar { background: color-mix(in oklab, var(--accent-gold) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-gold) 46%, white); color: var(--gold-text); }
-    body.satinpay #payBreakBar { margin: 14px 0 0; height: 10px; border-radius: var(--radius-pill); overflow: clip; gap: 2px; background: none; }
-    body.satinpay .pbb-seg { border-radius: 0; }
-    body.satinpay .pbb-tax { background: var(--primary-blue); }
-    body.satinpay .pbb-ni { background: var(--blue-sky); }
-    body.satinpay { --pay-pension: oklch(55% 0.095 192deg); }
-    body.satinpay .pbb-pension { background: var(--pay-pension); }
-    body.satinpay .pbb-sl { background: var(--purple); }
-    body.satinpay .pbb-net { background: var(--green); }
-    body.satinpay #payBreakLegend { margin: 8px 0 2px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
-    body.satinpay .pbl-dot { border-radius: 3px; }
-    body.satinpay .pbl-dot.pbb-tax, body.satinpay .pbl-item .pbb-tax { background: var(--primary-blue); }
-    body.satinpay .summary { margin: 10px 0 0; padding: 0; background: none; border: 0; }
-    body.satinpay .sum-row { padding: 11px 0; border: 0; border-top: 1px solid var(--border-light); color: var(--text-dark); font-size: var(--type-button); font-variant-numeric: tabular-nums; background: none; }
-    body.satinpay .sum-row .val { color: var(--text-dark) !important; font-weight: 600; }
-    body.satinpay .sum-row.sum-net { color: var(--primary-blue); font-weight: 700; }
-    body.satinpay .sum-row.sum-net .val { color: var(--success-text) !important; font-weight: 700; }
-    body.satinpay .sum-row.sum-bp .val, body.satinpay .sum-row.sum-hpp .val { color: var(--success-text) !important; font-weight: 700; }
-    body.satinpay .sum-row.sum-sl-zero .val { color: var(--text-light) !important; }
-    body.satinpay .sum-row.sum-compare { padding: 6px 0; color: var(--text-light); font-size: var(--type-small); }
-    body.satinpay .sum-row.sum-compare .val { color: var(--text-light) !important; }
-    body.satinpay .sum-row.sum-gross .val { font-weight: 700; }
-    body.satinpay .bd-row.bd-extra .b-val { color: var(--success-text); }
-    body.satinpay .result-card > .bd-btn { margin: 4px 0 14px; width: 100%; }
-    body.satinpay .bd-body { padding: 0; } body.satinpay #bdRows .bd-row { padding-inline: 0; }   /* the ledger's one left edge (polish pass 1) */
-    body.satinpay .bp-active-banner, body.satinpay .hpp-active-banner { margin: 10px 0 0; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); color: var(--success-text); }
-    body.satinpay .payslip-note { color: var(--text-mid); font-size: var(--type-small); background: none; border: 0; }
-    body.satinpay .bd-body.open .payslip-note { margin: 10px 0 0; padding: 8px 10px; border: 0; border-radius: 10px; box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 5%, white); color: var(--text-dark); font-size: var(--type-small); }
-    body.satinpay .bd-body.open #absenceCaveat { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
-    body.satinpay .check-actual { margin: 12px 0 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; }
-    body.satinpay #stickyTotal { background: var(--primary-blue); border: 0; border-top: 1px solid var(--on-navy-hairline); box-shadow: var(--shadow-up); border-radius: 0; }
-    body.satinpay #stickyTotal .sticky-label { color: var(--on-navy-muted); font-weight: 600; }
-    body.satinpay #stickyTotal .sticky-amount { color: white; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-    body.satinpay .ytd-yearso { margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); }
-    body.satinpay .yearso-head { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 8px; row-gap: 6px; }
+    .prov-chip--add { background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white); color: var(--success-text); }
+    .prov-chip--calendar { background: color-mix(in oklab, var(--accent-gold) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-gold) 46%, white); color: var(--gold-text); }
+    .pbb-tax { background: var(--primary-blue); }
+    .pbb-ni { background: var(--blue-sky); }
+    body[data-app-page="paycalc"] { --pay-pension: oklch(55% 0.095 192deg); --row-matched-text: var(--success-text); }
+    .pbb-pension { background: var(--pay-pension); }
+    .pbb-sl { background: var(--purple); }
+    .pbb-net { background: var(--green); }
+    .pbl-dot.pbb-tax, .pbl-item .pbb-tax { background: var(--primary-blue); }
+    .summary { margin: 10px 0 0; padding: 0; background: none; border: 0; }
+    .sum-row { padding: 11px 0; border: 0; border-top: 1px solid var(--border-light); color: var(--text-dark); font-size: var(--type-button); font-variant-numeric: tabular-nums; background: none; }
+    .sum-row.sum-net { color: var(--primary-blue); font-weight: 700; }
+    .sum-row.sum-bp .val, .sum-row.sum-hpp .val { color: var(--success-text) !important; font-weight: 700; }
+    .sum-row.sum-sl-zero .val { color: var(--text-light) !important; }
+    .sum-row.sum-compare { padding: 6px 0; color: var(--text-light); font-size: var(--type-small); }
+    .sum-row.sum-compare .val { color: var(--text-light) !important; }
+    .bd-row.bd-extra .b-val { color: var(--success-text); }
+    .result-card > .bd-btn { margin: 4px 0 14px; width: 100%; }
+ #bdRows .bd-row { padding-inline: 0; }   /* the ledger's one left edge (polish pass 1) */
+    .bp-active-banner, .hpp-active-banner { margin: 10px 0 0; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); color: var(--success-text); }
+    .bd-body.open .payslip-note { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 5%, white); color: var(--text-dark); }
+    .bd-body.open #absenceCaveat { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
+    .check-actual { margin: 12px 0 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; }
+    #stickyTotal .sticky-label { color: var(--on-navy-muted); font-weight: 600; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; text-wrap: balance; font-size: var(--type-small); flex: 1 1 0; min-width: auto; }
+    .ytd-yearso { margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); }
+    .yearso-head { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 8px; row-gap: 6px; }
     /* The year so far's one quiet line (Release 9): the count, the payslips not in, and "Fill these from your calendar" as
        words that act — navy 600, underlined as "Add them" is, reaching 44px through an invisible area (§7.1), not a 44px box. */
-    body.satinpay .yearso-proj { line-height: 1.4; }
-    body.satinpay .yearso-act { position: relative; display: inline-block; max-width: 100%; margin: 0 -4px; padding: 1px 4px; border: 0; border-radius: 7px; background: none; color: var(--primary-blue); font: inherit; font-weight: 600; line-height: inherit; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-    body.satinpay .yearso-act::before { content: ''; position: absolute; inset: -13px -6px; }
-    body.satinpay .yearso-act:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
-    body.satinpay .yearso-act:disabled { color: var(--text-mid); text-decoration-style: dotted; cursor: default; }   /* still words that act, waiting */
-    body.satinpay .guide-footer-link { margin: 0; padding: 0 16px; border-top: 1px solid var(--border-light); background: none; text-align: left; }
-    body.satinpay .guide-footer-link a { text-wrap: balance; display: flex; align-items: center; gap: 8px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; text-decoration: none; opacity: 1; }
-    body.satinpay .guide-footer-link a > span[aria-hidden="true"]:last-child { margin-left: auto; }
-    body.satinpay .disclaimer { margin: 0; padding: 12px 16px 8px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); color: var(--text-mid); font-size: var(--type-small); }
-    body.satinpay .disclaimer-toggle { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
-    body.satinpay .note-box, body.satinpay .settings-notice, body.satinpay .joiner-notice, body.satinpay .backpay-estimate-note { border: 0; border-radius: 10px; padding: 10px 12px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--text-dark); font-size: var(--type-small); line-height: 1.4; }
-    body.satinpay .ytd-upto-note--live { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
-    body.satinpay .card-note { color: var(--text-mid); border-top-color: var(--border-light); }
-    body.satinpay .hpp-result { border: 0; border-radius: 14px; padding: 14px 16px; text-align: left; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinpay #hppCardBody > .hpp-result, body.satinpay #backPayTotal { border: 0; border-radius: 14px; background: color-mix(in oklab, var(--green) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white); }
-    body.satinpay #hppCardBody > .hpp-result .hpp-label, body.satinpay #backPayTotal .hpp-label { color: var(--success-text); }
-    body.satinpay .hpp-label { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; margin-bottom: 2px; }
-    body.satinpay .hpp-amount, body.satinpay #hppCardBody > .hpp-result .hpp-amount, body.satinpay #backPayTotal .hpp-amount { font-size: 30px; letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue); }
-    body.satinpay .hpp-result .hpp-amount:not(:is(#hppCardBody > .hpp-result *, #backPayTotal *)) { font-size: var(--type-xl); }
-    body.satinpay .hpp-basis { color: var(--text-mid); }
-    body.satinpay .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-weight: 600; }
-    body.satinpay .btn-action.btn-primary { min-height: 44px; border-radius: var(--radius-button); }
-    body.satinpay .card-body .sec-hd.first { margin-top: 4px; }
-    body.satinpay .pt-inventory li::marker, body.satinpay .pt-inventory li::before { color: var(--text-light); }   /* never gold: gold is now */
-    body.satinpay #rosterStateBadge { font-size: var(--type-small); padding: 0 7px; line-height: 1.5; }
-    body.satinpay #rosterDaysToggle { min-height: 44px; padding-block: 0; display: inline-flex; align-items: center; }
-    body.satinpay #stickyTotal { min-height: 52px; box-sizing: border-box; align-items: center; }
-    body.satinpay #stickyTotal { gap: 12px; }
-    body.satinpay #stickyTotal .sticky-label { flex: 1 1 auto; min-width: 0; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; text-wrap: balance; }
-    body.satinpay #stickyTotal .sticky-amount { flex: none; }
-    body.satinpay #stickyTotal .sticky-label { font-size: var(--type-small); }
-    body.satinpay .roster-day-chip { --k: var(--border-mid); border: 0; border-radius: 7px; padding: 1px 6px; font-size: var(--type-badge); font-weight: 700; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); color: var(--text-mid); }
-    body.satinpay .roster-day-chip.roster-day-chip--sun, body.satinpay .roster-day-chip.roster-day-chip--rdw, body.satinpay .roster-day-chip.roster-day-chip--box { --k: var(--rdw); color: var(--rdw-text); }
-    body.satinpay .roster-day-chip.roster-day-chip--ot, body.satinpay .roster-day-chip.roster-day-chip--bhOt { --k: var(--ot); color: var(--ot-text); }
-    body.satinpay .roster-day-chip.roster-day-chip--sat { --k: var(--orange); color: var(--orange-text); }
-    body.satinpay .roster-day-chip.roster-day-chip--bh { --k: var(--al); color: var(--al-text); }
-    body.satinpay .roster-day-row { border-top-color: color-mix(in oklab, var(--primary-blue) 13%, white); }
-    body.satinpay .clear-btn.confirming { min-height: 32px; padding: 4px 12px; border: 0; border-radius: var(--radius-pill); text-decoration: none; background: color-mix(in oklab, var(--error-red) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 34%, white); color: var(--error-text); font-weight: 700; }
-    body.satinpay .check-actual-line.check-ok, body.satinpay .check-actual-line.check-near { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; color: var(--text-dark); font-size: var(--type-small); font-weight: 400; line-height: 1.4; }
-    body.satinpay .check-actual-line.check-ok { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
-    body.satinpay .check-actual-line.check-near { background: color-mix(in oklab, var(--orange) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 34%, white); }
-    body.satinpay .check-more-btn, body.satinpay .hpp-toggle-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin: 12px 0 0; padding: 0 12px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
-    body.satinpay #bpBreakdownBtn { width: 100%; margin: 12px 0 0; }
-    body.satinpay .content-card:has(.collapsible-body.open) .sp-hintline > .card-year-chip:not(.ytd-status-chip) { display: none; }
-    body.satinpay .adj-sign-btn { position: relative; width: 36px; height: 36px; border: 0; border-radius: 50%; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; }
-    body.satinpay .adj-sign-btn::before { content: ''; position: absolute; inset: -4px; }
-    body.satinpay .stepper { gap: 8px; overflow: visible; }
-    body.satinpay .stepper button { font-size: var(--type-button); }
-    body.satinpay .stepper-val { font-size: var(--type-button); }
-    body.satinpay .disclosure-arrow { font-size: var(--type-badge); }
-    body.satinpay #disclaimerToggleLabel { text-decoration: underline; text-underline-offset: 2px; } body.satinpay #disclaimerToggle { text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; vertical-align: middle; }
-    body.satinpay .save-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px; }
-    body.satinpay .save-row .clear-btn { margin-left: auto; white-space: nowrap; }
-    body.satinpay .sec-hd { font-size: var(--type-label); font-weight: 600; letter-spacing: normal; }
-    body.satinpay .roster-row-meta { font-size: var(--type-badge); }
-    body.satinpay .pbl-item strong { font-weight: 700; }
-    body.satinpay .roster-row-label { font-size: var(--type-label); }
-    body.satinpay .roster-row-total { font-size: var(--type-label); }
-    body.satinpay .pfx--readonly input:not([type="checkbox"]):not([type="radio"]), body.satinpay input[readonly]#hourlyRate, body.satinpay input:not([type="checkbox"]):not([type="radio"]):disabled { background: var(--surface-sunken); }
-    body.satinpay .decimal-conv-result { border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinpay .actuals-status { color: var(--text-mid); }
-    body.satinpay .actuals-status:empty { min-height: 0; margin: 0; }
-    body.satinpay .actuals-textarea { border: 0; border-radius: var(--radius-field); box-shadow: inset 0 0 0 1px var(--border-control); background: white; }
-    body.satinpay { --row-matched-text: var(--success-text); }
-    body.satinpay .guide-footer-link a { min-height: 44px; }
-    body.satinpay .period-controls { grid-template-columns: 44px minmax(0, 1fr) 44px; }
-    body.satinpay #periodSelectTrigger { grid-column: 2; }
-    body.satinpay #prevBtn, body.satinpay #nextBtn { grid-row: 3; justify-self: center; width: 36px; height: 36px; margin: 0; padding: 0; border-radius: 50%; color: transparent; font-size: 0; }
-    body.satinpay #prevBtn { grid-column: 1; }
-    body.satinpay #nextBtn { grid-column: 3; }
-    body.satinpay #prevBtn::after { content: '‹'; content: '‹' / ''; }
-    body.satinpay #nextBtn::after { content: '›'; content: '›' / ''; }
-    body.satinpay .period-link-note { grid-row: 5; }
-    body.satinpay .period-meta { grid-row: 6; }
-    body.satinpay .save-row { grid-row: 7; }
-    body.satinpay .roster-view-link { grid-row: 8; }
-    body.satinpay .period-controls > .sp-sub { flex-wrap: wrap; row-gap: 4px; column-gap: 10px; }
-    body.satinpay .period-controls > .sp-sub, body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { min-height: 0; }
-    body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden)))::after { content: 'This pay period'; display: inline-flex; align-items: center; padding-left: 11px; background: radial-gradient(circle at 3.5px 50%, var(--accent-gold) 3.5px, transparent 4px) no-repeat; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
-    body.satinpay #todayPeriodBtn:not(.hidden) { width: auto; height: auto; min-height: 24px; padding: 0 2px; border-radius: var(--radius-xs); display: inline-flex; align-items: center; gap: 4px; background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; }
-    body.satinpay #todayPeriodBtn:not(.hidden)::after { content: 'Back to this pay period'; font-size: var(--type-label); }
-    body.satinpay #todayPeriodBtn::before { inset: -10px -4px; }
-    body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { inset: -4px; }
-    body.satinpay .collapsible-body.open { padding-top: 3px !important; }
-    body.satinpay span.note { font-size: var(--type-small); font-weight: 400; }
-    body.satinpay .field > label { font-size: var(--type-label); }
-    body.satinpay .btn-action.btn-primary { font-weight: 600; }
-    body.satinpay .btn-action.btn-secondary { font-size: var(--type-button); }
-    body.satinpay .card-explainer { font-size: var(--type-label); }
-    body.satinpay .hpp-mode-text, body.satinpay .bp-mode-text, body.satinpay .bp-mode-opt { font-size: var(--type-body); }
-    body.satinpay #prevBtn::before, body.satinpay #nextBtn::before { content: ''; position: absolute; inset: -4px; transform: none; padding: 0; }
-    body.satinpay .period-controls > .sp-sub, body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { margin-top: 6px; justify-content: center; }
-    body.satinpay .pm-sub-text:not(:empty)::after { content: ' · paid every 4 weeks'; }
-    body.satinpay .period-meta { margin: 14px 0 0; padding: 12px 14px 0; border-top: 0; background: white; border-radius: 14px 14px 0 0; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light), inset 0 1px 0 var(--border-light); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: center; }
-    body.satinpay .period-meta > .pm-range { grid-column: 1 / -1; grid-row: 1; color: var(--primary-blue); font-weight: 600; min-width: 0; }
-    body.satinpay .period-meta > .pm-sub { display: contents; }
-    body.satinpay .period-meta .period-badge { grid-column: 2; grid-row: 2; }
-    body.satinpay .period-meta .pm-sub-text { grid-column: 1; grid-row: 2; font-size: var(--type-small); }
-    body.satinpay .save-row { margin: 0; padding: 10px 14px 10px; background: white; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light); }
-    body.satinpay .save-row .save-status { font-size: var(--type-small); }
-    body.satinpay .roster-view-link { justify-self: stretch; margin: 0; padding: 0 14px; min-height: 52px; display: flex; align-items: center; gap: 12px; background: white; border-radius: 0 0 14px 14px; text-decoration: none; font-size: var(--type-body); font-weight: 600; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light), inset 0 -1px 0 var(--border-light), inset 0 1px 0 var(--border-light); }
-    body.satinpay .roster-view-link .rvl-arrow { display: none; }
-    body.satinpay .roster-view-link::before { content: '📅'; content: '📅' / ''; flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-medium); }
-    body.satinpay .roster-view-link::after { content: '›'; content: '›' / ''; position: static; inset: auto; flex: none; margin-left: auto; color: var(--primary-blue); font-size: var(--type-xl); font-weight: 400; line-height: 1; }
-    body.satinpay .roster-view-link { line-height: 1.3; padding-block: 8px; text-wrap: pretty; }
-    body.satinpay .hpp-mode-toggle, body.satinpay .bp-mode-toggle { display: grid; gap: 0; margin-top: 6px; border-radius: var(--radius-button); background: white; overflow: hidden; box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinpay .hpp-mode-opt, body.satinpay .bp-mode-opt { min-height: 44px; margin: 0; padding: 10px 12px; border: 0; border-radius: 0; background: none; box-shadow: none; font-weight: 400; line-height: 1.35; }
-    body.satinpay .hpp-mode-opt + .hpp-mode-opt, body.satinpay .bp-mode-opt + .bp-mode-opt { box-shadow: inset 0 1px 0 var(--border-light); }
-    body.satinpay .hpp-mode-opt:has(input:checked), body.satinpay .bp-mode-opt:has(input:checked) { background: color-mix(in oklab, var(--primary-blue) 5%, white); color: var(--primary-blue); font-weight: 600; box-shadow: none; }
-    body.satinpay .hpp-mode-opt + .hpp-mode-opt:has(input:checked), body.satinpay .bp-mode-opt + .bp-mode-opt:has(input:checked) { box-shadow: inset 0 1px 0 var(--border-light); }
-    body.satinpay .hpp-mode-opt:has(input:checked) .hpp-mode-text, body.satinpay .bp-mode-opt:has(input:checked) .bp-mode-text { font-weight: 600; }
-    body.satinpay .hpp-mode-opt:has(input:focus-visible), body.satinpay .bp-mode-opt:has(input:focus-visible) { outline: var(--focus-outline); outline-offset: -3px; }
-    body.satinpay #payTransferCard .sec-hd:not(.first) { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light); }
-    body.satinpay #payTransferCard .pt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    body.satinpay #payTransferCard .pt-actions > .btn-action { flex: 1 1 auto; width: auto; margin: 0; }   /* each from its words' one-line width, so "Download backup" keeps one line beside "Copy as text"; where both cannot (320px, larger text) they stack */
-    body.satinpay #payTransferCard .pt-paste-label { display: block; margin: 12px 0 4px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
-    body.satinpay #payTransferCard .pt-inventory { margin: 4px 0 8px; }
-    body.satinpay .lightbox-privacy { border-top-color: var(--border-light); color: var(--text-mid); font-size: var(--type-small); text-align: left; }
-    body.satinpay .content-card .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); display: inline-grid; place-items: center; flex: none; width: max(28px, 1.75em); height: max(28px, 1.75em); margin: -6px 8px -6px 0; border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
-    body.satinpay :is(.card-header-toggle, .card-header--row):has(h2 > span[aria-hidden="true"]) :is(.sp-hintline, :not(.sp-hintline) > .hint, .sp-chip-up .sp-hintline > .hint) { padding-left: calc(max(28px, 2.042em) + 8px); } body.satinpay .card-header-toggle:not(.sp-chip-up) .sp-hintline > .card-year-chip { max-width: 100%; white-space: normal; }   /* a description starts at its title's words; the tile grows with the title: 1.75em of its 14px is 2.042em of this 12px */
-    body.satinpay #payslipCard:has(.ytd-status-chip:not(:empty):not(.ytd-status-chip--live):not(.ytd-status-chip--plain)) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    .yearso-act { position: relative; display: inline-block; max-width: 100%; margin: 0 -4px; padding: 1px 4px; border: 0; border-radius: 7px; background: none; color: var(--primary-blue); font: inherit; font-weight: 600; line-height: inherit; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+    .yearso-act::before { content: ''; position: absolute; inset: -13px -6px; }
+    .yearso-act:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
+    .yearso-act:disabled { color: var(--text-mid); text-decoration-style: dotted; cursor: default; }   /* still words that act, waiting */
+    .guide-footer-link { margin: 0; padding: 0 16px; border-top: 1px solid var(--border-light); background: none; text-align: left; }
+    .guide-footer-link a > span[aria-hidden="true"]:last-child { margin-left: auto; }
+    .note-box, .settings-notice, .joiner-notice, .backpay-estimate-note { border: 0; border-radius: 10px; padding: 10px 12px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--text-dark); font-size: var(--type-small); line-height: 1.4; }
+    .ytd-upto-note--live { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
+    .card-note { color: var(--text-mid); border-top-color: var(--border-light); }
+    #hppCardBody > .hpp-result .hpp-label, #backPayTotal .hpp-label { color: var(--success-text); }
+    .hpp-label { font-size: var(--type-label); font-weight: 600; margin-bottom: 2px; }
+    .hpp-amount, #hppCardBody > .hpp-result .hpp-amount, #backPayTotal .hpp-amount { font-size: 30px; letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue); }
+    .hpp-result .hpp-amount:not(:is(#hppCardBody > .hpp-result *, #backPayTotal *)) { font-size: var(--type-xl); }
+    .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-weight: 600; font-size: var(--type-button); }
+    .btn-action.btn-primary { min-height: 44px; border-radius: var(--radius-button); font-weight: 600; }
+    .pt-inventory li::marker, .pt-inventory li::before { color: var(--text-light); }   /* never gold: gold is now */
+    #rosterStateBadge {
+        font-size: var(--type-small);
+        padding: 0 7px;
+        line-height: 1.5;
+        /* The calendar's state chip wraps in its card (B11: at 2× it ended at 391px); the chips' line heights above are em. */
+        white-space: normal;
+        max-width: 100%;
+        text-wrap: balance;
+    }
+    #rosterDaysToggle { min-height: 44px; padding-block: 0; display: inline-flex; align-items: center; }
+    /* A day chip wears its pay line's colour, as the rate badge beside it does (owner, 3 December 2026). */
+    .roster-day-chip.roster-day-chip--sun, .roster-day-chip.roster-day-chip--rdw, .roster-day-chip.roster-day-chip--box { --k: var(--rdw); color: var(--rdw-text); }
+    .roster-day-chip.roster-day-chip--ot, .roster-day-chip.roster-day-chip--bhOt { --k: var(--ot); color: var(--ot-text); }
+    .roster-day-chip.roster-day-chip--sat { --k: var(--orange); color: var(--orange-text); }
+    .roster-day-chip.roster-day-chip--bh { --k: var(--al); color: var(--al-text); }
+    .check-actual-line.check-ok, .check-actual-line.check-near { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; color: var(--text-dark); font-size: var(--type-small); font-weight: 400; line-height: 1.4; }
+    .check-actual-line.check-ok { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
+    .check-actual-line.check-near { background: color-mix(in oklab, var(--orange) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 34%, white); }
+    .check-more-btn, .hpp-toggle-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin: 12px 0 0; padding: 0 12px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
+    #bpBreakdownBtn { width: 100%; margin: 12px 0 0; }
+    .content-card:has(.collapsible-body.open) .sp-hintline > .card-year-chip:not(.ytd-status-chip) { display: none; }
+    .adj-sign-btn { position: relative; width: 36px; height: 36px; border: 0; border-radius: 50%; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; }
+    .adj-sign-btn::before { content: ''; position: absolute; inset: -4px; }
+    .stepper { gap: 8px; overflow: visible; }
+    .stepper-val { font-size: var(--type-button); }
+    .disclosure-arrow { font-size: var(--type-badge); }
+    #disclaimerToggleLabel { text-decoration: underline; text-underline-offset: 2px; } #disclaimerToggle { text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; vertical-align: middle; }
+    .save-row .clear-btn { margin-left: auto; white-space: nowrap; }
+    .pbl-item strong { font-weight: 700; }
+    body[data-app-page="paycalc"] .pfx--readonly input:not([type="checkbox"]):not([type="radio"]), input[readonly]#hourlyRate, body[data-app-page="paycalc"] input:not([type="checkbox"]):not([type="radio"]):disabled { background: var(--surface-sunken); }
+    .actuals-status:empty { min-height: 0; margin: 0; }
+    body[data-app-page="paycalc"] .actuals-textarea { border: 0; border-radius: var(--radius-field); box-shadow: inset 0 0 0 1px var(--border-control); background: white; }
+    body[data-app-page="paycalc"] #periodSelectTrigger { grid-column: 2; }
+    #prevBtn { grid-column: 1; }
+    #nextBtn { grid-column: 3; }
+    #prevBtn::after { content: '‹'; content: '‹' / ''; }
+    #nextBtn::after { content: '›'; content: '›' / ''; }
+    .roster-view-link { grid-row: 8; }
+    .period-controls > .sp-sub, .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { min-height: 0; margin-top: 6px; justify-content: center; }
+    .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden)))::after { content: 'This pay period'; display: inline-flex; align-items: center; padding-left: 11px; background: radial-gradient(circle at 3.5px 50%, var(--accent-gold) 3.5px, transparent 4px) no-repeat; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
+    #todayPeriodBtn:not(.hidden)::after { content: 'Back to this pay period'; font-size: var(--type-label); }
+    span.note { font-size: var(--type-small); font-weight: 400; }
+    .hpp-mode-text, .bp-mode-text, .bp-mode-opt { font-size: var(--type-body); }
+    #prevBtn::before, #nextBtn::before { content: ''; position: absolute; inset: -4px; transform: none; padding: 0; }
+    .pm-sub-text:not(:empty)::after { content: ' · paid every 4 weeks'; }
+    .period-meta > .pm-range { grid-column: 1 / -1; grid-row: 1; color: var(--primary-blue); font-weight: 600; min-width: 0; }
+    .period-meta > .pm-sub { display: contents; }
+    .period-meta .period-badge { grid-column: 2; grid-row: 2; }
+    .period-meta .pm-sub-text { grid-column: 1; grid-row: 2; font-size: var(--type-small); }
+    .save-row .save-status { font-size: var(--type-small); }
+    .roster-view-link { justify-self: stretch; margin: 0; padding: 0 14px; min-height: 52px; display: flex; align-items: center; gap: 12px; background: white; border-radius: 0 0 14px 14px; text-decoration: none; font-size: var(--type-body); font-weight: 600; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light), inset 0 -1px 0 var(--border-light), inset 0 1px 0 var(--border-light); }
+    .roster-view-link .rvl-arrow { display: none; }
+    .roster-view-link::before { content: '📅'; content: '📅' / ''; flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-medium); }
+    .roster-view-link::after { content: '›'; content: '›' / ''; position: static; inset: auto; flex: none; margin-left: auto; color: var(--primary-blue); font-size: var(--type-xl); font-weight: 400; line-height: 1; }
+    .roster-view-link { line-height: 1.3; padding-block: 8px; text-wrap: pretty; }
+    .hpp-mode-opt + .hpp-mode-opt, .bp-mode-opt + .bp-mode-opt { box-shadow: inset 0 1px 0 var(--border-light); }
+    .hpp-mode-opt:has(input:checked), .bp-mode-opt:has(input:checked) { background: color-mix(in oklab, var(--primary-blue) 5%, white); color: var(--primary-blue); font-weight: 600; }
+    .hpp-mode-opt + .hpp-mode-opt:has(input:checked), .bp-mode-opt + .bp-mode-opt:has(input:checked) { box-shadow: inset 0 1px 0 var(--border-light); }
+    .hpp-mode-opt:has(input:checked) .hpp-mode-text, .bp-mode-opt:has(input:checked) .bp-mode-text { font-weight: 600; }
+    .hpp-mode-opt:has(input:focus-visible), .bp-mode-opt:has(input:focus-visible) { outline: var(--focus-outline); outline-offset: -3px; }
+    #payTransferCard .sec-hd:not(.first) { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light); }
+    #payTransferCard .pt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    #payTransferCard .pt-actions > .btn-action { flex: 1 1 auto; width: auto; margin: 0; }   /* each from its words' one-line width, so "Download backup" keeps one line beside "Copy as text"; where both cannot (320px, larger text) they stack */
+    #payTransferCard .pt-paste-label { display: block; margin: 12px 0 4px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+    #payTransferCard .pt-inventory { margin: 4px 0 8px; }
+    .lightbox-privacy { border-top-color: var(--border-light); color: var(--text-mid); font-size: var(--type-small); text-align: left; }
+    .content-card .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); display: inline-grid; place-items: center; flex: none; width: max(28px, 1.75em); height: max(28px, 1.75em); margin: -6px 8px -6px 0; border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+    :is(.card-header-toggle, .card-header--row):has(h2 > span[aria-hidden="true"]) :is(.sp-hintline, :not(.sp-hintline) > .hint, .sp-chip-up .sp-hintline > .hint) { padding-left: calc(max(28px, 2.042em) + 8px); } .card-header-toggle:not(.sp-chip-up) .sp-hintline > .card-year-chip { max-width: 100%; white-space: normal; }   /* a description starts at its title's words; the tile grows with the title: 1.75em of its 14px is 2.042em of this 12px */
+    #payslipCard:has(.ytd-status-chip:not(:empty):not(.ytd-status-chip--live):not(.ytd-status-chip--plain)) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     /* Your Settings' tile: checked for this payslip's tax year, or still to check (paintSettingsForYear). */
-    body.satinpay #settingsCard[data-checked="yes"] .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    body.satinpay #settingsCard[data-checked="no"] .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    body.satinpay #payslipCard:has(.ytd-status-chip--live) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    body.satinpay .content-card .card-header h2:has(> span[aria-hidden="true"]) { display: flex; align-items: center; column-gap: 0; }
-    body.satinpay #payslipCardBody > .field:has(.field-pair) { margin: 0; padding: 12px 12px 10px; border-radius: 14px 14px 0 0; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px 1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
-    body.satinpay #payslipCardBody > #ytdSrcField { margin: 0 0 12px; padding: 2px 12px 12px; border-radius: 0 0 14px 14px; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px -1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
+    #settingsCard[data-checked="yes"] .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    #settingsCard[data-checked="no"] .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    #payslipCard:has(.ytd-status-chip--live) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body[data-app-page="paycalc"] .content-card .card-header h2:has(> span[aria-hidden="true"]) { display: flex; align-items: center; column-gap: 0; }
+    #payslipCardBody > .field:has(.field-pair) { margin: 0; padding: 12px 12px 10px; border-radius: 14px 14px 0 0; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px 1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
+    #payslipCardBody > #ytdSrcField { margin: 0 0 12px; padding: 2px 12px 12px; border-radius: 0 0 14px 14px; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px -1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
     /* The well is green only where the pair is used FOR TAX (the note's own live state) — "✓ for the premium" greens the chip, not the well. */
-    body.satinpay #payslipCard:has(.ytd-upto-note--live) #payslipCardBody > .field:has(.field-pair), body.satinpay #payslipCard:has(.ytd-upto-note--live) #payslipCardBody > #ytdSrcField { background: color-mix(in oklab, var(--green) 7%, white); }
-    body.satinpay #payslipCardBody > .field:has(.field-pair) .field-pair { gap: 10px; }
-    body.satinpay #payslipCardBody .field-hint { margin-top: 8px; }
-    body.satinpay #payslipCardBody > .field:has(.field-pair) input:not([type="checkbox"]):not([type="radio"]), body.satinpay #payslipCardBody > .field:has(.field-pair) .pfx { background-color: white; }
-    body.satinpay #payslipCardBody > #ytdSrcField select, body.satinpay #payslipCardBody > #ytdSrcField .fieldpick { background-color: white; }
-    body.satinpay #payslipCard .field-eyebrow, body.satinpay #decimalConverterCard .field-eyebrow { margin: 0 0 4px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
-    body.satinpay .roster-day-row { font-size: var(--type-small); }
-    body.satinpay .roster-day-date { width: 76px; }
-    body.satinpay #pensionAmt:disabled, body.satinpay .field input.bp-rate-locked:not([type="checkbox"]):not([type="radio"]) { background: var(--surface-sunken); }
-    body.satinpay .save-retry { color: var(--error-text); }
-    body.satinpay .hours-save-blocked { color: var(--orange-text); }
+    #payslipCard:has(.ytd-upto-note--live) #payslipCardBody > .field:has(.field-pair), #payslipCard:has(.ytd-upto-note--live) #payslipCardBody > #ytdSrcField { background: color-mix(in oklab, var(--green) 7%, white); }
+    #payslipCardBody > .field:has(.field-pair) .field-pair { gap: 10px; }
+    #payslipCardBody .field-hint { margin-top: 8px; }
+    #payslipCardBody > .field:has(.field-pair) input:not([type="checkbox"]):not([type="radio"]), #payslipCardBody > .field:has(.field-pair) .pfx { background-color: white; }
+    #payslipCardBody > #ytdSrcField select, #payslipCardBody > #ytdSrcField .fieldpick { background-color: white; }
+    #payslipCard .field-eyebrow, #decimalConverterCard .field-eyebrow { margin: 0 0 4px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
+    #pensionAmt:disabled, .field input.bp-rate-locked:not([type="checkbox"]):not([type="radio"]) { background: var(--surface-sunken); }
 
     /* ── THE DRAWING AUDIT'S FIXES (16 Dec 2026; the owner's calls O1–O3): base rules that mattered and lost to a Satin
        restyle above, or states Satin never drew. Each has a test in e2e/paycalc-layout.spec.js that fails without it. */
     /* "⚠ Usual pattern only" is a warning, not a pass (B7): Satin's green chip out-ranked `.base-only`. */
-    body.satinpay .roster-state-badge.base-only { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
+    .roster-state-badge.base-only { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     /* The ± set to DEDUCT keeps its tint (B8, O2): it decides whether money is added or taken off. Clear's error tint. */
-    body.satinpay .adj-sign-btn.negative { background: color-mix(in oklab, var(--error-red) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 34%, white); color: var(--error-text); }
+    .adj-sign-btn.negative { background: color-mix(in oklab, var(--error-red) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 34%, white); color: var(--error-text); }
     /* 2× TEXT AT 320px IS SUPPORTED (O3). A container query in em asks "is the sheet narrow FOR ITS TEXT?" (css-tokens.md),
        so the normal size cannot change: the sheet is 22em at 320px and 1×, 17em at 1.3×, 11–13em only at 2× to 360px. */
-    body.satinpay main { container: pc-sheet / inline-size; }
+    main { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 6px; box-shadow: var(--shadow-3); gap: 0; container: pc-sheet / inline-size; }
     @container pc-sheet (max-width: 13em) {
         /* The take-home tile runs to the sheet's edges (B3): at 60px "£2,904.72" is 293px of ink, and it had 254. */
-        body.satinpay .result-card { margin-inline: 0; padding-inline: 10px; }
-        body.satinpay .result-net { margin-inline: -10px; padding-inline: 10px; border-radius: 0; }
-        body.satinpay .net-amount { letter-spacing: -0.03em; }
+        .result-card { margin-inline: 0; padding-inline: 10px; }
+        .result-net { margin-inline: -10px; padding-inline: 10px; border-radius: 0; }
+        .net-amount { letter-spacing: -0.03em; }
         /* A summary figure wraps under its label, right-aligned, never off the screen (B3), and never within itself. */
-        body.satinpay .sum-row { flex-wrap: wrap; row-gap: 2px; }
-        body.satinpay .sum-row .val { margin-left: auto; }
+        .sum-row { flex-wrap: wrap; row-gap: 2px; }
+        .sum-row .val { margin-left: auto; }
     }
     /* The take-home bar (B4): the label's longest word is its least width, so the £ drops under the words only when that
        word and the £ cannot share a line ("Estimated" ran 10px under the £); a label that fits still fills the line, so
        nothing moves at 1×. The foot reserves the bar's MEASURED height (paycalc-panels.css, paycalc-sticky-total.js). */
-    body.satinpay #stickyTotal { flex-wrap: wrap; row-gap: 2px; }
-    body.satinpay #stickyTotal .sticky-label { flex: 1 1 0; min-width: auto; }
-    body.satinpay #stickyTotal .sticky-amount { margin-left: auto; }
-    /* The calendar's state chip wraps in its card (B11: at 2× it ended at 391px); the chips' line heights above are em. */
-    body.satinpay #rosterStateBadge { white-space: normal; max-width: 100%; text-wrap: balance; }
     /* A setting's picker shows its whole answer on two lines, as the sign-in card's does (B13: "None (or paid by…"). */
-    body.satinpay .field .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
+    .field .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
     /* The refusal is the page's only card (B12): like the sign-in card, it stands on the canvas, not on the sheet. */
-    body.satinpay.role-unsupported main { background: none; box-shadow: none; }
+    body.role-unsupported main { background: none; box-shadow: none; }
     /* A MOUSE GETS HOVER — the thing's own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §8; B9): each base `:hover`
        lost to Satin's resting rule. The quiet acts' 7% navy to 12%; the navy acts to the darker navy; a white
        row to the sunken ground. A chosen source row keeps its look. */
     @media (hover: hover) and (pointer: fine) {
-        body.satinpay :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
-        body.satinpay .adj-sign-btn.negative:hover { background: color-mix(in oklab, var(--error-red) 14%, white); }
-        body.satinpay .fill-roster-btn:hover:not(:disabled) { background: var(--primary-blue-dark); }
-        body.satinpay #prevBtn:hover:not(:disabled), body.satinpay #nextBtn:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
-        body.satinpay :is(.hpp-mode-opt, .bp-mode-opt):not(:has(input:checked)):not(:has(input:disabled)):hover { background: var(--surface-sunken); }
-        body.satinpay :is(.guide-footer-link a, .roster-view-link):hover { background: var(--surface-sunken); }
+        :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        .adj-sign-btn.negative:hover { background: color-mix(in oklab, var(--error-red) 14%, white); }
+        .fill-roster-btn:hover:not(:disabled) { background: var(--primary-blue-dark); }
+        #prevBtn:hover:not(:disabled), #nextBtn:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
+        :is(.hpp-mode-opt, .bp-mode-opt):not(:has(input:checked)):not(:has(input:disabled)):hover { background: var(--surface-sunken); }
+        :is(.guide-footer-link a, .roster-view-link):hover { background: var(--surface-sunken); }
         /* The payslip picker is only words: it takes a quiet tint, its 5px of air at each side a shadow so nothing moves. `background-color`: the chevron is an image. */
-        body.satinpay #periodSelectTrigger:hover:not(:disabled) { --tint: color-mix(in oklab, var(--primary-blue) 6%, transparent); border-radius: var(--radius-sm); background-color: var(--tint); box-shadow: -5px 0 var(--tint), 5px 0 var(--tint); }
-        body.satinpay :is(.clear-btn:not(.confirming), .net-ytd-btn):hover, body.satinpay #disclaimerToggle:hover #disclaimerToggleLabel { text-decoration-thickness: 2px; }   /* words with an underline: the app's links' own answer */
-        body.satinpay .clear-btn.confirming:hover { background: color-mix(in oklab, var(--error-red) 14%, white); }
+        #periodSelectTrigger:hover:not(:disabled) { --tint: color-mix(in oklab, var(--primary-blue) 6%, transparent); border-radius: var(--radius-sm); background-color: var(--tint); box-shadow: -5px 0 var(--tint), 5px 0 var(--tint); }
+        :is(.clear-btn:not(.confirming), .net-ytd-btn):hover, #disclaimerToggle:hover #disclaimerToggleLabel { text-decoration-thickness: 2px; }   /* words with an underline: the app's links' own answer */
+        .clear-btn.confirming:hover { background: color-mix(in oklab, var(--error-red) 14%, white); }
     }
     /* …and a press answers too (the base `:active`s lost the same way): the quiet acts a shade deeper again. */
-    body.satinpay :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):active:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 16%, white); }
+    body[data-app-page="paycalc"] :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):active:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 16%, white); }
     /* UNDER WINDOWS HIGH CONTRAST A FILLED BUTTON KEEPS ITS SHAPE (v25.71; B6): the theme paints fills as the page, and
        Satin's `border: 0` out-ranked shared-cards.css's ButtonText edge. System colours only (native-surface-parity 14). */
     @media (forced-colors: active) {
-        body.satinpay :is(.btn-action.btn-secondary, .btn-action, .fill-roster-btn, .show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .adj-sign-btn, .stepper button, .roster-row--matched, .roster-row--differs) { border: 2px solid ButtonText; }
-        body.satinpay .roster-row--unsaved { border: 2px dashed ButtonText; }
-        body.satinpay #prevBtn, body.satinpay #nextBtn { border: 2px solid ButtonText; }
-        body.satinpay #prevBtn:disabled, body.satinpay #nextBtn:disabled, body.satinpay .fill-roster-btn:disabled { border-color: GrayText; }
+        body[data-app-page="paycalc"] :is(.btn-action.btn-secondary, .btn-action, .fill-roster-btn, .show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .adj-sign-btn, .stepper button, .roster-row--matched, .roster-row--differs) { border: 2px solid ButtonText; }
+        #prevBtn, #nextBtn { border: 2px solid ButtonText; }
+        #prevBtn:disabled, #nextBtn:disabled, body[data-app-page="paycalc"] .fill-roster-btn:disabled { border-color: GrayText; }
         /* EVERY TILE AND CHIP KEEPS ITS EDGE (Release 10): Satin's tint and inset shadow are both dropped by the theme, which
            left the take-home, the lumps' tiles, the verdict, Year to Date's well and chips and the welcome's list loose words. */
-        body.satinpay :is(.result-net, .hpp-result, #backPayTotal, .check-actual-line.check-ok, .check-actual-line.check-near, .card-year-chip:not(:empty), .ytd-status-chip:not(:empty), .ytd-upto-note:not(:empty), .setup-defaults, .prov-chip, .period-badge, .roster-state-badge, .bp-active-banner, .hpp-active-banner, .hpp-receipt, .hpp-mode-toggle, .bp-mode-toggle) { border: 1px solid CanvasText; }
-        body.satinpay :is(#hppCardBody, #hppNextBody) .hpp-result, body.satinpay #payslipCardBody > :is(.field:has(.field-pair), #ytdSrcField) { border: 1px solid CanvasText; }
-        body.satinpay #payslipCardBody > .field:has(.field-pair) { border-bottom: 0; }
-        body.satinpay #payslipCardBody > #ytdSrcField { border-top: 0; }
+        :is(.result-net, .hpp-result, #backPayTotal, .check-actual-line.check-ok, .check-actual-line.check-near, .card-year-chip:not(:empty), .ytd-status-chip:not(:empty), .ytd-upto-note:not(:empty), .setup-defaults, .prov-chip, .period-badge, .roster-state-badge, .bp-active-banner, .hpp-active-banner, .hpp-receipt, .hpp-mode-toggle, .bp-mode-toggle) { border: 1px solid CanvasText; }
+        :is(#hppCardBody, #hppNextBody) .hpp-result, #payslipCardBody > :is(.field:has(.field-pair), #ytdSrcField) { border: 1px solid CanvasText; }
+        #payslipCardBody > #ytdSrcField { border-top: 0; }
         /* The calendar's figure KEPT (gold) looked like a typed one: a double edge, as the one not saved takes the dash. */
-        body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested:not(.roster-unsaved):not(:focus-visible) { border-style: double; border-width: 3px; }
+        body .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested:not(.roster-unsaved):not(:focus-visible) { border-style: double; border-width: 3px; }
     }
 }

@@ -554,7 +554,7 @@ for (const [width, height] of [[768, 1024], [800, 1280], [1366, 768]]) {
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         const calendar = await measure();
-        // Admin: Satin only since 2.9, like every card page, and its header the sub-pages' (`satinmast`).
+        // Admin: Satin only since 2.9, like every card page, and its header the sub-pages'.
         await page.goto('/admin.html');
         await expect(page.locator('.app-header h1')).toBeVisible();
         expect(calendar, `the Calendar's header against Admin's at ${width}px`).toEqual(await measure());
@@ -600,7 +600,7 @@ test('the Calendar\'s header logo opens no image menu when held', async ({ page 
         const css = (await Promise.all(files.map(async f => (await fetch('./' + f)).text()))).join('\n');
         return css.replace(/\/\*[\s\S]*?\*\//g, '').match(/\.title-icon\s*\{([^}]*)\}/)?.[1] ?? '';
     }, [...sheetFiles('index.css')]);
-    expect(rule, 'the header-logo rule was not found in index.css, so this checks nothing').toContain('height: 32px');
+    expect(rule, 'the header-logo rule was not found in index.css, so this checks nothing').toContain('height: 34px');
     expect(rule, 'holding the logo opens iOS\'s image menu').toMatch(/-webkit-touch-callout:\s*none/);
 });
 

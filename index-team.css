@@ -5,7 +5,6 @@
         /* Team view hides the month's Prev · name · Next. On a desktop the controls are ONE centred
            row, so removing it slid the toggle ~200px and a double-click on Team opened Admin: there
            the slot is kept, empty. (`visibility` also leaves the Tab order and the a11y tree.) */
-        @media (max-width: 1023px) { body.team-view-active #navRow { display: none; } }
         @media (min-width: 1024px) { body.team-view-active #navRow { visibility: hidden; } }
 
         /* ---- Team week view — all styles here; not in shared.css because this is index.html-only ---- */
@@ -18,9 +17,6 @@
         }
 
         .team-view-container {
-            background: var(--surface);
-            border-radius: var(--radius-lg);
-            box-shadow: var(--shadow-2);
             /* overflow:hidden creates a sticky containing block on iOS, breaking position:sticky on the team table headers */
             overflow: visible;
             flex: 1;
@@ -33,39 +29,30 @@
             .team-view-container {
                 width: 100%; /* margin:0 auto suppresses align-self:stretch — restore full width explicitly */
                 max-width: var(--page-max-width);
-                margin: 0 auto;
                 flex: none;
             }
+            @media print { .team-view-container { margin: 0 auto; } }
         }
         /* Grade tab row: CSS grid keeps tabs truly centred regardless of right-side button count */
         .grade-tabs-row {
             display: grid;
             grid-template-columns: 1fr auto 1fr;
             align-items: center;
+            padding: 0 4px;
+            margin-bottom: 6px;
         }
-        .grade-tabs {
-            display: flex;
-            gap: 6px;
-        }
+        .grade-tabs { display: flex; background: var(--surface-sunken); border-radius: var(--radius-button); padding: 3px; gap: 2px; box-shadow: inset 0 0 0 1px var(--border-light); overflow: visible; }
         .grade-tabs-actions {
             display: flex;
             gap: 4px;
             justify-content: flex-end;
             align-items: center;
         }
-        /* Today column — gold header matches calendar's today convention */
-        .team-table thead .tv-today-col {
-            background: var(--accent-gold);
-            color: var(--primary-blue);
-        }
-        .team-table tbody .tv-today-col {
-            border-left:  2px solid var(--accent-gold);
-            border-right: 2px solid var(--accent-gold);
-        }
         .tv-scroll-hint {
             font-size: var(--type-badge);
             text-align: center;
             padding: 3px 0 6px;
+            color: var(--text-light);
         }
         /* `hidden` while the week fits its box (calendar-team-view.js → watchHintFit). Not optional:
            both engines draw `hidden` as a presentational hint, which `.touch-only`'s `display: revert`
@@ -76,38 +63,43 @@
            RECESSED block on the Team View card, the sunken surface, so it reads as part of this view and not
            a second card. By role, a section per grade tab; one line a colleague. */
         .tv-onwith {
-            margin: 6px 6px 4px;
-            padding: 8px 10px 10px;
-            background: var(--surface-sunken);
-            border: 1px solid var(--border-light);
-            border-radius: var(--radius);
             text-align: left;
             color: var(--text-dark);
             font-variant-numeric: tabular-nums;   /* the times line up down a section */
+            margin: 0 0 10px;
+            padding: 2px 4px 14px;
+            background: none;
+            border: 0;
+            border-radius: 0;
+            border-bottom: 1px solid var(--border-light);
+            padding-bottom: 10px;
         }
         @media (min-width: 768px) {
             /* The same 720px cluster as the tabs and the week row (640px cut a long surname short), so the card does not run the width
                of a desktop grid with its names 1000px from their times. */
-            .tv-onwith { width: calc(100% - 12px); max-width: 720px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+            .tv-onwith { width: calc(100% - 12px); max-width: 720px; box-sizing: border-box; }
             /* Two columns of roles, each one unbroken: one column put the names 600px from their shifts. */
             .tv-onwith-roles { column-count: 2; column-gap: 24px; }
             .tv-onwith-group { break-inside: avoid; }
         }
         .tv-onwith-head {
             display: flex;
-            align-items: baseline;
             justify-content: space-between;
             gap: 8px;
+            align-items: center;
         }
         .tv-onwith-title {
             margin: 0;
             min-width: 0;
-            font-size: var(--type-body);
             font-weight: 700;
-            letter-spacing: -0.01em;
-            color: var(--primary-blue);
             text-wrap: balance;
-            display: flex; align-items: baseline; gap: 0.25em;   /* a wrapped title hangs from its 👥, as a card's does */
+            display: flex;
+            align-items: baseline;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+            color: var(--primary-blue);
+            gap: 0;
+            font-size: var(--type-large);
         }
         /* Focus is PUT here when the card opens; the ring is still drawn, for a keyboard user to see where
            they are. */
@@ -115,45 +107,33 @@
         .tv-onwith-hide {
             position: relative;              /* for the tap expander below */
             flex: none;
-            background: none;
             border: 0;
-            padding: 2px 6px;
-            margin: -2px -6px;
-            border-radius: var(--radius-xs);
-            color: var(--primary-blue);
             font-family: inherit;
-            font-size: var(--type-small);
             font-weight: 600;
             cursor: pointer;
-            text-decoration: underline;
-            text-decoration-color: var(--border-mid);
             text-underline-offset: 3px;
             touch-action: manipulation;
             transition: text-decoration-color var(--dur-med), background var(--dur-med);
+            width: 36px;
+            height: 36px;
+            margin: 0;
+            padding: 0;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: color-mix(in oklab, var(--primary-blue) 7%, white);
+            text-decoration: none;
+            font-size: 0;
+            color: var(--primary-blue);
         }
         /* A small text button: the same invisible vertical expander "Back to this week" uses. */
-        .tv-onwith-hide::before { content: ''; position: absolute; inset: -12px 0; }
+        .tv-onwith-hide::before { content: ''; position: absolute; inset: -4px; }
         .tv-onwith-hide:active { opacity: 0.75; }
         .tv-onwith-hide:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-        /* The date, then the member's own shift as the grid draws it. */
-        .tv-onwith-mine {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin: 2px 0 0;
-            font-size: var(--type-label);
-            color: var(--text-mid);
-        }
-        .tv-onwith-note { margin: 6px 0 0; font-size: var(--type-label); color: var(--text-mid); }
+        .tv-onwith-note { margin: 6px 0 0; font-size: var(--type-label); }
         .tv-onwith-note .tv-retry { margin-inline: 0; }   /* the card's Try again keeps the note's left edge */
-        /* A role's heading: the grade tab's word, small and quiet, so the names stay what is read. */
-        .tv-onwith-group { padding-top: 10px; }   /* padding: a margin is cut at the top of a column */
-        .tv-onwith-role {
-            margin: 0;
-            font-size: var(--type-small);
-            font-weight: 600;
-            color: var(--text-mid);
-        }
+   /* padding: a margin is cut at the top of a column */
+        .tv-onwith-role { margin: 0; display: flex; align-items: baseline; gap: 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; margin-bottom: 2px; }
         .tv-onwith-list { list-style: none; margin: 0; padding: 0; }
         /* ONE ROW A COLLEAGUE, three tracks: the name takes what is left, the shift a fixed floor so every chip
            starts at one x, the stretch a fixed right column — in `em`, so larger text widens them. Each row is its
@@ -164,29 +144,26 @@
            hyphen first, and inside a word only when one word alone is wider than its track. */
         .tv-onwith-row {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(7.4em, max-content) 5.8em;
-            column-gap: 6px;
             row-gap: 2px;
             align-items: center;
-            padding: 4px 0;
-            border-top: 1px solid var(--border-light);
+            border-top: 0;
+            column-gap: 8px;
+            grid-template-columns: minmax(0, 1fr) minmax(7.6em, max-content) 5.6em;
             font-size: var(--type-label);
+            padding: 2px 0;
         }
         .tv-onwith-row[data-lines="2"] .tv-onwith-name { grid-row: span 2; }
         .tv-onwith-row[data-lines="3"] .tv-onwith-name { grid-row: span 3; }
-        .tv-onwith-name { font-weight: 600; overflow-wrap: break-word; }
+        .tv-onwith-name { overflow-wrap: break-word; color: var(--text-dark); font-weight: 600; }
         /* The grid's own cell: its tint class (`.tv-late`…), its 11px and its padding, given a corner. */
         .tv-onwith-shift {
-            padding: 3px 4px;
-            border-radius: var(--radius-xs);
-            font-size: var(--type-badge);
             text-align: center;
             white-space: nowrap;
         }
-        .tv-onwith-day { font-weight: 700; }
+        .tv-onwith-day { font-weight: 700; color: var(--ink); margin-right: 2px; }
         /* The stretch together, said quietly: the shifts are what is scanned. */
-        .tv-onwith-when { font-size: var(--type-badge); color: var(--text-light); white-space: nowrap; }
-        .tv-onwith-none, .tv-onwith-sub { margin: 4px 0 0; font-size: var(--type-small); color: var(--text-light); }
+        .tv-onwith-when { white-space: nowrap; color: var(--text-mid); font-size: var(--type-small); }
+        .tv-onwith-none, .tv-onwith-sub { margin: 4px 0 0; font-size: var(--type-small); }
         /* NOT ON PAPER. Team View prints one landscape sheet a grade (print.spec.js counts them), and the card
            is a question asked on screen, not part of the week's roster; the sheet stays the grid alone. */
         @media print { .tv-onwith { display: none !important; } }
@@ -198,19 +175,22 @@
             font-style: italic;
         }
         .grade-tab {
-            position: relative;
-            padding: 5px 14px;
-            border: 2px solid var(--border-light);
             /* A TAB IS A BUTTON (owner, 10 Nov 2026; css-tokens.md → Corners): a pill reads as a tag. */
-            border-radius: var(--radius-button);
-            font-size: var(--type-label);
-            font-weight: 600;
             cursor: pointer;
-            background: white;
-            color: var(--text-mid);
             font-family: inherit;
             touch-action: manipulation;
             transition: background var(--dur-med), border-color var(--dur-med), color var(--dur-med);
+            padding: 0 14px;
+            border: 0;
+            border-radius: 10px;
+            background: transparent;
+            color: var(--text-mid);
+            font-size: var(--type-label);
+            font-weight: 600;
+            box-shadow: none;
+            height: 30px;
+            position: relative;
+            z-index: 1;
         }
         /* Invisible VERTICAL hit-area expander: the pill is ~28px tall but a primary
            touch control needs a 44px tap target. Expand only top/bottom (inset: -8px 0)
@@ -218,13 +198,7 @@
         .grade-tab::before {
             content: '';
             position: absolute;
-            inset: -8px 0;
-        }
-        /* The chosen grade wears the page's colour, as every chosen control does (css-tokens.md). */
-        .grade-tab.active {
-            background: var(--page-accent);
-            color: var(--page-accent-ink);
-            border-color: var(--page-accent);
+            inset: -7px 0;
         }
         @media (hover: hover) and (pointer: fine) {
             .grade-tab:not(.active):hover {
@@ -236,11 +210,8 @@
         .grade-tab:focus-visible {
             outline: var(--focus-outline);
             outline-offset: 2px;
-            box-shadow: var(--focus-ring);
         }
-        .team-week-row {
-            padding: 2px 4px 4px;
-        }
+        .team-week-row { padding: 2px 4px 4px; display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 0 6px; margin-bottom: 4px; }
         /* THE BAR IS A CLUSTER, NOT A FULL-WIDTH ROW. At 1280px the arrows sat 400px from the label
            they move, while the month view keeps Prev · name · Next as one centred group. Both rows
            take the same cap, so the ↩ and the ? stay in line with the arrows beneath them; a gutter on
@@ -249,16 +220,16 @@
             .grade-tabs-row, .team-week-row { width: 100%; max-width: 720px; margin-left: auto; margin-right: auto; }
         }
         .team-week-center {
-            display: flex;
             flex-direction: column;         /* the date, then the status line — always two lines */
             align-items: center;
             gap: 1px;
             flex: 1;
             min-width: 0;
+            display: contents;
         }
         .team-week-text {
             /* A real <button> — it opens the week jump — reset to read as the week's label, as
-               `.week-nav-label` on Admin is (the same control and the same reset). */
+            `.week-nav-label` on Admin is (the same control and the same reset). */
             -webkit-appearance: none;
             appearance: none;
             background: none;
@@ -267,16 +238,17 @@
             font-family: inherit;
             cursor: pointer;
             touch-action: manipulation;
-            font-size: var(--type-medium);
             font-weight: 700;
             color: var(--primary-blue);
             text-align: center;
             /* The arrows' height exactly (13px text, line-height 1, 6px padding, 2px border each side), in the
-               LABEL's em so both scale together under OS text scaling while the 16px of padding and border does
-               not. A centred flex line box, so a wrapped label grows downward. */
+            LABEL's em so both scale together under OS text scaling while the 16px of padding and border does
+            not. A centred flex line box, so a wrapped label grows downward. */
             display: flex;
             align-items: center;
-            min-height: calc(0.8125em + 16px);
+            min-height: 36px;
+            font-size: var(--type-title);
+            letter-spacing: -0.02em;
         }
         /* THE AFFORDANCE: a phone has no hover underline, so the week jump went undiscovered. A chevron, the
            mark every picker trigger wears (`.fieldpick`) — small and low-contrast, so the label still reads as THE
@@ -295,7 +267,6 @@
         }
         .tv-week-nav {
             cursor: pointer;
-            align-items: center;
             justify-content: center;
             touch-action: manipulation;
             line-height: 1;
@@ -303,6 +274,19 @@
             font-family: inherit;
             white-space: nowrap;
             transition: background-color var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard);
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: color-mix(in oklab, var(--primary-blue) 7%, white);
+            color: var(--primary-blue);
+            font-size: var(--type-title);
+            font-weight: 600;
+            box-shadow: none;
+            position: relative;
         }
         @media (hover: hover) and (pointer: fine) {
             /* The label's hover cue, and no more: it must keep reading as the week, not as a control. */
@@ -312,12 +296,10 @@
         .tv-week-nav:active {
             transform: scale(var(--press-scale));
             opacity: 0.8;
-            box-shadow: var(--shadow-1);
         }
         .tv-week-nav:focus-visible {
             outline: var(--focus-outline);
             outline-offset: 2px;
-            box-shadow: var(--focus-ring);
         }
         /* A TAB STOP, BECAUSE IT SCROLLS: on a phone this panel scrolls sideways with nothing focusable
            inside (WCAG 2.1.1; axe scrollable-region-focusable). tabindex="0" on the tabpanel, as the ARIA
@@ -363,12 +345,12 @@
            and computer. WHERE IT IS SWIPED (a phone opens on today, the day before half under the names) the names cast
            the stuck column's shadow, so the days read as passing beneath them, not sliced against them. On screen only: an
            A4 page is 1123px wide, so without `screen` the printed week lost 8px across its columns too. */
-        @media screen and (min-width: 600px) { body.satinteam .team-table-wrap { padding-inline-end: 8px; } }
+        @media screen and (min-width: 600px) { .team-table-wrap { padding-inline-end: 8px; } }
         @media (max-width: 767px) {
             /* `tr` in each: index-loading.css loads later and gives these cells their 2px surface ring at the same
                specificity, which had overridden the shadow (24h review, 20 Dec 2026) — the ring is kept beneath it. */
-            body.satinteam .team-table tbody tr th.tv-name-col, body.satinteam .team-table tbody tr.tv-my-row th.tv-name-col { box-shadow: var(--shadow-stuck-side), 0 0 0 2px var(--surface); }
-            body.satinteam .team-table thead th.tv-name-col { box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light), var(--shadow-stuck-side); }
+            body .team-table tbody tr th.tv-name-col, body .team-table tbody tr.tv-my-row th.tv-name-col { box-shadow: var(--shadow-stuck-side), 0 0 0 2px var(--surface); }
+            .team-table thead th.tv-name-col { box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light), var(--shadow-stuck-side); }
         }
         @media (min-width: 1024px) {
             .team-table-wrap {
@@ -395,11 +377,19 @@
         .team-table:has(.tv-pending) { min-width: 0; }   /* a withheld week's message, centred on 500px, ran off a phone */
         .team-table thead th {
             text-align: center;
-            white-space: nowrap;
             position: sticky;
             top: 0;
-            z-index: 2;
+            background: var(--surface);
+            color: var(--text-light);
+            font-size: var(--type-badge);
+            font-weight: 600;
+            border: 0;
+            padding: 0 2px 3px;
+            white-space: nowrap;
+            z-index: 3;
+            box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light);
         }
+        @media print { .team-table thead th { white-space: nowrap; z-index: 2; position: static; background: white !important; color: var(--pr-navy) !important; font-size: 8pt !important; font-weight: 700 !important; padding: 2px 4px 4px !important; border: 0 !important; border-bottom: 1.5pt solid var(--pr-navy) !important; box-shadow: none !important; text-align: center; } }
         .team-table th.tv-name-col {
             position: sticky;
             left: 0;
@@ -407,16 +397,13 @@
             min-width: 72px;
             max-width: 88px;
             text-align: left;
-            padding-left: 10px;
             touch-action: manipulation;
         }
         @media (min-width: 768px) { .team-table th.tv-name-col { max-width: none; } }   /* a tablet has room for every name in full */
         /* The corner cell sticks both ways, above both bands (its `top` and `left` come from
            the two rules above, its white from Satin). */
-        .team-table thead th.tv-name-col {
-            position: sticky;
-            z-index: 4;
-        }
+        .team-table thead th.tv-name-col { position: sticky; color: var(--text-light); text-align: left; z-index: 4; }
+        @media print { .team-table thead th.tv-name-col { z-index: 4; text-align: left !important; vertical-align: bottom; } }
         /* EVERY NAME ON ONE LINE, a long one ending in "…" on a phone. THE OWNER'S DECISION, taken twice (9 Dec 2026: "Looks terrible
            on team view squished onto two lines"; put back 23 Dec 2026 after an accessibility audit had wrapped them without asking).
            ASK THEM before changing it, whatever an audit says: test/owner-decisions.test.mjs. A screen reader reads the whole name. */
@@ -425,38 +412,14 @@
             overflow: hidden;
             text-overflow: ellipsis;
         }
-        .team-table tbody tr:nth-child(even) th.tv-name-col {
-            background: var(--bg-faint);
-        }
         .tv-day-num {
-            font-size: var(--type-label);
-            font-weight: 700;
-            display: block;
             line-height: 1.2;
         }
+        @media print { .tv-day-num { font-weight: 700; } }
         .tv-cell {
-            padding: 5px 4px;
             text-align: center;
-            font-size: var(--type-badge);
             white-space: nowrap;
-            border-bottom: 1px solid var(--border-light);
             touch-action: manipulation;
-        }
-        /* Cell type colours — same variables as calendar-day cells */
-        .tv-rest  { background: var(--rest-day-bg); color: var(--text-light); }
-        .tv-early { background: var(--early-cell); }
-        .tv-late  { background: var(--blue-light); }
-        .tv-night { background: var(--night-cell-bg); }
-        .tv-spare { background: var(--purple-light); }
-        .tv-rdw   { background: var(--rdw-light); }
-        .tv-al    { background: var(--al-light); }
-        .tv-sick  { background: var(--absence-light); }
-        .tv-other   { background: var(--other-light); }
-        /* Logged-in member's row — subtle navy left accent and bolder name */
-        .team-table tr.tv-my-row th.tv-name-col {
-            border-left: 3px solid var(--primary-blue);
-            color: var(--primary-blue);
-            font-weight: 700;
         }
         .team-info-key {
             display: flex;
@@ -477,18 +440,10 @@
         .tv-key-dot {
             width: 14px;
             height: 14px;
-            border-radius: 3px;
             flex-shrink: 0;
-            border: 2px solid var(--border-mid);
+            --k: var(--border-mid);
+            border: 0;
+            border-radius: 4px;
+            background: color-mix(in oklab, var(--k) 16%, white);
+            box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
         }
-        .tv-key-dot--early  { background: var(--early-cell);  border-color: var(--early-cell-border); }
-        .tv-key-dot--late   { background: var(--blue-light);    border-color: var(--blue-sky); }
-        /* The night tokens are TRANSLUCENT — a dark wash that reads as light grey on the white cells it
-           was made for. Composited onto white here, so the key shows the colour the cell actually is. */
-        .tv-key-dot--night  { background: linear-gradient(var(--night-cell-bg), var(--night-cell-bg)), white; border-color: var(--night-cell-border); }
-        .tv-key-dot--al     { background: var(--al-light);      border-color: var(--al); }
-        .tv-key-dot--rdw    { background: var(--rdw-light);     border-color: var(--rdw); }
-        .tv-key-dot--spare  { background: var(--purple-light);  border-color: var(--purple); }
-        .tv-key-dot--absent { background: var(--absence-light); border-color: var(--absence); }
-        .tv-key-dot--other    { background: var(--other-light); border-color: var(--other); }
-        .tv-key-dot--rest   { background: var(--rest-day-bg);   border-color: var(--border-mid); }

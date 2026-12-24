@@ -24,6 +24,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { localName } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -31,9 +32,6 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 const read = (/** @type {string} */ p) => readFileSync(new URL(p, REPO_ROOT_URL), 'utf8');
 const APP        = read('./paycalc-app.js');
 const LIGHTBOXES = read('./paycalc-lightboxes.js');
-
-/** What `src` calls `name`: an import, or a key taken out of an object, may be given another. @param {string} src @param {string} name */
-const localName = (src, name) => new RegExp(`(?:\\bimport|\\bconst)\\s*\\{[^{}]*\\b${name}(?:\\s+as\\s+|\\s*:\\s*)([\\w$]+)[^{}]*\\}`).exec(src)?.[1] ?? name;
 
 describe('the Pay notices queue behind everything else on the page', () => {
 
@@ -117,9 +115,8 @@ describe('the Holiday Pay Premium notice', () => {
         const hppHead = heading('hppCard');
         const hppCard = { ...hppHead, name: hppHead.name.replace(/\s*\(HPP\)$/, '') };   // the notice names it without its initials
         assert.deepEqual(hppCard, { emoji: '🏖️', name: 'Holiday Pay Premium' });
-        const button = words(ROW.match(/\bgo:\s*\{\s*label:\s*(['"])(.+?)\1\s*\}/)?.[2] ?? '');
-        assert.equal(button, `Open ${hppCard.emoji} ${hppCard.name} &rarr;`, 'the button names the card it opens, by its header');
-        const quoted = [...ROW.matchAll(/<strong\b[^>]*>([\s\S]*?)<\/strong>/g)].map(m => words(m[1]));
-        for (const line of ['Taxable Pay', 'Holiday Pay Premium']) assert.ok(quoted.includes(line), `the payslip line, by its exact name (paycalc.md): ${line}`);
+        // The slip it draws marks the line by the name the card, and the payslip, give it.
+        const line = words(ROW.match(/payslip-peek-line"><span>([^<]+)</)?.[1] ?? '');
+        assert.equal(line, hppCard.name, 'the payslip line, by its exact name (paycalc.md)');
     });
 });

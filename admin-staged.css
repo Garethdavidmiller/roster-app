@@ -2,12 +2,6 @@
    the leave chip in the card header, the Unsaved bar, the "All staff" toggle, the Other day controls and the save receipt.
    admin.css's header names all seven and says why their order is the cascade. */
 
-        /* AL balance shown in the collapsed card header */
-        /* AL-remaining header chip — base look from the shared .card-year-chip; these recolour
-           the low/none states. Low is the banner's own `--al-low` (Nov 2026): brand gold was 1.69:1. */
-        .al-left-chip.balance-low  { color: var(--al-low); }
-        .al-left-chip.balance-none { color: var(--error-text); }
-
         /* ---- Staged changes bar (fixed bottom, shown when pending saves exist) ---- */
         #stagedBar {
             position: fixed;
@@ -47,15 +41,21 @@
            its floor, so with large text the buttons wrap their own words too. `--staged-bar-h` is
            measured, so the page follows the taller bar. */
         .staged-bar-label {
+            flex: 1 1 8em;
+            min-width: 0;
             font-size: var(--type-label);
             font-weight: 600;
             color: rgba(255,255,255,0.85);
             text-wrap: balance;
         }
         .staged-bar-label strong { color: white; }
-        .staged-bar-btns { display: flex; gap: 8px; }
+        .staged-bar-btns { flex: 0 1 auto; margin-left: auto; justify-content: flex-end; flex-wrap: wrap; display: flex; gap: 8px; }
         /* `--type-button`, the card's Save size. */
         .staged-discard-btn {
+            background: var(--on-navy-raised);
+            color: white;
+            border: 0;
+            border-radius: var(--radius-button);
             padding: 7px 14px;
             font-size: var(--type-button);
             font-weight: 600;
@@ -64,6 +64,10 @@
             touch-action: manipulation;
         }
         .staged-save-btn {
+            background: white;
+            color: var(--primary-blue);
+            border: 0;
+            border-radius: var(--radius-button);
             padding: 7px 14px;
             font-size: var(--type-button);
             font-weight: 700;
@@ -77,13 +81,11 @@
             .staged-discard-btn:hover:not(:disabled) { background: var(--on-navy-raised-strong); }
             .staged-save-btn:hover:not(:disabled)    { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         }
-        /* Both are disabled while a save is held, and without this they stayed gold and
-           outlined with a pointer cursor — live-looking buttons that did nothing, which reads as the
-           freeze the "waiting for signal" line exists to explain (v24.26). */
+        /* Both are disabled while a save is held: live-looking buttons that do nothing read as the freeze the
+           "waiting for signal" line exists to explain. */
         .staged-save-btn:disabled, .staged-discard-btn:disabled { opacity: 0.55; cursor: default; }
         /* Both gold: the ring sits 2px out, on the NAVY bar, where the navy ring Save wore was invisible. */
-        .staged-discard-btn:focus-visible,
-        .staged-save-btn:focus-visible    { outline: var(--focus-outline-gold); outline-offset: 2px; }
+        .staged-discard-btn:focus-visible, .staged-save-btn:focus-visible { outline: var(--focus-outline-gold); outline-offset: 2px; }
 
         /* The bars span the window; their content keeps to the page (desktop audit, Nov 2026: at 1920 the
            Unsaved bar's buttons sat ~400px right of it). HERE, after their base rules: at equal
@@ -97,10 +99,18 @@
 
         /* ---- "All staff" toggle button in the overrides list toolbar ----
            It says what pressing it DOES ("All staff" ↔ "This member only", admin-saved-changes.js)
-           rather than lighting up, so it has no chosen fill. An `.active` rule sat here from its first
-           version to v25.16 and nothing ever set the class; it was recoloured at v25.16 with the
-           app's other chosen states and only then found unused, so it went at v25.20. */
+           rather than lighting up, so it has no chosen fill. */
         .btn-show-all-overrides {
+            min-height: 32px;
+            padding: 0 14px;
+            border-radius: var(--radius-pill);
+            position: relative;
+            border: 0;
+            background: white;
+            box-shadow: inset 0 0 0 1px var(--border-mid);
+            color: var(--primary-blue);
+            font-size: var(--type-label);
+            font-weight: 600;
             cursor: pointer;
             white-space: nowrap;
             font-family: inherit;
@@ -111,15 +121,34 @@
         /* ── Other sub-controls (OTHER_DAYS.md) — flavour + RDW tick, shown while the
            Other pill is active. Composed into FLAVOUR[" RDW"][" HH:MM-HH:MM"] on save. ── */
         .other-opts {
+            background: none;
+            border: 0;
+            border-radius: 0;
+            padding: 10px 0 0;
+            margin-top: 2px;
+            border-top: 1px solid color-mix(in oklab, var(--k) 18%, white);
             grid-column: 1 / -1;
-            display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
             font-size: var(--type-small);
         }
         .other-opts[hidden] { display: none; }
         /* wrap the flavour chips so the group's min-content is one chip, never the sum —
            prevents the touch-layout blowout at 360px. */
-        .other-flavour-group { display: inline-flex; flex-wrap: wrap; }
+        .other-flavour-group { gap: 6px; row-gap: 12px; display: inline-flex; flex-wrap: wrap; }
         .other-flavour-btn {
+            border: 0;
+            border-radius: var(--radius-pill);
+            position: relative;
+            background: color-mix(in oklab, var(--other) 10%, white);
+            box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--other) 46%, white);
+            color: var(--other-text);
+            font-weight: 700;
+            min-height: 32px;
+            padding: 0 11px;
+            font-size: var(--type-small);
             font-family: inherit;
             cursor: pointer;
             transition: background var(--dur-med), color var(--dur-med);
@@ -127,9 +156,6 @@
         /* A chip a Sunday or Boxing Day refuses: there the Other pill offers Spare alone (admin-day-pills.js).
            Inert the way a disabled type pill is, and the row's note says why in words. */
         .other-flavour-btn:disabled { opacity: 0.35; cursor: not-allowed; text-decoration: line-through; }
-        /* Spare lives in this submenu but is its own thing — keep its 📋 purple colour. */
-        .other-flavour-spare { border-color: var(--purple); color: var(--purple); }
-        .other-flavour-spare.active { background: var(--purple); color: white; border-color: var(--purple); }
         /* Spare has no RDW tick, no times, and no "pick a type / times optional" hint — hide them. */
         .day-row.other-spare .other-rdw-label,
         .day-row.other-spare .other-rdw-auto,
@@ -141,7 +167,15 @@
            the first line, and on one line the words still centre on it as before (they take the container's centre; the
            tick alone starts). */
         .other-rdw-label {
-            display: inline-grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center; column-gap: 5px;
+            color: var(--primary-blue);
+            font-size: var(--type-label);
+            font-weight: 600;
+            min-height: 44px;
+            display: inline-grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            align-items: center;
+            align-content: center;
+            column-gap: 5px;
             cursor: pointer;
         }
         .other-rdw-label input { --check-fill: var(--other); align-self: start; }
@@ -161,10 +195,10 @@
         /* …a day before the member's start date (admin-1-11): no change can be recorded there. */
         .start-note,
         /* …and leave saved over a rest day the pattern does not have, which costs nothing. */
-        .free-leave-note { flex-basis: 100%; font-size: var(--type-small); font-weight: 400; color: var(--text-mid); margin-top: 2px; }
-        .other-rdw-warn { flex-basis: 100%; }
+        .free-leave-note { font-weight: 400; }
+        .other-rdw-warn { color: var(--orange-text); font-size: var(--type-small); font-weight: 600; line-height: 1.4; margin-top: 4px; flex-basis: 100%; }
         .other-rdw-warn[hidden] { display: none; }
-        .other-opts-hint { flex-basis: 100%; text-wrap: var(--wrap-prose); }
+        .other-opts-hint { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; flex-basis: 100%; text-wrap: var(--wrap-prose); }
         /* ── SAVE RECEIPT ───────────────────────────────────────────────────────────────────────
            The day-by-day list under a successful save. FOLDED by default: the headline already answers the
            ordinary case, and a list that opens itself would push the week grid down the screen after every
@@ -192,26 +226,25 @@
        own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1); a chosen or disabled control is never repainted. Save, the ?
        and the pop-ups' buttons are shared-cards.css's. Held by e2e/hover.spec.js. */
     @media (hover: hover) and (pointer: fine) {
-        body.satinadmin :is(#prevWeekBtn, #nextWeekBtn):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
-        body.satinadmin :is(.btn-edit, .btn-delete, .btn-period-delete):not(.confirming):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
-        body.satinadmin :is(.btn-delete, .btn-period-delete).confirming:hover:not(:disabled) { background: color-mix(in oklab, var(--error-red) 20%, white); }
-        body.satinadmin .btn-bulk-select:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
-        body.satinadmin .btn-show-all-overrides:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
-        body.satinadmin .btn-bulk-delete:hover:not(:disabled) { background: var(--error-banner); }
+        :is(#prevWeekBtn, #nextWeekBtn):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
+        :is(.btn-edit, .btn-delete, .btn-period-delete):not(.confirming):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        :is(.btn-delete, .btn-period-delete).confirming:hover:not(:disabled) { background: color-mix(in oklab, var(--error-red) 20%, white); }
+        .btn-bulk-select:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
+        .btn-show-all-overrides:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
+        .btn-bulk-delete:hover:not(:disabled) { background: var(--error-banner); }
         /* The pickers that are only words take a quiet tint, its 5px of air at each side a shadow so nothing moves. `background-color`: the chevron is an image. */
-        body.satinadmin :is(#weekNavLabel, #bulkBarToggle, .overrides-month-filter):hover:not(:disabled) { --tint: color-mix(in oklab, var(--primary-blue) 6%, transparent); border-radius: var(--radius-sm); background-color: var(--tint); box-shadow: -5px 0 var(--tint), 5px 0 var(--tint); }
+        :is(#weekNavLabel, #bulkBarToggle, .overrides-month-filter):hover:not(:disabled) { --tint: color-mix(in oklab, var(--primary-blue) 6%, transparent); border-radius: var(--radius-sm); background-color: var(--tint); box-shadow: -5px 0 var(--tint), 5px 0 var(--tint); }
         /* A day in the leave and absence pickers: its kind's own tint deeper, a plain one the quiet tint; today keeps its disc. */
-        body.satinadmin .rp-day[data-kind]:not([data-kind="rest"]):not([data-kind="unknown"]):not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today):hover { background: color-mix(in oklab, var(--k) 28%, white); }
-        body.satinadmin .rp-day:is([data-kind="rest"], [data-kind="unknown"], :not([data-kind])):not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today):not(.rp-filler):hover { background: color-mix(in oklab, var(--primary-blue) 6%, transparent); }
-        body.satinadmin .rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-filler):hover { border-radius: 7px; background-color: color-mix(in oklab, var(--primary-blue) 6%, transparent); }
+        .rp-day[data-kind]:not([data-kind="rest"]):not([data-kind="unknown"]):not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today):hover { background: color-mix(in oklab, var(--k) 28%, white); }
+        .rp-day:is([data-kind="rest"], [data-kind="unknown"], :not([data-kind])):not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today):not(.rp-filler):hover { background: color-mix(in oklab, var(--primary-blue) 6%, transparent); }
+        .rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-filler):hover { border-radius: 7px; background-color: color-mix(in oklab, var(--primary-blue) 6%, transparent); }
     }
     /* WINDOWS HIGH CONTRAST (audit, 22 Dec 2026): the theme drops every fill and shadow, and those were these controls' only edge.
        1px, so a chosen pill's 2px Highlight ring (shared-base.css) still reads as the choice. Theme colours only
        (native-surface-parity contract 14); e2e/forced-colors.spec.js → "Admin and Settings". */
     @media (forced-colors: active) {
-        body.satinadmin :is(.btn-bulk-select, .btn-bulk-apply, .btn-bulk-delete, .type-pill-btn, .btn-edit, .btn-delete, .btn-period-delete, .btn-show-all-overrides,
-            .staged-save-btn, .staged-discard-btn, .rp-chip, .rp-nav-btn, .other-flavour-btn, .al-swap-btn, .al-year-chip, #prevWeekBtn, #nextWeekBtn, #fieldMemberTrigger) { border: 1px solid ButtonText; }
-        body.satinadmin .rp-day.rp-today:not(.rp-from, .rp-to, .rp-in-range, .rp-preview) { border: 2px solid CanvasText; border-radius: 50%; }   /* today's navy disc, which this mode does not draw */
-        body.satinadmin :is(.day-row, .day-row.has-override.prefilled-existing, .override-card) { border: 1px solid CanvasText; }   /* the middle one is for its weight */
+        :is(.btn-bulk-select, .btn-bulk-apply, .btn-bulk-delete, .type-pill-btn, .btn-edit, .btn-delete, .btn-period-delete, .btn-show-all-overrides, .staged-save-btn, .staged-discard-btn, .rp-chip, .rp-nav-btn, .other-flavour-btn, .al-swap-btn, .al-year-chip, #prevWeekBtn, #nextWeekBtn, #fieldMemberTrigger) { border: 1px solid ButtonText; }
+        .rp-day.rp-today:not(.rp-from, .rp-to, .rp-in-range, .rp-preview) { border: 2px solid CanvasText; border-radius: 50%; }   /* today's navy disc, which this mode does not draw */
+        :is(.day-row, .day-row.has-override.prefilled-existing, .override-card) { border: 1px solid CanvasText; }   /* the middle one is for its weight */
     }
 }

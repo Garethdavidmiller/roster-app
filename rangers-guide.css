@@ -20,7 +20,6 @@ body {
     font-size: 14px;
     line-height: 1.5;
     color: var(--text);
-    background: var(--bg);
 }
 
 /* `padding` runs top, right, bottom, left: each side takes ITS OWN safe-area inset (they were
@@ -39,15 +38,13 @@ main {
 /* Its look is guide-shell.css's — one heading on all five guides (v25.84). It was grey words with no gold
    here, the one guide without the accent. Only the spacing is this page's, and it is now the Railcard's. */
 h2.section { margin: 22px 0 10px; }
-h2.section:first-of-type { margin-top: 4px; }
+@media print { h2.section:first-of-type { margin-top: 4px; } }
 
 /* ── The quick answer ──────────────────────────────────────────────────────── */
 .quick {
-    background: var(--navy-bg);
-    border-left: 3px solid var(--navy);
-    border-radius: 8px;
     padding: 12px 14px;
 }
+@media print { .quick { background: var(--navy-bg); border-left: 3px solid var(--navy); border-radius: 8px; } }
 .quick p { margin-bottom: 8px; }
 .quick p:last-child { margin-bottom: 0; }
 /* LARGER TEXT ON A DESKTOP, NOT A NARROWER BOX (owner, 14 Nov 2026) — the Railcard quick check's rule
@@ -69,11 +66,9 @@ h2.section:first-of-type { margin-top: 4px; }
     margin: 12px 0 0;
     padding: 8px 10px;
     background: var(--white);
-    border-radius: 12px;
-    box-shadow: var(--shadow-card);
-    font-size: 12px;
     color: var(--mid);
 }
+@media print { .key { border-radius: 12px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, auto); grid-auto-flow: column; gap: 3px 16px; margin-top: 8px; padding: 0; font-size: 11px; } }
 .key-item { display: inline-flex; align-items: center; gap: 5px; }
 /* FROM 641px THE KEY IS TWO COLUMNS, ONE PER KIND OF MARK (5 Dec 2026): as one wrapping run the entries packed where
    they fell, a token on the end of a badge's line and a pill alone, so the three kinds lost their grouping. Filled
@@ -102,11 +97,8 @@ h2.section:first-of-type { margin-top: 4px; }
    a bubble. */
 .pill {
     display: inline-block;
-    padding: 1px 7px;
-    border-radius: 1em;
-    font-size: 11px;
-    font-weight: 700;
 }
+@media print { .pill { padding: 1px 7px; border-radius: 1em; font-size: 11px; font-weight: 700; } }
 /* A KEY'S BADGE NEVER SHRINKS (v26.26). A key row is a flex row, and a flex row that is short of room shrinks
    every item in it, so once a badge could wrap, "✓ checked" broke onto two lines on a 390px phone at the
    ordinary size. The description beside it takes all of the squeeze. The Marylebone and Chiltern badges too,
@@ -132,9 +124,8 @@ h2.section:first-of-type { margin-top: 4px; }
        small is invisible to review and just as failing as a large one. 85% green / 15% black is 5.78:1 on that
        tint, which is what PAPER prints. On screen Satin draws the pill in its own green (`--sg-green-text`,
        guide-shell.css) on the same tint: 6.73:1. Re-measure if either value moves. */
-    color: color-mix(in srgb, var(--green) 85%, black);
-    border: 1px solid color-mix(in srgb, var(--green) 35%, transparent);
 }
+@media print { .pill-checked { color: color-mix(in srgb, var(--green) 85%, black); border: 1px solid color-mix(in srgb, var(--green) 35%, transparent); } }
 .pill-conflict {
     background: color-mix(in srgb, var(--red) 8%, white);
     color: var(--red);
@@ -148,45 +139,36 @@ h2.section:first-of-type { margin-top: 4px; }
    a narrow phone and keeps it inline everywhere else. */
 /* THE RAILCARD GUIDE'S CARD, as the dialect rule asks (v25.84). These are the card's PAPER look — white, a 4px
    stripe and the 12px corner (the shadow goes in the print block). On screen Satin draws it (guide-shell.css, the
-   `body.satinguide .rr-card` rules): a 14px corner, no stripe and no shadow, and the stripe's green or amber as a
+   `body .rr-card` rules): a 14px corner, no stripe and no shadow, and the stripe's green or amber as a
    tint over the whole card, as on the Railcard guide. */
 .rr-card {
-    background: var(--white);
-    border-left: 4px solid var(--border);
-    border-radius: 12px;
-    box-shadow: var(--shadow-card);
     padding: 12px 14px;
     margin-bottom: 10px;
 }
+@media print { .rr-card { background: var(--white); border-left: 4px solid var(--border); border-radius: 12px; padding-block: 9px; } }
 /* The stripe (on screen, the card's tint) is the Mon–Fri time rule and nothing else — same contract as the
    railcard guide. A card with ANY Mon–Fri bar, out or back, is amber (guide-sources.test.mjs: no green card has a ⊘).
    Do not repurpose it for "is it valid here", which is what the .rr-status-grid badges are for
    (v20.37 — the old "On us?" row it used to point at no longer exists). */
-.rr-green { border-left-color: var(--green); }
-.rr-amber { border-left-color: var(--amber); }
+@media print {
+    .rr-green { border-left-color: var(--green); }
+    .rr-amber { border-left-color: var(--amber); }
+}
 
 /* An unconfirmed card is marked on the CARD, not only in the page banner, so the state survives
    being screenshotted, printed, or read after scrolling past the banner. */
-.rr-card--draft { background: linear-gradient(0deg, var(--amber-bg) 0%, var(--white) 26%); }
-/* A conflict card is tinted from the RED family, not the amber one — see the pill note above. It is
-   a wash rather than a stripe, because the stripe down the left edge already carries the product's
-   own green/amber time rule and must keep doing so: the conflict is about the SOURCE, not about
-   whether the ticket is valid on us. */
-.rr-card--conflict { background: linear-gradient(0deg, color-mix(in srgb, var(--red) 6%, white) 0%, var(--white) 26%); }
 /* ON SCREEN THE MARKER IS A RING, NOT A WASH (guides audit, 16 Dec 2026). Satin tints the whole card with its time
-   rule (`body.satinguide .rr-card`, guide-shell.css, at (0,2,1)), which painted over the wash above: the Thames 7-Day
+   rule (`body .rr-card`, guide-shell.css, at (0,2,1)), which painted over the wash above: the Thames 7-Day
    card carried its conflict only in its pill, so a screenshot of the card below the pill lost it. A second wash would
    give one card two meanings in one colour, so the marker is a separate cue: a 2px ring inside the card's edge, red
    for a conflict, dashed amber for a draft, while the tint keeps the time rule. An OUTLINE, not a box-shadow, because
    Windows High Contrast drops a shadow and keeps an outline (in its own colour), so the cue survives there too.
    `e2e/guides.spec.js` → "rangers: a whole-card conflict keeps its time tint and adds a ring of its own". */
-body.satinguide .rr-card.rr-card--conflict { outline: 2px solid color-mix(in oklab, var(--sg-red) 80%, white); outline-offset: -2px; }
-body.satinguide .rr-card.rr-card--draft { outline: 2px dashed var(--sg-orange); outline-offset: -2px; }
+.rr-card.rr-card--conflict { outline: 2px solid color-mix(in oklab, var(--sg-red) 80%, white); outline-offset: -2px; }
+.rr-card.rr-card--draft { outline: 2px dashed var(--sg-orange); outline-offset: -2px; }
 /* The tint is for WHITE cards. The gotcha is already amber and the notes block carries its own
    fill, so they take the marker class (the register test requires it on every Draft-anchored
    block) but keep their own background — their "Draft · source not yet verified" pill is what carries the state. */
-.gotcha.rr-card--draft { background: var(--amber-bg); }
-.rr-notes.rr-card--draft { background: var(--white); }
 
 .rr-top {
     display: flex;
@@ -224,7 +206,8 @@ body.satinguide .rr-card.rr-card--draft { outline: 2px dashed var(--sg-orange); 
     font-weight: 700;
     color: var(--light);
 }
-.rr-status-note { font-size: 11.5px; line-height: 1.4; color: var(--mid); }
+.rr-status-note { line-height: 1.4; color: var(--mid); font-size: var(--type-small); }
+@media print { .rr-status-note { font-size: 11.5px; } }
 
 /* THEY WRAP AS THE PILLS DO (guides audit, 16 Dec 2026): `nowrap` ran "Marylebone ⊘ Not valid" past a 320px phone
    under Android's largest text. A badge moves to a line of its own first and breaks inside itself only when it is
@@ -304,12 +287,9 @@ body.satinguide .rr-card.rr-card--draft { outline: 2px dashed var(--sg-orange); 
 .rr-chiltern {
     margin-top: 10px;
     padding: 8px 10px;
-    background: var(--amber-bg);
-    border-left: 3px solid var(--amber);   /* the Railcard's amber edge (v25.84) — the same callout, the same look */
-    border-radius: 8px;
-    font-size: 12.5px;
     line-height: 1.45;
 }
+@media print { .rr-chiltern { background: var(--amber-bg); border-left: 3px solid var(--amber);   /* the Railcard's amber edge (v25.84) — the same callout, the same look */ border-radius: 8px; font-size: 12.5px; } }
 .ct-label { font-weight: 700; color: var(--amber); margin-right: 0; }   /* as the Railcard's: the typed space is the gap (26 Nov 2026) */
 
 /* An UNRESOLVED rule is not an amber Chiltern note (v20.08, external review). The amber banner
@@ -317,21 +297,15 @@ body.satinguide .rr-card.rr-card--draft { outline: 2px dashed var(--sg-orange); 
    published wording contradicts itself is the opposite: the one thing to do is not act on it. It
    takes the red edge for that reason, and its label goes red with it, so a reader scanning card
    callouts cannot mistake "we cannot tell you" for "here is the answer". */
-.rr-chiltern.rr-unresolved {
-    background: var(--red-note);
-    border-left-color: var(--red);
-}
+@media print { .rr-chiltern.rr-unresolved { background: var(--red-note); border-left-color: var(--red); } }
 .rr-unresolved .ct-label { color: var(--red); }
 
 /* ── Near misses ───────────────────────────────────────────────────────────── */
 .rr-nolist { display: flex; flex-direction: column; gap: 8px; }
 .rr-no-item {
-    background: var(--white);
-    border-left: 4px solid var(--red);
-    border-radius: 12px;
-    box-shadow: var(--shadow-card);
     padding: 10px 14px;
 }
+@media print { .rr-no-item { background: var(--white); border-left: 4px solid var(--red); border-radius: 12px; } }
 /* Wraps since v20.10, for the same reason `.rr-top` does: the status pill is much longer than the
    glyph it used to sit beside, and on a 390px phone an unwrapped row breaks the product NAME across
    two lines instead of dropping the status to its own. The name is what a reader is scanning for. */
@@ -349,12 +323,10 @@ body.satinguide .rr-card.rr-card--draft { outline: 2px dashed var(--sg-orange); 
 
 /* ── Gotcha + steps (same shapes as the railcard guide) ────────────────────── */
 .gotcha {
-    background: var(--amber-bg);
-    border-left: 3px solid var(--amber);   /* an amber note has an amber edge, on every guide (v25.84) */
-    border-radius: 8px;
     padding: 12px 14px;
     margin-bottom: 14px;
 }
+@media print { .gotcha { background: var(--amber-bg); border-left: 3px solid var(--amber);   /* an amber note has an amber edge, on every guide (v25.84) */ border-radius: 8px; } }
 .gotcha-title { font-weight: 700; color: var(--amber); margin-bottom: 6px; }
 .gotcha p { font-size: 13px; margin-bottom: 6px; }
 .gotcha p:last-child { margin-bottom: 0; }
@@ -363,14 +335,14 @@ body.satinguide .rr-card.rr-card--draft { outline: 2px dashed var(--sg-orange); 
 .gotcha code {
     font-family: inherit;
     font-variant-numeric: tabular-nums;
-    background: rgb(0 0 0 / 0.06);
     padding: 1px 5px;
-    border-radius: 3px;
 }
+@media print { .gotcha code { background: rgb(0 0 0 / 0.06); border-radius: 3px; } }
 
 /* ONE card of six rows, as the Railcard guide's "How to check one" is (polish review, 26 Nov 2026): six shadowed cards
    with a larger number read as a different page's list. */
-.check-steps { display: flex; flex-direction: column; background: var(--white); border-radius: 12px; box-shadow: var(--shadow-card); overflow: hidden; }
+.check-steps { display: flex; flex-direction: column; background: var(--white); overflow: hidden; }
+@media print { .check-steps { border-radius: 12px; } }
 .check-item {
     display: grid;
     grid-template-columns: 18px 1fr;
@@ -399,20 +371,20 @@ body.satinguide .rr-card.rr-card--draft { outline: 2px dashed var(--sg-orange); 
     margin-top: 16px;
     margin-bottom: 10px;   /* a card's own gap: with an outline it could touch the card under it, with a shadow it merges into it */
     background: var(--white);
-    border-radius: 12px;
-    box-shadow: var(--shadow-card);
     padding: 12px 14px;
 }
+@media print { .rr-notes { border-radius: 12px; margin-top: 10px; padding: 0; } }
 .rr-notes h3 { margin-bottom: 8px; }   /* its size and colour on screen: guide-shell.css → "ONE sub-heading" */
-.rr-notes p { font-size: 13px; margin-bottom: 8px; }
+.rr-notes p { margin-bottom: 8px; font-size: var(--type-body); }
+@media print { .rr-notes p { font-size: 13px; } }
 .rr-notes p:last-child { margin-bottom: 0; }
 /* The page's three white boxes that are not cards: `--shadow-card` was their only edge and Satin sets it to none (guide-shell.css),
    which left them white on a 98% white page. The card's own hairline and corner; paper keeps its own look. The key is boxed
    here alone — the Railcard guide's `.key` is a line of words — so its High Contrast edge is here too (audit, 22 Dec 2026). */
 @media screen {
-    body.satinguide :is(.key, .check-steps, .rr-notes) { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+    :is(.key, .check-steps, .rr-notes) { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
 }
-@media (forced-colors: active) { body.satinguide .key { border: 1px solid CanvasText; } }
+@media (forced-colors: active) { .key { border: 1px solid CanvasText; } }
 
 .foot {
     margin-top: 22px;
@@ -465,7 +437,7 @@ body.satinguide .rr-card.rr-card--draft { outline: 2px dashed var(--sg-orange); 
     /* The gradient does not reproduce reliably on every printer, and a card that loses its draft
        tint on paper would read as confirmed. The pill carries it instead, which is text. */
     .rr-card--draft, .rr-card--conflict { background: #fff; }
-    h2.section { break-after: avoid; }
+    h2.section { break-after: avoid; margin-top: 14px; }
     /* …and nor is a section's one-line introduction (Nov 2026): "Valid at Marylebone" and "Valid on Chiltern
        — but not at Marylebone" printed their heading and the note under it alone at the foot of a sheet,
        their cards overleaf. The note goes with the first card, so the heading goes with both. */
@@ -473,12 +445,8 @@ body.satinguide .rr-card.rr-card--draft { outline: 2px dashed var(--sg-orange); 
     /* A CARD FITS THE SHEET IT STARTS ON (print audit, 22 Dec 2026): the leading a little closer, the words the sheet's full
        width, the key in the screen's two columns, and a note without a card's padding, which paper does not draw round it.
        Before, the first sheet was a third blank and the West Midlands Day Ranger was cut across two. */
-    .key { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, auto); grid-auto-flow: column; gap: 3px 16px; margin-top: 8px; padding: 0; font-size: 11px; }
-    .rr-card { padding-block: 9px; }
     .check-item { padding-block: 6px; }
     .foot { margin-top: 10px; padding-top: 8px; break-inside: avoid; }
-    h2.section { margin-top: 14px; }
-    .rr-notes { margin-top: 10px; padding: 0; }
     .rr-notes h3 { font-size: 13px; font-weight: 700; color: var(--navy); }   /* paper keeps its sub-heading; screen: guide-shell.css */
     /* A shadow is a screen's edge; on paper the stripe is the card's, as on the Railcard guide's print. */
     .rr-card, .rr-no-item, .check-steps, .check-item, .rr-notes, .key { box-shadow: none; }
@@ -492,8 +460,6 @@ body.satinguide .rr-card.rr-card--draft { outline: 2px dashed var(--sg-orange); 
    block keeps the composed sheet. */
 @media screen {
     .key, .rr-chiltern { font-size: var(--type-label); }
-    .rr-status-note { font-size: var(--type-small); }
-    .rr-notes p { font-size: var(--type-body); }
     /* The first line sits --guide-top under the chips, as on every guide (it was 22px here). */
     main { padding-top: var(--guide-top); }
     main > h2.section:first-of-type { margin-top: 0; }

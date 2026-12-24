@@ -25,28 +25,10 @@
     /* The fill of a code chip and of a table's even rows. It was --bg, which in guide-shell.css is the card
        guides' page ground — one name, two meanings, on the one stylesheet chain (Nov 2026). */
     --card-fill: #f7f9fc;
-    --page-bg: #eef1f6;   /* flat edge-to-edge guide background (rules/guide-pages.md) */
     --card:    #ffffff;
 
-    /* The shift-badge colours. Their VALUES are the guides' own deeper, print-friendly shades, not copies
-       of the app's tokens (guide-colour-parity.test.mjs accepts that drift and checks the set is whole);
-       what each chip LOOKS like is the app's: a solid fill under white text — except Night, which the app
-       draws white with a dark outline, and so does the key (`.sb-night`, below). RDW is the one exception, the
-       app's raspberry itself: as a print red (#c0392b) it was a different colour, not a deeper shade, so the
-       Staff Guide's key named a badge no page draws (28 Nov 2026; guide-colour-parity.test.mjs). */
-    --sb-early:  #b06316;   /* ☀️ Early  */
-    --sb-late:   #2f6fb0;   /* 🌙 Late   */
-    --sb-night:  #26304a;   /* 🦉 Night  */
-    --sb-rest:   #3a3a3a;   /* 🏠 Rest   */
-    --sb-spare:  #7a3ca8;   /* 📋 Spare  */
-    --sb-rdw:    oklch(53.1% 0.2015 5.6deg);   /* 💼 RDW — shared.css --rdw */
-    --sb-al:     #147a72;   /* 🏖️ AL     */
-    --sb-absent: #6b6b6b;   /* 🪑 Absent */
-    --sb-other:  #3f7d3a;   /* 🏷️ Other  */
     /* Info / tip callout palette (guide-doc-local; kept as tokens not inline literals) */
     --info-border:    #d6e2f7;
-    --tip-bg:         #fff8e1;
-    --tip-border:     #f2e2a8;
     --tip-strong:     #8a6d00;
 }
 
@@ -58,7 +40,6 @@ body {
     font-size: 13px;
     line-height: 1.55;
     color: var(--text);
-    background: var(--page-bg);
     padding: 0 0 max(40px, env(safe-area-inset-bottom));
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -112,7 +93,8 @@ h2:first-of-type { margin-top: 4px; }
    on screen (paper zeroes both), so the Admin Guide banner stood 4px taller than its rule says
    (whole-app review, Nov 2026). ON SCREEN its size and white words are restated at Satin's weight, in guide-shell.css:
    Satin's heading rule outranks this one and drew the title navy on the navy banner (guides check, 16 Dec 2026). */
-.guide-header h2 { display: block; font-size: 17px; font-weight: 700; letter-spacing: -0.2px; line-height: 1.2; color: white; text-transform: none; border: none; padding: 0; margin: 0; }
+.guide-header h2 { display: block; font-weight: 700; text-transform: none; border: none; padding: 0; margin: 0; }
+@media print { .guide-header h2 { letter-spacing: -0.2px; line-height: 1.2; font-size: 15px; } }
 .guide-header h2::before,
 .guide-header h2::after { content: none; }
 
@@ -134,19 +116,14 @@ h2:first-of-type { margin-top: 4px; }
 
 /* ── Info / tip callout ──────────────────────────────── */
 .info {
-    background: var(--info-bg);
-    border: 1px solid var(--info-border);
-    border-left: 3px solid var(--navy);
     padding: 9px 12px;
-    border-radius: 8px;
-    font-size: 12px;
     color: var(--mid);
     margin: 8px 0;
     line-height: 1.5;
 }
+@media print { .info { border: 1px solid var(--info-border); border-left: 3px solid var(--navy); border-radius: 8px; margin: 4px 0; padding: 5px 8px; font-size: 9.5px; } }
 .info strong { color: var(--navy); }
 /* A warning, never plain advice: orange is "think before you go on" (SATIN_DESIGN_LANGUAGE.md §3.1). */
-.info.warn { background: var(--tip-bg); border-color: var(--tip-border); border-left-color: var(--gold); }
 .info.warn strong { color: var(--tip-strong); }
 
 /* ── Numbered steps ──────────────────────────────────── */
@@ -161,10 +138,9 @@ h2:first-of-type { margin-top: 4px; }
     position: relative;
     padding-left: 28px;
     margin-bottom: 8px;
-    font-size: 12.5px;
-    color: var(--mid);
     line-height: 1.5;
 }
+@media print { .steps li { color: var(--mid); margin-bottom: 3px; font-size: 10px; } }
 .steps li strong { color: var(--text); }
 .steps li::before {
     content: counter(s);
@@ -185,28 +161,13 @@ h2:first-of-type { margin-top: 4px; }
 
 /* ── Shift-badge chip — solid app-coloured pill (white text) ── */
 .sb {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 2px 9px; border-radius: 20px;
-    font-size: 10.5px; font-weight: 700; letter-spacing: 0.3px;
-    color: white; white-space: nowrap; text-transform: uppercase;
+    display: inline-flex; align-items: center; gap: 4px; font-weight: 700; white-space: nowrap; text-transform: uppercase;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
-.sb-early  { background: var(--sb-early); }
-.sb-late   { background: var(--sb-late); }
-/* Night is the one OUTLINED badge in the app — white, with its colour as the words and a 2px edge (shared.css
-   `.badge-night`: it reads apart from a filled badge on a black-and-white printer). The key drew it filled, so a
-   reader learnt a Night badge the Calendar never shows (whole-app review, Nov 2026). The padding gives back the
-   border's 2px, so the chip stays the size of its neighbours in the key. */
-.sb-night  { background: white; color: var(--sb-night); border: 2px solid var(--sb-night); padding: 0 7px; }
-.sb-rest   { background: var(--sb-rest); }
-.sb-spare  { background: var(--sb-spare); }
-.sb-rdw    { background: var(--sb-rdw); }
-.sb-al     { background: var(--sb-al); }
-.sb-absent { background: var(--sb-absent); }
-.sb-other  { background: var(--sb-other); }
+@media print { .sb { font-size: 10.5px; } }
 
 /* ── Table ───────────────────────────────────────────── */
-table { width: 100%; border-collapse: collapse; font-size: 11.5px; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--border), 0 2px 8px rgba(0, 30, 60, 0.05); margin-bottom: 10px; }
+table { width: 100%; border-collapse: collapse; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--border), 0 2px 8px rgba(0, 30, 60, 0.05); margin-bottom: 10px; }
 /* margin-bottom (v24.30 polish pass): the Pay Calculator Guide's result table was followed by a
    paragraph at 0px — the prose sat on the table's shadow. A following h2 is unaffected: block
    margins collapse, and its own 22px wins. */
@@ -215,9 +176,9 @@ thead th {
     color: white;
     padding: 7px 9px;
     text-align: left;
-    font-size: 10px;
     font-weight: 700;
 }
+@media print { thead th { font-size: 10px; padding: 4px 7px; } }
 tbody td { padding: 6px 9px; border-bottom: 1px solid var(--hair); vertical-align: top; background: var(--card); }
 tbody tr:last-child td { border-bottom: none; }
 tbody tr:nth-child(even) td { background: var(--card-fill); }
@@ -227,20 +188,23 @@ td strong { color: var(--navy); }
 .guide-footer {
     text-align: center;
     text-wrap: balance;   /* a div, out of reach of the shell's p rule: its last line was two words (polish review, 26 Nov 2026) */
-    font-size: 10.5px;
     color: var(--light);
     margin-top: 20px;
     padding-top: 12px;
     border-top: 1px solid var(--border);
+    font-size: var(--type-small);
 }
+@media print { .guide-footer { font-size: 10.5px; margin-top: 10px; padding-top: 7px; } }
 
 /* ── Body copy ───────────────────────────────────────── */
-p { font-size: 12.5px; color: var(--mid); margin-bottom: 8px; line-height: 1.55; }
+p { margin-bottom: 8px; line-height: 1.55; }
+@media print { p { color: var(--mid); font-size: 10px; margin-bottom: 4px; } }
 p strong, li strong { color: var(--text); }
 /* A code chip is Inter, its figures one width ("1257L", "06:20", "@1.25"), in the chip it always had (owner,
    Nov 2026): a system monospace is Consolas on the station PC — a second typeface on a one-typeface app, and
    paycalc.css's paste box made the same move. */
-code { background: var(--card-fill); padding: 1px 5px; border-radius: 4px; font-size: 11.5px; border: 1px solid var(--border); font-family: inherit; font-variant-numeric: tabular-nums; color: var(--navy); }
+code { padding: 1px 5px; font-family: inherit; font-variant-numeric: tabular-nums; color: var(--navy); }
+@media print { code { background: var(--card-fill); border-radius: 4px; font-size: 11.5px; border: 1px solid var(--border); } }
 
 /* ── Mobile: single column (screen only — print keeps two cols) ── */
 @media screen and (max-width: 640px) {
@@ -248,7 +212,6 @@ code { background: var(--card-fill); padding: 1px 5px; border-radius: 4px; font-
     .page { padding: 12px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); }
     .cols { grid-template-columns: minmax(0, 1fr); gap: 0; }
     .guide-header { padding: 12px 14px; margin-bottom: 16px; }
-    .guide-header h2 { font-size: 15px; }
     .guide-header-icon { width: 34px; height: 34px; border-radius: 9px; }
     h2 { margin-top: 20px; }
 }
@@ -263,26 +226,19 @@ code { background: var(--card-fill); padding: 1px 5px; border-radius: 4px; font-
     .page-break { page-break-before: always; break-before: page; }
     a { color: inherit; text-decoration: none; }
     .lede { font-size: 11px; }
-    p { font-size: 10px; margin-bottom: 4px; }
-    h2 { margin: 11px 0 5px; font-size: 10px; }
     /* A heading is never the last line of a sheet (v24.30 polish pass). The Staff Guide printed
        "TAP A DAY" alone at the foot of sheet 1 with its whole section on sheet 2 — measured on
        the A4 PDF. fip-guide.css and railcard-guide.css already keep their section labels with
        their content; the two document guides were the ones that did not. */
-    h2 { break-after: avoid; page-break-after: avoid; }
+    h2 { margin: 11px 0 5px; font-size: 10px; break-after: avoid; page-break-after: avoid; }
     /* A callout, a step and a tile read as one unit, so none may be cut across two sheets — the
        Staff Guide's Notifications callout printed its first two lines on sheet 1 and the rest on
        sheet 2. Tables stay free to break: they repeat their header row. */
     .info, .steps li { break-inside: avoid; page-break-inside: avoid; }
     h2:first-of-type { margin-top: 0; }
-    .steps li { margin-bottom: 3px; font-size: 10px; }
-    .info { margin: 4px 0; padding: 5px 8px; font-size: 9.5px; }
     table { font-size: 9.5px; box-shadow: none; }
-    thead th { padding: 4px 7px; }
     tbody td { padding: 3px 7px; }
     .guide-header { padding: 11px 14px; margin-bottom: 14px; }
-    .guide-header h2 { font-size: 15px; }
-    .guide-footer { margin-top: 10px; padding-top: 7px; }
     .cols { gap: 18px; }
     thead th, .guide-header, .steps li::before, .sb {
         -webkit-print-color-adjust: exact;
@@ -299,7 +255,6 @@ code { background: var(--card-fill); padding: 1px 5px; border-radius: 4px; font-
 @media screen {
     p, .steps li { font-size: var(--type-body); color: var(--text); }
     .info, table, code { font-size: var(--type-label); }
-    .guide-footer { font-size: var(--type-small); }
     /* The first line sits --guide-top under the chips, as on every guide: the page's own top and the
        first heading's 4px came to 16px on a phone and 22px on a desktop. */
     .page:first-of-type { padding-top: var(--guide-top); }

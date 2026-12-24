@@ -18,7 +18,7 @@ import { installNoticeFor } from '../install-notice.js';
 import { READ_AGAIN_IDS } from '../notice-archive.js';
 import { SECTION_MODS, NAV_PAGES } from '../nav-destinations.js';
 import { CHOSEN, STARTS, PREFERENCE_LAST_DAY, chosenProposal } from '../newlink-config.js';
-import { CALENDAR_NOTICE_FLAGS, NOTICE_FLAGS } from '../e2e/notice-flags.js';
+import { NOTICE_FLAGS } from '../e2e/notice-flags.js';
 import { formatDayMonthYear } from '../date-format.js';
 import { readable } from '../test-fixtures/notice-page.mjs';
 
@@ -71,7 +71,7 @@ describe('every notice', () => {
             if (section === 'General') continue;   // deliberately neutral
             const mod = SECTION_MODS[section];
             assert.ok(mod, section);
-            for (const page of ['satinpage', 'satinadmin']) assert.match(css, new RegExp(`body\\.${page} \\.notices-item-section--${mod}(?![\\w-])[^{}]*\\{[^}]*color:`), section);
+            assert.match(css, new RegExp(`\\.notices-item-section--${mod}(?![\\w-])[^{}]*\\{[^}]*color:`), section);
         }
     });
     test('links to a page the app has, or to a safe address outside it, in a new tab', () => {
@@ -107,7 +107,8 @@ describe('every notice', () => {
     // A notice opens over the page 1.5 seconds in, so a browser test that does not mark it done is racing it.
     test('is marked done by the browser suites, and no notice that has gone is', () => {
         assert.deepEqual(EVERY.map(n => n.doneKey).filter(k => !NOTICE_FLAGS.includes(k)), []);
-        assert.deepEqual(CALENDAR_NOTICE_FLAGS.filter(k => !CALENDAR_NOTICES.some(n => n.doneKey === k)), []);
+        // …bar the Links Selector's ? panel, which opens itself on a first visit and is no notice.
+        assert.deepEqual(NOTICE_FLAGS.filter(k => !EVERY.some(n => n.doneKey === k)), ['myb_links_selector_welcome_seen']);
         const helpers = read('e2e/helpers.js');
         for (const [fn, list] of Object.entries({ seedSession: 'NOTICE_FLAGS', seedSessionOnce: 'NOTICE_FLAGS', seedMember: 'NOTICE_FLAGS',
             seedMemberSession: 'NOTICE_FLAGS', seedCalendarMember: 'NOTICE_FLAGS', suppressCalendarNotices: 'CALENDAR_NOTICE_FLAGS' })) {
@@ -207,9 +208,13 @@ describe('the words a notice borrows from where it points', () => {
         const short = CALENDAR_NOTICES.find(n => n.id === 'premiumNotice');
         const same = n => [n.record.id, n.record.section, n.record.date, n.record.title, n.title, n.lastDay];   // the Pay page's says a little more
         assert.deepEqual(same(short), same(PREMIUM_NOTICE));
+        assert.deepEqual(short.words, PREMIUM_NOTICE.words, 'one set of words, on both pages');
+        // The payslip it draws is the one the card's box asks about, and marks the line the box is named after.
+        assert.match(short.words[1], /<span>16&nbsp;January&nbsp;2026<\/span>[\s\S]*payslip-peek-line"><span>Holiday Pay Premium<\/span>/);
+        assert.match(read('paycalc-hpp-view.js'), /label: `Holiday Pay Premium on \$\{on\}`/);
         assert.equal(short.alsoAnswers, NOTICE_HPP_KEY);
         assert.equal(short.go.href, './paycalc.html#hppCard');
-        assert.match(read('paycalc-app.js'), /openCardNamedByHash\('hppCard', 'hppCardBody', 'hppCardToggle'\);/);
+        assert.match(read('paycalc-app.js'), /openCardNamedByHash\('hppCard', 'hppCardBody', 'hppCardToggle', premiumBoxWaiting\);/);
     });
 });
 

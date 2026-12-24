@@ -157,9 +157,10 @@ export function openCard(cardId, bodyId, toggleId, { smooth = false, focusId } =
  * @param {string} cardId    the card's element id, and the fragment that names it
  * @param {string} bodyId    its collapsible body
  * @param {string} toggleId  the header `initCardCollapse` wired
+ * @param {() => Element|null} [landOn]  what in the card to hold in the middle of the screen, asked at each correction; null: the card's top
  * @returns {boolean} whether the fragment named this card (and it was on the page)
  */
-export function openCardNamedByHash(cardId, bodyId, toggleId) {
+export function openCardNamedByHash(cardId, bodyId, toggleId, landOn = () => null) {
     if (window.location.hash !== `#${cardId}`) return false;
     const card = openCard(cardId, bodyId, toggleId);
     if (!card) return false;
@@ -176,7 +177,11 @@ export function openCardNamedByHash(cardId, bodyId, toggleId) {
         clearTimeout(watch);
     };
     function mark() { userMoved = true; stop(); }
-    const correct = () => { if (!userMoved) card.scrollIntoView({ block: 'start' }); };
+    const correct = () => {
+        if (userMoved) return;
+        const spot = landOn();
+        if (spot) spot.scrollIntoView({ block: 'center' }); else card.scrollIntoView({ block: 'start' });
+    };
 
     gestures.forEach(e => window.addEventListener(e, mark, { passive: true, once: true }));
     watch = setTimeout(stop, DEEP_LINK_WATCH_MS);

@@ -75,7 +75,7 @@ const NO_INDICATOR_EXEMPT = [
     '.pdf-viewer-panel:focus',
     '.pdf-viewer-panel:focus-visible',
     // New CEA Link's weeks: focused by an arrival from elsewhere, tabindex="-1"; its scrolling frame is the Tab stop, with a ring.
-    'body.satinnewlink #nlWeeksPanel .nl-weeks-one:focus',
+    '#nlWeeksPanel .nl-weeks-one:focus',
     // #hourlyRate is the only .pfx--readonly field and carries tabindex="-1".
     '.pfx--readonly input:not([type="checkbox"]):not([type="radio"]):focus',
     // The option ROWS carry the ring (`:has(input:focus-visible)` on the row) because the row is
@@ -85,7 +85,7 @@ const NO_INDICATOR_EXEMPT = [
     '.hpp-mode-opt input[type="radio"]:focus-visible',
     // The new design (links-selector.css, its own since v29.19): the Links Selector's two pickers are ROWS, and the row carries
     // the ring (`.sp-choice > .control-group--stacked:has(.fieldpick:focus-visible)`), as the option rows above.
-    'body.satinsel #selectorControls .fieldpick:focus-visible',
+    '#selectorControls .fieldpick:focus-visible',
     // Settings' work email from 381px: the ROW is the field (its "@chilternrailways.co.uk" inside it), so the row wears
     // the outline and the ring (`.contact-email-row:has(.contact-email-input:focus-visible)`, settings.css), as above.
     '.contact-email-row .contact-email-input:focus-visible',
@@ -238,14 +238,16 @@ test('the controls on a navy surface name a ring drawn for one', () => {
 // decided what focus looks like on it — or be named here as a decoration that is never a Tab stop.
 /** @type {Record<string, string>} selector → why it is not a Tab stop */
 const BASE_OUTLINE_DECORATIONS = {
+    '.calendar-day.dd-open-day': 'the day the day panel is about (index-loading.css): no Tab reaches the month behind it, and its ring IS `.calendar-day:focus-visible`\'s',
+    'body[data-app-page="paycalc"] #periodSelectTrigger': 'the payslip\'s picker IS a Tab stop: its ring is `body #periodSelectTrigger:focus-visible`, beside it (paycalc-satin.css); this rule takes the resting outline off',
     'body:has(> #dayDetailLightbox.lb-sheet.open) .calendar-day.dd-open-day': 'the day a phone sheet is about, under the open modal (29 Nov 2026): no Tab reaches it while the sheet is up, and its ring IS `.calendar-day:focus-visible`\'s',
-    'body.satinadmin .type-pill-btn:disabled': 'the new design (admin.css, Satin\'s part): a type Admin cannot record here, its dashed edge a decoration — a disabled button is never a Tab stop',
-    'body.satinday .ddc-badge': 'Satin\'s day sheet (index-loading.css): its shift pill, a <span> as above, its outline taken off (outline: 0)',
-    'body.satinday .ddm-chip': 'Satin\'s day sheet (index-loading.css): its marker chip, a <span> as above, its outline taken off (outline: 0)',
-    'body.satinsel .cmp-table thead th.cmp-chosen': 'Compare\'s column head for the proposal you chose, in a forced-colours theme (links-selector.css): a <th>, never a Tab stop; the outline is how High Contrast tells it from the others',
-    'body.satinsel .cmp-table thead th.cmp-mine': 'With mine\'s column head for your own roster, in a forced-colours theme (links-selector.css): a <th>, never a Tab stop; dashed, so it differs from the proposal\'s',
-    'body.satinsel .yr-day.yr-today': 'today\'s square in the Year view, in a forced-colours theme (links-selector.css): a <td>, never a Tab stop (the month\'s name above it is the link)',
-    'body.satinnewlink .pdf-viewer-page': 'the PDF viewer\'s page (newlink.css): a <div role="group"> holding a canvas (pdf-viewer.js), no tabindex, never a Tab stop; its hairline the sunken ground\'s edge round a navy title slide',
+    'body.card-page .type-pill-btn:disabled': 'the new design (admin.css, Satin\'s part): a type Admin cannot record here, its dashed edge a decoration — a disabled button is never a Tab stop',
+    '.ddc-badge': 'Satin\'s day sheet (index-loading.css): its shift pill, a <span> as above, its outline taken off (outline: 0)',
+    '.ddm-chip': 'Satin\'s day sheet (index-loading.css): its marker chip, a <span> as above, its outline taken off (outline: 0)',
+    '.cmp-table thead th.cmp-chosen': 'Compare\'s column head for the proposal you chose, in a forced-colours theme (links-selector.css): a <th>, never a Tab stop; the outline is how High Contrast tells it from the others',
+    '.cmp-table thead th.cmp-mine': 'With mine\'s column head for your own roster, in a forced-colours theme (links-selector.css): a <th>, never a Tab stop; dashed, so it differs from the proposal\'s',
+    '.yr-day.yr-today': 'today\'s square in the Year view, in a forced-colours theme (links-selector.css): a <td>, never a Tab stop (the month\'s name above it is the link)',
+    '.pdf-viewer-page': 'the PDF viewer\'s page (newlink.css): a <div role="group"> holding a canvas (pdf-viewer.js), no tabindex, never a Tab stop; its hairline the sunken ground\'s edge round a navy title slide',
 };
 
 /**

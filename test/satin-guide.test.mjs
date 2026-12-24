@@ -86,7 +86,7 @@ test('every token, class, id and function named is in the code', () => {
         if (/^[.#]|^[\w.]*[a-z] ?> ?\./.test(s)) {
             for (const [, c] of s.replace(/\{.*$/, '').matchAll(/[.#]([a-zA-Z][\w-]+)/g)) if (!app.includes(c)) dead.push(`.${c}`);
         }
-        if (/^satin\w*( satin\w*)*$/.test(s)) for (const c of s.split(' ')) if (!css.includes(`.${c}`)) dead.push(c);
+        if (/^(?:card|roster)-page$|^page-waits$/.test(s) && !css.includes(`.${s}`)) dead.push(s);   // the classes a page's <body> wears
         const fn = /^(_?[a-z]+[A-Z]\w*)(?:\(.*\))?$/.exec(s);
         if (fn && !new RegExp(`\\b${fn[1]}\\b`).test(anyCode)) dead.push(fn[1]);
     }

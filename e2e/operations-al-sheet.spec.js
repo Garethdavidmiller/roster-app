@@ -124,7 +124,6 @@ test('operations annual leave sheet: each person is checked against their own re
 test('operations annual leave sheet: each day a tile of its kind, the answers rows, the names chips', async ({ page }) => {
     const fx = await alSheetFixture();
     await openAlSheet(page, fx.records);
-    await expect(page.locator('body'), 'premise: Satin is on').toHaveClass(/\bsatinops\b/);
     await chooseLeaveFile(page, fx.text);
     await page.locator('#alSheetCheckBtn').click();
     const result = page.locator('#alSheetResult');

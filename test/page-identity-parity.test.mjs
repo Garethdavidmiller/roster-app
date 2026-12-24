@@ -64,7 +64,7 @@ const WORN_DIFFERENTLY = 'admin.html';
 const SECTION_SCOPES = {
     // Satin's, Admin's own since 2.9: the leave card's picker in leave's teal, the absence card's in
     // absence's grey — the colours the days will wear on the Calendar.
-    'admin.css': ['body.satinadmin #book-annual-leave', 'body.satinadmin #record-sick-days'],
+    'admin.css': ['#book-annual-leave', '#record-sick-days'],
 };
 
 /**
@@ -142,14 +142,12 @@ test('shared.css\'s About badge reads the page\'s tokens, and the picker\'s curr
     // (v25.16); only Satin's is left, in the
     // block that closes shared-cards.css, on every page: RAISED PAPER marked by a navy line, the tick navy — Satin says a
     // choice that way, gold being only where you are (MEANING's Satin entries, below, and satin-pages.spec.js).
-    const satin = read('shared-cards.css').replace(/\/\*[\s\S]*?\*\//g, '');
-    for (const b of ['body.satinpage', 'body.satinadmin']) {
-        const rule = (/** @type {string} */ sel) => [...satin.matchAll(/([^{}]*)\{([^{}]*)\}/g)]
-            .find(m => m[1].split(',').map(x => x.trim()).includes(`${b} ${sel}`))?.[2] ?? '';
-        assert.match(rule('.picker-opt.is-current'), /background:\s*white;[^}]*inset 0 0 0 1\.5px color-mix\(in oklab, var\(--primary-blue\)/,
-            `${b}: the current row is raised white paper, marked by a navy line`);
-        assert.match(rule('.picker-opt-tick'), /color:\s*var\(--primary-blue\)/, `${b}: the tick beside it is navy`);
-    }
+    const satin = (read('shared-overlays.css') + read('shared-cards.css')).replace(/\/\*[\s\S]*?\*\//g, '');
+    const rule = (/** @type {string} */ sel) => [...satin.matchAll(/([^{}]*)\{([^{}]*)\}/g)]
+        .find(m => m[1].split(',').map(x => x.trim()).includes(sel))?.[2] ?? '';
+    assert.match(rule('.picker-opt.is-current'), /background:\s*white;[^}]*inset 0 0 0 1\.5px color-mix\(in oklab, var\(--primary-blue\)/,
+        'the current row is raised white paper, marked by a navy line');
+    assert.match(rule('.picker-opt-tick'), /color:\s*var\(--primary-blue\)/, 'the tick beside it is navy');
 });
 
 test('every card page declares its colour — all three tokens, once — at the top of its own stylesheet', () => {
@@ -186,41 +184,20 @@ test('no page stylesheet restates the About badge\'s colour — the shared rule 
         'colouring a badge is the hand-written copy the trio replaced, and copies drift.');
 });
 
-test('the colour a page declares is the colour of the drawer pill that takes you there', () => {
-    // The drawer's page list, imported (nav-destinations.js): a page file → its pill's colour class.
-    /** @type {Record<string, string>} */
-    const pillFor = Object.fromEntries(NAV_PAGES.map(p => [pageFileOf(p.url), p.colorClass]));
-    const shared = readSheet('shared.css');
-    const base = declaredTrio(shared);
-    const pages = ['index.html', ...CARD_PAGES.filter(p => p !== WORN_DIFFERENTLY)];
-    for (const page of pages) {
-        const pill = pillFor[page];
-        assert.ok(pill, `${page} has no drawer pill in nav-destinations.js's NAV_PAGES`);
-        // The Calendar declares nothing: its colour IS the shared default.
-        const trio = page === 'index.html' ? base : declaredTrio(readSheet(SHEETS[page]));
-        assert.equal(declared(shared, `.${pill}`, 'background'), trio['--page-accent'],
-            `${page}: the drawer pill .${pill} and the page's --page-accent must be the same colour`);
-        assert.equal(declared(shared, `.${pill}`, 'color'), trio['--page-accent-ink'],
-            `${page}: the drawer pill's text and the page's --page-accent-ink must match`);
-    }
-});
-
-// THE PILL A MEMBER SEES TODAY. Every page's body carries `satinnav`, whose rule draws the pill with no fill of its own
-// and puts the page's colour on its TILE instead, through `--k` — so the fills compared above are no longer what is on
-// screen, and a tile in the wrong colour passed this file (test audit, 22 Dec 2026). The tile is held to the page here.
-test('…and of the TILE on that pill, which is where the drawer shows a page\'s colour today', () => {
+// THE DRAWER SHOWS A PAGE'S COLOUR ON ITS TILE: the pill has no fill of its own, and the tile reads `--k` (test audit,
+// 22 Dec 2026 — a tile in the wrong colour once passed this file, which read a fill nothing drew).
+test('the colour a page declares is the colour of the tile that takes you there, in the drawer', () => {
     /** @type {Record<string, string>} */
     const pillFor = Object.fromEntries(NAV_PAGES.map(p => [pageFileOf(p.url), p.colorClass]));
     const shared = readSheet('shared.css');
     const all = rules(shared);
-    /** The tile colour a Satin pill rule hands down, or undefined. @param {string} pill */
     /** A stylesheet rule's declarations, found by its selector — a rule list, not a hand-built page (fake-dom-ratchet
      *  counts the other spelling of this comparison). @param {string} wanted */
     const bodyOf = (wanted) => all.find(r => wanted === r.selector)?.body ?? '';
-    const tileOf = (pill) => /(?:^|[;\s])--k\s*:\s*([^;]+);/.exec(bodyOf(`body.satinnav .${pill}`))?.[1].trim();
-    const plain = bodyOf('body.satinnav .nav-panel-pill');
+    /** The tile colour a pill's rule hands down, or undefined. @param {string} pill */
+    const tileOf = (pill) => /(?:^|[;\s])--k\s*:\s*([^;]+);/.exec(bodyOf(`.${pill}`))?.[1].trim();
+    const plain = bodyOf('.nav-panel-pill');
     assert.match(plain, /background:\s*none/, 'premise: the pill itself has no fill, so its tile is what carries the colour');
-    for (const p of [...CARD_PAGES, 'index.html']) assert.ok(bodyWearsSatinNav(p), `premise: ${p} does not wear the Satin drawer`);
 
     const base = declaredTrio(shared);
     const pages = Object.keys(SHEETS).filter(p => p !== WORN_DIFFERENTLY);
@@ -236,11 +213,6 @@ test('…and of the TILE on that pill, which is where the drawer shows a page\'s
     assert.equal(tileOf(pillFor[WORN_DIFFERENTLY]), 'var(--primary-blue)', 'Admin\'s tile is navy, by decision');
     assert.equal(declared(readSheet(SHEETS[WORN_DIFFERENTLY]), ':root', '--page-accent'), 'var(--primary-blue)', 'and so is the colour its About badge reads');
 });
-
-/** Does this page's `<body>` carry the class the Satin drawer's rules hang from? @param {string} page */
-function bodyWearsSatinNav(page) {
-    return /<body\b[^>]*\bclass="[^"]*\bsatinnav\b/.test(read(page));
-}
 
 // A page's badges carry its drawer pill's emoji, and its About badge the pill's whole label (css-tokens.md → "A page
 // is one colour and one emoji wherever it is named"; desktop audit, Nov 2026). Compared here until 3 Dec 2026; now
@@ -266,59 +238,47 @@ const FILL = /(?:^|[;\s])background(?:-color)?\s*:\s*([^;]+)/;
  */
 const MEANING = {
     'admin.css': {
-        'a shift TYPE: the colour is the type, the same one the Calendar shows for that day': [
-            '.pill-shift.active', '.pill-rdw.active', '.pill-annual_leave.active', '.pill-sick.active',
-            '.pill-other.active',
-        ],
-        'an Other flavour: a kind of day, coloured as that kind of day (Spare is purple everywhere)': [
-            '.other-flavour-spare.active',
-        ],
         'an answer about ANNUAL LEAVE (use a leave day on this rest day? which year\'s allowance?), in leave\'s own colour': [
             '.leaveyear-opt[aria-pressed="true"]',
         ],
         // Satin's own since 2.9, opening admin.css: the same meanings, said Satin's way.
         'Satin: the filter or row you picked is RAISED PAPER or a pale tint (a navy LINE marks it, never a navy fill — the solid navy of a button that acts)': [
-            'body.satinadmin .day-row.active .overwrite-badge',
+            '.day-row.active .overwrite-badge',
         ],
         'Satin: a shift TYPE on Admin — the colour is the type, as the Calendar shows it': [
-            'body.satinadmin .type-pill-btn.active', 'body.satinadmin .pill-correction.active',
+            '.type-pill-btn.active', '.pill-correction.active',
             // A saved day being changed: Rest Day's row is an outline, and its "Updating" tag a warning's orange.
-            'body.satinadmin .day-row[data-type="correction"]:is(.active, .has-override)',
-            'body.satinadmin .day-row.active:not(.prefilled-existing) .overwrite-badge',
+            '.day-row[data-type="correction"]:is(.active, .has-override)',
+            '.day-row.active:not(.prefilled-existing) .overwrite-badge',
         ],
         'Satin: the week grid\'s ROW being edited takes a tint of what it will become — a row state, not a chosen control': [
-            'body.satinadmin .day-row.active', 'body.satinadmin .day-row.has-override.active',
+            '.day-row.active', '.day-row.has-override.active',
         ],
         'Satin: an answer about ANNUAL LEAVE, in leave\'s own colour; an Other flavour, coloured as that kind of day': [
-            'body.satinadmin .al-swap-btn[aria-pressed="true"]', 'body.satinadmin .other-flavour-btn[aria-pressed="true"]', 'body.satinadmin .other-flavour-btn.active',
+            '.al-swap-btn[aria-pressed="true"]', '.other-flavour-btn[aria-pressed="true"]', '.other-flavour-btn.active',
         ],
         'Satin: the leave year you picked is RAISED PAPER in a sunken track, as the grade tabs': [
-            'body.satinadmin .al-year-chip.is-active',
+            '.al-year-chip.is-active',
         ],
     },
     'operations.css': {
-        'a shift TYPE: the colour is the type — Admin\'s pills, held to the same tokens by the test below': [
-            '.roster-entry-pill.is-on[data-entry-type="annual_leave"]', '.roster-entry-pill.is-on[data-entry-type="shift"]',
-            '.roster-entry-pill.is-on[data-entry-type="rdw"]', '.roster-entry-pill.is-on[data-entry-type="sick"]',
-            '.roster-entry-pill.is-on[data-entry-type="other"]',
-        ],
         'an answer about ANNUAL LEAVE (was this day swapped?), in leave\'s own colour, as on Admin': [
-            '.roster-entry-swap-btn.is-on', 'body.satinops .roster-entry-swap-btn.is-on',
+            '.roster-entry-swap-btn.is-on', '.roster-entry-swap-btn.is-on',
         ],
         // The legacy fills of an Other flavour, an answer and a blocked answer went on 16 Dec 2026 (the Operations
         // drawing audit): Satin's rules below restated every one of them, so none had painted anything since 2.5.
         // Satin's own since 2.5, at the end of operations-reports.css: the same meanings, said Satin's way.
         'Satin: a reading or a period you picked is RAISED PAPER in a sunken track, as the grade tabs — a leave answer\'s words in leave\'s colour': [
-            'body.satinops .speed-toggle-btn--on', 'body.satinops .roster-choice-btn.is-chosen',
-            'body.satinops .roster-choice-btn--skip.is-chosen', 'body.satinops .roster-choice-btn[data-swap].is-chosen',
+            '.speed-toggle-btn--on', '.roster-choice-btn.is-chosen',
+            '.roster-choice-btn--skip.is-chosen', '.roster-choice-btn[data-swap].is-chosen',
         ],
         'Satin: a choice the review has BLOCKED: no fill at all, because it cannot be acted on': [
-            'body.satinops .roster-blocked .roster-choice-btn.is-chosen', 'body.satinops .roster-blocked .roster-choice-btn--skip.is-chosen',
-            'body.satinops .roster-blocked .roster-choice-btn[data-swap].is-chosen',
+            '.roster-blocked .roster-choice-btn.is-chosen', '.roster-blocked .roster-choice-btn--skip.is-chosen',
+            '.roster-blocked .roster-choice-btn[data-swap].is-chosen',
         ],
         'Satin: a shift TYPE or an Other flavour: the colour is the kind of day, as on Admin': [
-            'body.satinops .roster-entry-pill.is-on[data-entry-type]', 'body.satinops .roster-entry-pill.is-on[data-entry-type="correction"]',
-            'body.satinops .roster-entry-flavour.is-on',
+            '.roster-entry-pill.is-on[data-entry-type]', '.roster-entry-pill.is-on[data-entry-type="correction"]',
+            '.roster-entry-flavour.is-on',
         ],
     },
     'index.css': {
@@ -326,32 +286,32 @@ const MEANING = {
         // differently, by design (design/satin/SATIN_DESIGN_LANGUAGE.md): gold
         // is only where you are, so what you PICKED is quieter.
         'Satin: the grade you picked is RAISED PAPER in a sunken track — the tab row is one control, and the tab you are on rises out of it': [
-            'body.satinteam .grade-tab.active', 'body.satinteam .grade-tab[aria-pressed="true"]', 'body.satinteam .grade-tab[aria-selected="true"]',
+            '.grade-tab.active', '.grade-tab[aria-pressed="true"]', '.grade-tab[aria-selected="true"]',
         ],
     },
     'shared.css': {
         // The new design's pop-ups and card pages (the Satin block that closes shared-cards.css since 2.10), on every page.
         'Satin: the row, week, date or filter you picked is RAISED PAPER or a pale tint (a navy LINE marks it, never a navy fill — the solid navy of a button that acts); today inside a picked week a GOLD ring, since gold is now': [
-            'body.satinpage .picker-opt.is-current', 'body.satinadmin .picker-opt.is-current', 'body.satinpage .dp-week .dp-day.dp-inweek:not(.dp-off)', 'body.satinadmin .dp-week .dp-day.dp-inweek:not(.dp-off)', 'body.satinpage .dp-day.dp-sel', 'body.satinadmin .dp-day.dp-sel', 'body.satinpage .dp-week .dp-day.dp-inweek.dp-sel', 'body.satinadmin .dp-week .dp-day.dp-inweek.dp-sel', 'body.satinpage .dp-week .dp-day.dp-inweek.dp-today', 'body.satinadmin .dp-week .dp-day.dp-inweek.dp-today',
+            '.picker-opt.is-current', '.picker-opt.is-current', '.dp-week .dp-day.dp-inweek:not(.dp-off)', '.dp-week .dp-day.dp-inweek:not(.dp-off)', '.dp-day.dp-sel', '.dp-day.dp-sel', '.dp-week .dp-day.dp-inweek.dp-sel', '.dp-week .dp-day.dp-inweek.dp-sel', '.dp-week .dp-day.dp-inweek.dp-today', '.dp-week .dp-day.dp-inweek.dp-today',
         ],
         // Admin's own (a shift type, the edited row, leave's answers, the leave year) left with its rules for admin.css at 2.9.
     },
     'links-selector.css': {
         'Satin: the view you are on, in the NAVY BAR — raised on the bar, its tile in its own colour mixed into the bar\'s navy, as the Calendar\'s bar draws every tile': [
-            'body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"]', 'body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] .btn-ico',
+            '.sp-selbar .selector-view-btn[aria-pressed="true"]', '.sp-selbar .selector-view-btn[aria-pressed="true"] .btn-ico',
         ],
         'Satin: the view you are on, ON A COMPUTER, where the bar is a row in the page — RAISED PAPER in a sunken track, as the grade tabs (owner, 10 Dec 2026: "Do it")': [
-            'body.satinsel .sp-selbar--inpage .selector-view-btn[aria-pressed="true"]',
+            'body .sp-selbar--inpage .selector-view-btn[aria-pressed="true"]',
         ],
     },
     'newlink.css': {
         'Satin: the kind of colleague, or the proposal, you picked is RAISED PAPER in a sunken track, as the grade tabs — today\'s solid teal read as "the new link" (owner, 8 Dec 2026)': [
-            'body.satinnewlink .nl-tile[aria-pressed="true"]', 'body.satinnewlink .nl-tab[aria-pressed="true"]',
+            '.nl-tile[aria-pressed="true"]', '.nl-tab[aria-pressed="true"]',
         ],
     },
     'paycalc.css': {
         'Satin: the tax year you picked is RAISED PAPER in a sunken track, as every Satin choice of what to look at — green stays the page\'s tile and the money that is yours (9 Dec 2026)': [
-            'body.satinpay .ty-tab.active',
+            '.ty-tab.active',
         ],
     },
 };
@@ -411,10 +371,10 @@ function onTheNavyBar(sel, fill) {
 
 test('a tile on the navy bar may be its colour mixed into the bar\'s navy — and nothing else may', () => {
     const mix = 'color-mix(in oklab, var(--k) 48%, var(--primary-blue))';
-    assert.equal(onTheNavyBar('body.satinsel .sp-selbar .x[aria-pressed="true"] .btn-ico', mix), true);
-    assert.equal(onTheNavyBar('body.satinadmin .day-row.active', mix), false, 'off the bar');
-    assert.equal(onTheNavyBar('body.satinsel .sp-selbar .x.active', 'var(--primary-blue)'), false, 'solid navy on the bar');
-    assert.equal(onTheNavyBar('body.satinsel .sp-selbar .x.active', `${mix}, var(--primary-blue)`), false, 'a mix beside solid navy');
+    assert.equal(onTheNavyBar('.sp-selbar .x[aria-pressed="true"] .btn-ico', mix), true);
+    assert.equal(onTheNavyBar('.day-row.active', mix), false, 'off the bar');
+    assert.equal(onTheNavyBar('.sp-selbar .x.active', 'var(--primary-blue)'), false, 'solid navy on the bar');
+    assert.equal(onTheNavyBar('.sp-selbar .x.active', `${mix}, var(--primary-blue)`), false, 'a mix beside solid navy');
 });
 
 test('the navy a named exception may wear is a pale tint, never navy itself', () => {
@@ -465,7 +425,7 @@ test('a chosen control fills with its page\'s colour — or is a choice with a m
     const stale = Object.entries(MEANING).flatMap(([sheet, groups]) =>
         Object.values(groups).flat().map(sel => `${sheet} ${sel}`)).filter(k => !seen.has(k));
     assert.deepEqual(stale, [], 'these exceptions no longer match a chosen fill in their stylesheet — remove them');
-    assert.ok(accented >= 11, `only ${accented} chosen fills read --page-accent — the walk has stopped finding them`);
+    assert.ok(accented >= 9, `only ${accented} chosen fills read --page-accent — the walk has stopped finding them`);
 });
 
 // ── 5. A shift type is ONE colour on both pages ──────────────────────────────────────────────────
@@ -474,25 +434,26 @@ test('a chosen control fills with its page\'s colour — or is a choice with a m
 const bodyOfRule = (css, selector) => { const i = css.indexOf(`${selector} {`); return i < 0 ? '' : css.slice(i, css.indexOf('}', i)); };
 
 test('Operations\' type pills wear Admin\'s type colours, type by type — idle and chosen', () => {
-    // v25.21: from v25.16 every chosen type in Operations' hand-entry box was the page's orange, so a
-    // chosen AL was orange there and teal in Change a Shift. The two pages restate the mapping (one
-    // keyed on `.pill-<type>`, the other on `data-entry-type`), and a copy is what stops matching —
-    // so the tokens are compared here, for every type Admin colours.
+    // From v25.16 to v25.21 every chosen type in Operations' hand-entry box was the page's orange, so a chosen AL was
+    // orange there and teal in Change a Shift. Each page names a type's two colours in one rule — `--k` fills the chosen
+    // pill and tints the idle one, `--ink` is its words — and a copy is what stops matching, so they are compared here.
     const admin = readSheet('admin.css'), ops = readSheet('operations.css');
-    const adminTypes = [...admin.matchAll(/\.pill-([a-z_]+)\.active\s*\{\s*background:\s*(var\(--[\w-]+\))/g)];
-    assert.ok(adminTypes.length >= 5, `found only ${adminTypes.length} of Admin's type colours — the pattern has stopped matching`);
-    for (const [, type, fill] of adminTypes) {
-        const idle = new RegExp(`\\.pill-${type}\\s*\\{\\s*color:\\s*(var\\(--[\\w-]+\\))`).exec(admin)?.[1];
-        // premise: two colours that both failed to be read are "equal" below, and would say nothing
-        assert.ok(idle, `Admin's idle ${type} pill colour is no longer read — the pattern has stopped matching`);
-        const opsFill = new RegExp(`\\.roster-entry-pill\\.is-on\\[data-entry-type="${type}"\\]\\s*\\{\\s*background:\\s*(var\\(--[\\w-]+\\))`).exec(ops)?.[1];
-        const opsIdle = new RegExp(`\\.roster-entry-pill\\[data-entry-type="${type}"\\]\\s*\\{\\s*color:\\s*(var\\(--[\\w-]+\\))`).exec(ops)?.[1];
-        assert.equal(opsFill, fill, `a chosen ${type} pill is ${fill} on Admin and ${opsFill ?? 'not coloured'} in Operations' hand entry`);
-        assert.equal(opsIdle, idle, `an idle ${type} pill's text is ${idle} on Admin and ${opsIdle ?? 'not coloured'} in Operations' hand entry`);
+    const colours = (/** @type {string} */ body) => [/--k:\s*([^;]+);/.exec(body)?.[1], /--ink:\s*([^;]+);/.exec(body)?.[1]];
+    const types = [...admin.matchAll(/\.pill-([a-z_]+)\s*\{\s*--k:/g)].map(m => m[1]);
+    assert.ok(types.length >= 5, `found only ${types.length} of Admin's type colours — the pattern has stopped matching`);
+    for (const type of types) {
+        const want = colours(bodyOfRule(admin, `.pill-${type}`));
+        assert.ok(want.every(Boolean), `premise: Admin's ${type} pill names both its colours`);
+        assert.deepEqual(colours(bodyOfRule(ops, `.roster-entry-pill[data-entry-type="${type}"]`)), want, `a ${type} pill is another colour in Operations' hand entry`);
+    }
+    for (const [page, css, idle, chosen] of /** @type {const} */ ([['Admin', admin, '.type-pill-btn', '.type-pill-btn.active'],
+        ['Operations', ops, '.roster-entry-pill', '.roster-entry-pill.is-on[data-entry-type]']])) {
+        assert.match(bodyOfRule(css, chosen), /background:\s*var\(--k\)/, `${page}: a chosen pill is filled with its type's colour`);
+        assert.match(css, new RegExp(`${idle.replace(/[.]/g, '\\.')}\\s*\\{[^}]*color:\\s*var\\(--ink\\)`), `${page}: an idle pill's words are its type's ink`);
     }
     // Rest Day has no colour (Satin §3.2): Rest's outline on both, and never Early's orange, which it wore until 22 Dec 2026.
-    for (const [page, css, idle, chosen] of /** @type {const} */ ([['Admin', admin, 'body.satinadmin .pill-correction', 'body.satinadmin .pill-correction.active'],
-        ['Operations', ops, 'body.satinops .roster-entry-pill[data-entry-type="correction"]', 'body.satinops .roster-entry-pill.is-on[data-entry-type="correction"]']])) {
+    for (const [page, css, idle, chosen] of /** @type {const} */ ([['Admin', admin, '.pill-correction', '.pill-correction.active'],
+        ['Operations', ops, '.roster-entry-pill[data-entry-type="correction"]', '.roster-entry-pill.is-on[data-entry-type="correction"]']])) {
         assert.match(bodyOfRule(css, idle), /background: white; box-shadow: inset 0 0 0 1px var\(--border-mid\)/, `${page}: an idle Rest Day pill is Rest's outline`);
         assert.match(bodyOfRule(css, chosen), /background: white; box-shadow: inset 0 0 0 2px var\(--primary-blue\)/, `${page}: a chosen Rest Day pill is raised paper with a navy edge`);
     }

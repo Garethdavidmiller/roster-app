@@ -8,7 +8,8 @@
 @media screen { .guide-header { display: none; } }
 
 /* ── Pay-type reference grid ─────────────────────────── */
-.pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.pay-grid { display: grid; gap: 7px; grid-template-columns: minmax(0, 1fr); }
+@media print { .pay-grid { grid-template-columns: 1fr 1fr; gap: 4px; } }
 
 /* An odd last item spans both columns — the same rule as the staff guide's grids, stated rather
    than counted, so it holds whether a pay type is added or removed. Inert while the count is even. */
@@ -18,15 +19,14 @@
     align-items: flex-start;
     gap: 9px;
     padding: 8px 10px;
-    border: 1px solid var(--border);
-    border-radius: 12px;   /* the guides' card corner (guide-pages.md); paper keeps 6px */
     background: var(--card);
-    box-shadow: 0 1px 3px rgba(0, 30, 60, 0.05);   /* subtle lift (v18.80) */
 }
+@media print { .pay-item { border: 1px solid var(--border); padding: 4px 7px; border-radius: 6px; box-shadow: none; break-inside: avoid; page-break-inside: avoid; } }
 .pay-emoji { font-size: 17px; flex-shrink: 0; margin-top: 1px; line-height: 1; }
-.pay-name  { font-size: 11.5px; font-weight: 700; color: var(--navy); display: block; }
+.pay-name  { font-weight: 700; color: var(--navy); display: block; font-size: var(--type-body); }
+@media print { .pay-name { font-size: 11.5px; } }
 /* EACH RATE WEARS ITS ROW'S BADGE FROM THE PAY PAGE (v25.82; Satin's since v29.35): paycalc-satin.css
-   `body.satinpay .rate-badge` and its `.badge-*` colours — the kind's colour as a 10% tint, a 1px inset ring of it at
+   `.rate-badge` and its `.badge-*` colours — the kind's colour as a 10% tint, a 1px inset ring of it at
    40%, and its darker words, on a 7px corner. A worked Sunday and Boxing Day wear Rest Day Working's raspberry there,
    as the Pay page has drawn them since its move to Satin only (2.8); the guide said blue and gold until v29.35. It was
    one red word for every rate before v25.82, so a reader could not match a row here to the row on the page by sight.
@@ -54,20 +54,25 @@
 .pay-rate--rdw  { --rate-fill: #fceaed; --rate-ink: #880e4f; --rate-edge: #f0acba; }   /* .badge-rdw: raspberry */
 .pay-rate--box  { --rate-fill: #fceaed; --rate-ink: #880e4f; --rate-edge: #f0acba; }   /* .badge-box: RDW's raspberry */
 .pay-rate--peer { --rate-fill: #eaefe7; --rate-ink: #265800; --rate-edge: #acc0a3; }   /* .badge-peer: Other days' green */
-.pay-desc  { font-size: 10.5px; color: var(--mid); display: block; line-height: 1.4; margin-top: 1px; }
-.pay-slip  { font-size: 10px; color: var(--light); display: block; margin-top: 2px; }
-.pay-slip code { font-size: 10px; }
+.pay-desc  { color: var(--mid); display: block; line-height: 1.4; margin-top: 1px; font-size: var(--type-label); }
+@media print { .pay-desc { font-size: 10.5px; } }
+.pay-slip  { color: var(--light); display: block; margin-top: 2px; }
+@media print {
+    .pay-slip { font-size: 10px; }
+    .pay-slip code { font-size: 10px; }
+}
 
 /* ── Disc list (used in "Entering your hours") ───────── */
 .guide-disc-list { list-style: none; margin-bottom: 8px; }
 .guide-disc-list li {
     position: relative;
     padding-left: 16px;
-    font-size: 12px;
-    color: var(--mid);
     line-height: 1.55;
     margin-bottom: 3px;
+    font-size: var(--type-body);
+    color: var(--text);
 }
+@media print { .guide-disc-list li { color: var(--mid); font-size: 10px; margin-bottom: 1px; } }
 .guide-disc-list li::before {
     content: ""; position: absolute; left: 3px; top: 8px;
     width: 5px; height: 5px; border-radius: 50%; background: var(--gold);
@@ -75,10 +80,6 @@
 .guide-disc-list li strong { color: var(--text); }
 
 @media print {
-    .pay-grid { gap: 4px; }
-    .pay-item { padding: 4px 7px; border-radius: 6px; box-shadow: none; }
-    .pay-item { break-inside: avoid; page-break-inside: avoid; }
-    .guide-disc-list li { font-size: 10px; margin-bottom: 1px; }
     /* The bullet is a background, and paper drops backgrounds unless told otherwise — the same list
        guide-doc.css keeps for its own fills (`.steps li::before` among them). 6px centres it on the
        10px print line, as 8px does on the 12px screen line. */
@@ -96,11 +97,7 @@
    a payslip line broke mid-name. The FIP guide's "What you get" pair went to one column on a phone for
    the same reason. Paper keeps two, which its A4 width has room for. */
 @media screen {
-    .pay-grid { grid-template-columns: minmax(0, 1fr); }
-    .pay-name { font-size: var(--type-body); }
-    .pay-desc { font-size: var(--type-label); }
     .pay-slip, .pay-slip code { font-size: var(--type-small); }
-    .guide-disc-list li { font-size: var(--type-body); color: var(--text); }
     /* Under Android's largest text (2×) the result table's longest words ran it 7px past a 320px phone (16 Dec 2026).
        A word there may break, but only where a line cannot hold it. */
     .cols td { overflow-wrap: anywhere; }
