@@ -115,8 +115,8 @@ function summariseSignIns(users, nowMs, allowedEmails) {
 /**
  * How many devices will receive a notification: one `pushSubscriptions` record each. Two integers out — no
  * endpoint, key or owner. `apple` is the share on Apple's push service: on an iPhone or iPad that means the Home
- * Screen app (iOS gives web push only when installed); a Mac's Safari is the rest. An admin's own devices are
- * left out, as their opens are elsewhere on the Usage card, and so is a record with no readable endpoint.
+ * Screen app (iOS gives web push only when installed); a Mac's Safari is the rest. The master admin's own devices
+ * are left out, as their opens are elsewhere on the Usage card, and so is a record with no readable endpoint.
  * @param {Array<{ endpoint?: unknown, owner?: unknown }>} subs
  * @param {Set<string>} leftOutUids
  * @returns {{ notifDevices: number, notifApple: number }}

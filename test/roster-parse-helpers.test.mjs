@@ -2208,12 +2208,11 @@ describe('summariseSignIns', () => {
         assert.deepEqual(stats, { total: 1, last7: 1, last30: 1, neverSignedIn: 0, active7: 1, active30: 1 });
     });
 
-    // Mirrors recordUsage's write-time CONFIG.ADMIN_NAMES filter — the figures must reflect real
-    // staff, not the developer's own testing, or the two halves of the card would disagree. The
-    // caller omits admins from the allowlist rather than passing a separate denylist.
-    test('admins are excluded by absence from the allowlist, case-insensitively', () => {
+    // As recordUsage leaves the master admin's opens out, or the two halves of the card would disagree. The caller
+    // omits them from the allowlist rather than passing a separate denylist.
+    test('the master admin is excluded by absence from the allowlist, case-insensitively', () => {
         const stats = summariseSignIns([
-            user('G.Miller@MYB-Roster.local', 1),   // admin: not in ROSTER
+            user('G.Miller@MYB-Roster.local', 1),   // the master admin: not in ROSTER
             user('A.One@MYB-Roster.local', 1),      // roster member, mixed case
         ], NOW, ROSTER);
         assert.deepEqual(stats, { total: 1, last7: 1, last30: 1, neverSignedIn: 0, active7: 1, active30: 1 });

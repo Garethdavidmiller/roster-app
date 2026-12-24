@@ -174,7 +174,7 @@ Design and accepted risks: `AUTH_AND_SESSIONS.md` → "The reset-request queue".
 
 Operations → Usage → **People using the app** is an **exact** count of people, from `getSignInStats` (admin-only),
 which reads Firebase Auth's own records and returns integers only. It covers the current server-owned roster minus the
-admins. **Active in the last 7 / 30 days** is the later of an account's last sign-in and its last token refresh, so a
+master admin. **Active in the last 7 / 30 days** is the later of an account's last sign-in and its last token refresh, so a
 member who stays signed in still counts. `neverSignedIn` is the actionable figure. **Notifications on** counts
 `pushSubscriptions` records (devices, not people; the master admin's left out) and how many are Apple devices.
 
