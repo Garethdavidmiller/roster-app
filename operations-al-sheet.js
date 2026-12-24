@@ -52,7 +52,7 @@ import { dayLabel, sheetWords, appWords, figuresLine, personNotes, chipsFor, tot
     beyondHeadWords, SAVE_WORDS, allowanceSetWords } from './al-leave-words.js';
 
 /** Every year up to the sheet's (header). @param {number} year */
-export const sheetAllowanceYears = year => Array.from({ length: Math.max(0, Math.min(year, ALLOWANCE_YEARS.last) - ALLOWANCE_YEARS.first + 1) },
+const sheetAllowanceYears = year => Array.from({ length: Math.max(0, Math.min(year, ALLOWANCE_YEARS.last) - ALLOWANCE_YEARS.first + 1) },
     (_, i) => ALLOWANCE_YEARS.first + i);
 
 let _checking = false;

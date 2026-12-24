@@ -148,7 +148,6 @@ module.exports = {
     DAY_LABELS,
     valuesByDayKey,
     BLANK_CELL_TOKEN,
-    LONE_DASHES,
     BLANK_READINGS,
     NOT_AVAILABLE_TOKENS,
     NOT_AVAILABLE_SUNDAY_TOKENS,

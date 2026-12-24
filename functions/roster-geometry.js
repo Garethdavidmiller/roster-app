@@ -218,20 +218,9 @@ function headerDays(cells) {
 const inWeekOrder = (/** @type {Array<number|undefined>} */ days) => days.every((d, i) => d === undefined || d === i);
 
 /**
- * Assign every text run on one page to its (row, column) cell. **Exported for the tests; production never calls it** —
- * `extractRosterGeometry` uses `readGridPage`, which also counts the day header.
- * @param {{ items: Array<{ str: string, x: number, y: number }>, vx: number[], hy: number[] }} page
- * @returns {Array<{ name: string, cells: string[], occupancy: boolean[] }>|null}
- *   null when the page does not carry the nine-column grid (the caller counts it as rejected)
- */
-function assignRunsToGrid(page) {
-    const read = readGridPage(page);
-    return read && read.rows;
-}
-
-/**
- * One page: its member rows, and its day header — `headers` read Sunday to Saturday, `misordered` read in any other
- * order. PURE (fixtures need no PDF).
+ * One page: every text run in its (row, column) cell, as member rows; and its day header — `headers` read Sunday to
+ * Saturday, `misordered` read in any other order. PURE (fixtures need no PDF). Null when the page does not carry the
+ * nine-column grid (the caller counts it as rejected).
  * @param {{ items: Array<{ str: string, x: number, y: number }>, vx: number[], hy: number[] }} page
  * @returns {{ rows: Array<{ name: string, cells: string[], occupancy: boolean[] }>, headers: number, misordered: number }|null}
  */
@@ -567,7 +556,6 @@ module.exports = {
     awaitGeometryWithin,
     GRID_COLUMNS,
     rulesFromOperatorList,
-    assignRunsToGrid,
     readGridPage,
     extractRosterGeometry,
     matchGeometryRow,

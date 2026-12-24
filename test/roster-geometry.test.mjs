@@ -69,7 +69,7 @@ const pdfjsInstalled = (() => {
 const REAL_PDFJS_SKIP = (!pdfjsLoads && !pdfjsInstalled)
     && 'needs pdfjs-dist — run `cd functions && npm ci`, or `npm run test:functions`';
 const {
-    GRID_COLUMNS, rulesFromOperatorList, assignRunsToGrid, readGridPage, extractRosterGeometry,
+    GRID_COLUMNS, rulesFromOperatorList, readGridPage, extractRosterGeometry,
     matchGeometryRow, applyGeometryWitness, geometryCoverage, awaitGeometryWithin,
     GEOMETRY_WAIT_BUDGET_MS, GEOMETRY_WORK_BUDGET_MS, _isClaim, _nameTokens, _PATH_OP,
 } = require('./functions/roster-geometry.js');
@@ -83,6 +83,9 @@ import { VX, COL_X, NAME_X, DATES, ROSTER_FIXTURE, rosterPage, buildPdf } from '
 // the SAME document this file proves the adapter against. Two fixtures would drift, and the one the
 // handler used would slowly stop resembling the one the adapter is trusted on — see that file's
 // header for why the joining test exists at all (v24.12 shipped exactly that gap).
+
+/** The member rows of one page, or null where it holds no roster grid. @param {any} page */
+const rowsOf = page => /** @type {any} */ (readGridPage(page))?.rows ?? null;
 
 /** Build one page's runs from rows of [name, cell0..cell6]; '' leaves the cell physically empty. */
 function pageFrom(rowSpecs, { top = 700, rowH = 50 } = {}) {
@@ -364,9 +367,9 @@ describe('the sheet\'s own week — read from its printed heading, never guessed
 
 // ── Runs → cells ────────────────────────────────────────────────────────────────────────────────
 
-describe('assignRunsToGrid — every run lands in its physical cell', () => {
+describe('readGridPage — every run lands in its physical cell', () => {
     test('the exact row that drifts: the Sunday cell is empty as a matter of fact', () => {
-        const rows = assignRunsToGrid(pageFrom([
+        const rows = rowsOf(pageFrom([
             ['Sunday', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],           // the header row
             ['G. Miller', '', 'RD', '06:20-14:20', '06:20-14:20', 'RD', '07:00-16:00', '07:00-15:00'],
         ]));
@@ -385,13 +388,13 @@ describe('assignRunsToGrid — every run lands in its physical cell', () => {
         // line, the cell read the same with both sorts and the line grouping deleted.
         page.items.push({ str: 'CEA 1', x: COL_X[2], y: y - 6 },
             { str: '-14:20', x: COL_X[2] + 22, y: y + 7.4 }, { str: '06:20', x: COL_X[2], y: y + 6 });
-        const [row] = assignRunsToGrid(page);
+        const [row] = rowsOf(page);
         assert.equal(row.cells[2], '06:20-14:20 | CEA 1');
         assert.equal(row.occupancy[2], true);
     });
 
     test('the print footer is NOT a member — by its name, and by "Page N of M" wherever it landed', () => {
-        const rows = assignRunsToGrid(pageFrom([
+        const rows = rowsOf(pageFrom([
             ['G. Miller', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD'],
             ['Print Date: 27/08/2026', '', '09:52', 'Page 1 of 3', '', '', '', ''],
             ['', '', '', 'Page 2 of 3', '', '', '', ''],                         // a footer with no name at all
@@ -406,7 +409,7 @@ describe('assignRunsToGrid — every run lands in its physical cell', () => {
     test('the table\'s own furniture is not a member whatever its cells hold, and nor is a row with no name', () => {
         // Each of these carries a shift in its Monday cell and no "Page N of M", so only its NAME can drop it
         // (test audit, 22 Dec 2026: the footer above is caught twice over, and the name list could be emptied).
-        const rows = assignRunsToGrid(pageFrom([
+        const rows = rowsOf(pageFrom([
             ['G. Miller', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD'],
             ['Sunday', '', '06:00-14:00', '', '', '', '', ''],
             ['Week Ending: 05/09/2026', '', '06:00-14:00', '', '', '', '', ''],
@@ -421,11 +424,11 @@ describe('assignRunsToGrid — every run lands in its physical cell', () => {
         // The one-point allowance is the FIRST column's alone: anywhere else the column to the left claims the run.
         const page = pageFrom([['', '', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD']]);
         page.items.push({ str: 'G. Miller', x: VX[0] - 0.5, y: 675 });
-        assert.deepEqual(assignRunsToGrid(page).map(r => r.name), ['G. Miller']);
+        assert.deepEqual(rowsOf(page).map(r => r.name), ['G. Miller']);
     });
 
     test('"Vacant" rows are kept — they are real rows, and the MATCHER is what refuses to pick one', () => {
-        const rows = assignRunsToGrid(pageFrom([
+        const rows = rowsOf(pageFrom([
             ['Vacant', '', '06:00-14:00', '', '', '', '', ''],
             ['Vacant', '', '', '', '', '', '', '14:00-22:00'],
         ]));
@@ -434,9 +437,9 @@ describe('assignRunsToGrid — every run lands in its physical cell', () => {
 
     test('a page without the nine-column grid is REJECTED, never guessed at', () => {
         const page = pageFrom([['G. Miller', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD']]);
-        assert.equal(assignRunsToGrid({ ...page, vx: page.vx.slice(0, 3) }), null, 'three rules');
-        assert.equal(assignRunsToGrid({ ...page, vx: [...page.vx, 900] }), null, 'ten rules');
-        assert.equal(assignRunsToGrid({ ...page, hy: [700] }), null, 'no row bands');
+        assert.equal(rowsOf({ ...page, vx: page.vx.slice(0, 3) }), null, 'three rules');
+        assert.equal(rowsOf({ ...page, vx: [...page.vx, 900] }), null, 'ten rules');
+        assert.equal(rowsOf({ ...page, hy: [700] }), null, 'no row bands');
     });
 
     // Above the top rule and left of the first column only. A run BELOW the bottom rule is not dropped today (it joins
@@ -444,7 +447,7 @@ describe('assignRunsToGrid — every run lands in its physical cell', () => {
     test('a run above the top rule, or left of the first column, is dropped, not forced into a neighbour', () => {
         const page = pageFrom([['G. Miller', '', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD']]);
         page.items.push({ str: 'stray', x: 5, y: 675 }, { str: 'stray', x: NAME_X, y: 900 });
-        const [row] = assignRunsToGrid(page);
+        const [row] = rowsOf(page);
         assert.equal(row.name, 'G. Miller');
         assert.equal(row.occupancy[0], false);
     });
@@ -516,7 +519,7 @@ describe('matchGeometryRow — one row, or none', () => {
 // ── The witness ─────────────────────────────────────────────────────────────────────────────────
 
 describe('applyGeometryWitness — refused, not weighed', () => {
-    const geo = (...rowSpecs) => ({ available: true, pagesRead: 1, pagesRejected: 0, rows: assignRunsToGrid(pageFrom(rowSpecs)) });
+    const geo = (...rowSpecs) => ({ available: true, pagesRead: 1, pagesRejected: 0, rows: rowsOf(pageFrom(rowSpecs)) });
     const MILLER = ['G. Miller', '', 'RD', '06:20-14:20', '06:20-14:20', 'RD', '07:00-16:00', '07:00-15:00'];
     const honest = () => ({ memberName: 'G. Miller', shifts: {
         [DATES[0]]: 'RD', [DATES[1]]: 'RD', [DATES[2]]: '06:20-14:20', [DATES[3]]: '06:20-14:20',
@@ -646,7 +649,7 @@ describe('applyGeometryWitness — refused, not weighed', () => {
 
     test('rows from several pages are one table', () => {
         const g = geo(MILLER);
-        g.rows.push(...assignRunsToGrid(pageFrom([['S. Siexample', '', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD']])));
+        g.rows.push(...rowsOf(pageFrom([['S. Siexample', '', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD']])));
         const a = honest(); const b = honest(); b.memberName = 'S. Siexample'; b.shifts[DATES[0]] = 'AL';
         const s = applyGeometryWitness([a, b], g, DATES);
         assert.deepEqual(s.refused, [{ memberName: 'S. Siexample', dates: [DATES[0]] }]);
@@ -666,12 +669,12 @@ describe('a printed dash, the day header, and a row two members share', () => {
 
     test('a cell printing only a dash is EMPTY to the grid, as it is to every read — and keeps its text for the review', () => {
         for (const dash of ['-', '–', '—']) {
-            const [row] = assignRunsToGrid(pageFrom([['A. Person', dash, 'RD', '06:00-14:00', '', '', '', '']]));
+            const [row] = rowsOf(pageFrom([['A. Person', dash, 'RD', '06:00-14:00', '', '', '', '']]));
             assert.equal(row.occupancy[0], false, `a cell printing only "${dash}" was counted as occupied`);
             assert.equal(row.cells[0], dash, 'the printed text stays on the row, for the review to quote');
         }
         for (const text of ['--', 'RD', '06:00-14:00']) {
-            const [row] = assignRunsToGrid(pageFrom([['A. Person', text, '', '', '', '', '', '']]));
+            const [row] = rowsOf(pageFrom([['A. Person', text, '', '', '', '', '', '']]));
             assert.equal(row.occupancy[0], true, `"${text}" is printed text, not a blank`);
         }
     });
@@ -686,7 +689,7 @@ describe('a printed dash, the day header, and a row two members share', () => {
             test(`a Sunday printed "${dash}" and read as a shift (scan: ${scan}) goes to the review, and its row is refused`, () => {
                 const dates = buildWeekDates('2026-11-28');
                 const headers = HEADER.slice(1);
-                const geometry = { available: true, rows: assignRunsToGrid(pageFrom([HEADER,
+                const geometry = { available: true, rows: rowsOf(pageFrom([HEADER,
                     ['A. Person', dash, '06:00-14:00', '06:00-14:00', 'RD', '06:00-14:00', '06:00-14:00', 'RD']])) };
                 const read = { memberName: 'A. Person', Sun: '06:00-14:00', Mon: '06:00-14:00', Tue: '06:00-14:00', Wed: 'RD', Thu: '06:00-14:00', Fri: '06:00-14:00', Sat: 'RD' };
                 const columnScan = Object.fromEntries(headers.map(h => [h, { 'A. Person': /** @type {any} */ (read)[h] }]));
@@ -735,7 +738,7 @@ describe('a printed dash, the day header, and a row two members share', () => {
     });
 
     test('ONE row two members match speaks for neither — no refusal, no pass, both said to be unchecked', () => {
-        const g = { available: true, rows: assignRunsToGrid(pageFrom([['J Person-Example', '', '06:00-14:00', 'RD', '', '', '', '']])) };
+        const g = { available: true, rows: rowsOf(pageFrom([['J Person-Example', '', '06:00-14:00', 'RD', '', '', '', '']])) };
         const week = (/** @type {string} */ name) => ({ memberName: name, shifts: Object.fromEntries(DATES.map(d => [d, '06:00-14:00'])) });
         const entries = [week('J. Person'), week('J. Person-Example')];
         const s = applyGeometryWitness(entries, g, DATES);
@@ -753,7 +756,7 @@ describe('a printed dash, the day header, and a row two members share', () => {
             { str: 'A. Person', x: NAME_X, y: top - 25 }, { str: 'B. Example', x: NAME_X, y: top - 75 },
             { str: '06:00-14:00', x: COL_X[1], y: top - 25 }, { str: 'RD', x: COL_X[1], y: top - 75 },
         ];
-        const rows = /** @type {any[]} */ (assignRunsToGrid({ items, vx: [...VX], hy: [top, top - 100] }));
+        const rows = /** @type {any[]} */ (rowsOf({ items, vx: [...VX], hy: [top, top - 100] }));
         assert.deepEqual(rows.map(r => r.name), ['A. Person B. Example'], 'premise: one band');
         const week = (/** @type {string} */ name) => ({ memberName: name, shifts: Object.fromEntries(DATES.map(d => [d, '06:00-14:00'])) });
         const s = applyGeometryWitness([week('A. Person'), week('B. Example')], { available: true, rows }, DATES);
@@ -829,7 +832,7 @@ describe('geometryCoverage — counted over the rows that reach the review', () 
     test('it composes with the real applyGeometryWitness, not a restatement of it', () => {
         // The rule is only worth testing against the shape the production path actually produces —
         // a hand-written `stats` literal could agree with a `ran` flag the witness never sets.
-        const geo = (...rowSpecs) => ({ available: true, pagesRead: 1, pagesRejected: 0, rows: assignRunsToGrid(pageFrom(rowSpecs)) });
+        const geo = (...rowSpecs) => ({ available: true, pagesRead: 1, pagesRejected: 0, rows: rowsOf(pageFrom(rowSpecs)) });
         const real = ['G. Miller', '', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD'];
         const entries = [
             { memberName: 'G. Miller', shifts: Object.fromEntries(DATES.map(d => [d, 'RD'])) },
