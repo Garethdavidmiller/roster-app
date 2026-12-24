@@ -158,8 +158,9 @@ describe('the question — plain UK English, naming the row and both figures', (
     });
 
     test('a clear and damage have their own question; a plain write has none', () => {
-        assert.equal(periodSaveQuestion({ kind: 'cleared' }).cancelLabel, 'Leave it cleared');
-        assert.equal(periodSaveQuestion({ kind: 'unreadable' }).confirmLabel, 'Replace them');
+        const asked = [{ kind: 'cleared' }, { kind: 'unreadable' }].map(p => periodSaveQuestion(/** @type {any} */ (p)));
+        assert.deepEqual(asked.map(q => [q.title, q.confirmLabel, q.cancelLabel]),
+            [['Cleared in another tab', 'Keep this screen’s', 'Leave it cleared'], ['Changed in another tab', 'Replace them', 'Not now']]);
         assert.throws(() => periodSaveQuestion({ kind: 'write', data: {}, fromDisk: [] }));
     });
 
@@ -181,5 +182,8 @@ describe('the question — plain UK English, naming the row and both figures', (
         const tax = /** @type {any} */ (PERIOD_UNITS.find(u => u.id === 'actualTax'));
         assert.deepEqual([null, 0].map(actualTax => unitValueText(tax, { actualTax })), ['blank', '£0.00'], 'no tax figure typed is not £0 of tax');
         assert.ok(PERIOD_UNITS.every(u => u.label), 'every row the question can be about has a name to ask it by');
+        assert.deepEqual(PERIOD_UNITS.filter(u => u.kind !== 'hours').map(u => [u.id, unitValueText(u, { [u.fields[0]]: 2 }), unitValueText(u, { [u.fields[0]]: 0 })]),
+            [['peer', '2 days', 'none'], ['noSpecialHours', 'ticked', 'not ticked'], ['slSkip', 'ticked', 'not ticked'], ['otherAdj', '£2.00', 'none'],
+                ...['pension', 'actualNet', 'actualGross', 'actualPension', 'actualTax', 'actualNi'].map(id => [id, '£2.00', '£0.00'])]);
     });
 });
