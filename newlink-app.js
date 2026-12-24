@@ -24,6 +24,7 @@
 import { SHARED_SCREEN } from './login-core.js';
 import { teamMembers, isOtherStaff } from './roster-data.js';
 import { formatISO } from './date-format.js';
+import { lsGet, lsSet } from './ls.js';
 import { roleCard } from './role-card.js';
 import { initNavPanel } from './nav-panel.js';
 import { sessionReady, reconcileExpiredIdentity } from './session.js';
@@ -199,6 +200,9 @@ function wirePack(hush) {
     }
 }
 
+/** Whether this device shows the film's captions: 'on', 'off', or nothing until somebody chooses. */
+const CAPTIONS_KEY = 'myb_newlink_captions';
+
 /**
  * The film at the top of the page. Nothing is fetched until it is asked for (it is 13 MB); from then on the player is the
  * browser's own, so a phone's full screen, captions and headphones work as they do everywhere.
@@ -213,22 +217,32 @@ function wireFilm() {
     const stops = /** @type {HTMLButtonElement[]} */ ([...box.querySelectorAll('.nl-stop')]);
     /** Where a film still arriving is to start. */
     let from = 0;
-    /** Safari leaves a track added after the page has loaded switched off, `default` or not (CI's WebKit, 24 Dec 2026). */
-    const captionsOn = () => { if (video.textTracks[0]) video.textTracks[0].mode = 'showing'; };
+    // CAPTIONS ARE THE READER'S CHOICE (owner, 24 Dec 2026): off until ticked, then kept on this device. With no choice made
+    // the browser decides, so a phone set to show captions everywhere still does. Asked for again once the film arrives:
+    // Safari leaves a track added after the page has loaded switched off.
+    const tick = /** @type {HTMLInputElement|null} */ (el('nlFilmCaptions')), track = video.textTracks[0];
+    let chosen = lsGet(CAPTIONS_KEY);
+    const captions = () => { if (track && chosen) track.mode = chosen === 'on' ? 'showing' : 'disabled'; };
+    if (tick) {
+        tick.checked = chosen === 'on';
+        tick.addEventListener('change', () => { chosen = tick.checked ? 'on' : 'off'; lsSet(CAPTIONS_KEY, chosen); captions(); });
+        // Switched in the player's own menu, or by the phone: the box says what is showing.
+        video.textTracks.addEventListener('change', () => { if (video.readyState) tick.checked = track.mode === 'showing'; });
+    }
     const watch = (/** @type {number} */ at) => {
         failed.hidden = true;
         if (video.hasAttribute('src')) { from = at; if (video.readyState) video.currentTime = at; video.play().catch(() => {}); return; }
         from = at;
         /** @type {HTMLTrackElement} */ (video.querySelector('track')).src = `./newlink-pack/${FILM.captions}`;
         video.src = `./newlink-pack/${FILM.file}`;
-        captionsOn();
+        captions();
         showing(true);
         video.focus();   // the button it was on has gone
         video.play().catch(() => {});   // a refusal leaves the browser's own play control; a film that cannot load is `error`, below
     };
     play.addEventListener('click', () => watch(0));
     for (const s of stops) s.addEventListener('click', () => watch(Number(s.dataset.at)));
-    video.addEventListener('loadedmetadata', () => { captionsOn(); if (from) video.currentTime = from; });
+    video.addEventListener('loadedmetadata', () => { captions(); if (from) video.currentTime = from; });
     // The line fills as the film goes: every stop reached, and the one being watched named to a screen reader.
     const fill = () => {
         const now = video.hasAttribute('src') ? stops.filter(s => Number(s.dataset.at) <= video.currentTime + 0.05).length - 1 : -1;

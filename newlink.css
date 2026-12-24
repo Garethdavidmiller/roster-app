@@ -245,6 +245,8 @@ body {
 .nl-stop:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 10px; }
 /* Too narrow for six words side by side (a small phone, or a phone's larger text): two rows of three. */
 @container nl-film (max-width: 22em) { .nl-line { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* The tick for its captions: 44px to press, in the space of a line. */
+.nl-film-cc { display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 44px; margin-bottom: -8px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; cursor: pointer; touch-action: manipulation; }
 /* Its captions, on the film's own caption-card colours in place of a browser's black strip. */
 .nl-film video::cue { font-family: var(--font-sans); font-weight: 600; color: var(--primary-blue); background: var(--surface); }
 @media print { .nl-film { display: none; } }
