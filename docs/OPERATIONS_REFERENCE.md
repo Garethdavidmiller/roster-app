@@ -66,8 +66,8 @@ what step 3 has DEPLOYED.
 
 ## An admin joins or steps down
 
-**Two lists in `roster-data.js`:** `ADMIN_NAMES` is every admin. `MASTER_ADMIN` is the one, who must be on it, who alone may
-save past the rest and days-in-a-row rules, gets the Error Log notice, and is never counted.
+**Two lists in `roster-data.js`:** `ADMIN_NAMES` is every admin. `MASTER_ADMIN` is one of them, who alone may save
+past the rest and days-in-a-row rules, gets the Error Log notice, and is never counted.
 - **Joining:** first check that Account status says **✓ Own** for them, or the admin's login opens with a surname. Then add the
   name, `npm run generate:copies`, bump and merge; once Deploy Firebase Functions is green, press **Set up accounts**. They sign
   out and in.
