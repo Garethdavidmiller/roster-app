@@ -1136,6 +1136,8 @@ describe('computeCellStates — review state machine', () => {
         assert.ok(c.options, 'still offers the two readings');
         assert.equal(c.isManual, true, 'the row must know a MANUAL entry would be replaced');
         assert.equal(c.manualValue, '23:00-06:00');
+        const picked = collectRosterWrites(new Map([[`${mname}|${WORKDAY}`, { ...c, chosen: 0 }]]));
+        assert.deepEqual(picked.map(w => [w.value, w.replaceId]), [['AL', 'm9']], 'picked, it goes in place of what was there, never beside it');
     });
 
     test('a flagged cell over a previous IMPORT is not flagged as manual', () => {

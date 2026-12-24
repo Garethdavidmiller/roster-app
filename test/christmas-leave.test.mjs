@@ -495,6 +495,8 @@ describe('a day shown wrongly — what each surface draws', () => {
             && !patternDue(m, new Date(y, 11, 25)) && !patternDue(m, new Date(y, 11, 26)));
         assert.ok(rests, 'premise: somebody rests on both days of one of them');
         assert.equal(String(rests.y) in christmasLeaveByYear({ member: rests.m, overrides: [], thisYear: 2028 }), false);
+        const worked = [{ id: 'b', memberName: CEA.name, date: '2026-12-26', type: 'shift', value: '06:00-14:00', source: 'manual' }];
+        assert.deepEqual(christmasLeaveByYear({ member: CEA, overrides: worked, thisYear: 2026 }), { 2026: ['2026-12-25'] }, 'a Boxing Day worked is not one of them');
         assert.deepEqual(christmasLeaveByYear({ member: null, overrides: [], thisYear: 2026 }), {});
     });
 
