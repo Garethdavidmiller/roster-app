@@ -488,11 +488,13 @@ describe('a day shown wrongly — what each surface draws', () => {
     test('by year: from 2026 up to this year only — no chip for a Christmas nobody has reached', () => {
         assert.deepEqual(Object.keys(christmasLeaveByYear({ member: CEA, overrides: [], thisYear: 2026 })), ['2026']);
         assert.deepEqual(christmasLeaveByYear({ member: CEA, overrides: [], thisYear: 2025 }), {});
-        const two = christmasLeaveByYear({ member: CEA, overrides: [], thisYear: 2028 });
-        for (const [y, dates] of Object.entries(two)) {
-            assert.ok(dates.length > 0, `${y} is listed only when it has a date`);
-            assert.ok(dates.every(d => d.startsWith(`${y}-12-`)));
-        }
+        const three = Object.entries(christmasLeaveByYear({ member: CEA, overrides: [], thisYear: 2028 }));
+        assert.ok(three.length > 1 && three.every(([y, dates]) => dates.length && dates.every(d => d.startsWith(`${y}-12-`))));
+        // …nor one for a Christmas they rest through: an empty year on the list opens on nothing.
+        const rests = ACTIVE.flatMap(m => [2026, 2027, 2028].map(y => ({ m, y }))).find(({ m, y }) => !m.startDate
+            && !patternDue(m, new Date(y, 11, 25)) && !patternDue(m, new Date(y, 11, 26)));
+        assert.ok(rests, 'premise: somebody rests on both days of one of them');
+        assert.equal(String(rests.y) in christmasLeaveByYear({ member: rests.m, overrides: [], thisYear: 2028 }), false);
         assert.deepEqual(christmasLeaveByYear({ member: null, overrides: [], thisYear: 2026 }), {});
     });
 
