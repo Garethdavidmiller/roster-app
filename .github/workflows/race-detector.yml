@@ -1,33 +1,16 @@
 name: Did the wrong test run win?
 
-# ── WHY THIS EXISTS (9 Sep 2026) ───────────────────────────────────────────────────────────────
+# ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
 #
-# `e2e.yml` files the `push` and `pull_request` events into ONE concurrency group so a branch
-# carries one suite rather than two. The survivor SHOULD be the `pull_request` run, which checks
-# out the synthetic merge commit — what merging would actually produce — where the `push` run only
-# tests the branch head. When `main` has moved under an open PR those are different trees.
+# e2e.yml files a branch's `push` and `pull_request` runs in ONE concurrency group, so a branch carries one
+# suite rather than two. The survivor SHOULD be the `pull_request` run, which tests the merge commit; the
+# `push` run tests only the branch head. But whichever fires LATER wins, and after a force-push the push event
+# can be scheduled minutes behind the other (228 seconds on 9 Sep 2026, #1431).
 #
-# But the group does not encode that preference. Whichever event fires LATER wins. That is
-# ordinarily the PR run, and a sweep of 63 runs over 38 commits found zero exceptions — and then
-# the very next pull request produced one: #1431, where the PR run started 11:49:42 and was
-# cancelled while the push run for the same commit started 11:53:30 and survived. A force-push
-# after a rebase is evaluated over the whole pushed range and scheduled well behind the PR event,
-# so the gap was 228 SECONDS, not the "seconds" e2e.yml's comment assumes.
-#
-# THE POINT OF THIS WORKFLOW IS NOT TO FIX THAT. Fixing it means restructuring the CI graph — every
-# other job hangs off the `guard` job that exists only to filter push events — and the failure mode of a
-# botched trigger change is a silently SKIPPED suite on a branch somebody is about to merge, which
-# is worse than the thing being fixed. The race costs a stale-base pass, and the deploy workflow's
-# own gate is the net.
-#
-# What was missing is that nobody KNOWS when it happens. The one observed instance was caught only
-# because somebody happened to be watching a run list. So: make it loud before making it different
-# — the same order the visual lane was fixed in. This counts, it does not act.
-#
-# It reports into ONE deduped issue rather than one per occurrence, because a run of these is one
-# situation and N issues is noise. The count IS the deliverable: DECISIONS.md records this race as
-# an OPEN question, and how often it actually happens is what decides whether the restructure earns
-# its risk.
+# This does not fix that: it COUNTS it, into one issue, because how often it happens is what decides whether
+# restructuring the CI graph earns its risk (DECISIONS.md holds the question open). A botched trigger change
+# fails by silently SKIPPING a suite, which is worse than a pass on a stale base, and the deploy's own gate is
+# the net for that.
 
 on:
   schedule:

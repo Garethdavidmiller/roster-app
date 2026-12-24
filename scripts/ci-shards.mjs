@@ -11,8 +11,8 @@
  *
  * WEIGHTS: Playwright cuts a project into shards of equal COUNT, in file order, and the heavy files sit together,
  * so one shard ran twice as long as its siblings. Each weight list is read as PWTEST_SHARD_WEIGHTS to place the
- * cuts by measured time — one weight per shard, so the number of shards IS the list's length. The measurements
- * are in e2e.yml's smoke and webkit jobs' comments. Re-measure there, then change the figures here.
+ * cuts by measured time — one weight per shard, so the number of shards IS the list's length. When and how to
+ * re-measure is in e2e.yml's smoke job; the figures are changed here.
  *
  * WHERE A PROJECT RUNS is `laneFor` below, a decision with an owner behind each branch — not a figure to tune.
  */

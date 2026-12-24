@@ -654,7 +654,7 @@ prove. A gap found and not closed belongs here; the pull request template asks f
 ### The browser jobs are held on Ubuntu 24.04
 
 Every job that starts a browser says `runs-on: ubuntu-24.04`, because the visual baselines are CI's own render on that
-image (`e2e.yml`'s smoke job has the list and the reason). **Deferred:** move them all together, as their own change,
+image (`e2e.yml`'s smoke job says why). **Deferred:** move them all together, as their own change,
 with every baseline redrawn on the new image; one job left behind would test a browser the others do not. **With it:**
 `install-browser-deps` falls back to Playwright's plain command, which reports success where Playwright declines to
 install, so an unsupported image fails at browser launch, hundreds of tests later (`workflow-hygiene.test.mjs` pins
