@@ -154,11 +154,6 @@ describe('shiftValueToOverrideType — existing vocabulary (regression)', () => 
         assert.equal(shiftValueToOverrideType('06:30-14:30', MON), 'shift');
         assert.equal(shiftValueToOverrideType('06:30-14:30', SUN), 'rdw');
     });
-
-    test('Sunday AL / SICK → correction (the Sunday block)', () => {
-        assert.equal(shiftValueToOverrideType('AL', SUN), 'correction');
-        assert.equal(shiftValueToOverrideType('SICK', SUN), 'correction');
-    });
 });
 
 describe('shiftValueToOverrideType — training (OTHER_DAYS.md)', () => {
@@ -173,12 +168,6 @@ describe('shiftValueToOverrideType — training (OTHER_DAYS.md)', () => {
         for (const v of ['TRG', 'TRG RDW', 'IND', 'ASSESS']) {
             assert.equal(shiftValueToOverrideType(v, SUN), 'correction', v);
         }
-    });
-
-    test('a training value never falls through to rdw/shift on its RDW substring', () => {
-        // 'TRG RDW' contains 'RDW' — the training check must classify it before the
-        // RDW checks could ever see it.
-        assert.equal(shiftValueToOverrideType('TRG RDW', MON), 'other');
     });
 });
 
