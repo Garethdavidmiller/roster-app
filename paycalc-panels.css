@@ -260,7 +260,7 @@
   @container (max-width: 22em) {
     .roster-row-icon { grid-row: 1 / span 3; }
     .roster-row-meta { grid-column: 2 / -1; grid-row: 3; }
-    .roster-row-meta > span.roster-row-unsaved { white-space: normal; }   /* at 2× on 320px even its own line is too short */
+    .roster-row-meta > span:not(.conf-badge) { white-space: normal; }   /* at 2× on 320px even its own line is too short: "Calendar: 8h 30m" ran past the → */
     .roster-row-total { white-space: normal; }   /* "16h 30m entered" at 2×: "entered" takes the next line (the hours keep a no-break space) */
   }
   @container (min-width: 32em) {
