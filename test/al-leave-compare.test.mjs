@@ -820,6 +820,10 @@ describe('"agree" means the figures agree', () => {
         assert.equal(res.counts.figures, 0, 'a named reason — not "figures differ, nothing shows why"');
         // Left on its own year, it costs this year nothing, and is not listed.
         assert.deepEqual(compare(CEA, [], [AL(CEA, d)]).beyond, []);
+        // The sheet's LAST date is still on the sheet: a day there that agrees is not also listed as past its end.
+        const onLast = compare(CEA, [leave(CEA, d)], [AL(CEA, d, { leaveYear: YEAR })], { lastDate: d, sheet: { used: 1 } });
+        assert.deepEqual(onLast.beyond, [], 'the last date itself is not after it');
+        assert.deepEqual([onLast.figuresGap, onLast.needsALook], [0, false]);
     });
 
     test('ONE of any reason is a reason: a single app-only day, a single undated day, an allowance alone — never the fallback', () => {
@@ -1000,6 +1004,15 @@ describe('the whole file, ordered and totalled as the card shows it', () => {
             clerksLastSaved: saved } }, members: [CEA], recordsByName: new Map([[CEA.name, [AL(CEA, d)]]]), todayStr: TODAY })).people[0].appOnly[0].removal;
         assert.equal(run('2026-11-06T10:00:00Z'), 'remove');
         assert.equal(run(null), 'newer');
+    });
+
+    test('the sheet’s last date is the file’s own: leave after it is past the end, not missing from the sheet', () => {
+        const d = find(CEA, `${YEAR + 1}-01-04`, timed);
+        const file = fileOf([sheetPerson(CEA)], []);
+        const run = (/** @type {string} */ lastDate) => /** @type {any} */ (compareLeaveFile({ file: { ...file, source: { ...file.source, lastDate } },
+            members: [CEA], recordsByName: new Map([[CEA.name, [AL(CEA, d, { leaveYear: YEAR })]]]), todayStr: TODAY })).people[0];
+        assert.deepEqual([run(LAST).beyond, run(LAST).appOnly.length], [[d], 0]);
+        assert.deepEqual([run(d).beyond, run(d).appOnly.map((/** @type {any} */ a) => a.date)], [[], [d]], 'a sheet that reaches the day should hold it');
     });
 
     test('each person is compared with their OWN records only', () => {

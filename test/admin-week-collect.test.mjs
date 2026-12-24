@@ -152,9 +152,10 @@ describe('annual leave on the row: `swapped` is written only for a rest day the 
         const row = al(grid, REST);
         press(row, '.al-swap-btn[data-swap="yes"]');
         row.dataset.type = 'rdw';   // the type changed under a stale answer, as a restore or a second tab's draft can leave it
-        const { toSave, swapAnswers } = collect(grid);
-        assert.ok(toSave.every(w => !('swapped' in w)), JSON.stringify(toSave));
-        assert.equal(swapAnswers.size, 0);
+        /** @type {HTMLInputElement} */ (row.querySelector('.day-start')).value = '09:00';
+        /** @type {HTMLInputElement} */ (row.querySelector('.day-end')).value = '17:00';
+        // With its times in: without them the row is refused, and "nothing carried" was asked of an empty list.
+        assert.deepEqual(collect(grid), { toSave: [{ memberName: NAME, date: REST, type: 'rdw', value: '09:00-17:00' }], toDelete: [], errors: [], swapAnswers: new Map() });
     });
 });
 
