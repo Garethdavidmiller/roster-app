@@ -43,6 +43,7 @@ const clock = { now: 0 };
 /** @type {Map<string, any>} */ const _marks = new Map();
 /** @type {Record<string, Function[]>} */ let _docListeners = {};
 /** @type {Function[]} */ let _rafQueue = [];
+/** The window's own listeners, by type (`pagehide`). @type {Record<string, Function[]>} */ let _winListeners = {};
 /** @type {any} */ let doc = null;
 
 /**
@@ -58,7 +59,7 @@ const clock = { now: 0 };
 async function load(tag, env = {}) {
     const { hidden = false, prerendering = false, nav = null, paint = null, visTimeline = null,
         raf = false, standalone = false, ua, readyState = 'complete' } = env;
-    _samples.length = 0; _ss.clear(); _marks.clear(); _docListeners = {}; _rafQueue = [];
+    _samples.length = 0; _ss.clear(); _marks.clear(); _docListeners = {}; _rafQueue = []; _winListeners = {};
     clock.now = 0;
     global.performance = /** @type {any} */ ({
         timeOrigin: T,
@@ -79,6 +80,7 @@ async function load(tag, env = {}) {
         addEventListener: (/** @type {string} */ type, /** @type {Function} */ fn) => { (_docListeners[type] ||= []).push(fn); },
     };
     global.document = doc;
+    global.addEventListener = /** @type {any} */ ((/** @type {string} */ type, /** @type {Function} */ fn) => { (_winListeners[type] ||= []).push(fn); });
     global.window = /** @type {any} */ ({ matchMedia: () => ({ matches: standalone }), navigator: {} });
     Object.defineProperty(global, 'navigator', { value: ua ? { userAgent: ua, maxTouchPoints: 5 } : {}, configurable: true });
     if (raf) global.requestAnimationFrame = /** @type {any} */ ((/** @type {Function} */ cb) => { _rafQueue.push(cb); return 1; });
@@ -589,6 +591,18 @@ describe('an open left before it was usable (`leftBeforeReady`)', () => {
         setVisibility('hidden', 1200); setVisibility('visible', 2000); setVisibility('hidden', 9000);
         await settle();
         assert.equal(_samples.filter(s => s.metric === 'leftBeforeReady').length, 1);
+    });
+
+    // Some engines unload a page on a same-tab link without hiding it first, so `pagehide` is a leaving in its own right.
+    test('a page that unloads without ever being hidden is a leaving too, and only one', async () => {
+        const { recordPageLatency } = await load('left-pagehide');
+        recordPageLatency('calendar', 'S. Siexample');
+        clock.now = 3500;
+        assert.ok(_winListeners.pagehide?.length, 'nothing listens for the page going');
+        _winListeners.pagehide.forEach(f => f());
+        setVisibility('hidden', 3600);          // an engine that does both must not count it twice
+        await settle();
+        assert.deepEqual(_samples.filter(s => s.metric === 'leftBeforeReady').map(s => [s.page, s.bucket, s.flush]), [['calendar', '3-8s', true]]);
     });
 
     /** Opens that are NOT a leaving: [why, load env, what happens]. */
