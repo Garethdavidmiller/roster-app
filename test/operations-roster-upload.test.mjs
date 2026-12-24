@@ -3856,11 +3856,11 @@ describe('D6 — what each review control does to its row', () => {
     });
 
     test('Skip all unticks, and Restore hands back what each row HAD — an unticked row stays unticked', () => {
-        const on = diff(), off = diff({ chosen: false });
-        for (const s of [on, off]) assert.equal(rs16.skipRow(s, true), 'tick');
-        assert.deepEqual([on.chosen, off.chosen], [false, false]);
-        for (const s of [on, off]) rs16.skipRow(s, false);
-        assert.deepEqual([on.chosen, off.chosen], [true, false], 'Restore re-ticked a row the admin (or the drift check) had unticked');
+        const on = diff(), off = diff({ chosen: false }), clear = diff({ state: 'REMOVE_IMPORT' });   // an old entry to clear is a tick too
+        for (const s of [on, off, clear]) assert.equal(rs16.skipRow(s, true), 'tick');
+        assert.deepEqual([on.chosen, off.chosen, clear.chosen], [false, false, false]);
+        for (const s of [on, off, clear]) rs16.skipRow(s, false);
+        assert.deepEqual([on.chosen, off.chosen, clear.chosen], [true, false, true], 'Restore re-ticked a row the admin (or the drift check) had unticked');
     });
 
     test('Skip all takes back a conflict’s "Use new roster", a rest-day answer, and an unreadable row’s pick and entry', () => {
@@ -3953,6 +3953,8 @@ describe('the audit’s test gaps — guards whose mutation stayed green', () =>
         const plain = { ...xmas, drift: null };
         const p = rs16.reviewOutcome(new Map([['A|2026-12-25', /** @type {any} */ (plain)]]));
         assert.deepEqual([p.heldBack, p.christmasHeld], [0, 1]);
+        const two = rs16.reviewOutcome(new Map([['A|2026-12-25', /** @type {any} */ ({ ...plain, state: 'REMOVE_IMPORT' })], ['A|2026-12-26', /** @type {any} */ ({ ...plain, chosen: true, parsedShift: 'RD' })]]));
+        assert.equal(two.christmasHeld, 1, 'an old entry left unticked is counted, a day ticked on purpose is not');
     });
 });
 
