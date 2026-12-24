@@ -48,7 +48,7 @@ test('paycalc: the back-pay lump scales the first period of the award window', a
     // so the assertion does not need to expand anything. The hero £ is what the member reads.
     await expect(page.locator('#backPayTotalAmt')).toHaveText('£476.18');
     await expect(page.locator('#backPayTotalBasis'))
-        .toHaveText('From your payslips · 0 of 5 entered · missing payslips counted at basic-rate arrears · 🔒 rates on record');
+        .toHaveText('From your payslips · 0 of 5 entered · payslips with no hours count basic pay and London Allowance only · 🔒 rates on record');
     // Compute mode, or the figure above came from a typed one and proves nothing.
     await expect(page.locator('#bpModeCompute')).toBeChecked();
     expect(errors, 'Uncaught JS exceptions on the back-pay card').toHaveLength(0);

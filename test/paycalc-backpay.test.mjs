@@ -884,7 +884,7 @@ describe('a figure typed from the payslip keeps the estimate beside it (C6)', ()
         assert.equal(els.bpLedgerDiff.textContent, `${fmt2(gap)} less`);
         assert.equal(els.bpLedgerHint.textContent,
             `Your payslip’s back pay is ${fmt2(gap)} less than the estimate. If yours is lower, check you added every back-pay line.`
-            + ` The estimate counts ${WINDOW.length} payslips with no hours saved at the basic-rate arrears only, so it may be low.`);
+            + ` ${WINDOW.length} payslips have no hours saved, so the estimate counts only the rise on their basic pay and London Allowance, and may be low.`);
         assert.match(els.bpManualHint.textContent, /^Add together every back-pay line on your 28 August 2026 payslip\. It may be split across basic pay, overtime, RDW and London Allowance\.$/);
         assert.equal(els.backPayRows.innerHTML, '', 'compute-mode breakdown rows lingered under a typed figure');
         runCalcBackPay();
@@ -908,18 +908,18 @@ describe('a figure typed from the payslip keeps the estimate beside it (C6)', ()
         } finally { setGrade('cea'); }
     });
 
-    test('an estimate missing payslips says it may be low — counted at basic-rate arrears, or not read at all', () => {
-        // No hours saved on any window payslip: every one is counted at the basic-rate arrears only.
+    test('an estimate missing payslips says it may be low — counted on basic pay alone, or not read at all', () => {
+        // No hours saved on any window payslip: every one counts the rise on basic pay and London Allowance only.
         openCard({ mode: 'manual' });
         els.bpManualAmt.value = '900.00';
         calcBackPay();
-        assert.match(els.bpLedgerHint.textContent, new RegExp(`The estimate counts ${WINDOW.length} payslips with no hours saved at the basic-rate arrears only, so it may be low\\.$`));
+        assert.match(els.bpLedgerHint.textContent, new RegExp(`${WINDOW.length} payslips have no hours saved, so the estimate counts only the rise on their basic pay and London Allowance, and may be low\\.$`));
         // One payslip's hours entered except one; and one damaged, so it cannot be read.
         for (const p of WINDOW) _ls.set(periodKey(p.num), JSON.stringify({ otH: 1 }));
         _ls.delete(periodKey(WINDOW[1].num));
         _ls.set(periodKey(WINDOW[2].num), '{not json');
         calcBackPay();
-        assert.match(els.bpLedgerHint.textContent, /The estimate counts 1 payslip with no hours saved at the basic-rate arrears only, so it may be low\. The estimate may be too low: 1 saved payslip couldn’t be read\.$/);
+        assert.match(els.bpLedgerHint.textContent, /1 payslip has no hours saved, so the estimate counts only the rise on its basic pay and London Allowance, and may be low\. The estimate may be too low: 1 saved payslip couldn’t be read\.$/);
         // Every payslip entered and read: no caution.
         _ls.set(periodKey(WINDOW[1].num), JSON.stringify({ otH: 1 }));
         _ls.set(periodKey(WINDOW[2].num), JSON.stringify({ otH: 1 }));
@@ -1503,7 +1503,7 @@ describe('a tax year with no award on record locks nothing, and its lump is an e
         type();
         assert.equal(calcBackPay().missing, 3, 'the three paid payslips, and not the one being earned');
         assert.ok(!els.backPayNotice.innerHTML.includes(fd(EARNING.payday)), 'asked to fill a payslip not yet worked');
-        assert.match(els.backPayTotalBasis.textContent, /0 of 4 entered/, 'premise: it is in the window, at basic-rate arrears');
+        assert.match(els.backPayTotalBasis.textContent, /0 of 4 entered/, 'premise: it is in the window, on basic pay alone');
         t.mock.timers.setTime(EARNING.payday.getTime() + 3600e3);
         assert.equal(calcBackPay().missing, 4, 'once paid, it is named');
     }));
@@ -1526,12 +1526,22 @@ describe('a tax year with no award on record locks nothing, and its lump is an e
         openCard({ paidIn: YEAR_PERIODS[6].num });
         for (const id of ['oldRate', 'newRateInput', 'oldLondon', 'newLondon']) els[id].value = '';
         els.backPayPeriodWrap.style.display = 'none';
-        assert.equal(calcBackPay().state, 'no-figures');
+        assert.equal(calcBackPay().state, 'rates-unknown');
+        assert.match(els.bpAwardScope.innerHTML, /Once you know the new hourly rate, fill in both hourly rates below/, 'blank boxes, with nothing said about them');
         assert.equal(els.bpModeManual.disabled, true, 'premise: that payslip is not in hand');
         assert.equal(els.backPayPeriodWrap.style.display, 'block', 'the control that unlocks the amount is hidden');
         els.backPayPeriod.value = String(YEAR_PERIODS[4].num);
         calcBackPay();
         assert.equal(els.bpModeManual.disabled, false);
+    }));
+    // With no London pair typed the rates were never looked at: both boxes full, no figure, and not a word why (24 Dec 2026).
+    test('both rates typed the wrong way round and no London Allowance: said, never a silent card', () => rolledOver(() => {
+        openCard({ paidIn: YEAR_PERIODS[6].num });
+        Object.assign(els.oldRate, { value: '21.49' }); Object.assign(els.newRateInput, { value: '2.20' });
+        els.oldLondon.value = els.newLondon.value = '';
+        assert.equal(calcBackPay().state, 'rate-order');
+        assert.match(els.bpAwardScope.innerHTML, /Check the two hourly rates below/);
+        assert.equal(els.backPayNotice.textContent, 'ℹ️ No figure yet: the new rate must be higher than the old one.');
     }));
     test('…and a decided award, whose payslip is on record, still hides it', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 2, 1, 9) });
