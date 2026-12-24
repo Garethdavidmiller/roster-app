@@ -178,7 +178,14 @@ function makeDb(seed = {}) {
         const d = col(name).get(id);
         return { id, exists: d !== undefined, data: () => d || {}, get: (field) => (d || {})[field] };
     };
-    const querySnap = (name) => ({ size: col(name).size, docs: [...col(name).keys()].map((id) => snapOf(name, id)) });
+    // `select(...)` answers with ONLY the fields asked for, as Firestore's does. This one handed back whole
+    // documents, so the endpoints could stop asking for a field they decide on — the claim that keeps a burst to
+    // one push, the owner that leaves the admin's own phone out of the count — with every test green.
+    const querySnap = (name, fields) => ({ size: col(name).size, docs: [...col(name).keys()].map((id) => {
+        const { data } = snapOf(name, id);
+        const kept = Object.fromEntries(Object.entries(data()).filter(([k]) => fields.includes(k)));
+        return { id, exists: true, data: () => kept, get: (field) => kept[field] };
+    }) });
     const notFound = () => { const e = new Error('NOT_FOUND'); e.code = 5; return e; };
     // A write answers with its time, as Firestore's WriteResult does: the document's version after it.
     const writeTimeOf = (name, id) => ({ _v: version(`${name}/${id}`) });
@@ -200,7 +207,7 @@ function makeDb(seed = {}) {
                         merge(name, id, data);
                         return { writeTime: writeTimeOf(name, id) };
                     } }),
-                select: () => ({ _query: name, get: async () => querySnap(name) }),
+                select: (...fields) => ({ _query: name, _fields: fields, get: async () => querySnap(name, fields) }),
             };
         },
         // OPTIMISTIC, which is what a real transaction guarantees its callers: reads made THROUGH it are
@@ -217,7 +224,7 @@ function makeDb(seed = {}) {
                     get: async (ref) => {
                         const k = ref._query || `${ref._col}/${ref.id}`;
                         reads.set(k, version(k));
-                        return ref._query ? querySnap(ref._query) : snapOf(ref._col, ref.id);
+                        return ref._query ? querySnap(ref._query, ref._fields) : snapOf(ref._col, ref.id);
                     },
                     set: (ref, data, opts) => { writes.push({ ref, data, update: false, replace: !(opts && opts.merge) }); },
                     update: (ref, data) => { writes.push({ ref, data, update: true }); },
@@ -1775,7 +1782,8 @@ describe('setupRosterAuth signs out an account whose tier it takes away', () => 
         ['a manager taken off the manager list', { manager: true }, {}],
         ['an admin taken off the admin list', { admin: true }, {}],
         ['a designer taken off the designer list', { linksDesigner: true }, {}],
-        ['a member given admin by hand, who is not on the admin list', { admin: true }, { manager: [MANAGER] }],
+        // A claim set in the console names nobody (`name` and `member` absent): still held, and still taken away.
+        ['a member given admin by hand, who is not on the admin list', { admin: true, name: undefined, member: undefined }, {}],
     ]) {
         test(`${what} is signed out, AFTER the lesser claims are on`, async () => {
             const { eps, authOps } = build({ rosterJson: roster(roles), existingUsers: [holding(MEMBER, claims)] });
@@ -2090,7 +2098,7 @@ describe('setupRosterAuth disables only the leavers the admin previewed', () => 
 // The sweep releases a leaver's push records as it disables the account. But a phone still holding a
 // valid ID token can save its record again in the hour after — the push-record rule cannot see
 // `disabled` — and every broadcast reached it again, because the sweep's filter skips a disabled
-// account and no later run looked. Every confirmed run now releases those records too.
+// account and no later run looked. Every run with the leavers box ticked now releases those records too.
 describe('setupRosterAuth releases the push records of leavers already disabled', () => {
     const gone = { uid: 'uid_gone', email: 'x.gone@myb-roster.local', displayName: 'X. Gone', disabled: true,
         customClaims: { name: 'X. Gone', member: 'X. Gone' } };
@@ -2226,6 +2234,30 @@ describe('setupRosterAuth refuses a server roster it cannot trust', () => {
         assert.ok(!authOps.some((o) => o.op === 'updateUser' && o.patch && o.patch.disabled === true),
             'nothing was disabled');
     });
+
+    // THE OTHER FOUR ASK THE SAME QUESTION, and nothing asked it of them: each refusal could be deleted with this
+    // file green. Without it the account check would call every colleague a leaver (no name is on the roster to
+    // compare with), and a reset or a reset request would throw past its handler.
+    for (const [what, rosterJson] of /** @type {Array<[string, any]>} */ ([
+        ['no admin', { ...HEALTHY, roles: { ...HEALTHY.roles, admin: [] } }],
+        ['no activeMembers', { ...HEALTHY, activeMembers: [] }],
+    ])) {
+        test(`a roster with ${what} is refused by name on the other four endpoints too, and none reads or changes anything`, async () => {
+            const kept = { uid: uidFor(MEMBER), email: emailFor(MEMBER), displayName: MEMBER, disabled: false,
+                customClaims: { name: MEMBER, member: MEMBER } };
+            for (const [name, req] of /** @type {Array<[string, any]>} */ ([
+                ['resetMemberPassword', asAdmin({ member: MEMBER })], ['requestPasswordReset', reqFor(MEMBER)],
+                ['getSignInStats', getAsAdmin()], ['getAccountSetupGaps', getAsAdmin()],
+            ])) {
+                const { eps, authOps, stamps, sends, db } = build({ rosterJson, existingUsers: [kept] });
+                const out = await call(eps[name], req);
+                assert.equal(out.code, 500, name);
+                assert.match(String(out.body && out.body.error), /^Server roster config invalid/, `${name}: ${JSON.stringify(out.body)}`);
+                assert.deepEqual(authOps.filter((o) => o.op !== 'verifyIdToken'), [], `${name} went on to the accounts`);
+                assert.deepEqual([stamps, sends, db._dump('resetRequests')], [[], [], {}], name);
+            }
+        });
+    }
 
     test('a healthy roster in the same fixture shape is accepted', async () => {
         // The guard on the guard: the three refusals above would read identically if the injected
