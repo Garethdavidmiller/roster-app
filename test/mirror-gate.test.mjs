@@ -60,7 +60,7 @@ function run({ host = MIRROR, path, search = '', hash = '', coarse = false, stan
     const document = {
         readyState: loading ? 'loading' : 'complete',
         addEventListener: (/** @type {string} */ type, /** @type {() => void} */ fn) => { if (type === 'DOMContentLoaded') onParsed.push(fn); },
-        getElementById: (/** @type {string} */ id) => id === 'mmGo' ? { setAttribute: (/** @type {string} */ _a, /** @type {string} */ v) => { go = v; } }
+        getElementById: (/** @type {string} */ id) => id === 'mmGo' ? { setAttribute: (/** @type {string} */ a, /** @type {string} */ v) => { if (a === 'href') go = v; } }
             : id === 'mmPay' ? pay : id === 'mmDesk' ? desk : id === 'mmPhone' ? phone
             : id === 'mmPayAsk' ? ask : id === 'mmPayDone' ? done : id === 'mmOnce' ? once : null,
         body,

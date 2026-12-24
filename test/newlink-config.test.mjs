@@ -50,8 +50,8 @@ test('the page is open — the policy and the pill agree', () => {
         'a CEA bilingual contract keeps its own links (owner, 8 Nov 2026)');
     assert.equal(decide(someone('a CES', m => m.role === 'CES')), 'forbidden', 'not a CES');
     assert.equal(decide(someone('a Dispatcher', m => m.role === 'Dispatcher')), 'forbidden', 'nor a Dispatcher');
-    const leaver = teamMembers.find(m => m.hidden && !m.managerOnly && m.role === 'CEA' && !m.bilingualContract);
-    if (leaver) assert.equal(decide(leaver.name), 'forbidden', `${leaver.name}, a leaver, is not on the new link`);
+    const hidden = teamMembers.find(m => m.hidden && !m.managerOnly && m.role === 'CEA' && !m.bilingualContract);
+    if (hidden) assert.equal(decide(hidden.name), 'forbidden', 'a CEA hidden from the roster is not on the new link');
     assert.equal(requirePage({ status: 'signedOut', member: null }, 'newlink').decision, 'login');
 });
 
@@ -104,7 +104,7 @@ test('the audience: null stands for everyone on a normal CEA contract, not a CEA
         assert.ok(names.every(n => !byName.get(n)?.bilingualContract), 'and nobody on a CEA bilingual contract');
         const due = teamMembers.filter(m => m.role === 'CEA' && !m.bilingualContract && !m.hidden && !m.managerOnly).map(m => m.name);
         assert.deepEqual([...names].sort(), [...due].sort(), 'everyone on a normal CEA contract, and nobody else');
-        // A NORMAL CONTRACT ON THE BILINGUAL LINK IS ON THE NEW LINK (owner, 8 Nov 2026, of M. Campbell: "Keep her on the
+        // A NORMAL CONTRACT ON THE BILINGUAL LINK IS ON THE NEW LINK (owner, 8 Nov 2026, of one colleague: "Keep her on the
         // new link"): whoever's base line is bilingual but whose contract is not is still in the list
         const onBilingualLine = teamMembers.filter(m => m.role === 'CEA' && !m.hidden && !m.bilingualContract
             && (m.rosterType === 'bilingual' || (m.rosterChanges ?? []).some(c => c.rosterType === 'bilingual')));
