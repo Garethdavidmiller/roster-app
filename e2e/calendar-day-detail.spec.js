@@ -494,14 +494,15 @@ test('day detail: a month before the member joined confirms nothing', async ({ p
     await seedMember(page, 'J. Daexample');
     await seedMemberSession(page, 'J. Daexample');
     await page.goto('/?date=2026-04-01');   // a link that names the date opens its month
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    // The one state allowed to say "As rostered": in any other the claim is withheld anyway, and this proves nothing.
+    await expect(page.locator('#calendarDisplay > .calendar-container:not(.carousel-panel)'), 'premise: April is read and current')
+        .toHaveAttribute('data-override-state', 'render');
 
     const state = await page.evaluate(() => {
         const cells = [...document.querySelectorAll('.calendar-day:not(.other-month)')]
             .filter(c => c.dataset.detailDay);
         return {
             month:    document.querySelector('.month-year')?.textContent?.trim(),
-            grid:     document.querySelector('.calendar-grid')?.parentElement?.dataset.overrideState,
             n:        cells.length,
             claiming: cells.filter(c => c.dataset.detailAsRostered).length,
         };
@@ -935,25 +936,8 @@ test('calendar: a click on a pay day opens the panel and offers no jump from a c
     expect(page.url(), 'a colleague’s pay day must not open YOUR calculator').not.toContain('paycalc');
 });
 
-test('calendar: a click on YOUR OWN pay day reaches the calculator through the panel', async ({ page }) => {
-    // The other direction, and the one that would be silently lost by over-gating: the route has
-    // worked since v10.17 and most members are looking at their own calendar every time. It is one
-    // click deeper than it was on a desktop pointer, and it is the SAME depth a phone always had.
-    await seedMemberSession(page, 'G. Miller');
-    await page.goto('/');
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
-
-    const payIdx = await page.evaluate(() => [...document.querySelectorAll('.calendar-day:not(.other-month)')]
-        .findIndex(c => c.dataset.paydayIso || c.dataset.cutoffIso));
-    expect(payIdx, 'the month has no pay-marked day to click').toBeGreaterThan(-1);
-    await page.locator('.calendar-day:not(.other-month)').nth(payIdx).click();
-    await expect(page.locator('#dayDetailLightbox')).toBeVisible();
-    await page.locator('#dayDetailPayBtn').click();
-    await page.waitForURL(/paycalc/, { timeout: 5000 });
-    // `payday=` is the whole point of the route — the nav drawer's Pay pill already reaches the
-    // calculator, but it cannot say WHICH period, so a jump that lost the date would look fine.
-    expect(page.url()).toContain('payday=');
-});
+// (Your OWN pay day, through the panel to the calculator on its own payslip: "YOUR OWN pay-marked day still offers the pay
+// estimate", above. A second test of it here asked only that the address held some date, until 24 Dec 2026.)
 
 test('calendar: a refused Enter opens the day panel rather than doing nothing', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'Enter on a focused cell is the keyboard route');
@@ -1018,7 +1002,7 @@ test('calendar: Enter on YOUR OWN payday or cut-off opens the calculator on that
 });
 
 // ── EVERY WAY OUT OF A PANEL: ONE BACK RETURNS TO THE CALENDAR (lightbox review, 22 Nov 2026) ──────
-// The New link notice's rule (above, 18 Nov 2026) for the leave panel's two links, the day panel's
+// The New link notice's rule (calendar-notices.spec.js, 18 Nov 2026) for the leave panel's two links, the day panel's
 // "Leave dates" and its Pay estimate. A plain link followed from inside an open panel stacked the next page
 // on top of the panel's own history entry, which carries the Calendar's address: Back reloaded the Calendar
 // on that entry, and the Back after it did nothing. The links now REPLACE the panel's entry

@@ -302,8 +302,10 @@ describe('today and later only', () => {
     });
 
     test('the card draws nothing for a day after the last one offered', () => {
-        assert.deepEqual(build(me.name, ISO, new Date(2026, 9, 1, 12, 0)), { html: '', months: [], dates: [] },
-            'four weeks before the date: not yet offered');
+        // The last day it is not offered, and the first it is: Saturday 31 October offers to 21 November, Sunday 1
+        // November to 28 November.
+        assert.deepEqual(build(me.name, ISO, new Date(2026, 9, 31, 23, 59)), { html: '', months: [], dates: [] });
+        assert.match(build(me.name, ISO, new Date(2026, 10, 1, 0, 0)).html, /tv-onwith-row/);
     });
 
     test('isPastDay compares local dates', () => {

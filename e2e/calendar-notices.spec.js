@@ -44,8 +44,8 @@ const pageTimePasses = (page, ms) => page.evaluate((n) => new Promise(resolve =>
 // down, which is the line executing rather than the situation happening not to arise.
 
 /** Put the page in the state the strip is designed for, then fire the browser's install event. */
-async function armInstall(page, { showNotif = false, width = 390 } = {}) {
-    await page.setViewportSize({ width, height: 800 });   // the strip is mobile-only — see below
+async function armInstall(page, { showNotif = false } = {}) {
+    await page.setViewportSize({ width: 390, height: 800 });   // the strip is mobile-only — see below
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/');
     await page.waitForSelector('#calendarDisplay table, #calendarDisplay .calendar-container', { timeout: 15_000 });
@@ -132,14 +132,24 @@ test('install strip: on desktop it leaves the browser its OWN install offer', as
     // The strip is hidden at desktop widths, so capturing `beforeinstallprompt` there would suppress
     // Chrome's omnibox promotion and put nothing in its place. The observable half of that rule is
     // that the event is NOT preventDefault()ed — which is why this asserts on the event, not the DOM.
-    await armInstall(page, { width: 1280 }).catch(() => { /* the strip never shows; that is the point */ });
-    const prevented = await page.evaluate(() => {
-        const e = new Event('beforeinstallprompt', { cancelable: true });
-        /** @type {any} */ (e).prompt = () => Promise.resolve();
-        window.dispatchEvent(e);
-        return e.defaultPrevented;
-    });
-    expect(prevented).toBe(false);
+    // THE SAME PAGE AT A PHONE'S WIDTH takes it, so a page that had not started, and so listened for nothing, fails here:
+    // this once swallowed whatever went wrong on the way (24 Dec 2026).
+    const taken = async (/** @type {number} */ width) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        return page.evaluate(async () => {
+            const e = new Event('beforeinstallprompt', { cancelable: true });
+            /** @type {any} */ (e).prompt = () => Promise.resolve();
+            window.dispatchEvent(e);
+            await new Promise(resolve => setTimeout(resolve, 0));   // the strip shows a promise hop later
+            return e.defaultPrevented;
+        });
+    };
+    await seedMemberSession(page, 'G. Miller');
+    expect(await taken(390), 'premise: at a phone\'s width the page takes the offer').toBe(true);
+    await expect(page.locator('#installPrompt')).toBeVisible();
+    expect(await taken(1280), 'the browser\'s own offer was suppressed, with nothing in its place').toBe(false);
     await expect(page.locator('#installPrompt')).toBeHidden();
 });
 
@@ -450,6 +460,7 @@ test('premium notice: opens on the Calendar, fits, and its link opens the premiu
     await expect(page.locator('#hppModeRow'), 'the premium card is open').toBeVisible();
     // A rough estimate is waiting for last January's figure, so the link lands on the box for it.
     await expect(page.locator('#hppBeforeIn')).toBeInViewport();
+    await pageTimePasses(page, 2500);                          // past the notice's own wait, or "not yet" reads as "not asked"
     await expect(page.locator('#hppNoticeLb.visible'), 'nothing asked twice').toHaveCount(0);
     expect(errors).toHaveLength(0);
 });
@@ -470,8 +481,7 @@ test('New link notice: never for a colleague the page turns away — and not fla
 
 test('on a phone, the New link notice comes the load after the install notice — never both at once (v25.61)', async ({ page }, info) => {
     // The owner's "third in sequence", on a real page across real reloads. The session is seeded WITHOUT the
-    // seeders' notice flags, as in the test above this block: here the flags are the subject. By 27 November the
-    // October notices have ended and flag themselves; the install notice is still running.
+    // seeders' notice flags: here the flags are the subject. On 21 December the install notice is still running.
     test.skip(!isTouchProject(info), 'the install notice is offered only on a touch screen');
     test.setTimeout(90_000);
     const errors = collectFatalErrors(page);

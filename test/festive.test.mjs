@@ -23,8 +23,14 @@ describe('the window — London’s calendar date, 1 to 31 December 2026', () =>
 
     test('the day is London’s, whatever zone the device is set to', () => {
         // 00:30 on 1 Jan in London is still 31 Dec in New York: London's date decides.
-        assert.equal(londonDayKey(new Date('2027-01-01T00:30:00Z')), '2027-01-01');
-        assert.equal(isFestive(new Date('2027-01-01T00:30:00Z')), false);
+        // The device IS put in New York: on a UTC machine a key read off the device's own date passes every line here.
+        const was = process.env.TZ;
+        process.env.TZ = 'America/New_York';
+        try {
+            assert.equal(new Date('2027-01-01T00:30:00Z').getDate(), 31, 'premise: the device is in New York');
+            assert.equal(londonDayKey(new Date('2027-01-01T00:30:00Z')), '2027-01-01');
+            assert.equal(isFestive(new Date('2027-01-01T00:30:00Z')), false);
+        } finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
     });
 
     test('this Christmas only — December 2027 is not in it, and nor is an unreadable date', () => {
