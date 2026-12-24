@@ -78,6 +78,13 @@ let _els = {};
 /** @type {any[]} */
 let _checked = [];
 
+/** A row's own control as a real element, so `closest` answers as a browser does. @param {'btn-delete'|'btn-edit'} cls @param {string} id @returns {any} */
+const rowControl = (cls, id) => {
+    const btn = domFrom(`<button type="button" class="${cls}">✕</button>`).document.querySelector('button');
+    if (btn) btn.dataset.id = id;
+    return btn;
+};
+
 function makeEl(/** @type {string} */ id) {
     /** @type {string[]} */ const classes = [];
     /** @type {any[]} */    let kids = [];
@@ -444,12 +451,11 @@ describe('1d. a double tap is one gesture — its second tap deletes nothing (co
     test('the row ✕ and Delete selected each stay armed through it, and a later tap deletes', async () => {
         mock.method(performance, 'now', () => _clock);
         _rows = [{ id: 'a', memberName: 'G. Miller', date: '2026-06-16', type: 'annual_leave', value: 'AL', source: 'manual' }];
-        const btn = makeEl('row-delete'); btn.dataset.id = 'a';
-        const target = { closest: (/** @type {string} */ sel) => sel === '.btn-delete' ? btn : null };
+        const target = rowControl('btn-delete', 'a');
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // arms
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // the same gesture
         assert.deepEqual(_deleted, [], 'the row ✕ deleted on the second tap of a double tap');
-        assert.equal(btn.textContent, 'Delete?', 'still asking');
+        assert.equal(target.textContent, 'Delete?', 'still asking');
 
         _checked = ['a'].map(row);
         await fire('bulkDeleteBtn', 'click');
@@ -684,8 +690,7 @@ describe('6. deleting a day takes its older duplicate with it, from both Saved C
 
     test('the row ✕ deletes the older copy too, keeps the import, and says so', async () => {
         _rows = DUPES();
-        const btn = makeEl('row-delete'); btn.dataset.id = 'new-rd';
-        const target = { closest: (/** @type {string} */ sel) => sel === '.btn-delete' ? btn : null };
+        const target = rowControl('btn-delete', 'new-rd');
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // arms
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // deletes
         assert.deepEqual([..._deleted].sort(), ['new-rd', 'old-al']);
@@ -694,8 +699,7 @@ describe('6. deleting a day takes its older duplicate with it, from both Saved C
 
     test('the row ✕ on the STALE copy deletes only that copy, and claims no older one (v24.53)', async () => {
         _rows = DUPES();
-        const btn = makeEl('row-delete'); btn.dataset.id = 'old-al';
-        const target = { closest: (/** @type {string} */ sel) => sel === '.btn-delete' ? btn : null };
+        const target = rowControl('btn-delete', 'old-al');
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // arms
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // deletes
         assert.deepEqual([..._deleted], ['old-al'], 'the newer record is what the day shows — it stays');
@@ -743,8 +747,7 @@ describe('7. a delete over a colleague\'s newer edit is refused, and says so', (
 
     test('the row ✕', async () => {
         _rows = ROW(); _refuseDelete = LINE;
-        const btn = makeEl('row-delete'); btn.dataset.id = ROW()[0].id;
-        const target = { closest: (/** @type {string} */ sel) => sel === '.btn-delete' ? btn : null };
+        const target = rowControl('btn-delete', ROW()[0].id);
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // arms
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // tries
         assert.deepEqual(_deleted, [], 'a refused delete removed something');
@@ -834,8 +837,7 @@ describe('8b. both controls hand the store the rows as they were SHOWN', () => {
     test('the row ✕ — the record, not just its id, captured at the press', async () => {
         const row = { id: 'm_2026-06-16_G.%20Miller', memberName: 'G. Miller', date: '2026-06-16', type: 'annual_leave', value: 'AL', source: 'manual' };
         _rows = [row];
-        const btn = makeEl('row-delete'); btn.dataset.id = row.id;
-        const target = { closest: (/** @type {string} */ sel) => sel === '.btn-delete' ? btn : null };
+        const target = rowControl('btn-delete', row.id);
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // arms
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // deletes
         assert.deepEqual(_handed, [[row]]);
@@ -857,8 +859,7 @@ describe('8b. both controls hand the store the rows as they were SHOWN', () => {
 
 /** Arm and then press a row's ✕, as two taps reach the delegated listener. @param {string} id */
 async function rowDelete(id) {
-    const btn = makeEl(`row-delete-${id}`); btn.dataset.id = id;
-    const target = { closest: (/** @type {string} */ sel) => sel === '.btn-delete' ? btn : null };
+    const target = rowControl('btn-delete', id);
     for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // arms
     for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });   // deletes
 }
@@ -899,7 +900,7 @@ describe('9. an empty list for a member whose records were never read says so', 
         renderTable();
         assert.match(el('overrideTableBody').innerHTML, /Couldn’t load saved changes\./);
         assert.equal(el('listCount').textContent, 'Error');
-        const target = { closest: (/** @type {string} */ sel) => sel === '[data-retry-member]' ? {} : null };
+        const target = domFrom(el('overrideTableBody').innerHTML).document.querySelector('.card-retry-btn');
         assert.match(el('overrideTableBody').innerHTML, /<button type="button" class="btn-action btn-secondary card-retry-btn" data-retry-member>↻ Try again<\/button>/,
             'a real button, as the Operations cards draw it: Enter and Space click it');
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });
@@ -1284,7 +1285,7 @@ describe('18. a rebuild of the list keeps the rows that were ticked', () => {
 // seen in the browser alone: each line could go with this file green.
 describe('19. the edit button, Select all, and where the keyboard goes', () => {
     test('a row\'s ✎ hands the page that press, and deletes nothing', async () => {
-        const e = { target: { closest: (/** @type {string} */ sel) => (sel === '.btn-edit' ? {} : null) } };
+        const e = { target: rowControl('btn-edit', 'a') };
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn(e);
         assert.deepEqual([_edits.length, _edits[0] === e, _deleted.length], [1, true, 0]);
     });
