@@ -134,6 +134,9 @@ function setupDOM() {
         removeItem: k => { _tabStore.delete(k); },
     };
 }
+/** A stored link the REAL `resolveDocumentOpenUrl` opens: any other draws "can't be opened" and never an Open button,
+ *  so a test that says no button appeared would pass whatever the viewer did. */
+const OPENABLE = (/** @type {string} */ n) => `https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/${n}.pdf?token=perm`;
 const flush = async (n = 8) => { for (let i = 0; i < n; i++) await Promise.resolve(); };
 /** Text of everything currently in the viewer body — its status line first, then any button. */
 const bodyText = () => _els.docViewerBody._children.map(c => c.textContent).filter(Boolean).join(' | ');
@@ -363,7 +366,7 @@ describe('doc viewer — a document whose stored link the app will not open is n
 });
 
 describe('doc viewer — the open must always reach a terminal state', () => {
-    test('a never-resolving authReady still ends in a failure state, not "Loading…" forever', async (t) => {
+    test('a never-resolving authReady still reads after 2 s and ends in an answer, not "Loading…" forever', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         let fetched = false;
         _circularImpl = () => { fetched = true; return Promise.resolve(null); };
@@ -378,6 +381,7 @@ describe('doc viewer — the open must always reach a terminal state', () => {
 
         assert.equal(fetched, true,
             'past the bounded auth wait the read must be attempted — otherwise the viewer spins forever');
+        assert.equal(bodyText(), 'No Weekly Retail Circular has been uploaded yet — a new one usually arrives on a Friday.');
     });
 
     test('a LATE SUCCESS after the viewer is closed writes nothing and steals no focus', async () => {
@@ -400,7 +404,7 @@ describe('doc viewer — the open must always reach a terminal state', () => {
         await flush();
 
         _lbClose();                                   // the member closes it while still loading
-        resolveIt({ storageUrl: 'https://x/y.pdf', fileType: 'pdf' });
+        resolveIt({ storageUrl: OPENABLE('late'), fileType: 'pdf' });
         await flush();
 
         assert.equal(focused, 0, 'nothing inside a dismissed dialog may take focus');
@@ -489,6 +493,28 @@ describe('doc viewer — the open must always reach a terminal state', () => {
         _els.docViewerContent.focus = () => { order.push(btn._parent ? 'panel focused, button still there' : 'panel focused after the button went'); };
         btn._fire('click');
         assert.deepEqual(order, ['panel focused, button still there'], 'focus fell to the page as the button was removed');
+    });
+
+    test('two quick taps: the first document\'s late answer changes nothing under the second\'s title', async () => {
+        // The Circular's read is slow; the reader taps the Newsletter, which answers. Whatever the Circular then
+        // says — none, or a file — the Newsletter's own Open button is the one on screen.
+        for (const late of [null, { storageUrl: OPENABLE('c'), fileType: 'pdf' }]) {
+            setupDOM();
+            /** @type {(v: any) => void} */ let land = () => {};
+            _circularImpl = () => new Promise(r => { land = r; });
+            _newsletterImpl = () => Promise.resolve({ storageUrl: OPENABLE('n'), fileType: 'pdf' });
+            global.window.location.hash = '#circular';
+            initDocViewer({ authReady: Promise.resolve() });
+            await flush();
+            global.window.location.hash = '#newsletter';
+            _winListeners.hashchange.forEach(fn => fn());
+            await flush(20);
+            assert.match(_els.docViewerTitle.textContent, /Marylebone Newsletter/);
+            assert.match(bodyText(), /^📄 Open Marylebone Newsletter$/, 'premise: the Newsletter answered');
+            land(late);
+            await flush(20);
+            assert.equal(bodyText(), '📄 Open Marylebone Newsletter', 'the superseded Circular wrote under the Newsletter\'s title');
+        }
     });
 
     test('the failure state offers a retry CONTROL, not just text', async (t) => {
