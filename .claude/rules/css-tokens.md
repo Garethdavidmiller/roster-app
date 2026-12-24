@@ -381,7 +381,7 @@ arrived. The navy header carries the app's name alone (one tile per page, owner,
 **A page's colour is declared ONCE** — three tokens in its own stylesheet's top-level `:root`:
 `--page-accent` (the colour), `--page-accent-ink` (text on it) and `--page-accent-text` (the colour as
 text on a pale tint of itself). The About badge and every chosen control read them; no page rule colours
-a badge. Admin declares gold like the rest; its drawer pill alone is navy with gold text. `page-identity-parity.test.mjs`
+a badge. Admin declares navy, as its drawer tile does. `page-identity-parity.test.mjs`
 requires the trio on every card page, refuses a page rule that colours a badge, and checks each page's
 colour against its drawer pill — the two hand-written places this identity lives.
 
