@@ -388,6 +388,20 @@ describe('service worker — a navigation with a FALLBACK cached', () => {
         assert.equal(aborted, true, 'the worker\'s own fetch is cancelled at the race');
     });
 
+    test('a page that ANSWERED in time is not cut off by the race while its words are still arriving', async () => {
+        const { body } = await navigate({
+            path: '/settings.html',
+            older: { './settings.html': '<h1>cached settings</h1>' },
+            // As fetch does: aborting it after the headers have come breaks the body that is still streaming.
+            network: async (_req, signal) => new Response(new ReadableStream({ start(c) {
+                signal?.addEventListener('abort', () => c.error(new DOMException('aborted', 'AbortError')));
+                c.enqueue(new TextEncoder().encode('<h1>Settings'));
+                setTimeout(() => { try { c.enqueue(new TextEncoder().encode(', whole</h1>')); c.close(); } catch { /* aborted */ } }, 3500 / SPEED);
+            } }), { status: 200, headers: { 'content-type': 'text/html' } }),
+        });
+        assert.equal(body, '<h1>Settings, whole</h1>');
+    });
+
     // The path a tap takes when the site is DOWN but the phone is online (test audit, Dec 2026). Only the weekly
     // offline lane reached it, in a real browser (offline.spec.js, step 6); with the branch removed every Node lane
     // passed, and a member with the app on their phone was shown the server's error page instead of the app.
