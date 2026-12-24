@@ -884,6 +884,7 @@ Admin's recipe whole (§6.2); its own rules are in `newlink.css`. **Approved by 
 
 | Part | Satin |
 |---|---|
+| The film (owner, 24 Dec 2026) | **leads**, its parts **stops on a line**, filled once reached. Here alone: ask before another |
 | The note at the top (when it starts) | a **breath of navy** — what the page is |
 | What the link is | **three count tiles** in a row: the figure at 24px over its words; cover weeks in Spare's purple |
 | What changes | **rows, not sentences**: the thing on the left, `today → new` on the right, today quiet and the new figure bold in its card's ink, what can undo it a quiet line beneath. Better is a **green** quiet tint, harder an **orange** one (a cost is to be weighed, not a plain fact), the same a breath of navy. A gain never stands without its cost beside it |
