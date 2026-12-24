@@ -245,8 +245,9 @@ mock.module('../admin-override-store.js', {
         removeFromCache: (/** @type {string[]} */ ids) => { _removed.push([...ids]); },
         isTruncated: () => _truncated,
         coversAllStaff: () => _coversAll,
-        hasOverrideAuthorityFor: () => _authority,
-        loadFailedFor: () => _loadFailed,
+        // Asked about SOMEBODY: a list that asked about no name at all passed every case while the name was ignored.
+        hasOverrideAuthorityFor: (/** @type {string} */ name) => _authority && !!name,
+        loadFailedFor: (/** @type {string} */ name) => _loadFailed && name === el('fieldMember').value,
         OVERRIDES_QUERY_CAP: 400,
         // What the page knows of the clerks' allowances (block 17): a delete's question is asked on them.
         allowanceFiguresState: () => _figures.state,
@@ -292,6 +293,8 @@ let _wiredOnce = false;
 let _ownWrites = [];
 /** The order the week grid and `onAfterSave` heard about a delete. @type {string[]} */
 let _order = [];
+/** Every press of a row's ✎, as the page was handed it. @type {any[]} */
+let _edits = [];
 /** The days the week grid answers it cleared, given what it was handed. @type {(rows: any[]) => string[]} */
 let _clears = () => [];
 /**
@@ -325,11 +328,11 @@ function setup(roles = {}) {
     // holds: the listeners belong to the element objects from the first call, so `_els` is cleared
     // rather than rebuilt.
     _wiredOnce = true;
-    _ownWrites = []; _order = []; _clears = () => [];
+    _ownWrites = []; _order = []; _clears = () => []; _edits = [];
     _overage = null; _planned = []; _bars = []; _figures.state = 'loaded'; _figures.held = true; /** @type {any} */ (fakeDocument).activeElement = null;
     initSavedChanges({
         currentIsAdmin: roles.isAdmin ?? true, currentIsManager: roles.isManager ?? false,
-        showError: () => {}, onEditRow: () => {}, onAfterSave: () => { _order.push('afterSave'); },
+        showError: () => {}, onEditRow: (/** @type {any} */ e) => { _edits.push(e); }, onAfterSave: () => { _order.push('afterSave'); },
         // RECORDED, not discarded: what a delete hands the week grid is the claim block 16 checks.
         onOwnWrite: (/** @type {any[]} */ rows) => { _ownWrites.push(rows); _order.push('week'); return _clears(rows); },
         formatDate: roles.formatDate ?? ((/** @type {string} */ s) => s),
@@ -623,15 +626,15 @@ describe('4. showing a colleague’s record to somebody who may not see it', () 
 });
 
 describe('5. claiming a completeness the cache does not have', () => {
-    test('and once the load HAS landed, the same flag renders every member', async () => {
-        // The other direction, without which the case above would be satisfied by a toggle that
-        // simply never worked.
+    test('until the all-staff load lands the list is one member\'s and says so; once it HAS, the same flag renders every member', async () => {
         setup({ isAdmin: true });
         selectMember('G. Miller');
         _rows = [...MINE];
         _coversAll = false;
         renderTable();
         await fire('showAllOverridesBtn', 'click');
+        renderTable();   // a save or another member's read redraws while it is still out
+        assert.equal(el('listCount').textContent, '2 saved changes', 'one member\'s rows were called "all staff"');
 
         _rows = [...MINE, ...THEIRS];   // the load returned
         _coversAll = true;
@@ -1273,5 +1276,51 @@ describe('18. a rebuild of the list keeps the rows that were ticked', () => {
         renderTable();
         assert.deepEqual(_checked.map(b => b.dataset.id), [MINE[0].id], 'the selection did not survive the rebuild');
         assert.equal(el('bulkDeleteBtn').style.display, 'inline-block', 'Delete selected went with it');
+    });
+});
+
+// ── 19. THE LIST'S OTHER CONTROLS, AND THE KEYBOARD AFTER A DELETE (24 Dec 2026) ─────────────────────────────────
+// The page's edit handler was a stand-in nobody read, Select all was only ever ticked, and focus after a delete was
+// seen in the browser alone: each line could go with this file green.
+describe('19. the edit button, Select all, and where the keyboard goes', () => {
+    test('a row\'s ✎ hands the page that press, and deletes nothing', async () => {
+        const e = { target: { closest: (/** @type {string} */ sel) => (sel === '.btn-edit' ? {} : null) } };
+        for (const fn of el('overrideTableBody')._on.click ?? []) await fn(e);
+        assert.deepEqual([_edits.length, _edits[0] === e, _deleted.length], [1, true, 0]);
+    });
+
+    test('Select all ticks every row, and unticking it unticks them', async () => {
+        setup({ isAdmin: false, isManager: false });
+        selectMember('G. Miller');
+        _rows = [...MINE];
+        renderTable();
+        const boxes = [{ dataset: { id: 'a' }, checked: false }, { dataset: { id: 'b' }, checked: false }];
+        const body = el('overrideTableBody'), real = body.querySelectorAll;
+        body.querySelectorAll = (/** @type {string} */ sel) => (sel === '.row-select' ? boxes : sel === '.row-select:checked' ? boxes.filter(b => b.checked) : []);
+        try {
+            for (const on of [true, false]) {
+                el('selectAllOverrides').checked = on;
+                await fire('selectAllOverrides', 'change');
+                assert.deepEqual(boxes.map(b => b.checked), [on, on]);
+                assert.equal(el('bulkDeleteBtn').style.display, on ? 'inline-block' : 'none');
+            }
+        } finally { body.querySelectorAll = real; }
+    });
+
+    test('a delete from the keyboard moves it on: to the ✕ now in that place, or to the line saying what happened', async () => {
+        _rows = [change('G. Miller', '2026-09-01')];
+        const btn = makeEl('row-delete-key'); btn.dataset.id = 'G. Miller-2026-09-01';
+        const next = { focused: 0, focus() { this.focused++; } };
+        const body = el('overrideTableBody'), real = body.querySelectorAll;
+        body.querySelectorAll = (/** @type {string} */ sel) => (sel === '.btn-delete' ? (_deleted.length ? [next] : [btn, next]) : sel === '.row-select:checked' ? _checked : []);
+        const press = async () => { for (const fn of body._on.click ?? []) await fn({ target: { closest: (/** @type {string} */ s) => (s === '.btn-delete' ? btn : null) } }); };
+        try {
+            btn.focus(); await press(); await press();
+            assert.deepEqual([_deleted.length, next.focused], [1, 1], 'the row went, and the ✕ below it has the keyboard');
+        } finally { body.querySelectorAll = real; }
+
+        el('bulkDeleteBtn').focus();
+        await bulkDelete(['a', 'b']);
+        assert.equal(/** @type {any} */ (fakeDocument).activeElement, el('listFeedback'), 'Delete selected has gone from the screen');
     });
 });

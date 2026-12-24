@@ -135,7 +135,7 @@ describe('leave over a rest day RECORDED on a working day: the warning, and what
         const plan = planAlWeekSave({ member: fixedCea, memberName: 'F. Fixture',
             toSave: [al('2026-06-16'), al(MON, { existingId: 'c-mon', swapped: true })],
             ovByDate: ov, swapAnswers: new Map([[MON, true]]), overrides: [...oneDayLeft, setRest] });
-        assert.ok(plan.overage, 'two days charged against one left — the recorded rest day counts once accepted');
+        assert.equal(plan.overage?.over, 1, 'two days charged against one left — the recorded rest day counts once accepted');
     });
 });
 
@@ -247,7 +247,7 @@ describe('the over-entitlement bar', () => {
             ovByDate: NO_OV, swapAnswers: new Map([[SAT, true]]), overrides: oneDayLeft,
         });
         assert.ok(plan.overage, 'two consuming days against one remaining must raise the bar');
-        assert.match(plan.overage.headline, /F\. Fixture will be \d+ days? over their 2026 annual leave allowance/);
+        assert.equal(plan.overage.headline, 'F. Fixture will be 1 day over their 2026 annual leave allowance');
     });
 
     test('the same booking with that day answered FREE does not warn — it is not being charged', () => {
@@ -305,7 +305,7 @@ describe('ORDERING: the drop happens before the after picture is built', () => {
             overrides: [...oneDayLeft, recordedSat],
         });
         assert.deepEqual(plan.skipped, [SAT]);
-        assert.ok(plan.overage, 'the untouched record must still count — 32 already used, 1 more booked');
+        assert.equal(plan.overage?.over, 1, 'the untouched record must still count — 32 already used, 1 more booked');
     });
 
     test('a day that IS overwritten is replaced in the after picture, so it is not counted twice', () => {
@@ -581,7 +581,8 @@ describe('planAlDelete — a delete from Saved Changes asks as the week grid doe
     });
 
     test('a row of another member beside it, or an id the page holds no record for, changes nothing', () => {
-        assert.ok(ask(['ghost-id', { id: 'p1', memberName: P.name, type: 'shift', date: '2027-03-02', value: '09:00-17:00' }, worked]));
+        assert.deepEqual(ask(['ghost-id', { id: 'p1', memberName: P.name, type: 'shift', date: '2027-03-02', value: '09:00-17:00' }, worked]),
+            ask([worked]));
     });
 
     test('nothing is asked of records not yet read, of a name not on the roster, or of a delete that lowers nothing', () => {

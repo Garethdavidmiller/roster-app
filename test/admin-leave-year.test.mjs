@@ -197,7 +197,7 @@ describe('the wiring, with a stand-in page', () => {
         });
     });
 
-    test('a member picked while the save is out: the line says whose day it was, and their panel is not held', async () => {
+    test('a member picked while the save is out: the line says whose day it was, and their panel is held only until it lands', async () => {
         // Invented members. A manager who switched member mid-save had "Saved — Tue 5 Jan …" drawn under the
         // next member's panel, about a day that was not theirs, and that member's same day greyed out.
         await withSwitch(true, async () => {
@@ -315,6 +315,58 @@ describe('the wiring, with a stand-in page', () => {
                 ({ disabled: false, dataset: { date: '2027-01-05', year: '2026' }, getAttribute: () => 'false' }) } });
             assert.deepEqual(saved, []);
             assert.equal(d.feedback.textContent, 'Not moved — 2026 has no days left.');
+        });
+    });
+
+    // THE KEYBOARD KEEPS ITS PLACE (24 Dec 2026). The panel is rebuilt before and after every save, which would drop a
+    // keyboard user to the top of the page. The browser half is e2e/admin-leave-booking.spec.js; only this one asks what
+    // happens to somebody who has moved on.
+    test('a save made from the keyboard hands focus back to the same day\'s button once it can be pressed — and not if it has moved on', async () => {
+        await withSwitch(true, async () => {
+            const g = /** @type {any} */ (globalThis), was = g.document;
+            const page = { body: { id: 'page' }, activeElement: /** @type {any} */ (null) };
+            g.document = page;
+            try {
+                /** @type {() => void} */ let land = () => {};
+                /** @type {any[]} */ let overrides = [{ memberName: 'G. Miller', date: '2027-01-05', type: 'annual_leave', value: 'AL' }];
+                const d = deps({ getOverrides: () => overrides, save: () => new Promise(r => { land = () => {
+                    overrides = [{ ...overrides[0], leaveYear: 2026 }]; r([]); }; }) });
+                // The buttons as drawn, one set per drawing, so a button from the drawing before is no longer in the panel.
+                let html = '', drawn = /** @type {any[]} */ ([]);
+                Object.defineProperty(d.body, 'innerHTML', { get: () => html, set: v => {
+                    html = v;
+                    if (drawn.includes(page.activeElement)) page.activeElement = page.body;   // its button went with the old panel
+                    drawn = [...v.matchAll(/<button[^>]*data-date="([^"]+)" data-year="(\d+)"[^>]*>/g)].map(m => {
+                        /** @type {any} */ const b = { dataset: { date: m[1], year: m[2] }, disabled: / disabled/.test(m[0]),
+                            classList: { contains: (/** @type {string} */ c) => c === 'leaveyear-opt' },
+                            getAttribute: (/** @type {string} */ k) => (k === 'aria-pressed' ? String(/aria-pressed="true"/.test(m[0])) : null),
+                            closest: () => b, focus() { page.activeElement = b; } };
+                        return b;
+                    });
+                } });
+                d.body.contains = (/** @type {any} */ x) => drawn.includes(x);
+                d.body.querySelectorAll = () => drawn;
+                const panel = initLeaveYearPanel(d);
+                panel.refresh();
+                const button2026 = () => drawn.find(b => b.dataset.year === '2026');
+
+                button2026().focus();
+                let saving = d.body.listeners[0]({ target: button2026() });
+                assert.ok(drawn.every(b => b.disabled), 'premise: every button is held while the day saves');
+                assert.equal(page.activeElement, page.body, 'premise: the redraw took the focused button with it');
+                land(); await saving;
+                assert.equal(page.activeElement, button2026(), 'the keyboard was left at the top of the page');
+
+                // …and somebody who has gone elsewhere meanwhile is not pulled back.
+                overrides = [{ ...overrides[0], leaveYear: undefined }];
+                panel.refresh();
+                button2026().focus();
+                saving = d.body.listeners[0]({ target: button2026() });
+                const elsewhere = { id: 'elsewhere' };
+                page.activeElement = elsewhere;
+                land(); await saving;
+                assert.equal(page.activeElement, elsewhere);
+            } finally { if (was === undefined) delete g.document; else g.document = was; }
         });
     });
 

@@ -17,6 +17,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createAlBanner } from '../admin-al-banner.js';
 import { alPosition, consumesEntitlement, balanceFace } from '../al-entitlement.js';
+import { setAllowanceFigures, clearAllowanceFigures } from '../al-allowance-figures.js';
 import { CONFIG, getBaseShift } from '../roster-data.js';
 import { formatISO } from '../date-format.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
@@ -42,30 +43,32 @@ function fakePage() {
 
 /**
  * A banner over the stand-in page.
- * @param {{ name?: string|null, read?: boolean, known?: boolean, state?: 'loaded'|'checking'|'stale'|'unchecked', line?: string|null, member?: object,
- *           overrides?: any[], shiftDate?: string }} [o]
+ * @param {{ name?: string|null, read?: boolean, known?: boolean, state?: 'loaded'|'checking'|'stale'|'unchecked', held?: boolean, line?: string|null, member?: object,
+ *           overrides?: any[], shiftDate?: string, pickedFrom?: string, pickerYear?: number|null }} [o]
  */
-function bannerFor({ name = NAME, read = true, known = true, state = 'loaded', line = null, member = MEMBER, overrides = [], shiftDate = SHIFT_DATE } = {}) {
+function bannerFor({ name = NAME, read = true, known = true, state = 'loaded', held = false, line = null, member = MEMBER, overrides = [],
+    shiftDate = SHIFT_DATE, pickedFrom = '', pickerYear = null } = {}) {
     const page = fakePage();
+    page.els.set('alFrom', { value: pickedFrom });
     const calls = { refresh: 0, /** @type {any[]} */ sheetLine: [] };
     const banner = createAlBanner({
         doc: page.doc,
         getMemberName: () => name,
         memberFor: (n) => (known && n === NAME ? member : undefined),
         getShiftDate: () => shiftDate,
-        getPickerViewYear: () => null,
+        getPickerViewYear: () => pickerYear,
         hasAuthority: (n) => read && n === NAME,
         getOverrides: () => overrides,
         leaveYearPanel: { refresh: () => { calls.refresh++; } },
-        allowance: { state: () => state, held: () => false, sheetLine: (k) => { calls.sheetLine.push(k); return line; } },
+        allowance: { state: () => state, held: () => held, sheetLine: (k) => { calls.sheetLine.push(k); return line; } },
     });
     return { ...page, calls, update: banner.update };
 }
 
-/** The first `n` costing days of 2026 as leave (no Spare day: its week's cap is its own test). @param {number} n */
-const leaveDays = (n) => {
+/** The first `n` costing days of `year` as leave (no Spare day: its week's cap is its own test). @param {number} n */
+const leaveDays = (n, year = 2026) => {
     const out = [];
-    for (const d = new Date(2026, 1, 2, 12); out.length < n; d.setDate(d.getDate() + 1)) {
+    for (const d = new Date(year, 1, 2, 12); out.length < n; d.setDate(d.getDate() + 1)) {
         if (consumesEntitlement(MEMBER, formatISO(d), new Map()) && getBaseShift(MEMBER, d) !== 'SPARE') out.push({ id: `l${out.length}`, memberName: NAME, date: formatISO(d), type: 'annual_leave', value: 'AL' });
     }
     return out;
@@ -134,6 +137,52 @@ describe('a read member: the figures are alPosition\'s, for the year on screen',
         assert.equal(b.els.get('alHeaderBalance').hidden, false);
     });
 
+    // The four tests below came of a read of every fake (24 Dec 2026): the stand-in answered null for the picker's year,
+    // held no picked date, and nothing read the caption, the tones, the breakdown or Booked, so each of those could go.
+    test('BOOKED is a day still to come: next year\'s leave is booked, none of it taken, and all of it off what remains', () => {
+        const next = new Date().getFullYear() + 1;   // from February on, so still to come whatever today is
+        const b = bannerFor({ overrides: leaveDays(3, next), shiftDate: `${next}-06-10` });
+        b.update();
+        const read = (/** @type {string} */ id) => b.els.get(id).textContent;
+        assert.deepEqual([read('alBannerTaken'), read('alBannerBooked'), read('alBannerEntitlement'), read('alBannerRemaining')], ['0', '3', '32', '29']);
+    });
+
+    test('THE YEAR follows a picked date first, then the month the picker shows, then the Change a Shift week', () => {
+        const overrides = leaveDays(3);   // all in 2026, so a banner on another year takes none of them
+        const shown = (/** @type {object} */ o) => { const b = bannerFor({ overrides, ...o }); b.update();
+            return [b.els.get('alHeaderYear').textContent, b.els.get('alBannerTaken').textContent]; };
+        assert.deepEqual(shown({}), ['2026', String(alPosition({ overrides, member: MEMBER, year: '2026', todayStr: formatISO(new Date()) }).taken)]);
+        assert.deepEqual(shown({ pickerYear: 2027 }), ['2027', '0'], 'the picker was turned to next year');
+        assert.deepEqual(shown({ pickerYear: 2027, pickedFrom: '2028-03-01' }), ['2028', '0'], 'and a date picked says what is being booked');
+    });
+
+    test('the tone and the words follow the balance: plain, low at 5, warned at nought, and "over" past it', () => {
+        const face = (/** @type {number} */ used) => {
+            const b = bannerFor({ overrides: leaveDays(used) }); b.update();
+            const e = (/** @type {string} */ id) => b.els.get(id);
+            return [e('alBannerRemaining').textContent, e('alBannerLblRemaining').textContent, e('alHeaderWord').textContent,
+                e('alBanner').classList.has('al-banner-low'), e('alBanner').classList.has('al-banner-warning'), e('alHeaderBalance').className];
+        };
+        // A plain CEA's 32: 26 used leaves 6, 27 leaves 5, 32 leaves none, 34 is two over.
+        const chip = 'card-year-chip al-left-chip';
+        assert.deepEqual(face(26), ['6', 'Remaining', 'left', false, false, chip]);
+        assert.deepEqual(face(27), ['5', 'Remaining', 'left', true, false, `${chip} balance-low`]);
+        assert.deepEqual(face(32), ['0', 'Remaining', 'left', false, true, `${chip} balance-none`]);
+        assert.deepEqual(face(34), ['2', 'Over', 'over', false, true, `${chip} balance-none`], 'never "-2"');
+    });
+
+    test('what the allowance is made of is said when it is not the plain figure, and as last checked when the sheet could not be read again', () => {
+        const note = (/** @type {object} */ o) => { const b = bannerFor(o); b.els.get('alBannerBreakdown').hidden = false; b.update();
+            const e = b.els.get('alBannerBreakdown'); return e.hidden ? null : e.textContent; };
+        assert.equal(note({}), null, 'a plain CEA\'s 32 needs no line');
+        assert.equal(note({ member: { ...MEMBER, proRatedAL: { 2026: 20 } } }), 'Pro-rated for starting part way through 2026');
+        try {
+            setAllowanceFigures([{ memberName: NAME, year: 2026, allowance: 30, source: 'leave_sheet' }], { names: [NAME] });
+            assert.equal(note({ state: 'loaded' }), 'From the clerks’ leave sheet');
+            assert.equal(note({ state: 'stale', held: true }), 'From the clerks’ leave sheet when last checked');
+        } finally { clearAllowanceFigures(); }
+    });
+
     test('the clerks\'-sheet line is the store\'s, asked with the state and the allowance, and hidden when it has none', () => {
         const unchecked = bannerFor({ state: 'unchecked', line: 'An invented line about the sheet.' });
         unchecked.update();
@@ -141,6 +190,10 @@ describe('a read member: the figures are alPosition\'s, for the year on screen',
         assert.equal(unchecked.els.get('alBannerUnchecked').hidden, false);
         assert.equal(unchecked.calls.sheetLine.length, 1);
         assert.equal(unchecked.calls.sheetLine[0].state, 'unchecked');
+        assert.equal(unchecked.calls.sheetLine[0].held, false, 'and whether the page holds figures from an earlier read…');
+        const stale = bannerFor({ state: 'stale', held: true, line: 'x' });
+        stale.update();
+        assert.equal(stale.calls.sheetLine[0].held, true, '…which is what tells "last checked" from "the app’s own figure"');
         assert.equal(String(unchecked.calls.sheetLine[0].entitlement), unchecked.els.get('alBannerEntitlement').textContent);
 
         const loaded = bannerFor({ state: 'loaded', line: null });

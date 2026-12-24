@@ -156,6 +156,10 @@ describe('Save anyway', () => {
         assert.deepEqual(t.saved, []);
         assert.match(t.said[0], /still saving/);
         assert.ok(visible(t.els));
+        // CONTROL: a card's own save asks that itself, and says so on its own line (admin-range-booking.js), so it is run.
+        t.ask({ owner: 'sick' });
+        await t.els.anyway.press();
+        assert.deepEqual([t.resumes, t.said.length], [1, 1]);
     });
 });
 
@@ -177,6 +181,18 @@ describe('Cancel', () => {
         t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } });
         await t.els.cancel.press();
         assert.equal(page.active, t.els.weekSave);
+    });
+
+    it('a control that has gone, or cannot be pressed, is not handed the keyboard', async () => {
+        for (const lost of [{ isConnected: false }, { disabled: true }]) {
+            const t = setUp();
+            page.active = t.els.alSave;
+            t.ask();
+            Object.assign(t.els.alSave, lost);   // redrawn, or disabled, while the question was up
+            await t.els.cancel.press();
+            assert.equal(t.els.alSave.focused, 0, JSON.stringify(lost));
+            assert.ok(!visible(t.els), 'and Cancel still cancels');
+        }
     });
 
     // Shell audit B2, 16 Dec 2026: the fallback was keyed on whether a resume was handed, so every delete that hands one

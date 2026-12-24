@@ -167,6 +167,11 @@ describe('mergeCappedRead', () => {
         assert.ok(!ids.includes('old-s'), 'adds nothing for a member the coverage does not vouch for');
     });
 
+    test('the cap can cut through a date: a covered member\'s record ON the read\'s oldest date is kept, not called deleted', () => {
+        const onTheEdge = { id: 'edge-g', memberName: 'G. Miller', date: '2026-06-10' };
+        assert.ok(mergeCappedRead([...cache, onTheEdge], fresh, ['G. Miller']).some(d => d.id === 'edge-g'));
+    });
+
     test('a document inside the read window that the read did not return has been deleted', () => {
         assert.ok(!mergeCappedRead(cache, fresh, ['G. Miller']).some(d => d.id === 'gone'));
     });
