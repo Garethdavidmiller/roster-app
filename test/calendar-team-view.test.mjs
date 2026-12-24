@@ -240,6 +240,13 @@ describe('a day in the week grid is the day the member\'s own calendar draws', (
         assert.doesNotMatch(cellOf(training.name, 0), /tv-other/, 'an Other day was drawn on a Sunday');
     });
 
+    test('a rest day worked is SAID with its hours: the cell\'s words are all a screen reader has', () => {
+        record(CEAS[0].name, '2026-11-11', 'rdw', '07:00-15:00');
+        openOn(2026, 10);
+        goTo('2026-11-08');
+        assert.ok(cellOf(CEAS[0].name, 3).includes('aria-label="Rest Day Working 07:00-15:00"'), cellOf(CEAS[0].name, 3));
+    });
+
     test('a Spare turn saved on Boxing Day is not drawn: the day is what it would be with nothing recorded', () => {
         const boxing = new Date(2026, 11, 26);   // a Saturday
         const who = /** @type {typeof CEAS[number]} */ (CEAS.find(m => isChristmasLeaveDay(m, boxing)));

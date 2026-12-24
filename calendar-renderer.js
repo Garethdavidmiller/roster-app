@@ -10,9 +10,9 @@
 
 import { DAY_NAMES, MONTH_NAMES, isBankHoliday, isChristmasDay, isEasterSunday, isPayday, isCutoffDate, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, isWorkedShift, getPatternShift, SWIPE_THRESHOLD, SWIPE_VELOCITY } from './roster-data.js';
 import { escapeHtml } from './html-utils.js';
-import { isSameDay, formatISO, isSunday, DAY_NAMES_FULL } from './date-format.js';
-import { isBeforeMemberStart, isOtherValue, isChristmasOrBoxingDay, christmasDayName, isRestShift, hoursSlotTime } from './override-utils.js';
-import { isChristmasLeaveDay, resolveDayShift, isUncountedChristmasLeave } from './christmas-leave.js';
+import { isSameDay, formatISO, DAY_NAMES_FULL } from './date-format.js';
+import { isBeforeMemberStart, isOtherValue, christmasDayName, isRestShift, hoursSlotTime } from './override-utils.js';
+import { isChristmasLeaveDay, dayShown, isUncountedChristmasLeave } from './christmas-leave.js';
 import { carriedFrom } from './leave-year.js';
 import { workedTimes } from './team-overlap.js';
 // Shared with Team Week View and the Links Selector, so a day reads the same on every surface.
@@ -52,6 +52,22 @@ export function dayMarkers(f) {
     if (f.isPay)    out.push({ icon: '💷', label: 'Payday' });
     if (f.isCutoff) out.push({ icon: '✂️', label: 'Pay cut-off' });
     return out;
+}
+
+/** The class a cell wears for each marker, which the stylesheets draw it by. */
+const MARK_CLASS = Object.freeze(/** @type {const} */ ({ isToday: 'today', isBH: 'bank-holiday', isXmas: 'christmas-day', isEaster: 'easter-day', isPay: 'payday', isCutoff: 'cutoff' }));
+
+/**
+ * Mark a day's cell with what is true of its date, for the Calendar and the Links Selector alike: a marker added to
+ * `dayMarkers` is asked, classed and named here, once.
+ * @param {HTMLElement} cell its `className` already set @param {Date} date @param {Date} today
+ * @returns {ReturnType<typeof dayMarkers>}
+ */
+export function markDay(cell, date, today) {
+    const is = { isToday: isSameDay(date, today), isBH: isBankHoliday(date), isXmas: isChristmasDay(date), isEaster: isEasterSunday(date),
+        isPay: isPayday(date), isCutoff: isCutoffDate(date) };
+    for (const mark of /** @type {(keyof typeof MARK_CLASS)[]} */ (Object.keys(MARK_CLASS))) if (is[mark]) cell.classList.add(MARK_CLASS[mark]);
+    return dayMarkers(is);
 }
 
 /**
@@ -454,10 +470,9 @@ function resolveDay(member, date, snapshot) {
     // CHRISTMAS LEAVE (owner decision; CALENDAR_DATA.md 19): christmas-leave.js has the rules, a start date
     // included.
     const christmasDue = isChristmasLeaveDay(member, date);
-    // The override, applied AFTER the Christmas check, so Dec 26 can still become RDW for overtime. Through the ONE
-    // ladder Team View and the legend share. An Other day keeps its raw value in `shift`, which the badge and label
-    // parse; rdwTime/derivedRdw drive the hours slot.
-    const { shift, rdwTime, derivedRdw, christmasLeave } = resolveDayShift(override, baseShift, isSunday(iso), christmasDue, isChristmasOrBoxingDay(iso));
+    // Through the ONE resolver Team View and the legend share. An Other day keeps its raw value in `shift`, which the
+    // badge and label parse; rdwTime/derivedRdw drive the hours slot.
+    const { shift, rdwTime, derivedRdw, christmasLeave } = dayShown(member, date, override);
     // WHAT THE MEMBER WAS ROSTERED, for the panel's "changed from" pair. `getBaseShift` makes both Christmas days a
     // rest day, so a day the member was DUE to work is compared with the pattern.
     // ONCE A RECORD HAS CHANGED THE DAY, WHAT IT CHANGED IS THE LEAVE: against the pattern, a record of work with
@@ -572,10 +587,8 @@ function buildDayCell(day, today, known) {
     cell.setAttribute('role', 'button');
     cell.setAttribute('tabindex', '-1');
 
-    const on = { isToday: isSameDay(date, today), isBH: isBankHoliday(date), isXmas: isChristmasDay(date), isEaster: isEasterSunday(date),
-        isPay: isPayday(date), isCutoff: isCutoffDate(date) };
     // ONE list for the tooltip and the panel's chips, so they cannot name different days.
-    const markers = dayMarkers(on), extras = markers.map(m => m.label).join(', ');
+    const markers = markDay(cell, date, today), extras = markers.map(m => m.label).join(', ');
     // The FULL word; the badge carries the short one.
     const shiftLabel = day.christmasNotCounted ? CHRISTMAS_LEAVE_WORDS : shiftWords(shift, day.derivedRdw);
     const { badge, timeShown } = dayCellParts(shift, isWorkedDay, rdwTime);
@@ -587,10 +600,8 @@ function buildDayCell(day, today, known) {
     const detail = panelDetail(day, { markers, shiftLabel, known });
     cell.dataset.tooltip = [detail.detailShift, extras].filter(Boolean).join(' · ');
     for (const [name, said] of Object.entries(detail)) if (said !== undefined) cell.dataset[name] = said;
-    if (on.isPay) cell.dataset.paydayIso = day.iso;
-    if (on.isCutoff) cell.dataset.cutoffIso = day.iso;
-    const marks = { today: on.isToday, 'bank-holiday': on.isBH, 'christmas-day': on.isXmas, 'easter-day': on.isEaster, payday: on.isPay, cutoff: on.isCutoff };
-    for (const [mark, is] of Object.entries(marks)) if (is) cell.classList.add(mark);
+    if (isPayday(date)) cell.dataset.paydayIso = day.iso;
+    if (isCutoffDate(date)) cell.dataset.cutoffIso = day.iso;
 
     cell.innerHTML = createDayCell(date, shift, isWorkedDay, rdwTime);
     drawCellFace(cell, cellFace({ shift, isWorkedDay, rdwTime, markers, rest: shiftClass === 'rest-day' }));

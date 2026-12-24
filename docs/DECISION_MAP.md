@@ -17,7 +17,7 @@ at the top of the owner's file, or beside the function.
 | Question | Decided in | Asked by | Caught by | Why |
 |---|---|---|---|---|
 | What shift does somebody have on a date, before any change? | `roster-data.js` → `getBaseShift` | every page: `calendar-renderer.js`, `admin-week-editor.js`, `paycalc-roster-suggestions.js`, `roster-review-states.js` and more | `roster-data` | `.claude/rules/roster-data.md` |
-| What does a day show, with changes and Christmas leave? | `christmas-leave.js` → `resolveDayShift` | `calendar-renderer.js`, `calendar-team-view.js`, `admin-week-editor.js`, `al-leave-compare.js` | `christmas-leave`, `calendar-team-view` | `CALENDAR_DATA.md` 19 |
+| What does a day show, with changes and Christmas leave? | `christmas-leave.js` → `dayShown`; `resolveDayShift` under it, for a week being edited or a pattern compared | `calendar-renderer.js`, `calendar-team-view.js`, `calendar-overrides.js`, `admin-week-editor.js`, `al-leave-compare.js` | `christmas-leave`, `calendar-team-view` | `CALENDAR_DATA.md` 19 |
 | Which record wins, when a day has two? | `override-utils.js` → `shouldReplaceOverride`, `winnersByDate` | `al-entitlement.js`, `al-leave-compare.js`, `admin-overrides.js`, `roster-review-states.js` | `override-utils` | its header |
 | What may a Sunday not hold? | `override-utils.js` → `SUNDAY_FORBIDDEN_TYPES`, `isOverrideDisplaySuppressed` | `paycalc-roster-suggestions.js`, `al-swapped-days.js`, `christmas-leave.js`, and the seven layers in `CLAUDE.md` | `override-utils`, `admin-bulk-apply` | `CLAUDE.md` |
 | Is a shift early, late or night, and what is it called? | `roster-data.js` → `getShiftKind`, `shiftBadgeParts` | `calendar-team-view.js`, `shift-words.js` | `roster-data` | `.claude/rules/roster-data.md` |

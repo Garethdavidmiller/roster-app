@@ -26,9 +26,9 @@
  * heading is the Calendar's own, so the month picker opens from it.
  */
 
-import { MONTH_NAMES, isBankHoliday, isChristmasDay, isEasterSunday, isPayday, isCutoffDate, isWorkedShift, getShiftClass, shiftBadgeParts } from './roster-data.js';
+import { MONTH_NAMES, isBankHoliday, isChristmasDay, isEasterSunday, isWorkedShift, getShiftClass, shiftBadgeParts } from './roster-data.js';
 import { escapeHtml } from './html-utils.js';
-import { createCalendarHeader, createDayCell, cellFace, drawCellFace, dayCellParts, dayCellName, dayMarkers } from './calendar-renderer.js';
+import { createCalendarHeader, createDayCell, cellFace, drawCellFace, dayCellParts, dayCellName, markDay } from './calendar-renderer.js';
 import { shiftWords, splitShiftLine, CHRISTMAS_LEAVE_WORDS, COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 import { ROTATING_LINES } from './newlink-proposals.js';
 import { dayOn, rosterDayOn, monthLines, isCoverLine, tableRows, countedDates, dayTotals, totalsWords, totalsRows, monthParam } from './links-selector-core.js';
@@ -159,8 +159,6 @@ function beforeStartCell(date, mine) {
     return cell;
 }
 
-const MARK_CLASS = Object.freeze({ isToday: 'today', isBH: 'bank-holiday', isXmas: 'christmas-day', isEaster: 'easter-day', isPay: 'payday', isCutoff: 'cutoff' });
-
 /**
  * One day of the proposal, as the Calendar draws a day, carrying what the day panel shows (read by
  * links-selector-app.js).
@@ -172,13 +170,11 @@ function proposalCell(date, { shift, line, christmasLeave }, { proposalName, cov
     const d = date.getDate();
     const cell = document.createElement('div');
     const isWorkedDay = isWorkedShift(shift);
-    const marks = { isToday: isSameDay(date, today), isBH: isBankHoliday(date), isXmas: isChristmasDay(date),
-        isEaster: isEasterSunday(date), isPay: isPayday(date), isCutoff: isCutoffDate(date) };
-    const markers = dayMarkers(marks);
+    cell.className = `calendar-day ${getShiftClass(shift)}`;
+    const markers = markDay(cell, date, today);
     const extras = markers.map(m => m.label).join(', ');
     const words = shiftWords(shift);   // 'Annual Leave' on Christmas leave too: its shift is 'AL'
 
-    cell.className = `calendar-day ${getShiftClass(shift)}`;
     cell.setAttribute('role', 'button');
     cell.setAttribute('tabindex', '-1');
     cell.setAttribute('aria-label', cellName(date, shift, christmasLeave, extras));
@@ -198,7 +194,6 @@ function proposalCell(date, { shift, line, christmasLeave }, { proposalName, cov
     if (split.time) cell.dataset.detailShiftTime = split.time;
     if (christmasLeave) cell.dataset.detailChristmas = christmasDayName(formatISO(date)) ?? '';
     if (markers.length) cell.dataset.detailMarkers = JSON.stringify(markers);
-    for (const mark of /** @type {(keyof typeof MARK_CLASS)[]} */ (Object.keys(MARK_CLASS))) if (marks[mark]) cell.classList.add(MARK_CLASS[mark]);
     cell.innerHTML = createDayCell(date, shift, isWorkedDay);
     drawCellFace(cell, cellFace({ shift, isWorkedDay, markers, rest: getShiftClass(shift) === 'rest-day' }));
     return cell;
