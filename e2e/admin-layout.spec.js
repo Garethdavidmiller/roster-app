@@ -166,18 +166,20 @@ test('admin: the week grid\'s Try again looks like Saved Changes\' Try again', a
 // With "reduce motion" on, the drawer, every lightbox and the notices appear without moving — and the
 // over-limit confirm bar still slid up its full height while the save toast rose 20px.
 test('admin: with reduce motion on, the over-limit bar and the save toast appear without sliding', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    const moving = await page.evaluate(() => ['alConfirmBar', 'saveToast'].map(id => {
+    const animating = () => page.evaluate(() => ['alConfirmBar', 'saveToast'].map(id => {
         const el = /** @type {HTMLElement} */ (document.getElementById(id));
         el.classList.add('visible');
         const n = el.getAnimations().length;   // flushes style, so a transition that just started is counted
         el.classList.remove('visible');
         return [id, n];
     }));
-    for (const [id, n] of moving) expect(n, `#${id} still animates its entrance with reduce motion on`).toBe(0);
+    // CONTROL: with no preference set both do move, so the zero below is the preference's doing.
+    for (const [id, n] of await animating()) expect(n, `premise: #${id} animates its entrance without the preference`).toBeGreaterThan(0);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const [id, n] of await animating()) expect(n, `#${id} still animates its entrance with reduce motion on`).toBe(0);
 });
 
 // The save toast and the Unsaved bar share the foot of the screen, and the toast was drawn over the bar's
@@ -801,7 +803,7 @@ test('admin: the staff picker\'s focus ring stands out from the card behind it �
         await expect(picker, `${size.width}: the week's arrows → the member picker`).toBeFocused();
         const m = await picker.evaluate(el => {
             // Any CSS colour as painted, over what is under it: a canvas resolves oklch, color-mix and alpha
-            // (the recipe of calendar.spec.js → installColourProbe, which one spec cannot import from another).
+            // (the recipe of calendar-desktop.spec.js → installColourProbe, which one spec cannot import from another).
             const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
             const paint = (/** @type {string[]} */ ...layers) => { ctx.clearRect(0, 0, 1, 1);
                 layers.forEach(c => { ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); }); return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
