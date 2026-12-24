@@ -129,6 +129,26 @@ describe('the bar shows exactly while the figure is off-screen', () => {
         assert.equal(observers[0].disconnected, false);
     });
 
+    // At larger text the bar wraps to 146–177px; a fixed reserve leaves the page's last lines under it. The stylesheet reads
+    // the measured height from --pc-sticky-h (paycalc-panels.css), and nothing held the script to writing it.
+    test('the page\'s foot reserves the bar\'s measured height, and a hidden bar (0) keeps the last one', () => {
+        /** @type {Record<string, string>} */ const props = {};
+        /** @type {(() => void)[]} */ const measured = [];
+        /** @type {any[]} */ const watched = [];
+        /** @type {any} */ (document).documentElement = { style: { setProperty: (/** @type {string} */ k, /** @type {string} */ v) => { props[k] = v; } } };
+        const Fake = class { constructor(/** @type {() => void} */ cb) { measured.push(cb); } observe(/** @type {any} */ t) { watched.push(t); } };
+        const real = globalThis.ResizeObserver;
+        /** @type {any} */ (globalThis).ResizeObserver = /** @type {any} */ (window).ResizeObserver = Fake;
+        try {
+            initPaycalcStickyTotal();
+            assert.deepEqual(watched, [bar]);
+            bar.offsetHeight = 146; measured[0]();
+            assert.equal(props['--pc-sticky-h'], '146px');
+            bar.offsetHeight = 0; measured[0]();
+            assert.equal(props['--pc-sticky-h'], '146px');
+        } finally { /** @type {any} */ (globalThis).ResizeObserver = real; }
+    });
+
     test('a page without the bar is a no-op, not a throw', () => {
         setup();
         bar = null;

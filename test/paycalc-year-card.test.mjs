@@ -685,6 +685,11 @@ describe('the fill keeps to the payslips the page can price', () => {
             assert.ok(receipt, 'premise: the fill finished');
             const named = [...receipt.filled, ...receipt.checked, ...receipt.unreached, ...receipt.corrupt, ...receipt.unsaved];
             assert.ok(named.every((/** @type {any} */ p) => p.cutoff <= until), 'the receipt named a payslip the page cannot price');
+            // …and the totals say how many payslips they leave out: said by nothing else on the page, and by no test
+            // until 24 Dec 2026 (the line could be deleted with every pay suite green).
+            const left = TY_PERIODS.length - before.length;
+            assert.match(_block.innerHTML, /yearso-row/, 'premise: there are totals');
+            assert.match(_block.innerHTML, new RegExp(`These figures leave out ${left} payslips worked in a grade this calculator has no rates for\\.`));
         } finally {
             teamMembers.splice(teamMembers.indexOf(member), 1);
         }

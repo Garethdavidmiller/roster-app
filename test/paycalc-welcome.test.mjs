@@ -106,6 +106,22 @@ describe('the welcome on the page — read from the Settings card, painted into 
         assert.equal(byId('setupConfirmRow').hidden, false);
     });
 
+    // The list read a loan that has stopped as still deducted, whatever "Student loan stopped being deducted?" held.
+    test('a loan that has stopped by this payslip says so; one that stops later, or never, does not', () => {
+        byId('studentLoan').value = 'plan2';
+        const stop = byId('slPaidOffFrom');
+        for (const n of [59, 60]) { const o = doc.createElement('option'); o.value = String(n); o.textContent = `payslip ${n}`; stop.appendChild(o); }
+        const loan = (/** @type {string} */ from) => {
+            for (const o of stop.options) o.selected = false;
+            for (const o of stop.options) if (o.value === from) o.selected = true;   // last: linkedom's select answers with the last one set
+            paintWelcomeDefaults(readWelcomeSettings({ grades: ['cea'], chosen: false, pNum: 59, optedOut: false, pensionDefault: 151.86 }));
+            return rows()[3][2];
+        };
+        assert.equal(loan('59'), 'Plan 2 \u2014 no longer deducted', 'from this payslip on');
+        assert.equal(loan('60'), 'Plan 2', 'still deducted on this one');
+        assert.equal(loan(''), 'Plan 2', '"No \u2014 still deducted"');
+    });
+
     test('the pension: out of the scheme by the timeline, never by the box\u2019s lock; a blank box is the default', () => {
         const read = (/** @type {boolean} */ optedOut) => readWelcomeSettings({ grades: ['cea'], chosen: false, pNum: 59, optedOut, pensionDefault: 151.86 });
         byId('pensionAmt').value = '0.00';
