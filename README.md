@@ -19,9 +19,8 @@ npm test                        # the default suite: hygiene + parse + unit
 node scripts/test-nodeps.mjs    # every suite that needs no install, and it prints how many
 ```
 
-Both print their own totals, so this page does not restate a number that would go stale. The second
-command also names the suites it is skipping and why, and does not need npm at all. Almost none of the
-estate depends on an install, whatever a failed install in a sandbox suggests.
+Both print their own totals. The second also names the suites it skips, and does not need npm at all. Almost none of
+the tests depend on an install, whatever a failed install in a sandbox suggests.
 
 ### What genuinely needs an install, and what each lane buys
 
@@ -39,11 +38,9 @@ With a root install and the Functions install, `npm run check` is the full pre-p
 
 `npm run typecheck` runs the TypeScript version this project pins against four `strict` projects:
 `jsconfig.json` (the pages), `scripts/jsconfig.sw.json` (the worker), `scripts/jsconfig.helpers.json` (test
-helpers) and `functions/jsconfig.json` (the Functions, on Node). If that compiler is not installed — or the Functions' own install is missing, without
-which every `require` of the Firebase SDKs reads as a missing module — the command **refuses and
-says so** rather than reaching for `npx`: an unpinned compiler on a tree with no `node_modules` reports
-missing-module errors for devDependencies that were never installed, which look like application
-defects and are not.
+helpers) and `functions/jsconfig.json` (the Functions, on Node). If that compiler or the Functions' own install is
+missing, the command **refuses and says so** rather than reaching for `npx`: an unpinned compiler on a tree with no
+`node_modules` reports packages that were never installed as errors, which look like application defects and are not.
 
 What each project covers: `typecheck-scope.test.mjs`; the `{any}` left in each file: `any-ratchet.test.mjs`.
 
@@ -115,14 +112,10 @@ Shift", "Absent", "Year to Date").
 - **`npm run test:visual`** — clock-pinned, Firebase-stubbed, fixed-member screenshots of every key
   surface, compared against committed PNGs in `e2e/visual-baselines/`. It locks page composition (the
   accepted desktop voids included) against silent CSS and layout drift. It is sensitive to the
-  environment, so it gates nothing: in branch CI it is REPORT-ONLY (`visual` in `e2e.yml`,
-  `continue-on-error`) and always uploads its diffs. **That job's conclusion is `success` on a
-  drifted lane and a clean one alike**, so the lane reports in two other places: one pull-request
-  comment, updated in place and edited back when the drift clears (a workflow annotation on a push
-  with no pull request), and its own check run, **`visual baselines`**, which is `neutral` when
-  baselines drifted and `success` when they match (`neutral` does not block a merge). **Read
-  `visual baselines`, not `visual`** — a drift once went unread for eight releases behind a green
-  job. The baselines are CI's render, and a container's
+  environment, so it gates nothing: in branch CI it is REPORT-ONLY (`visual` in `e2e.yml`), green whether or not
+  anything drifted. **Read the check named `visual baselines`, not `visual`**: it is `neutral` when baselines drifted
+  (which does not block a merge) and `success` when they match, and one comment on the pull request names them.
+  The baselines are CI's render, and a container's
   breaks some lines of Inter differently even on the same browser build, so when the lane and a picture drawn here
   disagree, believe the lane, and take them from the PR's artifacts:
   **`npm run test:visual:from-pr -- <PR>`** fetches both sets, checks digests and copies CI's render of each
@@ -138,13 +131,10 @@ Shift", "Absent", "Year to Date").
   stale baseline out, push, and commit what the next run draws.
 - **`npm run test:visual:webkit`** — the same idea under Safari's engine, as a deliberately small set
   (config `playwright.visual-webkit.mjs`, baselines under `e2e/visual-baselines/webkit/` — a
-  different engine's pixels, which will never equal their Chromium twins). Every Chromium baseline is
-  Chromium's, so iOS BEHAVIOUR was far better proven than iOS APPEARANCE. **The mobile month grid is
-  deliberately left out:** its fractional 390/7 columns are no more stable here than in Chromium, and
+  different engine's pixels, which will never equal their Chromium twins). **The mobile month grid is
+  deliberately left out:** its fractional columns are no more stable here than in Chromium, and
   a flaky baseline is worse than none, so the Calendar is represented by the day panel. Report-only
-  in branch CI, for the same reason as the Chromium lane. It measured stable on a container (repeat
-  runs green, a full regeneration byte-identical), which is why its tolerance is the Chromium lane's
-  0.001 and not looser.
+  in branch CI, with a check of its own (`visual baselines (webkit)`).
 - **`npm run test:webkit`** — the smoke suite under Safari's engine, in branch CI. The deploy gate runs
   one file of it, `e2e/every-page.spec.js`, on the iPhone project (`docs/DECISIONS.md` → A few Safari
   tests gate the release). **The browser is not in a fresh dev

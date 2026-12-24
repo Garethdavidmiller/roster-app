@@ -52,7 +52,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { hostingSkips, ALWAYS_DEPLOYS } from '../scripts/generate-copies.mjs';
+import { matchesGlob } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { hostingSkips, ALWAYS_DEPLOYS, appFiles } from '../scripts/generate-copies.mjs';
+import { repoFiles } from '../scripts/repo-files.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -96,6 +99,21 @@ test('the dot-file pattern is still there, or the explicit paths are load-bearin
         hostingIgnore.includes('**/.*'),
         'the `**/.*` dot-file exclusion was removed; root dot-files like .nojekyll would be served',
     );
+});
+
+// THE OTHER DIRECTION, and the one that took the site down (June 2026): a `**/*.mjs` meant for the runner configs also
+// dropped purify.es.mjs, a module the Calendar imports, and every fresh visitor met a splash that never cleared while
+// installed phones carried on from their cache.
+test('no ignore pattern leaves out a file the app loads', () => {
+    const read = (/** @type {string} */ p) => readFileSync(new URL(p, REPO_ROOT_URL), 'utf8');
+    // The pages, their stylesheets and every module they can load; the worker and the rest of the root's own assets; and
+    // the folders fetched at run time.
+    const loaded = [...new Set([...appFiles(read), ...repoFiles(fileURLToPath(REPO_ROOT_URL)).filter(f =>
+        /^(?:pdfjs|newlink-pack|fonts|images)\//.test(f) || /^(?!playwright|eslint\.config)[^/]+\.(?:js|mjs|css|html|png|txt)$/.test(f) || f === 'manifest.json')])]
+        .filter(f => !f.endsWith('.md'));
+    assert.ok(loaded.length > 300 && loaded.includes('purify.es.mjs') && loaded.some(f => f.startsWith('pdfjs/')), `only ${loaded.length} files read — the scan is wrong`);
+    const dropped = loaded.flatMap(f => hostingIgnore.filter((/** @type {string} */ g) => matchesGlob(f, g)).map((/** @type {string} */ g) => `${f} (by "${g}")`));
+    assert.deepEqual(dropped, [], `firebase.json's hosting.ignore would leave these out of the live site:\n  ${dropped.join('\n  ')}`);
 });
 
 const deployWorkflow = readFileSync(new URL('./.github/workflows/deploy-hosting.yml', REPO_ROOT_URL), 'utf8');

@@ -17,5 +17,8 @@ Read one with `git show <commit>:<path>`:
 | **Coordinator caps' history** | `efaaad32e` | `docs/archive/COORDINATOR_RATCHET.md` |
 | **Start-up readings** | `e2a33b139` | `docs/archive/LATENCY.md` |
 | **Roadmap history** | `28b217d0` | `docs/ROADMAP_HISTORY.md` |
+| **Finished plans** — the new CEA link (December 2026) and the annual leave uploader | `16386f9b` | `docs/LINKS_DEC2026_PLAN.md` · `docs/AL_UPLOADER_PLAN.md` |
+| **Finished plan** — moving the Link Designer out | `986bbe36d` | `docs/LINK_DESIGNER_MOVE_PLAN.md` |
+| **Finished plan** — making Satin the only design | `9cb51ba7c` | `docs/SATIN_ONLY_PLAN.md` |
 
 Older history: `git log -p -- docs/<name>.md`.

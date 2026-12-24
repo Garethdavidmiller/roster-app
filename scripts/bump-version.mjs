@@ -7,33 +7,21 @@
  *   npm run bump next      — the next number no branch holds (read from the remote): the everyday form
  *   npm run bump 13.48     — a number of your own, refused if a branch holds it
  *
- * `next` (19 Dec 2026): two sessions kept outrunning each other's number, and each renumber was a
- * guess, a refusal, then a second run with the number the refusal named. `next` asks the same question
- * the refusal answers and takes the answer, so a renumber is one command. It needs the branches: offline
- * it refuses rather than guess, since a guessed "next" is exactly the clash it exists to prevent.
+ * `next` needs the branches: offline it refuses rather than guess, since a guessed "next" is exactly the clash
+ * it exists to prevent.
  *
  * The 2 locations are:
  *   1. roster-data.js        — APP_VERSION export (authoritative source; drives every runtime read)
  *   2. service-worker.js     — APP_VERSION const (names the SW cache; the actual freshness lever)
  *
- * (The old 7 pure-comment stamps — the SW line-1 comment and six HTML line-2 comments — were
- *  dropped in the v16.81 debt sweep: they were maintenance-only noise that touched 8 files on
- *  ~half of all commits and conflicted across parallel branches, while carrying no runtime effect.
- *  The runtime version is still shown to staff via the About lightbox, which reads APP_VERSION.)
+ * EVERYTHING IS CHECKED BEFORE ANYTHING IS WRITTEN, so the two files can never be left disagreeing. A version is
+ * exactly two decimals, above the one both files already agree on: `25.7` reads as 25.70 to one reader and as
+ * 25.07 to the worker, which could then sweep the newer release's cache.
  *
- * EVERYTHING IS CHECKED BEFORE ANYTHING IS WRITTEN (whole-app check, 10 November 2026). It used to
- * write `roster-data.js` and then discover a problem with `service-worker.js`, leaving the two
- * disagreeing — and its own advice for that case failed the same way on the other file. And it took
- * any `digits.digits`: `25.7` read as 25.70 to CI and the hook but as 25.07 to the worker's version
- * ordering, so a 25.69 worker could sweep the newer release's cache; `25.640` outranked every later
- * 25.xx. A version is now exactly two decimals, above the one both files already agree on.
- *
- * AND NOT ONE ANOTHER BRANCH HOLDS (owner, 29 Nov 2026). Two sessions each bumped to 27.47 that
- * morning, and nothing local could see it: CI compared each branch only with main. So before
- * writing, the script reads every branch on the remote (`origin`), refuses a number one of them holds
- * or that main has already passed, and names the next free one — the rule is in
- * scripts/version-claims.mjs. When the branches cannot be read (offline, or not a checkout) it says
- * so and goes on: CI's version job refuses a number another open pull request holds either way.
+ * AND NOT ONE ANOTHER BRANCH HOLDS (owner, 29 Nov 2026): the script reads every branch on the remote
+ * (`origin`), refuses a number one of them holds or that main has already passed, and names the next free
+ * one — the rule is in scripts/version-claims.mjs. When the branches cannot be read (offline, or not a
+ * checkout) it says so and goes on: CI's version job refuses a number another open pull request holds.
  * The same goes for ONE branch that could not be read (a timeout, an object the remote would not
  * send): it is named in the warning, never counted as a branch that holds no version. Only git's own
  * "that path is not in this commit" answer means a branch has no `roster-data.js`.

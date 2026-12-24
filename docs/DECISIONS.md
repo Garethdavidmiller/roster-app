@@ -93,8 +93,8 @@ make them look lighter rather than hiding anything.
 - **The Pay Calculator's "other payslip adjustment" stays TAXED, and expense refunds stay out of it** (owner, 7 Oct 2026).
 - **The `push` run being cancelled when the PR run starts — the DESIGN is right, the RACE is OPEN** (9 Sep 2026). One
   suite per branch, the `pull_request` run (the merge commit) meant to survive; a wrong-way race was observed and is
-  counted by `race-detector.yml` into one issue. The three deterministic options and their costs, none taken, and why the
-  key is `head_ref || ref_name`: `e2e.yml`.
+  counted by `race-detector.yml` into one issue. What a rule would cost, and why the key is `head_ref || ref_name`:
+  `e2e.yml`'s header.
 - **The Hosting deploy's gate runs as parallel jobs** (owner, 10 Nov 2026). The deploy needs every gate job;
   `workflow-hygiene.test.mjs` holds every wire; the account is the comment at the top of `deploy-hosting.yml`'s `jobs:`.
   When a half outgrows 40 minutes, shard within the project.

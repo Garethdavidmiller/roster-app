@@ -11,79 +11,43 @@ on:
       - '.github/**'
   pull_request:
 
-# ── ONE RUN PER BRANCH (1 Sep 2026) ────────────────────────────────────────────────────────────
+# ── ONE RUN PER BRANCH ─────────────────────────────────────────────────────────────────────────
 #
-# Without this a branch carried TWO full suites at once and neither knew about the other. Both
-# `push` and `pull_request` fire here, so opening a PR on an already-pushed branch ran all ten
-# jobs a second time over a tree that is USUALLY the same — and merging did not stop them: on 1 Sep 2026 a
-# PR-event run was still working through four WebKit jobs minutes after the PR it belonged to had
-# been merged.
+# `push` and `pull_request` both fire here, so without this a branch with an open pull request paid for
+# two whole suites, and merging stopped neither. The later run cancels the earlier.
 #
-# "USUALLY the same" is the honest word (v22.32, external review — it said "identical"). A `push`
-# run checks out the BRANCH HEAD; a `pull_request` run checks out the synthetic MERGE COMMIT of that
-# head with the base. They are the same tree only while `main` has not moved. When it has, the
-# merge-result run is the more informative of the two — it tests what merging would actually
-# produce — and the group does NOT encode that preference: whichever fires later wins, which is
-# ordinarily the PR `synchronize` run and therefore ordinarily the one we want.
+# They are not always the same tree. A `push` run checks out the branch head; a `pull_request` run the
+# MERGE COMMIT of that head with main, which is the better evidence once main has moved. The group does not
+# encode that preference: whichever fires later wins, ordinarily the pull request's. Making it a rule would
+# mean paying for both suites on every push to an open pull request; not making it costs, now and then, a pass
+# on a stale base, which the deploy's own gate catches. Weighed and left (DECISIONS.md), and race-detector.yml
+# counts how often it goes the wrong way.
 #
-# Left as it is deliberately. Encoding "merge-result beats branch-head" would mean not cancelling
-# across events, i.e. paying for both suites on every push to an open PR, to protect against a base
-# that moved in the seconds between two runs of the same commit. The cost is a stale-base pass that
-# the deploy workflow's own gate would catch before anything shipped. Documented rather than fixed,
-# so the next reader knows it was weighed.
-#
-# THE KEY IS `head_ref || ref_name`, AND THE FALLBACK IS THE WHOLE POINT. `github.ref` is
-# `refs/heads/<branch>` on a push and `refs/pull/<n>/merge` on a pull_request, so the recipe
-# everyone reaches for — `${{ github.workflow }}-${{ github.ref }}` — files the two events under
-# DIFFERENT groups and cancels neither. It looks correct, it is the common form, and against this
-# repo's actual duplication it does nothing. `head_ref` is the source branch on a PR and empty on
-# a push; `ref_name` is the bare branch name on a push. Both land on the same string, so the two
-# events finally collide.
+# THE KEY IS `head_ref || ref_name`, and the fallback is the point. The usual recipe, `github.ref`, is
+# refs/heads/<branch> on a push and refs/pull/<n>/merge on a pull request, so it files the two under
+# different groups and cancels neither. These two land on the same bare branch name.
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
-  # ── A COMMIT ALREADY ON MAIN IS NOT NEWS (1 Sep 2026) ────────────────────────────────────────
+  # ── A COMMIT ALREADY ON MAIN IS NOT NEWS ─────────────────────────────────────────────────────
   #
-  # The push trigger fires on every branch, which is right for work and wrong for a branch RESET.
-  # The habit after a merge is `git checkout -B <branch> origin/main` and a force-push, so the
-  # branch head becomes a commit that went green minutes ago and is now on main. That push ran the
-  # whole suite again — four WebKit jobs, the Chromium smoke, csp, rules, functions, unit, visual —
-  # over a tree main had already accepted. It happened on 1 Sep 2026, and it is why this job exists.
+  # After a merge a branch is reset to main and pushed, and that push ran the whole suite again over a
+  # commit main had already accepted. So one API call, no checkout (about 4 seconds on a real run): `identical`
+  # means this IS main's tip, `behind` an ancestor of it; `ahead` or `diverged` is work to test.
   #
-  # One API call and no checkout. MEASURED on its first live run (1 Sep 2026): the job itself took
-  # 2s, of which the `gh api` call was 0.7s, and the seven siblings were dispatched 4s after it —
-  # so that is the cost on the critical path of a genuine run, not the ~15s first guessed here.
-  # The compare endpoint answers the question directly rather than by inference: `identical` means
-  # this IS main's tip, `behind` means it is an ancestor of main. Anything else — `ahead`,
-  # `diverged` — is work main has not seen, which is precisely what the suite below is for.
+  # IT FAILS OPEN IN EVERY DIRECTION. An unnecessary run costs minutes; a wrongly skipped one is a green
+  # suite that tested nothing. So an API error is `unknown` and runs, a pull_request is never asked, and
+  # every job below asks `!= 'true'`, never `== 'false'`: if this job dies its answer is the empty string.
   #
-  # IT FAILS OPEN IN EVERY DIRECTION, and the asymmetry is the design. An unnecessary run costs
-  # runner minutes; a wrongly-SKIPPED run reports a green suite that tested nothing, on a branch
-  # somebody is about to merge — silent, and in the one direction that matters. So an API error
-  # resolves to `unknown` and runs, a pull_request never asks whether it may skip, and every job
-  # below asks `!= 'true'` rather than `== 'false'`: if this job dies outright its output is the
-  # empty string, and the suite still runs.
+  # ── A PULL REQUEST OF DOCUMENTATION AND UNIT TESTS ALONE SKIPS THE BROWSERS ───────────────────
   #
-  # ── A PULL REQUEST OF DOCUMENTATION ALONE SKIPS THE BROWSERS (17 Nov 2026) ───────────────────
-  #
-  # A push that changes only `.md` files starts no run at all (`paths-ignore` above), but the
-  # pull_request trigger has no filter, so a docs-only PR waited the full fifteen minutes of browser
-  # jobs for a tree no page could look different in. `browsers` answers that one question, for
-  # pull requests only: `false` when every file the PR changes ends in `.md` and none is a file a
-  # browser test reads (E2E_MD_READS, written from the specs by npm run generate:copies). The jobs
-  # that start a browser read it; the rest run as ever, and `unit` and `nodeps` are where the
-  # documentation's own tests (doc-parity and friends) live. It fails open like `skip`: an API
-  # error, an empty list, or a PR at the files endpoint's 3,000-file ceiling answers `true`, and
-  # the browser jobs ask `!= 'false'`, so a guard that died runs them.
-  #
-  # AND UNIT TESTS COUNT WITH THE DOCUMENTATION (24 Nov 2026). Since the unit suites moved into
-  # test/ (#1840) a file there is one no page loads and no browser test reads (workflow-hygiene.test.mjs
-  # holds the second half), so a PR of documentation and unit tests alone — this morning's docs
-  # review, which re-pointed two parity tests, ran every browser job — stands aside too. The unit
-  # tests themselves run in `unit` and `nodeps`, which never stand aside. Only `test/*.test.mjs`:
-  # test-fixtures/ is read by the browser specs and stays a reason to run them.
+  # `browsers` is `false` only for a pull request whose every file ends in `.md` or is a `test/*.test.mjs`,
+  # and none is a document a browser test reads (E2E_MD_READS). No page could look different. The jobs that
+  # start a browser read it; the rest run as ever, and `unit` and `nodeps` are where those files' own tests
+  # live. test-fixtures/ is read by the browser specs, so it stays a reason to run them. It fails open too:
+  # an API error, an empty list or the files endpoint's 3,000-file ceiling answers `true`.
   guard:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -94,7 +58,8 @@ jobs:
       skip: ${{ steps.check.outputs.skip }}
       browsers: ${{ steps.docs.outputs.browsers }}
     steps:
-      - id: docs
+      - name: Could a page look any different?
+        id: docs
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
@@ -105,14 +70,15 @@ jobs:
         run: |
           browsers=true
           if [ "$EVENT" = "pull_request" ] && [ -n "$PR" ]; then
-            if files=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[].filename' 2>/dev/null) && [ -n "$files" ]; then
+            # A renamed file under BOTH its names: a page moved to a .md or into test/ is a page that has gone.
+            if files=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)' 2>/dev/null) && [ -n "$files" ]; then
               count=$(printf '%s\n' "$files" | wc -l)
               other=$(printf '%s\n' "$files" | grep -v -E '\.md$|^test/[^/]+\.test\.mjs$' || true)
               read=""
               for f in $E2E_MD_READS; do
                 if printf '%s\n' "$files" | grep -qxF "$f"; then read="$read $f"; fi
               done
-              echo "the PR changes $count file(s)"
+              echo "the PR names $count file(s)"
               if [ "$count" -lt 3000 ] && [ -z "$other" ] && [ -z "$read" ]; then
                 echo "every one is documentation or a unit test no browser test reads — the browser jobs stand aside"
                 browsers=false
@@ -126,7 +92,8 @@ jobs:
       # The context values go through `env`, not straight into the script. They are all
       # repo-controlled here, but a `${{ }}` spliced into a shell body is the shape of a script
       # injection and should not have to be re-audited to know it is safe.
-      - id: check
+      - name: Is this commit already on main?
+        id: check
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
@@ -148,41 +115,23 @@ jobs:
               echo "skip=false" >> "$GITHUB_OUTPUT" ;;
           esac
 
-  # ── TWO BRANCHES MAY NOT SHIP THE SAME VERSION (3 Sep 2026) ──────────────────────────────────
+  # ── TWO BRANCHES MAY NOT SHIP THE SAME VERSION ───────────────────────────────────────────────
   #
-  # v22.29 shipped twice. Two sessions branched from the same version, both bumped to the same next
-  # one, and the second merge did NOT conflict — the file already said what the incoming commit
-  # wanted. The consequence is the one the bump rule exists to prevent: `service-worker.js` went out
-  # BYTE-IDENTICAL across two releases, so a browser comparing it installs no new worker, and a
-  # device that took the first release keeps serving its assets.
+  # v22.29 shipped twice. Two branches bumped to the same number and merged WITHOUT a conflict, so
+  # service-worker.js went out byte-identical across two releases: no browser installs a new worker, and a
+  # device that took the first keeps serving its files. A habit ("check main first") did not hold.
   #
-  # CLAUDE.md answers this with a habit — re-check main's APP_VERSION immediately before merging. It
-  # was written after that incident and it did not hold: on 3 Sep 2026 two branches sat on v22.51 at
-  # once, and `git merge-tree` confirmed zero conflicts between them. A habit is not a mechanism, and
-  # this failure is silent by construction.
+  # A change to nothing served — documentation, CI, tests, scripts — keeps main's version: a bump there
+  # would make every device download an unchanged app.
   #
-  # THE RULE IS NOT "ALWAYS BUMP". A change that alters nothing served — documentation, CI, tests,
-  # dev scripts — legitimately keeps main's version, and demanding a bump there would burn a version
-  # per doc fix and teach everyone to ignore the check. The bump is required only when the branch
-  # touches something the app actually serves.
+  # WHAT IT CANNOT SEE: a pull request that goes green and then sits while main moves. GitHub re-runs on a
+  # push, not when the base advances. Requiring branches to be up to date closes that, and it is a
+  # repository setting (OPERATIONS_RARE.md → "Merging to `main`").
   #
-  # WHAT IT CANNOT SEE: a pull request that goes green and then sits while main moves underneath it.
-  # GitHub re-runs on push, not when the base advances, so a stale-green PR can still merge on a
-  # version somebody has since taken. Requiring branches to be up to date before merging closes that,
-  # and it is a repository setting rather than something this file can do.
-  #
-  # ── NOR MAY TWO OPEN PULL REQUESTS (owner, 29 Nov 2026) ───────────────────────────────────────
-  #
-  # Comparing with main alone let two OPEN pull requests hold one number: both pass until the first
-  # merges. On 29 Nov 2026 two sessions each bumped to 27.47, and only a by-hand check caught it. So
-  # the job also reads every other open pull request's `roster-data.js`, and fails while ANY of them
-  # holds this branch's version. Not only an earlier one (review, 30 Nov 2026): by pull-request NUMBER,
-  # an older pull request pushed onto a number a newer one already held passed, while the newer one —
-  # green, and never run again — stayed green, and both merged on one number. Refusing every clash
-  # fails the push that made it, whichever pull request is older, and a re-run of the other refuses
-  # too until one moves: both red is the safe side, two greens on one number is not. Before it, `npm run bump` refuses a number any branch holds
-  # (scripts/version-claims.mjs), so this is the backstop for a branch pushed without a bump. It needs
-  # `pull-requests: read`, and nothing here installs anything that could reach the token.
+  # NOR MAY TWO OPEN PULL REQUESTS HOLD ONE NUMBER (owner, 29 Nov 2026): compared with main alone, both pass
+  # until the first merges. ANY clash is refused, not only an earlier pull request's, because the older one
+  # can be pushed onto a number the newer one, already green, holds. `npm run bump` refuses a number any
+  # branch holds (scripts/version-claims.mjs); this is the backstop for a branch pushed without a bump.
   version:
     needs: guard
     if: ${{ !cancelled() && needs.guard.outputs.skip != 'true' }}
@@ -195,15 +144,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0        # the diff against main IS the check
-          # ── HISTORY WITHOUT ITS FILES (3 Nov 2026) ──────────────────────────────────────────────
-          # The check needs every COMMIT and TREE (the merge base, and which paths changed) and the
-          # contents of exactly one file on main, `roster-data.js`. A full clone downloads every
-          # version of every file on every branch — 1.4 GB, mostly superseded screenshot baselines —
-          # and its time had drifted from 39 s to 244 s and 254 s across one afternoon's runs, until
-          # the PR run for v25.22 was cancelled by the 5-minute limit while still downloading. A
-          # blob-less clone fetches the commits and trees (about 6 MB), the files of the one commit
-          # it checks out, and `git show` fetches main's one file on demand.
-          # Raising the timeout instead would only move the line the clone is creeping towards.
+          # HISTORY WITHOUT ITS FILES: the check needs every commit and tree, and one file on main, which
+          # `git show` fetches on demand. A full clone is over 1 GB and was cancelled at the 5-minute limit.
           filter: blob:none
 
       - name: A runtime change must claim a version main has not
@@ -217,46 +159,25 @@ jobs:
 
           hundredths() { awk -F. '{printf "%d", $1*100 + substr($2 "00",1,2)}' <<<"$1"; }
 
-          # Main's copy goes to a FILE first (7 Nov 2026 review). `git show … | grep -m1` let grep
-          # exit at the first match while git was still writing, and roster-data.js is larger than
-          # a pipe's 64 KB buffer: git could take SIGPIPE, the pipeline exit 141 under pipefail,
-          # and the step's -e end the job there with nothing printed. About 1 run in 180.
+          # To a FILE first: piped into `grep -m1`, git could take SIGPIPE when grep stopped reading, and the
+          # job ended there with nothing printed, about 1 run in 180.
           git show origin/main:roster-data.js > "$RUNNER_TEMP/main-roster-data.js"
           MAIN=$(grep -m1 -oE "APP_VERSION = .[0-9]+[.][0-9]+." "$RUNNER_TEMP/main-roster-data.js" | grep -oE "[0-9]+[.][0-9]+")
           OURS=$(grep -m1 -oE "APP_VERSION = .[0-9]+[.][0-9]+." roster-data.js | grep -oE "[0-9]+[.][0-9]+")
           echo "main is v$MAIN . this branch is v$OURS"
 
-          # The question is NOT "is this file in the repo root" — it is "can a STALE copy of this
-          # file reach a member's device?" Only what the service worker caches can go stale, and a
-          # file the SW does not list cannot (sw-asset-check.test.mjs would fail if one of these
-          # were ever added to those lists). So dev tooling and manifests are excluded alongside
-          # docs and tests: `package.json` registering a new test suite failed this job at
-          # v22.56, which is a false alarm, and a version guard that cries wolf is one somebody
-          # starts bumping past without reading.
+          # Which changed files need a version: not "is it in the root" but "can a STALE copy of it reach a
+          # member's device, or does it carry policy at the edge?" (firebase.json and the rules do.)
           #
-          # Deliberately NOT excluded, because each IS user-facing: firebase.json (CSP headers and
-          # cache rules), firestore.rules / storage.rules (CLAUDE.md requires a bump for security
-          # rules), and every served .js / .css / .html.
+          # The exclusion is WRITTEN by `npm run generate:copies` from firebase.json's hosting.ignore: whatever
+          # the Hosting deploy skips, less the few that still demand a version (STILL_BUMPS, scripts/
+          # generate-copies.mjs, each with its reason), plus a root dot-file name.
           #
-          # `--no-renames`, here and in the landed check below: rename detection compares file
-          # CONTENTS, which the blob-less clone above does not have, and it was wrong for this check
-          # anyway — a served file moved under `docs/` listed only its new, excluded path, so the
-          # deletion of a served file passed as "nothing served changed". Without it, a rename is a
-          # deletion plus an addition, and both names are judged.
-          #
-          # THE LIST IS WRITTEN, NOT KEPT (18 Dec 2026): `npm run generate:copies` writes it from
-          # firebase.json's hosting.ignore — whatever the Hosting deploy skips (its paths-ignore, from
-          # the same source), but the few that still demand a version (STILL_BUMPS, scripts/
-          # generate-copies.mjs, each with its reason), plus a root dot-file NAME (.gitignore,
-          # .nojekyll: tooling the app never fetches — a file inside a dot-directory is served).
-          # A change to one alone used to fail this job, and could only be quieted by burning a
-          # version, which redeploys an unchanged app and makes every device download it again.
-          #
-          # NUL-separated from git to git (10 Nov 2026 review), so no name is split at a space,
-          # quoted, or read as a pattern on its way to the landed check below.
-          #
-          # Written to a file first: inside `< <( … )` a diff that FAILED left the list empty, which read as "nothing served
-          # changed" and passed.
+          # `--no-renames`, here and in the landed check below: rename detection needs file contents, which the
+          # blob-less clone lacks, and a served file moved under `docs/` would list only its new, excluded path.
+          # NUL-separated, so no name is split at a space, quoted, or read as a pattern.
+          # Written to a file first: inside `< <( … )` a diff that FAILED left the list empty, which read as
+          # "nothing served changed" and passed.
           git diff -z --name-only --no-renames origin/main...HEAD > "$RUNNER_TEMP/changed"
           mapfile -d '' -t RUNTIME < <(cat "$RUNNER_TEMP/changed" \
             | grep -zvE "^[.]git/|^[.]claude/|^[.]github/|^docs/|[.]md$|[.]test[.]mjs$|^test/|^example-payslips/|^package[.]json$|^package-lock[.]json$|^playwright[.]config[.]mjs$|^playwright[.]csp[.]mjs$|^playwright[.]visual[.]mjs$|^playwright[.]visual-webkit[.]mjs$|^playwright[.]offline[.]mjs$|^playwright[.]live[.]mjs$|^playwright[.]webkit[.]mjs$|^e2e/|^experiments/|^design/|^test-fixtures/|^playwright-report/|^test-results/|^scripts/|^githooks/|^eslint[.]config[.]js$|^jsconfig[.]json$|^[.][^/]+$") # GENERATED: the version job's exclusion, from firebase.json (npm run generate:copies)
@@ -271,30 +192,13 @@ jobs:
 
           # ── A BRANCH ALREADY ON MAIN CANNOT BE GATED AGAINST MAIN ────────────────────────────
           #
-          # Every PR gets TWO runs: one for `push` and one for `pull_request`. The second fires
-          # when the PR is OPENED, so a PR merged shortly afterwards leaves that run comparing the
-          # branch against a main which by then CONTAINS it — `main is v22.99 . this branch is
-          # v22.99`, failed, and a red notification for a release that shipped correctly. It
-          # happened twice on 6 Sep 2026 (v22.97 and v22.99), both merged with the version verified
-          # by hand against main first, and both perfectly fine on main afterwards.
+          # A pull request merged soon after it was opened leaves this run comparing the branch with a main
+          # that by then CONTAINS it: a red notice for a release that shipped correctly. Ancestry cannot tell
+          # (main squash-merges, and this checkout is a merge commit), so ask the content: if this landed,
+          # would main's served files change? If not, there is nothing to version. A branch that would still
+          # change something reaches the comparison below.
           #
-          # Ancestry cannot answer this: main squash-merges, so the branch's commits are never
-          # ancestors of main however thoroughly it has landed — and on a `pull_request` event the
-          # checkout is a MERGE commit that was never on either side. What DOES answer it is the
-          # content. `origin/main...HEAD` above asks what the branch changed since it forked; this
-          # asks the question that actually gates a release — **if this landed, would main's served
-          # files change?** If they would not, the change is already there and there is nothing to
-          # version.
-          #
-          # It cannot weaken the guard, because the two questions differ only when main already
-          # holds identical content for every file the branch touches. A branch that would still
-          # change something reaches the comparison below exactly as before — including the case
-          # this job exists for, another branch taking your version while you sat in CI.
-          #
-          # ONE NAME PER ARGUMENT, MATCHED LITERALLY (10 Nov 2026 review). The list used to reach git
-          # through an unquoted $( ), so `new feature/app.js` became two paths that exist nowhere,
-          # the diff came back empty, and an unbumped served change passed as "landed". A comparison
-          # that fails is not "landed" either: it falls through to the version check.
+          # One name per argument, matched literally. A comparison that fails is not "landed" either.
           STILL=$(GIT_LITERAL_PATHSPECS=1 git diff --name-only --no-renames origin/main HEAD -- "${RUNTIME[@]}") \
             || STILL="(the comparison with main failed)"
           if [ -z "$STILL" ]; then
@@ -352,16 +256,10 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          # THE RUNTIME'S NODE ON EVERY TEST JOB (owner, 26 Sep 2026) — 24 since v25.30, the runtime
-          # functions/package.json declares. On 20 a suite could pass locally and fail here (Node grew
-          # a global `navigator` at 21). The dev container still ships 22: every lane was measured on
-          # 22.22.0 and 24.22.2 before the move (4 Nov 2026), identical bar mock-API deprecation
-          # warnings, and this gate is the one that decides. The deploy tool runs on 24 too.
+          # THE RUNTIME'S NODE ON EVERY TEST JOB (owner, 26 Sep 2026): the one functions/package.json declares.
           node-version: '24'
-          # Every job here runs its own `npm ci`. Uncached, that is twelve cold installs per run,
-          # and on 4 Sep 2026 one of them took SEVEN MINUTES — which is what cancelled `smoke`
-          # mid-suite against its 15-minute budget. The lockfile is the cache key, so a dependency
-          # change invalidates it correctly. Both lockfiles here: this job installs both trees.
+          # Every job here runs its own `npm ci`; uncached, one once took seven minutes. The lockfile is the key,
+          # and this job installs both trees.
           cache: npm
           cache-dependency-path: |
             package-lock.json
@@ -387,25 +285,12 @@ jobs:
           # Canonical check command (lint + tests) lives in package.json.
           npm run check
 
-  # ── THE NO-INSTALL LANE, ACTUALLY RUN WITHOUT AN INSTALL (6 Sep 2026) ─────────────────────────
+  # ── THE NO-INSTALL LANE, ACTUALLY RUN WITHOUT AN INSTALL ─────────────────────────────────────
   #
-  # `npm run test:nodeps` exists for ONE reader: somebody reviewing this repo from a GitHub ZIP with
-  # nothing installed. README.md tells them the whole default lane passes on a bare Node binary,
-  # because external reviews kept reporting the estate as unverified after an install failed in
-  # their sandbox.
-  #
-  # Nothing ran it. Not `npm run check`, not any job in this file — so its one claim could only ever
-  # be falsified by the stranger it was written for, and on 6 Sep 2026 that is exactly who
-  # falsified it: `touch-gate-parity.test.mjs` had started reaching `TOUCH_PROJECTS` through
-  # `e2e/helpers.js`, which imports `@playwright/test` at module scope. On a bare checkout the suite
-  # died on ERR_MODULE_NOT_FOUND while its own header still promised "nothing installed". Invisible
-  # from every normal checkout, where the import resolves and it passes.
-  #
-  # This job is the cheapest one in the file BECAUSE it skips the install that every sibling runs —
-  # the absence of `npm ci` is the whole test, not an optimisation. The explicit node_modules
-  # assertion below exists so it can never start passing for the wrong reason: a future `cache:`
-  # or install step would otherwise turn this into a duplicate of `unit` that silently proves
-  # nothing, which is precisely the failure mode it was added to catch.
+  # `npm run test:nodeps` is for somebody reviewing this repository from a ZIP with nothing installed, which
+  # README.md promises works. Every normal checkout has the packages, so a test that starts to need one passes
+  # everywhere but here: on 6 Sep 2026 one had, and the stranger it was written for found it. The absence of
+  # `npm ci` IS the test, so a step below proves it, or a later `cache:` could make this a copy of `unit`.
   nodeps:
     needs: guard
     if: ${{ !cancelled() && needs.guard.outputs.skip != 'true' }}
@@ -432,42 +317,25 @@ jobs:
           fi
           echo "no node_modules - the lane is being tested as a reviewer would meet it"
 
-      # WEST OF UTC, deliberately (whole-app review, I9). Every other lane runs in the runner's UTC,
-      # and the app in London, which agree for most of the year — so a fixture written against
-      # UTC midnight passes everywhere this repo tests and fails on a reviewer's laptop in another
-      # zone: 30 tests did, in Los Angeles. This is the lane written for that reviewer, so it is
-      # the one that runs where they might be.
+      # WEST OF UTC, deliberately. Every other lane runs in UTC and the app in London, which agree for most of
+      # the year, so a fixture written against UTC midnight passes everywhere here and fails on a reviewer's
+      # laptop in another zone: 30 tests did, in Los Angeles.
       - name: Run every suite that needs nothing installed
         env:
           TZ: America/Los_Angeles
         run: npm run test:nodeps
 
-  # ── CLOUD FUNCTIONS, ON THE RUNTIME THEY ACTUALLY RUN ON (v21.82) ──────────────────────────────
+  # ── CLOUD FUNCTIONS, ON THE RUNTIME THEY ACTUALLY RUN ON ──────────────────────────────────────
   #
-  # `npm run check` above does NOT include test:functions — that command needs functions/node_modules
-  # (firebase-admin, firebase-functions), which the root install does not provide. So until this job
-  # existed the Functions tests ran in exactly one place: deploy-functions.yml, which triggers on a
-  # push to main. A Functions regression therefore could not fail a PR. It was caught after merge,
-  # with the deploy blocked — production safe, but the wrong end of the merge, and the opposite of
-  # how every other suite here is gated. Found by external review, 26 Aug 2026.
-  #
-  # THE DEPLOYED RUNTIME'S NODE, deliberately: 24 since v25.30 (functions/package.json `engines`),
-  # 22 before. When this job was written every other job pinned 20, and deploy-functions.yml ran on
-  # 20 for a specific and separate reason — firebase-tools failed to authenticate on 22 — which was
-  # about the deploy TOOL, not the code under test. Left as it was, it meant the handlers were only
-  # ever tested on a version they never run on. Keep this job on the runtime's Node; do not "align"
-  # it with anything else.
+  # `npm run check` does not include test:functions, which needs functions/node_modules. Without this job a
+  # Functions fault is found only by deploy-functions.yml, after the merge. Keep it on the runtime's own Node
+  # (functions/package.json `engines`); do not "align" it with anything else.
   functions:
     needs: guard
     if: ${{ !cancelled() && needs.guard.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
-    # 15, NOT 10 (v22.58). #1343 gave every setup-node step `cache: 'npm'` and raised
-    # smoke 15 -> 20; this job was left at 10 and went on dying. Measured three times on
-    # 4 Sep 2026, twice before the cache and once after: killed mid-install at the ceiling,
-    # log ending `Terminate orphan process: (npm ci)`, on a PR touching no Functions code.
-    # It is the only job here that installs TWICE — the root tree and then functions/ — so
-    # it is the first to run out of box, and it reads exactly like a Functions regression
-    # while the suite has not started. The cache made it faster and not fast enough.
+    # 15, not 10: it installs twice, the root tree and then functions/, and was cut off part-way through the
+    # second, which reads exactly like a Functions fault.
     timeout-minutes: 15
     permissions:
       contents: read
@@ -485,10 +353,7 @@ jobs:
       - name: Install root dependencies
         run: npm ci
 
-      # BEFORE the tests: functions-surface.test.mjs require()s functions/index.js to pin the deploy
-      # surface, and that pulls firebase-admin/firebase-functions from functions/node_modules. With
-      # the install after, the pin fails on every CI run while passing on any machine that has ever
-      # installed — the classic works-here gap. Same ordering as deploy-functions.yml, same reason.
+      # BEFORE the tests: functions-surface.test.mjs require()s functions/index.js, whose packages these are.
       - name: Install function dependencies
         run: npm ci
         working-directory: functions
@@ -507,91 +372,30 @@ jobs:
   smoke:
     needs: guard
     if: ${{ !cancelled() && needs.guard.outputs.skip != 'true' && needs.guard.outputs.browsers != 'false' }}
-    # UBUNTU 24.04, NOT -LATEST (30 Oct 2026). ubuntu-latest moved to Ubuntu 26.04 that week, and Playwright 1.56.1
-    # supported nothing newer than 24.04: `install-deps` printed "Cannot install dependencies for ubuntu26.04-x64" and
-    # exited 0, so the libraries step passed and every WebKit test then failed at browser launch (408 of 409 in one
-    # shard), while both visual lanes, whose baselines are drawn on 24.04, reported drift. Every job that starts a
-    # browser is pinned — this one, webkit, csp, signed-in, visual, visual-webkit, and the deploy gate, live-health,
-    # offline, warm-browser-cache and webkit-nightly. Playwright 1.63.0 (3 Nov 2026) supports 26.04, so what holds them now is the baselines: they
-    # are CI's own render on 24.04. Move them all together, with every baseline redrawn from CI's render on the new
-    # image, as a change of its own (KNOWN_LIMITATIONS.md → "The browser jobs are held on Ubuntu 24.04").
+    # UBUNTU 24.04, NOT -LATEST. The visual baselines are CI's own render on this image, so every job that
+    # starts a browser is held on it, here and in the other workflows. On an image Playwright does not know,
+    # its install step passes and every test then fails at browser launch. Move them all together, with every
+    # baseline redrawn (KNOWN_LIMITATIONS.md → "The browser jobs are held on Ubuntu 24.04").
     runs-on: ubuntu-24.04
-    # ── ONE JOB PER SCREEN SIZE (3 Nov 2026) ─────────────────────────────────────────────────────
+    # ── ONE JOB PER SCREEN SIZE, IN SHARDS CUT BY TIME ───────────────────────────────────────────
     #
-    # Both projects — desktop Chrome and a Pixel 5 — ran in this one job, and it had grown into the
-    # limit below: 22.5 and 25.1 minutes on 3 Nov 2026 against 30, and every PR waited on it, the
-    # slowest job in the run by four to ten minutes. So each project is now its own job. It is split by
-    # PROJECT rather than sharded, because the two run the same 900 tests and their summed test time
-    # on v25.23's run was 20.8 and 20.6 minutes — even halves with nothing about how a test runs
-    # changed. Sharding needs `fullyParallel` to balance (Playwright shards whole files without it,
-    # and one file holds over 100 tests; playwright.webkit.mjs has the measurement), which this suite
-    # does not need yet. A failure now also names its screen size. When a half outgrows its box in
-    # turn, shard within the project as the webkit job does.
+    # This is also the Hosting deploy's gate, run the same way, so its longest shard is the longest wait in a
+    # release. `fullyParallel` (playwright.config.mjs) makes a shard a count of TESTS, not of files; `weights`
+    # then moves each cut, because the heavy files sit together and an equal COUNT ran one shard twice as long
+    # as its siblings. Playwright reads them as PWTEST_SHARD_WEIGHTS, one per shard. That name is Playwright's
+    # own but not in its documentation, so workflow-hygiene.test.mjs fails if an upgrade stops reading it.
     #
-    # ── THEN EACH PROJECT IN THREE SHARDS (12 Nov 2026) ──────────────────────────────────────────
+    # A stale cut is slower, never wrong: a weight moves where a shard ends, not which tests run. RE-CUT when
+    # one shard runs a couple of minutes longer than the others: average each test's time over two or more runs
+    # (its line in the job log), cut where the averaged time is equal, change scripts/ci-shards.mjs, then run
+    # `npm run generate:copies`. Last cut 25 Nov 2026: about 24 test-minutes a shard on desktop Chrome and 27
+    # on the Pixel, 6 to 7.5 minutes on the clock.
     #
-    # Not because a half had outgrown its box, but because the same suite is the Hosting deploy's
-    # gate, and at 15 to 17 minutes a half was the longest wait in every release (deploy-hosting.yml
-    # runs it exactly as this job does — one list, written into both by `npm run generate:copies` — so a PR
-    # green here is green there). playwright.config.mjs now sets `fullyParallel`, so a shard is a
-    # count of TESTS, not of files. Priced from that night's per-test times with Playwright's own
-    # split: the longest shard is 6.1 minutes of tests on desktop Chrome and 6.2 on the Pixel,
-    # against 15.7 and 15.1 as one job each. Two shards would leave 8.5; four, 5.2, where the
-    # per-job setup starts to cost more than it saves. The first CI run (12 Nov 2026) came in at
-    # 4.2 to 7.5 minutes of tests a shard, 5.3 to 8.2 minutes a job with its setup.
+    # Four workers on the runner's four cores: Chrome gains from it. WebKit does not (the webkit job, below).
+    # The account runs 20 jobs at once, so a shard added is also a job queued.
     #
-    # ── AND CUT BY TIME, NOT BY COUNT (17 Nov 2026) ──────────────────────────────────────────────
-    #
-    # Playwright gives each shard the same NUMBER of tests, in file order, so the first third of a
-    # project took every heavy file — admin, auth, axe and calendar-pin (now calendar-access) — and on #1803's run desktop
-    # Chrome's first shard took 9.3 minutes of tests against 5.2 and 4.7 for the other two. The
-    # Hosting deploy runs the same cut, so every release waited on that one shard as well.
-    #
-    # `weights` moves the cut. Playwright reads PWTEST_SHARD_WEIGHTS, one number per shard, and gives
-    # each shard that share of the tests, still in file order. The numbers are the test COUNTS that
-    # split #1803's measured per-test times (the six job logs) into equal parts: the first 341 of
-    # desktop Chrome's 1,775 tests take as long as the next 599, or the last 835. They act as RATIOS,
-    # so a suite that grows keeps roughly the same split. On those times the longest shard falls from
-    # 18.2 test-minutes to 12.1 on desktop Chrome and from 14.0 to 11.7 on the Pixel — two workers,
-    # so about half of that on the clock.
-    #
-    # IT DRIFTS IN THE SAFE DIRECTION. As tests are added the cut lands in a slightly different place
-    # and the shards grow uneven again: slower, never wrong, because a weight moves where a shard
-    # ends, not which tests run — every test still runs in exactly one shard. Re-measure when one
-    # shard runs a couple of minutes longer than its siblings: each test's time is on its line in the
-    # job log, and the cut goes where the time is equal.
-    #
-    # ── FOUR WORKERS, TWO SHARDS EACH (25 Nov 2026; owner: "make CI twice as fast", free tuning only) ──
-    #
-    # The run was ~16 minutes, and the account's ceiling is 20 jobs at once: six of 26 waited up to two
-    # minutes for a runner, so a shard added is a job queued. Chrome is not the engine whose workers
-    # contend (playwright.webkit.mjs has WebKit's record): on four cores, four workers ran admin.spec.js (now admin-*.spec.js) in
-    # 2m17s against 3m29s on two, all 183 green. So Chrome runs four workers on two shards a project, and
-    # the two jobs it gives up go to WebKit (below), which has no such headroom. The cuts are #1860's
-    # per-test times from its six job logs: 24.3 and 24.2 test-minutes on desktop Chrome, 20.0 and 20.0 on
-    # the Pixel — about 8 and 7 minutes on four workers. deploy-hosting.yml runs the same list and workers.
-    #
-    # AND A THIRD DESKTOP SHARD, RE-CUT (25 Nov 2026, later). Two runs of that layout (#1861's, attempts
-    # 1 and 3) put desktop Chrome at 62 to 83 test-minutes and its two shards at 7.4 to 11.5 minutes of
-    # tests: four workers on one runner contend more than admin.spec.js alone had shown. Cut on the two
-    # runs' averaged per-test times: desktop Chrome in three of 24.1 to 24.2 test-minutes, the Pixel in
-    # two of 27.2 — about 6 and 7.5 minutes on four workers.
-    #
-    # THE BIG SPECS SPLIT BY FEATURE, AND THE CUTS KEPT (25 Nov 2026, later still). admin.spec.js,
-    # calendar.spec.js and paycalc.spec.js became the admin-*, calendar-* and paycalc-* files, which sort
-    # where their parents did, so each block of tests keeps its place in the order and a cut moves only
-    # WITHIN a block. Every shard here and in the webkit job below was listed before and after and timed
-    # on #1868's per-test times: Chrome's five shards moved by 0.1 test-minute at most, desktop WebKit's
-    # longest stayed 17.3 and the iPhone's fell from 20.2 to 18.4. So the weights stand.
-    #
-    # THE VARIABLE IS PLAYWRIGHT'S OWN BUT NOT IN ITS DOCUMENTATION. If an upgrade drops it, the cut
-    # quietly goes back to equal counts, so workflow-hygiene.test.mjs fails when the installed
-    # Playwright no longer reads it. deploy-hosting.yml runs this same list, weights included.
-    #
-    # The list must name every project in playwright.config.mjs and every shard of each: a project or
-    # a shard missing here would silently stop running in CI. So it is WRITTEN (18 Dec 2026), from the
-    # config's projects and the weights in scripts/ci-shards.mjs — change a cut there, then run
-    # `npm run generate:copies`. `fail-fast: false` so a red shard never cancels the others and loses its report.
+    # The list is WRITTEN from the config's projects, so none can be left out. `fail-fast: false` so a red
+    # shard never cancels the others and loses its report.
     name: smoke (${{ matrix.project }}, ${{ matrix.shard }}/${{ matrix.shards }})
     strategy:
       fail-fast: false
@@ -604,17 +408,8 @@ jobs:
           - { project: mobile-chrome, shard: 1, shards: 2, weights: '918:991' }
           - { project: mobile-chrome, shard: 2, shards: 2, weights: '918:991' }
           # END GENERATED shards
-    # 15 → 20 (4 Sep 2026), when a 7-minute `npm ci` cancelled the suite mid-run. 20 → 30 (25 Oct
-    # 2026): the suite took ~10 minutes when 20 was set and takes 16–19½ now — the six green runs
-    # before v24.98 spent 16m15s–18m48s in the tests, and v24.98's first PR run passed all 1,601 in
-    # 19m23s and was cancelled a second later by the 20-minute limit. A job that outgrows its box
-    # reads as `cancelled`, not `failure`, as though somebody had stopped it. 30 holds the slowest
-    # suite seen with the libraries' own 8-minute ceiling on top; the webkit sibling, sharded, has
-    # 35. Still bounded; the point is a bound with margin. Past ~25 minutes, shard it as webkit is.
-    # → It reached 25.1 on 3 Nov 2026 and was split by project (above). Each job now carries half the
-    #   suite, so the same 30 is about twice the margin.
-    # → Sharded three ways on 12 Nov 2026 (above): a shard is about 6 minutes of tests, so 30 is now a
-    #   stuck-job guard rather than a budget.
+    # A stuck-job guard, not a budget: a job that outgrows it reads as CANCELLED, as though somebody had
+    # stopped it, so it is set at several times a normal run.
     timeout-minutes: 30
     permissions:
       contents: read
@@ -627,43 +422,16 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-          # Every job here runs its own `npm ci`. Uncached, that is twelve cold installs per run,
-          # and on 4 Sep 2026 one of them took SEVEN MINUTES — which is what cancelled `smoke`
-          # mid-suite against its 15-minute budget. The lockfile is the cache key, so a dependency
-          # change invalidates it correctly.
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      # CI runners have no pre-installed browser, so fetch Chromium here. (The
-      # Claude Code dev environment ships Chromium at /opt/pw-browsers, which is
-      # why the suite is now locally runnable.)
-      # THE DOWNLOAD IS CACHED; THE SYSTEM LIBRARIES ARE NOT. On 7 Oct 2026 this step ran for 9, 15 and
-      # 25 minutes on three runs (about 1 on a normal day), each time inside the browser DOWNLOAD, and
-      # cancelled or timed out jobs in which every test had passed. The browser now lives in the Actions
-      # cache under the Playwright version, so a run restores it in seconds and the CDN is off the
-      # critical path; only a Playwright bump downloads again.
-      # THE ENTRY IS SAVED UNDER MAIN BY warm-browser-cache.yml: a pull-request run can read only its
-      # own PR's entries and main's, and this workflow never runs on main — so an entry saved here
-      # helps only a re-run of the same PR (measured on #1616: every job downloaded again).
-      # THE SYSTEM LIBRARIES HAVE A TIME LIMIT OF THEIR OWN: 8 MINUTES (23 Oct 2026). They are GTK and
-      # GStreamer packages from apt, which the cache cannot hold, so they install on EVERY run — a cache
-      # miss downloads the browser alone and leaves them to the step below, so both paths are bounded.
-      # On 22 Oct that step ran for 9 minutes on one job and until the job's own limit on three (10 and
-      # 35 minutes) while a sibling job's copy took 14 seconds. Every test that ran had passed, and the
-      # jobs read as CANCELLED, as if somebody had stopped them. A slow mirror is slow but steady:
-      # measured on 23 Oct at about 85 KB/s, so the ~26 MB of fonts and libraries took 5–6 minutes.
-      # 8 minutes lets that finish, and fails anything longer BY NAME, well inside every job's limit.
-      # THE RECOVERY FOR A STALL IS BUILT IN (24 Oct 2026): .github/actions/install-browser-deps makes
-      # three bounded attempts. The first retry (23 Oct) failed in under a second, and the reason shapes
-      # the action: the timed-out step's apt ran as root under sudo, a kill from the runner's user could
-      # not reach it, and it kept the package lock. So the clock now runs INSIDE sudo — root signals
-      # root — and only the DOWNLOAD phase is bounded: nothing a cut-off can land in holds a lock or
-      # half-installs a package, apt resumes the partial files on the next attempt, and the install
-      # itself then runs from the local cache with nothing left to fetch. The same action is in every
-      # job that installs a browser — this file, deploy-hosting.yml, live-health.yml and offline.yml —
-      # and workflow-hygiene.test.mjs holds each caller to this limit and the action to its budget.
+      # THE BROWSER IS CACHED; ITS SYSTEM LIBRARIES CANNOT BE. The download comes from the Actions cache, under
+      # the Playwright version. A pull request's run reads only its own entries and main's, so
+      # warm-browser-cache.yml saves them under main. The libraries are apt packages, installed on every run by
+      # .github/actions/install-browser-deps in bounded attempts (it says why), with a limit of their own here:
+      # a stalled mirror fails THIS step by name, rather than having the job cancelled as if somebody stopped it.
       - name: Restore Playwright Chromium from the cache
         id: pw-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -703,70 +471,18 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-  # ── SAFARI'S ENGINE (v21.28) ─────────────────────────────────────────────────────────────────
+  # ── SAFARI'S ENGINE ──────────────────────────────────────────────────────────────────────────
   #
-  # iOS is a supported platform carrying a dozen documented Safari workarounds, and until now not
-  # one of them was exercised by a browser that behaves that way. The first WebKit run found a test
-  # asserting the notification bell exists unconditionally — a Chromium assumption, where the app
-  # was right and the test was provincial.
+  # The smoke suite on the iPhone's engine: iOS is served as fully as Android. It runs HERE and not in the
+  # deploy gate, where it would double every release's wait and let a WebKit-only flake keep staff on an old
+  # version; a few Safari tests do gate (deploy-hosting.yml's `safari`). DESKTOP Safari runs nightly
+  # (webkit-nightly.yml; owner, 29 Nov 2026): staff use Safari on iPhones, and its jobs made every other one
+  # queue. Which project runs where is `laneFor` in scripts/ci-shards.mjs, which writes both lists.
   #
-  # It runs HERE and not in deploy-hosting.yml on purpose: a second engine in the deploy gate would
-  # double the critical path and let a WebKit-only flake keep staff on a stale version, which is the
-  # failure that had production four releases behind on 14 Aug 2026.
-  # ── ONE JOB PER ENGINE (v21.80), THEN SHARDED (v22.23) ─────────────────────────────────────────
-  #
-  # This was a single job running the whole smoke suite TWICE — desktop WebKit, then Mobile Safari —
-  # sequentially, and it had become the thing every merge waited on: 18m48s of test time on the last
-  # run, against five sibling jobs that finish in one to seven minutes. It was also cancelled at
-  # 20m15s earlier the same day when a branch push and its PR competed for runners, and a cancelled
-  # job reads exactly like a failed one.
-  #
-  # The matrix runs the two engines as separate jobs in parallel, so the wall clock is one engine
-  # rather than both. `fail-fast: false` because the whole point is which ENGINE broke: cancelling
-  # Mobile Safari the moment desktop fails would throw away the more interesting half.
-  #
-  # v21.78 had raised the single job's cap 20 → 35 and left a note to split it "if it ever
-  # approaches 35 minutes". Waiting for that would have been the wrong trigger — the cap was never
-  # the problem, the wall clock was.
-  #
-  # AND ONE ENGINE WAS STILL THE LONG POLE. Measured on the desktop-WebKit run at v22.23: 8m12s
-  # total, of which 1m18s is setup (checkout, `npm ci`, the browser and its GTK/GStreamer libs) and
-  # 6m54s is tests. The install is not the cost; the tests are. The runner has 4 vCPU and Playwright
-  # defaults `workers` to half the CPUs, so two — against ~11.6 WebKit-minutes of serial work, a
-  # 2-worker floor of ~5.8 min.
-  #
-  # So the second axis shards each engine two ways: four jobs of roughly half the tests. The wall
-  # clock now falls with the RUNNER count instead of fighting for cores on one machine — which is
-  # why this was chosen over raising `workers` to 4. That would nominally reach ~2.9 min on paper,
-  # but this is the job carrying the documented flake history that `retries: 1` in
-  # playwright.webkit.mjs exists for, and CPU contention between browser workers is a flake source.
-  # A job that is intermittently red teaches everyone to stop reading it, which spends the whole
-  # value of running the engine at all.
-  #
-  # Sharding only pays with `fullyParallel: true`, which is set in playwright.webkit.mjs and NOT in
-  # the shared config: Playwright shards by test GROUP, and with that flag off a group is a whole
-  # FILE, so pages.spec.js's 143 tests (as it then was; it was split by page on 3 Nov 2026) would
-  # pin one shard at ~4 minutes however many shards there are. The reasoning and the measurement
-  # behind that flag live beside it, in that file.
-  #
-  # WHY IT IS SPLIT, AND CUT BY TIME. Playwright cuts a project into equal COUNTS of tests, in file order, and the suite's
-  # long flows sit together, so a count-equal cut ran one shard to its 25-minute budget while the others idled. The cut is
-  # written from timed runs instead (`weights`, scripts/ci-shards.mjs; `npm run generate:copies` writes the list below, so
-  # `shards` can never disagree with the number of jobs). Re-cutting: average each test's time over SEVERAL runs first (one
-  # run varies more than the cut does), then cut where the averaged time is equal. Two workers a shard, never more: WebKit's
-  # lever is contention, and the flake history says so (playwright.webkit.mjs). GitHub runs about twenty of one account's
-  # jobs at once, so a shard added here is also a job queued. The history of the cuts is git's.
-  #
-  # DESKTOP SAFARI RUNS NIGHTLY, NOT HERE (owner, 29 Nov 2026). Staff use Safari on iPhones; the station PCs run
-  # Windows. The seven desktop jobs (`webkit` in five, `webkit-links` in two) moved to webkit-nightly.yml, which
-  # runs them on main every night: here they took seven of the account's twenty slots, so other jobs queued 2 to 5
-  # minutes on every run. A fault only a Mac's Safari shows is now found the next morning, not before merging.
-  # Which project runs where is `laneFor` in scripts/ci-shards.mjs, and `npm run generate:copies` writes both lists from it, so none
-  # can drop out of both.
-  #
-  # THE COST, STATED: one job per shard (fifteen until 29 Nov 2026) pays the ~1m18s setup instead of two, so total runner minutes go up
-  # while wall clock comes down. That is the trade being made deliberately — the scarce thing here
-  # is a person waiting on a merge, not runner minutes.
+  # CUT BY TIME, as the smoke job above, which says how to re-cut; here average SEVERAL runs, since one varies
+  # more than the cut does. TWO workers a shard, never more: WebKit's flakes come from contention
+  # (playwright.webkit.mjs), and a job that is often red is one people stop reading. More shards buy the same
+  # time on more machines, at about 1m18s of setup each.
   webkit:
     needs: guard
     if: ${{ !cancelled() && needs.guard.outputs.skip != 'true' && needs.guard.outputs.browsers != 'false' }}
@@ -785,13 +501,8 @@ jobs:
           - { project: mobile-safari, shard: 5, shards: 6, weights: '166:402:399:134:280:317' }
           - { project: mobile-safari, shard: 6, shards: 6, weights: '166:402:399:134:280:317' }
           # END GENERATED shards
-    # Each job carries ONE engine and a share of its tests. The TEST STEP carries the budget (25 minutes,
-    # below); this job cap is only the backstop against a hung runner, and it is wider than the
-    # step's on purpose. On 7 Oct 2026 the WebKit apt install took 9 minutes three times in one
-    # afternoon, and a 20-minute JOB cap spent the test budget on a download — cancelling shards in
-    # which every test had passed, on two PRs in a row. The step budget was first set at 15, for a
-    # shard that takes 10–13 on a normal runner; the SAME slow runner then took 15 for the tests
-    # alone (v24.76, #1613), so it is 25: the budget guards against a hang, not against a slow day.
+    # The TEST STEP carries the budget (25 minutes, against a hang and not a slow day: a shard takes 10 to 13).
+    # This is the backstop, wider on purpose, so a slow install cannot spend the tests' time.
     timeout-minutes: 35
     permissions:
       contents: read
@@ -800,11 +511,9 @@ jobs:
         with:
           persist-credentials: false
 
-      # CRASH DUMPS OFF THE DISK (20 Dec 2026). Shard 5 ran out of space ("ENOSPC") eight times on 19-20 Dec, and a re-run
-      # did not help. Measured on #2213/#2214: WebKit processes crash during a shard (two to six times), and the runner's
-      # systemd-coredump wrote a 6.6 GB dump for EACH — 40 GB on shard 4 — onto a disk that usually has about 14 GB free.
-      # The tests pass regardless. So the crash is still RECORDED (which program, when: the step after the tests lists
-      # them) but its memory is not written.
+      # CRASH DUMPS OFF THE DISK. WebKit processes crash two to six times in a shard, with the tests passing
+      # regardless, and the runner wrote a 6.6 GB dump for each, onto a disk with about 14 GB free ("ENOSPC").
+      # The crash is still RECORDED (the step after the tests lists them); its memory is not written.
       - name: Record crashes, without writing their dumps
         run: |
           sudo mkdir -p /etc/systemd/coredump.conf.d
@@ -815,10 +524,6 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-          # Every job here runs its own `npm ci`. Uncached, that is twelve cold installs per run,
-          # and on 4 Sep 2026 one of them took SEVEN MINUTES — which is what cancelled `smoke`
-          # mid-suite against its 15-minute budget. The lockfile is the cache key, so a dependency
-          # change invalidates it correctly.
           cache: npm
 
       - name: Install dependencies
@@ -976,10 +681,6 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-          # Every job here runs its own `npm ci`. Uncached, that is twelve cold installs per run,
-          # and on 4 Sep 2026 one of them took SEVEN MINUTES — which is what cancelled `smoke`
-          # mid-suite against its 15-minute budget. The lockfile is the cache key, so a dependency
-          # change invalidates it correctly.
           cache: npm
 
       # firebase-tools v16 requires Java 25+ for the Firestore/Storage emulators.
@@ -1020,10 +721,6 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-          # Every job here runs its own `npm ci`. Uncached, that is twelve cold installs per run,
-          # and on 4 Sep 2026 one of them took SEVEN MINUTES — which is what cancelled `smoke`
-          # mid-suite against its 15-minute budget. The lockfile is the cache key, so a dependency
-          # change invalidates it correctly.
           cache: npm
 
       - name: Install dependencies
@@ -1159,36 +856,16 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-  # ── VISUAL BASELINES — REPORT-ONLY, ON PURPOSE (v21.54) ──────────────────────────────────────
+  # ── VISUAL BASELINES — REPORT-ONLY, ON PURPOSE ───────────────────────────────────────────────
   #
-  # This job CANNOT fail the build (`continue-on-error`), and that is the whole design rather than
-  # a hedge. Pixel output depends on the renderer — the browser build, the image's fonts, font
-  # hinting — and moves whenever any of them does. The committed baselines are THIS job's render on
-  # ubuntu-24.04, taken from a pull request's `visual-diffs` artifact; a dev container draws some
-  # lines of Inter differently even on the same browser build, so never redraw them there
-  # (README.md → "The test lanes"). A blocking job on that footing would go red
-  # for reasons nobody can act on, and the reliable way to make a red build green is to stop
-  # believing it.
+  # These two lanes CANNOT fail the build (`continue-on-error`). Pixels depend on the browser build, the
+  # image's fonts and its hinting, and a gate that goes red for reasons nobody can act on teaches people to
+  # stop believing it. The committed baselines are THIS workflow's render, taken from a pull request's
+  # artifact; never redraw them on another machine (README.md → "The test lanes").
   #
-  # WHAT IT IS FOR is the other half. The suite is opt-in, and twice in one day (v21.53) a baseline
-  # was found stale — `admin-mobile-390` had been wrong since 81a0ada, a deliberate spacing change
-  # that shipped without a re-baseline. A stale baseline is worse than none: it still looks like a
-  # reference, so the next real regression lands inside a diff that is already large and nobody can
-  # tell the new breakage from the old drift. The habit ("run it before merging a CSS change")
-  # failed twice, and a habit that needs remembering is the weakest control this repo has.
-  #
-  # So it runs on every branch and uploads its diff images. It converts "nobody remembered" into an
-  # artifact on the PR — which is detection, not enforcement, and detection is what was missing.
-  #
-  # THE PATH FORWARD is the one the accessibility gate already walked: it started opt-in with a
-  # documented baseline, was watched until it proved stable, and became blocking at v17.52. Watch
-  # this one's noise for a few weeks. If the runner's diffs are consistently empty, pin the browser
-  # image, regenerate the baselines on it and promote this to blocking. If they are consistently
-  # noisy, that is the answer too, and it stays report-only for good.
-  # ── THE SAME IDEA UNDER SAFARI'S ENGINE (v23.71, the v23.01 review's item 3) ──────────────────
-  # Six baselines, not 45. iOS BEHAVIOUR is covered by the `webkit` job above; iOS APPEARANCE was
-  # covered by nothing, because every pixel baseline is Chromium's. Report-only for the same reason
-  # the Chromium visual lane is: a renderer difference nobody can act on must not fail a build.
+  # They run on every branch because a stale baseline is worse than none: the next real fault lands inside a
+  # diff that is already large. Below, Safari's engine first, on a small set (iOS BEHAVIOUR is the `webkit`
+  # job's), then Chromium.
   visual-webkit:
     needs: guard
     if: ${{ !cancelled() && needs.guard.outputs.skip != 'true' && needs.guard.outputs.browsers != 'false' }}
@@ -1196,13 +873,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     continue-on-error: true
-    # The same two voices as the Chromium `visual` job below, for the same reason (v24.28 review):
-    # this lane was report-only AND silent — green on a drifted run, with the diffs in a zip nobody
-    # opens. It now comments (its own marker, so it never overwrites the Chromium comment) and
-    # publishes its own check, `visual baselines (webkit)`. Both voices are `visual-webkit-report`,
-    # which installs nothing, for the reason written above `visual-report`: this job runs every
-    # dependency's install script, so it holds no write. The reasoning for every rule the two steps
-    # keep is written once, beside the Chromium versions; these mirror them.
+    # It reports in two voices, a comment and a check of its own, `visual baselines (webkit)`: both are
+    # `visual-webkit-report`, which installs nothing, for the reason written above `visual-report`. This job
+    # runs every dependency's install script, so it holds no write.
     permissions:
       contents: read
     outputs:
@@ -1270,16 +943,16 @@ jobs:
 
       # The report job's inputs. It has no checkout and no test results of its own, and installs
       # nothing (`visual-report` says why), so what it says comes from here, as outputs: the compare
-      # step's verdict, and WHICH baselines differ. Playwright writes one directory per failing test,
-      # each holding the expected/actual/diff triple; the names are the half that belongs in a
-      # comment, and a count could not answer "which ones?". The list's end marker is random, so no
-      # file name can end it early.
+      # step's verdict, and WHICH baselines differ: the names are the half that belongs in a comment.
+      # Read from each failing test's `-actual.png`, not its `-diff.png`: a screenshot with no baseline
+      # yet has nothing to differ from, so it writes no diff and was reported as "0 baselines drifted".
+      # The list's end marker is random, so no file name can end it early.
       - name: Hand the result to the report job
         id: result
         if: always()
         run: |
           set +e -uo pipefail
-          NAMES=$(find test-results -name '*-diff.png' 2>/dev/null | sed 's#.*/##; s#-diff\.png$##' | sort -u || true)
+          NAMES=$(find test-results -name '*-actual.png' 2>/dev/null | sed 's#.*/##; s#-actual\.png$##' | sort -u || true)
           END="names_$(openssl rand -hex 12)"
           { echo "names<<$END"; printf '%s\n' "$NAMES"; echo "$END"; } >> "$GITHUB_OUTPUT"
 
@@ -1442,10 +1115,6 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-          # Every job here runs its own `npm ci`. Uncached, that is twelve cold installs per run,
-          # and on 4 Sep 2026 one of them took SEVEN MINUTES — which is what cancelled `smoke`
-          # mid-suite against its 15-minute budget. The lockfile is the cache key, so a dependency
-          # change invalidates it correctly.
           cache: npm
 
       - name: Install dependencies
@@ -1510,34 +1179,28 @@ jobs:
 
       # The report job's inputs. It has no checkout and no test results of its own, and installs
       # nothing (`visual-report` says why), so what it says comes from here, as outputs: the compare
-      # step's verdict, and WHICH baselines differ. Playwright writes one directory per failing test,
-      # each holding the expected/actual/diff triple; the names are the half that belongs in a
-      # comment, and a count could not answer "which ones?". The list's end marker is random, so no
-      # file name can end it early.
+      # step's verdict, and WHICH baselines differ: the names are the half that belongs in a comment.
+      # Read from each failing test's `-actual.png`, not its `-diff.png`: a screenshot with no baseline
+      # yet has nothing to differ from, so it writes no diff and was reported as "0 baselines drifted".
+      # The list's end marker is random, so no file name can end it early.
       - name: Hand the result to the report job
         id: result
         if: always()
         run: |
           set +e -uo pipefail
-          NAMES=$(find test-results -name '*-diff.png' 2>/dev/null | sed 's#.*/##; s#-diff\.png$##' | sort -u || true)
+          NAMES=$(find test-results -name '*-actual.png' 2>/dev/null | sed 's#.*/##; s#-actual\.png$##' | sort -u || true)
           END="names_$(openssl rand -hex 12)"
           { echo "names<<$END"; printf '%s\n' "$NAMES"; echo "$END"; } >> "$GITHUB_OUTPUT"
 
-  # ── THE TWO VOICES, IN A JOB THAT INSTALLS NOTHING (review, 18 Nov 2026) ─────────────────────────
+  # ── THE TWO VOICES, IN A JOB THAT INSTALLS NOTHING ───────────────────────────────────────────────
   #
-  # The comment and the check run below used to be steps of `visual` itself, holding
-  # `pull-requests: write` and `checks: write` after `npm ci` had run every dependency's install
-  # script. Taking the token off the disk (the checkout's `persist-credentials: false`) is not enough
-  # on its own: an install script can put a program of its own on the PATH of every later step in its
-  # job, the step that is handed the token included. So `visual` now holds no write at all, and the
-  # two voices are this job: a fresh runner, no checkout, nothing installed — the pattern of
-  # live-health.yml's `report` and each deploy workflow's `report-failure`. It says what `visual`
-  # hands it as outputs. A poisoned install could still hand it a wrong verdict, since it runs where
-  # the screenshots are taken; it can no longer use the token to write anything else.
+  # The comment and the check run need write tokens, and `visual` runs every dependency's install script,
+  # which can put a program of its own on the PATH of every later step in its job. So `visual` holds no write,
+  # and the two voices are this job: a fresh runner, no checkout, nothing installed, saying what `visual` hands
+  # it as outputs.
   #
-  # It runs only when the comparison reached an outcome: a failed install, a cancelled job or a
-  # skipped lane has nothing to report, and inventing an answer in either direction would be worse
-  # than silence. `continue-on-error`, like the lane it reports on: a broken notifier must never
+  # It runs only when the comparison reached an outcome: a failed install has nothing to report, and inventing
+  # an answer would be worse than silence. `continue-on-error`, as the lane: a broken notifier must never
   # become a broken build.
   visual-report:
     needs: [guard, visual]
@@ -1554,34 +1217,20 @@ jobs:
       # the last step: `continue-on-error` makes `visual` green either way.
       checks: write
     steps:
-      # ── AND IT SAYS SO WHERE SOMEBODY IS ALREADY LOOKING ──────────────────────────────────────
+      # ── IT SAYS SO WHERE SOMEBODY IS ALREADY LOOKING ─────────────────────────────────────────
       #
-      # The `visual-diffs` artifact has existed as long as the lane has, and a drifted baseline still
-      # went unread for eight releases (v22.38 → v22.45). `visual` is `continue-on-error`, so the run
-      # is GREEN either way, and nothing distinguishes a clean visual lane from a drifted one without
-      # opening the run and downloading a zip. A signal you have to go looking for is not a signal.
+      # `visual` is green either way, and an artifact nobody opens is not a signal: a drift once went unread
+      # for eight releases. So it is stated on the pull request, under three rules:
       #
-      # So the drift is now STATED, on the pull request. Three rules it must keep:
+      #   * It NEVER fails the job: every `gh` call ends `|| echo "::warning::…"`, over an explicit `set +e`
+      #     (GitHub runs `run:` steps as `bash -e`).
+      #   * It UPDATES one comment, found by the HTML marker below, rather than posting one per push.
+      #   * It says so when the drift is GONE, but only by editing a comment that already exists.
       #
-      #   * It NEVER fails the job — every `gh` call ends `|| echo "::warning::…"`, over an
-      #     explicit `set +e` (GitHub runs `run:` steps as `bash -e`, so errexit is on unless you
-      #     turn it off). This lane is report-only on purpose — pixel diffs are environment-
-      #     sensitive and must not gate a release — and a broken notifier turning into a broken
-      #     build is the worst of both.
-      #   * It UPDATES one comment rather than posting per push, found by the HTML marker below. A
-      #     thread of N identical comments is how a channel teaches its reader to ignore it.
-      #   * It says so when the drift is GONE, so a stale "baselines drifted" cannot cry wolf — but
-      #     only by EDITING a comment that already exists. A clean run on a branch that never
-      #     drifted says nothing at all.
+      # On a push with no open pull request it falls back to a workflow annotation.
       #
-      # On a `push` with no open pull request there is nowhere to comment, so it falls back to a
-      # workflow annotation, which at least shows on the run itself.
-      #
-      # NOTE FOR ANYONE REINDENTING THIS: the Markdown inside the heredocs below sits at the run
-      # block's own indentation deliberately. YAML strips exactly that, so it reaches the shell
-      # flush left — which is what the Markdown needs, its fenced code block included. Indent it
-      # one step further "to line up with the shell" and the fence arrives indented (a code block
-      # inside a code block) and the bullets become a nested list.
+      # REINDENTING THIS: the Markdown in the heredocs sits at the run block's own indentation deliberately.
+      # YAML strips exactly that, so it reaches the shell flush left, fenced code block included.
       - name: Say so on the pull request
         if: always()
         env:
@@ -1595,10 +1244,7 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          # `set +e` EXPLICITLY, because GitHub runs every `run:` step as `bash -e {0}` — errexit is
-          # already on whether or not the script says so, which is the opposite of what this step
-          # wants. Every failing command below is guarded anyway; this makes the intent survive an
-          # unguarded line somebody adds later, rather than having it abandon the report half way.
+          # Explicitly: GitHub runs this as `bash -e`, and an unguarded line must not abandon the report.
           set +e -uo pipefail
           MARKER='<!-- visual-baseline-drift -->'
 
@@ -1677,29 +1323,12 @@ jobs:
               || echo "::warning::Could not comment on #$PR about the drifted visual baselines — see the visual-diffs artifact."
           fi
 
-      # ── AND IT SAYS SO TO A MACHINE, WHICH THE COMMENT CANNOT ─────────────────────────────────
+      # ── AND TO A MACHINE, WHICH THE COMMENT CANNOT ───────────────────────────────────────────
       #
-      # The comment above fixed the human half. It did not fix the other one, and that half has now
-      # cost something twice.
-      #
-      # `visual` is `continue-on-error`, so its conclusion is `success` on a drifted lane and a
-      # clean one alike (and so is this job's). Anything reading CI programmatically — a session checking whether a release
-      # is green, a reviewer scripting against the API — gets `visual: success` and learns NOTHING
-      # about the baselines. v23.47 is exactly that: a session read the job conclusions, reported
-      # the release fully green, and merged two stale baselines to main. CLAUDE.md records it, and
-      # records the earlier eight-release miss, and still has to warn every reader in prose that
-      # `visual: success` is not a drift signal. A rule that survives only as a warning in a
-      # document is the kind this repo keeps finding out about the hard way.
-      #
-      # So the drift gets its OWN check run, whose conclusion is the fact rather than the job's.
-      # `neutral` is the one that does the work here: it is visible in the checks list and in the
-      # API, it is not `success`, and GitHub does not treat it as a failure — so the lane stays
-      # report-only, which is the property that must not change. Pixel diffs are environment-
-      # sensitive and must never gate a release.
-      #
-      # Same three rules as the comment step: never fail the job, say so when the drift CLEARS
-      # (here for free — the check is republished every run), and stay silent when the compare step
-      # produced no outcome at all.
+      # `visual`'s conclusion is `success` on a drifted lane and a clean one alike, and a session that read it
+      # merged two stale baselines to main. So the drift is a check run of its own, whose conclusion is the
+      # fact: `neutral` shows in the checks list and the API, is not `success`, and does not block a merge.
+      # The comment's three rules hold here too.
       - name: Publish the drift as its own check
         if: always()
         env:

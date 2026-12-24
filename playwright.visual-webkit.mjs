@@ -4,11 +4,8 @@
  *
  * ── WHY ─────────────────────────────────────────────────────────────────────────────────────────
  *
- * The v23.01 external review's observation, and it is exactly right: this repo proves iOS
- * BEHAVIOUR better than it proves iOS APPEARANCE. `npm run test:webkit` runs the whole smoke suite
- * under WebKit, so engine semantics, API availability and layout ASSERTIONS are covered — while
- * every pixel baseline is Chromium. A Safari-only rendering difference, in an app that serves iOS as
- * fully as Android, had nothing looking at it.
+ * `npm run test:webkit` proves iOS BEHAVIOUR; every other pixel baseline is Chromium's. This is the one place
+ * something looks at how the app is DRAWN on Safari's engine.
  *
  * ── SEPARATE BASELINES, NOT SHARED ONES ─────────────────────────────────────────────────────────
  *
@@ -30,8 +27,7 @@
  *
  * Same posture as the Chromium visual lane, for the same reason: pixels are environment-sensitive,
  * and a lane that can fail a build on a renderer difference nobody can act on gets muted. It runs
- * report-only in branch CI. The review named the cost — "CI time on every branch" — and this is the
- * cheap half of the answer: a handful of surfaces, not every baseline.
+ * report-only in branch CI, over a handful of surfaces.
  */
 
 import { defineConfig, devices } from '@playwright/test';
@@ -50,19 +46,9 @@ export default defineConfig({
     expect: {
         timeout: 10_000,
         toHaveScreenshot: {
-            // THE SAME 0.001 AS THE CHROMIUM LANE, and the first draft of this file said otherwise.
-            // It claimed 0.002 was needed because "WebKit's text rasterisation is not byte-stable",
-            // asserted as measured when it had not been measured at all. It then was: six
-            // consecutive runs pass (36 comparisons, zero failures), and a full `=all` regeneration
-            // produced PNGs BYTE-IDENTICAL to the committed six. The noise floor here is zero, as
-            // it is for Chromium — so the looser tolerance bought nothing and would have quietly
-            // green-lit a visible change, which is the v18.95 defect the Chromium lane tightened
-            // 0.003 → 0.001 to close.
-            //
-            // Measured on this container, which is where the baselines were generated. If the
-            // rendering environment changes, re-measure rather than loosening: `threshold` below
-            // already absorbs sub-pixel anti-aliasing, and a raised ratio is how a baseline stops
-            // locking composition.
+            // THE SAME 0.001 AS THE CHROMIUM LANE. Measured, not assumed: repeat runs on one machine give
+            // byte-identical pictures here too. If the rendering environment changes, re-measure rather than loosen:
+            // `threshold` already absorbs sub-pixel anti-aliasing.
             threshold: 0.15,
             maxDiffPixelRatio: 0.001,
         },

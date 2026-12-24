@@ -1,17 +1,9 @@
-# Saves the Playwright browsers to the Actions cache under MAIN's scope, where every pull request
-# can read them.
+# Saves the Playwright browsers to the Actions cache under MAIN's scope, where every pull request can read them.
 #
-# WHY A WORKFLOW OF ITS OWN. e2e.yml restores each browser from the cache before installing it
-# (#1615), but GitHub scopes a cache entry to the ref that SAVED it, and a pull-request run may read
-# only its own PR's entries and main's. e2e.yml never runs on main (deploy-hosting.yml carries the
-# smoke suite there), so the only WebKit entries were being saved under individual PR refs, where no
-# later PR could reach them — measured on #1616, the first PR after the cache shipped: all nine jobs
-# downloaded their browser again. deploy-hosting.yml does save Chromium under main, but nothing saved
-# WebKit there. This does, for both, so the next PR's "Install Playwright …" steps are skipped.
+# WHY A WORKFLOW OF ITS OWN: a cache entry belongs to the ref that SAVED it, and a pull request's run reads only
+# its own entries and main's. e2e.yml never runs on main, so the entries it saved helped nobody else.
 #
-# WHEN. After a Playwright bump (the lockfile changes the key, so the old entry is useless), weekly
-# so an entry is never evicted for want of use, and by hand. Each job is a checkout, `npm ci` and
-# one download — a minute or two on a normal runner.
+# WHEN: after a Playwright bump (a new key), weekly so an entry is never evicted for want of use, and by hand.
 name: Warm the browser cache
 on:
   push:

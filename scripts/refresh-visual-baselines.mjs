@@ -4,36 +4,19 @@
 //
 // ── WHY THIS EXISTS ────────────────────────────────────────────────────────────────────────────
 //
-// The `visual` lane reports drift on a pull request and never gates, which is right: pixel diffs are
-// environment-sensitive. The problem was the REMEDY it printed — `npm run test:visual --
-// --update-snapshots=all`, then read `git status` and revert anything you cannot explain.
+// `--update-snapshots=all` rewrites every baseline, those that PASSED included: 21 of them for one real change on
+// 14 Sep 2026, the other twenty being rendering noise that somebody had to recognise and revert. This touches only
+// the baselines whose comparison FAILED, and names them. (`=all` is for a deliberate sweep of drift INSIDE the
+// tolerance, which a failed comparison never flags.)
 //
-// On 14 Sep 2026 that rewrote **21 baselines for ONE real change**. The other twenty were
-// sub-tolerance rendering noise on pages the change could not reach, and the only thing standing
-// between them and the commit was somebody reasoning correctly about which surfaces their diff could
-// possibly touch. Get that wrong — or skip it, which is the likelier failure — and twenty unreviewed
-// baselines land under cover of one reviewed one. The repo has a note saying this already happened
-// once, at v19.62.
+// It deliberately does NOT commit: a new baseline is a claim that the new pixels are right, and only a person can
+// make it.
 //
-// A BARE `--update-snapshots` rewrites only the baselines whose comparison FAILED. When you have
-// changed a page and the lane has flagged it, that is exactly the set you want, and it needs no
-// revert step and no judgement: 3 files instead of 21, in the run that produced this script.
+// ── TWO SOURCES, AND ONLY ONE IS THE RENDER THE LANE COMPARES AGAINST ─────────────────────────
 //
-// `=all` still earns its place, in the narrower case its own warning describes — a baseline that
-// drifted INSIDE the tolerance still passes, so a bare update can never refresh it. That is a
-// deliberate sweep, not the everyday "I changed a page" case, and it is the wrong default for it.
-//
-// This prints the baselines it changed BY NAME, and reminds you they are images that still want
-// looking at. It deliberately does NOT commit: a regenerated baseline is a claim that the new pixels
-// are correct, and only a person can make that claim.
-//
-// ── TWO SOURCES, AND ONLY ONE IS THE RENDER THE LANE COMPARES AGAINST (10 November 2026) ──────
-//
-// The committed baselines are CI's render. A container's differs even on the same browser build and
-// Ubuntu — it breaks some lines of Inter a word differently (README.md → "The
-// test lanes") — so a baseline drawn here fails on CI. This script
-// used to draw them here and nothing else, while the lane's comment, README and CLAUDE.md said to take
-// them from the pull request's `visual-diffs` artifact. So:
+// The committed baselines are CI's render, and another machine's differs even on the same browser build, so one
+// drawn here fails there (README.md → "The test lanes"). For a pull request, `npm run test:visual:from-pr` fetches
+// the artifact, checks it and runs this:
 //
 //   node scripts/refresh-visual-baselines.mjs <the unzipped artifact folder>
 //       copies each failed screenshot's CI render (`<name>-actual.png`) over its baseline: from the

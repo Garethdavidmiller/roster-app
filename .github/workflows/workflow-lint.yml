@@ -1,35 +1,17 @@
 name: Workflow Lint
 
-# Why this exists (raised by an external review):
-# The Tests workflow (e2e.yml) and the three deploy workflows all PATH-FILTER their
-# push triggers — e2e.yml `paths-ignore: .github/**`, the deploy workflows only fire
-# on their own code paths. That is deliberate (a CI/doc-only edit shouldn't spin up
-# the full unit + Playwright suite). But it left a blind spot: a push that touches
-# ONLY workflow files got NO CI feedback on a branch, so a malformed workflow YAML
-# (bad indentation, a missing `jobs:` key, a broken `on:` block) could merge unnoticed
-# and only fail the NEXT time it was supposed to run — i.e. at deploy time.
+# e2e.yml and the deploys all filter their triggers by path, so a push that touches ONLY workflow files got no
+# check at all, and a malformed one failed the next time it was meant to run: at deploy time. This runs only when
+# a workflow or an action changes, and reads every one of them.
 #
-# This job closes that gap with the minimum possible surface: it runs ONLY when a
-# workflow file changes, and validates every workflow file. It uses the runner's Python
-# with an EXPLICITLY PINNED PyYAML (see the install step) rather than a third-party
-# action or a `curl | bash` installer, keeping to this repo's "pin/self-contained, no
-# remote scripts" rule. It relied on PyYAML being preinstalled until v19.13 — present
-# today, but not a documented guarantee of a moving runner image.
+# It needs a YAML parser and installs one, pinned: PyYAML is on the runner image today, and nothing promises it.
+# No third-party action and no `curl | bash`.
 #
-# COMPOSITE ACTIONS ARE VALIDATED TOO (added with the first one, Aug 2026). `.github/actions/**`
-# was outside both the trigger and the glob, so an action's YAML was never parsed by anything — and
-# the very first one written had a real error in it: an unquoted `description:` containing the text
-# `issues: write`, whose `: ` YAML reads as a nested mapping. Same shape as every other
-# hand-maintained list in this repo that stopped covering what arrived after it. An action gets its
-# OWN structural checks, not the workflow ones — it has `runs:`, not `on:`/`jobs:` — plus the check
-# that catches the classic composite mistake: a `run:` step with no `shell:`, which GitHub rejects
-# only at call time, i.e. in the middle of whatever the action was supposed to be reporting on.
+# COMPOSITE ACTIONS TOO, with checks of their own: they have `runs:`, not `on:`/`jobs:`, and a `run:` step with
+# no `shell:` is refused by GitHub only when the action is CALLED.
 #
-# It also enforces `timeout-minutes` on every job (added Jul 2026). No job had one, so each
-# inherited GitHub's 6-HOUR default — a hung runner would have blocked the branch for
-# the rest of the day, and on a required check nothing else could merge either. The
-# rule lives HERE rather than in each workflow file because the failure mode is
-# a job someone ADDS later without one; a hand-edit fixes today, a lint fixes always.
+# EVERY JOB DECLARES `timeout-minutes`: without one a job inherits GitHub's six hours, and a hung runner holds
+# the branch for the rest of the day. Checked here because the one that forgets it is a job added later.
 
 on:
   push:
@@ -54,12 +36,6 @@ jobs:
         with:
           persist-credentials: false   # nothing here pushes; the token stays off the disk (CI audit, 20 Dec 2026)
 
-      # PyYAML is NOT a documented guarantee of the ubuntu-latest image — it is present today,
-      # probably transitively via another preinstalled tool, and `ubuntu-latest` follows a moving
-      # image. Depending on that implementation detail means a runner refresh could fail this job
-      # BEFORE it validates anything, which is a confusing way for a workflow-only change to break.
-      # Installing it explicitly (pinned) is a couple of seconds and removes the coupling. Still no
-      # third-party action and no `curl | bash` — the repo's "pin / self-contained" rule holds.
       - name: Install the YAML parser (pinned — do not rely on the runner image)
         run: python3 -m pip install --quiet --disable-pip-version-check 'PyYAML==6.0.2'
 

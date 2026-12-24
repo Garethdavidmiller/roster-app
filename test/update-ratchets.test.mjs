@@ -288,8 +288,8 @@ describe('ratchets:update', () => {
         assert.match(r.err, /fresh\.js holds 1 `\{any\}`, over its figure of 0 \(it has none\)/);
         assert.match(r.err, /huge\.js is 1000 lines, over LARGE_THRESHOLD/);
         assert.match(r.err, /docs\/A\.md is 11500 characters, over its figure of 11000/);
-        assert.match(r.err, /e2e\/ is 3100 lines, over its figure of 3000/);
-        assert.match(r.err, /served code has \d+ comment lines, over its figure of 1500/);
+        assert.match(r.err, /e2e\/ holds 3100 lines, over its figure of 3000/);
+        assert.match(r.err, /served code holds \d+ comment lines, over its figure of 1500/);
         assert.equal(r.errors.length, 7, r.err);
 
         // The refused rows are untouched; the one lowering in the same run is still written.

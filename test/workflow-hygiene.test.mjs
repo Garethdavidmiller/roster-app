@@ -88,6 +88,25 @@ describe('a scheduled check that fails says so in an issue', () => {
     }
 });
 
+describe('the weekly backup check is red when a backup is off, and never for not being able to look', () => {
+    const script = stepScript(readFileSync(join(WF_DIR, 'backup-check.yml'), 'utf8'), 'Ask whether backups exist');
+    /** @param {string} schedules  @param {string} pitr what `gcloud` prints for each question, or '!' for a refusal */
+    const ask = (schedules, pitr) => runStep(script, { env: { PROJECT: 'p', ACCOUNT: 'a@b', GOOGLE_APPLICATION_CREDENTIALS: '/dev/null' },
+        tools: { gcloud: `say() { [ "$1" = '!' ] && { echo PERMISSION_DENIED >&2; exit 1; }; [ -z "$1" ] || echo "$1"; exit 0; }
+case "$*" in *schedules*) say '${schedules}' ;; *describe*) say '${pitr}' ;; esac` } });
+    const ON = 'POINT_IN_TIME_RECOVERY_ENABLED', OFF = 'POINT_IN_TIME_RECOVERY_DISABLED';
+    for (const [name, schedules, pitr, red] of /** @type {const} */ ([
+        ['both on', 'daily 604800s', ON, false], ['the schedule gone', '', ON, true], ['PITR off', 'daily 604800s', OFF, true],
+        ['both gone', '', OFF, true], ['neither can be read', '!', '!', false], ['the schedule unread, PITR off', '!', OFF, true]])) {
+        test(`${name}: ${red ? 'red, and reported' : 'green'}`, () => {
+            const r = ask(schedules, pitr);
+            assert.equal(r.status, red ? 1 : 0, r.out);
+            assert.equal(r.outputs.verdict, red ? 'absent' : undefined, 'the verdict is what the reporting step runs on');
+            if (schedules === '!') assert.match(r.outputs.sched_text, /Could not check.*lacks permission/, 'an unread answer is said to be one');
+        });
+    }
+});
+
 describe('every workflow job is bounded', () => {
     // Mirrors the check inside workflow-lint.yml deliberately. That one runs only when a workflow
     // file changes and depends on Python + PyYAML being available; this one runs on every branch
@@ -624,18 +643,25 @@ describe('e2e.yml runs once per branch, and only on new work', () => {
         }
     });
 
-    test('the guard answers `browsers` for pull requests only, and only `true` when it cannot read the PR', () => {
-        const step = blockOf('guard').slice(blockOf('guard').indexOf('- id: docs'));
-        const script = step.slice(0, step.indexOf('- id: check') === -1 ? undefined : step.indexOf('- id: check'));
-        assert.ok(script.indexOf('browsers=true') !== -1 && script.indexOf('browsers=true') < script.indexOf('browsers=false'),
-            'the docs step must start from browsers=true, so every path it does not finish runs the browsers');
-        assert.match(script, /if \[ "\$EVENT" = "pull_request" \]/,
-            'only a pull request may skip the browsers: a push of documentation starts no run at all (paths-ignore)');
-        assert.match(script, /grep -v -E '\\\.md\$\|\^test\/\[\^\/\]\+\\\.test\\\.mjs\$'/,
-            'the docs step must find every changed file that is not a .md or a unit test in test/ — and nothing wider');
-        assert.match(script, /"\$count" -lt 3000/,
-            'the files endpoint stops at 3,000 files, so a PR at that ceiling may hide a file that is not documentation');
-        assert.match(script, /\|\| true\)/, 'grep finding nothing exits 1, which would end the step under bash -e');
+    test('the guard answers `browsers` false only for a pull request whose every file, by either name, is documentation or a unit test', () => {
+        const script = stepScript(src, 'Could a page look any different?');
+        /** What the step answers for a pull request (or `event`) changing these files, each `[now, before?]`; null: the list fails.
+         *  @param {(string|[string, string])[]|null} files @param {string} [event] */
+        const browsers = (files, event = 'pull_request') => runStep(script, {
+            // The API's own shape, so the step's filter is what is tested.
+            gh: files === null ? 'process.exit(1)' : `process.stdout.write(jq(${JSON.stringify(files.map(f => (typeof f === 'string' ? { filename: f }
+                : { filename: f[0], previous_filename: f[1] })))}));`,
+            env: { EVENT: event, REPO: 'o/r', PR: '7', E2E_MD_READS: 'docs/GUIDE_SOURCES.md' },
+        }).outputs.browsers;
+        assert.equal(browsers(['docs/ROADMAP.md', 'test/session.test.mjs']), 'false');
+        assert.equal(browsers(['docs/ROADMAP.md', 'admin.js']), 'true');
+        assert.equal(browsers(['test/fake-dom.mjs']), 'true', 'a helper in test/ is not a unit test');
+        assert.equal(browsers(['docs/GUIDE_SOURCES.md']), 'true', 'a document a browser test reads');
+        assert.equal(browsers([['test/admin.test.mjs', 'admin.js']]), 'true', 'a page\'s module moved into test/ is one that has gone');
+        assert.equal(browsers(null), 'true', 'a list that cannot be read');
+        assert.equal(browsers([]), 'true', 'an empty list');
+        assert.equal(browsers(Array.from({ length: 3000 }, (_, i) => `docs/${i}.md`)), 'true', 'at the endpoint\'s ceiling, files may be missing');
+        assert.equal(browsers(['docs/ROADMAP.md'], 'push'), 'true', 'a push of documentation starts no run (paths-ignore)');
     });
 
     // Every .md file a browser test reads is one the docs-only check refuses to skip: E2E_MD_READS is WRITTEN from
@@ -1256,6 +1282,37 @@ function stepScript(src, name) {
 }
 
 /**
+ * Runs one step's script as GitHub does (`bash -e`), with a stand-in `gh` whose body is given: `a` is its arguments and
+ * `jq(value)` what gh's own `--jq` prints of a value. No `gh` given, and calling it fails.
+ * @param {string} script @param {{ gh?: string, env?: Record<string, string>, tools?: Record<string, string>, setUp?: (dir: string) => void }} o
+ *   `tools`: other commands stood in for, each a bash script
+ * @returns {{ status: number, out: string, outputs: Record<string, string>, summary: string }}
+ */
+function runStep(script, { gh = 'process.exit(2)', env = {}, tools = {}, setUp }) {
+    const dir = mkdtempSync(join(tmpdir(), 'step-'));
+    try {
+        const bin = join(dir, 'bin');
+        mkdirSync(bin);
+        writeFileSync(join(bin, 'gh'), `#!/usr/bin/env node
+const a = process.argv.slice(2);
+const jq = v => require('node:child_process').execFileSync('jq', ['-r', a[a.indexOf('--jq') + 1]], { input: JSON.stringify(v), encoding: 'utf8' });
+${gh}
+`, { mode: 0o755 });
+        for (const [name, body] of Object.entries(tools)) writeFileSync(join(bin, name), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
+        for (const f of ['out', 'summary']) writeFileSync(join(dir, f), '');
+        setUp?.(dir);
+        const r = spawnSync('bash', ['--noprofile', '--norc', '-e', '-c', script], { cwd: dir, encoding: 'utf8', maxBuffer: 1 << 26,
+            env: { PATH: `${bin}:${process.env.PATH}`, GITHUB_OUTPUT: join(dir, 'out'), GITHUB_STEP_SUMMARY: join(dir, 'summary'), RUNNER_TEMP: dir, GH_TOKEN: 'stub', ...env } });
+        // One `name=value` a line, and `name<<END … END` for a value of several lines.
+        /** @type {Record<string, string>} */ const outputs = {};
+        for (const m of readFileSync(join(dir, 'out'), 'utf8').matchAll(/^(\w+)(?:=(.*)|<<(\S+)\n([\s\S]*?)\n\3)$/gm)) outputs[m[1]] = m[2] ?? m[4];
+        return { status: r.status ?? 1, out: r.stdout + r.stderr, outputs, summary: readFileSync(join(dir, 'summary'), 'utf8') };
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+}
+
+/**
  * A stand-in for `gh api`, written into `bin`. It answers from the JSON fixture named by $GH_STUB —
  * workflow runs filtered by the query's branch, event, status and per_page the way the API filters
  * them, the Pages build type, and how main compares with a commit — applies `--jq` with the real jq,
@@ -1645,6 +1702,17 @@ for (const [JOB, REPORT, MARKER, CHECK] of [
             assert.equal(report.match(read)?.length ?? 0, 2,
                 `both of ${REPORT}'s steps must read ${env} from ${JOB}'s \`${output}\` output`);
         }
+    });
+
+    test('it names every baseline that failed, one with nothing to compare against included', () => {
+        // Playwright writes `-diff.png` only where there was a baseline to differ from, so a new screenshot was "0 drifted".
+        const { outputs } = runStep(stepScript(job, 'Hand the result to the report job'), { setUp: (dir) => {
+            for (const [folder, files] of /** @type {const} */ ([['a-visual', ['pay-actual.png', 'pay-expected.png', 'pay-diff.png']], ['b-visual', ['new-card-actual.png']]])) {
+                mkdirSync(join(dir, 'test-results', folder), { recursive: true });
+                for (const f of files) writeFileSync(join(dir, 'test-results', folder, f), '');
+            }
+        } });
+        assert.deepEqual(outputs.names.split('\n'), ['new-card', 'pay']);
     });
 
     test('and it says so where somebody is already looking', () => {
