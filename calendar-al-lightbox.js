@@ -84,8 +84,8 @@ function cutoffLine(payday) {
 }
 
 /**
- * A change in ONE sentence, for a screen reader: the badges alone read as "Spare, right arrow, Early". The new value
- * is said WITH its time (`detailNowSaid`), because the change may be only the time.
+ * A change in ONE sentence, for a screen reader: the block's parts are fragments of one fact. The new value is said
+ * WITH its time (`detailNowSaid`), because the change may be only the time.
  * TEXT, NOT A LABEL: the block's <div> has no role an aria-label can name, so a screen reader may ignore one. The parts
  * are aria-hidden in index.html; this visually hidden line is what is read.
  * @param {DOMStringMap} d
@@ -566,8 +566,8 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
    */
   function _badge(shift, who) {
     const { cls, emoji, word, timed } = shiftBadgeParts(shift, who);
-    // A TIMED shift shows its time, not its kind: both sides of a time tweak are often the same kind, and
-    // `☀️ EARLY → ☀️ EARLY` says nothing. The colour, the emoji and the spoken sentence still say the kind.
+    // A TIMED shift shows its time, not its kind: a time tweak is often the same kind, and "Early" under an Early card
+    // says nothing changed. The colour, the emoji and the spoken sentence still say the kind.
     const body = timed ? shift : word;
     const el = document.createElement('span');
     // `ddc-badge` and NOT `shift-badge`: index.css retunes `.shift-badge` for CALENDAR CELLS at six breakpoints, which
@@ -684,27 +684,18 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
   }
 
   /**
-   * THE CHANGE, AS THE TWO BADGES THE MEMBER ALREADY READS IN THE GRID. Shown only when an override changed the day.
-   * Real elements with `textContent`, never `innerHTML`: markup stashed in a `data-` attribute is an injection surface.
+   * THE CHANGE: the badge the grid would have drawn for what the roster gave, struck through (index-loading.css). What
+   * the day is NOW is the card above it, with its "Changed" chip. Shown only when an override changed the day. Real
+   * elements with `textContent`, never `innerHTML`: markup stashed in a `data-` attribute is an injection surface.
    * @param {DOMStringMap} d
    */
   function drawChange(d) {
-    const from = d.detailBaseShift, to = d.detailNowShift;
-    const changed = !!(from && to);
+    const from = d.detailBaseShift;
+    const changed = !!(from && d.detailNowShift);
     if (changed) {
-      const who = oneKindOnly(d);
-      // THE ARROW TRAVELS WITH THE BADGE IT POINTS AT, so a 320px wrap reads "→ 07:00-16:00" on line two rather than
-      // leaving the arrow at the end of line one.
-      const to_ = document.createElement('span');
-      to_.className = 'ddc-to';
-      to_.append(
-        Object.assign(document.createElement('span'),
-          { className: 'ddc-arrow', textContent: '→', ariaHidden: 'true' }),
-        _badge(to, who),
-      );
-      pairEl.replaceChildren(_badge(from, who), to_);
+      pairEl.replaceChildren(_badge(from, oneKindOnly(d)));
       line(byEl, d.detailBy);
-      // The left badge is the BASE ROSTER, not the previous value — or, on 25 or 26 December where a record changed a
+      // The badge is the BASE ROSTER, not the previous value — or, on 25 or 26 December where a record changed a
       // day of Christmas leave, that leave — and the caption says which (the renderer decides).
       if (fromEl) fromEl.textContent = d.detailFromChristmas === '1' ? 'Changed from Christmas leave' : FROM_BASE;
     }

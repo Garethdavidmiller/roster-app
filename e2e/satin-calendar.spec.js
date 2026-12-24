@@ -107,10 +107,6 @@ test('satin: a value the app cannot read stays on show in its cell, and its shee
     await expect(page.locator('#dayDetailContent')).toHaveAttribute('data-kind', 'unknown');
     const sheetFill = await page.locator('#dayDetailContent .day-detail-shift').evaluate(el => getComputedStyle(el).backgroundColor);
     expect(sheetFill, 'its sheet is the day you tapped').toBe(tile.fill);
-    // …and what it changed TO is the same tile, not today's white badge in a dashed amber box.
-    const to = await page.locator('#dayDetailContent .ddc-to .ddc-badge.badge-unknown').evaluate(el => ({
-        edge: getComputedStyle(el).borderTopStyle, fill: getComputedStyle(el).backgroundColor }));
-    expect(to).toEqual({ edge: 'none', fill: tile.fill });
 });
 
 test('satin: a computer wears it — the menu a rail, the bar a dock under the month', async ({ page }, info) => {
