@@ -22,7 +22,7 @@ import { readFileSync } from 'node:fs';
 import { restrictDayPills } from '../admin-day-pills.js';
 import { _activateRow, prefillRow } from '../admin-week-row-state.js';
 import { PILL_TYPES, TYPES, pillName } from '../admin-shift-types.js';
-import { OTHER_FLAVOURS } from '../override-utils.js';
+import { OTHER_FLAVOURS, SUNDAY_FORBIDDEN_TYPES } from '../override-utils.js';
 import { CARD_TIPS } from '../admin-tips.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -93,8 +93,11 @@ describe('a Sunday: no leave, absence or plain shift, and Other offers Spare alo
     restrictDayPills(row, sundayRow);
 
     test('leave, absence and a plain shift are refused, each saying why (layer 1 of the Sunday rule)', () => {
-        for (const t of ['annual_leave', 'sick', 'shift']) {
-            assert.equal(pill(row, t).disabled, true, t);
+        // Every type the saves drop on a Sunday, from their own list. `other` is not refused at its pill (below).
+        const refused = SUNDAY_FORBIDDEN_TYPES.filter(t => t !== 'other');
+        assert.ok(refused.length >= 3, 'premise: the forbidden list is read');
+        for (const t of refused) {
+            assert.equal(pill(row, t)?.disabled, true, t);
             assert.match(pill(row, t).getAttribute('aria-label'), /Sunday/, t);
         }
     });

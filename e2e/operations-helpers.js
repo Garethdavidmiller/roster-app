@@ -35,7 +35,7 @@ export const tapIsHeld = (/** @type {import('@playwright/test').Page} */ page) =
 
 /** The card's own hold, read from the module the page loaded — what the update reload waits on. */
 export const alSheetCardBusy = (/** @type {import('@playwright/test').Page} */ page) =>
-    // @ts-expect-error — the module as the page serves it; the checker cannot resolve a served address
+    // @ts-expect-error -- the module as the page serves it; the checker cannot resolve a served address
     page.evaluate(async () => (await import('/operations-al-sheet.js')).alSheetBusy());
 /** @param {import('@playwright/test').Page} page @param {string} name */
 export const personRow = (page, name) => page.locator('#alSheetResult .al-sheet-person').filter({ has: page.locator('.al-sheet-name', { hasText: name }) });
