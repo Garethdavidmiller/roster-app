@@ -221,7 +221,7 @@ test('an account taken back waits on Set up accounts, and is never also called u
     const back = resetOutcome(NAME, { ...LANDED, notified: false, takenBack: true });
     assert.equal(back?.title, 'Account taken back — run Set up accounts');
     assert.match(back?.message ?? '', /Run Set up accounts next/);
-    assert.doesNotMatch(back?.message ?? '', /has no notifications/, 'the outsider\'s devices were never the member\'s');
+    assert.doesNotMatch(back?.message ?? '', /No reset notice reached|have not been told/, 'the outsider\'s devices were never the member\'s');
 
     const lostToo = resetOutcome(NAME, { ...LANDED, notified: false, takenBack: true, lostDevice: true, pushReleased: 0 }, { lostDevice: true });
     assert.equal(lostToo?.title, 'Account taken back — run Set up accounts');
