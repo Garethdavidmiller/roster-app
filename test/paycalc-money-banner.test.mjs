@@ -56,9 +56,10 @@ describe('overstating — a sum claimed to be in a figure that does not contain 
         // If a banner were "hidden" by clearing its sentence it would reappear on the next render
         // still carrying the previous payslip's number.
         const els = fakeDom();
+        els.bpBannerText.textContent = 'the last payslip’s sentence';
         paintBanner({ ...IDS.bp, available: false, included: false, copy: BP({ thisPeriod: 1240 }) });
         assert.equal(els.bpActiveBanner.style.display, 'none');
-        assert.equal(els.bpBannerText.textContent, '', 'nothing should have been written at all');
+        assert.equal(els.bpBannerText.textContent, 'the last payslip’s sentence', 'nothing should have been written at all, nor cleared');
     });
 });
 
