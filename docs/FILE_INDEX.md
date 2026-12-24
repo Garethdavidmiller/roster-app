@@ -2,1104 +2,1098 @@
 
 *Not version-stamped; not a runtime asset.*
 
-**This is THE file catalogue** — the one document that answers *which file do I open?*, kept out of
-`CLAUDE.md` so a session pays only for the part it needs. Four parts, in this order:
+**This is THE file catalogue**: it answers *which file do I open?*, and does not explain. Four parts:
 
-1. **Which file for a task** — a task → file table, hand-written: the way in when you know the job and not the name.
-2. **Notes on files that work as a group** — the few entries a one-line row cannot hold.
-3. **The tree** — one hand-curated row per file: what it IS, what it owns, where its reasoning lives
-   (nearly always its own header) and the tests that guard it.
-4. **Every module's exports** — GENERATED from the code. Never edit a line of it by hand.
+1. **Which file for a task**: the way in when you know the job and not the name. Hand-written.
+2. **Notes on files that work as a group**: the few entries a one-line row cannot hold.
+3. **The tree**: one hand-written row per file, saying what it IS and any trap to know before opening it.
+4. **Every module's exports**: GENERATED. Never edit a line of it by hand.
 
-Rows are capped and may not accumulate release history (`doc-parity.test.mjs`); the rules behind that
-are `CLAUDE.md` → "Current file structure", beside the three-homes table. An argument a row starts to
-need goes into the file's header first, and the row keeps the pointer. Only the four documents on the
-`CLAUDE.md · docs/OPERATIONS_REFERENCE.md · …` row are version-stamped, and no `.md` is a runtime
-asset, so the document rows do not say so one by one.
+A row says at most about 20 words, and no history: reasoning goes in the file's own header, release history in git
+(`CLAUDE.md` → "Current file structure"; `doc-parity.test.mjs` caps both).
 
-**When you add, remove or rename a module, or change what one exports, run `npm run generate:copies`
-and commit what it writes, in the same commit.** It writes a new module's row from the opening line of
-its header, among the rows it shares a name with; takes out the row of a module that has gone; and
-rewrites the export list from the code. Improve a written row's words by hand like any other — it is
-never rewritten. `githooks/pre-commit` and `doc-parity.test.mjs` refuse a module with no row and a
-stale export line. A task that needs a file nobody would guess gets a line in the task table, by hand.
+**When you add, remove or rename a module, or change what one exports, run `npm run generate:copies` and commit what it
+writes, in the same commit.** It adds a new module's row from the opening line of its header, removes a gone module's row,
+and rewrites the export list. Improve a written row by hand like any other: it is never rewritten. Tests, specs, scripts,
+documents and stylesheets are rowed by hand, and so is a task whose file nobody would guess.
 
 ## Which file for a task
 
 | Task | Primary file(s) |
 |------|----------------|
-| Roster logic, team members, bank holidays, pay periods | `roster-data.js` |
-| Raw roster cycle patterns | `roster-cycle-data.js` |
-| The roster's people (`teamMembers`) | `roster-member-data.js` (re-exported by `roster-data.js`) |
-| Calendar coordinator — event wiring, month navigation, the access hooks | `calendar-app.js` |
-| Calendar display month and year, and the browsed month kept across a reload | `calendar-state.js` |
-| Calendar swipe carousel | `calendar-swipe.js` |
-| Calendar annual-leave panel and day-detail panel | `calendar-al-lightbox.js` |
-| The phone bottom sheets (day, leave and month panels, dropdown lists, date picker): the drag to close | `sheet-drag.js` (the shape: `shared.css`, `.lb-sheet`) |
-| The tapped day kept above the day sheet | `calendar-day-sheet.js` |
-| Calendar first three-month read and the sync chip | `calendar-initial-fetch.js` |
-| Calendar keyboard navigation, the page shortcuts and hover tooltip | `calendar-keyboard.js` |
-| Calendar month/year jump picker (from the month heading) | `calendar-month-jump.js` |
-| Calendar's way back to now ("📍 Back to this month / week", in the heading) | `calendar-renderer.js` (`isAwayFromNow`, its place) · `calendar-month-head.js` (the button) · `calendar-team-view.js` (the week's line) |
-| The 🚆 Travel sheet — the Calendar bar's button and the drawer's Travel row | `travel-sheet.js` |
-| The month heading's real ‹ › and name picker in the month on screen, copies beside it, the name's line stacking | `calendar-month-head.js` |
-| Calendar month controls' rules, swipe hint, stale-name banner and first-run prompt, About, first grant | `calendar-month-nav.js` · `calendar-swipe-hint.js` · `calendar-member-messages.js` · `calendar-about.js` · `calendar-first-grant.js` |
-| Calendar override cache | `calendar-overrides.js` |
-| What the Calendar knows about each month, and so what it may show | `calendar-data-state.js` |
-| The Calendar's access gate, the cards that stand in for it, and its pure rules | `calendar-access.js` · `calendar-lock-cards.js` · `calendar-lock-slot.js` · `calendar-access-core.js` |
-| The member's own roster kept on the device, shown labelled before the sign-in check finishes | `calendar-snapshot.js` · `calendar-own-copy.js` (when it is shown and kept) |
-| A one-time notice, to add, change or retire (which are live: `npm run notices`; how: the new-notice skill) | `calendar-notice-list.js` |
-| Calendar member selection | `calendar-member.js` |
-| Calendar rendering — the grid, the header and the day cells, and what a month shows (`monthOnScreen`) | `calendar-renderer.js` |
-| The month legend — which keys apply, and whether it shows at all | `calendar-legend.js` |
-| The document gate on the Calendar — may the Huddle, Circular and Newsletter be read (opened on the grant, shut on access lost) | `calendar-doc-access.js` |
-| Whether Calendar access is HELD right now — the one copy the roster gate and the document gate both read | `calendar-access-state.js` |
-| WHEN the Calendar page may draw — the start-up stage, the one wait for a swipe, the focus owed to the next grid | `calendar-redraw.js` |
-| The Calendar's menu — built for the saved session, and rebuilt in place for whoever signs in | `calendar-drawer.js` |
-| The notification prompt strip (never on the GitHub Pages mirror) and silent renewal on the Calendar | `calendar-notif-prompt.js` |
-| The install strip on the Calendar, and the route the install notice asks of it | `install-prompt.js` |
-| The Pages mirror sending every device to “We’ve moved” instead of the app — the gate, the page, its look / the main address | `mirror-gate.js` · `moved.html` · `mirror-moved.css` / `mirror-move-words.js` — tested by `mirror-gate.test.mjs` and `e2e/mirror-gate.spec.js` |
-| Daily Huddle viewer — the `#huddle` hash, the subscription, the two render paths, the per-table scroll boxes (wrapTables) | `calendar-huddle-viewer.js` |
-| Which Huddle cells are physically in column 1 (`firstColumnMask`), for the sticky job column | `huddle-table-grid.js` |
-| Circular/Newsletter in-app viewer (#circular/#newsletter notification deep link) | `calendar-doc-viewer.js` |
-| Team Week View, and which week it opens on | `calendar-team-view.js` · `calendar-team-week.js` · its chrome `calendar-team-chrome.js` |
-| "Who’s on with me": the overlap card, and the overlap arithmetic | `calendar-team-onwith.js` · `team-overlap.js` |
-| Override priority, member start, rest shifts, the shared display ladder (`resolveEffectiveShift`), the Sunday rule, the training value grammar and its pay resolver | `override-utils.js` (the grammar and its pay resolver: `other-day.js`, re-exported) |
-| Body scroll lock, overlay history, focus trap, the lightbox lifecycle, the in-app dialogs, card collapse | `overlay.js` (the Back stack: `overlay-history.js`; the Tab trap: `overlay-focus.js`; the scroll fade and pinned ✕: `overlay-panel-scroll.js`) |
-| About panel content (version, update status, bug link, print button) | `about-lightbox.js` |
-| Per-card ? tips lightbox lifecycle/renderer (content data stays per page) | `tips-lightbox.js` |
-| The roster words, one line each ("Glossary"), and which ? panels link to them | `glossary.js` (shown by `tips-lightbox.js`) |
-| Service worker registration + update lifecycle (every app page) | `sw-register.js` |
-| Auth/session helpers — the local session and re-establishing Firebase on load | `session.js` |
-| Admin portal UI, login, AL, sick, overrides, module wiring | `admin-app.js` (+ `admin-boot.js`) + `admin.html`; the AL banner `admin-al-banner.js`; one press of Save `admin-week-save-flow.js` |
-| Settings page — Password, Work email, Notifications, Install, Pay Calculator data | `settings-app.js` + `settings.html` (Password: `settings-password-card.js`; Install: `settings-install-card.js`; `?` panels: `settings-tips.js`) |
-| Nav-panel footer initials badge | `nav-panel-markup.js` + `avatarInitials`/`avatarHue` in `roster-data.js` |
-| Operations page — its wiring; Account status and reset requests | `operations-app.js` + `operations.html` (Circular and Newsletter cards: `operations-doc-uploads.js`; accounts: `operations-accounts.js`) |
-| Error Log card (ops page) — uncaught error capture, the card, Copy for Claude | `error-reporter.js`, `last-error.js` (the bug report's line), `firebase-client.js`, `client-errors.js` (ordering/retention policy), `operations-errors.js`, `operations.css` · the admin's phone told of new entries: `functions/error-log-notify.js` (the rules: `functions/error-log-notice.js`) |
-| Usage card (ops page) — anonymous page popularity + active-account counts | `usage-reporter.js`, `firebase-client.js`, `usage-stats.js` (date/aggregation maths), `operations-usage.js`, `operations.css`, `firestore.rules` (`analytics`) |
-| Document links card (ops page) — a new key for every stored Huddle, Circular and Newsletter file, so every old copy of a link stops working | `operations-doc-links.js` (the card) · `functions/documents.js` (`rotateDocumentLinks`, the endpoint) · `functions/doc-link-rotation.js` (the rules) |
-| Annual Leave sheet card (ops page) — the clerks' workbook against the app, day by day, and a Save per confirmed person | `operations-al-sheet.js` (the card) · `operations-al-save.js` (answers, confirmations, receipt, Undo) · `al-leave-file.js` (the file and its seal) · `al-leave-compare.js` (each day, by the app's rules) · `al-leave-plan.js` (what a Save writes) · `al-leave-log.js` (its upload log and Undo) · `al-leave-save.js` (Save, log and Undo against Firestore) · `al-leave-words.js` (every sentence) · the file from `scripts/make-leave-file.mjs` · decisions `docs/DECISIONS.md` → The annual leave uploader |
-| Links Selector — the new link (the chosen design alone) and a start week as the Calendar's months, with its swipe; Year and With mine, never the opening view (open to New CEA Link's audience, `PAGE_POLICIES.selector` in auth-policy.js; the two pages lead to each other); its refusal is `role-card.js` | the rules `links-selector-core.js` (`tableRows`, `rosterDayOn`); the month and the side-by-side table `links-selector-render.js` (the Calendar's own cells, Team Week View's); the `?` panel and first-visit orientation `links-selector-tips.js`; the page `links-selector-app.js` + `links-selector.html` + `links-selector.css` (with `index.css`); the swipe is `calendar-swipe.js`'s `months` option |
-| Annual Leave Booking section | `admin-al.js` |
-| Which AL days consume entitlement, and a member's taken/booked/remaining position | `al-entitlement.js` (pure — no DOM/Firebase; tested by `al-entitlement.test.mjs`) · what a page knows of the clerks' allowances `al-allowance-state.js` |
-| CHRISTMAS LEAVE — who is shown on leave on 25/26 December, never counted, and the Boxing Day day in lieu | `christmas-leave.js` (pure; `christmas-leave.test.mjs`) · the whole allowance `entitlementFor` in `al-entitlement.js` |
-| WHICH YEAR'S ALLOWANCE a day of annual leave comes out of — a January day may be moved to the year before | `leave-year.js` (pure, no imports; `leave-year.test.mjs`) · Admin panel `admin-leave-year.js` · its save `admin-leave-year-save.js` · the Annual Leave sheet's choice `operations-al-save.js` |
-| WHICH YEAR the Admin AL figures describe, when four surfaces each imply one | `admin-al-year.js` (pure — no DOM/Firebase; tested by `admin-al-year.test.mjs`) |
-| The recorded-DATES list on Admin, and which year of it is shown | `admin-booked-periods.js` (tested by `admin-booked-periods.test.mjs`) |
-| Sick Days Recording section | `admin-sick.js` |
-| Huddle upload (admin-only, operations page) | `huddle.js` → `initHuddleUpload` |
-| Push notifications card (all staff, settings page) — its wiring / its words | `notif-card.js` → `initNotificationsCard` / `notif-card-core.js` |
-| Staff Firebase Auth account setup card | `operations-account-setup.js` |
-| Change a Shift — week grid, override entry, bulk bar, save logic | `admin-week-editor.js` (week grid) · `admin-bulk-bar.js` (bulk bar) · `admin-day-change.js` (the preview beside Save) · `admin-shift-types.js` (`PILL_TYPES`) · `admin-week-collect.js` (what a Save asks to write) · `admin-overrides.js` (save logic) |
-| An Admin save or delete must not overwrite a colleague's newer edit — the checked commit, and what counts as changed | `admin-override-store.js` · `override-compare.js` · `admin-week-row-state.js` (what each row showed) · `admin-own-write.js` (the page's OWN write is not a colleague's: the rows it touched follow it) · the weekly roster import's Save: `roster-import-save.js` (`saveRosterWrites`) |
-| Inline date-range calendar widget (AL and Sick date pickers) | `admin-rangepicker.js` |
-| Roster PDF upload, review pipeline, cell state logic | `operations-roster-upload.js` |
-| Roster PDF parsing (Cloud Function) | `functions/index.js` (`parseRosterPDF`) + `functions/roster-grid-read.js` (its own cells) or `functions/roster-prompt.js` (the AI) + `functions/roster-parse-helpers.js` |
-| Pay calculator coordinator — autosave, HPP, back-pay; the price-and-paint pass, calculate() | `paycalc-app.js` + `paycalc.html`; `paycalc-price-and-paint.js`; the inputs' wiring `paycalc-card-inputs.js` (the money cards), `paycalc-hours-inputs.js`, `paycalc-settings-inputs.js` |
-| Pay calculator lightboxes — About, the `?` panels' wiring, decimal converter | `paycalc-lightboxes.js` |
-| Pay calculator period arithmetic, select UI, nav | `paycalc-periods.js` |
-| Pay calculator grade helpers, settings save/load | `paycalc-settings.js` |
-| Roster-assist hint bar UI, fill logic, snap persistence | `paycalc-roster-hint.js` |
-| Holiday Pay Premium — one figure per tax year (`hppFigureFor`), its one writer, the lead year, each block's source | `paycalc-hpp.js` |
-| Holiday Pay Premium arithmetic and reads — variable pay, the hours estimate, shared period decode helpers | `paycalc-hpp-reads.js` |
-| Holiday Pay Premium card — what it says and asks, in every situation | `paycalc-hpp-view.js` (painted by `paycalc-hpp-card.js` and `paycalc-hpp-confirm.js`) |
-| Holiday Pay Premium card — "When your payslip arrives": the confirmed figure, and the estimate kept beside it | `paycalc-hpp-confirm.js` |
-| Pay calculator payslip header — Prev / Next, meta row, chips, tax-year tabs, print line | `paycalc-payslip-header.js` |
-| Back-pay lump sum calculator | `paycalc-backpay.js` |
-| Back-pay card — "When your payslip arrives": the estimate kept beside the payslip's figure, and the tax sentence | `paycalc-backpay-ledger.js` |
-| Shared date/currency formatters (pure) | `paycalc-format.js` |
-| Result-card HTML builders (pure) — summary + breakdown | `paycalc-breakdown.js` |
-| Pay calculator `?` panel text | `paycalc-help.js` |
-| Pay calculator localStorage keys and data migrations | `paycalc-migrations.js` |
-| Every write of Pay data, refused while anything is unread | `paycalc-store.js` |
-| Pay maths — tax, NI, gross, thresholds, student loan | `paycalc-calc.js` |
-| Pre-fill suggestion engine, override fetch, BH detection | `paycalc-roster-suggestions.js` |
-| Navigation panel — burger menu, slide-out drawer, Information links, footer bell | `nav-panel.js` (what it lists: `nav-destinations.js`; its HTML: `nav-panel-markup.js`; its two lightboxes: `nav-drawer-lightboxes.js`; the document rows: `nav-latest-doc.js`; the bell: `nav-bell.js`; the Reference fold: `nav-guide-fold.js`) |
-| Whether the ☰ menu offers the Marylebone Newsletter — only while its latest issue is under six weeks old | `newsletter-recency.js` (the Calendar asks once a load; the drawer reads the answer this device keeps) |
-| Push notification subscribe/unsubscribe, VAPID key, notification state (shared) | `notif.js` |
-| Firestore security rules — write isolation, field validation, admin bypass | `firestore.rules` |
-| Shared CSS — colours, typography, badges, layout | `shared.css` and its six files (below) |
-| Service worker — caching strategy, version bump | `service-worker.js` |
-| Firebase init and Firestore helpers | `firebase-client.js` |
-| localStorage wrappers | `ls.js` |
-| Cross-file localStorage key constants | `storage-keys.js` |
-| Cloud Functions — the composition root (`functions/index.js`); documents (`functions/documents.js`), the Huddle ingest (`functions/huddle-ingest.js`), the Huddle's retention (`functions/huddle-retention.js`); accounts (`functions/auth-endpoints.js` with `functions/account-lifecycle.js` and the account rules `functions/account-rules.js`, the reset-request doorbell `functions/reset-request.js` and its rules `functions/reset-request-rules.js`); push (`functions/push.js`, its transport guards `functions/push-guards.js`, and what every payload looks like, `functions/push-notices.js`); the deploy region (`functions/region.js`, and the browser's address of every function, `function-url.js`); the pay reminder's audience (`functions/pay-reminder.js`) and the admin's Error Log notification (`functions/error-log-notify.js`, its rules `functions/error-log-notice.js`) | `functions/index.js` |
-| Railcard at-work reference — cards, GroupSave, season tickets, gateline checks | `railcard-guide.html` + `railcard-guide.css` |
-| Print button for every guide, and the FIP per-country print buttons | `guide-print.js` |
-| Guide back-arrow retarget (`?from=` → the page you came from, every guide) | `guide-back.js` |
-| The "Jump to section" chip bar — jump, scrollspy, sticky offsets, a deep link landing below them (all five guides) | `guide-chips.js` |
-| An old address (`link-designer.html`, `overtime.html`, `trains.html`) keeping its `#fragment` and `?query` where no redirect is served | `legacy-redirect.js` |
-| Shared guide chrome — header, back/PDF buttons, print banner (every guide) | `guide-shell.css` |
-| Page-specific styles for staff-guide.html | `staff-guide.css` |
-| Page-specific styles for paycalc-guide.html | `paycalc-guide.css` |
-| FIP travel guide — country reference; jump links open the target section | `fip-guide.html` + `fip-guide.js` + `fip-guide.css` |
-| HTML sanitisation for Huddle viewer (self-hosted) | `purify.es.mjs` |
+| Roster logic, bank holidays, paydays | `roster-data.js` (the cycles: `roster-cycle-data.js`; the people: `roster-member-data.js`) |
+| The Calendar: wiring and month navigation | `calendar-app.js` |
+| The Calendar's month on screen, kept across a reload | `calendar-state.js` |
+| The Calendar's grid, heading and day cells; what a month shows | `calendar-renderer.js` |
+| The Calendar's swipe | `calendar-swipe.js` |
+| The annual-leave panel and the day panel | `calendar-al-lightbox.js` · the day kept above the sheet `calendar-day-sheet.js` |
+| The phone bottom sheets: the drag to close | `sheet-drag.js` (their shape: `.lb-sheet`, `shared-overlays.css`) |
+| The first three-month read and the sync chip | `calendar-initial-fetch.js` |
+| Keyboard navigation, page shortcuts, the hover tooltip | `calendar-keyboard.js` |
+| The month/year jump | `calendar-month-jump.js` |
+| "📍 Back to this month / week" | `calendar-renderer.js` (`isAwayFromNow`) · `calendar-month-head.js` · `calendar-team-view.js` |
+| The month heading's ‹ › and name picker | `calendar-month-head.js` |
+| The 🚆 Travel sheet | `travel-sheet.js` |
+| The Calendar's small pieces: boundaries, swipe hint, stale-name banner, About, first grant | `calendar-month-nav.js` · `calendar-swipe-hint.js` · `calendar-member-messages.js` · `calendar-about.js` · `calendar-first-grant.js` |
+| The Calendar's override cache | `calendar-overrides.js` |
+| What the Calendar knows about a month, and so may show | `calendar-data-state.js` |
+| The Calendar's access gate | `calendar-access.js` · its rules `calendar-access-core.js` · its cards `calendar-lock-cards.js`, `calendar-lock-slot.js` · is access held `calendar-access-state.js` |
+| May the Calendar read the Huddle, Circular and Newsletter | `calendar-doc-access.js` |
+| The member's own roster kept on the device | `calendar-snapshot.js` · when it is shown `calendar-own-copy.js` |
+| WHEN the Calendar may draw | `calendar-redraw.js` |
+| Whose calendar is shown | `calendar-member.js` |
+| The month legend | `calendar-legend.js` |
+| The Calendar's menu | `calendar-drawer.js` |
+| A one-time notice: add, change or retire | `calendar-notice-list.js` (how: the new-notice skill; what is live: `npm run notices`) |
+| The notification prompt and silent renewal | `calendar-notif-prompt.js` |
+| The install strip | `install-prompt.js` |
+| The closed Pages mirror: “We’ve moved” | `mirror-gate.js` · `moved.html` · `mirror-moved.css` · `mirror-move-words.js` |
+| The Huddle viewer | `calendar-huddle-viewer.js` · its sticky first column `huddle-table-grid.js` |
+| The Circular and Newsletter viewer | `calendar-doc-viewer.js` |
+| Team Week View | `calendar-team-view.js` · its week `calendar-team-week.js` · around the grid `calendar-team-chrome.js` |
+| "Who’s on with me" | `calendar-team-onwith.js` · the overlap arithmetic `team-overlap.js` |
+| Override priority, member start, the display ladder, the Sunday rule | `override-utils.js` |
+| The "Other" days: how they are stored and how they pay | `other-day.js` |
+| Lightboxes, scroll lock, dialogs | `overlay.js` (Back: `overlay-history.js`; Tab trap: `overlay-focus.js`; scroll fade and ✕: `overlay-panel-scroll.js`; card collapse: `card-collapse.js`) |
+| The About panel | `about-lightbox.js` |
+| The `?` Tips panel | `tips-lightbox.js` (each page's words: its `*-tips.js`; Pay's: `paycalc-help.js`) |
+| The Glossary | `glossary.js` |
+| Service worker: caching / registration and updates | `service-worker.js` / `sw-register.js` |
+| The session: local, and re-established on load | `session.js` |
+| Firebase init and the Firestore helpers | `firebase-client.js` |
+| Admin: wiring, sign-in | `admin-app.js` + `admin.html` |
+| Change a Shift | `admin-week-editor.js` (the grid) · `admin-bulk-bar.js` · `admin-shift-types.js` (`PILL_TYPES`) · `admin-day-change.js` (before → after) |
+| One press of Save on Change a Shift | `admin-week-save-flow.js` (the order) · `admin-week-collect.js` (what is asked) · `admin-overrides.js` (the write) |
+| A save or delete must not overwrite a colleague's newer edit | `admin-override-store.js` (`commitIfUnchanged`) · `override-compare.js` · `admin-week-row-state.js` · `admin-own-write.js` · the roster import's: `roster-import-save.js` |
+| Booking annual leave / absence | `admin-al.js` / `admin-sick.js`, over `admin-range-booking.js` · the dates `admin-rangepicker.js` · the AL banner `admin-al-banner.js` |
+| Which leave days count, and what is left | `al-entitlement.js` (the whole allowance: `entitlementFor`) · the clerks' figures `al-allowance-state.js` |
+| Christmas leave and the Boxing Day lieu day | `christmas-leave.js` |
+| WHICH YEAR'S ALLOWANCE a leave day spends | `leave-year.js` · Admin's panel `admin-leave-year.js`, its save `admin-leave-year-save.js` |
+| WHICH YEAR the Admin AL figures describe | `admin-al-year.js` |
+| Admin's recorded-dates list | `admin-booked-periods.js` |
+| Settings | `settings-app.js` + `settings.html` (Password: `settings-password-card.js`; Install: `settings-install-card.js`; what a state means: `settings-status.js`) |
+| The Notifications card | `notif-card.js` · its words `notif-card-core.js` |
+| Push: subscribe, unsubscribe, VAPID key | `notif.js` |
+| The drawer's initials badge | `nav-panel-markup.js` (`avatarInitials`, `avatarHue`: `roster-data.js`) |
+| Operations: wiring | `operations-app.js` + `operations.html` |
+| Account status and reset requests | `operations-accounts.js` |
+| Staff Login Accounts | `operations-account-setup.js` |
+| Uploading a Huddle / a Circular or Newsletter | `huddle.js` / `operations-doc-uploads.js`, both over `doc-upload.js` |
+| The Error Log | capture `error-reporter.js` · rules `client-errors.js` · card `operations-errors.js` · the admin's notification `functions/error-log-notify.js`, `functions/error-log-notice.js` |
+| Usage and App Speed | `usage-reporter.js`, `usage-stats.js`, `operations-usage.js` · `perf-reporter.js`, `perf-stats.js`, `operations-speed.js` · `firestore.rules` (`analytics`) |
+| Document links: stop every old copy working | `operations-doc-links.js` · `functions/documents.js` (`rotateDocumentLinks`) · `functions/doc-link-rotation.js` |
+| The Annual Leave sheet card | `operations-al-sheet.js` (check) · `operations-al-save.js` (Save) · `al-leave-file.js` (the file) · `al-leave-compare.js` · `al-leave-plan.js` · `al-leave-log.js` · `al-leave-save.js` · `al-leave-words.js` · the file is made by `scripts/make-leave-file.mjs` · decisions: `docs/DECISIONS.md` → The annual leave uploader |
+| Booked leave when somebody moves to a new line | `operations-line-move.js` · `al-line-move.js` · `al-line-move-save.js` · `al-line-move-words.js` |
+| The weekly roster upload: card and review | `operations-roster-upload.js` · `roster-review-states.js` · `roster-import-save.js` |
+| Reading the roster PDF | `functions/index.js` (`parseRosterPDF`) · `functions/roster-grid-read.js` (its own cells) · `functions/roster-prompt.js` (the AI) · `functions/roster-parse-helpers.js` |
+| The Links Selector | `links-selector-app.js` + `links-selector.html` · rules `links-selector-core.js` · drawing `links-selector-render.js` · who may open it: `PAGE_POLICIES.selector` in `auth-policy.js` |
+| New CEA Link | `newlink-app.js` + `newlink.html` · settings `newlink-config.js` · the designs `newlink-proposals.js` |
+| The Pay Calculator: wiring, autosave | `paycalc-app.js` + `paycalc.html` |
+| Pricing and painting a payslip | `paycalc-price-and-paint.js` |
+| Pay maths: tax, NI, gross, student loan | `paycalc-calc.js` |
+| Pay periods, the period select | `paycalc-periods.js` |
+| The rate, the grade, Pay settings | `paycalc-settings.js` · `paycalc-grade-setting.js` · `paycalc-grade.js` |
+| What each Pay control re-runs | `paycalc-hours-inputs.js` · `paycalc-settings-inputs.js` · `paycalc-card-inputs.js` |
+| Fill from calendar | `paycalc-roster-hint.js` · the engine `paycalc-roster-suggestions.js` |
+| Holiday Pay Premium | the figure `paycalc-hpp.js` · arithmetic `paycalc-hpp-reads.js` · what the card says `paycalc-hpp-view.js` · painted by `paycalc-hpp-card.js`, `paycalc-hpp-confirm.js` |
+| Back pay | `paycalc-backpay.js` · the accrual `paycalc-backpay-accrual.js` · the payslip's figure `paycalc-backpay-ledger.js` |
+| The payslip header: Prev / Next, tax-year tabs, print line | `paycalc-payslip-header.js` |
+| The result card's HTML / pay formatters | `paycalc-breakdown.js` / `paycalc-format.js` |
+| Pay's storage keys and migrations / every write | `paycalc-migrations.js` / `paycalc-store.js` |
+| Pay's About, `?` wiring, decimal converter | `paycalc-lightboxes.js` |
+| The menu drawer | `nav-panel.js` · what it lists `nav-destinations.js` · its HTML `nav-panel-markup.js` · its lightboxes `nav-drawer-lightboxes.js` · document rows `nav-latest-doc.js` · the bell `nav-bell.js` · the Reference fold `nav-guide-fold.js` |
+| Whether the ☰ menu offers the Newsletter | `newsletter-recency.js` |
+| Who may read and write what | `firestore.rules` · `storage.rules` |
+| Shared CSS | `shared.css` and its parts |
+| localStorage: wrappers / cross-file keys | `ls.js` / `storage-keys.js` |
+| Cloud Functions: what is deployed | `functions/index.js` |
+| Cloud Functions: documents and the Huddle | `functions/documents.js` · `functions/huddle-ingest.js` · `functions/huddle-retention.js` |
+| Cloud Functions: accounts and resets | `functions/auth-endpoints.js` · `functions/account-lifecycle.js` · `functions/account-rules.js` · `functions/reset-request.js` · `functions/reset-request-rules.js` |
+| Cloud Functions: push | `functions/push.js` · `functions/push-guards.js` · `functions/push-notices.js` (every payload) · `functions/pay-reminder.js` |
+| The Functions' region / their address in the browser | `functions/region.js` / `function-url.js` |
+| A guide page | its `.html` and `.css` · shared chrome `guide-shell.css` · FIP's script `fip-guide.js` |
+| Every guide's PDF button / back arrow / section bar | `guide-print.js` / `guide-back.js` / `guide-chips.js` |
+| An old address keeping its `#fragment` and `?query` | `legacy-redirect.js` |
+| HTML sanitising for the Huddle | `purify.es.mjs` |
 
 ## Notes on files that work as a group
 
-Each is capped by `doc-parity.test.mjs`, like a row: what the group is and where its rules live, never its history.
+Each is capped by `doc-parity.test.mjs`: what the group is and where its rules live, never its history.
 
 ### The reset-request queue
-Not a module — the pieces a locked-out member's "ask the admin" request passes through, listed together because the design only makes sense whole: AUTH_AND_SESSIONS.md → "The reset-request queue".
-- `firebase-client.js` — `requestPasswordReset` (no auth token; its caller cannot sign in), `getResetRequests`, `clearResetRequest`.
-- `login-overlay.js` — the request button; `CONFIG.PASSWORD_RESET_REQUESTS` is its kill switch.
-- `operations-accounts.js` — the reset requests card (its `#reset-requests` deep link: `operations-app.js`).
-- `functions/reset-request.js` — the public endpoint, which resets nothing and pushes to the admin's devices only; its bounds are argued in its header.
+The pieces a locked-out member's "ask the admin" request passes through. The design: AUTH_AND_SESSIONS.md → "The reset-request queue".
+- `login-overlay.js`: the request button; `CONFIG.PASSWORD_RESET_REQUESTS` is its kill switch.
+- `account-calls.js`: `requestPasswordReset`, with no auth token, because its caller cannot sign in.
+- `functions/reset-request.js`: the public endpoint. It resets nothing, and pushes to the admin's devices only.
+- `operations-accounts.js`: the card (its `#reset-requests` deep link: `operations-app.js`), over `getResetRequests` and `clearResetRequest` in `firebase-client.js`.
 
 ### `firestore.rules`
-The server-side Firestore security rules, and the authority on access (what the fields mean is `docs/DATA_MODEL.md`). Every access asks a CLAIM, never a bare session — `AUTH_AND_SESSIONS.md` 9, held by `rules-claim-gate.test.mjs` — and the header says how the file is swept: re-read every rule whenever an identity or a claim is added, and restamp its "Last swept" line. Deployed by `deploy-rules.yml`; a field a client starts writing ships rules-first (CLAUDE.md → Workflows). Verify with `npm run test:rules` and `firestore-contract-parity.test.mjs`.
+The authority on access; what the fields mean is `docs/DATA_MODEL.md`. Its header says how the file is swept, and when. A field a client starts writing ships rules-first (CLAUDE.md → Workflows). Verify with `npm run test:rules` and `firestore-contract-parity.test.mjs`.
 
 ### `storage.rules`
-The Firebase Storage rules for the three document folders — `huddles/`, `circulars/`, `newsletters/` — admin-only to read, write and delete, at most 20 MB (`MAX_FILE_BYTES` in `functions/index.js` must match) and PDF or Word only; every other path is denied. Staff never open a file through these rules: the short-lived signed url and the stored url both bypass them. Verify with `npm run test:rules`.
+The three document folders: admin only, PDF or Word, at most 20 MB, which `MAX_FILE_BYTES` in `functions/index.js` must match. Every other path is denied. Staff never open a file through these rules: the short-lived and the stored url both bypass them. Verify with `npm run test:rules`.
 
-### `index.css` / `admin.css` / `paycalc.css` / `operations.css` / `settings.css` / `newlink.css` / `links-selector.css`
-Each app page's own stylesheet, linked after `shared.css`: a visual change specific to one page goes here, and anything two pages share goes in `shared.css`. The Links Selector also loads `index.css`, so a change to the Calendar's grid reaches it too. `index.css` and `admin.css` are seven files each, `operations.css` six, `paycalc.css` nine (`index-*.css` and so on; `STYLESHEET_PARTS`).
-
-### `guide-shell.css`
-The shared chrome of the five guide pages, linked first on each: the sticky header, the chip bar, the section heading and link style, the footer, the print rules, the Inter `@font-face` and the guides' palette tokens. Change guide chrome here once. The guides do not load `shared.css`, so a rule added only there never reaches them. Full specification: `.claude/rules/guide-pages.md`.
-
-### `guide-doc.css`
-The shared styles of the two document-style guides (`staff-guide.html`, `paycalc-guide.html`), loaded between `guide-shell.css` and each page's own CSS: the content wrapper, the two-column print layout, the boxes, numbered steps and tables. A change reaches both guides, so check both in print preview.
-
-### `staff-guide.css` / `paycalc-guide.css` / `railcard-guide.css` / `fip-guide.css` / `rangers-guide.css`
-Each guide page's own stylesheet, linked after `guide-shell.css` (and after `guide-doc.css` on the two document guides). A visual change specific to one guide goes here; the rules per guide are `.claude/rules/guide-pages.md`.
+### Each app page's stylesheet
+Linked after `shared.css`. A change to one page goes in its own sheet; anything two pages share goes in `shared.css`. **The Links Selector also loads `index.css`**, so a change to the Calendar's grid reaches it too. A sheet served as several files is one cascade in link order (`STYLESHEET_PARTS`, `scripts/app-pages.mjs`), and each part's opening line says what it holds.
 
 ### `shared.css`
-The CSS every app page shares (the guides load none of it): the `:root` tokens — colours, surfaces, motion, the type scale, and `--font-sans` with the self-hosted Inter — and the shared components, from `.app-header` and the drawer to the lightboxes, buttons, pills, `.touch-only` and the shared `@media print` rules. Never hardcode a hex colour (`css-hex-parity.test.mjs`). Tokens, surfaces, motion, the header and the control recipes: `.claude/rules/css-tokens.md`. Served as seven files, one component each, linked in the order that is the cascade (`STYLESHEET_PARTS`, `scripts/app-pages.mjs`); each file's header says what it holds.
+Every app page's tokens and shared components, in seven files. **The guides load none of it.** Tokens, surfaces and control recipes: `.claude/rules/css-tokens.md`.
+
+### The guides' stylesheets
+`guide-shell.css` first on all five guides (chrome, palette, `@font-face`), then `guide-doc.css` on the two document guides (`staff-guide.html`, `paycalc-guide.html`: check both in print preview), then each page's own. The rules: `.claude/rules/guide-pages.md`.
 
 ## The tree
 
+A module's own suite is `test/<module>.test.mjs`; `git grep -l <module> test e2e` finds the others. **Read a file's header before editing it: the reasoning is there.** Run a unit suite that mocks a module with `--experimental-test-module-mocks`, as `npm run test:unit` does. A `*-boot.js` is a two-line bootstrap, because the CSP blocks inline module scripts.
+
 ```
 roster-app/
-├── index.html              ← main PWA app (HTML only)
-├── admin.html              ← staff self-service portal: AL booking, absence, override list
-├── operations.html         ← admin-only Operations page: the Needs-attention strip, the document upload cards and links, the Roster upload, Saved link designs, the Annual Leave sheet, Booked leave on a new line, reset requests, account status, Staff Login Accounts, Error Log, Usage and App Speed
-├── settings.html          ← the Settings STATUS page: Your account, This device, Your data — cards open by their state; what each state means is settings-status.js
-├── paycalc.html            ← pay calculator (HTML only)
-├── calendar-app.js         ← coordinator for index.html: event wiring, the Prev/Next arrows, 📍 and the Travel sheet, the access hooks, notification wiring. See also calendar-loading.spec.js, calendar-redraw.test.mjs.
-├── calendar-state.js       ← display month/year state for index.html (getters/setters + persistViewedMonth). See also calendar-state.test.mjs.
-├── calendar-swipe.js       ← Pointer Events swipe carousel for index.html: initSwipeHandler, isSwipeCooldown, and a press letting go of a finger not yet swiping (`abandonPendingGesture`). Tested by calendar-swipe.test.mjs; see also calendar-swipe-redraw.spec.js.
-├── calendar-swipe-hint.js ← the Calendar's one-time swipe hint on a touch screen (`initSwipeHint`, `dismissSwipeHint`). Tested by calendar-swipe-hint.test.mjs; see also calendar-swipe-redraw.spec.js.
-├── calendar-al-lightbox.js ← the Calendar's annual-leave panel and day-detail panel (`initCalendarLightboxes`), every badge from the grid's own authorities. Tested by calendar-al-lightbox.test.mjs. See also lightbox-transform-parity.test.mjs, day-detail-explains.test.mjs.
-├── calendar-day-sheet.js ← the tapped day kept above the phone day sheet (`liftDayAboveSheet`), and the sheet's tint from the day tapped (`daySheetKind`). Tested by calendar-day-sheet.test.mjs and satin-day-kind.test.mjs.
-├── calendar-initial-fetch.js ← the Calendar's initial three-month override read and the sync chip: two-phase, cache first then the server (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"). See also calendar-initial-fetch.test.mjs.
-├── calendar-keyboard.js    ← keyboard navigation, the page shortcuts (`initCalendarShortcuts`: they press the page's own buttons) and the hover tooltip for index.html. See also calendar-keyboard.test.mjs, calendar-swipe-redraw.spec.js, calendar-day-detail.spec.js.
-├── travel-sheet.js        ← the 🚆 Travel sheet, on every drawer page: NAV_TRAVEL_SITES as rows, each a new tab, its open and each site counted; built in JS once per page, opened by the Calendar bar's 🚆 (`initTravelSheet`) and the drawer's Travel row (`openTravelSheet`). Tested by travel-sheet.test.mjs. See also calendar-travel-bar.spec.js, calendar-drawer-guides.spec.js.
-├── calendar-month-jump.js  ← the month/year jump picker opened from the month heading (`initMonthJump`). Tested by calendar-month-jump.test.mjs. See also calendar-access.spec.js.
-├── calendar-month-head.js  ← what the month's heading decides as the page lives: the real ‹ › and name picker in the month on screen, inert copies in every other panel, the name's line stacked when it cannot fit; the Links Selector's too. Tested by calendar-month-head.test.mjs; see also satin-calendar.spec.js
-├── calendar-month-nav.js ← where Prev/Next stop (`monthAtBoundary`), the date 📝 Admin opens on (`adminDateFor`), today's pulse and the month announcement. Tested by calendar-month-nav.test.mjs.
-├── calendar-access.js ← the Calendar's ACCESS GATE: the front door or come-back card, `calendarAccessReady`; only a named member is granted. **Read its header first.** Tested by calendar-access.test.mjs. See also AUTH_AND_SESSIONS.md, calendar-access.spec.js.
-├── calendar-lock-slot.js ← the ONE place a card can stand in for the Calendar grid, and the workspace it hides; at most one card, no decisions. Exercised through calendar-access.test.mjs and e2e/calendar-access.spec.js
-├── calendar-lock-cards.js ← the cards that can stand where the Calendar goes (sign-in, its can't-load fallback, no connection, come-back): it DRAWS, `calendar-access.js` DECIDES. Its header
-├── calendar-access-core.js ← the PURE rules behind the gate: the viewer identity (for the teardown), `decideAccess`, notice audiences (members only). **No client file shapes, sends or compares a PIN.** Tested by calendar-access-core.test.mjs. See also CALENDAR_DATA.md.
-├── calendar-snapshot.js ← the member's OWN roster kept on this device so the Calendar opens instantly while sign-in is checked; bounded, deleted on any refusal. Tested by calendar-snapshot.test.mjs and e2e/calendar-access.spec.js
-├── calendar-own-copy.js ← WHEN the Calendar shows and keeps that copy: the paint before the grant, the save after a render, what is kept (`ownMonthsToStore`). Tested by calendar-own-copy.test.mjs and e2e/calendar-access.spec.js
-├── calendar-data-state.js  ← what the Calendar KNOWS about a month's overrides, and so what it may SHOW. Pure; the four states: its header. Tested by calendar-data-state.test.mjs. See also CALENDAR_DATA.md.
-├── calendar-legend.js ← the month legend: which keys apply and whether a legend applies at all. Reasoning: its header. Tested by calendar-legend.test.mjs
-├── calendar-overrides.js   ← the Calendar's Firestore override cache: range fetches, the phase-1 cache read, the access gate, the read ticket and the write ordering — each rule argued beside its code. See also calendar-overrides.test.mjs.
-├── calendar-notice-list.js ← the Calendar's one-time notices, one row each, in the order they queue: a new one goes here. DATA ONLY
-├── calendar-notices.js     ← that queue: when each may ask for the screen, whose it is (`THEIRS`), and "Read in full" from App Notices
-├── notice-card.js          ← what a notice's row may say (`Notice`), and the one card every notice becomes
-├── notice-engine.js        ← when any notice is due, what answers it and what it files. Tested by notice-engine.test.mjs
-├── install-notice.js       ← the words of "Put the roster on your home screen", by browser, by Pay page and by old address
-├── calendar-member.js      ← team member selection for index.html (dropdown, current member, stale-name handling). See also calendar-member.test.mjs.
-├── calendar-member-messages.js ← the stale-member banner's words (`staleMemberLine`) and the first-run "Choose your name" prompt; WHEN each shows is calendar-app.js's. Tested by calendar-member-messages.test.mjs.
-├── calendar-renderer.js    ← the Calendar's cells and grid in Satin's shape (each day's face, `cellFace`; the heading's places for its controls), and what a month shows (`monthOnScreen`, which the legend asks too). See also calendar-renderer.test.mjs, calendar-day-detail.spec.js.
-├── shift-words.js          ← the words for a day, one ladder for every surface. Pure. Tested by day-detail-explains.test.mjs
-├── calendar-huddle-viewer.js    ← the Huddle viewer overlay (`#huddle`), including the per-table scroll boxes. See also calendar-huddle-viewer.test.mjs.
-├── huddle-table-grid.js ← which Huddle cells are really in COLUMN 1, walking the grid as the browser does. Pure. Tested by huddle-table-grid.test.mjs. See also pages.spec.js.
-├── calendar-doc-viewer.js  ← the Circular/Newsletter in-app viewer (`#circular` / `#newsletter`), separate from the Huddle viewer. See also calendar-doc-viewer.test.mjs.
-├── doc-viewer-common.js    ← the two document viewers' shared parts: the saved-copy pill, the carried tap, the tap's history step.
-├── nav-panel.js            ← the shared nav drawer's COORDINATOR: open/close, its one history entry, the delegated click, the Tab trap, sign-out, the reset; wires the modules below and drawer-drag.js. See also nav-panel.test.mjs, coordinator-ratchet.test.mjs.
-├── nav-panel-markup.js     ← the drawer's HTML, drawn from what nav-destinations.js lists. See also nav-panel.test.mjs, firestore-contract-parity.test.mjs.
-├── nav-drawer-lightboxes.js ← the drawer's info panel and App Notices, and the one lifecycle they share (never createLightbox). See also nav-panel.test.mjs.
-├── nav-latest-doc.js       ← the drawer's Circular and Newsletter rows: open the latest issue in one tap. See also nav-panel.test.mjs.
-├── nav-bell.js             ← the drawer footer's notification bell; the push logic is notif.js's. See also nav-bell.test.mjs.
-├── nav-guide-fold.js       ← the drawer's Reference fold and the guide search's lazy load. See also nav-guide-fold.test.mjs, guide-index-parity.test.mjs.
-├── nav-rail.js             ← the drawer standing as a RAIL beside the page (on a wide screen): its role, never hidden. See also nav-rail.test.mjs, satin-pages.spec.js.
-├── nav-destinations.js     ← the drawer's destinations and pill gates as DATA; imports nothing
-├── admin-day-change.js     ← Change a Shift's before → after for each staged day, beside Save and in the receipt, by the save's own leave plan. See also admin-saves.spec.js.
-├── doc-dates.js            ← the ☰ menu's date beside the Daily Huddle, Circular and Newsletter (what the Calendar last heard). See also doc-dates.test.mjs.
-├── newsletter-recency.js   ← whether the ☰ menu offers the Marylebone Newsletter (latest issue under six weeks old). See also calendar-documents.spec.js, operations-documents.spec.js.
-├── notice-archive.js       ← the App Notices archive's rules and its never-throwing read. See also notice-archive.test.mjs.
-├── notice-photo-viewer.js  ← a notice's photo, whole: one viewer a tap on any notice photo fills and opens over its notice. See also notice-photo-viewer.test.mjs.
-├── guide-search.js         ← the PURE rules of cross-guide search, including the one tokeniser shared with the index generator. Tested by guide-search.test.mjs
-├── guide-index.js          ← GENERATED cross-guide search index — do NOT hand-edit; `npm run generate:copies` with any guide-content change. Pinned by guide-index-parity.test.mjs
-├── nav-guide-search.js     ← the drawer's guide search box, lazy-loaded with the index on first focus
-├── install-prompt.js ← the one-off "add to home screen" strip on the Calendar, plus `installRoute`; never shown with the notification prompt. Its header. See also install-route.test.mjs.
-├── mirror-move-words.js ← the main address (`MAIN_ADDRESS`), held equal to mirror-gate.js's copy by mirror-gate.test.mjs; no imports
-├── old-address.js ← who came in through the closed Pages address, kept until the Calendar's install notice is answered. Tested by old-address.test.mjs
-├── mirror-gate.js ← CLASSIC script: at the GitHub Pages mirror every device is sent to moved.html, which it then fills. Tested by mirror-gate.test.mjs
-├── calendar-notif-prompt.js ← the Calendar's one-off notification prompt and the silent subscription renewal; for a member signed in by name only. Its header. Tested by calendar-notif-prompt.test.mjs
-├── calendar-doc-access.js ← whether this Calendar may read the DOCUMENTS (Huddle, Circular, Newsletter): the gate their viewers and drawer links consult, read from `calendar-access-state.js`. Its header. Tested by calendar-doc-access.test.mjs
-├── calendar-access-state.js ← whether Calendar access is HELD right now — the one copy, with one write, read by both the roster gate and the document gate. Its header. Tested by calendar-access-state.test.mjs
-├── calendar-about.js ← the Calendar's About panel from its header logo, its "Calendar shown" report line (`calendarShownLine`), and Team View's ? panel. Tested by calendar-about.test.mjs.
-├── calendar-redraw.js ← WHEN the Calendar page may draw and what its next draw owes (start-up stages, the swipe wait, owed focus); draws nothing. Its header. Tested by calendar-redraw.test.mjs. See also calendar-swipe-redraw.spec.js.
-├── calendar-drawer.js ← the Calendar's menu for the saved session, and its rebuild after an in-place sign-in. Its header. Tested by calendar-drawer.test.mjs and e2e/calendar-access.spec.js
-├── notif.js                ← shared Web Push: support and state, enable/disable, sign-out release, the Pages mirror read. See also notif.test.mjs.
-├── display-mode.js         ← the platform reads: an installed app (`isStandalone`) and iOS (`isIOS`). Tested by display-mode.test.mjs
-├── select-sheet.js ← the app's OWN dropdown; the native `<select>` stays as the value holder. What an edit can break: its header, select-sheet-parity.test.mjs. Tested by select-sheet.test.mjs, select-sheet-pick.test.mjs. See also calendar-member-picker.spec.js.
-├── overlay.js              ← the overlay layer's front door: `createLightbox`, the scroll lock, `openNoticeIfClear` and the in-app confirm/prompt dialogs; re-exports card-collapse and overlay-history/-focus/-panel-scroll, so every import comes from here. See also overlay.test.mjs, overlay-history.test.mjs.
-├── overlay-history.js      ← the Android Back stack, `whenHistorySettled` and `followLinkOutOf`; re-exported by overlay.js. Tested by overlay-history.test.mjs
-├── overlay-focus.js        ← the Tab trap and the guard for focus moves no key reports; re-exported by overlay.js. See also overlay.test.mjs.
-├── overlay-panel-scroll.js ← a scrolling panel's "more below" fade and its pinned ✕; re-exported by overlay.js. See also overlay.test.mjs.
-├── overlay-fade.js         ← an overlay's fade out, the one copy: `dismissOverlay` and the drawer's two lightboxes finish through it
-├── sheet-drag.js ← the phone BOTTOM SHEETS' one handle drag (`wireSheetDrag`); their shape is shared.css's `.lb-sheet`. Tested by sheet-drag.test.mjs. See also picker-sheets.spec.js.
-├── drawer-drag.js ← the menu drawer's swipe left to close (`wireDrawerDrag`), with the sheets' own close rule on its side; its slide is shared-nav.css's `--drawer-drag`. Tested by drawer-drag.test.mjs and nav-drawer-swipe.spec.js
-├── card-collapse.js        ← a card's collapsible header and the deep link that opens a collapsed card by name; re-exported by overlay.js
-├── date-picker.js          ← the brand-styled single-date picker over a hidden native `<input type="date">`. **Its CSS is in `shared.css`**
-├── date-format.js          ← the app's OWN date vocabulary and month/day tables, and the ISO day (`formatISO`, `parseISODate`). Pure. Tested by date-format.test.mjs and month-vocabulary-parity.test.mjs
-├── about-lightbox.js       ← the shared About panel, plus `wireHeaderLogo` — the only wiring of a sub-page's header logo. Used by every app page
-├── role-card.js            ← the `.role-card` refusal a page draws at run time (New CEA Link, Links Selector)
-├── tips-lightbox.js        ← the shared per-card Tips panel. See also tips-content.test.mjs.
-├── glossary.js            ← "Glossary": the roster words, one line each, and which `?` panels link to them; shown in the page's Tips panel. See also glossary.test.mjs, e2e/glossary.spec.js.
-├── login-overlay.js        ← the shared in-place sign-in overlay for every page that signs in, as a modal or inline (the Calendar's front door). Its header. See also auth.spec.js, calendar-access.spec.js.
-├── login-core.js           ← the sign-in card's DOM-free rules, including the 30-second typed sign-in deadline (`SIGN_IN_GIVE_UP_MS`) and the set-password marker's hold; login-overlay.js re-exports them. Tested by login-overlay.test.mjs
-├── login-markup.js ← the sign-in card's markup, and nothing else: no imports, no DOM, no state. The unit suites draw it in a real DOM (test/fake-dom.mjs), so their card is the card
-├── password-force.js ← the MANDATORY "set your own password" overlay (AUTH_AND_SESSIONS.md → "The forced password overlay"). **It FAILS OPEN** — its header says why. Tested by password-force.test.mjs and password-force-wiring.test.mjs. See also page-contract-parity.test.mjs.
-├── session.js              ← shared auth/session: re-establishing the Firebase session, the pre-warm, the local session, and the named-vs-anonymous identity signals. See also coordinator-ratchet.test.mjs.
-├── silent-sign-in.js      ← the RULES of the sign-in nobody typed (pure); session.js keeps the memory. Its header. Tested by session.test.mjs. See also AUTH_AND_SESSIONS.md.
-├── auth-state-core.js      ← the PURE identity state machine (AUTH_AND_SESSIONS.md → Architecture). Tested by auth-state-core.test.mjs
-├── auth-state.js           ← the auth STORE over that reducer; session.js feeds it. AUTH_AND_SESSIONS.md → Architecture. See also auth-state.test.mjs, session.test.mjs.
-├── auth-policy.js          ← page AUTHORISATION: the page policies and the drawer's pill gates. CLIENT UX only — the server rules are the boundary. See also AUTH_AND_SESSIONS.md, auth-policy.test.mjs, page-contract-parity.test.mjs.
-├── sw-register.js          ← shared service-worker registration and update lifecycle. Reasoning beside each rule. Tested by sw-register.test.mjs
-├── splash-watchdog.js      ← CLASSIC (non-module) recovery script for index.html, so it runs even when the module graph fails: one guarded reload, then a Reload / Reset-cache panel. Tested by splash-watchdog.test.mjs
-├── festive.js ← Christmas 2026; festive.test.mjs.
-├── error-reporter.js       ← the shared uncaught-error reporter, writing to Firestore `clientErrors`; its header has the three call shapes, the start-up hold and the per-load limit. See also error-reporter.test.mjs, error-reporter-startup.test.mjs.
-├── last-error.js           ← the last real error this page caught, quoted by the bug-report email (no imports, so About works without Firebase).
-├── fetch-timeout.js ← the time bound on every Cloud Function call, and on a file read by silence. **A timed-out WRITE is never reported as not having happened.** Tested by fetch-timeout.test.mjs
-├── usage-reporter.js ← the shared anonymous usage recorder (no identity stored). Tested by usage-reporter.test.mjs
-├── usage-stats.js          ← pure usage maths behind the Usage card
-├── perf-reporter.js        ← the shared anonymous latency recorder behind the App Speed card; only time somebody spent waiting is counted. See also perf-reporter.test.mjs.
-├── perf-stats.js           ← pure latency maths behind the App Speed card
-├── calendar-team-view.js        ← Team Week View; its overrides come from the SHARED month fetch, with no Firestore read of its own. See also CALENDAR_DATA.md, calendar-team-view.spec.js.
-├── calendar-team-week.js        ← PURE: Team View's week — the Sunday it opens on and moves to, its dates, its label. Tested by team-week-start.test.mjs
-├── calendar-team-chrome.js      ← what changes around the grid as Team View opens or closes: the Team button, the legend, the landscape page
-├── calendar-team-onwith.js      ← Team View's "On with" card: the colleagues whose duties overlap a member's shift, by role, today onwards, above the week grid. See also team-overlap.js, calendar-team-onwith.test.mjs, calendar-team-view.spec.js.
-├── team-overlap.js              ← PURE: which shifts overlap and for how long, across midnight and the days either side. Tested by team-overlap.test.mjs
-├── calendar-tips.js             ← CARD_TIPS for Team Week View's `?`, in the shared Tips panel (tips-lightbox.js). See also tips-content.test.mjs.
-├── calendar-first-grant.js ← the first grant's member-only steps — the claim sweep and the forced set-password step — and the promise the notices wait on (`createFirstGrant`). Tested by calendar-first-grant.test.mjs. See also auth.spec.js.
-├── al-contract.js ← a member's CONTRACT leave allowance for a year (a Dispatcher's `lieuDays` too; a figure stored from the clerks' sheet replaces it); read it through `entitlementFor`. Pure; tested by al-entitlement.test.mjs
-├── al-allowance-figures.js ← the allowances stored from the clerks' sheet (`alAllowances`) that this page has read, which `getALEntitlement` asks. Pure; tested by al-allowance-figures.test.mjs
-├── al-allowance-read.js ← reads those stored allowances in, never holding a surface up; failed or slow, the code's figures are drawn, said to be unchecked. Tested by al-allowance-figures.test.mjs
-├── al-allowance-state.js ← what a page knows of those allowances (loaded, checking, stale, unchecked) per scope, and the line for each — one account for Admin's banner and the Calendar's leave panel. Tested by al-allowance-state.test.mjs
-├── al-entitlement.js ← which annual-leave days consume entitlement and where that leaves a member — the ONE answer every surface asks. Its header. Pure; tested by al-entitlement.test.mjs
-├── al-leave-file.js ← THE LEAVE FILE: the sealed contract between the session that reads the clerks' workbook and the Operations card. Pure; tested by al-leave-file.test.mjs
-├── al-leave-compare.js ← the leave sheet beside the app, person by person and day by day, judged by the app's own rules; writes nothing. Pure; tested by al-leave-compare.test.mjs. See also operations-al-sheet.spec.js.
-├── al-leave-plan.js ← what one Save of the Annual Leave sheet writes, person by person. Pure; tested by al-leave-plan.test.mjs
-├── al-leave-log.js ← that Save's upload log, and what its Undo takes back. Pure; tested by al-leave-plan.test.mjs
-├── al-leave-save.js ← the Annual Leave sheet's Save against Firestore, the upload log and the Undo. Tested by al-leave-save.test.mjs
-├── al-leave-words.js ← every sentence the Annual Leave sheet card says. Pure; tested by al-leave-words.test.mjs
-├── al-line-move.js ← what a dated move onto a new line does to leave already booked, and what puts it right. Pure; tested by al-line-move.test.mjs
-├── al-line-move-save.js ← one person's booked leave put right in one transaction, its record and its Undo. Tested by al-leave-save.test.mjs
-├── al-line-move-words.js ← every sentence of the "Booked leave on a new line" card, and the clerks' list. Pure; tested by al-line-move-words.test.mjs
-├── christmas-leave.js ← Christmas Day and Boxing Day leave and the Boxing Day lieu day, derived, never stored; `resolveDayShift` is what every surface calls. Its header. Pure; tested by christmas-leave.test.mjs. See also CALENDAR_DATA.md, calendar-leave-panel.spec.js, admin-leave-records.spec.js.
-├── leave-year.js ← WHICH YEAR'S ALLOWANCE a day of leave comes out of (a January day may carry `leaveYear`). Pure; tested by leave-year.test.mjs
-├── admin-leave-year.js ← the Admin AL card's "Which year's allowance" panel; draws, decides nothing. Tested by admin-leave-year.test.mjs
-├── admin-leave-year-save.js ← the save behind that panel, in one checked transaction. Tested in admin-overrides.test.mjs
-├── admin-al-year.js ← WHICH YEAR the Admin AL figures describe. Pure; tested by admin-al-year.test.mjs
-├── admin-al-banner.js ← the AL card's allowance banner and its header chip. Tested by admin-al-banner.test.mjs
-├── admin-al-projection.js ← WHAT AN AL BOOKING WILL DO, decided once for preview, warning and write. Its header. Tested by admin-al-projection.test.mjs. See also admin-overrides.test.mjs.
-├── admin-week-row-state.js ← what a week-grid row looks like in each state, and a week's staged rows as draft data; works from the row element alone. See also admin-week-editor.test.mjs, admin-own-write.test.mjs, admin-overrides.test.mjs.
-├── admin-day-pills.js ← which changes one week-grid day takes, refused at its pills (layer 1 of the Sunday rule). Its header. See also admin-day-pills.test.mjs.
-├── admin-own-write.js ← what the page's own write does to the week on screen: only the touched days redraw. Its header
-├── admin-bulk-apply.js ← what the week card's bulk Apply is waiting for, and the days it left alone; not a layer of the Sunday rule
-├── admin-bulk-bar.js ← the week card's bulk bar: its type, count, tick buttons and the Apply press (layer 2 of the Sunday rule). Its header. See also admin-week-grid.spec.js.
-├── admin-time-inputs.js ← the Admin week grid's time boxes. Its re-entry guard is load-bearing on iOS — the header says why. See also admin-week-grid.spec.js.
-├── admin-week-collect.js ← what one press of the week grid's Save asks to write (Sunday rule layer 6). Its header. Tested by admin-week-collect.test.mjs, override-utils.test.mjs
-├── admin-week-save-flow.js ← one press of the week grid's Save: collect, refuse, wait, plan, commit. Tested by admin-week-save-flow.test.mjs; see also admin-saves.spec.js
-├── admin-al-week-save.js ← what one week-grid save does about its annual leave, and the same for a Saved Changes delete. Its header. Pure; tested by admin-al-week-save.test.mjs
-├── al-swapped-days.js ← which rest days a leave booking must settle, and which an absence range leaves alone. Pure; tested by al-swapped-days.test.mjs
-├── admin-al-spare-note.js ← the one sentence the AL booking preview says about Spare days. Pure; tested by admin-al-spare-note.test.mjs and e2e/admin-leave-spare.spec.js
-├── admin-period-dates.js ← what a run of booked dates is and how it reads. **A gap is not a day off.** Pure; tested by admin-period-dates.test.mjs
-├── admin-booked-periods.js ← the recorded-dates list on admin.html and which year of it is shown. Its header. Tested by admin-booked-periods.test.mjs
-├── admin-period-delete.js ← a Recorded-dates row's ✕: what one period delete does, in order, every dependency injected. Its header. Tested by admin-period-delete.test.mjs
-├── admin-confirm-bar.js ← the over-allowance question's bar on admin.html: whose question it is, what Save anyway does, asking it again. Its header. Tested by admin-confirm-bar.test.mjs
-├── two-tap.js ← the two-tap destructive control (arm, then confirm), shared by Admin's lists and Operations. Its header. Tested by two-tap.test.mjs
-├── feedback-line.js ← a feedback line's one fade, cancelled by every later write to it. Tested by two-tap.test.mjs
-├── print-guard.js      ← can `window.print()` work here (not in an iOS home-screen app); every print control uses `printOrExplain`. Tested by print-guard.test.mjs
-├── print-notice.js     ← Ctrl+P where a page prints a note: the note, as a dialog. Tested by print-notice.test.mjs
-├── clock-input.js      ← the rules of a TEXT clock box, shared by every page with one, and each box's memory of whether its digits are an EDIT. Tested by clock-input.test.mjs
-├── override-utils.js   ← override, member-start and shift helpers, including `resolveEffectiveShift` (the override→display ladder); re-exports other-day.js. See also coordinator-ratchet.test.mjs.
-├── other-day.js        ← the Other-day value grammar (`OTHER_FLAVOURS`, parse/compose) and how one pays (`resolveOtherPay`); `isRestShift`. Pure; tested by override-utils.test.mjs. See also firestore-contract-parity.test.mjs.
-├── admin-app.js            ← coordinator for admin.html; its body is an exported `init()` run by admin-boot.js. See also coordinator-ratchet.test.mjs.
-├── admin-tips.js           ← CARD_TIPS for admin.html's `?` panels. Pure data
-├── admin-boot.js           ← two-line bootstrap for admin.html (CSP blocks inline module scripts)
-├── operations-app.js       ← coordinator for operations.html: session guard and card wiring; body is `init()`, run by operations-boot.js. See also coordinator-ratchet.test.mjs.
-├── operations-accounts.js  ← Account status (work emails, Reset) and the reset-request queue. See also operations-accounts.spec.js.
-├── operations-account-row.js ← ONE Account status row, drawn from the ledger of what is busy and what the last answer said, so a redraw never forgets either. Tested by operations-accounts.test.mjs
-├── operations-reports.js   ← what the Operations reporting cards SHARE; owns no card, and is not a re-export barrel (its header says why)
-├── operations-errors.js    ← the Error Log card, with a no-silent-caps banner and a bug-report copy
-├── operations-usage.js     ← the Usage card: page and document opens, active accounts, the exact sign-in figures
-├── operations-speed.js     ← the App Speed card; the rules every figure keeps: its header
-├── operations-attention.js ← the "Needs attention" strip: an index of exceptional card states; no reads, no navigation. Tested by operations-attention.test.mjs
-├── operations-reset.js     ← what Account status's Reset asks (incl. the lost-phone box) and every sentence about its answer. Pure; tested by operations-reset.test.mjs and e2e/operations-accounts.spec.js
-├── operations-doc-links.js ← the Document links card (Check, then Replace) and the words of every outcome; the work is functions/doc-link-rotation.js. Tested by operations-doc-links.test.mjs and e2e/operations-documents.spec.js
-├── operations-al-sheet.js ← the Annual Leave sheet card: a leave file in, each member's records read whole, every difference drawn as text; nothing kept. Driven by e2e/operations-al-sheet.spec.js
-├── operations-al-save.js ← that card's Save: per-person confirmations, the receipt and the Undo. Driven by e2e/operations-al-save.spec.js
-├── operations-line-move.js ← the "Booked leave on a new line" card: who is moving, their days, a button each and an Undo. Driven by e2e/operations-line-move.spec.js
-├── operations-link-designs.js ← Operations → Saved link designs: download, as one file, everything the removed Link Designer page had saved in Firestore (owner, 22 Dec 2026: the page may go "as long as the work remains archived").
-├── operations-doc-uploads.js ← the Circular and Newsletter upload cards' configuration; the card itself is doc-upload.js
-├── operations-status-chips.js ← Satin: each folded section's state on its row (the documents' latest dates, login accounts)
-├── operations-tips.js      ← CARD_TIPS for operations.html's `?` panels. Pure data. See also operations.spec.js.
-├── operations-boot.js      ← two-line bootstrap for operations.html (CSP blocks inline module scripts)
-├── settings-status.js ← what the Settings cards' states MEAN and which open; runs no reads. **Silence is not success.** Pure; tested by settings-status.test.mjs. See also settings.spec.js.
-├── settings-app.js         ← coordinator for settings.html; body is `init()`, run by settings-boot.js; driven by e2e/settings.spec.js
-├── settings-tips.js        ← CARD_TIPS for settings.html's `?` panels. Pure data. See also tips-content.test.mjs, settings-status.test.mjs.
-├── settings-password-card.js ← the Settings Password card: migration status and the change-password form; `passwordSaving()` holds the reload and sign-out. Driven by e2e/settings.spec.js
-├── settings-install-card.js ← the Settings Install card, and the hold on the browser's install offer from page start. Driven by e2e/settings.spec.js
-├── settings-boot.js        ← two-line bootstrap for settings.html (CSP blocks inline module scripts)
-├── windows-emoji.js        ← the app's own emoji (Noto) on a Windows computer: `html.sp-win`, and the whole set fetched for offline. Every page (page-shell.js) and every guide (guide-print.js). Tested by windows-emoji.test.mjs
-├── huddle.js               ← the Daily Huddle manual upload card on Operations. See also dependency-pin-parity.test.mjs.
-├── notif-card.js           ← the Settings Notifications card's wiring. Tested by notif-card.test.mjs. See also settings.spec.js.
-├── notif-card-core.js      ← what that card SAYS for each device and state. Pure; tested by notif-card-core.test.mjs
-├── doc-upload.js           ← the shared Operations upload-card skeleton (Huddle, Circular, Newsletter): pick, validate, optional transform, upload, feedback. See also doc-upload.test.mjs.
-├── operations-account-setup.js ← Staff Login Accounts: the provisioning button and the read-only audit above it. Its header. Tested by operations-account-setup.test.mjs
-├── admin-al.js             ← the Annual Leave Booking card: a config wrapper over admin-range-booking.js. See also admin-range-booking.test.mjs, admin-al-projection.test.mjs.
-├── admin-sick.js           ← the Record Absence card: a config wrapper over admin-range-booking.js. See also admin-leave-booking.spec.js.
-├── admin-range-booking.js  ← the shared skeleton of the two date-range booking cards. See also admin-range-booking.test.mjs.
-├── admin-save-receipt.js ← what a save actually DID, day by day; a removed day is named, not omitted. Pure; tested by admin-save-receipt.test.mjs
-├── slow-save.js ← the one line shown while a save waits for the server; never says "saved" (its header says why). Tested by slow-save.test.mjs and e2e/admin-saves.spec.js
-├── typed-since.js ← has the person typed something new into a box while its write was out? Then the answer does not redraw it (Settings' work email). Tested by typed-since.test.mjs and e2e/settings.spec.js
-├── admin-shift-types.js ← the shift-type table Change a Shift speaks. **`PILL_TYPES` is the ONE declaration of which pills exist and in what order.** Tested by admin-shift-types.test.mjs
-├── admin-week-editor.js ← the seven-day grid, its pills and everything staged but not saved (the bulk bar is admin-bulk-bar.js). Its header. See also admin-week-editor.test.mjs, admin-week-grid.spec.js.
-├── admin-saved-changes.js ← the Saved Changes list and both delete paths; it may not claim completeness it does not have. Its header. See also admin-saved-changes.test.mjs, admin-leave-records.spec.js, admin-saves.spec.js.
-├── admin-saved-changes-render.js ← PURE: the Saved Changes list's words and markup.
-├── admin-override-store.js ← the Admin override cache, its staged reads and their on-screen states, and whether the allowances are known. Its header
-├── override-id.js ← the ONE document id a manual override for a member and date is written to. Pure; its header. See also override-utils.test.mjs, admin-overrides.test.mjs.
-├── override-compare.js ← whether the server's copy of a day is still the record the page showed. Pure; its header. See also admin-override-store.test.mjs, operations-roster-upload.test.mjs, admin-overrides.test.mjs, signed-in.spec.js.
-├── admin-override-coverage.js ← what the Admin override cache KNOWS: authority comes from what was REQUESTED, never from the data. Pure; tested by admin-override-coverage.test.mjs
-├── admin-shift-rules.js    ← shift-length, rest and day rules for Change a Shift; it decides, the caller paints. Its header. Tested by admin-shift-rules.test.mjs
-├── admin-overrides.js      ← Change a Shift COORDINATION: the write paths, rule validation and the section wiring. See also admin-overrides.test.mjs.
-├── admin-week-head.js ← what the week's heading decides as the page lives: the hairline while it is stuck, the name and "This week" on one line, Many days at once folded on a computer. Covered by e2e/satin-pages.spec.js
-├── admin-notice.js         ← Admin's one notice (record your 2027 leave): who it is for, when it may open, its button. See also e2e/admin-leave-notice.spec.js
-├── admin-week-swipe.js ← the week-grid SWIPE on admin.html (Pointer Events; not shared with calendar-swipe.js). Covered by e2e/admin-week-grid.spec.js
-├── admin-rangepicker.js    ← the inline date-range calendar. See also admin-rangepicker.test.mjs.
-├── admin-deep-link.js ← where a hash on admin.html LANDS, including nested targets. Tested by admin-deep-link.test.mjs. See also admin-leave-booking.spec.js.
-├── admin-feedback.js ← Change a Shift's feedback: the line under the week editor and the toast at the foot of the page.
-├── roster-alignment.js ← whether a roster read is trustworthy or a day out, judged against the member's own base pattern; and which week the form offers first. Its header. Tested by operations-roster-upload.test.mjs. See also operations-roster.spec.js.
-├── roster-cell-rules.js ← what a parsed roster cell MEANS as an override; every path producing a review value goes through it. Tested by roster-cell-rules.test.mjs
-├── roster-entry-control.js ← answering an unreadable roster cell in place. Its header. Tested by roster-entry-control.test.mjs. See also operations-roster-upload.test.mjs, operations-roster.spec.js.
-├── roster-review-states.js ← the state of each roster-review cell, whether it is ticked, and what a Save writes. **Never "write it" where anything is in doubt.** Its header. See also operations-roster-upload.test.mjs.
-├── roster-review-rows.js ← one roster review row's markup per cell state; draws `chosen`, never decides it. Pure; its header. Tested by operations-roster-upload.test.mjs
-├── operations-roster-upload.js  ← Weekly Roster Upload COORDINATION: the review table, the file pick, the parse call and a refused Save. Tested by operations-roster-upload-wiring.test.mjs. See also coordinator-ratchet.test.mjs.
-├── roster-import-save.js   ← what one Save of the roster review writes, and its refusal line
-├── paycalc-app.js          ← coordinator for paycalc.html (wiring, autosave, the result card); body is `init()`, run by paycalc-boot.js. See also the paycalc-*.spec.js files.
-├── paycalc-boot.js         ← two-line bootstrap for paycalc.html (CSP blocks inline module scripts)
-├── paycalc-sticky-total.js ← the bar that keeps the take-home figure on screen; every guard fixes a reported iOS behaviour (its header). See also paycalc-sticky-total.test.mjs, paycalc-hours-entry.spec.js, paycalc-layout.spec.js.
-├── paycalc-role-card.js ← what the calculator says to somebody it will not price; who is refused is pay-audience.js. See also paycalc-role-card.test.mjs, paycalc-grades.spec.js.
-├── paycalc-result-headline.js ← which figure is the pay result's headline and what it is called. **An actual is never called an estimate.** Tested by paycalc-result-headline.test.mjs
-├── paycalc-ytd-card.js     ← the Year to Date card on the page; owns no rule. Tested by paycalc-ytd-card.test.mjs
-├── paycalc-ytd-payoff.js   ← what the Year to Date figures changed, under Income Tax. Tested by paycalc-ytd-payoff.test.mjs
-├── paycalc-check-evidence.js ← what the typed payslip lines PROVE for the payslip check’s verdict: the pension, to the penny (call 3). **The tax code is always named.** Tested by paycalc-check-evidence.test.mjs
-├── paycalc-ytd-in-place.js ← a year's Taxable Pay typed in the premium card, into an EMPTY Year to Date pair only (call 8). Tested by paycalc-ytd-in-place.test.mjs
-├── paycalc-disclosures.js  ← the Pay page's button-and-panel disclosures. Tested by paycalc-disclosures.test.mjs
-├── paycalc-payslip-header.js ← how the page names the payslip on screen; labels only. Tested by paycalc-payslip-header.test.mjs
-├── paycalc-clear-confirm.js ← the two-tap "Clear all entries": the arm, what ends it and which tap confirms. Tested by paycalc-clear-confirm.test.mjs. See also paycalc-entries.spec.js.
-├── paycalc-calendar-figures.js ← the calendar's figures not saved yet: the one derivation, the dashed edge, the Fill receipt. Tested by paycalc-calendar-figures.test.mjs
-├── paycalc-save-line.js    ← the "not saved" line: its words and its Retry are one failure's, "saved" only for what storage kept, and who hears it change; and the status line's words for a payslip. Tested by paycalc-save-line.test.mjs. See also paycalc-saving.spec.js.
-├── paycalc-unread.js       ← a payslip, its January premium, the back-pay card or the settings that could not be read: says so, no estimate, no writes until Try again. Tested by paycalc-unread.test.mjs
-├── paycalc-store.js        ← the write gate: every pay-data write, refused while anything is unread. Tested by paycalc-store.test.mjs
-├── paycalc-money-banner.js ← the two opt-in money banners and their ticks and links; "Includes" only when the sum is in the figure. Tested by paycalc-money-banner.test.mjs. See also paycalc-backpay.spec.js.
-├── paycalc-notice.js       ← the Pay page's one notice (check your Holiday Pay Premium estimate): who it is for, and its button
-├── paycalc-lightboxes.js   ← lightbox and About initialisation for paycalc.html. See also paycalc-layout.spec.js.
-├── paycalc-lumps-coming.js ← the result card's "Coming up" rows, and the lump the Year to Date line names. Tested by paycalc-lumps-coming.test.mjs
-├── paycalc-welcome.js      ← the first-visit welcome's list of the settings the estimate starts from, and its "Mine match — save them". Tested by paycalc-welcome.test.mjs. See also paycalc-welcome.spec.js.
-├── paycalc-periods.js      ← period arithmetic and the period select, and the Year to Date source rules. See also paycalc-periods.test.mjs.
-├── paycalc-settings.js     ← each payslip's rate, contracted hours, the pension controls and settings persistence. See also paycalc-settings.test.mjs.
-├── paycalc-grade-setting.js ← the member's grade setting on this device, whether a payslip can be priced, and what the page says about it. See also paycalc-grade-setting.test.mjs, paycalc-grade-wiring.test.mjs, paycalc-grades.spec.js.
-├── paycalc-grade.js        ← which grade each of a payslip's days was worked under, and its words. Pure. See also paycalc-grade.test.mjs.
-├── paycalc-roster-hint.js  ← the roster-assist hint bar and its fills. See also paycalc-roster-hint.test.mjs.
-├── paycalc-hpp.js          ← the Holiday Pay Premium: one figure per tax year, its one writer, the lead year. See also paycalc-hpp.test.mjs.
-├── paycalc-hpp-reads.js    ← the premium's arithmetic and checked reads; writes nothing. Tested by paycalc-hpp.test.mjs
-├── paycalc-hpp-schedule.js ← the PURE payslip ↔ tax-year relation for Holiday Pay Premium. Tested by paycalc-hpp-schedule.test.mjs
-├── paycalc-hpp-confirm.js ← the premium card's part 4: the January payslip's figure, with the estimate and the difference beside it. Tested by paycalc-hpp.test.mjs
-├── paycalc-hpp-card.js    ← paints the premium card's two years from paycalc-hpp-view.js. Tested by paycalc-hpp.test.mjs
-├── paycalc-hpp-view.js    ← THE ONE PLACE that decides what the premium card says and asks, as plain values; the card and confirm modules paint it. Tested by paycalc-hpp-view.test.mjs, from test-fixtures/premium-situations.mjs
-├── paycalc-fill-year.js ← "Fill this tax year from your calendar" and the seven rules that make it safe (its header). Tested by paycalc-fill-year.test.mjs
-├── paycalc-year-card.js ← the "This tax year so far" block and its fill control. Its header. Tested by paycalc-year-card.test.mjs
-├── paycalc-year-summary.js ← the "This tax year so far" figures. Tested by paycalc-year-summary.test.mjs
-├── paycalc-backpay.js      ← the back-pay lump-sum card. See also paycalc-backpay.test.mjs.
-├── paycalc-backpay-accrual.js ← what a pay award owes, period by period, and over its whole window (the ONE accrual, invariant 14). Pure. Tested through paycalc-backpay.test.mjs and paycalc-hpp.test.mjs
-├── paycalc-backpay-ledger.js ← the back-pay card's part 4: the payslip's figure with the estimate and the difference beside it, and the tax sentence. Tested by paycalc-backpay.test.mjs
-├── paycalc-backpay-state.js ← which figure ends up in which back-pay box, and which the member may change. Its header. Tested by paycalc-backpay-state.test.mjs
-├── paycalc-pension.js ← WHEN a member was in the pension scheme; an empty timeline means contributing. Its header. Pure; tested by paycalc-pension.test.mjs
-├── paycalc-format.js       ← shared pure paycalc formatters and time-input helpers. See also paycalc-format.test.mjs.
-├── paycalc-breakdown.js    ← the PURE HTML builders for the pay-result card. Tested by paycalc-breakdown.test.mjs
-├── paycalc-form-data.js ← the per-period form ↔ saved-data ROUND TRIP. Tested by paycalc-form-data.test.mjs
-├── paycalc-period-merge.js ← what a payslip's save may write when another tab saved it too: the three-way merge and the question it asks. Pure; tested by paycalc-period-merge.test.mjs and paycalc-saving.spec.js
-├── paycalc-inputs.js       ← the pay form's input helpers, free of coordinator state so they test against a fake `document`. Tested by paycalc-inputs.test.mjs
-├── paycalc-inventory.js ← what a stored pay key IS and what a set of them adds up to — the one authority behind the backup summary and the damage preflight. Tested by paycalc-inventory.test.mjs
-├── paycalc-transfer.js ← the pay-data BACKUP FORMAT and import rules; `validateBackup` is the TRUST BOUNDARY. Tested by paycalc-transfer.test.mjs. See also paycalc-key-parity.test.mjs.
-├── paycalc-transfer-card.js ← the DOM half of the "Move Your Pay Data" card; restore REPLACES, never merges (its header says why)
-├── paycalc-calc.js         ← pure pay maths: tax, NI, student loan, gross, the grades and tax years. See also paycalc-current-year.test.mjs.
-├── paycalc-price-and-paint.js ← the ONE price-and-paint pass for the payslip on screen (`createCalculate`); applies no rule of its own. Its hand-offs are pinned by paycalc-calc.test.mjs and paycalc-money-banner.test.mjs.
-├── paycalc-card-inputs.js ← what each control on the back-pay and Holiday Pay Premium cards re-runs (`wireBackPayInputs`, `wireHppInputs`). See also paycalc-backpay.spec.js, paycalc-cards.spec.js.
-├── paycalc-hours-inputs.js ← what typing in, or leaving, one of the Hours card's own boxes does: the minute clamp, Saturday's cap, the decimal split, the peer stepper, this payslip's ticks and the adjustment's ± sign (`wireHoursInputs`, `wirePayslipExtras`, `createAdjSign`). Tested by paycalc-hours-inputs.test.mjs. See also paycalc-hours-entry.spec.js.
-├── paycalc-settings-inputs.js ← what changing one of the Settings card's boxes re-runs: the grade and when it starts, the tax code, the loans, this payslip's pension (`wireSettingsInputs`). Tested by paycalc-hours-inputs.test.mjs. See also paycalc-grades.spec.js, paycalc-pension.spec.js.
-├── paycalc-help.js         ← the Pay Calculator's `?` panel text. Pure data
-├── paycalc-migrations.js   ← the paycalc storage keys, the migrations and the saved-period decoder (a corrupt period is surfaced, never dropped)
-├── paycalc-roster-suggestions.js ← the roster pre-fill engine. See also paycalc-roster-suggestions.test.mjs.
-├── roster-data.js          ← shared: `APP_VERSION`, `CONFIG`, the roster data and its utilities; `signInMembers()` is the one list of who can sign in. See also CALENDAR_DATA.md.
-├── html-utils.js           ← `escapeHtml`. Pure. Tested by html-utils.test.mjs
-├── number-utils.js         ← a typed number: smart minus, £, thousands or decimal commas. Pure; a figure is read whole or not at all. Tested by number-utils.test.mjs
-├── email-utils.js          ← what a work email may be: shape, the Chiltern domain, the Other Staff exception. Tested by email-utils.test.mjs
-├── roster-cycle-data.js    ← raw roster cycle arrays, imported by roster-data.js only
-├── roster-member-data.js ← the roster's PEOPLE (`teamMembers`), no logic; re-exported by roster-data.js. **World-readable** — the field-by-field argument is on `teamMembers`
-├── pay-audience.js        ← WHO the Pay Calculator is for, by the role at the time; and who is SENT the pay reminder (`sentPayReminder`, the server's rule). Pure. Tested by pay-audience.test.mjs
-├── roster-roles.js        ← a member's GRADE ON A DAY, from `role` and `roleHistory`. Pure, no imports. See also roster-data.test.mjs.
-├── firebase-client.js      ← shared: Firebase init, `db` and the Firestore helpers. See also AUTH_AND_SESSIONS.md, firebase-client.test.mjs, calendar-viewer-parity.test.mjs.
-├── auth-identity.js        ← pure account-identity helpers (`normaliseSurname`, the account email, password validation); surname-parity.test.mjs holds the functions copy to this file. See also auth-identity.test.mjs.
-├── storage-utils.js        ← pure Storage helpers, including the download-URL allowlist (a security control); re-exported by firebase-client.js. See also storage-utils.test.mjs, calendar-doc-viewer.test.mjs.
-├── document-url.js         ← asks `getDocumentUrl` for a SHORT-LIVED document URL; null means "use the stored URL". Never throws. See also document-url.test.mjs.
-├── function-url.js         ← the ONE address of the Cloud Functions, `functionUrl(name)`; every name passed is checked against the deployed list (functions-surface.test.mjs). Pure
-├── client-errors.js        ← the pure RULES of the client error log. **A filter too broad silently swallows real errors.** One row a fault (`groupClientErrors`) and the words a record's context and device are read in. See also error-reporter.test.mjs, client-errors-group.test.mjs.
-├── claim-retry.js          ← what a `permission-denied` means: one retry after a token refresh, or a refusal; what any failed write SAYS (`writeFailureLine`); re-exports write-gate.js and own-writes.js. Tested by claim-retry.test.mjs
-├── write-gate.js           ← a write of unknown outcome stops the next; background writes
-├── warm-connections.js ← open the connections a sign-in is about to use, while the member is still typing.
-├── own-writes.js           ← the wait for this device's own queued writes
-├── page-session.js         ← how a signed-in page LEAVES a session and what it does when the session leaves it, including the late-identity reload guard (`lateReloadAllowed`). Its header. Tested by page-session.test.mjs and page-contract-parity.test.mjs
-├── page-shell.js           ← what every app page shares around its content, started before the page's own script: the menu's tiles and rail, pop-up and sign-in headings, pills beside titles, the watcher. Tested by page-shell.test.mjs and satin-pages.spec.js
-├── unsaved-work.js         ← what leaving a page would LOSE: each card reports its own (`reportWork`); the page asks `workAtRisk`
-├── page-start.js           ← the ONE start-up every card-opening page goes through (`startPage`, the Template Method): the Back guard, the decision at load AND after an in-place sign-in, the refusal, the session step. Its header. Tested by page-start.test.mjs and page-contract-parity.test.mjs
-├── print-masthead.js       ← the heading every app printout opens with: which tool, whose, what, and when printed. Tested by print.spec.js
-├── unsaved-draft.js        ← unsaved work kept for a page that goes without asking; offered on the next load, never applied silently. Its header. Tested in page-session.test.mjs
-├── ls.js                   ← iOS-safe localStorage wrappers, including the two that refuse to leave a half state. See also ls-persist.test.mjs.
-├── storage-keys.js         ← the single source for the CROSS-FILE storage keys. Pinned by storage-key-parity.test.mjs
-├── status-text.js ← the leading glyph on a transient status message, and when a new live region speaks. Tested by status-text.test.mjs; kept by status-glyph-parity.test.mjs
-├── upload-commit.js ← what an AMBIGUOUS Firestore commit means after a document upload — resolved by READING. Pure; tested by upload-commit.test.mjs
-├── documents-client.js ← the date-keyed document collections and their upload sequence. **A live document must never point at a file that is not there.** Tested by documents-client.test.mjs. See also rules/pwa.md.
-├── own-password.js ← re-authenticating with, and changing, the member's OWN password, and both surfaces' save sequence. Its header. Tested by firebase-client.test.mjs, password-force.test.mjs
-├── account-calls.js ← the browser's side of three account endpoints; re-exported by firebase-client.js. Tested by firebase-client.test.mjs
-├── analytics-client.js ← the Firestore I/O of the error log and the usage and speed counters; the decisions are elsewhere. Tested by analytics-client.test.mjs
-├── doc-retention.js ← the six-month sweep behind Circular and Newsletter uploads — the browser's only destructive operation on shared data. Tested by doc-retention.test.mjs
-├── index.css / admin.css / paycalc.css / operations.css / settings.css ← page-specific CSS
-├── index-layouts.css / index-team.css / index-print.css / index-panels.css / index-viewers.css / index-loading.css ← the rest of index.css, linked after it in this order; index-loading.css ends with the Calendar's Satin rules (and the Links Selector's month), its only design since 2.11
-├── admin-bulk.css / admin-grid.css / admin-saved.css / admin-leave.css / admin-layouts.css / admin-staged.css ← the rest of admin.css, linked after it in this order
-├── operations-roster.css / operations-review.css / operations-accounts.css / operations-leave.css / operations-reports.css ← the rest of operations.css, linked after it in this order
-├── paycalc-result.css / paycalc-cards.css / paycalc-hours.css / paycalc-layouts.css / paycalc-panels.css / paycalc-fields.css / paycalc-satin.css / paycalc-paper.css ← the rest of paycalc.css, linked after it in this order: the result card, the money cards' own parts, the hours rows, the widths, the panels, the field utilities, Satin's rules for the screen, then paper
-├── overflow-hint.js        ← a "swipe the table" line shown only while its table really scrolls sideways
-├── newlink.html            ← the new link page: the guide to the new CEA link (from January 2027), the pack, and the other two shortlisted folded as the record. Signed-in only
-├── newlink.css             ← CSS for newlink.html
-├── newlink-app.js          ← coordinator for newlink.html: the gate (`requirePage('newlink')`), session wiring and the two choices; decides nothing
-├── newlink-boot.js         ← 2-line bootstrap for newlink.html (CSP blocks inline module scripts)
-├── newlink-config.js       ← the new link page's SETTINGS, one decision a line, including `PACK_BASE` — the pack PDFs are served from newlink-pack/ on Firebase's second address (myb-roster.firebaseapp.com)
-├── newlink-data.js         ← the figures and pack list the new link page shows: frozen at the vote (8 Dec 2026), generated by docs/links-26/tooling/newlink-data.mjs; pinned by digest in newlink-data.test.mjs
-├── newlink-guide.js        ← what the new link changes against today, in words and figures typed once; newlink-guide.test.mjs holds each to the rotas
-├── newlink-render.js       ← the new link page's HTML as strings, ordering the proposals A to Z itself. Pure; escapes everything
-├── newlink-tips.js         ← CARD_TIPS for newlink.html's `?` panels. Pure data. See also tips-content.test.mjs
-├── newlink-proposals.js ← the three SHORTLISTED designs for the new CEA link, and the few words for reading one: the day names, the number of lines, what a cover week is, and whether a shift is early or late.
-├── newlink-pack/           ← the eight pack PDFs the new link page opens: byte-for-byte copies of docs/links-26/'s, which Firebase does not serve; newlink-config.test.mjs holds them equal (20 Dec 2026)
-├── links-selector.html     ← the Links Selector: the new link and a start line, drawn month by month as the Calendar draws a month, with its swipe. Open to New CEA Link's audience (`PAGE_POLICIES.selector`, auth-policy.js). Loads index.css (`alsoCss`)
-├── links-selector.css      ← the page's own sheet on top of the Calendar's: the views' layout, its Satin dress on screen and paper, and its High Contrast marks
-├── links-selector-app.js   ← coordinator for links-selector.html: the gate (`requirePage('selector')`), the week picker, the views, months, swipe and day panel; decides nothing
-├── links-selector-boot.js  ← 2-line bootstrap for links-selector.html (CSP blocks inline module scripts)
-├── links-selector-core.js  ← the Links Selector's RULES: which line a date falls on, blank before `STARTS`, Christmas, what the address and device keep. Pure; links-selector-core.test.mjs
-├── links-selector-render.js ← one month of the new link from the Calendar's own cell builders (calendar-renderer.js); why not `buildCalendarContainer` is its header
-├── links-selector-tips.js  ← CARD_TIPS for the Links Selector's one `?` panel — what it is and how to read it — which is also its first-visit orientation
-├── pdf-viewer.js           ← the in-app PDF viewer (`#pdfViewer`, newlink.html), drawing with PDF.js; why it exists is pdf-viewer-core.js's header. See also newlink.spec.js.
-├── pdf-viewer-core.js      ← the PDF viewer's pure rules, including never offering to open a file inside an installed app's scope, and what a phone too old for PDF.js is told
-├── shared.css              ← CSS shared by every app page — NOT the guides
-├── shared-base.css / shared-overlays.css / shared-header.css / shared-nav.css / shared-login.css / shared-cards.css ← the rest of shared.css, linked after it in this order; shared-cards.css ends with Satin's shared layer (the pop-ups, the menu, the sign-in screens, the card recipe, the paper's masthead)
-├── guide-shell.css         ← shared chrome for every guide page, including the Inter @font-face and `--font-sans`; its end is the guides' Satin, their only design
-├── guide-doc.css           ← shared styles for the two document-style guides (staff-guide.html, paycalc-guide.html)
-├── staff-guide.css / paycalc-guide.css / fip-guide.css ← page-specific guide CSS
-├── purify.es.mjs           ← self-hosted DOMPurify v3.5.1. Upgrade: `npm pack dompurify@<ver>`, extract purify.es.mjs
-├── pdfjs/                  ← PDF.js 6.5.438, the legacy build, vendored for pdf-viewer.js in a folder named for its version; an upgrade is a NEW folder. dependency-pin-parity.test.mjs has the steps
-├── service-worker.js       ← the single service worker for all pages; the cache name includes `APP_VERSION`. See also coordinator-ratchet.test.mjs.
-├── manifest.json           ← PWA manifest for all pages
-├── link-designer.html · overtime.html · trains.html ← LEGACY URLs as redirect stubs to the Calendar. links.html, guide.html and fip.html are 301s alone (`RETIRED_REDIRECTS`)
-├── moved.html · mirror-moved.css ← the page the Pages mirror shows instead of the app (NOTICE_PAGES); filled by mirror-gate.js
-├── legacy-redirect.js      ← the one script those stubs carry, keeping the #fragment and ?query. See also page-contract-parity.test.mjs, guides.spec.js.
-├── staff-guide.html / paycalc-guide.html / railcard-guide.html / fip-guide.html / rangers-guide.html ← printable guides (via nav panel)
-├── rangers-guide.css ← the Rangers & Rovers guide's stylesheet. **Neither validity attribute may be inferred from the other.** `.claude/rules/guide-pages.md`; evidence: GUIDE_SOURCES.md
-├── railcard-guide.css      ← the Railcard guide's stylesheet. **The Network area ends at Banbury — do not "correct" it.** `.claude/rules/guide-pages.md`
-├── guide-chips.js          ← the "Jump to section" chip bar on all five guides (classic script). See also page-contract-parity.test.mjs.
-├── fip-guide.js                  ← JS for fip-guide.html: the country finder and print preparation (iOS fires no `beforeprint` for AirPrint)
-├── guide-print.js          ← the shared ⤓ PDF button on every guide page, through print-guard.js
-├── guide-back.js           ← the guides' back-arrow retarget; `from` must be one of the app's own pages
-├── icon-v2-*.png           ← the app icon, 6 sizes (120–512) · icon-v2-badge.png (monochrome badge, 96px); the old icon-*.png stay served, never redrawn
-├── images/notices/         ← photos shown in a one-time notice, served from the app's own origin (the CSP's img-src) and precached (`IMAGE_ASSETS`, service-worker.js), so a notice opened first offline still shows it · `CREDITS.md` names each one's source, author and licence. A changed photo takes a NEW file name
+├── index.html ← the Calendar, the main page
+├── admin.html ← staff self-service: shift changes, leave, absence, saved changes
+├── operations.html ← the admin-only Operations page: uploads, accounts, reports, leave checks
+├── settings.html ← Settings: account, device and data cards
+├── paycalc.html ← the Pay Calculator
+├── calendar-app.js ← coordinator for index.html
+├── calendar-state.js ← which month the Calendar shows, and when it moves by itself
+├── calendar-swipe.js ← the month swipe (Pointer Events)
+├── calendar-swipe-hint.js ← the one-time swipe hint on touch screens
+├── calendar-al-lightbox.js ← the annual-leave panel and the day-detail panel
+├── calendar-day-sheet.js ← the tapped day kept above the phone day sheet, and the sheet's tint
+├── calendar-initial-fetch.js ← the first three-month override read and the sync chip
+├── calendar-keyboard.js ← keyboard navigation, page shortcuts, the hover tooltip
+├── travel-sheet.js ← the 🚆 Travel sheet, on every page with the drawer
+├── calendar-month-jump.js ← the month/year picker opened from the month heading
+├── calendar-month-head.js ← the heading's live ‹ › and name picker, copies in waiting panels; the Links Selector's too
+├── calendar-month-nav.js ← where Prev/Next stop, today's pulse, the date Admin opens on
+├── calendar-access.js ← the Calendar's ACCESS GATE; only a named member is granted. **Read its header first**
+├── calendar-lock-slot.js ← the ONE place a card can stand in for the grid
+├── calendar-lock-cards.js ← those cards (sign-in, come back, no connection): it draws, calendar-access.js decides
+├── calendar-access-core.js ← the gate's pure rules. **No client file shapes, sends or compares a PIN**
+├── calendar-snapshot.js ← the member's OWN roster stored on the device; deleted on any refusal
+├── calendar-own-copy.js ← when that stored copy is shown and what it keeps
+├── calendar-data-state.js ← what the Calendar KNOWS about a month, and so what it may SHOW
+├── calendar-legend.js ← which keys the month legend shows, or none
+├── calendar-overrides.js ← the override cache: reads, access gate, write ordering
+├── calendar-notice-list.js ← the Calendar's one-time notices, one row each: a new one goes here. Data only
+├── calendar-notices.js ← that queue: when each may open, and for whom
+├── notice-card.js ← what a notice's row may say, and the one card it becomes
+├── notice-engine.js ← when any notice is due and what answers it
+├── install-notice.js ← the words of "Put the roster on your home screen"
+├── calendar-member.js ← whose calendar is shown: selection, picker, stale names
+├── calendar-member-messages.js ← the stale-name banner and the "Choose your name" prompt
+├── calendar-renderer.js ← the month's heading, cells and grid, and what a month shows (`monthOnScreen`)
+├── shift-words.js ← the words for a day, one ladder for every surface
+├── calendar-huddle-viewer.js ← the Huddle viewer (`#huddle`)
+├── huddle-table-grid.js ← which Huddle cells are really in column 1
+├── calendar-doc-viewer.js ← the Circular and Newsletter viewer (`#circular`, `#newsletter`)
+├── doc-viewer-common.js ← what those two viewers share
+├── nav-panel.js ← the drawer's coordinator: open and close, history, clicks, sign-out
+├── nav-panel-markup.js ← the drawer's HTML
+├── nav-drawer-lightboxes.js ← the drawer's info panel and App Notices. **Never createLightbox**
+├── nav-latest-doc.js ← the drawer's document rows: open the latest issue in one tap
+├── nav-bell.js ← the drawer footer's notification bell
+├── nav-guide-fold.js ← the drawer's Reference fold and guide search's lazy load
+├── nav-rail.js ← the drawer as a RAIL beside a wide page
+├── nav-destinations.js ← the drawer's destinations and pill gates, as data
+├── admin-day-change.js ← each staged day's before → after, beside Save and in the receipt
+├── doc-dates.js ← the ☰ menu's date beside each document
+├── newsletter-recency.js ← whether the ☰ menu offers the Newsletter (issue under six weeks old)
+├── notice-archive.js ← the App Notices archive's rules
+├── notice-photo-viewer.js ← a notice's photo, whole, on a tap
+├── guide-search.js ← cross-guide search's pure rules, and the one tokeniser
+├── guide-index.js ← GENERATED search index: `npm run generate:copies` with any guide-content change
+├── nav-guide-search.js ← the drawer's guide search box, lazy-loaded
+├── install-prompt.js ← the "add to home screen" strip, and `installRoute`
+├── mirror-move-words.js ← the main address (`MAIN_ADDRESS`); mirror-gate.js holds the other copy
+├── old-address.js ← who arrived through the closed Pages address
+├── mirror-gate.js ← CLASSIC script: sends every device at the Pages mirror to moved.html, then fills it
+├── calendar-notif-prompt.js ← the one-off notification prompt and silent subscription renewal
+├── calendar-doc-access.js ← may this Calendar read the Huddle, Circular and Newsletter
+├── calendar-access-state.js ← whether Calendar access is HELD now: one copy, one writer
+├── calendar-about.js ← the Calendar's About panel and Team View's `?`
+├── calendar-redraw.js ← WHEN the Calendar may draw, and what its next draw owes
+├── calendar-drawer.js ← the Calendar's menu, rebuilt after an in-place sign-in
+├── notif.js ← Web Push state, subscribe and unsubscribe; the client's VAPID key
+├── display-mode.js ← is this an installed app; is it iOS
+├── select-sheet.js ← the app's OWN dropdown; the native `<select>` stays as the value holder
+├── overlay.js ← the overlay layer's front door: `createLightbox`, scroll lock, dialogs. Import overlay-history, -focus, -panel-scroll and card-collapse from here
+├── overlay-history.js ← the Android Back stack and `followLinkOutOf`
+├── overlay-focus.js ← the Tab trap and focus guard
+├── overlay-panel-scroll.js ← a scrolling panel's "more below" fade and pinned ✕
+├── overlay-fade.js ← an overlay's fade out, the one copy
+├── sheet-drag.js ← the phone bottom sheets' handle drag
+├── drawer-drag.js ← the drawer's swipe to close
+├── card-collapse.js ← a card's collapsible header, and the deep link that opens it
+├── date-picker.js ← the app's date picker. **Its CSS is in the shared.css files**
+├── date-format.js ← the app's ONE date vocabulary, and the ISO day
+├── about-lightbox.js ← the About panel, and `wireHeaderLogo`
+├── role-card.js ← the "not for you" card a page draws at run time
+├── tips-lightbox.js ← the shared `?` Tips panel; each page keeps its words
+├── glossary.js ← the Glossary's roster words, and which `?` panels link to them
+├── login-overlay.js ← the shared in-place sign-in, modal or inline
+├── login-core.js ← the sign-in card's DOM-free rules
+├── login-markup.js ← the sign-in card's markup alone
+├── password-force.js ← the MANDATORY "set your own password" overlay. **It FAILS OPEN**
+├── session.js ← the local session and re-establishing the Firebase one
+├── silent-sign-in.js ← the rules of the sign-in nobody typed
+├── auth-state-core.js ← the pure identity state machine
+├── auth-state.js ← the store over it; session.js alone feeds it
+├── auth-policy.js ← which pages an identity may open. CLIENT UX only: the server rules are the boundary
+├── sw-register.js ← service-worker registration and update lifecycle
+├── splash-watchdog.js ← CLASSIC recovery script for index.html, for when the module graph fails
+├── festive.js ← Christmas 2026's background pattern; temporary
+├── error-reporter.js ← uncaught errors → `clientErrors`. **Never call it bare**
+├── last-error.js ← the last error caught, for the bug-report email
+├── fetch-timeout.js ← the time bound on every Cloud Function call. **Never say a timed-out WRITE failed: it may have landed**
+├── usage-reporter.js ← the anonymous usage recorder
+├── usage-stats.js ← the Usage card's maths
+├── perf-reporter.js ← the anonymous latency recorder
+├── perf-stats.js ← the App Speed card's maths
+├── calendar-team-view.js ← Team Week View; it reads the shared month fetch, never its own
+├── calendar-team-week.js ← which week it opens on, its dates and label
+├── calendar-team-chrome.js ← what changes around the grid as Team View opens or closes
+├── calendar-team-onwith.js ← Team View's "On with" card
+├── team-overlap.js ← which shifts overlap, and for how long
+├── calendar-tips.js ← Team Week View's `?` words
+├── calendar-first-grant.js ← the first grant's member-only steps, and the promise notices wait on
+├── al-contract.js ← a member's CONTRACT allowance. **Read it only through `entitlementFor`**
+├── al-allowance-figures.js ← the clerks' stored allowances (`alAllowances`) this page has read
+├── al-allowance-read.js ← reads them in, never holding a surface up
+├── al-allowance-state.js ← how fresh they are (loaded, checking, stale, unchecked), and the line for each
+├── al-entitlement.js ← which leave days count and where that leaves a member: the ONE answer
+├── al-leave-file.js ← THE LEAVE FILE's format and seal
+├── al-leave-compare.js ← the leave sheet beside the app, day by day; writes nothing
+├── al-leave-plan.js ← what one Save of the Annual Leave sheet writes
+├── al-leave-log.js ← that Save's upload log, and what Undo takes back
+├── al-leave-save.js ← that Save, log and Undo against Firestore
+├── al-leave-words.js ← every sentence the Annual Leave sheet card says
+├── al-line-move.js ← what moving to a new line does to booked leave
+├── al-line-move-save.js ← one person's booked leave put right, with its Undo
+├── al-line-move-words.js ← that card's sentences, and the clerks' list
+├── christmas-leave.js ← 25/26 December leave and the lieu day, derived; every surface calls `resolveDayShift`
+├── leave-year.js ← WHICH YEAR'S ALLOWANCE a day of leave spends
+├── admin-leave-year.js ← the Admin "Which year's allowance" panel; decides nothing
+├── admin-leave-year-save.js ← that panel's save
+├── admin-al-year.js ← WHICH YEAR the Admin AL figures describe
+├── admin-al-banner.js ← the AL card's allowance banner and chip
+├── admin-al-projection.js ← WHAT AN AL BOOKING WILL DO: one answer for preview, warning and write
+├── admin-week-row-state.js ← how a week-grid row looks in each state, and its staged draft
+├── admin-day-pills.js ← which changes one day takes, refused at its pills (Sunday layer 1)
+├── admin-own-write.js ← what the page's own write does to the week on screen
+├── admin-bulk-apply.js ← what the bulk Apply is waiting for
+├── admin-bulk-bar.js ← the week card's bulk bar (Sunday layer 2)
+├── admin-time-inputs.js ← the week grid's time boxes. Its re-entry guard is load-bearing on iOS
+├── admin-week-collect.js ← what one press of the week grid's Save asks to write (Sunday layer 6)
+├── admin-week-save-flow.js ← that press, in order: collect, refuse, wait, plan, commit
+├── admin-al-week-save.js ← what a week-grid save or delete does about annual leave
+├── al-swapped-days.js ← which rest days a leave booking must settle
+├── admin-al-spare-note.js ← the AL preview's one sentence about Spare days
+├── admin-period-dates.js ← what a run of booked dates is, and how it reads
+├── admin-booked-periods.js ← the recorded-dates list, by year
+├── admin-period-delete.js ← what one recorded period's ✕ does, in order
+├── admin-confirm-bar.js ← the over-allowance question's bar
+├── two-tap.js ← the two-tap destructive control
+├── feedback-line.js ← a feedback line's one fade
+├── print-guard.js ← can `window.print()` work here; print through `printOrExplain`
+├── print-notice.js ← Ctrl+P on a page that prints a note
+├── clock-input.js ← the rules of a TEXT clock box
+├── override-utils.js ← override priority, Sunday rule, `resolveEffectiveShift`; re-exports other-day.js
+├── other-day.js ← the Other-day value grammar, and how one pays
+├── admin-app.js ← coordinator for admin.html
+├── admin-tips.js ← Admin's `?` words
+├── admin-boot.js ← bootstrap for admin.html
+├── operations-app.js ← coordinator for operations.html
+├── operations-accounts.js ← the Account status and reset-request cards
+├── operations-account-row.js ← ONE Account status row, and the ledger behind it
+├── operations-reports.js ← what the reporting cards share; not a re-export barrel
+├── operations-errors.js ← the Error Log card
+├── operations-usage.js ← the Usage card
+├── operations-speed.js ← the App Speed card
+├── operations-attention.js ← the "Needs attention" strip; it runs no reads
+├── operations-reset.js ← what a Reset asks, and every sentence about its answer
+├── operations-doc-links.js ← the Document links card
+├── operations-al-sheet.js ← the Annual Leave sheet card: the check
+├── operations-al-save.js ← that card's Save, receipt and Undo
+├── operations-line-move.js ← the "Booked leave on a new line" card
+├── operations-link-designs.js ← the Saved link designs card: downloads the removed Link Designer's work
+├── operations-doc-uploads.js ← the Circular and Newsletter upload cards' configuration
+├── operations-status-chips.js ← each folded section's state on its row
+├── operations-tips.js ← Operations' `?` words
+├── operations-boot.js ← bootstrap for operations.html
+├── settings-status.js ← what each Settings card's state MEANS, and which open
+├── settings-app.js ← coordinator for settings.html
+├── settings-tips.js ← Settings' `?` words
+├── settings-password-card.js ← the Password card
+├── settings-install-card.js ← the Install card, and the hold on the browser's install offer
+├── settings-boot.js ← bootstrap for settings.html
+├── windows-emoji.js ← the app's own emoji on a Windows computer
+├── huddle.js ← the Huddle's manual upload card, with its DOCX→HTML
+├── notif-card.js ← the Notifications card's wiring
+├── notif-card-core.js ← what that card says in each state
+├── doc-upload.js ← the shared document upload card
+├── operations-account-setup.js ← the Staff Login Accounts card
+├── admin-al.js ← the Annual Leave Booking card, over admin-range-booking.js
+├── admin-sick.js ← the Record Absence card, over admin-range-booking.js
+├── admin-range-booking.js ← the shared skeleton of those two cards
+├── admin-save-receipt.js ← what a save actually DID, day by day
+├── slow-save.js ← the line shown while a save waits for signal
+├── typed-since.js ← has the box been retyped while its write was out
+├── admin-shift-types.js ← the shift-type table. **`PILL_TYPES` is the ONE list of pills and their order**
+├── admin-week-editor.js ← the seven-day grid and everything staged but not saved
+├── admin-saved-changes.js ← the Saved Changes list and its deletes
+├── admin-saved-changes-render.js ← that list's words and markup
+├── admin-override-store.js ← the Admin override cache and its reads
+├── override-id.js ← the ONE document id a manual override is written to
+├── override-compare.js ← is the server's day still the one the page showed
+├── admin-override-coverage.js ← what the Admin cache KNOWS: authority comes from what was REQUESTED
+├── admin-shift-rules.js ← shift-length, rest and day rules; decides, never paints
+├── admin-overrides.js ← Change a Shift's save paths
+├── admin-week-head.js ← the week heading's run-time decisions
+├── admin-notice.js ← Admin's one notice (2027 leave)
+├── admin-week-swipe.js ← the week-grid swipe; not shared with calendar-swipe.js
+├── admin-rangepicker.js ← the inline date-range calendar
+├── admin-deep-link.js ← where a hash on admin.html LANDS
+├── admin-feedback.js ← Change a Shift's feedback line and toast
+├── roster-alignment.js ← is a roster read trustworthy, or a day out
+├── roster-cell-rules.js ← what a parsed roster cell MEANS as an override
+├── roster-entry-control.js ← answering an unreadable roster cell in place
+├── roster-review-states.js ← each review cell's state and tick, and what a Save writes
+├── roster-review-rows.js ← one review row's markup
+├── operations-roster-upload.js ← the Weekly Roster card's coordinator
+├── roster-import-save.js ← what one roster Save writes, and its check before deleting
+├── paycalc-app.js ← coordinator for paycalc.html
+├── paycalc-boot.js ← bootstrap for paycalc.html
+├── paycalc-sticky-total.js ← the take-home bar; every guard fixes a reported iOS behaviour
+├── paycalc-role-card.js ← what is said to somebody it will not price (who: pay-audience.js)
+├── paycalc-result-headline.js ← which figure is the headline, and its name
+├── paycalc-ytd-card.js ← the Year to Date card
+├── paycalc-ytd-payoff.js ← what the Year to Date figures changed, in words
+├── paycalc-check-evidence.js ← what typed payslip lines PROVE for the payslip check
+├── paycalc-ytd-in-place.js ← Taxable Pay typed in the premium card, into an EMPTY pair only
+├── paycalc-disclosures.js ← the page's button-and-panel disclosures
+├── paycalc-payslip-header.js ← how the payslip on screen is named, and Prev / Next
+├── paycalc-clear-confirm.js ← the two-tap "Clear all entries"
+├── paycalc-calendar-figures.js ← the calendar's figures not saved yet, and the Fill receipt
+├── paycalc-save-line.js ← the "not saved" line and its Retry
+├── paycalc-unread.js ← what the page says and locks when pay data could not be read
+├── paycalc-store.js ← THE WRITE GATE: every pay-data write, refused while anything is unread
+├── paycalc-money-banner.js ← the back-pay and premium banners and their ticks
+├── paycalc-notice.js ← the Pay page's one notice
+├── paycalc-lightboxes.js ← the page's lightboxes and About
+├── paycalc-lumps-coming.js ← the "Coming up" rows
+├── paycalc-welcome.js ← the first-visit list of settings, and its save
+├── paycalc-periods.js ← period arithmetic, the period select, Year to Date source rules
+├── paycalc-settings.js ← each payslip's rate, contracted hours, pension, saved settings
+├── paycalc-grade-setting.js ← the grade setting on this device
+├── paycalc-grade.js ← which grade each of a payslip's days was worked under
+├── paycalc-roster-hint.js ← the roster-assist bar and its fills
+├── paycalc-hpp.js ← the Holiday Pay Premium: one figure per tax year, ONE writer
+├── paycalc-hpp-reads.js ← its arithmetic and reads; writes nothing
+├── paycalc-hpp-schedule.js ← which payslip carries which year's premium
+├── paycalc-hpp-confirm.js ← the premium card's payslip figure beside the estimate
+├── paycalc-hpp-card.js ← paints the premium card
+├── paycalc-hpp-view.js ← THE ONE PLACE that decides what the premium card says
+├── paycalc-fill-year.js ← "Fill this tax year from your calendar", and its safety rules
+├── paycalc-year-card.js ← the "This tax year so far" block
+├── paycalc-year-summary.js ← that block's figures
+├── paycalc-backpay.js ← the back-pay card
+├── paycalc-backpay-accrual.js ← what a pay award owes: the ONE accrual
+├── paycalc-backpay-ledger.js ← the back-pay card's payslip figure beside the estimate
+├── paycalc-backpay-state.js ← which figure sits in which back-pay box
+├── paycalc-pension.js ← WHEN a member was in the pension scheme; an empty timeline means contributing
+├── paycalc-format.js ← pay formatters and time-input helpers
+├── paycalc-breakdown.js ← the result card's HTML
+├── paycalc-form-data.js ← the form ↔ saved-data ROUND TRIP
+├── paycalc-period-merge.js ← what a save may write when another tab saved too
+├── paycalc-inputs.js ← the pay form's input helpers
+├── paycalc-inventory.js ← what a stored pay key IS
+├── paycalc-transfer.js ← the BACKUP FORMAT; `validateBackup` is the TRUST BOUNDARY
+├── paycalc-transfer-card.js ← the "Move Your Pay Data" card. Restore REPLACES, never merges
+├── paycalc-calc.js ← the pay maths: tax, NI, loans, gross, grades, tax years
+├── paycalc-price-and-paint.js ← the ONE price-and-paint pass (`createCalculate`)
+├── paycalc-card-inputs.js ← what each back-pay and premium control re-runs
+├── paycalc-hours-inputs.js ← what typing in the Hours card's boxes does
+├── paycalc-settings-inputs.js ← what changing a Settings box re-runs
+├── paycalc-help.js ← the Pay Calculator's `?` words
+├── paycalc-migrations.js ← the pay storage keys, migrations, saved-period decoder (a corrupt period is surfaced, never dropped)
+├── paycalc-roster-suggestions.js ← the roster pre-fill engine
+├── roster-data.js ← `APP_VERSION`, `CONFIG`, base shifts and dates; every page imports it
+├── html-utils.js ← `escapeHtml`
+├── number-utils.js ← reading a typed number
+├── email-utils.js ← what a work email may be
+├── roster-cycle-data.js ← the roster cycles, imported by roster-data.js only
+├── roster-member-data.js ← the roster's PEOPLE (`teamMembers`). **World-readable**
+├── pay-audience.js ← WHO the Pay Calculator is for, and who gets the pay reminder
+├── roster-roles.js ← a member's GRADE ON A DAY
+├── firebase-client.js ← Firebase init, `db` and the Firestore helpers
+├── auth-identity.js ← name → account email and password. **functions/ keeps a second copy**
+├── storage-utils.js ← Storage helpers, with the download-URL allowlist (a security control)
+├── document-url.js ← asks for a SHORT-LIVED document URL; null means "use the stored one"
+├── function-url.js ← the ONE address of the Cloud Functions
+├── client-errors.js ← the error log's rules. **A filter too broad swallows real errors**
+├── claim-retry.js ← one retry after `permission-denied`, and what a failed write SAYS
+├── write-gate.js ← a write of unknown outcome stops the next
+├── warm-connections.js ← opens sign-in's connections while the member types
+├── own-writes.js ← the wait for this device's own queued writes
+├── page-session.js ← how a page LEAVES a session, or loses one
+├── page-shell.js ← what every app page shares around its content
+├── unsaved-work.js ← what leaving the page would LOSE; each card reports its own
+├── page-start.js ← the ONE start-up for every sign-in page (`startPage`)
+├── print-masthead.js ← the heading on every app printout
+├── unsaved-draft.js ← unsaved work kept, offered on the next load, never applied silently
+├── ls.js ← iOS-safe localStorage wrappers
+├── storage-keys.js ← the CROSS-FILE storage keys
+├── status-text.js ← the glyph on a status message, and who hears it
+├── upload-commit.js ← what an AMBIGUOUS commit means after a document upload
+├── documents-client.js ← the document collections and their upload sequence
+├── own-password.js ← re-authenticating with, and changing, one's OWN password
+├── account-calls.js ← the browser's side of three account endpoints
+├── analytics-client.js ← Firestore I/O for the error log and counters
+├── doc-retention.js ← the six-month document sweep: the browser's only destructive act on shared data
+├── index.css / admin.css / paycalc.css / operations.css / settings.css ← each page's stylesheet; its header names its parts
+├── index-layouts.css / index-team.css / index-print.css / index-panels.css / index-viewers.css / index-loading.css ← the rest of index.css, in link order
+├── admin-bulk.css / admin-grid.css / admin-saved.css / admin-leave.css / admin-layouts.css / admin-staged.css ← the rest of admin.css, in link order
+├── operations-roster.css / operations-review.css / operations-accounts.css / operations-leave.css / operations-reports.css ← the rest of operations.css, in link order
+├── paycalc-result.css / paycalc-cards.css / paycalc-hours.css / paycalc-layouts.css / paycalc-panels.css / paycalc-fields.css / paycalc-satin.css / paycalc-paper.css ← the rest of paycalc.css, in link order
+├── overflow-hint.js ← a "swipe the table" line, only while its table scrolls
+├── newlink.html ← New CEA Link: the guide to the link from January 2027, its pack and the record. Signed-in only
+├── newlink.css ← its stylesheet
+├── newlink-app.js ← its coordinator; decides nothing
+├── newlink-boot.js ← bootstrap for newlink.html
+├── newlink-config.js ← its settings, one decision a line, `PACK_BASE` included
+├── newlink-data.js ← its figures, FROZEN at the vote: never edit by hand
+├── newlink-guide.js ← what the new link changes, in words and figures
+├── newlink-render.js ← its HTML
+├── newlink-tips.js ← its `?` words
+├── newlink-proposals.js ← the three shortlisted designs. **The new link enters the roster from here**
+├── newlink-pack/ ← the eight pack PDFs it opens: byte-for-byte copies of docs/links-26/'s, which Hosting does not serve
+├── links-selector.html ← the Links Selector: the new link from a chosen line, drawn as Calendar months
+├── links-selector.css ← its sheet, on top of index.css
+├── links-selector-app.js ← its coordinator; decides nothing
+├── links-selector-boot.js ← bootstrap for links-selector.html
+├── links-selector-core.js ← its rules: which line a date falls on
+├── links-selector-render.js ← its months, from the Calendar's own cell builders
+├── links-selector-tips.js ← its one `?` panel, also the first-visit orientation
+├── pdf-viewer.js ← the in-app PDF viewer (newlink.html), on PDF.js
+├── pdf-viewer-core.js ← its rules, and why it exists
+├── shared.css ← CSS shared by every app page, NOT the guides
+├── shared-base.css / shared-overlays.css / shared-header.css / shared-nav.css / shared-login.css / shared-cards.css ← the rest of shared.css, in link order
+├── guide-shell.css ← every guide page's shared chrome
+├── guide-doc.css ← the two document-style guides' shared styles
+├── staff-guide.css / paycalc-guide.css / fip-guide.css ← each guide's own CSS
+├── purify.es.mjs ← self-hosted DOMPurify v3.5.1; how to upgrade: scripts/generate-sri.mjs
+├── pdfjs/ ← vendored PDF.js, in a folder named for its version; an upgrade is a NEW folder (steps: dependency-pin-parity.test.mjs)
+├── service-worker.js ← the one service worker for all pages
+├── manifest.json ← the PWA manifest
+├── link-designer.html · overtime.html · trains.html ← old addresses, as redirect stubs to the Calendar; links.html, guide.html and fip.html are 301s alone
+├── moved.html · mirror-moved.css ← the page the Pages mirror shows instead of the app
+├── legacy-redirect.js ← the stubs' script, keeping #fragment and ?query
+├── staff-guide.html / paycalc-guide.html / railcard-guide.html / fip-guide.html / rangers-guide.html ← the printable guides
+├── rangers-guide.css ← its guide's CSS. **Neither validity attribute may be inferred from the other**
+├── railcard-guide.css ← its guide's CSS. **The Network area ends at Banbury: do not "correct" it**
+├── guide-chips.js ← the guides' "Jump to section" bar (classic script)
+├── fip-guide.js ← the FIP guide's country finder and print preparation
+├── guide-print.js ← the guides' ⤓ PDF button
+├── guide-back.js ← the guides' back arrow, to the page you came from
+├── icon-v2-*.png ← the app icon in six sizes, and icon-v2-badge.png; the old icon-*.png stay served, never redrawn
+├── images/notices/ ← photos in the notices, sourced in `CREDITS.md`. A changed photo takes a NEW file name
 ├── fonts/
-│   ├── inter-latin.woff2   ← self-hosted Inter variable font (latin, wght 100–900)
-│   └── noto-emoji/          ← Noto Color Emoji in ten subsets + OFL.txt, used only on Windows (windows-emoji.js)
-├── CLAUDE.md · docs/OPERATIONS_REFERENCE.md · docs/KNOWN_LIMITATIONS.md · docs/ROADMAP.md ← the four VERSION-STAMPED docs (re-stamped every 0.10 milestone; enforced by `sw-asset-check.test.mjs`)
-├── README.md ← the FRONT DOOR: which commands need nothing installed and which lanes need an install. States no counts; checked by doc-parity.test.mjs
-├── docs/ ← every document except README.md, CLAUDE.md, design/satin/'s and images/notices/CREDITS.md. `docs/**` is excluded from Firebase Hosting; the Pages mirror still serves it. `ARCHITECTURE.md` is the index; start there
-│   ├── links-26/ ← the new CEA link, **26 lines**, from January 2027: `RULES.md`, `30-days-off/` (the shortlist's designs), `proposals/`, `presentations/`, `maths/` and `tooling/`; README.md is the current state; HISTORY.md, the record, is in git (the README names the commit). The New CEA Link page opens COPIES of its eight pack PDFs, in newlink-pack/ (`PACK_BASE`, newlink-config.js)
-│   ├── links-bilingual/ ← a shorter bilingual link: the 6-line options sheet (PDF), its rules (README.md), and `tooling/` (`options.json` the rosters; `check.mjs` checks them, `search.mjs` finds them, `sheet.mjs` builds the PDF). A discussion draft; served publicly by the Pages mirror, so it never names a colleague
-│   ├── archive/ ← never the authority: only files a live reader still needs (Overtime's reference, the legacy design). Not kept current, stamped or capped; finished stories are deleted (git keeps them); its README names each file's reader
-│   ├── DECISIONS.md ← what has already been DECIDED, and why, so it is not re-argued. A closed decision whose trigger fires MOVES back to ROADMAP.md
-│   ├── ARCHITECTURE.md ← the INDEX: which document is authoritative for each subject, the `EXC-*` table of current production exceptions, and the four status words
-│   ├── MAINTENANCE_CALENDAR.md ← work with a DEADLINE whether or not anyone plans it, each with a warning point
-│   ├── OWNER_GUIDE.md          ← the owner's plain-English guide to running the app: after a release, when something is wrong, the weekly, monthly and dated jobs, and where each answer lives
-│   ├── LATENCY.md ← sign-in and Calendar START latency: the verdict and what still binds — closed, with one reading left (December's); the readings are in git (LATENCY.md names the commit)
-│   ├── VALIDATION_REGISTER.md ← what the app ALREADY ASSERTS on evidence nobody has checked, each row with a stable `VAL-*` id
-│   ├── DATA_MODEL.md ← the FIRESTORE COLLECTIONS and what every field means; `firestore.rules` is the authority on access
-│   ├── AL_WORKBOOK.md ← the roster clerks' annual-leave quota spreadsheet — a WORK IN PROGRESS. **Read §0 first**: `AL over depot quota` days are real leave, invisible in the calendar grid
-│   ├── CALENDAR_DATA.md ← the Calendar's feature CONTRACT: what may be shown and when, each invariant routed to its module header
-│   ├── AUTH_AND_SESSIONS.md ← the authentication feature CONTRACT: session, identity and claim, the invariants across them, the architecture (two pure layers and a store), and the shipped design decisions ("Why it is this way"); what is still to do lives in SECURITY_RELEASE_PLAN.md
-│   ├── SECURITY_RELEASE_PLAN.md ← the security tracks' status: **the CANONICAL TRACK STATUS table** (update a stage there and nowhere else; `auth-plan-parity.test.mjs`), and the design and order of the security work NOT yet built (C6, C2, C5 and its **OPEN owner decision**, App Check, the rest of Track E)
-│   ├── RECOVERY_RUNBOOK.md      ← the "break glass" backup, rollback and disaster-recovery runbook, and the deploy identity (Workload Identity Federation)
-│   ├── PAYCALC_REFERENCE.md ← the Pay Calculator in full: the pay FIGURES (their one home), the payroll mechanics, state and layout. The invariants are `.claude/rules/paycalc.md`
-│   ├── PAYCALC_BACKPAY.md ← how a pay award reaches the Pay Calculator: the back-pay card, the mid-year rate step, the back-pay assembly. The figures stay in PAYCALC_REFERENCE.md
-│   ├── BRASS_PLAN.md ← modelling BRASS (the RPS pension top-up) in the pay calculator; nothing ships until its owner questions are answered
-│   ├── OTHER_DAYS.md            ← the "Other" day family: the numbered design decisions cited from code, and the Phase B checklist
-│   ├── GUIDE_SOURCES.md         ← the source register for the operational guides; enforced by guide-sources.test.mjs
-│   ├── A11Y_BASELINE.md         ← the accessibility gate's record (e2e/axe.spec.js): fixes, waivers and known items
-│   └── PHONE_RELEASE_CHECKLIST.md ← the iPhone and Android release pass no test here can run, on real phones
+│   ├── inter-latin.woff2 ← self-hosted Inter, the app's only text face
+│   └── noto-emoji/ ← Noto Color Emoji, used only on Windows
+├── CLAUDE.md · docs/OPERATIONS_REFERENCE.md · docs/KNOWN_LIMITATIONS.md · docs/ROADMAP.md ← the four VERSION-STAMPED docs
+├── README.md ← the FRONT DOOR: commands and test lanes
+├── docs/ ← every other document; `ARCHITECTURE.md` is the index. Hosting leaves it out; the Pages mirror serves it
+│   ├── links-26/ ← the new CEA link from January 2027: README.md is the current state, `RULES.md` the rules, `tooling/` and `maths/` its workings. The page opens COPIES of its PDFs, in newlink-pack/
+│   ├── links-bilingual/ ← a shorter bilingual link: a discussion draft. Public on the Pages mirror, so it never names a colleague
+│   ├── archive/ ← never the authority: only files a live reader still needs, listed in its README
+│   ├── DECISIONS.md ← what is already DECIDED, and why; a reopened one MOVES back to ROADMAP.md
+│   ├── ARCHITECTURE.md ← the INDEX: which document is authoritative, the `EXC-*` table, the four status words
+│   ├── MAINTENANCE_CALENDAR.md ← work with a DEADLINE, each with a warning point
+│   ├── OWNER_GUIDE.md ← the owner's plain-English guide to running the app
+│   ├── LATENCY.md ← sign-in and start-up latency: the verdict and what still binds
+│   ├── VALIDATION_REGISTER.md ← what the app asserts on evidence nobody has checked (`VAL-*`)
+│   ├── DATA_MODEL.md ← the FIRESTORE COLLECTIONS, field by field; `firestore.rules` decides access
+│   ├── AL_WORKBOOK.md ← the clerks' annual-leave spreadsheet. **Read §0 first**: `AL over depot quota` days are real leave, invisible in its calendar grid
+│   ├── CALENDAR_DATA.md ← the Calendar's CONTRACT: what may be shown, and when
+│   ├── AUTH_AND_SESSIONS.md ← the authentication CONTRACT: session, identity, claim
+│   ├── SECURITY_RELEASE_PLAN.md ← **the CANONICAL TRACK STATUS table** (a stage is updated there and nowhere else), and the security work not yet built
+│   ├── RECOVERY_RUNBOOK.md ← "break glass": backup, rollback, recovery, the deploy identity
+│   ├── PAYCALC_REFERENCE.md ← the pay FIGURES' one home, payroll mechanics, state and layout
+│   ├── PAYCALC_BACKPAY.md ← how a pay award reaches the Pay Calculator
+│   ├── BRASS_PLAN.md ← modelling BRASS, the pension top-up; nothing ships until the owner answers
+│   ├── OTHER_DAYS.md ← the "Other" day family: design decisions and the Phase B checklist
+│   ├── GUIDE_SOURCES.md ← the operational guides' source register
+│   ├── A11Y_BASELINE.md ← the accessibility gate's fixes, waivers and known items
+│   └── PHONE_RELEASE_CHECKLIST.md ← the release pass on real phones that no test can run
 ├── design/
-│   └── satin/ ← THE DESIGN's guide, `SATIN_DESIGN_LANGUAGE.md`. What it names is checked by test/satin-guide.test.mjs. Not served by Hosting (`design/**`)
+│   └── satin/ ← THE DESIGN's guide, `SATIN_DESIGN_LANGUAGE.md`; not served by Hosting
 ├── experiments/
-│   ├── livery/ ← the design surveys: scripts that photograph and measure every page and pop-up. Not a CI gate
-│   └── print/ ← every printable document drawn as an A4 PDF, to look at. Not a CI gate
+│   ├── livery/ ← scripts that photograph and measure every page and pop-up. Not a CI gate
+│   └── print/ ← every printable document drawn as an A4 PDF. Not a CI gate
 ├── test-fixtures/
-│   ├── e2e-firebase-stub.js ← the Firebase SDK as the BROWSER suites see it: e2e/fixtures.js serves it for every gstatic URL, steered by `window.__E2E`. Runs in the page; linted and type-checked
-│   ├── memory-storage.mjs ← a real `Storage` in memory, so a unit test runs the REAL ls.js over it (seeded, inspected, refusing by key) instead of mocking ls.js
-│   ├── invented-members.mjs ← colleagues who exist only in a test, for the unit suites and the browser specs; never a name from the roster
-│   ├── firebase-sdk/ ← a RECORDING fake of the Firebase SDK modules (app, auth, Firestore, Storage) and the resolve hook that answers the CDN URLs with them; `state.mjs` records every write
-│   ├── xlsx-write.mjs ← a real .xlsx built at test time for the leave file's session script. Invented people only
-│   ├── vendor/ ← test-only libraries kept in the tree, unchanged and licensed in their headers, so `npm test` needs nothing installed: linkedom (test/fake-dom.mjs). Never served to staff, never linted
-│   ├── roster-pdf.mjs ← a real roster PDF built by hand, shared by roster-geometry.test.mjs and index-endpoints.test.mjs (its header says why one)
-│   └── payslip-actuals.example.js ← the SHAPE of the pay-maths regression fixture, invented figures, never imported (a fallback would turn a skip into a green run)
-├── .github/ ← `workflows/` (each says what it gates in its header), `actions/` and the PR template
-├── .claude/ ← session tooling, never served: `rules/`, `skills/`, `hooks/` and `settings.json`
+│   ├── e2e-firebase-stub.js ← the Firebase SDK as the BROWSER suites see it, steered by `window.__E2E`
+│   ├── memory-storage.mjs ← a real `Storage` in memory, so unit tests run the real ls.js
+│   ├── invented-members.mjs ← colleagues who exist only in tests; never a roster name
+│   ├── firebase-sdk/ ← a RECORDING fake of the Firebase SDK, for unit tests
+│   ├── firebase-in-node.mjs ← lets an app module that reaches the Firebase SDK load in Node
+│   ├── notice-page.mjs ← a page for the notice tests
+│   ├── premium-situations.mjs ← EVERY SITUATION the Holiday Pay Premium card can be in
+│   ├── xlsx-write.mjs ← an .xlsx built at test time. Invented people only
+│   ├── vendor/ ← test-only libraries kept in the tree (linkedom); never served
+│   ├── roster-pdf.mjs ← a real roster PDF built by hand
+│   └── payslip-actuals.example.js ← the SHAPE of the payslip fixture, invented figures. **Never import it**: a fallback would turn a skip into a pass
+├── .github/ ← `workflows/` (each header says what it gates), `actions/` and the PR template
+├── .claude/ ← session tooling, never served
 ├── githooks/
-│   └── pre-commit          ← the enforced pre-commit hook — see CLAUDE.md → "Same-commit rule"
-├── robots.txt              ← staff-only and deliberately ALLOWS crawling (the control is `noindex`). **Do not change it to Disallow** — its comments say why
-├── .nojekyll               ← empty marker that makes a branch-built GitHub Pages site skip Jekyll; see CLAUDE.md → Workflows
-├── test/                   ← the Node unit suites (`npm test` and its lanes; `README.md` → "The test lanes"). Run from the repo root: `node [flags] scripts/run-tests.mjs test/<file>`. Each file addresses the repo through `REPO_ROOT_URL`, never its own folder. A file's LANE is its own `// @lane` line (scripts/test-lanes.mjs) — never restated in a row here
-│   ├── lib/source-scan.mjs ← the shared loop of the "never in the source" parity tests: read every served module, apply the test's own stripper and patterns, check its exemptions are still used. A helper, not a suite
-│   ├── lib/roster-rows.mjs ← the roster rows the Pay Calculator's tests sign in as, chosen by shape (a grade, a change of grade), never by name. Shared with e2e/paycalc-helpers.js
-│   ├── e2e-firebase-stub.test.mjs ← the browser suites' Firebase stub answers as the SDK does where the app branches (an empty collection is `empty`)
-│   ├── nav-gates.test.mjs      ← the pills drawn against the pages `requirePage` admits, for every roster name and nobody
-│   ├── notice-archive.test.mjs ← the archive's rules and what the App Notices panel reads back
-│   ├── card-collapse.test.mjs  ← the deep link's behaviour and overlay.js's re-exports
-│   ├── admin-day-pills.test.mjs ← each day's pills and chips over a fake row (the grid's call to it: admin-week-collect.test.mjs)
-│   ├── admin-own-write.test.mjs ← the rule, the words and the sync over a fake grid
-│   ├── admin-bulk-apply.test.mjs ← each reason, read off `SUNDAY_FORBIDDEN_TYPES` and `PILL_TYPES`
-│   ├── admin-bulk-bar.test.mjs ← the bar over a fake grid: arming a type, the count and Apply's reason, a press staging only what it may
-│   ├── overflow-hint.test.mjs  ← the overflow rule, the re-measure after a resize, and the no-ResizeObserver path
-│   ├── operations-accounts.test.mjs ← Account status as the card runs it — an answer kept for a row the filter hid, what is out drawn as out — and the reset-request queue
-│   ├── unsaved-work.test.mjs ← the page's registry of work leaving would lose: asked fresh, replaced by name, a throw counts
-│   ├── operations-attention.test.mjs ← the strip's pure decision, against claiming too little or too much
-│   ├── operations-link-designs.test.mjs ← the Saved link designs card's file and its words
-│   ├── operations-doc-links.test.mjs ← what Document links says and sends
-│   ├── operations-reset.test.mjs ← every sentence Account status's Reset says, held to what the answer reports
-│   ├── operations-status-chips.test.mjs ← Operations' folded rows: a date only this load heard, the Huddle green for today, the accounts' words
-│   ├── guide-search.test.mjs ← the pure search rules: laundered doubt, an unfindable answer, a doubled one
-│   ├── guide-index-parity.test.mjs ← the generated index is TRUE of the guide pages, and its wiring
-│   ├── override-utils.test.mjs            ← tests for override-utils.js
-│   ├── print-guard.test.mjs               ← print-guard.js on every home-screen launch on an iPhone or iPad
-│   ├── print-notice.test.mjs              ← print-notice.js
-│   ├── clock-input.test.mjs               ← the clock-box guard and shaper
-│   ├── roster-data.test.mjs    ← tests for roster-data.js
-│   ├── paycalc-calc.test.mjs        ← tests for paycalc-calc.js
-│   ├── paycalc-payslips-2627.test.mjs ← the calculator against real 2026/27 payslips (gitignored payslip-actuals-2627.local.js; absent → skip)
-│   ├── paycalc-roster-suggestions.test.mjs ← (--experimental-test-module-mocks)
-│   ├── roster-parse-helpers.test.mjs / admin-rangepicker.test.mjs / client-errors.test.mjs / usage-stats.test.mjs / usage-staff-pages.test.mjs / perf-stats.test.mjs
-│   ├── functions-surface.test.mjs ← pins functions/index.js's exports (the DEPLOY surface — a dropped re-export deletes a function)
-│   ├── fetch-timeout.test.mjs ← the Cloud Function call bound, including somebody else's abort
-│   ├── error-reporter.test.mjs ← the Error Log noise filters, each pinned from both sides
-│   ├── error-reporter-wiring.test.mjs ← the reporter's WIRING through the real `initErrorReporter`
-│   ├── ls-persist.test.mjs ← the durable-storage request and its gate
-│   ├── storage-utils.test.mjs ← the pure Storage helpers, including the URL allowlist
-│   ├── document-url.test.mjs  ← what a server answer means for a member opening a document
+│   └── pre-commit ← the enforced hook: CLAUDE.md → "Same-commit rule"
+├── robots.txt ← ALLOWS crawling on purpose, so `noindex` is seen. **Do not change it to Disallow**
+├── .nojekyll ← makes a branch-built Pages site skip Jekyll
+├── test/ ← the Node unit suites. Run one from the repo root: `node [flags] scripts/run-tests.mjs test/<file>`; each names its own lane (`// @lane`) and reaches the repo through `REPO_ROOT_URL`
+│   ├── lib/source-scan.mjs ← the shared loop of the "never in the source" parity tests; a helper
+│   ├── lib/roster-rows.mjs ← the roster rows the pay tests sign in as, chosen by shape, never by name; a helper
+│   ├── e2e-firebase-stub.test.mjs ← the browser suites' Firebase stub answers as the SDK does
+│   ├── nav-gates.test.mjs ← the pills drawn against the pages `requirePage` admits, for every roster name
+│   ├── notice-archive.test.mjs ← the archive's rules, and what App Notices reads back
+│   ├── card-collapse.test.mjs ← the deep link, and overlay.js's re-exports
+│   ├── admin-day-pills.test.mjs ← each day's pills and chips
+│   ├── admin-own-write.test.mjs ← the rule, the words and the sync
+│   ├── admin-bulk-apply.test.mjs ← each reason, from `SUNDAY_FORBIDDEN_TYPES` and `PILL_TYPES`
+│   ├── admin-bulk-bar.test.mjs ← a press stages only what it may
+│   ├── overflow-hint.test.mjs ← the overflow rule and its re-measure
+│   ├── operations-accounts.test.mjs ← Account status and the reset-request queue, as the cards run
+│   ├── unsaved-work.test.mjs ← asked fresh, replaced by name, a throw counts
+│   ├── operations-attention.test.mjs ← claiming too little or too much
+│   ├── operations-link-designs.test.mjs ← the file and its words
+│   ├── operations-doc-links.test.mjs ← what the card says and sends
+│   ├── operations-reset.test.mjs ← every sentence, held to the answer
+│   ├── operations-status-chips.test.mjs ← only a date this load heard
+│   ├── guide-search.test.mjs ← the search rules: laundered doubt, an unfindable answer
+│   ├── guide-index-parity.test.mjs ← the generated search index is TRUE of the guides
+│   ├── override-utils.test.mjs ← override-utils.js and other-day.js
+│   ├── print-guard.test.mjs ← every home-screen launch on an iPhone or iPad
+│   ├── print-notice.test.mjs ← print-notice.js
+│   ├── clock-input.test.mjs ← the clock-box guard and shaper
+│   ├── roster-data.test.mjs ← roster-data.js and roster-roles.js
+│   ├── paycalc-calc.test.mjs ← the pay maths
+│   ├── paycalc-payslips-2627.test.mjs ← the calculator against real 2026/27 payslips (gitignored fixture; absent → skip)
+│   ├── paycalc-roster-suggestions.test.mjs ← the pre-fill engine
+│   ├── roster-parse-helpers.test.mjs / admin-rangepicker.test.mjs / client-errors.test.mjs / usage-stats.test.mjs / perf-stats.test.mjs ← the modules of those names
+│   ├── functions-surface.test.mjs ← **pins functions/index.js's exports, the deploy surface**
+│   ├── fetch-timeout.test.mjs ← the bound, including somebody else's abort
+│   ├── error-reporter.test.mjs ← the noise filters, from both sides
+│   ├── error-reporter-wiring.test.mjs ← the reporter's WIRING through `initErrorReporter`
+│   ├── error-reporter-startup.test.mjs ← what the reporter does before it starts, and its per-load limit
+│   ├── ls-persist.test.mjs ← the durable-storage request in ls.js
+│   ├── storage-utils.test.mjs ← the Storage helpers and URL allowlist
+│   ├── document-url.test.mjs ← what each server answer means
 │   ├── auth-identity.test.mjs ← the account email derivation
-│   ├── notif.test.mjs         ← notif.js (--experimental-test-module-mocks)
-│   ├── notif-card-core.test.mjs ← the Notifications card's words for every device
-│   ├── notif-card.test.mjs    ← the Notifications card's wiring through the real `initNotificationsCard`
-│   ├── surname-parity.test.mjs ← the account identifier derivation stays in sync across the ESM/CommonJS boundary
-│   ├── payday-cutoff-parity.test.mjs ← the server's cut-off rule reads the GENERATED cycle and agrees with roster-data.js's paydays
-│   ├── import-graph.test.mjs   ← circular imports across all root ES modules
-│   ├── slow-save.test.mjs ← the slow-save watcher; the wording never says saved
-│   ├── typed-since.test.mjs ← a correction typed while a write was out is kept; retyping the same value is not news
-│   ├── fake-dom.mjs ← THE stand-in for the browser's DOM in unit tests: a real parser and selector engine (linkedom, vendored in test-fixtures/vendor/), drawn from the page's own markup where it can be
-│   ├── fake-dom-ratchet.test.mjs ← the hand-built selector fakes left in the unit suites, capped; the cap only falls
-│   ├── admin-day-change.test.mjs ← a staged day's before → after, and the change that leaves a day as it was
-│   ├── admin-save-receipt.test.mjs ← a receipt that leaves something out or lists days out of order
-│   ├── christmas-leave.test.mjs ← the Christmas rules against the real roster, and that only al-entitlement.js may call `getALEntitlement`
-│   ├── al-leave-file.test.mjs ← a leave file refused for each way it can be wrong, and the seal. Invented people only
-│   ├── al-leave-compare.test.mjs ← the sheet beside the app over invented people on real patterns
-│   ├── leave-file-script.test.mjs ← the leave-file session script on a workbook built at test time. Invented people only
-│   ├── leave-file-privacy.test.mjs ← A LEAVE FILE NEVER ENTERS THE TREE, by any route or name
-│   ├── al-allowance-figures.test.mjs ← a stored allowance through getALEntitlement, entitlementFor, the notes and the reader, offline included
-│   ├── al-leave-plan.test.mjs ← what an Annual Leave sheet Save writes, over invented people and the real comparison
-│   ├── al-leave-save.test.mjs ← the Save, its log and its Undo on a transaction-faithful fake Firestore
-│   ├── al-leave-words.test.mjs ← every sentence the Annual Leave sheet card says, and that every code and state has words of its own
-│   ├── al-line-move-words.test.mjs ← what the "Booked leave on a new line" card says, and the clerks' list
-│   ├── al-entitlement.test.mjs ← a wrong AL figure in both directions, and the two answers agreeing
-│   ├── leave-year.test.mjs ← which year's allowance a day comes out of, and the switch's shipped value
-│   ├── admin-leave-year.test.mjs ← the Admin leave-year panel's markup and wiring
-│   ├── admin-al-year.test.mjs ← which year the Admin AL figures state
-│   ├── admin-al-banner.test.mjs ← the AL banner draws alPosition's figures or nothing
-│   ├── admin-booked-periods.test.mjs ← the booked-periods year selector and its precedence
-│   ├── two-tap.test.mjs ← the two-tap control and a feedback line's fade, driven directly
-│   ├── admin-confirm-bar.test.mjs ← the over-allowance bar: a card may hide only its own question
-│   ├── admin-week-editor.test.mjs ← the week grid's three silent failures and the Save button agreeing with staged edits (--experimental-test-module-mocks)
-│   ├── admin-saved-changes.test.mjs ← the Saved Changes controls, executed (--experimental-test-module-mocks)
-│   ├── admin-feedback.test.mjs ← Change a Shift's feedback line and toast: a success fades, a receipt never does, an error stays
-│   ├── admin-saved-changes-render.test.mjs ← the Saved Changes list's cards, count and empty states: escaped, named in words, never "no changes" when unread
-│   ├── admin-period-delete.test.mjs ← a Recorded-dates delete through the real function, every dependency injected (--experimental-test-module-mocks)
-│   ├── admin-range-booking.test.mjs ← the shared save path behind both booking cards
+│   ├── notif.test.mjs ← notif.js
+│   ├── notif-card-core.test.mjs ← the card's words for every device
+│   ├── notif-card.test.mjs ← its wiring
+│   ├── surname-parity.test.mjs ← the name → account derivation, the same in both copies
+│   ├── payday-cutoff-parity.test.mjs ← the server's cut-off rule agrees with roster-data.js
+│   ├── import-graph.test.mjs ← no circular imports among the root modules
+│   ├── slow-save.test.mjs ← the wording never says saved
+│   ├── typed-since.test.mjs ← a correction typed mid-write is kept
+│   ├── fake-dom.mjs ← THE stand-in DOM for unit tests, drawn from the page's own markup; a helper
+│   ├── fake-dom-ratchet.test.mjs ← the hand-built DOM fakes left, capped; the cap only falls
+│   ├── admin-day-change.test.mjs ← a staged day's before → after
+│   ├── admin-save-receipt.test.mjs ← a receipt that omits something, or is out of order
+│   ├── christmas-leave.test.mjs ← the rules on the real roster; only al-entitlement.js calls `getALEntitlement`
+│   ├── al-leave-file.test.mjs ← a file refused for each way it can be wrong
+│   ├── al-leave-compare.test.mjs ← invented people on real patterns
+│   ├── leave-file-script.test.mjs ← scripts/make-leave-file.mjs, on an invented workbook
+│   ├── leave-file-privacy.test.mjs ← **A LEAVE FILE NEVER ENTERS THE TREE**
+│   ├── al-allowance-figures.test.mjs ← a stored allowance through every reader, offline included
+│   ├── al-leave-plan.test.mjs ← what a Save writes, and its Undo
+│   ├── al-leave-save.test.mjs ← Save, log and Undo on a faithful fake Firestore; al-line-move-save.js too
+│   ├── al-leave-words.test.mjs ← every code and state has words
+│   ├── al-line-move-words.test.mjs ← the card's words and the clerks' list
+│   ├── al-entitlement.test.mjs ← a wrong AL figure, in both directions
+│   ├── leave-year.test.mjs ← the rule, and the switch's shipped value
+│   ├── admin-leave-year.test.mjs ← the panel's markup and wiring
+│   ├── admin-al-year.test.mjs ← which year the figures state
+│   ├── admin-al-banner.test.mjs ← it draws alPosition's figures or nothing
+│   ├── admin-booked-periods.test.mjs ← the year selector and its precedence
+│   ├── two-tap.test.mjs ← two-tap.js and feedback-line.js
+│   ├── admin-confirm-bar.test.mjs ← a card may hide only its own question
+│   ├── admin-week-editor.test.mjs ← silent failures, and Save agreeing with staged edits
+│   ├── admin-saved-changes.test.mjs ← the list's controls
+│   ├── admin-feedback.test.mjs ← a success fades, a receipt and an error never do
+│   ├── admin-saved-changes-render.test.mjs ← never "no changes" when unread
+│   ├── admin-period-delete.test.mjs ← a delete through the real function
+│   ├── admin-range-booking.test.mjs ← the save path behind both booking cards
 │   ├── admin-card-config.test.mjs ← what each booking card hands the shared factory
-│   ├── paycalc-roster-hint.test.mjs ← "Fill from calendar" across its await: a payslip switched mid-fetch is written nothing
-│   ├── paycalc-year-card.test.mjs ← the "This tax year so far" block and its bulk fill on a completed tax year
-│   ├── paycalc-role-card.test.mjs ← the Pay page's refusal and sign-in wording
-│   ├── paycalc-sticky-total.test.mjs ← the take-home bar's state machine against a hand-built DOM
-│   ├── admin-override-store.test.mjs ← the Admin override store executed — the order its reads write the cache in (--experimental-test-module-mocks)
-│   ├── admin-period-dates.test.mjs ← booked-date runs: merging across a worked day and splitting a real run
-│   ├── admin-override-coverage.test.mjs ← the cache's authority answer, wrong in either direction
+│   ├── paycalc-roster-hint.test.mjs ← a payslip switched mid-fetch is written nothing
+│   ├── paycalc-year-card.test.mjs ← the block, and its bulk fill
+│   ├── paycalc-role-card.test.mjs ← the refusal and sign-in wording
+│   ├── paycalc-sticky-total.test.mjs ← the take-home bar's state machine
+│   ├── admin-override-store.test.mjs ← the order its reads write the cache in
+│   ├── admin-period-dates.test.mjs ← merging and splitting a run
+│   ├── admin-override-coverage.test.mjs ← the cache's authority, wrong either way
 │   ├── touch-gate-parity.test.mjs ← **a touch-only test must run on every touch engine** (a skip is green)
-│   ├── hidden-member-visibility.test.mjs ← **a leaver is off the roster everywhere it is listed**, and every copy agrees
+│   ├── hidden-member-visibility.test.mjs ← **a leaver is off the roster everywhere it is listed**
 │   ├── team-week-start.test.mjs ← which week the team grid opens on
-│   ├── team-overlap.test.mjs ← "Who's on with me": midnight, the overnights either side, touching ends, the order, the words for a stretch together
+│   ├── team-overlap.test.mjs ← midnight, overnights, touching ends
 │   ├── calendar-day-sheet.test.mjs ← the day sheet's lift
-│   ├── sheet-drag.test.mjs ← every phone sheet: the drag, its wiring, each `.lb-sheet` whole, one breakpoint
-│   ├── drawer-drag.test.mjs ← the drawer's swipe: which moves are its, and the release rule, held equal to the sheets'
-│   ├── nav-panel-markup.test.mjs ← what the drawer draws, for a member and for nobody
-│   ├── calendar-team-onwith.test.mjs ← the "On with" card executed: a section per role, who is listed, in what order, who never is, no past date, and its wait
-│   ├── calendar-team-view.test.mjs ← Team Week View executed: start dates, the years' bounds, escaped names, Home/End
-│   ├── admin-deep-link.test.mjs ← where an admin.html hash lands, and never throwing on a malformed one
-│   ├── admin-shift-rules.test.mjs ← the maximum-length and minimum-rest checks at their boundaries
-│   ├── admin-week-collect.test.mjs ← what one press of Save would write, read off the real week grid: the Other day's value, the Sunday row (--experimental-test-module-mocks)
-│   ├── admin-week-save-flow.test.mjs ← one press of Save through the real handler: the week held still through its waits (--experimental-test-module-mocks)
-│   ├── operations-account-setup.test.mjs ← the provisioning audit as the card runs it: never a false all-clear
-│   ├── admin-overrides.test.mjs ← Change a Shift's helpers and the two Sunday rules in `recordRangeOverrides` (--experimental-test-module-mocks)
-│   ├── operations-roster-upload.test.mjs ← the parsed-value → override type mapping and the stale-claim batch retry (--experimental-test-module-mocks)
-│   ├── operations-roster-upload-wiring.test.mjs ← the Weekly Roster card in a real DOM, from Read roster to what Save writes
-│   ├── roster-entry-control.test.mjs ← the unreadable cell's entry control: what it draws, promises and commits
-│   ├── doc-dates.test.mjs ← the ☰ menu's document dates: the Huddle's "for", another year's date, a date never heard, the Circular check
-│   ├── newsletter-recency.test.mjs ← the Newsletter's six-week rule, the device's answer and the Calendar's check
-│   ├── nav-panel.test.mjs      ← the drawer: guards, sign-out order, its lightboxes, Back, the document open (--experimental-test-module-mocks)
-│   ├── nav-bell.test.mjs      ← the drawer's notification bell under racing answers
-│   ├── nav-guide-fold.test.mjs ← the guide list following the Reference fold
-│   ├── about-markup-parity.test.mjs ← every app page's About markup carries every id about-lightbox.js looks up
-│   ├── about-lightbox.test.mjs ← About's update line, bug report, Print and the header logo
-│   ├── sw-register.test.mjs    ← the service-worker registration and update reloads
-│   ├── status-text.test.mjs ← the decorative-glyph rule from both sides
+│   ├── sheet-drag.test.mjs ← every phone sheet's drag, on one breakpoint
+│   ├── drawer-drag.test.mjs ← the drawer's swipe and release rule
+│   ├── nav-panel-markup.test.mjs ← what is drawn, for a member and for nobody
+│   ├── calendar-team-onwith.test.mjs ← who is listed, and who never is
+│   ├── calendar-team-view.test.mjs ← start dates, year bounds, escaped names
+│   ├── admin-deep-link.test.mjs ← where a hash lands; never throws
+│   ├── admin-shift-rules.test.mjs ← both checks at their boundaries
+│   ├── admin-week-collect.test.mjs ← what one Save would write
+│   ├── admin-week-save-flow.test.mjs ← one press through the real handler
+│   ├── operations-account-setup.test.mjs ← never a false all-clear
+│   ├── admin-overrides.test.mjs ← its helpers and Sunday rules; admin-leave-year-save.js too
+│   ├── operations-roster-upload.test.mjs ← value → override type, and the import's review modules
+│   ├── operations-roster-upload-wiring.test.mjs ← the Weekly Roster card, from Read roster to Save
+│   ├── roster-entry-control.test.mjs ← what it draws, promises and commits
+│   ├── doc-dates.test.mjs ← each document's date, and one never heard
+│   ├── newsletter-recency.test.mjs ← the six-week rule
+│   ├── nav-panel.test.mjs ← the drawer and its lightboxes, sign-out order, Back
+│   ├── nav-bell.test.mjs ← the bell under racing answers
+│   ├── nav-guide-fold.test.mjs ← the list follows the fold
+│   ├── about-markup-parity.test.mjs ← every page's About markup carries the ids about-lightbox.js reads
+│   ├── about-lightbox.test.mjs ← the update line, bug report, Print, header logo
+│   ├── sw-register.test.mjs ← registration and update reloads
+│   ├── status-text.test.mjs ← the decorative-glyph rule, from both sides
 │   ├── status-glyph-parity.test.mjs ← the decorative-glyph rule across the tree
-│   ├── strip-comments.test.mjs ← only comments leave the published files, and every browser job tests the published form
+│   ├── strip-comments.test.mjs ← only comments leave the published files
 │   ├── storage-key-parity.test.mjs ← a cross-file storage key has ONE spelling
-│   ├── settings-status.test.mjs ← the Settings summary: never false reassurance, never a false alarm
+│   ├── settings-status.test.mjs ← never false reassurance, never a false alarm
 │   ├── roster-cell-rules.test.mjs ← the guards between "the PDF said X" and "we wrote Y"
 │   ├── huddle-table-grid.test.mjs ← the physical-column walk
 │   ├── upload-commit.test.mjs ← the ambiguous-commit verdict
-│   ├── documents-client.test.mjs ← the document upload sequence executed against fakes
-│   ├── analytics-client.test.mjs ← the error log and counters executed against a fake Firestore
-│   ├── doc-retention.test.mjs ← the six-month sweep with a competing writer slipped in
-│   ├── sw-internals.test.mjs   ← service-worker.js's pure helpers, evaluated from the worker's own source
-│   ├── sw-notification-tap.test.mjs   ← the worker's `notificationclick`, run as the real script
-│   ├── sw-fetch-doc.test.mjs   ← the worker's document and JS/CSS fetch branches
-│   ├── sw-lifecycle.test.mjs ← the worker's install and activate steps
-│   ├── splash-watchdog.test.mjs ← the splash watchdog's recovery condition, from its real source
-│   ├── satin-day-kind.test.mjs ← the day sheet's tint is the tapped cell's kind (calendar-day-sheet.js → daySheetKind)
-│   ├── windows-emoji.test.mjs ← only Windows takes the app's emoji, the whole set is warmed for offline, and nothing of Satin's machinery is asked
-│   ├── satin-badge-kinds.test.mjs ← every Satin family that dresses shift badges by kind dresses every kind shared-header.css defines
-│   ├── warm-connections.test.mjs ← the sign-in form re-opens its connections to Google while the member types
-│   ├── satin-join-fresh.test.mjs ← every served stylesheet parses as rules: no prose escaped from a comment
-│   ├── admin-week-head.test.mjs ← Admin's week heading on its real markup: the quiet line's order and names, the bulk bar folding on a computer
-│   ├── satin-admin-rules.test.mjs ← the card pages' shared Satin recipe holds no rule that styles only Admin's parts (those open admin.css since Admin's move to Satin only)
-│   ├── session.test.mjs        ← session.js: the local session, the sign-in lifecycle and claim refresh (--experimental-test-module-mocks)
-│   ├── login-overlay.test.mjs  ← the sign-in core commits the local session only after auth resolves (--experimental-test-module-mocks)
-│   ├── login-overlay-card.test.mjs ← the sign-in card: modal or inline, the three-strike lock, the reset request
-│   ├── password-force-overlay.test.mjs ← the forced set-password overlay: the escape, the trap, failing open
-│   ├── auth-state-core.test.mjs ← the pure identity state machine
-│   ├── auth-state.test.mjs     ← the auth store
-│   ├── auth-policy.test.mjs    ← the page × status × role decision matrix, fail-closed on an unknown page
+│   ├── documents-client.test.mjs ← the upload sequence, on fakes
+│   ├── analytics-client.test.mjs ← the log and counters, on a fake Firestore
+│   ├── doc-retention.test.mjs ← the sweep with a competing writer
+│   ├── sw-internals.test.mjs ← the service worker's pure helpers
+│   ├── sw-notification-tap.test.mjs ← the worker's `notificationclick`
+│   ├── sw-fetch-doc.test.mjs ← the worker's document, JS and CSS fetches
+│   ├── sw-lifecycle.test.mjs ← the worker's install and activate
+│   ├── splash-watchdog.test.mjs ← its recovery condition
+│   ├── satin-day-kind.test.mjs ← the day sheet's tint is the tapped cell's kind
+│   ├── windows-emoji.test.mjs ← only Windows takes the emoji, and all of it offline
+│   ├── satin-badge-kinds.test.mjs ← every shift kind is dressed by every Satin badge family
+│   ├── satin-admin-rules.test.mjs ← the shared card recipe styles nothing only Admin has
+│   ├── warm-connections.test.mjs ← connections re-opened while typing
+│   ├── satin-join-fresh.test.mjs ← every stylesheet parses: no prose escaped from a comment
+│   ├── admin-week-head.test.mjs ← the heading on its real markup
+│   ├── session.test.mjs ← session.js and silent-sign-in.js
+│   ├── login-overlay.test.mjs ← the local session commits only after auth resolves
+│   ├── login-overlay-card.test.mjs ← the sign-in card: modal or inline, the three-strike lock
+│   ├── password-force-overlay.test.mjs ← the forced overlay on screen: the trap, the escape, failing open
+│   ├── password-force-wiring.test.mjs ← the forced overlay's Enter key
+│   ├── auth-state-core.test.mjs ← the identity state machine
+│   ├── auth-state.test.mjs ← the auth store
+│   ├── auth-policy.test.mjs ← page × status × role; fails closed on an unknown page
 │   ├── select-sheet-pick.test.mjs ← WHEN a dropdown pick is applied
-│   ├── select-sheet.test.mjs ← the app's own dropdown never shows a list that is not the select's
-│   ├── select-sheet-parity.test.mjs ← **every `<select>` is enhanced, or native BY NAME with a reason**, and what an enhancement breaks
-│   ├── native-surface-parity.test.mjs ← **the OS draws nothing the app can draw itself**
-│   ├── disclosure-arrow-parity.test.mjs ← **one arrow for opening and closing**: the ▾ `.disclosure-arrow`, turned over by `aria-expanded`
-│   ├── overlay.test.mjs        ← the overlay helpers
-│   ├── date-picker.test.mjs    ← the date picker's pure month grid
-│   ├── date-format.test.mjs    ← the date composers against literal strings
-│   ├── month-vocabulary-parity.test.mjs ← no shipped module asks a formatter for a month NAME
+│   ├── select-sheet.test.mjs ← never a list that is not the select's
+│   ├── select-sheet-parity.test.mjs ← **every `<select>` is enhanced, or native BY NAME with a reason**
+│   ├── native-surface-parity.test.mjs ← **the OS draws nothing the app can draw**
+│   ├── disclosure-arrow-parity.test.mjs ← **one arrow for opening and closing**
+│   ├── overlay.test.mjs ← the overlay helpers
+│   ├── date-picker.test.mjs ← the month grid
+│   ├── date-format.test.mjs ← the date composers, against literal strings
+│   ├── month-vocabulary-parity.test.mjs ← no module asks a formatter for a month NAME
 │   ├── overlay-parity.test.mjs ← the lightbox rules across every page
-│   ├── overlay-history.test.mjs ← the Android-Back overlay history stack
-│   ├── calendar-state.test.mjs / calendar-member.test.mjs / calendar-overrides.test.mjs ← the Calendar's state, member and override modules, including bounded reads (--experimental-test-module-mocks)
-│   ├── calendar-renderer.test.mjs   ← the Calendar's cells and grid with the roster rules real (--experimental-test-module-mocks), each day's face included
-│   ├── calendar-swipe.test.mjs   ← the month swipe driven through its real pointer handlers (--experimental-test-module-mocks)
-│   ├── calendar-month-head.test.mjs ← the month heading on index.html's own controls: copies in every waiting panel, the real controls in the month on screen
-│   ├── calendar-initial-fetch.test.mjs ← the initial fetch, the sync chip and the two-phase load
-│   ├── calendar-initial-fetch-midload.test.mjs ← back in view while the first load is out: a locked Calendar draws nothing (--experimental-test-module-mocks)
-│   ├── paycalc-periods.test.mjs ← the pay periods and their helpers (--experimental-test-module-mocks)
-│   ├── paycalc-hpp.test.mjs    ← the Holiday Pay Premium module (--experimental-test-module-mocks)
+│   ├── overlay-history.test.mjs ← the Android Back stack
+│   ├── calendar-state.test.mjs / calendar-member.test.mjs / calendar-overrides.test.mjs ← the modules of those names
+│   ├── calendar-renderer.test.mjs ← cells and grid, with the roster rules real
+│   ├── calendar-swipe.test.mjs ← the swipe through its real handlers
+│   ├── calendar-month-head.test.mjs ← real controls on screen, copies in waiting panels
+│   ├── calendar-initial-fetch.test.mjs ← the fetch, sync chip and two-phase load
+│   ├── calendar-initial-fetch-midload.test.mjs ← back in view mid-load: a locked Calendar draws nothing
+│   ├── paycalc-periods.test.mjs ← the pay periods
+│   ├── paycalc-hpp.test.mjs ← the Holiday Pay Premium's modules
 │   ├── paycalc-fill-year.test.mjs ← the bulk fill, by what it can destroy
-│   ├── paycalc-hpp-schedule.test.mjs ← the Holiday Pay Premium payslip ↔ tax-year relation and its inverse
-│   ├── paycalc-migrations.test.mjs ← the paycalc namespace and its one-shot migration (--experimental-test-module-mocks)
-│   ├── paycalc-format.test.mjs ← the paycalc formatters, including the 60→next-hour guard
-│   ├── paycalc-copy-parity.test.mjs ← the copy that decides where a member types a number. **The payslip prints a worked Sunday as "RDW Sun 1.5"** — Sunday Working, not Rest Day Working
+│   ├── paycalc-hpp-schedule.test.mjs ← the relation and its inverse
+│   ├── paycalc-migrations.test.mjs ← the pay namespace and its migration
+│   ├── paycalc-format.test.mjs ← the formatters, and the 60 → next-hour guard
+│   ├── paycalc-copy-parity.test.mjs ← the words that decide where a number is typed. **A payslip prints a worked Sunday as "RDW Sun 1.5"**: Sunday Working, not Rest Day Working
 │   ├── paycalc-result-headline.test.mjs ← never calling an estimate an actual
-│   ├── paycalc-ytd-card.test.mjs ← the Year to Date card's note, chip and source anchor (--experimental-test-module-mocks)
-│   ├── paycalc-hours-inputs.test.mjs ← the Hours card's and the Settings card's own boxes through their real listeners: the decimal split, Saturday's cap, the ± sign, which control saves what (--experimental-test-module-mocks)
+│   ├── paycalc-ytd-card.test.mjs ← the note, chip and source anchor
+│   ├── paycalc-hours-inputs.test.mjs ← the Hours and Settings boxes through their real listeners
 │   ├── paycalc-ytd-payoff.test.mjs ← its words, and `taxStandalone`
-│   ├── paycalc-check-evidence.test.mjs ← the pension proven only to the penny; empty and non-numeric prove nothing
-│   ├── paycalc-ytd-in-place.test.mjs ← the per-year writer: an empty pair only, the Year to Date card's bytes, the last payslip's stamp
-│   ├── paycalc-card-inputs.test.mjs ← the premium card's Taxable Pay box through its real listeners: a Settings save before the repaint keeps the figure
-│   ├── paycalc-price-and-paint.test.mjs ← the pricing pass on the page's own markup: a stored answer storage refuses makes the page unread, never priced
-│   ├── paycalc-lumps-coming.test.mjs ← every gate of the "Coming up" rows
-│   ├── paycalc-welcome.test.mjs ← the welcome's four lines, never a figure it does not have, and the button's receipt and focus
-│   ├── paycalc-money-boxes.test.mjs ← every money box is in MONEY_BOXES, and its "needs a number" line under it
-│   ├── paycalc-disclosures.test.mjs ← every disclosure's `aria-expanded` and arrow in step with its panel
-│   ├── paycalc-payslip-header.test.mjs ← Prev / Next at the ends, the rate notice on today's payslip only, the print line
-│   ├── pay-audience.test.mjs ← who the Pay Calculator admits, by the role at the time, and who is sent the pay reminder
-│   ├── paycalc-money-banner.test.mjs ← the two money banners never overstating, and the take-home's lump rules behind them
-│   ├── paycalc-clear-confirm.test.mjs ← the two-tap Clear: no delete nobody confirmed
-│   ├── paycalc-calendar-figures.test.mjs ← "saved and gold says nothing unsaved"; an emptied box never counted; the receipt's £
-│   ├── paycalc-save-line.test.mjs ← the "not saved" line: no Retry the words do not name, no "saved" over a refused setting
+│   ├── paycalc-check-evidence.test.mjs ← proven only to the penny
+│   ├── paycalc-ytd-in-place.test.mjs ← an empty pair only
+│   ├── paycalc-card-inputs.test.mjs ← the premium's Taxable Pay box, saved before a repaint
+│   ├── paycalc-price-and-paint.test.mjs ← a refused store makes the page unread, never priced
+│   ├── paycalc-lumps-coming.test.mjs ← every gate of those rows
+│   ├── paycalc-welcome.test.mjs ← never a figure it does not have
+│   ├── paycalc-money-boxes.test.mjs ← every money box is in MONEY_BOXES, with its "needs a number" line
+│   ├── paycalc-disclosures.test.mjs ← `aria-expanded` in step with each panel
+│   ├── paycalc-payslip-header.test.mjs ← Prev / Next at the ends, the print line
+│   ├── pay-audience.test.mjs ← who is admitted, and who is sent the reminder
+│   ├── paycalc-money-banner.test.mjs ← the banners never overstate
+│   ├── paycalc-clear-confirm.test.mjs ← no delete nobody confirmed
+│   ├── paycalc-calendar-figures.test.mjs ← saved gold says nothing unsaved
+│   ├── paycalc-save-line.test.mjs ← no "saved" over a refused setting
 │   ├── paycalc-unread.test.mjs ← unread is never "nothing saved"
-│   ├── paycalc-store.test.mjs ← the write gate refuses while unread
+│   ├── paycalc-store.test.mjs ← the gate refuses while unread
 │   ├── paycalc-store-parity.test.mjs ← no pay-data write goes around the gate
-│   ├── paycalc-breakdown.test.mjs ← the pay-result card builders
-│   ├── paycalc-form-data.test.mjs ← the paycalc form round trip, a case per historical defect (--experimental-test-module-mocks)
-│   ├── paycalc-period-merge.test.mjs ← two tabs on one payslip: the merge rule, a clear made elsewhere, and the question
-│   ├── paycalc-backpay-state.test.mjs ← the back-pay boxes, a case per historical defect
-│   ├── paycalc-backpay.test.mjs ← the back-pay lump sum assembled end to end, figures derived from the tax-year table
-│   ├── paycalc-grade.test.mjs ← which grade a payslip's days were worked under
-│   ├── paycalc-pension.test.mjs ← the pension timeline and its parse boundary
-│   ├── paycalc-inventory.test.mjs ← the pay-key inventory in both directions, against every key builder in the tree
-│   ├── paycalc-transfer.test.mjs ← the pay-data backup's trust boundary and round trip
-│   ├── typecheck-scope.test.mjs ← what `npm run typecheck` covers, and the trigger for revisiting its gaps
-│   ├── lint-scope.test.mjs ← each file linted in the environment it runs in. Skips without ESLint
-│   ├── paycalc-notice-order.test.mjs ← the Pay page's notice opens last, through `openNoticeIfClear`
-│   ├── paycalc-current-year.test.mjs ← **the tax year staff are actually being paid in**; fails loudly when a new tax year arrives, on purpose
-│   ├── paycalc-key-parity.test.mjs ← localStorage key SHAPE, so the pay-data transfer stays complete
-│   ├── roster-prompt-parity.test.mjs ← the roster-parse PROMPT checked as code
-│   ├── paycalc-inputs.test.mjs ← the pay form's input helpers
-│   ├── paycalc-settings.test.mjs ← the money-critical rate and pension wrappers delegate correctly (--experimental-test-module-mocks)
-│   ├── paycalc-grade-setting.test.mjs ← the grade setting loaded and saved through its real entry points (--experimental-test-module-mocks)
-│   ├── paycalc-grade-wiring.test.mjs ← the dated grade through the settings module and the real period table (--experimental-test-module-mocks)
-│   ├── usage-reporter.test.mjs ← the usage recorder's exclusions, gating and dedup (--experimental-test-module-mocks)
-│   ├── perf-reporter.test.mjs ← the latency recorder's exclusions and the login marker (--experimental-test-module-mocks)
-│   ├── doc-upload.test.mjs ← the upload card's type gate and flow with the real documents client (--experimental-test-module-mocks)
-│   ├── operations-errors.test.mjs ← the Error Log card: overlapping reads paint only the newest; a cut list with no counted error leaves the chip blank; one row's Resolve says it in the row's words and hands the focus on (--experimental-test-module-mocks)
-│   ├── operations-app.test.mjs ← the Operations coordinator's wiring: every way off the page asks about the leave sheet AND roster work, an update waits for roster work, and a return to the tab re-reads the Error Log and the date chips (--experimental-test-module-mocks)
-│   ├── operations-reports.test.mjs ← the reporting cards' shared pieces: a heading's rank and text, a table's own entries, guide rows read from the drawer, the month label, and Try again keeping the focus on the card
-│   ├── firestore.rules.test.mjs ← the Firestore security rules over every collection, under the emulators (`npm run test:rules`); gates every PR and the rules deploy
-│   ├── storage.rules.test.mjs  ← the Storage security rules, with `npm run test:rules`
-│   ├── storage-rules-static.test.mjs ← the no-emulator tripwire: Storage admits only the three document folders, and only the admin
-│   ├── rules-claim-gate.test.mjs ← every rule that asks for a session also requires a claim (AUTH_AND_SESSIONS 9)
-│   ├── upload-cap-parity.test.mjs ← the document-upload cap, declared in three languages, held equal
-│   ├── dependency-pin-parity.test.mjs ← a library pinned in more than one place is ONE version (Mammoth, PDF.js)
-│   ├── sw-asset-check.test.mjs ← deployment hygiene: the SW asset lists, `APP_VERSION`, roster-members.json, the VAPID key in both places, the docs' stamps
-│   ├── csp-hygiene.test.mjs    ← firebase.json's CSP permits every host the app contacts; its required host list is hand-maintained
-│   ├── hosting-ignore-parity.test.mjs ← **tooling is not part of the served app**: the dot-directories in firebase.json's ignore list
-│   ├── immutable-assets.test.mjs ← **a new picture takes a new name**: every `.png` and `.woff2` (served immutable) held to its bytes in `immutable-assets.json`
-│   ├── csp-meta-parity.test.mjs ← the RULE every page's generated `<meta>` CSP follows: the firebase.json header minus what a meta cannot carry
-│   ├── generated-copies.test.mjs ← everything `npm run generate:copies` writes is committed as it would write it now
-│   ├── file-index-generator.test.mjs ← `npm run generate:copies` adds and removes module rows and touches nothing else; the real index needs nothing
-│   ├── guide-sources.test.mjs ← GUIDE_SOURCES.md's structure and its two-way contract with the pages
-│   ├── app-name-parity.test.mjs ← **"MYB" may name the STATION, never the SOFTWARE** ("Marylebone Roster")
-│   ├── staff-wording-parity.test.mjs ← **the app speaks UK English** (its word list: its header), **day-first dates, 24-hour times, no exclamation marks**, and **RDW has one name on screen: "Rest Day Working"**
-│   ├── welcome-email-parity.test.mjs ← the rules the welcome email's generated copies follow (grade, Pay Calculator section, phone fit) its Satin values, and each colour's meaning (§6.13)
-│   ├── al-copy-parity.test.mjs ← the Annual Leave help teaches the rule the save follows
+│   ├── paycalc-breakdown.test.mjs ← the result card builders
+│   ├── paycalc-form-data.test.mjs ← the round trip, a case per past defect
+│   ├── paycalc-period-merge.test.mjs ← two tabs on one payslip
+│   ├── paycalc-backpay-state.test.mjs ← the boxes, a case per past defect
+│   ├── paycalc-backpay.test.mjs ← the back-pay lump, end to end
+│   ├── paycalc-grade.test.mjs ← which grade each day was worked under
+│   ├── paycalc-pension.test.mjs ← the timeline and its parse boundary
+│   ├── paycalc-inventory.test.mjs ← every key builder in the tree, both ways
+│   ├── paycalc-transfer.test.mjs ← the backup's trust boundary and round trip
+│   ├── typecheck-scope.test.mjs ← what `npm run typecheck` covers
+│   ├── lint-scope.test.mjs ← each file linted in its own environment; skips without ESLint
+│   ├── paycalc-notice-order.test.mjs ← the Pay page's notice opens last
+│   ├── paycalc-current-year.test.mjs ← **the tax year staff are paid in now**; fails on purpose when a new one arrives
+│   ├── paycalc-key-parity.test.mjs ← storage key SHAPE, so the pay-data transfer stays complete
+│   ├── roster-prompt-parity.test.mjs ← the roster-parse PROMPT, checked as code
+│   ├── paycalc-inputs.test.mjs ← the pay form's helpers
+│   ├── paycalc-settings.test.mjs ← the rate and pension wrappers
+│   ├── paycalc-grade-setting.test.mjs ← the setting loaded and saved
+│   ├── paycalc-grade-wiring.test.mjs ← the dated grade through the real settings and period table
+│   ├── usage-reporter.test.mjs ← exclusions, gating, dedup
+│   ├── usage-staff-pages.test.mjs ← the Usage card lists every staff page, at 0 where nobody has opened it
+│   ├── perf-reporter.test.mjs ← exclusions and the login marker
+│   ├── doc-upload.test.mjs ← the type gate and flow
+│   ├── operations-errors.test.mjs ← overlapping reads, a cut list, one row's Resolve
+│   ├── operations-app.test.mjs ← every way off the page asks about unsaved work
+│   ├── operations-reports.test.mjs ← the reporting cards' shared pieces
+│   ├── firestore.rules.test.mjs ← the Firestore rules under the emulator; gates every PR and the rules deploy
+│   ├── storage.rules.test.mjs ← the Storage rules, in the same lane
+│   ├── storage-rules-static.test.mjs ← the Storage rules' tripwire that needs no emulator
+│   ├── rules-claim-gate.test.mjs ← every rule that asks for a session also asks for a claim
+│   ├── upload-cap-parity.test.mjs ← the upload cap, equal in three languages
+│   ├── dependency-pin-parity.test.mjs ← a library pinned twice is ONE version; how to upgrade each
+│   ├── sw-asset-check.test.mjs ← deployment hygiene: SW asset lists, `APP_VERSION`, the VAPID key, doc stamps
+│   ├── csp-hygiene.test.mjs ← the CSP permits every host the app contacts; its host list is kept by hand
+│   ├── hosting-ignore-parity.test.mjs ← **tooling is not part of the served app**
+│   ├── immutable-assets.test.mjs ← **a new picture takes a new name**: pinned in `immutable-assets.json`
+│   ├── csp-meta-parity.test.mjs ← every page's `<meta>` CSP follows the header
+│   ├── generated-copies.test.mjs ← everything `npm run generate:copies` writes is committed
+│   ├── file-index-generator.test.mjs ← this file's generator touches module rows and nothing else
+│   ├── guide-sources.test.mjs ← GUIDE_SOURCES.md against the guide pages, both ways
+│   ├── app-name-parity.test.mjs ← **"MYB" names the STATION, never the SOFTWARE**
+│   ├── staff-wording-parity.test.mjs ← **UK English, day-first dates, 24-hour times, no exclamation marks, "Rest Day Working"**
+│   ├── welcome-email-parity.test.mjs ← the welcome email's copied rules
+│   ├── al-copy-parity.test.mjs ← the leave help teaches the rule the save follows
 │   ├── admin-al-week-save.test.mjs ← a week-grid save's annual leave
 │   ├── card-header-parity.test.mjs ← the card-header conventions
 │   ├── page-identity-parity.test.mjs ← page colour through `--page-accent`
-│   ├── coordinator-ratchet.test.mjs ← **coordinators coordinate; domain modules decide** — a size RATCHET; each cap's history is in git (`git show efaaad32e:docs/archive/COORDINATOR_RATCHET.md`)
-│   ├── any-ratchet.test.mjs ← a served script may not hold more `{any}` (or checker opt-outs) than it does today — a RATCHET, not a ban, and why
-│   ├── stylesheet-ratchet.test.mjs ← the stylesheet size ratchet
-│   ├── test-size-ratchet.test.mjs ← the test-suite size ratchet: `test/` and `e2e/` may not quietly grow; a raise is argued beside its figure
-│   ├── comment-size-ratchet.test.mjs ← the comment ratchet: the served code's comment lines may not quietly grow
-│   ├── doc-size-ratchet.test.mjs ← every document's size ceiling in characters, so a document cannot quietly grow
-│   ├── update-ratchets.test.mjs ← `scripts/update-ratchets.mjs`, run on a scratch tree: it lowers, never raises, keeps every comment
-│   ├── public-data-classification.test.mjs ← **`roster-data.js` is served to anyone who asks**: every field needs a classification
-│   ├── payroll-anonymity.test.mjs ← no roster NAME on the same line as a payroll term anywhere in the tracked tree (the mirror serves it). Its header
-│   ├── doc-parity.test.mjs ← the documentation is CHECKED: routing, wiring, symbols, counts, and this tree's caps
+│   ├── coordinator-ratchet.test.mjs ← **coordinators coordinate; domain modules decide**: a size RATCHET
+│   ├── any-ratchet.test.mjs ← no more `{any}` in a served script than today
+│   ├── stylesheet-ratchet.test.mjs ← stylesheet sizes
+│   ├── test-size-ratchet.test.mjs ← `test/` and `e2e/` sizes
+│   ├── comment-size-ratchet.test.mjs ← the served code's comment lines
+│   ├── doc-size-ratchet.test.mjs ← every document's size
+│   ├── update-ratchets.test.mjs ← scripts/update-ratchets.mjs: it never raises
+│   ├── public-data-classification.test.mjs ← **the member table is served to anyone**: every field needs a classification
+│   ├── payroll-anonymity.test.mjs ← no roster NAME beside a payroll term, anywhere in the tree
+│   ├── doc-parity.test.mjs ← the documents are CHECKED: routing, symbols, counts, caps
 │   ├── module-coverage-parity.test.mjs ← **is there a module nobody thought about at all?**
-│   ├── mutate-script.test.mjs ← `scripts/mutate.mjs`, run
-│   ├── mutation-sweep-script.test.mjs ← `scripts/mutation-sweep.mjs`, run on scratch manifests, and the real manifest's `--check-only`: a stale entry fails here
-│   ├── owner-decisions.test.mjs ← what the owner decided, in their words: it fails with "ask Gareth" when an edit would undo one
-│   ├── satin-guide.test.mjs ← the design guide names only what exists: its files, tokens, classes, functions, tests and sections, and every section the code cites
-│   ├── remove-after.test.mjs ← temporary code is gone by its `@removeAfter` date (London's calendar); the tag's format, and every tag in the repository
-│   ├── run-tests-script.test.mjs ← `scripts/run-tests.mjs`, run on scratch suites
-│   ├── bump-version-script.test.mjs ← `scripts/bump-version.mjs`, run on a scratch copy and in a scratch repository with a remote
-│   ├── version-claims.test.mjs ← `scripts/version-claims.mjs`'s rule
-│   ├── shift-clock.test.mjs ← `scripts/shift-clock.mjs`, run in a child Node at a fixed `TEST_NOW`
-│   ├── refresh-visual-script.test.mjs ← `scripts/refresh-visual-baselines.mjs`, run in a scratch repository
-│   ├── audit-deps-script.test.mjs ← `scripts/audit-functions-deps.sh`, run with a fake `npm`
+│   ├── mutate-script.test.mjs ← scripts/mutate.mjs
+│   ├── mutation-sweep-script.test.mjs ← scripts/mutation-sweep.mjs; a stale manifest entry fails here
+│   ├── owner-decisions.test.mjs ← the owner's decisions, in their words: "ask Gareth" when an edit would undo one
+│   ├── satin-guide.test.mjs ← the design guide names only what exists
+│   ├── remove-after.test.mjs ← temporary code is gone by its `@removeAfter` date
+│   ├── run-tests-script.test.mjs ← scripts/run-tests.mjs
+│   ├── bump-version-script.test.mjs ← scripts/bump-version.mjs, in a scratch repository
+│   ├── version-claims.test.mjs ← scripts/version-claims.mjs
+│   ├── shift-clock.test.mjs ← scripts/shift-clock.mjs
+│   ├── refresh-visual-script.test.mjs ← scripts/refresh-visual-baselines.mjs
+│   ├── audit-deps-script.test.mjs ← scripts/audit-functions-deps.sh, on a fake `npm`
 │   ├── server-identity.test.mjs ← a Playwright run never tests another checkout's server
 │   ├── runner-parity.test.mjs ← **an opt-in spec must not run in the behavioural lanes**
-│   ├── flaky-reporter.test.mjs ← a retry-only pass fails a PR's run
-│   ├── click-once.test.mjs ← `clickInView`'s fallback never clicks twice, on a fake page
-│   ├── firebase-client.test.mjs ← the Firestore and Auth I/O layer through the real module against the recording fake SDK
-│   ├── auth-endpoints.test.mjs ← the account-and-credential handlers through the real code against fakes
-│   ├── account-lifecycle.test.mjs ← functions/account-lifecycle.js's pure rules at their edges
-│   ├── documents-endpoints.test.mjs ← the document domain's handlers executed: no double push, no silent non-push
+│   ├── flaky-reporter.test.mjs ← e2e/flaky-reporter.mjs
+│   ├── click-once.test.mjs ← e2e/click-once.js
+│   ├── client-errors-group.test.mjs ← the Error Log's one row a fault
+│   ├── firebase-client.test.mjs ← the real module on the recording fake SDK
+│   ├── auth-endpoints.test.mjs ← the account handlers, on fakes
+│   ├── account-lifecycle.test.mjs ← the rules at their edges
+│   ├── documents-endpoints.test.mjs ← functions/documents.js's handlers: no double push, no silent non-push
 │   ├── push-transport.test.mjs ← the two push senders: **too wide is a leak, miscounted is a lie**
-│   ├── push-notices.test.mjs ← every push PAYLOAD (`buildPushPayload`) and the push guards
-│   ├── error-log-notify.test.mjs ← the Error Log notification's sender executed: the admin's devices only, once an hour
-│   ├── index-endpoints.test.mjs ← the composition root's handler executed: `parseRosterPDF`'s admin guard, its request and its answer
-│   ├── page-visibility-parity.test.mjs ← **`hidden` must actually hide** (an author `display:` out-specifies it)
+│   ├── push-notices.test.mjs ← every push PAYLOAD, and the push guards
+│   ├── error-log-notify.test.mjs ← the admin's devices only, once an hour
+│   ├── index-endpoints.test.mjs ← `parseRosterPDF` executed
+│   ├── page-visibility-parity.test.mjs ← **`hidden` must actually hide**
 │   ├── pre-commit-parity.test.mjs ← the pre-commit hook can READ what it checks
-│   ├── page-start.test.mjs   ← the start-up's ORDER: Back guard before any decision, the re-decision after an in-place sign-in, the reload with no session
-│   ├── page-session.test.mjs ← the shared sign-out and session-loss routines, asserted as an ORDER, and the back/forward-cache guard
-│   ├── page-shell.test.mjs ← every page names itself and starts the shell early, with its whole graph asked for first; nothing it imports reaches Firebase
+│   ├── page-start.test.mjs ← the start-up's ORDER
+│   ├── page-session.test.mjs ← sign-out and session loss, as an ORDER
+│   ├── page-shell.test.mjs ← every page starts it early; nothing it imports reaches Firebase
 │   ├── page-contract-parity.test.mjs ← **a new app page joins EVERY contract, or fails here**
-│   ├── module-namespace-parity.test.mjs ← a name read off a module object (`rd.x`, in a browser test too) is one it exports
-│   ├── newlink-data.test.mjs ← the new link page says what the pack says (the frozen record's digest, and the shape)
-│   ├── newlink-config.test.mjs ← the new link page's settings: the chosen design, the start, and the gate held to its audience
-│   ├── newlink-guide.test.mjs ← every figure the guide to the new link says, worked out again from the rotas by the pack's tooling
-│   ├── newlink-render.test.mjs ← every surface the new link page can show: a cost beside every gain, the record evenly, not your roster, taught in place
-│   ├── newlink-boundary.test.mjs ← a proposal never reaches a roster surface, by the real import graph — the Links Selector's modules included
-│   ├── newlink-proposals.test.mjs ← the three designs cell for cell by digest, legal and on contract, and their words reading a shift as the maths does
-│   ├── links-selector-core.test.mjs ← the Links Selector's rules: the rotation against every proposal's grid, blank before the start, Christmas, a clock change, and a choice that names nothing
-│   ├── links-selector-render.test.mjs ← the Links Selector's drawing on a parsed page: the days before the start, a month's cells, With mine's heading, a fixed shift kind, the Year, and every word escaped
-│   ├── pdf-viewer-core.test.mjs ← the PDF viewer's rules; the wiring is e2e/newlink.spec.js
+│   ├── module-namespace-parity.test.mjs ← a name read off a module object is one it exports
+│   ├── newlink-data.test.mjs ← the frozen record's digest and shape
+│   ├── newlink-config.test.mjs ← the settings, and the gate's audience
+│   ├── newlink-guide.test.mjs ← every figure, worked out again from the rotas
+│   ├── newlink-render.test.mjs ← a cost beside every gain
+│   ├── newlink-boundary.test.mjs ← a proposal never reaches a roster surface
+│   ├── newlink-proposals.test.mjs ← the three designs by digest, legal and on contract
+│   ├── links-selector-core.test.mjs ← the rotation against every proposal's grid
+│   ├── links-selector-render.test.mjs ← the drawing, on a parsed page
+│   ├── pdf-viewer-core.test.mjs ← the PDF viewer's rules
 │   ├── member-identity.test.mjs ← the server's name binding
-│   ├── doc-url-core.test.mjs ← the short-lived document URL's rules, read against firestore.rules itself
-│   ├── doc-link-rotation.test.mjs ← the document link rotation against write-logging fakes
-│   ├── error-log-notice.test.mjs ← the Error Log notification's rules and words
-│   ├── london-clock.test.mjs ← london-clock.js's extraction
-│   ├── calendar-controls-parity.test.mjs ← four static contracts on index.css's control rows
-│   ├── day-detail-explains.test.mjs ← **if a symbol can appear in a CELL, the day panel explains it in FULL WORDS**
-│   ├── calendar-snapshot.test.mjs ← every refusal of the own-roster copy
-│   ├── calendar-own-copy.test.mjs ← which records the own-roster copy keeps, and when the Calendar offers it
-│   ├── calendar-data-state.test.mjs ← showing too much or too little, which is why `cached` is its own state
-│   ├── calendar-legend.test.mjs ← the legend by cost: never speaking for a month we have not got
-│   ├── calendar-access-state.test.mjs ← the one copy of whether Calendar access is held, and that both gates agree
-│   ├── calendar-sequences.test.mjs ← the Calendar's access, reads and redraws through thousands of seeded random event ORDERS; `CALENDAR_SEQUENCE_SEED` replays a failure (--experimental-test-module-mocks)
-│   ├── calendar-redraw.test.mjs ← the four rules of when the Calendar may draw, against a test-owned clock
-│   ├── calendar-drawer.test.mjs ← the Calendar's menu built and rebuilt for the session saved at the time
+│   ├── doc-url-core.test.mjs ← its rules, read against firestore.rules
+│   ├── doc-link-rotation.test.mjs ← the rotation, on write-logging fakes
+│   ├── error-log-notice.test.mjs ← the rules and words
+│   ├── london-clock.test.mjs ← the minute either side of a clock change
+│   ├── calendar-controls-parity.test.mjs ← static contracts on index.css's control rows
+│   ├── day-detail-explains.test.mjs ← **a symbol a CELL can show, the day panel explains in FULL WORDS**
+│   ├── calendar-snapshot.test.mjs ← every refusal of the stored copy
+│   ├── calendar-own-copy.test.mjs ← what it keeps, and when it is offered
+│   ├── calendar-data-state.test.mjs ← showing too much, or too little
+│   ├── calendar-legend.test.mjs ← never speaking for a month not held
+│   ├── calendar-access-state.test.mjs ← both gates agree
+│   ├── calendar-sequences.test.mjs ← the Calendar through random event ORDERS; `CALENDAR_SEQUENCE_SEED` replays one
+│   ├── calendar-redraw.test.mjs ← when it may draw, on a test-owned clock
+│   ├── calendar-drawer.test.mjs ← built and rebuilt for the session saved then
 │   ├── calendar-doc-access.test.mjs ← the document gate defaults SHUT
-│   ├── calendar-access-core.test.mjs ← the Calendar access decision as states the app can really be in
-│   ├── calendar-access.test.mjs ← the gate's decision, cards, grant and loss, asserting ORDER; an identity with no session is never granted (--experimental-test-module-mocks)
-│   ├── calendar-access-gate.test.mjs ← **no access, no override data** — the cache never consults the rules (--experimental-test-module-mocks)
-│   ├── calendar-viewer-parity.test.mjs ← the retired PIN stays retired: no grant in the rules, no exchange, secret or account guard on the server, one boot persistence path, nothing in the client that mints or recognises a PIN session, and the PIN never in the repository
-│   ├── calendar-notices.test.mjs ← the Calendar's queue: every notice asked when it opens, whose it is, what it waits for
-│   ├── notice-engine.test.mjs ← when a notice is due, what answers it, its card's markup, and Admin's and Pay's own notices
-│   ├── notice-words.test.mjs ← what every notice says: house rules, facts against their sources, names borrowed from the page
-│   ├── install-route.test.mjs ← the install notice's route through the real `installRoute()`
-│   ├── calendar-doc-viewer.test.mjs ← the Circular/Newsletter in-app viewer (--experimental-test-module-mocks)
-│   ├── calendar-huddle-viewer.test.mjs ← the Daily Huddle viewer and the document gate
-│   ├── calendar-keyboard.test.mjs ← the Calendar's keyboard grammar and page shortcuts
-│   ├── calendar-month-jump.test.mjs ← the month/year jump picker, and a lost grant stopping it
-│   ├── travel-sheet.test.mjs ← the Travel sheet lists the sites, counts its open and each site, says when offline, is built once per page
-│   ├── calendar-notif-prompt.test.mjs ← the notification strip's two access rules
-│   ├── page-css-parity.test.mjs ← a page may only use classes its OWN stylesheets define
-│   ├── unused-css.test.mjs ← every class and id a stylesheet styles is one its own pages emit; the kept-unused few are named
-│   ├── css-var-parity.test.mjs ← every `var(--x)` a page can reach is declared on that page
-│   ├── css-hex-parity.test.mjs ← the "never hardcode hex" rule; the exemptions: its header
-│   ├── firestore-contract-parity.test.mjs ← the client's lists match the literals `firestore.rules` restates
-│   ├── ios-floor-parity.test.mjs ← nothing the app serves calls a browser API newer than the oldest supported iPhone (iOS 16.4)
-│   ├── focus-ring-parity.test.mjs ← the focus ring: tokens only, and an indicator wherever the outline is removed
-│   ├── css-scale-parity.test.mjs ← the design scales: `--type-*` sizes and 16px fields, `--radius-*` corners, the dialog corner off chips, the box-shadow count only down, error words in `--error-text`
-│   ├── lightbox-transform-parity.test.mjs ← **the lightbox entry animation must not be frozen by SPECIFICITY**
-│   ├── auth-plan-parity.test.mjs ← the security plan written once: SECURITY_RELEASE_PLAN.md's Track E phase list whole and agreeing with its status table, the canonical rollout line, C5's unadopted second route marked in both places, the invariants for unbuilt work routed to the plan, and the folded sign-in documents kept gone
-│   ├── tips-content.test.mjs ← every page's tips and HELP_CONTENT in the shape their renderers require
-│   ├── glossary.test.mjs ← the glossary's words, one line each, and the test that decides which panels link to it
-│   ├── changed-specs.test.mjs   ← which browser tests a pull request changed (scripts/changed-specs.mjs), run in computer Safari before it merges
-│   ├── workflow-hygiene.test.mjs ← the CI workflows: pins, timeouts, concurrency and the job list
-│   ├── guide-app-parity.test.mjs ← the Staff & Admin Guide against the app's own lists
-│   ├── guide-colour-parity.test.mjs ← the guide palettes' contract with the app
-│   ├── guide-door-parity.test.mjs ← each guide's door (its tile, title and question) is the menu's own row, and its masthead the app's
-│   ├── guide-back.test.mjs ← a guide's ‹ steps back to the page it came from, by the drawer's `?from=` or a page's own link, and otherwise links where it says
-│   ├── module-parse.test.mjs   ← every root JS module parses as an ES module (`node --check` misses ES-module syntax errors)
-├── e2e/                    ← the Playwright smoke suite (`npm run test:e2e`): every page in headless Chromium with the Firebase SDK stubbed. NOT part of `npm test`; CSP header violations need `npm run test:csp`
-│   ├── calendar-day-detail.spec.js ← the Calendar's day-detail panel: what a day is, what it changed from, its personal actions, one Back out
-│   ├── calendar-documents.spec.js ← the Huddle, Circular and Newsletter buttons, drawer entries and viewers
-│   ├── calendar-leave-panel.spec.js ← the Calendar's leave panel: its balance, year, links and Christmas leave
-│   ├── calendar-team-view.spec.js ← Team Week View: the week it opens on, the week jump, its table and swipe hint
-│   ├── calendar-loading.spec.js ← a month withheld until its records are known: the retry, the sync chip, the saved copy, the month kept across a reload
-│   ├── calendar-swipe-redraw.spec.js ← the month swipe and the `redraw:` tests; focus kept across a rebuilt grid
-│   ├── calendar-notices.spec.js ← the install strip and the Calendar's one-time notices, and their order
-│   ├── calendar-drawer-guides.spec.js ← the drawer, guide links and guide search, the telemetry identity, the bug report
-│   ├── nav-drawer-swipe.spec.js ← the drawer slides closed under a real finger (its Back entry with it); a short, vertical or pill-started swipe does no harm
-│   ├── calendar-member-picker.spec.js ← the name picker, a member gone from the list, and the iPhone focus and touch checks
-│   ├── picker-sheets.spec.js ← the month picker, dropdowns and date picker as phone sheets, each against the day sheet
-│   ├── calendar-phone-layout.spec.js ← the Calendar at phone widths and under text scaling
-│   ├── calendar-desktop.spec.js ← the Calendar's desktop audit (CAL1–CAL12) and its header from 768px
-│   ├── calendar-helpers.js ← what more than one calendar-*.spec.js needs (not a spec)
-│   ├── calendar-access.spec.js ← the Calendar's access gate in a real browser: no roster data in a locked DOM, and the sign-in card is the only way in. Its header
-│   ├── auth.spec.js        ← the sign-in overlay and named-session enforcement on every authenticated page
-│   ├── paycalc-page.spec.js ← the Pay Calculator's sign-in, period selector and picker, privacy note and desktop workspace
-│   ├── paycalc-calendar-fill.spec.js ← figures from the calendar: the gold highlight, Fill this tax year, Fill and Replace
-│   ├── paycalc-entries.spec.js ← entered hours and settings: what a settings change may save, the loan line, Clear all entries
-│   ├── paycalc-saving.spec.js ← what "Entries saved" promises: two tabs on one payslip, a write that did not land, a clear that did not clear
+│   ├── calendar-access-core.test.mjs ← the decision, over every real state
+│   ├── calendar-access.test.mjs ← the gate in ORDER; no session, never granted
+│   ├── calendar-access-gate.test.mjs ← **no access, no override data**: the cache never consults the rules
+│   ├── calendar-viewer-parity.test.mjs ← **the retired PIN stays retired**
+│   ├── calendar-notices.test.mjs ← the queue: when, whose, and what it waits for
+│   ├── notice-engine.test.mjs ← when a notice is due; Admin's and Pay's too
+│   ├── notice-words.test.mjs ← what every notice says: house rules and facts
+│   ├── install-route.test.mjs ← the install notice's `installRoute()`
+│   ├── calendar-doc-viewer.test.mjs ← the Circular and Newsletter viewer
+│   ├── calendar-huddle-viewer.test.mjs ← the Huddle viewer and the document gate
+│   ├── calendar-keyboard.test.mjs ← the keyboard grammar and shortcuts
+│   ├── calendar-month-jump.test.mjs ← the picker, stopped by a lost grant
+│   ├── travel-sheet.test.mjs ← the sites, the counts, offline
+│   ├── calendar-notif-prompt.test.mjs ← the strip's two access rules
+│   ├── page-css-parity.test.mjs ← a page uses only classes its OWN stylesheets define
+│   ├── unused-css.test.mjs ← every styled class and id is one its pages emit
+│   ├── css-var-parity.test.mjs ← every `var(--x)` is declared on its page
+│   ├── css-hex-parity.test.mjs ← never hardcode hex; its header argues each exemption
+│   ├── firestore-contract-parity.test.mjs ← the client's lists match firestore.rules
+│   ├── ios-floor-parity.test.mjs ← no browser API newer than iOS 16.4
+│   ├── focus-ring-parity.test.mjs ← the focus ring, on everything that loses its outline
+│   ├── css-scale-parity.test.mjs ← the type, radius, shadow and error-text scales
+│   ├── lightbox-transform-parity.test.mjs ← **the lightbox animation must not be frozen by SPECIFICITY**
+│   ├── auth-plan-parity.test.mjs ← the security plan written once, its table and phase list agreeing
+│   ├── tips-content.test.mjs ← every page's tips in the shape their renderer needs
+│   ├── glossary.test.mjs ← the words, and which panels link to them
+│   ├── changed-specs.test.mjs ← which browser tests a pull request changed (scripts/changed-specs.mjs)
+│   ├── workflow-hygiene.test.mjs ← the CI workflows: pins, timeouts, permissions
+│   ├── guide-app-parity.test.mjs ← the Staff & Admin Guide against the app's lists
+│   ├── guide-colour-parity.test.mjs ← the guide palettes against the app's
+│   ├── guide-door-parity.test.mjs ← each guide's door is the menu's own row
+│   ├── guide-back.test.mjs ← where a guide's ‹ goes
+│   ├── module-parse.test.mjs ← every root module parses as an ES module
+│   ├── admin-al-projection.test.mjs / admin-al-spare-note.test.mjs / admin-shift-types.test.mjs / al-allowance-state.test.mjs / al-line-move.test.mjs / al-swapped-days.test.mjs / calendar-about.test.mjs / calendar-al-lightbox.test.mjs / calendar-first-grant.test.mjs / calendar-member-messages.test.mjs / calendar-month-nav.test.mjs / calendar-swipe-hint.test.mjs ← the modules of those names
+│   └── claim-retry.test.mjs / display-mode.test.mjs / email-utils.test.mjs / festive.test.mjs / html-utils.test.mjs / mirror-gate.test.mjs / nav-rail.test.mjs / notice-photo-viewer.test.mjs / number-utils.test.mjs / old-address.test.mjs / password-force.test.mjs / paycalc-hpp-view.test.mjs / paycalc-year-summary.test.mjs / roster-geometry.test.mjs / roster-grid-read.test.mjs ← the modules of those names
+├── e2e/ ← the Playwright suites, with Firebase stubbed unless a row says otherwise. NOT part of `npm test`
+│   ├── calendar-day-detail.spec.js ← the day panel: what a day is, its actions, one Back out
+│   ├── calendar-documents.spec.js ← the document buttons, drawer rows and viewers
+│   ├── calendar-leave-panel.spec.js ← the leave panel, and Christmas leave
+│   ├── calendar-team-view.spec.js ← Team Week View and "On with"
+│   ├── calendar-loading.spec.js ← a month withheld until its records are known, and the saved copy
+│   ├── calendar-swipe-redraw.spec.js ← the swipe, redraws, and focus across a rebuilt grid
+│   ├── calendar-notices.spec.js ← the install strip and one-time notices, in order
+│   ├── calendar-drawer-guides.spec.js ← the drawer, guide links and search, the bug report
+│   ├── nav-drawer-swipe.spec.js ← the drawer slid closed by a finger
+│   ├── calendar-member-picker.spec.js ← the name picker, and iPhone focus and touch
+│   ├── picker-sheets.spec.js ← the month picker, dropdowns and date picker as phone sheets
+│   ├── calendar-phone-layout.spec.js ← phone widths and text scaling
+│   ├── calendar-desktop.spec.js ← the desktop audit (CAL1–CAL12)
+│   ├── calendar-travel-bar.spec.js ← the Calendar's bar, its Travel sheet and the way back to now
+│   ├── satin-calendar.spec.js ← Satin on the Calendar
+│   ├── calendar-helpers.js ← shared by the calendar specs
+│   ├── calendar-access.spec.js ← the access gate: no roster data in a locked DOM
+│   ├── auth.spec.js ← the sign-in overlay on every authenticated page
+│   ├── paycalc-page.spec.js ← sign-in, the period picker, desktop workspace
+│   ├── paycalc-calendar-fill.spec.js ← figures from the calendar: gold, Fill, Replace
+│   ├── paycalc-entries.spec.js ← entered hours, settings, Clear all entries
+│   ├── paycalc-saving.spec.js ← what "Entries saved" promises; two tabs
 │   ├── paycalc-unread.spec.js ← a payslip that could not be read, and Try again
-│   ├── paycalc-ytd.spec.js ← the payslip check and the Year to Date figures
-│   ├── paycalc-ytd-payoff.spec.js ← Year to Date's two jobs (Release 3)
-│   ├── paycalc-check.spec.js ← the payslip check under the take-home tile, the bar's words, the verdict spoken only on `change` (Release 7)
-│   ├── paycalc-ytd-in-place.spec.js ← last year's Taxable Pay typed in the premium card: the same storage as the Year to Date card (Release 5)
-│   ├── paycalc-lumps-coming.spec.js ← the "Coming up" rows and the cross-links (Release 4)
-│   ├── paycalc-welcome.spec.js ← the welcome names the settings, follows them, and saves what Save settings saves (Release 8)
-│   ├── paycalc-money-boxes.spec.js ← "12abc" and "1e6" in every money box price and store nothing, and say why
-│   ├── paycalc-print.spec.js ← the estimate on A4, read back from the PDF: inside the sheet, every £, "Left empty: …", no screen control (Release 10)
-│   ├── paycalc-larger.spec.js ← 1.5× and 2× text at 375, 1366 and 1440: no emoji or £ into its words, no word-a-line column (Release 10)
-│   ├── paycalc-notices.spec.js ← the Pay notices and the Holiday Pay Premium, a joiner's included
-│   ├── paycalc-backup.spec.js ← backup and restore, the share sheet, a browser that will not save
+│   ├── paycalc-ytd.spec.js ← the payslip check and Year to Date
+│   ├── paycalc-ytd-payoff.spec.js ← what Year to Date changed
+│   ├── paycalc-check.spec.js ← the payslip check under the take-home tile
+│   ├── paycalc-ytd-in-place.spec.js ← Taxable Pay typed in the premium card
+│   ├── paycalc-lumps-coming.spec.js ← the "Coming up" rows and cross-links
+│   ├── paycalc-welcome.spec.js ← the first-visit welcome
+│   ├── paycalc-money-boxes.spec.js ← "12abc" in a money box prices and stores nothing
+│   ├── paycalc-print.spec.js ← the estimate on A4, read from the PDF
+│   ├── paycalc-larger.spec.js ← 1.5× and 2× text
+│   ├── paycalc-notices.spec.js ← the Pay notices, a joiner's included
+│   ├── paycalc-backup.spec.js ← backup, restore, a browser that will not save
 │   ├── paycalc-pension.spec.js ← the pension opt-out
-│   ├── paycalc-backpay.spec.js ← the back-pay and premium lumps, the take-home £ and the loan rows
-│   ├── paycalc-grades.spec.js ← grades and roles: the unsupported-role card, a manager, a promotion, a grade chosen by hand
-│   ├── paycalc-layout.spec.js ← how the Pay page is drawn, and its desktop audit (PAY1–PAY12)
-│   ├── paycalc-hours-entry.spec.js ← typing hours: decimal commas and minutes, the iPhone keypad, the Saturday hours
-│   ├── paycalc-helpers.js ← what more than one paycalc-*.spec.js needs, the roster rows chosen by shape included (not a spec)
-│   ├── paycalc-cards.spec.js ← the Pay Calculator's occasional cards against the rest of the page
-│   ├── paycalc-premium.spec.js ← the Holiday Pay Premium card: the year it leads with, the sources and the fill in place, the estimate kept beside the payslip's figure (Release 1)
-│   ├── paycalc-backpay-parts.spec.js ← the back-pay card's four parts: April's days, the lines to add, the estimate kept beside the payslip's figure (Release 2)
-│   ├── paycalc-same-pounds.spec.js ← the same-£ guard: every £ the page shows, keyed by its `data-row` role, in each premium, back-pay and Year to Date state, against `fixtures/paycalc-same-pounds.json` (re-recorded only in a reviewed commit for a real rate, threshold, award or owner-decided figure change). Its header says what holds each figure still and how a re-record is made
-│   ├── pages.spec.js       ← the browser tests that SPAN pages: every-page sweeps, the drawer, dialogs, the select sheet, large text. The `@a11y` `KNOWN_SMALL` baseline only shrinks
-│   ├── every-page.spec.js  ← the release gate's iPhone check (deploy-hosting.yml's `safari` job): every page opens, every guide draws, every old address lands. Pages from scripts/app-pages.mjs
-│   ├── admin-unsaved-work.spec.js ← Admin's staged work: leaving or signing out with edits, the kept draft, the week read again on return
-│   ├── admin-leave-booking.spec.js ← booking leave and absence: the AL banner, the leave year, the leave picker, the preview
-│   ├── admin-leave-notice.spec.js ← Admin's 2027 leave notice: who it is for, who is told to check again, what holds it back, its button
-│   ├── admin-leave-spare.spec.js ← leave in a Spare week and what it costs
-│   ├── admin-rest-day-swap.spec.js ← leave on a rest day: the swap question and what each answer writes
-│   ├── admin-leave-records.spec.js ← the Recorded dates list by year, its deletes, and focus after one
-│   ├── admin-saves.spec.js ← Admin's saves: the receipt, a slow or revoked save, a colleague's change refused, the page's own write
-│   ├── admin-week-grid.spec.js ← the week grid: time boxes, the Sunday and Christmas rules, the bulk bar, its columns, the swipe and week jump
-│   ├── admin-layout.spec.js ← how Admin is drawn: readable chips, the Unsaved bar, the desktop audit
-│   ├── admin-helpers.js ← what more than one admin-*.spec.js needs (not a spec)
-│   ├── clock-box-properties.spec.js ← a real text clock box under seeded random edit sequences: never a time nobody typed, never a caret thrown past a digit. Desktop projects only; its header
-│   ├── operations.spec.js  ← Operations in a real browser: who may open it, the upload cards, the dropdowns, the attention strip, offline
-│   ├── operations-documents.spec.js ← the Huddle, Circular and Newsletter uploads and receipts, Document links, Saved link designs
+│   ├── paycalc-backpay.spec.js ← the lumps in the take-home, and the loan rows
+│   ├── paycalc-grades.spec.js ← refused roles, a manager, a promotion, a chosen grade
+│   ├── paycalc-layout.spec.js ← how Pay is drawn; the desktop audit (PAY1–PAY12)
+│   ├── paycalc-hours-entry.spec.js ← typing hours: commas, minutes, the iPhone keypad
+│   ├── paycalc-helpers.js ← shared by the paycalc specs
+│   ├── paycalc-cards.spec.js ← the occasional cards against the rest of the page
+│   ├── paycalc-premium.spec.js ← the Holiday Pay Premium card
+│   ├── paycalc-backpay-parts.spec.js ← the back-pay card's four parts
+│   ├── paycalc-same-pounds.spec.js ← THE SAME-£ GUARD: every £ against `fixtures/paycalc-same-pounds.json`, re-recorded only for a reviewed figure change (its header)
+│   ├── mirror-gate.spec.js ← the Pages mirror sends every device to moved.html
+│   ├── satin-pages.spec.js ← Satin on every other page, the menu, pop-ups, sign-in and guides
+│   ├── pages.spec.js ← tests that SPAN pages; the `@a11y` `KNOWN_SMALL` baseline only shrinks
+│   ├── every-page.spec.js ← the release gate's iPhone check: every page, guide and old address opens
+│   ├── admin-unsaved-work.spec.js ← leaving Admin with edits, and the kept draft
+│   ├── admin-leave-booking.spec.js ← booking leave and absence
+│   ├── admin-leave-notice.spec.js ← Admin's 2027 leave notice
+│   ├── admin-leave-spare.spec.js ← leave in a Spare week
+│   ├── admin-rest-day-swap.spec.js ← leave on a rest day: the swap question
+│   ├── admin-leave-records.spec.js ← the Recorded dates list and its deletes
+│   ├── admin-saves.spec.js ← saves: slow, revoked, or against a colleague's change
+│   ├── admin-week-grid.spec.js ← the week grid, Sunday and Christmas rules, bulk bar
+│   ├── admin-layout.spec.js ← how Admin is drawn
+│   ├── admin-helpers.js ← shared by the admin specs
+│   ├── clock-box-properties.spec.js ← a clock box under seeded random edits; desktop only
+│   ├── operations.spec.js ← who may open Operations, upload cards, attention strip, offline
+│   ├── operations-documents.spec.js ← document uploads, Document links, Saved link designs
 │   ├── operations-reports.spec.js ← App Speed and Usage
-│   ├── operations-accounts.spec.js ← Account status, Reset, the reset requests, Staff Login Accounts
-│   ├── operations-error-log.spec.js ← the Error Log and its Resolves
-│   ├── operations-roster.spec.js ← the weekly roster upload: the read, the review, its Save
-│   ├── operations-al-sheet.spec.js ← the Annual Leave sheet card's check
-│   ├── operations-al-save.spec.js ← that card's Save and Undo
-│   ├── operations-helpers.js ← what the two leave-sheet specs share (not a spec)
-│   ├── operations-line-move.spec.js ← the "Booked leave on a new line" card in a real browser: save, Undo, a changed day, a lost answer
-│   ├── operations-drawing.spec.js ← how Operations is DRAWN: a mouse's hover on every control, larger text on a phone, the fold arrows' names (High Contrast is forced-colors.spec.js's)
-│   ├── hover.spec.js ← a mouse's hover on Admin, Settings, the Calendar, New CEA Link and the pop-ups: a control's own colour a shade deeper, a chosen one never repainted
-│   ├── press.spec.js ← a press answers: every control on the Calendar, Admin, Settings, Pay and a guide held down, each showing it was reached
-│   ├── hover-faults.js ← how a hover is read as painted, for hover.spec.js and operations-drawing.spec.js (not a spec)
-│   ├── al-sheet-fixture.js ← a sealed leave file built at test time; members chosen BY RULE, never typed by name
-│   ├── line-move-fixture.js ← three invented colleagues moving to a new line, on lines found BY RULE
-│   ├── settings.spec.js    ← Settings in a real browser
-│   ├── guides.spec.js      ← the guide pages in a real browser
-│   ├── glossary.spec.js    ← the glossary from the drawer and from a `?` panel's foot, in the page's own panel
-│   ├── newlink.spec.js ← the new link page through its real coordinator, including who is sent back
-│   ├── links-selector.spec.js ← the Links Selector through its real coordinator: the month, the week picker, the address and device memory, Next/Prev/swipe, the day panel, Christmas, and who is refused
-│   ├── large-screens.spec.js ← faults the 23 Dec 2026 survey found on laptops and tablets, each at the size it failed and either side
-│   ├── responsive.spec.js  ← desktop geometry at 1024–1440px, no horizontal overflow
-│   ├── iphone-audit.spec.js ← every page on an iPhone SE, 15 and 15 Pro Max, the busiest also in landscape, the drawer and each page's sheet open: no sideways scroll, no cut-off words, nothing under 24px, no field that makes Safari zoom. Real WebKit in branch CI's mobile-safari lane
-│   ├── axe.spec.js         ← the accessibility gate (axe-core, WCAG A/AA), tagged `@a11y`, BLOCKING inside `npm run test:e2e`; baseline in A11Y_BASELINE.md
-│   ├── accessibility.spec.js ← what the accessibility audit found that axe cannot see: a text box's edge at 3:1, headings under their group, the box at fault saying so, one main landmark, no name cut short, nothing focused behind a pinned bar, room for the page at 400% zoom
-│   ├── screen-reader.spec.js ← what a screen reader reads on every page, phone and rail: one <h1> and a banner each, no emoji or stray marks read as words, nothing tabbable in a clipped header
-│   ├── csp.spec.js         ← the deployed-CSP proof (`npm run test:csp`): the Hosting emulator serves the real header and any violation fails. Excluded from the smoke run
-│   ├── visual.spec.js ← visual-regression baselines (`npm run test:visual`). **Report-only in branch CI** — run it before merging a CSS change. Its header
-│   ├── print.spec.js ← **paper as a product surface**: the only spec that sees the print stylesheet. Its header
-│   ├── print-visual.spec.js ← **a picture of PAPER**: the real PDF's page 1 rasterised with poppler. Report-only visual lane; Chromium only
-│   ├── visual-harness.js ← the determinism levers shared by the pixel specs, in one copy
-│   ├── visual-webkit.spec.js ← **a small baseline set under Safari's engine** (the mobile month grid is deliberately absent — its header)
-│   ├── live.spec.js ← **the DEPLOYMENT HEALTH CHECK** (`npm run test:live`, and `live-health.yml`): the real site on both origins. Gates nothing; playwright.live.mjs says why service workers are blocked
-│   ├── forced-colors.spec.js ← **Windows High Contrast**, read from the painted PNG. Chromium only
-│   ├── chosen-colour.spec.js ← a choice is PAINTED in the colour its rule names, on screen
-│   ├── offline.spec.js     ← the offline-first paths with the network cut (`npm run test:offline` only)
-│   ├── signed-in.spec.js ← **the app's REAL Firebase SDK, signed in** (`npm run test:signed-in` only): journeys on Android Chrome and iPhone Safari through the real rules and Functions on the emulators
-│   ├── signed-in-fixtures.js ← that lane's page fixture: the real SDK against the emulators, every other Google request refused. Its header
-│   ├── signed-in-env.mjs ← where that lane's emulators live, in one place
-│   ├── signed-in-setup.mjs ← that lane's accounts, made through the real `setupRosterAuth`
-│   ├── playwright.signed-in.mjs ← that lane's config, kept in e2e/ so it is not served (its header)
-│   ├── notice-photos.spec.js ← **every notice card photographed** at phone size (`npm run notice:photos`, not a test lane): the cards are found in the pages, written to e2e/notice-photos/ with a contact sheet
-│   ├── playwright.notice-photos.mjs ← that run's config, kept in e2e/ so it is not served (its header)
-│   ├── visual-baselines/   ← committed baseline PNGs for visual.spec.js
-│   ├── dev-server.mjs ← which static server a Playwright run talks to, and when reusing one is safe. Its header
-│   ├── server-identity.mjs ← that `globalSetup`: a reused server must prove it is this checkout's, or the run stops
-│   ├── flaky-reporter.mjs ← names each CI retry-only pass; fails a PR's run on one
-│   ├── touch-projects.js ← `TOUCH_PROJECTS`, in a file that imports nothing (its header says why)
+│   ├── operations-accounts.spec.js ← Account status, Reset, reset requests, login accounts
+│   ├── operations-error-log.spec.js ← the Error Log
+│   ├── operations-roster.spec.js ← the weekly roster upload, read to Save
+│   ├── operations-al-sheet.spec.js ← the Annual Leave sheet's check
+│   ├── operations-al-save.spec.js ← its Save and Undo
+│   ├── operations-helpers.js ← shared by the two leave-sheet specs
+│   ├── operations-line-move.spec.js ← "Booked leave on a new line"
+│   ├── operations-drawing.spec.js ← how Operations is DRAWN: hover, larger text, fold arrows
+│   ├── hover.spec.js ← a mouse's hover, page by page
+│   ├── press.spec.js ← a press answers, on every control
+│   ├── hover-faults.js ← how a hover is read as painted
+│   ├── al-sheet-fixture.js ← a sealed leave file built at test time; members chosen BY RULE, never by name
+│   ├── line-move-fixture.js ← three invented colleagues moving to a new line
+│   ├── settings.spec.js ← Settings
+│   ├── guides.spec.js ← the guide pages
+│   ├── glossary.spec.js ← the glossary, from the drawer and a `?` panel
+│   ├── newlink.spec.js ← New CEA Link, including who is sent back
+│   ├── links-selector.spec.js ← the Links Selector, including who is refused
+│   ├── large-screens.spec.js ← layout faults found on laptops and tablets
+│   ├── responsive.spec.js ← desktop geometry at 1024–1440px
+│   ├── iphone-audit.spec.js ← every page on three iPhones, the drawer and sheets open
+│   ├── axe.spec.js ← the BLOCKING accessibility gate (`@a11y`)
+│   ├── accessibility.spec.js ← what the accessibility audit found that axe cannot see
+│   ├── screen-reader.spec.js ← what a screen reader reads on every page
+│   ├── csp.spec.js ← the deployed-CSP proof (`npm run test:csp`)
+│   ├── visual.spec.js ← visual baselines (`npm run test:visual`). **Report-only in CI: run it before merging a CSS change**
+│   ├── print.spec.js ← **paper**: what the print stylesheet does
+│   ├── print-visual.spec.js ← a picture of PAPER; report-only
+│   ├── visual-harness.js ← the pixel specs' determinism levers
+│   ├── visual-webkit.spec.js ← a small baseline set under Safari's engine
+│   ├── live.spec.js ← **the DEPLOYMENT HEALTH CHECK** (`npm run test:live`); gates nothing
+│   ├── forced-colors.spec.js ← **Windows High Contrast**, from the painted PNG
+│   ├── chosen-colour.spec.js ← a choice is PAINTED in its rule's colour
+│   ├── offline.spec.js ← the offline-first paths (`npm run test:offline` only)
+│   ├── signed-in.spec.js ← **the REAL Firebase SDK, signed in**, on the emulators (`npm run test:signed-in` only)
+│   ├── signed-in-fixtures.js ← that lane's page fixture
+│   ├── signed-in-env.mjs ← where its emulators live
+│   ├── signed-in-setup.mjs ← its accounts, through the real `setupRosterAuth`
+│   ├── playwright.signed-in.mjs ← its config, here so it is not served
+│   ├── notice-photos.spec.js ← every notice card photographed (`npm run notice:photos`), not a test lane
+│   ├── playwright.notice-photos.mjs ← that run's config, here so it is not served
+│   ├── visual-baselines/ ← the committed baseline PNGs
+│   ├── dev-server.mjs ← which static server a run uses, and when reusing one is safe
+│   ├── server-identity.mjs ← a reused server must prove it is this checkout's
+│   ├── flaky-reporter.mjs ← names retry-only passes; fails a PR's run on one
+│   ├── touch-projects.js ← `TOUCH_PROJECTS`; imports nothing
 │   ├── click-once.js ← `clickInView`'s fallback never clicks twice
-│   ├── helpers.js          ← shared spec helpers, the session seeders among them
-│   ├── satin-density.spec.js ← the space a screen spends on the reference phone (412×915, 1.15× and 1.3× text): each page's budget from SATIN_DESIGN_LANGUAGE.md §0.4 step 5
-│   ├── satin-lone.js       ← space spent on something that did not need it: a line holding one lone word, a page head's act on a band of its own. Used by experiments/livery/states.spec.mjs (REF=1)
-│   ├── satin-space.js      ← where a Satin screen has paper with nothing on it: every box padded past the guide or unbalanced, and every empty band over 30px. Used by satin-pages.spec.js and experiments/livery/states.spec.mjs
-│   ├── satin-residue.js    ← what on a Satin screen is still drawn today's way: a grey-bordered box, a stripe down one side, today's cream, gold-wash and flat greys, today's amber ink. Used by satin-pages.spec.js and experiments/livery/states.spec.mjs
-│   ├── satin-type.js       ← the type census run inside a page (size, weight, case and face of every visible word; each section's heading gap). Used by satin-pages.spec.js → "the type audit"
-│   ├── pdf-sheets.js       ← what the print suites read off a `page.pdf()`: sheet count, page box, the text drawn. Shared by print.spec.js and print-visual.spec.js
-│   ├── notice-flags.js     ← every one-time notice the seeders mark done, in ONE list (notice-words.test.mjs checks it against the notices)
-│   └── fixtures.js         ← hermetic Firebase: serves test-fixtures/e2e-firebase-stub.js for the SDK, plus the suite's routes and CONFIG overrides
-├── playwright.config.mjs   ← Playwright config: the chromium and mobile-chrome smoke projects; its `testIgnore` is written by `npm run generate:copies` from the opt-in configs
-├── playwright.csp.mjs      ← config for the deployed-CSP proof against the Hosting emulator
-├── playwright.visual.mjs   ← config for the Chromium visual baselines (the report-only `visual` job)
-├── playwright.visual-webkit.mjs ← config for the WebKit baseline set
-├── playwright.live.mjs ← config for the deployment health check — no webServer; its header says why `serviceWorkers: 'block'` and `retries: 0`
-├── playwright.offline.mjs  ← config for the offline proof; weekly, non-blocking, via `offline.yml`
-├── playwright.webkit.mjs   ← the smoke suite under Safari's engine (`npm run test:webkit`), sharded in branch CI. The engine, not an iPhone: its header
-├── package.json            ← dev dependencies only
-├── .firebaserc · .gitignore · package-lock.json ← config: the default Firebase project, what must never be committed, and the root lockfile
-├── eslint.config.js        ← flat ESLint config, each file linted in the environment it runs in (lint-scope.test.mjs)
+│   ├── helpers.js ← shared helpers, the session seeders among them
+│   ├── satin-density.spec.js ← the space a screen spends on the 412px reference phone
+│   ├── satin-lone.js ← finds a line holding one lone word
+│   ├── satin-space.js ← finds paper with nothing on it
+│   ├── satin-residue.js ← finds what a Satin screen still draws the old way
+│   ├── satin-type.js ← the type census of a page
+│   ├── pdf-sheets.js ← what the print suites read off a PDF
+│   ├── notice-flags.js ← every notice the seeders mark done, in ONE list
+│   ├── fixtures/ ← recorded figures: paycalc-same-pounds.json
+│   └── fixtures.js ← hermetic Firebase for every spec, with CONFIG overrides
+├── playwright.config.mjs ← the smoke suite's config; `npm run generate:copies` writes its `testIgnore`
+├── playwright.csp.mjs ← config: the deployed-CSP proof
+├── playwright.visual.mjs ← config: the Chromium visual baselines
+├── playwright.visual-webkit.mjs ← config: the WebKit baselines
+├── playwright.live.mjs ← config: the deployment health check
+├── playwright.offline.mjs ← config: the offline proof
+├── playwright.webkit.mjs ← config: the smoke suite under Safari's engine, not an iPhone
+├── package.json ← the npm scripts and dev dependencies
+├── .firebaserc · .gitignore · package-lock.json ← the default Firebase project, what is never committed, the root lockfile
+├── eslint.config.js ← ESLint, each file in the environment it runs in
 ├── scripts/
-│   ├── app-pages.mjs             ← THE ONE LIST OF THE APP'S PAGES for the tests and tools; page-contract-parity.test.mjs checks the app's own lists against it
-│   ├── run-tests.mjs             ← every `node --test` script runs through this, because a `describe` that throws while being built **exits 0**
-│   ├── bump-version.mjs          ← `npm run bump next` (or `<version>`) — takes the next number no branch holds and writes `APP_VERSION` in both runtime locations, refusing a number another branch holds; mid-merge, resolves a conflict on the version alone (`version-conflict.mjs`)
-│   ├── version-claims.mjs        ← the rule the bump uses: which numbers other branches hold, and the next free one (pure)
-│   ├── version-conflict.mjs      ← the rule the bump uses mid-merge: resolve a conflict block only where the version or generated lines alone differ (pure)
-│   ├── generate-copies.mjs         ← `npm run generate:copies`, THE one generator: every fact kept in two files, from where it is edited (its header lists them)
+│   ├── app-pages.mjs ← THE ONE LIST OF THE APP'S PAGES, for tests and tools
+│   ├── run-tests.mjs ← runs every `node --test` suite: a `describe` that throws while being built **exits 0** without it
+│   ├── bump-version.mjs ← `npm run bump next`: takes the next free number and writes `APP_VERSION` in both places
+│   ├── version-claims.mjs ← which numbers other branches hold
+│   ├── version-conflict.mjs ← the bump's mid-merge conflict rule
+│   ├── generate-copies.mjs ← `npm run generate:copies`, THE one generator; its header lists what it writes
 │   ├── generate-roster-members.mjs / generate-guide-index.mjs ← build functions/roster-members.json and guide-index.js, for it
-│   ├── guide-index-lib.mjs         ← how the guide-search index is read out of the guides; THE provisional-marker table
-│   ├── generate-file-index.mjs     ← builds this file for it: a row per module, the export lines; other rows untouched
-│   ├── ci-shards.mjs               ← THE shard weights of every browser lane, and which workflow runs each project (`laneFor`)
-│   ├── generate-sri.mjs            ← after a Mammoth move: the CDN build's SRI hash (`--apply` patches huddle.js)
-│   ├── classic-scripts.mjs / doc-stamps.mjs ← the classic page scripts, read from the pages; THE stamped documents and their 0.10 check
-│   ├── module-exports.mjs          ← what each module exports, read from its code, and the format of this file's generated export list
-│   ├── update-ratchets.mjs       ← `npm run ratchets:update` — lowers the six ratchet tests' figures in place; never raises one
-│   ├── ratchet-rules.mjs         ← how those ratchets measure a file and round a figure, shared by the tests and that tool
-│   ├── audit-functions-deps.sh ← the Cloud Functions' production-dependency audit, for the deploy gate and the weekly monitor. Its header
-│   ├── signed-in.mjs             ← `npm run test:signed-in`: a throwaway Firebase project, the emulators and the accounts, then Playwright. Writes nothing into the checkout
-│   ├── test-lanes.mjs            ← which lane each Node suite runs in, read from its own `// @lane` line; `run-tests.mjs --lane` and `test-nodeps.mjs` ask it
-│   ├── shift-clock.mjs           ← with `TEST_NOW`, Node runs as if at a later date (`date-ahead.yml`); what it does not move: its header
-│   ├── test-nodeps.mjs           ← `npm run test:nodeps` — every suite that needs nothing installed; its exclusions are the `functions` and `rules` lanes
-│   ├── strip-comments.mjs       ← takes the comments out of what Hosting publishes, and out of what every browser job tests first; each script proved the same program (`--line file.js:n` reads an Error Log line)
-│   ├── hosting-upload-check.mjs  ← refuses to publish anything to Hosting that git does not track (run by deploy-hosting.yml)
-│   ├── make-leave-file.mjs       ← STAGE 1 of the leave uploader, run in a session on the clerks' workbook (DECISIONS.md → The annual leave uploader). Never run on a real workbook in CI
-│   ├── xlsx-read.mjs             ← just enough .xlsx reading for that script; the workbook is untrusted
-│   ├── mutate.mjs                ← break ONE line on purpose, run a command, put the file back — the tool CLAUDE.md requires before claiming a guard. Its header
-│   ├── mutation-sweep.mjs        ← `npm run test:mutation`: every manifest entry through mutate.mjs, one table; fails on a survivor or a stale entry. Weekly in `mutation.yml`. Its header
-│   ├── mutation-manifest.mjs     ← the WIRING lines that sweep breaks — money, access, naming — each with what it would break; its test is the one tagged `// @guards <id>` (mutation-guards.mjs). Its header
-│   ├── mutation-guards.mjs       ← which test guards each manifest entry, read from its `// @guards <id>` line; a missing or misspelt tag stops the manifest loading
-│   ├── remove-after.mjs          ← `npm run expiries`: every `@removeAfter YYYY-MM-DD` tag on temporary code, soonest first; test/remove-after.test.mjs fails once one is past
-│   ├── refresh-visual-baselines.mjs ← `npm run test:visual:refresh` — updates only the failed visual baselines, or copies CI's render from the artifact. Its header
-│   ├── refresh-baselines-from-pr.mjs ← `npm run test:visual:from-pr <PR>`: fetch a PR's visual-diff artifacts and refresh the failed baselines
-│   ├── typecheck.mjs             ← `npm run typecheck`; with no local compiler it REFUSES rather than run an unpinned `npx tsc`
-│   ├── jsconfig.sw.json          ← the service worker's own strict type-check, against the WebWorker lib (`npm run typecheck` runs it)
-│   ├── firebase-sdk.d.ts         ← each gstatic Firebase SDK URL firebase-client.js imports, declared as the npm `firebase` package's module (any version: it names none), for the root type-check
-│   ├── sw-globals.d.ts           ← the service worker's scope and events, merged onto the WebWorker lib's for that check; read only by the type-checker
-│   ├── jsconfig.helpers.json     ← the shared test helpers' strict type-check (every e2e/ module that is not a spec, the test-fixtures modules), DOM and Node (`npm run typecheck` runs it)
-│   └── test-helper-globals.d.ts  ← the page globals those helpers write (`window.__E2E`), for that check; read only by the type-checker
-├── jsconfig.json               ← TypeScript config for `// @ts-check`; its `exclude` list is pinned by `typecheck-scope.test.mjs`
-├── firebase.json           ← Firebase Hosting config: CSP headers, cache rules, redirects, emulator ports. **Change the CSP header, then `npm run generate:copies`** — it writes every page's `<meta>`
-├── firestore.rules         ← Firestore security rules (deploy-rules.yml, gated by firestore.rules.test.mjs)
-├── storage.rules / firestore.indexes.json ← Firebase Storage rules + Firestore composite indexes
+│   ├── guide-index-lib.mjs ← how the guides are indexed; THE provisional-marker table
+│   ├── generate-file-index.mjs ← this file's module rows and export lines, for it
+│   ├── ci-shards.mjs ← THE shard weights of every browser lane
+│   ├── generate-sri.mjs ← the Mammoth build's SRI hash (`--apply` patches huddle.js)
+│   ├── classic-scripts.mjs / doc-stamps.mjs ← the classic page scripts; the stamped documents and their check
+│   ├── module-exports.mjs ← what each module exports, and this file's export format
+│   ├── update-ratchets.mjs ← `npm run ratchets:update`: lowers the ratchet tests' figures, never raises one
+│   ├── ratchet-rules.mjs ← how those ratchets measure and round
+│   ├── audit-functions-deps.sh ← the Functions' production-dependency audit
+│   ├── signed-in.mjs ← `npm run test:signed-in`: emulators and accounts, then Playwright
+│   ├── test-lanes.mjs ← which lane each suite runs in, from its `// @lane` line
+│   ├── shift-clock.mjs ← with `TEST_NOW`, Node runs as if at a later date
+│   ├── test-nodeps.mjs ← `npm run test:nodeps`: every suite that needs nothing installed
+│   ├── strip-comments.mjs ← takes the comments out of what Hosting publishes (`--line file.js:n` reads an Error Log line)
+│   ├── hosting-upload-check.mjs ← refuses to publish anything git does not track
+│   ├── make-leave-file.mjs ← STAGE 1 of the leave uploader, run in a session. **Never on a real workbook in CI**
+│   ├── xlsx-read.mjs ← just enough .xlsx reading for it; the workbook is untrusted
+│   ├── mutate.mjs ← break ONE line, run a command, put it back: required before claiming a guard
+│   ├── mutation-sweep.mjs ← `npm run test:mutation`: every manifest entry through mutate.mjs
+│   ├── mutation-manifest.mjs ← the WIRING lines that sweep breaks: money, access, naming
+│   ├── mutation-guards.mjs ← which test guards each entry, from its `// @guards <id>` line
+│   ├── notices.mjs ← `npm run notices`: every one-time notice, and which are live
+│   ├── repo-files.mjs ← THE ONE LISTING of the repository's files, for a check that reads them all
+│   ├── changed-specs.mjs ← the browser tests a pull request changed, for computer Safari
+│   ├── remove-after.mjs ← `npm run expiries`: every `@removeAfter` tag, soonest first
+│   ├── refresh-visual-baselines.mjs ← `npm run test:visual:refresh`: only the failed baselines
+│   ├── refresh-baselines-from-pr.mjs ← `npm run test:visual:from-pr <PR>`: the same, from a PR's artifacts
+│   ├── typecheck.mjs ← `npm run typecheck`; with no local compiler it REFUSES
+│   ├── jsconfig.sw.json ← the service worker's strict type-check
+│   ├── firebase-sdk.d.ts ← types for the Firebase SDK's CDN URLs
+│   ├── sw-globals.d.ts ← types for the service worker's scope
+│   ├── jsconfig.helpers.json ← the shared test helpers' strict type-check
+│   └── test-helper-globals.d.ts ← types for the page globals those helpers write
+├── jsconfig.json ← the root type-check; its `exclude` list is pinned by typecheck-scope.test.mjs
+├── firebase.json ← Hosting: CSP, caching, redirects, emulator ports. **Change the CSP, then `npm run generate:copies`**
+├── firestore.rules ← the Firestore security rules
+├── storage.rules / firestore.indexes.json ← the Storage rules, and Firestore's composite indexes
 └── functions/
-    ├── index.js                  ← the COMPOSITION ROOT of the Cloud Functions: shared infrastructure, `parseRosterPDF`, and re-exports of the domain endpoints. **The exports ARE the deploy surface** (the deploy runs `--force`, so a dropped export is a deleted function); `functions-surface.test.mjs` pins them
-    ├── documents.js               ← the DOCUMENT-AND-NOTIFICATION domain: the Huddle ingest, `getDocumentUrl`, `rotateDocumentLinks`, the create triggers and the schedules; a factory, so index.js keeps the shared literals
-    ├── pay-reminder.js            ← WHO the pay reminder reaches (CEA and CES members), as a targeted send that fails closed; documents.js decides WHEN
-    ├── error-log-notify.js        ← the admin's Error Log notification, SENT to the admin's own devices only. Tested by error-log-notify.test.mjs
-    ├── error-log-notice.js        ← the RULES of that notification, no I/O; the words are counts only. Tested by error-log-notice.test.mjs
-    ├── huddle-ingest.js           ← the Power Automate Huddle upload: checks, the Storage write, new-arrival vs re-send, and whether to announce. Tested by documents-endpoints.test.mjs
-    ├── huddle-retention.js        ← how long a Daily Huddle is kept and what its clean-up may delete. Tested through documents-endpoints.test.mjs
-    ├── auth-endpoints.js          ← the ACCOUNT-AND-CREDENTIAL domain: setupRosterAuth, resetMemberPassword and the account reads
-    ├── account-reads.js           ← the account domain's two admin READS, built by auth-endpoints.js. Tested by auth-endpoints.test.mjs
-    ├── account-lifecycle.js       ← the pure rules at the edges of an account's life (Set up accounts, the admin reset). Tested by account-lifecycle.test.mjs and auth-endpoints.test.mjs
-    ├── account-rules.js           ← the pure ACCOUNT rules: claim tiers, leaver orphans, the provisioning audit, the sign-in counts. Its header. Tested by roster-parse-helpers.test.mjs and auth-endpoints.test.mjs
-    ├── reset-request.js           ← `requestPasswordReset`, the public doorbell a locked-out member rings: records a request, pushes to the admin's devices only. Tested by auth-endpoints.test.mjs
-    ├── reset-request-rules.js     ← the reset-request queue's RULES: the throttle, the one-push-per-burst window, the notice's words. Pure. Tested by roster-parse-helpers.test.mjs and auth-endpoints.test.mjs
-    ├── admin-recipients.js        ← WHO a notice for the admin may reach — one rule for every admin notice. See also auth-endpoints.test.mjs, documents-endpoints.test.mjs.
-    ├── push.js                    ← the web-push TRANSPORT: `fanOutPush` and `sendTargetedPush` (**fails closed, never falls back to everyone**); never what a payload says. See also push-transport.test.mjs.
-    ├── push-guards.js             ← the push TRANSPORT guards: only to a real push service, and delete only a dead subscription. Pure. Tested by push-notices.test.mjs and push-transport.test.mjs
-    ├── push-notices.js            ← the push DESIGN LANGUAGE and `buildPushPayload`, the one builder (`.claude/rules/notifications.md`). Pure. Tested by push-notices.test.mjs
-    ├── roster-parse-helpers.js   ← pure roster-parse helpers, and the one server copy of the name → account derivation (`nameToEmail`, `nameToPassword`)
-    ├── roster-geometry.js        ← what the roster PDF's OWN GRID says about where each cell is — the import's only witness that is not the model. Tested by roster-geometry.test.mjs
-    ├── roster-sunday-repair.js   ← layer 1 of the day-drift defence: the Sunday-anchored repair. Tested by roster-parse-helpers.test.mjs + index-endpoints.test.mjs
-    ├── roster-week-heading.js   ← the week the roster SAYS it is for, read from its printed heading; a sheet for another week is refused. Tested by roster-geometry.test.mjs + index-endpoints.test.mjs
-    ├── roster-grid-read.js       ← the week read from the PDF's own cells by fixed rules, with no AI, where the grid places everyone. Tested by roster-grid-read.test.mjs + index-endpoints.test.mjs
-    ├── roster-prompt.js          ← how the AI is asked to read a roster the grid cannot place: the prompt, its code table and the model's settings. Tested by roster-prompt-parity.test.mjs + index-endpoints.test.mjs
-    ├── cell-day-rules.js   ← what a roster cell means given WHICH DAY it is in, one function per rule. See also roster-parse-helpers.test.mjs, index-endpoints.test.mjs.
-    ├── roster-other-days.js   ← what a roster cell reads as when it names an Other-family day. Tested by roster-parse-helpers.test.mjs + index-endpoints.test.mjs
-    ├── member-identity.js         ← which member a verified ID token speaks for, or none — the server twin of `isMember()`. See also member-identity.test.mjs.
-    ├── request-helpers.js         ← the request plumbing every endpoint shares, in one copy. See also doc-url-core.test.mjs.
-    ├── caught.js                  ← the fields a `catch` reads off a thrown value, typed for the `unknown` it is (`fieldsOf`). Requires nothing
-    ├── region.js                  ← `REGION`, the one region every function deploys to; function-url.js is the browser's half. Requires nothing
-    ├── web-push.d.ts              ← types for the part of `web-push` push.js calls (the package ships none); read only by the type-checker
-    ├── jsconfig.json              ← the Functions' own strict type-check (`npm run typecheck` runs it beside the root one)
-    ├── doc-url-core.js            ← who may be handed a document URL, for which document and for how long — a door that MIRRORS firestore.rules, taking a KIND, never a path. Design: AUTH_AND_SESSIONS.md → "The document files (E6)"
-    ├── doc-link-rotation.js       ← a new key for the permanent link of every stored document file, so old copies stop opening it (ARCHITECTURE.md EXC-007). Its header. See also doc-link-rotation.test.mjs.
-    ├── london-clock.js            ← an ISO date and the instant it names in London. **Requires nothing**. Tested by london-clock.test.mjs
-    ├── roster-members.json       ← generated from roster-data.js — do NOT hand-edit; `npm run generate:copies`. The server-owned name and role lists. CI-locked by sw-asset-check.test.mjs
+    ├── index.js ← the COMPOSITION ROOT, and `parseRosterPDF`. **Its exports ARE the deploy surface: a dropped export is a deleted function**
+    ├── documents.js ← the DOCUMENT-AND-NOTIFICATION domain: `getDocumentUrl`, link rotation, create triggers, schedules
+    ├── pay-reminder.js ← WHO the pay reminder reaches; documents.js decides WHEN
+    ├── error-log-notify.js ← sends the Error Log notification, to the admin's devices only
+    ├── error-log-notice.js ← that notification's rules and words
+    ├── huddle-ingest.js ← the Power Automate Huddle upload
+    ├── huddle-retention.js ← how long a Huddle is kept, and what may be deleted
+    ├── auth-endpoints.js ← the ACCOUNT domain: `setupRosterAuth` and `resetMemberPassword`
+    ├── account-reads.js ← its two admin READS
+    ├── account-lifecycle.js ← the pure rules at the edges of an account's life
+    ├── account-rules.js ← claim tiers, leaver orphans, the provisioning audit, sign-in counts
+    ├── reset-request.js ← `requestPasswordReset`, the public doorbell: it resets nothing
+    ├── reset-request-rules.js ← its throttle, push window and words
+    ├── admin-recipients.js ← WHO a notice for the admin may reach
+    ├── push.js ← the web-push TRANSPORT. `sendTargetedPush` **fails closed, never falls back to everyone**
+    ├── push-guards.js ← push only to a real push service; delete only a dead subscription
+    ├── push-notices.js ← `buildPushPayload`, the ONE payload builder
+    ├── roster-parse-helpers.js ← roster-parse helpers, and the server's name → account derivation
+    ├── roster-geometry.js ← where the PDF's OWN GRID says each cell is
+    ├── roster-sunday-repair.js ← the Sunday-anchored repair, layer 1 against day drift
+    ├── roster-week-heading.js ← the week the roster SAYS it is for; another week is refused
+    ├── roster-grid-read.js ← the week read from the PDF's cells by rule, no AI
+    ├── roster-prompt.js ← how the AI reads a roster the grid cannot place
+    ├── cell-day-rules.js ← what a roster cell means given WHICH DAY it is in
+    ├── roster-other-days.js ← what a cell naming an Other-family day reads as
+    ├── member-identity.js ← which member an ID token speaks for: the server twin of `isMember()`
+    ├── request-helpers.js ← the request plumbing every endpoint shares
+    ├── caught.js ← the fields a `catch` reads off a thrown value
+    ├── region.js ← `REGION`, every function's one region; function-url.js is the browser's half
+    ├── web-push.d.ts ← types for `web-push`
+    ├── jsconfig.json ← the Functions' strict type-check
+    ├── doc-url-core.js ← who may be handed a document URL. It MIRRORS firestore.rules and takes a KIND, never a path
+    ├── doc-link-rotation.js ← new keys for every stored document's link (EXC-007)
+    ├── london-clock.js ← an ISO date's instant in London. **Requires nothing**
+    ├── roster-members.json ← GENERATED server-owned names and roles: `npm run generate:copies`
     └── package.json
 ```
 
