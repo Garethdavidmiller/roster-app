@@ -125,14 +125,14 @@ test('paycalc: a joiner is not pointed at a 2025/26 premium: the card leads with
 });
 
 // The test below needs the Pay page's notice LIVE and owed — the second overlay the ownership prompt must keep off the
-// screen — so it pins the clock inside the Holiday Pay Premium notice's life (16 Nov 2026 – 15 Jan 2027). On a clock
-// past its end the notice never opens, and "…and alone" would pass whatever the code did (test audit, 7 Nov 2026). It
-// ran on the Year to Date notice until that was retired on 20 Dec 2026 (its own "appears on a clean device" test went
-// with it: the premium notice's tests below show that one opening on a clean device).
-const PAY_NOTICE_LIVE = new Date('2026-11-20T09:00:00Z');
+// screen. Its clock is therefore the one the notice's own tests below open it on, never a date written twice: each run
+// of the notice moves its first day (24 Dec 2026 in run 4), and this one, still pinned to 20 Nov, had gone on passing
+// with no notice that could open — both guards removed, "…and alone" stayed green (test audit, 24 Dec 2026).
+const HPP_NOTICE_DAY = new Date('2026-12-29T09:00:00Z');
 
 test('paycalc: the data-ownership prompt opens for legacy data, and alone', async ({ page }) => {
-    await page.clock.setFixedTime(PAY_NOTICE_LIVE);
+    await page.clock.setFixedTime(HPP_NOTICE_DAY);
+    await watchNoticeDecision(page);
     await seedSession(page);   // signs in as a real member (G. Miller), one the premium notice is for
     await page.addInitScript(() => {
         // Genuine unnamespaced legacy pay data → migration pending.
@@ -145,6 +145,7 @@ test('paycalc: the data-ownership prompt opens for legacy data, and alone', asyn
     await page.goto('/paycalc.html');
 
     await expect(page.locator('#dataOwnerLightbox.visible')).toBeVisible();
+    await noticeDecided(page);   // the page has had its chance to open the notice too
     await expect(page.locator('.lb-overlay.visible'), 'exactly one overlay open').toHaveCount(1);
     // And specifically not the lower-stakes one: a prompt about copying a figure off a payslip
     // must never sit in front of a decision about whose pay data this device is holding.
@@ -202,8 +203,7 @@ test('paycalc: the data-ownership prompt opens for legacy data, and alone', asyn
 // The Pay page's one notice, re-posted for every member with a 2025/26 payslip: a rough estimate made before the card asked
 // for last January's premium reads a little high, so they are asked back to take it out; and somebody with none is told where
 // to start. Its button opens the premium card where they are. Its wiring is pinned in paycalc-notice-order.test.mjs and its
-// dates in paycalc-hpp.test.mjs; these are the halves only a browser proves. Clock pinned inside its life.
-const HPP_NOTICE_DAY = new Date('2026-12-29T09:00:00Z');
+// dates in paycalc-hpp.test.mjs; these are the halves only a browser proves. Clock pinned inside its life (HPP_NOTICE_DAY, above).
 /** The established seed: a CEA with no start date, so employed the whole of 2025/26. */
 const HPP_MEMBER = 'G. Miller';
 /** Started 5 May 2026, so employed for none of 2025/26 (the joiner the tests above use). */
@@ -288,11 +288,13 @@ test('paycalc: the premium notice\'s button opens the premium card here, and typ
     expect(errors).toHaveLength(0);
 });
 
-test('paycalc: with no estimate yet, the premium notice\'s button lands on the box for the year\'s Taxable Pay', async ({ page }) => {
+test('paycalc: with no estimate yet, the premium notice\'s button opens the premium card at its first part, the year\'s Taxable Pay box there to fill in', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY);
     await page.goto('/paycalc.html');
     await page.locator('#hppNoticeGo').click();
+    // Part 1, not the box: the box the notice names is last January's, and there is no estimate to take that out of yet.
+    await expect(page.locator('#hppWhen'), 'focus goes where the reader is sent').toBeFocused();
     await expect(page.locator('#hppYtdPayIn')).toBeVisible();
     await expect(page.locator('#hppYtdPayLabel')).toContainText('13 March 2026');
     expect(errors).toHaveLength(0);
@@ -340,7 +342,7 @@ test('paycalc: on a shared phone, the premium notice a joiner cannot use still r
 });
 
 for (const { when, day, opens, flag } of [
-    { when: 'the evening before it was posted', day: new Date('2026-12-22T21:00:00Z'), opens: false, flag: null },
+    { when: 'the evening before it was posted', day: new Date('2026-12-23T21:00:00Z'), opens: false, flag: null },
     { when: 'its last day, 15 January',         day: new Date('2027-01-15T20:00:00Z'), opens: true,  flag: null },
     { when: 'the morning after its last day',   day: new Date('2027-01-16T09:00:00Z'), opens: false, flag: '1' },
 ]) {
