@@ -48,6 +48,9 @@ const GRID_COLUMNS = 9;
 
 /** Row names that are the table's own furniture, never a member. */
 const FURNITURE_NAME = /^(Sunday|Weekly|MARYLEBONE|Marylebone|Week|Print Date)/i;
+/** A shift's times in a NAME cell. pdfjs joins two text runs printed almost touching, so a long name can carry its own
+ * Sunday shift with it, leaving a Sunday cell that looks empty — and an empty Sunday is a rest day. */
+const NAME_WITH_TIMES = /\d{1,2}[:.]?\d{2}\s*[-–]\s*\d{1,2}[:.]?\d{2}/;
 /** The one cell content that marks the print footer wherever its name landed. */
 const FOOTER_CELL = /\bPage\s+\d+\s+of\s+\d+\b/i;
 
@@ -276,6 +279,8 @@ function readGridPage({ items, vx, hy }) {
         const days = headerDays(cells);
         if (days) { if (inWeekOrder(days)) headers++; else misordered++; continue; }
         if (!name || FURNITURE_NAME.test(name)) continue;
+        // No row rather than a guess: the member is then unplaced, and the caller falls back.
+        if (NAME_WITH_TIMES.test(name) && printsNothing(cells[0])) continue;
         // The footer, by CONTENT: its name is not always the first thing in the row.
         if (cells.some(c => FOOTER_CELL.test(c))) continue;
         // A cell printing only a dash is EMPTY (`printsNothing`).

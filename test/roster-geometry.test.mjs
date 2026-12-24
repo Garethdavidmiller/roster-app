@@ -1052,6 +1052,21 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
         assert.deepEqual([scaled.available, scaled.pagesRead, scaled.reason], [false, 1, 'no-rows']);
     });
 
+    test('a name printed touching its own Sunday shift gives no row — never a week whose worked Sunday reads as rest', async () => {
+        const page = rosterPage(ROSTER.map(r => (r[0] === 'S. Siexample' ? [r[0], '', ...r.slice(2)] : r)));
+        const at = page.findIndex(l => l.includes('Siexample'));
+        const y = 700 - 2 * 50 - 25;
+        const draw = (/** @type {number} */ nameX) => {
+            const lines = [...page];
+            lines.splice(at, 1, `BT /F1 9 Tf ${nameX} ${y} Td (S. Siexample) Tj ET`, `BT /F1 9 Tf ${VX[1] + 1} ${y} Td (08:00-16:00) Tj ET`);
+            return extractRosterGeometry(buildPdf([lines]));
+        };
+        const touching = await draw(VX[1] - 55);
+        assert.deepEqual(touching.rows.map(r => r.name), ['G. Miller', 'Vacant'], 'pdfjs joined the two runs into the name');
+        const apart = await draw(NAME_X);
+        assert.equal(apart.rows[1].cells[0], '08:00-16:00', 'control: with a gap, the Sunday is read');
+    });
+
     test('garbage bytes never throw', async () => {
         const g = await extractRosterGeometry(Buffer.from('%PDF-1.4 this is not a pdf'));
         assert.equal(g.available, false);
