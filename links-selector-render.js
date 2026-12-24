@@ -104,8 +104,7 @@ function totalsBlock(what, dates, year, firstMonth, totals, startLine) {
  * @param {Date} date @param {string} shift @param {boolean} christmasLeave @param {string} markers
  */
 function cellName(date, shift, christmasLeave, markers) {
-    const isWorkedDay = isWorkedShift(shift);
-    const { badge, timeShown } = dayCellParts(shift, isWorkedDay);
+    const { badge, timeShown } = dayCellParts(shift);
     return dayCellName({
         weekday: FULL_DAY_NAMES[date.getDay()], day: date.getDate(), badgeWord: badge.word, timeShown,
         fullWords: christmasLeave ? CHRISTMAS_LEAVE_WORDS : shiftWords(shift),
@@ -169,7 +168,6 @@ function beforeStartCell(date, mine) {
 function proposalCell(date, { shift, line, christmasLeave }, { proposalName, coverLine, today }) {
     const d = date.getDate();
     const cell = document.createElement('div');
-    const isWorkedDay = isWorkedShift(shift);
     cell.className = `calendar-day ${getShiftClass(shift)}`;
     const markers = markDay(cell, date, today);
     const extras = markers.map(m => m.label).join(', ');
@@ -188,14 +186,14 @@ function proposalCell(date, { shift, line, christmasLeave }, { proposalName, cov
     if (shift === 'SPARE' && coverLine) cell.dataset.detailCover = date.getDay() === 0 ? 'sunday' : 'week';
     // A Sunday shift is overtime (CLAUDE.md → "Sundays are non-contracted"); drawn as a plain early or late, it would
     // read as a contracted one.
-    else if (date.getDay() === 0 && isWorkedDay) cell.dataset.detailSunday = 'overtime';
+    else if (date.getDay() === 0 && isWorkedShift(shift)) cell.dataset.detailSunday = 'overtime';
     const split = splitShiftLine(words);
     cell.dataset.detailShiftWords = split.words;
     if (split.time) cell.dataset.detailShiftTime = split.time;
     if (christmasLeave) cell.dataset.detailChristmas = christmasDayName(formatISO(date)) ?? '';
     if (markers.length) cell.dataset.detailMarkers = JSON.stringify(markers);
-    cell.innerHTML = createDayCell(date, shift, isWorkedDay);
-    drawCellFace(cell, cellFace({ shift, isWorkedDay, markers, rest: getShiftClass(shift) === 'rest-day' }));
+    cell.innerHTML = createDayCell(date, shift);
+    drawCellFace(cell, cellFace({ shift, markers }));
     return cell;
 }
 

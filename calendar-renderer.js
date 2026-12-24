@@ -144,12 +144,11 @@ export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type 
  * cell (`createDayCell`) and its name (`dayCellName`), so the name cannot describe another cell.
  * RDW and Other days hold a sentinel in `shift`, so their hours come in `rdwTime`.
  * @param {string} shift
- * @param {boolean} isWorkedDay
  * @param {string} [rdwTime]
  * @returns {{ badge: ReturnType<typeof shiftBadgeParts>, timeShown: string }}
  */
-export function dayCellParts(shift, isWorkedDay, rdwTime = '') {
-    return { badge: shiftBadgeParts(shift), timeShown: isWorkedDay ? hoursSlotTime(shift, rdwTime) || '' : '' };
+export function dayCellParts(shift, rdwTime = '') {
+    return { badge: shiftBadgeParts(shift), timeShown: isWorkedShift(shift) ? hoursSlotTime(shift, rdwTime) || '' : '' };
 }
 
 /**
@@ -170,8 +169,8 @@ export function dayCellName({ weekday, day, badgeWord, timeShown, fullWords, mar
 }
 
 /** A day cell's inner HTML. rdwTime: the hours of an RDW or Other day, whose `shift` is a sentinel. */
-export function createDayCell(/** @type {Date} */ date, /** @type {string} */ shift, /** @type {boolean} */ isWorkedDay, rdwTime = '') {
-    const { timeShown } = dayCellParts(shift, isWorkedDay, rdwTime);
+export function createDayCell(/** @type {Date} */ date, /** @type {string} */ shift, rdwTime = '') {
+    const { timeShown } = dayCellParts(shift, rdwTime);
     // Escape BEFORE inserting the intentional <wbr>: the value can be an unvalidated legacy Firestore value, and
     // this goes into innerHTML.
     const displayTimeHtml = timeShown ? escapeHtml(timeShown).replace('-', '-<wbr>') : '';
@@ -186,13 +185,12 @@ export function createDayCell(/** @type {Date} */ date, /** @type {string} */ sh
  * THE CELL'S FACE: the date and, in the corner, what the day is or pays; then the word, with the times beneath.
  * Worked out from the same parts `createDayCell` draws the badge and time from, so the two cannot disagree (both
  * stay, for the cell's name and for print).
- * @param {{ shift: string, isWorkedDay: boolean, rdwTime?: string,
- *   markers: { icon?: string, label?: string }[], rest: boolean }} p `rest`: the cell is a rest day (`rest-day`)
+ * @param {{ shift: string, rdwTime?: string, markers: { icon?: string, label?: string }[] }} p
  * @returns {{ words: [string, string][], corner: string, glyph: string }} each drawn word as [class, words], and
  *   the corner's marks, or else the kind's emoji there ('' for neither)
  */
-export function cellFace({ shift, isWorkedDay, rdwTime = '', markers, rest }) {
-    const { badge, timeShown } = dayCellParts(shift, isWorkedDay, rdwTime);
+export function cellFace({ shift, rdwTime = '', markers }) {
+    const { badge, timeShown } = dayCellParts(shift, rdwTime);
     const { word } = badge;
     const t = timeShown.replace(/\s/g, '');
     /** @type {[string, string][]} */
@@ -222,7 +220,7 @@ export function cellFace({ shift, isWorkedDay, rdwTime = '', markers, rest }) {
     const christmas = markers.some(m => m.label === 'Christmas Day');
     const corner = markers.filter(m => m.label !== 'Today' && m.label !== 'Christmas Day' && !(christmas && m.label === 'Bank holiday'))
         .map(m => m.icon ?? '').join('');
-    return { words, corner, glyph: !corner && !rest ? badge.emoji : '' };
+    return { words, corner, glyph: !corner && !isRestShift(shift) ? badge.emoji : '' };
 }
 
 /**
@@ -580,10 +578,9 @@ function panelDetail(day, { markers, shiftLabel, known }) {
  * @param {Day} day @param {Date} today @param {boolean} known  the month is backed by a settled server read
  */
 function buildDayCell(day, today, known) {
-    const { date, shift, rdwTime, isWorkedDay } = day;
-    const shiftClass = getShiftClass(shift);
+    const { date, shift, rdwTime } = day;
     const cell = document.createElement('div');
-    cell.className = `calendar-day ${shiftClass}`;
+    cell.className = `calendar-day ${getShiftClass(shift)}`;
     cell.setAttribute('role', 'button');
     cell.setAttribute('tabindex', '-1');
 
@@ -591,7 +588,7 @@ function buildDayCell(day, today, known) {
     const markers = markDay(cell, date, today), extras = markers.map(m => m.label).join(', ');
     // The FULL word; the badge carries the short one.
     const shiftLabel = day.christmasNotCounted ? CHRISTMAS_LEAVE_WORDS : shiftWords(shift, day.derivedRdw);
-    const { badge, timeShown } = dayCellParts(shift, isWorkedDay, rdwTime);
+    const { badge, timeShown } = dayCellParts(shift, rdwTime);
     cell.setAttribute('aria-label', dayCellName({
         weekday: DAY_NAMES_FULL[date.getDay()], day: date.getDate(), badgeWord: badge.word, timeShown,
         fullWords: shiftLabel, markers: extras, monthYear: `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`,
@@ -603,8 +600,8 @@ function buildDayCell(day, today, known) {
     if (isPayday(date)) cell.dataset.paydayIso = day.iso;
     if (isCutoffDate(date)) cell.dataset.cutoffIso = day.iso;
 
-    cell.innerHTML = createDayCell(date, shift, isWorkedDay, rdwTime);
-    drawCellFace(cell, cellFace({ shift, isWorkedDay, rdwTime, markers, rest: shiftClass === 'rest-day' }));
+    cell.innerHTML = createDayCell(date, shift, rdwTime);
+    drawCellFace(cell, cellFace({ shift, rdwTime, markers }));
     return cell;
 }
 
