@@ -120,8 +120,9 @@ let allowanceFails = null;
 /** Each read of the allowances taken from here waits for the test to settle it — a slow read, held by hand.
  *  @type {Array<{ promise: Promise<any>, resolve: (v: any) => void, reject: (e: any) => void }>} */
 const allowanceHeldReads = [];
-/** The allowances' answer, as the server gives it. */
-const allowanceSnap = () => ({ metadata: { fromCache: false }, forEach: (/** @type {any} */ fn) => allowanceRows.forEach(r => fn({ id: `${r.year}_${r.memberName}`, data: () => r })) });
+/** The allowances' answer, as the server gives it: only the rows the read's clauses let through. */
+const allowanceSnap = (/** @type {Clause[]} */ clauses = []) => ({ metadata: { fromCache: false }, forEach: (/** @type {any} */ fn) => allowanceRows
+    .filter(r => clauses.every(c => passes(r, c))).forEach(r => fn({ id: `${r.year}_${r.memberName}`, data: () => r })) });
 mock.module('../firebase-client.js', { namedExports: {
     db: {}, COLLECTIONS: { overrides: 'overrides', alAllowances: 'alAllowances' },
     collection: (/** @type {any} */ _db, /** @type {string} */ path) => ({ path }),
@@ -131,7 +132,7 @@ mock.module('../firebase-client.js', { namedExports: {
     // from `allowanceRows`, apart from `reads`, which the tests below settle by hand, one record read at a time.
     getDocs: (/** @type {{ path?: string, clauses?: Clause[] }} */ q) => (q?.path === 'alAllowances'
         ? allowanceHeldReads.length ? /** @type {any} */ (allowanceHeldReads.shift()).promise
-            : allowanceFails ? Promise.reject(allowanceFails) : Promise.resolve(allowanceSnap())
+            : allowanceFails ? Promise.reject(allowanceFails) : Promise.resolve(allowanceSnap(q.clauses))
         : new Promise((resolve, reject) => { reads.push({ resolve, reject, clauses: q?.clauses ?? [] }); })),
 } });
 
@@ -178,7 +179,7 @@ const { resetAllowanceKnowledge } = await import('../al-allowance-state.js');
 /** The figures and what the page knows of them go together: both are the page's for the visit. */
 const clearAllowanceFigures = () => { clearFiguresOnly(); resetAllowanceKnowledge(); };
 const { getPaydaysAndCutoffs, CONFIG } = await import('../roster-data.js');
-const { formatISO } = await import('../date-format.js');
+const { formatISO, parseISODate } = await import('../date-format.js');
 const { initCalendarLightboxes } = await import('../calendar-al-lightbox.js');
 
 // calendar-app.js's own listener, wired as the page wires it: a Calendar that has lost access keeps
@@ -302,6 +303,33 @@ describe('a balance is kept only while it is still the reader\'s own — asked a
         assert.equal(storedCopy()?.member, EXAMPLE.name,
             'the first member\'s late answer replaced the copy of the member now signed in');
         assert.equal(readLeaveBalance(PERSON.name, THIS_YEAR), null);
+    });
+});
+
+// The panel shows the member ON SCREEN, and every read behind it is asked for that member (whole-app check, 24 Dec 2026): each
+// other test here has the reader on their own calendar, so asking for the SIGNED-IN member's records, allowance or
+// saved copy instead passed them all.
+describe('on a colleague\'s calendar the panel shows the colleague\'s leave, never the reader\'s', () => {
+    test('their name, their records and their allowance — and the reader\'s saved balance is not drawn first', async () => {
+        saveLeaveBalance(PERSON.name, THIS_YEAR, { taken: 7, booked: 7, entitlement: 40, breakdown: null, sheetFigure: 40 });
+        for (const [name, allowance] of [[PERSON.name, 40], [EXAMPLE.name, 28]]) allowanceRows.push({ memberName: name, year: THIS_YEAR, allowance, source: 'leave_sheet' });
+        const day = (/** @type {number} */ m, /** @type {number} */ d) => formatISO(new Date(THIS_YEAR, m, d));
+        const every = (/** @type {string} */ name, /** @type {number} */ month) => Array.from({ length: 28 }, (_, i) =>
+            ({ memberName: name, date: day(month, i + 1), type: 'annual_leave', value: 'AL' })).filter(r => parseISODate(r.date).getDay() !== 0);
+        const theirs = every(EXAMPLE.name, 5), own = every(PERSON.name, 2);
+        const want = alPosition({ overrides: theirs, member: EXAMPLE, year: THIS_YEAR, todayStr: formatISO(new Date()) });
+        assert.ok(want.taken + want.booked > 0, 'premise: the colleague has leave that counts');
+        shown = EXAMPLE;
+        try {
+            openLeavePanel();
+            assert.equal(byId('alLbWho').textContent, EXAMPLE.name);
+            assert.equal(byId('alLightbox').getAttribute('aria-label'), `Annual Leave balance, ${EXAMPLE.name}`);
+            assert.equal(byId('alLbEntitlement').textContent, '…', 'the reader\'s own saved balance was drawn as the colleague\'s');
+            await answer([...own, ...theirs]);
+            assert.deepEqual([byId('alLbTaken').textContent, byId('alLbBooked').textContent, byId('alLbEntitlement').textContent],
+                [String(want.taken), String(want.booked), '28']);
+            assert.equal(storedCopy()?.member, PERSON.name, 'the reader\'s saved copy was replaced by the colleague\'s balance');
+        } finally { allowanceRows.length = 0; clearAllowanceFigures(); }
     });
 });
 
@@ -581,7 +609,6 @@ describe('on a colleague\'s calendar, the panels offer nothing addressed to the 
 // figures on screen are `alPosition`'s for every row, and a read that stopped short would leave a row out.
 describe('the panel reads every day this year\'s allowance holds', async () => {
     const { getBaseShift, isWorkedShift } = await import('../roster-data.js');
-    const { parseISODate } = await import('../date-format.js');
     const { isChristmasLeaveDay } = await import('../christmas-leave.js');
     /** The first day from `from` whose pattern shift `member` works, never a Sunday. @param {any} member @param {string} from */
     const workedDayFrom = (member, from) => {
