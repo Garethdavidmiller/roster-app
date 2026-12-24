@@ -3,11 +3,8 @@
  * test-lanes.mjs — which LANE each Node test file runs in, read from the file itself.
  *
  * ── WHY ────────────────────────────────────────────────────────────────────────────────────────
- * Each lane (`npm run test:hygiene`, `test:unit`, …) was a hand-typed list of file names inside one
- * line of package.json, three thousand characters long. Every branch that added a test edited that
- * line, so every merge of two such branches conflicted there (25 Nov 2026: three merges, three
- * conflicts). A fact about a file belongs in that file — the same rule `@nodeps-safe` already follows
- * (scripts/test-nodeps.mjs) — so each test now names its own lane in one line near its top:
+ * A hand-typed list of files in package.json conflicted on every merge of two branches that each added a test. A
+ * fact about a file belongs in that file, so each test names its own lane in one line near its top:
  *
  *     // @lane unit
  *     // @lane unit payslip-local        (a file may run in more than one)
