@@ -33,7 +33,7 @@ service firebase.storage {
       // fallback — and both bypass these rules. Until the review of Sep 2026 read was
       // `request.auth != null`, which any session satisfied, including an anonymous sign-in: it
       // could LIST the bucket and fetch every file's permanent download token, walking round the
-      // v23.18 PIN/password decision below. Don't store confidential files here unless the
+      // decision below. Don't store confidential files here unless the
       // delivery model changes.
       //
       // THE WORDS ARE BEHIND A SIGN-IN TOO (v23.18, owner decision 7 Sep 2026). A DOCX Huddle's
