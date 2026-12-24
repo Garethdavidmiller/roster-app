@@ -384,15 +384,20 @@ test.describe('the team week jump', () => {
         await page.waitForSelector('#teamViewBtn');
         await page.locator('#teamViewBtn').click();
         await page.waitForSelector('.team-week-text');
-        const before = await page.locator('.team-week-text').innerText();
         await page.locator('#tvWeekJump').focus();
         await page.keyboard.press('Enter');
         await expect(page.locator('#datePickerLightbox')).toBeVisible();
         await expect(page.locator('#dpGrid .dp-day:focus'), 'it opens on the chosen day').toHaveCount(1);
+        // Home and End: the row's ends. Page Up and Down: a month, and 31 August's next month ends on the 30th.
+        for (const [key, iso] of [['End', '2026-09-19'], ['Home', '2026-09-13'], ['PageUp', '2026-08-13'], ['ArrowDown', '2026-08-20'], ['ArrowDown', '2026-08-27'],
+            ['End', '2026-08-29'], ['ArrowRight', '2026-08-30'], ['ArrowRight', '2026-08-31'], ['PageDown', '2026-09-30']]) {
+            await page.keyboard.press(key);
+            await expect(page.locator('#dpGrid .dp-day:focus'), key).toHaveAttribute('data-iso', iso);
+        }
         await page.keyboard.press('ArrowDown');   // the same day, a week on
         await page.keyboard.press('Enter');
         await expect(page.locator('#datePickerLightbox')).toBeHidden();
-        await expect(page.locator('.team-week-text')).not.toHaveText(before);
+        await expect(page.locator('.team-week-text')).toHaveText('4–10 Oct 2026');
         await expect(page.locator('#tvWeekJump'), 'focus is on the label the pick rebuilt, not on <body>').toBeFocused();
     });
 });
