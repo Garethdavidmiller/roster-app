@@ -369,7 +369,8 @@ export function replaceQuestion({ changes, exportedAt, inventory, damagedNote, u
  */
 export function receiptLine(inventory, exportedAt) {
     const n = inventory?.periods ?? 0, when = savedOn(exportedAt);
-    return `${n > 0 ? `Your figures are here: ${plural(n, 'payslip')}` : 'Your copy is restored'}${when ? `, from the copy ${when}` : ''}. `
+    return (n > 0 ? `Your figures are here: ${plural(n, 'payslip')}${when && `, from the copy ${when}`}. `
+        : `Your copy${when && `, ${when},`} is restored. `)
         + 'You can delete that file or message now.';
 }
 
