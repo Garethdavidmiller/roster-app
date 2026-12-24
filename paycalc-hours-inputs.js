@@ -94,8 +94,7 @@ export function takeDownSatWarn() { document.getElementById('satWarn')?.classLis
 /**
  * Wire the Hours card's pairs and the peer stepper.
  * @param {{ autosave: () => void, touched: () => void }} deps `touched` tells the coordinator a box was really typed
- * in,
- *   so a calendar read still in flight leaves it alone
+ *   in, so a calendar read still in flight leaves it alone
  */
 export function wireHoursInputs({ autosave, touched }) {
     // On 'input', so programmatic .value fills never trip it.

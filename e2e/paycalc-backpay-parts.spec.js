@@ -142,15 +142,15 @@ test('back pay (C11): a payslip with no hours is named on the card, and only the
     const { p52: _gone, ...fourOfFive } = WINDOW;   // 5 Jun's hours not entered
     await open(page, fourOfFive);
     await expect(page.locator('#backPayTotalBasis'))
-        .toHaveText('From your payslips · 4 of 5 entered · missing payslips counted at basic-rate arrears · 🔒 rates on record');
+        .toHaveText('From your payslips · 4 of 5 entered · payslips with no hours count basic pay and London Allowance only · 🔒 rates on record');
     await expect(page.locator('#backPayNotice')).toContainText('No hours are saved for 5 Jun');
     await expect(page.locator('#bpBannerNote')).toHaveText('For the best estimate, fill in your hours on each payslip back to 1 April 2026.');
 
-    // The figure typed from the payslip: the estimate beside it says it is basic-rate only for that payslip, so a
+    // The figure typed from the payslip: the estimate beside it says it is basic pay only for that payslip, so a
     // payslip figure above it never reads as payroll's mistake.
     await page.locator('#bpModeManual').check();
     await page.locator('#bpManualAmt').fill('650.00');
     await expect(page.locator('#bpLedgerDiff')).toHaveText(/ more$/);
-    await expect(page.locator('#bpLedgerHint')).toHaveText(/^Your payslip’s back pay is £[\d,.]+ more than the estimate\. The estimate counts 1 payslip with no hours saved at the basic-rate arrears only, so it may be low\.$/);
+    await expect(page.locator('#bpLedgerHint')).toHaveText(/^Your payslip’s back pay is £[\d,.]+ more than the estimate\. 1 payslip has no hours saved, so the estimate counts only the rise on its basic pay and London Allowance, and may be low\.$/);
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });

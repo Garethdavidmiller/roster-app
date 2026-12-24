@@ -217,36 +217,17 @@ export function ytdRoughHpp(ty) {
 }
 
 /**
- * Is a tax year's premium still this member's to estimate? Read by the Pay page's January notice; 'none' or 'done'
- * retires it unseen.
- *  - 'none' — no payslip in the year: its last pay period closed before they started.
- *  - 'done' — a figure the member made: confirmed, typed in, or from the Year to Date pay on the year's LAST payslip
- *    (one from an earlier payslip covers part of the year, the low figure the notice is there to replace).
- *  - 'open' — anything else; an hours estimate from part of the year is no reason to stay quiet.
- * @param {TaxYear} ty  a CONFIG.TAX_YEARS entry @returns {'none'|'done'|'open'}
+ * Is a tax year's premium this member's to estimate? 'none' when they had no payslip in the year; otherwise 'open',
+ * whatever they have already estimated or confirmed. Read by the card's years, the "Coming up" row and the January
+ * notice.
+ * @param {TaxYear} ty  a CONFIG.TAX_YEARS entry @returns {'none'|'open'}
  */
-export function premiumStillToEstimate(ty) {
-  const last = periodsInTaxYear(ty, getPeriods()).pop();
-  if (!last || _neverTheirs(ty)) return 'none';
-  if (resolveHppForPeriod(lsGet(hppActualKey(ty)), null).hasActual) return 'done';
-  const s = readHppState(ty);
-  const wholeYear = (parseInt(lsGet(ytdSrcKey(ty)) ?? '', 10) || 0) >= last.num;
-  // A stored figure beside an EMPTY "Enter the figure yourself" box was never theirs.
-  const src = premiumSource(ty, s);
-  const theirs = (src === 'ytd' && wholeYear) || (src === 'exact' && _typedByMember(s));
-  return theirs && resolveHppForPeriod(null, lsGet(hppEstKey(ty))).amount > 0 ? 'done' : 'open';
-}
+export function premiumStillToEstimate(ty) { return _neverTheirs(ty) ? 'none' : 'open'; }
 
 /** Had the member no payslip in this year: its last pay period closed before they started? @param {TaxYear} ty @returns {boolean} */
 function _neverTheirs(ty) {
   const last = periodsInTaxYear(ty, getPeriods()).pop();
   return !last || getProRateFactor(last) === 0;
-}
-
-/** Is there a figure in a year's "Enter the figure yourself" box, as its saved state holds it?
- *  @param {{ exact: string }} s  `readHppState`'s answer @returns {boolean} */
-function _typedByMember(s) {
-  return (parseSmartFloatOrNull(s.exact) ?? 0) > 0;
 }
 
 /**

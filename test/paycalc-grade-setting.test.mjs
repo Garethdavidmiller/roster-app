@@ -543,3 +543,21 @@ describe('loadGradeSetting with mayAsk: false', () => {
         assert.equal(page.gradePrompt.hidden, true);
     });
 });
+
+describe('asSignedInMember: one look-up for one pass, never kept past it', () => {
+    test('the member stands for the whole pass, a pass inside it included, and the next look-up asks again', () => {
+        _session = { name: STEADY_CES };
+        const answer = G.asSignedInMember(() => {
+            _session = { name: PROMOTED };
+            return [G.getLoggedMember()?.name, G.asSignedInMember(() => G.getLoggedMember()?.name)];
+        });
+        assert.deepEqual(answer, [STEADY_CES, STEADY_CES]);
+        assert.equal(G.getLoggedMember()?.name, PROMOTED);
+    });
+    test('a pass that throws lets go of its member too', () => {
+        _session = { name: STEADY_CES };
+        assert.throws(() => G.asSignedInMember(() => { throw new Error('the pass'); }), /the pass/);
+        _session = { name: PROMOTED };
+        assert.equal(G.getLoggedMember()?.name, PROMOTED);
+    });
+});

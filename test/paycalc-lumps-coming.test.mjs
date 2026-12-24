@@ -75,7 +75,7 @@ describe('the premium row', () => {
     test('a joiner’s year, or one they cannot see, is no row', () => {
         assert.deepEqual(rows(DEC18, { hpp: hpp({ still: 'none' }) }), []);
         assert.deepEqual(rows(DEC18, { hpp: hpp({ visible: false }) }), []);
-        assert.equal(rows(DEC18, { hpp: hpp({ still: 'done', figure: fig({ source: 'exact', amount: 400 }) }) }).length, 1, 'a figure the member made still shows');
+        assert.equal(rows(DEC18, { hpp: hpp({ figure: fig({ source: 'exact', amount: 400 }) }) }).length, 1, 'a figure the member made still shows');
         assert.deepEqual(rows(DEC18, { hpp: null }), [], 'no lead year');
     });
 
@@ -108,7 +108,7 @@ describe('the premium row', () => {
         assert.deepEqual(on({ source: 'none', amount: 0, stored: 0 }).map(r => r.line), ['On this payslip · not estimated yet']);
         assert.deepEqual(on(null).map(r => r.line), ['On this payslip · not estimated yet'], 'no figure painted at all');
         for (const f of [{}, { source: 'exact', amount: 400 }, { source: 'confirmed', hasActual: true, amount: 388.2 }, { amount: 0, stored: 0 },
-            { amount: 300.12, stored: 542.46, partial: true, hours: { ...fig().hours, skipped: [{ num: 45 }], unread: 1 } },
+            { amount: 300.12, stored: 542.46, partial: true, hours: { ...fig().hours, skipped: [45], unread: 1 } },
             { damaged: true, partial: true, amount: 212.19, stored: 1500 }]) {
             assert.deepEqual(on(f), [], `a known figure is the green note's, never this row's: ${JSON.stringify(f)}`);
         }
@@ -137,7 +137,7 @@ describe('the premium row reads the card’s own tile', () => {
 
     test('an incomplete figure: the row shows the partial £ the tile headlines, said as partial — not the one on record', () => {
         const r = fig({ amount: 300.12, estimate: 300.12, stored: 542.46, partial: true,
-            hours: { ...fig().hours, pCount: 6, paidCount: 6, hpp: 300.12, skipped: [{ num: 45 }], unread: 1 } });
+            hours: { ...fig().hours, pCount: 6, paidCount: 6, hpp: 300.12, skipped: [45], unread: 1 } });
         const tile = tileOf(r);
         assert.equal(tile.amount, '£300.12', 'premise: the tile headlines the partial figure');
         assert.equal(tile.label, '2025/26 premium · from the payslips that could be read');
@@ -201,7 +201,7 @@ describe('the back-pay row', () => {
         assert.deepEqual(bpRows(JUL31, { bp: bp(), greenNote: { hpp: false, bp: true } }), []);
         assert.deepEqual(bpRows(AUG28, { bp: bp() }), [], 'never on the payslip that pays it, even with its note hidden');
         assert.equal(bpRows(JUL31, { bp: bp() }).length, 1, 'premise: the payslip before, with every gate passed');
-        for (const state of ['needs-rate', 'no-figures', 'empty-window', 'joined-after', 'manual-empty', 'rate-order']) {
+        for (const state of ['needs-rate', 'no-figures', 'rates-unknown', 'empty-window', 'joined-after', 'manual-empty', 'rate-order']) {
             assert.deepEqual(bpRows(JUL31, { bp: bp({ state }) }), [], state);
         }
         assert.deepEqual(bpRows(JUL31, { bp: bp({ amount: 0 }) }), [], '£0');

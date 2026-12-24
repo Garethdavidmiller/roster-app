@@ -20,7 +20,7 @@
  */
 
 import { pensionTimelineReadable } from './paycalc-pension.js';
-import { isDataEmpty, hasSavedComparison } from './paycalc-format.js';
+import { isDataEmpty, hasSavedComparison, listWords, plural } from './paycalc-format.js';
 
 /**
  * The kinds, in the order a member would want them read back. Each entry declares:
@@ -233,14 +233,10 @@ export function inventorySummary(inv) {
 }
 
 // ── The phrases both readings share ──
-/** "1 payslip", "2 payslips". @param {number} n @param {string} w */
-function plural(n, w) { return `${n} ${w}${n === 1 ? '' : 's'}`; }
 /** @param {string} s */
 function capitalise(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
-/** "a", "a and b", "a, b and c". @param {string[]} xs */
-function list(xs) { return xs.length < 2 ? (xs[0] || '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`; }
 /** "tax year 2026/27", "tax years 2025/26 and 2026/27". @param {string[]} years */
-function taxYearsPhrase(years) { return `tax ${years.length === 1 ? 'year' : 'years'} ${list(years)}`; }
+function taxYearsPhrase(years) { return `tax ${years.length === 1 ? 'year' : 'years'} ${listWords(years)}`; }
 /** @param {number} n */
 function unknownPhrase(n) { return `${plural(n, 'item')} this version does not recognise`; }
 /**

@@ -28,6 +28,7 @@ import {
 import {
   getEffectiveContr, getLoggedMember, getProRateFactor, periodDefaultPension, unpricedLineFor, settingsRead, periodRate,
 } from './paycalc-settings.js';
+import { asSignedInMember } from './paycalc-grade-setting.js';
 import { calcHPP } from './paycalc-hpp.js';
 import { readPayslipHpp } from './paycalc-hpp-reads.js';
 import { premiumSource, premiumStillToEstimate } from './paycalc-hpp-rough.js';
@@ -359,7 +360,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
 
 /** The pass, then one paint of the "Coming up" slot, whichever way it ended. @returns {boolean} `_priced` */
   function priceAndPaint() {
-    calculate();
+    asSignedInMember(calculate);
     paintComing(_coming);
     return _priced;
   }

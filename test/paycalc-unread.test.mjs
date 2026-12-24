@@ -182,7 +182,7 @@ describe('a total that left payslips out says what to do about each kind', () =>
     });
     test('a damaged record, and only that: enter the hours again', () => {
         assert.equal(skippedAdvice({ unread: 0, damaged: 1 }), 'open that payslip above and enter the hours again');
-        assert.equal(skippedAdvice({ unread: 0, damaged: 3 }, { noun: 'period' }), 'open those periods above and enter the hours again');
+        assert.equal(skippedAdvice({ unread: 0, damaged: 3 }), 'open those payslips above and enter the hours again');
     });
     test('both: words true for each', () => {
         assert.equal(skippedAdvice({ unread: 1, damaged: 1 }, { where: '' }),

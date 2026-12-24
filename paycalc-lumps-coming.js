@@ -58,7 +58,7 @@ const _justBefore = (p, carrier, now) => _toCome(carrier, now)
 /**
  * What the premium row reads: the year the card leads with, the payslip that carries it, and the figure the lead block
  * painted, never worked out again here.
- * @typedef {{ ty: Year, carrier: Payslip|null, visible: boolean, still: 'none'|'done'|'open',
+ * @typedef {{ ty: Year, carrier: Payslip|null, visible: boolean, still: 'none'|'open',
  *   figure: import('./paycalc-hpp.js').HppFigure | null }} PremiumFacts
  */
 /**

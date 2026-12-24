@@ -82,7 +82,7 @@ export const SITUATIONS = [
     { name: 'a pair with only the tax typed is the member’s: named, never typed over', clock: CHRISTMAS, payday: DEC, seed: { ytd_tax_2025_26: '5000.00', ytd_src_2025_26: '49' },
       figure: 'Not estimated yet', green: false, says: /^No Taxable Pay for 2025\/26 yet — see below for the payslip it comes from\.$/, ask: 'taxable-there', askSays: /Open your 13 March 2026 payslip/ },
     { name: 'Taxable Pay below basic pay: refused, with what to do instead', clock: CHRISTMAS, payday: DEC, seed: taxable('9000.00'),
-      figure: 'Not estimated yet', green: false, says: /^Your Year to Date Taxable Pay looks lower than the expected basic pay/, ask: 'taxable-held', before: 'asked' },
+      figure: 'Not estimated yet', green: false, says: /^Your Year to Date Taxable Pay looks lower than the expected basic pay.*Check it’s the figure in the Year to Date box/, ask: 'taxable-held', askSays: /£9,000\.00, from your 13 March 2026 payslip\. Correct it ›$/, before: 'asked' },
     { name: 'last year’s figures typed before the year began: refused, never priced', clock: CHRISTMAS, payday: DEC, seed: taxable('50000.00', 'early'),
       figure: 'Not estimated yet', green: false, says: /were entered before your first 2025\/26 payslip/, ask: 'taxable-held', askSays: /not yet tied to a payslip/ },
     // ── A source chosen ──
@@ -95,7 +95,7 @@ export const SITUATIONS = [
     { name: 'the saved choice is damaged: the hours shown, the stored figure kept', clock: CHRISTMAS, payday: DEC, seed: { ...slips(37, 49), hpp_mode_2025_26: '{"mode":"exa', hpp_est_2025_26: '1500.00' },
       figure: '£549.61', green: true, says: /£1,500\.00 stays in use until you choose an option below/, ask: 'nothing' },
     { name: 'a payslip that cannot be read, beside a complete figure: said, never headlined', clock: CHRISTMAS, payday: DEC, seed: { ...slips(37, 49), p45: '{not json', hpp_est_2025_26: '1234.56' },
-      figure: '£507.33', green: false, title: '2025/26 premium · from the payslips that could be read', says: /Couldn’t read 1 saved payslip.*adds £1,234\.56, the last complete estimate/, ask: 'nothing' },
+      figure: '£507.33', green: false, title: '2025/26 premium · from the payslips that could be read', says: /Couldn’t read 1 saved payslip \(21 Nov\).*adds £1,234\.56, the last complete estimate/, ask: 'nothing' },
     // ── The January payslip ──
     { name: 'the January payslip can be in hand: its premium is asked for', clock: IN_HAND, payday: JAN, seed: slips(37, 49),
       figure: '£549.61', green: true, says: /^From your payslips/, ask: 'nothing', confirm: 'open' },
