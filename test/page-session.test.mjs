@@ -326,7 +326,8 @@ describe('guardNamedSession', () => {
         await settle();
         log = [];
         authCb(me);
-        assert.deepEqual(log, ['authUnwatch'], 'no second reload inside the window — the overlay stays, and can sign them in');
+        for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 20));   // a card drawn again arrives by a dynamic import
+        assert.deepEqual(log, ['authUnwatch'], 'no second reload inside the window — the overlay stays as it is, and can sign them in');
         assert.equal(ps.lateReloadAllowed(Date.now() + ps.LATE_RELOAD_GAP_MS + 1), 'reload', 'and the cap lifts after the gap');
     });
 
@@ -902,6 +903,23 @@ describe('leaving by one control (leaveAfterAsking) — the Operations header lo
             'sw-register.js no longer announces an answered notification question by the name this module listens for');
     });
 
+    test('…on a page that has only ONE of the two, as well: the question, or the draft', async () => {
+        // Each listens for itself. With both installed, as above, either one's listener served the other.
+        const asks = await import('../page-session.js?answered-asks-only');
+        listeners = {}; docListeners = {};
+        asks.warnOnUnload(() => true);
+        assert.equal(ask(), true, 'premise: unsaved work is asked about');
+        fire(asks.LEAVE_ANSWERED);
+        assert.equal(ask(), false, 'a page that keeps no draft was asked a second time');
+
+        const keeps = await import('../page-session.js?answered-keeps-only');
+        listeners = {}; docListeners = {};
+        keeps.keepDraftWhenHidden(() => true, { keep: () => log.push('keep'), forget: () => log.push('forget') });
+        fire(keeps.LEAVE_ANSWERED);
+        fire('pagehide');
+        assert.deepEqual(log, ['forget'], 'a page that never asks on unload kept a draft of work left behind');
+    });
+
     test('with nothing unsaved it simply goes, asking nothing', async () => {
         const fresh = await import('../page-session.js?logo-clean');
         await fresh.leaveAfterAsking(() => false, () => log.push('go'));
@@ -1028,8 +1046,9 @@ describe('onReturnToPage — an installed app is not reloaded when it is reopene
             fire('pageshow', { persisted: false });
             assert.deepEqual(ran, [], 'an ordinary load is not a return');
             fire('pageshow', { persisted: true });
+            assert.deepEqual(ran, [2 * MIN], 'the restore itself ran nothing: only the visibility event below would have');
             setVisibility('visible');
-            assert.deepEqual(ran, [2 * MIN], 'the restore, and not again for the visibility event after it');
+            assert.deepEqual(ran, [2 * MIN], 'and not again for the visibility event after it');
         } finally { Date.now = realNow; }
     });
 });
