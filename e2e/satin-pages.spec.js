@@ -1124,7 +1124,7 @@ test('satin pages: New CEA Link\'s sign-in names the page, and a pack file opens
 
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
-    await page.locator('#nlPackList .nl-file').first().click();
+    await page.locator('#nlPackList .nl-file[data-file]').first().click();
     const panel = page.locator('#pdfViewerPanel');
     await expect(panel).toBeVisible();
     await expect(panel, 'a sheet: the 24px corner on top').toHaveCSS('border-top-left-radius', '24px');
@@ -1213,7 +1213,7 @@ test('satin pages: New CEA Link — every Tab stop shows a focus ring, and axe f
     expect(faint, 'a Tab stop whose ring is under 3:1 on what it is drawn on').toEqual([]);
     for (const step of [async () => {}, async () => page.locator('#nlWeeksTabs button').nth(1).click(),
         async () => {
-            await page.locator('#nlPackList .nl-file').first().click();
+            await page.locator('#nlPackList .nl-file[data-file]').first().click();
             await expect(page.locator('#pdfViewerPanel')).toBeVisible();
             // Scanned at rest, not on a timer: mid-fade the viewer's header is half-transparent, which axe reads as
             // failed contrast (CI's WebKit, 19 Dec 2026; reproduced by slowing the fade). axe.spec.js meets the same race.

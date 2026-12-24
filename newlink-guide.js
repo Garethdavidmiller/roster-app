@@ -17,7 +17,7 @@ export const GUIDE_FOR = 'Balanced V6';
 
 /** @typedef {{ label: string, today: string, now: string, note?: string }} Change  one thing that changes: today's figure, the new one, and what a cover week can do to it */
 
-/** @type {{ better: ReadonlyArray<Change>, harder: ReadonlyArray<Change>, same: ReadonlyArray<string> }} */
+/** @type {{ better: ReadonlyArray<Change>, harder: ReadonlyArray<Change>, same: ReadonlyArray<string>, whyLates: string }} */
 export const CHANGES = Object.freeze({
     better: Object.freeze([
         { label: 'Full weekends off', today: '10', now: '12' },
@@ -25,6 +25,7 @@ export const CHANGES = Object.freeze({
         { label: 'Least time off between shifts', today: '12h 30m', now: '14h 20m', note: 'Not counting cover weeks.' },
         { label: 'Weekday closing shift', today: '8h 40m', now: '8h 10m', note: 'Saturday and Sunday closing shifts are shorter too.' },
         { label: 'Avoidable fatigue warnings', today: '4', now: '0', note: 'If a cover week falls badly: 4 (today 5).' },
+        { label: 'People on duty each weekday', today: '11 or 12', now: '15', note: 'Not counting cover weeks.' },
     ]),
     harder: Object.freeze([
         { label: 'Finishes at 23:00 or later', today: '39', now: '42' },
@@ -35,6 +36,7 @@ export const CHANGES = Object.freeze({
         { label: 'Weeks with the same shift every weekday', today: '18', now: '14', note: 'Not counting weeks that mix earlies and lates.' },
         { label: 'Earlies finishing before 14:00', today: '26', now: '20' },
     ]),
+    whyLates: 'On weekdays the busiest time for trains is 17:00 to 19:00. From Monday to Saturday three people close the station, where today it is two.',
     same: Object.freeze([
         '35 hours a week, so the same basic pay.',
         'About 219 days at work a year.',

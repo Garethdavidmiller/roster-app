@@ -160,3 +160,19 @@ export function audienceNames() {
  * CORS.
  */
 export const PACK_BASE = 'https://myb-roster.firebaseapp.com/newlink-pack/';
+
+/**
+ * The film of the chosen link against today's (owner, 24 Dec 2026). It plays on the page from THIS address, not
+ * `PACK_BASE`: the CSP's own 'self' covers it. Only the files card's row, which opens it on its own, uses `PACK_BASE`,
+ * for the reason above. It speaks of one design, so the page shows it only while that design is the chosen one. Its
+ * voice's credit is newlink-pack/CREDITS.md, and the page's own `?` panel.
+ */
+export const FILM = Object.freeze({
+    design: 'Balanced V6', file: 'Balanced-V6-film.mp4', captions: 'Balanced-V6-film.vtt',
+    label: 'The film', meta: 'Video \u00b7 2 min 15 sec',
+    // Its parts, in the words of the page's own cards, at the second each one's caption is about to start (newlink-config.test.mjs).
+    parts: Object.freeze([
+        { at: 0, label: 'How it works' }, { at: 17.6, label: 'The 26 weeks' }, { at: 30.6, label: 'Gets better', kind: 'gain' },
+        { at: 90, label: 'Gets harder', kind: 'cost' }, { at: 100.3, label: 'More lates', kind: 'cost' }, { at: 112.7, label: 'Stays the same' },
+    ]),
+});

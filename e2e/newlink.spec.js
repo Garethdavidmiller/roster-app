@@ -467,14 +467,49 @@ test.describe('new link', () => {
         await page.locator('#nlDifferChevron').click();
         const links = page.locator('a.nl-file[data-file]');
         expect((await links.evaluateAll(as => as.map(a => /** @type {HTMLElement} */ (a).dataset.file))).sort()).toEqual(PACK.map(f => f.path).sort());
-        expect(await page.locator('#nlPackList a.nl-file').evaluateAll(as => as.map(a => /** @type {HTMLElement} */ (a).dataset.file)))
+        expect(await page.locator('#nlPackList a.nl-file[data-file]').evaluateAll(as => as.map(a => /** @type {HTMLElement} */ (a).dataset.file)))
             .toEqual(PACK.filter(f => f.design === NAME || (!f.design && !f.path.endsWith('at-a-glance.pdf'))).map(f => f.path));
         for (const a of await links.all()) {
             // Still a real link, so a Ctrl- or middle-click gives a desktop reader a tab of its own.
             await expect(a).toHaveAttribute('href', /^https:\/\/myb-roster\.firebaseapp\.com\/newlink-pack\/.+\.pdf$/);
             await expect(a).toHaveAttribute('aria-haspopup', 'dialog');
         }
-        await expect(page.locator('#nlPackList')).toContainText('The files open on this page, and need a connection.');
+        await expect(page.locator('#nlPackList')).toContainText('The PDFs open on this page, and the film on its own. They all need a connection.');
+        await expect(page.locator('#nlPackList a[data-film]')).toHaveAttribute('href', 'https://myb-roster.firebaseapp.com/newlink-pack/Balanced-V6-film.mp4');
+    });
+
+    test('the film leads: nothing is fetched until it is pressed, a stop starts it there, and it goes quiet behind a PDF', async ({ page }) => {
+        /** @type {string[]} */ const asked = [];
+        page.on('request', r => { if (/newlink-pack\/Balanced-V6-film/.test(r.url())) asked.push(/** @type {string} */ (r.url().split('.').pop())); });
+        await seedSession(page, 'G. Miller');
+        await page.goto('/newlink.html');
+        const play = page.locator('#nlFilmPlay'), video = page.locator('#nlFilmVideo');
+        await expect(play).toBeVisible();
+        const plays = await video.evaluate((/** @type {HTMLVideoElement} */ v) => !!v.canPlayType('video/mp4; codecs="avc1.640029"'));
+        await expect(page.locator('.nl-stop')).toHaveCount(6);
+        expect(asked).toEqual([]);
+        test.skip(!plays, 'this engine\'s build has no H.264');
+        await page.locator('.nl-stop', { hasText: 'Gets harder' }).click();
+        await expect(play).toBeHidden();
+        await expect(video).toBeFocused();
+        await expect.poll(() => video.evaluate((/** @type {HTMLVideoElement} */ v) => !v.paused && v.currentTime > 90 && v.currentTime < 100)).toBe(true);
+        await expect(page.locator('.nl-stop.is-reached')).toHaveCount(4);
+        await expect(page.locator('.nl-stop[aria-current="true"]')).toContainText('Gets harder');
+        expect(await video.evaluate((/** @type {HTMLVideoElement} */ v) => [v.textTracks[0].mode, (v.textTracks[0].cues?.length ?? 0) > 20])).toEqual(['showing', true]);
+        await page.locator('#nlPackList a[data-file]').first().click();
+        await expect.poll(() => video.evaluate((/** @type {HTMLVideoElement} */ v) => v.paused)).toBe(true);
+    });
+
+    test('a film that cannot load says so, and its button comes back to try again', async ({ page }) => {
+        await page.route('**/Balanced-V6-film.mp4', r => r.abort());
+        await seedSession(page, 'G. Miller');
+        await page.goto('/newlink.html');
+        const play = page.locator('#nlFilmPlay'), said = page.locator('#nlFilmFailed');
+        await expect(said).toBeHidden();
+        await play.click();
+        await expect(said).toBeVisible();
+        await expect(play).toBeVisible();
+        await expect(play).toBeFocused();
     });
 
     // A ROW PUTS ITS TAG UNDER ITS NAME (29 Nov 2026 polish): beside it at 320px, "PDF · 15 pages" left "The" alone on the
@@ -484,7 +519,7 @@ test.describe('new link', () => {
             await page.setViewportSize({ width, height: 800 });
             await seedSession(page, 'G. Miller');
             await page.goto('/newlink.html');
-            const row = page.locator('#nlPackList a.nl-file').first();
+            const row = page.locator('#nlPackList a.nl-file[data-file]').first();
             await expect(row).toBeVisible();
             const at = await row.evaluate((a) => {
                 const r = (/** @type {string} */ sel) => /** @type {HTMLElement} */ (a.querySelector(sel)).getBoundingClientRect();

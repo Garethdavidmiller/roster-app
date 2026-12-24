@@ -41,9 +41,9 @@ import { isPlainClick } from './pdf-viewer-core.js';
 import { PROPOSALS } from './newlink-proposals.js';
 import { COLUMNS, DIFFERS, DIFFER_RULE, PERSONAS as ALL_PERSONAS, NOTES, PACK } from './newlink-data.js';
 import { CHANGES, TODAY_TIMES, guidePersonas, newShiftTimes } from './newlink-guide.js';
-import { STARTS, TIMETABLE_STARTS, PACK_BASE, FOR_WHOM, chosenProposal, pageLine, linkStarted } from './newlink-config.js';
+import { STARTS, TIMETABLE_STARTS, PACK_BASE, FILM, FOR_WHOM, chosenProposal, pageLine, linkStarted } from './newlink-config.js';
 import { renderStatus, renderList, renderChanges, renderDiffers, renderWeeks, renderPersonas, renderPersonaChips,
-    renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, designName, glanceFile, personaStatus, weeksStatus, weeksTitle,
+    renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, renderFilmParts, designName, glanceFile, personaStatus, weeksStatus, weeksTitle,
     renderDays, renderSheetNote, FOR_ALL_THREE } from './newlink-render.js';
 
 /** The proposal chosen as the new link. IT LEADS (owner decision: "Winner leads"): every card but one is about it. */
@@ -117,7 +117,7 @@ function start(member, admitted) {
     renderStatic();
     const cards = Object.fromEntries(CARDS.map(id => [id, initCardCollapse(`${id}ToggleHeader`, `${id}Body`, `${id}Chevron`)]));
     wireChoices(cards);
-    wirePack();
+    wirePack(wireFilm());
     markPageReady();
     // The status speaks of TODAY, and iOS keeps an installed app resident for days, so it is drawn again whenever
     // the page comes back…
@@ -171,7 +171,8 @@ function renderStatic() {
     setHTML('nlSheetNote', renderSheetNote());
     // The new link's own files, and the rules; the other two's go with the record.
     const own = designName(WINNER);
-    setHTML('nlPackList', renderPack(PACK.filter(f => f.design === own || (!f.design && f !== glanceFile(PACK))), PACK_BASE));
+    setHTML('nlPackList', renderPack(PACK.filter(f => f.design === own || (!f.design && f !== glanceFile(PACK))), PACK_BASE,
+        FILM.design === own ? FILM : null));
     setHTML('nlOtherPack', renderPack(PACK.filter(f => f.design && f.design !== own), PACK_BASE));
     // The note on green marks explains three-way figures this page does not draw.
     setHTML('nlHowList', renderList(NOTES.filter(n => !n.startsWith('Bold green'))));
@@ -180,8 +181,9 @@ function renderStatic() {
 /**
  * The pack's files open in the app's PDF viewer on this page (pdf-viewer-core.js says why). One listener per list,
  * so a redraw keeps working. A modified click is left alone: the link is real, and the browser gives a tab.
+ * @param {() => void} hush quiets the film, which would otherwise talk on behind the file
  */
-function wirePack() {
+function wirePack(hush) {
     const viewer = initPdfViewer();
     if (!viewer) return;
     for (const list of ['nlDifferList', 'nlPackList', 'nlOtherPack'].map(id => document.getElementById(id))) {
@@ -191,9 +193,55 @@ function wirePack() {
             const file = link && PACK.find(f => f.path === link.dataset.file);
             if (!link || !file) return;
             e.preventDefault();
+            hush();
             viewer.open({ url: link.href, title: file.label, kicker: file.design ?? FOR_ALL_THREE, pages: file.pages });
         });
     }
+}
+
+/**
+ * The film at the top of the page. Nothing is fetched until it is asked for (it is 13 MB); from then on the player is the
+ * browser's own, so a phone's full screen, captions and headphones work as they do everywhere.
+ * @returns {() => void} pauses it
+ */
+function wireFilm() {
+    const box = el('nlFilm'), video = /** @type {HTMLVideoElement|null} */ (el('nlFilmVideo')), play = el('nlFilmPlay'), failed = el('nlFilmFailed');
+    if (!box || !video || !play || !failed) return () => {};
+    box.hidden = FILM.design !== designName(WINNER);
+    const showing = (/** @type {boolean} */ on) => { video.controls = on; play.hidden = on; };
+    setHTML('nlFilmParts', renderFilmParts(FILM.parts));
+    const stops = /** @type {HTMLButtonElement[]} */ ([...box.querySelectorAll('.nl-stop')]);
+    /** Where a film still arriving is to start. */
+    let from = 0;
+    const watch = (/** @type {number} */ at) => {
+        failed.hidden = true;
+        if (video.hasAttribute('src')) { from = at; if (video.readyState) video.currentTime = at; video.play().catch(() => {}); return; }
+        from = at;
+        /** @type {HTMLTrackElement} */ (video.querySelector('track')).src = `./newlink-pack/${FILM.captions}`;
+        video.src = `./newlink-pack/${FILM.file}`;
+        showing(true);
+        video.focus();   // the button it was on has gone
+        video.play().catch(() => {});   // a refusal leaves the browser's own play control; a film that cannot load is `error`, below
+    };
+    play.addEventListener('click', () => watch(0));
+    for (const s of stops) s.addEventListener('click', () => watch(Number(s.dataset.at)));
+    video.addEventListener('loadedmetadata', () => { if (from) video.currentTime = from; });
+    // The line fills as the film goes: every stop reached, and the one being watched named to a screen reader.
+    const fill = () => {
+        const now = video.hasAttribute('src') ? stops.filter(s => Number(s.dataset.at) <= video.currentTime + 0.05).length - 1 : -1;
+        stops.forEach((s, i) => { s.classList.toggle('is-reached', i <= now); if (i === now) s.setAttribute('aria-current', 'true'); else s.removeAttribute('aria-current'); });
+    };
+    for (const ev of ['timeupdate', 'seeked', 'emptied']) video.addEventListener(ev, fill);
+    // Back to the picture and its button, so pressing again tries again.
+    video.addEventListener('error', () => {
+        if (!video.hasAttribute('src')) return;
+        video.removeAttribute('src');
+        video.load();
+        showing(false);
+        failed.hidden = false;
+        play.focus();
+    });
+    return () => video.pause();
 }
 
 /** Whether this reader is offered the Links Selector (set by `start`, read by every redraw). */

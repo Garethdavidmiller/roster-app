@@ -125,7 +125,7 @@ function weeksShape(p) {
 /**
  * What changes, today against the new link: better, harder and the same, each change a row read across ("10 → 12").
  * Never one side without the other.
- * @param {{ better: ReadonlyArray<import('./newlink-guide.js').Change>, harder: ReadonlyArray<import('./newlink-guide.js').Change>, same: ReadonlyArray<string> }}
+ * @param {{ better: ReadonlyArray<import('./newlink-guide.js').Change>, harder: ReadonlyArray<import('./newlink-guide.js').Change>, same: ReadonlyArray<string>, whyLates: string }}
  *   c
  * @param {{ time: string, days: string[] }[]} newTimes the shift times today's link has not
  */
@@ -135,7 +135,7 @@ export function renderChanges(c, newTimes) {
     const times = newTimes.length ? `<li class="nl-change"><span class="nl-change-what">New shift times to learn</span><span class="nl-change-fig"><b>${newTimes.length}</b></span><span class="nl-times">${newTimes.map(t => `<span class="nl-time">${esc(t.time.replace('-', '–'))}</span>`).join(' ')}</span></li>` : '';
     return `<p class="nl-gist nl-change-key">Counts are for one year: <span class="nl-change-was">today</span> <span aria-hidden="true">→</span><span class="visually-hidden">, then</span> <b>the new link</b></p>
     <div class="nl-common">${side('gain', 'nlGainsH', '✅', 'What gets better', `<ul class="nl-changes">${c.better.map(row).join('')}</ul>`)}
-    ${side('cost', 'nlCostsH', '➖', 'What gets harder', `<ul class="nl-changes">${c.harder.map(row).join('')}${times}</ul>`)}
+    ${side('cost', 'nlCostsH', '➖', 'What gets harder', `<ul class="nl-changes">${c.harder.map(row).join('')}${times}</ul><p class="nl-why"><strong>Why more lates?</strong> ${esc(c.whyLates)}</p>`)}
     ${side('same', 'nlSameH', '🟰', 'What stays the same', renderList(c.same))}</div>
     <p class="nl-note"><strong>Fatigue warnings</strong> come from the Office of Rail and Road’s good-practice list of tiring
         patterns, and are never a pass or a fail. They leave out the two that every link has: starts before 07:00, and shifts
@@ -344,15 +344,33 @@ export function fileRow(f, base) {
 }
 
 /**
+ * The film's parts, drawn as the stops on a line: press one to watch from there. The app fills the stops the film has
+ * reached (newlink-app.js → wireFilm).
+ * @param {ReadonlyArray<{ at: number, label: string, kind?: string }>} parts
+ */
+export const renderFilmParts = (parts) => parts.map(p => {
+    const s = Math.round(p.at), time = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    return `<li><button type="button" class="nl-stop${p.kind ? ` nl-stop--${p.kind}` : ''}" data-at="${p.at}"><span class="visually-hidden">Watch from ${time}: </span>${esc(p.label)}</button></li>`;
+}).join('');
+
+/**
+ * The film's row: it opens the film on its own, to save or share. It plays at the top of the page (newlink-app.js →
+ * wireFilm), so it has no `data-file` for the PDF viewer.
+ * @param {{ label: string, meta: string, file: string }} film @param {string} base
+ */
+export const filmRow = (film, base) => `<li><a class="nl-file" href="${esc(base + film.file)}" data-film target="_blank" rel="noopener noreferrer"><span class="nl-file-icon" aria-hidden="true">🎬</span><span class="nl-file-name">${esc(film.label)}</span><span class="nl-file-meta">${esc(film.meta)}</span></a></li>`;
+
+/**
  * Some of the pack's files: one list where they are one design's, or a group per proposal, A to Z, then what
  * applies to all. Each OPENS ON THIS PAGE in the app's PDF viewer: as a link, an installed app can show the PDF in
  * its own window, where an iPhone has no way back (owner decision).
  * @param {ReadonlyArray<PackFile>} pack @param {string} base where docs/links-26/ is served
+ * @param {{ label: string, meta: string, file: string }|null} [film] first in one design's own list
  */
-export function renderPack(pack, base) {
+export function renderPack(pack, base, film = null) {
     const designs = aToZ([...new Set(pack.filter(f => f.design).map(f => /** @type {string} */ (f.design)))].map(name => ({ name }))).map(d => d.name);
-    const list = (/** @type {PackFile[]} */ files) => `<ul class="nl-files">${files.map(f => fileRow(f, base)).join('')}</ul>`;
-    if (designs.length < 2) return `${list([...pack])}<p class="nl-note">The files open on this page, and need a connection.</p>`;
+    const list = (/** @type {PackFile[]} */ files, lead = '') => `<ul class="nl-files">${lead}${files.map(f => fileRow(f, base)).join('')}</ul>`;
+    if (designs.length < 2) return `${list([...pack], film ? filmRow(film, base) : '')}<p class="nl-note">${film ? 'The PDFs open on this page, and the film on its own. They all need a connection.' : 'The files open on this page, and need a connection.'}</p>`;
     return [...designs, null].map(d => ({ d, files: pack.filter(f => (f.design ?? null) === d) })).filter(g => g.files.length)
         .map(g => `<h4 class="nl-sub">${esc(g.d ?? FOR_ALL_THREE)}</h4>${list(g.files)}`).join('');
 }

@@ -25,12 +25,17 @@ const worst = (/** @type {string} */ s) => /up to (\d+)/.exec(s)?.[1] ?? 'none';
 /** Weeks of one shift all week, of all the link's weeks, over a year ("7 of 21" is of the SET weeks). @param {any} c */
 const sameShiftYear = (c) => String(Math.round(parseInt(c.f.oneTurn, 10) * 52 / Object.keys(c.p).length));
 
+/** @param {Record<string, Record<string, string>>} p @param {(s: string) => boolean} [is] shifts to count, Monday to Friday */
+const perDay = (p, days = ['mon', 'tue', 'wed', 'thu', 'fri'], is = (/** @type {string} */ s) => /^\d/.test(s)) => days.map(d => Object.values(p).filter(w => is(w[d])).length);
+const perWeekday = (/** @type {any} */ p) => perDay(p);
+
 /** Each row's two figures, and the two in its cover-week note. @type {Record<string, { of: (c: any) => string, badly?: (c: any) => string }>} */
 const EXPECTED = {
     'Full weekends off': { of: c => c.f.weekendsYear },
     'Most days at work in a row': { of: c => first(c.f.run), badly: c => worst(c.f.run) },
     'Least time off between shifts': { of: c => c.f.rest },
     'Weekday closing shift': { of: c => c.f.closerWk },
+    'People on duty each weekday': { of: c => [...new Set(perWeekday(c.p))].sort((a, b) => a - b).join(' or ') },
     'Avoidable fatigue warnings': { of: c => first(c.f.ff), badly: c => worst(c.f.ff) },
     'Finishes at 23:00 or later': { of: c => c.f.late23 },
     'Saturdays at work': { of: c => c.f.sat },
@@ -61,7 +66,7 @@ test('every change says today\'s figure and the new one as the rotas give them',
 
 test('a gain is a gain and a cost is a cost: no row sits on the wrong side', () => {
     const minutes = (/** @type {string} */ s) => { const m = /^(\d+)h (\d+)m$/.exec(s); return m ? +m[1] * 60 + +m[2] : parseInt(s.replace(/^about /, ''), 10); };
-    const moreIsBetter = new Set(['Full weekends off', 'Least time off between shifts', 'Breaks of three or four rest days', 'Weeks with the same shift every weekday', 'Earlies finishing before 14:00']);
+    const moreIsBetter = new Set(['People on duty each weekday', 'Full weekends off', 'Least time off between shifts', 'Breaks of three or four rest days', 'Weeks with the same shift every weekday', 'Earlies finishing before 14:00']);
     for (const [side, rows] of /** @type {const} */ ([['better', CHANGES.better], ['harder', CHANGES.harder]])) for (const r of rows) {
         const up = minutes(r.now) > minutes(r.today);
         assert.equal(up === moreIsBetter.has(r.label) ? 'better' : 'harder', side, r.label);
@@ -69,6 +74,16 @@ test('a gain is a gain and a cost is a cost: no row sits on the wrong side', () 
     // the weekend closers the weekday row's note speaks for
     const longest = (/** @type {string} */ s) => Math.max(...s.split('–').map(minutes));
     for (const k of ['closerSat', 'closerSun']) assert.ok(longest(plain(NEW.f[k])) < longest(plain(TC.f[k])), k);
+});
+
+test('why there are more lates: the busiest hours are the timetable\'s, and three close where two do today', async () => {
+    const { DEC_2026_MOVEMENTS } = await import(new URL('../docs/links-26/maths/link-designer-demand.js', import.meta.url).href);
+    /** @type {Record<string, number>} */ const hours = {};
+    for (const [m, n] of DEC_2026_MOVEMENTS.weekday) hours[Math.floor(m / 60)] = (hours[Math.floor(m / 60)] ?? 0) + n;
+    assert.deepEqual(Object.entries(hours).sort((a, b) => b[1] - a[1]).slice(0, 2).map(h => h[0]).sort(), ['17', '18']);
+    const closers = (/** @type {any} */ c) => [...new Set(perDay(c.p, ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'], s => s.endsWith('-23:55')))];
+    assert.deepEqual(both.map(closers), [[2], [3]]);
+    assert.equal(CHANGES.whyLates, 'On weekdays the busiest time for trains is 17:00 to 19:00. From Monday to Saturday three people close the station, where today it is two.');
 });
 
 test('what stays the same does', () => {
