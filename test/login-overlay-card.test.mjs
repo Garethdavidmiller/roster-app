@@ -61,8 +61,11 @@ mock.module('../overlay.js', { namedExports: {
     trapFocus: (/** @type {any} */ _o, /** @type {any} */ e) => { trapped.push(e.key); },
     createLightbox: () => ({ open() {}, close() {} }),
 } });
-// The pickers' sheet: a trigger beside each select, as login-overlay.test.mjs stands it in.
-mock.module('../select-sheet.js', { namedExports: { enhanceSelect: (/** @type {HTMLSelectElement} */ select) => {
+// The pickers' sheet: a trigger beside each select, as login-overlay.test.mjs stands it in — and what the card asked
+// the sheet to do INSIDE the tap on a row, before the pick itself lands (`focusOnPick`), kept by the select's id.
+/** @type {Record<string, ((value: string) => any)|undefined>} */ const inTheTap = {};
+mock.module('../select-sheet.js', { namedExports: { enhanceSelect: (/** @type {HTMLSelectElement} */ select, /** @type {any} */ opts) => {
+    inTheTap[select.id] = opts?.focusOnPick;
     const t = select.ownerDocument.createElement('button');
     t.type = 'button';
     t.id = `${select.id}Trigger`;
@@ -377,6 +380,38 @@ describe('what a sign-in that cannot start says', () => {
     });
 });
 
+// WHAT ONE PERSON TYPED IS NEVER SENT AS ANOTHER. On a phone the box is emptied and focused inside the tap on a name,
+// because the pick itself lands after the sheet has closed — and by then the next person may have started typing.
+describe('a password box belongs to the name above it', () => {
+    test('choosing another name empties it, and puts the caret in it', () => {
+        const card = mount({ presetName: A });
+        card.password.value = 'typed-for-A';
+        card.pick(B);
+        assert.equal(card.password.value, '', 'A\'s password was left under B\'s name');
+        assert.equal(card.caret(), 'loginPassword');
+    });
+
+    test('the tap on another name empties it at once, and what is typed before the pick lands is kept', () => {
+        const card = mount({ presetName: A });
+        card.password.value = 'typed-for-A';
+        assert.equal(inTheTap.loginName?.(B)?.id, 'loginPassword', 'the tap hands the sheet the box to focus');
+        assert.equal(card.password.value, '', 'A\'s password was still there when B\'s keyboard came up');
+        card.password.value = 'typed-by-B';
+        card.pick(B);
+        assert.equal(card.password.value, 'typed-by-B', 'the pick landing wiped what B had already typed');
+        card.pick(A);
+        assert.equal(card.password.value, '', '…and the next change of person empties it as usual');
+    });
+
+    test('a tap on the name already chosen empties nothing', () => {
+        const card = mount({ presetName: A });
+        card.password.value = 'typed-for-A';
+        inTheTap.loginName?.(A);
+        assert.equal(card.password.value, 'typed-for-A');
+        assert.equal(inTheTap.loginName?.(''), null, 'the placeholder row focuses nothing');
+    });
+});
+
 describe('the Show button', () => {
     test('shows and masks the password, and names what it will do', () => {
         const card = mount({ presetName: A });
@@ -449,6 +484,7 @@ describe('the wrong-password lock — three strikes, thirty seconds, one person'
         assert.equal(card.error.textContent, WRONG);
         assert.equal(card.error.classList.contains('visible'), true);
         assert.equal(card.password.value, '', 'the wrong password was left for the member to edit');
+        assert.equal(card.password.getAttribute('aria-invalid'), 'true', 'the box at fault does not say so to a screen reader');
         assert.equal(card.caret(), 'loginPassword');
         assert.equal(card.submit.textContent, 'Sign in →');
         assert.equal(card.submit.disabled, false);
@@ -509,6 +545,7 @@ describe('the wrong-password lock — three strikes, thirty seconds, one person'
         for (let i = 0; i < 3; i++) await attempt(card, 'their-right-password');
         assert.equal(card.error.textContent, 'Couldn’t reach sign-in — check your connection and try again.');
         assert.equal(card.password.value, 'their-right-password', 'a password that was never refused was thrown away');
+        assert.equal(card.password.hasAttribute('aria-invalid'), false, 'weak signal called the password wrong');
         assert.equal(card.submit.disabled, false, 'weak signal locked the member out');
         assert.equal(card.reset.classList.contains('login-reset-request--prompted'), false, 'a reset was pushed for weak signal');
     });
