@@ -94,7 +94,8 @@ jobs:
       skip: ${{ steps.check.outputs.skip }}
       browsers: ${{ steps.docs.outputs.browsers }}
     steps:
-      - id: docs
+      - name: Could a page look any different?
+        id: docs
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
@@ -105,14 +106,15 @@ jobs:
         run: |
           browsers=true
           if [ "$EVENT" = "pull_request" ] && [ -n "$PR" ]; then
-            if files=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[].filename' 2>/dev/null) && [ -n "$files" ]; then
+            # A renamed file under BOTH its names: a page moved to a .md or into test/ is a page that has gone.
+            if files=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)' 2>/dev/null) && [ -n "$files" ]; then
               count=$(printf '%s\n' "$files" | wc -l)
               other=$(printf '%s\n' "$files" | grep -v -E '\.md$|^test/[^/]+\.test\.mjs$' || true)
               read=""
               for f in $E2E_MD_READS; do
                 if printf '%s\n' "$files" | grep -qxF "$f"; then read="$read $f"; fi
               done
-              echo "the PR changes $count file(s)"
+              echo "the PR names $count file(s)"
               if [ "$count" -lt 3000 ] && [ -z "$other" ] && [ -z "$read" ]; then
                 echo "every one is documentation or a unit test no browser test reads — the browser jobs stand aside"
                 browsers=false
@@ -126,7 +128,8 @@ jobs:
       # The context values go through `env`, not straight into the script. They are all
       # repo-controlled here, but a `${{ }}` spliced into a shell body is the shape of a script
       # injection and should not have to be re-audited to know it is safe.
-      - id: check
+      - name: Is this commit already on main?
+        id: check
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
@@ -1270,16 +1273,16 @@ jobs:
 
       # The report job's inputs. It has no checkout and no test results of its own, and installs
       # nothing (`visual-report` says why), so what it says comes from here, as outputs: the compare
-      # step's verdict, and WHICH baselines differ. Playwright writes one directory per failing test,
-      # each holding the expected/actual/diff triple; the names are the half that belongs in a
-      # comment, and a count could not answer "which ones?". The list's end marker is random, so no
-      # file name can end it early.
+      # step's verdict, and WHICH baselines differ: the names are the half that belongs in a comment.
+      # Read from each failing test's `-actual.png`, not its `-diff.png`: a screenshot with no baseline
+      # yet has nothing to differ from, so it writes no diff and was reported as "0 baselines drifted".
+      # The list's end marker is random, so no file name can end it early.
       - name: Hand the result to the report job
         id: result
         if: always()
         run: |
           set +e -uo pipefail
-          NAMES=$(find test-results -name '*-diff.png' 2>/dev/null | sed 's#.*/##; s#-diff\.png$##' | sort -u || true)
+          NAMES=$(find test-results -name '*-actual.png' 2>/dev/null | sed 's#.*/##; s#-actual\.png$##' | sort -u || true)
           END="names_$(openssl rand -hex 12)"
           { echo "names<<$END"; printf '%s\n' "$NAMES"; echo "$END"; } >> "$GITHUB_OUTPUT"
 
@@ -1510,16 +1513,16 @@ jobs:
 
       # The report job's inputs. It has no checkout and no test results of its own, and installs
       # nothing (`visual-report` says why), so what it says comes from here, as outputs: the compare
-      # step's verdict, and WHICH baselines differ. Playwright writes one directory per failing test,
-      # each holding the expected/actual/diff triple; the names are the half that belongs in a
-      # comment, and a count could not answer "which ones?". The list's end marker is random, so no
-      # file name can end it early.
+      # step's verdict, and WHICH baselines differ: the names are the half that belongs in a comment.
+      # Read from each failing test's `-actual.png`, not its `-diff.png`: a screenshot with no baseline
+      # yet has nothing to differ from, so it writes no diff and was reported as "0 baselines drifted".
+      # The list's end marker is random, so no file name can end it early.
       - name: Hand the result to the report job
         id: result
         if: always()
         run: |
           set +e -uo pipefail
-          NAMES=$(find test-results -name '*-diff.png' 2>/dev/null | sed 's#.*/##; s#-diff\.png$##' | sort -u || true)
+          NAMES=$(find test-results -name '*-actual.png' 2>/dev/null | sed 's#.*/##; s#-actual\.png$##' | sort -u || true)
           END="names_$(openssl rand -hex 12)"
           { echo "names<<$END"; printf '%s\n' "$NAMES"; echo "$END"; } >> "$GITHUB_OUTPUT"
 
