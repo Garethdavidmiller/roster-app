@@ -30,7 +30,10 @@ export const CONFIG = {
     EARLY_SHIFT_THRESHOLD:            11,                                        // The hour Late BEGINS (Early ends): shifts starting 11:00–20:59 are Late
     NIGHT_START_THRESHOLD:            21,                                        // Shifts starting 21:00–03:59 are Night
     DEFAULT_MEMBER_NAME:              'G. Miller',
-    ADMIN_NAMES:                      ['G. Miller'],                              // Full admin rights
+    ADMIN_NAMES:                      ['G. Miller', 'T. Bibi'],                   // Full admin rights (T. Bibi covers for the owner)
+    // The owner's own two things, which no other admin has: saving past the rest and days-in-a-row rules (admin-app.js),
+    // and the Error Log's phone notice (functions/error-log-notify.js). Must be on ADMIN_NAMES.
+    MASTER_ADMIN:                     'G. Miller',
     // Who may still write to `linkDesigns` and `linkTargetSets`, what the removed Link Designer page saved (the
     // server's `linksDesigner` claim is made from this). It goes with the two rules and the claim, once that data is
     // saved and deleted (ROADMAP.md → "Link Designer: close the back end").

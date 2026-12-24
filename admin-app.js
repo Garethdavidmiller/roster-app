@@ -393,8 +393,9 @@ export function init() {
     // One press of Save (admin-week-save-flow.js). The bar is read when a save asks: it is built further down.
     saveBtn.addEventListener('click', createWeekSave({ doc: document, weekGrid, fieldMember, showError, hideFeedback,
         askOverAllowance: (o) => _confirmBar.show(o),
-        // Only the admin, never a manager (owner decision). Read at the press: an in-place sign-in sets the role late.
-        mayOverride: () => currentIsAdmin,
+        // Only the master admin: never a manager, nor another admin (owner decision). Read at the press: an in-place
+        // sign-in sets who it is late.
+        mayOverride: () => currentIsAdmin && currentUser === CONFIG.MASTER_ADMIN,
         askOverride: (o) => _confirmBar.show({ ...o, owner: 'week', yes: 'Override and save' }) }));
 
     // The staged bar duplicates Save and Discard at the foot, so nobody scrolls up.

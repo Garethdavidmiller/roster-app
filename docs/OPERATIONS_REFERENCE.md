@@ -188,13 +188,13 @@ new row. Details folds each report's time, person, device and version, and the s
 file's: `strip-comments.mjs --line`). Copy details never carries a name. Grouping: `groupClientErrors`
 (`client-errors.js`); card: `operations-errors.js`.
 
-## The Error Log notification (the admin's phone only)
+## The Error Log notification (the master admin's phone only)
 
 When new entries reach the Error Log, the admin's phone is told once — `🐛 Error Log — 3 new`, "1 error and 2 slow
 saves. Tap to open the Error Log." — opening `operations.html#error-log`. Owner's request, 13 November 2026 ("only for
 my login the master admin").
 
-- **Who gets it:** the name in `roles.admin` of `roster-members.json`, on an enabled account with the `admin` claim,
+- **Who gets it:** the name in `roles.master` of `roster-members.json` (`CONFIG.MASTER_ADMIN`), on an enabled account with the `admin` claim,
   on each device where that login turned notifications on (on an iPhone, only in the installed app). Sent with
   `sendTargetedPush`, never `fanOutPush`.
 - **What it never says:** a name, page, version or message. Counts only — it shows on a lock screen.

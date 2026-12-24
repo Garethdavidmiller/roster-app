@@ -107,6 +107,10 @@
     ],
     "roles": {
         "admin": [
+            "G. Miller",
+            "T. Bibi"
+        ],
+        "master": [
             "G. Miller"
         ],
         "manager": [

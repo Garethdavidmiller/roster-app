@@ -210,8 +210,8 @@ describe('Save refuses what the 12-hour rules refuse', () => {
     const SHIFT = { memberName: WHO, date: '2026-12-08', type: 'shift', value: '06:00-19:00' };
     for (const [rule, line, kind, tail = ''] of [
         ['the longest shift', '2026-12-08: shift is 13 hours long — the longest allowed is 12 hours', 'length'],
-        ['the shortest rest', '2026-12-08: only 9 hours’ rest after the 2026-12-07 shift — there must be at least 12 hours’ rest', 'rest', '. If it’s right, ask the admin to save it.'],
-        ['the most days in a row', '2026-12-01 to 2026-12-14: 14 days at work in a row — the most allowed is 13', 'run', '. If it’s right, ask the admin to save it.'],
+        ['the shortest rest', '2026-12-08: only 9 hours’ rest after the 2026-12-07 shift — there must be at least 12 hours’ rest', 'rest', '. If it’s right, ask G. Miller to save it.'],
+        ['the most days in a row', '2026-12-01 to 2026-12-14: 14 days at work in a row — the most allowed is 13', 'run', '. If it’s right, ask G. Miller to save it.'],
     ]) {
         it(`${rule}: refused at Save, said, and nothing written`, async () => {
             collected = [SHIFT];

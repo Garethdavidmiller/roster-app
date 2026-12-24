@@ -356,8 +356,8 @@ locks out the middle tier.
 
 | Tier | Source list | What they legitimately write |
 |---|---|---|
-| Master admin | `CONFIG.ADMIN_NAMES` | Everything — overrides for any member, the three documents, the roster upload, account set-up |
-| Management | `CONFIG.MANAGER_NAMES` | Overrides (leave, absence, shifts) **on behalf of any member** — not the master-admin uploads or set-up |
+| Admin | `CONFIG.ADMIN_NAMES` | Everything — overrides for any member, the three documents, the roster upload, account set-up. `CONFIG.MASTER_ADMIN` is one of them, not a claim: only they may save past the rest and days-in-a-row rules, or get the Error Log notice |
+| Management | `CONFIG.MANAGER_NAMES` | Overrides (leave, absence, shifts) **on behalf of any member** — not the admin uploads or set-up |
 | Staff | everyone else | Only their **own** overrides (`memberName()`, invariant 19) |
 | *link designer* | `CONFIG.LINKS_DESIGNERS` | `linkDesigns` — cross-cuts the others. **No page writes it now**; Operations → Saved link designs only downloads what is there, and both go together (ROADMAP.md → "Link Designer: close the back end") |
 

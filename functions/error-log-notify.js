@@ -10,7 +10,7 @@
  * each write. A check every fifteen minutes costs the same whatever arrives.
  *
  * ── WHO IS TOLD ──
- * The ADMIN only: roster-members.json `roles.admin` (owner decision). Never a manager, who cannot open the Error Log.
+ * The MASTER ADMIN only: roster-members.json `roles.master` (owner decision). Never another admin, or a manager.
  * The rule every admin notice shares: ./admin-recipients.js. No account left sends nothing.
  *
  * ── THE RECORD: errorLogNotice/state ──
@@ -82,7 +82,7 @@ async function notifyAdminOfErrorLog({ vapidPrivate, vapidPublic, STAFF_SITE_URL
     });
     if (!claimed) return { outcome: 'claimed elsewhere' };
 
-    const uids = await enabledAdminUids(roster && roster.roles && roster.roles.admin, '[errorLog]');
+    const uids = await enabledAdminUids(roster && roster.roles && roster.roles.master, '[errorLog]');
     let accepted = 0;
     if (uids.length > 0) {
         setupWebPush(vapidPrivate, vapidPublic);

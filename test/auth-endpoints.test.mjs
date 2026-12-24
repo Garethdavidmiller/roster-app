@@ -526,6 +526,14 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
         assert.deepEqual(db._dump('passwordStatus'), {});
     });
 
+    test('every admin on the list is told, whoever is covering (owner, 24 Dec 2026)', async (t) => {
+        const other = SERVER_ROSTER.roles.admin.find((/** @type {string} */ n) => n !== ADMIN);
+        if (!other) return t.skip('one admin on the list');
+        const { eps, sends } = build({ existingUsers: [{ uid: 'uid_cover', email: emailFor(other), customClaims: { admin: true, name: other, member: other } }] });
+        await call(eps.requestPasswordReset, reqFor(MEMBER));
+        assert.deepEqual(sends.map((s) => s.uids), [[ADMIN_UID, 'uid_cover']]);
+    });
+
     test('an admin whose uid cannot be resolved sends NOTHING, rather than falling back', async () => {
         // The failure direction that matters: "no targets" must mean silence. A fall-back-to-
         // everyone here would broadcast a named colleague's lockout at the exact moment the

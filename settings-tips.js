@@ -8,6 +8,8 @@
  * the page's and the staff guide's, and fails when any of them differs from the constant.
  */
 
+import { CONFIG } from './roster-data.js';
+
 /** Keyed by the `data-card` attribute on each `.btn-card-tips` button. */
 export const CARD_TIPS = {
     'password': {
@@ -45,7 +47,7 @@ export const CARD_TIPS = {
                 { icon: '🔑', html: '<strong>Password reset</strong> — only if the admin resets your password, so you know to sign in again.' },
                 // The admin's alone: tips-lightbox.js drops an `adminOnly` item for everyone else.
                 { icon: '🙋', adminOnly: true, html: '<strong>Reset requests</strong> — when a colleague asks for a password reset from the sign-in card.' },
-                { icon: '🐛', adminOnly: true, html: '<strong>Error Log</strong> — when new entries are recorded, at most once an hour.' },
+                { icon: '🐛', adminOnly: true, html: '<strong>Error Log</strong> — for ' + CONFIG.MASTER_ADMIN + ' only: when new entries are recorded, at most once an hour.' },
             ]},
             { heading: 'How it works', items: [
                 { icon: '🔔', html: 'A notification is a short message on your phone’s lock screen, even when the roster is closed. Tap it to open the right page.' },

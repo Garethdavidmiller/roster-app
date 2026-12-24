@@ -94,9 +94,9 @@ because of what it SAYS:
 
 - **The reset request goes to the admin's devices only** — "N. Surname is locked out" sent to 50
   people is a leak, not a notification.
-- **The Error Log notice goes to the admin's devices only** (owner, 13 Nov 2026: "only for my login
-  the master admin") — `roles.admin`, and only an account that is enabled and carries the `admin`
-  claim; never a manager, who cannot open the Error Log. COUNTS and nothing else — no name, page or
+- **The Error Log notice goes to the master admin's devices only** (owner, 13 Nov 2026: "only for my login
+  the master admin") — `roles.master`, and only an account that is enabled and carries the `admin`
+  claim; never another admin or a manager. COUNTS and nothing else — no name, page or
   message, because a push renders on a lock screen. Checked every fifteen minutes, sent at most once
   an hour (`sendErrorLogNotification`, documents.js); the rules are `functions/error-log-notice.js`,
   the sender and its record `functions/error-log-notify.js`.

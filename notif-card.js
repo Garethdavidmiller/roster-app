@@ -44,13 +44,14 @@ const ASK_LIMIT_MS = 15_000;
  *   importing that page. `tone` only stops the chip being coloured by its state: an `ok` "Off" the member chose.
  * @param {boolean} [opts.payReminders] whether THIS member is sent the pay reminder: only CEA and CES are
  *   (`sentPayReminder`, pay-audience.js, the server's own rule)
- * @param {boolean} [opts.adminNotices] whether THIS member is the admin, sent the two admin-only kinds: Reset requests
- *   and the Error Log (`enabledAdminUids`, functions/admin-recipients.js); listed to nobody else
+ * @param {boolean} [opts.adminNotices] whether THIS member is an admin, sent Reset requests (`enabledAdminUids`,
+ *   functions/admin-recipients.js); listed to nobody else
+ * @param {boolean} [opts.errorLogNotices] whether they are the master admin, the one sent the Error Log's
  * @param {Promise<boolean>} [opts.sessionReady] the page's `sessionReady` (session.js)
  * @param {number} [opts.askLimitMs] how long Enable waits on an unanswered permission question
  * @returns {{ setOpen(open: boolean): void }} the card's collapse handle
  */
-export function initNotificationsCard({ onState, payReminders = false, adminNotices = false, sessionReady = Promise.resolve(false),
+export function initNotificationsCard({ onState, payReminders = false, adminNotices = false, errorLogNotices = false, sessionReady = Promise.resolve(false),
     askLimitMs = ASK_LIMIT_MS } = {}) {
     const statusMsg  = /** @type {HTMLElement|null} */ (document.getElementById('notifStatusMsg'));
     const enableBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('notifEnableBtn'));
@@ -62,9 +63,9 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
         const el = document.getElementById(id);
         if (el) el.hidden = !payReminders;
     }
-    for (const id of ['notifKindResetRequests', 'notifKindErrorLog']) {
+    for (const [id, sent] of /** @type {const} */ ([['notifKindResetRequests', adminNotices], ['notifKindErrorLog', errorLogNotices]])) {
         const el = document.getElementById(id);
-        if (el) el.hidden = !adminNotices;
+        if (el) el.hidden = !sent;
     }
     const shownKinds = [...document.querySelectorAll('#notifKinds .notif-kind')].filter(el => !(/** @type {HTMLElement} */ (el)).hidden);
     punctuateKinds(shownKinds.map(el => el.textContent ?? '')).forEach((text, i) => { shownKinds[i].textContent = text; });
