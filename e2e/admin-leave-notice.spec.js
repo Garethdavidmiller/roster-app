@@ -53,8 +53,9 @@ for (const [who, row] of /** @type {Array<[string, Record<string, unknown>]>} */
     ['a CES', { role: 'CES', rosterType: 'ces' }],
     ['a Dispatcher', { role: 'Dispatcher', rosterType: 'dispatcher' }],
     ['a CEA on a bilingual contract', { rosterType: 'bilingual', bilingualContract: true }],
+    ['a CEA on a fixed pattern, whose days stay as they are', { rosterType: 'fixed', currentWeek: 1 }],
 ])) {
-    test(`admin: ${who} is asked to record leave, and told nothing about a link that is not theirs`, async ({ page }) => {
+    test(`admin: ${who} is asked to record leave, and told nothing about rest days changing`, async ({ page }) => {
         await openAdmin(page, { row });
         await expect(notice(page)).toBeVisible();
         await expect(notice(page)).not.toContainText('Balanced');
