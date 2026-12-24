@@ -66,8 +66,9 @@ describe('refusing to move', () => {
     test('the month containing today opens on TODAY\'s week, not on the 1st', () => {
         const today = at(2026, 8, 11);                       // Fri 11 Sep 2026 → week of Sun 6 Sep
         assert.deepEqual(weekStartForMonth({ month: 8, year: 2026 }, today), at(2026, 8, 6));
-        // And that is NOT the month's first week, or the assertion above proves nothing.
-        assert.notDeepEqual(at(2026, 8, 6), weekStartForMonth({ month: 7, year: 2026 }, today));
+        // And that is NOT September's first week, or the assertion above proves nothing.
+        assert.deepEqual(weekStartForMonth({ month: 8, year: 2026 }, at(2026, 6, 15)), at(2026, 7, 30),
+            'premise: read from July, September opens on the week holding its 1st');
     });
 
     test('a today in a week that STRADDLES the month boundary still opens on today\'s week', () => {

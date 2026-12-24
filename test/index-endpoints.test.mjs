@@ -30,10 +30,8 @@
  * Every fake RECORDS. "Refused with 403" and "spent the API key and then returned 403" are the same
  * status line, and only the recording tells them apart.
  *
- * ORGANISED BY WHAT A WRONG ANSWER COSTS, not one block per function.
- *
- * The LAST block is wiring rather than a handler of this file's (test audit, 7 Nov 2026): the one
- * line here that decides whether the Overtime retention purge deletes, run through the real export.
+ * ORGANISED BY WHAT A WRONG ANSWER COSTS, not one block per function. One block is wiring rather than
+ * this handler's: the origins every browser-called endpoint of index.js grants (CORS).
  */
 
 import { test, describe, before, after } from 'node:test';
@@ -180,8 +178,7 @@ const index = require('./functions/index.js');
 
 /**
  * No Firestore at all. `parseRosterPDF` reads and writes none — the admin approves, then the browser
- * writes — so any collection it reached for would be a change worth failing on. (The retention purge
- * block at the end stands up a database of its own.)
+ * writes — so any collection it reached for would be a change worth failing on.
  */
 function makeDb() {
     return {
@@ -326,8 +323,8 @@ describe('parseRosterPDF: only an admin may spend the AI key', () => {
 
         assert.equal(out.code, 403);
         assert.deepEqual(modelCalls(), [], 'no API key was spent on the way to the refusal');
-        assert.deepEqual(ops.filter((o) => o.op !== 'verifyIdToken'), [],
-            'and nothing else happened either');
+        assert.deepEqual(ops.map((o) => [o.op, o.bearer]), [['verifyIdToken', 'tok']],
+            'the refusal followed one check of the token that was sent');
     });
 
     test('a manager claim is not enough — only admin', async () => {
@@ -380,9 +377,12 @@ describe('parseRosterPDF: only an admin may spend the AI key', () => {
     test('a refusal never reveals what the upload was', async () => {
         // A 403 that echoed the roster type or the week back would turn a refused call into a
         // probe of what the endpoint accepts. It says one thing and stops.
+        // (The WORDS are asked too: an `error` that named the week would pass a check of the keys alone.)
         build({ token: { name: 'L. Spexample' } });
         const out = await call(index.parseRosterPDF, rosterRequest());
         assert.deepEqual(Object.keys(out.body), ['error']);
+        assert.ok(out.body.error.length > 0);
+        assert.doesNotMatch(out.body.error, /\bcea\b|2026|roster/i);
     });
 });
 

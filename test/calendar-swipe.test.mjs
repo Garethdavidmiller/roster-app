@@ -123,10 +123,12 @@ test('1b. while the first load is out the neighbours draw no Try again and no "c
     start();
     firstLoad = true;
     pointer(display, 'pointerdown');
+    assert.equal(built.length, 2, 'premise: both neighbours were drawn');
     assert.ok(built.every(b => b.opts.checking === true && b.opts.onRetryMonth === undefined));
     pointer(display, 'pointerup');
     built.length = 0; firstLoad = false;
     pointer(display, 'pointerdown');
+    assert.equal(built.length, 2);
     assert.ok(built.every(b => b.opts.checking === false && typeof b.opts.onRetryMonth === 'function'));
     pointer(display, 'pointerup');
 });

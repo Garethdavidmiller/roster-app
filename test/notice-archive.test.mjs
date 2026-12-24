@@ -256,7 +256,9 @@ describe('archiveNotice', () => {
         }));
         store.set(NOTICES_KEY, JSON.stringify(many));
         archiveNotice(NEW);
-        assert.equal(readArchive().length, 50);
+        const kept = readArchive();
+        assert.equal(kept.length, 50);
+        assert.deepEqual([kept[0].id, kept[1].id, kept[49].id], ['new', 'n0', 'n48'], 'the newest are the ones kept — the notice just seen first');
     });
 });
 
