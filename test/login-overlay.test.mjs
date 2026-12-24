@@ -393,9 +393,40 @@ describe('signInDeps → runNamedSignIn: the real sign-in path, classified (sess
     });
 });
 
+// ── THE SET-PASSWORD MARKER, HELD ACROSS OVERLAPPING ATTEMPTS (login-core.js) ─────────────────────
+// Asked of the two functions themselves: through the card, `opened()` writes the marker again after a success, so a
+// release that dropped it was invisible — but a member signed in by a late answer the card did NOT open on (it had
+// moved to a colleague) has only this marker to be asked to choose a password by.
+describe('holdPasswordMarker / releasePasswordMarker', () => {
+    const NAME = 'Q. Examplar', KEY = PW_FORCE_PENDING_PREFIX + NAME;
+    beforeEach(() => { store.clear(); });
+
+    test('a YES keeps it, with nobody writing it again', async () => {
+        const { holdPasswordMarker, releasePasswordMarker } = await import('../login-core.js');
+        holdPasswordMarker(NAME);
+        assert.equal(store.get(KEY), '1', 'premise: written as the attempt starts');
+        releasePasswordMarker(NAME, true);
+        assert.equal(store.get(KEY), '1');
+        store.clear();                          // consumed by the page that opened
+        holdPasswordMarker(NAME);
+        releasePasswordMarker(NAME, false);
+        assert.equal(store.get(KEY), undefined, 'the last sign-in\'s YES kept a later failure\'s marker');
+    });
+
+    test('three attempts out at once: it stays until the LAST has answered no', async () => {
+        const { holdPasswordMarker, releasePasswordMarker } = await import('../login-core.js');
+        for (let i = 0; i < 3; i++) holdPasswordMarker(NAME);
+        releasePasswordMarker(NAME, false);
+        releasePasswordMarker(NAME, false);
+        assert.equal(store.get(KEY), '1', 'taken while an attempt could still sign them in');
+        releasePasswordMarker(NAME, false);
+        assert.equal(store.get(KEY), undefined);
+    });
+});
+
 // ── TAKING THE CARD DOWN RELEASES ONLY THE LOCK IT TOOK (cal-data-9's lead, Nov 2026) ─────────────
-// Eight pages call dismissLoginOverlay on their authorised path, and the Calendar is to call it when a
-// grant lands under its sign-in form. Only the MODAL card locks the page's scroll; the inline one (the
+// The pages' start-up (page-start.js) calls dismissLoginOverlay on the authorised path, and the Calendar when a
+// grant lands under its sign-in form (calendar-lock-cards.js). Only the MODAL card locks the page's scroll; the inline one (the
 // Calendar's front door) never does, and releasing a lock for it releases somebody else's — the scroll
 // lock is depth-counted, so a drawer or lightbox open over the page would lose its own.
 describe('dismissLoginOverlay', () => {
