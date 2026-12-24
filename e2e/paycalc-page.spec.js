@@ -258,7 +258,8 @@ test('paycalc: a link to a payday outside the calculator says so, and a covered 
     await page.goto('/paycalc.html?month=2028-06');
     await expect(note).toContainText("There’s no payslip for June 2028 in the calculator");
     await page.goto('/paycalc.html?payday=2027-04-09');
-    await expect(page.locator('#pensionAmt')).toBeVisible();
+    await payPageReady(page);   // the note ships hidden: only a page that has chosen its payslip has decided to stay quiet
+    await expect(page.locator('#netPeriod'), 'premise: that payslip opened').toContainText('9 Apr');
     await expect(note).toBeHidden();
 });
 

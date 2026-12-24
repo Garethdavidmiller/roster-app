@@ -223,9 +223,11 @@ const CASES = [
           { name: 'ticked', payday: '', act: page => setBpTick(page, true) },
       ],
       check: async (snaps) => {
-          expect(snaps.ticked.pounds['hpp-est-2026/27'], 'the lump is not fed into the premium (invariant 5)')
-              .toBe(snaps.unticked.pounds['hpp-est-2026/27']);
-          expect(snaps.ticked.pounds['stored:hpp-est-2026/27']).toBe(snaps.unticked.pounds['stored:hpp-est-2026/27']);
+          // The STORED estimate: 2026/27's premium is the card's second block here, whose figure carries no `data-row`
+          // (read by its key this compared nothing with nothing until 24 Dec 2026; paycalc-cards.spec.js reads the £ drawn).
+          const est = 'stored:hpp-est-2026/27';
+          expect(snaps.unticked.pounds[est], 'premise: the year has an estimate to leave alone').toMatch(/^\d+\.\d{2}$/);
+          expect(snaps.ticked.pounds[est], 'the lump is not fed into the premium (invariant 5)').toBe(snaps.unticked.pounds[est]);
       } },
     // A computed lump, ticked, then the figure typed from the payslip (the manual mode).
     { id: 'back-pay-computed-then-typed', member: 'cea', clock: '2026-12-19T09:00:00Z',
