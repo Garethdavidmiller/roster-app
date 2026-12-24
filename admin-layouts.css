@@ -214,7 +214,7 @@
                column cut its top card square under the Staff member bar, which read as a rendering fault, not
                as "there is more above". `is-scrolled` is the class the foot's fade already rides on
                (`watchScrollFade`, overlay-panel-scroll.js), so the top fades only while there is something
-               above it, and the foot keeps its own (shared.css → "A SCROLLING PANEL SAYS SO"). A mask, as
+               above it, and the foot keeps its own (shared-overlays.css → "A SCROLLING PANEL SAYS SO"). A mask, as
                there, so it stays on the column's edge as the cards move under it. The scroll padding keeps a
                control scrolled into view clear of both fades, and a Record button's margin keeps it off the
                window's own edge, where the column runs below it before the page has scrolled
