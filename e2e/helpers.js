@@ -902,6 +902,56 @@ export function clippedText(page, scope = '.card') {
 }
 
 /**
+ * Words a reader cannot read, anywhere under `root`: OFF the screen's side, CUT by a box that clips, TIGHT (the line height
+ * is under the letters' own height, so two lines print over each other) or OVER another run of words. `clippedText` asks
+ * one of the four, of cards. Scrolled out of sight is not a fault, nor is a box that ellipsises. Released v30.90 fails six
+ * ways at 2× text; nothing had looked (24 Dec 2026).
+ * @param {import('@playwright/test').Page} page @param {string} [root] @returns {Promise<string[]>}
+ */
+export function crowdedText(page, root = 'body') {
+    return page.evaluate((sel) => {
+        const vw = document.documentElement.clientWidth;
+        /** @type {string[]} */ const out = [];
+        /** @type {{ l: number, r: number, t: number, b: number, layer: Element|null, scroller: Element|null, say: string, words: string }[]} */ const runs = [];
+        const walk = document.createTreeWalker(/** @type {Element} */ (document.querySelector(sel)), NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            const el = n.parentElement, words = n.textContent?.trim() ?? '';
+            if (!el || !words || /^(SCRIPT|STYLE|OPTION)$/.test(el.tagName) || el.closest('.visually-hidden, [inert]')
+                || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+            const range = document.createRange(); range.selectNodeContents(n);
+            const boxes = [...range.getClientRects()].filter(r => r.width > 1 && r.height > 1);
+            let sideways = false;
+            /** @type {Element|null} */ let layer = null, scroller = null, clip = null;
+            /** @type {Element|null} */ let b = el;
+            for (; b && b !== document.body; b = b.parentElement) {
+                const c = getComputedStyle(b);
+                if (/auto|scroll/.test(c.overflowX) && b.scrollWidth > b.clientWidth + 1) sideways = true;
+                if (!scroller && /auto|scroll/.test(c.overflowY)) scroller = b;
+                if (!clip && !sideways && !scroller && /hidden|clip/.test(c.overflowX + c.overflowY)) clip = b;
+                if (!layer && /fixed|sticky|absolute/.test(c.position)) layer = b;
+            }
+            const say = `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} "${words.slice(0, 30)}"`;
+            if (clip) {
+                const c = clip.getBoundingClientRect(), cs = getComputedStyle(clip);
+                if (c.width <= 2 || c.height <= 2) continue;
+                if (cs.textOverflow !== 'ellipsis' && boxes.some(r => r.right > c.right + 1.5 || r.left < c.left - 1.5
+                    || (cs.webkitLineClamp === 'none' && r.bottom > c.bottom + r.height * 0.35))) out.push(`CUT ${say}`);
+            }
+            if (!sideways && boxes.some(r => r.right > vw + 1 || r.left < -1)) out.push(`OFF ${say}`);
+            const cs = getComputedStyle(el);
+            if (parseFloat(cs.lineHeight) < parseFloat(cs.fontSize) * 0.9 && /[a-z0-9]/i.test(words)) out.push(`TIGHT ${say}`);
+            // The middle of each line: line boxes may touch where the letters do not.
+            for (const r of boxes) runs.push({ l: r.left, r: r.right, t: r.top + r.height * 0.2, b: r.bottom - r.height * 0.2, layer, scroller, say, words });
+        }
+        runs.forEach((a, i) => { for (const b of runs.slice(i + 1)) {
+            if (a.layer === b.layer && a.scroller === b.scroller && a.words !== b.words
+                && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 3 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 3) out.push(`OVER ${a.say} and ${b.say}`);
+        } });
+        return [...new Set(out)];
+    }, root);
+}
+
+/**
  * Wait out a two-tap control's double-tap minimum, so the next tap is a confirmation (confirm review,
  * Nov 2026). Admin's ✕ deletes and Operations' email Remove ignore a second tap sooner than
  * `TWO_TAP_MIN_MS` after arming, because that is a double tap, not an answer; a test that taps twice

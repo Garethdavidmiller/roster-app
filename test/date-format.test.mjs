@@ -78,6 +78,10 @@ describe('the three composers', () => {
         // h23, not h24: midnight is 00:00, never "24:00".
         assert.equal(formatClock(new Date(2026, 8, 18, 0, 0)), '00:00');
         assert.equal(formatClock(new Date(2026, 8, 18, 23, 59)), '23:59');
+        // Every page asks it as it starts, and the first locale formatter a page builds is slow on a phone: by hand, then.
+        const d = new Date(2026, 8, 18, 9, 5);
+        d.toLocaleTimeString = d.toLocaleString = () => assert.fail('a locale formatter was built to say the time');
+        assert.equal(formatClock(d), '09:05');
     });
 });
 
