@@ -88,6 +88,9 @@ export function gradeAllowance(member, year) {
     const role = allowanceRole(member, year);
     if (role === 'Dispatcher') return 22;
     if (role === 'CES') return 34;
+    // The CONTRACT THEY HOLD, NOT THE LINE THEY ARE ON (owner decision — header). `rosterType === 'bilingual'` IS THE
+    // WRONG TEST AND IT LOOKS RIGHT: it would hand a plain CEA on a bilingual line two days they are not owed, and a
+    // wrong balance still renders and still books.
     if (role === 'CEA') return member?.bilingualContract === true ? 34 : 32;
     return null;
 }
@@ -128,16 +131,8 @@ function codeALEntitlement(member, year) {
     // owed because a specific day was worked. So this branch comes FIRST and `proRatedAL` scales only the base.
     if (role === 'Dispatcher') return dispatcherBaseAL(member, year) + dispatcherLieuDays(member, year);
     // The role is asked before `proRatedAL`: that scales a grade's allowance, and cannot give one to a grade
-    // that has none.
+    // that has none. REFUSE RATHER THAN GUESS: `null`, never 0, which is a claim about their leave.
     if (role !== 'CES' && role !== 'CEA') return null;
     // For a CEA or CES joiner the whole figure is an allowance, with no earned part to protect.
-    if (member.proRatedAL && member.proRatedAL[year] !== undefined) return member.proRatedAL[year];
-    if (role === 'CES') return 34;
-    // The CONTRACT THEY HOLD, NOT THE LINE THEY ARE ON (owner decision — header). `rosterType === 'bilingual'` IS
-    // THE WRONG TEST AND IT LOOKS RIGHT: it would hand a plain CEA on a bilingual line two days they are not
-    // owed. Nor is every CEA 32. Either mistake goes unnoticed: a wrong balance still renders and still books.
-    if (role === 'CEA') return member.bilingualContract === true ? 34 : 32;
-    // REFUSE RATHER THAN GUESS: a fall-through to `return 32` would give a Management row, or any role added
-    // later, a CEA's leave. `null`, never 0: a zero is a claim about their leave.
-    return null;
+    return member.proRatedAL?.[year] ?? gradeAllowance(member, year);
 }
