@@ -119,6 +119,13 @@ export function keepWholeHtml(text, names = []) {
 }
 
 /**
+ * Move the comma, semicolon, colon or full stop after a `.keep-whole` piece inside it: the piece is a box of its own, so a
+ * line may break straight after it and leave the mark to start the next line.
+ * @param {string} html @returns {string}
+ */
+export const tuckStops = html => html.replace(/(<span class="keep-whole">[^<]*)<\/span>([,;:.]+)/g, '$1$2</span>');
+
+/**
  * A failed read's way back: the same button as the Operations reporting cards' (`card-retry-btn`).
  * @param {string} attrs the id or data attribute its handler finds it by
  * @returns {string}

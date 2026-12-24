@@ -1656,11 +1656,12 @@ describe('S. the leave card’s preview and receipt name the same skipped days, 
         for (const fn of el('alTo')._on.change ?? []) fn();
         const preview = el('alPreview').innerHTML;
         // The preview's two lists, by kind: the bare rest days, and those where leave already stands.
-        const listAfter = (/** @type {RegExp} */ head) => [...((preview.match(head)?.[1] ?? '').matchAll(/<span class="keep-whole">([^<]+)<\/span>/g))].map(x => x[1]);
-        const bare = listAfter(/not counted, nothing recorded: ((?:<span class="keep-whole">[^<]+<\/span>(?:, )?)+)/);
-        const kept = listAfter(/not counted, the leave already recorded there stays: ((?:<span class="keep-whole">[^<]+<\/span>(?:, )?)+)/);
+        const listAfter = (/** @type {RegExp} */ head) => [...((preview.match(head)?.[1] ?? '').matchAll(/<span class="keep-whole">([^<]+?)[,;.]?<\/span>/g))].map(x => x[1]);
+        const bare = listAfter(/not counted, nothing recorded: ((?:<span class="keep-whole">[^<]+<\/span> ?)+)/);
+        const kept = listAfter(/not counted, the leave already recorded there stays: ((?:<span class="keep-whole">[^<]+<\/span> ?)+)/);
         assert.ok(bare.includes(fmtPeriodDate(W.setRest)) && bare.includes(fmtPeriodDate(W.sunday)), `premise: the preview names both — ${preview}`);
         assert.deepEqual(kept, [fmtPeriodDate(W.freeLeave)], `the leave already on a rest day is named as staying — ${preview}`);
+        assert.doesNotMatch(preview, /<\/span>[,;:.]/, 'no comma or full stop is left where a line may break before it');
         assert.ok(!bare.includes(fmtPeriodDate(W.freeLeave)), 'never "nothing recorded" of a day holding leave');
 
         _record = async () => ({ workingCount: 1, sundayCount: 0 });

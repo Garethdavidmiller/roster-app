@@ -22,7 +22,7 @@ import { recordRangeOverrides, formatDisplay, buildMemberDateMap, isWorkingDate,
          hasOverrideAuthorityFor, getAllOverrides } from './admin-overrides.js';
 import { loadFailedFor, DELETE_REFUSED } from './admin-override-store.js';
 import { unreadLine } from './admin-override-coverage.js';
-import { keepWholeHtml, receiptListNode } from './admin-period-dates.js';
+import { keepWholeHtml, receiptListNode, tuckStops } from './admin-period-dates.js';
 import { buildRangePicker, getDateRange } from './admin-rangepicker.js';
 import { buildSaveReceipt } from './admin-save-receipt.js';
 import { rangeSundayCorrections, yearShiftWords, sundayShiftWords, bookingTally, replacedWords } from './admin-al-projection.js';
@@ -236,11 +236,11 @@ export function createRangeBookingSection(cfg) {
         const p = _plan(member, dates);
         const n = p.sundays.length;
         previewEl.className = cfg.previewClass + ' ready';
-        previewEl.innerHTML = cfg.renderReady({
+        previewEl.innerHTML = tuckStops(cfg.renderReady({
             member, dates, memberObj: p.memberObj, memberOvByDate: p.ovByDate, rangeStr,
             workDays: p.workDays, restCount: p.restCount, projection: p.projection, sundays: p.sundays,
             sundayNote: sundayShiftWords(n),
-        });
+        }));
 
         // `saving` first: this also runs on a date change and a redraw, so while a held save waits it would re-arm
         // Save, and a second tap would book every day again.

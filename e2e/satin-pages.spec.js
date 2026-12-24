@@ -290,9 +290,9 @@ test('satin pages: on a short laptop the month, its key and its dock all fit —
 // A SIX-WEEK MONTH ON THE SHORT LAPTOP (found measuring the big-screen month, 10 Dec 2026): the test above asks only
 // December, five weeks; January 2027 has six, and its key ran 28px under the dock (shared-cards.css, Satin's block; was design/satin/shared/desk.css → …AND A
 // SIX-WEEK MONTH THERE).
-test('satin pages: on a short laptop a six-week month\'s key is above the dock too, every day\'s words inside it', async ({ page }, info) => {
+for (const width of [1280, 1366]) test(`satin pages: on a short laptop (${width}px) a six-week month's key is above the dock too, every day's words inside it`, async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s month');
-    await page.setViewportSize({ width: 1280, height: 650 });
+    await page.setViewportSize({ width, height: 650 });
     await page.clock.setFixedTime(new Date(2027, 0, 10, 9, 0));   // January 2027: six weeks
     await seedCalendarMember(page, ADMIN);
     await suppressCalendarNotices(page);

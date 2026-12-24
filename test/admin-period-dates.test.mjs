@@ -26,7 +26,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { addDays, isRestGap, fmtPeriodRange, namedDays, keepWholeParts, keepWholeHtml } from '../admin-period-dates.js';
+import { addDays, isRestGap, fmtPeriodRange, namedDays, keepWholeParts, keepWholeHtml, tuckStops } from '../admin-period-dates.js';
 import { teamMembers, getBaseShift } from '../roster-data.js';
 import { isSunday, parseISODate } from '../date-format.js';
 import { isRestShift } from '../override-utils.js';
@@ -180,5 +180,10 @@ describe('keepWholeParts / keepWholeHtml', () => {
         // A run kept whole is escaped INSIDE its span too — a name is data (third pass, 22 Dec 2026: the span's
         // own escape could go with this file green, because only the words between the runs carried markup).
         assert.equal(keepWholeHtml('for A<b>&Co today', ['A<b>&Co']), 'for <span class="keep-whole">A&lt;b&gt;&amp;Co</span> today');
+    });
+
+    test('a mark after a whole piece goes inside it, so it never starts a line', () => {
+        const kept = (/** @type {string} */ t) => `<span class="keep-whole">${t}</span>`;
+        assert.equal(tuckStops(`${kept('Tue 1 Sep')}, ${kept('Wed 2 Sep')}; more. <b>x</b>.`), `${kept('Tue 1 Sep,')} ${kept('Wed 2 Sep;')} more. <b>x</b>.`);
     });
 });
