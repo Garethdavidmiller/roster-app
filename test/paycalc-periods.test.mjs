@@ -84,7 +84,7 @@ const {
     computeEarliestVisiblePNum, setEarliestVisiblePeriod, getEarliestVisiblePNum,
     visiblePeriods, isTaxYearVisible, ytdAutoSource, ytdSourceOffered, payslipMayBeInHand,
     periodLinkMissNote, ytdUpdateFrom, ytdHelpsNextPayslip, ytdAnchorStatus, ytdSourceToStamp, appendPayslipOptions, ytdSourceAfterRetype,
-    periodPaidInMonth, YTD_SRC_EARLY,
+    periodPaidInMonth, YTD_SRC_EARLY, buildBackPayPeriodSelect,
 } = await import('../paycalc-periods.js');
 
 const {
@@ -495,6 +495,13 @@ describe('appendPayslipOptions', () => {
         const sel = el('select');
         appendPayslipOptions(sel, [P(57), P(58)], { currentPNum: 58 });
         assert.deepEqual(shape(sel), [['optgroup', 'Tax year 2026/27', [['57', 'Paid 23 October 2026 · P32'], ['58', '● Paid 20 November 2026 · P36']]]]);
+    });
+
+    test('the back-pay "paid in" list is the award\'s own tax year: its lump cannot go on another year\'s payslip', () => {
+        const sel = el('select');
+        /** @type {any} */ (global).document = { createElement: el, getElementById: () => sel };
+        buildBackPayPeriodSelect(50, 62);
+        assert.deepEqual(shape(sel).map((/** @type {any} */ [, year, list]) => [year, list.length, list[0][0], list.at(-1)[0]]), [['Tax year 2026/27', 13, '50', '62']]);
     });
 
     test('it APPENDS: an option the select already holds stays first', () => {
