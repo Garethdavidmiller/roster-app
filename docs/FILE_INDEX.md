@@ -637,7 +637,7 @@ roster-app/
 │   ├── admin-period-dates.test.mjs ← merging and splitting a run
 │   ├── admin-override-coverage.test.mjs ← the cache's authority, wrong either way
 │   ├── touch-gate-parity.test.mjs ← **a touch-only test must run on every touch engine** (a skip is green)
-│   ├── hidden-member-visibility.test.mjs ← **a leaver is off the roster everywhere it is listed**
+│   ├── hidden-member-visibility.test.mjs ← **a hidden row is on no list of staff, on any page**
 │   ├── team-week-start.test.mjs ← which week the team grid opens on
 │   ├── team-overlap.test.mjs ← midnight, overnights, touching ends
 │   ├── calendar-day-sheet.test.mjs ← the day sheet's lift

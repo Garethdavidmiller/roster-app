@@ -12,6 +12,7 @@
 
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fetchWithTimeout, fetchBytesWhileArriving, isFetchTimeout, serverRefusal, FETCH_TIMEOUT_CODE, FETCH_ABORTED_CODE, DEFAULT_FETCH_TIMEOUT_MS } from '../fetch-timeout.js';
 
 const realFetch = globalThis.fetch;
@@ -104,12 +105,24 @@ describe('fetchWithTimeout', () => {
         assert.ok(seen.signal, 'the abort signal must be attached');
     });
 
-    test('the default budget clears the slowest endpoint ceiling it is used for', () => {
-        // 65s against a 60s server ceiling. A default BELOW a server timeout is the failure mode the
-        // module header warns about: the client reports a failure the server has not had. ABOVE it, not level
-        // with it (test audit, 22 Dec 2026): at exactly 60s the two give up together, and which one the admin
-        // hears from is a race.
-        assert.ok(DEFAULT_FETCH_TIMEOUT_MS > 60_000, 'the default must leave headroom over the 60-second server ceiling');
+    test('every caller waits LONGER than its endpoint may run, and the default clears a 60-second one', () => {
+        // Level with the server is not enough: the two give up together, and which one the admin hears from is a race.
+        // Below it, a slow success is reported as a failure. Read off both sides, because each number is written alone:
+        // an endpoint given more time, or a call given less, used to pass every suite.
+        assert.ok(DEFAULT_FETCH_TIMEOUT_MS > 60_000);
+        const read = (/** @type {string} */ f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+        const server = readdirSync(new URL('../functions/', import.meta.url)).filter(f => f.endsWith('.js')).map(f => read(`functions/${f}`)).join('\n');
+        for (const [name, file] of [['requestPasswordReset', 'account-calls.js'], ['resetMemberPassword', 'account-calls.js'],
+            ['getAccountSetupGaps', 'account-calls.js'], ['getSignInStats', 'firebase-client.js'],
+            ['setupRosterAuth', 'operations-account-setup.js'], ['rotateDocumentLinks', 'operations-doc-links.js']]) {
+            const src = read(file);
+            const url = new RegExp(`const (\\w+)\\s*= functionUrl\\('${name}'\\)`).exec(src)?.[1];
+            const waits = new RegExp(`etch\\w*\\(${url}, \\{[\\s\\S]*?\\n\\s*\\}, ([\\w.]+)\\)`).exec(src)?.[1] ?? '';
+            const ms = Number((/^[A-Z]/.test(waits) ? new RegExp(`const ${waits} = ([\\d_]+)`).exec(src)?.[1] ?? '' : waits).replace(/_/g, ''));
+            const ceiling = Number(new RegExp(`\\b${name} = onRequest\\((?:(?!= on[RS])[\\s\\S])*?timeoutSeconds: (\\d+)`).exec(server)?.[1]);
+            assert.ok(ms > 0 && ceiling > 0, `premise: ${name}'s two limits are read (${waits}, ${ceiling})`);
+            assert.ok(ms > ceiling * 1000, `${name}: ${file} gives up after ${ms / 1000}s, and the server may take ${ceiling}s`);
+        }
     });
 
     test('isFetchTimeout is safe on null/undefined/plain errors', () => {

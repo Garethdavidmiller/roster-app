@@ -93,8 +93,9 @@ const HEX = /#[0-9a-fA-F]{3,8}\b/g;
 /** The same colour URL-encoded, as it is written inside an SVG data URI: `stroke='%23001e3c'`. */
 const URL_HEX = /%23[0-9a-fA-F]{3,8}(?![0-9a-fA-F])/g;
 
-/** A colour written as oklch() — the form the palette itself uses, so a literal one is a token typed out. */
-const OKLCH = /oklch\(/g;
+/** A colour written as oklch() — the form the palette itself uses, so a literal one is a token typed out — or by any
+ *  other colour function but rgb(), which has the test above it (`color-mix(in oklch, …)` is not a call). */
+const OKLCH = /(?<![\w-])(?:oklch|oklab|hsla?|hwb|lch|lab)\(/g;
 /**
  * The CSS named colours — every keyword the platform paints as a colour — minus `white` and `black`,
  * which are NEUTRAL here exactly as pure white or black rgb() is (the three-surface model writes
@@ -355,7 +356,7 @@ describe('colours come from tokens, not from literals typed into a rule', () => 
     // Every token in shared.css is written in oklch(), so a literal one in a rule is a token typed out
     // by hand, and this file could not see it: four sat in the App Notices archive. No ratchet here,
     // because there was nothing to ratchet from — outside a token definition there is none.
-    test('no stylesheet, app or guide, types an oklch() colour into a rule', () => {
+    test('no stylesheet, app or guide, types an oklch() colour into a rule, nor hsl(), hwb(), lab() or lch()', () => {
         const offenders = [];
         for (const file of SHEETS) {
             const css = blankComments(readFileSync(file, 'utf8'));
@@ -371,7 +372,7 @@ describe('colours come from tokens, not from literals typed into a rule', () => 
             }
         }
         assert.deepEqual(offenders, [],
-            'oklch() typed into a rule — define a token in :root and read it with var():\n  ' + offenders.join('\n  '));
+            'a colour function typed into a rule — define a token in :root and read it with var():\n  ' + offenders.join('\n  '));
     });
 
     // ── Guard the guard ────────────────────────────────────────────────────────────────────────
@@ -402,7 +403,8 @@ describe('colours come from tokens, not from literals typed into a rule', () => 
         assert.ok(urlDefs.length >= 2, 'the URL-encoded extractor sees neither chevron token — data URIs would pass unread');
         assert.equal([...".a { background: url(\"data:image/svg+xml,%3Csvg stroke='%23ff0000'/%3E\") }".matchAll(URL_HEX)].length, 1,
             'the URL-encoded extractor misses a colour in a data URI');
-        assert.equal([...'.a { color: oklch(50% 0.1 20deg) }'.matchAll(OKLCH)].length, 1, 'the oklch() extractor sees nothing');
+        assert.equal([...'.a { color: oklch(50% 0.1 20deg); fill: hsl(10 50% 50%); stroke: color-mix(in oklch, var(--a) 5%, white) }'.matchAll(OKLCH)].length, 2,
+            'the oklch() extractor sees nothing, or takes a mix for one');
         // Named colours: seen as a whole word, never inside a token name or a class, never `tan()`.
         assert.deepEqual([...'.a { color: darkorange; border: 1px solid Teal }'.matchAll(NAMED)].map(m => m[0]), ['darkorange', 'Teal']);
         assert.equal([...'.badge-red { color: var(--error-red); width: calc(tan(45deg) * 1px) }'.matchAll(NAMED)].length, 0,

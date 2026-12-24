@@ -7,11 +7,13 @@
  * Node test, and its rules are the kind that look right and are not: it opens the card through the SAME
  * click a tap makes, it corrects the scroll each time the page GROWS rather than after a guessed delay
  * (card-collapse.js has the measurements that retired the timer), the first real gesture stops it for
- * good, and the watch ends by itself. No DOM: plain stubs for the handful of globals it reads in a call.
+ * good, and the watch ends by itself. Plain stubs for the handful of globals the deep link reads; the folded rows are
+ * marked on a real DOM (fake-dom.mjs).
  */
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { domFrom } from './fake-dom.mjs';
 
 /** @type {Map<string, Set<Function>>} */
 const winListeners = new Map();
@@ -110,6 +112,17 @@ describe('openCardNamedByHash — the deep link that opens a collapsed card', ()
         }
     });
 
+    test('a place in the card to land on is asked for at each correction, and centred; until there is one, the card', () => {
+        const { card } = mountCard();
+        const spot = { scrolls: /** @type {any[]} */ ([]), scrollIntoView(/** @type {any} */ o) { this.scrolls.push(o); } };
+        /** @type {any} */ let waiting = null;
+        openCardNamedByHash('payCard', 'payBody', 'payToggle', () => waiting);
+        observers[0].cb();
+        waiting = spot;   // the box the link is about is drawn now
+        observers[0].cb();
+        assert.deepEqual([card.scrolls.length, spot.scrolls], [2, [{ block: 'center' }]]);
+    });
+
     test('a press, a touch or a key counts as a gesture too', () => {
         // A mouse or pen press is the station PC's gesture: with 'pointerdown' out of the list this stayed green.
         for (const type of ['pointerdown', 'touchstart', 'keydown']) {
@@ -145,39 +158,49 @@ describe('openCardNamedByHash — the deep link that opens a collapsed card', ()
 
 // Folded sections read as one list (Satin 1.1): which are rows, and which rows start and end a run.
 describe('markFoldedRows — folded sections marked, and the ends of each run', () => {
-    /** One child of the page: 'folded', 'open', 'plain' (a card that does not fold) or 'label' (not a card).
-     *  @param {string} kind @param {boolean} [hidden] */
-    const child = (kind, hidden = false) => {
-        const classes = new Set(kind === 'label' ? [] : ['card']);
-        const chevron = { classList: { contains: (/** @type {string} */ c) => c === 'open' && kind === 'open' } };
-        return { kind, hidden, classes, getClientRects: () => (hidden ? [] : [{}]), previousElementSibling: /** @type {any} */ (null), nextElementSibling: /** @type {any} */ (null),
-            querySelector: () => (kind === 'folded' || kind === 'open' ? chevron : null),
-            classList: { contains: (/** @type {string} */ c) => classes.has(c), toggle(/** @type {string} */ c, /** @type {boolean} */ on) { page.writes++; if (on) classes.add(c); else classes.delete(c); } } };
+    // Drawn in a real DOM, so what is asked of the page is what counts: a hand-built page once answered every
+    // selector alike, and `.content-card` could be dropped from the search with nothing red. The one thing a DOM
+    // without layout cannot say is whether a card is drawn; `hidden` answers for it.
+    /** A child of the page: 'folded', 'open', 'plain' (a card that does not fold), 'inner' (a plain card holding a
+     *  chevron of its own) or 'label' (not a card). @param {string} kind @param {boolean} [hidden] @param {string} [cls] */
+    const child = (kind, hidden = false, cls = 'card') => {
+        const chevron = (/** @type {string} */ c) => `<div class="card-header-toggle"><h2>T</h2><span class="collapse-chevron${c}">▾</span></div>`;
+        const inside = { folded: chevron(''), open: chevron(' open'), plain: '<h2>T</h2>', inner: `<div>${chevron('')}</div>`, label: 'L' }[kind];
+        return kind === 'label' ? '<h2 class="group-label">L</h2>' : `<section class="${cls}"${hidden ? ' hidden' : ''}>${inside}</section>`;
     };
-    const page = { writes: 0 };
-    /** @param {ReturnType<typeof child>[]} kids */
-    const mark = kids => {
-        kids.forEach((k, i) => { k.previousElementSibling = kids[i - 1] ?? null; k.nextElementSibling = kids[i + 1] ?? null; });
-        page.writes = 0;
-        markFoldedRows(/** @type {any} */ ({ querySelectorAll: () => kids.filter(k => k.kind !== 'label') }));
-        return kids.map(k => [...k.classes].filter(c => c !== 'card').map(c => c.replace('is-folded', '') || '-').sort().join(''));
+    /** Draw a page of these. @param {string[]} kids */
+    const page = (...kids) => {
+        const root = domFrom(`<main>${kids.join('')}</main>`).document.querySelector('main');
+        for (const k of /** @type {any} */ (root).children) k.getClientRects = () => (k.hasAttribute('hidden') ? [] : [{}]);
+        return /** @type {any} */ (root);
+    };
+    /** Mark the page, and say what each child wears: '' for no row, '-' for a middle one. @param {any} root @returns {string[]} */
+    const mark = (root) => {
+        markFoldedRows(root);
+        return [...root.children].map(k => [...k.classList].filter(c => c.startsWith('is-folded')).map(c => c.replace('is-folded', '') || '-').sort().join(''));
     };
 
     test('a run has one start and one end; an open section, a plain card and a label each break it', () => {
-        assert.deepEqual(mark([child('folded'), child('folded'), child('folded')]), ['--first', '-', '--last']);
-        assert.deepEqual(mark([child('folded'), child('open'), child('folded')]), ['--first-last', '', '--first-last']);
-        assert.deepEqual(mark([child('plain'), child('folded'), child('label'), child('folded')]), ['', '--first-last', '', '--first-last']);
+        assert.deepEqual(mark(page(child('folded'), child('folded'), child('folded'))), ['--first', '-', '--last']);
+        assert.deepEqual(mark(page(child('folded'), child('open'), child('folded'))), ['--first-last', '', '--first-last']);
+        assert.deepEqual(mark(page(child('plain'), child('folded'), child('label'), child('folded'))), ['', '--first-last', '', '--first-last']);
     });
     test('a hidden card is no row and does not break the run either side of it', () => {
-        assert.deepEqual(mark([child('folded'), child('folded', true), child('folded')]), ['--first', '', '--last']);
+        assert.deepEqual(mark(page(child('folded'), child('folded', true), child('folded'))), ['--first', '', '--last']);
+    });
+    test('both kinds of card fold; a chevron deeper inside a card is not the card\'s own', () => {
+        assert.deepEqual(mark(page(child('folded', false, 'content-card'), child('folded'), child('inner'))), ['--first', '--last', '']);
     });
     test('marking again after one opens moves the ends, and marking twice writes nothing', () => {
-        const kids = [child('folded'), child('folded'), child('folded')];
-        mark(kids);
-        mark(kids);
-        assert.equal(page.writes, 0, 'only a class that changed is written: the observer that calls this watches for change');
-        const opened = [kids[0], Object.assign(child('open'), { classes: kids[1].classes, classList: kids[1].classList }), kids[2]];
-        assert.deepEqual(mark(opened), ['--first-last', '', '--first-last']);
+        const root = page(child('folded'), child('folded'), child('folded'));
+        mark(root);
+        let writes = 0;
+        for (const k of root.children) { const toggle = k.classList.toggle; k.classList.toggle = function (/** @type {any[]} */ ...a) { writes++; return toggle.apply(this, a); }; }
+        mark(root);
+        assert.equal(writes, 0, 'only a class that changed is written: the observer that calls this watches for change');
+        root.children[1].querySelector('.collapse-chevron').classList.add('open');
+        assert.deepEqual(mark(root), ['--first-last', '', '--first-last']);
+        assert.ok(writes > 0, 'premise: the writes are counted');
     });
 });
 
@@ -194,9 +217,10 @@ describe('scrollMotion — a reader who asked for less motion gets none', () => 
     });
 
     test('no page module glides by hand: a browser does not honour the setting for a script', () => {
-        const root = new URL('../', import.meta.url);
+        const root = new URL('../', import.meta.url), GLIDE = /behavior\s*:\s*['"`]smooth['"`]/;
+        assert.match("scrollIntoView({ behavior: 'smooth' })", GLIDE, 'premise: the scan can see one');
         const byHand = readdirSync(root).filter(f => f.endsWith('.js'))
-            .filter(f => /behavior:\s*'smooth'/.test(readFileSync(new URL(f, root), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')));
+            .filter(f => GLIDE.test(readFileSync(new URL(f, root), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')));
         assert.deepEqual(byHand, []);
     });
 });
