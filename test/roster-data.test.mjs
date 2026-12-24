@@ -509,9 +509,9 @@ describe('🪑 is the absence emoji everywhere a day is drawn — never an illne
         // above cannot see it: the Team Week View's cell, the glossary's entry, Admin's preview line and
         // the pages' headings and badge key.
         const SOURCES = [
-            ['calendar-team-view.js', /if \(shift === 'SICK'\)\s+return \{ text: '([^ ']+) Absent'/],
+            ['calendar-team-view.js', /=== 'SICK'\)\s+return \{ text: '([^ ']+) Absent'/],
             ['glossary.js', /term: 'Absent', icon: '([^']+)'/],
-            ['admin-sick.js', /return `(\S+) <strong>\$\{label\}<\/strong>/],
+            ['admin-sick.js', /return `(\S+) <strong>\$\{\w+\}<\/strong>/],
             ['admin.html', /<h2><span aria-hidden="true">([^<]+)<\/span> Record Absence<\/h2>/],
             ['staff-guide.html', /<span class="sb sb-absent">(\S+) Absent<\/span>/],
         ];

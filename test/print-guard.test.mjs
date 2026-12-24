@@ -109,7 +109,9 @@ describe('explainNoPrint — Safari opens INSIDE the tap (v25.06, whole-app revi
 test('every window.print() in a served module is inside printOrExplain', async () => {
     const { readdirSync, readFileSync } = await import('node:fs');
     const root = new URL('../', import.meta.url);
-    const HANDED_ON = { 'calendar-about.js': /^\s*printFn\(\) \{ window\.print\(\); \},$/ };
+    const HANDED_ON = { 'calendar-about.js': /\bprintFn(?:\(\) \{|: \(\) =>) ?window\.print\(\)/ };
+    /** What a module calls the guard. @param {string} src */
+    const guard = (src) => `${/\bprintOrExplain as (\w+)/.exec(src)?.[1] ?? 'printOrExplain'}(`;
     /** @type {string[]} */ const bare = [];
     let seen = 0;
     for (const f of readdirSync(root).filter(n => n.endsWith('.js') && n !== 'print-guard.js')) {
@@ -118,12 +120,12 @@ test('every window.print() in a served module is inside printOrExplain', async (
             const live = line.replace(/\/\/.*$/, '');
             if (!live.includes('window.print()')) return;
             seen++;
-            if (live.includes('printOrExplain(') || HANDED_ON[/** @type {keyof typeof HANDED_ON} */ (f)]?.test(live)) return;
+            if (live.includes(guard(code)) || HANDED_ON[/** @type {keyof typeof HANDED_ON} */ (f)]?.test(live)) return;
             bare.push(`${f}:${i + 1}: ${line.trim()}`);
         });
     }
     assert.ok(seen >= 3, `only ${seen} window.print() calls found — the scan is wrong`);
     assert.deepEqual(bare, [], `a print control that bypasses the guard is a dead button in an installed iPhone app:\n${bare.join('\n')}`);
     const about = readFileSync(new URL('about-lightbox.js', root), 'utf8');
-    assert.match(about, /printOrExplain\(\{ print: printFn \?\?/, 'about-lightbox.js no longer prints its printFn through the guard');
+    assert.match(about.replaceAll(guard(about), 'printOrExplain('), /printOrExplain\(\{ print: printFn\w* \?\?/, 'about-lightbox.js no longer prints its printFn through the guard');
 });

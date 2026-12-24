@@ -11,7 +11,6 @@
  */
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -58,6 +57,7 @@ globalThis.history = { pushState() {}, back() {}, state: null };
 
 const { initNavPanel } = await import(R + 'nav-panel.js');
 const { initGuideSearch } = await import(R + 'nav-guide-search.js');
+const { wireGuideFold } = await import(R + 'nav-guide-fold.js');
 
 test('fold Reference with a query, close and reopen the drawer', () => {
     initNavPanel({ currentPage: 'admin', memberName: 'A. Test', onSignOut() {} });
@@ -91,8 +91,20 @@ test('fold Reference with a query, close and reopen the drawer', () => {
 });
 
 // Its first try failed on a page with no signal, and the box then stayed dead until the page was reloaded (whole-app audit, 22 Dec 2026).
-test('the search module, when it could not load, is asked for again on the next visit to the box', () => {
-    const src = readFileSync(new URL('./nav-guide-fold.js', REPO_ROOT_URL), 'utf8');
-    const failed = /\.catch\(\(\) => \{([\s\S]*?)\n {12}\}\)/.exec(src)?.[1] ?? '';
-    assert.match(failed, /_gsRequested = false;/);
+test('the search module, when it could not load, is asked for again on the next visit to the box — and once loaded, never again', async (t) => {
+    // The start-up is made to fail where it reaches for its results list: the box answers that as it answers no signal.
+    const real = document.getElementById;
+    t.after(() => { document.getElementById = real; });
+    let asked = 0, signal = false;
+    document.getElementById = (id) => {
+        if (id === 'navGuideSearchResults') { asked += 1; if (!signal) throw new Error('no signal'); }
+        return real(id);
+    };
+    wireGuideFold();
+    const visit = async () => { asked = 0; real('navGuideSearchInput').on.focus(); await new Promise(r => setTimeout(r, 20)); return asked > 0; };
+    assert.equal(await visit(), true, 'premise: the first visit asks for the search');
+    assert.match(real('navGuideSearchStatus').textContent, /unavailable/, 'a search that could not start said nothing');
+    signal = true;
+    assert.equal(await visit(), true, 'the box stayed dead after one failure');
+    assert.equal(await visit(), false, 'a search that has started was started over again');
 });

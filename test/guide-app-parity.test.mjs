@@ -13,8 +13,8 @@
 // this is the pattern that keeps the second place honest (a parity test).
 //
 //  1. THE STAFF PIN IS RETIRED (owner, 23 Nov 2026). It used to be a list the guide restated (the pages
-//     the PIN opened, from `staffPin` in auth-policy.js). Now the guide, and the Calendar's sign-in card,
-//     must not offer it at all: a reader who is told about a PIN goes looking for a box that is not there.
+//     the PIN opened, from `staffPin` in auth-policy.js). Now the guide must
+//     not offer it at all: a reader who is told about a PIN goes looking for a box that is not there.
 //  2. THE MENU. nav-destinations.js → NAV_PAGES: every page pill shown to every member (no `…Only` gate) is
 //     named in the guide's "Pages" tile ([data-menu-pages]), and no gated one is — those are the
 //     tile's "any others you have access to". Both directions: a page that stops being everyone's
@@ -97,14 +97,7 @@ test('1. the Staff Guide no longer offers the staff PIN, nor the way to it (reti
     assert.match(shown, /No account yet\? Ask the admin/, 'the guide no longer tells somebody with no account to ask the admin');
 });
 
-test('1. the Calendar\'s sign-in card offers no alternative way in', () => {
-    // The card's `alternative` was "Use the staff PIN instead", with a hint naming the PIN's pages.
-    const src = read('calendar-lock-cards.js');
-    const at = src.indexOf('initLoginOverlay({\n        pageLabel: \'Calendar\'');
-    assert.ok(at > -1, 'the Calendar\'s sign-in card was not found — re-anchor this test');
-    const front = src.slice(at, src.indexOf('});', at));
-    assert.ok(!/alternative\s*:/.test(front), `the front door offers an alternative way in again:\n${front}`);
-});
+// That the Calendar's own sign-in card offers no other way in is calendar-access.test.mjs's: it opens the front door.
 
 test('2. the Staff Guide\'s menu names every page every member sees', () => {
     const pages = marked('data-menu-pages');

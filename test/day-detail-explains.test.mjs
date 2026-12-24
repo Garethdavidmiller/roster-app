@@ -48,6 +48,7 @@ import { sheetFiles } from '../scripts/app-pages.mjs';
 import { shiftBadgeParts, getWeekNumberForDate, teamMembers } from '../roster-data.js';
 import { OTHER_FLAVOURS } from '../override-utils.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
+import { publicNames } from './lib/source-scan.mjs';
 
 const RENDERER = readFileSync('./calendar-renderer.js', 'utf8');
 // The Calendar's whole sheet, its files joined (STYLESHEET_PARTS): the cell markers are index.css's, the panel index-panels.css's.
@@ -69,15 +70,18 @@ const { shiftWords, shiftExplanation } = await import('../shift-words.js');
 // renderer imports it, and Team Week View names its cells with it rather than a ladder of its own: its own said
 // "Spare" where the Calendar says "Spare day", and kept a second copy of the Christmas words and of the kind emoji.
 const WORDS = readFileSync('./shift-words.js', 'utf8');
-const TEAM  = readFileSync('./calendar-team-view.js', 'utf8');
+const TEAM  = publicNames(readFileSync('./calendar-team-view.js', 'utf8'));
 assert.match(WORDS, /\bSHIFT_KIND_LABELS\b[^;]*from '\.\/roster-data\.js'/, 'shift-words.js no longer takes SHIFT_KIND_LABELS from roster-data.js');
 assert.match(RENDERER, /from '\.\/shift-words\.js'/, 'calendar-renderer.js keeps a ladder of its own');
 
 const MEMBER = { name: 'G. Miller', currentWeek: 1, rosterType: 'main' };
 
 test('Team Week View names a day in the Calendar\'s words — no ladder, Christmas line or kind emoji of its own', () => {
-    assert.match(TEAM, /import \{ shiftWords, CHRISTMAS_LEAVE_WORDS \} from '\.\/shift-words\.js';/);
-    assert.match(TEAM, /shiftWords\(shift, member, derivedRdw, true\)/, 'a worked shift on Team View must state its time');
+    for (const name of ['shiftWords', 'CHRISTMAS_LEAVE_WORDS']) {
+        assert.match(TEAM, new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from '\\./shift-words\\.js';`), `Team View no longer takes ${name} from shift-words.js`);
+    }
+    assert.match(TEAM, /\? CHRISTMAS_LEAVE_WORDS\b/, 'uncounted Christmas leave no longer takes the Calendar\'s words');
+    assert.match(TEAM, /\bshiftWords\(\w+, \w+, \w+, true\)/, 'a worked shift on Team View must state its time');
     assert.doesNotMatch(TEAM, /label: ['`]/, 'a cell label written out in Team View');
     assert.doesNotMatch(TEAM, /'Annual Leave \(Christmas, not counted\)'/, 'a second copy of CHRISTMAS_LEAVE_WORDS');
     assert.doesNotMatch(TEAM, /'☀️'|'🌙'|'🦉'/, 'a kind emoji map beside shiftBadgeParts');
@@ -142,7 +146,7 @@ describe('every shift a CELL can wear, the panel says in full words', () => {
     const SENTINELS = [...new Set(
         [...DATA.slice(DATA.indexOf('export function shiftBadgeParts'))
             .slice(0, 1200)
-            .matchAll(/timeStr === '([A-Z]+)'/g)].map(m => m[1]),
+            .matchAll(/\b\w+ === '([A-Z]+)'/g)].map(m => m[1]),
     )];
 
     test('the sentinel scan finds them — or the assertions below are vacuous', () => {

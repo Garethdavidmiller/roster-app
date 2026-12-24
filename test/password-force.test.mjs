@@ -81,7 +81,7 @@ describe('shouldForcePasswordSet', () => {
 // which would bring Firebase into the card's rules.
 test('the sign-in card reads the deadline helper from own-password.js, not password-force.js', () => {
     const src = readFileSync(new URL('../login-core.js', import.meta.url), 'utf8');
-    assert.match(src, /import \{ withTimeout \} from '\.\/own-password\.js';/);
+    assert.match(src, /import \{[^}]*\bwithTimeout\b[^}]*\} from '\.\/own-password\.js';/);
     assert.doesNotMatch(src, /from '\.\/password-force\.js'/);
 });
 /**

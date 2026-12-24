@@ -405,14 +405,22 @@ describe('every screen reports what the box held and asks readClockBox, and none
         const { readFileSync, readdirSync } = await import('node:fs');
         const root = new URL('../', import.meta.url);
         const files = readdirSync(root).filter(f => f.endsWith('.js') && f !== 'clock-input.js');
-        const settles = files.filter(f => /\bsettleClockBox\(/.test(readFileSync(new URL(f, root), 'utf8')));
+        const read = (/** @type {string} */ f) => readFileSync(new URL(f, root), 'utf8');
+        /** What `src` calls a function of clock-input.js: its own name, or the one it is imported under; '' when it takes none.
+         *  @param {string} src @param {string} name */
+        const calledHere = (src, name) => {
+            const taken = [...src.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]\.\/clock-input\.js['"]/g)].map(m => m[1]).join(',');
+            const m = new RegExp(`\\b${name}\\b(?:\\s+as\\s+([\\w$]+))?`).exec(taken);
+            return m ? m[1] ?? name : '';
+        };
+        const settles = files.filter(f => /\bsettleClockBox\s*\(/.test(read(f)) || calledHere(read(f), 'settleClockBox'));
         assert.deepEqual(settles, [], 'these read a settled box their own way — ask readClockBox instead');
-        const shapers = files.filter(f => /\bshapeClockBoxInPlace\(/.test(readFileSync(new URL(f, root), 'utf8')));
+        const shapers = files.filter(f => calledHere(read(f), 'shapeClockBoxInPlace'));
         assert.ok(shapers.length >= 2, `only ${shapers.length} screens found — this test is reading nothing`);
         for (const f of shapers) {
-            const src = readFileSync(new URL(f, root), 'utf8');
-            assert.match(src, /addEventListener\('beforeinput'[\s\S]{0,200}noteClockBoxBefore\(/, `${f} shapes a clock box but never reports beforeinput`);
-            assert.match(src, /\breadClockBox\(/, `${f} shapes a clock box but never reads it with readClockBox`);
+            const src = read(f), note = calledHere(src, 'noteClockBoxBefore'), ask = calledHere(src, 'readClockBox');
+            assert.ok(note && new RegExp(`addEventListener\\(\\s*['"]beforeinput['"][\\s\\S]{0,200}\\b${note}\\s*\\(`).test(src), `${f} shapes a clock box but never reports beforeinput`);
+            assert.ok(ask && new RegExp(`\\b${ask}\\s*\\(`).test(src), `${f} shapes a clock box but never reads it with readClockBox`);
         }
     });
 });

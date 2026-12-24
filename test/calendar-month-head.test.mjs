@@ -19,6 +19,7 @@ import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { domFrom, installDom } from './fake-dom.mjs';
+import { localName } from './lib/source-scan.mjs';
 
 // The renderer's two neighbours that reach Firebase: the heading is built from the renderer's own pure builder, which
 // reads neither, so each is a stand-in that is never called.
@@ -264,6 +265,9 @@ test('the watcher answers a month drawn in the page or a stored copy mounted, an
 // …and the page draws that panel when a render throws (calendar-app.js is the page and cannot be loaded here).
 test('the page\'s render catch draws the panel with a heading, not a bare error', () => {
     const app = readFileSync(new URL('../calendar-app.js', import.meta.url), 'utf8');
-    const caught = app.slice(app.indexOf("console.error('[calendar] Error rendering calendar:'"));
-    assert.match(caught.slice(0, 900), /buildRenderErrorPanel\(getDisplayMonth\(\), getDisplayYear\(\)\)/);
+    /** What the page calls an import of its own. @param {string} name */
+    const own = (name) => localName(app, name);
+    const panel = `${own('buildRenderErrorPanel')}(${own('getDisplayMonth')}(), ${own('getDisplayYear')}())`;
+    assert.ok(app.split(/\bcatch \(\w+\) \{\s*console\.error\(/).slice(1).some(caught => caught.slice(0, 900).includes(panel)),
+        'no catch in calendar-app.js draws buildRenderErrorPanel for the month on screen');
 });

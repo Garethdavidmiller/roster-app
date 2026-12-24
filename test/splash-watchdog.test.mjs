@@ -107,11 +107,14 @@ function runWatchdog(globals) {
 // whole file, exactly as `<script defer>` does, against a fake page whose clock and visibility the
 // test moves by hand. Nothing in the file is restated here.
 
-const RELOAD_KEY = /var RELOAD_KEY = '([^']+)'/.exec(SRC)?.[1] ?? '';
-const TIMEOUT_MS = Number(/var TIMEOUT_MS = (\d+);/.exec(SRC)?.[1]);
-
 /** The element most recently given focus, across every fake page. @type {any} */
 let lastFocused = null;
+
+// The window's length and the reload flag's name, as the file USES them: one stuck launch, run to its reload.
+const FIRST = launch();
+const [TIMEOUT_MS] = FIRST.pending();
+FIRST.fire();
+const [RELOAD_KEY] = [...FIRST.store.keys()];
 
 /** An element with the surface the watchdog touches, recording what it was given. @param {string} tag */
 function el(tag) {
@@ -339,8 +342,9 @@ describe('the watchdog stands down on the RIGHT condition', () => {
 // loading" over a page that was fine. Both directions are asserted: a hidden page is never judged,
 // and a page stuck in plain view still gets its one reload and then the panel.
 describe('the watch — only a page that has been SEEN for a whole window is judged stuck', () => {
-    test('guard the guard — the file arms one window of the length it declares', () => {
-        assert.ok(RELOAD_KEY && TIMEOUT_MS >= 10_000, 'the reload key or the window length was not read from the file');
+    test('guard the guard — a launch arms one window, of ten seconds or more, and a stuck one records its reload', () => {
+        assert.ok(TIMEOUT_MS >= 10_000, `the window is ${TIMEOUT_MS} ms — a slow start would be judged stuck`);
+        assert.ok(RELOAD_KEY, 'a stuck launch reloaded without recording it');
         assert.deepEqual(launch().pending(), [TIMEOUT_MS]);
     });
 

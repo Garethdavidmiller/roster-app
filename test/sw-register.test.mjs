@@ -22,6 +22,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { localName } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -701,10 +702,11 @@ describe('reloadWhileHidden — decided when the reload happens, not when the up
 
     test('the Calendar wires its delayed reload THROUGH reloadWhileHidden', () => {
         // The helper can be perfect and the page still call location.reload() from its timer — the
-        // shipped defect. Pinned at the call site.
+        // shipped defect. Pinned at the call site, by whatever names it imports the two under.
         const src = readFileSync(new URL('./calendar-app.js', REPO_ROOT_URL), 'utf8');
-        const call = src.match(/registerServiceWorker\(\{[\s\S]*?\}\);/)?.[0] ?? '';
-        assert.match(call, /beforeReload:[^\n]*reloadWhileHidden\(/, 'the Calendar reload must re-check visibility');
+        const local = (/** @type {string} */ name) => localName(src, name);
+        const call = src.match(new RegExp(`${local('registerServiceWorker')}\\(\\{[\\s\\S]*?\\}\\);`))?.[0] ?? '';
+        assert.match(call, new RegExp(`beforeReload:[^\\n]*\\b${local('reloadWhileHidden')}\\(`), 'the Calendar reload must re-check visibility');
         assert.doesNotMatch(call, /beforeReload:[^\n]*location\.reload/, 'a bare reload from the timer is the bug');
     });
 });

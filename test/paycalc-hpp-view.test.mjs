@@ -72,7 +72,7 @@ describe('every situation the premium card can be in: what it says, and the one 
 
     test('the list holds every kind of ask, so a new one cannot arrive without its situation', async () => {
         const src = (await import('node:fs')).readFileSync(new URL('../paycalc-hpp-view.js', import.meta.url), 'utf8');
-        const kinds = [...new Set([...src.matchAll(/kind: '([a-z-]+)'[,\s]/g)].map(m => m[1]))].sort();
+        const kinds = [...new Set([...src.matchAll(/\bkind:\s*['"]([a-z-]+)['"][,\s]/g)].map(m => m[1]))].sort();
         assert.ok(kinds.length >= 7, 'the reader found the kinds');
         assert.deepEqual(kinds, [...new Set(SITUATIONS.map(s => s.ask))].sort());
     });

@@ -229,9 +229,10 @@ describe('Contract C — boot persistence is decided once, for a member', () => 
 
     test('session-only persistence is set in ONE place: the member chain\'s last resort', () => {
         const src = read('./firebase-client.js').replace(/\/\/[^\n]*/g, '');
-        const setters = (src.match(/setPersistence\(auth, browserSessionPersistence\)/g) || []).length;
+        const session = /\bbrowserSessionPersistence as (\w+)/.exec(src)?.[1] ?? 'browserSessionPersistence';
+        const setters = (src.match(new RegExp(`\\bsetPersistence\\w*\\(\\s*\\w+,\\s*${session}\\s*\\)`, 'g')) || []).length;
         assert.equal(setters, 1, `session persistence is set in ${setters} places, not 1. The one is `
-            + 'the member chain\'s fallback (_setMemberPersistence), for a browser where neither IndexedDB '
+            + 'the member chain\'s fallback, for a browser where neither IndexedDB '
             + 'nor localStorage could be established. A second is a second boot path.');
     });
 });

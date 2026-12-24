@@ -2716,19 +2716,21 @@ describe('a shifted read fails closed', () => {
         // the second, because with the first in place `chosen` can never become true, so deleting
         // the collector's guard leaves the whole browser suite green. That was found by mutation.
         //
-        // Until 7 Nov 2026 the collector was inline in this click handler, so the gate could only be
-        // pinned by reading its source. It is now `collectRosterWrites`, and THE HARD GATE test in
-        // its own describe holds it by what it returns. What only the source can show is that the
-        // Save button still USES it: a handler that built its own list again would bypass the gate
-        // with every browser test green. Comments stripped first, so a commented-out line on screen
-        // cannot satisfy it (test audit, 7 Nov 2026 — the earlier form could be fooled that way).
-        // Read beside this file, not from the working directory (test audit, 7 Nov 2026).
+        // THE HARD GATE test in its own describe holds `collectRosterWrites` by what it returns. What only the
+        // source can show is that the one save here is handed that answer and nothing else: a handler that built
+        // its own list again would bypass the gate with every browser test green. Comments are stripped first, so
+        // a commented-out line cannot satisfy it.
         const src = readFileSync(new URL('./operations-roster-upload.js', REPO_ROOT_URL), 'utf8')
             .replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
-        const handler = src.slice(src.indexOf("applyBtn.addEventListener('click'"));
-        assert.match(handler.slice(0, 400), /const toWrite = collectRosterWrites\(_cellStates\);/,
+        /** What this module calls an import: its own name, or the one it is imported under. @param {string} name */
+        const local = (name) => new RegExp(`\\bimport\\s*\\{[^}]*\\b${name}\\s+as\\s+([\\w$]+)`).exec(src)?.[1] ?? name;
+        const saves = [...src.matchAll(new RegExp(`\\b${local('saveRosterWrites')}\\s*\\(\\s*([^,)]*)`, 'g'))].map(m => m[1].trim());
+        assert.equal(saves.length, 1, `one save, found ${saves.length}`);
+        const [list] = saves;
+        assert.match(list, /^[\w$]+$/, `the save is handed "${list}", not the collector's own list`);
+        assert.match(src, new RegExp(`\\bconst\\s+${list}\\s*=\\s*${local('collectRosterWrites')}\\(\\s*[\\w$]+\\s*\\)\\s*;`),
             'the Save button must take what it writes from collectRosterWrites');
-        assert.doesNotMatch(src, /toWrite\.push\(/, 'no write the collector did not decide may be added to its list');
+        assert.doesNotMatch(src, new RegExp(`\\b${list}\\s*\\.\\s*(?:push|unshift|splice)\\s*\\(`), 'no write the collector did not decide may be added to its list');
     });
 
     test('an empty or malformed result is not a refusal', () => {
@@ -2956,7 +2958,7 @@ describe('the roster\'s leave or absence over a HAND-RECORDED swap is shown as w
 // Both figures are read from the code that uses them, so moving either one re-runs this comparison.
 describe('the roster parse is never abandoned before the server could finish', () => {
     const fnSrc = readFileSync(new URL('./functions/index.js', REPO_ROOT_URL), 'utf8');
-    const block = fnSrc.slice(fnSrc.indexOf('exports.parseRosterPDF = onRequest('));
+    const block = fnSrc.slice(fnSrc.search(/\bexports\.parseRosterPDF\s*=/));
     const serverSeconds = Number(/timeoutSeconds:\s*(\d+)/.exec(block.slice(0, 600))?.[1]);
 
     test('the abort window is above the function\'s own timeout, with headroom', () => {
@@ -2967,8 +2969,9 @@ describe('the roster parse is never abandoned before the server could finish', (
 
     test('and it is the window the parse request actually uses', () => {
         const src = readFileSync(new URL('./operations-roster-upload.js', REPO_ROOT_URL), 'utf8');
-        assert.match(src, /setTimeout\(\(\) => abortCtrl\.abort\(\), PARSE_ABORT_MS\)/,
-            'the parse request no longer aborts on PARSE_ABORT_MS — the figure above is checking a constant nobody reads');
+        const aborts = /\bsetTimeout\(\s*\(\)\s*=>\s*([\w$]+)\.abort\(\s*\)\s*,\s*PARSE_ABORT_MS\s*\)/.exec(src)?.[1];
+        assert.ok(aborts, 'nothing here aborts on PARSE_ABORT_MS — the figure above is checking a constant nobody reads');
+        assert.match(src, new RegExp(`\\bsignal:\\s*${aborts}\\.signal\\b`), 'the timer aborts something other than the request');
     });
 });
 

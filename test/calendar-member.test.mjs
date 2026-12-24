@@ -400,7 +400,8 @@ describe('a sign-in on the lock card, granted in place', () => {
         // calendar-app.js builds the whole page at module scope and cannot be loaded here (as in
         // calendar-access-state.test.mjs), so its one line of wiring is read.
         const app = readFileSync(new URL('calendar-app.js', REPO_ROOT_URL), 'utf8');
-        assert.match(app, /^\s*onSignedInInPlace: \(\) => \{ rebaseSelectionOnSignIn\(\);/m,
+        const rebase = /\brebaseSelectionOnSignIn(?: as (\w+))?/.exec(app)?.[1] ?? 'rebaseSelectionOnSignIn';
+        assert.match(app, new RegExp(`^\\s*onSignedInInPlace: \\(\\) => \\{ ${rebase}\\(\\);`, 'm'),
             'the in-place sign-in no longer lets the default held for nobody go');
     });
 });

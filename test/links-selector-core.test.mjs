@@ -221,9 +221,12 @@ test('New CEA Link and the Links Selector send each other the new link in the ot
     assert.deepEqual(initialChoice(href.slice(href.indexOf('?')), null), { line: 1, ignored: [], view: 'month', month: null });
     const app = readFileSync(new URL('../links-selector-app.js', import.meta.url), 'utf8');
     const newlinkApp = readFileSync(new URL('../newlink-app.js', import.meta.url), 'utf8');
-    const word = newlinkApp.match(/const WEEKS_PARAM = '([a-z]+)';/)?.[1];
-    assert.ok(word, 'newlink-app.js names its WEEKS_PARAM');
-    assert.ok(app.includes(`const NEWLINK_WEEKS = './newlink.html?${word}=';`), 'the Links Selector sends New CEA Link its own word');
+    // The word New CEA Link reads out of its address: `.get('…')`, or a constant of its own.
+    const read = [...newlinkApp.matchAll(/new URLSearchParams\(location\.search\)\.get\((?:'([a-z]+)'|(\w+))\)/g)]
+        .map(m => m[1] ?? new RegExp(`const ${m[2]} = '([a-z]+)';`).exec(newlinkApp)?.[1]);
+    const sent = /'\.\/newlink\.html\?([a-z]+)='/.exec(app)?.[1];
+    assert.ok(sent, 'the Links Selector no longer opens New CEA Link on a proposal');
+    assert.ok(read.includes(sent), `the Links Selector sends New CEA Link "${sent}", and it reads ${read.join(', ') || 'nothing'}`);
 });
 
 test('the way to New CEA Link is at the top, beside the week picker, with that page\'s own tile', () => {

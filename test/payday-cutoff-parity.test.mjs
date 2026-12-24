@@ -1,18 +1,10 @@
 // @lane hygiene
 /**
- * Parity tests for the pay-cutoff cycle that is DELIBERATELY duplicated across the ESM/CommonJS
- * boundary:
- *   - browser:   getPaydaysAndCutoffs() / isCutoffDate() in roster-data.js (driven by CONFIG.FIRST_PAYDAY
- *                + CONFIG.PAYDAY_INTERVAL_DAYS)
- *   - functions: isPayCutoffDay() in functions/roster-parse-helpers.js (hardcoded FIRST_PAYDAY_MS +
- *                INTERVAL_DAYS), used by the scheduled pay-reminder push.
- *
- * Cloud Functions are CommonJS and cannot import the browser ES module, so the anchor is copied —
- * by the generator now, not by hand.
- * The functions copy carried only a "must stay in sync" comment and NO test (unlike surname-parity) —
- * so a new-tax-year update to CONFIG.FIRST_PAYDAY/INTERVAL in roster-data.js would silently leave the
- * scheduled push firing the cutoff reminder on the WRONG Saturday (whole-codebase review, functions
- * finding #1). These tests fail loudly if the two ever drift:
+ * The pay-cutoff cycle, answered on both sides of the ESM/CommonJS boundary:
+ *   - browser:   getPaydaysAndCutoffs() / isCutoffDate() in roster-data.js, from CONFIG.FIRST_PAYDAY and
+ *                CONFIG.PAYDAY_INTERVAL_DAYS
+ *   - functions: isPayCutoffDay() in functions/roster-parse-helpers.js, for the scheduled pay-reminder push.
+ * If the two drift, the reminder goes out on the WRONG Saturday and nothing else says so:
  *   1. The anchor is GENERATED, not copied (25 Nov 2026) — `npm run generate:roster-members` writes
  *      CONFIG's anchor and interval into functions/roster-members.json (`payCycle`), and the function
  *      reads them there. This file pins that it reads them and that they are CONFIG's; until then it
@@ -25,7 +17,6 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { createRequire } from 'module';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -40,17 +31,22 @@ const at = (/** @type {string} */ iso) => new Date(iso + 'T12:00:00'); // local-
 
 describe('pay-cutoff cycle — browser ↔ functions parity', () => {
     test('the server takes its cycle from the generated roster-members.json, never a literal of its own', () => {
-        // Since 25 Nov 2026 the anchor and interval are GENERATED into functions/roster-members.json
-        // (`payCycle`, `npm run generate:roster-members`), whose currency sw-asset-check.test.mjs checks
-        // field by field. What is left to pin is that the function READS them: an anchor written back
-        // into the source as a literal is the hand-kept copy again.
-        const src = readFileSync(new URL('./functions/roster-parse-helpers.js', REPO_ROOT_URL), 'utf8');
-        const body = src.slice(src.indexOf('function isPayCutoffDay('), src.indexOf('\n}\n', src.indexOf('function isPayCutoffDay(')));
-        assert.match(src, /const PAY_CYCLE = require\('\.\/roster-members\.json'\)\.payCycle;/,
-            'roster-parse-helpers.js no longer reads the pay cycle from roster-members.json');
-        assert.match(body, /PAY_CYCLE\.firstPayday/, 'isPayCutoffDay no longer takes its anchor from PAY_CYCLE');
-        assert.match(body, /INTERVAL_DAYS\s*=\s*PAY_CYCLE\.intervalDays;/, 'isPayCutoffDay no longer takes its interval from PAY_CYCLE');
-        assert.doesNotMatch(body, /Date\.UTC\(\d{4}/, 'isPayCutoffDay hard-codes an anchor year again');
+        // The anchor and interval are GENERATED into functions/roster-members.json (`payCycle`). An anchor written back into
+        // the source is a hand-kept copy again, so the real module is loaded on ANOTHER cycle and must follow it.
+        const helpers = require.resolve('./functions/roster-parse-helpers.js'), members = require.resolve('./functions/roster-members.json');
+        const real = require(members);
+        const onCycle = (/** @type {{ firstPayday: string, intervalDays: number }} */ payCycle) => {
+            const [cachedHelpers, cachedMembers] = [require.cache[helpers], require.cache[members]];
+            delete require.cache[helpers];
+            require.cache[members] = /** @type {any} */ ({ ...cachedMembers, exports: { ...real, payCycle } });
+            try { return require(helpers).isPayCutoffDay; }
+            finally { require.cache[helpers] = cachedHelpers; require.cache[members] = cachedMembers; }
+        };
+        const laterAnchor = onCycle({ ...real.payCycle, firstPayday: '2026-02-20' });
+        assert.deepEqual([laterAnchor(at('2026-02-14')), laterAnchor(at('2026-02-07'))], [true, false], 'isPayCutoffDay does not take its anchor from roster-members.json');
+        const fortnightly = onCycle({ ...real.payCycle, intervalDays: 14 });
+        assert.deepEqual([fortnightly(at('2026-02-07')), fortnightly(at('2026-02-21'))], [true, true], 'isPayCutoffDay does not take its interval from roster-members.json');
+        assert.equal(isPayCutoffDay(at('2026-02-21')), false, 'premise: on the real cycle that Saturday is not a cut-off');
         // And the generated values ARE CONFIG's, read here without the generator.
         const { payCycle } = require('./functions/roster-members.json');
         const fp = CONFIG.FIRST_PAYDAY;

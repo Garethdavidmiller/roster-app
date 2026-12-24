@@ -32,6 +32,9 @@ const read = (/** @type {string} */ p) => readFileSync(new URL(p, REPO_ROOT_URL)
 const APP        = read('./paycalc-app.js');
 const LIGHTBOXES = read('./paycalc-lightboxes.js');
 
+/** What `src` calls `name`: an import, or a key taken out of an object, may be given another. @param {string} src @param {string} name */
+const localName = (src, name) => new RegExp(`(?:\\bimport|\\bconst)\\s*\\{[^{}]*\\b${name}(?:\\s+as\\s+|\\s*:\\s*)([\\w$]+)[^{}]*\\}`).exec(src)?.[1] ?? name;
+
 describe('the Pay notices queue behind everything else on the page', () => {
 
     test('the opener is RETURNED, not called at init', () => {
@@ -39,33 +42,30 @@ describe('the Pay notices queue behind everything else on the page', () => {
         // overlay, which is decided after an auth round-trip while that function runs synchronously.
         // That was the behaviour until v21.91 and it is the state a "why is this returned?" cleanup
         // would restore.
+        const init = LIGHTBOXES.slice(LIGHTBOXES.search(/\bexport function initPaycalcLightboxes\b/));
+        const returned = /\breturn\s*\{[^{}]*\bshowPayNotice\b(?:\s*:\s*([\w$]+))?[^{}]*\}/.exec(init);
+        assert.ok(returned, 'showPayNotice — the one opener for the page\'s notices — must be part of the returned handle set');
+        const opener = returned[1] ?? 'showPayNotice', show = localName(LIGHTBOXES, 'showPremiumNotice');
+        const built = new RegExp(`\\bconst\\s+${opener}\\s*=\\s*\\(\\)\\s*=>\\s*\\{?\\s*${show}\\(\\s*\\{([^{}]*)\\}\\s*\\)`).exec(init);
+        assert.ok(built, 'paycalc-lightboxes.js should build the page\'s one opener');
         // Never over a card a link opened (any `#…`), nor on the load the data-ownership prompt goes up.
-        assert.match(LIGHTBOXES, /const _held = window\.location\.hash !== '' \|\| _ownerPending;\s*const showPayNotice = \(\) => \{ showPremiumNotice\(\{ held: _held, openPremiumCard: showPremiumCard \}\); \};/,
-            'paycalc-lightboxes.js should build the page\'s one opener');
-        assert.match(LIGHTBOXES, /return \{ openAboutLightbox, showPayNotice \}/,
-            'showPayNotice — the one opener for the page\'s notices — must be part of the returned handle set');
+        const held = /\bheld:\s*([\w$]+)/.exec(built[1])?.[1];
+        const asks = new RegExp(`\\bconst\\s+${held}\\s*=\\s*window\\.location\\.hash\\s*!==\\s*(?:''|"")\\s*\\|\\|\\s*([\\w$]+)\\s*;`).exec(init);
+        assert.ok(held && asks, 'the notice is not held on a load that a link sent to a card');
+        assert.match(init, new RegExp(`\\bconst\\s+${asks[1]}\\s*=\\s*${localName(LIGHTBOXES, 'hasPendingLegacyMigration')}\\(`), 'nor on the load the ownership prompt goes up');
+        assert.match(built[1], new RegExp(`\\bopenPremiumCard:\\s*${localName(LIGHTBOXES, 'showPremiumCard')}\\b`), 'its button opens the premium card');
 
-        const initBody = LIGHTBOXES.slice(
-            LIGHTBOXES.indexOf('export function initPaycalcLightboxes'),
-            LIGHTBOXES.indexOf('return { openAboutLightbox'));
-        assert.ok(!/^\s*show(?:Ytd|Hpp|Pay)Notice\(\)/m.test(initBody),
-            'initPaycalcLightboxes must not open a notice itself — that is the race it was moved out of');
+        const calls = [...LIGHTBOXES.matchAll(new RegExp(`(?<![\\w$.])(?:${opener}|${show})\\s*\\(`, 'g'))].length;
+        assert.equal(calls, 1, 'initPaycalcLightboxes must not open a notice itself — that is the race it was moved out of');
     });
 
     test('the coordinator opens them only after initPasswordForce settles', () => {
-        // `initPasswordForce` returns Promise<boolean> and its own JSDoc says the value exists for
-        // "the next overlay that has to queue behind this one". This is that overlay. A bare
-        // `initPasswordForce(name, {});` beside a bare `showPayNotice();` reads as equivalent and
-        // is not — it restores the race.
-        // Assert the CHAIN, not proximity. The first version of this matched
-        // `initPasswordForce(...)` within 120 characters of the opener, which a bare
-        // `initPasswordForce(name, {}); showYtdNotice();` satisfied perfectly — the exact
-        // regression the contract exists to stop, passing the contract. Caught by mutation.
-        // A regex over `.catch(() => {})` is a nested-paren trap — the second attempt at this
-        // contract failed its own baseline for exactly that. Read the span between the two calls
-        // instead: chained means no statement separator crosses it.
-        const from = APP.indexOf('initPasswordForce(');
-        const to   = APP.indexOf('showPayNotice()');
+        // A bare `initPasswordForce(name, {});` beside a bare `showPayNotice();` reads as equivalent and
+        // is not — it restores the race. So assert the CHAIN, not proximity: read the span between the
+        // two calls, and chained means no statement separator crosses it.
+        const opener = localName(APP, 'showPayNotice');
+        const from = APP.search(new RegExp(`\\b${localName(APP, 'initPasswordForce')}\\s*\\(`));
+        const to   = APP.search(new RegExp(`\\b${opener}\\s*\\(\\s*\\)`));
         assert.ok(from > -1 && to > from,
             'expected initPasswordForce to appear before showPayNotice in paycalc-app.js');
         const between = APP.slice(from, to);
@@ -77,11 +77,11 @@ describe('the Pay notices queue behind everything else on the page', () => {
             'showPayNotice must hang off the initPasswordForce promise (.then/.finally)');
 
         // And nowhere else: a statement-level call is the same race by another route.
-        const stray = [...APP.matchAll(/(^|[;{}])\s*showPayNotice\(\)/gm)];
+        const stray = [...APP.matchAll(new RegExp(`(^|[;{}])\\s*${opener}\\s*\\(\\s*\\)`, 'gm'))];
         assert.deepEqual(stray.map(m => m[0].trim()), [],
             'showPayNotice must be invoked ONLY from that chain, never as a statement of its own');
 
-        const calls = [...APP.matchAll(/showPayNotice\(\)/g)];
+        const calls = [...APP.matchAll(new RegExp(`\\b${opener}\\s*\\(\\s*\\)`, 'g'))];
         assert.equal(calls.length, 1, 'showPayNotice should be invoked exactly once, from that chain');
         assert.ok(!/show(?:Ytd|Hpp)Notice/.test(APP),
             'the coordinator opens the notices through showPayNotice alone — one of them called on its own skips the order');
@@ -117,7 +117,7 @@ describe('the Holiday Pay Premium notice', () => {
         const hppHead = heading('hppCard');
         const hppCard = { ...hppHead, name: hppHead.name.replace(/\s*\(HPP\)$/, '') };   // the notice names it without its initials
         assert.deepEqual(hppCard, { emoji: '🏖️', name: 'Holiday Pay Premium' });
-        const button = words(ROW.match(/go: \{ label: '([^']+)' \}/)?.[1] ?? '');
+        const button = words(ROW.match(/\bgo:\s*\{\s*label:\s*(['"])(.+?)\1\s*\}/)?.[2] ?? '');
         assert.equal(button, `Open ${hppCard.emoji} ${hppCard.name} &rarr;`, 'the button names the card it opens, by its header');
         const quoted = [...ROW.matchAll(/<strong\b[^>]*>([\s\S]*?)<\/strong>/g)].map(m => words(m[1]));
         for (const line of ['Taxable Pay', 'Holiday Pay Premium']) assert.ok(quoted.includes(line), `the payslip line, by its exact name (paycalc.md): ${line}`);

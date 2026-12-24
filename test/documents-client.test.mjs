@@ -510,14 +510,16 @@ describe('a refused write is settled by reading the SERVER, never by rolling bac
     // The fakes above hand the engine every Firestore function it takes, so one the PRODUCTION build
     // forgot would pass all of them — and fail quietly: an absent `getDocFromServer` throws inside the
     // refusal's read, which counts as a read that failed, so a genuine refusal would be reported
-    // unconfirmed and its file kept. firebase-client.js cannot run an upload in Node (it has no Storage
-    // fake), so what it hands over is read as text.
+    // unconfirmed and its file kept. What the engine takes is recorded as it takes it; firebase-client.js
+    // cannot run an upload in Node (it has no Storage fake), so what it hands over is read as text.
     test('firebase-client.js hands the engine every Firestore function the engine takes', () => {
-        const engine = readFileSync(new URL('./documents-client.js', REPO_ROOT_URL), 'utf8');
-        const wanted = /const \{([^}]*)\} = fs;/.exec(engine)?.[1].split(',').map(s => s.trim()).filter(Boolean) ?? [];
-        assert.ok(wanted.includes('getDocFromServer') && wanted.length >= 10, `could not read what the engine takes: ${wanted}`);
+        /** @type {string[]} */ const wanted = [];
+        buildDocumentClient(/** @type {any} */ ({ collections: {}, utils: {},
+            fs: new Proxy({}, { get: (_t, name) => { wanted.push(String(name)); return () => {}; } }) }));
+        assert.ok(wanted.includes('getDocFromServer') && wanted.length >= 10, `could not record what the engine takes: ${wanted}`);
         const client = readFileSync(new URL('./firebase-client.js', REPO_ROOT_URL), 'utf8');
-        const built = /buildDocumentClient\(\{[\s\S]*?\bfs: \{([^}]*)\}/.exec(client)?.[1].split(',').map(s => s.trim()).filter(Boolean);
+        const build = /\bbuildDocumentClient as (\w+)/.exec(client)?.[1] ?? 'buildDocumentClient';
+        const built = new RegExp(`\\b${build}\\(\\{[\\s\\S]*?\\bfs: \\{([^}]*)\\}`).exec(client)?.[1].split(',').map(s => s.split(':')[0].trim()).filter(Boolean);
         assert.ok(built, 'could not find the `fs` firebase-client.js hands to buildDocumentClient');
         assert.deepEqual(wanted.filter(n => !built.includes(n)), [], 'firebase-client.js does not hand the engine these');
     });

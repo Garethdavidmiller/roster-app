@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sheetFiles } from '../scripts/app-pages.mjs';
 import { dragOutcome, wireSheetDrag, isSheet, SHEET_CLOSE_FRACTION } from '../sheet-drag.js';
+import { publicNames } from './lib/source-scan.mjs';
 
 describe('dragOutcome — a released drag closes the sheet or snaps it back', () => {
     test('past a quarter of the sheet closes it, at any speed', () => {
@@ -271,12 +272,13 @@ describe('wireSheetDrag — two sheets wired at once', () => {
 // drag; missing the third, the handle is a bar that does nothing. The shape itself (`--lb-sheet: 1` on every
 // `.lb-sheet` panel) is one rule in shared.css, below, so no sheet can be left out of it. Read from the files, so a
 // sixth sheet is held too.
+
 describe('every sheet is shaped, has its handle, and is wired', () => {
     const root = new URL('../', import.meta.url);
     const read = (/** @type {string} */ f) => readFileSync(new URL(f, root), 'utf8');
     /** A module's CODE. The wiring was matched in the raw file, so the call commented out (`// wireSheetDrag({ handle: …`)
      *  still read as wired (test audit, 22 Dec 2026). @param {string} f */
-    const code = f => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
+    const code = f => publicNames(read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, ''));
     const html = read('index.html');
     /** The Calendar's sheets in its markup: the overlay, its panel's opening, and the module that wires them. */
     const marked = [...html.matchAll(/<div id="(\w+)" class="lb-overlay lb-sheet"[^>]*>\s*<div id="(\w+)" class="lb-content">([\s\S]*?)<\/div>/g)]
@@ -325,10 +327,9 @@ describe('every sheet is shaped, has its handle, and is wired', () => {
             `the sheet queries are not where this test looks: ${JSON.stringify(queries)}`);
         const own = queries.find(q => q.f === 'shared.css')?.width;
         for (const q of queries) assert.equal(q.width, own, `${q.f} @media ${q.head} styles a sheet at a width other than shared.css's ${own}px`);
-        // …and overlay.js asks it too: its SHEET_QUERY re-places the ✕ when a turn crosses the line, so a width of its
+        // …and overlay.js asks it too: its own query re-places the ✕ when a turn crosses the line, so a width of its
         // own would leave a turn between the two with the ✕ where the other shape put it.
-        const js = /SHEET_QUERY\s*=\s*'([^']+)'/.exec(read('overlay.js'))?.[1] ?? '';
-        assert.equal(/max-width:\s*(\d+)px/.exec(js)?.[1] ?? `none (read: ${js || 'nothing'})`, own,
-            `overlay.js's SHEET_QUERY ('${js}') is not shared.css's ${own}px sheet query`);
+        const asked = [...code('overlay.js').matchAll(/['"`][^'"`\n]*\(max-width:\s*(\d+)px\)[^'"`\n]*['"`]/g)].map(m => m[1]);
+        assert.deepEqual([...new Set(asked)], [own], `overlay.js asks a width other than shared.css's ${own}px sheet query (or none)`);
     });
 });

@@ -21,6 +21,7 @@ import { NAV_GUIDES, NAV_TRAVEL_SITES } from '../nav-destinations.js';
 import { PILL_TYPES } from '../admin-shift-types.js';
 import { OTHER_FLAVOURS, composeOtherValue } from '../other-day.js';
 import { OPEN_META } from '../operations-reports.js';
+import { localName } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -31,8 +32,7 @@ const RULES = read('firestore.rules');
 /** Every root-level JS module (where the client-side halves of these contracts live). */
 const APP_JS = readdirSync(new URL('./', ROOT))
     .filter(f => f.endsWith('.js') && !f.endsWith('.test.js'))
-    .map(f => read(f))
-    .join('\n');
+    .map(f => read(f));
 
 // ── 1. Analytics counter ids ────────────────────────────────────────────────────────────────────
 // The QUIETEST of the three. analytics writes are fire-and-forget (`.catch(() => {})` in
@@ -58,9 +58,11 @@ test('every analytics id the client can write is allowed by firestore.rules', ()
         'pvCountIds() ids with no `is int` line in the pv_ rule — any value type is accepted for them');
 
     // Page views: the id each coordinator passes to recordUsage() — or, for a page that starts through page-start.js,
-    // to `startPage({ page: … })`, whose session step records the view under that id (`recordUsage(spec.page, …)`).
-    assert.match(read('page-start.js'), /recordUsage\(spec\.page, member\)/, 'page-start.js no longer counts the view under the page id it was given');
-    const pageIds = new Set([...APP_JS.matchAll(/recordUsage\('([a-z-]+)'|\bstartPage\(\{\s*page:\s*'([a-z-]+)'/g)].map(x => x[1] ?? x[2]));
+    // to `startPage({ page: … })`, whose session step records the view under that id (page-start.test.mjs drives it).
+    const pageIds = new Set(APP_JS.flatMap(src => [
+        ...src.matchAll(new RegExp(`(?<![\\w$])${localName(src, 'recordUsage')}\\('([a-z-]+)'`, 'g')),
+        ...src.matchAll(new RegExp(`(?<![\\w$])${localName(src, 'startPage')}\\(\\{\\s*page:\\s*'([a-z-]+)'`, 'g')),
+    ].map(x => x[1])));
     assert.ok(pageIds.size >= 6, `expected the six page ids, found ${pageIds.size}`);
 
     // Document/guide opens: the card's own render map is the authoritative list of open ids — IMPORTED, since
@@ -83,38 +85,17 @@ test('every analytics id the client can write is allowed by firestore.rules', ()
         'ids allowed by firestore.rules that no client code writes — stale allowlist entries; remove them from pvCountIds() and their `is int` lines');
 });
 
-// The guide open ids have a FOURTH home — NAV_GUIDES in nav-destinations.js, whose ids nav-panel.js
-// stamps on the links it draws. A guide added there without an `openId` renders a perfectly good link that counts nothing,
-// which is the quietest failure of the lot: the bar is simply absent, and an absent bar reads as
-// "nobody opens it". (This is the same shape as tips-content.test.mjs's missing-key case, where the
-// `?` button is inert rather than broken.) Until v19.95 the handler matched the href instead, and
-// two of the four guides had no branch at all — so the group answered a narrower question than its
-// heading claimed for five months.
-test('every guide in the nav drawer has an open counter, and every guide counter is emitted', () => {
-    // The list, imported (nav-destinations.js); the TEMPLATE that stamps it on the link is nav-panel-markup.js's,
-    // and the click handler that reads it back is nav-panel.js's (the drawer's split, 25 Nov 2026).
-    const NAV = read('nav-panel-markup.js');
-    const NAV_HANDLER = read('nav-panel.js');
-    // FIVE since v20.05 (Rangers & Rovers). The literal is the tripwire — it is what forces a
-    // sixth guide through this test rather than past it, which is how the openId, OPEN_META and
-    // firestore.rules ends get wired at the same time instead of one release apart.
+// The guide open ids have a FOURTH home — NAV_GUIDES in nav-destinations.js. A guide added there without an `openId`
+// draws a perfectly good link that counts nothing, and an absent bar reads as "nobody opens it". That the drawer stamps
+// the id on each link is nav-panel-markup.test.mjs's; that a tap counts the guide under it, never one read from the
+// address (`paycalc-guide.html` contains `guide.html`), is nav-panel.test.mjs's; OPEN_META's rows, operations-reports.test.mjs's.
+test('every guide in the nav drawer has an open counter', () => {
+    // FIVE is the tripwire: it forces a sixth guide through this test, so its openId, OPEN_META and firestore.rules
+    // ends are wired at the same time instead of one release apart.
     assert.equal(NAV_GUIDES.length, 5, `expected the five guides, found ${NAV_GUIDES.length}`);
-    const navIds = new Set();
     for (const guide of NAV_GUIDES) {
         assert.match(guide.openId ?? '', /^guide-[a-z-]+$/, `a NAV_GUIDES entry has no openId, so opening it counts nothing: ${guide.url}`);
-        navIds.add(guide.openId);
     }
-
-    // OPEN_META's guide rows ARE NAV_GUIDES (operations-reports.js builds them from it), and operations-reports.test.mjs
-    // holds each row to its guide, both ways — so they are not compared again here.
-
-    // …and the handler must read the id off the element rather than guessing it from the href.
-    // `'./paycalc-guide.html'.includes('staff-guide.html')` is TRUE, so a substring test would count the
-    // Pay Calculator Guide as the Staff Guide and both bars would still look plausible.
-    assert.match(NAV, /data-open-id="\$\{g\.openId\}"/,
-        'the guide link no longer carries data-open-id — the open counter has lost its id source');
-    assert.doesNotMatch(NAV + NAV_HANDLER, /_href\.includes\('(guide|fip)/,
-        'guide open ids must not be matched from the href — see the substring trap above');
 });
 
 // The Travel links (20 Dec 2026; Travel since 21 Dec) carry the same contract as a guide: an openId on the entry, allowed by the rules
@@ -221,7 +202,7 @@ test('every override type the client can create is permitted by firestore.rules'
 // generate:copies writes from teamMembers (generated-copies.test.mjs holds that list current).
 test('the rules accept any domain only for an Other Staff record, with isValidEmail\'s own shape and the client\'s cap', async () => {
     const { teamMembers, isOtherStaff } = await import('../roster-data.js');
-    const { CONTACT_EMAIL_MAX } = await import('../email-utils.js');
+    const { CONTACT_EMAIL_MAX, isValidEmail } = await import('../email-utils.js');
     const block = RULES.match(/match \/staffContact\/\{memberName\} \{([\s\S]*?)\n {4}\}/);
     assert.ok(block, 'the staffContact block was not found in firestore.rules');
     assert.match(block[1], /memberName in otherStaffNames\(\) &&\s*request\.resource\.data\.workEmail\.matches\('\^' \+ emailLocal\(\) \+ '@' \+ emailDomain\(\) \+ '\$'\)/,
@@ -232,8 +213,8 @@ test('the rules accept any domain only for an Other Staff record, with isValidEm
         assert.ok(m, `${fn}() was not found in firestore.rules`);
         return m[1].replace(/\\\\/g, '\\');
     };
-    const client = read('email-utils.js').match(/export function isValidEmail\(v\) \{\s*return \/(.+?)\/\.test\(v\);/);
-    assert.ok(client, 'isValidEmail() was not found in email-utils.js');
+    const client = /\breturn \/(.+?)\/\.test\(/.exec(String(isValidEmail));   // the running function's own pattern
+    assert.ok(client, 'isValidEmail() no longer answers with one pattern — read what it does now');
     assert.equal(`^${part('emailLocal')}@${part('emailDomain')}$`, client[1], 'the rules\' email shape differs from isValidEmail()');
     const cap = block[1].match(/workEmail\.size\(\) <= (\d+)/);
     assert.ok(cap, 'the staffContact size cap was not found');
@@ -248,7 +229,8 @@ test('the rules accept any domain only for an Other Staff record, with isValidEm
 test('Settings and Operations decide a saved email only through contactEmailProblem', () => {
     for (const f of ['settings-app.js', 'operations-accounts.js']) {
         const src = read(f);
-        assert.match(src, /contactEmailProblem\(/, `${f} no longer asks contactEmailProblem`);
-        assert.doesNotMatch(src, /\b(isValidEmail|isChilternWorkEmail)\(/, `${f} decides an email itself again`);
+        assert.match(src, new RegExp(`(?<![\\w$])${localName(src, 'contactEmailProblem')}\\(`), `${f} no longer asks contactEmailProblem`);
+        // Named at all, an import included: under another name it decides just the same.
+        assert.doesNotMatch(src, /\b(isValidEmail|isChilternWorkEmail)\b/, `${f} decides an email itself again`);
     }
 });

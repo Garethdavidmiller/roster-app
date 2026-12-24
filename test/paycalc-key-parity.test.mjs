@@ -81,7 +81,7 @@ describe('hardcoded myb_pc_ keys must be declared device-level', () => {
         // fail it (measured: an invented entry nothing reads left it green). A key is live when the
         // code names it a SECOND time. mirror-gate.js is left out: its list is a copy of this one, kept
         // to clear the closed mirror's storage, and a copy is not a reader either.
-        const usesOf = (/** @type {string} */ k) => USE_SRC.split(`'${k}'`).length - 1;
+        const usesOf = (/** @type {string} */ k) => [...USE_SRC.matchAll(new RegExp(`(['"\`])${k}\\1`, 'g'))].length;
         assert.ok(usesOf('myb_pc_ns_migrated') >= 2, 'premise: a live key is counted at its declaration and its use');
         const ghosts = [...DEVICE_KEYS]
             .filter(k => !RETIRED_DEVICE_KEYS.has(k))
@@ -100,14 +100,19 @@ describe('hardcoded myb_pc_ keys must be declared device-level', () => {
 
 describe('namespaced keys must survive a backup', () => {
     test('every pcPrefix()-built tail is KEY_RE-safe', () => {
-        // Matches both `${pcPrefix()}tail` and the `const p = pcPrefix()` form used by _rebuildSK.
+        // Matches both `${pcPrefix()}tail` and a variable set to it (`const p = pcPrefix()`, _rebuildSK), whatever it is called.
         // The capture runs to the end of the LITERAL segment — the closing quote/backtick, or the
         // start of the next `${…}` interpolation (`p${pNum}`, `hpp_est_${ty.label…}`). It must NOT
         // be written as `([A-Za-z0-9_]*)`: a capture class listing only the LEGAL characters can
         // never see an illegal one — given `${p}sl-paid-off` it captures `sl` and the assertion
         // passes, which is the whole contract silently doing nothing. (It did, first time round.)
-        const tails = [...ALL_SRC.matchAll(/\$\{p(?:cPrefix\(\))?\}([^`'"$\n]*)/g)].map(m => m[1]);
-        assert.ok(tails.length > 15, `expected to find the paycalc key builders, found ${tails.length}`);
+        const tails = SOURCES.flatMap(f => {
+            const src = readFileSync(f, 'utf8');
+            const call = `${/\bpcPrefix\s+as\s+([\w$]+)/.exec(src)?.[1] ?? 'pcPrefix'}\\(\\s*\\)`;   // under the name it is imported by
+            const held = [...src.matchAll(new RegExp(`([\\w$]+)\\s*=\\s*${call}`, 'g'))].map(m => m[1]);
+            return [...src.matchAll(new RegExp(`\\$\\{\\s*(?:${[call, ...held].join('|')})\\s*\\}([^\`'"$\\n]*)`, 'g'))].map(m => m[1]);
+        });
+        assert.ok(tails.length >= 30, `expected to find the paycalc key builders, found ${tails.length}`);
         const bad = [...new Set(tails)].filter(t => t && !KEY_RE.test(`myb_pc_${t}x`)).sort();
         assert.deepEqual(bad, [],
             `These key tails would fail paycalc-transfer.js's KEY_RE and be dropped from every `

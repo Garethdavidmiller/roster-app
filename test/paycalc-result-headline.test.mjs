@@ -360,8 +360,15 @@ describe('Check against your payslip — an unreadable box is not a £0 figure',
         assert.match(verdict.innerHTML, /copying your Year to Date figures brings the next estimate closer/, 'the control');
         run({ ytdHelpsNext: false });   // a week 1 code, NT, a flat rate, or the tax year's last payslip
         assert.match(verdict.innerHTML, /^<div class="check-actual-line check-near">Close — (?!.*Year to Date)/);
-        assert.match(readFileSync(new URL('../paycalc-price-and-paint.js', import.meta.url), 'utf8'),
-            /renderActualCheck\(\{[^;]*ytdHelpsNext: ytdHelpsNextPayslip\(_curP, _ty, taxCodeUsed\)/, 'calculate() asks the one rule');
+        // …and calculate() asks the one rule, of the payslip on screen, its tax year and the code it was priced on.
+        const pass = readFileSync(new URL('../paycalc-price-and-paint.js', import.meta.url), 'utf8');
+        const called = (/** @type {string} */ name) => new RegExp(`\\b${name}\\s+as\\s+([\\w$]+)`).exec(pass)?.[1] ?? name;   // under the name it is imported by
+        const asked = new RegExp(`\\b${called('renderActualCheck')}\\(\\s*\\{[^;]*\\bytdHelpsNext:\\s*${called('ytdHelpsNextPayslip')}\\(\\s*([\\w$]+)\\s*,\\s*([\\w$]+)\\s*,\\s*([\\w$]+)\\s*\\)`).exec(pass);
+        assert.ok(asked, 'calculate() asks the one rule');
+        const [, payslip, taxYear, code] = asked;
+        assert.match(pass, new RegExp(`\\bconst\\s+${payslip}\\s*=\\s*${called('periodByNum')}\\(`), 'of the payslip on screen');
+        assert.match(pass, new RegExp(`\\bconst\\s+${taxYear}\\s*=\\s*${called('taxYearForPeriod')}\\(\\s*${payslip}\\s*\\)`), 'in its own tax year');
+        assert.match(pass, new RegExp(`\\bcode:\\s*${code}\\b[^;]*=\\s*${called('pricePayslip')}\\(`), 'with the code it was priced on');
     });
 
     test('a typed £0 IS a figure (the positive control)', () => {

@@ -150,29 +150,14 @@ describe('abandonOnSignOut', () => {
     });
 });
 
-// THE WIRING THE BEHAVIOUR TESTS CANNOT SEE. firebase-client.test.mjs drives withClaimRetry through the
-// real module ("a write the rules refused stays a refusal", "a retry is never sent as an account that
-// signed in during the token refresh"), which holds the account it starts as and the account asked at
-// retry time: deleting either fails there. What it cannot tell apart is WHERE the watch sits and WHICH
-// watch it is, nor the Storage upload's retry, which it cannot run — so those stay read from the source.
-test('withClaimRetry is runWatchedClaimRetry, watching the live auth state; the upload retry asks the account', async () => {
-    const { readFileSync } = await import('node:fs');
+// firebase-client.js's use of this module is RUN by firebase-client.test.mjs: withClaimRetry's watch and where it sits,
+// the write gate, the document commit, the push record, and the upload's one retry. One line is left to read, because no
+// test takes the account away during an upload's token refresh.
+test('an upload\'s retry names the account that asked and the account now, so it never goes out as somebody else', () => {
     const src = readFileSync(new URL('./firebase-client.js', REPO_ROOT_URL), 'utf8');
-    // BOTH markers must be found, in this order: an end marker that does not exist runs the slice to the
-    // end of the file, where the patterns below also match guardCommit and the push save.
-    const start = src.indexOf('export async function withClaimRetry(');
-    const end = src.indexOf('export function writeWithClaimRetry');
-    assert.ok(start > -1 && end > start, `withClaimRetry was not found where expected (start ${start}, end ${end})`);
-    const body = src.slice(start, end);
-    assert.match(body, /return runWatchedClaimRetry\(fn, \{/, 'each attempt runs inside the sign-out watch, the refresh outside it');
-    assert.doesNotMatch(body, /abandonOnSignOut\(runWithClaimRetry\(/,
-        'the watch is back around the whole run: a refused token refresh signs the account out, and a write the rules '
-        + 'REFUSED is then reported "not confirmed" and blocks every later write until a reload');
-    assert.match(body, /watch: cb => onAuthStateChanged\(auth, cb\)/, 'the watch is the real auth state');
-    // The Storage upload's retry is the same runner, and owes the same check.
-    const up = src.slice(src.indexOf('async function _uploadBytesWithClaimRetry('));
-    const upBody = up.slice(0, up.indexOf('\n}\n'));
-    assert.match(upBody, /uid: auth\.currentUser\?\.uid,\s*currentUid: \(\) => auth\.currentUser\?\.uid/,
+    const opts = /\bretryCode:\s*'storage\/unauthorized',([\s\S]*?)\}\s*\)/.exec(src)?.[1];
+    assert.ok(opts, 'the Storage upload\'s claim retry was not found in firebase-client.js');
+    assert.match(opts, /(?<!\w)uid:\s*([\w$]+)\.currentUser\?\.uid,[\s\S]*\bcurrentUid:\s*\(\)\s*=>\s*\1\.currentUser\?\.uid/,
         'an upload\'s retry can go out as an account that signed in during the refresh');
 });
 
@@ -508,17 +493,6 @@ describe('runGatedWrite', () => {
         assert.match(unconfirmedWriteLine({ code: UNCONFIRMED_CODE }, 'x', 'y') ?? '', /Reload the page/);
         assert.equal(unconfirmedWriteLine({ code: 'unavailable' }, 'x', 'y'), null);
     });
-});
-
-test('WIRING: every write, the document commit and the push record are bounded by the account', async () => {
-    const { readFileSync } = await import('node:fs');
-    const src = readFileSync(new URL('./firebase-client.js', REPO_ROOT_URL), 'utf8');
-    assert.match(src, /export function writeWithClaimRetry\(fn\) \{ return runGatedWrite\(\(\) => withClaimRetry\(fn\)\); \}/);
-    // The ACCOUNT each watch is bounded by, not only that a watch exists (test audit, 7 Nov 2026): with
-    // the uid set to null, abandonOnSignOut has nobody to watch for, and both survived every lane.
-    assert.match(src, /guardCommit: \(\/\*\* @type \{Promise<any>\} \*\/ p\) => abandonOnSignOut\(p, \{ uid: auth\.currentUser\?\.uid, watch: cb => onAuthStateChanged\(auth, cb\) \}\)/);
-    assert.match(src, /await abandonOnSignOut\(setDoc\(doc\(db, COLLECTIONS\.pushSubscriptions, id\), data\), \{ uid: owner, watch: cb => onAuthStateChanged\(auth, cb\) \}\)/);
-    assert.match(src, /const owner = auth\.currentUser\?\.uid;/, 'the push record is bounded by the uid it is stamped with');
 });
 
 // ONE LIST for the three batched writers (admin-override-store.js, roster-import-save.js, al-leave-save.js): each tells

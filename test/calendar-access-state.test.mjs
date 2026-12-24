@@ -35,6 +35,7 @@
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { publicNames } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -271,7 +272,7 @@ describe('the roster gate and the document gate cannot disagree', () => {
 // suite cannot say "nobody else writes this", and that is the half that keeps the next route honest.
 
 /** Source with comments removed, so a name in prose is not counted as a call. */
-const code = (/** @type {string} */ f) => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+const code = (/** @type {string} */ f) => publicNames(read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, ''));
 
 /** The app's own top-level modules: what a page can actually load. */
 const APP_MODULES = readdirSync(new URL('./', REPO_ROOT_URL))
@@ -333,7 +334,7 @@ describe('the write has two homes, and neither the coordinator nor the document 
         assert.ok(app.indexOf('setOverrideAccessLostHandler(handleAccessLost);') < app.indexOf('initCalendarAccess({'),
             'the lost-access handler is wired after access is decided');
         // The member's stored copy is the coordinator's own, and it follows the state.
-        assert.match(app, /^onCalendarAccess\(\(\{ open \}\) => \{ if \(!open\) clearSnapshot\(\); \}\);$/m,
+        assert.match(app, /^onCalendarAccess\(\(\{ open[^}]*\}\) => \{ if \(!\w+\) clearSnapshot\(\); \}\);$/m,
             'a Calendar that has lost access no longer clears the member\'s stored copy');
     });
 
@@ -342,10 +343,16 @@ describe('the write has two homes, and neither the coordinator nor the document 
     // a cold Circular link…"). This holds the half a browser run cannot name: nothing else settles it.
     test('the document viewers are told at a grant or a refusal, never at the boot\'s own end', () => {
         const app = code('calendar-app.js');
-        assert.match(app, /^const accessDecided = Promise\.race\(\[calendarAccessReady, new Promise\(r => \{ _answeredNo = \(\) => r\(undefined\); \}\)\]\);$/m,
-            'the viewers\' answer is no longer the grant or the refusal');
-        assert.match(app, /^\s*onRefused: \(\) => \{ clearSnapshot\(\); _answeredNo\(\); \},$/m, 'a refusal no longer tells the viewers');
-        assert.deepEqual([...app.matchAll(/_answeredNo\(\)/g)].length, 2, 'something else settles the viewers\' answer (only a refusal and a boot that threw may)');
+        const race = /const (\w+) = Promise\.race\(\[calendarAccessReady, new Promise\((\w+) => \{ (\w+) = \(\) => \2\(undefined\); \}\)\]\);/.exec(app);
+        assert.ok(race, 'the viewers\' answer is no longer the grant or the refusal');
+        const [, decided, , answeredNo] = race;
+        for (const viewer of ['initHuddleViewer', 'initDocViewer']) {
+            const given = new RegExp(`\\b${viewer}\\(\\{[^}]*\\baccessDecided(?:: (\\w+))?\\b`).exec(app);
+            assert.equal(given && (given[1] ?? 'accessDecided'), decided, `${viewer} is not handed that answer`);
+        }
+        assert.match(app, new RegExp(`\\bonRefused: \\(\\) => \\{[^}]*\\b${answeredNo}\\(\\);`), 'a refusal no longer tells the viewers');
+        assert.match(app, /\bonRefused: \(\) => \{[^}]*\bclearSnapshot\(\);/, 'a refusal no longer deletes the stored copy');
+        assert.equal([...app.matchAll(new RegExp(`\\b${answeredNo}\\(\\)`, 'g'))].length, 2, 'something else settles the viewers\' answer (only a refusal and a boot that threw may)');
         assert.doesNotMatch(app, /initCalendarAccess\(\{[\s\S]*?\n\}\)\.then\(/, 'the boot\'s own end settles something again — it is no answer as well as a refusal');
     });
 

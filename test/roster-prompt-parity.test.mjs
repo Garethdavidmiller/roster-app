@@ -380,11 +380,7 @@ describe('the prompt never asks the AI to interpret a blank cell', () => {
         assert.ok(isPhysicallyBlank(BLANK_CELL_TOKEN) && isPhysicallyBlank(undefined),
             'isPhysicallyBlank must take the token and a missing day alike — it is what makes "the '
             + 'model said empty" and "the model never mentioned this day" take the same branch (v24.20).');
-        // And the coordinator must still be the thing CALLING it, or the rule is a module nobody
-        // asks. `blankCellMeaning` is routed from three sites there; one is enough to prove wiring.
-        assert.match(HELPERS, /blankCellMeaning\(/,
-            'roster-parse-helpers.js no longer calls blankCellMeaning — the blank rule has been '
-            + 'extracted into a module and then disconnected, which is worse than leaving it inline');
+        // That the parser ASKS the rule, at each place it meets a blank cell, is roster-parse-helpers.test.mjs's: it runs it.
     });
 
     test('the blank-Sunday rule keeps its actual job — never omit the key', () => {

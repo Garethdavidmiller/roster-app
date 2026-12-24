@@ -16,9 +16,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { domFrom } from './fake-dom.mjs';
 import { overlayHtml } from '../login-markup.js';
+import { localName } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
+
 
 /**
  * The wiring tests below read a call site from source. They read it as STRUCTURE — the call's own
@@ -38,6 +40,9 @@ function callArgs(src, fn) {
     }
     return src.slice(from, i).replace(/\s+/g, '');
 }
+/** Whether `name` is a constant of the module whose value has `lines`, as a sign-in card's explanation does.
+ *  @param {string} src @param {string|undefined} name */
+const isExplanation = (src, name) => !!name && new RegExp(`\\bconst ${name.replace(/\$/g, '\\$')} = [^;]*?\\blines:`).test(src);
 /** @param {string} args  an object-literal argument from `callArgs`  @param {string} key
  *  @returns {string} the value of `key` at the object's top level, or '' when the call does not pass it */
 function optionOf(args, key) {
@@ -438,21 +443,15 @@ describe('guardNamedSession', () => {
         assert.equal(lastLoginOpts?.about, about);
     });
 
-    test('…and New CEA Link is WIRED to pass it: the explanation its card at load carries (the wiring, read from source)', async () => {
-        // The rule above is the helper's; this is the call site. Without `about` a member who lost their
-        // session mid-visit met a card that did not say what the page is, where the page's own card did. ONE
-        // `about` now feeds both, through the start-up (page-start.test.mjs: the card and the guard are each
-        // handed it), so the call site has one thing to pass.
-        const { readFileSync } = await import('node:fs');
+    test('…and New CEA Link is WIRED to pass it: the explanation its card at load carries (the wiring, read from source)', () => {
+        // The rule above is the helper's; this is the call site. ONE `about` feeds both cards through the start-up
+        // (page-start.test.mjs: the card and the guard are each handed it), so the call site has one thing to pass.
         const src = readFileSync(new URL('./newlink-app.js', REPO_ROOT_URL), 'utf8');
-        const about = optionOf(callArgs(src, 'startPage'), 'about');
+        const about = optionOf(callArgs(src, localName(src, 'startPage')), 'about');
         // `footnote` is read as a TOP-LEVEL option of the `about` object itself: anywhere deeper (a nested
         // `{ note: { footnote: … } }`) the card never reads it, and a regex over the text could not tell.
-        assert.ok(/^\{\s*\.\.\.ABOUT\b/.test(about) && optionOf(about, 'footnote') === 'SHARED_SCREEN',
+        assert.ok(isExplanation(src, /^\{\.\.\.([\w$]+)/.exec(about)?.[1]) && optionOf(about, 'footnote') === localName(src, 'SHARED_SCREEN'),
             `the cards New CEA Link opens do not say what the page is, or end on the shared-screen line (about: ${about})`);
-        const start = readFileSync(new URL('./page-start.js', REPO_ROOT_URL), 'utf8');
-        assert.match(optionOf(callArgs(start, 'initLoginOverlay'), 'about'), /^spec\.about\b/, 'premise: the start-up\'s card at load carries the page\'s explanation');
-        assert.match(optionOf(callArgs(start, 'guardNamedSession'), 'about'), /^spec\.about\b/, 'the card a lost session gets does not say what the page is');
     });
 
     // EVERY PAGE GETS THE SHARED CARD (external review of v26.67). Admin and Overtime passed a card of their own,
@@ -478,18 +477,13 @@ describe('guardNamedSession', () => {
         } finally { global.sessionStorage = real; }
     });
 
-    test('…and Admin is WIRED to the shared card: no card of its own (the wiring, read from source)', async () => {
-        // Through the start-up now (page-start.js), which hands `about` to guardNamedSession — and nothing else, so no page can pass a card of its own.
-        const { readFileSync } = await import('node:fs');
-        for (const [file, wants] of /** @type {Array<[string, RegExp]>} */ ([
-            ['admin-app.js', /\babout:ADMIN_SIGN_IN_ABOUT\b/],
-        ])) {
-            const src = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8');
-            assert.match(callArgs(src, 'startPage'), wants, `${file} no longer passes what its card needs to the start-up`);
-            assert.doesNotMatch(src, /guardNamedSession\(/, `${file} guards its session by hand again`);
-        }
+    test('…and Admin is WIRED to the shared card: no card of its own (the wiring, read from source)', () => {
+        // Through the start-up (page-start.js), which hands `about` to guardNamedSession and no card, so no page can pass
+        // one of its own. That no page guards its session by hand is page-contract-parity.test.mjs's.
+        const src = readFileSync(new URL('./admin-app.js', REPO_ROOT_URL), 'utf8');
+        assert.ok(isExplanation(src, optionOf(callArgs(src, localName(src, 'startPage')), 'about')), 'admin-app.js no longer passes its card\'s explanation to the start-up');
         const start = readFileSync(new URL('./page-start.js', REPO_ROOT_URL), 'utf8');
-        const call = callArgs(start, 'guardNamedSession');   // its own premise: the call was found
+        const call = callArgs(start, localName(start, 'guardNamedSession'));   // its own premise: the call was found
         assert.doesNotMatch(call, /signIn:/, 'the start-up passes a card of its own, which never says "signed in again"');
     });
 

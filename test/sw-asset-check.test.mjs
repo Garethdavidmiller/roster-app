@@ -177,9 +177,9 @@ test('every NOTIFICATION_FEATURES hashPath page is in the SW SAFE_NOTIFICATION_P
     const fnFiles = readdirSync(join(ROOT, 'functions')).filter(f => f.endsWith('.js'));
     const callSiteUrls = fnFiles.flatMap(f => {
         const src = readFileSync(join(ROOT, 'functions', f), 'utf8');
-        return [...src.matchAll(/url:\s*`\$\{STAFF_SITE_URL\}\/([^`]*)`/g)].map(m => ({ f, u: m[1] }));
+        return [...src.matchAll(/\burl:\s*`\$\{[\w$]+\}\/([^`]*)`/g)].map(m => ({ f, u: m[1] }));   // the site's address, then the page
     });
-    assert.ok(callSiteUrls.length > 0, 'expected at least one ${STAFF_SITE_URL} notification url in functions/*.js');
+    assert.ok(callSiteUrls.length >= 3, `expected the pay, reset-request and error-log notification urls in functions/*.js, found ${callSiteUrls.length}`);
     const missingCallSites = callSiteUrls
         .map(({ f, u }) => ({ f, u, page: u.split('#')[0].split('?')[0] }))
         .filter(({ page }) => !safe.includes(page));
@@ -330,10 +330,12 @@ test('the VAPID public key is identical in functions/index.js and notif.js', () 
     // moves nothing on the devices. The two literals have to be equal, and only a check like this says so.
     const fnSrc    = readFileSync(join(ROOT, 'functions/index.js'), 'utf8');
     const notifSrc = readFileSync(join(ROOT, 'notif.js'), 'utf8');
+    // Found by its SHAPE, whatever it is called: a P-256 public key is 65 raw bytes, the first of them 0x04, so 87
+    // base64url characters beginning with B. A truncated or re-wrapped key is not one, and is reported as missing.
     const grab = (/** @type {string} */ src, /** @type {string} */ where) => {
-        const m = src.match(/VAPID_PUBLIC_KEY\s*=\s*'([^']+)'/);
-        assert.ok(m, `VAPID_PUBLIC_KEY literal not found in ${where} — re-point this guard rather than deleting it`);
-        return m[1];
+        const keys = [...src.matchAll(/=\s*'(B[A-Za-z0-9_-]{86})'/g)].map(m => m[1]);
+        assert.equal(keys.length, 1, `expected ONE 87-character VAPID public key in ${where}, found ${keys.length} — re-point this guard rather than deleting it`);
+        return keys[0];
     };
     const server = grab(fnSrc, 'functions/index.js');
     const client = grab(notifSrc, 'notif.js');
@@ -341,10 +343,6 @@ test('the VAPID public key is identical in functions/index.js and notif.js', () 
         'VAPID public key drift: functions/index.js signs pushes with one key while notif.js subscribes ' +
         'devices with another. Every send would 401, the subscriptions would NOT be cleaned up (401 is ' +
         'deliberately non-deleting), and notifications would stop with no error anywhere.');
-    // A VAPID P-256 public key is 65 raw bytes → 87 base64url chars, no padding. A truncated or
-    // re-wrapped key would still be "equal on both sides" and still break every send.
-    assert.match(server, /^[A-Za-z0-9_-]{87}$/,
-        `VAPID public key is not a valid 87-char base64url P-256 key (got ${server.length} chars)`);
 });
 
 test('every served page carries the noindex meta, matching the X-Robots-Tag header', () => {
@@ -380,7 +378,7 @@ test('every photo a page shows from images/ is precached, so it shows offline (o
     assert.ok(shown.length > 0, 'premise: a page shows a photo from images/ (the Balcombe Street notice)');
     const missing = shown.filter(x => !listed.includes(`"${x.src}"`) && !listed.includes(`'${x.src}'`)).map(x => `${x.page}: ${x.src}`);
     assert.deepEqual(missing, [], `photos shown but not precached, so missing offline:\n  ${missing.join('\n  ')}`);
-    assert.match(sw, /fetchInBatches\(IMAGE_ASSETS, a => precache\(a, true\)\)/, 'the warm-up must fetch IMAGE_ASSETS, revalidated');
+    assert.match(sw, /\(IMAGE_ASSETS,\s*([\w$]+)\s*=>\s*[\w$]+\(\1,\s*true\)\)/, 'the warm-up must fetch IMAGE_ASSETS, revalidated');
 });
 
 test('every SW-listed asset actually exists on disk (no ghost entries)', () => {
@@ -534,7 +532,7 @@ test('every functions module only destructures symbols functions/push.js actuall
         const src = readFileSync(join(ROOT, 'functions', f), 'utf8');
         const req = src.match(/const\s*\{([^}]+)\}\s*=\s*require\('\.\/push'\)/);
         if (!req) continue;
-        const wanted = req[1].split(',').map(s => s.trim()).filter(Boolean);
+        const wanted = req[1].split(',').map(s => s.split(':')[0].trim()).filter(Boolean);   // the export's name, not the local one
         assert.ok(wanted.length > 0, `${f} destructured nothing from ./push`);
         requireSites.push(f);
         const missing = wanted.filter(w => !exported.has(w));

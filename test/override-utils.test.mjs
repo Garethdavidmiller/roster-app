@@ -16,6 +16,7 @@ import { tsToMillis, shouldReplaceOverride, reconcileRangeIntoCache, isBeforeMem
 import { WORKED_OVERRIDE_TYPES } from '../admin-shift-types.js';
 import { collectWeekRows } from '../admin-week-collect.js';
 import { composeTimedValue } from '../clock-input.js';
+import { publicNames } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -904,7 +905,7 @@ describe('uploadId in the builder', () => {
         const root = new URL('./', REPO_ROOT_URL);
         /** @type {Map<string, number[]>} */ const calls = new Map();
         for (const f of readdirSync(root).filter(n => n.endsWith('.js') && !n.includes('.test.'))) {
-            const src = readFileSync(new URL(f, root), 'utf8');
+            const src = publicNames(readFileSync(new URL(f, root), 'utf8'));
             for (const m of src.matchAll(/\bbuildOverrideWrite\(/g)) {
                 if (/function\s+$/.test(src.slice(Math.max(0, m.index - 9), m.index))) continue;   // the definition
                 calls.set(f, [...(calls.get(f) ?? []), argCount(src, m.index + m[0].length)]);
@@ -1130,7 +1131,6 @@ describe('what may not be recorded on a Sunday', () => {
             assert.equal(sundaySafeValue(v), v, `${v} must pass through untouched`);
         }
     });
-
 
     // ── LAYER 6, EXECUTED: what the save actually WRITES on a Sunday ───────────────────────────
     //
@@ -1416,7 +1416,6 @@ describe('nextReplacedType — what a write must remember about the doc it delet
     });
 });
 
-
 // ── manualCellValue — the roster review's in-place answer to an unreadable cell ────────
 //
 // ORGANISED BY WHAT A WRONG ANSWER COSTS. This function turns a pill press into a value that goes
@@ -1616,7 +1615,6 @@ describe('chunkByWrites', () => {
         assert.deepEqual(chunkByWrites([], () => 1), []);
     });
 });
-
 
 // ── sameOverrideRecord — what "unchanged since the page showed it" means ────────────────────
 // Every guarded Admin delete and the leave-year move ask this inside their transaction. It compared

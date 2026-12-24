@@ -57,8 +57,7 @@ async function uidForMember(name) {
 
 /**
  * Send the reminder for `payday`. The deep link carries ?payday=YYYY-MM-DD so the Pay Calculator opens on the right
- * period. `STAFF_SITE_URL` keeps its name on purpose: sw-asset-check.test.mjs finds a call-time deep link by that
- * spelling, and checks its page is one the service worker will open.
+ * period; sw-asset-check.test.mjs checks that its page is one the service worker will open.
  * @param {{ payday: Date, roster: Record<string, any>, vapidPrivate: any,
  *           vapidPublic: string, STAFF_SITE_URL: string }} o
  * @returns {Promise<number>} subscriptions that accepted it

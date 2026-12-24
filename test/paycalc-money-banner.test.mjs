@@ -29,6 +29,7 @@ import { readFileSync } from 'node:fs';
 import { backPayBannerCopy, hppBannerCopy, paintBanner, wireBannerTicks } from '../paycalc-money-banner.js';
 import { hppIncKey } from '../paycalc-migrations.js';
 import { takeHomeInputs, getThresholds } from '../paycalc-calc.js';
+import { publicNames } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -307,22 +308,59 @@ function fakeDom() {
 // closure inside `init()` with no seam — and this file sliced them out of the source text and ran
 // them through `new Function`.
 //
-// (c) is the HAND-OFF, and it stays static, because `calculate()` (paycalc-price-and-paint.js since 1 Dec 2026) reads and
-// writes a whole page, which no unit test stands up. It reads SOURCE TEXT, so it can be defeated by rewriting the call site in a shape
-// it does not recognise — a variable renamed, the amount computed inline, the whole block moved to
-// another module. Each of those fails here loudly rather than silently, which is the behaviour wanted
-// from a static guard. The behavioural guard of the whole chain is the rendered page:
-// `e2e/paycalc-backpay.spec.js` drives the tick and asserts the rendered £ beside the rendered sentence.
+// (c) is the HAND-OFF, and it stays static: this lane stands up no page. It follows each value from takeHomeInputs
+// to the banner by the PUBLIC names on the way — the exported functions and the keys they take — so a variable may be
+// renamed freely, while an amount computed inline, or a call moved to another module, fails here loudly. The
+// behavioural guard of the whole chain is the rendered page: `e2e/paycalc-backpay.spec.js` drives the tick and asserts
+// the rendered £ beside the rendered sentence.
 
 describe('the CALLER passes the added sum, not the available one', () => {
-    const APP = readFileSync(new URL('./paycalc-price-and-paint.js', REPO_ROOT_URL), 'utf8');
-    const CODE = APP.replace(/\/\/[^\n]*/g, '');
+    // Comments out, and an import under another name read by the name its module exports.
+    const BARE = readFileSync(new URL('./paycalc-price-and-paint.js', REPO_ROOT_URL), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    const CODE = publicNames(BARE);
 
-    /** The `paintBanner({...})` / `xBannerCopy({...})` block for one banner, comments stripped. */
-    const callSite = (/** @type {string} */ fn) => {
-        const at = APP.lastIndexOf(`${fn}({`);   // the call: a helper's own definition comes before it
-        assert.ok(at > 0, `${fn} is not called in paycalc-price-and-paint.js — the guard is looking at the wrong file`);
-        return APP.slice(at, APP.indexOf('})', at)).replace(/\/\/[^\n]*/g, '');
+    /** The `{ … }` opening at `at`, as key → what is written for it (`{ a, b: c }` → a: 'a', b: 'c'). @param {string} s @param {number} at */
+    const keysAt = (s, at) => {
+        /** @type {string[]} */ const parts = [''];
+        let depth = 0;
+        for (let i = at; i < s.length; i++) {
+            const c = s[i];
+            if ('([{'.includes(c) && depth++ === 0) continue;
+            if (')]}'.includes(c) && --depth === 0) break;
+            if (c === ',' && depth === 1) parts.push(''); else parts[parts.length - 1] += c;
+        }
+        return /** @type {Record<string, string>} */ (Object.fromEntries(parts.map(p => p.trim()).filter(Boolean)
+            .map(p => { const [, key, value = key] = /^([\w$]+)\s*(?::\s*([\s\S]*))?$/.exec(p) ?? ['', p, p]; return [key, value]; })));
+    };
+    /** Where each `fn({ … })` opens its keys. @param {string} fn */
+    const callsOf = (fn) => [...CODE.matchAll(new RegExp(`(?<![\\w$.])(?<!function\\s+)${fn.replace(/\$/g, '\\$&')}\\(\\s*\\{`, 'g'))].map(m => m.index + m[0].length - 1);
+    /** What the one call of `fn` is handed. @param {string} fn */
+    const handed = (fn) => {
+        const at = callsOf(fn);
+        assert.equal(at.length, 1, `${fn} is called ${at.length} times in paycalc-price-and-paint.js — the guard is looking at the wrong file`);
+        return keysAt(CODE, at[0]);
+    };
+
+    /** The names `calculate()` gives what takeHomeInputs returns, by the key each came from. */
+    const kept = () => {
+        const decl = /\bconst\s*(\{[^{}]*\})\s*=\s*takeHomeInputs\(/.exec(CODE);
+        assert.ok(decl, 'calculate() no longer takes its inputs from takeHomeInputs — re-read this guard');
+        return keysAt(decl[1], 0);
+    };
+    /** The helper that paints both banners: what it calls each key it takes, and what calculate() hands it for that key. */
+    const notes = () => {
+        const helper = [...CODE.slice(0, callsOf('backPayBannerCopy')[0]).matchAll(/\bfunction\s+([\w$]+)\s*\(\s*(\{[^{}]*\})\s*\)/g)].at(-1);
+        assert.ok(helper, 'the function that paints the banners was not found — re-read this guard');
+        const taken = keysAt(helper[2], 0), given = handed(helper[1]);
+        /** What calculate() handed over as the helper's own variable `name`. @param {string} name */
+        const passed = (name) => given[Object.keys(taken).find(k => taken[k] === name) ?? ''];
+        return { passed };
+    };
+    /** What paintBanner is handed for one banner. @param {string} rootId */
+    const painted = (rootId) => {
+        const one = callsOf('paintBanner').map(at => keysAt(CODE, at)).find(o => o.rootId?.slice(1, -1) === rootId);
+        assert.ok(one, `${rootId} is no longer painted from paycalc-price-and-paint.js`);
+        return one;
     };
 
     /** A 2026/27 payslip's inputs with nothing on it but `over` (paycalc-calc.js → takeHomeInputs). */
@@ -344,42 +382,43 @@ describe('the CALLER passes the added sum, not the available one', () => {
 
         // The hand-off, which only the source can show: calculate() takes the two sums, the gross and
         // the pricing from ONE takeHomeInputs call, prices that pricing, and hands the copy builders the
-        // SAME names (through `_paintGreenNotes`). Handing them `_bp.amount`/`_hppRes.amount` — the sums merely AVAILABLE — is the
-        // defect, and it is one identifier apart from correct.
-        const decl = CODE.match(/const\s*\{([^}]*)\}\s*=\s*takeHomeInputs\(/);
-        assert.ok(decl, 'calculate() no longer takes its inputs from takeHomeInputs — re-read this guard');
-        assert.match(decl[1], /bpThisPeriod:\s*_bpThisPeriod\b/, 'the back-pay sum calculate() keeps is not takeHomeInputs\' added one');
-        assert.match(decl[1], /hppForPeriod:\s*_hppForPeriod\b/, 'the premium calculate() keeps is not takeHomeInputs\' added one');
-        assert.match(decl[1], /\bpricing\b/, 'the pricing is not taken from the same call');
-        assert.match(CODE, /\bpricePayslip\(\s*pricing\s*\)/, 'calculate() prices something other than takeHomeInputs\' pricing');
-        assert.doesNotMatch(CODE, /const\s+(_bpThisPeriod|_hppForPeriod|grossWithBp)\s*=/,
-            'an added sum or the gross is worked out again in calculate(), beside takeHomeInputs\'');
-        assert.match(callSite('_paintGreenNotes'), /\bp: _curP\b[^}]*\bbpThisPeriod: _bpThisPeriod\b[^}]*\bhppForPeriod: _hppForPeriod\b/,
-            'the banners are handed a payslip or a sum other than the one priced');
-        assert.match(callSite('backPayBannerCopy'), /thisPeriod:\s*bpThisPeriod\b/,
-            'the back-pay banner is told about a different sum from the one in the total');
-        assert.match(callSite('hppBannerCopy'), /forPeriod:\s*hppForPeriod\b/,
-            'the HPP banner is told about a different sum from the one in the total');
-        // …and whether the payslip ON SCREEN may be in hand, by the app's one rule for that. (No
-        // `!!_curP &&` in front since Nov 2026: calculate() has returned already when there is none.)
-        assert.match(CODE, /const inHand = payslipMayBeInHand\(p\);/);
-        for (const copy of ['backPayBannerCopy', 'hppBannerCopy']) assert.match(callSite(copy), /\binHand\b/, `${copy} is not told whether its payslip has arrived`);
-        assert.match(callSite('renderActualCheck'), /premiumMissing:\s*_premiumMissing\(_hppTy, _hppForPeriod, _hppRes\)/);
+        // SAME values. Handing them the back pay's or the premium's `.amount` — the sums merely AVAILABLE —
+        // is the defect, and it is one identifier apart from correct.
+        const { bpThisPeriod: bpAdded, hppForPeriod: hppAdded, grossWithBp: priced, pricing } = kept();
+        for (const [what, name] of Object.entries({ 'the back-pay sum': bpAdded, 'the premium': hppAdded, 'the gross': priced, 'the pricing': pricing })) {
+            assert.match(name ?? '', /^[\w$]+$/, `${what} is not taken from takeHomeInputs`);
+            assert.doesNotMatch(CODE, new RegExp(`(?<![\\w$.])${name}\\s*[-+*/]?=(?![=>])`), `${what} is worked out again in calculate(), beside takeHomeInputs'`);
+        }
+        assert.match(CODE, new RegExp(`\\bpricePayslip\\(\\s*${pricing}\\s*\\)`), 'calculate() prices something other than takeHomeInputs\' pricing');
+        const { passed } = notes(), bpCopy = handed('backPayBannerCopy'), hppCopy = handed('hppBannerCopy');
+        assert.equal(passed(bpCopy.thisPeriod), bpAdded, 'the back-pay banner is told about a different sum from the one in the total');
+        assert.equal(passed(hppCopy.forPeriod), hppAdded, 'the HPP banner is told about a different sum from the one in the total');
+        // …and whether the payslip ON SCREEN may be in hand, by the app's one rule for that.
+        for (const [fn, copy] of /** @type {const} */ ([['backPayBannerCopy', bpCopy], ['hppBannerCopy', hppCopy]])) {
+            const asked = new RegExp(`\\bconst\\s+${copy.inHand}\\s*=\\s*payslipMayBeInHand\\(\\s*([\\w$]+)\\s*\\)`).exec(CODE);
+            assert.ok(copy.inHand && asked, `${fn} is not told whether its payslip has arrived`);
+            assert.equal(passed(asked[1]), handed('takeHomeInputs').p, 'the banners are handed a payslip other than the one priced');
+        }
+        // The payslip check's "premium missing" is asked of the premium ADDED, the record it came from, and that record's year.
+        const missing = /^[\w$]+\(\s*([\w$]+)\s*,\s*([\w$]+)\s*,\s*([\w$]+)\s*\)$/.exec(handed('renderActualCheck').premiumMissing ?? '');
+        assert.ok(missing, 'renderActualCheck is not told whether a premium is missing');
+        assert.equal(missing[2], hppAdded);
+        assert.equal(`${missing[3]}.included`, keysAt(handed('takeHomeInputs').premium, 0).included);
+        assert.match(CODE, new RegExp(`(?<![\\w$.])${missing[1]}\\s*=\\s*${missing[3]}\\.ty\\b`));
     });
 
     test('2 — and the tick each banner shows is the tick that gated that sum', () => {
         // `included` drives the checkbox, `thisPeriod` drives the sentence. A member who sees a
         // ticked box over "not added to this estimate" has been given two answers to one question.
-        const bpPaint = APP.slice(APP.indexOf('bpActiveBanner'));
-        assert.match(bpPaint.slice(0, 300), /included:\s*bp\.included\b/, 'the back-pay tick no longer reflects the opt-in state');
-        const hppPaint = APP.slice(APP.indexOf('hppActiveBanner'));
-        assert.match(hppPaint.slice(0, 300), /included:\s*hpp\.included\b/, 'the HPP tick no longer reflects the opt-in state');
-        assert.match(callSite('_paintGreenNotes'), /\bbp: _bp\b[^}]*\bhpp: _hppRes\b/);
-        // …and those are the ticks takeHomeInputs was handed for the two sums.
-        const call = CODE.slice(CODE.search(/=\s*takeHomeInputs\(/));
-        const args = call.slice(0, call.indexOf('});'));
-        assert.match(args, /backPay:\s*\{[^}]*included:\s*_bp\.included\b/, 'the lump is gated on a tick other than the banner\'s');
-        assert.match(args, /premium:\s*\{[^}]*included:\s*_hppRes\.included\b/, 'the premium is gated on a tick other than the banner\'s');
+        const { passed } = notes(), priced = handed('takeHomeInputs');
+        for (const [rootId, sum] of /** @type {const} */ ([['bpActiveBanner', 'backPay'], ['hppActiveBanner', 'premium']])) {
+            const tick = /^([\w$]+)\.included$/.exec(painted(rootId).included ?? '');
+            assert.ok(tick, `${rootId}: the tick no longer reflects the opt-in state`);
+            const record = passed(tick[1]);
+            assert.match(record ?? '', /^[\w$]+$/, `${rootId}: its record is not handed over whole`);
+            // …and that is the tick takeHomeInputs was handed for the sum.
+            assert.equal(keysAt(priced[sum], 0).included, `${record}.included`, `${sum} is gated on a tick other than the banner's`);
+        }
     });
 
     // @guards take-home-back-pay-own-payslip, take-home-back-pay-ticked, take-home-premium-ticked
@@ -406,12 +445,10 @@ describe('the CALLER passes the added sum, not the available one', () => {
     test('4 — every banner the page paints goes through this module', () => {
         // A fourth banner hand-rolled beside these two would carry no copy builder and none of the
         // rules above. The module owns the surface, so the surface has to be enumerable.
-        const paints = [...APP.matchAll(/paintBanner\(/g)].length;
-        const copies = [...APP.matchAll(/(backPayBannerCopy|hppBannerCopy)\(/g)].length;
+        const paints = [...CODE.matchAll(/\bpaintBanner\s*\(/g)].length;
+        const copies = [...CODE.matchAll(/\b(backPayBannerCopy|hppBannerCopy)\s*\(/g)].length;
         assert.equal(paints, 2, `paycalc-price-and-paint.js paints ${paints} banners; this guard knows about 2`);
         assert.equal(copies, 2, `paycalc-price-and-paint.js builds ${copies} banner copies; this guard knows about 2`);
-        for (const id of ['bpActiveBanner', 'hppActiveBanner']) {
-            assert.ok(APP.includes(id), `${id} is no longer painted from paycalc-price-and-paint.js`);
-        }
+        for (const id of ['bpActiveBanner', 'hppActiveBanner']) painted(id);
     });
 });

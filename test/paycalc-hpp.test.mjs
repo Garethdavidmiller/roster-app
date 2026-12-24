@@ -126,7 +126,7 @@ function _node(/** @type {string} */ id) {
 // Every id the card's two blocks, part 1 and part 4 write — the real HPP_BLOCKS map, read from the card module's
 // source so a renamed id fails here rather than writing into nothing.
 const _CARD_SRC = (await import('node:fs')).readFileSync(new URL('../paycalc-hpp-card.js', import.meta.url), 'utf8');
-const _BLOCK_IDS = [...new Set([..._CARD_SRC.matchAll(/\b\w+: '(hpp[A-Z]\w*)'/g)].map(m => m[1]))];
+const _BLOCK_IDS = [...new Set([..._CARD_SRC.matchAll(/\b\w+:\s*['"](hpp[A-Z]\w*)['"]/g)].map(m => m[1]))];
 const _CARD_IDS = [..._BLOCK_IDS, 'priorHppSection', 'priorHppActualInput', 'priorHppActualHint', 'priorHppActualLabel', 'hppBeforeField', 'hppBeforeIn', 'hppBeforeLabel', 'hppBeforeHint',
     'hppWhen', 'hppNote', 'hppYearChip', 'hppArrivesWhen', 'hppConfirmField', 'hppLedger', 'hppLedgerEstLbl', 'hppLedgerEst',
     'hppLedgerPayslip', 'hppLedgerDiff', 'hppLedgerEstRow', 'hppLedgerPayslipRow', 'hppLedgerDiffRow', 'hppLedgerHint',
@@ -1211,6 +1211,9 @@ describe('knownYtdLumps — the award lump only once its payslip is covered', ()
 const { readFileSync } = await import('node:fs');
 const { hppTaxYearForPayslip, periodsInTaxYear, januaryPayslipInTaxYear } = await import('../paycalc-hpp-schedule.js');   // hppPayslipForTaxYear: above
 const { fdLong: _fdLong, fdShort: _fdShort } = await import('../paycalc-format.js');
+// Read for its words and dates, never opened: overlay.js listens on `window` as it loads, which this file has none of.
+mock.module('../overlay.js', { namedExports: { openNoticeIfClear: () => false, createLightbox: () => ({}), followLinkOutOf: () => false } });
+const { PREMIUM_NOTICE } = await import('../paycalc-notice.js');
 
 describe('premiumStillToEstimate — the reader the January notice is for', () => {
     beforeEach(reset);
@@ -1474,22 +1477,24 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
 });
 
 describe('the January notice\'s dates and link are the payslip grid\'s own', () => {
-    const NOTICE = readFileSync(new URL('./paycalc-notice.js', REPO_ROOT_URL), 'utf8');
-    const CARD = NOTICE.slice(NOTICE.indexOf('    words: ['), NOTICE.indexOf('    record: {'));
-    const RECORD = NOTICE.slice(NOTICE.indexOf('    record: {'), NOTICE.indexOf('\n};\n'));
-    const literal = (/** @type {string} */ name) => NOTICE.match(new RegExp(`(?:const ${name} =|${name}:) '([^']+)'`))?.[1];
+    const CARD = PREMIUM_NOTICE.words.join('\n');
+    const RECORD = `${PREMIUM_NOTICE.record.title}\n${PREMIUM_NOTICE.record.body}`;
     const last = /** @type {any} */ (periodsInTaxYear(TY25, getPeriods()).at(-1));
     const carrier = /** @type {any} */ (hppPayslipForTaxYear(TY25, getPeriods()));
 
     test('the year it names is the one the January 2027 payslip pays', () => {
-        assert.equal(literal('TAX_YEAR'), TY25.label);
+        assert.equal(/paid the premium for <strong>(\d{4}\/\d{2})<\/strong>/.exec(CARD)?.[1], TY25.label, 'the card');
+        assert.ok(RECORD.includes(`the ${TY25.label} Holiday Pay Premium`), 'and App Notices');
+        // …and the year it opens for, which only its source states: the one tax year held there by a name.
+        const named = [...readFileSync(new URL('./paycalc-notice.js', REPO_ROOT_URL), 'utf8').matchAll(/\bconst\s+[\w$]+\s*=\s*['"](\d{4}\/\d{2})['"]/g)].map(m => m[1]);
+        assert.deepEqual(named, [TY25.label], 'the year it opens for');
         assert.equal(hppTaxYearForPayslip(carrier, getPeriods(), PERIOD_CONFIG.TAX_YEARS), TY25);
         assert.equal(carrier.payday.getFullYear(), 2027);
     });
 
     test('the two payslips it names are the grid\'s: the last of 2025/26, and the one inside it that paid the premium before', () => {
         // Words, not spacing: the dates are held together with &nbsp; (and \u00a0 in App Notices).
-        const words = (/** @type {string} */ s) => s.replace(/&nbsp;|\u00a0|\\u00a0/g, ' ').replace(/'\s*\+\s*'/g, '');
+        const words = (/** @type {string} */ s) => s.replace(/&nbsp;|\u00a0/g, ' ');
         const inside = /** @type {any} */ (januaryPayslipInTaxYear(TY25, getPeriods()));
         assert.equal(_fdLong(last.payday), '13 March 2026', 'premise: the grid’s last 2025/26 payday');
         assert.equal(_fdLong(inside.payday), '16 January 2026', 'premise: the January payday inside 2025/26');
@@ -1515,7 +1520,7 @@ describe('the January notice\'s dates and link are the payslip grid\'s own', () 
         lastDay.setDate(lastDay.getDate() + 6);
         // The last day is never shown: it is read by `dayHasPassed`, whose parser takes the notice system's
         // "8 Jan 2027" form — so it is checked in that form, not in the full one the copy uses.
-        assert.equal(literal('lastDay'), `${_fdShort(lastDay)} ${lastDay.getFullYear()}`,
+        assert.equal(PREMIUM_NOTICE.lastDay, `${_fdShort(lastDay)} ${lastDay.getFullYear()}`,
             'the last day is six days after the January payslip’s cut-off');
         // Asked of the app's own rule (`payslipMayBeInHand`, from the cut-off — noon, the grid's anchor hour): not in
         // hand the day before the cut-off, in hand from the cut-off on the 9th — so the overlap is 9 to 15 January.

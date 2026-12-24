@@ -26,6 +26,7 @@
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
+import { publicNames } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -185,17 +186,12 @@ describe('month navigation and Team View obey the same gate', () => {
     });
 
     test('Team View reaches Firestore through this same function, so it cannot bypass the gate', () => {
-        // Structural, not behavioural: since v18.76 the Team Week View has no fetch of its own and
-        // is handed `ensureOverridesCached`. Asserting that keeps the gate's coverage honest — a
-        // second fetch path re-introduced there would be invisible to every test above.
-        //
-        // Both halves are read from the SOURCE. This test used to assert
-        // only `typeof ensureOverridesCached === 'function'`, which cannot fail: handing Team View a
-        // wrapper that read `getDocsFromCache` itself left every suite green.
+        // Read from the source: Team View has no fetch of its own, and one re-introduced there would be
+        // invisible to every test above.
         //
         // 1. The coordinator hands Team View the very binding it imported from this module. A
         //    wrapper in its place could read the cache before the gate is asked.
-        const app = read('calendar-app.js');
+        const app = publicNames(read('calendar-app.js'));
         assert.match(app, /^import \{[^}]*\bensureOverridesCached\b[^}]*\} from '\.\/calendar-overrides\.js';$/m,
             'calendar-app.js no longer imports ensureOverridesCached from calendar-overrides.js');
         const entry = _callArgEntries(app, 'initTeamView(').find(p => /^ensureOverridesCached\b/.test(p));
@@ -300,7 +296,6 @@ describe('ACCESS LOST MID-SESSION — month navigation is the likely path, not t
     });
 
 });
-
 
 // ── THERE IS ONE KIND OF GRANT (the provisional scope, retired 26 Sep 2026) ─────────────────────
 //

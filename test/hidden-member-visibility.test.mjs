@@ -51,6 +51,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { publicNames } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -273,20 +274,20 @@ describe('the Team Week View draws no row for a week it does not know (CALENDAR_
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('admin.html never offers somebody who has left', () => {
-    const src = read('admin-app.js');
+    const src = publicNames(read('admin-app.js'));
 
     test('the optgroup LIST is built from current members only', () => {
         // Dropping the filter here leaks no name — the per-role list below still refuses — it adds
         // an empty "Management" optgroup to every staff picker on the page. Cheap and visible, and
         // pinned because the fix for it sits one character from the expensive one.
-        assert.match(src, /const roles = \[\.\.\.new Set\(teamMembers\.filter\(m => !m\.hidden\)\.map\(m => m\.role\)\)\]/,
+        assert.match(src, /new Set\(teamMembers\.filter\((\w+) => !\1\.hidden\)\.map\((\w+) => \2\.role\)\)/,
             'the optgroup roles must come from non-hidden members — otherwise a grade with nobody '
             + 'left in it still gets a heading in every picker');
     });
 
     test('the members inside each optgroup are filtered — this is the leak', () => {
-        assert.match(src, /teamMembers\.filter\(m => m\.role === role && !m\.hidden\)/,
-            'populateMemberDropdown must omit hidden members; without it a leaver is offered in the '
+        assert.match(src, /teamMembers\.filter\((\w+) => \1\.role === \w+ && !\1\.hidden\)/,
+            'the staff pickers must omit hidden members; without it a leaver is offered in the '
             + 'Change a Shift, Annual Leave and Absence pickers, beside real colleagues');
     });
 
@@ -294,7 +295,7 @@ describe('admin.html never offers somebody who has left', () => {
         // The saved name outlives the person. Restoring one that is no longer selectable blanks the
         // staff picker (v12.32) — and the moment the option existed again it would silently re-point
         // the page at a leaver.
-        assert.match(src, /teamMembers\.find\(m => m\.name === _savedMember && !m\.hidden\)/,
+        assert.match(src, /teamMembers\.find\((\w+) => \1\.name === \w+ && !\1\.hidden\)/,
             'the restored member must still be selectable; a stale name is rejected, not trusted');
     });
 
@@ -369,8 +370,8 @@ describe('the row marked as the reader\'s own is the member signed in — never 
 
 describe('the copies agree', () => {
     test('the team grid filters on `hidden` alone, exactly as the admin pickers do', () => {
-        const tv = read('calendar-team-view.js');
-        assert.match(tv, /\.filter\(m => hasTeamGradeLine\(m\) && m\.role === grade\)/,
+        const tv = publicNames(read('calendar-team-view.js'));
+        assert.match(tv, /teamMembers\.filter\((\w+) => hasTeamGradeLine\(\1\) && \1\.role === \w+\)/,
             'the team grid must filter through `hasTeamGradeLine` — the predicate "Who’s on with me" shares');
         // …and that predicate is `hidden` alone plus the grade, on every live row: a managerOnly or startDate rule
         // grown inside it would change both surfaces at once, with nothing at either call site to show it.

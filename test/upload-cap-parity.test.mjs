@@ -34,10 +34,20 @@ const FUNCTION = read('functions/index.js');
  * @returns {number}
  */
 function bytes(expr) {
-    const parts = expr.split('*').map(s => s.trim());
+    const parts = expr.replace(/_/g, '').split('*').map(s => s.trim());
     assert.ok(parts.every(p => /^\d+$/.test(p)), `unparseable byte expression: ${expr}`);
     return parts.reduce((n, p) => n * Number(p), 1);
 }
+
+/** The number `const name = …` declares in `src`. @param {string} src @param {string} name @param {string} where */
+function declared(src, name, where) {
+    const m = new RegExp(`const\\s+${name.replace(/\$/g, '\\$')}\\s*=\\s*([\\d_\\s*]+);`).exec(src);
+    assert.ok(m, `${where} does not declare ${name} as a number — this guard is blind`);
+    return bytes(m[1]);
+}
+/** What `src` calls the setting handed between the function modules as `key`: `{ key }`, or `{ key: local }`.
+ *  @param {string} src @param {string} key */
+const handedAs = (src, key) => new RegExp(`\\b${key}: ([\\w$]+)`).exec(src)?.[1] ?? key;
 
 describe('the Huddle HTML cap — one number on both conversion paths', () => {
     // A Word Huddle is converted in TWO places: ingestHuddle (Power Automate) and the browser on a
@@ -46,42 +56,47 @@ describe('the Huddle HTML cap — one number on both conversion paths', () => {
     // `length < 200_000` — so a document of exactly the cap rendered inline through one door and
     // download-only through the other. Both must also sit inside the firestore.rules ceiling, or
     // the browser write that follows is refused outright.
-    const chars = (/** @type {string} */ src, /** @type {string} */ where) => {
-        const m = src.match(/const\s+MAX_HUDDLE_HTML_CHARS\s*=\s*([\d_]+)\s*;/);
-        assert.ok(m, `${where} no longer declares MAX_HUDDLE_HTML_CHARS — this guard is blind`);
-        return Number(m[1].replace(/_/g, ''));
-    };
+    // Each cap is found by what it DOES — the comparison that keeps or discards — and then read where it is declared,
+    // so a constant may be called anything.
     const HUDDLE = read('huddle.js');
+    const INGEST = read('functions/huddle-ingest.js');
+    const COMPARED = 'the comparison this guard reads is not there';
+
+    /** The browser keeps HTML up to this many characters. */
+    const browserChars = () => {
+        const name = /\.length\s*<=\s*([\w$]+)/.exec(HUDDLE)?.[1];
+        assert.ok(name, `huddle.js must keep \`length <= the cap\` — the server's boundary, not \`<\`: ${COMPARED}`);
+        return declared(HUDDLE, name, 'huddle.js');
+    };
+    /** …and the Cloud Function: index.js declares it and hands it down as `MAX_HUDDLE_HTML_CHARS`. */
+    const functionChars = () => declared(FUNCTION, handedAs(FUNCTION, 'MAX_HUDDLE_HTML_CHARS'), 'functions/index.js');
 
     test('the browser and the Cloud Function keep the same size of HTML', () => {
-        assert.equal(chars(HUDDLE, 'huddle.js'), chars(FUNCTION, 'functions/index.js'));
+        assert.equal(browserChars(), functionChars());
     });
 
     test('and both KEEP a document of exactly the cap (the server discards only `> MAX`)', () => {
-        assert.match(read('functions/huddle-ingest.js'), /htmlContent\.length\s*>\s*MAX_HUDDLE_HTML_CHARS/,
-            'functions/huddle-ingest.js no longer discards on `> MAX_HUDDLE_HTML_CHARS`');
-        assert.match(HUDDLE, /\.length\s*<=\s*MAX_HUDDLE_HTML_CHARS/,
-            'huddle.js must keep `length <= MAX_HUDDLE_HTML_CHARS` — the server\'s boundary, not `<`');
+        const cap = handedAs(INGEST, 'MAX_HUDDLE_HTML_CHARS');
+        assert.match(INGEST, new RegExp(`\\.length\\s*>\\s*${cap.replace(/\$/g, '\\$')}(?![\\w$])`), `functions/huddle-ingest.js no longer discards on \`> the cap\`: ${COMPARED}`);
+        assert.ok(browserChars() > 0);   // reads `<=`, or fails saying so
     });
 
     // …AND THE SAME LARGEST WORD FILE IS CONVERTED. The server stops converting above MAX_DOCX_CONVERT_BYTES; the
     // browser converted anything up to the 20 MB upload cap, at a cost of hundreds of megabytes on a phone, for HTML
     // that the cap above then threw away.
     test('the browser and the Cloud Function convert the same largest Word file', () => {
-        const cap = (/** @type {string} */ src, /** @type {string} */ where) => {
-            const m = src.match(/const\s+MAX_DOCX_CONVERT_BYTES\s*=\s*([\d\s*]+);/);
-            assert.ok(m, `${where} no longer declares MAX_DOCX_CONVERT_BYTES — this guard is blind`);
-            return bytes(m[1]);
-        };
-        assert.equal(cap(HUDDLE, 'huddle.js'), cap(read('functions/huddle-ingest.js'), 'functions/huddle-ingest.js'));
-        assert.match(HUDDLE, /file\.size\s*>\s*MAX_DOCX_CONVERT_BYTES\)\s*return\s*\{\s*extraArgs:\s*\[null\]/,
-            'huddle.js must skip the conversion above MAX_DOCX_CONVERT_BYTES, uploading the file as a file');
+        const inBrowser = /\.size\s*>\s*([\w$]+)\)\s*return\s*\{\s*extraArgs:\s*\[null\]/.exec(HUDDLE)?.[1];
+        assert.ok(inBrowser, `huddle.js must skip the conversion above the cap, uploading the file as a file: ${COMPARED}`);
+        // The server compares the file's length with a cap of its own, declared beside the conversion.
+        const onServer = [...INGEST.matchAll(/\.length\s*>\s*([\w$]+)/g)].map(m => m[1])
+            .filter(name => new RegExp(`const\\s+${name.replace(/\$/g, '\\$')}\\s*=\\s*\\d`).test(INGEST));
+        assert.equal(onServer.length, 1, `functions/huddle-ingest.js compares a length with ${onServer.length} caps of its own: ${COMPARED}`);
+        assert.equal(declared(HUDDLE, inBrowser, 'huddle.js'), declared(INGEST, onServer[0], 'functions/huddle-ingest.js'));
     });
 
     test('and both fit under the firestore.rules htmlContent ceiling', () => {
         const rules = read('firestore.rules').match(/htmlContent\.size\(\)\s*<=\s*(\d+)/);
         assert.ok(rules, 'firestore.rules no longer caps htmlContent — this guard is blind');
-        assert.ok(chars(HUDDLE, 'huddle.js') <= Number(rules[1]),
-            `huddle.js keeps HTML up to ${chars(HUDDLE, 'huddle.js')} chars, above the rules' ${rules[1]}`);
+        assert.ok(browserChars() <= Number(rules[1]), `huddle.js keeps HTML up to ${browserChars()} chars, above the rules' ${rules[1]}`);
     });
 });
