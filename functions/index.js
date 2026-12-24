@@ -142,7 +142,7 @@ function decodePdf(body) {
 /** Which of the two paths this read takes, for the log — the line to read first when the grid read goes quiet.
  *  @param {ReturnType<typeof buildCellTable>} cellTable @param {string} rosterType */
 function pathLine(cellTable, rosterType) {
-    if (cellTable.usable) return `[parseRosterPDF] geometry placed all ${cellTable.rows.length} ${rosterType} rows — read from the cells, no AI`;
+    if (cellTable.usable) return `[parseRosterPDF] geometry placed all ${cellTable.rows.length} ${rosterType} rows${cellTable.offSheet.length ? ` (${cellTable.offSheet.length} not on this sheet)` : ''} — read from the cells, no AI`;
     const shared = cellTable.shared?.length ? `; one row matched by ${cellTable.shared.join(', ')}` : '';
     return `[parseRosterPDF] geometry cannot place every ${rosterType} row (${cellTable.reason}; ${cellTable.unmatched.length} unmatched${shared}) — the AI is reading the PDF`;
 }
@@ -444,11 +444,11 @@ exports.parseRosterPDF = onRequest(
 
         console.log(`[parseRosterPDF] Returning ${filteredEntries.length} parsed members for week ${weekEnding}`);
 
-        // A known member the AI never emitted is invisible in the review. ADVISORY: it can be a legitimate absence (a
+        // A known member the read never gave is invisible in the review. ADVISORY: it can be a legitimate absence (a
         // leaver, a new starter, someone printed on a different page), so the admin judges against the PDF.
         const returnedNames = new Set(filteredEntries.map(e => e.memberName));
         const missingMembers = relevantNames.filter(n => !returnedNames.has(n));
-        if (missingMembers.length) console.warn(`[parseRosterPDF] ${missingMembers.length} roster member(s) absent from the AI output: ${missingMembers.join(', ')}`);
+        if (missingMembers.length) console.warn(`[parseRosterPDF] ${missingMembers.length} roster member(s) absent from the read: ${missingMembers.join(', ')}`);
 
         res.status(200).json({
             weekEnding,

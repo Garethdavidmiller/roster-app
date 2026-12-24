@@ -17,7 +17,7 @@
 const {
     BLANK_READINGS,
     isBlankReading, isNotAvailable, isNotAvailableSunday, blankCellMeaning,
-    NAMES_A_STATUS, DAY_LABELS, valuesByDayKey,
+    NAMES_A_STATUS, isRestDayWithDuty, DAY_LABELS, valuesByDayKey,
 } = require('./cell-day-rules');
 const { readOtherDayCell, namesOtherDay } = require('./roster-other-days');
 const { isValidIsoDate, addDays } = require('./london-clock');
@@ -57,11 +57,14 @@ function normaliseShift(raw, { quiet = false } = {}) {
     const validHHMM = (/** @type {string} */ h, /** @type {string} */ m) => +h >= 0 && +h <= 23 && +m >= 0 && +m <= 59;
 
     // A WORKED RANGE NEEDS TWO DIFFERENT TIMES: every duration helper reads `end <= start` as an OVERNIGHT WRAP, so
-    // 08:00-08:00 would become a TWENTY-FOUR HOUR shift and reach pay. Equality only — `end < start` is an ordinary
+    // 08:00-08:00 would become a TWENTY-FOUR HOUR shift and reach pay. `end < start` is an ordinary
     // night. A failure goes to UNKNOWN for review, never corrected.
-    const workedRange = (/** @type {string} */ h1, /** @type {string} */ m1, /** @type {string} */ h2, /** @type {string} */ m2) =>
-        validHHMM(h1, m1) && validHHMM(h2, m2)
-        && !(+h1 === +h2 && +m1 === +m2);
+    // NOR ONE LONGER THAN 12 HOURS, the longest a shift may be (admin-shift-rules.js): a misprinted or misread end
+    // ("11:25-10:30") is 23 hours to every reader of it, and pay.
+    const workedRange = (/** @type {string} */ h1, /** @type {string} */ m1, /** @type {string} */ h2, /** @type {string} */ m2) => {
+        const mins = ((+h2 * 60 + +m2) - (+h1 * 60 + +m1) + 1440) % 1440;
+        return validHHMM(h1, m1) && validHHMM(h2, m2) && mins > 0 && mins <= 720;
+    };
 
     // RDW with a time, on EITHER side ("RDW 14:30-22:00", "14:30-22:00 RDW"): RDW is overtime and must not drop to a
     // plain shift. The `includes('RDW')` guard keeps a bare time out. Hours may be 1 digit (OCR drops a leading zero).
@@ -73,6 +76,8 @@ function normaliseShift(raw, { quiet = false } = {}) {
     // Strip dots/slashes so punctuated paper-roster forms ("A/L", "A.L.", "R.D.") map to the canonical code too.
     const _code = s.replace(/[./]/g, '');
     if (['RD', 'OFF', 'AL', 'SPARE', 'SICK'].includes(_code)) return _code;
+
+    if (isRestDayWithDuty(s)) return 'RD';   // "RD | CEA 3": the duty code beside a rest day is not the day
 
     // SN = sick on a day the person was NOT booked to work (owner decision): the REST DAY it already was, NOT a synonym
     // of SC (an absence). Its own list so roster-prompt-parity can read the code from the source.
@@ -89,7 +94,7 @@ function normaliseShift(raw, { quiet = false } = {}) {
     // the deliberate base-rest-day guard in `normaliseCellValue` (roster-cell-rules.js, client-side).
     if (['HA', 'OD', 'SC', 'ML', 'CL'].includes(_code)) return 'SICK';
 
-    // The Other family — roster-other-days.js, which reads a MEETING whole, its times included (owner decision).
+    // The Other family — roster-other-days.js, which reads each whole, its times included (owner decision).
     const otherDay = readOtherDayCell(s, workedRange);
     if (otherDay) return otherDay;
 
@@ -107,7 +112,7 @@ function normaliseShift(raw, { quiet = false } = {}) {
 
     // A valid time range with trailing content — "06:00-12:00 GER", a worked shift with a depot code. Extract the time:
     // defaulting to 'RD' over a base RD would MATCH and silently drop the shift.
-    // NEVER WHEN THE CELL NAMES AN OTHER-FAMILY DAY ("06:00-14:00 TRG") — a plain shift would throw the code away.
+    // NEVER WHEN THE CELL NAMES AN OTHER-FAMILY DAY ("06:00-14:00 TRG CEA 3") — a plain shift would throw the code away.
     // NOR WHEN THE REST IS A STATUS CODE, OR SAYS NOT WORKED ("06:00-14:00 SC", "… CANCELLED"): over the same base shift
     // it would match, no row would be drawn, and an absence or a day's leave would vanish. All go to review.
     // An RDW marker or the depot code GER may stand BEFORE the time as well ("RDW 06:00-12:00 CEA 3", "GER 06:00-12:00").
@@ -144,6 +149,14 @@ function normaliseShift(raw, { quiet = false } = {}) {
     // Its length, never its text (as above): the review row carries the text to the admin.
     warn(`[parseRosterPDF] Unrecognised shift value (${s.length} characters) — flagged UNKNOWN for review`);
     return `UNKNOWN|${cleaned}`;
+}
+
+/**
+ * What a cell the PDF PRINTS says, its lines (joined by ` | `) read as one.
+ * @param {string} text @returns {string} as `normaliseShift`
+ */
+function readPrintedCell(text) {
+    return normaliseShift(text.replace(/\s*\|\s*/g, ' '), { quiet: true });
 }
 
 // ── Week date building ──
@@ -670,6 +683,7 @@ function fileSignatureMatches(buf, fileType) {
 
 module.exports = {
     normaliseShift,
+    readPrintedCell,
     fileSignatureMatches,
     buildWeekDates,
     extractAIJson,

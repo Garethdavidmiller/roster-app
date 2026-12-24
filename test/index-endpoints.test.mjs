@@ -154,8 +154,8 @@ stub(require.resolve('./roster-grid-read', { paths: [fnDir] }), {
     buildCellTable: (geometry, memberNames) => (GEO.real
         ? REAL_GRID_READ.buildCellTable(geometry, memberNames)
         : GEO.usable
-            ? { usable: true, rows: [GEO.row || GEO_ROW], unmatched: [], reason: '' }
-            : { usable: false, rows: [], unmatched: ['forced'], reason: 'forced off for the legacy-path cases' }),
+            ? { usable: true, rows: [GEO.row || GEO_ROW], unmatched: [], offSheet: [], reason: '' }
+            : { usable: false, rows: [], unmatched: ['forced'], offSheet: [], reason: 'forced off for the legacy-path cases' }),
 });
 
 // ── AN EARLY WAIT THAT GAVE UP (import-server-2) ────────────────────────────────────────────────
@@ -916,8 +916,8 @@ describe('parseRosterPDF — where the grid places everyone, the cells are read 
 // asks whether the two AGREE, and once they did not: every sheet the grid placed was rejected with every
 // test green. So here nothing between the HTTP boundary and the model is stubbed.
 //
-// THE PDF CARRIES THE WHOLE CEA ROSTER: `buildCellTable` is all or nothing, so a member left off sends the
-// read to the AI — which is how the second half reaches that path with a real grid to be judged by.
+// THE PDF CARRIES THE WHOLE CEA ROSTER. `buildCellTable` is all or nothing: a member PRINTED but not placed (a wrong
+// initial here) sends the read to the AI, which is how the second half reaches that path with a real grid to be judged by.
 describe('end to end: a real PDF through the real extractor and the real handler', () => {
     const CEA = require('./functions/roster-members.json').cea;
     const FIRST = ['', 'RD', '06:20-14:20', '06:20-14:20', 'RD', '07:00-16:00', '07:00-15:00'];   // an EMPTY Sunday
@@ -952,17 +952,29 @@ describe('end to end: a real PDF through the real extractor and the real handler
         assert.deepEqual(out.body.geometryRefused, [], 'the grid refused a row it had itself placed');
     });
 
+    // SOMEBODY NOT ON THIS WEEK'S SHEET (owner, 24 Dec 2026): one colleague not printed on the CEA sheet sent everybody to
+    // the AI, which asked about rest days the sheet prints. There is no row to have missed, so the rest are read here.
+    test('a member off the sheet is named as missing, and everybody else is still read from the cells, with no AI', async () => {
+        const out = await upload(sheet(CEA.slice(0, -1)));
+        assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
+        assert.deepEqual(AI.calls, []);
+        assert.deepEqual(out.body.missingMembers, [CEA.at(-1)]);
+        assert.deepEqual(DATES.map(d => out.body.parsed.find((/** @type {any} */ e) => e.memberName === CEA[1]).shifts[d]), OTHERS);
+        assert.equal(out.body.geometry.status, 'complete');
+    });
+
     // THE WITNESS'S PLACE IN THE HANDLER, on the AI path. `applyGeometryWitness` is proved in its own suite and the
-    // review's use of `geometryRefused` in the client's; these prove the lines joining them. The last member is off the
-    // sheet, so the AI reads it, and reads a SHIFT in the first member's empty Sunday — a row a day out.
+    // review's use of `geometryRefused` in the client's; these prove the lines joining them. The last member's row prints
+    // a wrong initial, so the AI reads the sheet, and reads a SHIFT in the first member's empty Sunday — a row a day out.
     const printed = CEA.slice(0, -1);
+    const unplaced = ['Q. ' + CEA.at(-1).replace(/^\S+\s+/, ''), ...OTHERS];
     const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const said = (/** @type {string} */ memberName, /** @type {string[]} */ cells) => ({ memberName, ...Object.fromEntries(cells.map((c, i) => [DAYS[i], c || 'BLANK'])) });
-    const aiReply = (/** @type {string} */ firstSunday, extra = []) => JSON.stringify({ columnHeaders: DAYS,
-        parsed: [said(CEA[0], [firstSunday, ...FIRST.slice(1)]), ...printed.slice(1).map((/** @type {string} */ n) => said(n, OTHERS)), ...extra] });
+    const aiReply = (/** @type {string} */ firstSunday, extra = [], /** @type {string[]} */ second = OTHERS) => JSON.stringify({ columnHeaders: DAYS,
+        parsed: [said(CEA[0], [firstSunday, ...FIRST.slice(1)]), ...printed.slice(1).map((/** @type {string} */ n) => said(n, n === CEA[1] ? second : OTHERS)), ...extra] });
 
-    test('a member off the sheet sends it to the AI, and is named as missing', async () => {
-        const out = await upload(sheet(printed), { aiThrows: null, aiReply: aiReply('') });
+    test('a member printed but not placed sends it to the AI, and is named as missing', async () => {
+        const out = await upload([...sheet(printed), unplaced], { aiThrows: null, aiReply: aiReply('') });
         assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
         assert.equal(modelCalls().length, 1);
         assert.ok(modelCalls()[0].blocks.some((/** @type {any} */ b) => b.type === 'document'), 'the AI was not given the PDF');
@@ -970,15 +982,20 @@ describe('end to end: a real PDF through the real extractor and the real handler
         assert.deepEqual(out.body.geometryRefused, [], 'nothing refused on a week read as printed');
     });
 
+    test('a printed rest day the AI calls empty is read from the PDF, not asked about', async () => {
+        const out = await upload([...sheet(printed), unplaced], { aiThrows: null, aiReply: aiReply('', [], [OTHERS[0], 'RD', '', ...OTHERS.slice(3)]) });
+        assert.deepEqual(DATES.map(d => out.body.parsed.find((/** @type {any} */ e) => e.memberName === CEA[1]).shifts[d]), OTHERS);
+    });
+
     test('a shift the AI reads where the sheet prints an empty cell is refused, and the response names the member', async () => {
-        const out = await upload(sheet(printed), { aiThrows: null, aiReply: aiReply('06:20-14:20') });
+        const out = await upload([...sheet(printed), unplaced], { aiThrows: null, aiReply: aiReply('06:20-14:20') });
         assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
         assert.deepEqual(out.body.geometryRefused, [CEA[0]]);
     });
 
     test('a refused row under a name that is on no roster is not named back to the browser', async () => {
         const GHOST = 'Z. Ghostexample';   // drawn, like the first member, with an empty Sunday
-        const rows = sheet(printed); rows.splice(1, 0, [GHOST, ...FIRST]);
+        const rows = [...sheet(printed), unplaced]; rows.splice(1, 0, [GHOST, ...FIRST]);
         const out = await upload(rows, { aiThrows: null, aiReply: aiReply('06:20-14:20', [said(GHOST, ['06:20-14:20', ...FIRST.slice(1)])]) });
         assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
         assert.deepEqual(out.body.geometryRefused, [CEA[0]]);

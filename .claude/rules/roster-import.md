@@ -254,8 +254,9 @@ only genuinely independent evidence, so it must never be warn-only above a fully
   turns a worked day into rest. **One printed WITH TIMES is somebody working those hours on a Sunday**
   and is recorded as rest-day working at its times (`sundaySafeValue`); never turn it into `RD`, which
   drops it on a rest Sunday, deletes it on a re-upload, and pre-ticks a correction that turns a
-  worked rostered Sunday into rest. The other Other flavours keep the no-times rule: a timed one
-  goes to review in either order (`namesOtherDay`), never a plain shift.
+  worked rostered Sunday into rest.
+- **Every Other day keeps the times printed with it, in either order** (owner, 24 Dec 2026: a CES training week printed
+  `10:30-22:30 TRG` came back as five cells nobody could read). One that cannot be read whole goes to review, never a plain shift.
 - **The review offers the original PDF**, because every message above ends in "check it against the
   PDF".
 
@@ -271,9 +272,9 @@ all seven days a shifted claim never lands in an empty cell, so most simulated o
 
 - **A cell the rules cannot read goes to the review naming what is printed**, never to the AI: a second reader of the
   same cell would be believed, and the admin holds the PDF.
-- **With no time in it, a cell ending in TRG is a training day whatever comes before it, and one starting with
+- **Its times taken out, a cell ending in TRG is a training day whatever comes before it, and one starting with
   Assessment is an assessment day** (owner, 24 Dec 2026: "PIDD TRG is a training day", and the rule "is right for all
-  of them"). RDW is kept. A time, or another kind of day beside it ("AL TRG"), sends it to the review
+  of them"). RDW is kept. Another kind of day beside it ("AL TRG") sends it to the review
   (`wordyOtherDay`, `functions/roster-other-days.js`). The AI's code table says the same.
 - **A cell is read WHOLE, its lines joined** — never "take the first line". Every non-first line measured is a DUTY
   code (`CEA 10`, `SUP 1`, `Dispatch`), dropped after a time; a non-worked day's code, annual leave included, is
@@ -310,12 +311,15 @@ would lose the witness on a slow PDF. Every other fail-open reason
 `threw`) is a settled answer, and re-asking it would spend the whole budget again on every ordinary fallback. The
 full reasoning is beside `settledGeometry` in `functions/roster-geometry.js`.
 
-**A member legitimately absent from one week's sheet turns the grid read OFF for that upload.**
-`parseRosterPDF` treats an absent member as advisory (`missingMembers`) — a leaver, a starter not yet
-on the rota, somebody printed elsewhere — but the gate cannot tell that apart from "the grid missed a
-row that IS on the page", and takes the safe reading. So the grid read can go quiet for a roster type with
-nothing looking broken; the coordinator logs which path it took, with the reason and the unmatched
-count, on every parse. Read that line first.
+**A member not on this week's sheet does NOT turn the grid read off** (owner, 24 Dec 2026). Where every page's text was
+read and their surname is printed nowhere on the file (`isOnSheet`), there is no row to have missed: everybody else is
+read from the cells and the review names them (`missingMembers`). A surname printed anywhere, or more than a quarter of
+the names absent, is still a miss. Counted as one, a single colleague off the CEA sheet handed the week to the AI, which
+asked about rest days the sheet prints. The coordinator logs the path, the reason and the unmatched count: read that first.
+
+**On the AI's read, a day it called EMPTY is read from the PDF's own cell** (`fillFromGrid`), only where that cell prints
+something and the PDF agrees with every other day of the row. **A range over 12 hours is a question** (`normaliseShift`), and
+**a duty code beside RD or OFF is not the day** (`isRestDayWithDuty`).
 
 **The AI's code table is held to `normaliseShift`.** `roster-prompt-parity.test.mjs` checks both directions of every
 row of `SHIFT_VOCABULARY` (`roster-prompt.js`): **every code the PROMPT names must be accepted by `normaliseShift` or

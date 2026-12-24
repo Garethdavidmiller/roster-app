@@ -19,8 +19,8 @@
 
 'use strict';
 
-const { normaliseShift } = require('./roster-parse-helpers');
-const { matchGeometryRow } = require('./roster-geometry');
+const { readPrintedCell } = require('./roster-parse-helpers');
+const { matchGeometryRow, isOnSheet } = require('./roster-geometry');
 const { blankCellMeaning, printsNothing, DAY_LABELS } = require('./cell-day-rules');
 
 /**
@@ -28,19 +28,21 @@ const { blankCellMeaning, printsNothing, DAY_LABELS } = require('./cell-day-rule
  * names THIS roster should cover (never every active member, who span all roster types and hidden Management), and one
  * miss falls the whole document back to the AI's read of the PDF, which keeps the witness, cross-checks and breaker.
  * Half by coordinate and half by the model's eye, unlabelled on the review, is the one shape that must not ship.
- * **THE COST**: a member legitimately off one week's sheet looks identical to a missed row, so the grid read can go
- * quiet for a roster type with nothing looking broken. The coordinator LOGS the path taken, the reason and the unmatched
- * count on every parse — read that line first.
+ * **SOMEBODY NOT ON THIS WEEK'S SHEET IS NOT A MISS** (`offSheet`): where every page's text was read and their surname
+ * is printed nowhere on the file (`isOnSheet`), there is no row to have missed. Everybody else is still read here, and the
+ * review names them as not found. Counted as a miss, one person off the sheet handed the whole week to the AI, which
+ * asked about printed rest days (owner, 24 Dec 2026). At most a quarter of the names, or it is the wrong sheet.
+ * The coordinator LOGS the path taken, the reason and the unmatched count on every parse — read that line first.
  * **Two more fallbacks**: no header read naming Sunday to Saturday (`no-day-header`); and ONE row matched by TWO
  * members (`matchGeometryRow`), at most one person's week (`shared-row`, names in `shared`).
- * @param {{ available?: boolean, rows?: Array<{ name: string, cells: string[], occupancy: boolean[] }>, dayHeaders?: number, reason?: string }|null|undefined} geometry
+ * @param {{ available?: boolean, rows?: Array<{ name: string, cells: string[], occupancy: boolean[] }>, dayHeaders?: number, reason?: string, letters?: string }|null|undefined} geometry
  * @param {string[]} memberNames
  * @returns {{ usable: boolean, reason: string, rows: Array<{ memberName: string, cells: string[] }>,
- *             unmatched: string[], shared: string[] }}
+ *             unmatched: string[], shared: string[], offSheet: string[] }}
  */
 function buildCellTable(geometry, memberNames) {
     /** @type {ReturnType<typeof buildCellTable>} */
-    const out = { usable: false, reason: '', rows: [], unmatched: [], shared: [] };
+    const out = { usable: false, reason: '', rows: [], unmatched: [], shared: [], offSheet: [] };
     if (!geometry || !geometry.available || !Array.isArray(geometry.rows) || !geometry.rows.length) {
         // The read's own reason where it gave one (`day-order`, `wait-timeout` …): the path line prints it.
         out.reason = (geometry && geometry.reason) || 'no-grid';
@@ -58,6 +60,7 @@ function buildCellTable(geometry, memberNames) {
     const holders = new Map();
     for (const name of memberNames) {
         const row = matchGeometryRow(name, geometry.rows);
+        if (!row && !isOnSheet(name, /** @type {any} */ (geometry))) { out.offSheet.push(name); continue; }
         // All seven cells, or a short `cells` array becomes a blank DAY rather than a missing one.
         if (!row || !Array.isArray(row.cells) || row.cells.length !== 7) {
             out.unmatched.push(name);
@@ -67,7 +70,7 @@ function buildCellTable(geometry, memberNames) {
         out.rows.push({ memberName: name, cells: row.cells.map(c => String(c == null ? '' : c).trim()) });
     }
     out.shared = [...holders.values()].filter(names => names.length > 1).flat();
-    if (out.unmatched.length) { out.reason = 'incomplete'; return out; }
+    if (out.unmatched.length || out.offSheet.length * 4 > memberNames.length) { out.reason = 'incomplete'; return out; }
     if (out.shared.length) { out.reason = 'shared-row'; return out; }
     if (!out.rows.length) { out.reason = 'no-rows'; return out; }
     out.usable = true;
@@ -84,7 +87,7 @@ function buildCellTable(geometry, memberNames) {
  */
 function readGridCell(text, dayIndex) {
     if (printsNothing(text)) return blankCellMeaning(dayIndex, DAY_LABELS[dayIndex]);
-    return normaliseShift(text.replace(/\s*\|\s*/g, ' '), { quiet: true });
+    return readPrintedCell(text);
 }
 
 /**
