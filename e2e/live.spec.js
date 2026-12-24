@@ -194,8 +194,9 @@ test('live: pages · a computer is sent to "We\'ve moved"', async ({ page }) => 
 
 // THE FILM, ASKED FOR AS AN IPHONE ASKS: two bytes first. A server that sends the whole file instead gets no video played
 // in Safari, and no lane but this one meets the real server (24 Dec 2026).
+// `identity`, as a browser's player asks: two bytes of a compressed film unpack to none.
 test('live: firebase · the film answers a request for part of it', async ({ request }) => {
-    const r = await request.get(`${FIREBASE}/newlink-pack/${FILM.file}`, { headers: { Range: 'bytes=0-1' } });
+    const r = await request.get(`${FIREBASE}/newlink-pack/${FILM.file}`, { headers: { Range: 'bytes=0-1', 'Accept-Encoding': 'identity' } });
     expect([r.status(), r.headers()['content-type'], (await r.body()).length]).toEqual([206, 'video/mp4', 2]);
 });
 
