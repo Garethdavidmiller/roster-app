@@ -13,11 +13,11 @@ const { isWindows, emojiOnWindows, warmEmojiFont, notoEmojiUrls, NOTO_EMOJI_SUBS
 test('every guide and every app page asks for them', () => {
     for (const f of ['guide-print.js', 'page-shell.js']) {
         const s = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-        assert.match(s, /import \{ emojiOnWindows \} from '\.\/windows-emoji\.js'/, `${f} takes the emoji from windows-emoji.js`);
-        // …and ASKS (test audit, 22 Dec 2026): the import alone was read, so the call could go — from every guide,
-        // or from every app page — and a Windows computer kept Segoe's emoji with this file green. Code, not comments.
+        const asks = /import \{[^}]*\bemojiOnWindows\b(?: as (\w+))?[^}]*\} from '\.\/windows-emoji\.js'/.exec(s);
+        assert.ok(asks, `${f} takes the emoji from windows-emoji.js`);
+        // …and ASKS: an import with no call leaves a Windows computer on Segoe's emoji. Code, not comments.
         const code = s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-        assert.match(code, /(?<![\w$.])emojiOnWindows\(/, `${f} imports emojiOnWindows and never calls it`);
+        assert.match(code, new RegExp(`(?<![\\w$.])${asks[1] ?? 'emojiOnWindows'}\\(`), `${f} imports emojiOnWindows and never calls it`);
     }
 });
 

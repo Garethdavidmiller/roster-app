@@ -3,28 +3,20 @@
  * paycalc-welcome.js — the first-visit welcome's list of the settings an estimate starts from, and its
  * "Mine match — save them" button.
  *
- * WHY IT EXISTS. A welcome that only says "check your grade and tax code" names none of them: a member would
- * have to find the Settings card (on a desktop ~1,450px below) to learn what the estimate assumed, so most
- * never check. It NAMES the grade, the tax code, the pension and the
- * student loan the estimate is priced on, each with one plain sentence (staff-copy.md: Discover → Understand
- * → Act), and offers one button to confirm them where they are read.
+ * WHY: a welcome that only says "check your settings" names none of them, so most never check. It NAMES the grade, tax
+ * code, pension and student loan the estimate is priced on, each with one plain sentence, and offers one button to
+ * confirm them where they are read.
  *
- * THE RULES, each one a test in paycalc-welcome.test.mjs and e2e/paycalc-welcome.spec.js:
- *  - THE SAME VALUES SETTINGS SHOWS. Every value is read from the Settings card's own controls (and the grade
- *    from `gradeDaysFor`, which prices the payslip), never from storage or a second default, so the list
- *    cannot disagree with the card beneath it. It is repainted on every price (paycalc-app.js → `calculate`),
- *    so a change in Settings — and the payslip's own pension, painted after the welcome — is followed at once.
- *  - NEVER A FIGURE IT DOES NOT HAVE (paycalc.md invariants 1 and 13). A payslip that cannot be priced shows
- *    no grade and no pension figure (the scheme's name only, as the Settings card's hint names it), nor does a
- *    pension box locked because the payslip could not be read (paycalc-unread.js locks it, so "out of the scheme"
- *    is asked of the pension timeline, `isPensionOptedOut`, never of the lock). Settings that could not be read
- *    show no list, no button and no "change them": the tax code box then holds nothing of the member's
- *    (`loadSettings`), and the welcome says so instead. A blank or unrecognised tax code says the estimate uses
- *    1257L, as the tax line does; a blank pension box shows the payslip's default, which the estimate uses.
- *  - NEVER CONFIRM BLIND. The button comes AFTER the list, whose tax-code line says the code
- *    is printed on your payslip. It runs Save settings itself (`confirmSettings`), so it saves exactly what
- *    that button saves, and says what that save says it did — a partial save is never "saved". A warning it
- *    leaves goes when any later save of the settings keeps (`clearWelcomeWarning`).
+ * THE RULES (tests: paycalc-welcome.test.mjs, e2e/paycalc-welcome.spec.js):
+ *  - THE SAME VALUES SETTINGS SHOWS. Every value is read from the Settings card's own controls (the grade from
+ *    `gradeDaysFor`), never from storage or a second default, and repainted on every price.
+ *  - NEVER A FIGURE IT DOES NOT HAVE (paycalc.md invariants 1 and 13). A payslip that cannot be priced shows no grade
+ *    and no pension figure, nor does a pension box locked because the payslip could not be read ("out of the scheme" is
+ *    asked of the timeline, `isPensionOptedOut`, never of the lock). Settings that could not be read show no list, no
+ *    button and no "change them"; the welcome says so instead. A blank or unrecognised tax code says the estimate uses
+ *    1257L; a blank pension box shows the payslip's default, which the estimate uses.
+ *  - NEVER CONFIRM BLIND. The button comes AFTER the list. It runs Save settings itself (`confirmSettings`) and says
+ *    what that save says it did — a partial save is never "saved". A warning goes when a later save keeps.
  *  - NO NOTICE WAITS ON IT (owner decision): nothing here gates anything else.
  *
  * Does NOT own: whether the welcome shows (paycalc-settings.js → `paintSettingsForYear`), what is saved
@@ -35,7 +27,7 @@ import { readTaxCode } from './paycalc-calc.js';
 import { setStatus } from './status-text.js';
 import { parseSmartFloatOrNull } from './number-utils.js';
 
-/** One plain sentence under each setting (the plan's Appendix C vocabulary). Exported for the tests. */
+/** One plain sentence under each setting. */
 export const WELCOME_GLOSS = Object.freeze({
   grade:   'Sets your hourly rate.',
   code:    'How much of your pay is tax-free; yours is printed on your payslip.',
@@ -62,8 +54,7 @@ export const WELCOME_GLOSS = Object.freeze({
 /** @typedef {{ key: 'grade'|'code'|'pension'|'loan', label: string, value: string, gloss: string }} WelcomeLine */
 
 /**
- * The welcome's four lines, in the order a payslip is read: what you are paid at, how it is taxed, what comes
- * off before tax, and the loan. Pure.
+ * The welcome's four lines, in the order a payslip is read. Pure.
  * @param {WelcomeSettings} s
  * @returns {WelcomeLine[]}
  */
@@ -96,8 +87,7 @@ export function welcomeDefaults(s) {
 }
 
 /**
- * Read the Settings card's controls for the payslip on screen. The grade is the caller's (`gradeDaysFor` and
- * the grade setting live in paycalc-grade-setting.js); everything else is what the card shows now.
+ * Read the Settings card's controls as they stand; the grade is the caller's.
  * @param {{ grades: (string|null)[], chosen: boolean, pNum: number|null, optedOut: boolean, pensionDefault: number }} g
  *   optedOut — `isPensionOptedOut(p)`; pensionDefault — `periodDefaultPension(p)`, what a blank box is priced at
  * @returns {WelcomeSettings}
@@ -106,10 +96,10 @@ export function readWelcomeSettings({ grades, chosen, pNum, optedOut, pensionDef
   const input = (/** @type {string} */ id) => /** @type {HTMLInputElement|null} */ (document.getElementById(id));
   const select = (/** @type {string} */ id) => /** @type {HTMLSelectElement|null} */ (document.getElementById(id));
   const amt = input('pensionAmt'), sl = select('studentLoan'), stop = select('slPaidOffFrom');
-  // The stop as the card shows it: nothing selected is "not shown", never "No" (paycalc-calc.js → takeHomeInputs).
+  // Nothing selected is "not shown", never "No" (paycalc-calc.js → takeHomeInputs).
   const stopFrom = stop && stop.selectedIndex !== -1 ? parseInt(String(stop.value), 10) : NaN;
-  const typed = parseSmartFloatOrNull(amt?.value) ?? NaN;   // the estimate's own reader: "151,86" and "12abc" read as it reads them
-  // Locked while in the scheme = the payslip could not be read: its own figure is unknown, so none is named.
+  const typed = parseSmartFloatOrNull(amt?.value) ?? NaN;   // the estimate's own reader
+  // Locked while in the scheme = the payslip could not be read: its figure is unknown, so none is named.
   const pension = amt?.disabled && !optedOut ? null : Number.isFinite(typed) ? typed : pensionDefault;
   const option = sl ? [...sl.options].find(o => o.value === sl.value) : null;   // the chosen plan's own words
   return {
@@ -124,8 +114,7 @@ export function readWelcomeSettings({ grades, chosen, pNum, optedOut, pensionDef
 }
 
 /**
- * Paint the list into `#setupDefaults` — or, settings unread, take the list, its button and "change them" away,
- * and say why in their place.
+ * Paint the list into `#setupDefaults` — or, settings unread, take it, its button and "change them" away, and say why.
  * @param {WelcomeSettings|null} s  null when the settings could not be read
  */
 export function paintWelcomeDefaults(s) {
@@ -157,11 +146,9 @@ export function paintWelcomeDefaults(s) {
 }
 
 /**
- * The welcome's "Mine match — save them": Save settings itself, then what the member hears — what that save
- * says it did (`confirmSettings`' outcome), never read off the page. Saved, or saved but for a payslip's pension,
- * the welcome goes, so focus would fall to the page: it lands on the line, which is made not live first, so it
- * is read once, as focus. Refused, the welcome stays, focus stays on the button, and the line — live — repeats
- * the Settings card's reason, which may be folded away, or ~1,450px down on a desktop.
+ * "Mine match — save them": Save settings itself, then what that save says it did. Unless refused, the welcome goes, so
+ * focus moves to the line — made not live first, so it is read once, as focus. Refused, the welcome and its focus stay,
+ * and the live line repeats the Settings card's reason, which may be folded away or far down the page.
  * @param {() => { outcome: 'saved'|'partial'|'refused', line: string }} save  `confirmSettings`, bound by the coordinator
  * @param {string} yearLabel    the tax year being confirmed, "2026/27"
  */
@@ -184,7 +171,7 @@ export function clearWelcomeWarning() {
   if (line?.classList?.contains('is-warn')) line.textContent = '';
 }
 
-/** Take the welcome's line down — a payslip changed, so what it said is about another moment. */
+/** Take the welcome's line down: the payslip changed, so it is about another moment. */
 export function clearWelcomeLine() {
   const line = document.getElementById('setupSaveFeedback');
   if (line) line.textContent = '';

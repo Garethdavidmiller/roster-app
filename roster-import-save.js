@@ -1,56 +1,44 @@
 // @ts-check
 /**
- * roster-import-save.js — what one Save of the weekly roster review writes, and the check it makes before it
- * deletes anything.
- * Read first: `.claude/rules/roster-import.md` — the import's whole contract.
+ * roster-import-save.js — what one Save of the weekly roster review writes, and the check it makes before it deletes
+ * anything. Read first: `.claude/rules/roster-import.md` — the import's whole contract.
  *
- * ── WHY THE CHECK IS ABOUT WHAT THE IMPORT DELETES, AND NOTHING ELSE ──────────────────────────────
+ * ── WHY THE CHECK IS ABOUT WHAT THE IMPORT DELETES, AND NOTHING ELSE ──
+ * Between the roster being read and the admin pressing Save, a manager can change one of the same days in Admin ("Two
+ * editors on one day", KNOWN_LIMITATIONS.md). A manual record always outranks an import record
+ * (`shouldReplaceOverride`), so a record the import ADDS can never hide a colleague's day. A record it DELETES can:
+ * "Use new roster" over a manual change, a stale import cleared, a day's older copies swept up (`replaceId`,
+ * `alsoDelete`). If a colleague rewrote that record after the read, the delete destroys their newer version.
  *
- * Between the roster being read and the admin pressing Save, a manager can change one of the same days in
- * Admin ("Two editors on one day", KNOWN_LIMITATIONS.md). An import can only LOSE such an edit one way. A
- * manual record always outranks an import record (`shouldReplaceOverride`, override-utils.js), so a record
- * the import ADDS can never hide a colleague's day — theirs still shows. What can is a record the import
- * DELETES: "Use new roster" over a manual change, a stale import cleared, a day's older copies swept up
- * (`replaceId`, `alsoDelete`). If a colleague rewrote that record after the read, the delete destroys their
- * newer version.
+ * So every part of the Save that deletes is ONE transaction: it re-reads each record it deletes and refuses — writing
+ * nothing, `IMPORT_CHANGED_CODE`, naming the days — unless each is still the record the review loaded
+ * (`sameOverrideRecord`), or already gone, which harms nobody. A record the review never loaded is refused outright,
+ * never deleted on trust.
  *
- * So every part of the Save that deletes is ONE transaction: it re-reads each record it deletes and refuses —
- * writing nothing, `IMPORT_CHANGED_CODE`, naming the days — unless each is still the record the review loaded
- * (`sameOverrideRecord`), or already gone. Gone is no difference: deleting what is not there harms nobody,
- * and the day then holds what the admin chose. A record the review never loaded is refused outright, never
- * deleted on trust.
+ * A part that only ADDS records stays a plain batch, held on the device when the signal drops and sent when it returns:
+ * it cannot hide anybody's day, and offline-first is the older promise.
  *
- * A part that only ADDS records stays a plain batch — held on the device when the signal drops and sent when
- * it returns. It cannot hide anybody's day, and offline-first is the older promise.
+ * ── NEW IDS ARE MINTED ONCE, OUTSIDE THE TRANSACTION ──
+ * An import record takes a NEW random id (override-id.js says why). Firestore re-runs a transaction's function when a
+ * record it read changes before the commit, and after a commit whose answer was lost, so ids minted INSIDE it would
+ * write a second copy of every row.
  *
- * ── ONE TRANSACTION PER PART, AND ITS NEW IDS ARE MINTED ONCE ────────────────────────────────────
+ * ── A PART THAT DELETES IS NEVER HELD OFFLINE ──
+ * A transaction needs the server. If it fails without reaching it, whether its commit landed is unknown, so the error
+ * is marked `partialCommit` even on the first part: the review closes, and reading the roster again shows what was
+ * saved (operations-roster-upload.js).
  *
- * An import record takes a NEW random id (override-id.js says why imports keep them). Firestore runs a
- * transaction's function again when a record it read changes before the commit, and after a commit whose
- * answer was lost — so ids minted INSIDE the function would write a second copy of every row on a re-run.
- * They are minted once, before it, and a re-run writes the same documents again, which changes nothing but
- * their timestamps.
+ * It starts only once THIS DEVICE'S own queued saves have reached the server: a Change a Shift saved offline here is
+ * not there yet, so its record would be deleted as already gone, and the queued save would then put it back over the
+ * import's. If they have not drained in time the part ends before its transaction starts. Nothing was sent, so that
+ * error is NOT `partialCommit` on the first part, and the review stays open.
  *
- * A transaction needs the server, so a part that deletes is never held offline — the rule every removal
- * keeps. If it fails without reaching the server, whether its commit landed is unknown, so the error is
- * marked `partialCommit` even on the first part: the review closes, and reading the roster again shows what
- * was saved (operations-roster-upload.js).
+ * ── WHAT IT DOES NOT SEE ──
+ * A second IMPORT of the same week at the same time: its random ids cannot be looked up in a transaction without a
+ * query. Only the admin imports, so this is two tabs of one person (KNOWN_LIMITATIONS.md).
  *
- * And it starts only once THIS DEVICE'S own queued saves have reached the server: the transaction reads the
- * server, so a Change a Shift saved offline on this device is not there yet, its record would be deleted as
- * already gone, and the queued save would then put it back over the import's. One that has not drained in
- * time ends the part before its transaction starts, so that error is NOT `partialCommit` on the first part:
- * nothing was sent, and the review stays open.
- *
- * ── WHAT IT DOES NOT SEE ────────────────────────────────────────────────────────────────────────
- *
- * A second IMPORT of the same week running at the same time: its records take random ids, which a transaction
- * cannot look up without a query. Only the admin imports, so this is two tabs of one person;
- * KNOWN_LIMITATIONS.md records it.
- *
- * Pure of the DOM: the coordinator (operations-roster-upload.js) hands it the rows and the records its review
- * loaded, and turns a refusal into words with `refusalLine`. Tested through operations-roster-upload.test.mjs
- * (the save) and e2e/operations.spec.js (a colleague's edit, end to end).
+ * Pure of the DOM. Tests: operations-roster-upload.test.mjs (the save) and e2e/operations-roster.spec.js (a colleague's
+ * edit, end to end).
  */
 
 import { db, collection, doc, writeBatch, runTransaction, serverTimestamp, writeWithClaimRetry, whenOwnWritesSentFor, COLLECTIONS } from './firebase-client.js';
@@ -63,12 +51,11 @@ import { formatWeekdayDate, parseISODate } from './date-format.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { NO_SERVER_CODES as NO_SERVER } from './claim-retry.js';
 
-/** The code a Save refused for a day that changed since the read throws with. Its `days` name them. */
+/** The code of a refusal because a day changed since the read. The error's `days` name them. */
 export const IMPORT_CHANGED_CODE = 'roster-import/changed';
 
 
-/** What the admin reads, after "Couldn't save — ", when this device's earlier saves have not reached
- *  the server in time and the part that deletes was never started. */
+/** What the admin reads, after "Couldn't save — ", when this device's earlier saves have not reached the server. */
 export const UNSENT_SAVES_DETAIL = 'this device has earlier changes it hasn’t sent yet. Check the connection, then save again.';
 
 /**
@@ -77,25 +64,22 @@ export const UNSENT_SAVES_DETAIL = 'this device has earlier changes it hasn’t 
  */
 
 /**
- * The `replacedType` an import record carries: what the day WAS, which decides whether leave on it costs a
- * day and whether an absence on it shows (`contractEvidence`, override-utils.js). Two owner rules (owner decision)
- * on top of what every writer does (`replacedTypeOnWrite`):
+ * The `replacedType` an import record carries: what the day WAS, which decides whether leave on it costs a day and
+ * whether an absence on it shows (`contractEvidence`). Two owner rules (owner decision) on top of what every writer
+ * does (`replacedTypeOnWrite`):
  *
- *   1. THE LATER UPLOAD WINS. A record an EARLIER UPLOAD wrote (`source: 'roster_import'`) is superseded
- *      by this one, so it is no evidence of what the day was: the base roster is. Carried, an earlier
- *      upload's rest day (`correction`) under this upload's leave on a base working day would make the
- *      leave free.
- *   2. LEAVE THE ROSTER PRINTS COUNTS ("that should be treated as annual leave"): on a base REST day,
- *      and over an earlier upload's record, annual leave records contracted work (`shift` —
- *      `replacedTypeForSwap`), unasked. Nobody is left to ask: the sheet is the clerks' record that the
- *      day was leave.
+ *   1. THE LATER UPLOAD WINS. A record an EARLIER UPLOAD wrote is superseded by this one, so it is no evidence of what
+ *      the day was: the base roster is. Carried, an earlier upload's rest day (`correction`) under this upload's leave
+ *      on a base working day would make the leave free.
+ *   2. LEAVE THE ROSTER PRINTS COUNTS ("that should be treated as annual leave"): on a base REST day, and over an
+ *      earlier upload's record, annual leave records contracted work (`shift`), unasked: the sheet is the clerks'
+ *      record that the day was leave.
  *
- * A HAND-MADE record that says what the day was — a swapped-in shift, a rest day set by hand, Rest Day
- * Working, an Other day or a Spare turn on a rest day — is still evidence, and carried as before, so leave
- * the review writes over it ("Use new roster" on a conflict) costs what leave over it always has: a day over
- * the swapped-in shift, nothing over the others (owner decision: "leave whose
- * record carries correction/rdw evidence written by hand stays free"). A hand-made record that says nothing
- * about the contract (an absence with no chain) is no evidence, and rule 2 applies.
+ * A HAND-MADE record that says what the day was — a swapped-in shift, a rest day set by hand, Rest Day Working, an
+ * Other day or a Spare turn on a rest day — is still evidence, and carried, so leave written over it ("Use new roster")
+ * costs what it always has: a day over the swapped-in shift, nothing over the others (owner decision: "leave whose
+ * record carries correction/rdw evidence written by hand stays free"). A hand-made record that says nothing about the
+ * contract (an absence with no chain) is no evidence, and rule 2 applies.
  *
  * `leaveYear` is not this: it is carried from the record replaced, whoever wrote it (`nextLeaveYear`).
  * @param {{ replacedFrom?: any, type: string, swapped?: boolean, baseShift: string }} w
@@ -110,9 +94,9 @@ export function importReplacedType({ replacedFrom, type, swapped = false, baseSh
 }
 
 /**
- * One part's operations, built ONCE: the deletes, and each new record on an id minted here. A zero-length
- * worked range is refused before anything — it deletes nothing either: the day keeps what it had rather than
- * gaining a shift the maths would read as 24 hours.
+ * One part's operations, built ONCE: the deletes, and each new record on an id minted here. A zero-length worked range
+ * is refused before anything, its deletes included: the day keeps what it had rather than gaining a shift the maths
+ * would read as 24 hours.
  * @param {RosterWrite[]} chunk @param {string} currentUser
  * @returns {{ deletes: Array<{ id: string, memberName: string, date: string }>, sets: Array<{ ref: any, data: any }> }}
  */
@@ -125,24 +109,22 @@ function planChunk(chunk, currentUser) {
             if (replaceId) deletes.push({ id: replaceId, memberName, date });
             for (const id of alsoDelete ?? []) deletes.push({ id, memberName, date });
         };
-        if (deleteOnly) { drop(); continue; }   // REMOVE_IMPORT, or a rest day over a base rest day: clear, write nothing
+        if (deleteOnly) { drop(); continue; }   // clear, write nothing
         if (typeof value === 'string' && isZeroLengthRange(value)) {
-            // No name (the device may be shared, and its console is readable by whoever opens it next).
+            // No name: the device may be shared, and its console is readable by whoever opens it next.
             console.warn(`[roster-upload] Refused a zero-length shift "${value}" on ${date} — not written`);
             continue;
         }
-        // Sunday shifts save as 'rdw' and an explicit RDW| prefix is honoured (the date decides).
         const type = shiftValueToOverrideType(/** @type {string} */ (value), date);
-        // Firestore stores the plain time; `type` carries the RDW-ness.
+        // Firestore stores the plain time; `type` carries the RDW-ness, honoured from the RDW| prefix.
         let savedValue = isRdwEncoded(value) ? stripRdw(value) : value;
-        // A correction always means "set as Rest Day": its canonical value is 'RD' (bilingual OFF, a
-        // Sunday AL/SICK…), or the rules refuse the whole part.
+        // A correction's canonical value is 'RD' (bilingual OFF, a Sunday AL/SICK…), or the rules refuse the whole
+        // part.
         if (type === 'correction') savedValue = 'RD';
         drop();
-        // The import deletes the record it replaces like every other write path, so it keeps what that record
-        // SAID: over a swapped-in day the evidence the member was contracted to work it, over a moved January
-        // leave day which year's allowance it comes out of — less what an earlier upload said, which this one
-        // supersedes, and with the roster's leave counting (`importReplacedType`, owner decision).
+        // Keep what the replaced record SAID: over a swapped-in day the evidence the member was contracted to work it,
+        // over a moved January leave day which year's allowance it comes out of (`importReplacedType` has the import's
+        // own rules).
         sets.push({ ref: doc(collection(db, COLLECTIONS.overrides)), data: buildOverrideWrite(
             { memberName, date, type, value: savedValue, note: '', source: 'roster_import', changedBy: currentUser,
               replacedType: importReplacedType({ replacedFrom, type, swapped, baseShift }),
@@ -153,21 +135,20 @@ function planChunk(chunk, currentUser) {
 }
 
 /**
- * Write the reviewed roster changes, in parts of at most ~450 operations. A part that deletes is
- * checked (the module header); a part that only adds is a batch. Each part runs inside
- * `writeWithClaimRetry`, so a stale admin claim refreshes and retries once.
+ * Write the reviewed roster changes, in parts of at most ~450 operations: a part that deletes is checked (header), one
+ * that only adds is a batch. Each runs inside `writeWithClaimRetry`, so a stale admin claim refreshes and retries once.
  *
  * @param {RosterWrite[]} toWrite                 what the review's Save collected (`collectRosterWrites`)
  * @param {string} currentUser                    written to `changedBy`
- * @param {Map<string, any>} [shown]              every record the review LOADED, by id — what each
- *                                                deleted record must still be
+ * @param {Map<string, any>} [shown]              every record the review LOADED, by id: what each deleted record must
+ *                                                still be
  * @returns {Promise<number>} how many rows were REFUSED as zero-length and not written
- * @throws an error with `code: IMPORT_CHANGED_CODE`, `days` and `savedEarlier` when a part was refused
- *         for a changed day; one marked `partialCommit` when what landed is unknown
+ * @throws an error with `code: IMPORT_CHANGED_CODE`, `days` and `savedEarlier` when a part was refused for a changed
+ *         day; one marked `partialCommit` when what landed is unknown
  */
 export async function saveRosterWrites(toWrite, currentUser, shown = new Map()) {
     const refused = toWrite.filter(w => !w.deleteOnly && typeof w.value === 'string' && isZeroLengthRange(w.value)).length;
-    // A part is cut by OPERATIONS: a row is a delete + a set + a delete per older copy.
+    // Counted in OPERATIONS: a row is a delete + a set + a delete per older copy.
     const chunks = chunkByWrites(toWrite, w => 2 + (w.alsoDelete?.length ?? 0));
     let committed = 0;
     for (const chunk of chunks) {
@@ -185,9 +166,9 @@ export async function saveRosterWrites(toWrite, currentUser, shown = new Map()) 
                     await batch.commit();
                     return;
                 }
-                // Its own queued saves first (the module header): every record this part deletes OR
-                // writes is asked — an older queued write of ours to one it only writes would otherwise
-                // land after it — and only one still queued waits for the queue (claim-retry.js → ownWritesSentFor).
+                // Its own queued saves first (header): every record this part deletes OR writes is asked, because an
+                // older queued write of ours to one it only writes would land after it. Only one still queued waits
+                // (claim-retry.js → ownWritesSentFor).
                 const touched = [...deletes.map(({ id }) => doc(db, COLLECTIONS.overrides, id)), ...sets.map(({ ref }) => ref)];
                 if (!(await whenOwnWritesSentFor(touched))) {
                     throw Object.assign(new Error(UNSENT_SAVES_DETAIL), { code: 'unavailable', unsent: true });
@@ -205,18 +186,16 @@ export async function saveRosterWrites(toWrite, currentUser, shown = new Map()) 
                     }
                     apply(tx);
                 });
-            // A part that deletes is a TRANSACTION, which no device holds: its slow notice asks the admin to
-            // keep the page open, and never says the change is held and will send by itself.
+            // A TRANSACTION is never held: its slow notice asks the admin to keep the page open, and never says the
+            // change will send by itself.
             }), { batched: chunks.length > 1, held: !deletes.length });
             committed++;
         } catch (err) {
             const e = /** @type {any} */ (err);
-            // A refused part wrote nothing; what earlier parts wrote is said by `savedEarlier`.
             if (e?.code === IMPORT_CHANGED_CODE) throw err;
-            // Earlier parts committed, or a transaction that never reached the server may have: either way
-            // some of the roster may be saved, and the caller re-reads rather than inviting a second copy
-            // (the same holds for a sign-out). A part that waited for this device's own saves and gave up
-            // (`unsent`) started no transaction, so sent nothing.
+            // Earlier parts committed, or a transaction that never reached the server may have: some of the roster may
+            // be saved, so the caller re-reads rather than inviting a second copy (the same holds for a sign-out). An
+            // `unsent` part started no transaction.
             if (committed > 0 || (deletes.length && NO_SERVER.has(e?.code) && !e.unsent)) e.partialCommit = true;
             throw err;
         }
@@ -225,9 +204,8 @@ export async function saveRosterWrites(toWrite, currentUser, shown = new Map()) 
 }
 
 /**
- * What the admin is told when a Save was refused because days changed after the read — named, as
- * Admin's own refusals name them. `redrawn`: the review was read again and now shows those days as
- * they are; otherwise it closed, and reading the roster again is the way back.
+ * What the admin is told when a Save was refused because days changed after the read. `redrawn`: the review was read
+ * again and shows those days as they are now; otherwise it closed, and reading the roster again is the way back.
  * @param {Array<{ memberName: string, date: string }>} days
  * @param {{ savedEarlier?: boolean, redrawn?: boolean }} [opts]
  * @returns {string}

@@ -75,11 +75,14 @@ function run({ host = MIRROR, path, search = '', hash = '', coarse = false, stan
 }
 
 test('its copies are the originals: the main address, the device-only Pay keys, and the note that a copy was made', () => {
-    assert.ok(SOURCE.includes(`getItem('${OLD_PAY_SAVED}')`), 'the key old-address.js writes');
-    assert.match(SOURCE, new RegExp(`var MAIN = '${MAIN_ADDRESS.href.replace(/[./]/g, '\\$&')}';`));
-    const copy = SOURCE.match(/var DEVICE_KEYS = \[([^\]]*)\]/);
-    assert.ok(copy, 'mirror-gate.js declares DEVICE_KEYS');
-    const listed = [...copy[1].matchAll(/'([^']+)'/g)].map(m => m[1]).sort();
+    // Run, not read: the fake page answers `getItem` for the key old-address.js writes and for no other.
+    const moved = (/** @type {object} */ o) => run({ path: '/roster-app/moved.html', ...o });
+    assert.equal(moved({}).go, `${MAIN_ADDRESS.href}?from=old`, 'mirror-move-words.js → MAIN_ADDRESS');
+    assert.equal(moved({ keys: ['myb_pc_x'], paySaved: true }).pay.done, true, 'storage-keys.js → OLD_PAY_SAVED');
+    assert.equal(moved({ keys: ['myb_pc_x'] }).payShown, true, 'premise: a Pay figure is noticed');
+    for (const key of DEVICE_KEYS) assert.equal(moved({ keys: [key] }).payShown, false, `${key} is the device's own flag, not a Pay figure`);
+    // …and no other: a figure's own key among them would be left behind unsaid.
+    const listed = [...SOURCE.matchAll(/'(myb_pc_\w+)'/g)].map(m => m[1]).sort();
     assert.deepEqual(listed, [...DEVICE_KEYS].sort(), 'paycalc-migrations.js → DEVICE_KEYS, every key and no other');
 });
 

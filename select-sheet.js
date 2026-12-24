@@ -1,35 +1,28 @@
 // @ts-check
 /**
- * select-sheet.js — the app's designed replacement for a native `<select>` popup: the argument date-picker.js
- * made for `<input type="date">`, carried across (on Android the native popup is a full-bleed Material sheet
- * the app cannot style, and a ~50-name roster arrives as fifty oversized ungrouped rows).
+ * select-sheet.js — the app's designed replacement for a native `<select>` popup, as date-picker.js is for
+ * `<input type="date">`: on Android the native popup is a full-bleed Material sheet the app cannot style.
  *
  * PROGRESSIVE ENHANCEMENT, NOT A REWRITE: the native `<select>` STAYS as the value holder; picking a row sets
- * `select.value` and dispatches `input` + `change` as a user's choice would, so every consumer works
- * untouched.
+ * `select.value` and dispatches `input` + `change` as a user's choice would, so every consumer works untouched.
  *
- * THE OPTIONS ARE READ ON EVERY OPEN, never cached: many lists are built or rebuilt after boot, and a
- * snapshot would silently be the wrong names.
+ * THE OPTIONS ARE READ ON EVERY OPEN, never cached: many lists are built or rebuilt after boot, and a snapshot would
+ * silently be the wrong names.
  *
- * ACCESSIBILITY: the select leaves the a11y tree (`aria-hidden`, `tabindex=-1`) and the trigger carries the
- * name (else two controls for one value). The sheet is a `createLightbox` dialog of plain `<button>` rows
- * (Tab, Escape, focus trap, Android Back from the canonical lifecycle); `aria-current` plus a tick marks the
- * chosen row, never colour alone. No `role="listbox"`.
+ * ACCESSIBILITY: the select leaves the a11y tree (`aria-hidden`, `tabindex=-1`) and the trigger carries the name, else
+ * there are two controls for one value. The sheet is a `createLightbox` dialog of plain `<button>` rows; `aria-current`
+ * plus a tick marks the chosen row, never colour alone. No `role="listbox"`.
  *
  * It does not restyle the closed control: the trigger takes the page's own field classes.
  *
- * TWO ENTRY POINTS, ONE SHEET: `enhanceSelect` (a real `<select>`) and `openOptionSheet` (the caller holds
- * the value — the Link Designer grid's cell editor), the second lifted out of the first, so there is one
- * dropdown in the app.
+ * TWO ENTRY POINTS, ONE SHEET: `enhanceSelect` (a real `<select>`) and `openOptionSheet` (the caller holds the value).
  *
- * A LONG SHEET EARNS A FILTER (rules at `SEARCH_FROM`).
+ * ON A PHONE THE SHEET RISES FROM THE BOTTOM EDGE (owner decision), via shared-overlays.css's `.lb-sheet`, with a
+ * pointer-only drag handle that closes through the lightbox's own close (sheet-drag.js): nothing is picked. Wider, a
+ * dialog.
  *
- * ON A PHONE THE SHEET RISES FROM THE BOTTOM EDGE (owner decision), via shared.css's `.lb-sheet`, with a
- * pointer-only drag handle in `.picker-top` that closes through the lightbox's own close (sheet-drag.js) — a
- * dismissal, nothing picked. Wider, a centred dialog.
- *
- * `createLightbox` is INJECTED (as link-designer-design-header.js does): `overlay.js` touches `window` at
- * import, and this must load in Node for its tests. The first caller's is remembered.
+ * `createLightbox` is INJECTED: `overlay.js` touches `window` at import, and this must load in Node for its tests. The
+ * first caller's is remembered.
  */
 
 import { wireSheetDrag } from './sheet-drag.js';
@@ -41,12 +34,11 @@ let _createLightbox = null;
 /** @typedef {{ label: string, options: SheetOption[] }} SheetGroup */
 
 /**
- * Read a `<select>` into the grouped shape the sheet renders. Pure with respect to the
- * document — it only walks the element handed to it, so a fake DOM drives it in Node.
+ * Read a `<select>` into the grouped shape the sheet renders. It only walks the element handed to it, so a fake DOM
+ * drives it in Node.
  *
- * `<optgroup>` becomes a titled group; ungrouped options become one untitled group, and
- * the two can coexist (the member selects put "—" separators and real names side by side).
- * An option's `data-meta` becomes its second line.
+ * `<optgroup>` becomes a titled group; ungrouped options become an untitled one, and the two can sit side by side. An
+ * option's `data-meta` becomes its second line.
  * @param {HTMLSelectElement} select
  * @returns {SheetGroup[]}
  */
@@ -59,10 +51,8 @@ export function readGroups(select) {
         meta: String(o.dataset?.meta ?? ''),
         disabled: !!o.disabled,
     });
-    // A `hidden` option is one the native list never shows — Admin's "— Select member —" is
-    // `disabled hidden`, a value holder for "nothing chosen yet", not a row to offer. The sheet drew
-    // it anyway, as a greyed row above the first grade heading. A merely
-    // DISABLED option is still drawn: the calendar's first-run "— Choose your name —" relies on it.
+    // A `hidden` option is one the native list never shows (Admin's "— Select member —"). A merely DISABLED one is
+    // still drawn: the calendar's first-run "— Choose your name —" relies on it.
     const shown = (/** @type {HTMLElement} */ o) => !o.hidden;
     for (const child of Array.from(select.children || [])) {
         const el = /** @type {any} */ (child);
@@ -80,8 +70,8 @@ export function readGroups(select) {
 }
 
 /**
- * The label the trigger should show: the selected option's text, or a placeholder when
- * the select is empty. Never the raw value — a value is an id, and this is a face.
+ * The label the trigger shows: the selected option's text, or a placeholder when the select is empty. Never the raw
+ * value, which is an id.
  * @param {HTMLSelectElement} select
  * @param {string} [placeholder]
  * @returns {string}
@@ -94,9 +84,8 @@ export function triggerLabel(select, placeholder = 'Choose…') {
 }
 
 /**
- * The LONGEST option label — the trigger's sizing, so its width does not move with the value; the same text
- * `triggerLabel` reads. By CHARACTER COUNT, deliberately: exact measurement would need redoing on every font
- * load and rebuild, and one face at one size is close enough; the `max-width` cap catches the rest.
+ * The LONGEST option label: the trigger's sizing, so its width does not move with the value. By CHARACTER COUNT,
+ * deliberately: exact measurement would need redoing on every font load and rebuild, and the `max-width` caps the rest.
  * @param {HTMLSelectElement} select
  * @param {string} [placeholder]
  * @returns {string}
@@ -108,15 +97,13 @@ export function widestOptionLabel(select, placeholder = 'Choose…') {
         const text = String(/** @type {HTMLOptionElement|undefined} */ (o)?.textContent ?? '').trim();
         if (text.length > widest.length) widest = text;
     }
-    // No options yet (they arrive after boot on half these controls) — the placeholder is what the
-    // face is showing, so sizing to it is the honest answer rather than collapsing to nothing.
+    // No options yet (they arrive after boot on half these controls): size to the placeholder the face is showing.
     return widest || placeholder;
 }
 
 /**
- * Build one option row.
- * `drawName`, where a caller gave one, then draws the row's name in its own way (Pay's ● as a gold dot): the words
- * stay the option's, so the search and a screen reader read what the native list would.
+ * Build one option row. `drawName` draws the row's name in the caller's way (Pay's ● as a gold dot); the words stay the
+ * option's, so the search and a screen reader read what the native list would.
  * @param {SheetOption} o @param {boolean} current @param {((name: HTMLElement) => void)|undefined} [drawName]
  */
 function optionRow(o, current, drawName) {
@@ -147,23 +134,18 @@ function optionRow(o, current, drawName) {
 }
 
 /** @typedef {{ overlay: HTMLElement, lb: { open: () => void, close: () => (Promise<void>|void) }, title: HTMLElement, sub: HTMLElement, list: HTMLElement, search: HTMLElement, input: HTMLInputElement, panel: HTMLElement }} Sheet */
-/** The one sheet every enhanced select on a page shares. Built on first use.
- *  @type {Sheet|null} */
+/** The one sheet every enhanced select on a page shares. Built on first use. @type {Sheet|null} */
 let _sheet = null;
 /*
- * ── FILTERING A LONG SHEET ── A search box from `SEARCH_FROM` OPTIONS (not groups): a four-row sheet is
- * better without one, a ~50-name roster worse.
- * **It never takes focus, on any platform**: a keyboard covering the list just opened is worse than the
- * scroll it saves, and branching on `hover`/`pointer` is unreliable on Android (CLAUDE.md). Once tapped, a
- * sheet with a box opens at the top (so matches never slide under the keyboard), and the keyboard's Search
- * key dismisses it — beside the code in `openOptionSheet` and `ensureSheet`.
- * NOT `guide-search.js`, a ranked tokenised search engine: this is a FILTER over a list on screen — a
- * substring, in order, nothing ranked or dropped ("S. Sil" must match "S. Silva", and a roster stays
- * alphabetical).
+ * ── FILTERING A LONG SHEET ── A search box from `SEARCH_FROM` OPTIONS (not groups): a four-row sheet is better without
+ * one. **It never takes focus, on any platform**: a keyboard covering the list just opened is worse than the scroll it
+ * saves, and branching on `hover`/`pointer` is unreliable on Android.
+ * NOT `guide-search.js`, a ranked search engine: this is a FILTER over a list on screen, a substring, in order ("S.
+ * Sil" must match "S. Silva", and a roster stays alphabetical).
  */
 const SEARCH_FROM = 16;
 
-/** Lower-case and strip diacritics, so "B. Toth" is found by typing "toth" and by "tóth". */
+/** Lower-case and strip diacritics, so "tóth" and "toth" find each other. */
 const fold = (/** @type {string} */ s) =>
     String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
@@ -171,25 +153,22 @@ const fold = (/** @type {string} */ s) =>
 export function shouldOfferSearch(count) { return count >= SEARCH_FROM; }
 
 /**
- * What the search box is CALLED to a screen reader. `Search ${title}` gave "Search choose a staff member" —
- * present, passing every rule, and not English. So a leading instruction verb is dropped ("Search staff
- * member"); a noun title is kept; and a title that is not plain words (mostly QUESTIONS, or "Line 3 · Mon")
- * gives just "Search" — a caller that can say what the list holds passes `searchLabel` ("Search pay
- * periods").
+ * What the search box is CALLED to a screen reader. A leading instruction verb is dropped ("Choose a staff member" →
+ * "Search staff member"); a noun title is kept; and a title that is not plain words (mostly QUESTIONS, or "Line 3 ·
+ * Mon") gives just "Search". A caller that can say what the list holds passes `searchLabel` ("Search pay periods").
  * @param {string} title  the sheet's own heading
  * @returns {string}
  */
 export function searchLabelFor(title) {
     const t = String(title || '').trim();
-    // Only these openers, and only at the START — "Choose" inside a name is part of the name.
+    // Only at the START: "Choose" inside a name is part of the name.
     const noun = t.replace(/^(choose|select|pick)\s+(a|an|the)\s+/i, '')
                   .replace(/^(choose|select|pick)\s+/i, '');
     return /^\p{L}[\p{L} '’-]*$/u.test(noun) ? `Search ${noun.toLowerCase()}` : 'Search';
 }
 
 /**
- * A row matches if the typed text appears in its label OR its second line. Both, because the
- * meta is where a grade or a date lives and "dispatcher" is a reasonable thing to type.
+ * A row matches if the typed text appears in its label OR its second line, where a grade or a date lives.
  * @param {SheetOption} option @param {string} query
  */
 export function optionMatches(option, query) {
@@ -199,9 +178,8 @@ export function optionMatches(option, query) {
 }
 
 /**
- * Filter the grouped shape, dropping groups that keep nothing: a heading over no rows reads as a section that
- * failed to draw, when here it means only "nothing here matched". No match is an EMPTY list, never the unfiltered one: falling back to everything
- * reads as a broken search and lets a reader pick the wrong person from a list they believe is filtered.
+ * Filter the grouped shape, dropping groups that keep nothing. No match is an EMPTY list, never the unfiltered one:
+ * that lets a reader pick the wrong person from a list they believe is filtered.
  * @param {SheetGroup[]} groups @param {string} query @returns {SheetGroup[]}
  */
 export function filterGroups(groups, query) {
@@ -213,7 +191,7 @@ export function filterGroups(groups, query) {
 
 function ensureSheet() {
     if (_sheet) return _sheet;
-    if (!_createLightbox) return null;   // no factory, no sheet — the trigger simply does nothing
+    if (!_createLightbox) return null;   // no factory, no sheet
     const overlay = document.createElement('div');
     overlay.className = 'lb-overlay picker-sheet-overlay lb-sheet';
     overlay.setAttribute('role', 'dialog');
@@ -221,8 +199,7 @@ function ensureSheet() {
     overlay.setAttribute('aria-label', 'Choose an option');
     const content = document.createElement('div');
     content.className = 'lb-content picker-sheet';
-    // The panel can hold focus (the Search key below sends it here). `createLightbox` would add this
-    // on the first open anyway; stated here so the key never depends on which open came first.
+    // The Search key below sends focus here, so this does not wait for `createLightbox` to add it on the first open.
     content.setAttribute('tabindex', '-1');
     const close = document.createElement('button');
     close.className = 'lb-close';
@@ -237,8 +214,7 @@ function ensureSheet() {
     const search = document.createElement('div');
     search.className = 'picker-search';
     search.hidden = true;
-    // `type="search"` for the iOS keyboard's Search key; the OS clear button it brings with it is
-    // suppressed in shared.css, exactly as `.nav-gs-input` already does for the drawer's box.
+    // `type="search"` for the iOS keyboard's Search key; shared.css suppresses the OS clear button it brings.
     const input = document.createElement('input');
     input.type = 'search';
     input.className = 'picker-search-input';
@@ -246,11 +222,9 @@ function ensureSheet() {
     input.spellcheck = false;
     input.setAttribute('autocapitalize', 'none');
     input.setAttribute('autocorrect', 'off');
-    // THE KEYBOARD'S SEARCH KEY PUTS THE KEYBOARD AWAY. The list filters
-    // as you type, so there is nothing to submit — the key's only useful meaning is "done typing,
-    // let me see the matches", and on an iPhone the keyboard is what is covering them. Focus goes to
-    // the PANEL, not to nothing: the member stays inside the dialog, and Tab carries on from its top.
-    // Not during IME composition, where Enter commits the characters rather than the search.
+    // THE KEYBOARD'S SEARCH KEY PUTS THE KEYBOARD AWAY. The list filters as you type, so the key can only mean "let me
+    // see the matches", which an iPhone's keyboard is covering. Focus goes to the PANEL, so the member stays inside the
+    // dialog. Not during IME composition, where Enter commits the characters.
     input.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' || e.isComposing) return;
         e.preventDefault();
@@ -260,11 +234,11 @@ function ensureSheet() {
     search.appendChild(input);
     const list = document.createElement('div');
     list.className = 'picker-list';
-    // The title, the ✕ and the box are ONE sticky block (shared.css → `.picker-top`): a sheet opened on
-    // a row far down the list (`centreRow`) still says what it is for and how to close it.
+    // ONE sticky block (shared-overlays.css → `.picker-top`): a sheet opened on a row far down (`centreRow`) still says
+    // what it is for and how to close it.
     const top = document.createElement('div');
     top.className = 'picker-top';
-    // The phone sheet's handle (header): for a pointer only, so out of the tab order and the accessibility tree.
+    // The phone sheet's handle: for a pointer only, so out of the tab order and the accessibility tree.
     const grab = document.createElement('button');
     grab.type = 'button';
     grab.className = 'lb-sheet-grab';
@@ -281,16 +255,12 @@ function ensureSheet() {
 }
 
 /**
- * Enhance one `<select>`. Returns a `refresh()` the caller can use when it has rebuilt
- * the options itself and wants the trigger's face brought back into step immediately
- * (the `change` listener already covers the ordinary case).
- * `focusOnPick` names the field the member types into NEXT, for a
- * caller whose `change` handler would otherwise focus it — see `openOptionSheet`, which is where
- * the timing that makes it necessary lives.
- * A CALLER'S OWN FACE (the Pay Calculator's payslip): `face` turns the chosen option's whole words into what the closed control SHOWS and what it is CALLED after its title —
- * "Paid 20 Nov 2026" and "Paid 20 Nov 2026, P36" for "● Paid 20 November 2026 · P36". Only the face: the list, the
- * search and the sizer keep the option's own words, so the control is as wide as it always was. `drawName` draws each
- * row's name in the sheet (openOptionSheet). Both are the caller's words, never this module's.
+ * Enhance one `<select>`. Returns a `refresh()` that repaints the trigger's face at once, for a caller that has just
+ * rebuilt the options itself.
+ * `focusOnPick` names the field the member types into NEXT (`openOptionSheet` says why).
+ * A CALLER'S OWN FACE (the Pay Calculator's payslip): `face` turns the chosen option's words into what the closed
+ * control SHOWS and what it is CALLED after its title. Only the face: the list, the search and the sizer keep the
+ * option's own words, so the control's width does not change. `drawName` draws each row's name in the sheet.
  * @param {HTMLSelectElement|null} select
  * @param {{ title?: string, subtitle?: string, placeholder?: string, triggerClass?: string, searchLabel?: string,
  *           face?: (label: string) => { shown: string, spoken: string },
@@ -302,26 +272,22 @@ export function enhanceSelect(select, opts = {}) {
     if (opts.createLightbox) _createLightbox = opts.createLightbox;
     if (!select || select.dataset.sheetEnhanced) return () => {};
 
-    // ── A HIDDEN SELECT IS A VALUE HOLDER, NOT A CONTROL ── The trigger inherits nothing but classes, so
-    // `hidden` did not carry: Admin's retired `#alMember`/`#sickMember` each grew a visible picker that
-    // changed the saved member while every other surface stayed on the old one — leave recorded against one
-    // person under another's name (owner decision). Refusing outright is wrong (a page may hide a field
-    // and reveal it later), so the trigger MIRRORS the select's hidden state, now and on every change.
-    // `select-sheet-parity.test.mjs` refuses a hidden select in an `initSelectSheets` list.
+    // ── A HIDDEN SELECT IS A VALUE HOLDER, NOT A CONTROL ── The trigger inherits nothing but classes, so a hidden
+    // select once grew a visible picker that changed the saved member while every other surface stayed on the old one:
+    // leave recorded against one person under another's name (owner decision). A page may hide a field and reveal it
+    // later, so the trigger MIRRORS the select's hidden state, now and on every change. `select-sheet-parity.test.mjs`
+    // refuses a hidden select in an `initSelectSheets` list.
     select.dataset.sheetEnhanced = '1';
 
     const title = opts.title || select.getAttribute('data-sheet-title') || 'Choose an option';
     const btn = document.createElement('button');
     btn.type = 'button';
-    // The trigger inherits the page's OWN field classes, so each page keeps its field
-    // design and this module owns only the popup.
+    // The page's OWN field classes: this module owns only the popup.
     btn.className = `${select.className} fieldpick ${opts.triggerClass || ''}`.trim();
     btn.setAttribute('aria-haspopup', 'dialog');
     if (select.id) btn.id = `${select.id}Trigger`;
-    // A `<label for>` names the control a tap on it reaches — and it still named the select, which is
-    // now aria-hidden and out of reach: tapping "Grade" focused a control nobody can see, and iOS
-    // opened its native wheel over the app's sheet. Point it at the trigger, which is the control.
-    // (A WRAPPING label needs nothing — its first labelable descendant is the trigger, inserted first.)
+    // A `<label for>` still named the select, now out of reach: tapping it focused a control nobody can see, and iOS
+    // opened its native wheel over the sheet. Point it at the trigger. (A WRAPPING label finds it first.)
     if (btn.id) {
         for (const label of Array.from(select.labels ?? [])) {
             if (/** @type {HTMLLabelElement} */ (label).htmlFor === select.id) /** @type {HTMLLabelElement} */ (label).htmlFor = btn.id;
@@ -330,12 +296,10 @@ export function enhanceSelect(select, opts = {}) {
 
     const face = document.createElement('span');
     face.className = 'fieldpick-face';
-    // THE SIZER: a `<select>` is as wide as its WIDEST option whoever is selected; a button sizes to its
-    // text, so the Calendar's name picker changed width per member and the control row re-centred under the
-    // thumb (owner: consistency is the point). The button carries a hidden copy of the widest option in the
-    // same grid cell, so its intrinsic width is the widest option. No percentage: a percentage against a
-    // shrink-to-fit parent is the cyclic case Chromium resolves as `none`, dropping the `max-width` cap
-    // (index.css). The face still ellipsises under the cap.
+    // THE SIZER: a `<select>` is as wide as its WIDEST option, but a button sizes to its text, so the control row
+    // re-centred under the thumb with each member (owner: consistency is the point). So the button carries a hidden
+    // copy of the widest option in the same grid cell. No percentage width: against a shrink-to-fit parent Chromium
+    // resolves it as `none`, dropping the `max-width` cap (index.css). The face still ellipsises under the cap.
     const sizer = document.createElement('span');
     sizer.className = 'fieldpick-sizer';
     sizer.setAttribute('aria-hidden', 'true');
@@ -345,40 +309,29 @@ export function enhanceSelect(select, opts = {}) {
         const label = triggerLabel(select, opts.placeholder);
         const own = opts.face?.(label);
         face.textContent = own ? own.shown : label;
-        // Re-measured on every paint, not once: half these selects are populated after boot and
-        // several are rebuilt, so a width taken at enhancement time would be the width of a list
-        // that no longer exists.
+        // Re-measured on every paint: many of these lists are built or rebuilt after boot.
         sizer.textContent = widestOptionLabel(select, opts.placeholder);
-        // A title that is a question ("Whose roster are you reading?") already ends its sentence: a ". " after it is read
-        // as "?.". One without its own stop still takes the full stop that separates it.
+        // A title that is a question already ends its sentence, and "?." is read out; any other takes a full stop.
         btn.setAttribute('aria-label', `${title}${/[.?!:]$/.test(title) ? ' ' : '. '}${own ? own.spoken : label}`);
         btn.disabled = select.disabled || select.options.length === 0;
-        // The trigger stands in for the select, so it is present exactly when the select is.
+        // Present exactly when the select is.
         btn.hidden = select.hidden;
     };
 
     select.parentNode?.insertBefore(btn, select);
-    // The select stays as the value holder, out of the layout and out of the a11y tree.
+    // Out of the layout and out of the a11y tree.
     select.classList.add('fieldpick-native');
     select.tabIndex = -1;
     select.setAttribute('aria-hidden', 'true');
-    // A consumer may normalise the value it was given (the roster upload snaps a date, the
-    // member select falls back to a default). Re-painting on `change` means the face shows
-    // what the select ACTUALLY holds, never what we asked it to hold.
+    // A consumer may normalise the value it was given, so the face shows what the select ACTUALLY holds.
     select.addEventListener('change', paint);
-    // AND on `input` — the only signal a PROGRAMMATIC selection gives: `option.selected = true` /
-    // `selectedIndex = n` mutate no attribute and fire no event. `_setSelectPeriod` (paycalc-periods.js) and
-    // `_setSelectValue` (admin-app.js) select that way (an unoffered value leaves the select as it was, where
-    // `.value` would empty it) and dispatch `input`. (WebKit does honour `.value` inside optgroups, and
-    // `onPick` relies on it.)
-    // MISSING, the trigger keeps the PREVIOUS value's label — the wrong TAX YEAR or the wrong PERSON, silently.
+    // AND on `input`, the only signal a PROGRAMMATIC selection gives: `option.selected = true` / `selectedIndex = n`
+    // mutate no attribute and fire no event, so `_setSelectPeriod` (paycalc-periods.js) and `_setSelectValue`
+    // (admin-app.js) dispatch it. MISSING, the trigger keeps the PREVIOUS value's label: the wrong TAX YEAR or the
+    // wrong PERSON, silently.
     select.addEventListener('input', paint);
-    // AND on any rebuild or disable, because those do NOT fire `change`. Half these selects are
-    // repopulated after boot and several are disabled by an access change; without this the face
-    // keeps a name that is no longer in the list, or offers a control the page has just switched
-    // off — both silent, and both would be somebody else's bug to find. An observer rather than a
-    // call at each site: the promise this module makes is that consumers do not change, and a
-    // consumer that has to remember to call `refresh()` is a consumer that has changed.
+    // AND on any rebuild, disable or hide, which fire no `change`: the face would keep a name no longer in the list, or
+    // offer a control the page has switched off. An observer, so no consumer has to remember.
     if (typeof MutationObserver === 'function') {
         new MutationObserver(paint).observe(select, { childList: true, attributes: true, attributeFilter: ['disabled', 'hidden'] });
     }
@@ -391,11 +344,9 @@ export function enhanceSelect(select, opts = {}) {
             searchLabel: opts.searchLabel,
             groups: readGroups(select),
             current: select.value,
-            // THE FACE MOVES ON THE TAP. The value below waits for the sheet's close to land,
-            // so with nothing here the trigger kept the old name for the whole fade and the pick
-            // read as laggy. The face is shown the chosen row's own label the instant it is tapped;
-            // `paint()` then repaints from the select on `input`, so if a consumer normalises the
-            // value (the roster upload snaps a date) the face ends on what the select actually holds.
+            // THE FACE MOVES ON THE TAP. The value waits for the sheet's close to land, and a trigger left on the old
+            // name for the whole fade reads as laggy. `paint()` then repaints from the select, in case a consumer
+            // normalises the value.
             onPreview: value => {
                 const chosen = /** @type {HTMLOptionElement|undefined} */ (Array.from(select.options).find(o => /** @type {HTMLOptionElement} */ (o).value === value));
                 if (!chosen) return;
@@ -405,7 +356,7 @@ export function enhanceSelect(select, opts = {}) {
             drawName: opts.drawName,
             focusOnPick: opts.focusOnPick,
             onPick: value => {
-                if (select.value === value) return;   // re-picking the open one changes nothing
+                if (select.value === value) return;
                 select.value = value;
                 select.dispatchEvent(new Event('input',  { bubbles: true }));
                 select.dispatchEvent(new Event('change', { bubbles: true }));
@@ -417,18 +368,12 @@ export function enhanceSelect(select, opts = {}) {
 }
 
 /**
- * Open the shared sheet over arbitrary options and report the pick — for a caller with NO persistent
- * `<select>` (the Link Designer cell editor). One popup implementation either way (as `initDatePickers` /
- * `openDatePicker`).
- * `onPick` fires once the close has LANDED (fade done, `history.back()`'s popstate echo arrived —
- * `createLightbox`'s `close()` promise): a dialog opened before the echo would race the traversal and pop
- * itself (the cell editor opens `promptDialog` here). `onPreview` fires SYNCHRONOUSLY on the tap. A dismissal
- * calls neither.
- * `focusOnPick` returns the field to type into next, focused INSIDE THE TAP: iOS
- * raises its keyboard only for a focus inside the gesture, and `onPick` is long after it. It runs AFTER
- * `close()` begins, which synchronously returns focus to the opener. A throwing callback costs the focus,
- * never the pick.
- * `drawName` draws each row's name the caller's way (optionRow).
+ * Open the shared sheet over arbitrary options and report the pick, for a caller with NO persistent `<select>`.
+ * `onPick` fires once the close has LANDED (`createLightbox`'s `close()` promise): a dialog opened before the history
+ * echo would race the traversal and pop itself. `onPreview` fires SYNCHRONOUSLY on the tap. A dismissal calls neither.
+ * `focusOnPick` returns the field to type into next, focused INSIDE THE TAP: iOS raises its keyboard only for a focus
+ * inside the gesture, and `onPick` is long after it. It runs AFTER `close()` begins, which synchronously returns focus
+ * to the opener. A throwing callback costs the focus, never the pick.
  * @param {{ title: string, groups: SheetGroup[], current?: string, subtitle?: string,
  *           searchPlaceholder?: string, searchLabel?: string, drawName?: (name: HTMLElement) => void,
  *           onPick: (value: string) => void, onPreview?: (value: string) => void,
@@ -446,9 +391,9 @@ export function openOptionSheet(opts) {
     const count = groups.reduce((n, g) => n + g.options.length, 0);
     const searchable = shouldOfferSearch(count);
 
-    /** The current row as last painted — what the sheet opens on. @type {any} */
+    /** The current row as last painted. @type {any} */
     let currentRow = null;
-    /** Paint the list for the current query. Runs on open and on every keystroke. */
+    /** Paint the list for a query: on open and on every keystroke. */
     const paint = (/** @type {string} */ query) => {
         const shown = filterGroups(groups, query);
         const showing = shown.reduce((n, g) => n + g.options.length, 0);
@@ -478,9 +423,7 @@ export function openOptionSheet(opts) {
         if (!showing) {
             const empty = document.createElement('p');
             empty.className = 'picker-empty';
-            // The two empty states are DIFFERENT FACTS and must not share a sentence: one says the
-            // control has nothing to offer, the other that your text matched none of what it has.
-            // Collapsing them would tell a member searching a full roster that it is empty.
+            // DIFFERENT FACTS, so different sentences: a member searching a full roster must not be told it is empty.
             empty.textContent = query.trim()
                 ? `No match for \u201C${query.trim()}\u201D.`
                 : 'Nothing to choose from yet.';
@@ -489,34 +432,28 @@ export function openOptionSheet(opts) {
     };
 
     sheet.search.hidden = !searchable;
-    // A SHEET WITH A SEARCH BOX OPENS AT THE TOP, AND STAYS THERE. Centred,
-    // every keystroke that shortened the list re-centred the panel, so the box and the matches slid
-    // DOWN the screen — towards the keyboard, which on an iPhone does not resize the page and so
-    // covers whatever is beneath it. shared.css → `.picker-sheet-overlay--search`.
+    // A SHEET WITH A SEARCH BOX OPENS AT THE TOP, AND STAYS THERE. Centred, every keystroke that shortened the list
+    // slid the matches DOWN towards the keyboard, which on an iPhone covers whatever is beneath it
+    // (`.picker-sheet-overlay--search`).
     sheet.overlay.classList[searchable ? 'add' : 'remove']('picker-sheet-overlay--search');
     sheet.input.value = '';
     sheet.input.placeholder = opts.searchPlaceholder || 'Search\u2026';
-    // A placeholder is not a label — it is the field's own content, and it disappears the moment
-    // anything is typed. The name says WHAT is being filtered, because a screen-reader user meets
-    // this control without the heading above it in view — the caller's words where it gave them.
+    // A placeholder is not a label: it disappears as soon as anything is typed. The name says WHAT is being filtered.
     sheet.input.setAttribute('aria-label', opts.searchLabel || searchLabelFor(title));
-    // Rebound on every open, and `oninput` rather than addEventListener so a sheet opened by a
-    // different control can never still be filtered by the previous one's handler.
+    // `oninput`, not addEventListener, so a sheet opened by another control never runs the last one's handler.
     sheet.input.oninput = searchable ? () => paint(sheet.input.value) : null;
     paint('');
     sheet.list.onclick = (/** @type {any} */ ev) => {
         const row = ev.target?.closest?.('.picker-opt[data-value]');
         if (!row || row.disabled) return;
         const value = row.dataset.value;
-        // One tap, one pick. The list stays tappable through the fade, and a second close() hands
-        // back the SAME landing promise — so each extra tap chained another onPick (two `change`s;
-        // a double tap on "Custom…" stacked two promptDialogs). The next open rebinds this.
+        // One tap, one pick. The list stays tappable through the fade, and each extra tap would chain another onPick.
+        // The next open rebinds this.
         sheet.list.onclick = null;
         opts.onPreview?.(value);
-        // A factory whose close() returns nothing (the unit tests' fakes) resolves at once; the
-        // real one resolves when the close has landed — see the JSDoc above.
+        // A factory whose close() returns nothing (the unit tests' fakes) resolves at once.
         const landed = Promise.resolve(sheet.lb.close());
-        // Still inside the tap, and after the close's own focus hand-back — the JSDoc says why both.
+        // Still inside the tap, and after the close's own focus hand-back (the JSDoc says why both).
         try { opts.focusOnPick?.(value)?.focus(); }
         catch (e) { console.error('[select-sheet] focusOnPick threw:', e); }
         landed.then(() => opts.onPick(value));
@@ -526,30 +463,26 @@ export function openOptionSheet(opts) {
 }
 
 /**
- * THE CHOSEN ROW IS IN VIEW WHEN THE SHEET OPENS, as a native `<select>` opens on its selected option (the
- * pay-period sheet opened with the payslip's row ~17 rows down and out of sight). It is centred in the panel;
- * a short list, or a current row near the top, stays put (the browser clamps the scroll), and a sheet with
- * nothing chosen opens at the top — the sheet is SHARED, and must not open where the last list was left.
- * Offsets, not `scrollIntoView`: only the panel should move, never the page behind it, and offsets are layout
- * values the open's scale-in transform cannot skew. Called after `open()`, which gives the panel a box to measure.
+ * THE CHOSEN ROW IS IN VIEW WHEN THE SHEET OPENS, as a native `<select>` opens on its selected option: centred in the
+ * panel. With nothing chosen it opens at the top, because the sheet is SHARED and must not open where the last list was
+ * left. Offsets, not `scrollIntoView`: only the panel should move, never the page behind it, and the open's scale-in
+ * transform cannot skew them. Called after `open()`, which gives the panel a box to measure.
  * @param {any} panel the sheet's scrolling panel  @param {any} row the current row, or null
  */
 function centreRow(panel, row) {
     if (!panel) return;
     panel.scrollTop = 0;
     if (!row || typeof row.offsetTop !== 'number') return;
-    // Summed up to the panel, which `.lb-content`'s `position: relative` makes the rows' offsetParent.
+    // Up to the panel, which `.lb-content`'s `position: relative` makes the rows' offsetParent.
     let y = 0, el = row;
     while (el && el !== panel) { y += el.offsetTop; el = el.offsetParent; }
     if (el === panel) panel.scrollTop = y + row.offsetHeight / 2 - panel.clientHeight / 2;
 }
 
 /**
- * Enhance several selects by id. Missing ids are skipped — a page that does not carry
- * one of them is not an error, which is what lets one call site serve several pages.
- * Each id is looked up ONCE, so a select built later is skipped in silence: enhance that one
- * where it is built (Operations' `#acctGradeFilter` does). Returns each id's `refresh()`.
- * A spec's `face`, and the call's `drawName` (every sheet the call enhances), are enhanceSelect's.
+ * Enhance several selects by id. Missing ids are skipped, so one call site can serve several pages. Each id is looked
+ * up ONCE: a select built later is skipped in silence, so enhance that one where it is built (Operations'
+ * `#acctGradeFilter`). Returns each id's `refresh()`. `face` and `drawName` are enhanceSelect's.
  * @param {Array<{ id: string, title: string, placeholder?: string, searchLabel?: string,
  *                 face?: (label: string) => { shown: string, spoken: string } }>} specs
  * @param {{ createLightbox?: (opts: any) => { open: () => void, close: () => (Promise<void>|void) },

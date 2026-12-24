@@ -14,7 +14,6 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 import {
     periodsInTaxYear, hppPayslipForTaxYear, hppTaxYearForPayslip, hppPaidInTaxYear, januaryPayslipInTaxYear,
@@ -28,9 +27,6 @@ import {
 import { TAX_YEARS } from '../paycalc-calc.js';
 import { CONFIG as PAGE_CONFIG, getPeriods } from '../paycalc-periods.js';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
-const REPO_ROOT_URL = new URL('../', import.meta.url);
-
 const TY_25 = TAX_YEARS.find(t => t.label === '2025/26');
 const TY_26 = TAX_YEARS.find(t => t.label === '2026/27');
 // Fail loudly rather than silently skipping if the table is re-labelled at the April rollover.
@@ -43,12 +39,8 @@ assert.ok(TY_25 && TY_26, 'TAX_YEARS must still carry 2025/26 and 2026/27 — up
 // own CONFIG — imported, since bhsForYear left the Firestore-backed suggestion module and that module
 // no longer comes with it — and the grid is also run one tax year further (BEYOND), which is where
 // every year on record must find the payslip carrying it.
-// LAST_OFFSET is the last tax year's last payslip, READ from the table (Nov 2026 debt pass), so a year
-// added to TAX_YEARS is offered without a second edit. Equal values cannot show that it is read rather
-// than restated, so the source is checked too: it fails if the page goes back to writing a figure.
-assert.match(readFileSync(new URL('./paycalc-periods.js', REPO_ROOT_URL), 'utf8'),
-    /\bLAST_OFFSET:\s*TAX_YEARS\[TAX_YEARS\.length - 1\]\.last\b/,
-    'paycalc-periods.js CONFIG no longer reads LAST_OFFSET from TAX_YEARS');
+// LAST_OFFSET is the last tax year's last payslip, READ from the table, so a year added to TAX_YEARS is offered
+// without a second edit (the first test below adds one).
 const { ANCHOR_DATE: ANCHOR, PERIOD_DAYS, FIRST_OFFSET, LAST_OFFSET } = PAGE_CONFIG;
 /** The page's payslips from offset `first` to `last`, as getPeriods() builds them.
  *  @param {number} first @param {number} last */
@@ -63,6 +55,16 @@ const grid = (first, last) => {
 };
 const PERIODS = grid(FIRST_OFFSET, LAST_OFFSET);        // the payslips the page offers today
 const BEYOND  = grid(FIRST_OFFSET, LAST_OFFSET + 13);   // and the following tax year's thirteen
+
+test('a tax year added to TAX_YEARS is offered: the grid\'s end is read from the table, not written again', async () => {
+    const last = TAX_YEARS[TAX_YEARS.length - 1];
+    assert.equal(LAST_OFFSET, last.last);
+    TAX_YEARS.push({ ...last, label: 'the year after', first: last.last + 1, last: last.last + 13 });
+    try {
+        const { CONFIG } = await import('../paycalc-periods.js?one-year-on');   // a fresh copy, over the longer table
+        assert.equal(CONFIG.LAST_OFFSET, last.last + 13);
+    } finally { TAX_YEARS.pop(); }
+});
 
 describe('periodsInTaxYear', () => {
     test('returns the year’s own 13 payslips, in payday order', () => {

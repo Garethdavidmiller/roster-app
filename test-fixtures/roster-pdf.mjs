@@ -21,7 +21,7 @@
  *
  * ── WHAT THE GEOMETRY MEANS ─────────────────────────────────────────────────────────────────────
  *
- * The x positions are MEASURED, not invented — `experiments/roster-pdf-geometry/` found the same
+ * The x positions are MEASURED, not invented: the same
  * nine vertical rules on every content page of every roster type and week-ending in the corpus.
  * Rules are stroked (`x y m x y l S`), text is `BT /F1 9 Tf x y Td (…) Tj ET`, and the xref offsets
  * are computed. Any mistake in those offsets and pdfjs rejects the file outright — which is the
@@ -49,7 +49,7 @@ export const DATES = ['2026-08-30', '2026-08-31', '2026-09-01', '2026-09-02', '2
  *   · G. Miller's SUNDAY is physically EMPTY — the blank-cell contract, and the exact cell whose
  *     visual collapse used to shift a whole row onto the wrong days.
  *   · S. Siexample works all seven, so a shifted claim would land in no empty cell and the phase-1
- *     witness alone could not refuse it. That is why phase 2 exists.
+ *     witness alone could not refuse it. That is why the grid's own cells are read first.
  *   · `Vacant` is a row with a name and no cells; the print-date line is page furniture. Both must
  *     survive extraction without becoming a member.
  */

@@ -2,7 +2,7 @@
 
 Satin is the app's design. This file is its rules; where `.claude/rules/css-tokens.md` describes a base recipe that
 Satin overrides, this file wins. It says what is true **now**. Why a rule came about, what was tried first and the
-owner's words are in git history and, to 10 December 2026, in `experiments/livery/README.md` → "Decisions so far". **This is Satin 1.1** (owner, 22 Dec
+owner's words are in git history (`docs/archive/README.md`). **This is Satin 1.1** (owner, 22 Dec
 2026): 1.0's parts, colours and shapes, and one rule it never had — what is seen first (§1).
 
 **What comes first** (owner, 21 Dec 2026). When two rules pull in different directions, the screen that is **cleaner,

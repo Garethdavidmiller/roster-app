@@ -1,17 +1,15 @@
 /**
- * functions/documents.js — the DOCUMENT-AND-NOTIFICATION domain of the Cloud Functions: ingestHuddle (Power
- * Automate; ./huddle-ingest.js), getDocumentUrl, rotateDocumentLinks (./doc-link-rotation.js), the three
- * onDocumentCreated triggers, the scheduled pay reminder (./pay-reminder.js), the admin's Error Log notification
- * (./error-log-notify.js), and their helpers (the Huddle prune is ./huddle-retention.js). A function no longer
- * exported (the retired sendTimetableReminder) is deleted by the deploy's `--force`.
+ * functions/documents.js — the DOCUMENT-AND-NOTIFICATION domain: ingestHuddle (./huddle-ingest.js), getDocumentUrl,
+ * rotateDocumentLinks (./doc-link-rotation.js), the three onDocumentCreated triggers, the scheduled pay reminder
+ * (./pay-reminder.js), the admin's Error Log notification (./error-log-notify.js), and their helpers. A function no
+ * longer exported is deleted by the deploy's `--force`.
  *
- * A FACTORY: `buildDocumentEndpoints(deps)` takes the shared infrastructure (secrets, VAPID public key,
- * STAFF_SITE_URL, readRawBody, size caps) as ARGUMENTS, so index.js stays the COMPOSITION ROOT
- * (sw-asset-check reads the VAPID literal there) and a Node test can pass a FAKE admin SDK. Its own tools it
- * requires directly (the module cache shares index.js's `admin`).
+ * A FACTORY: `buildDocumentEndpoints(deps)` takes the shared infrastructure as ARGUMENTS, so index.js stays the
+ * COMPOSITION ROOT (sw-asset-check reads the VAPID literal there) and a Node test can pass a FAKE admin SDK. Its own
+ * tools it requires directly (the module cache shares index.js's `admin`).
  *
- * Deploy surface: index.js re-exports the handlers under the SAME names. Never export from here directly — a
- * handler not re-exported from index.js does not exist to Firebase.
+ * Deploy surface: index.js re-exports the handlers under the SAME names. A handler not re-exported from index.js does
+ * not exist to Firebase.
  */
 
 const { onRequest }         = require('firebase-functions/v2/https');
@@ -42,13 +40,12 @@ const { buildIngestHuddle } = require('./huddle-ingest');
  * @param {string}   deps.VAPID_PUBLIC_KEY
  * @param {string}   deps.STAFF_SITE_URL
  * @param {(req: any, res: any, logTag: string) => Promise<string|null>} deps.readRawBody
- *        shared streaming body reader (also used by parseRosterPDF)
  * @param {() => { year: number, month: number, day: number }} deps.nowInLondon  TZ-independent London calendar date
  * @param {(err: unknown) => boolean} deps.isRetriableFirestoreError  commit-ambiguous classifier
  * @param {number}   deps.MAX_FILE_BYTES
  * @param {number}   deps.MAX_HUDDLE_HTML_CHARS
  * @param {string[]} deps.ADMIN_FUNCTION_ORIGINS  the CORS allowlist for the endpoints the browser calls here
- * @param {Record<string, any>} deps.rosterMembers  the server-owned roster (roster-members.json) — the pay reminder's audience, and the admin the Error Log notification goes to
+ * @param {Record<string, any>} deps.rosterMembers  roster-members.json: the pay reminder's audience, and the admin
  */
 function buildDocumentEndpoints({
     HUDDLE_SECRET, VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_URL,
@@ -56,14 +53,14 @@ function buildDocumentEndpoints({
     MAX_FILE_BYTES, MAX_HUDDLE_HTML_CHARS, ADMIN_FUNCTION_ORIGINS, rosterMembers,
 }) {
 
-    // Set to true to silence all Huddle push notifications (e.g. while the staff site is genuinely
-    // down), then redeploy. Check STAFF_SITE_URL first: taps that 404 have meant a wrong path, not a down site.
+    // Set to true and redeploy to silence every Huddle notification (e.g. while the staff site is down). Check
+    // STAFF_SITE_URL first: taps that 404 have meant a wrong path, not a down site.
     const HUDDLE_PUSH_PAUSED = false;
 
     /**
-     * Is the document just written under `date` the LATEST of its kind (what a tap opens)? A back-filled
-     * older document announced as "Latest …" sends staff to one they had read. Asked with the viewer's own
-     * query. A FAILED read answers true: a missed arrival is invisible, a wrong buzz is one extra buzz.
+     * Is the document just written under `date` the LATEST of its kind (what a tap opens)? A back-filled older one
+     * announced as "Latest …" sends staff to one they had read. A FAILED read answers true: a missed arrival is
+     * invisible, a wrong buzz is one extra buzz.
      * @param {string} collectionName  'huddles' | 'circulars' | 'newsletters'
      * @param {string} date            YYYY-MM-DD — the document just written
      * @returns {Promise<boolean>}
@@ -80,20 +77,16 @@ function buildDocumentEndpoints({
         }
     }
 
-    // POST /ingestHuddle — the Power Automate upload (./huddle-ingest.js). It shares this domain's
-    // latest-of-kind question and the Huddle send, so HUDDLE_PUSH_PAUSED governs both doors.
+    // It shares this domain's latest-of-kind question and the Huddle send, so HUDDLE_PUSH_PAUSED governs both doors.
     const ingestHuddle = buildIngestHuddle({
         HUDDLE_SECRET, VAPID_PRIVATE_KEY, readRawBody, nowInLondon, isRetriableFirestoreError,
         MAX_FILE_BYTES, MAX_HUDDLE_HTML_CHARS, isLatestOfKind, sendHuddlePushNotifications,
     });
 
-// ============================================================================
-// onHuddleCreated — Firestore trigger
-// ============================================================================
 /**
- * Fires on the first upload for a date, from Power Automate or the Operations card. It announces only
- * a hand upload, and only when that date is now the latest Huddle (isLatestOfKind). A re-upload for
- * the same date is an UPDATE, not a CREATE, so a hand correction never re-notifies.
+ * onHuddleCreated — fires on the first upload for a date, from Power Automate or the Operations card. It announces only
+ * a hand upload, and only when that date is now the latest Huddle. A re-upload for the same date is an UPDATE, not a
+ * CREATE, so a hand correction never re-notifies.
  */
 const onHuddleCreated = onDocumentCreated(
     {
@@ -103,8 +96,7 @@ const onHuddleCreated = onDocumentCreated(
     },
     async event => {
         const date       = event.params.date;
-        // event.data can be undefined (the doc deleted before the trigger read it): no-op cleanly
-        // rather than throw and force a retry.
+        // event.data can be undefined (the doc deleted before the trigger read it): throwing would force a retry.
         const snap = event.data;
         if (!snap) {
             console.warn(`[onHuddleCreated] No snapshot for ${date} — skipping`);
@@ -112,16 +104,12 @@ const onHuddleCreated = onDocumentCreated(
         }
         const uploadedBy = snap.data().uploadedBy || '';
 
-        // ingestHuddle notifies Power Automate uploads itself (before its HTTP response, while the
-        // container is alive). Without this guard both would fan out for the same date,
-        // double-notifying all staff.
+        // ingestHuddle notifies for its own uploads, so without this guard all staff are notified twice.
         if (uploadedBy === 'power-automate') {
             console.log(`[onHuddleCreated] Skipping — Power Automate upload already notified via ingestHuddle`);
             return;
         }
 
-        // Manual admin upload — fire push from here (ingestHuddle is not involved), unless it is a
-        // back-fill: an older date announced as "Latest Daily Huddle" would open the newer one.
         if (!(await isLatestOfKind('huddles', date))) {
             console.log(`[onHuddleCreated] ${date} is older than the latest Huddle — not announced as "Latest"`);
             return;
@@ -135,13 +123,10 @@ const onHuddleCreated = onDocumentCreated(
     }
 );
 
-// ============================================================================
-// onCircularCreated / onNewsletterCreated — Firestore triggers
-// ============================================================================
-// The create trigger is the single notification source for these two. CREATE only, so a correction
-// re-uploaded to the same date (an UPDATE) does not re-notify; a back-filled OLDER date is not announced
-// (isLatestOfKind). It fires for Admin SDK writes too, so a future ingestCircular/ingestNewsletter only
-// WRITES the doc — and must NOT also fan out push inline, as ingestHuddle does, or it double-notifies.
+// ── onCircularCreated / onNewsletterCreated ──
+// The create trigger is the single notification source for these two. CREATE only, so a correction re-uploaded to the
+// same date does not re-notify. It fires for Admin SDK writes too, so a future ingestCircular/ingestNewsletter must
+// only WRITE the doc, never also fan out push inline as ingestHuddle does.
 
 /**
  * Fan out a document-arrival push for a circular/newsletter, to the design language.
@@ -156,8 +141,7 @@ async function sendDocPushNotifications(feature, body, vapidPrivate) {
 }
 
 /**
- * The sender's line after a broadcast: how many subscriptions TOOK it, never an unconditional "sent"
- * (which a send that reached nobody also printed). The "N of M" beside it is fanOutPush's own line.
+ * The sender's line after a broadcast: how many subscriptions TOOK it, never an unconditional "sent".
  * @param {string} what  e.g. "[push] Huddle notification for 2026-08-30"
  * @param {number} accepted
  */
@@ -176,7 +160,7 @@ const onCircularCreated = onDocumentCreated(
         }
         console.log(`[onCircularCreated] ${date} — fanning out push`);
         try {
-            // No "this week's": a document's words never say WHEN (the Huddle's comment below says why).
+            // No "this week's": a document's words never say WHEN (`sendHuddlePushNotifications` says why).
             await sendDocPushNotifications('circular', 'The latest retail update. Tap to read it.', VAPID_PRIVATE_KEY);
         } catch (err) {
             console.warn('[onCircularCreated] Push fan-out error:', fieldsOf(err).message);
@@ -201,17 +185,13 @@ const onNewsletterCreated = onDocumentCreated(
     }
 );
 
-// The web-push TRANSPORT is ./push.js. What stays here is the DECISION to send and what to say,
-// which is domain knowledge; how a payload reaches a phone is not.
 
 /**
- * Fan out Huddle push notifications: "📋 Latest Daily Huddle", via buildPushPayload
- * (.claude/rules/notifications.md). Never "Today's"/"Tomorrow's": a Huddle is the next day's plan,
- * sent the evening before, so a day-relative label is wrong by the time it is read. `huddleDate` is
- * logging context only. Shared by ingestHuddle and onHuddleCreated, so the pause above stops both.
- *
- * @param {string}       huddleDate    YYYY-MM-DD — the date the huddle is FOR
- * @param {import('firebase-functions/params').SecretParam}  vapidPrivate  Firebase secret param for VAPID private key
+ * Fan out the Huddle notification. Never "Today's"/"Tomorrow's": a Huddle is the next day's plan, sent the evening
+ * before, so a day-relative label is wrong by the time it is read (.claude/rules/notifications.md). Shared by
+ * ingestHuddle and onHuddleCreated, so the pause above stops both.
+ * @param {string} huddleDate  YYYY-MM-DD, for the log only
+ * @param {import('firebase-functions/params').SecretParam}  vapidPrivate
  */
 async function sendHuddlePushNotifications(huddleDate, vapidPrivate) {
     if (HUDDLE_PUSH_PAUSED) {
@@ -228,18 +208,14 @@ async function sendHuddlePushNotifications(huddleDate, vapidPrivate) {
     logAccepted(`[push] Huddle notification for ${huddleDate}`, accepted);
 }
 
-// ============================================================================
-// sendPayReminderNotification — scheduled pay cutoff reminder
-// ============================================================================
 /**
- * Runs daily at 08:00 London time; on a pay cut-off Saturday it reminds CEA and CES members to enter
- * their hours. This decides WHEN; who it reaches, and why, is ./pay-reminder.js.
+ * sendPayReminderNotification — daily at 08:00 London time; on a pay cut-off Saturday it reminds CEA and CES members to
+ * enter their hours. This decides WHEN; who it reaches, and why, is ./pay-reminder.js.
  *
- * Cutoff date logic mirrors isCutoffDate() in roster-data.js (the cycle is roster-members.json's
- * `payCycle`; cutoff = the Saturday 6 days before payday):
- *   - A bank holiday that moves a payday back is NOT replicated here, so the reminder would name the
- *     Friday. No payday the app covers is moved today, and payday-cutoff-parity.test.mjs fails the
- *     day one is (a one-off bank holiday on a payday, a wider year range): replicate it then.
+ * The cut-off mirrors isCutoffDate() in roster-data.js (the cycle is roster-members.json's `payCycle`; cut-off = the
+ * Saturday 6 days before payday). A bank holiday that moves a payday back is NOT replicated, so the reminder would name
+ * the Friday. No payday the app covers is moved today; payday-cutoff-parity.test.mjs fails the day one is — replicate
+ * it then.
  */
 const sendPayReminderNotification = onSchedule(
     {
@@ -272,14 +248,10 @@ const sendPayReminderNotification = onSchedule(
     }
 );
 
-// ============================================================================
-// sendErrorLogNotification — the admin's Error Log notification
-// ============================================================================
 /**
- * Every fifteen minutes: when new entries have reached the Error Log, tell the ADMIN's devices, at most
- * once an hour. A schedule rather than a trigger on each entry, because every signed-in member can write
- * an entry; the reasons, the audience and the record are ./error-log-notify.js,
- * and the rules ./error-log-notice.js. One instance at a time, so two checks never overlap.
+ * sendErrorLogNotification — every fifteen minutes: when new entries have reached the Error Log, tell the ADMIN's
+ * devices, at most once an hour. Why a schedule, who is told and the record: ./error-log-notify.js; the rules:
+ * ./error-log-notice.js. One instance at a time, so two checks never overlap.
  */
 const sendErrorLogNotification = onSchedule(
     {
@@ -302,24 +274,21 @@ const sendErrorLogNotification = onSchedule(
 );
 
     /**
-     * POST /getDocumentUrl — a SHORT-LIVED URL for the latest document of one kind (owner decision; the
-     * options costed in `AUTH_AND_SESSIONS.md` → "The document files (E6)").
-     * FIVE PROPERTIES, EACH LOAD-BEARING:
-     * 1. THE CALLER NAMES A KIND, NEVER A PATH (`resolveKind`, a frozen allowlist) — a signer that signs what
-     *    it is told is an arbitrary-read hole.
-     * 2. THE DOOR MIRRORS `firestore.rules` (`mayReceiveDocumentUrl`, pinned to the rules text by
-     *    `doc-url-core.test.mjs`).
+     * POST /getDocumentUrl — a SHORT-LIVED URL for the latest document of one kind (owner decision;
+     * `AUTH_AND_SESSIONS.md` → "The document files (E6)").
+     * FIVE PROPERTIES, EACH LOAD-BEARING (1, 2 and 5 are argued in doc-url-core.js):
+     * 1. THE CALLER NAMES A KIND, NEVER A PATH (`resolveKind`).
+     * 2. THE DOOR MIRRORS `firestore.rules` (`mayReceiveDocumentUrl`).
      * 3. `checkRevoked: true` — a disabled member must not mint URLs for an hour on a cached token.
      * 4. IT SIGNS THE LATEST, as the viewer opens the latest — no id to tamper with.
-     * 5. THE PATH IS BOUND TO THE KIND: the signer bypasses `storage.rules`, so `firestore.rules` refuses a
-     *    foreign path and `isSignablePathForKind` refuses to act on one (for documents written before the
-     *    rule).
+     * 5. THE PATH IS BOUND TO THE KIND (`isSignablePathForKind`), as `firestore.rules` also does — asked here for
+     *    documents written before that rule.
      * ⚠️ DEPLOY PREREQUISITE: `getSignedUrl` signs as the runtime service account, which must hold
-     * `roles/iam.serviceAccountTokenCreator` ON ITSELF, or every call fails at signing and the client falls
-     * back to the stored URL. RECOVERY_RUNBOOK.md records the grant.
+     * `roles/iam.serviceAccountTokenCreator` ON ITSELF, or every call fails at signing and the client falls back to the
+     * stored URL. RECOVERY_RUNBOOK.md records the grant.
      * Request:  POST { "kind": "huddle" | "circular" | "newsletter" }, Authorization: Bearer <ID token>
      * Success:  200 { url, expiresAt, fileType, storagePath }   (storagePath: the file signed — see below)
-     * Refusals: 405 method · 401 no/!valid token · 403 no door · 400 unknown kind
+     * Refusals: 405 method · 401 no/invalid token · 403 no door · 400 unknown kind
      *           404 nothing published yet · 503 signing unavailable (the IAM case above)
      */
     const getDocumentUrl = onRequest(
@@ -345,12 +314,9 @@ const sendErrorLogNotification = onSchedule(
                 return;
             }
 
-            // kindFromBody, not `req.body.kind` — an unparsed body (no JSON Content-Type) would
-            // otherwise be refused as an unknown kind, which is the one thing it is not.
             const kind = resolveKind(kindFromBody(req.body, req.rawBody));
             if (!kind.ok) { res.status(400).json({ error: 'Unknown document kind' }); return; }
 
-            // The LATEST of that kind — the same query, on the `date` field, the viewer opens with.
             let snap;
             try {
                 snap = await getFirestore().collection(kind.collection)
@@ -363,12 +329,8 @@ const sendErrorLogNotification = onSchedule(
             if (snap.empty) { res.status(404).json({ error: `No ${kind.label} has been published yet` }); return; }
 
             const data = snap.docs[0].data() || {};
-            // FOR THIS KIND — not merely well-formed. The signer bypasses storage.rules, so a
-            // circulars document carrying a huddles path (or any other) must not be signed: see
-            // doc-url-core.js for why the kind is an argument rather than an assumption.
             if (!isSignablePathForKind(kind.kind, data.storagePath)) {
-                // The server wrote this path; a bad one is our defect, not the caller's. Say so in
-                // the log and refuse — never hand an unchecked path to the signer.
+                // The server wrote this path, so a bad one is our defect, not the caller's: log it and refuse.
                 console.error(`[getDocumentUrl] ${kind.kind} ${snap.docs[0].id} storagePath is missing or not a ${kind.collection}/ path`);
                 res.status(503).json({ error: 'That document cannot be opened right now' });
                 return;
@@ -380,23 +342,20 @@ const sendErrorLogNotification = onSchedule(
                 [url] = await getStorage().bucket().file(data.storagePath)
                     .getSignedUrl({ action: 'read', expires: expiresAt });
             } catch (err) {
-                // Overwhelmingly the IAM grant in the prerequisite above. 503 (not 500) so the
-                // client reads it as "try the old way", which is what its fallback is for.
+                // Almost always the IAM grant above. 503 (not 500) so the client falls back to the stored URL.
                 console.error('[getDocumentUrl] signing failed — is serviceAccountTokenCreator granted?', err);
                 res.status(503).json({ error: 'Document signing unavailable' });
                 return;
             }
 
-            // ── THE DOOR, NEVER THE PERSON: naming the member would make every document open a NAMED
-            // server-side access trail, where `recordOpen` keeps who opened what on the device. Which door,
-            // and whether signing works, need no identity; named auditing would be a decision, not a log line.
+            // THE DOOR, NEVER THE PERSON: naming the member would make every document open a NAMED server-side access
+            // trail, where `recordOpen` keeps who opened what on the device.
             const door = claims.admin === true ? 'admin' : 'member';
             console.log(`[getDocumentUrl] signed ${kind.kind} for a ${door} `
                 + `(${SIGNED_URL_TTL_MS / 60000} min)`);
-            // ── THE FILE IT SIGNED TRAVELS WITH THE URL: an upload between the client's read of "the latest"
-            // and this one would hand document A a url for document B. `storagePath` is versioned per upload
-            // (`<kind>/<date>-<uploadId>`), so it names the exact FILE (a same-day re-upload keeps the doc id);
-            // the client uses the url only when it matches the document it holds.
+            // THE FILE IT SIGNED TRAVELS WITH THE URL: an upload between the client's read of "the latest" and this one
+            // would hand document A a url for document B. `storagePath` is versioned per upload, so the client uses the
+            // url only when it matches the document it holds.
             res.status(200).json({ url, expiresAt, fileType: data.fileType || null, storagePath: data.storagePath });
             return;
         },
@@ -404,20 +363,19 @@ const sendErrorLogNotification = onSchedule(
 
     /**
      * POST /rotateDocumentLinks — a NEW key for every stored document file's permanent link (owner decision —
-     * ARCHITECTURE.md EXC-007). Admin only; the work is ./doc-link-rotation.js, this is the door and
-     * the log line. A PREVIEW unless the body says exactly `rotate: true`.
+     * ARCHITECTURE.md EXC-007). Admin only; the work is ./doc-link-rotation.js. A PREVIEW unless the body says exactly
+     * `rotate: true`.
      * Request:  POST { "rotate": true } to change anything, Authorization: Bearer <ID token>
      * Success:  200 RotationReport (doc-link-rotation.js)
      * Refusals: 405 method · 401 no/invalid/revoked token · 403 not admin
-     *           503 { changed: false } the records or files could not be read — and then NOTHING
-     *           changed, because the read is finished before the first write and every write is
-     *           caught per file. A 503 WITHOUT `changed: false` is the platform's, and proves nothing
+     *           503 { changed: false } the records or files could not be read — and then NOTHING changed.
+     *           A 503 WITHOUT `changed: false` is the platform's (an instance dying, perhaps halfway through
+     *           the writes), and proves nothing
      */
     const rotateDocumentLinks = onRequest(
         {
             region:         REGION,
-            // A few hundred files at four at a time is well under a minute; the margin is for a slow
-            // Storage day, so a run is never cut off by the platform halfway through a file.
+            // Well under a minute in practice; the margin keeps a slow Storage day from being cut off mid-file.
             timeoutSeconds: 300,
             cors:           ADMIN_FUNCTION_ORIGINS,
         },
@@ -433,13 +391,11 @@ const sendErrorLogNotification = onSchedule(
                 });
             } catch (err) {
                 console.error('[rotateDocumentLinks] could not read the documents — nothing was changed:', err);
-                // `changed: false` is the card's to read. The platform answers a 503 of its own when an
-                // instance dies, which may be halfway through the writes, so only this body may say so.
+                // `changed: false` is the card's to read: only this body may say so (above).
                 res.status(503).json({ error: 'Couldn’t read the documents, so nothing was changed', changed: false });
                 return;
             }
-            // Counts only: the admin who pressed it is the only possible caller, and the paths of any
-            // failures travel back in the answer, where the admin can act on them.
+            // Counts only: the paths of any failures travel back in the answer, where the admin can act on them.
             console.log(`[rotateDocumentLinks] ${rotate ? 'rotated' : 'previewed'}: ${report.files} files, `
                 + `${report.linked} linked (${report.recordsDeadLink} dead stored links), ${report.unlinkedWithKey} unlinked with a key, `
                 + `${report.unlinkedTooNew} too new to clear, ${report.held} held; `

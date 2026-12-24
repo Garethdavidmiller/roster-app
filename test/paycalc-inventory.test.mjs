@@ -41,24 +41,25 @@ const k = (/** @type {string} */ tail) => P + tail;
 // imports and cannot load in Node at all. Scanning the tree is also the STRONGER check: it sees a
 // key builder added in a module that does not exist yet, which an import list cannot.
 
-/** Every `${pcPrefix()}…` / `${p}…` template literal in the tree, as key TAILS. */
+/** Every template literal in the tree that opens with the member's prefix — `${pcPrefix()}…`, or a variable the file
+ *  sets to it (paycalc-migrations.js builds the settings' keys that way) — as key TAILS. */
 function builtKeyTails() {
     const files = readdirSync('.').filter(f => f.endsWith('.js') && !f.endsWith('.test.mjs'));
-    const re = /`\$\{(?:pcPrefix\(\)|p)\}([^`]*)`/g;
     /** @type {Map<string,string>} */
     const found = new Map();
     for (const f of files) {
         const src = readFileSync(f, 'utf8');
-        let m;
-        while ((m = re.exec(src))) found.set(m[1], f);
+        const call = `${/\bpcPrefix\s+as\s+([\w$]+)/.exec(src)?.[1] ?? 'pcPrefix'}\\(\\s*\\)`;   // under the name it is imported by
+        const held = [...src.matchAll(new RegExp(`([\\w$]+)\\s*=\\s*${call}`, 'g'))].map(m => m[1]);
+        for (const m of src.matchAll(new RegExp(`\`\\$\\{\\s*(?:${[call, ...held].join('|')})\\s*\\}([^\`]*)\``, 'g'))) found.set(m[1], f);
     }
     return found;
 }
 
 /** Turn a template tail into a concrete example key: `hpp_est_${ty.label…}` → `hpp_est_2026_27`. */
 function concrete(/** @type {string} */ tail) {
-    // A `label` interpolation is a tax year; anything else in a paycalc key is a period number.
-    return tail.replace(/\$\{[^}]*\}/g, (expr) => (/label|_yr/.test(expr) ? '2026_27' : '16'));
+    // `taxYearSlug` makes a tax year's part of a key; anything else in a paycalc key is a period number.
+    return tail.replace(/\$\{[^}]*\}/g, (expr) => (/taxYearSlug/.test(expr) ? '2026_27' : '16'));
 }
 
 describe('the classifier knows every key the app builds', () => {
@@ -82,7 +83,7 @@ describe('the classifier knows every key the app builds', () => {
         // The original defect in one assertion: a key can be recognised and still not surrender its
         // year, which is exactly how `hpp_actual` and `setup_<year>` went missing from the count.
         const perYear = [...builtKeyTails().keys()]
-            .filter(t => /label|_yr/.test(t))
+            .filter(t => /taxYearSlug/.test(t))
             .map(concrete);
         assert.ok(perYear.length >= 9, `expected at least nine per-year key builders, found ${perYear.length}`);
         for (const key of perYear) {

@@ -50,7 +50,7 @@ const DEPLOY_SURFACE = [
     'getAccountSetupGaps',
     // NOT 'unlockCalendarViewer' — the retired staff PIN's exchange, deleted in the PIN's server release
     // (Nov 2026). The Functions deploy runs `--force`, so leaving the list deletes it from production.
-    // NOT the Overtime functions (archived 4 Dec 2026; docs/archive/OVERTIME_AVAILABILITY.md): its six
+    // NOT the Overtime functions (archived 4 Dec 2026; docs/archive/README.md): its six
     // endpoints went with the page, and its retention purge `purgeExpiredOvertimeWindows` at v29.75
     // (owner, 19 Dec 2026), the stored answers deleted by a temporary admin button (MAINTENANCE_CALENDAR.md).
 ];

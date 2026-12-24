@@ -1,23 +1,20 @@
 // @ts-check
 // al-swapped-days.js — which days of leave fall on a REST day the booking must settle, and what to write.
 //
-// AL on a base rest day costs nothing — right for a stray booking or declined overtime — except when the
-// member SWAPPED and booked the swapped-in day off; the only record is `replacedType: 'shift'`, and only the
-// person booking knows, so it is asked, never defaulted (owner decision): a silent default loses real leave.
+// AL on a base rest day costs nothing, except when the member SWAPPED and booked the swapped-in day off. The only
+// record of that is `replacedType: 'shift'`, and only the person booking knows, so it is asked, never defaulted (owner
+// decision): a silent default loses real leave.
 //
-// The days are exactly those where `consumesEntitlement` falls through to the base roster AND finds rest
-// (same helpers, so no drift): not an `rdw` day (declining overtime is not leave — `VOLUNTARY_WORK_TYPES`),
-// not a `shift` day (already counts), never a Sunday.
+// The days are exactly those where `consumesEntitlement` falls through to the base roster AND finds rest (same helpers,
+// so no drift): not an `rdw` day (declining overtime is not leave), not a `shift` day (already counts), never a Sunday,
+// and not one an existing `replacedType: 'shift'` settles.
 //
 // WHAT EACH SURFACE DOES (owner decision):
 //   · THE RANGE CARD SKIPS every such day, naming each in preview and receipt (`skipRestDays`).
-//   · THE WEEK GRID WARNS on one day with ONE answer, "Use a leave day" (writes `replacedType: 'shift'`);
-//   unaccepted, it is not saved. Its days are `restDayLeaveDates`: these AND a recorded rest day
-//   (`correction`).
+//   · THE WEEK GRID WARNS on one day with ONE answer, "Use a leave day" (writes `replacedType: 'shift'`); unaccepted,
+//   it is not saved. Its days are `restDayLeaveDates`: these AND a recorded rest day (`correction`).
 //   · THE ROSTER IMPORT records leave on a base rest day as counting, unasked (roster-import-save.js).
 //   · THE LEAVE SHEET UPLOADER keeps its question (`swapDecisionDates` via `projectAlBooking`'s `asked`).
-// A question that appears must be ANSWERED — no default. A surface never offers a choice it cannot honour: a
-// day an existing `replacedType: 'shift'` settles is not asked again.
 
 import { getBaseShift } from './roster-data.js';
 import { isSunday, parseISODate } from './date-format.js';
@@ -27,34 +24,30 @@ import { isRestShift, isContractedWorkOverride, contractEvidence, nextReplacedTy
 import { isWorkingDate, lowersAllowance } from './al-entitlement.js';
 
 /**
- * The dates in a booking that need the swap question, in order.
+ * The dates in a booking that need the swap question, ascending.
  *
  * @param {object} args
  * @param {string[]} args.dates every date the booking covers, ISO `YYYY-MM-DD`
- * @param {import('./roster-data.js').TeamMember|null|undefined} args.memberObj the team-member object — without it nothing can be judged, so nothing
- *        is asked (the caller has no member selected and cannot save either)
- * @param {Map<string, any>|null} [args.ovByDate] the overrides in play, keyed by date. **Pass it.**
- *        Omitting it makes an already-swapped day look like a rest day and re-asks a settled
- *        question — the same trap `consumesEntitlement` documents on its own signature.
- * @returns {string[]} ISO dates, ascending
+ * @param {import('./roster-data.js').TeamMember|null|undefined} args.memberObj without it nothing is asked (the caller
+ *        cannot save either)
+ * @param {Map<string, any>|null} [args.ovByDate] the overrides in play, keyed by date. **Pass it**: without it an
+ *        already-swapped day looks like a rest day and a settled question is asked again.
+ * @returns {string[]} ISO dates
  */
 export function swapDecisionDates({ dates, memberObj, ovByDate = null }) {
     if (!memberObj || !Array.isArray(dates)) return [];
     return [...new Set(dates)].sort().filter(date => {
         if (isSunday(date)) return false;                     // never holds AL at all
-        // Nor a day before the member's start date: the base roster reads as rest there, but nothing is ever
-        // written before the start (`rangeWriteDates`, the week grid's refusal), so the question could only
-        // invite leave the Calendar never shows.
+        // The base roster reads as rest before the start date, but nothing is ever written there, so the question
+        // could only invite leave the Calendar never shows.
         if (isBeforeMemberStart(memberObj, parseISODate(date))) return false;
-        // Christmas Day and Boxing Day are never asked about: leave there costs nothing
-        // whatever the answer (al-entitlement.js), so the question could not change anything —
-        // and a member due at work already HAS the leave, shown from the roster (christmas-leave.js).
+        // Leave at Christmas costs nothing whatever the answer, and a member due at work already HAS it, shown from
+        // the roster (christmas-leave.js).
         if (isChristmasClosureDate(date)) return false;
         const ov = ovByDate && typeof ovByDate.get === 'function' ? ovByDate.get(date) : null;
-        // An override that answers the contract question — either way — settles the day. Read THROUGH leave
-        // and an absence to what they replaced, as `consumesEntitlement` does. (It also passes the base,
-        // which can only turn a yes into a no — so a rest-day Other day or Spare turn is settled here either
-        // way, and never asked: free, like RDW, owner decision.)
+        // An override that answers the contract question, either way, settles the day; read THROUGH leave and an
+        // absence to what they replaced. (An Other day or Spare turn on a rest day is settled too: free, like RDW,
+        // owner decision.)
         if (isContractedWorkOverride(contractEvidence(ov)) !== null) return false;
         // Nothing informative on the day: the base roster decides, and only a REST answer is a question.
         return isRestShift(getBaseShift(memberObj, parseISODate(date)));
@@ -62,11 +55,8 @@ export function swapDecisionDates({ dates, memberObj, ovByDate = null }) {
 }
 
 /**
- * The days the WEEK GRID warns about (owner decision): every day the Calendar shows as rest —
- * `swapDecisionDates` AND a `correction` recorded on the day (else leave over one costs nothing silently;
- * accepted it counts, as `replacedTypeForSwap` turns `correction` into `shift`). Same exclusions as the
- * question: never a Sunday, before the start date, or 25/26 December; RDW, Other or Spare on a rest day is
- * settled by its record.
+ * The days the WEEK GRID warns about (owner decision): every day the Calendar shows as rest, so `swapDecisionDates` AND
+ * a `correction` recorded on the day, or leave over one would cost nothing silently. Same exclusions as the question.
  * @param {{ dates: string[], memberObj: any, ovByDate?: Map<string, any>|null }} args as `swapDecisionDates`
  * @returns {string[]} ISO dates, ascending
  */
@@ -82,11 +72,9 @@ export function restDayLeaveDates({ dates, memberObj, ovByDate = null }) {
 }
 
 /**
- * The `replacedType` for a day declared a SWAPPED working day: usually nothing to carry, and the point is to
- * record that the member WAS contracted, so it falls back to `'shift'`. An existing chain naming contracted
- * work ON A REST DAY is kept (a stronger record — a retired `swap`/`allocated` stays itself); `other` or
- * `spare_shift` is not carried, as leave over those is free there (owner decision) and would leave the
- * swap free.
+ * The `replacedType` for a day declared a SWAPPED working day: `'shift'`, recording that the member WAS contracted,
+ * unless an existing chain already names contracted work ON A REST DAY (a stronger record). `other` or `spare_shift` is
+ * not carried: leave over those is free there (owner decision), which would leave the swap free.
  * @param {any} existing the override currently on the date, if any
  * @param {string} newType the type being written (`annual_leave`)
  * @returns {string} a member of the `replacedType` vocabulary the Firestore rules allow
@@ -98,11 +86,9 @@ export function replacedTypeForSwap(existing, newType) {
 }
 
 /**
- * The `replacedType` a write of `newType` over `existing` carries: a declared swap's (`replacedTypeForSwap`), else
- * what `nextReplacedType` carries forward. ONE answer for the week grid's save, the range save and the before → after
- * line beside Save (admin-day-change.js), because an absence on a rest day shows only with a contracted `replacedType`
- * (`isOverrideDisplaySuppressed`): a preview that resolved the day without it said "Rest day" where the Calendar
- * draws Absent.
+ * The `replacedType` a write of `newType` over `existing` carries. ONE answer for the week grid's save, the range save
+ * and the before → after line beside Save (admin-day-change.js), because an absence on a rest day shows only with a
+ * contracted `replacedType` (`isOverrideDisplaySuppressed`).
  * @param {any} existing the override the write replaces, if any @param {string} newType @param {boolean} [swapped]
  * @returns {string|null}
  */
@@ -114,14 +100,11 @@ export function replacedTypeOnWrite(existing, newType, swapped = false) {
 const ABSENT = { type: 'sick', value: 'SICK' };
 
 /**
- * The days of an ABSENCE range where the absence would HIDE what the day holds — a record the Calendar shows
- * replaced by one it never shows — left as they are. The Calendar hides a rest-day absence unless it replaced
- * contracted work (`isOverrideDisplaySuppressed`), so a filter by `isWorkingDate` alone would let an absence
- * replace a visible RDW or free leave while preview and receipt counted it. The card names each
- * (`projectAbsenceRange`).
- * STILL WRITTEN: work that earned a day in lieu (a worked Boxing Day) — the absence takes it back
- * (`lowersAllowance`), named and checked. A rest day already holding a hidden absence is not left out
- * (nothing shows either way). Only absences: leave days are `swapDecisionDates`' and `restDayLeaveDates`'.
+ * The days of an ABSENCE range where the absence would HIDE what the day holds, left as they are. The Calendar hides a
+ * rest-day absence unless it replaced contracted work (`isOverrideDisplaySuppressed`), so it would replace a visible
+ * RDW or free leave with a record nobody sees. The card names each (`projectAbsenceRange`).
+ * STILL WRITTEN: work that earned a day in lieu (a worked Boxing Day), which the absence takes back
+ * (`lowersAllowance`). A rest day already holding a hidden absence is not left out (nothing shows either way).
  * @param {{ dates: string[], memberObj: any, ovByDate?: Map<string, any>|null }} args
  * @returns {string[]} the dates, in the order given
  */
@@ -140,14 +123,13 @@ export function absenceHiddenDates({ dates, memberObj, ovByDate = null }) {
 }
 
 /**
- * Which dates of a RANGE booking are written (`recordRangeOverrides`'s filter). A date this module asks about
- * (`swapDecisionDates`) is NEVER written: the range card skips rest days and declares no swap (owner
- * decision). Every other date is `isWorkingDate`'s (Sundays never; never leave over an absence on a rest day), less
- * for an absence its `absenceHiddenDates`. Never before the start date, for either type.
+ * Which dates of a RANGE booking are written (`recordRangeOverrides`'s filter). A date `swapDecisionDates` asks about
+ * is NEVER written: the range card skips rest days and declares no swap (owner decision). Every other date is
+ * `isWorkingDate`'s (Sundays never), less for an absence its `absenceHiddenDates`. Never before the start date.
  * @param {object} args
  * @param {string} args.type `'annual_leave'` | `'sick'`
  * @param {string[]} args.dates every date in the range
- * @param {import('./roster-data.js').TeamMember|null|undefined} args.memberObj the team-member object; without it nothing is written
+ * @param {import('./roster-data.js').TeamMember|null|undefined} args.memberObj without it nothing is written
  * @param {Map<string, any>} args.ovByDate the member's overrides in play, keyed by date
  * @returns {string[]} the dates to write, in the order given
  */

@@ -415,7 +415,9 @@ test('every <input type="date"> is enhanced by date-picker.js, or a value holder
     // `aria-hidden`.
     const enhanced = new Set();
     for (const f of JS) {
-        for (const m of strip(read(f)).matchAll(/\binitDatePickers\(\s*\[([^\]]*)\]/g)) {
+        const src = strip(read(f));
+        const enhance = /\binitDatePickers as (\w+)/.exec(src)?.[1] ?? 'initDatePickers';
+        for (const m of src.matchAll(new RegExp(`\\b${enhance}\\(\\s*\\[([^\\]]*)\\]`, 'g'))) {
             for (const id of m[1].matchAll(/['"]([^'"]+)['"]/g)) enhanced.add(id[1]);
         }
     }

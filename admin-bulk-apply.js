@@ -1,42 +1,35 @@
 // @ts-check
 /**
- * admin-bulk-apply.js — WHAT THE WEEK CARD'S "APPLY TO TICKED DAYS" IS WAITING FOR, as the sentence the line
- * under it says: '' when it can act.
+ * admin-bulk-apply.js — WHAT THE WEEK CARD'S "APPLY TO TICKED DAYS" IS WAITING FOR, as the sentence under it: '' when
+ * it can act.
  *
- * Owns: the one rule for when the bulk bar's Apply is greyed out, and the words that say why.
- * Does NOT own: the bar, the ticking or the applying (admin-bulk-bar.js; the rows are admin-week-editor.js's), nor which types a Sunday
- *   refuses — that is `SUNDAY_FORBIDDEN_TYPES` (override-utils.js), consulted here and never restated.
+ * Owns: when the bulk bar's Apply is greyed out, and the words that say why. Pure.
+ * Does NOT own: the bar, the ticking or the applying (admin-bulk-bar.js), nor which types a Sunday refuses
+ * (`SUNDAY_FORBIDDEN_TYPES`, override-utils.js), consulted here and never restated.
  *
- * Apply is greyed out until it can do something, with the reason in the line under it — Save changes' own
- * pattern (owner decision) — including every ticked day a Sunday and a type a Sunday refuses, which is
- * known before the press, so it is said before it too (owner decision). THIS IS NOT A LAYER OF THE SUNDAY
- * RULE: the apply still skips a Sunday row itself (layer 2), and a week with a Sunday among working days
- * still applies the rest and says the Sunday was skipped. It only stops Apply being offered when nothing
- * could apply. Pure, so it is tested in Node (admin-bulk-apply.test.mjs).
+ * Apply is greyed out until it can do something, with the reason under it — Save changes' own pattern (owner
+ * decision) — including when every ticked day is a Sunday and the type is one a Sunday refuses (owner decision). THIS
+ * IS NOT A LAYER OF THE SUNDAY RULE: the apply still skips a Sunday row itself (layer 2), and a week with a Sunday
+ * among working days applies the rest and says so.
  *
- * TWO MORE DAYS APPLY LEAVES ALONE, each said as the Sunday is, named in the line Apply leaves:
- *   'rest'  — Absent on a rest day (owner decision: "Skip rest days"), as the Absence card and the
- *             roster import already do, in their words: "rest days skipped", "a rest day on the base
- *             roster, so nothing is recorded". 'setRest' is the same rest day reached the other way: a
- *             working day a SAVED change has set as a rest day, which the line must not call a rest day
- *             "on the base roster".
- *   'christmas' — Absent on Christmas Day or Boxing Day, when no record makes it a working day: the
- *             station is closed, so it is the rest day it is for everybody. Named as itself, as the Absence
- *             card names it (admin-sick.js), not as "a rest day on the base roster": for a member who was
- *             due at work, the week grid's Base roster column shows those days as their Christmas leave
- *             (owner decision), and the line would contradict the column above it.
- *   'start' — any type before the member's start date, which the Calendar never shows.
- * Which days those are is the caller's (`leftAlone`): it needs the member and their records.
+ * OTHER DAYS APPLY LEAVES ALONE, each named in the line it leaves. Which days they are is the caller's (`leftAlone`),
+ * which knows the member and their records:
+ *   `rest` — Absent on a rest day (owner decision: "Skip rest days"), in the Absence card's words. `setRest` is a
+ *     working day a SAVED change has set as rest, so not a rest day "on the base roster".
+ *   `christmas` — Absent on Christmas Day or Boxing Day with no record making it a working day: the station is
+ *     closed. Named as itself: for a member due at work, the grid's Base roster column shows those days as Christmas
+ *     leave (owner decision), and "a rest day on the base roster" would contradict it.
+ *   `start` — any type before the member's start date, which the Calendar never shows.
  */
 import { isForbiddenOnSunday } from './override-utils.js';
 import { isSunday } from './date-format.js';
 /** @typedef {'' | 'rest' | 'setRest' | 'christmas' | 'start'} LeftAlone */
 
 /**
- * @param {string[]} tickedDates  the ticked rows' dates, YYYY-MM-DD
- * @param {string} type           the bulk type chosen, '' when none is
- * @param {(date: string) => LeftAlone} [leftAlone]  why Apply leaves a day alone, beyond the Sunday rule
- * @returns {string}              '' when Apply can act; otherwise what is still missing, as the line says it
+ * @param {string[]} tickedDates the ticked rows' dates, YYYY-MM-DD
+ * @param {string} type the bulk type chosen, '' when none is
+ * @param {(date: string) => LeftAlone} [leftAlone] why Apply leaves a day alone, beyond the Sunday rule
+ * @returns {string} '' when Apply can act; otherwise what is still missing
  */
 export function bulkApplyWaitingFor(tickedDates, type, leftAlone = () => '') {
     const n = tickedDates.length;
@@ -56,7 +49,7 @@ export function bulkApplyWaitingFor(tickedDates, type, leftAlone = () => '') {
  * What Apply says about the ticked days it left alone — each named, with why — or '' when it left none.
  * @param {number} applied  how many days took the type
  * @param {Array<{ date: string, why: 'sunday' | 'rest' | 'setRest' | 'christmas' | 'start' }>} skipped
- * @param {(iso: string) => string} fmt  a date as the page writes it
+ * @param {(iso: string) => string} fmt
  * @returns {string}
  */
 export function bulkSkippedLine(applied, skipped, fmt) {

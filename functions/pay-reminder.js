@@ -1,25 +1,20 @@
 'use strict';
 
 /**
- * functions/pay-reminder.js — WHO the four-weekly pay reminder reaches, and the targeted send.
- * The schedule that decides WHEN stays in documents.js (`sendPayReminderNotification`).
+ * functions/pay-reminder.js — WHO the four-weekly pay reminder reaches, and the targeted send. WHEN is documents.js
+ * (`sendPayReminderNotification`).
  *
- * ── CEA AND CES MEMBERS, NOBODY ELSE (owner decision) ─────────────────────────
+ * ── CEA AND CES MEMBERS, NOBODY ELSE (owner decision) ──
+ * The Pay Calculator prices only the grades `gradeForRole` (roster-data.js) knows; a Dispatcher's or manager's tap
+ * would land on the card saying it does not cover their pay (.claude/rules/paycalc.md invariant 13). So it is a
+ * TARGETED send, by owner uid.
  *
- * "Open the Pay Calculator to estimate your pay" invites the reader to a page that prices only the
- * grades `gradeForRole` (roster-data.js) knows; as a broadcast every Dispatcher's and manager's tap
- * landed on the card saying it does not cover their pay, and .claude/rules/paycalc.md invariant 13
- * says nothing sends such a member there (the Calendar's payday notice asks the same question,
- * `payCalcIsTheirs`). So it is a TARGETED send, by owner uid.
+ * The audience is the SERVER-owned roster's `cea` and `ces` lists (roster-members.json), never a request.
+ * documents-endpoints.test.mjs takes its expected audience from `gradeForRole`, so pricing another grade on the client
+ * without adding it here fails a test.
  *
- * The audience comes from the SERVER-owned roster — `cea` and `ces` in roster-members.json, each
- * grade's visible members, the same lists `getMembersForGrade` gives the client — never a request.
- * The grade keys are spelt as `gradeForRole` answers, and documents-endpoints.test.mjs takes its
- * expected audience from `gradeForRole` itself, so pricing another grade on the client without
- * adding it here fails a test instead of silently missing those members.
- *
- * FAILS CLOSED, per member and as a whole: a member whose account cannot be resolved is skipped,
- * and `sendTargetedPush` sends nothing at all for no uids — never "everyone".
+ * FAILS CLOSED, per member and as a whole: a member whose account cannot be resolved is skipped, and `sendTargetedPush`
+ * sends nothing at all for no uids — never "everyone".
  */
 
 const { getAuth } = require('firebase-admin/auth');
@@ -32,7 +27,7 @@ const { isMembersOwnAccount } = require('./admin-recipients');
 const PAY_REMINDER_GRADES = Object.freeze(['cea', 'ces']);
 
 /**
- * The names the pay reminder is addressed to. A grade with no list is said in the log, not guessed.
+ * The names the pay reminder is addressed to. A grade with no list is logged, not guessed.
  * @param {Record<string, any>|null|undefined} roster  roster-members.json
  * @returns {string[]}
  */
@@ -46,10 +41,8 @@ function payReminderMembers(roster) {
 }
 
 /**
- * A member's Auth uid, from the account their name derives to — the derivation setupRosterAuth
- * provisions with. Any failure is `null`, and that
- * member is skipped. Only the member's own enabled account counts (`isMembersOwnAccount`): an account
- * at the member's address that does not carry their `member` claim is refused.
+ * A member's Auth uid, only from their own enabled account (`isMembersOwnAccount`). Any failure is `null`, and that
+ * member is skipped.
  * @param {string} name
  * @returns {Promise<string|null>}
  */
@@ -63,17 +56,14 @@ async function uidForMember(name) {
 }
 
 /**
- * Send the reminder for `payday` to the devices of CEA and CES members. The deep link carries
- * ?payday=YYYY-MM-DD so the Pay Calculator opens on the right period. `STAFF_SITE_URL` keeps its
- * name on purpose: sw-asset-check.test.mjs finds a call-time deep link by that spelling, and checks
- * its page is one the service worker will open.
+ * Send the reminder for `payday`. The deep link carries ?payday=YYYY-MM-DD so the Pay Calculator opens on the right
+ * period; sw-asset-check.test.mjs checks that its page is one the service worker will open.
  * @param {{ payday: Date, roster: Record<string, any>, vapidPrivate: any,
  *           vapidPublic: string, STAFF_SITE_URL: string }} o
  * @returns {Promise<number>} subscriptions that accepted it
  */
 async function sendPayReminder({ payday, roster, vapidPrivate, vapidPublic, STAFF_SITE_URL }) {
-    // toISOString (UTC): the caller builds payday at NOON UTC from London calendar parts, so the UTC
-    // date is the London date on any runtime timezone.
+    // The caller builds payday at NOON UTC from London calendar parts, so the UTC date is the London date.
     const paydayISO = payday.toISOString().slice(0, 10);
     const paydayDay = payday.toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'Europe/London' });
     const paydayFmt = payday.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/London' });
@@ -82,8 +72,7 @@ async function sendPayReminder({ payday, roster, vapidPrivate, vapidPublic, STAF
     const uids  = (await Promise.all(names.map(uidForMember))).filter(/** @returns {u is string} */ (u) => Boolean(u));
 
     setupWebPush(vapidPrivate, vapidPublic);
-    // Event-reminder grammar (.claude/rules/notifications.md). The longest month, September, still
-    // fits the 80-character body (push-copy, documents-endpoints.test.mjs).
+    // The longest month, September, still fits the 80-character body.
     const accepted = await sendTargetedPush(buildPushPayload({
         feature:  'pay',
         headline: `Pay cut-off today — payday ${paydayDay}`,

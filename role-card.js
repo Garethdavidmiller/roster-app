@@ -1,12 +1,11 @@
 // @ts-check
 /**
- * role-card.js — THE APP'S ONE REFUSAL CARD, built for a page that draws it at run time: New CEA Link's and the Links
+ * role-card.js — THE APP'S ONE REFUSAL CARD, for a page that draws it at run time: New CEA Link's and the Links
  * Selector's "not for you" (`showNotForYou` in each page's app module). Admin's and the Pay Calculator's are in their
- * HTML, in the same `.role-card` classes (shared-login.css): the sign-in card's panel, a masthead icon, the reason, a "What
- * it does" box and the way back. Two doors that look nothing alike read as two different apps, so the markup is here
- * once and each page passes only its words.
+ * HTML, in the same `.role-card` classes (shared-login.css). Two doors that look nothing alike read as two different
+ * apps, so the markup is here once and each page passes only its words.
  *
- * Pure: a string of HTML, no DOM. Every word is escaped except `extra`, which the caller builds from its own literals.
+ * Every word is escaped except `extra`, which the caller builds from its own literals.
  */
 
 import { escapeHtml } from './html-utils.js';

@@ -2,18 +2,12 @@
 /**
  * function-url.js — the ONE address of the app's Cloud Functions, as the browser calls them.
  *
- * Owns: `FUNCTIONS_BASE` (the region and project the Functions are deployed to) and `functionUrl(name)`.
- * Does NOT own: what any endpoint does or how it is called — each caller keeps its own timeout, token and
- * error handling (account-calls.js, operations-account-setup.js, document-url.js, firebase-client.js,
- * operations-app.js, operations-doc-links.js).
+ * Owns: `FUNCTIONS_BASE` (region and project) and `functionUrl(name)`. Timeouts, tokens and errors are each caller's.
  *
- * WHY ONE HOME: a hand-written address in each caller meant a region move or a renamed function had to find
- * every copy, and a missed one fails only when that button is pressed. Every name passed here is checked
- * against the deployed export list (`function-url-parity` in test/functions-surface.test.mjs), so a rename
- * fails a test rather than a member's tap. The server's half of the region is `REGION` in
- * functions/region.js.
- *
- * Pure: no DOM, no Firebase, imports nothing.
+ * Never write the address anywhere else: a missed copy after a region move fails only when that button is pressed.
+ * Every name passed here is checked against the deployed export list (`function-url-parity`,
+ * test/functions-surface.test.mjs). The server's half of the region is `REGION` in functions/region.js. No DOM, no
+ * imports.
  */
 
 /** The deployed Functions' origin: region `europe-west2` (London), project `myb-roster`. */
@@ -21,7 +15,7 @@ export const FUNCTIONS_BASE = 'https://europe-west2-myb-roster.cloudfunctions.ne
 
 /**
  * The HTTPS address of one deployed Cloud Function.
- * @param {string} name  the function's exported name in functions/index.js, e.g. `'getDocumentUrl'`
+ * @param {string} name  the exported name in functions/index.js, e.g. `'getDocumentUrl'`
  * @returns {string}
  */
 export function functionUrl(name) {

@@ -1,35 +1,27 @@
 // @ts-check
 /**
- * page-session.js — how a signed-in page LEAVES a session, and what it does when the session leaves IT: four
- * routines shared by every protected page, so none can lose unsaved edits at sign-out, show the previous
- * member's page on Back after sign-out, or stay on a revoked session whose every save fails.
+ * page-session.js — how a signed-in page LEAVES a session, and what it does when the session leaves IT: routines
+ * shared by every protected page, so none can lose unsaved edits at sign-out, show the previous member's page on Back
+ * after sign-out, or stay on a revoked session whose every save fails.
  *
- * `warnOnUnload(isDirty)` — the browser's "Leave site?" for unsaved work; stands down once a sign-out has
+ * `warnOnUnload(isDirty)` — the browser's "Leave site?" for unsaved work; stands down once a leave or sign-out has
  * been ANSWERED.
- * `askBeforeLeavingByDrawer(isDirty)` — the same question IN the page before a drawer or About link leaves
- * (phones never show the browser's). `leaveAfterAsking` asks it for one control; `LEAVE_ANSWERED` says
- * another surface asked.
- * `keepDraftWhenHidden(isDirty, slot)` — for exits nothing can ask about (iOS discarding a hidden page, a
- * swipe back): a copy kept on hide and offered next load (unsaved-draft.js). An answered leave or sign-out
- * keeps nothing.
- * `onReturnToPage(afterMs, fn)` — a page back in view after `afterMs` (iOS keeps an installed app resident
- * for days).
+ * `askBeforeLeavingByDrawer(isDirty)` — the same question IN the page before a drawer or About link leaves (phones
+ * never show the browser's). `leaveAfterAsking` asks it for one control; `LEAVE_ANSWERED` says another surface asked.
+ * `keepDraftWhenHidden(isDirty, slot)` — for exits nothing can ask about: a copy kept on hide and offered next load
+ * (unsaved-draft.js).
+ * `onReturnToPage(afterMs, fn)` — a page back in view after `afterMs`.
  * `askBeforeSignOut(isDirty)` — the drawer's `beforeSignOut`, BEFORE anything is released, so Cancel leaves
  * everything as it was.
- * `signOutAndLeave({ to })` — clear the session, then leave WITHOUT this page in the history (`replace`, or a
- * reload); `to: null` stays and shows the page's own sign-in.
- * `reloadIfRestoredForSomeoneElse()` — reload a bfcache-restored page whose member is no longer the signed-in
- * one (on every page: `replace` only removes THIS one), and a page left open in another tab when that session
- * changes. `rebaseRestoreGuard()` marks a page rebuilt in place for the new member (called by `startPage`'s
- * continuation, page-start.js, which installs this guard first).
- * `guardNamedSession({ page, pageLabel, member, established, about })` — once Firebase settles: an unconfirmed own
- * session signs in again at once, and one that goes LATER gets the same sign-in. Both release the push
- * record, clear the session and tear down the drawer first (it carries the old member's name, pills and
- * notices). A session that could not be DECIDED (policy `pending`: a stalled start-up or transient failure)
- * clears nothing: the sign-in shows over a kept session, and a late identity reloads the page into itself.
- * NOT owned: the per-page differences (page id, what "sign in again" looks like, where a sign-out lands, what
- * counts as unsaved) — passed in. The Calendar and the Pay Calculator do not use `guardNamedSession` (their
- * headers say why). Access is `auth-policy.js`'s; the Firestore rules are the boundary.
+ * `signOutAndLeave({ to })` — clear the session, then leave WITHOUT this page in the history.
+ * `reloadIfRestoredForSomeoneElse()` — reload a page restored by Back, or left open in another tab, whose member is
+ * no longer the signed-in one. `rebaseRestoreGuard()` marks a page rebuilt in place for the new member.
+ * `guardNamedSession(…)` — once Firebase settles: an unconfirmed own session signs in again at once, and one that
+ * goes LATER gets the same sign-in. Both release the push record, clear the session and tear down the drawer first. A
+ * session that could not be DECIDED (policy `pending`) clears nothing: the sign-in shows over a kept session, and a
+ * late identity reloads the page into itself.
+ * NOT owned: the per-page differences, which are passed in. The Calendar and the Pay Calculator do not use
+ * `guardNamedSession` (their headers say why). Access is `auth-policy.js`'s; the Firestore rules are the boundary.
  */
 
 import { auth, onAuthStateChanged } from './firebase-client.js';
@@ -45,26 +37,27 @@ import { writesInFlight } from './slow-save.js';
 import { signInUnderWay } from './unsaved-work.js';
 import { heldLockReason } from './calendar-access-core.js';
 
-/** Set once a sign-out or a leave has been answered, so `warnOnUnload` does not ask a second time and
- *  `keepDraftWhenHidden` keeps nothing of the work the member chose to leave. */
+/**
+ * A sign-out or a leave has been answered: `warnOnUnload` does not ask again, and `keepDraftWhenHidden` keeps
+ * nothing.
+ */
 let _leaving = false;
-/** Set when the page reloads with no leave answered: the IDENTITY changed under it
- *  (`reloadIfRestoredForSomeoneElse`).
- *  That reload must not be stoppable — "Stay" kept a page up for somebody who had signed out in another
- *  tab — but nobody answered a leave, so a draft is still kept (`_leaving` is not). */
+/**
+ * The page is reloading because the IDENTITY changed under it. That must not be stoppable ("Stay" would keep a page
+ * up for somebody who has signed out), but nobody answered a leave, so a draft is still kept.
+ */
 let _identityReload = false;
-/** Reload because the IDENTITY changed — signed in again, or signed out by the server. Never stoppable (`_identityReload`):
- *  "Stay" on the browser's own question left the sign-in card up, its button dead on "Signed in — opening Admin…"
- *  (sign-in audit, 21 Dec 2026). A draft is still kept. */
+/**
+ * Reload because the IDENTITY changed: never stoppable, or "Stay" leaves a dead sign-in card up. A draft is still
+ * kept.
+ */
 export function reloadForIdentity() { _identityReload = true; window.location.reload(); }
 
 /**
- * What every way off a page with unsaved work asks — the drawer, the About links and the header logos. A move
- * WITHIN the page asks `DISCARD_QUESTION` instead.
+ * What every way off a page with unsaved work asks. A move WITHIN the page asks `DISCARD_QUESTION` instead.
  *
- * IT SAYS THE WORK IS LOST, BECAUSE IT IS: an answered leave stands `keepDraftWhenHidden` aside, so nothing
- * is kept or offered back — while elsewhere members are taught that unsaved work comes back (the Restore
- * offer). `danger`, as the same discard through sign-out is. One cancel word, "Keep editing", everywhere.
+ * IT SAYS THE WORK IS LOST, BECAUSE IT IS: an answered leave keeps no draft. One cancel word, "Keep editing",
+ * everywhere.
  */
 export const LEAVE_QUESTION = Object.freeze({
     title: 'Leave without saving?',
@@ -75,12 +68,9 @@ export const LEAVE_QUESTION = Object.freeze({
 });
 
 /**
- * What a move WITHIN a page asks when it would throw unsaved work away — Admin's unsaved banner (another
- * week, This week, another member, the date field, a jump to a booking).
- *
- * NOT THE LEAVE QUESTION: the member leaves nothing — they stay, and only the changes go. So the question
- * names what is lost, the button says what it does, and the safe answer keeps the leave question's word,
- * "Keep editing", and its place.
+ * What a move WITHIN a page asks when it would throw unsaved work away (Admin: another week, member or date). The
+ * member stays and only the changes go, so it names what is lost; the safe answer keeps the leave question's word and
+ * place.
  */
 export const DISCARD_QUESTION = Object.freeze({
     title: 'Discard your unsaved changes?',
@@ -101,32 +91,26 @@ export function warnOnUnload(isDirty) {
     });
 }
 
-/** Where the app draws links that leave the page: the drawer, and every page's About panel
- *  (`#iconLightbox`, about-lightbox.js) — both are asked about, not the drawer alone. */
+/** Where the app draws links that leave the page: the drawer, and every page's About panel. */
 const LEAVING_ZONES = ['.nav-panel', '#iconLightbox'];
 
 /**
- * Does following this link take the member off the page? Not a fragment of it (Report a bug is
- * `href="#"` until About opens), not mail (it is `mailto:` after), and not a `_blank` link, which
- * leaves this page where it is.
+ * Does following this link take the member off the page? Not a fragment, not mail, and not a `_blank` link.
  * @param {HTMLAnchorElement} link
  * @returns {boolean}
  */
 function leavesPage(link) {
     const href = link.getAttribute('href') ?? '';
-    // The drawer's Daily Huddle row, when the latest Huddle is a FILE: it opens in a new tab and this page stays
-    // (nav-panel.js → `huddleOpensAsFile`), so there is no work to lose. Should the read find a Huddle read in the
-    // app after all, the hand-over goes through the drawer's own hidden link, which IS asked about.
+    // The drawer's Daily Huddle row, when the latest Huddle is a FILE: it opens in a new tab, so no work is lost. If
+    // it proves to be read in the app after all, the hand-over goes through a link that IS asked about.
     if (link.classList.contains('nav-panel-link--huddle') && huddleOpensAsFile()) return false;
     return !!href && !href.startsWith('#') && !/^mailto:/i.test(href) && link.target !== '_blank';
 }
 
 /**
- * Does this click send the link somewhere else rather than this tab — a new tab (Ctrl, or Cmd on a Mac), a
- * new window (Shift), a download (Alt), or a button other than the main one? Then the page stays where it is,
- * so there is nothing to ask; and "Leave" could not honour it, because the re-click carries no modifier and
- * would navigate THIS tab. The same test as the drawer's own `plainClick`. A click with no `button` at all
- * (built in code) counts as the main button, so it is still asked about.
+ * Does this click go somewhere other than this tab — a new tab, window or download, or not the main button? Then
+ * there is nothing to ask, and "Leave" could not honour it: the re-click carries no modifier. A click with no
+ * `button` (built in code) counts as the main button.
  * @param {MouseEvent} e
  * @returns {boolean}
  */
@@ -135,10 +119,9 @@ function opensElsewhere(e) {
 }
 
 /**
- * Ask before a DRAWER or ABOUT-PANEL LINK leaves the page with unsaved work: a phone never shows the
- * browser's own unload prompt. Capture phase on `document`, so it runs before the link's own listeners and
- * before the drawer navigates; on "Leave" it clicks the link again with itself stood aside, so whatever the
- * page hangs on that link still runs (Admin's Calendar pill writes the month being edited first).
+ * Ask before a DRAWER or ABOUT-PANEL LINK leaves the page with unsaved work. Capture phase on `document`, so it runs
+ * before the link's own listeners; on "Leave" it clicks the link again with itself stood aside, so whatever the page
+ * hangs on that link still runs.
  * @param {() => boolean} isDirty
  */
 export function askBeforeLeavingByDrawer(isDirty) {
@@ -152,7 +135,7 @@ export function askBeforeLeavingByDrawer(isDirty) {
         confirmDialog({ ...LEAVE_QUESTION })
             .then((ok) => {
                 if (!ok) return;
-                _leaving = true;   // answered: the unload warning must not ask a second time
+                _leaving = true;
                 passing = true;
                 try { link.click(); } finally { passing = false; }
             });
@@ -160,9 +143,7 @@ export function askBeforeLeavingByDrawer(isDirty) {
 }
 
 /**
- * Ask before ONE control leaves the page with unsaved work, as a drawer link does — the header logos on
- * Operations and Admin, since a phone never shows the browser's own question. On "Leave" the unload
- * warning stands aside, as it does for the drawer, so leaving a page is one question wherever it starts.
+ * Ask before ONE control (a header logo) leaves the page with unsaved work, as a drawer link does.
  * @param {() => boolean} isDirty @param {() => void} go what leaving does
  * @returns {Promise<void>}
  */
@@ -172,8 +153,7 @@ export async function leaveAfterAsking(isDirty, go) {
 }
 
 /**
- * Leave NOW, the question about the work answered: marked first, so the browser's "Leave site?" does not
- * ask a second time and `keepDraftWhenHidden` keeps nothing of the work the member chose to leave.
+ * Leave NOW, the question already answered: marked first, so nothing asks again and no draft is kept.
  * @param {() => void} go what leaving does
  */
 function leaveNow(go) {
@@ -182,29 +162,25 @@ function leaveNow(go) {
 }
 
 /**
- * The event a question asked OUTSIDE this module sends once answered with a leave — a notification's "Open
- * it" or "Reload" (sw-register.js) — so the browser's "Leave site?" does not ask a second time and the next
- * load does not offer back the work the member chose to leave. An EVENT, not an import: sw-register.js is in
- * modules that must never reach the Firebase client (calendar-access-gate.test.mjs), and this module does.
+ * Sent by a question asked OUTSIDE this module once answered with a leave (a notification's "Open it" or "Reload",
+ * sw-register.js). An EVENT, not an import: sw-register.js is in modules that must never reach the Firebase client
+ * (calendar-access-gate.test.mjs), and this module does.
  */
 export const LEAVE_ANSWERED = 'myb-leave-answered';
-/** Whether this page listens for `LEAVE_ANSWERED` yet — once, from whichever of the two needs it first. */
 let _hearingAnsweredLeave = false;
 function hearAnsweredLeave() {
     if (_hearingAnsweredLeave) return;
     _hearingAnsweredLeave = true;
     window.addEventListener(LEAVE_ANSWERED, () => { _leaving = true; });
-    // BACK can bring the page out of the browser's memory with that work still on it: the answer was for the visit that
-    // ended, and what is on screen is unsaved again. (After a sign-out `reloadIfRestoredForSomeoneElse` reloads it.)
+    // BACK can restore the page with that work still on it: the answer was for the visit that ended.
     window.addEventListener('pageshow', (e) => { if (/** @type {PageTransitionEvent} */ (e).persisted) _leaving = false; });
 }
 
 /**
- * Keep a copy of unsaved work whenever the page is HIDDEN, for the exits nothing can ask about: iOS discards
- * a page it has put in the background, and a swipe back or away asks nothing. `visibilitychange` is the event
- * iOS sends before it can discard the page; `pagehide` the one a navigation sends. Hidden while dirty keeps
- * the work; hidden while clean forgets it — and so does a leave or sign-out the member has ANSWERED, because
- * "Leave" and "Sign out anyway" were both a discard. What a draft is and how it is offered: unsaved-draft.js.
+ * Keep a copy of unsaved work whenever the page is HIDDEN, for the exits nothing can ask about: iOS discards a
+ * background page, and a swipe back asks nothing. `visibilitychange` is what iOS sends before it can discard;
+ * `pagehide` what a navigation sends. Hidden while clean forgets the copy — and so does an ANSWERED leave or
+ * sign-out, because both were a discard.
  * @param {() => boolean} isDirty
  * @param {{ keep: () => void, forget: () => void }} slot  writes, or deletes, this page's draft
  */
@@ -219,10 +195,9 @@ export function keepDraftWhenHidden(isDirty, slot) {
 }
 
 /**
- * Run `fn` when the page comes back into view after at least `afterMs` out of it. An installed app is not
- * reloaded when reopened — iOS keeps it resident for days — so a page that read its data once, or stamped
- * "today", goes on showing that. Time away is measured on the wall clock from the moment the page was hidden
- * (it keeps running while the phone sleeps). A return through the back/forward cache counts too.
+ * Run `fn` when the page comes back into view after at least `afterMs` out of it, by the wall clock. iOS keeps an
+ * installed app resident for days, so a page that read its data once goes on showing it. A return through the
+ * back/forward cache counts too.
  * @param {number} afterMs
  * @param {(awayMs: number) => void} fn
  */
@@ -242,21 +217,17 @@ export function onReturnToPage(afterMs, fn) {
 }
 
 /**
- * The drawer's `beforeSignOut`: with unsaved work, or a save still on its way, ask first; without either,
- * carry on. Resolves `false` to cancel, in which case nothing has been released.
- *
- * A SAVE STILL SENDING is asked about too, as the service-worker reload waits for one (a range booking
- * commits in chunks): signed out between chunks, the queued remainder reaches the server with no account
- * behind it and is refused, with nothing on screen to say so.
+ * The drawer's `beforeSignOut`: ask first with unsaved work, or a SAVE STILL SENDING (a range booking commits in
+ * chunks; signed out between them, the rest is refused with nothing on screen to say so). Resolves `false` to cancel,
+ * in which case nothing has been released.
  * @param {() => boolean} isDirty
  * @returns {() => Promise<boolean>}
  */
 export function askBeforeSignOut(isDirty) {
     return async () => {
-        // A TITLE ON EACH, AND THE CONSEQUENCE STATED: untitled, the dialog's accessible name is its whole
-        // message, and the question must say the work is lost.
+        // A TITLE ON EACH (untitled, the dialog's accessible name is its whole message), AND THE CONSEQUENCE STATED.
         if (writesInFlight() > 0) {
-            // Both facts when both are true — one question must not hide the other.
+            // Both facts when both are true.
             const dirty = isDirty();
             const alsoDirty = dirty ? ' Your unsaved changes on this page will be lost too.' : '';
             return confirmDialog({
@@ -284,20 +255,18 @@ export function signOutAndLeave({ to = null } = {}) {
     else window.location.replace(to);
 }
 
-/** Whether the back/forward-cache guard is already installed (a coordinator re-entered by an in-place
- *  sign-in calls it twice). */
+/** Already installed? (A coordinator re-entered by an in-place sign-in calls it twice.) */
 let _restoreGuarded = false;
-/** Who the page was built for (module state, so `rebaseRestoreGuard` can move it after an in-place
- *  sign-in), and who was signed in when it was last left. @type {string|null} */
+/** Who the page was built for, and who was signed in when it was last left. @type {string|null} */
 let _builtFor = null;
 /** @type {string|null} */
 let _leftAs = null;
 
 /**
- * Reload a bfcache-restored page shown for anybody but its member (nobody included). A restore passes only
- * when it matches BOTH who the page was BUILT for (another tab may have changed the session) and who was
- * signed in when it was LEFT (an in-place sign-in changes that without a load). The cost is one harmless
- * extra reload, avoided via `rebaseRestoreGuard`; the other direction shows one member's data to another.
+ * Reload a restored page shown for anybody but its member (nobody included). A restore passes only when it matches
+ * BOTH who the page was BUILT for (another tab may have changed the session) and who was signed in when it was LEFT
+ * (an in-place sign-in changes that without a load). Erring this way costs a harmless reload; the other shows one
+ * member's data to another.
  */
 export function reloadIfRestoredForSomeoneElse() {
     if (_restoreGuarded) return;
@@ -309,12 +278,9 @@ export function reloadIfRestoredForSomeoneElse() {
         const now = getSession()?.name ?? null;
         if (e.persisted && (now !== _builtFor || now !== _leftAs)) reloadForIdentity();
     });
-    // ANOTHER TAB, WHILE THIS ONE IS OPEN. Signing out in one tab of a shared PC would otherwise leave the
-    // next tab fully rendered, and a colleague signing in elsewhere would leave this tab showing the first
-    // member while every save went out on the colleague's token. `watchIdentityLoss` cannot see either: it
-    // acts only when NOBODY is signed in and the session still names this member, and a sign-out elsewhere
-    // clears the session first. The browser fires `storage` in every OTHER tab of the origin with the value
-    // before and after, so the two names compare directly — a renewal for the same member reloads nothing.
+    // ANOTHER TAB, WHILE THIS ONE IS OPEN: a sign-out there would leave this page fully rendered, and a colleague
+    // signing in would send every save here on their token. `watchIdentityLoss` sees neither. `storage` fires in
+    // every OTHER tab; the names are compared, so a renewal for the same member reloads nothing.
     window.addEventListener('storage', (e) => {
         if (e.key !== AUTH_KEY) return;
         if (sessionName(e.oldValue) !== (getSession()?.name ?? null)) reloadForIdentity();
@@ -322,28 +288,21 @@ export function reloadIfRestoredForSomeoneElse() {
 }
 
 /**
- * The page has just been rebuilt, in place, for whoever is signed in NOW: from here on it is THEIR page.
- * Without this the guard keeps comparing with the identity the page was LOADED for, and a restore for the
- * member who signed in costs a needless reload. It never lets a DIFFERENT member through: only the built-for
- * identity moves, to the current one, and the identity at `pagehide` is still recorded as the page is left.
- * Called before the guard is installed it changes nothing: installing reads the session afresh.
+ * The page has just been rebuilt, in place, for whoever is signed in NOW; without this a restore for them costs a
+ * needless reload. It never lets a DIFFERENT member through: the identity at `pagehide` is still recorded.
  */
 export function rebaseRestoreGuard() {
     _builtFor = getSession()?.name ?? null;
 }
 
-/** sessionStorage (one tab's journey): when this page's start-up stalled and the identity then landed
- *  late, the last time it reloaded for that. Local to this module — one reader, one writer. */
+/** sessionStorage: when this tab last reloaded into an identity that landed late. */
 const LATE_IDENTITY_RELOAD = 'myb_late_identity_reload';
 /**
- * Whether a late-identity reload may run now: `'reload'` when none has in the last two minutes (and it is
- * stamped), `'too-soon'` inside them, and `'no-memory'` when this tab cannot remember one at all.
- * sessionStorage (one tab's journey), read directly in a try/catch — iOS private mode throws.
+ * Whether an automatic reload may run now: `'reload'` when none has in the last two minutes (and it is stamped),
+ * `'too-soon'` inside them, `'no-memory'` when this tab cannot remember one (iOS private mode throws).
  *
- * WITHOUT THAT MEMORY, NO AUTOMATIC RELOAD: "one per page load" is no limit, because a reload IS a page load,
- * and a start-up that stalls every time would loop. With nothing to count reloads by, the page asks instead
- * (`guardNamedSession` → the card's Try again),
- * and a reload is the colleague's own tap — which no loop can make.
+ * WITHOUT THAT MEMORY, NO AUTOMATIC RELOAD: a start-up that stalls every time would loop. The page asks instead (the
+ * card's Try again), and a tap cannot loop.
  * @param {number} now @param {string} [key]  whose allowance: the late identity's (default) or the online event's
  * @returns {'reload'|'too-soon'|'no-memory'}
  */
@@ -358,10 +317,12 @@ export function lateReloadAllowed(now, key = LATE_IDENTITY_RELOAD) {
     }
 }
 
-/** What the card says when the identity came back on a tab that cannot reload by itself (above). */
+/** The identity came back on a tab that cannot reload by itself. */
 export const LATE_IDENTITY_NOTICE = 'You’re signed in again on this device.';
-/** Two minutes: longer than any start-up stall plus the SDK's own 30s lookup timeout, so a second
- *  landing inside it can only be the same stall again. */
+/**
+ * Longer than any start-up stall plus the SDK's own 30s lookup timeout, so a second landing inside it can only be the
+ * same stall again.
+ */
 export const LATE_RELOAD_GAP_MS = 120_000;
 
 /** The member a stored session value names, or null. @param {string|null|undefined} raw */
@@ -369,20 +330,24 @@ function sessionName(raw) {
     try { return (raw && JSON.parse(raw)?.name) || null; } catch { return null; }
 }
 
-/** What the shared sign-in says once this page has signed the member out on this device. */
+/** Once this page has signed the member out on this device. */
 export const SIGNED_OUT_NOTICE = 'You’ve been signed out on this device. Sign in again to carry on.';
-/** What the card says when the page's identity got NO ANSWER (`pending`): a dropped signal is not a sign-out, and
- *  the session is kept (owner decision). It promises only what the page does — Try again, and one reload when the
- *  browser says it is back online. */
+/**
+ * The page's identity got NO ANSWER: a dropped signal is not a sign-out, and the session is kept (owner decision). It
+ * promises only what the page does.
+ */
 export const NO_CONNECTION_NOTICE = 'Can’t connect right now. You’re still signed in, so there’s no need to sign in again: press Try again when you have a signal.';
-/** What the card says when the sign-in could not be confirmed though the connection is there (too many tries, a fault at the
- *  sign-in's end — `heldLockReason`): "no signal" would be untrue, and each Try again would only extend a rate limit. */
+/**
+ * The sign-in could not be confirmed though the connection is there (`heldLockReason`): "no signal" would be untrue,
+ * and each Try again would extend a rate limit.
+ */
 export const SIGN_IN_AGAIN_NOTICE = 'This device needs to sign you in again. You’ll only need your password.';
-/** sessionStorage key: when the page last reloaded because the browser came back online. Its own allowance, apart
- *  from the late identity's, so one cannot use up the other. */
+/**
+ * sessionStorage: the last reload because the browser came back online. Its own allowance, so neither uses up the
+ * other.
+ */
 const ONLINE_RELOAD = 'myb_online_reload';
 
-/** The card's line, by why it is up. */
 const CARD_NOTICE = Object.freeze({ 'signed-out': SIGNED_OUT_NOTICE, back: LATE_IDENTITY_NOTICE, 'no-answer': NO_CONNECTION_NOTICE, unconfirmed: SIGN_IN_AGAIN_NOTICE });
 
 /**
@@ -390,51 +355,39 @@ const CARD_NOTICE = Object.freeze({ 'signed-out': SIGNED_OUT_NOTICE, back: LATE_
  * mid-visit.
  * @param {{ page: string, pageLabel: string, member: string, established: Promise<any>|any,
  *           about?: import('./login-overlay.js').LoginAbout|null }} opts
- *        The card is the shared in-place sign-in, reloading on success, on EVERY page — a page's own card
- *        never hears `back`, so a tab that cannot reload by itself would show no "signed in again" and no
- *        Try again. It is FOR `member` (their grade and name chosen, the password next) and, once this page
- *        has cleared the session, says so (`SIGNED_OUT_NOTICE`): a blank card asking for grade and name again
- *        reads like a fault. `about` is what it says the page is, for a page whose card at load carries one
- *        (Admin).
+ *   The card is the shared sign-in, reloading on success, on EVERY page: a page's own card never hears `back`, so a
+ *   tab that cannot reload by itself would show no Try again. It is FOR `member`, and says so once this page has
+ *   cleared the session: a blank card asking for grade and name again reads like a fault. `about` is what it says the
+ *   page is.
  * @returns {Promise<void>}
  */
 export function guardNamedSession({ page, pageLabel, member, established, about = null }) {
-    // Loaded on demand: the Calendar and the Pay Calculator import this module for the sign-out
-    // routines and never call this one, and the sign-in is 44 KB they would otherwise load at start.
-    // Every page that DOES call it already has the module (it shows its own sign-in at load).
+    // Loaded on demand: the Calendar and the Pay Calculator import this module and never call this.
     /** @type {(why: 'signed-out'|'back'|'no-answer'|'unconfirmed') => void} */
     const showSignIn = (why) => { import('./login-overlay.js')
         .then(({ initLoginOverlay, dismissLoginOverlay }) => {
-            // BACK, ON A TAB THAT CANNOT RELOAD BY ITSELF (`lateReloadAllowed` → 'no-memory'): the card is
-            // drawn again saying so, with Try again. Never under a sign-in in
-            // flight, which reloads into the page itself when it lands. "In flight" is the card's busy Back
-            // link, marked for exactly the round trip (login-overlay.js; the Calendar asks the same,
-            // `signInInFlight`) — NOT a disabled button: the 30-second wrong-password lock disables it too.
+            // BACK, ON A TAB THAT CANNOT RELOAD BY ITSELF: the card is drawn again saying so. Never under a sign-in
+            // in flight — read off the card's busy Back link, NOT a disabled button, which the 30-second lock
+            // disables too.
             if (why === 'back') { if (document.querySelector('#loginOverlay .login-back--busy')) return; dismissLoginOverlay(); }
             initLoginOverlay({ pageLabel, about, presetName: member,
                 notice: CARD_NOTICE[why], onSuccess: reloadForIdentity,
-                // Its notice says to press this, so it LEADS: at the foot, under a password box, it read as a way out.
+                // Its notice says to press this, so it LEADS.
                 alternative: why === 'back' || why === 'no-answer' ? { label: 'Try again', lead: true, onSelect: reloadForIdentity } : null });
         })
         .catch((err) => { console.error('[page-session] sign-in could not load:', err); reloadForIdentity(); }); };
-    // The sign-in waits for the reset's history step to land: it pushes an entry of its own. This device's
-    // push record goes FIRST, as at every other end of a member's hold — never awaited. The
-    // identity has usually gone already, so the release drops the browser subscription and the next send's
-    // 410 deletes the record.
+    // The push record goes FIRST, as at every end of a member's hold — never awaited. The sign-in waits for the
+    // reset's history step to land, because it pushes an entry of its own.
     const relogin = () => { releasePushForEndingHold(); clearSession(); resetNavPanel(); whenHistorySettled(() => showSignIn('signed-out')); };
-    // NOTHING IS KNOWN YET, SO NOTHING IS TAKEN AWAY: `pending` means no answer (stalled start-up or a
-    // transient failure — `terminalAuthEvent`, session.js), not a refusal. Keep the session and drawer, show
-    // the sign-in, and reload into a late identity rather than leave a page whose writes fail.
-    // ONE automatic reload per two minutes: a connection that never answers makes the SDK emit the stored
-    // user after ~30s on EVERY load, so an uncapped reload loops. A reload mid-sign-in keeps the forced
-    // set-password step: the card writes its marker as the attempt starts (login-core.js
-    // `holdPasswordMarker`).
+    // NOTHING IS KNOWN YET, SO NOTHING IS TAKEN AWAY: `pending` means no answer (`terminalAuthEvent`, session.js),
+    // not a refusal. Keep the session and drawer, show the sign-in, and reload into a late identity rather than leave
+    // a page whose writes fail. ONE automatic reload per two minutes: a connection that never answers makes the SDK
+    // emit the stored user after ~30s on EVERY load, so an uncapped reload loops. A reload mid-sign-in keeps the
+    // set-password step (login-core.js `holdPasswordMarker`).
     const holdForLateIdentity = () => {
         const { status, error } = getAuthSnapshot();
         showSignIn(heldLockReason({ online: navigator.onLine, authStatus: status, authError: error }) === 'no-answer' ? 'no-answer' : 'unconfirmed');
-        // THE SIGNAL COMING BACK OPENS THE PAGE: a reload re-runs the sign-in the dropped connection stopped. Once per two
-        // minutes, on an allowance of its own (`ONLINE_RELOAD`) so it never uses up the late identity's; never over
-        // a sign-in under way (`signInUnderWay`).
+        // THE SIGNAL COMING BACK OPENS THE PAGE, on an allowance of its own, and never over a sign-in under way.
         const onOnline = () => {
             window.removeEventListener('online', onOnline);
             if (signInUnderWay()) return;
@@ -447,7 +400,7 @@ export function guardNamedSession({ page, pageLabel, member, established, about 
             stop();
             const may = lateReloadAllowed(Date.now());
             if (may === 'reload') reloadForIdentity();
-            else if (may === 'no-memory') showSignIn('back');   // asks
+            else if (may === 'no-memory') showSignIn('back');
         });
     };
     return Promise.resolve(established).then(() => {

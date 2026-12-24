@@ -1,11 +1,10 @@
 // @ts-check
 /**
- * admin-saved-changes-render.js — PURE: the Saved Changes list's words and markup. Each saved change's card, the
- * count line, and the three states with no rows to show: not read yet, could not be read, and nothing saved.
+ * admin-saved-changes-render.js — PURE: the Saved Changes list's words and markup: each change's card, the count
+ * line, and the three states with no rows (not read yet, could not be read, nothing saved).
  *
- * admin-saved-changes.js keeps the decisions: WHICH rows are listed (the
- * header's one invariant, that it never claims completeness it does not have), and deleting them. Everything
- * here is a string from its arguments, escaped, so it is tested without a page (admin-saved-changes-render.test.mjs).
+ * admin-saved-changes.js decides WHICH rows are listed, and deletes them. Everything here is an escaped string from
+ * its arguments. Tests: admin-saved-changes-render.test.mjs.
  */
 
 import { escapeHtml } from './html-utils.js';
@@ -13,9 +12,8 @@ import { TYPES, rowValueText } from './admin-shift-types.js';
 import { keepWholeHtml, retryButtonHtml } from './admin-period-dates.js';
 
 /**
- * One saved change's card (its inner markup). The shown date is escaped too: the rules pin `date`, but an
- * Admin-SDK write passes no rule. The tick sits in a label that is the 44px a thumb needs (admin.css →
- * `.oc-select`); the box stays the app's drawn 22px, and its own aria-label stays its name.
+ * One saved change's card (inner markup). The date is escaped too: an Admin-SDK write passes no rule. The tick's
+ * label is the 44px a thumb needs (admin-saved.css → `.oc-select`); its aria-label stays its name.
  * @param {{ id?: string, date?: string, type?: string, memberName?: string, value?: string, source?: string }} o
  * @param {(iso: string) => string} formatDisplay  the date as the page shows it
  * @returns {string}
@@ -26,7 +24,7 @@ export function savedChangeCardHtml(o, formatDisplay) {
     const edate = escapeHtml(o.date || '');
     const etype = escapeHtml(o.type || '');
     const ename = escapeHtml(o.memberName || '');
-    // A control's name says the date in words, as the row shows it, never the stored ISO.
+    // A control's name says the date in words, never the stored ISO.
     const eday  = escapeHtml(formatDisplay(/** @type {string} */ (o.date)));
     const value = /** @type {string} */ (o.value);   // as stored: rowValueText reads a missing one itself
     return `
@@ -42,9 +40,9 @@ export function savedChangeCardHtml(o, formatDisplay) {
 }
 
 /**
- * A member's list not read: NOT "no changes". Loading — three shimmer rows shaped like the cards, announced through a
- * `role="status"` line (the store draws the same while any read runs) — or why it could not be read, with a Try again.
- * @param {boolean} failed  the read failed (else it is still running)
+ * A member's list not read: NOT "no changes". Loading (three shimmer rows, announced through a `role="status"` line),
+ * or why it could not be read, with a Try again.
+ * @param {boolean} failed the read failed (else it is still running)
  * @param {boolean} offline
  * @returns {string}
  */

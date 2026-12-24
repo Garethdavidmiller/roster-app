@@ -1,41 +1,32 @@
 // @ts-check
 /**
- * operations-account-row.js — ONE member's row on Operations → Account status, drawn from the state it is given, and
- * the ledger of what is still on its way or was last said about each member.
+ * operations-account-row.js — ONE member's row on Operations → Account status, and the ledger of what is still on its
+ * way or was last said about each member.
  *
- * Owns: the row's elements and their words (`buildAccountRow`), every row button's label and accessible name (`say`
- *   and the `say*` helpers), and the per-member ledger (`createRowLedger`): what is BUSY and what the last answer SAID.
- * Does NOT own: the list, the grade filter, the email form or any write — operations-accounts.js runs those and calls
- *   back into it; what a Reset asks and says is operations-reset.js's.
- * Edit here for: what a row shows, or what it remembers across a redraw.
- * Apart from operations-accounts.js so the row's rules can be tested without a hand-built page.
+ * Owns: the row's elements and words (`buildAccountRow`), every row button's label and accessible name (`say*`), and
+ * the per-member ledger (`createRowLedger`).
+ * Does NOT own: the list, the grade filter, the email form or any write (operations-accounts.js); what a Reset asks
+ * and says (operations-reset.js).
  *
- * ── A ROW IS DRAWN FROM THE LEDGER, NEVER FROM WHAT A BUTTON SAID ────────────────────────────────────────────────────
- *
- * The list is rebuilt from the maps on every redraw — the grade filter, a re-read after Set up accounts, another write
- * about the member — and a rebuilt row knows only what it is given. So two things are kept here:
- *  - WHAT IS STILL ON ITS WAY (`busy`). Else a row rebuilt mid-reset draws Reset ready to press, a second reset can go,
- *    and the answer lands on a button that has gone.
- *  - WHAT THE LAST ANSWER SAID (`said`). Else a Reset or Remove whose answer lands while the grade filter hides the
- *    member is lost: back on All grades the row is rebuilt plain, as if nothing had been pressed, and the admin cannot
- *    tell whether a password changed. Every drawing of the row shows the answer, until that button is
- *    next pressed (or, for a removal, until the member's email is saved). An answer that landed with the row off the
- *    page is UNSEEN until a drawing shows it, and the card's note under the counts names whose is waiting, as it does
- *    for a parked email form.
+ * ── A ROW IS DRAWN FROM THE LEDGER, NEVER FROM WHAT A BUTTON SAID ──
+ * The list is rebuilt on every redraw — the grade filter, a re-read, another write about the member — and a rebuilt
+ * row knows only what it is given. So the ledger keeps:
+ * - WHAT IS STILL ON ITS WAY (`busy`). Else a row rebuilt mid-reset draws Reset ready to press, a second reset can
+ *   go, and the answer lands on a button that has gone.
+ * - WHAT THE LAST ANSWER SAID (`said`). Else an answer landing while the filter hides the member is lost, and the
+ *   admin cannot tell whether a password changed. It shows until that button is next pressed (or, for a removal,
+ *   until the member's email is saved). One that landed with the row off the page is UNSEEN until a drawing shows it,
+ *   and the card's note under the counts names whose is waiting.
  */
 
 /** @typedef {{ reset?: boolean, remove?: boolean }} Busy */
 /**
- * What the last answer said about a member, kept until it is superseded.
- * `reset`: 'done' for "Reset ✓", 'retry' for "Try again". `removeError`: the removal's failure line, and `removeUnknown`
- * when its outcome is not known (the Remove stays off — AUTH_AND_SESSIONS 21/22). `unseen`: it landed with the row off
- * the page, and no drawing has shown it yet.
+ * `reset`: 'done' for "Reset ✓", 'retry' for "Try again". `removeError`: the removal's failure line; `removeUnknown`
+ * when its outcome is not known (the Remove stays off — AUTH_AND_SESSIONS 21/22). `unseen`: no drawing has shown it
+ * yet.
  * @typedef {{ reset?: 'done'|'retry', removeError?: string, removeUnknown?: boolean, unseen?: boolean }} Said
  */
 
-/**
- * The per-member ledger a redraw draws from (the header).
- */
 export function createRowLedger() {
     /** @type {Map<string, Busy>} */ const busy = new Map();
     /** @type {Map<string, Said>} */ const said = new Map();
@@ -47,12 +38,11 @@ export function createRowLedger() {
             const b = { ...busy.get(name), [what]: on };
             if (b.reset || b.remove) busy.set(name, b); else busy.delete(name);
         },
-        /** Anything still on its way, for anyone. */
         anyBusy: () => busy.size > 0,
         /** @param {string} name @returns {Said} */
         said: (name) => said.get(name) ?? {},
         /**
-         * Change what is said about a member. A key given as `undefined` is taken away; `unseen` is set by the caller.
+         * A key given as `undefined` is taken away; `unseen` is set by the caller.
          * @param {string} name @param {Said} patch
          */
         setSaid(name, patch) {
@@ -60,7 +50,7 @@ export function createRowLedger() {
             for (const k of Object.keys(next)) if (next[k] === undefined || next[k] === false) delete next[k];
             if (!next.reset && !next.removeError) said.delete(name); else said.set(name, /** @type {Said} */ (next));
         },
-        /** A drawing has shown it. @param {string} name */
+        /** @param {string} name */
         markSeen(name) { const s = said.get(name); if (s) delete s.unseen; },
         /** Members whose last answer no drawing has shown yet, in the order they landed. */
         unseen: () => [...said].filter(([, s]) => s.unseen).map(([name]) => name),
@@ -69,8 +59,9 @@ export function createRowLedger() {
 /** @typedef {ReturnType<typeof createRowLedger>} RowLedger */
 
 /**
- * A row button's words and its name change TOGETHER, and the name LEADS with the words (WCAG 2.5.3: a voice user
- * says what they see). @param {Element} btn @param {string} text @param {string} name
+ * A row button's words and its name change TOGETHER, and the name LEADS with the words (WCAG 2.5.3: a voice user says
+ * what they see).
+ * @param {Element} btn @param {string} text @param {string} name
  */
 export const say = (btn, text, name) => { btn.textContent = text; btn.setAttribute('aria-label', name); };
 /** @param {Element} btn @param {string} nm @param {boolean} hasEmail */
@@ -81,7 +72,7 @@ export const sayReset = (btn, nm) => say(btn, 'Reset', `Reset ${nm}’s password
 export const sayRemove = (btn, nm) => say(btn, 'Remove', `Remove email for ${nm}`);
 
 /**
- * Put the ledger's state on a member's Reset: still being sent, the last answer, or ready.
+ * Put the ledger's state on a member's Reset.
  * @param {HTMLButtonElement} btn @param {string} name @param {RowLedger} ledger
  */
 export function paintReset(btn, name, ledger) {
@@ -94,8 +85,8 @@ export function paintReset(btn, name, ledger) {
 }
 
 /**
- * Put the ledger's state on a member's Remove, and its failure line on their row — ITS OWN line only: the row's
- * first error may be an open edit form's.
+ * Put the ledger's state on a member's Remove, and its failure line on the row — ITS OWN line only: another error
+ * there may be an open edit form's.
  * @param {HTMLElement} row @param {string} name @param {RowLedger} ledger
  */
 export function paintRemove(row, name, ledger) {
@@ -113,8 +104,7 @@ export function paintRemove(row, name, ledger) {
 }
 
 /**
- * One member's row: name · password posture · Reset, then the email line and its buttons, drawn from the ledger.
- * Drawing it counts as SEEING what the ledger says about them (the header).
+ * One member's row, drawn from the ledger. Drawing it counts as SEEING what the ledger says (header).
  * @param {{ name: string }} m
  * @param {{ ownPassword: boolean, email: string|undefined, ledger: RowLedger,
  *   onReset: (name: string, btn: HTMLButtonElement) => void,
@@ -128,21 +118,18 @@ export function buildAccountRow(m, { ownPassword, email, ledger, onReset, onEmai
     row.dataset.member = m.name;
     row.dataset.row = m.name;   // `keepPlace`, over a redraw
 
-    // Head line: name · password posture · Reset, ALWAYS. The migration flag is not a security
-    // control: its stamp can be lost after a real password change, and a row reading "Default"
-    // must still offer the only in-app break-glass. Resetting a true default is harmless (and
-    // still signs their other devices out).
+    // Reset is offered ALWAYS. The migration flag is not a security control: its stamp can be lost after a real
+    // password change, and a row reading "Default" must still offer the only in-app break-glass. Resetting a true
+    // default is harmless.
     const head = document.createElement('div');
     head.className = 'acct-row-head';
     const nameEl = document.createElement('span');
     nameEl.className = 'acct-name';
     nameEl.textContent = m.name;
-    // The NAME identifies the row, so at 375px it WRAPS rather than being cut — the short chip below
-    // gives back the room, and no phone shows a `title` on long-press.
+    // The NAME identifies the row, so at 375px it WRAPS rather than being cut.
     const pwEl = document.createElement('span');
     pwEl.className = 'acct-pw' + (ownPassword ? '' : ' acct-pw--warn');
     // "Default", not "Surname default": the card's key and its `?` panel say what the default IS.
-    // The ✓ is decoration; "Own" is the whole statement.
     pwEl.innerHTML = ownPassword ? '<span aria-hidden="true">✓</span> Own' : 'Default';
     head.append(nameEl, pwEl);
     const resetBtn = document.createElement('button');
@@ -153,14 +140,13 @@ export function buildAccountRow(m, { ownPassword, email, ledger, onReset, onEmai
     head.appendChild(resetBtn);
     row.appendChild(head);
 
-    // Email line: 📧 address + Edit/Remove, OR 📧 "No work email" + Set email.
     const emailLine = document.createElement('div');
     emailLine.className = 'acct-row-email';
     const has = email !== undefined;
     const emailText = document.createElement('span');
     emailText.className = 'acct-email' + (has ? '' : ' acct-email--none');
-    // The whole address, wrapping where it must (operations.css → .acct-email): the 📧 held to it by a
-    // no-break space, so it is never left alone on a line, and a break offered after the @ before any other.
+    // The whole address, wrapping where it must (operations.css → .acct-email): the 📧 held to it by a no-break
+    // space, and a break offered after the @ before any other.
     const addr = has ? String(email) : '', at = addr.indexOf('@') + 1;
     if (!has) emailText.textContent = '📧 No work email';
     else emailText.append(`📧\u00a0${addr.slice(0, at || addr.length)}`, ...(at ? [document.createElement('wbr'), addr.slice(at)] : []));

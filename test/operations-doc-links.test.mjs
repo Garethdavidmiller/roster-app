@@ -16,7 +16,7 @@
  *    its file is named as such — never left among the files simply "in use".
  *  - ASKING FOR A RUN BY ACCIDENT. The body says `rotate: true` only when the caller passed `true`
  *    itself; anything else is a preview, as it is on the server.
- * The wiring — the confirm, the buttons, the request leaving the real page — is e2e/operations.spec.js.
+ * The wiring — the confirm, the buttons, the request leaving the real page — is e2e/operations-documents.spec.js.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';

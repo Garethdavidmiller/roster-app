@@ -16,6 +16,7 @@ import { tsToMillis, shouldReplaceOverride, reconcileRangeIntoCache, isBeforeMem
 import { WORKED_OVERRIDE_TYPES } from '../admin-shift-types.js';
 import { collectWeekRows } from '../admin-week-collect.js';
 import { composeTimedValue } from '../clock-input.js';
+import { publicNames } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -904,7 +905,7 @@ describe('uploadId in the builder', () => {
         const root = new URL('./', REPO_ROOT_URL);
         /** @type {Map<string, number[]>} */ const calls = new Map();
         for (const f of readdirSync(root).filter(n => n.endsWith('.js') && !n.includes('.test.'))) {
-            const src = readFileSync(new URL(f, root), 'utf8');
+            const src = publicNames(readFileSync(new URL(f, root), 'utf8'));
             for (const m of src.matchAll(/\bbuildOverrideWrite\(/g)) {
                 if (/function\s+$/.test(src.slice(Math.max(0, m.index - 9), m.index))) continue;   // the definition
                 calls.set(f, [...(calls.get(f) ?? []), argCount(src, m.index + m[0].length)]);
@@ -1082,29 +1083,10 @@ describe('composeOtherValue', () => {
 //
 // Enforced at several points on purpose, and that stays — the failure it prevents is annual leave
 // written against a day nobody was contracted to work. What is new is that the policy is DECLARED
-// once instead of restated in each site's own vocabulary. These tests pin the declaration; the last
-// two pin the sites that keep a bespoke copy for a reason (per-pill wording; three different
-// outcomes for four types), so a fifth forbidden type fails HERE rather than being writable there.
+// once instead of restated in each site's own vocabulary. These tests pin the declaration; the
+// week grid keeps a refusal per pill, in its own words, and admin-day-pills.test.mjs holds that to this list.
 
 import { readFileSync, readdirSync } from 'node:fs';
-const readSrc = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
-
-/**
- * The source between an anchor comment and the first line past the block it marks.
- *
- * Asserts the anchor was FOUND rather than inferring it from the slice length — a rename that keeps
- * the anchor as a prefix ("write guard" → "write guardian") passes a substring test AND a length
- * test, so both guards below reported healthy against a marker that no longer meant anything. Found
- * by mutation, which is the only way that one shows up.
- */
-function blockAfter(/** @type {string} */ src, /** @type {string} */ anchor, /** @type {string} */ end) {
-    const from = src.indexOf(anchor);
-    assert.notEqual(from, -1, `the "${anchor}" anchor has gone — re-anchor this test on the real code`);
-    const rest = src.slice(from + anchor.length);
-    const to   = rest.indexOf(end);
-    assert.notEqual(to, -1, `no "${end}" after the "${anchor}" anchor — the block has been restructured`);
-    return rest.slice(0, to);
-}
 
 describe('what may not be recorded on a Sunday', () => {
     it('RDW is NOT forbidden — Sunday work is the one thing that belongs there', () => {
@@ -1149,7 +1131,6 @@ describe('what may not be recorded on a Sunday', () => {
             assert.equal(sundaySafeValue(v), v, `${v} must pass through untouched`);
         }
     });
-
 
     // ── LAYER 6, EXECUTED: what the save actually WRITES on a Sunday ───────────────────────────
     //
@@ -1323,32 +1304,6 @@ describe('what may not be recorded on a Sunday', () => {
             assert.deepEqual(toSave, []);
         });
     });
-
-    it('LAYER 1 disables a pill for every forbidden type — it keeps its own copy', () => {
-        // The week-grid pills carry bespoke wording per pill ("Annual Leave cannot be recorded on a
-        // Sunday…"), which is right — a shared message would be vaguer than any of them. So that
-        // layer cannot consume the list directly, and this is what keeps it honest instead: a fifth
-        // forbidden type added to the declaration and not to the grid would leave a pill a member
-        // can press on a day the write path will silently drop.
-        // Anchored on admin-week-editor.js since v21.38 — the week grid moved there in the Admin
-        // split. The re-anchor was forced by this assertion failing, which is the guard doing its
-        // job: it refuses to pass when it cannot find the code it claims to be checking.
-        // Re-anchored on admin-day-pills.js (Nov 2026), where the pills' refusals left the week grid.
-        // `other` is refused differently there, and deliberately (owner decision): its PILL stays,
-        // because it is also the door to Spare — its own type, which a Sunday takes — and what is
-        // refused is every Other-family chip behind it. So for `other` the block must turn the chips off.
-        const scope = blockAfter(readSrc('./admin-day-pills.js'),
-            'layer 1: disable pills in week grid', '\n}');
-        for (const t of SUNDAY_FORBIDDEN_TYPES) {
-            if (t === 'other') {
-                assert.match(scope, /\.other-flavour-btn:not\(\[data-flavour="SPARE"\]\)'\)\.forEach\(b =>\s*off\(b,/,
-                    'no Sunday-disable for the Other-day chips — the declaration and the grid have drifted');
-                continue;
-            }
-            assert.match(scope, new RegExp(`off\\(row\\.querySelector\\('\\.pill-${t}'\\)`),
-                `no Sunday-disable for the ${t} pill — the declaration and the grid have drifted`);
-        }
-    });
 });
 
 /**
@@ -1460,7 +1415,6 @@ describe('nextReplacedType — what a write must remember about the doc it delet
         assert.equal(buildOverrideCacheRecord('id1', { ...base, replacedType: 'shift' }, new Date()).replacedType, 'shift');
     });
 });
-
 
 // ── manualCellValue — the roster review's in-place answer to an unreadable cell ────────
 //
@@ -1661,7 +1615,6 @@ describe('chunkByWrites', () => {
         assert.deepEqual(chunkByWrites([], () => 1), []);
     });
 });
-
 
 // ── sameOverrideRecord — what "unchanged since the page showed it" means ────────────────────
 // Every guarded Admin delete and the leave-year move ask this inside their transaction. It compared

@@ -56,7 +56,7 @@ compared with these figures.** The rest is in the archive.
 
 ## Phase 3 — split Firebase Auth from Firestore
 
-**Declined as a latency fix** (30 Aug 2026, `experiments/auth-firestore-split-proof/`): the split saves
+**Declined as a latency fix** (30 Aug 2026, `git show 01ec1a5be2:experiments/auth-firestore-split-proof/README.md`): the split saves
 4.6 ms at 1× CPU and 52 ms at 6× against a wall of over a second. It may still be worth doing on
 architectural grounds; it may not be sold as the treatment for this ladder. The measured critical path
 (~782 KB of unminified JS across 40 modules, `myb-sdk-ready` at 682 ms under 6× throttling) is an input

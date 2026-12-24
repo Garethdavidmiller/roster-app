@@ -1,20 +1,18 @@
 // @ts-check
 /**
- * calendar-lock-cards.js — the cards that can stand where the Calendar goes: the member SIGN-IN card (the
- * front door), the member's COME BACK card for a session that outlived its identity, the NO CONNECTION card for
- * a held session whose sign-in got no answer, and the front door's fallback when its form cannot load. The DECISION and the grant are `calendar-access.js`'s (injected); the
- * sign-in is `login-overlay.js`'s. The gate DECIDES, this DRAWS. The staff PIN and its cards are retired
- * (owner decision).
+ * calendar-lock-cards.js — the cards that can stand where the Calendar goes: the member SIGN-IN card (the front door),
+ * the COME BACK card for a session that outlived its identity, the NO CONNECTION card for a held session whose sign-in
+ * got no answer, and the front door's fallback when its form cannot load. `calendar-access.js` DECIDES and grants
+ * (injected), `login-overlay.js` signs in, this DRAWS. The staff PIN and its cards are retired (owner decision).
  *
  * THE THREE THINGS AN EDIT CAN SILENTLY BREAK:
- *   1. A CARD REPLACES, IT NEVER STACKS — guaranteed by the SLOT (`mountLockCard` unmounts first). "A panel
- *      is already up" is never a reason to leave the WRONG one.
- *   2. THE SIGN-IN CARD MUST NOT MOUNT OVER A GRANTED CALENDAR: after its dynamic import it re-reads
- *      `getAccessType()` and gives up if access arrived meanwhile.
+ *   1. A CARD REPLACES, IT NEVER STACKS (`mountLockCard` unmounts first). "A panel is already up" is never a reason to
+ *      leave the WRONG one.
+ *   2. THE SIGN-IN CARD MUST NOT MOUNT OVER A GRANTED CALENDAR: after its dynamic import it re-reads `getAccessType()`
+ *      and gives up if access arrived meanwhile.
  *   3. THE FRONT DOOR ALWAYS LEAVES A WAY FORWARD: if its form cannot load, a short card offers a reload
- *      (`showSignInUnavailable`) — never an empty slot.
- * Tested through `calendar-access.test.mjs` (via `initCalendarAccess`, the real entry point) and
- * `e2e/calendar-access.spec.js`.
+ *      (`showSignInUnavailable`), never an empty slot.
+ * Tests: `calendar-access.test.mjs` (via `initCalendarAccess`), `e2e/calendar-access.spec.js`.
  */
 
 import { mountLockCard, unmountLockCard } from './calendar-lock-slot.js';
@@ -22,37 +20,33 @@ import { speakAfterMount } from './status-text.js';
 import { lazyImport } from './sw-register.js';
 
 /**
- * Wire the cards to their collaborators, ONCE at module scope in `calendar-access.js`. Injected because the
- * gate imports this module (a cycle otherwise; `import-graph.test.mjs`).
+ * Wire the cards to their collaborators, ONCE at module scope in `calendar-access.js`. Injected because the gate
+ * imports this module (`import-graph.test.mjs` refuses the cycle).
  * @param {object} deps
  * @param {() => string} deps.getAccessType  Asked LIVE, never captured — see rule 2 in the header.
  * @param {(hidden: boolean) => void} deps.setWorkspaceHidden  The gate's own workspace switch.
- * @param {() => void} [deps.onAwaitingInput]  Told when a card that asks somebody to type appears,
- *   so the speed figures leave the typing out (perf-reporter.js `markAwaitingInput`). Injected, so
- *   this module imports no telemetry.
- * @param {() => unknown} deps.finishSignIn  What a sign-in on either card does once it has succeeded:
- *   grant in place, or reload (calendar-access.js decides which). Injected for the same reason.
+ * @param {() => void} [deps.onAwaitingInput]  Told when a card that waits on a person appears, so the speed figures
+ *   leave that time out (perf-reporter.js `markAwaitingInput`).
+ * @param {() => unknown} deps.finishSignIn  A sign-in on either card succeeded: grant in place, or reload.
  */
 export function initLockCards(deps) { _deps = deps; }
 
 /** @type {any} */
 let _deps = null;
 
-/** The sign-in form's module once the member card has fetched it, so "Sign in →" can open the form
- *  inside the tap (`showMemberPanel`). Null until then, and after a failed fetch.
+/** The sign-in form's module once prefetched, so "Sign in →" can open the form inside the tap (`showMemberPanel`).
  *  @type {typeof import('./login-overlay.js')|null} */
 let _signInForm = null;
 
-/** Take whatever card is up off the page. The slot owns the element and the skeleton timer
- *  (calendar-lock-slot.js). */
+/** Take whatever card is up off the page. */
 export function hideLockPanel() {
     unmountLockCard();
 }
 
 /**
- * Is a sign-in form's OWN attempt in flight — the round trip after "Sign in" was pressed? The form
- * marks its Back link busy for exactly that window (login-overlay.js), and its success then calls
- * `finishSignIn`, which grants for itself: anything else that would grant meanwhile stands down.
+ * Is a sign-in form's OWN attempt in flight? The form marks its Back link busy for exactly that window
+ * (login-overlay.js), and its success grants for itself (`finishSignIn`), so anything else that would grant meanwhile
+ * stands down.
  * @returns {boolean}
  */
 export function signInInFlight() {
@@ -60,15 +54,13 @@ export function signInInFlight() {
     return !!form && !!form.querySelector('.login-back--busy');
 }
 
-/** How long `afterSignInSettles` waits at most. The attempt it waits on is itself bounded (`SIGN_IN_GIVE_UP_MS`,
- *  then `finishSignIn`), so this is only a backstop for a form that never clears. */
+/** A backstop for a form that never clears: the attempt waited on is itself bounded (`SIGN_IN_GIVE_UP_MS`). */
 const SIGN_IN_SETTLE_LIMIT_MS = 60_000;
 
 /**
- * Run `fn` once, after the form's own sign-in has settled — success or failure. For a grant that
- * stood down for that sign-in (`signInInFlight`): standing down FOR GOOD left a live identity locked
- * out when the sign-in then failed, with no further auth event to look again.
- * `fn` re-checks for itself; on a success the sign-in has already granted, and it does nothing.
+ * Run `fn` once, after the form's own sign-in has settled either way. For a grant that stood down for it: standing down
+ * FOR GOOD would leave a live identity locked out when the sign-in fails, with no further auth event to look again.
+ * `fn` re-checks for itself: on a success the sign-in has already granted.
  * @param {() => void} fn
  */
 export function afterSignInSettles(fn) {
@@ -81,13 +73,10 @@ export function afterSignInSettles(fn) {
 }
 
 /**
- * Take the come-back card's FULL-SCREEN sign-in form down, for a grant (cal-data-9).
- * The form is appended to <body>, not the slot, so a grant that lands while it is open — a slow
- * identity restore, the silent sign-in — takes the card away and would leave the form asking for a
- * password over a Calendar already granted and built. The front door's INLINE card is in the slot and goes
- * with it. A form whose OWN sign-in is in flight is left, unless that sign-in is the one granting
- * (`evenMidSignIn`, from `finishSignIn`): its success decides what follows, and a reload — the other
- * answer — takes the form with the page.
+ * Take the come-back card's FULL-SCREEN sign-in form down, for a grant. It is appended to <body>, not the slot, so a
+ * grant that lands while it is open would leave it asking for a password over an open Calendar. The front door's INLINE
+ * card goes with the slot. A form whose OWN sign-in is in flight is left, unless that sign-in is the one granting
+ * (`evenMidSignIn`, from `finishSignIn`): its success decides what follows.
  * @param {{ evenMidSignIn?: boolean }} [opts]
  */
 export function dismissSignInForm({ evenMidSignIn = false } = {}) {
@@ -97,27 +86,21 @@ export function dismissSignInForm({ evenMidSignIn = false } = {}) {
 }
 
 /**
- * The FRONT DOOR: the shared `login-overlay.js` card mounted INLINE in the lock slot — the same form, core,
- * lockout and reset request as the sub-pages, minus the modal behaviours (no scroll lock, focus trap or
- * Escape; the drawer must stay reachable). One sign-in mounted two ways, never a second card to drift.
- * On success, `finishSignIn` (calendar-access.js) grants in place or reloads — the one grant path.
- * `#loginCard` shares `.cal-lock-card`'s recipe (shared.css).
- * @param {string} [notice]  One line under the subtitle saying why the card is up, when the reason
- *   is not "you have not signed in" — an expired session, say.
+ * The FRONT DOOR: the shared `login-overlay.js` card mounted INLINE in the lock slot, minus the modal behaviours (no
+ * scroll lock, focus trap or Escape: the drawer must stay reachable). One sign-in mounted two ways, never a second
+ * card.
+ * @param {string} [notice]  One line saying why the card is up, when it is not "you have not signed in".
  */
 export async function showSignInPanel(notice = '') {
-    // Hide the workspace NOW (the access-lost path arrives with a Calendar on screen) but take
-    // nothing else down until the card can replace it: emptying the slot BEFORE the fetch would show
-    // a slow first visit a blank page. Whatever is up stays up meanwhile — the skeleton (or its
-    // armed timer), or the member's stored roster.
+    // Hide the workspace NOW, but take nothing else down until the card can replace it: emptying the slot BEFORE the
+    // fetch would show a slow first visit a blank page.
     document.body.classList.add('calendar-locked');
     _deps.setWorkspaceHidden(true);
     /** @type {typeof import('./login-overlay.js')} */ let mod;
-    // No module (a first visit on a connection that drops mid-boot) must still leave a DOOR — rule 3.
+    // No module (a connection that drops mid-boot) must still leave a DOOR — rule 3.
     try { mod = await lazyImport(() => import('./login-overlay.js')); }
     catch { if (_deps.getAccessType() === 'none') showSignInUnavailable(); return; }
-    // Access may have arrived while the module loaded (the late-identity watcher, a silent
-    // re-auth). A card mounted over a granted Calendar is the one outcome this must not have.
+    // Access may have arrived while the module loaded — rule 2.
     if (_deps.getAccessType() !== 'none') return;
     const panel = mountLockCard({ labelledBy: 'loginSubtitle' });
     if (!panel) return;
@@ -126,22 +109,18 @@ export async function showSignInPanel(notice = '') {
         pageLabel: 'Calendar',
         onSuccess: () => { _deps.finishSignIn(); },
         host: panel,
-        // The roster IS this page: "← Back to calendar" here would only reload the card it sits on.
-        // The PIN's button held this slot until the PIN was retired, so nothing showed it before.
+        // The roster IS this page: "← Back to calendar" would only reload the card it sits on.
         showBackLink: false,
         notice,
     });
 }
 
-/** The fallback card's words, declared once so the unit suite reads them rather than a copy. */
+/** The fallback card's words, declared once so the tests read them. */
 export const SIGN_IN_UNAVAILABLE_LINE = 'The sign-in form could not load. Check your connection and try again.';
 
 /**
- * The front door's FALLBACK: the sign-in form's module could not load (rule 3 in the header). Until
- * the staff PIN was retired this showed the PIN card, which needed nothing fetched. Now it says what
- * happened in one line and offers a reload — `Try again` — which fetches the form afresh (a failed
- * dynamic import can stay failed for the life of the page, so retrying the import in place may not).
- * A card in the same family and slot as the others, so it replaces whatever is up and never stacks.
+ * The front door's FALLBACK: the sign-in form's module could not load (rule 3). It offers a reload, because a failed
+ * dynamic import can stay failed for the life of the page.
  */
 function showSignInUnavailable() {
     document.body.classList.add('calendar-locked');
@@ -161,11 +140,9 @@ function showSignInUnavailable() {
     panel.querySelector('#calLockSubmit')?.addEventListener('click', () => { window.location.reload(); });
 }
 
-/** The no-connection card's words, declared once so the tests read them rather than a copy. The TITLE names the state
- *  (it is the card's heading in both designs, and Satin's door-head title); the line under it only explains, so
- *  nothing is said twice. TWO STATES: "No connection" only when there is none to be
- *  had — the browser says it is offline, or the attempt failed on the network — and "Still connecting" while an
- *  attempt is merely slow, which a working connection also produces (`noAnswerKind`, calendar-access-core.js). */
+/** The no-connection card's words, declared once so the tests read them. The TITLE names the state and the line only
+ *  explains. "No connection" is said only when there is none (offline, or the attempt failed on the network); "Still
+ *  connecting" while an attempt is merely slow (`noAnswerKind`, calendar-access-core.js). */
 export const NO_CONNECTION_TITLE = 'No connection';
 export const NO_CONNECTION_LINE = 'You’re still signed in, and your roster will open by itself when the connection is back.';
 /** …and after a Try again that still found none, so the press is seen to have done something. */
@@ -184,41 +161,35 @@ export function noConnectionWords(kind, pressed) {
     return pressed ? { title: STILL_NO_CONNECTION_TITLE, line: STILL_NO_CONNECTION_LINE } : { title: NO_CONNECTION_TITLE, line: NO_CONNECTION_LINE };
 }
 
-/** How long the card waits between its own quiet tries, in order; the last repeats. A weak signal (a train, station
- *  Wi-Fi with nothing behind it) never fires `online`, so the card must try by itself or "opens by itself" is untrue.
- *  Spaced out, so a phone left on the card is not kept busy. */
+/** How long the card waits between its own quiet tries; the last repeats. A weak signal never fires `online`, so the
+ *  card must try by itself or "opens by itself" is untrue. Spaced out, so a phone left on it is not kept busy. */
 export const NO_CONNECTION_RETRY_MS = /** @type {const} */ ([15_000, 30_000, 60_000]);
 
 /**
- * The card for a held session whose silent sign-in got NO ANSWER (`heldLockReason`, calendar-access-core.js). A
- * dropped signal is not a sign-out, so it leads with no password (owner decision). It is the login family's card
- * (`.cal-lock-card`, shared-login.css): the state as its heading where the others carry the app's name, who it is for,
- * one line of explanation, the family's full-width navy act, and the family's quiet way out beneath it. In Satin its
- * head is the Calendar's door head (page-shell.js → `dressDoorHeads`): the gold 📅 tile, this title,
- * "Calendar · <name>".
+ * The card for a held session whose silent sign-in got NO ANSWER (`heldLockReason`, calendar-access-core.js). A dropped
+ * signal is not a sign-out, so it leads with no password (owner decision). It is the login family's card
+ * (`.cal-lock-card`, shared-login.css), with the state as its heading; its head is dressed by page-shell.js →
+ * `dressDoorHeads`.
  *
- * It TRIES AGAIN BY ITSELF: on its own spaced timer (`NO_CONNECTION_RETRY_MS`), when the browser comes back online,
- * and when the app is brought back on screen. Those tries are quiet; Try again is the member's own, and says what it
- * found. The gate grants on a success and swaps in the come-back card on a refusal (`retry`, injected: the gate
- * decides, this draws). "Sign in instead" is the member's own sign-in, never more than a tap away, so a card that has
- * the cause wrong is not a dead end. Every timer and listener goes with the card.
+ * It TRIES AGAIN BY ITSELF: on its spaced timer, when the browser comes back online, and when the app is brought back
+ * on screen. Those tries are quiet; Try again is the member's own, and says what it found. "Sign in instead" is never
+ * more than a tap away, so a card that has the cause wrong is not a dead end. Every timer and listener goes with the
+ * card.
  *
- * THE MEMBER'S OWN STORED ROSTER STAYS, UNDER IT: no answer is not a refusal, and a
- * train with no signal is exactly where the labelled copy ("Checking for changes…", CALENDAR_DATA.md 17) helps. The slot
- * keeps it as the card's companion (`keepSnapshot`), so it goes with the card — on a grant, a refusal, or "Sign in
- * instead". The copy is DELETED only on a refusal, by the gate (`onRefused`).
+ * THE MEMBER'S OWN STORED ROSTER STAYS, UNDER IT (`keepSnapshot`): no answer is not a refusal, and a train with no
+ * signal is exactly where the labelled copy helps (CALENDAR_DATA.md 17). It is DELETED only on a refusal, by the gate
+ * (`onRefused`).
  *
- * THE SPEED SAMPLE STOPS WHEN IT GOES UP: nothing on it is typed, but a wait for signal is the train's time,
- * not the app's, so it is told to the speed figures as a card that waits on a person is (`onAwaitingInput`).
+ * THE SPEED SAMPLE STOPS WHEN IT GOES UP: a wait for signal is the train's time, not the app's.
  * @param {string} name
  * @param {() => Promise<unknown>} retry  Settles once the attempt has; the card is then gone, or still wanted.
  * @param {() => void} signIn  The member's own sign-in card, in this card's place.
- * @param {() => 'offline'|'waiting'} [kind]  Which no answer this is, asked NOW (`noAnswerKind`): it picks the words.
+ * @param {() => 'offline'|'waiting'} [kind]  Which no answer this is, asked NOW: it picks the words.
  */
 export function showNoConnectionPanel(name, retry, signIn, kind = () => 'offline') {
     document.body.classList.add('calendar-locked');
     _deps.setWorkspaceHidden(true);
-    _deps.onAwaitingInput?.();   // the speed sample stops here (perf-reporter.js), as for a card that waits on typing
+    _deps.onAwaitingInput?.();
     const panel = mountLockCard({ id: 'calendarNoConnection', keepSnapshot: true, onUnmount: () => stop(), labelledBy: 'calNoConnTitle calNoConnWho', html: `
         <div class="cal-lock-card cal-noconn-card">
             <img src="./icon-v2-192.png" alt="" loading="eager">
@@ -229,9 +200,9 @@ export function showNoConnectionPanel(name, retry, signIn, kind = () => 'offline
             <button id="calNoConnSignIn" class="login-back" type="button">Sign in instead</button>
         </div>` });
     if (!panel) return;
-    // textContent, as the come-back card writes it: the name is this device's own, but never concatenated into markup.
+    // textContent: the name is never concatenated into markup.
     const title = /** @type {HTMLElement} */ (panel.querySelector('#calNoConnTitle'));
-    /** The kind the words on screen say. A quiet try changes them only when the kind itself has changed. */
+    /** The kind the words on screen say. */
     let shownKind = kind();
     const first = noConnectionWords(shownKind, false);
     title.textContent = first.title;
@@ -245,7 +216,6 @@ export function showNoConnectionPanel(name, retry, signIn, kind = () => 'offline
     let tries = 0;
     const onOnline = () => attempt(false);
     const onShown = () => { if (document.visibilityState === 'visible') attempt(false); };
-    /** Take everything the card set going with it. */
     const stop = () => {
         if (timer) clearTimeout(timer);
         timer = null;
@@ -259,13 +229,11 @@ export function showNoConnectionPanel(name, retry, signIn, kind = () => 'offline
         timer = setTimeout(() => { timer = null; if (!goneNow()) attempt(false); },
             NO_CONNECTION_RETRY_MS[Math.min(tries, NO_CONNECTION_RETRY_MS.length - 1)]);
     };
-    // Busy by a flag, the words and `aria-busy`, never `disabled`: a disabled button drops the focus a keyboard user
-    // pressed it with. Only the member's press shows it, or says what it found; a quiet try changes nothing on screen
-    // but words whose kind has changed under it.
+    // Busy by a flag, the words and `aria-busy`, never `disabled`: a disabled button drops a keyboard user's focus.
+    // Only the member's press shows it, or says what it found; a quiet try changes only words whose kind has changed.
     let busy = false;
-    /** Is the attempt in flight the member's own? A press while a QUIET try is out ADOPTS that try: it starts no
-     *  second sign-in (the busy guard), but it shows "Trying…" now and reports what that try found, so the press
-     *  always leaves a trace. */
+    /** Is the attempt in flight the member's own? A press while a QUIET try is out ADOPTS that try: no second sign-in,
+     *  but "Trying…" now and a report of what it found, so the press always leaves a trace. */
     let pressedInFlight = false;
     const showPressed = () => { button.textContent = 'Trying…'; button.setAttribute('aria-busy', 'true'); };
     /** @param {boolean} pressed */
@@ -304,25 +272,19 @@ export function showNoConnectionPanel(name, retry, signIn, kind = () => 'offline
 }
 
 /**
- * The MEMBER's way back in when a live local session has outlived its Firebase identity (`decideAccess` needs
- * both; KNOWN_LIMITATIONS → "One interaction to expect on iOS"). The front door would make a known member
- * start again from their grade. The SILENT attempt (`trySilentReauth`) has already run before this card
- * exists, so it renders actionable at once. On a shared PC the preset grade and name can be changed, and the
- * drawer's Sign out is there.
+ * The MEMBER's way back in when a live local session has outlived its Firebase identity (KNOWN_LIMITATIONS → "One
+ * interaction to expect on iOS"). The front door would make a known member start again from their grade. The silent
+ * attempt has already run, so it renders actionable at once.
  * @param {string} name
- * @param {string} [why]  The explanation line. Defaults to the evicted-identity case; `handleAccessLost`
- *   passes the expired-session one.
+ * @param {string} [why]  The explanation line; defaults to the evicted-identity case.
  */
 export function showMemberPanel(name, why = 'This device needs to sign you in again before it can show your roster. You’ll only need your password.') {
-    // REPLACE, never early-return. The cards are alternatives for the same slot, and "a panel is
-    // already up" is not a reason to leave the WRONG one there — the sign-in → member direction is
-    // exactly what a re-lock followed by a fresh decision produces.
+    // REPLACE, never early-return (rule 1).
     hideLockPanel();
     document.body.classList.add('calendar-locked');
     _deps.setWorkspaceHidden(true);
-    _deps.onAwaitingInput?.();   // the page now waits for the member to sign in again (perf-reporter.js)
+    _deps.onAwaitingInput?.();   // the page now waits for the member
 
-    // The login family's card (`.cal-lock-card`, shared.css), and its primary button's id.
     const panel = mountLockCard({ labelledBy: 'calLockWho', html: `
         <div class="cal-lock-card">
             <img src="./icon-v2-192.png" alt="" loading="eager">
@@ -333,45 +295,28 @@ export function showMemberPanel(name, why = 'This device needs to sign you in ag
         </div>` });
     if (!panel) return;
 
-    // NOTE: the explanation keeps its `role="status"` live region even though the card renders in its
-    // final state (the waiting happens behind the skeleton before this card exists). Not a .login-error
-    // box: it looks exactly like a disabled text field above the button, and on a card whose whole job is
-    // "sign in" a faux input is the one thing it must not appear to have.
+    // The explanation is a plain line, not a .login-error box, which looks exactly like a disabled text field above the
+    // button.
     const who    = /** @type {HTMLElement} */ (panel.querySelector('#calLockWho'));
     const submit = /** @type {HTMLButtonElement} */ (panel.querySelector('#calLockSubmit'));
 
-    // textContent, not interpolation. The name comes from this device's own storage rather than any
-    // remote source, so this is not a live injection route — but a panel built by string
-    // concatenation on the app's front door is not the place to rely on where a value came from.
+    // textContent, not interpolation: the front door must not rely on where a value came from.
     who.textContent = `Calendar · ${name}`;
     const whyEl = /** @type {HTMLElement|null} */ (panel.querySelector('#calLockWhy'));
-    // The reason is a live region mounted in this task, so it is written once the card has been drawn
-    // (`speakAfterMount`): written here and now, it was never spoken.
+    // A live region mounted in this task is spoken only once the card has been drawn (`speakAfterMount`).
     speakAfterMount(whyEl, () => { if (whyEl) whyEl.textContent = why; });
 
-    // ── THE FORM IS FETCHED NOW, SO THE TAP CAN OPEN IT AT ONCE ─────────
-    //
-    // The form lands focus on the password box, and iOS raises its keyboard only for a focus made
-    // synchronously inside the tap. Behind an `await` of the module it was outside it: the member
-    // tapped "Sign in →", got a focused box, and had to tap the box again for a keyboard. So the
-    // module is fetched while they read this card, and a tap that finds it here opens the form inside
-    // the tap. A plain `import()` for the warm-up, not `lazyImport`: a failure here is nobody's tap,
-    // so it must not reload the page — the tap's own load below still does, exactly as before.
+    // THE FORM IS FETCHED NOW, SO THE TAP CAN OPEN IT AT ONCE: iOS raises its keyboard only for a focus made
+    // synchronously inside the tap, and behind an `await` of the module it is outside it. A plain `import()`, not
+    // `lazyImport`: a failed warm-up is nobody's tap, so it must not reload the page.
     if (!_signInForm) import('./login-overlay.js').then(m => { _signInForm = m; },
         (e) => console.warn('[calendar-lock-cards] The sign-in form did not prefetch; the tap loads it:', e));
 
     submit.addEventListener('click', async () => {
-        // The card's heading already names them; the form should not ask again. The
-        // overlay pre-selects grade and name and lands on the password field. `presetName` is a
-        // convenience the overlay is free to ignore — it never widens who may sign in.
-        //
-        // ── ITS WAY BACK IS THIS CARD, IN PLACE ──────────────────────────────────────
-        // The modal form's way back is "← Back to calendar", a link to `./`, and its Escape follows the
-        // link — on the Calendar, the page it is already on: both reloaded into this same card. So the
-        // form is given an `alternative` (login-overlay.js replaces the link with a button that runs
-        // it, and refuses it mid-sign-in), and Escape is caught on the way DOWN to the form's own
-        // handler and sent to the same place — never while the form's own sign-in is out, as the
-        // form refuses its own Escape then. The form goes; this card, which never left, takes focus.
+        // The form pre-selects this member's grade and name; `presetName` never widens who may sign in.
+        // ITS WAY BACK IS THIS CARD, IN PLACE. The modal form's link and Escape both go to `./`, the page it is already
+        // on, and would reload into this same card. So the form is given an `alternative`, and Escape is caught before
+        // the form's own handler and sent to the same place, never while its sign-in is out.
         const back = (/** @type {typeof import('./login-overlay.js')} */ m) => {
             m.dismissLoginOverlay();
             if (submit.isConnected) { try { submit.focus(); } catch { /* noop */ } }
@@ -380,18 +325,18 @@ export function showMemberPanel(name, why = 'This device needs to sign you in ag
             if (document.getElementById('loginOverlay')) return;   // already up — the form never mounts twice
             m.initLoginOverlay({ pageLabel: 'Calendar', onSuccess: () => { _deps.finishSignIn(); }, presetName: name,
                 alternative: { label: '← Back', onSelect: () => back(m) } });
-            // Capture, on the form itself: it runs before the form's own Escape (a bubbling listener on
-            // the same element), and `stopImmediatePropagation` keeps that one from following its link.
+            // Capture: it runs before the form's own Escape, and `stopImmediatePropagation` keeps that from following
+            // its link.
             document.getElementById('loginOverlay')?.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
                 if (e.key !== 'Escape') return;
                 e.stopImmediatePropagation();
                 if (!signInInFlight()) back(m);
             }, true);
         };
-        if (_signInForm) { open(_signInForm); return; }   // inside the tap — see the block above
+        if (_signInForm) { open(_signInForm); return; }   // inside the tap
         /** @type {typeof import('./login-overlay.js')} */ let mod;
-        // A failed load must not leave a dead button: say so and keep the button live. After a
-        // release has claimed the page, `lazyImport` reloads onto it instead.
+        // A failed load must not leave a dead button. After a release has claimed the page, `lazyImport` reloads onto
+        // it.
         try { mod = await lazyImport(() => import('./login-overlay.js')); }
         catch {
             if (whyEl) whyEl.textContent = SIGN_IN_UNAVAILABLE_LINE;

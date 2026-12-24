@@ -1,33 +1,26 @@
 // @ts-check
 /**
- * admin-week-head.js — what Admin's week heading does as the page lives: the hairline under it while it is stuck, the
- * name and "This week" kept on one line, and "Apply to multiple days at once" folded until it is wanted.
- *
- * Owns three run-time decisions the markup cannot make, each from what the screen is NOW. admin.html
- * carries every element they act on; admin.css draws each state. It writes no data, and moves nothing.
+ * admin-week-head.js — the week heading's run-time decisions, which the markup cannot make: the hairline while it is
+ * stuck, the name and "This week" kept on one line, and "Apply to multiple days at once" folded until wanted.
+ * admin.html carries every element and admin.css draws each state. It writes no data and moves nothing.
  *
  * ── THE NAME AND "THIS WEEK" SHARE ONE LINE (owner decision) ──
- * Between the arrows a long name and its "● This week" may not fit (a 23-letter name needs ~306px where a 412px
- * phone leaves ~286). When they will not fit there, the line takes the card's whole width
- * UNDER the arrows (`sp-sub--wide`; the arrows then stand beside the date alone), where they do. Only if even that is
- * too narrow does the line wrap (admin.css, "never squeezed"). The NEED is measured in one line whatever the mode
- * (`sp-measuring` unwraps it for one read), so the two modes cannot flip each other: the answer depends on the name,
- * the words and the room between the arrows, never on the layout it chooses. So it is asked again whenever any of
- * those can change — a rotation, the window or larger text (the heading's size), a name, the week, a font arriving
- * (the size of what is on the line) — and asking too often costs one measurement, never a different answer.
+ * A long name and its "● This week" may not fit between the arrows (a 23-letter name needs ~306px; a 412px phone
+ * leaves ~286). Then the line takes the card's whole width UNDER the arrows (`sp-sub--wide`), and wraps only if even
+ * that is too narrow. The NEED is measured in one line whatever the mode (`sp-measuring` unwraps it for one read), so
+ * the two modes cannot flip each other: the answer never depends on the layout it chooses. It is asked again whenever
+ * the name, the words, the room, the text size or a font changes; asking too often costs one measurement, never a
+ * different answer.
  */
 
-/**
- * Wire the three. Once, from admin-app.js's init(): every element is in admin.html from the first paint.
- * @param {Document} [doc]
- */
+/** Wire the three, once, from admin-app.js's init(). @param {Document} [doc] */
 export function initWeekHead(doc = document) {
     stickHairline(doc);
     foldBulkBar(doc.defaultView ?? window);
     keepWeekLine(doc);
 }
 
-/** The heading sticks for a manager; a hairline marks it only while it is stuck (admin.css → `.selectors.is-stuck`).
+/** The heading sticks for a manager; a hairline marks it only while stuck (admin.css → `.selectors.is-stuck`).
  *  @param {Document} doc */
 function stickHairline(doc) {
     const sel = doc.querySelector('.selectors'), mark = doc.querySelector('.sp-stick-mark');
@@ -36,11 +29,9 @@ function stickHairline(doc) {
 }
 
 /**
- * MANY DAYS AT ONCE OPENS FOLDED, ON EVERY SCREEN (owner decision): open, it fills most of a laptop's first screen, and
- * on the 412px reference phone takes 290px of it, so the week's days begin below it. Its title is a button that folds
- * and opens it. Ticking a day in the week OPENS it — a tick is the first of its three steps, so somebody who starts
- * there is shown the other two at once. A tick never folds it. The panel's own controls are untouched — folded, they
- * are only out of sight, and admin-week-editor.js still shows and hides the whole panel.
+ * MANY DAYS AT ONCE OPENS FOLDED, ON EVERY SCREEN (owner decision): open, it takes 290px of the 412px reference phone
+ * and pushes the week's days below it. Ticking a day in the week OPENS it, that being the first of its three steps; a
+ * tick never folds it. admin-week-editor.js still shows and hides the whole panel.
  * @param {Window} win
  */
 export function foldBulkBar(win) {
@@ -59,7 +50,7 @@ export function foldBulkBar(win) {
     });
 }
 
-/** Keep the name and "This week" on one line (the header says how), now and on every change that could move it.
+/** Keep the name and "This week" on one line (header), now and on every change that could move it.
  *  @param {Document} doc */
 function keepWeekLine(doc) {
     const nav = /** @type {HTMLElement|null} */ (doc.querySelector('.week-nav'));
@@ -67,7 +58,7 @@ function keepWeekLine(doc) {
     if (!nav || !sub) return;
     const fit = () => fitWeekLine(doc, nav, sub);
     fit();
-    // Its own class changes are not watched (they would wake it): the words, the parts and their sizes are.
+    // Its own class changes are not watched, as they would wake it.
     new MutationObserver(fit).observe(nav, { childList: true, subtree: true, characterData: true });
     if (typeof ResizeObserver === 'function') {
         const sized = new ResizeObserver(fit);
@@ -79,7 +70,8 @@ function keepWeekLine(doc) {
 }
 
 /**
- * Wide when the line's one-line width will not fit between the arrows. @param {Document} doc
+ * Wide when the line's one-line width will not fit between the arrows.
+ * @param {Document} doc
  * @param {HTMLElement} nav @param {HTMLElement} sub
  */
 function fitWeekLine(doc, nav, sub) {

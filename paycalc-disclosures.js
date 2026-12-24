@@ -2,18 +2,12 @@
 /**
  * paycalc-disclosures.js — the Pay page's button-and-panel disclosures: ONE open/close core.
  *
- * Owns: `setDisclosure` (a disclosure to a GIVEN state), `toggleDisclosure` (the click), and the page's named
- * disclosures built on them — Hours "more options", the HPP card's calculation details, the result card's
- * full breakdown, the back-pay card's breakdown — plus two that are not built on it: the disclaimer's
- * More/Less, which has no panel and no arrow, and the payslip check's extra lines, which open by `hidden` and
- * carry no state class — each keeps its own few lines rather than bending the core to fit.
- * Does NOT own: the collapsible CARDS (overlay.js → initCardCollapse), or when a disclosure opens itself
- * (paycalc-app.js → loadPeriodData opens Hours "more options" over saved extras).
+ * Not the collapsible CARDS (overlay.js → initCardCollapse), or when a disclosure opens itself (paycalc-app.js). The
+ * disclaimer and the payslip check's extra lines are not built on the core; each keeps its own few lines.
  *
- * Every disclosure on the page shares one rule — the button's `aria-expanded` follows the panel, on the click
- * AND on a programmatic open. A class alone once told a screen reader "collapsed" about an open panel. The
- * arrow is never written: it is the app's one `.disclosure-arrow` (shared.css), turned over BY `aria-expanded`,
- * so what is drawn cannot disagree with what is said. Tested by paycalc-disclosures.test.mjs.
+ * One rule: the button's `aria-expanded` follows the panel, on the click AND on a programmatic open. The arrow is never
+ * written: `.disclosure-arrow` is turned BY `aria-expanded`, so what is drawn cannot disagree with what is said.
+ * Tests: paycalc-disclosures.test.mjs.
  */
 
 /**
@@ -22,8 +16,7 @@
  */
 
 /**
- * Set a disclosure button + body to a SPECIFIC open state, keeping `aria-expanded` in step — for the
- * click AND for a programmatic open. Idempotent.
+ * Set a disclosure to a SPECIFIC open state, keeping `aria-expanded` in step. Idempotent.
  * @param {string} btnId @param {string} bodyId @param {boolean} open @param {DisclosureOpts} [opts]
  */
 export function setDisclosure(btnId, bodyId, open, opts = {}) {
@@ -37,7 +30,7 @@ export function setDisclosure(btnId, bodyId, open, opts = {}) {
 }
 
 /**
- * Toggle a disclosure to the OPPOSITE of its current open state (the click path).
+ * Toggle a disclosure (the click path).
  * @param {string} btnId @param {string} bodyId @param {DisclosureOpts} [opts]
  */
 function toggleDisclosure(btnId, bodyId, opts = {}) {
@@ -46,10 +39,10 @@ function toggleDisclosure(btnId, bodyId, opts = {}) {
   setDisclosure(btnId, bodyId, !body.classList.contains('open'), opts);
 }
 
-/** Hours "more options": the label is CONSTANT — only the arrow turns. */
+/** Hours "more options": the label is CONSTANT; only the arrow turns. */
 export function toggleHoursExtra() { toggleDisclosure('hoursShowMore', 'hoursExtra'); }
 
-/** The HPP card's calculation details: the arrow turns and the label says what a press will do. */
+/** The HPP card's calculation details; the label says what a press will do. */
 export function toggleHppNote() {
   toggleDisclosure('hppToggleBtn', 'hppNoteBody', {
     onToggle: open => {
@@ -59,13 +52,12 @@ export function toggleHppNote() {
   });
 }
 
-/** The result card's full breakdown — its arrow's rotation is CSS. */
+/** The result card's full breakdown. */
 export function toggleBD() { toggleDisclosure('bdBtn', 'bdBody'); }
 
-/** The back-pay card's breakdown: max-height from the rendered height, past the CSS `.bd-body.open` cap;
- *  cleared on close to animate shut. */
+/** The back-pay card's breakdown: max-height from the rendered height, past the CSS cap; cleared on close to animate
+ *  shut. */
 export function toggleBpBreakdown() {
-  // Max-height from the rendered height, past the CSS `.bd-body.open` cap; cleared on close to animate shut.
   toggleDisclosure('bpBreakdownBtn', 'backPayRows', {
     onToggle: (open, body) => {
       body.style.maxHeight = open ? `${body.scrollHeight}px` : '';
@@ -80,9 +72,9 @@ export function toggleBpBreakdown() {
 }
 
 /**
- * The open breakdown's own size, watched: a turned phone or a resized window rewraps the rows, and the height measured at
- * the old width clipped the last. The PANEL, not the window's `resize`: past 1200px the page moves its cards into
- * columns after that event, so a height taken then is still the old one's. @type {ResizeObserver|null}
+ * The open breakdown's size, watched: a turned phone rewraps the rows, and a height measured at the old width clips the
+ * last. The PANEL, not the window's `resize`: past 1200px the cards move into columns after that event.
+ * @type {ResizeObserver|null}
  */
 let _bpWatch = null;
 
@@ -93,8 +85,8 @@ function refitBpBreakdown() {
 }
 
 /**
- * The payslip check's extra lines ("Compare more payslip lines") — plain aria-expanded/hidden, no state
- * class, so not the core above. Restoring saved figures opens it too (paycalc-form-data.js → writeFormData).
+ * The payslip check's extra lines ("Compare more payslip lines"): plain aria-expanded/hidden, no state class. Restoring
+ * saved figures opens it too (writeFormData).
  */
 export function toggleActualMore() {
   const _b = /** @type {HTMLButtonElement} */ (document.getElementById('actualMoreBtn'));
@@ -104,7 +96,7 @@ export function toggleActualMore() {
   if (_w) _w.hidden = _open;
 }
 
-/** The disclaimer's More/Less: its panel is an inline span with no state class, so not the core above. */
+/** The disclaimer's More/Less: an inline span with no state class, so not the core above. */
 export function toggleDisclaimer() {
   const extra  = /** @type {HTMLElement} */ (document.getElementById('disclaimerExtra'));
   const toggle = /** @type {HTMLElement} */ (document.getElementById('disclaimerToggle'));

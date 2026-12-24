@@ -1,3 +1,5 @@
+
+
 # KNOWN_LIMITATIONS.md — what the app cannot do today, and why
 
 *Last updated: December 2026 — v30.80 · Updated every 0.10 version*
@@ -18,57 +20,51 @@ run or read a test is README.md → "The test lanes" · what a failed release ne
 
 ## Phones, tablets and the installed app
 
+
 ### iPhones keep two separate copies of what the app stores, and Safari clears one of them
 
-Two iOS behaviours, reported rather than documented by Apple (WebKit bug 181849; WebKit's tracking
-prevention), found by the iPhone audit of 7 Nov 2026. Android shares storage between browser and
-installed app, so neither applies there.
+Two iOS behaviours, reported rather than documented by Apple (WebKit bug 181849; WebKit's tracking prevention). Android
+shares storage between browser and installed app, so neither applies there.
 
-- **The Home Screen app does not share Safari's storage.** Installed from Safari, it starts with no
-  sign-in, no Pay Calculator figures, no notice flags and an empty App Notices list (every Home Screen
-  site since iOS 26).
-- **A Safari tab loses everything after seven days of Safari use without a visit** — localStorage,
-  IndexedDB, the service worker and its caches. The Home Screen app's count moves only on days it opens.
+- **The Home Screen app does not share Safari's storage.** Installed from Safari, it starts with no sign-in, no Pay
+  Calculator figures, no notice flags and an empty App Notices list.
+- **A Safari tab loses everything after seven days of Safari use without a visit** — localStorage, IndexedDB, the service
+  worker and its caches. The Home Screen app's count moves only on days it opens.
 
-**What it costs, worst first:** Pay Calculator figures (the one thing that cannot be recreated — they
-live only in localStorage, by design); the sign-in; notice flags (a
-notice can come round again); and the Usage counts, which see a tab and an install as two devices.
+**What it costs, worst first:** Pay Calculator figures (the one thing that cannot be recreated — they live only in
+localStorage, by design); the sign-in; notice flags (a notice can come round again); and the Usage counts, which see a tab and
+an install as two devices.
 
-**Workaround (since 7 Nov 2026):** the install wording on the Calendar and in Settings tells an iPhone
-member to copy their figures first with 💾 Move Your Pay Data and that they will sign in again; the Pay
-page says figures are kept in this browser; an emptied calculator points at Restore; on an iPhone the
-backup goes through the share sheet. **What cannot be done:** move the figures automatically, or
-protect a tab-only member who stays away a week. Whether Safari grants `navigator.storage.persist()`
-(`requestPersistentStorage`, `ls.js`) and whether that exempts a tab is unknown —
-`PHONE_RELEASE_CHECKLIST.md` has the device check.
+**Workaround:** the install wording on the Calendar and in Settings tells an iPhone member to copy their figures first with 💾
+Move Your Pay Data and that they will sign in again; the Pay page says figures are kept in this browser; an emptied calculator
+points at Restore; on an iPhone the backup goes through the share sheet. **What cannot be done:** move the figures
+automatically, or protect a tab-only member who stays away a week. Whether Safari grants `navigator.storage.persist()`
+(`requestPersistentStorage`, `ls.js`) and whether that exempts a tab is unknown — `PHONE_RELEASE_CHECKLIST.md` has the device
+check.
 
 ### Samsung Internet’s Dark mode repaints the app dark — the opt-out it ignores, and the per-device answer
 
-Reported 23 Oct 2026: on a Samsung phone the Calendar's cards and cells went dark grey, text light, hues
-kept and darkened. That is the browser's **forced-dark algorithm**, not a theme in the app, which has
-none (`.claude/rules/css-tokens.md` → "No dark mode").
+On a Samsung phone the Calendar's cards and cells go dark grey, text light, hues kept and darkened. That is the browser's **forced-dark
+algorithm**, not a theme in the app, which has none (`.claude/rules/css-tokens.md` → "No dark mode").
 
 - **The app already opts out both ways** — `color-scheme: only light` on `html` (`shared-base.css`) and
-  `<meta name="color-scheme" content="only light">` on every page (`page-contract-parity.test.mjs`).
-  Chrome honours it; **Samsung Internet does not**, and Samsung says no page-side logic bypasses it. An
-  install made from Samsung Internet is repainted the same way; one from Chrome is not.
-- **What it costs:** the design only — every cell carries its word or emoji as well as its colour, and
-  hues survive. A member may read it as a fault.
-- **Workaround, per device:** turn Dark mode off in Samsung Internet (Settings → Appearance, or Labs —
-  the menu moves), or use or install from Chrome.
-- **Decision:** the only code answer is a real dark theme, which reverses the no-dark-mode decision on
-  every page; declined (ROADMAP.md → "Dark mode (toggleable)" is where it would reopen). A darker
-  palette or an inverted override would be repainted too.
+  `<meta name="color-scheme" content="only light">` on every page (`page-contract-parity.test.mjs`). Chrome honours it; **Samsung Internet
+  does not**, and Samsung says no page-side logic bypasses it. An install made from Samsung Internet is repainted the same way; one from
+  Chrome is not.
+- **What it costs:** the design only — every cell carries its word or emoji as well as its colour. A member may read it as a fault.
+- **Workaround, per device:** turn Dark mode off in Samsung Internet (Settings → Appearance, or Labs — the menu moves), or use or install
+  from Chrome.
+- **Decision:** the only code answer is a real dark theme, which reverses the no-dark-mode decision on every page; declined (ROADMAP.md →
+  "Dark mode (toggleable)" is where it would reopen). A darker palette or an inverted override would be repainted too.
 
 ### Printing from the installed app on iOS 27 does nothing — so the app says so
 
-In a home-screen web app on iOS 27, `window.print()` does nothing — no sheet, no error, no `beforeprint`
-(WebKit bug 325259, 25 Sep 2026, places it in Apple's web-app shell; no page-side workaround). **What
-the app does:** every print control goes through `print-guard.js`, which on an installed iPhone or iPad
-explains and offers "Open in Safari". Every iOS home-screen launch gets it, older iOS included, because
-the user agent's iOS version is frozen. **When Apple ships the fix** there is no version to raise:
-retire the guard once an installed iPhone is seen to print. **Unconfirmed:** whether `window.open` from
-the home-screen app lands in Safari or its in-app sheet (both can print from the share menu).
+In a home-screen web app on iOS 27, `window.print()` does nothing — no sheet, no error, no `beforeprint` (WebKit bug 325259 places it in
+Apple's web-app shell; no page-side workaround). **What the app does:** every print control goes through `print-guard.js`, which on an
+installed iPhone or iPad explains and offers "Open in Safari". Every iOS home-screen launch gets it, older iOS included, because the user
+agent's iOS version is frozen. **When Apple ships the fix** there is no version to raise: retire the guard once an installed iPhone is seen
+to print. **Unconfirmed:** whether `window.open` from the home-screen app lands in Safari or its in-app sheet (both can print from the
+share menu).
 
 ### Text enlarged past 1.3× crowds some screens (whole-app review, 23 Dec 2026)
 
@@ -98,114 +94,99 @@ logo and title drew blurred under iOS's blurred status bar.
 
 ### An iPhone on iOS 16.4–17.3 cannot draw the New CEA Link PDFs in the app
 
-The viewer moved to PDF.js 6.5.438 (owner, 2 Dec 2026), whose legacy build needs Safari 17.4. Such a phone is
-told so before anything loads and pointed to "Open the PDF on its own", or, installed from the mirror where
-that link would trap it, to the phone's browser (`libraryCanRun` / `unsupportedText`, `pdf-viewer-core.js`).
-The rest of the app still supports 16.4.
+The viewer's PDF.js 6.5.438 (owner, 2 Dec 2026) needs Safari 17.4. Such a phone is told so before anything loads and pointed to "Open the PDF
+on its own", or, installed from the mirror where that link would trap it, to the phone's browser (`libraryCanRun` / `unsupportedText`,
+`pdf-viewer-core.js`). The rest of the app still supports 16.4.
 
 ### PWA shortcuts — and the manifest `name` — require reinstall to update
 
-Changes to `manifest.json` shortcuts, and to `name` (drawn by pre-Android-12 Chrome's splash), reach an
-existing install only when it is removed and re-added (`.claude/rules/pwa.md` says why the name is
-short and ASCII).
+Changes to `manifest.json` shortcuts, and to `name` (drawn by pre-Android-12 Chrome's splash), reach an existing install only when it is
+removed and re-added (`.claude/rules/pwa.md` says why the name is short and ASCII).
 
 ### The first launch screen can show the old logo after an update
 
-That screen is the phone's, drawn from its stored copy of the icon before any page loads (12 Dec 2026); the app's
-splash, manifest and service worker name only the new icons (`icon-v2-*`). The browser refreshes its copy in its own
-time. **Workaround:** remove the app from the home screen and add it again.
+That screen is the phone's, drawn from its stored copy of the icon before any page loads; everything the app serves names only the new
+icons (`icon-v2-*`). The browser refreshes its copy in its own time. **Workaround:** remove the app from the home screen and add it again.
 
 ### No `inert` behind dialogs (focus is trapped; the background is not inert)
 
-Every dialog traps Tab (the drawer, and every lightbox through `createLightbox`) and is `role="dialog"
-aria-modal="true"`, but a screen reader's browse mode can still reach the page behind it. **Who
-notices:** TalkBack and VoiceOver users alike. **Deferred:** `inert` on background content (used today
-only on in-page regions, never behind a dialog).
+Every dialog traps Tab (the drawer, and every lightbox through `createLightbox`) and is `role="dialog" aria-modal="true"`, but a screen
+reader's browse mode can still reach the page behind it. **Who notices:** TalkBack and VoiceOver users alike. **Deferred:** `inert` on
+background content (used today only on in-page regions, never behind a dialog).
 
 ### The drawer does not pull back focus the iPhone keyboard's arrows move out of it
 
-The ‹ › arrows above the iPhone keyboard move focus between text fields with no key event, so a Tab
-trap never sees them. Every `createLightbox` dialog pulls such focus back (`_guardFocus`,
-`overlay-focus.js`); the drawer, its two lightboxes and the Huddle viewer have their own traps and no
-guard, so the arrows can leave *Search the guides* for a field behind it. **Not built yet**;
-`nav-panel.js` is all but at its cap (`coordinator-ratchet.test.mjs`). Device check:
+The ‹ › arrows above the iPhone keyboard move focus between text fields with no key event, so a Tab trap never sees them. Every
+`createLightbox` dialog pulls such focus back (`_guardFocus`, `overlay-focus.js`); the drawer, its two lightboxes and the Huddle viewer
+have their own traps and no guard, so the arrows can leave *Search the guides* for a field behind it. **Not built yet.** Device check:
 `PHONE_RELEASE_CHECKLIST.md` → iPhone B.
 
 ### On an iPhone, reloading a guide opened at a heading goes back to that heading
 
-The guide scripts never pull back a reader who has moved from a `#heading`, but on a RELOAD Safari
-scrolls to the fragment itself, where Chromium restores the reader's place (`e2e/guides.spec.js` → "a
-deep link does not pull back a reader who has moved, or a reload" passes on both engines). **Decision:**
-recorded, not built — taking over `history.scrollRestoration` would fight Safari's reload on every guide
-for a rare gesture (whole-app check, 10 Nov 2026).
+On a RELOAD Safari scrolls to the `#heading` itself, where Chromium restores the reader's place. **Decision:** recorded, not built —
+taking over `history.scrollRestoration` would fight Safari's reload on every guide for a rare gesture. The guide scripts themselves never
+pull back a reader who has moved (`e2e/guides.spec.js` → "a deep link does not pull back a reader who has moved, or a reload").
+
+---
 
 ## Saving, and more than one person or tab
 
+
 ### Two editors on one day: warned whenever the server can be asked
 
-Every manual record has one fixed id per member and date (`manualOverrideId`, `override-id.js`). Every
-Admin save of a day — the week grid's, and a leave or absence range's — reads each day it writes in the
-same transaction (`commitChecked`, `admin-override-store.js`) and refuses the whole save, naming the
-days, unless each still holds what the page showed; a delete compares every field and the revision
-(`sameOverrideRecord`, `override-compare.js`). Each check first waits for this device's own unsent
-saves (`whenOwnWritesSentFor`). The weekly import (`saveRosterWrites`, `roster-import-save.js`) checks
-every record it DELETES the same way; a part that only adds is a plain batch. A manual record always
-outranks an import, so only a deletion can lose a colleague's edit.
+Every manual record has one fixed id per member and date (`manualOverrideId`, `override-id.js`). Every Admin save of a day
+reads each day it writes in the same transaction (`commitChecked`, `admin-override-store.js`) and refuses the whole save,
+naming the days, unless each still holds what the page showed; a delete compares every field and the revision
+(`sameOverrideRecord`, `override-compare.js`). Each check first waits for this device's own unsent saves
+(`whenOwnWritesSentFor`). The weekly import (`saveRosterWrites`, `roster-import-save.js`) checks every record it DELETES
+the same way; a part that only adds is a plain batch. A manual record always outranks an import, so only a deletion can
+lose a colleague's edit.
 
-**What still goes wrong — each deliberate, each to revisit if a lost edit is reported from it.**
-Nobody is told in any of these; the later save simply stands.
+**What still goes wrong — each deliberate, each to revisit if a lost edit is reported from it.** Nobody is told in the
+cases where the later save simply stands.
 
-- **Offline, the later save still wins.** A save made offline, whose check could not reach the server
-  (Firestore tries for about eight seconds), or whose own earlier saves have not gone within eight
-  seconds, is held as a batch and sent unchecked. A save that REMOVES a day is never held: offline it
-  is refused, writing nothing.
-- **A colleague who made exactly the same change is still a colleague** — their name is on the record,
-  so the save is refused rather than counted as done.
-- **A long range booking** (only a long absence needs more than one commit, about 450 writes each)
-  checks part by part; a later part refused after earlier ones landed stops there, says some days are
-  saved and refreshes the list. It compares with what the page held when the booking started.
-- **The week grid does not see an import that arrives after its row was drawn**: an import record has
-  its own id, so a change staged on that day is saved over it without a warning — except a rest day
-  whose rest-day warning was accepted first, which `planAlWeekSave` (`admin-al-week-save.js`) names.
-- **Two imports of the same week at the same time** do not see each other (import records take random
-  ids, which a transaction cannot look up without a query). Only the admin imports, so it is two tabs
-  of one person.
-- **Duplicates from before the fixed ids** clear only when that day is next saved or deleted from Admin
-  (the week editor, a range, either Saved Changes delete, or a Recorded Annual Leave / Absence row's ✕);
-  an import is never treated as a duplicate. On the capped All-staff list an old day may not be loaded,
-  so select the member first. None has been counted. The cache keeps a manual
-  change over an import, and otherwise the newest (`shouldReplaceOverride`, `override-utils.js`); an import
-  duplicate is cleaned up in the Firebase console.
+- **Offline, the later save still wins.** A save made offline, whose check could not reach the server (Firestore tries for
+  about eight seconds), or whose own earlier saves have not gone within eight seconds, is held as a batch and sent
+  unchecked. A save that REMOVES a day is never held: offline it is refused, writing nothing.
+- **A colleague who made exactly the same change is still a colleague** — their name is on the record, so the save is
+  refused rather than counted as done.
+- **A long range booking** (only a long absence needs more than one commit, about 450 writes each) checks part by part; a
+  later part refused after earlier ones landed stops there, says some days are saved and refreshes the list. It compares
+  with what the page held when the booking started.
+- **The week grid does not see an import that arrives after its row was drawn**: an import record has its own id, so a
+  change staged on that day is saved over it without a warning — except a rest day whose rest-day warning was accepted
+  first, which `planAlWeekSave` (`admin-al-week-save.js`) names.
+- **Two imports of the same week at the same time** do not see each other (import records take random ids). Only the
+  admin imports, so it is two tabs of one person.
+- **Duplicates from before the fixed ids** clear only when that day is next saved or deleted from Admin; an import is never
+  treated as a duplicate. On the capped All-staff list an old day may not be loaded, so select the member first. None has
+  been counted. The cache keeps a manual change over an import, and otherwise the newest (`shouldReplaceOverride`,
+  `override-utils.js`); an import duplicate is cleaned up in the Firebase console.
 
 ### A second tab keeps no Firestore copy of its own — accepted (owner, 4 Dec 2026)
 
-`persistentLocalCache()` (`firebase-client.js`) uses the SDK's default single-tab manager: only ONE tab
-holds the IndexedDB cache. A second tab of the app, in the same browser, cannot take it and falls back to
-a memory-only cache (the SDK logs "Falling back to memory cache"). Online, nothing differs. **Offline, in
-that second tab:**
+`persistentLocalCache()` (`firebase-client.js`) lets only ONE tab hold the IndexedDB cache. A second tab of the app in the same browser
+falls back to a memory-only cache (the SDK logs "Falling back to memory cache"). Online, nothing differs. **Offline, in that second tab:**
 
-- the member's own calendar still shows, from its stored copy (`calendar-own-copy.js`, kept outside
-  Firestore), with the "Saved copy" label;
-- Team View, another member's calendar, the documents and anything else read from Firestore show only
-  what that tab already read while it was open;
+- the member's own calendar still shows, from its stored copy (`calendar-own-copy.js`), with the "Saved copy" label;
+- Team View, another member's calendar, the documents and anything else read from Firestore show only what that tab already read while it
+  was open;
 - a save made there waits in memory, so it is lost if the tab is closed before the connection returns.
 
-The first tab is unaffected, and so is a phone, which runs one copy of the app at a time. **Why accepted:** it needs a
-desk PC, two tabs open, and a lost connection at once. The fix is `persistentMultipleTabManager()`, which makes the
-tabs share one cache through a leader tab. That changes how every page's reads and queued saves behave, so it would
-need testing on each browser. Revisit if a member reports a save lost this way.
+**Why accepted:** it needs a desk PC, two tabs open, and a lost connection at once. The fix is `persistentMultipleTabManager()`, which
+changes how every page's reads and queued saves behave, so it would need testing on each browser. Revisit if a member reports a save lost
+this way.
 
 ### Deleting an AL doc destroys the swap evidence it carried
 
-Leave written over a swapped-in day is the only record of the swap (`replacedType`). Cancelling that
-leave removes it, and the day reverts to base REST; leave re-booked there is skipped by a range and warned
-about in the week grid, as any rest day is (`.claude/rules/admin.md` → "AL on a rest day"). **Who notices:** the manager —
-the calendar now shows Rest on a day the member is contracted to work, and re-recording the shift
-restores both display and evidence. **Decision:** not coded around; the shift's TIME was never kept,
-so it could not be restored anyway. If a cancelled-leave-on-swapped-day case recurs without the
-re-record, store more than the type.
+Leave written over a swapped-in day is the only record of the swap (`replacedType`). Cancelling that leave removes it, and the day reverts
+to base REST; leave re-booked there is skipped by a range and warned about in the week grid, as any rest day is (`.claude/rules/admin.md` →
+"AL on a rest day"). **Who notices:** the manager — the calendar now shows Rest on a day the member is contracted to work, and
+re-recording the shift restores both display and evidence. **Decision:** not coded around; the shift's TIME was never kept, so it could not
+be restored anyway. If it recurs without the re-record, store more than the type.
 
 ## Admin and Operations
+
 
 ### Admin's Save may miss the first tap after typing a time — seen only under iPhone emulation
 
@@ -277,16 +258,14 @@ What it leaves open — the admin's own look at each person before confirming is
 
 ### The App Speed record can fill in a month of many releases — shown, not prevented
 
-Each month's speed counters are ONE Firestore document keyed partly by version, and September 2026
-shipped about a hundred versions. Firestore refuses a document over 1 MiB or 20,000 fields, the app
-swallows the error (best-effort analytics), and the card would silently stop changing for the month.
+Each month's speed counters are ONE Firestore document keyed partly by version, and a month can hold about a hundred versions.
+Firestore refuses a document over 1 MiB or 20,000 fields, the app swallows the error (best-effort analytics), and the card would
+silently stop changing for the month.
 
-- **Who notices:** the card states how full the record is (`perfRecordFullness`) once it is half full,
-  amber from three quarters. The counters are exempt from indexing (`firestore.indexes.json`), which
-  removed the nearer 40,000-index-entry ceiling.
-- **Fix, not built:** shard by week, or fold old versions into one key. The connection class is no longer
-  spare to drop — its slot holds the kind of device since 19 Dec 2026, which the card reads (DECISIONS.md →
-  "The App Speed card answers live questions only"). Nothing yet says the limit is near.
+- **Who notices:** the card states how full the record is (`perfRecordFullness`) once it is half full, amber from three quarters. The
+  counters must stay exempt from indexing (`firestore.indexes.json`), or the nearer 40,000-index-entry ceiling returns.
+- **Fix, not built:** shard by week, or fold old versions into one key. The kind-of-device slot is not spare to drop: the card reads it
+  (DECISIONS.md → "The App Speed card answers live questions only"). Nothing yet says the limit is near.
 
 ### The Usage counts are a trend, not a head count — inherent
 
@@ -299,26 +278,19 @@ across that month in the data is not growth.
 
 ### The App Speed card's "First appears" cannot mean the roster — inherent
 
-First Contentful Paint is the first pixel of content, which on the Calendar is the **splash** — it has
-never measured the roster, and cannot. So the card adds **Usable** (`markPageReady`, `perf-reporter.js`)
-and labels `domReady` "Code loaded".
-
-- **"First appears" is still the splash** — kept because it separates a slow network from a slow app.
-- **"Usable" is a smaller population:** an open that had to sign in first records none. The smaller total is not fewer opens.
-- **No history before v20.80**, when the metric started.
+First Contentful Paint is the first pixel of content, which on the Calendar is the **splash**. It is kept because it separates a slow
+network from a slow app; read **Usable** (`markPageReady`, `perf-reporter.js`) for how fast the app is, and `domReady` is labelled "Code
+loaded". **"Usable" is a smaller population:** an open that had to sign in first records none, so the smaller total is not fewer opens.
 
 ### "Left before usable" is a floor, and documents open in a new tab are not timed — inherent
 
-From v30.12 App Speed counts an open left before it was usable (`leftBeforeReady`) and times a Daily Huddle,
-Circular or Newsletter tap (`docOpen` / `docFailed` / `docLeft`, `perf-reporter.js`). Two edges:
-
-- **A floor, not a count.** The write is sent the moment the page is hidden or unloads, but an unload can take
-  it with it, as it can any sample (`analytics-client.js` → the perf batcher). So the true share is at least
-  what the card says. An open that had asked for a sign-in, or loaded while nobody looked, is not counted.
-- **The document's own page is not timed.** A Circular, a Newsletter and a file Huddle open in a new tab over
-  the app; the app times until the reader has the Open button, never the file loading in that tab.
+- **A floor, not a count** (`leftBeforeReady`, `perf-reporter.js`). The write is sent the moment the page is hidden or unloads, but an
+  unload can take it with it. An open that had asked for a sign-in, or loaded while nobody looked, is not counted.
+- **The document's own page is not timed.** A Circular, a Newsletter and a file Huddle open in a new tab over the app; the app times
+  (`docOpen` / `docFailed` / `docLeft`) until the reader has the Open button, never the file loading in that tab.
 
 ## Pay calculator
+
 
 ### 2027/28: two figures are last year's until they are published
 
@@ -331,23 +303,21 @@ prices at the rate paid now and the Settings card says that too. **The swap** is
 
 ### Not a payslip replacement
 
-The calculator estimates take-home pay from what staff enter. Real payslips can differ through arrears,
-adjustments and deductions it does not capture.
+The calculator estimates take-home pay from what staff enter. Real payslips can differ through arrears, adjustments and deductions it
+does not capture.
 
 ### Pre-fill reads base roster + Firestore overrides only
 
-"Fill from calendar" counts special-rate shifts (Sat/Sun/BH/RDW/Boxing Day) only; contracted weekday
-hours are paid as basic pay automatically and have no box. A payslip with no special-rate hours is
-marked by the "No special-rate hours on this payslip" tick (or "Fill these from your calendar" on a
-payslip whose changes loaded and show none) and then counts as entered (`noSpecialHours`,
+"Fill from calendar" counts special-rate shifts (Sat/Sun/BH/RDW/Boxing Day) only; contracted weekday hours are paid as basic pay
+automatically and have no box. A payslip with no special-rate hours is marked by the "No special-rate hours on this payslip" tick (or
+"Fill these from your calendar" on a payslip whose changes loaded and show none) and then counts as entered (`noSpecialHours`,
 `paycalc-format.js`). The suggestion is advisory: staff check it against their payslip.
 
 ### A backup made under a member's old name does not restore under the new one
 
-A backup is filed under the name it was made with, so after a rename it is refused and the member is
-told to contact the admin (`NOT_ON_ROSTER`, `paycalc-transfer.js`). **Workaround:** OPERATIONS_REFERENCE
-→ "Changing a member's roster name". **Decision:** a former-name record is not built (owner, 10 Nov
-2026: renames are rare).
+A backup is filed under the name it was made with, so after a rename it is refused and the member is told to contact the admin
+(`NOT_ON_ROSTER`, `paycalc-transfer.js`). **Workaround:** OPERATIONS_REFERENCE → "Changing a member's roster name". **Decision:** a
+former-name record is not built (owner, 10 Nov 2026: renames are rare).
 
 ### From April 2027: the payslip the app suggests for a lump sum is saved as if chosen (whole-app review, 23 Dec 2026)
 
@@ -366,219 +336,179 @@ entry when its cut-off lands in `year`.
 
 ## Roster data
 
+
 ### The base-roster drift detector is BLIND on a flat pattern — measured 60% coverage
 
-`detectShiftedRow` (`roster-alignment.js`) needs a ±1 alignment to beat 0 by ≥3 matches against the base
-pattern — evidence that exists only where a week has SHAPE. On a flat line a one-day slip moves two cells,
-never three, so it rightly reports nothing (measured 2 Sep 2026: 60% of one-day shifts detected). So the
-people hardest to check by eye are the ones it cannot speak for.
+`detectShiftedRow` (`roster-alignment.js`) needs a ±1 alignment to beat 0 by ≥3 matches against the base pattern — evidence that exists
+only where a week has SHAPE. On a flat line a one-day slip moves two cells, never three, so it reports nothing: the people hardest to check
+by eye are the ones it cannot speak for.
 
-- **What still covers them:** the PDF's own grid — on the geometry path each day is placed by coordinate
-  once the header is read Sunday to Saturday (`readGridPage`, `functions/roster-geometry.js`); on the PDF
-  fallback the geometry witness still refuses a claim in an empty cell. When `geometry.status` is
-  `unavailable` these members have no independent check, and the review says so (`geometryCopy`).
-- **Decision:** recorded, not fixed — a fix needs a second pattern-independent witness or a weaker
-  threshold, and the latter would trade silence for false refusals on the rotating links. Revisit if a
-  flat-line member is ever the one a misread week lands on.
+- **What still covers them:** the PDF's own grid — where it places everyone, each day is read from its own cell once the header is read
+  Sunday to Saturday (`readGridPage`, `functions/roster-geometry.js`); on the AI's read of the PDF the geometry witness still refuses a
+  claim in an empty cell. When `geometry.status` is `unavailable` these members have no independent check, and the review says so
+  (`geometryCopy`).
+- **Decision:** recorded, not fixed — a fix needs a second pattern-independent witness or a weaker threshold, and the latter would trade
+  silence for false refusals on the rotating links. Revisit if a flat-line member is ever the one a misread week lands on.
 
-### A rest day read for an empty weekday is believed on the PDF path — and a printed RD is never checked
+### On an AI read, a rest day for an empty weekday is believed — and a printed RD is never checked
 
-A blank cell is an ANSWER on Sunday (uncontracted) and a QUESTION Monday to Saturday, where unworked days
-are always stated explicitly (`buildSafeEntries`; the contract is `.claude/rules/roster-import.md`). On
-the geometry path the server knows which cells are empty, so an RD read for an empty weekday, or an
-empty read of a filled cell, goes to the review (`reviewRestReadsOfEmptyCells`,
-`reviewBlankReadsOfFilledCells`, `functions/roster-prompt.js`). **What still holds:**
+A blank cell is an ANSWER on Sunday (uncontracted) and a QUESTION Monday to Saturday, where unworked days are always stated explicitly
+(`buildSafeEntries`; the contract is `.claude/rules/roster-import.md`). **On the AI's read of the PDF** (whenever the grid cannot place
+every member; where it can, neither fault below can happen — `functions/roster-grid-read.js`):
 
-- **On the PDF path** (the fallback whenever the grid cannot place every member) the safety rests on the
-  model obeying the prompt: an `RD` written for an empty weekday imports as a rest day, and the geometry
-  witness cannot refute it. **Who notices:** the admin, on the review table every import passes through.
-- **On both paths a printed duty read as `RD` in an OCCUPIED cell is not checked** — telling them apart
-  means reading the text, phase 3 of `ROADMAP.md` → "Roster import".
-- **Do not rebuild the cross-check on the column scan.** It was built and the fixtures refused it: the
-  scan uses `blank`, `OFF` and `-` interchangeably, so a scan `blank` is no evidence of an empty cell.
-  The reasoning is in `applyColumnScanCrossCheck`'s header (`functions/roster-parse-helpers.js`).
+- **An `RD` written for an empty weekday imports as a rest day**: the safety rests on the model obeying the prompt, and the geometry
+  witness cannot refute it. **Who notices:** the admin, on the review table.
+- **A printed duty read as `RD` in an OCCUPIED cell is not checked.**
+- **Do not rebuild the cross-check on the column scan.** The scan uses `blank`, `OFF` and `-` interchangeably, so a scan `blank` is no
+  evidence of an empty cell (`applyColumnScanCrossCheck`'s header, `functions/roster-parse-helpers.js`).
 
-**Worth watching on a live Dispatch import.** Blank Mon–Sat cells are about 15% on Dispatch (people who
-work most of their week elsewhere), and such a row's Sunday is unread too (`computeCellStates`), so a
-Dispatch import sends roughly a dozen rows to the review, each answerable in place. If that proves tiresome,
-skipping a member blank Mon–Sat on a SECOND sheet wholesale is a product decision, not a bug.
+**Worth watching on a live Dispatch import.** Blank Mon–Sat cells are about 15% on Dispatch (people who work most of their week elsewhere),
+and such a row's Sunday is unread too (`computeCellStates`), so a Dispatch import sends roughly a dozen rows to the review, each answerable
+in place. If that proves tiresome, skipping a member blank Mon–Sat on a SECOND sheet wholesale is a product decision, not a bug.
 
 ### On the PDF path the Sunday scan outvotes the row read and the column scan
 
-`applySundayScanCorrections` (`functions/roster-sunday-repair.js`) treats a row as slid when only the
-Sunday scan reads Sunday empty. A single wrong Sunday-scan reading can therefore misplace a week, and the
-geometry witness, where it can read the grid, refuses most of those (measured November 2026). **Decision:**
-recorded, not changed — a lazily copied column scan agrees with a drifted row, and on that row the Sunday
-scan is the only read that saw the empty cell. The geometry path asks for no scan.
+`applySundayScanCorrections` (`functions/roster-sunday-repair.js`) treats a row as slid when only the Sunday scan reads Sunday empty. A
+single wrong Sunday-scan reading can therefore misplace a week, and the geometry witness, where it can read the grid, refuses most of
+those. **Decision:** recorded, not changed — a lazily copied column scan agrees with a drifted row, and on that row the Sunday scan is the
+only read that saw the empty cell. A grid read has no scan.
 
 ### The sheet's own week is checked only where its heading can be read
 
-`checkSheetWeek` (`functions/roster-week-heading.js`) reads the printed `Week Ending: DD/MM/YYYY`
-heading, in the layout measured on a real CEA sheet (owner, 10 November 2026), and refuses a sheet for
-another week before anything is written. **Unchecked:** the CES and Dispatcher sheets (not yet
-measured), a scanned sheet (no text layer), and a grid read that never settles within its budget. Then
-the upload proceeds as before the check, the Functions log says "the sheet's own week was not checked",
-and only the admin catches a whole week out.
+`checkSheetWeek` (`functions/roster-week-heading.js`) reads the printed `Week Ending: DD/MM/YYYY` heading and refuses a sheet for another
+week before anything is written. **Unchecked:** a scanned sheet (no text layer), and a grid read that never settles within its budget. Then
+the upload proceeds, the Functions log says "the sheet's own week was not checked", and only the admin catches a whole week out.
+
+---
 
 ## Security
 
-> **Forward plan:** `SECURITY_RELEASE_PLAN.md` — the work still open and the
-> ordering that keeps a fix from re-creating the v10.94 outage. **Still deferred:** App Check (Track D,
-> below) · password retirement (Track C5, gated on ≥90% migrated **and** Track E —
+> **Forward plan:** `SECURITY_RELEASE_PLAN.md` — the work still open and the ordering that keeps a fix from causing an outage.
+> **Still deferred:** App Check (Track D, below) · password retirement (Track C5, gated on ≥90% migrated **and** Track E —
 > `MAINTENANCE_CALENDAR.md` → Trigger points).
 
 ### The document FILES are protected by a bearer URL, not by auth
 
 The deployed exception and what closes it are `ARCHITECTURE.md` → EXC-007. While it is open:
 
-- **The signed URL depends on one IAM grant** (`roles/iam.serviceAccountTokenCreator` on the runtime
-  service account, on itself — RECOVERY_RUNBOOK.md → 5b). Without it every call answers 503 and nobody
-  notices, because every open falls back. **Check:** open a document and look for
-  `storage.googleapis.com`, not `firebasestorage`, in the address.
-- **A stored link can go dead** (a document saved more than a day after its file can miss a key a run
-  removed), and a re-sent upload arriving after another for the same date leaves the document naming a
-  deleted file. Members still open through the signed link; Document links → Check counts both and
-  Replace mends them (`functions/doc-link-rotation.js`).
-- **Document retention bounds the exposure, but is not a guarantee.** Huddles go at 3 months
-  (`pruneOldHuddles`, `functions/huddle-retention.js`), Circulars and Newsletters at 6
-  (`pruneOldDocs`, `doc-retention.js`), and deleting the object kills its URL. **Neither is
-  scheduled** — each runs after an upload of its kind, so if uploads stop nothing prunes, and the
-  browser sweep refuses to run without server time. A partial failure orphans the Storage object
-  (Firestore is deleted first, so nobody sees it, and it still serves its URL); the Huddle sweep
-  retries once (`sweepHuddleOrphans`), the other sweep has no such step, and only a Document links run
-  switches an orphan's link off. **Planned home:** a scheduled Function.
+- **The signed URL depends on one IAM grant** (`roles/iam.serviceAccountTokenCreator` on the runtime service account, on itself —
+  RECOVERY_RUNBOOK.md → 5b). Without it every call answers 503 and nobody notices, because every open falls back. **Check:** open
+  a document and look for `storage.googleapis.com`, not `firebasestorage`, in the address.
+- **A stored link can go dead** (a document saved more than a day after its file can miss a key a run removed), and a re-sent
+  upload arriving after another for the same date leaves the document naming a deleted file. Members still open through the signed
+  link; Document links → Check counts both and Replace mends them (`functions/doc-link-rotation.js`).
+- **Document retention bounds the exposure, but is not a guarantee.** Huddles go at 3 months (`pruneOldHuddles`,
+  `functions/huddle-retention.js`), Circulars and Newsletters at 6 (`pruneOldDocs`, `doc-retention.js`), and deleting the object
+  kills its URL. **Neither is scheduled** — each runs after an upload of its kind, so if uploads stop nothing prunes, and the
+  browser sweep refuses to run without server time. A partial failure orphans the Storage object (Firestore is deleted first, so
+  nobody sees it, and it still serves its URL); the Huddle sweep retries once (`sweepHuddleOrphans`), the other sweep has no such
+  step, and only a Document links run switches an orphan's link off. **Planned home:** a scheduled Function.
 
 ### Real payslip figures stay in git HISTORY (owner decision, recorded not accepted)
 
 The pay-maths fixture — thirteen of one colleague's real payslips — is the gitignored
-`test-fixtures/payslip-actuals.local.js` since v23.71 (`sw-asset-check.test.mjs` guards the ignore
-rule), so the Pages mirror, which serves the repository root, no longer serves it. **It is still in
-every commit up to v23.71, and in the SERVED `roster-data.js` before v14.68**: anyone who clones the
-public repository can read it, and GitHub has already served it.
+`test-fixtures/payslip-actuals.local.js` (`sw-asset-check.test.mjs` guards the ignore rule), so nothing serves it. **It is still
+in every commit up to v23.71, and in the SERVED `roster-data.js` before v14.68**: anyone who clones the public repository can read
+it.
 
-- **Decision:** scrubbing declined on cost (the same owner decision) — a `filter-repo` rewrite changes
-  every SHA on `main`, breaks clones and every commit link in these documents, and cannot recall bytes
-  already served. The same reasoning as the base roster's public classification (AUTH_AND_SESSIONS.md → "Public by decision").
-- **What would close it:** making the repository private, which also ends the Pages mirror and so
-  waits for Pages to be turned off (OPERATIONS_RARE.md → "The Pages mirror — closed").
+- **Decision:** scrubbing declined on cost (owner) — a `filter-repo` rewrite changes every SHA on `main`, breaks clones and every
+  commit link in these documents, and cannot recall bytes already served.
+- **What would close it:** making the repository private, which also ends the Pages mirror and so waits for Pages to be turned off
+  (OPERATIONS_RARE.md → "The Pages mirror — closed").
 
 ### No restore has ever been TESTED — and the portable export is still not set up
 
-PITR and a managed backup schedule are on (confirmed against the live project, 19 Sep 2026). **A backup
-nobody has restored from is a belief, not a capability**, and nobody would notice until the day it is
-needed.
+PITR and a managed backup schedule are on (confirmed against the live project, 19 Sep 2026). **A backup nobody has restored from
+is a belief, not a capability**, and nobody would notice until the day it is needed.
 
-- **The restore path is written down and unexercised.** A restore lands in a NEW database (`(default)`
-  cannot be overwritten), so the sequence is restore → verify → cut over. **Procedure:**
-  `RECOVERY_RUNBOOK.md` → "6. The RESTORE DRILL", rewritten on 23 Dec 2026 as steps the owner can follow —
-  including the one people forget, deleting the spare database, which bills and is a second copy of everyone's data.
-- **The portable GCS export (the runbook's section 3) is not set up.** PITR and managed backups live in
-  the same project; an export to Cloud Storage is the copy that survives losing it.
-- **The owner asked for the steps on 23 Dec 2026** and will do the practice when it suits: the row is in
-  `MAINTENANCE_CALENDAR.md`. Until then, do not describe the backups as tested.
+- **The restore path is written down and unexercised.** A restore lands in a NEW database (`(default)` cannot be overwritten), so
+  the sequence is restore → verify → cut over. **Procedure:** `RECOVERY_RUNBOOK.md` → "6. The RESTORE DRILL".
+- **The portable GCS export (the runbook's section 3) is not set up.** PITR and managed backups live in the same project; an export
+  to Cloud Storage is the copy that survives losing it.
+- **The owner asked for the steps on 23 Dec 2026** and will do the practice when it suits: the row is in `MAINTENANCE_CALENDAR.md`.
+  Until then, do not describe the backups as tested.
 
 ### Named colleagues' leave figures remain in git history, and no guard classifies `docs/`
 
-The workbook's per-person reconciliation log is the gitignored `docs/AL_WORKBOOK.local.md`, so it is no
-longer served; the committed `docs/AL_WORKBOOK.md` keeps the method and worked examples reading
-*"a member"*, plus a name-spelling map with no figures (public by `AUTH_AND_SESSIONS.md` → "Public by decision").
+The workbook's per-person reconciliation log is the gitignored `docs/AL_WORKBOOK.local.md`; the committed `docs/AL_WORKBOOK.md`
+keeps the method, with worked examples reading *"a member"*, plus a name-spelling map with no figures (public by
+`AUTH_AND_SESSIONS.md` → "Public by decision").
 
-- **The log is still in git HISTORY**, as the payslip fixture is; rewriting history is the owner's call
-  and has not been taken.
-- **A fresh checkout does not carry the log**, so a new session starts without the reconciliation
-  history — accepted, reversible by un-ignoring the file.
-- **The public classification was reasoned about SHIFT PATTERNS** (on the station's printed rosters). A
-  leave balance is not printed, and is a different class of third-party personal data.
-- **No guard CLASSIFIES what `docs/` publishes.** `public-data-classification.test.mjs` covers the
-  world-readable roster files only. `payroll-anonymity.test.mjs` scans every tracked file for a roster
-  name beside a payroll term, a leave balance, or a leave figure or tally within three lines; a new
-  personal field that names nobody, or a name beside a word neither vocabulary lists, passes.
-- **The leave uploader's file has four locks** (Nov 2026): `scripts/make-leave-file.mjs` will not write
-  inside a checkout, `.gitignore` excludes it under every name a copy gets, the commit hook refuses one
-  by content, and `leave-file-privacy.test.mjs` fails in CI on a tracked one (format marker and seal).
-  The same days copied into a doc without the seal pass both guards.
+- **The log is still in git HISTORY**, as the payslip fixture is; rewriting history is the owner's call and has not been taken.
+- **A fresh checkout does not carry the log**, so a new session starts without the reconciliation history — accepted, reversible by
+  un-ignoring the file.
+- **The public classification was reasoned about SHIFT PATTERNS** (on the station's printed rosters). A leave balance is not
+  printed, and is a different class of third-party personal data.
+- **No guard CLASSIFIES what `docs/` publishes.** `public-data-classification.test.mjs` covers the world-readable roster files only.
+  `payroll-anonymity.test.mjs` scans every tracked file for a roster name beside a payroll term, a leave balance, or a leave figure
+  or tally within three lines; a new personal field that names nobody, or a name beside a word neither vocabulary lists, passes.
+- **The leave uploader's file has four locks**: `scripts/make-leave-file.mjs` will not write inside a checkout, `.gitignore`
+  excludes it under every name a copy gets, the commit hook refuses one by content, and `leave-file-privacy.test.mjs` fails in CI on
+  a tracked one (format marker and seal). The same days copied into a doc without the seal pass both guards.
 
 ### A row comment that said too much about a colleague remains in git HISTORY
 
-Until 10 November 2026 a comment over one row of the world-readable member table said more about that
-colleague than their roster move. No file carries it now; **git history keeps it, and so does one commit's
-SUBJECT line** — rewriting either is the owner's call. The guards read only the member table
-(`roster-data.test.mjs`, `public-data-classification.test.mjs`); `payroll-anonymity.test.mjs` matches a name
-and a payroll term on ONE line (leave figures within three).
+Until 10 November 2026 a comment over one row of the world-readable member table said more about that colleague than their roster
+move. No file carries it now; **git history keeps it, and so does one commit's SUBJECT line** — rewriting either is the owner's
+call. The guards read only the member table (`roster-data.test.mjs`, `public-data-classification.test.mjs`);
+`payroll-anonymity.test.mjs` matches a name and a payroll term on ONE line (leave figures within three).
 
 ### Admin/manager password is surname-derived (F-SEC-1) — the owner chose leave-as-is
 
-Every account's default password is the member's surname (`surnamePassword` — lowercased, letters only,
-padded to ≥6), derived from the public display name, so an **admin** or **manager** account still on its
+Every account's default password is the member's surname (`surnamePassword`), so an **admin** or **manager** account still on its
 default is guessable by anyone who knows the URL and the convention (the login hint states it).
 
 - **Who notices:** nobody — a guessed sign-in looks like a real one.
-- **Fix, one action away:** each account sets its own password in Settings → Password, after which the
-  surname no longer works. The master admin account has its own (owner-reported, 25 Jul 2026). The
-  **management accounts**, which write any member's leave, absence and shifts on behalf, are what stays
-  open; Operations → Account status shows who has migrated — check there, not here.
-- **Decision: leave-as-is** (owner, July 2026). A targeted fix (a real secret for those accounts, with a
-  `setupRosterAuth` guard) was scoped and not built: impact-high, likelihood-bounded by an unadvertised
-  URL and a small known team. The staff-wide replacement is Track C (SECURITY_RELEASE_PLAN.md); the
-  surname is not retired until C5.
-- **Revisit when** the URL is advertised more widely or the app becomes official Chiltern
-  infrastructure: confirm the admin and manager accounts have their own passwords first. Do not treat
-  the guessable password as fixed until they have.
+- **Fix, one action away:** each account sets its own password in Settings → Password, after which the surname no longer works. The
+  master admin account has its own (owner-reported, 25 Jul 2026). The **management accounts**, which write any member's leave,
+  absence and shifts on behalf, are what stays open; Operations → Account status shows who has migrated — check there, not here.
+- **Decision: leave-as-is** (owner, July 2026). A targeted fix (a real secret for those accounts, with a `setupRosterAuth` guard) was
+  scoped and not built: impact-high, likelihood-bounded by an unadvertised URL and a small known team. The staff-wide replacement is
+  Track C (SECURITY_RELEASE_PLAN.md); the surname is not retired until C5.
+- **Revisit when** the URL is advertised more widely or the app becomes official Chiltern infrastructure: confirm the admin and
+  manager accounts have their own passwords first. Do not treat the guessable password as fixed until they have.
 
 ### A signed-in session lasts 60 days regardless of use — renewed on each open in the installed app (owner decisions — accepted trade)
 
-`SESSION_MS` in `session.js` is set at sign-in and is the only clock (owner decisions). In the app installed on a
-phone it is renewed on each open (owner, 26 Nov 2026 — `renewInstalledSession`; AUTH_AND_SESSIONS.md 2), so a member
-using it at least every two months never signs in again; a browser tab or desktop keeps the fixed 60 days. **Do not
-restore an inactivity cutoff** on the assumption it was load-bearing. `session.test.mjs` pins the properties;
-`createdAt` is no second clock, only compared with the member's last reset (`sessionPredatesReset`).
+`SESSION_MS` in `session.js` is set at sign-in and is the only clock (owner decisions). In the app installed on a phone it is renewed
+on each open (owner, 26 Nov 2026 — `renewInstalledSession`; AUTH_AND_SESSIONS.md 2); a browser tab or desktop keeps the fixed 60 days.
+**Do not restore an inactivity cutoff** on the assumption it was load-bearing. `session.test.mjs` pins the properties; `createdAt` is
+no second clock, only compared with the member's last reset (`sessionPredatesReset`).
 
-- **Never count active people from `lastSignInTime`**: a long session hides a daily user (`getSignInStats`
-  reads `lastRefreshTime`).
-- **Who notices:** a LEAVER whose device holds a session keeps the signed-in *UI* for up to 60 days —
-  in the installed app, 60 days from the last renewal, which stops within the hour of their account being
-  disabled (a renewal needs a token the server issued within the hour).
-  **The real control** is Operations → Staff Login Accounts → tick "Disable accounts for anyone no
-  longer on the roster (leavers)" → Set up accounts: the ID token stops refreshing (≤1 hour), every
-  read and write fails, and Admin blocks a name that is no longer on the roster. Sign-out, a disabled
-  account, revoked credentials and the `CLAIM_EPOCH` sweep all revoke at once. So the timer's length is
-  a UX choice, not a security one.
+- **Never count active people from `lastSignInTime`**: a long session hides a daily user (`getSignInStats` reads `lastRefreshTime`).
+- **Who notices:** a LEAVER whose device holds a session keeps the signed-in *UI* for up to 60 days — in the installed app, 60 days
+  from the last renewal, which stops within the hour of their account being disabled. **The real control** is Operations → Staff Login
+  Accounts → tick "Disable accounts for anyone no longer on the roster (leavers)" → Set up accounts: the ID token stops refreshing (≤1
+  hour), every read and write to the server fails, and Admin blocks a name that is no longer on the roster. **That is true only online.**
+  With no connection Firebase restores the stored user unchecked, so a disabled leaver's phone can still show the roster it had already
+  saved (measured on SDK 12.16.0, August 2026). Sign-out, a disabled account, revoked credentials and the `CLAIM_EPOCH` sweep all revoke at once, so the timer's length is a UX choice, not a security one.
 
-**One interaction to expect on iOS.** `decideAccess` grants `named` only when a live local session is
-backed by a **restored Firebase identity** (`calendar-access-core.js`). A device holding the session
-without the identity shows the member sign-in card ("This device needs to sign you in again…"); a
-silent re-sign-in is tried first and one tap on "Sign in" recovers it. Expect support questions, mostly
-from iPhones, rather than diagnose it. **The cause is NOT Safari's seven-day rule** (that deletes all
-storage together, so its victim arrives signed out); the likelier route is an IndexedDB read that fails in
-a hidden page — unconfirmed on a device.
+**One interaction to expect on iOS.** `decideAccess` grants `named` only when a live local session is backed by a **restored Firebase
+identity** (`calendar-access-core.js`). A device holding the session without the identity shows the member sign-in card ("This device
+needs to sign you in again…"); a silent re-sign-in is tried first and one tap on "Sign in" recovers it. Expect support questions, mostly
+from iPhones, rather than diagnose it. **The cause is NOT Safari's seven-day rule** (that deletes all storage together, so its victim
+arrives signed out); the likelier route is an IndexedDB read that fails in a hidden page — unconfirmed on a device.
 
 ### localStorage session can be forged for UI access (#14)
 
-The `myb_admin_session` key can be edited in DevTools to show another member's or the admin's UI. It
-creates no Firebase identity: write pages need the member's OWN named session, and `overrides` writes
-require the BOUND name (`memberName()` — a password sign-in at the name's own email with the server-set
-`member` claim, "The member claim", below) or `admin`/`manager`. **Never quote the raw `token.name ==`
-form:** copied into a new rule it reopens the self-set display-name hole. Local UI checks are not
-security controls; the default password is still the surname, so this is hardening, not full
-remediation. Practical risk is low for a small known team. Status of record:
-AUTH_AND_SESSIONS.md → "Write isolation (B0–B3)".
+The `myb_admin_session` key can be edited in DevTools to show another member's or the admin's UI. It creates no Firebase identity:
+write pages need the member's OWN named session, and `overrides` writes require the BOUND name (`memberName()`; "The member claim",
+below) or `admin`/`manager`. **Never quote the raw `token.name ==` form:** copied into a new rule it reopens the self-set display-name
+hole. Local UI checks are not security controls. Practical risk is low for a small known team. Status of record: AUTH_AND_SESSIONS.md →
+"Write isolation (B0–B3)".
 
 ### The member claim — two optional console steps remain
 
-A token's `name` is believed only on a PASSWORD sign-in at the email that name derives to, with the
-server-stamped `member` claim equal to it (`isMember`, `firestore.rules`; `memberNameFromClaims`,
-`functions/member-identity.js`; AUTH_AND_SESSIONS.md invariant 19). An account registered from the
-client carries nothing the rules or endpoints believe, and **Set up accounts takes back** an existing
-account at a roster email with no custom claim (it stamps `resetAt`, resets the password and revokes
-sessions, and stamps claims only after; a failed take-back stamps none).
+A token's `name` is believed only on a PASSWORD sign-in at the email that name derives to, with the server-stamped `member` claim equal to it
+(`isMember`, `firestore.rules`; `memberNameFromClaims`, `functions/member-identity.js`; AUTH_AND_SESSIONS.md invariant 19). An account
+registered from the client carries nothing the rules or endpoints believe, and **Set up accounts takes back** an existing account at a roster
+email with no custom claim.
 
-**What remains is console hygiene, not a control** — neither grants anything, and neither can be checked
-from the repository:
+**What remains is console hygiene, not a control** — neither grants anything, and neither can be checked from the repository:
 
 - **Client sign-up** can be switched off.
-- **Anonymous sign-in** is recorded as still enabled. Nothing signs in anonymously and the rules refuse
-  it, so switching it off (Console → Authentication → Sign-in method) only removes it at source; check
-  in a private window afterwards that the Calendar still loads.
+- **Anonymous sign-in** is recorded as still enabled. Nothing signs in anonymously and the rules refuse it, so switching it off (Console →
+  Authentication → Sign-in method) only removes it at source; check in a private window afterwards that the Calendar still loads.
 
 Running Set up accounts promptly for a new starter is still good practice, but no longer the control.
 
@@ -594,13 +524,11 @@ arrange exactly that). Closing it fully needs a "sign out everywhere, keep the p
 
 ### A deliberate burst of reset requests can still show who asked recently — bounded, still open
 
-`requestPasswordReset` answers a recorded request and a throttled repeat with the same body, neither
-before `RESET_REQUEST_ANSWER_FLOOR_MS` (3 s). A large DELIBERATE burst can still hold a recorded request
-on Firestore's locks past the floor while a throttled one meets it (review, 11 Nov 2026 — the claim's
-retries are capped at two, hence 3 s not 2 s). **Bounded:** every name probed is recorded as a request
-the admin sees, and each name can be probed once in ten minutes. **Fix, deferred:** send the push from a
-Firestore trigger so no answer waits on it — a new deployed function, for a release that needs one. App
-Check would also blunt it.
+`requestPasswordReset` answers a recorded request and a throttled repeat with the same body, neither before
+`RESET_REQUEST_ANSWER_FLOOR_MS` (3 s; not lower — the claim's capped retries need it). A large DELIBERATE burst can still hold a
+recorded request on Firestore's locks past the floor while a throttled one meets it. **Bounded:** every name probed is recorded as a
+request the admin sees, and each name can be probed once in ten minutes. **Fix, deferred:** send the push from a Firestore trigger so no
+answer waits on it — a new deployed function, for a release that needs one. App Check would also blunt it.
 
 ### Settings outside the code that nobody has checked from here (sign-in audit, 13 Nov 2026)
 
@@ -611,45 +539,39 @@ Authentication → Settings.
 
 ### CSP connect-src uses the `https://*.googleapis.com` wildcard — narrowing was tried and reverted
 
-Narrowing it (A6, F-SEC-6) to `firestore` / `identitytoolkit` / `securetoken` / `firebasestorage`
-broke the deployed-CSP CI proof (`e2e/csp.spec.js`, the `csp` job): on a real network the SDK reaches
-more `*.googleapis.com` hosts (such as `firebaseinstallations.googleapis.com`). The local
-`npm run test:csp` was a false pass — behind the dev container's proxy the SDK never reached them.
+Narrowing it to `firestore` / `identitytoolkit` / `securetoken` / `firebasestorage` broke the deployed-CSP CI proof
+(`e2e/csp.spec.js`, the `csp` job): on a real network the SDK reaches more `*.googleapis.com` hosts. The local `npm run test:csp` was
+a false pass, because behind the dev container's proxy the SDK never reached them.
 
-- **Decision: the wildcard stays.** It admits only Google-owned origins, `script-src 'self'` already
-  blocks injected script, and there is no live vector.
-- **If narrowing is retried:** capture the COMPLETE host set from a real-network run (every
-  `blockedURI` in the CI `csp` job), list exactly those in `firebase.json` and every page's `<meta>`
-  (`npm run generate:copies`), and confirm the CI `csp` job, not just a local run, goes green.
+- **Decision: the wildcard stays.** It admits only Google-owned origins, `script-src 'self'` already blocks injected script, and
+  there is no live vector.
+- **If narrowing is retried:** capture the COMPLETE host set from a real-network run (every `blockedURI` in the CI `csp` job), list
+  exactly those in `firebase.json` and every page's `<meta>` (`npm run generate:copies`), and confirm the CI `csp` job, not just a
+  local run, goes green.
 
 ### The Pages mirror turns devices away by a script, not a wall
 
-Since 18 Dec 2026 `mirror-gate.js` sends every device at the mirror to “We’ve moved” (OPERATIONS_RARE.md →
-"The Pages mirror — closed"). It is a courtesy, not access control — nothing at the mirror is secret that the main
-address protects. **What still opens the app there:** a browser with scripts off (which cannot run the app either);
-and, by design, the Pay Calculator through `?keep=pay` for a browser holding figures there, for as long as those
-figures sit in it. **What would end it:** turning Pages off, which removes every page.
+`mirror-gate.js` sends every device at the mirror to “We’ve moved” (OPERATIONS_RARE.md → "The Pages mirror —
+closed"). It is a courtesy, not access control — nothing at the mirror is secret that the main address protects. **What
+still opens the app there:** a browser with scripts off (which cannot run the app either); and, by design, the Pay
+Calculator through `?keep=pay` for a browser holding figures there. **What would end it:** turning Pages off.
 
 ### GitHub Pages mirror — CSP via `<meta>`, with two residual header-only gaps
 
-GitHub Pages serves no custom headers, so every page carries a `<meta>` CSP mirroring `firebase.json`'s
-(`npm run generate:copies` writes them; `e2e/csp.spec.js` proves them), and a `<meta name="robots">` for
-`X-Robots-Tag` (a `robots.txt` cannot work under `/roster-app/`; `sw-asset-check.test.mjs` →
-"every served page carries the noindex meta"). A new page needs both metas; the guards say which is
-missing. **Residual gaps on the mirror only — accepted, and a reason to turn Pages off:**
+GitHub Pages serves no custom headers, so every page carries a `<meta>` CSP mirroring `firebase.json`'s (`npm run generate:copies`
+writes them; `e2e/csp.spec.js` proves them), and a `<meta name="robots">` for `X-Robots-Tag` (a `robots.txt` cannot work under
+`/roster-app/`). A new page needs both metas; the guards say which is missing. **Residual gaps on the mirror only — accepted, and gone
+when Pages is turned off:**
 
-1. **`frame-ancestors 'none'` cannot be expressed in a `<meta>`**, and Pages sends no
-   `X-Frame-Options`, so the mirror can be framed. Storage partitioning bounds it: a third-party frame
-   gets empty storage, so the framed app is signed out.
-2. **`Cache-Control: no-cache` is not applied** (Pages sends `max-age=600`); the service worker never
-   rewrites a cached file and fetches a miss `no-cache` (`service-worker.js`).
-
-Both go when Pages is turned off.
+1. **`frame-ancestors 'none'` cannot be expressed in a `<meta>`**, and Pages sends no `X-Frame-Options`, so the mirror can be framed.
+   Storage partitioning bounds it: a third-party frame gets empty storage, so the framed app is signed out.
+2. **`Cache-Control: no-cache` is not applied** (Pages sends `max-age=600`); the service worker never rewrites a cached file and
+   fetches a miss `no-cache` (`service-worker.js`).
 
 ### Task #1 — every domain the app is served from must be in the API-key referrer allowlist
 
-The rule and its twin, `ADMIN_FUNCTION_ORIGINS`: `CLAUDE.md` → Project identity. **Who notices:** nobody on
-screen; `live-health.yml` on its next run.
+The rule and its twin, `ADMIN_FUNCTION_ORIGINS`: `CLAUDE.md` → Project identity. **Who notices:** nobody on screen; `live-health.yml`
+on its next run.
 
 ### Deep-review residuals (July 2026) — accepted / inherent, not code-fixable
 
@@ -670,37 +592,35 @@ A max-effort review found no critical, high or security defect. These remain by 
 
 ### Firebase App Check — declined as an immediate action, RETAINED as Track D
 
-> **`SECURITY_RELEASE_PLAN.md` → Track D is authoritative for whether and when.** It is not closed:
-> sequenced last, **monitor-first** (log-only, register every domain and debug token, then enforce one
-> product at a time), because the silent-failure risk below is real.
+> **`SECURITY_RELEASE_PLAN.md` → Track D is authoritative for whether and when**: sequenced last, **monitor-first**.
 
-App Check (only our own pages may reach Firestore/Storage) is a real code change with its own outage
-risk, shares task #1's silent failure mode (miss a served domain and writes fail), gates which clients
-connect rather than what a signed-in client may read, and pays little for this threat model.
+App Check (only our own pages may reach Firestore/Storage) is a real code change that shares task #1's silent failure mode (miss a
+served domain and writes fail), gates which clients connect rather than what a signed-in client may read, and pays little for this
+threat model. **Revisit when** the app is advertised more widely or becomes official Chiltern infrastructure.
 
-**Revisit when** the app is advertised more widely or becomes official Chiltern infrastructure.
+---
 
 ## Releases, the live site and the tools
 
+
 ### ⚠️ The installed PWA masks live-site breakage — verify the URLs, not your phone
 
-An installed PWA launches, and updates, from its service-worker cache even when the **live deployment is
-completely broken** — a splash that never clears, a `404`, a CSP violation, a missing API-key referrer
-entry. That is how the June 2026 outage went unseen (Firebase stuck on the splash, the Pages URL 404ing,
-every installed phone fine).
+An installed PWA launches, and updates, from its service-worker cache even when the **live deployment is completely broken** — a splash
+that never clears, a `404`, a CSP violation, a missing API-key referrer entry. The June 2026 outage went unseen exactly this way.
 
-- **Never treat "my phone works" as evidence the site is up.** Test the live URLs in a fresh private
-  window — the checklist and cadence are **CLAUDE.md → "Deployment health check"** — after any change to
-  `firebase.json` (CSP/headers), the Firebase SDK version, the API-key allowlist or the hosting setup.
-- **Who else notices:** `live-health.yml` (`npm run test:live` on a GitHub runner, both origins, a DIRECT
-  connection; a page still failing a minute later is reported on the `deploy-failure` issue), and
-  `production-currency.yml` for the served VERSION, which reads a stuck splash as current. Neither replaces
-  the manual check after a `firebase.json`, SDK or allowlist change.
-- **One red line is the policy working:** a refused `www.google.com/images/cleardot.gif` after leaving a page
-  with an open Firestore connection (`e2e/csp.spec.js` names it).
-- **A deploy-ignore pattern must never match a file the app imports at runtime.** That outage was a
-  `**/*.mjs` in `firebase.json`'s hosting `ignore` dropping `purify.es.mjs`. No test guards this
-  direction: when adding a runtime asset with a test-like extension, check every `ignore` glob.
+- **Never treat "my phone works" as evidence the site is up.** Test the live URLs in a fresh private window — the checklist and cadence are
+  **CLAUDE.md → "Deployment health check"** — after any change to `firebase.json` (CSP/headers), the Firebase SDK version, the API-key
+  allowlist or the hosting setup.
+- **Who else notices:** `live-health.yml` (`npm run test:live` on a GitHub runner, both origins, a DIRECT connection; a page still failing
+  a minute later is reported on the `deploy-failure` issue), and `production-currency.yml` for the served VERSION, which reads a stuck
+  splash as current. Neither replaces the manual check.
+- **One red line is the policy working:** a refused `www.google.com/images/cleardot.gif` after leaving a page with an open Firestore
+  connection (`e2e/csp.spec.js` names it).
+- **A deploy-ignore pattern must never match a file the app imports at runtime.** That outage was a `**/*.mjs` in `firebase.json`'s hosting
+  `ignore` dropping `purify.es.mjs`. No test guards this direction: when adding a runtime asset with a test-like extension, check every
+  `ignore` glob.
+
+---
 
 ### Mixed-version cache window during a deploy — mitigated, not fully closed (accepted)
 

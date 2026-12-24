@@ -1,20 +1,12 @@
 /**
  * caught.js — the fields a catch block reads off a thrown value, typed for what it really is.
  *
- * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
+ * Under `strict` a caught value is `unknown`: anything can be thrown, and the SDKs here throw Errors carrying a
+ * `code`, a `status` or a `statusCode`. This is the ONE reading of them, in place of a cast in every catch:
+ * `fieldsOf(err).code` is `err.code` for every object, and `undefined` for anything else.
  *
- * Under `strict` (functions/jsconfig.json) a caught value is `unknown`, which is the truth: JavaScript
- * lets anything be thrown, and the SDKs these handlers call throw Error objects carrying a `code`
- * (Firestore, Auth), a `status` (the Anthropic SDK) or a `statusCode` (web-push).
- *
- * The answer is ONE reading of them, not a cast in every catch: `fieldsOf(err).code` reads exactly
- * what `err.code` reads for every OBJECT that can be thrown, and `undefined` for anything else — which
- * differs from the bare read only for a thrown `null` or `undefined`, which no SDK called here throws.
- *
- * Every field is `unknown` on purpose. A caller that BRANCHES on one compares it (`=== 'auth/…'`),
- * and one that does arithmetic with it narrows it first (`Number.isInteger`), so the checker still
- * sees each decision; only logging reads a field without either, and a template literal prints
- * whatever it is.
+ * Every field stays `unknown` on purpose: a caller that BRANCHES on one compares it (`=== 'auth/…'`), and one
+ * that does arithmetic narrows it first (`Number.isInteger`), so the checker still sees each decision.
  *
  * Requires nothing, so any module may use it.
  */

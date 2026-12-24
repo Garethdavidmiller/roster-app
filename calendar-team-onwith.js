@@ -1,41 +1,32 @@
 // @ts-check
 /**
- * calendar-team-onwith.js — Team Week View's "On with" card: the colleagues whose duties overlap one member's
- * shift on one date, by role, above the week grid (owner decision: "Who's on with me?"). Opened from the
- * day panel's "Who’s on with me" through `showWhoIsOn` (calendar-team-view.js).
+ * calendar-team-onwith.js — Team Week View's "On with" card: the colleagues whose duties overlap one member's shift
+ * on one date, by role, above the week grid (owner decision: "Who's on with me?"). Opened from the day panel
+ * through `showWhoIsOn` (calendar-team-view.js).
  *
- * Owns: who counts as a colleague for the card, the card's words and markup, which months it reads, and which
- * dates it answers for.
- * Does NOT own: the overlap arithmetic or its order (team-overlap.js, pure and unit-tested), which shift
- * anybody is on (Team View's `effectiveDay`, handed in — the grid cells' own resolution, so card and grid
- * cannot disagree), how a shift LOOKS (Team View's own cell, `cellDisplay`, handed in: tint, emoji and
- * words), fetching (Team View's SHARED month fetch, never one of its own: CALENDAR_DATA.md 6), or when the
- * card is shown (Team View's state).
+ * Owns: who counts as a colleague, the card's words and markup, which months it reads, and which dates it answers
+ * for.
+ * Does NOT own: the overlap arithmetic (team-overlap.js); which shift anybody is on or how it LOOKS (Team View's
+ * `effectiveDay` and `cellDisplay`, handed in, so card and grid cannot disagree); fetching (Team View's SHARED
+ * month fetch, never one of its own: CALENDAR_DATA.md 6).
  *
- * THE REDESIGN (owner decision: "very ugly and clunky. It also needs to be by role. I do not need to see
- * who I am on in the past with either"). Three rules came of it, each easy to undo:
- *   · BY ROLE — one section per Team View grade tab (CEA, CES, Dispatcher), the member's own role first and
- *     the rest in the tabs' order (`rolesInOrder`), organised as the grid beneath it is — never one mixed
- *     list with a grade tag on some rows.
- *   · TODAY TO THREE WEEKS AHEAD (`onWithOffered`) — no button on a past day, nor after the Saturday that
- *     ends the week three weeks on (a roster that far out is not yet the one people work), except Boxing
- *     Day, always offered; a date outside that reached another way (a panel open over midnight) draws none.
- *   · ONE LINE A COLLEAGUE — the name, their shift as the grid cell draws it, and the stretch together said
- *     quietly (`togetherWords`), in three tracks of fixed width (index.css) so every row lines up and none
- *     wraps at 320px. Colleagues whose times share no minute are NOT listed: the grid beneath shows them,
- *     and a second list of them was most of the clutter.
+ * THREE RULES (owner decision: "very ugly and clunky. It also needs to be by role. I do not need to see who I am on
+ * in the past with either"):
+ * - BY ROLE: one section per grade tab, the member's own role first (`rolesInOrder`), never one mixed list.
+ * - TODAY TO THREE WEEKS AHEAD (`onWithOffered`), as a roster further out is not yet the one people work, except
+ *   Boxing Day, always offered. A date outside that reached another way (a panel open over midnight) draws none.
+ * - ONE LINE A COLLEAGUE: the name, their shift as the grid draws it, and the stretch together (`togetherWords`),
+ *   in three fixed tracks so rows line up and none wraps at 320px. Colleagues whose times share no minute are NOT
+ *   listed: the grid beneath shows them.
  *
- * THREE DAYS, NOT ONE. The day before is read for a colleague's overnight still on in the morning, and the
- * day after for the early a member's own overnight meets. A Sunday's day before is last week, and on the 1st
- * last month — outside the week — so the card says which months it reads (`months`, `dates`), and is WITHHELD
- * like the grid while any of them is still being checked or could not be (`decideDisplay`): a half-read card
- * would list somebody as on with you whose leave had not loaded yet.
+ * THREE DAYS, NOT ONE. The day before is read for a colleague's overnight still on in the morning, the day after
+ * for the early a member's own overnight meets. Either can fall outside the week, or the month, so the card says
+ * which months it reads, and is WITHHELD like the grid while any is unknown: a half-read card would list somebody
+ * whose leave had not loaded.
  *
- * Nobody absent, on leave or resting is listed, and never a reason: `workedTimes` only answers for a worked
- * day, and the card names a colleague's SHIFT, never why somebody is missing from it. A colleague working
- * with no times recorded is listed apart, "times not recorded" — never as not on with you, which the card
- * cannot know (team-overlap.js, rule 7); and a role with one says "No confirmed overlap", never "Nobody on at
- * the same time" (`noOverlapWords`).
+ * Nobody absent, on leave or resting is listed, and never a reason why. A colleague working with no times recorded
+ * is listed apart, "times not recorded", never as not on with you, which the card cannot know (team-overlap.js,
+ * rule 7; `noOverlapWords`).
  */
 
 import { teamMembers, TEAM_GRADES, hasTeamGradeLine, MONTH_NAMES, isWorkedShift } from './roster-data.js';
@@ -47,8 +38,8 @@ import { workedTimes, whoIsOnWith, togetherWords } from './team-overlap.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
- * Local midnight of `iso`, moved by `by` days. Parsed with `parseISODate` (local noon), never
- * `new Date(str)`, which is UTC midnight and the previous day anywhere behind UTC.
+ * Local midnight of `iso`, moved by `by` days. `parseISODate` (local noon), never `new Date(str)`, which is UTC
+ * midnight and the previous day anywhere behind UTC.
  * @param {string} iso @param {number} [by] @returns {Date}
  */
 export function dayOf(iso, by = 0) {
@@ -58,13 +49,14 @@ export function dayOf(iso, by = 0) {
     return d;
 }
 
-/** "Friday 27 November" — the card's date, read to keep in mind rather than squeezed between arrows.
- *  @param {Date} d @returns {string} */
+/**
+ * "Friday 27 November": the card's date.
+ * @param {Date} d @returns {string}
+ */
 export const cardDate = (d) => `${DAY_NAMES_FULL[d.getDay()]} ${d.getDate()} ${MONTH_NAMES[d.getMonth()]}`;
 
 /**
- * Is `iso` a day before `today`'s? The card answers for today and later only (the header). Compared as local
- * dates, so 23:59 today is still today.
+ * Is `iso` before `today`? Compared as local dates, so 23:59 today is still today.
  * @param {string} iso @param {Date} today @returns {boolean}
  */
 export function isPastDay(iso, today) {
@@ -77,9 +69,8 @@ export function isPastDay(iso, today) {
 export const ONWITH_WEEKS_AHEAD = 3;
 
 /**
- * The last day the card is offered for: the Saturday that ends the week `ONWITH_WEEKS_AHEAD` weeks after this
- * one, a week running Sunday to Saturday as Team View's does. On a Saturday this week ends today, so on Saturday
- * 28 November the last day is Saturday 19 December, and from Sunday 29 November it is Saturday 26 December.
+ * The last day the card is offered for: the Saturday that ends the week `ONWITH_WEEKS_AHEAD` weeks after this one,
+ * Sunday to Saturday. On Saturday 28 November that is 19 December; from Sunday 29 November, 26 December.
  * @param {Date} today @returns {Date} local midnight of that Saturday
  */
 export function lastOfferedDay(today) {
@@ -91,9 +82,8 @@ export function lastOfferedDay(today) {
 }
 
 /**
- * Is the card offered for `iso`? Today and later (`isPastDay`), up to `lastOfferedDay` — and Boxing Day whenever
- * it is still to come, however far ahead (owner decision). The day panel's button, the card and Team View's
- * redraw all ask this, so the three never disagree.
+ * Is the card offered for `iso`? Today to `lastOfferedDay`, and any Boxing Day still to come, however far ahead
+ * (owner decision). The day panel's button and the card both ask this, so they never disagree.
  * @param {string} iso @param {Date} today @returns {boolean}
  */
 export function onWithOffered(iso, today) {
@@ -103,12 +93,10 @@ export function onWithOffered(iso, today) {
 }
 
 /**
- * WHO COUNTS AS A COLLEAGUE: everybody Team View draws, across all three grade tabs — the ONE predicate both
- * ask, `hasTeamGradeLine` (roster-data.js: not `hidden`, a role in `TEAM_GRADES`) — and, on top, nobody
- * before their start date. `hidden` is the only exclusion, as the grid and every picker filter: management
- * and Other Staff logins are hidden rows (hidden-member-visibility.test.mjs pins that coupling, and refuses a
- * listing surface that grows a rule of its own). Sorted by name, which is the order a tie keeps
- * (team-overlap.js, rule 5). The card then groups them by `role`.
+ * WHO COUNTS AS A COLLEAGUE: everybody Team View draws (`hasTeamGradeLine`), and nobody before their start date.
+ * `hidden` is the only exclusion, as everywhere else: management and Other Staff logins are hidden rows
+ * (hidden-member-visibility.test.mjs refuses a surface with a rule of its own). Sorted by name, the order a tie
+ * keeps (team-overlap.js, rule 5).
  * @param {import('./roster-data.js').TeamMember} shown @param {Date} date @returns {any[]}
  */
 export function colleaguesOf(shown, date) {
@@ -118,7 +106,7 @@ export function colleaguesOf(shown, date) {
 }
 
 /**
- * The roles the card lists, in order: the shown member's own first, then the rest in the grade tabs' order.
+ * The member's own role first, then the rest in the grade tabs' order.
  * @param {string} own @returns {string[]}
  */
 export function rolesInOrder(own) {
@@ -131,10 +119,10 @@ export function rolesInOrder(own) {
  */
 
 /**
- * A shift as the grid's cell draws it: the same tint class, emoji and text, read out as the cell's label. A
- * neighbouring day's shift says whose day it is ("Fri") inside the chip.
+ * A shift as the grid's cell draws it, read out as the cell's label. A neighbouring day's shift says whose day it
+ * is ("Fri").
  * @param {CellDisplay} cellDisplay @param {TeamMember|null|undefined} member @param {Date} date
- * @param {boolean} [sameDay]  false for a neighbouring day's shift
+ * @param {boolean} [sameDay] false for a neighbouring day's shift
  * @returns {string}
  */
 function shiftChip(cellDisplay, member, date, sameDay = true) {
@@ -146,10 +134,8 @@ function shiftChip(cellDisplay, member, date, sameDay = true) {
 }
 
 /**
- * A role's line when nobody in it is listed as on with the member. "Nobody on at the same time" can be
- * claimed only when every colleague's hours are known: one working with no times recorded (listed beneath,
- * "Also working, times not recorded") may be on with them, so with even one the line says only what is known,
- * "No confirmed overlap" — the other line above it would contradict it. Asked per role, as the line is drawn per role.
+ * A role's line when nobody in it is listed as on with the member. "Nobody on at the same time" can be claimed only
+ * when every colleague's hours are known: one working with no times recorded may be on with them.
  * @param {number} timesUnknown how many of the role's colleagues are working with no times recorded, that day or on
  *   a neighbouring day whose untimed work could reach the member's shift (team-overlap.js rule 8)
  * @returns {string}
@@ -159,15 +145,15 @@ export function noOverlapWords(timesUnknown) {
 }
 
 /**
- * The card for `onWith`, or nothing when there is none, or when its date is past.
+ * The card for `onWith`, or nothing when there is none, or when its date is not offered.
  * @param {object} args
- * @param {{ name: string, iso: string }|null} args.onWith  whose shift, on which date
- * @param {(member: any, date: Date) => { shift: string, rdwTime: string }} args.effectiveDay  Team View's resolution
- * @param {CellDisplay} args.cellDisplay  Team View's cell for a member on a date
- * @param {(year: number, month: number) => string} args.monthKey  the ONE spelling of a month's key
- * @param {Date} args.today  the clock, handed in so the past-day rule is testable at its boundary
- * @returns {{ html: string, months: string[], dates: Date[] }}  the markup, the months it reads (for Try
- *   again) and the three dates it reads (for the shared fetch)
+ * @param {{ name: string, iso: string }|null} args.onWith whose shift, on which date
+ * @param {(member: any, date: Date) => { shift: string, rdwTime: string }} args.effectiveDay Team View's resolution
+ * @param {CellDisplay} args.cellDisplay Team View's cell for a member on a date
+ * @param {(year: number, month: number) => string} args.monthKey the ONE spelling of a month's key
+ * @param {Date} args.today
+ * @returns {{ html: string, months: string[], dates: Date[] }} the markup, the months it reads (for Try again) and
+ *   the three dates it reads (for the shared fetch)
  */
 export function buildOnWithCard({ onWith, effectiveDay, cellDisplay, monthKey, today }) {
     const none = { html: '', months: [], dates: [] };
@@ -185,9 +171,8 @@ export function buildOnWithCard({ onWith, effectiveDay, cellDisplay, monthKey, t
         + body + '</section>';
 
     const display = decideDisplay(worstKnowledge(months));
-    // A FAILED READ OFFERS ITS OWN TRY AGAIN. The card can need a month the grid does not (a
-    // Saturday ending a month, a Sunday the 1st), so the grid's Try again may not be on screen; Team View wires
-    // this one to re-read the card's `months` with the week's.
+    // ITS OWN TRY AGAIN: the card can need a month the grid does not (a Saturday ending a month, a Sunday the 1st),
+    // so the grid's may not be on screen.
     if (display === 'unavailable') {
         return { html: shell('', '<p class="tv-onwith-note" role="alert">Couldn’t check who is on — shift changes couldn’t be loaded.'
             + '<button type="button" class="tv-retry" id="tvOnWithRetry">Try again</button></p>'), months, dates };
@@ -201,15 +186,15 @@ export function buildOnWithCard({ onWith, effectiveDay, cellDisplay, monthKey, t
     if (!mine) return { html: shell('', `<p class="tv-onwith-note">${name} has no shift with times that day.</p>`), months, dates };
 
     const people = colleaguesOf(shown, date);
-    const days = new Map(people.map(m => [m, dates.map(d => effectiveDay(m, d))]));   // the day before, the day, the day after
+    const days = new Map(people.map(m => [m, dates.map(d => effectiveDay(m, d))]));
     const { together, timesUnknown, mayOverlap } = whoIsOnWith(mine, people.map(m => {
         const [prev, day, next] = /** @type {any[]} */ (days.get(m));
         return { key: m, prev: workedTimes(prev), day: workedTimes(day), next: workedTimes(next), worksDay: isWorkedShift(day.shift),
             worksPrev: isWorkedShift(prev.shift), worksNext: isWorkedShift(next.shift) };
     }));
 
-    // One row a colleague; a colleague with two stretches (an overnight either side as well as the day's) has
-    // a line for each, the name beside the first (`data-lines`, index.css).
+    // A colleague with two stretches (an overnight as well as the day's) has a line for each, the name beside the
+    // first.
     const row = (/** @type {{ name: string }} */ m, /** @type {string} */ cells, /** @type {number} */ lines) =>
         `<li class="tv-onwith-row"${lines > 1 ? ` data-lines="${lines}"` : ''}><span class="tv-onwith-name">${escapeHtml(m.name)}</span>${cells}</li>`;
     const sections = rolesInOrder(shown.role).map(role => {
@@ -218,14 +203,12 @@ export function buildOnWithCard({ onWith, effectiveDay, cellDisplay, monthKey, t
             + `<span class="tv-onwith-when"><span class="visually-hidden">together </span>${togetherWords(mine, sp)}</span>`).join(''), spans.length));
         const unknown = timesUnknown.filter(m => m.role === role).map(m => row(m, shiftChip(cellDisplay, m, date), 1));
         const id = `tvOnWithRole-${escapeHtml(role)}`;
-        // Each role's count beside it (index-loading.css): the colleagues CONFIRMED on with you, the list the heading
-        // names. A colleague whose times are not recorded is listed under "Also working" and is not counted: counted,
-        // "CEA 2" would stand over "No confirmed overlap".
+        // Only the colleagues CONFIRMED on with you: counting one whose times are not recorded would stand "CEA 2"
+        // over "No confirmed overlap".
         const count = on.length ? ` data-count="${on.length}"` : '';
         return `<div class="tv-onwith-group"><h3 class="tv-onwith-role" id="${id}"${count}>${escapeHtml(role)}</h3>`
             + (on.length ? `<ul class="tv-onwith-list" aria-labelledby="${id}">${on.join('')}</ul>`
-                // …and a colleague whose untimed work last night (or tomorrow) could reach the shift is not "nobody"
-                // either (team-overlap.js rule 8): named by no row, but the line says only what is known.
+                // Untimed work last night (or tomorrow) that could reach the shift is not "nobody" either (rule 8).
                 : `<p class="tv-onwith-none">${noOverlapWords(unknown.length + mayOverlap.filter(m => m.role === role).length)}</p>`)
             + (unknown.length ? '<p class="tv-onwith-sub">Also working, times not recorded</p>'
                 + `<ul class="tv-onwith-list">${unknown.join('')}</ul>` : '') + '</div>';

@@ -1,25 +1,20 @@
 // @ts-check
 /**
  * links-selector-tips.js — CARD_TIPS for links-selector.html's one `?` panel: what the page is and how to read it
- * (owner decision).
+ * (owner decision). Pure data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins. The
+ * SAME panel is the first-visit orientation (links-selector-app.js), so the words have one home.
  *
- * Pure data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins. The SAME panel is the
- * first-visit orientation (links-selector-app.js opens it once, by itself), so a colleague meets these words before they
- * have to find a button — and the words have one home, not a notice's copy beside the panel's.
- *
- * ── RULES AN EDIT CAN BREAK ─────────────────────────────────────────────────────────────────────
- *
- * 1. **The order is the one a newcomer needs** (staff-copy.md: discover → understand → act → deep dive): what it is and
- *    is not, how to use it, what the grid shows, and where to go next. Never lead with a gesture.
- * 2. **No date, length or count is typed** — not even how many proposals there are: the start comes from `startDate()` and the line count from `ROTATING_LINES`, so a
- *    moved start date or a new proposal length cannot leave a stale sentence here.
- * 3. **The cover-week and Sunday lines are the day panel's own words**, and the New CEA Link page's — one constant each
- *    (shift-words.js → COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS). The Christmas line is the day panel's rule, said for
- *    both days at once rather than for the one day the panel shows.
+ * ── RULES AN EDIT CAN BREAK ──
+ * 1. **The order is the one a newcomer needs** (staff-copy.md: discover → understand → act → deep dive). Never lead
+ *    with a gesture.
+ * 2. **No date, length or count is typed**, not even how many proposals there are: the start comes from `startDate()`
+ *    and the line count from `ROTATING_LINES`, so no sentence here can go stale.
+ * 3. **The cover-week and Sunday lines are the day panel's own words**, and New CEA Link's: one constant each
+ *    (shift-words.js → COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS).
  * 4. **No link out of the panel.** A link out of a lightbox must go through `followLinkOutOf` (CLAUDE.md), which the
- *    shared panel does not offer; the New CEA Link page is named, and About carries its link.
- * 5. **The panel speaks of the new link** (newlink-config.js → `chosenProposal`; owner decision: "Winner only"): its
- *    name, as the page reads it, so the panel and the page never name different designs.
+ *    shared panel does not offer.
+ * 5. **The panel speaks of the new link** by the name the page reads (newlink-config.js → `chosenProposal`; owner
+ *    decision: "Winner only"), so the two never name different designs.
  */
 
 import { ROTATING_LINES } from './newlink-proposals.js';
@@ -33,7 +28,7 @@ const START = startDate();
 const ASK = preferenceAsk();   // '' after its last day
 const START_WORDS = `${DAY_NAMES_FULL[START.getDay()]} ${formatDayMonthYear(START)}`;
 
-/** Read once, as the page loads: the panel's words are built then. The note above the month follows the date itself. */
+/** Read once, as the page loads: the panel's words are built then. */
 const STARTED = linkStarted(STARTS, formatISO(new Date()));
 
 export const CARD_TIPS = Object.freeze({

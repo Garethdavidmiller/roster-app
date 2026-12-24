@@ -2,39 +2,33 @@
 /**
  * drawer-drag.js — the menu drawer SLIDES CLOSED under a finger, as a bottom sheet drags down (owner decision).
  *
- * Owns: the swipe on the open drawer and on the dim behind it (`wireDrawerDrag`), and its two decisions as pure
- * functions (`drawerGesture`, `drawerDragOutcome`, for drawer-drag.test.mjs).
- * Does NOT own: the drawer's open and close (nav-panel.js — the close a swipe ends in is its own, with its Back entry
- * and focus), its slide (shared-nav.css, `--drawer-drag`), or the rail (nav-rail.js: a rail is never open, so never
- * dragged).
+ * Owns: the swipe on the open drawer and on the dim behind it (`wireDrawerDrag`), and its two pure decisions
+ * (`drawerGesture`, `drawerDragOutcome`).
+ * Does NOT own: the drawer's open and close (nav-panel.js — a swipe ends in that close, with its Back entry and focus),
+ * its slide (shared-nav.css, `--drawer-drag`), or the rail (never open, so never dragged).
  *
  * THE SAME FEEL AS A SHEET: a release past a quarter of the drawer's width, or a flick, closes it; anything less snaps
- * back. Those numbers are sheet-drag.js's (`dragOutcome`), turned on their side, so the drawer and the sheets can never
- * come to feel different.
+ * back. The numbers are sheet-drag.js's (`dragOutcome`), so the two can never come to feel different.
  *
- * A SWIPE, NOT A HANDLE. A sheet has a grab bar; the drawer is dragged from anywhere on it, because the drawer is a
- * list you also scroll and tap. So nothing happens until the finger has moved 10px: then a move mostly LEFTWARD is a
- * drag, and anything else (a scroll, a rightward push) is left to the browser for the rest of that touch. Until then a
- * tap is a tap, so every link and pill still answers; once a drag has begun, the click its release would send is
- * swallowed, so a swipe that starts on a pill never also opens the page. `touch-action: pan-y` on the drawer
- * (shared-nav.css) is what lets a sideways move reach this file instead of the browser.
+ * A SWIPE, NOT A HANDLE: the drawer is a list you also scroll and tap, so nothing happens until the finger has moved
+ * 10px. Then a mostly LEFTWARD move is a drag, and anything else is the browser's for the rest of that touch. A tap
+ * stays a tap; once a drag has begun, the click its release would send is swallowed, so a swipe from a pill never opens
+ * the page. `touch-action: pan-y` on the drawer (shared-nav.css) is what lets a sideways move reach this file.
  *
- * While a finger is down the drawer wears `.is-dragging` (no transition, so it follows the finger) and the dim fades
- * with it; letting go gives the transition back, which animates the snap or the slide away.
+ * While dragged the drawer wears `.is-dragging` (no transition, so it follows the finger) and the dim fades with it.
  */
 import { dragOutcome } from './sheet-drag.js';
 
-/** Travel before the gesture is read as a drag or a scroll, so a tap's jitter is neither. */
+/** Travel before the gesture is read, so a tap's jitter is neither a drag nor a scroll. */
 export const DRAWER_SLOP_PX = 10;
-/** How long after a drag ends its release may still send a click (the click a mouse sends at once; a touch sends none). */
+/** How long after a drag its release may still send a click. */
 const SWALLOW_MS = 500;
 
 /**
- * ZOOMED IN, A SIDEWAYS PAN IS THE READER'S. `touch-action: pan-y` takes sideways panning from
- * the browser on the drawer and the dim, which cover the screen: a reader who had pinched in could no longer pan across,
- * and a leftward pan closed the drawer. So while the page is zoomed, `<html>` wears `drawer-zoomed`, which gives the
- * panning back (shared-nav.css), and the swipe stands down. A class set AHEAD of the touch, because the browser reads
- * `touch-action` when a finger lands. Watched once per page, however often the drawer is rebuilt.
+ * ZOOMED IN, A SIDEWAYS PAN IS THE READER'S. `touch-action: pan-y` takes sideways panning from the browser, so a reader
+ * who had pinched in could not pan, and a leftward pan closed the drawer. While zoomed, `<html>` wears `drawer-zoomed`,
+ * which gives panning back (shared-nav.css), and the swipe stands down. Set AHEAD of the touch, because the browser
+ * reads `touch-action` when a finger lands. Watched once per page, however often the drawer is rebuilt.
  * @returns {boolean} whether the page is zoomed in now
  */
 const zoomed = () => (globalThis.visualViewport?.scale ?? 1) > 1.01;
@@ -48,8 +42,7 @@ function watchZoom() {
 }
 
 /**
- * What a touch that has moved (dx, dy) from where it went down is: not yet decided, the drawer's drag, or somebody
- * else's (a scroll, a rightward push).
+ * A moved touch (dx, dy) is: undecided (null), the drawer's drag, or not ours (a scroll, a rightward push).
  * @param {number} dx  px moved right (negative is left)
  * @param {number} dy  px moved down
  * @returns {'drag'|'other'|null}
@@ -60,7 +53,7 @@ export function drawerGesture(dx, dy) {
 }
 
 /**
- * What a released drag does — a bottom sheet's rule on its side: leftward travel against the drawer's width.
+ * What a released drag does: a bottom sheet's rule on its side, against the drawer's width.
  * @param {{ dx: number, width: number, velocity: number }} drag
  *   dx — px moved right (negative is left); width — the drawer's; velocity — px/ms rightward at release
  * @returns {'close'|'snap'}
@@ -71,9 +64,9 @@ export function drawerDragOutcome({ dx, width, velocity }) {
 
 /**
  * Wire the swipe on the open drawer and on its dim. Every listener goes on the two elements, which a rebuild
- * (`resetNavPanel`) replaces, so a rebuilt drawer is wired afresh and the old listeners go with the old elements.
+ * (`resetNavPanel`) replaces, so the old listeners go with them.
  * @param {{ panel: HTMLElement|null, overlay: HTMLElement|null, isOpen: () => boolean, close: () => unknown }} parts
- *   isOpen — whether the drawer is open as a drawer now (never as a rail); close — its own close, Back entry and all
+ *   isOpen — open as a drawer now (never as a rail); close — its own close, Back entry and all
  */
 export function wireDrawerDrag({ panel, overlay, isOpen, close }) {
     if (!panel || !overlay) return;
@@ -105,10 +98,10 @@ export function wireDrawerDrag({ panel, overlay, isOpen, close }) {
 
     /** @param {PointerEvent} e */
     const down = (e) => {
-        // No reset for a pointer still followed from before: once a drag is decided the drawer holds the pointer, so
-        // its release always arrives here, and an undecided one is abandoned by its first move (mutation-checked).
+        // A pointer still followed needs no reset: a decided drag holds its pointer, so its release always arrives
+        // here, and an undecided one is abandoned by its first move.
         if (pointer !== null || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !isOpen() || zoomed()) return;
-        // A drag that starts in a field is the field's: a mouse dragged left across the guide search selects its text.
+        // A drag that starts in a field is the field's: a mouse dragged across the guide search selects its text.
         if (/** @type {Element} */ (e.target).closest?.('input, textarea, select, [contenteditable="true"]')) return;
         pointer = e.pointerId;
         source = /** @type {HTMLElement} */ (e.currentTarget);
@@ -122,13 +115,12 @@ export function wireDrawerDrag({ panel, overlay, isOpen, close }) {
     /** @param {PointerEvent} e */
     const move = (e) => {
         if (e.pointerId !== pointer) return;
-        // The drawer closed under the finger (Escape, Back), or a mouse is moving with no button down: it is over.
+        // The drawer closed under the finger (Escape, Back), or a mouse is moving with no button down.
         if (!isOpen() || (e.pointerType === 'mouse' && e.buttons === 0)) { abandon(); return; }
         if (mode === null) {
             mode = drawerGesture(e.clientX - startX, e.clientY - startY);
             if (mode === 'other') { pointer = null; return; }   // a scroll or a push: the browser's for the rest of this touch
             if (mode === null) return;
-            // A drag from here on: keep the pointer whatever it passes over, and follow it.
             try { source?.setPointerCapture(e.pointerId); } catch { /* a pointer already gone: its up still ends it */ }
             panel.classList.add('is-dragging');
             overlay.classList.add('is-dragging');
@@ -150,7 +142,7 @@ export function wireDrawerDrag({ panel, overlay, isOpen, close }) {
         const velocity = ms > 0 ? (last.x - first.x) / ms : 0;
         release();
         swallowUntil = e.timeStamp + SWALLOW_MS;
-        // isOpen again: Back may have closed it while the finger was down, and a second close would undo the first's lock.
+        // isOpen again: Back may have closed it meanwhile, and a second close would undo the first's lock.
         if (!cancelled && isOpen() && drawerDragOutcome({ dx, width, velocity }) === 'close') close();
     };
     /** @param {MouseEvent} e  a drag's release is never also a press on what it ended over */
@@ -167,13 +159,12 @@ export function wireDrawerDrag({ panel, overlay, isOpen, close }) {
         el.addEventListener('pointermove', move);
         el.addEventListener('pointerup', (e) => end(e, false));
         el.addEventListener('pointercancel', (e) => end(e, true));
-        // Only the drag's OWN capture ending cancels it. A touch is captured by the element it went down on (a pill)
-        // until the drag takes it, and that element's loss bubbles here the moment the drag begins: read as a cancel,
-        // it ended every touch swipe that started on a pill or a row — that is, nearly all of them.
+        // Only the drag's OWN capture ending cancels it. A touch is first captured by the pill it went down on, and
+        // that pill's loss bubbles here as the drag begins: read as a cancel, it ends every such swipe.
         el.addEventListener('lostpointercapture', (e) => { if (e.target === source) end(e, true); });
         el.addEventListener('click', click, true);
     }
-    // A mouse pressed on a link or the logo would DRAG it (the browser's own drag, ~4px in, before this decides), which
-    // cancels the pointer: a mouse could then swipe only from the gaps between rows. Nothing in the drawer is dragged.
+    // Pressing a mouse on a link would start the browser's own drag, which cancels the pointer. Nothing in the drawer
+    // is dragged that way.
     panel.addEventListener('dragstart', (e) => e.preventDefault());
 }

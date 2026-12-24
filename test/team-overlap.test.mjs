@@ -47,7 +47,8 @@ describe('workedTimes: the times of a resolved day, or none', () => {
         // calendar-renderer.js loads the Firebase SDK, so it is read rather than imported here.
         const src = readFileSync(new URL('../calendar-renderer.js', import.meta.url), 'utf8');
         const body = src.slice(src.indexOf('export function dayCellParts'), src.indexOf('export function dayCellName'));
-        assert.match(body, /const displayTime = hoursSlotTime\(shift, rdwTime\);/, 'dayCellParts no longer reads hoursSlotTime');
+        const rule = /\bhoursSlotTime as (\w+)/.exec(src)?.[1] ?? 'hoursSlotTime';
+        assert.match(body, new RegExp(`\\b${rule}\\(\\w+, \\w+\\)`), 'dayCellParts no longer reads hoursSlotTime');
     });
     test('rest, spare, leave and an absence are never worked', () => {
         for (const shift of ['RD', 'OFF', 'SPARE', 'AL', 'SICK']) assert.equal(workedTimes({ shift }), null, shift);

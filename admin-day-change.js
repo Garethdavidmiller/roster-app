@@ -1,22 +1,17 @@
 // @ts-check
 /**
- * admin-day-change.js — what each staged day of Change a Shift becomes, before → after, beside Save and in
- * the receipt, in the same words (owner decision).
+ * admin-day-change.js — what each staged day of Change a Shift becomes, before → after, beside Save and in the
+ * receipt, in the same words (owner decision).
  *
- * The "before" is what the row's day shows NOW and the "after" what the staged change will make it, both
- * asked of the Calendar's own resolver (`resolveDayShift`), so the line says what a member would see; the
- * words are `changeWords` (admin-save-receipt.js), shared with the receipt. The week editor stamps each row
- * with what it shows (`data-now-shows`, `data-base-shift`, `data-xmas-due`) as it draws it. Tested through
- * the page by e2e/admin-saves.spec.js.
+ * Both halves are asked of the Calendar's own resolver (`resolveDayShift`), so the line says what a member would see;
+ * the words are `changeWords` (admin-save-receipt.js). The week editor stamps each row with what it shows
+ * (`data-now-shows`, `data-base-shift`, `data-xmas-due`) as it draws it. Tests: e2e/admin-saves.spec.js.
  *
- * ── THE PREVIEW IS THE SAVE'S OWN PLAN ──────────────────────────────────────────────────────────
- *
- * Leave staged on a day the plan leaves alone (Christmas Day or Boxing Day) is not written (`planAlLeave`,
- * admin-al-week-save.js), so a preview reading the collector alone would promise "Rest day → Annual Leave"
- * over a save that writes nothing. The preview runs the same planner on the same answers and says each day it
- * leaves alone in the receipt's words (`leftAloneWords`) — .claude/rules/admin.md: the answer must reach
- * every layer. And an absence the Calendar will not draw — on a rest day, with nothing contracted under it —
- * is said as what the Calendar shows (`hiddenAbsenceWords`), here and in the receipt, never "Absent".
+ * ── THE PREVIEW IS THE SAVE'S OWN PLAN ──
+ * Leave staged on a day the plan leaves alone (Christmas Day or Boxing Day) is not written (`planAlLeave`), so a
+ * preview reading the collector alone would promise it. The preview runs the same planner on the same answers —
+ * .claude/rules/admin.md: the answer must reach every layer. An absence the Calendar will not draw is said as what
+ * the Calendar shows (`hiddenAbsenceWords`), never "Absent".
  */
 import { teamMembers } from './roster-data.js';
 import { escapeHtml } from './html-utils.js';
@@ -31,12 +26,10 @@ import { formatDisplay, keepWholeHtml } from './admin-period-dates.js';
 import { drawnDays } from './admin-week-row-state.js';
 
 /**
- * A day as the Calendar draws it, as ONE value the receipt's words read (`dayWords`): the resolver's `shift`
- * WITH its hours slot (`rdwTime`). Rest Day Working, and a timed shift on a Sunday, resolve to the bare
- * `'RDW'` with their hours in `rdwTime`, so `.shift` alone would say "Rest day → RDW" where the Calendar
- * draws "RDW 09:00-17:00". An Other day with no hours of its own shows the slot beneath its badge too — "RDW"
- * on a rest day, else the base shift's time — so it is put back into the Other grammar
- * (`FLAVOUR[" RDW"][" HH:MM-HH:MM"]`), which `dayWords` already reads.
+ * A day as the Calendar draws it, as ONE value the receipt's words read (`dayWords`): the resolver's `shift` WITH its
+ * hours slot (`rdwTime`). Rest Day Working resolves to the bare `'RDW'` with its hours apart, so `.shift` alone would
+ * drop them. An Other day with no hours of its own shows the slot too, so it is put back into the Other grammar
+ * (`FLAVOUR[" RDW"][" HH:MM-HH:MM"]`).
  * @param {{ shift: string, rdwTime?: string }} resolved what `resolveDayShift` answers @returns {string}
  */
 export function shownValue({ shift, rdwTime = '' }) {
@@ -49,8 +42,7 @@ export function shownValue({ shift, rdwTime = '' }) {
 }
 
 /**
- * What a row's day shows NOW, as `shownValue` says it: the before half of the line, stamped on the row as the week
- * editor draws it (`data-now-shows`). The same resolver, with the same inputs, as the after half below.
+ * What a row's day shows NOW, stamped on the row as the week editor draws it (`data-now-shows`).
  * @param {any} existing the record the row is drawn from, or null @param {string} baseShift @param {string} dateISO
  * @param {boolean} xmasDue @returns {string}
  */
@@ -59,15 +51,11 @@ export function nowShows(existing, baseShift, dateISO, xmasDue) {
 }
 
 /**
- * Each staged day's before → after (`changeWords`), as the Calendar would draw it, by date: the line beside
- * Save and the receipt's words for the day. A day whose change leaves it looking the same, or a row the grid
- * did not draw, has none — except an absence the Calendar hides, which is written and so is said as what the
- * day will show (`hiddenAbsenceWords`).
+ * Each staged day's before → after, by date. A day whose change leaves it looking the same, or a row the grid did not
+ * draw, has none — except an absence the Calendar hides, which is written and so is said as what the day will show.
  *
- * THE AFTER IS THE RECORD THE SAVE WRITES, `replacedType` included (`replacedTypeOnWrite`, the save's own
- * call): an absence on a rest day shows only when it replaced contracted work, so an absence staged over a
- * swapped-in shift, an Other day or a Spare turn is drawn Absent — never "Rest day", as its type and value
- * alone would resolve it.
+ * THE AFTER IS THE RECORD THE SAVE WRITES, `replacedType` included: an absence on a rest day shows only when it
+ * replaced contracted work, so its type and value alone would resolve it to "Rest day".
  * @param {Element|null} grid
  * @param {Array<{date: string, type: string, value: string, swapped?: boolean}>} toSave
  * @param {Map<string, any>} [drawn] date → the record each row was drawn from (`drawnDays`), what the save replaces
@@ -75,8 +63,7 @@ export function nowShows(existing, baseShift, dateISO, xmasDue) {
  */
 export function stagedDayChanges(grid, toSave, drawn) {
     /** @type {Map<string, string>} */ const out = new Map();
-    // Words for the receipt, never a reason a save fails: a grid it cannot read gives none, and the receipt
-    // falls back to its own description of each day.
+    // Never a reason a save fails: with a grid it cannot read, the receipt uses its own description of each day.
     if (typeof grid?.querySelector !== 'function') return out;
     const under = drawn ?? (typeof grid.querySelectorAll === 'function' ? drawnDays(/** @type {HTMLElement} */ (grid)) : new Map());
     for (const e of toSave) {
@@ -92,28 +79,25 @@ export function stagedDayChanges(grid, toSave, drawn) {
     return out;
 }
 
-/** A staged day whose answered rest-day warning a read has since settled (`changedUnder`): Save refuses it in
- *  `refusedLine`'s words (admin-overrides.js), and the preview says so first. */
+/** A staged day whose answered rest-day warning a read has since settled (`changedUnder`), in `refusedLine`'s words
+ *  (admin-overrides.js): Save will refuse it. */
 const CHANGED_SINCE = 'Changed since the page loaded — reload the page to see the latest, then try again';
 
 /**
  * The staged days' changes for the PREVIEW: the collector run on read-only stand-ins for the rows, so a row still
- * being typed into is never marked as an error before Save is pressed — and then the save's own leave plan
- * (`planAlLeave`, the leave half of what the Save handler calls), so a day it leaves alone is said as the receipt will say it.
- * `leftAlone` are those days — staged, and not written — which the preview's count leaves out (`gridPreviewHtml`):
- * the days the plan leaves alone, and a day whose answer a read has since settled (`changedUnder`), which Save refuses
- * and which is said as that, never as the leave it would have been; `waiting` the days of leave on a rest day whose
- * warning is not accepted yet, which Save refuses, so the count leaves them out too and says what they wait for.
+ * being typed into is never marked as an error before Save, then the save's own leave plan.
+ * Two kinds of staged day are left out of the preview's count: `leftAlone` (the plan writes nothing there, or its
+ * answer has since been settled and Save refuses it), and `waiting` (leave on a rest day whose warning is not
+ * accepted yet, which Save refuses too).
  * @param {HTMLElement[]} rows @param {string} memberName @param {Element|null} grid
- * @param {Map<string, any>|null} [ovByDate] the member's records in play (`buildMemberDateMap`), which the plan reads
+ * @param {Map<string, any>|null} [ovByDate] the member's records in play (`buildMemberDateMap`)
  * @returns {{ changes: Map<string, string>, leftAlone: string[], waiting: string[] }}
  */
 export function previewChanges(rows, memberName, grid, ovByDate = null) {
     const quiet = rows.map(r => ({ dataset: r.dataset, querySelector: (/** @type {string} */ q) => r.querySelector(q),
         querySelectorAll: (/** @type {string} */ q) => r.querySelectorAll(q),
         classList: { contains: (/** @type {string} */ c) => r.classList.contains(c), add() {}, remove() {} } }));
-    // A preview never stands in the way of Save: a row it cannot read (half drawn, a field missing) gives no
-    // lines, and the count above still says what is staged.
+    // Never in the way of Save: a row it cannot read gives no lines, and the count still says what is staged.
     try {
         const { toSave, toDelete, swapAnswers } = collectWeekRows({ rows: /** @type {any} */ (quiet), memberName, formatDate: formatDisplay });
         const member = teamMembers.find(m => m.name === memberName);
@@ -123,8 +107,8 @@ export function previewChanges(rows, memberName, grid, ovByDate = null) {
         const out = stagedDayChanges(grid, toSave);
         for (const d of free) out.set(d, leftAloneWords(d, kept.has(d)));   // the save writes no leave there
         for (const d of changed) out.set(d, CHANGED_SINCE);                  // nor here: Save refuses the day
-        // …and a rest day whose warning is not accepted yet (owner decision), which Save refuses: said now, in
-        // the refusal's words, rather than listed as nothing — the collector leaves it out of `toSave`.
+        // A rest day whose warning is not accepted (owner decision) is said now, in the refusal's words: the
+        // collector leaves it out of `toSave`.
         const waiting = [];
         for (const r of rows) {
             if (r.dataset.type === 'annual_leave' && r.dataset.alSwapAsk === '1' && r.dataset.alSwap !== 'yes' && r.dataset.date) {
@@ -140,12 +124,10 @@ export function previewChanges(rows, memberName, grid, ovByDate = null) {
 }
 
 /**
- * The Unsaved bar's count: "3 days", "2 days, 1 to remove". It counts every STAGED day, because an answer the
- * save leaves alone (Christmas Day or Boxing Day) is still an unsaved choice that Save or Discard settles —
- * but it may not contradict the preview above Save, which counts only what the save WRITES
- * (`gridPreviewHtml`). So where the two differ it says how many of the staged days are recorded: "3 days (2
- * to record)", "1 day (nothing to record)" — and how many wait for the rest day warning's answer, which Save
- * refuses until it is given: "2 days (1 to record, 1 waiting for “Use a leave day”)".
+ * The Unsaved bar's count: "3 days", "2 days, 1 to remove". It counts every STAGED day, because Save or Discard
+ * settles each one, but may not contradict the preview, which counts only what is WRITTEN (`gridPreviewHtml`). So
+ * where they differ it says so: "3 days (2 to record)", "1 day (nothing to record)", "2 days (1 to record, 1 waiting
+ * for “Use a leave day”)".
  * @param {{ saveCount: number, delCount: number, leftAlone?: number, waiting?: number }} args the staged rows, the
  *   removals, how many of the staged rows the save's plan leaves alone, and how many wait for “Use a leave day”
  * @returns {string}
@@ -163,17 +145,12 @@ export function stagedCountWords({ saveCount, delCount, leftAlone = 0, waiting =
 }
 
 /**
- * The preview beside Save as HTML, with the signature it is redrawn on: what is about to happen, naming the
- * member, so a wrong person or count is caught before saving — and, for a few days, what each becomes
- * (`previewChanges`). THE VERB BELONGS TO EACH CLAUSE, so every combination is a sentence. The preview is a
- * live region that is asked on every keystroke, so the caller rewrites it (and it is re-announced) only when
- * `sig` changes.
+ * The preview beside Save as HTML, naming the member so a wrong person or count is caught before saving. THE VERB
+ * BELONGS TO EACH CLAUSE, so every combination is a sentence. It is a live region asked on every keystroke, so the
+ * caller rewrites it only when `sig` changes.
  *
- * THE COUNT IS WHAT THE SAVE WRITES, not what is staged: a day the plan leaves alone (`leftAlone`, leave on
- * Christmas Day or Boxing Day) is staged and never written, and must not read as "You're about to change 1
- * day" over a receipt saying "Nothing to record". With nothing written and nothing removed, it says so. Nor
- * is a day WAITING for “Use a leave day” counted (`waiting`): Save refuses it until the warning is accepted,
- * so the count says how many wait instead.
+ * THE COUNT IS WHAT THE SAVE WRITES, not what is staged: a day left alone must not read as "change 1 day" over a
+ * receipt saying "Nothing to record", and a day WAITING for “Use a leave day” is said as waiting.
  * @param {{ saveCount: number, delCount: number, memberName: string, changes: Map<string, string>, leftAlone?: number, waiting?: number }} args
  *   `saveCount` the staged rows; `leftAlone` how many of them the save's plan leaves alone; `waiting` how many wait
  * @returns {{ html: string, sig: string }}
@@ -189,7 +166,7 @@ export function gridPreviewHtml({ saveCount, delCount, memberName, changes, left
     const held = waiting ? ` (${waiting} waiting for “${USE_A_LEAVE_DAY}”)` : '';
     const lead = bits.length ? `You’re about to ${bits.join(' and ')} for ${who}${held}.`
         : `Nothing will be recorded for ${who}${held}${dayLines ? ':' : '.'}`;
-    // A list inside a <span> is invalid HTML (phrasing content may not hold one): the sentence's wrapper is a <div>.
+    // The wrapper is a <div>: a list inside a <span> is invalid HTML.
     return { sig: `${writes}|${delCount}|${waiting}|${memberName}|${dayLines}`,
         html: `<span aria-hidden="true">🗓️</span> <div>${lead}`
             + (dayLines ? `<ul class="grid-preview-days">${dayLines}</ul>` : '') + '</div>' };

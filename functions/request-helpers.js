@@ -1,33 +1,24 @@
 'use strict';
 
 /**
- * functions/request-helpers.js — the request plumbing every endpoint shares, so none writes it out for itself.
+ * functions/request-helpers.js — the request plumbing every endpoint shares, so none writes out its own body reader or
+ * admin gate and drifts.
  *
- * ── WHY ONE COPY ────────────────────────────────────────────────────────────────────────────────
- *
- * Written out once per endpoint, the JSON body reader and the admin gate drift — one copy answering a
- * Buffer body 400 "Missing member", another accepting only a case-exact "Bearer " — and the next
- * handler is copied from whichever copy is nearest.
- *
- * Requires nothing installed at load time — `firebase-admin/auth` is required inside `requireAdmin`,
- * and `./caught` requires nothing — so the pure readers stay loadable where no install exists
- * (doc-url-core.js runs in test:hygiene).
+ * Requires nothing installed at load time — `firebase-admin/auth` is required inside `requireAdmin` — so the pure
+ * readers load where no install exists (doc-url-core.js runs in test:hygiene).
  */
 
 const { fieldsOf } = require('./caught');
 const { holdsRole } = require('./member-identity');
 
 /**
- * A JSON request body as an object, whatever shape the runtime handed it over in, or `{}`.
+ * A JSON request body as an object, whatever shape the runtime handed it over in, or `{}`. firebase-functions parses
+ * `req.body` only for `Content-Type: application/json`; otherwise it is a Buffer, a string, an empty object or absent,
+ * with the bytes in `req.rawBody`. Malformed JSON, an array or a scalar is `{}`: every field read from the result is
+ * checked by its own reader.
  *
- * firebase-functions parses `req.body` into an object only for `Content-Type: application/json`.
- * Otherwise it is a Buffer, a string, an empty object or absent, with the bytes in `req.rawBody`.
- * Malformed JSON, an array or a scalar is `{}`: there is nothing a caller could do differently on
- * being told which, and every field read from the result is checked by its own reader.
- *
- * One object is NOT the body: JSON sent as `application/x-www-form-urlencoded` is parsed into a single
- * key holding the whole JSON text with an empty value (`{ '{"a":true}': '' }`). That shape is read
- * from the bytes instead, so every endpoint reads such a body the same way.
+ * One object is NOT the body: JSON sent as `application/x-www-form-urlencoded` is parsed into a single key holding the
+ * whole JSON text (`{ '{"a":true}': '' }`), so it is read from the bytes instead.
  * @param {any} body     `req.body`
  * @param {any} [rawBody] `req.rawBody`
  * @returns {Record<string, any>}
@@ -57,9 +48,7 @@ function isFormParsedJson(body) {
 const readJsonBody = (req) => jsonBodyOf(req && req.body, req && req.rawBody);
 
 /**
- * One request header as text, or `''` when it is absent. Node joins a repeated custom header into one
- * comma-separated string — only `set-cookie` arrives as an array — so the array its type allows is
- * never met on the headers read with this; were it met, it reads as no header rather than throwing.
+ * One request header as text, or `''` when it is absent (or an array, which only `set-cookie` ever is).
  * @param {{ headers: import('http').IncomingHttpHeaders }} req
  * @param {string} name  lower-case, as Node stores them
  * @returns {string}
@@ -80,10 +69,9 @@ function bearerToken(req) {
 }
 
 /**
- * The gate every admin endpoint asks first. No token is refused before anything is verified. A token
- * is verified WITH `checkRevoked` — a disabled or revoked admin's cached token must be refused at
- * once, not honoured for up to an hour — and must hold the admin tier (`holdsRole`: strictly `true`, on
- * an account at its roster address), so anything else fails closed. Answers 401/403 itself and returns null; otherwise the decoded token.
+ * The gate every admin endpoint asks first. `checkRevoked`: a disabled or revoked admin's cached token must be refused
+ * at once, not honoured for up to an hour. The token must hold the admin tier (`holdsRole`), so anything else fails
+ * closed. Answers 401/403 itself and returns null; otherwise the decoded token.
  * @param {import('express').Request & { rawBody?: Buffer }} req
  * @param {import('express').Response} res
  * @param {string} [logTag]  logged on a refused token
@@ -112,13 +100,10 @@ async function requireAdmin(req, res, logTag) {
 }
 
 /**
- * Read the raw base64 plain-text request body (bypasses the JSON body-size limit), capped at
- * `maxBytes` so an oversized upload is rejected before it is decoded (decoding the whole thing
- * could OOM the 512 MiB instance). On v2 the body usually arrives pre-buffered as `req.rawBody`,
- * checked by length; the streaming branch covers a runtime that hands over no rawBody, and stops
- * reading at the cap. Shared by ingestHuddle and parseRosterPDF; index.js names the cap.
- * On any failure it sends the HTTP error response itself and returns null; otherwise the trimmed
- * text. The caller does its own whitespace-strip / charset-validate / decode.
+ * Read the raw base64 plain-text request body (bypasses the JSON body-size limit), capped at `maxBytes` so an oversized
+ * upload is rejected before decoding it could OOM the 512 MiB instance. On v2 the body usually arrives pre-buffered as
+ * `req.rawBody`; the streaming branch covers a runtime that hands over none. On any failure it sends the HTTP error
+ * itself and returns null. The caller validates and decodes.
  * @param {import('express').Request & { rawBody?: Buffer }} req
  * @param {import('express').Response} res
  * @param {string} logTag  console prefix (the calling function's name)

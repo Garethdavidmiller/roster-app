@@ -1,30 +1,26 @@
 // @ts-check
 /**
- * newlink-tips.js — CARD_TIPS for newlink.html's `?` panels (owner decision).
+ * newlink-tips.js — CARD_TIPS for newlink.html's `?` panels (owner decision). Pure data, no DOM, in the shape
+ * `tips-lightbox.js` renders and `tips-content.test.mjs` pins.
  *
- * Pure data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins. The page's cards
- * already teach in place (newlink-render.js: what a link is, the key above the weeks, the key under a table), so a
- * panel here answers the questions a colleague meeting the page cold asks NEXT — how do I read this, what does it
- * mean for me, what happens now — and never restates a figure: every figure on the page comes from the rotas
- * (`newlink-data.js`), and a copy here would be the one that went stale.
+ * The page's cards already teach in place, so a panel answers what a colleague meeting the page cold asks NEXT, and
+ * never restates a figure: a copy here would be the one that went stale.
  *
- * ── RULES AN EDIT CAN BREAK ─────────────────────────────────────────────────────────────────────
- *
- * 1. **Nothing here says who decides, beyond who LEADS.** The change is led by `CONTACT`, `CONTACT_ROLE`, imported
- *    — never a name typed again — and the page makes no decision.
- * 2. **Nothing here has a tense.** The status line's words follow the date and the choice (`renderStatus`,
- *    newlink-render.js); a panel cannot, so it says only what stays true: the page decides nothing, and who leads.
- * 3. **The roster words link to the glossary by themselves**: a panel that says "Spare" or "RDW" ends with "What
- *    these words mean" (glossary.js), so no tip needs to define them again.
- * 4. **The status panel names the chosen design** (newlink-config.js → `chosenProposal`, as the page reads it): a fact
- *    that stays true, unlike the page's own dated lines, so rule 2 still holds.
+ * ── RULES AN EDIT CAN BREAK ──
+ * 1. **Nothing here says who decides, beyond who LEADS**: `CONTACT`, `CONTACT_ROLE`, imported, never a name typed
+ *    again.
+ * 2. **Nothing here has a tense.** The status line follows the date (`renderStatus`); a panel cannot, so it says
+ *    only what stays true.
+ * 3. **The roster words link to the glossary by themselves** (glossary.js): a panel that says "Spare" or "RDW" ends
+ *    with "What these words mean", so no tip needs to define them again.
+ * 4. **The status panel names the chosen design**: a fact that stays true, so rule 2 still holds.
  */
 
 import { CONTACT, CONTACT_ROLE, chosenProposal } from './newlink-config.js';
 import { proposalDisplayName } from './newlink-proposals.js';
 import { COVER_WEEK_WORDS } from './shift-words.js';
 
-/** The proposal chosen as the new link, by name (rule 4). */
+/** By name (rule 4). */
 const WON = proposalDisplayName(chosenProposal());
 
 export const CARD_TIPS = Object.freeze({

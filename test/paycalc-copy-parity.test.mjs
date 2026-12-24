@@ -89,8 +89,8 @@ describe('the hours rows go by their own titles everywhere', () => {
 
     test('the roster-assist keeps no second spelling of a row', () => {
         const hint = readFileSync(new URL('./paycalc-roster-hint.js', REPO_ROOT_URL), 'utf8');
-        for (const stale of ["'Rostered Sat'", "'Bank holiday'", "rdw: 'RDW'", '_CAT_LABELS', '_DAY_CHIP_LABELS']) {
-            assert.ok(!hint.includes(stale), `paycalc-roster-hint.js still spells a row its own way: ${stale}`);
+        for (const stale of [/(['"])Rostered Sat\1/, /(['"])Bank holiday\1/, /\brdw:\s*(['"])RDW\1/, /_CAT_LABELS/, /_DAY_CHIP_LABELS/]) {
+            assert.doesNotMatch(hint, stale, `paycalc-roster-hint.js still spells a row its own way: ${stale}`);
         }
     });
 });
@@ -103,7 +103,7 @@ describe('the hours rows go by their own titles everywhere', () => {
 describe('picker sheets carry their field\'s visible label', () => {
     const app = readFileSync(new URL('./paycalc-app.js', REPO_ROOT_URL), 'utf8');
     // A spec may carry more after its title (a `searchLabel`, shared-ui-5), so the match runs to the brace.
-    const specs = [...app.matchAll(/\{\s*id:\s*'(\w+)',\s*title:\s*'([^']+)'[^{}]*\}/g)].map(m => ({ id: m[1], title: m[2] }));
+    const specs = [...app.matchAll(/\{\s*id:\s*(['"])(\w+)\1,\s*title:\s*(['"])(.+?)\3[^{}]*\}/g)].map(m => ({ id: m[2], title: m[4] }));
     /** The `<label for=id>` text, without its `.note` aside. @param {string} id */
     const labelFor = id => {
         const m = new RegExp(`<label for="${id}"[^>]*>([\\s\\S]*?)</label>`).exec(html);
@@ -223,7 +223,7 @@ describe('a row or a card says what it is for, and only that', () => {
 
     test('"Copy as text" says where the copy can go — a new phone or the Home Screen app, not only a web address', () => {
         // The card moves figures to "a new phone or web address", and on an iPhone to the Home Screen app's own copy.
-        const said = /saveStatus\('Copied\.[\s\S]*?'ok'\)/.exec(readFileSync(new URL('./paycalc-transfer-card.js', REPO_ROOT_URL), 'utf8'))?.[0] ?? '';
+        const said = /(['"])Copied\.[^;]*;/.exec(readFileSync(new URL('./paycalc-transfer-card.js', REPO_ROOT_URL), 'utf8'))?.[0] ?? '';   // to the end of the statement
         for (const place of [/phone/, /Home Screen app/, /web address/, /Restore a backup/]) assert.match(said, place);
     });
 

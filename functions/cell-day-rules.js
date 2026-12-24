@@ -2,63 +2,50 @@
 
 /**
  * functions/cell-day-rules.js — what a roster cell MEANS, given which day of the week it sits in.
- * Requires nothing: no Firebase, no HTTP, no clock. Required by `roster-parse-helpers.js`,
- * `roster-prompt.js`, `roster-sunday-repair.js` and `roster-geometry.js`.
+ * Requires nothing: no Firebase, no HTTP, no clock.
  * Read first: `.claude/rules/roster-import.md` — the import's whole contract.
  *
- * ── ONE DAY RULE ─────────────────────────────────────────────────────────────────────────────────
+ * ── ONE DAY RULE ──
+ * An EMPTY cell on a Sunday, the uncontracted column, is how the sheet says "not working"; on any other day it
+ * is a cell nobody read. A per-cell normaliser cannot know its column, so the rule is one function here
+ * (`blankCellMeaning`) and its two call sites in `buildSafeEntries` (a day whose header the model never listed,
+ * and a header listed with nothing in it) cannot disagree.
  *
- * A cell the model reported as EMPTY means something different on a Sunday — the uncontracted
- * column, whose blank is how the sheet says "not working" — from any other day, where a blank is a
- * cell nobody read. A per-cell normaliser cannot know which column it is reading, so the rule lives
- * here, one function, and its two call sites in `buildSafeEntries` (a day whose header the model
- * never listed, and a header listed with nothing in it) cannot disagree: a rule written out per call
- * site is a rule that can be fixed in only one of them. The evidence behind it stays in
- * `buildSafeEntries`.
- *
- * ── NOT AVAILABLE ────────────────────────────────────────────────────────────────────────────────
- *
- * `NA` / `N/A` and `NS` are A REST DAY, ON EVERY DAY (owner decision: "NA and NS should be treated
- * as rest days on the roster uploader", Sundays included), so `normaliseShift` records both as the
- * rest day, beside `SN`. Their RECOGNISERS stay here: `normaliseShift` asks them, and so does the
- * Sunday scan repair (`roster-sunday-repair.js`), which reads the printed code before anything has
- * normalised it — one list of what the roster writes, so the two cannot disagree about a spelling.
+ * ── NOT AVAILABLE ──
+ * `NA` / `N/A` and `NS` are A REST DAY, ON EVERY DAY, Sundays included (owner decision: "NA and NS should be
+ * treated as rest days on the roster uploader"), so `normaliseShift` records both as it does `SN`. Their
+ * RECOGNISERS stay here because the Sunday scan repair (`roster-sunday-repair.js`) also asks them, of the
+ * printed code before anything has normalised it: one list, so the two cannot disagree about a spelling.
  */
 
 /** The token the prompt returns for a cell with no text in it. */
 const BLANK_CELL_TOKEN = 'BLANK';
 
 /**
- * The dashes a roster prints, or a model echoes, for a cell with nothing in it — a hyphen, an en dash
- * or an em dash, ALONE in the cell. The shared vocabulary calls such a cell blank ("NO text at all (or
- * only a dash)"), and a word processor turns a typed hyphen into an en dash, so the three are one
- * answer. `--`, or a dash beside anything else, is text.
+ * The dashes printed or echoed for an empty cell — hyphen, en dash or em dash, ALONE in the cell. A word
+ * processor turns a typed hyphen into an en dash, so the three are one answer. `--`, or a dash beside anything
+ * else, is text.
  */
 const LONE_DASHES = Object.freeze(['-', '–', '—']);
 
 /**
- * Every word a model writes for an EMPTY cell, in upper case: nothing at all, the BLANK both prompts
- * ask for, the EMPTY it sometimes writes instead, and a lone dash (`LONE_DASHES`). ONE list for every
- * read of a cell: a row read that knew only the first two would make an empty Sunday reported as "-"
- * an unreadable claim, and the Sunday repair would move a correctly read week a day right. The PDF
- * grid asks the same question of what is PRINTED (`printsNothing`).
+ * Every word a model writes for an EMPTY cell, in upper case. ONE list for every read of a cell: a row read that
+ * did not know "-" would make an empty Sunday an unreadable claim, and the Sunday repair would move a correctly
+ * read week a day right. The PDF grid asks the same of what is PRINTED (`printsNothing`).
  */
 const BLANK_READINGS = Object.freeze(['', BLANK_CELL_TOKEN, 'EMPTY', ...LONE_DASHES]);
 
 /** The ways a roster writes "not available" — a rest day. `N/A` is a spelling of `NA`. */
 const NOT_AVAILABLE_TOKENS = new Set(['NA', 'N/A']);
 
-/** The Sunday code: "not available on a Sunday". A different code from `NA`, not a spelling of it,
- *  and a rest day too, on whichever day it is written. */
+/** The Sunday code, "not available on a Sunday": not a spelling of `NA`, and a rest day on any day it is written. */
 const NOT_AVAILABLE_SUNDAY_TOKENS = new Set(['NS']);
 
-/** Sunday's index in a Sunday-first week. Named because `0` alone reads as "the first column". */
+/** Sunday's index in a Sunday-first week. */
 const SUNDAY = 0;
 
 /**
- * Does this reading say the cell was EMPTY — no answer at all, or one of `BLANK_READINGS`? This is
- * what a cell MEANS, so the row read, the column scan and the geometry path's check of an empty read
- * all ask it.
+ * Does this reading say the cell was EMPTY — no answer at all, or one of `BLANK_READINGS`?
  * @param {unknown} raw
  * @returns {boolean}
  */
@@ -73,11 +60,10 @@ function isLoneDash(raw) {
 }
 
 /**
- * …and did the reader say it saw NOTHING in the cell, not even a dash? The same, less the dash. Where
- * a Sunday scan's reading is weighed against the PDF grid (`settleDisputedSundays`), only this kind of
- * reading is contradicted by an occupied cell. A scan that wrote a dash was answering about a mark,
- * and the grid reads a lone dash as empty (`printsNothing`), so an occupied cell beside that scan is
- * two readings disagreeing about what is printed — a question for the review, not a vote either way.
+ * Did the reader say it saw NOTHING in the cell, not even a dash? Where a Sunday scan is weighed against the PDF
+ * grid (`settleDisputedSundays`), only this is contradicted by an occupied cell. A scan that wrote a dash was
+ * answering about a mark, and the grid reads a lone dash as empty, so an occupied cell beside it is two readings
+ * disagreeing about what is printed: a question for the review, not a vote either way.
  * @param {unknown} raw
  * @returns {boolean}
  */
@@ -86,12 +72,9 @@ function isPhysicallyBlank(raw) {
 }
 
 /**
- * Does the PDF PRINT nothing in this cell that says anything — no text at all, or only a lone dash?
- * Asked of a cell's printed text, never of a model's reading: it is what the PDF grid calls an empty
- * cell — `readGridPage` (roster-geometry.js) sets each row's occupancy by it, and the cell path's two
- * review rules (roster-prompt.js) ask it of a cell's text — the vocabulary's own blank. Counted as
- * occupied, a dash-printed Sunday the model read as a shift could never be refused, and the import
- * would write it as a worked Sunday, pre-ticked.
+ * Does the PDF PRINT nothing in this cell — no text, or only a lone dash? Asked of a cell's printed text, never
+ * of a model's reading. Were a dash counted as occupied, a dash-printed Sunday the model read as a shift could
+ * never be refused, and the import would write it as a worked Sunday, pre-ticked.
  * @param {unknown} text
  * @returns {boolean}
  */
@@ -100,8 +83,8 @@ function printsNothing(text) {
     return s === '' || isLoneDash(s);
 }
 
-/** Separators dropped before matching, so `N.A.` and `N/A` are the `NA` they spell. A cell
- *  that still does not match goes to review as unreadable, which is the safe failure.
+/** Is the whole cell one of these tokens, `.` and `/` ignored (`N.A.` is `NA`)? A cell that still does not match
+ *  goes to review as unreadable, the safe failure.
  *  @param {unknown} raw @param {Set<string>} tokens */
 function isWholeCell(raw, tokens) {
     if (raw === undefined || raw === null) return false;
@@ -110,16 +93,14 @@ function isWholeCell(raw, tokens) {
 }
 
 /**
- * Is this cell `NA` / `N/A` — not available? (`normaliseShift` records it as the rest day.)
- *
- * Matches the WHOLE cell, never a substring: `NAT` and `ANA` are not this, and a time is not this.
+ * Is this cell `NA` / `N/A` — not available? The WHOLE cell, never a substring: `NAT` and `ANA` are not this.
  * @param {unknown} raw
  * @returns {boolean}
  */
 function isNotAvailable(raw) { return isWholeCell(raw, NOT_AVAILABLE_TOKENS); }
 
 /**
- * Is this cell `NS` — not available on a Sunday? (A rest day on any day — `normaliseShift`.)
+ * Is this cell `NS` — not available on a Sunday?
  * @param {unknown} raw
  * @returns {boolean}
  */
@@ -127,7 +108,6 @@ function isNotAvailableSunday(raw) { return isWholeCell(raw, NOT_AVAILABLE_SUNDA
 
 /**
  * What an EMPTY cell means on this day.
- *
  * @param {number} dayIndex  0 = Sunday
  * @param {string} dayLabel  for the reviewer's message
  * @returns {string} a shift value, or an `UNKNOWN|…` sentinel for the review UI
@@ -138,15 +118,17 @@ function blankCellMeaning(dayIndex, dayLabel) {
         : `UNKNOWN|no ${dayLabel || 'day'} cell was read — check the PDF`;
 }
 
+/** A rest, leave, spare or absence code standing as a word of its own after a time — every code `normaliseShift` reads
+ * alone, dotted or slashed the same ways — or a plain word saying the shift was not worked ("CANCELLED", "HOLIDAY").
+ * Never a depot note ("GER", "CEA BL 4", "D123"). */
+const NAMES_A_STATUS = /(?:^|[\s|(])(?:A[./]?L|R[./]?D|S[./]?P|S[./]?N|S[./]?C|O[./]?D|H[./]?A|M[./]?L|C[./]?L|N[./]?[AS]|OFF|SPARE|SICK(?:NESS)?|ABSEN(?:T|CE)|(?:ANNUAL )?LEAVE|HOL(?:S|IDAYS?)?|CANC(?:ELLED)?|NOT)\.?(?=$|[\s|)])/;
+
 /** The week's day names, Sunday first — indexed like `dates` and every cell row in the import. */
 const DAY_LABELS = Object.freeze(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
 
 /**
- * A model reply's values keyed by the first three letters of each key, lower-cased, the first key
- * for a day winning — the tolerant lookup the header map also uses, so "Sunday" keys beside a "Sun"
- * header still read the cell. ONE helper, so buildSafeEntries and the review rules of
- * roster-prompt.js cannot disagree about which value the model gave for a day. (The abbreviations
- * sun/mon/…/sat do not collide with member keys such as name or grade.)
+ * A model reply's values keyed by the first three letters of each key, lower-cased, the first key for a day
+ * winning, so a "Sunday" key beside a "Sun" header still reads the cell.
  * @param {Record<string, unknown>} reply
  * @returns {Record<string, unknown>}
  */
@@ -161,6 +143,7 @@ function valuesByDayKey(reply) {
 }
 
 module.exports = {
+    NAMES_A_STATUS,
     DAY_LABELS,
     valuesByDayKey,
     BLANK_CELL_TOKEN,

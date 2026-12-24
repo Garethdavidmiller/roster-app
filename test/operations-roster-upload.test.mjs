@@ -2230,7 +2230,7 @@ describe('the review entry control refuses equal start and end', () => {
 // wore the DECISION style (`act-choice`) from the start, so the identical words looked like two
 // different problems. The style is now `act-read` until something will be written. Presentation
 // only: the helper reads `chosen` and never sets it. The render and the in-place patches are
-// driven through the real table by e2e/operations.spec.js; this pins the rule every one of them calls.
+// driven through the real table by e2e/operations-roster.spec.js; this pins the rule every one of them calls.
 describe('unreadableTagClass — the chip style on an unreadable row', () => {
     const options = [{ value: '06:00-14:00', display: '06:00-14:00' }, { value: 'RD', display: 'RD' }];
     test('unanswered is "couldn\'t read" on BOTH shapes', async () => {
@@ -2716,19 +2716,21 @@ describe('a shifted read fails closed', () => {
         // the second, because with the first in place `chosen` can never become true, so deleting
         // the collector's guard leaves the whole browser suite green. That was found by mutation.
         //
-        // Until 7 Nov 2026 the collector was inline in this click handler, so the gate could only be
-        // pinned by reading its source. It is now `collectRosterWrites`, and THE HARD GATE test in
-        // its own describe holds it by what it returns. What only the source can show is that the
-        // Save button still USES it: a handler that built its own list again would bypass the gate
-        // with every browser test green. Comments stripped first, so a commented-out line on screen
-        // cannot satisfy it (test audit, 7 Nov 2026 — the earlier form could be fooled that way).
-        // Read beside this file, not from the working directory (test audit, 7 Nov 2026).
+        // THE HARD GATE test in its own describe holds `collectRosterWrites` by what it returns. What only the
+        // source can show is that the one save here is handed that answer and nothing else: a handler that built
+        // its own list again would bypass the gate with every browser test green. Comments are stripped first, so
+        // a commented-out line cannot satisfy it.
         const src = readFileSync(new URL('./operations-roster-upload.js', REPO_ROOT_URL), 'utf8')
             .replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
-        const handler = src.slice(src.indexOf("applyBtn.addEventListener('click'"));
-        assert.match(handler.slice(0, 400), /const toWrite = collectRosterWrites\(_cellStates\);/,
+        /** What this module calls an import: its own name, or the one it is imported under. @param {string} name */
+        const local = (name) => new RegExp(`\\bimport\\s*\\{[^}]*\\b${name}\\s+as\\s+([\\w$]+)`).exec(src)?.[1] ?? name;
+        const saves = [...src.matchAll(new RegExp(`\\b${local('saveRosterWrites')}\\s*\\(\\s*([^,)]*)`, 'g'))].map(m => m[1].trim());
+        assert.equal(saves.length, 1, `one save, found ${saves.length}`);
+        const [list] = saves;
+        assert.match(list, /^[\w$]+$/, `the save is handed "${list}", not the collector's own list`);
+        assert.match(src, new RegExp(`\\bconst\\s+${list}\\s*=\\s*${local('collectRosterWrites')}\\(\\s*[\\w$]+\\s*\\)\\s*;`),
             'the Save button must take what it writes from collectRosterWrites');
-        assert.doesNotMatch(src, /toWrite\.push\(/, 'no write the collector did not decide may be added to its list');
+        assert.doesNotMatch(src, new RegExp(`\\b${list}\\s*\\.\\s*(?:push|unshift|splice)\\s*\\(`), 'no write the collector did not decide may be added to its list');
     });
 
     test('an empty or malformed result is not a refusal', () => {
@@ -2745,7 +2747,7 @@ describe('a shifted read fails closed', () => {
 // ── THE REST-DAY GUARD ASKS, ON EVERY ROUTE (whole-app review, Oct 2026) ─────────────────────────
 //
 // Two routes still answered the swap question in silence after v24.42 made the parsed path ask it.
-// Each is pinned here at the rule the save path reads; e2e/operations.spec.js drives both to the write.
+// Each is pinned here at the rule the save path reads; e2e/operations-roster.spec.js drives both to the write.
 
 /** A member, and a Mon–Sat date on which their base roster is a rest day. */
 function restDayFixture() {
@@ -2838,7 +2840,7 @@ describe('an absence ENTERED on a base rest day asks the swap question (D1); lea
 
     test('the save path carries the answer: a "swapped" entry is written with swapped=true', async () => {
         // Through the real entry control and the real save collector. This was a regex over the click
-        // handler until the collector became a pure function (7 Nov 2026); e2e/operations.spec.js
+        // handler until the collector became a pure function (7 Nov 2026); e2e/operations-roster.spec.js
         // still drives the browser path to the payload.
         const { commitEntry, entryClick } = await import('../roster-entry-control.js');
         const { name, date } = restDayFixture();
@@ -2956,7 +2958,7 @@ describe('the roster\'s leave or absence over a HAND-RECORDED swap is shown as w
 // Both figures are read from the code that uses them, so moving either one re-runs this comparison.
 describe('the roster parse is never abandoned before the server could finish', () => {
     const fnSrc = readFileSync(new URL('./functions/index.js', REPO_ROOT_URL), 'utf8');
-    const block = fnSrc.slice(fnSrc.indexOf('exports.parseRosterPDF = onRequest('));
+    const block = fnSrc.slice(fnSrc.search(/\bexports\.parseRosterPDF\s*=/));
     const serverSeconds = Number(/timeoutSeconds:\s*(\d+)/.exec(block.slice(0, 600))?.[1]);
 
     test('the abort window is above the function\'s own timeout, with headroom', () => {
@@ -2967,8 +2969,9 @@ describe('the roster parse is never abandoned before the server could finish', (
 
     test('and it is the window the parse request actually uses', () => {
         const src = readFileSync(new URL('./operations-roster-upload.js', REPO_ROOT_URL), 'utf8');
-        assert.match(src, /setTimeout\(\(\) => abortCtrl\.abort\(\), PARSE_ABORT_MS\)/,
-            'the parse request no longer aborts on PARSE_ABORT_MS — the figure above is checking a constant nobody reads');
+        const aborts = /\bsetTimeout\(\s*\(\)\s*=>\s*([\w$]+)\.abort\(\s*\)\s*,\s*PARSE_ABORT_MS\s*\)/.exec(src)?.[1];
+        assert.ok(aborts, 'nothing here aborts on PARSE_ABORT_MS — the figure above is checking a constant nobody reads');
+        assert.match(src, new RegExp(`\\bsignal:\\s*${aborts}\\.signal\\b`), 'the timer aborts something other than the request');
     });
 });
 
@@ -2978,7 +2981,7 @@ describe('the roster parse is never abandoned before the server could finish', (
 // app while the read ran, sent the admin to shrink a PDF that was fine. `parseFailureLine` is
 // exported (25 Nov 2026) and imported here; until then it was sliced out of the source by name and run
 // through `new Function`, which checked a copy and broke on a reflow. The click handler that feeds it is
-// driven in e2e/operations.spec.js.
+// driven in e2e/operations-roster.spec.js.
 describe('a roster read that fails in transit says what happened', () => {
     const line = parseFailureLine, expectedMs = PARSE_EXPECTED_MS;
 
@@ -3035,7 +3038,7 @@ describe('a roster read that fails in transit says what happened', () => {
 
     // Whole-app fix, Nov 2026: a refusal whose body carries no words — the platform's, not the
     // handler's — was "Unexpected error — please try again or contact support". The words now come
-    // from the status; the browser half (a 504 and a body that stalls) is in e2e/operations.spec.js.
+    // from the status; the browser half (a 504 and a body that stalls) is in e2e/operations-roster.spec.js.
     test('a refusal with no words of its own is worded from its status, and never sends anyone to "support"', async () => {
         assert.match(statusFailureLine(504), /^The server stopped the read because it took too long\. Try again/);
         assert.match(statusFailureLine(408), /took too long/);

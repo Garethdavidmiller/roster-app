@@ -116,29 +116,35 @@ describe('surname derivation — browser ↔ functions parity', () => {
         const count = (/** @type {string} */ src, /** @type {string} */ s) => src.split(s).length - 1;
         /** The body of a top-level function, from its declaration to the next top-level closing brace. */
         const body = (/** @type {string} */ src, /** @type {string} */ name) => {
-            const at = src.search(new RegExp(`^(?:export )?function ${name}\\(`, 'm'));
+            const at = src.search(new RegExp(`^(?:export )?function ${name.replace(/\$/g, '\\$')}\\(`, 'm'));
             assert.ok(at >= 0, `${name} was not found — this check reads nothing`);
             return src.slice(at, src.indexOf('\n}', at) + 2);
         };
-        // The functions side: the whole canonical expression, exactly once — inside surnameCore — and
-        // both builders reach it through surnameCore rather than a copy of their own.
+        /** The function that is nothing but `rule` over its one argument — the side's one copy — by whatever name it has. */
+        const holderOf = (/** @type {string} */ src, /** @type {string} */ rule) => {
+            const m = new RegExp(`function ([\\w$]+)\\(([\\w$]+)\\) \\{\\s*return \\2${rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')};\\s*\\}`).exec(src);
+            assert.ok(m, `no function is the rule ${rule} and nothing else — where has the one copy gone?`);
+            return m[1];
+        };
+        /** What the functions file calls one of its exports. */
+        const localOf = (/** @type {string} */ name) => new RegExp(`\\b${name}: ([\\w$]+)`).exec(functionsSrc)?.[1] ?? name;
+        // The functions side: the whole canonical expression exactly once, in the exported surname core, and both
+        // builders reach it through that rather than a copy of their own.
         assert.equal(count(functionsSrc, CANON), 1, 'functions/roster-parse-helpers.js must spell the surname rule exactly once');
-        assert.match(functionsSrc, new RegExp(`function surnameCore\\(fullName\\) \\{ return fullName${CANON.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}; \\}`),
-            'the one functions copy is surnameCore');
         assert.equal(count(functionsSrc, "replace(/[^a-z]/g, '')"), 1, 'a second letters-only copy crept into the functions side');
+        const surnameCore = holderOf(functionsSrc, CANON);
+        assert.equal(surnameCore, localOf('surnameCore'), 'the one functions copy is surnameCore');
         for (const fn of ['nameToEmail', 'nameToPassword']) {
-            assert.match(body(functionsSrc, fn), /surnameCore\(fullName\)/, `${fn} must take its surname from surnameCore`);
+            assert.ok(body(functionsSrc, localOf(fn)).includes(`${surnameCore}(`), `${fn} must take its surname from surnameCore`);
         }
-        // The browser side: the LETTERS half exactly once — inside lettersOnly — and the surname, the
-        // typed-surname gate and the surname block all reach it through lettersOnly.
+        // The browser side: the LETTERS half exactly once, and the surname, the typed-surname gate and the surname
+        // block all reach it through the one function that holds it.
         assert.equal(count(browserSrc, LETTERS), 1, 'auth-identity.js must spell the letters-only rule exactly once');
         assert.equal(count(browserSrc, "replace(/[^a-z]/g, '')"), 1, 'a second letters-only copy crept into auth-identity.js');
-        assert.match(body(browserSrc, 'lettersOnly'), new RegExp(`return s${LETTERS.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')};`),
-            'the one browser copy is lettersOnly');
-        assert.ok(body(browserSrc, 'normaliseSurname').includes(`lettersOnly(fullName${SPLIT})`),
-            'normaliseSurname must be lettersOnly over the words after the first');
-        for (const fn of ['credentialCandidatesFor', 'validateNewPassword']) {
-            assert.match(body(browserSrc, fn), /lettersOnly\(/, `${fn} must compare through lettersOnly`);
+        const lettersOnly = holderOf(browserSrc, LETTERS);
+        // (That the surname is the letters of the words AFTER the first is run, over the whole roster, above.)
+        for (const fn of ['normaliseSurname', 'credentialCandidatesFor', 'validateNewPassword']) {
+            assert.ok(body(browserSrc, fn).includes(`${lettersOnly}(`), `${fn} must read letters through the one copy`);
         }
     });
 

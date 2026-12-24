@@ -302,7 +302,7 @@ test('the scan reads what it claims to', () => {
     const C = REACH['shared.css'];
     // Rule 1, and its limit: a string is a use; a bare identifier is not, nor is a comment.
     assert.equal(emittedAs(C, 'lb-overlay'), 'written');
-    assert.ok(C.anyWord.has('registration') && !C.written.has('registration'), 'a code identifier must not count as a written name');
+    assert.ok(C.anyWord.has('addEventListener') && !C.written.has('addEventListener'), 'a code identifier must not count as a written name');
     assert.equal(emittedAs(C, 'a-class-nothing-emits'), null);
     // Rule 2: names the JS only builds, each from a different shape.
     assert.match(String(emittedAs(REACH['admin-saved.css'], 'lpill-shift')), /^built/, 'a `${…}` modifier is not being read');

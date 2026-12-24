@@ -1,12 +1,11 @@
 /**
- * functions/auth-endpoints.js — the ACCOUNT-AND-CREDENTIAL domain of the Cloud Functions: setupRosterAuth
- * (accounts and claim tiers from the server-owned roster) and resetMemberPassword (the admin break-glass); it
- * also BUILDS requestPasswordReset (./reset-request.js) and the admin reads getSignInStats and
- * getAccountSetupGaps (./account-reads.js).
+ * functions/auth-endpoints.js — the ACCOUNT-AND-CREDENTIAL domain: setupRosterAuth (accounts and claim tiers from
+ * the server-owned roster) and resetMemberPassword (the admin break-glass). It also BUILDS requestPasswordReset
+ * (./reset-request.js) and the admin reads getSignInStats and getAccountSetupGaps (./account-reads.js).
  *
- * A factory (documents.js's header says why). The pure DECISIONS live, unit-tested, in account-rules.js,
- * member-identity.js and account-lifecycle.js; this is the ORCHESTRATION. index.js re-exports the handlers
- * under the SAME names (the deploy surface).
+ * A factory (documents.js's header says why). This is the ORCHESTRATION; the pure DECISIONS are in
+ * account-rules.js, member-identity.js and account-lifecycle.js. index.js re-exports the handlers under the SAME
+ * names (the deploy surface).
  */
 
 const { onRequest } = require('firebase-functions/v2/https');
@@ -32,11 +31,10 @@ const { REGION } = require('./region');
 
 /**
  * Stamp `passwordStatus/{member}.resetAt`, against which a device's SILENT sign-in is refused
- * (AUTH_AND_SESSIONS.md 23). Every path putting an account on the surname default calls it FIRST and stops if
- * it throws (functions-core-2) — a late stamp lets the very phone it targets sign back in. A stamp for a
- * reset that then fails costs one typed sign-in. `remember` (the admin reset) reads the stamp being replaced,
- * so a REFUSED password write can restore it (`restoreResetAt`), pinned to this stamp by
- * the write's time.
+ * (AUTH_AND_SESSIONS.md 23). Every path putting an account on the surname default calls it FIRST and stops if it
+ * throws: a late stamp lets the very phone it targets sign back in, while a stamp for a reset that then fails
+ * costs one typed sign-in. `remember` (the admin reset) also reads the stamp being replaced, so a REFUSED
+ * password write can restore it (`restoreResetAt`).
  * @param {string} member
  * @param {{ remember?: boolean }} [opts]
  * @returns {Promise<{ previous: any, writeTime: any }>}  `previous` undefined when there was none or not asked
@@ -48,9 +46,9 @@ async function stampResetAt(member, { remember = false } = {}) {
     return { previous, writeTime };
 }
 /**
- * Put back the `resetAt` a REFUSED password write was stamped over — or remove the field, where there was
- * none — but only while the document is exactly as that stamp left it (`lastUpdateTime`): a second reset,
- * or a password set since, keeps the newer state, a stale stamp being the safe direction.
+ * Put back the `resetAt` a REFUSED password write was stamped over (or remove the field, where there was none),
+ * but only while the document is exactly as that stamp left it (`lastUpdateTime`): a second reset, or a password
+ * set since, keeps the newer state.
  * @param {string} member  @param {{ previous: any, writeTime: any }} stamp  stampResetAt's answer
  */
 async function restoreResetAt(member, { previous, writeTime }) {
@@ -59,10 +57,10 @@ async function restoreResetAt(member, { previous, writeTime }) {
 }
 const rosterMembers = require('./roster-members.json');
 
-// ── Set up accounts, a member at a time ─────────────────────────────────────────────────────────
+// ── Set up accounts, a member at a time ──
 
 /** What a run did, by name — the response's lists. `demoted`: lost admin, manager or linksDesigner this run, and
- *  signed out (account-lifecycle.js).
+ *  signed out.
  *  @typedef {{ created: string[], skipped: string[], reclaimed: string[], disabled: string[], failed: string[], demoted: string[] }} SetupReport */
 /** An account ready for its claims. `previousClaims`: what the new stamp may take away — null for one just made or reset.
  *  @typedef {{ uid: string, justCreated: boolean, previousClaims: Record<string, any>|null|undefined }} OpenAccount */
@@ -71,10 +69,9 @@ const rosterMembers = require('./roster-members.json');
  * One roster name's sign-in address and default password, or why it has none: `failed` for the report, `log` for
  * the function log.
  * @param {string} name
- * @param {Map<string, string>} seenEmails  address → the first member that produced it, so two entries
- *   normalising to the SAME address (e.g. 'G. Miller' vs a stray 'G . Miller') are caught: setCustomUserClaims
- *   REPLACES all claims, so the second would wipe the first's tier (an admin could silently lose admin). The
- *   FIRST keeps its account and claims, and the duplicate is a failure.
+ * @param {Map<string, string>} seenEmails  address → the first member that produced it. Two entries normalising to
+ *   the SAME address must be caught: setCustomUserClaims REPLACES all claims, so the second would wipe the first's
+ *   tier (an admin could silently lose admin). The FIRST keeps its account; the duplicate is a failure.
  * @returns {{ email: string, password: string } | { failed: string, log: string }}
  */
 function loginFor(name, seenEmails) {
@@ -96,8 +93,8 @@ function loginFor(name, seenEmails) {
 }
 
 /**
- * Put an existing account back on the member's surname default, signed out of every session. resetAt FIRST
- * (stampResetAt): a failed stamp leaves the account untouched.
+ * Put an existing account back on the member's surname default, signed out of every session. resetAt FIRST: a
+ * failed stamp leaves the account untouched.
  * @param {import('firebase-admin/auth').UserRecord} existing @param {string} name @param {string} password
  * @param {{ disabled?: boolean }} [also]
  */
@@ -110,8 +107,7 @@ async function putBackOnDefault(existing, name, password, also = {}) {
 /**
  * Take on the account already at a member's address: as it stands, or — where the server cannot vouch for who
  * holds it — reset first. Null where it may not be touched or the attempt failed (reported here), and then it gets
- * NO claims: stamping after a failed take-back would give an outsider the member's claims, and the next run would
- * adopt it for good.
+ * NO claims: stamping after a failed take-back would give an outsider the member's claims for good.
  * @param {string} name @param {string} email @param {string} password @param {SetupReport} report
  * @returns {Promise<OpenAccount|null>}
  */
@@ -119,8 +115,8 @@ async function takeOnExisting(name, email, password, report) {
     let doing = 'lookup';
     try {
         const existing = await getAuth().getUserByEmail(email);
-        // An account whose claims belong to ANOTHER member is never adopted: stamping
-        // this name's claims on it would hand that member this one's identity and tier.
+        // Never adopt an account whose claims belong to ANOTHER member: stamping this name's claims on it would
+        // hand that member this one's identity and tier.
         const other = claimedByAnotherMember(existing);
         if (other) {
             report.failed.push(`${name} (${email} holds an account claimed for "${other}" — check it in the Firebase console)`);
@@ -130,24 +126,22 @@ async function takeOnExisting(name, email, password, report) {
         const { uid } = existing;
         if (mustReclaim(existing)) {
             doing = 'reclaim';
-            // AN ACCOUNT THIS SERVER NEVER STAMPED. Every account the server creates gets its claims in the
-            // same run, so one at a roster email with no server claim was registered from outside — a stranger
-            // signing up a new starter's derived email before Set up accounts reaches it. Adopting it as found
-            // would hand that stranger the member's claims. So take it back first: the member's default
-            // password, the roster's display name, every session revoked. Reported by name, so the admin can
+            // AN ACCOUNT THIS SERVER NEVER STAMPED. The server claims every account it creates in the same run, so
+            // one with no claim was registered from outside — a stranger signing up a new starter's derived email
+            // first. Adopted as found, it would hand that stranger the member's claims. So take it back first:
+            // default password, roster display name, every session revoked. Reported by name, so the admin can
             // tell the member.
             await putBackOnDefault(existing, name, password, { disabled: false });
             report.reclaimed.push(name);
             console.warn(`[setupRosterAuth] Reclaimed an account with no server claims: ${email}`);
         } else if (existing.disabled) {
             doing = 're-enable';
-            // A DISABLED ACCOUNT IS NEVER HANDED BACK AS IT WAS (lead-1): it is a leaver's, still on the password
-            // its holder chose, and whoever returns under the same initial and surname derives the same email. So
-            // it is reset as an admin reset is — stamp, surname default, sessions revoked, the previous holder's
-            // push records released — and ONLY THEN enabled. A failure leaves it disabled for the next run. Named
-            // in `reclaimed`.
-            // The release is NOT best-effort (D4): an enabled member's account is never in `disabledLeaverUids`,
-            // so nothing would retry, and the previous holder's phones would go on receiving this member's notices.
+            // A DISABLED ACCOUNT IS NEVER HANDED BACK AS IT WAS: it is a leaver's, still on the password they
+            // chose, and whoever joins under the same initial and surname derives the same email. So it is reset
+            // as an admin reset is — stamp, surname default, sessions revoked, the previous holder's push records
+            // released — and ONLY THEN enabled. A failure leaves it disabled for the next run.
+            // The release is NOT best-effort: nothing would retry it for an enabled member, and the previous
+            // holder's phones would go on receiving this member's notices.
             await putBackOnDefault(existing, name, password);
             const n = await releasePushForOwner(uid).catch((pushErr) => { throw new Error(
                 `the previous holder's notification records could not be removed (${pushErr.message}), so it stays disabled — run Set up accounts again`); });
@@ -170,10 +164,10 @@ async function takeOnExisting(name, email, password, report) {
 /**
  * One member's account, made or taken on, ready for its claims — or null, with the failure reported.
  *
- * A NEW ACCOUNT IS STAMPED FIRST too, as a take-back and a re-enable are: one deleted in the console and made
- * again would inherit an old passwordSetAt — shown "Own", no forced change, an old device's silent sign-in let
- * back in. Only an account the list does NOT hold is stamped (a stamp on an existing one would sign its member
- * out); no answer, or no stamp, and nothing is created for that name.
+ * A NEW ACCOUNT IS STAMPED FIRST too: one deleted in the console and made again would inherit an old
+ * passwordSetAt — shown "Own", no forced change, an old device's silent sign-in let back in. Only an account the
+ * list does NOT hold is stamped (a stamp on an existing one would sign its member out); with no answer, or no
+ * stamp, nothing is created for that name.
  * @param {string} name @param {string} email @param {string} password @param {SetupReport} report
  * @returns {Promise<OpenAccount|null>}
  */
@@ -212,8 +206,8 @@ async function stampClaims({ uid, justCreated, previousClaims }, name, email, cl
     /** @type {string[]} */
     let lost = [];
     try {
-        // A just-created account left claimless is one the NEXT run takes back (password
-        // reset + revoke, `mustReclaim`), so its first stamp gets one immediate retry.
+        // A just-created account left claimless is one the NEXT run takes back (`mustReclaim`: password reset and
+        // sign-out), so its first stamp gets one immediate retry.
         await getAuth().setCustomUserClaims(uid, claims).catch((e) => {
             if (!justCreated) throw e;
             return getAuth().setCustomUserClaims(uid, claims);
@@ -225,8 +219,7 @@ async function stampClaims({ uid, justCreated, previousClaims }, name, email, cl
         report.failed.push(`${name} (claim-failed: ${fieldsOf(claimErr).message})`);
         console.error(`[setupRosterAuth] Failed to set claim for ${name}: ${fieldsOf(claimErr).message}`);
     }
-    // A TIER TAKEN AWAY STOPS AT ONCE: its sessions are revoked, so the old
-    // tier's cached token is refused by every checkRevoked endpoint now, not when it renews.
+    // A TIER TAKEN AWAY STOPS AT ONCE (account-lifecycle.js, D3).
     if (lost.length) try {
         await getAuth().revokeRefreshTokens(uid);
         report.demoted.push(name);
@@ -237,7 +230,7 @@ async function stampClaims({ uid, justCreated, previousClaims }, name, email, cl
     }
 }
 
-// ── Set up accounts, the leavers ────────────────────────────────────────────────────────────────
+// ── Set up accounts, the leavers ──
 
 /** A push release that failed is counted and logged, never thrown: the account is disabled either way.
  *  @param {string} uid @param {string} whose  for the log @returns {Promise<{ removed: number, failed: number }>} */
@@ -253,11 +246,9 @@ async function releaseLeaverPush(uid, whose) {
 async function disableLeaver(uid, label, report) {
     try {
         await getAuth().updateUser(uid, { disabled: true });
-        // Revoke so an already-issued ID token for this account is rejected on
-        // its next refresh (within the hour), not just future sign-ins. Best-effort.
+        // Revoke, so a token already issued is rejected at its next refresh. Best-effort.
         try { await getAuth().revokeRefreshTokens(uid); } catch (_) { /* non-fatal */ }
-        // And stop the broadcasts (H4): a leaver who never signed out keeps an
-        // owner-stamped push record, and every staff broadcast would reach their phone.
+        // A leaver who never signed out keeps an owner-stamped push record, and every broadcast would reach it.
         const push = await releaseLeaverPush(uid, `for ${label}`);
         if (push.removed) console.log(`[setupRosterAuth] Removed ${push.removed} push record(s) for leaver: ${label}`);
         report.disabled.push(label);
@@ -271,10 +262,9 @@ async function disableLeaver(uid, label, report) {
 }
 
 /**
- * Leavers — any @myb-roster.local account outside the validated active set. B4: DRY-RUN by default: unconfirmed,
- * it answers what WOULD be disabled; confirmed, it disables + REVOKES, so an open session stops being accepted
- * within the hour. Never throws: a listUsers failure must not 500 the request AFTER the members were done, and
- * throw away the report of what WAS provisioned — it is a partial report and `failed`.
+ * Leavers — accounts outside the validated active set. DRY-RUN by default (B4): unconfirmed, it answers what
+ * WOULD be disabled; confirmed, it disables + REVOKES. Never throws: a listUsers failure must not 500 the
+ * request and throw away the report of what WAS provisioned — it is a partial report and `failed`.
  * @param {{ confirmOrphanRemoval: boolean, confirmUids: string[]|null }} flags
  * @param {Set<string>} activeEmails @param {SetupReport} report
  */
@@ -287,13 +277,10 @@ async function sweepLeavers({ confirmOrphanRemoval, confirmUids }, activeEmails,
         preview: /** @type {{ toDisable: Array<{ uid: string, label: string }>, skipped: string[], notPreviewed: string[] }|null} */ (null),
     };
     try {
-        // Every account first (listAllUsers, account-reads.js), so a page that fails to load
-        // stops the sweep before it has disabled anybody, rather than part-way through.
+        // Every account first, so a page that fails to load stops the sweep before it has disabled anybody.
         const users = await listAllUsers();
-        // computeOrphanLabels (unit-tested) owns the "which accounts are leaver orphans" filter.
         const found = computeOrphanLabels(users, activeEmails);
-        // A confirm disables only what the admin previewed, AND is still a leaver (D1,
-        // account-lifecycle.js). Without `confirmUids` — an older cached page — every leaver found.
+        // A confirm disables only what the admin previewed AND is still a leaver (account-lifecycle.js, D1).
         if (confirmOrphanRemoval && confirmUids !== null) sweep.preview = sweepAgainstPreview(found, confirmUids);
         for (const { uid, label } of sweep.preview ? sweep.preview.toDisable : found) {
             if (!confirmOrphanRemoval) {
@@ -303,9 +290,8 @@ async function sweepLeavers({ confirmOrphanRemoval, confirmUids }, activeEmails,
             }
             sweep.pushFailed += await disableLeaver(uid, label, report);
         }
-        // And the leavers ALREADY disabled: a phone with a token still valid
-        // after the sweep can save its push record again. Every run releases them, the preview
-        // too — idempotent, never listed as newly disabled (account-lifecycle.js).
+        // Release the leavers ALREADY disabled on every run, the preview too: a phone whose token outlives the
+        // sweep can save its push record again (account-lifecycle.js, D2). Idempotent, never listed as disabled.
         for (const uid of disabledLeaverUids(users, activeEmails)) {
             const push = await releaseLeaverPush(uid, 'of a disabled leaver');
             sweep.pushRemoved += push.removed;
@@ -333,32 +319,28 @@ function buildAuthEndpoints({ VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_UR
     resetRequestAnswerFloorMs }) {
 
 /**
- * POST /setupRosterAuth — create Firebase Auth accounts for every active member and optionally disable
- * leavers. Idempotent: an enabled account with claims is re-claimed as it stands; one without (registered
- * from outside, or a disabled leaver's) is first reset to the member's default. Re-run when a name joins or
- * leaves the admin, manager or designer list.
- * B4: member and role lists are SERVER-OWNED (roster-members.json, generated from roster-data.js) — never the
- * request body, so a tampered payload cannot self-promote or keep a rogue account. Fails closed on missing
- * activeMembers or an empty admin list.
+ * POST /setupRosterAuth — create Firebase Auth accounts for every active member and optionally disable leavers.
+ * Idempotent: an enabled account with claims is re-claimed as it stands; one without (registered from outside, or
+ * a disabled leaver's) is first reset to the member's default. Re-run when a name joins or leaves the admin,
+ * manager or designer list.
+ * B4: member and role lists are SERVER-OWNED (roster-members.json, generated from roster-data.js), never the
+ * request body, so a tampered payload cannot self-promote or keep a rogue account.
  * Body (JSON) — ACTION flags only:
  *   {
  *     "removeOrphans": true,          // optional — preview which leaver accounts WOULD be disabled
  *     "confirmOrphanRemoval": true,   // optional — actually disable them (dry-run without it)
  *     "confirmUids": ["…"]            // with the confirm — the preview's `orphanUids`
  *   }
- * removeOrphans scans @myb-roster.local accounts outside the active set: a DRY RUN (`orphansToDisable`)
- * unless confirmed; confirmed, it disables them and revokes their tokens — only those in `confirmUids`
- * (`sweepAgainstPreview`). Disabled, never deleted.
+ * Disabled, never deleted.
  * Auth: Authorization: Bearer <Firebase ID token with admin custom claim>
  * Response:
  *   { created, skipped, reclaimed, disabled, failed, demoted: string[],
  *     orphanSweepFailed?: true,
  *     orphanDryRun?: true, orphansToDisable?: string[], orphanUids?: string[],   // dry-run preview only
  *     confirmSkipped?: string[], notPreviewed?: string[],   // a confirm WITH confirmUids: uids / labels
- *     disabledLeaverPushRemoved?: number,   // any removeOrphans call, a preview too: push records of leavers ALREADY disabled
+ *     disabledLeaverPushRemoved?: number,   // any removeOrphans call: push records of leavers ALREADY disabled
  *     leaverPushFailed?: number }           // and how many could not be removed
- * `reclaimed` names each member put back on the surname default and signed out (only the admin can tell
- * them); `demoted` each member who lost admin, manager or linksDesigner, signed out everywhere.
+ * `reclaimed` names each member put back on the surname default and signed out (only the admin can tell them).
  */
 const setupRosterAuth = onRequest(
     {
@@ -372,18 +354,13 @@ const setupRosterAuth = onRequest(
             return;
         }
 
-        // This re-provisions accounts, so a revoked admin's cached token is refused at once (requireAdmin).
         if (!(await requireAdmin(req, res))) return;
 
-        // B4: only ACTION flags come from the body (the member and role lists are SERVER-OWNED, below),
-        // read through the shared body reader (jsonBodyOf) — v2 parses req.body only for a JSON
-        // Content-Type — so no flag is silently dropped.
+        // B4: only ACTION flags come from the body.
         const flags = parseSetupActionFlags(req.body, req.rawBody);
 
-        // ── Server-owned member + role lists (B4) ────────────────────────────────────────────────
-        // NOT the client payload, so a tampered request cannot self-promote a claim tier or create/keep
-        // a rogue account. Fails closed on a broken config, and unions the role names into
-        // `processMembers` so a leaver sweep can never disable an admin/manager/designer.
+        // B4: the server-owned lists. Fails closed on a broken config, and unions the role names into
+        // `processMembers` so a leaver sweep can never disable an admin, manager or designer.
         const cfg = resolveRosterAuthConfig(rosterMembers);
         if (cfg.error === 'missing-active-members') {
             res.status(500).json({ error: 'Server roster config missing activeMembers — run `npm run generate:roster-members`' });
@@ -398,12 +375,11 @@ const setupRosterAuth = onRequest(
         const designerMembers = new Set(cfg.designer);
         /** @type {SetupReport} */
         const report = { created: [], skipped: [], reclaimed: [], disabled: [], failed: [], demoted: [] };
-        // Address → member, for each one whose derivation succeeded (`loginFor`). Its keys are the authoritative
-        // "active" set for the leaver sweep, built here so a single bad entry cannot throw during it and abort it.
+        // Address → member, for each derivation that succeeded. Its keys are the leaver sweep's "active" set, built
+        // here so a single bad entry cannot throw during the sweep and abort it.
         /** @type {Map<string, string>} */
         const seenEmails = new Map();
 
-        // Create accounts for all current members, then (re)apply custom claims.
         for (const name of cfg.processMembers) {
             const login = loginFor(name, seenEmails);
             if ('failed' in login) {
@@ -415,10 +391,8 @@ const setupRosterAuth = onRequest(
             seenEmails.set(email, name);
             const account = await openAccount(name, email, password, report);
             if (!account?.uid) continue;
-            // Set the tier's claims on new and existing accounts alike. Every account gets `name` (the
-            // rules' per-member isolation, B2); claimsForTier (unit-tested) owns the tiers — admin
-            // outranks manager, linksDesigner is additive. setCustomUserClaims REPLACES all claims, so
-            // a member removed from the admin/manager list loses the elevated claim on the next run.
+            // New and existing accounts alike. Every account gets `name` (the rules' per-member isolation, B2).
+            // setCustomUserClaims REPLACES all claims, so a member taken off a list loses that claim this run.
             const claims = claimsForTier(name, { adminSet: adminMembers, managerSet: managerMembers, designerSet: designerMembers });
             await stampClaims(account, name, email, claims, report);
         }
@@ -428,8 +402,7 @@ const setupRosterAuth = onRequest(
         res.json({
             ...report,
             ...(sweep?.failed ? { orphanSweepFailed: true } : {}),
-            // Present only for a removeOrphans request WITHOUT confirm — the admin previews these,
-            // then re-submits with confirmOrphanRemoval:true to actually disable them.
+            // Only without the confirm: the admin previews these, then re-submits to disable them.
             ...(sweep && !flags.confirmOrphanRemoval ? { orphanDryRun: true, orphansToDisable: sweep.toDisable, orphanUids: sweep.uids } : {}),
             ...(sweep?.preview ? { confirmSkipped: sweep.preview.skipped, notPreviewed: sweep.preview.notPreviewed } : {}),
             ...(sweep ? { disabledLeaverPushRemoved: sweep.pushRemoved, leaverPushFailed: sweep.pushFailed } : {}),
@@ -439,15 +412,15 @@ const setupRosterAuth = onRequest(
 
 /**
  * resetMemberPassword — admin break-glass (AUTH_AND_SESSIONS.md → "The admin reset (break-glass)"). Stamps
- * `resetAt` FIRST (no stamp, no reset: stampResetAt), then sets ONE member's password to the surname default
- * and revokes every session; the forced overlay (CONFIG.FORCE_PASSWORD_SET) has them choose their own at next
- * sign-in. Self-service changes go through the client's `changeOwnPassword`, never the server.
- * Admin-only (requireAdmin); the target must be a SERVER-OWNED provisioned account, never a raw client name.
+ * `resetAt` FIRST (no stamp, no reset), then sets ONE member's password to the surname default and revokes every
+ * session; the forced overlay (CONFIG.FORCE_PASSWORD_SET) has them choose their own at next sign-in. Self-service
+ * changes go through the client's `changeOwnPassword`, never the server.
+ * The target must be a SERVER-OWNED provisioned account, never a raw client name.
  * Body: { member: string, lostDevice?: true }. A reset ALWAYS signs other devices out (`revoke: false` is
- * ignored). `lostDevice: true` — strictly the boolean — is the LOST OR STOLEN PHONE reset (below).
+ * ignored). `lostDevice: true` is the LOST OR STOLEN PHONE reset (below).
  */
 const resetMemberPassword = onRequest(
-    // The VAPID secret is for the "your password was reset" push below: without it the key reads '' in production.
+    // The VAPID secret is for the push below: undeclared, the key reads '' in production.
     { region: REGION, timeoutSeconds: 60, cors: ADMIN_FUNCTION_ORIGINS, secrets: [VAPID_PRIVATE_KEY] },
     async (req, res) => {
         if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
@@ -459,42 +432,37 @@ const resetMemberPassword = onRequest(
         if (!member) { res.status(400).json({ error: 'Missing member' }); return; }
         const lostDevice = body.lostDevice === true;   // strictly the boolean — anything else is an ordinary reset
 
-        // Target must be a server-owned provisioned account (B4) — never trust a raw client name.
+        // Server-owned accounts only (B4).
         const cfg = resolveRosterAuthConfig(rosterMembers);
         if (cfg.error) { res.status(500).json({ error: 'Server roster config invalid — run `npm run generate:roster-members`' }); return; }
         if (!cfg.processMembers.includes(member)) {
-            // Not on the roster the Functions were deployed with: Set up accounts reads that same file, so
-            // it cannot help. The remedy is the roster change, regenerated and deployed.
+            // Set up accounts reads the same deployed file, so it cannot help: the remedy is a roster deploy.
             res.status(404).json({ error: `"${member}" is not on the deployed roster. Add them to the roster, run \`npm run generate:roster-members\`, and reset again once the Functions deploy has finished.` });
             return;
         }
 
         try {
-            // Derive inside the try: nameToPassword throws for an unusable (e.g. single-token) name,
-            // which outside it is an ungraceful 500 with no JSON body.
+            // Inside the try: nameToPassword throws for an unusable (e.g. single-token) name.
             const email    = nameToEmail(member);
             const password = nameToPassword(member);   // surname default (reuses the parity-guarded helper)
             const user = await getAuth().getUserByEmail(email);
-            // An account claimed for ANOTHER member is not this member's to reset (as Set up
-            // accounts refuses to adopt it): it would put that member on this one's default.
+            // An account claimed for ANOTHER member is not this member's to reset: it would put that member on
+            // this one's default.
             const other = claimedByAnotherMember(user);
             if (other) {
                 res.status(409).json({ error: `${email} holds an account claimed for "${other}" — check it in the Firebase console` });
                 return;
             }
-            // AN ACCOUNT THIS SERVER NEVER STAMPED is TAKEN BACK, not just re-passworded — as
-            // setupRosterAuth does: it was registered from outside, so its display name and any other
-            // sign-in method are the outsider's.
+            // AN ACCOUNT THIS SERVER NEVER STAMPED is TAKEN BACK, not just re-passworded: its display name and any
+            // other sign-in method are the outsider's.
             const takeBack = mustReclaim(user);
-            // A DISABLED account is refused: an ok would send the member to an account that cannot be
-            // used. Set up accounts is the remedy — it re-enables a roster member's account on this default.
+            // A DISABLED account is refused: an ok would send the member to an account that cannot be used.
             if (user.disabled && !takeBack) {
                 res.status(409).json({ error: `${member}’s account is disabled, so a reset would not let them in. Run Set up accounts: it re-enables the account on their surname default.` });
                 return;
             }
-            // THE STAMP FIRST, AND IT MUST LAND (functions-core-2). resetAt is what keeps the other
-            // devices out once the password is the surname default (AUTH_AND_SESSIONS.md 23); stamped
-            // after, a failed write would let the lost phone straight back in. No stamp, nothing changes.
+            // THE STAMP FIRST, AND IT MUST LAND: it keeps the other devices out once the password is the surname
+            // default (AUTH_AND_SESSIONS.md 23). Stamped after, a failed write lets the lost phone back in.
             let stamp;
             try {
                 stamp = await stampResetAt(member, { remember: true });
@@ -504,8 +472,7 @@ const resetMemberPassword = onRequest(
                 res.status(503).json({ error: 'Could not record the reset, so nothing was changed — try again' });
                 return;
             }
-            // A PASSWORD WRITE THAT THROWS was either REFUSED — nothing changed, so the
-            // stamp goes back — or its outcome is UNKNOWN, and the stamp stays: account-lifecycle.js.
+            // REFUSED (nothing changed, so the stamp goes back) or UNKNOWN (it stays): account-lifecycle.js.
             try {
                 await getAuth().updateUser(user.uid, takeBack
                     ? { password, displayName: member, disabled: false, ...unlinkOtherProviders(user) }
@@ -520,38 +487,31 @@ const resetMemberPassword = onRequest(
                 res.status(status).json({ error });
                 return;
             }
-            // ── PAST THIS LINE THE CREDENTIAL HAS CHANGED, AND NOTHING MAY SAY OTHERWISE ─────────
-            // A later failure reported as "the reset failed" would have the admin retry, or tell the
-            // member their old password still works — neither true. So each later stage is attempted on
-            // its own and REPORTED on its own: what happened, never "nothing did".
+            // ── PAST THIS LINE THE CREDENTIAL HAS CHANGED, AND NOTHING MAY SAY OTHERWISE ──
+            // "The reset failed" would have the admin retry, or tell the member their old password still works. So
+            // each later stage is attempted, and REPORTED, on its own.
             let revoked = false;
             try {
                 await getAuth().revokeRefreshTokens(user.uid);
                 revoked = true;
             } catch (revokeErr) {
-                // The one consequence worth naming: the member's OTHER devices may still hold
-                // working sessions. That is a security-relevant partial state, so it is logged
-                // as an error and returned to the admin rather than folded into a boolean.
+                // The member's OTHER devices may still hold working sessions: a security-relevant partial state, so
+                // it is logged as an error and returned to the admin.
                 console.error('[resetMemberPassword] revoke failed (password WAS reset) for', member,
                               fieldsOf(revokeErr).code, revokeErr);
             }
-            // TELL THE MEMBER (owner request): they were the only person not told. `sendTargetedPush`, never
-            // `fanOutPush` — the CONTENT names a person and a credential change
-            // (`.claude/rules/notifications.md`: "would I be happy for all 50 staff to read this?"). The uid
-            // is the one already resolved for the password write, so no lookup can widen the audience.
-            // A THIRD independently-reported stage: the credential has already changed, so a push failure
-            // never reports the reset as failed. `notified` is what HAPPENED (subscriptions that ACCEPTED; 0
-            // is legitimate) — the admin's cue to tell them another way.
+            // TELL THE MEMBER (owner request). `sendTargetedPush`, never `fanOutPush`: the CONTENT names a
+            // credential change (`.claude/rules/notifications.md`). The uid is the one the password was written to,
+            // so no lookup can widen the audience. `notified` is what HAPPENED — subscriptions that ACCEPTED, and 0
+            // is legitimate — the admin's cue to tell them another way.
             let notified = false;
-            // NOT for a taken-back account: the subscriptions it owns are the
-            // OUTSIDER's devices, and the member never had any on it. Nor for a lost phone (below).
+            // NOT for a taken-back account: its subscriptions are the OUTSIDER's devices. Nor for a lost phone.
             if (!takeBack && !lostDevice) try {
                 setupWebPush(VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY);
                 const accepted = await sendTargetedPush(
                     buildPushPayload({
                         feature: 'passwordReset',
-                        // THE CREDENTIAL IS NEVER IN THE PAYLOAD — the words, and why they never say
-                        // what to sign in with, are PASSWORD_RESET_BODY's (push-notices.js).
+                        // THE CREDENTIAL IS NEVER IN THE PAYLOAD — PASSWORD_RESET_BODY (push-notices.js) says why.
                         body: PASSWORD_RESET_BODY,
                         baseUrl: STAFF_SITE_URL,
                     }),
@@ -563,23 +523,20 @@ const resetMemberPassword = onRequest(
                 console.error('[resetMemberPassword] notify failed (password WAS reset) for', member,
                               fieldsOf(pushErr).code, pushErr);
             }
-            // A LOST OR STOLEN PHONE. The notice above would land on THAT
-            // phone's lock screen, and its push record would go on receiving every notice addressed to
-            // this member. So no notice, and every record the account owns is deleted, taken-back or not;
-            // the member's own devices save theirs again at their next signed-in Calendar load. A FOURTH
-            // stage, reported on its own: the credential has changed, so it can never fail the reset.
+            // A LOST OR STOLEN PHONE. The notice would land on THAT phone's lock screen, and its push record would
+            // go on receiving every notice addressed to this member. So no notice, and every record the account owns
+            // is deleted; the member's own devices save theirs again at their next signed-in Calendar load.
             let pushReleased = null;
             if (lostDevice) try { pushReleased = await releasePushForOwner(user.uid); } catch (releaseErr) {
                 console.error('[resetMemberPassword] push release failed (password WAS reset) for', member,
                               fieldsOf(releaseErr).code, releaseErr);
             }
-            // `revoked` is what HAPPENED. `stamped` is always true here (no reset proceeds without
-            // its stamp) and stays in the answer because Operations still reads it.
+            // `stamped` is always true here; it stays because Operations still reads it.
             res.json({
                 ok: true, member, revoked, stamped: true, notified,
                 ...(!revoked ? { revokeFailed: true } : {}),
-                // The account still carries NO claim, so the member cannot use the app on it until
-                // Set up accounts stamps one — Operations says so.
+                // The account carries NO claim until Set up accounts stamps one, so the member cannot use the app on
+                // it yet — Operations says so.
                 ...(takeBack ? { takenBack: true } : {}),
                 ...(lostDevice ? { lostDevice: true, ...(pushReleased === null ? { pushReleaseFailed: true } : { pushReleased }) } : {}),
             });
@@ -596,17 +553,14 @@ const resetMemberPassword = onRequest(
     }
 );
 
-// requestPasswordReset — the public doorbell a locked-out member rings — is built by ./reset-request.js,
-// which holds its reasoning. Its SERVER-SIDE kill switch stays here, where the break-glass notes say it
-// is. CONFIG.PASSWORD_RESET_REQUESTS hides only the client LINK; the endpoint is public and callable
-// directly, so this is the one way to close the door during an incident. Flip to false and deploy
-// functions to reject every caller. A constant rather than a Firestore flag on purpose: an incident
-// switch must not depend on a read that the incident might be affecting.
+// requestPasswordReset, the public doorbell, is built by ./reset-request.js. Its SERVER-SIDE kill switch stays
+// here: CONFIG.PASSWORD_RESET_REQUESTS hides only the client LINK, and the endpoint can be called directly. Flip to
+// false and deploy functions to reject every caller. A constant, not a Firestore flag: an incident switch must not
+// depend on a read the incident might be affecting.
 const RESET_REQUESTS_ENABLED = true;
 const { requestPasswordReset } = buildResetRequestEndpoint({ VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_URL,
     ADMIN_FUNCTION_ORIGINS, enabled: RESET_REQUESTS_ENABLED, resetRequestAnswerFloorMs });
 
-// The two admin READS — getSignInStats and getAccountSetupGaps — are ./account-reads.js.
 const { getSignInStats, getAccountSetupGaps } = buildAccountReadEndpoints({ ADMIN_FUNCTION_ORIGINS, rosterMembers });
 
     return { setupRosterAuth, resetMemberPassword, requestPasswordReset, getSignInStats, getAccountSetupGaps };

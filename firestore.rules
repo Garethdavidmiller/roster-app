@@ -308,7 +308,7 @@ service cloud.firestore {
       // every override it saw. calendar-overrides.js refuses those reads separately
       // (`hasOverrideAccess`). Tightening this rule without that gate would look secure and leak.
       //
-      // MEASURED, not inherited (Aug 2026): experiments/firestore-offline-proof/ demonstrates it
+      // MEASURED, not inherited (Aug 2026): a real-browser experiment demonstrated it
       // against a real browser cache — cached overrides read back in full while the server read on
       // the same query returns permission-denied, and they survive a full browser restart. A denied
       // LISTEN does not evict them either. So closing this rule protects the roster on devices that
@@ -1258,7 +1258,7 @@ service cloud.firestore {
     // ── overtimeWindows — ARCHIVED with the Overtime page (owner, 4 Dec 2026) ───────────────────
     // No rule, so no client reads or writes it: the default is deny. What the beta stored was deleted by the
     // owner on 19 Dec 2026, through a one-off admin card on Operations (v29.78, gone again at v29.90).
-    // docs/archive/OVERTIME_AVAILABILITY.md holds the rule that was here while the page ran.
+    // docs/archive/README.md says where to find the rule that was here while the page ran.
 
     match /analytics/{docId} {
       // Anonymous aggregate usage counters only — NO member identity is ever stored.

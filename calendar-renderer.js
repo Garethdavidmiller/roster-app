@@ -1,15 +1,11 @@
 // @ts-check
 /**
- * calendar-renderer.js — Calendar cell and container building for index.html.
+ * calendar-renderer.js — builds a month: the heading, the day cells and the grid, or the panel that stands in for
+ * it. Also what a month shows (`monthOnScreen`, the one rule the grid and the legend both ask), swipe direction,
+ * and which cell a drawn grid gives focus to (`rovingCellFor`).
  *
- * Owns: buildCalendarContainer (the month grid, or the panel that stands in for it) and its parts —
- *   createCalendarHeader, createDayCell, cellFace, drawCellFace, dayCellParts, dayCellName (the words: shift-words.js),
- *   dayMarkers, weekContext, changeProvenance — getSwipeDirection, setSnapshotSource (where the
- *   member's own stored copy is read from), monthOnScreen (what a month shows: the one rule the
- *   grid and the legend both ask) and rovingCellFor (which cell a drawn grid gives focus to).
- * Does NOT own: display state (calendar-app.js), override fetching (calendar-overrides.js),
- *   member selection (calendar-member.js).
- * Edit here for: day cell HTML, calendar grid structure, month header, swipe maths.
+ * Does NOT own: display state (calendar-app.js), override fetching (calendar-overrides.js), member selection
+ * (calendar-member.js), or the words for a day (shift-words.js).
  */
 
 import { DAY_NAMES, MONTH_NAMES, isBankHoliday, isChristmasDay, isEasterSunday, isPayday, isCutoffDate, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, isWorkedShift, getPatternShift, SWIPE_THRESHOLD, SWIPE_VELOCITY } from './roster-data.js';
@@ -19,8 +15,7 @@ import { isBeforeMemberStart, isOtherValue, isChristmasOrBoxingDay, isRestShift,
 import { isChristmasLeaveDay, resolveDayShift, isUncountedChristmasLeave, allowanceForBoxingDay } from './christmas-leave.js';
 import { carriedFrom } from './leave-year.js';
 import { workedTimes } from './team-overlap.js';
-// The words for a day (shift-words.js) — shared with Team Week View and the Links Selector, so a day reads the same
-// on every surface.
+// Shared with Team Week View and the Links Selector, so a day reads the same on every surface.
 import { shiftWords, shiftExplanation, splitShiftLine, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
 import { getCurrentMember } from './calendar-member.js';
 import { rosterOverridesCache, monthKey } from './calendar-overrides.js';
@@ -28,13 +23,11 @@ import { knowledgeOf, decideDisplay } from './calendar-data-state.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
- * WHO changed a day, in one short line — or nothing. A ROSTER UPLOAD's `changedBy` is whoever ran it, and
- * naming them would say they chose the shift; a MANUAL change names its person. '' for legacy rows without
- * `changedBy`: an absent line is honest, a guessed colleague's name is not.
- * **"LAST SAVED BY", NOT "CHANGED BY"**: `changedBy` is the LATEST writer (a second manager's range booking
- * rewrites the document), so the app says the weaker, true thing.
- * @param {string|undefined} source     'manual' | 'roster_import'
- * @param {string|undefined} changedBy  the writer's member name
+ * WHO changed a day, in one short line. A ROSTER UPLOAD's `changedBy` is whoever ran it, and naming them would say
+ * they chose the shift. '' for rows without `changedBy`: an absent line is honest, a guessed name is not.
+ * **"LAST SAVED BY", NOT "CHANGED BY"**: `changedBy` is only the LATEST writer.
+ * @param {string|undefined} source 'manual' | 'roster_import'
+ * @param {string|undefined} changedBy the writer's member name
  * @returns {string}
  */
 function changeProvenance(source, changedBy) {
@@ -43,13 +36,11 @@ function changeProvenance(source, changedBy) {
 }
 
 /**
- * WHAT IS TRUE OF THIS DATE — the day markers as icon + name, one authority, using the cell's OWN
- * `::before`/`::after` icons from `index.css` (⭐ 💷 ✂️ 🐣 🎄) — the panel is where a member asks "what is
- * that star?". `Today` gets a glyph of its own (a lone iconless chip reads as one that failed to load).
- * ORDER: what the day IS (Christmas, Easter, bank holiday), then Today, then what it PAYS. Boxing Day
- * deliberately absent, as in the cell (26 December reads as an overtime opportunity). Pure — booleans, so it
- * cannot disagree with the cell's classes.
- * @param {{isToday?:boolean, isBH?:boolean, isXmas?:boolean, isEaster?:boolean, isPay?:boolean, isCutoff?:boolean}} f
+ * WHAT IS TRUE OF THIS DATE: the day markers as icon + name, in the cell's OWN icons (`index.css`), because the
+ * panel is where a member asks "what is that star?". ORDER: what the day IS, then Today, then what it PAYS. Boxing
+ * Day is deliberately absent, as in the cell (26 December reads as an overtime opportunity).
+ * @param {{isToday?:boolean, isBH?:boolean, isXmas?:boolean, isEaster?:boolean, isPay?:boolean, isCutoff?:boolean}}
+ *   f
  * @returns {{icon:string, label:string}[]}
  */
 export function dayMarkers(f) {
@@ -64,16 +55,14 @@ export function dayMarkers(f) {
 }
 
 /**
- * WHICH ROSTER WEEK THIS DATE FALLS IN — the panel's half of the header's week note (lost on a phone once the
- * panel opens).
- *   · **Never state a week for a FIXED line**: `currentWeek` there is WHICH pattern, not a rotation position.
- *   `weekPrefix` is `''` for exactly those members, the header's own test.
- *   · **Resolve per DATE**: both calls apply `resolveMemberRoster`, so a `rosterChanges` move gives that
- *   day's roster. In a transition month the header drops the label (`isTransitionMonth`) and the panel is the
- *   only place it shows.
- * @param {TeamMember|null|undefined} member the team member record
- * @param {Date} date  the date whose week is wanted
- * @returns {string} e.g. `'CEA Week 15'` — or `''` where the member has no rotating week
+ * WHICH ROSTER WEEK THIS DATE FALLS IN, for the panel.
+ * - **Never state a week for a FIXED line**: `currentWeek` there is WHICH pattern, not a rotation position.
+ *   `weekPrefix` is `''` for exactly those members.
+ * - **Resolve per DATE**, so a `rosterChanges` move gives that day's roster. In a transition month the header drops
+ *   its label and only the panel shows the week.
+ * @param {TeamMember|null|undefined} member
+ * @param {Date} date
+ * @returns {string} e.g. `'CEA Week 15'`, or `''` where the member has no rotating week
  */
 export function weekContext(member, date) {
     if (!member || !date) return '';
@@ -83,28 +72,20 @@ export function weekContext(member, date) {
 }
 
 /**
- * Whether a month is not the one we are in, asked as it is DRAWN: every way of moving (the arrows, a swipe, the keys,
- * the picker, the date turning at midnight) draws the month, so none has to be followed.
- * @param {number} month 0–11  @param {number} year  @param {Date} [now]
+ * Whether a month is not the one we are in. Asked as it is DRAWN, since every way of moving draws the month.
+ * @param {number} month 0–11 @param {number} year @param {Date} [now]
  */
 export const isAwayFromNow = (month, year, now = new Date()) => month !== now.getMonth() || year !== now.getFullYear();
 
 /**
- * Builds the HTML string for the calendar's month/week header.
- * Pure — takes explicit params, reads no global state.
- * `cycleWeeks` — the rotation's length, so a month that runs off the end of the cycle and starts it
- * again can say so; omitted, a range is written as it comes.
- * `named` — the Calendar's heading, which carries the name picker on the quiet line beside the weeks; the Links
- * Selector's carries the weeks alone.
- *
- * THE HEADING'S SHAPE: a place for each arrow either side of the title, and under the month the quiet line — the name, a dot, the weeks. Each place
- * (`.sp-slot`) is filled once the panel is in the page, with the real control in the month on screen and an inert copy
- * everywhere else (calendar-month-head.js says why that is decided then, not here).
- *
- * `away` — THE WAY BACK TO NOW (owner, 21 Dec 2026): on any month but this one the quiet line reads "📍 Back to this
- * month" where the weeks were, as Admin's week and Pay's payslip do. It takes a line the heading already has, so nothing
- * moves and nothing is covered; the gold pill over the bar it replaced hid part of the key. The weeks stay in the
- * markup, undrawn (`sp-away`, index-loading.css), because a printout's masthead names them (print-masthead.js).
+ * The month heading's HTML: a place for each arrow either side of the title, and under it the quiet line of name,
+ * dot and weeks. Each place (`.sp-slot`) is filled once the panel is in the page (calendar-month-head.js says why
+ * then, not here).
+ * `cycleWeeks`: the rotation's length, so a month that wraps the cycle can say so. `named`: the Calendar's heading,
+ * with the name picker; the Links Selector's has the weeks alone.
+ * `away`: THE WAY BACK TO NOW (owner): on any other month the quiet line reads "📍 Back to this month" where the
+ * weeks were, as Admin's week and Pay's payslip do, so nothing moves and nothing is covered. The weeks stay in the
+ * markup, undrawn (`sp-away`), because a printout's masthead names them (print-masthead.js).
  */
 export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type {any} */ lastWeekNum, /** @type {string} */ weekPrefix, /** @type {number} */ month, /** @type {number} */ year, cycleWeeks = 0, named = false, away = false) {
     let weekDisplay = '';
@@ -112,35 +93,30 @@ export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type 
         if (firstWeekNum === lastWeekNum) {
             weekDisplay = `${weekPrefix} ${firstWeekNum}`;
         } else {
-            // Plural: the prefix ends in "Week" — "CEA Week" → "CEA Weeks", "BL Week" → "BL Weeks"
+            // "CEA Week" → "CEA Weeks"
             const pluralPrefix = weekPrefix + 's';
-            // En-dash for the range — matches the Team Week View's "19–25 July" strip.
             const span = (/** @type {number} */ a, /** @type {number} */ b) => (a === b ? `${a}` : `${a}–${b}`);
-            // A MONTH THAT WRAPS THE CYCLE: one that starts in week 19 of 20 ends in week 3, and "CEA
-            // Weeks 19–3" reads as a range run backwards. It is the end of one cycle and the start of
-            // the next, so it says both. A THIN space after the comma (owner decision): this is the
-            // note's longest form, and on the owner's phone it missed one line by a pixel.
+            // A MONTH THAT WRAPS THE CYCLE: "CEA Weeks 19–3" reads as a range run backwards, so it names the end of
+            // one cycle and the start of the next. A THIN space after the comma (owner decision): the longest form
+            // misses one line on the owner's phone by a pixel.
             weekDisplay = firstWeekNum > lastWeekNum && cycleWeeks >= firstWeekNum
                 ? `${pluralPrefix} ${span(firstWeekNum, cycleWeeks)},\u2009${span(1, lastWeekNum)}`
                 : `${pluralPrefix} ${span(firstWeekNum, lastWeekNum)}`;
         }
     }
-    // No "·" between the month and the week note: the note's smaller grey type already sets it
-    // apart, and the dot was 8px of the budget that keeps a 360px phone on one line.
+    // No "·" between the month and the week note: it cost 8px of the budget that keeps a 360px phone on one line.
     const weeks = `<div class="week-info">
             ${weekDisplay ? `<span class="week-info-text">${weekDisplay}</span>` : ''}
         </div>`;
-    // THE DOT SEPARATES THE NAME FROM THE WEEKS, SO IT IS DRAWN ONLY WHEN THERE ARE WEEKS: a member on a fixed line, and
-    // any month a roster change runs through, has no week note, and a dot hanging after the name — "A. Name ·" — is
-    // forbidden (owner decision; e2e/satin-calendar.spec.js).
+    // THE DOT ONLY WHEN THERE ARE WEEKS: a fixed line, or a month a roster change runs through, has none, and a dot
+    // hanging after the name is forbidden (owner decision; e2e/satin-calendar.spec.js).
     const dot = weekDisplay && !away ? '<span class="sp-dot" aria-hidden="true">·</span>' : '';
     const line = named
         ? `<div class="sp-sub${away ? ' sp-away' : ''}"><span class="sp-slot" data-slot="name"></span>${dot}${weeks}`
             + `${away ? '<span class="sp-slot" data-slot="back"></span>' : ''}</div>`
         : weeks;
-    // THE MONTH IS THE PAGE'S SECOND HEADING, for a screen reader only (owner decision): someone who
-    // moves by headings jumps from "Marylebone Roster" straight to the month. Its visible name stays the month-jump button,
-    // which a heading cannot also be, so the heading is drawn nowhere (.visually-hidden) and changes no layout.
+    // THE MONTH IS THE PAGE'S SECOND HEADING, for a screen reader only (owner decision), for people who move by
+    // headings. Its visible name is the month-jump button, which a heading cannot also be.
     return '<span class="sp-slot" data-slot="prev"></span><div class="sp-title">'
         + `<h2 class="visually-hidden">${MONTH_NAMES[month]} ${year}</h2>`
         + `<div class="month-year" role="button" tabindex="0" aria-label="Jump to month — currently ${MONTH_NAMES[month]} ${year}">${MONTH_NAMES[month]} ${year}</div>`
@@ -148,13 +124,10 @@ export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type 
 }
 
 /**
- * The WORDS a day cell shows after its date: the badge's word, and the time beneath it when the
- * cell prints one. ONE answer for the cell and for its name, so the name cannot describe a
- * cell other than the one on screen — `createDayCell` renders from it, `dayCellName` speaks from it.
- *
- * RDW and Other days use rdwTime as a side-channel display string (shift itself is a sentinel:
- * 'RDW', or an Other-family value like 'TRG RDW'). Both always keep their OWN badge regardless of
- * permanentShift — distinct pay/day categories, never Early/Late.
+ * The WORDS a day cell shows after its date: the badge's word, and the time if it prints one. ONE answer for the
+ * cell (`createDayCell`) and its name (`dayCellName`), so the name cannot describe another cell.
+ * RDW and Other days hold a sentinel in `shift`, so their hours come in `rdwTime`; both ALWAYS keep their own badge
+ * regardless of permanentShift, being distinct pay categories.
  * @param {string} shift
  * @param {string|undefined} permanentShift
  * @param {boolean} isWorkedDay
@@ -172,14 +145,10 @@ export function dayCellParts(shift, permanentShift, isWorkedDay, rdwTime = '') {
 }
 
 /**
- * A day cell's accessible NAME, which CONTAINS WHAT THE CELL SHOWS, in the order it shows it.
- *
- * WCAG 2.5.3, Label in Name: somebody driving the phone by voice says what they see — "tap 20" —
- * and that works only if those words are in the name, in that order (axe checks it word by word).
- * So the cell's own words come first (weekday, day, badge, time) and the markers and the month
- * after them. Where the badge abbreviates — AL, RDW, Train, Ind, Unknown — the full words follow it,
- * so a screen reader still hears "Annual Leave" and not "A L" alone. Where they would only add
- * "shift" or "day" to the badge's word, they are said when no time stands between, and not otherwise.
+ * A day cell's accessible NAME, which CONTAINS WHAT THE CELL SHOWS, in the order it shows it (WCAG 2.5.3, Label in
+ * Name): somebody driving the phone by voice says what they see. So the cell's own words come first, then the
+ * markers and the month. Where the badge abbreviates (AL, RDW, Train) the full words follow it; where they would
+ * only add "shift" or "day", they are said only when no time stands between.
  * @param {{ weekday: string, day: number, badgeWord: string, timeShown: string, fullWords: string,
  *   markers: string, monthYear: string }} p
  * @returns {string}
@@ -192,10 +161,7 @@ export function dayCellName({ weekday, day, badgeWord, timeShown, fullWords, mar
     return `${weekday} ${day} — ${spoken}${markers ? ` — ${markers}` : ''} — ${monthYear}`;
 }
 
-/**
- * Builds the inner HTML for a single day cell. Pure — takes explicit params.
- * rdwTime — actual shift time for RDW overrides, since shift='RDW' sentinel.
- */
+/** A day cell's inner HTML. rdwTime: the hours of an RDW or Other day, whose `shift` is a sentinel. */
 export function createDayCell(/** @type {Date} */ date, /** @type {string} */ shift, /** @type {string|undefined} */ permanentShift, /** @type {boolean} */ isWorkedDay, rdwTime = '') {
     const { forced, timeShown } = dayCellParts(shift, permanentShift, isWorkedDay, rdwTime);
     const badge = forced === 'late'
@@ -203,9 +169,8 @@ export function createDayCell(/** @type {Date} */ date, /** @type {string} */ sh
         : forced === 'early'
             ? '<span class="shift-badge badge-early"><span aria-hidden="true">☀️</span><span>Early</span></span>'
             : getShiftBadge(shift);
-    // Escape the override value BEFORE inserting the intentional <wbr> — the value can be an
-    // unvalidated legacy/Admin-SDK Firestore value, and this goes into innerHTML (the team view
-    // escapes the same field). Word-break after the hyphen so "06:20-14:20" wraps as "06:20-"/"14:20".
+    // Escape BEFORE inserting the intentional <wbr>: the value can be an unvalidated legacy Firestore value, and
+    // this goes into innerHTML.
     const displayTimeHtml = timeShown ? escapeHtml(timeShown).replace('-', '-<wbr>') : '';
     return `
         <div class="day-number">${date.getDate()}</div>
@@ -215,13 +180,13 @@ export function createDayCell(/** @type {Date} */ date, /** @type {string} */ sh
 }
 
 /**
- * THE CELL'S FACE: the date and, in the corner, what the day is or pays; the word on one line and the times even beneath. Worked out from the same
- * parts `createDayCell` draws the badge and time from (`dayCellParts`, `shiftBadgeParts`), so it can never say other than
- * the badge and time the cell carries (both stay, for the cell's name and for print, which draws them). Pure.
+ * THE CELL'S FACE: the date and, in the corner, what the day is or pays; then the word, with the times beneath.
+ * Worked out from the same parts `createDayCell` draws the badge and time from, so the two cannot disagree (both
+ * stay, for the cell's name and for print).
  * @param {{ shift: string, permanentShift?: string, isWorkedDay: boolean, rdwTime?: string,
- *   markers: { icon?: string, label?: string }[], rest: boolean }} p  `rest`: the cell is a rest day (`rest-day`)
- * @returns {{ words: [string, string][], corner: string, glyph: string }} each drawn word as [class, words], and the
- *   corner's marks, or else the kind's emoji there ('' for neither)
+ *   markers: { icon?: string, label?: string }[], rest: boolean }} p `rest`: the cell is a rest day (`rest-day`)
+ * @returns {{ words: [string, string][], corner: string, glyph: string }} each drawn word as [class, words], and
+ *   the corner's marks, or else the kind's emoji there ('' for neither)
  */
 export function cellFace({ shift, permanentShift, isWorkedDay, rdwTime = '', markers, rest }) {
     const { forced, badgeWord: word, timeShown } = dayCellParts(shift, permanentShift, isWorkedDay, rdwTime);
@@ -234,27 +199,24 @@ export function cellFace({ shift, permanentShift, isWorkedDay, rdwTime = '', mar
         const [start, end] = t.split('-');
         words = [['sf-kind', word], ['sf-start', start], ['sf-end', end]];
     } else if (t && badge.cls === 'badge-unknown') {
-        // A VALUE THE APP CANNOT READ STAYS ON SHOW: it is the only clue a member has to
-        // what was meant — "07:00-1500" is a mistyped time. It takes the word's place: "Unknown" is 50px at 11px and a
-        // phone's day is 38–46px, so it never fitted. The corner's ❓ says the app could not read it, and the cell's name
-        // says "Unknown" in words. Broken after its first hyphen, as a time.
+        // A VALUE THE APP CANNOT READ STAYS ON SHOW: it is the member's only clue to what was meant ("07:00-1500"
+        // is a mistyped time). It takes the word's place, since "Unknown" never fitted a phone's day; the corner's
+        // ❓ and the cell's name say the app could not read it. Broken after its first hyphen, as a time.
         const cut = t.indexOf('-') + 1;
         words = (cut > 1 && cut < t.length ? [t.slice(0, cut), t.slice(cut)] : [t]).map(piece => /** @type {[string, string]} */ (['sf-raw', piece]));
     } else if (t === 'RDW' && isOtherValue(shift)) {
-        // AN OTHER DAY PAID AS RDW SAYS SO (owner decision). Training on a rest day, or one
-        // saved with the RDW tick, holds 'RDW' in its hours slot (`resolveEffectiveShift`): the print and the cell's name
-        // say it, and both kinds of Other day share one colour, so without this the face could not tell
-        // "Training paid as overtime" from "Training". It is drawn where a time would be, under the kind's word.
+        // AN OTHER DAY PAID AS RDW SAYS SO (owner decision), where a time would be. It holds 'RDW' in its hours
+        // slot (`resolveEffectiveShift`), and both kinds of Other day share one colour, so the face could not
+        // otherwise tell "Training paid as overtime" from "Training".
         words = [['sf-kind', word], ['sf-start', 'RDW']];
     } else {
         words = [['sf-word', word]];
     }
-    // THE CORNER SAYS ONE THING (owner decision: the bank holiday's star and the shift's emoji were "fighting for the
-    // same position", and Christmas Day's tree was drawn twice). The date stands alone at the top left; the top right
-    // holds what the day IS or PAYS when it is something you would otherwise miss — a bank holiday ⭐, Easter 🐣, payday
-    // 💷, cut-off ✂️ — and otherwise the shift's emoji, which the day's word already says. Christmas Day's mark is the
-    // tree (index.css), its bank holiday included, so it is not repeated here: at the day's foot, or in this corner on a
-    // 25 December with times drawn under its word (index-loading.css). The day sheet still lists every marker.
+    // THE CORNER SAYS ONE THING (owner decision: the star and the shift's emoji were "fighting for the same
+    // position", and Christmas Day's tree was drawn twice). What the day IS or PAYS (⭐ 🐣 💷 ✂️) when it is
+    // something you would otherwise miss, else the shift's emoji. Christmas Day's mark is the tree, drawn by
+    // index.css or index-loading.css and standing for its bank holiday too, so it is not repeated here. The day
+    // sheet still lists every marker.
     const christmas = markers.some(m => m.label === 'Christmas Day');
     const corner = markers.filter(m => m.label !== 'Today' && m.label !== 'Christmas Day' && !(christmas && m.label === 'Bank holiday'))
         .map(m => m.icon ?? '').join('');
@@ -262,14 +224,12 @@ export function cellFace({ shift, permanentShift, isWorkedDay, rdwTime = '', mar
 }
 
 /**
- * Draw a cell's face (`cellFace`) into the cell `createDayCell` has just filled: the corner, then the words. A filler day
- * of the next or last month, and a Links Selector day before its proposal starts, have no face.
+ * Draw a cell's face (`cellFace`) into the cell `createDayCell` has just filled. A filler day, and a Links Selector
+ * day before its proposal starts, have no face.
  *
- * THE WORDS ARE DRAWN, NOT WRITTEN: each one is its span's `data-t`, painted by CSS
- * (`.sf-body [data-t]::before`). The cell's spoken name already says them — "Late 14:00-22:30" — and written as text,
- * start and end on lines of their own read "Late 14:0022:30", which is not in that name, so a voice command naming what
- * it sees could miss the day (WCAG 2.5.3, Label in Name). Drawn, there is nothing to miss; the corner and the words'
- * box are `aria-hidden` too.
+ * THE WORDS ARE DRAWN, NOT WRITTEN: each is its span's `data-t`, painted by CSS (`.sf-body [data-t]::before`).
+ * Written as text, start and end on lines of their own read "Late 14:0022:30", which is not in the cell's name, so
+ * a voice command naming what it sees could miss the day (WCAG 2.5.3).
  * @param {HTMLElement} cell
  * @param {ReturnType<typeof cellFace>} face
  */
@@ -293,14 +253,13 @@ export function drawCellFace(cell, face) {
 }
 
 /**
- * Calculate swipe direction from pointer coordinates.
- * Returns 'left', 'right', or null if the gesture doesn't qualify.
- * Commits if distance ≥ SWIPE_THRESHOLD OR velocity ≥ SWIPE_VELOCITY (fast flick).
+ * Swipe direction, or null if the gesture doesn't qualify. Commits on distance ≥ SWIPE_THRESHOLD OR velocity ≥
+ * SWIPE_VELOCITY (a fast flick).
  */
 export function getSwipeDirection(/** @type {number} */ startX, /** @type {number} */ startY, /** @type {number} */ endX, /** @type {number} */ endY, /** @type {number} */ elapsed) {
     const deltaX = endX - startX;
     const deltaY = endY - startY;
-    // Swipe must be mostly horizontal (< 30° from horizontal axis)
+    // Mostly horizontal: within 30° of the axis.
     const angle = Math.abs(Math.atan2(deltaY, deltaX) * 180 / Math.PI);
     const isHorizontal = angle < 30 || angle > 150;
     if (!isHorizontal) return null;
@@ -311,33 +270,33 @@ export function getSwipeDirection(/** @type {number} */ startX, /** @type {numbe
 }
 
 /**
- * The grid we draw INSTEAD of the month when its overrides are not known yet (CALENDAR_DATA.md 1).
+ * The panel drawn INSTEAD of the month when its overrides are not known yet (CALENDAR_DATA.md 1).
  *
- * Deliberately not a skeleton of the real grid: `.calendar-fetching` leaves the shift times legible
- * underneath, reading as "here is your roster" when the truthful message is "this is not your roster
- * yet". A cell that might be wrong must not be on screen at all. The copy names what is missing,
- * because a rest day drawn without its overrides looks exactly like a rest day.
+ * Deliberately not the dimmed grid: legible times read as "here is your roster", and a cell that might be wrong
+ * must not be on screen at all. The copy names what is missing, because a rest day drawn without its overrides
+ * looks exactly like a rest day.
  *
  * THE MONTH'S SHAPE, EMPTY (owner decision: "Turn the prototypes into reality"). Under the message sits a ghost of
- * the month — its weekday row and one empty tile a day, the month's own weeks — with NO times, words or numbers in it:
- * what the month will look like, never what it holds. The page keeps the month's height while it waits, so nothing
- * jumps when the month arrives, and the message is a card over the ghost (index-loading.css, the `.cp-ghost` and
- * `.cp-card` rules). The ghost is `aria-hidden`: a screen reader hears the message alone.
+ * the month, its weekday row and one empty tile a day, with NO times, words or numbers in it. The page keeps the
+ * month's height, so nothing jumps when the month arrives, and the message is a card over the ghost
+ * (index-loading.css, `.cp-ghost` and `.cp-card`). The ghost is `aria-hidden`: a screen reader hears the message alone.
  *
+ * THE MONTH'S SHAPE, EMPTY (owner decision): under the message sits a ghost of the month with NO times, words or
+ * numbers in it: what the month will look like, never what it holds. It keeps the page's height, so nothing jumps
+ * when the month arrives. It is `aria-hidden`: a screen reader hears the message alone.
  * @param {'loading'|'unavailable'} display
- * @param {() => void} [onRetry]  omit to draw no button (see buildCalendarContainer's opts)
- * @param {number} [month] 0–11, for the ghost's shape  @param {number} [year]
+ * @param {() => void} [onRetry] omit to draw no button (see buildCalendarContainer's opts)
+ * @param {number} [month] 0–11, for the ghost's shape @param {number} [year]
  * @returns {HTMLElement}
  */
 function buildGridPlaceholder(display, onRetry, month, year) {
     const panel = document.createElement('div');
     const failed = display === 'unavailable';
     panel.className = `calendar-pending${failed ? ' calendar-pending--failed' : ''}`;
-    // status vs alert: a wait is a passing condition and must not interrupt, a failure is the end of
-    // the road for this month and should be spoken when it happens.
+    // A wait must not interrupt; a failure should be spoken when it happens.
     panel.setAttribute('role', failed ? 'alert' : 'status');
-    // NEUTRAL WORDS, NOT "YOUR": this panel stands over a colleague's calendar as often as the
-    // reader's own. And the failure says WHY the month is held back.
+    // NEVER "YOUR": this panel stands over a colleague's calendar as often as the reader's own. And the failure
+    // says WHY the month is held back.
     const card = document.createElement('div');
     card.className = 'cp-card';
     card.innerHTML = failed
@@ -362,8 +321,8 @@ function buildGridPlaceholder(display, onRetry, month, year) {
 }
 
 /**
- * The month's shape with nothing in it (see `buildGridPlaceholder`): seven weekday marks, then a tile a day from the
- * Sunday the grid starts on to the Saturday it ends on — the days outside the month are spaces, as the real grid's are.
+ * The month's shape with nothing in it (see `buildGridPlaceholder`): seven weekday marks, then a tile a day; the
+ * days outside the month are spaces, as the real grid's are.
  * @param {number} month 0–11 @param {number} year
  * @returns {HTMLElement}
  */
@@ -380,22 +339,19 @@ function buildGhostMonth(month, year) {
     return ghost;
 }
 
-/** What a render that THREW tells the reader: the same words wherever the Calendar fails to draw or start. */
+/** What a render that THREW tells the reader, wherever the Calendar fails to draw or start. */
 export const RENDER_FAILED_WORDS = Object.freeze({
     heading: 'Couldn’t display this roster',
     body: 'Close the app and open it again. If it keeps happening, contact the admin.',
 });
 
 /**
- * The panel drawn when a month's render THROWS — a month HEADING, then the error in place of the grid.
+ * The panel drawn when a month's render THROWS.
  *
- * THE HEADING IS KEPT FOR THE CONTROLS. The real ‹ › and the name picker live in the month on screen
- * (calendar-month-head.js puts them in its heading's slots). An error panel with no heading would leave them out of
- * the page for the rest of the visit, so a reader whose month could not be drawn could neither
- * move the month nor pick another name, and a reload, which an installed iPhone app cannot do, would be the only way out. With
- * a heading, the watcher puts them back, as it does for every month. Nothing of the roster is read here: the month's name
- * alone, so a heading that fails too is the one thing this cannot draw (the page then falls back to the bare error).
- * @param {number} month 0–11  @param {number} year
+ * ITS HEADING IS KEPT FOR THE CONTROLS: the real ‹ › and the name picker live in the month on screen
+ * (calendar-month-head.js puts them there). Without one the reader could neither move the month nor pick another
+ * name, and an installed iPhone app cannot reload. It reads nothing of the roster.
+ * @param {number} month 0–11 @param {number} year
  * @returns {HTMLElement}
  */
 export function buildRenderErrorPanel(month, year) {
@@ -417,25 +373,22 @@ export function buildRenderErrorPanel(month, year) {
 let _snapshotSource = null;
 
 /**
- * Register where a month's stored own-roster copy comes from. Set once by calendar-app.js (the
- * source itself is calendar-own-copy.js), so every caller of `buildCalendarContainer` — the month
- * render AND the swipe carousel's adjacent panels — gets the same answer.
+ * Register where a month's stored own-roster copy comes from (calendar-own-copy.js). Set once by calendar-app.js,
+ * so the month render AND the swipe's adjacent panels get the same answer.
  * @param {((memberName: string, year: number, month: number) => Map<string, any>|null) | null} fn
  */
 export function setSnapshotSource(fn) { _snapshotSource = fn; }
 
 /**
- * WHAT A MONTH SHOWS ON SCREEN — the one rule, asked by the grid AND the legend (two copies could forget the
- * stored copy or disagree).
- * THE MEMBER'S OWN COPY STANDS IN FOR A MONTH STILL LOADING (CALENDAR_DATA.md 17) — `loading` only; a failed
- * month keeps its failure panel. Drawn `stale` and LABELLED, read here, never merged into
- * `rosterOverridesCache`. Whether a copy may be offered is calendar-own-copy.js's decision. The ready metric
- * (calendar-app.js) deliberately does not ask this.
+ * WHAT A MONTH SHOWS ON SCREEN: the one rule, asked by the grid AND the legend.
+ * THE MEMBER'S OWN COPY STANDS IN FOR A MONTH STILL LOADING (CALENDAR_DATA.md 17): `loading` only; a failed month
+ * keeps its failure panel. Drawn `stale` and LABELLED, never merged into `rosterOverridesCache`. Whether a copy may
+ * be offered is calendar-own-copy.js's decision. The ready metric (calendar-app.js) deliberately does not ask this.
  * @param {TeamMember|null|undefined} member - whose month; null or undefined means no stored copy can apply
  * @param {number} year
  * @param {number} month - 0-indexed
- * @param {Map<string, any>|null} [given] - a copy the caller already holds (the pre-grant paint);
- *   omitted, the registered source is asked (`setSnapshotSource`)
+ * @param {Map<string, any>|null} [given] - a copy the caller already holds (the pre-grant paint); omitted, the
+ *   registered source is asked
  * @returns {{ display: 'render'|'stale'|'loading'|'unavailable', snapshot: Map<string, any>|null }}
  *   `display` is how the grid draws; `snapshot` is the stored copy it is drawn from, or null
  */
@@ -447,27 +400,24 @@ export function monthOnScreen(member, year, month, given) {
     return { display: snapshot ? 'stale' : display, snapshot };
 }
 
-/** Two spellings of rest are one: some lines write a rest day 'OFF', and a saved one is always 'RD'. @param {string} a @param {string} b */
+/** Some lines write a rest day 'OFF', and a saved one is always 'RD'. @param {string} a @param {string} b */
 const sameShift = (a, b) => a === b || (isRestShift(a) && isRestShift(b));
 
 /**
- * The month's week numbers, and the word they are counted under ("CES Week"), for its heading.
+ * The month's week numbers, and the word they are counted under ("CES Week").
  * @param {TeamMember} member @param {Date} firstDay @param {Date} lastDay
  */
 function monthWeeks(member, firstDay, lastDay) {
-    // Resolved for the displayed month, so the prefix follows any scheduled rosterChanges transition.
     const { weekPrefix, cycleLength } = getRosterForMember(member, firstDay);
-    // A rosterChanges transition mid-month puts firstDay and lastDay on DIFFERENT rosters, so a
-    // "Weeks X–Y" range would mix two numbering schemes (e.g. "CEA Weeks 6–2"). Detect it from the
-    // resolved roster descriptor at each month end and suppress the week label for that one month —
-    // every day cell is still resolved per-date and correct.
+    // A rosterChanges move mid-month puts the two ends on DIFFERENT rosters, so a "Weeks X–Y" range would mix two
+    // numbering schemes: the label is dropped for that month. Every day cell is still resolved per date.
     const first = member ? resolveMemberRoster(member, firstDay) : null;
     const last  = member ? resolveMemberRoster(member, lastDay)  : null;
     const changes = !!first && !!last && (first.rosterType !== last.rosterType || first.currentWeek !== last.currentWeek);
     return { first: getWeekNumberForDate(firstDay, member), last: getWeekNumberForDate(lastDay, member), prefix: changes ? '' : weekPrefix, cycleLength };
 }
 
-/** The member's own stored copy stands in for a month still loading, drawn `stale` and labelled (`monthOnScreen`). */
+/** The label of the member's own stored copy (`monthOnScreen`). */
 function snapshotNote() {
     const note = document.createElement('p');
     note.className = 'calendar-snapshot-note';
@@ -477,9 +427,8 @@ function snapshotNote() {
 }
 
 /**
- * A MONTH ANSWERED FROM THIS DEVICE'S CACHE IS LABELLED. `stale` promises "labelled as possibly
- * out of date, with a retry" (calendar-data-state.js). Where the first load's sync chip is on
- * screen it speaks alone (index.css).
+ * A MONTH ANSWERED FROM THIS DEVICE'S CACHE IS LABELLED, with a retry (calendar-data-state.js). Where the first
+ * load's sync chip is on screen it speaks alone (index.css).
  * @param {(() => void)|undefined} onRetry
  */
 function staleNote(onRetry) {
@@ -500,7 +449,7 @@ function staleNote(onRetry) {
     return note;
 }
 
-/** A greyed day of the month before or after, filling its week. @param {number} dayNum */
+/** A greyed day of the month before or after. @param {number} dayNum */
 function fillerCell(dayNum) {
     const cell = document.createElement('div');
     cell.className = 'calendar-day other-month';
@@ -511,43 +460,32 @@ function fillerCell(dayNum) {
 
 /**
  * What a member's day IS, before any of it is drawn.
- * @param {TeamMember} member @param {Date} date @param {Map<string, any>|null} snapshot  the stored copy drawn from, or null
+ * @param {TeamMember} member @param {Date} date @param {Map<string, any>|null} snapshot the stored copy drawn from,
+ *   or null
  */
 function resolveDay(member, date, snapshot) {
     const iso = formatISO(date);
-    // Before the member joined, `getBaseShift` has already suppressed the shift and no override may apply.
+    // Before the member joined no override may apply; `getBaseShift` has already suppressed the shift.
     const preStart = isBeforeMemberStart(member, date);
     const override = preStart ? null : snapshot ? snapshot.get(iso) ?? null : rosterOverridesCache.get(`${member.name}|${iso}`);
-    // WHAT THE ROSTER SAID BEFORE THE CHANGE. A rostered turn and a shift given on a SPARE week are different things.
-    // `getBaseShift` has already applied start-date suppression, the Christmas rules and any scheduled roster change, so this
-    // is the member's real base.
     const baseShift = getBaseShift(member, date);
-    // CHRISTMAS LEAVE (owner decision; CALENDAR_DATA.md 19): due at work on 25 or 26 December by
-    // the pattern shows as annual leave that is never counted, wherever nothing is recorded on the
-    // day — christmas-leave.js has the rules. `isChristmasLeaveDay` already says no before a start date.
+    // CHRISTMAS LEAVE (owner decision; CALENDAR_DATA.md 19): christmas-leave.js has the rules, a start date
+    // included.
     const christmasDue = isChristmasLeaveDay(member, date);
-    // The override — applied after the Christmas check so the base rule holds for Dec 25, while Dec 26 (Boxing Day) can still
-    // become RDW for overtime. Resolved via the ONE shared ladder (with Team view + the month legend) so the three consumers
-    // can never disagree. An Other day keeps its raw grammar value in `shift` (the badge + label parse it); rdwTime/derivedRdw
-    // drive the hours slot.
+    // The override, applied AFTER the Christmas check, so Dec 26 can still become RDW for overtime. Through the ONE
+    // ladder Team View and the legend share. An Other day keeps its raw value in `shift`, which the badge and label
+    // parse; rdwTime/derivedRdw drive the hours slot.
     const { shift, rdwTime, derivedRdw, christmasLeave } = resolveDayShift(override, baseShift, isSunday(iso), christmasDue, isChristmasOrBoxingDay(iso));
-    // WHAT THE MEMBER WAS ROSTERED, for the panel's "changed from" pair. `getBaseShift` makes
-    // both Christmas days a rest day for everybody, so on a day the member was DUE at work the
-    // pair would read "Rest → Annual Leave" about somebody rostered an early turn. The pattern is
-    // what they were rostered.
-    //
-    // …BUT ONCE A RECORD HAS CHANGED THE DAY, WHAT IT CHANGED IS THE LEAVE. Unrecorded, a Christmas
-    // day the member was due to work IS annual leave, so a record making it work changed it from
-    // leave — compared with the pattern, a shift with the pattern's times would read "As rostered"
-    // with no "changed by" line. A record that is itself LEAVE changed nothing from that leave, so
-    // it is compared with the pattern again (against 'AL' it read "✓ As rostered" and lost who
-    // recorded it). The same holds for ANY record that applies and is not leave — a correction to
-    // a rest day, a spare day or an absence over contracted work as well as work — and the panel
-    // then names the left badge as the Christmas leave it is, not as the base roster.
+    // WHAT THE MEMBER WAS ROSTERED, for the panel's "changed from" pair. `getBaseShift` makes both Christmas days a
+    // rest day, so a day the member was DUE to work is compared with the pattern.
+    // ONCE A RECORD HAS CHANGED THE DAY, WHAT IT CHANGED IS THE LEAVE: against the pattern, a record of work with
+    // the pattern's own times would read "As rostered". That holds for ANY record that applies and is not leave
+    // (work, a correction to a rest day, a spare day, an absence), and the panel names the left badge as the
+    // Christmas leave. A record that is itself LEAVE is compared with the pattern again.
     const fromChristmasLeave = christmasDue && !christmasLeave && shift !== 'AL';
     const rosteredShift = !christmasDue ? baseShift : fromChristmasLeave ? 'AL' : getPatternShift(member, date);
     return { member, date, iso, preStart, override, shift, rdwTime, derivedRdw, christmasLeave, christmasDue, fromChristmasLeave, rosteredShift,
-        // Leave here is never counted, from the pattern or recorded (christmas-leave.js → isUncountedChristmasLeave).
+        // From the pattern or recorded, never counted.
         christmasNotCounted: isUncountedChristmasLeave(shift, iso, christmasLeave), isWorkedDay: isWorkedShift(shift) };
 }
 /** @typedef {ReturnType<typeof resolveDay>} Day */
@@ -563,106 +501,89 @@ const rdwHours = ({ shift, rdwTime }) => (shift === 'RDW' && rdwTime ? ` ${rdwTi
 
 /**
  * What the panel says of a day whose shift is not the one rostered, or that nothing was changed.
- * @param {Day} day @param {string} shiftLabel @param {boolean} known  the month is backed by a settled server read
+ * @param {Day} day @param {string} shiftLabel @param {boolean} known the month is backed by a settled server read
  * @returns {Record<string, string|undefined>}
  */
 function changeDetail(day, shiftLabel, known) {
     const { member, shift, rosteredShift, override, christmasLeave } = day;
-    // Compared on the VALUES, not the words: a permanent-early member's 06:20 and 07:00 both
-    // read "Early shift", so comparing labels would hide exactly the change worth stating.
-    // A suppressed override resolves back to the base, so it correctly produces no line.
+    // On the VALUES, not the words: a permanent-early member's 06:20 and 07:00 both read "Early shift", hiding
+    // exactly the change worth stating.
     if (sameShift(rosteredShift, shift)) {
-        // NOTHING WAS CHANGED — AND WE ACTUALLY KNOW THAT: "As rostered" is earned only on `render`, the
-        // one state backed by a settled server read. On a `stale` month the flag is withheld (the claim
-        // calendar-data-state.js exists to stop); silence is not the opposite claim. Decided here, where
-        // the comparison and the knowledge are both in hand.
-        // `preStart` is the other unearned case: before a start date everything is `RD`, so the panel
-        // would confirm a rest day nobody was rostered for. The roster WEEK is still stated (as the
-        // header does; `weekContext`).
+        // "As rostered" is earned only by a settled server read; on a `stale` month it is withheld. Nor before a
+        // start date, where everything is `RD` and the panel would confirm a rest day nobody was rostered for.
         return { detailAsRostered: known && !day.preStart ? '1' : undefined };
     }
     return {
         detailBase: shiftWords(rosteredShift, member, false, true),
-        // The raw VALUES, not rendered badges: the panel derives colour and emoji from
-        // `shiftBadgeParts`, so it cannot give a shift a different colour from the cell that
-        // was tapped — and nothing writes markup out of a `data-` attribute.
+        // The raw VALUES: the panel derives colour and emoji from `shiftBadgeParts`, as the cell does, and nothing
+        // writes markup out of a `data-` attribute.
         detailBaseShift: rosteredShift, detailNowShift: shift,
-        // The left badge is the day's Christmas leave, not its base roster — the panel's caption
-        // and spoken sentence say which (calendar-al-lightbox.js).
+        // The left badge is the day's Christmas leave, not its base roster, and the panel says so.
         detailFromChristmas: day.fromChristmasLeave ? '1' : undefined,
-        // The new value in full words WITH its time, for the panel's spoken sentence. The base
-        // side already states its time for a member whose turns all wear one kind (`alwaysTime`);
-        // the headline leaves it out, so "changed to Late shift" said nothing about a change that
-        // is only a time. The same words as the tooltip for every other member.
+        // The new value WITH its time, for the spoken sentence: "changed to Late shift" says nothing about a change
+        // that is only a time.
         detailNowSaid: (day.christmasNotCounted ? shiftLabel : shiftWords(shift, member, day.derivedRdw, true)) + rdwHours(day),
-        // Christmas leave is nobody's change — it comes from the roster — so a suppressed
-        // document underneath it must not lend it a "changed by" line.
+        // Christmas leave comes from the roster, so a suppressed document underneath must not lend it a "changed
+        // by" line.
         detailBy: christmasLeave ? undefined : changeProvenance(override?.source, override?.changedBy) || undefined,
     };
 }
 
-/** What the panel's one-line explanation needs on 25 and 26 December (christmas-leave.js). @param {Day} day @returns {Record<string, string>} */
+/**
+ * What the panel needs on 25 and 26 December (christmas-leave.js). @param {Day} day
+ * @returns {Record<string, string>}
+ */
 function christmasDetail({ date, christmasLeave, christmasNotCounted, christmasDue, isWorkedDay }) {
     if (christmasLeave) return { detailChristmas: String(date.getDate()) };
-    // A leave RECORD on a Christmas day — not the pattern's leave, and not counted either.
+    // A leave RECORD on a Christmas day, not counted either.
     if (christmasNotCounted) return { detailChristmasRecorded: String(date.getDate()) };
-    // On a Boxing Day the member was due to work and DID work, the Boxing Day's year and the year its day in lieu goes to when
-    // that December's leave does not need it (allowanceForBoxingDay; where it is spent is boxingDayLieuYear, al-entitlement.js).
+    // A Boxing Day due and WORKED: its year, and the year its day in lieu goes to unless that December's leave
+    // needs it (where it is spent is boxingDayLieuYear, al-entitlement.js).
     const year = date.getFullYear();
     return christmasDue && date.getDate() === 26 && isWorkedDay ? { detailBoxingLieu: String(allowanceForBoxingDay(year)), detailBoxingYear: String(year) } : {};
 }
 
 /**
- * Everything the tap-to-view day panel says of a day, as the cell's `data-detail-*` (index of what each is for: the panel,
- * calendar-al-lightbox.js). One with nothing to say is left out.
+ * Everything the day panel (calendar-al-lightbox.js) says of a day, as the cell's `data-detail-*`. One with nothing
+ * to say is left out.
  * @param {Day} day @param {{ markers: ReturnType<typeof dayMarkers>, shiftLabel: string, known: boolean }} drawn
  * @returns {Record<string, string|undefined>}
  */
 function panelDetail(day, { markers, shiftLabel, known }) {
     const { member, date, shift } = day;
     const said = shiftLabel + rdwHours(day);
-    // Split so the panel can hold the TIME together across a wrap — see `splitShiftLine`.
-    // Christmas leave heads the panel as plain "Annual Leave": the line under it says why, and
-    // the "(Christmas, not counted)" the tooltip and the cell's name need would say it twice.
+    // Split so the panel can hold the TIME together across a wrap. Christmas leave is plain "Annual Leave" here:
+    // the line under it says why.
     const line = splitShiftLine(day.christmasNotCounted ? shiftWords(shift, member, false) : said);
-    // A January leave day that comes out of LAST year's allowance (leave-year.js). Asked of the
-    // effective value as well as the record, so a suppressed or superseded override can never put
-    // the line under a day that is not leave.
+    // A January leave day that comes out of LAST year's allowance (leave-year.js). Asked of the effective value
+    // too, so a suppressed override can never put the line under a day that is not leave.
     const fromYear = shift === 'AL' ? carriedFrom(day.override, day.iso) : null;
     return {
         detailDay: `${DAY_NAMES_FULL[date.getDay()]} ${date.getDate()} ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`,
-        // The year on its own, for the panel's "Leave dates" link — never parsed back out of the words.
+        // For the "Leave dates" link, never parsed back out of the words.
         detailYear: String(date.getFullYear()),
-        // WHOSE DAY THIS IS, for the panel's name line: the member this grid was drawn for, carried
-        // by the cell like every other fact the panel shows, so the two cannot disagree.
+        // WHOSE DAY THIS IS: the member this grid was drawn for.
         detailWho: member.name,
-        // The roster week this date falls in — see `weekContext`, which also owns the one case
-        // that must stay silent (a fixed line has no rotating week to state).
         detailWeek: weekContext(member, date) || undefined,
         detailShift: said,
-        // The raw effective value, so the panel can lead with the day's OWN kind glyph from
-        // `shiftBadgeParts`. Written on every day, changed or not, so the colour is a property of the
-        // shift, not of "something happened".
+        // The raw value, so the panel leads with the day's OWN kind glyph. On every day, changed or not: the colour
+        // is a property of the shift, not of "something happened".
         detailShiftValue: shift,
-        // What a Spare, Rest Day Working or Other day means, for the panel's line under the shift.
+        // What a Spare, Rest Day Working or Other day means.
         detailKindNote: shiftExplanation(shift, day.derivedRdw) || undefined,
-        // THE DATE AND THE TIMES WORKED, for the panel's "Who's on with me" (team-overlap.js): offered only
-        // on a day worked WITH times, and read from the same resolved value the cell draws, so the button
-        // cannot appear on a rest day, leave or an absence. The times are the ones the hours slot prints
-        // (`hoursSlotTime`, through `workedTimes`) — rdwTime included, or a Training day on the base shift's
-        // hours would offer no button. The date is ISO, never parsed out of the words.
+        // For "Who's on with me" (team-overlap.js), offered only on a day worked WITH times. From the resolved
+        // value the cell draws, rdwTime included, or a Training day on the base shift's hours would offer no
+        // button.
         detailIso: day.iso,
         detailWorkedTimes: workedTimes({ shift, rdwTime: day.rdwTime }) || undefined,
-        // The cell's badge says this kind whatever the time, so the panel is told too, or its glyph and pair would name the time's.
+        // The badge says this kind whatever the time, so the panel is told too.
         detailPermanentShift: member.permanentShift === 'early' || member.permanentShift === 'late' ? member.permanentShift : undefined,
         detailShiftWords: line.words, detailShiftTime: line.time || undefined,
         ...changeDetail(day, shiftLabel, known),
         detailLeaveYear: fromYear ? String(fromYear) : undefined,
         ...christmasDetail(day),
         detailExtras: markers.map(m => m.label).join(', ') || undefined,
-        // JSON rather than a re-parse of the sentence above: the panel needs the icons, and
-        // matching them back out of "Bank holiday, Christmas Day" would be a second, silent copy of
-        // the label list. Our own data, and the panel still guards the parse.
+        // The panel needs the icons too; it guards the parse.
         detailMarkers: markers.length ? JSON.stringify(markers) : undefined,
     };
 }
@@ -681,11 +602,9 @@ function buildDayCell(day, today, known) {
 
     const on = { isToday: isSameDay(date, today), isBH: isBankHoliday(date), isXmas: isChristmasDay(date), isEaster: isEasterSunday(date),
         isPay: isPayday(date), isCutoff: isCutoffDate(date) };
-    // ONE list, two renderings: the hover tooltip's comma sentence and the day panel's icon
-    // chips, so they cannot name different days.
+    // ONE list for the tooltip and the panel's chips, so they cannot name different days.
     const markers = dayMarkers(on), extras = markers.map(m => m.label).join(', ');
-    // The FULL word on tap/tooltip/aria (the badge carries the short one). Shared with the
-    // base-roster line, so the two can never describe the same value differently.
+    // The FULL word; the badge carries the short one.
     const shiftLabel = day.christmasNotCounted ? CHRISTMAS_LEAVE_WORDS : shiftWords(shift, member, day.derivedRdw);
     const { badgeWord, timeShown } = dayCellParts(shift, member.permanentShift, isWorkedDay, rdwTime);
     cell.setAttribute('aria-label', dayCellName({
@@ -707,31 +626,25 @@ function buildDayCell(day, today, known) {
 }
 
 /**
- * Build and return a populated calendar-container div for an explicit month/year (no global display state
- * mutated).
- * @param {number} month - 0-indexed JS month
+ * A populated calendar-container for an explicit month and year; no display state is changed.
+ * @param {number} month - 0-indexed
  * @param {number} year
- * @param {{ onDayDetail?: Function, onRetryMonth?: Function, member?: any, snapshot?: Map<string, any>|null, checking?: boolean }} [opts]
- *   onDayDetail       — called when ANY day cell is activated, on every pointer type
- *   onRetryMonth      — called as (year, month) from the "Try again" button of the withheld-grid
- *                       panel. Omitted while the first 3-month read runs (calendar-app.js and
- *                       calendar-swipe.js both do), in which case no button is drawn — an inert
- *                       control is worse than none.
- *   checking          — the first 3-month read is still running. A cached month then draws no
- *                       "couldn't check" note: the check has not failed, it has not finished, and
- *                       the sync chip is that read's label.
- *   member            — draw this member rather than the selected one (the pre-grant paint, which
- *                       runs before the member selector exists)
- *   snapshot          — the member's OWN stored copy of this month (calendar-snapshot.js). Omitted,
- *                       the registered source is asked (`setSnapshotSource`).
+ * @param {{ onDayDetail?: Function, onRetryMonth?: Function, member?: any, snapshot?: Map<string, any>|null, checking?: boolean }}
+ *   [opts]
+ *   onDayDetail: called when ANY day cell is activated, on every pointer type.
+ *   onRetryMonth: called as (year, month) from the withheld grid's "Try again". Omitted while the first 3-month
+ *   read runs, and then no button is drawn: an inert control is worse than none.
+ *   checking: that first read is still running, so a cached month draws no "couldn't check" note. The check has not
+ *   failed, and the sync chip is its label.
+ *   member: draw this member, not the selected one (the pre-grant paint, which runs before the selector exists).
+ *   snapshot: the member's OWN stored copy of this month. Omitted, the registered source is asked.
  */
 export function buildCalendarContainer(month, year, opts = {}) {
     const { onDayDetail, onRetryMonth, checking } = opts;
     const member = /** @type {import('./roster-data.js').TeamMember} */ (opts.member ?? getCurrentMember());
     const firstDay = new Date(year, month, 1);
     const lastDay  = new Date(year, month + 1, 0);
-    // Wrapped only when there IS one — an always-defined arrow would draw a button that calls nothing on the callers that
-    // deliberately omit it.
+    // Wrapped only when there IS one: an always-defined arrow would draw a button that calls nothing.
     const retry = onRetryMonth ? () => onRetryMonth(year, month) : undefined;
     const calendarContainer = document.createElement('div');
     calendarContainer.className = 'calendar-container';
@@ -742,19 +655,15 @@ export function buildCalendarContainer(month, year, opts = {}) {
     header.innerHTML = createCalendarHeader(weeks.first, weeks.last, weeks.prefix, month, year, weeks.cycleLength, true, isAwayFromNow(month, year));
     calendarContainer.appendChild(header);
 
-    // ── May this month's shifts be drawn at all? (CALENDAR_DATA.md 1, 2) ────────────────────────
-    //
-    // The base roster below is always available locally — and for anybody with leave, an absence, a
-    // changed shift or an RDW it is WRONG. Until a read has settled for this month, drawing the grid
-    // states something the app does not know (calendar-data-state.js has the four states).
-    //
-    // The HEADER is deliberately built first and kept in every state: it carries the month label and
-    // it is the mount point for the sync chip (calendar-initial-fetch.js watches for it). Withholding
-    // it would take the retry away in exactly the states that need one.
+    // ── May this month's shifts be drawn at all? (CALENDAR_DATA.md 1, 2) ──
+    // The base roster is always available locally, and for anybody with leave, an absence or a changed shift it is
+    // WRONG. Until a read has settled, drawing it states something the app does not know.
+    // The HEADER is built first and kept in every state: it is the mount point for the sync chip
+    // (calendar-initial-fetch.js), so withholding it would take the retry away exactly when it is needed.
     const { display, snapshot } = monthOnScreen(member, year, month, opts.snapshot);
     calendarContainer.dataset.overrideState = snapshot ? 'snapshot' : display;
     if (snapshot) calendarContainer.appendChild(snapshotNote());
-    // NOT WHILE THAT FIRST CHECK IS STILL RUNNING (`checking`): nothing has failed; the check has not finished.
+    // Not while the first check is still running: nothing has failed.
     else if (display === 'stale' && !checking) calendarContainer.appendChild(staleNote(retry));
     if (display === 'loading' || display === 'unavailable') {
         calendarContainer.appendChild(buildGridPlaceholder(display, retry, month, year));
@@ -763,25 +672,15 @@ export function buildCalendarContainer(month, year, opts = {}) {
 
     const grid = document.createElement('div');
     grid.className = 'calendar-grid';
-    // Single delegated click listener — replaces per-cell listener attachment.
     grid.addEventListener('click', (e) => {
         const cell = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.calendar-day'));
-        // Exclude the greyed adjacent-month filler cells: they carry no data-detail-* attributes
-        // (and are aria-hidden), so a tap would open a BLANK day-detail lightbox.
+        // A filler cell carries no data-detail-*, so it would open a BLANK panel.
         if (!cell || cell.classList.contains('other-month')) return;
-        // ONE RULE, EVERY POINTER: clicking a day opens the day panel (owner request — "I want the
-        // day detail lightboxes like mobile on desktop"). There is no pointer branch here, and there
-        // must not be one again.
-        //
-        // WHAT IT REPLACED, so nobody restores it by accident: a desktop click on a PAY-MARKED cell
-        // jumped straight to the calculator, and a click on any other cell did nothing — the panel,
-        // where the app explains what a day IS, was reachable on a mouse only by keyboard. The panel
-        // carries the pay route as an explicit "Pay estimate" button (#dayDetailPayBtn,
-        // calendar-al-lightbox.js), so the jump is one click deeper rather than lost, and VISIBLE.
-        //
-        // THE KEYBOARD IS DELIBERATELY UNCHANGED. Enter on a focused pay cell still jumps and
-        // falls through to this panel when the jump is refused (calendar-keyboard.js): that is the
-        // one route with no pointer to hover and no button to see, so it keeps its express path.
+        // ONE RULE, EVERY POINTER: clicking a day opens the day panel (owner: "I want the day detail lightboxes
+        // like mobile on desktop"). There must be no pointer branch here. It REPLACED one: a mouse click on a
+        // pay-marked cell jumped to the calculator (now the panel's "Pay estimate" button) and on any other cell did
+        // nothing. THE KEYBOARD IS DELIBERATELY DIFFERENT: Enter on a focused pay cell jumps, and opens this panel when
+        // the jump is refused (calendar-keyboard.js).
         onDayDetail?.(cell);
     });
 
@@ -797,8 +696,7 @@ export function buildCalendarContainer(month, year, opts = {}) {
     for (let day = 1; day <= daysInMonth; day++) grid.appendChild(buildDayCell(resolveDay(member, new Date(year, month, day), snapshot), today, display === 'render'));
     for (let i = 1; i <= (7 - ((before + daysInMonth) % 7)) % 7; i++) grid.appendChild(fillerCell(i));
 
-    // Roving tabindex — today's cell is the keyboard entry point; others sit at -1
-    // so Tab reaches the calendar in one keystroke, then arrows move between days.
+    // Roving tabindex: Tab reaches the calendar in one keystroke, then arrows move between days.
     const rovingCells  = [...grid.querySelectorAll('.calendar-day:not(.other-month)')];
     const rovingAnchor = rovingCells.find(c => c.classList.contains('today')) || rovingCells[0];
     if (rovingAnchor) rovingAnchor.setAttribute('tabindex', '0');
@@ -809,16 +707,11 @@ export function buildCalendarContainer(month, year, opts = {}) {
 
 
 /**
- * THE CELL A DRAWN GRID GIVES KEYBOARD FOCUS TO, with the roving tabindex moved onto it.
- *
- * `day` is the day the draw was asked to keep (calendar-redraw.js → `focusDay`, a background repaint
- * of the month the reader was arrowing through), matched by the words every in-month cell carries in
- * `data-detail-day` — "Friday 18 September 2026", which names its month and year, so a different
- * month's grid never matches. With no day, or a day this grid does not have, it is the grid's own
- * entry cell (today, else the 1st), exactly as before. The kept cell takes `tabindex="0"` from the
- * anchor, so Tab out and back returns to it, as the arrow keys' roving does.
- *
- * @param {{ querySelectorAll: (sel: string) => ArrayLike<any> }} container  the grid just drawn
+ * THE CELL A DRAWN GRID GIVES KEYBOARD FOCUS TO, with the roving tabindex moved onto it. `day` is the day to keep
+ * (calendar-redraw.js → `focusDay`), matched on `data-detail-day`, whose words name the month and year, so another
+ * month's grid never matches. With no day, or one this grid lacks, it is the grid's entry cell (today, else the
+ * 1st).
+ * @param {{ querySelectorAll: (sel: string) => ArrayLike<any> }} container the grid just drawn
  * @param {string|null} day
  * @returns {HTMLElement|null} null when the panel has no day cells ("Checking this month", the failure panel)
  */

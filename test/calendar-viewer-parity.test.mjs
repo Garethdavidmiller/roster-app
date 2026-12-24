@@ -214,8 +214,7 @@ describe('Contract B — the PIN is not in the repository', () => {
 //
 // Until release 3 the boot asked whether the restored user was the shared viewer and, if so, kept it
 // on session-only persistence: `setPersistence` MIGRATES the current user between stores, and an
-// unconditional member chain once lifted a restored viewer into IndexedDB (experiments/
-// viewer-persistence-proof/). With the account deleted no viewer can be restored, so the branch went.
+// unconditional member chain once lifted a restored viewer into IndexedDB. With the account deleted no viewer can be restored, so the branch went.
 // What stays pinned is that boot persistence is decided in exactly one place, and that nothing has
 // grown a second, session-only path beside the member chain's own last resort.
 describe('Contract C — boot persistence is decided once, for a member', () => {
@@ -230,9 +229,10 @@ describe('Contract C — boot persistence is decided once, for a member', () => 
 
     test('session-only persistence is set in ONE place: the member chain\'s last resort', () => {
         const src = read('./firebase-client.js').replace(/\/\/[^\n]*/g, '');
-        const setters = (src.match(/setPersistence\(auth, browserSessionPersistence\)/g) || []).length;
+        const session = /\bbrowserSessionPersistence as (\w+)/.exec(src)?.[1] ?? 'browserSessionPersistence';
+        const setters = (src.match(new RegExp(`\\bsetPersistence\\w*\\(\\s*\\w+,\\s*${session}\\s*\\)`, 'g')) || []).length;
         assert.equal(setters, 1, `session persistence is set in ${setters} places, not 1. The one is `
-            + 'the member chain\'s fallback (_setMemberPersistence), for a browser where neither IndexedDB '
+            + 'the member chain\'s fallback, for a browser where neither IndexedDB '
             + 'nor localStorage could be established. A second is a second boot path.');
     });
 });

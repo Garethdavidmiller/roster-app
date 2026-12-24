@@ -2,32 +2,21 @@
 /**
  * admin-save-receipt.js — what a save actually did, said day by day.
  *
- * ── WHY ─────────────────────────────────────────────────────────────────────────────────────────
+ * A manager's question after Save is **"did I change the days I meant to?"**, which a count cannot answer: the
+ * commonest mistake is a right-shaped batch against the wrong days.
  *
- * The question a manager has the instant after pressing Save is not "how many?" — it is **"did I change the
- * days I meant to?"**, which a count cannot answer. The commonest real mistake on this page is a right-shaped
- * batch against the wrong days: a bulk apply that caught a Sunday, a week grid left on last week, a row
- * ticked and forgotten — all with a perfectly plausible count. The data is known before the batch commits, so
- * the receipt needs no read-back.
+ * IT NAMES THE DAYS, NOT THE RECORDS: one line per DATE, in date order, saying what that day now is. A REMOVED day
+ * says so: left out, it would read as the receipt being short.
  *
- * ── IT NAMES THE DAYS, NOT THE RECORDS ──────────────────────────────────────────────────────────
- *
- * One line per DATE, in date order, saying what that day now is — not per document, not grouped by kind: a
- * manager checks a receipt against "Monday to Thursday off", and any other order makes them do the sorting.
- *
- * A REMOVED day says so explicitly rather than being omitted: an absence from a receipt reads as the receipt
- * being short, not as a change.
- *
- * Pure — no DOM, no Firebase. Tested by admin-save-receipt.test.mjs.
+ * Pure. Tests: admin-save-receipt.test.mjs.
  */
 
 import { isChristmasClosureDate } from './christmas-leave.js';
 import { parseOtherValue, OTHER_FLAVOURS, christmasDayName } from './override-utils.js';
 
 /**
- * A day's shift in the words the receipt and the preview say it in: "Rest day", "Annual Leave",
- * "06:20–14:20", "RDW 09:00–17:00", "Training 09:00–17:00". The value is what the Calendar draws
- * (`resolveDayShift`), so "before" and "after" are both the day as a member would see it.
+ * A day's shift in the words the receipt and the preview use: "Rest day", "Annual Leave", "06:20–14:20", "RDW
+ * 09:00–17:00". The value is what the Calendar draws (`resolveDayShift`).
  * @param {string} shift @returns {string}
  */
 export function dayWords(shift) {
@@ -45,8 +34,8 @@ export function dayWords(shift) {
 }
 
 /**
- * What a change does to one day, before → after: "06:20–14:20 → 14:30–22:30" (owner decision: the
- * consequence beside Save, said the same way in the receipt).
+ * What a change does to one day, before → after (owner decision: the consequence beside Save, said the same way in
+ * the receipt).
  * @param {string} before @param {string} after @returns {string}
  */
 export function changeWords(before, after) {
@@ -54,11 +43,10 @@ export function changeWords(before, after) {
 }
 
 /**
- * An absence saved where the Calendar will not draw it — on a rest day, unless it replaced contracted work
- * (`isOverrideDisplaySuppressed`). The record IS written, so the day is not left out of the receipt; and the words
- * say what the Calendar will show, never "Absent" over a day that goes on reading as a rest day.
- * CHRISTMAS DAY AND BOXING DAY, for a member due at work, show Christmas leave (christmas-leave.js), so the day is
- * named as itself: "Annual Leave; … on a rest day" described a day the Calendar draws as leave, not rest.
+ * An absence saved where the Calendar will not draw it: on a rest day, unless it replaced contracted work
+ * (`isOverrideDisplaySuppressed`). It IS written, so it is not left out; the words say what the Calendar will show,
+ * never "Absent". CHRISTMAS DAY AND BOXING DAY, for a member due at work, show Christmas leave, so the day is named
+ * as itself.
  * @param {string} before what the day shows now @param {string} after what it shows once saved
  * @param {string} [date] ISO, for Christmas Day and Boxing Day
  * @returns {string}
@@ -72,14 +60,11 @@ export function hiddenAbsenceWords(before, after, date = '') {
 }
 
 /**
- * A staged day the save deliberately leaves alone — leave on a rest day the leave card's range skips — in the
- * words the receipt and the preview beside Save both say it in, so they are true BEFORE Save as well as after
- * it: never "was left". `kept`: the day already holds leave, which stands, and the bracket says how to remove
- * it — in the week grid, tapping the day's lit AL pill again (admin-week-editor.js); from the leave card's
- * RANGE, which has no control for one day, Change a Shift, as the Absence card's lines do (`admin-sick.js`).
- * CHRISTMAS DAY AND BOXING DAY are left alone for a different reason: leave there is never counted, and a
- * member due at work already has it, shown from the roster — so the day is named as itself, not as a rest day
- * it may not have been.
+ * A staged day the save deliberately leaves alone, in words the receipt and the preview share, so they are true
+ * BEFORE Save as well as after: never "was left". `kept`: the day already holds leave, which stands, and the bracket
+ * says how to remove it — tap the day's AL pill again in the week grid, or Change a Shift from the leave card's
+ * RANGE. CHRISTMAS DAY AND BOXING DAY are named as themselves: leave there is never counted, and "rest day" may be
+ * untrue.
  * @param {string} date ISO @param {boolean} kept @param {boolean} [fromRange] said by the leave card's range
  * @returns {string}
  */
@@ -99,28 +84,18 @@ export function leftAloneWords(date, kept, fromRange = false) {
  *
  * @param {object} args
  * @param {Array<{date: string, type: string, value: string, existingId?: string}>} args.toSave
- * @param {Array<{date?: string, value?: string}|null|undefined>} args.removed the cache rows being
- *   deleted, captured BEFORE the write — after it they are gone, and a receipt that cannot name what
- *   it removed is the half of the answer most worth having. An entry the cache could not resolve is
- *   passed through as null/undefined rather than filtered out by the caller: see below.
+ * @param {Array<{date?: string, value?: string}|null|undefined>} args.removed the cache rows being deleted, captured
+ *   BEFORE the write; one the cache could not resolve is passed as null, not filtered out (below)
  * @param {string} args.memberName
- * @param {(dateISO: string) => string} args.formatDate display form, e.g. `13 Jul`
- * @param {(entry: {type: string, value: string}) => string} args.describe what a day now is, in the
- *   app's own words — injected because that vocabulary lives with the type table, not here
- * @param {string[]} [args.skipped] dates that were STAGED and deliberately not written — leave on a
- *   rest day the leave card's range skips, or on Christmas Day or Boxing Day. Named in the lines, never
- *   counted as a change: nothing was written, and a save that quietly dropped a row would be a silent
- *   decision.
- * @param {boolean} [args.fromRange] the leave card's range wrote it, so a kept day's removal is pointed at Change a
- *   Shift (`leftAloneWords`)
- * @param {Map<string, string>} [args.changes] date → the day's before → after (`changeWords`), as the
- *   preview beside Save said it; a day with none is described by `describe`
- * @param {string[]} [args.keptLeave] the SUBSET of `skipped` that still holds a leave record after
- *   the save. Nothing was written for these either — but the Calendar will go on showing
- *   leave on them, so they may not be reported with the same words as a day that is genuinely
- *   clear. See the block above their line.
- * @returns {{ summary: string, lines: string[] }} `summary` is the headline; `lines` is one per day,
- *   in date order. `lines` is empty only when nothing changed, which callers already guard against.
+ * @param {(dateISO: string) => string} args.formatDate
+ * @param {(entry: {type: string, value: string}) => string} args.describe what a day now is, in the app's words,
+ *   which live with the type table
+ * @param {string[]} [args.skipped] dates STAGED and deliberately not written: named in the lines, never counted
+ * @param {boolean} [args.fromRange] the leave card's range wrote it (`leftAloneWords`)
+ * @param {Map<string, string>} [args.changes] date → before → after (`changeWords`); a day with none is described by
+ *   `describe`
+ * @param {string[]} [args.keptLeave] the SUBSET of `skipped` that still holds leave after the save
+ * @returns {{ summary: string, lines: string[] }} `lines`: one per day, in date order
  */
 export function buildSaveReceipt({ toSave, removed, memberName, formatDate, describe, skipped = [],
                                    keptLeave = [], changes = new Map(), fromRange = false }) {
@@ -131,34 +106,25 @@ export function buildSaveReceipt({ toSave, removed, memberName, formatDate, desc
         rows.push({ date: e.date, text: `${formatDate(e.date)} — ${changes.get(e.date) ?? describe(e)}` });
     });
     removed.forEach(r => {
-        // "Removed" rather than the value it used to hold: what matters is that the day is back to the base
-        // roster, and naming the old value invites reading it as the new one.
-        //
-        // AN UNRESOLVED REMOVAL IS STILL A REMOVAL. The caller looks each deleted id up in the cache, and a
-        // miss is possible — a staged delete can outlive a capped collection read that trimmed the row.
-        // Dropping it would let a pure-deletion save report "0 changes saved" over documents genuinely
-        // deleted. The receipt may say it does not know which day; it may not say nothing happened.
+        // "Removed", not the value it held, which would read as the new one. AN UNRESOLVED REMOVAL IS STILL A
+        // REMOVAL: a staged delete can outlive a capped read that trimmed the row, and dropping it would report "0
+        // changes saved" over documents deleted. The receipt may say it does not know which day, never that nothing
+        // happened.
         rows.push(r?.date
             ? { date: r.date, text: `${formatDate(r.date)} — removed` }
             : { date: '\uffff', text: 'A change was removed (its date could not be read)' });
     });
 
-    // A DAY DELIBERATELY LEFT ALONE IS PART OF WHAT HAPPENED. Leave on a rest day the range skips is not
-    // written at all, and quietly dropping a staged row would be a silent decision. It is named, and NOT
-    // counted as a change.
-    // …AND "NOTHING WAS WRITTEN" IS NOT "THIS DAY HAS NO LEAVE". A skipped rest day may already hold a leave
-    // document, and skipping never deletes it (nor does an untick, owner decision); the Calendar will
-    // still show 🏖️ AL there. So the line names what remains and how to clear it (`leftAloneWords`): the
-    // receipt is the last thing read before the grid is trusted.
+    // A DAY DELIBERATELY LEFT ALONE IS PART OF WHAT HAPPENED: named, and NOT counted as a change. It may already hold
+    // leave, which skipping never deletes (nor does an untick, owner decision), so the line names what remains and
+    // how to clear it.
     const kept = new Set(keptLeave);
     skipped.forEach(date => rows.push({ date, text: `${formatDate(date)} — ${leftAloneWords(date, kept.has(date), fromRange)}` }));
 
     rows.sort((a, b) => a.date.localeCompare(b.date));
 
     const changed = toSave.length + removed.length;
-    // Every staged day resolved to a rest day: nothing was written, and the headline has to say so
-    // rather than report "0 changes saved", which reads as a failure. Only when something WAS left
-    // alone — an empty save with nothing skipped keeps the count it always had.
+    // Nothing written because every staged day was left alone: "0 changes saved" would read as a failure.
     const summary = (!changed && skipped.length)
         ? `Nothing to record for ${memberName}`
         : `${changed} ${changed === 1 ? 'change' : 'changes'} saved for ${memberName}`;

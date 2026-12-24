@@ -1,17 +1,14 @@
 // @ts-check
 /**
- * newlink-guide.js — what the new link changes for the colleague who will work it, in words and figures (newlink.html).
+ * newlink-guide.js — what the new link changes for the colleague who will work it, in words and figures
+ * (newlink.html). The frozen record (newlink-data.js) speaks of all three proposals; what the guide says about the
+ * chosen one ALONE lives here.
  *
- * The page was built to help a colleague compare three proposals; since the vote it is the guide to one. The frozen
- * record (newlink-data.js) speaks of "all three", so what the guide says about the chosen one ALONE lives here: today's
- * figure and the new one, in three groups — better, harder, the same.
- *
- * ── RULES AN EDIT CAN BREAK ─────────────────────────────────────────────────────────────────────
- *
- * 1. **Every figure is the rotas' own.** Each is one the vote's tooling worked out (docs/links-26/tooling/), held to it by
- *    newlink-guide.test.mjs. A figure typed from memory is the one a colleague plans a year around.
- * 2. **A cost is never softened, and a gain never oversold.** Where a cover week can undo a gain — five days in a row, but
- *    ten if it falls badly — the same line says so (`note`).
+ * ── RULES AN EDIT CAN BREAK ──
+ * 1. **Every figure is the rotas' own**, worked out by the vote's tooling (docs/links-26/tooling/) and held to it
+ *    by newlink-guide.test.mjs. Never typed from memory: a colleague plans a year around it.
+ * 2. **A cost is never softened, and a gain never oversold.** Where a cover week can undo a gain, the same line
+ *    says so (`note`).
  * 3. **It is about one design** (`GUIDE_FOR`), held to newlink-config.js → CHOSEN by the same test.
  */
 
@@ -45,7 +42,7 @@ export const CHANGES = Object.freeze({
     ]),
 });
 
-/** What each way of working finds in the chosen link, by the frozen data's persona ids. @type {Readonly<Record<string, string>>} */
+/** In the chosen link, by the frozen data's persona ids. @type {Readonly<Record<string, string>>} */
 export const GUIDE_GISTS = Object.freeze({
     earlies: 'Slightly fewer earlies, a few minutes longer on average, and in longer runs. Fewer start at 06:20.',
     lates: 'Six more lates a year, in longer runs. Every closing shift is shorter, the weekday one by half an hour.',
@@ -67,7 +64,6 @@ export function guidePersonas(personas, columns, design = GUIDE_FOR) {
 
 /**
  * The shift times a proposal has and today's link has not, earliest first, each with the days it is worked.
- * `today` is today's list of times.
  * @param {{ patterns: Record<string, Record<string, string>> }} proposal @param {ReadonlyArray<string>} today
  * @returns {{ time: string, days: string[] }[]}
  */

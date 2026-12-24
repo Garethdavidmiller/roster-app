@@ -26,20 +26,27 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import * as ls from '../ls.js';
 import * as migrations from '../paycalc-migrations.js';
+import { memoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 const GATE = 'paycalc-store.js';
 const FILES = readdirSync('.').filter(f => /^paycalc.*\.js$/.test(f) && f !== GATE).sort();
 
 /**
- * ls.js's WRITE helpers, and which of each one's arguments are KEYS it writes or deletes — read off
- * ls.js's own signatures (`k`, `keyA`, `fromKey`, `toKey` …), so a new helper (an `lsSetChecked`) is
- * covered on the day it lands. Every key counts, not only the first: `lsSetBothVerified` writes two,
- * and `lsMove` deletes its first and WRITES its second — a device flag in front hid either.
+ * ls.js's WRITE helpers, and which of each one's arguments are KEYS it writes or deletes — found by CALLING each
+ * over memory storage and seeing which arguments it set or removed, so a new helper (an `lsSetChecked`) is covered
+ * on the day it lands. Every key counts, not only the first: `lsSetBothVerified` writes two, and `lsMove` deletes
+ * its first and WRITES its second — a device flag in front hid either.
  * @type {Record<string, number[]>}
  */
-const WRITERS = Object.fromEntries([...readFileSync('ls.js', 'utf8').matchAll(/^export function (ls(?:Set|Del|Move)\w*)\s*\(([^)]*)\)/gm)]
-    .map(m => [m[1], m[2].split(',').map(p => p.trim()).flatMap((p, i) => (/^(k|key\w*|\w+Key)$/.test(p) ? [i] : []))]));
+const WRITERS = Object.fromEntries(Object.entries(ls).filter(([name]) => /^ls(?:Set|Del|Move)/.test(name)).map(([name, fn]) => {
+    const { storage, log } = memoryStorage(), was = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
+    try { /** @type {(...args: string[]) => unknown} */ (fn)('0', '1', '2', '3'); }
+    finally { if (was) Object.defineProperty(globalThis, 'localStorage', was); else Reflect.deleteProperty(globalThis, 'localStorage'); }
+    return [name, [...new Set(log.filter(([op]) => op !== 'get').map(([, key]) => Number(key)))].sort()];
+}));
 const WRITER_NAMES = Object.keys(WRITERS);
 
 /** Per-member keys that are not pay data: what the member ANSWERED, never a figure or what one is priced from. */
@@ -125,7 +132,7 @@ function code(src, blankStrings = false) {
     return out;
 }
 
-/** Every argument of the call whose `(` is at `open`, as written (whitespace collapsed). @param {string} s @param {number} open */
+/** Every argument of the call whose `(` is at `open`, as written (whitespace collapsed, and none inside a bracket). @param {string} s @param {number} open */
 function callArgs(s, open) {
     /** @type {string[]} */ const args = [];
     let depth = 0, i = open + 1, from = i, quote = '';
@@ -138,7 +145,7 @@ function callArgs(s, open) {
         else if (c === ',' && depth === 0) { args.push(s.slice(from, i)); from = i + 1; }
     }
     args.push(s.slice(from, i));
-    return args.map(a => a.replace(/\s+/g, ' ').trim());
+    return args.map(a => a.replace(/\s+/g, ' ').replace(/([([{]) | (?=[)\]}])/g, '$1').trim());
 }
 
 /**
@@ -168,7 +175,7 @@ function literalOf(/** @type {string} */ arg, /** @type {string} */ src) {
     if (!/^\w+$/.test(arg)) return null;
     const exported = /** @type {Record<string, unknown>} */ (migrations)[arg];
     if (typeof exported === 'string') return exported;
-    return new RegExp(`\\bconst ${arg} = '([^']*)'`).exec(src)?.[1] ?? null;
+    return new RegExp(`\\bconst\\s+${arg}\\s*=\\s*(['"])(.*?)\\1`).exec(src)?.[2] ?? null;
 }
 
 /** What one key is. @param {string} key @param {string} src @returns {'device'|'not-pay'|'pay'} */
@@ -191,11 +198,11 @@ describe('every pay-data write goes through the write gate', () => {
         for (const w of ['lsSet', 'lsDel', 'lsSetVerified', 'lsDelVerified', 'lsMove', 'lsSetBothVerified']) {
             assert.ok(w in WRITERS, `${w} is one of ls.js's writers`);
         }
-        for (const [w, keys] of Object.entries(WRITERS)) assert.ok(keys.length > 0, `${w}: no key argument read off its signature`);
+        for (const [w, keys] of Object.entries(WRITERS)) assert.ok(keys.length > 0, `${w}: called, it wrote and deleted nothing`);
         assert.deepEqual(WRITERS.lsSetBothVerified, [0, 2], 'both keys of a two-key write');
         assert.deepEqual(WRITERS.lsMove, [0, 1], 'a move deletes one key and writes the other');
         assert.ok(FILES.length > 30, `the paycalc files are found (${FILES.length})`);
-        assert.match(readFileSync(GATE, 'utf8'), /from '\.\/ls\.js'/);
+        assert.match(readFileSync(GATE, 'utf8'), /\bfrom\s*['"]\.\/ls\.js['"]/);
     });
 
     test('no paycalc file writes pay data with ls.js itself, except as argued below', () => {
@@ -232,7 +239,7 @@ describe('every pay-data write goes through the write gate', () => {
         /** @type {string[]} */ const bad = [];
         for (const f of FILES) {
             const src = code(readFileSync(f, 'utf8'));
-            for (const m of src.matchAll(/^import ([^;]*) from '\.\/ls\.js';/gm)) {
+            for (const m of src.matchAll(/^import\s([^;]*?)\bfrom\s*['"]\.\/ls\.js['"]/gm)) {
                 if (/\*\s+as\b/.test(m[1])) bad.push(`${f}: import * from ls.js`);
                 for (const w of WRITER_NAMES) if (new RegExp(`\\b${w}\\s+as\\b`).test(m[1])) bad.push(`${f}: ${w} imported under another name`);
             }
@@ -259,6 +266,7 @@ describe('every pay-data write goes through the write gate', () => {
         assert.deepEqual(writes(String.raw`const r = /\/\//g; lsDel(d); /* lsDel(e) */ const q = /['"]/; lsDel(i);`), ['lsDel(d', 'lsDel(i']);
         assert.deepEqual(writes('const u = `a${ { k: "}" }.k }b`; lsSet(f, 1);'), ['lsSet(f']);
         assert.deepEqual(writes('x = a / b; lsMove(g, h, v);'), ['lsMove(g, h']);
+        assert.deepEqual(writes('lsSet( settingsKey( ty ),\n  v );'), ['lsSet(settingsKey(ty)'], 'spacing makes no other call');
     });
 });
 

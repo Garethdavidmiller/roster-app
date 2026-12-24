@@ -1,49 +1,36 @@
 // @ts-check
 /**
- * admin-leave-year.js — the Annual Leave card's "which year's allowance" panel.
+ * admin-leave-year.js — the Annual Leave card's "which year's allowance" panel: the selected member's January leave
+ * days that may come out of the PREVIOUS year's allowance, each with the two years to choose between, and both years'
+ * figures.
  *
- * Lists the selected member's January leave days that may come out of the PREVIOUS year's allowance, each
- * with the two years to choose between, and both years' figures. The owner's decisions, and why the choice is
- * a per-day record rather than a carried-forward number, are in leave-year.js; which days are listed, and the
- * cap, are `leaveYearChoices` in al-entitlement.js. This module draws that answer and sends a tap to the save
- * it is given — it decides neither.
+ * It decides neither which days are listed nor the cap (`leaveYearChoices`, al-entitlement.js); the owner's decisions
+ * are in leave-year.js. It draws that answer and sends a tap to the save it is given.
  *
- * ── A TAP IS THE SAVE ───────────────────────────────────────────────────────────────────────────
+ * ── A TAP IS THE SAVE ──
+ * A two-way choice put back with the other tap does not earn a Save button and unsaved-changes guards. While a day
+ * saves, every year button is disabled and the line under the panel says so; a refused save says why, and the day
+ * redraws as it is.
  *
- * There is no Save button. A handful of days, each a two-way choice that is put back with the other tap, does
- * not earn a staged form with unsaved-changes guards; the control IS the record, as the drawer's notification
- * bell is. While a day saves, every year button is disabled and the line under the panel says so; a refused
- * save says why, and the day redraws as it really is.
+ * A REFUSAL IS NEVER HIDDEN WITH THE PANEL: it can arrive with the redraw that empties the list, so the panel stays
+ * shown while its line holds an error, until the member changes or the next tap.
  *
- * A REFUSAL IS NEVER HIDDEN WITH THE PANEL. The line sits inside `#alLeaveYear`, which hides when nothing is
- * listed — and a refusal can arrive with the very redraw that empties the list (the day was deleted while
- * the save was out). So the panel stays shown while its line holds an error, until the member changes or
- * the next tap.
+ * ── THE CAP IS SHOWN, NOT SURPRISED ──
+ * A day may move back while the earlier year has a day left, or stays at 0 or above once it has moved, because a
+ * January day charged back can spend that year's Boxing Day day in lieu (`movesBackWithin`, al-entitlement.js). When
+ * neither holds, the earlier year's button is disabled and one line says why; when only the day in lieu holds, it
+ * stays open beside "0 days left" and one line says what pays. A moved day can always move forward again. The figures
+ * are the banner's own (`alPosition`).
  *
- * ── THE CAP IS SHOWN, NOT SURPRISED ─────────────────────────────────────────────────────────────
+ * ── WHO SEES IT ──
+ * Whoever may book the leave: a member for themselves, a manager or the admin for anyone (owner, decision 1). Hidden
+ * while the switch is off (`leaveYearChoiceEnabled`), while the records are unread, and when nothing is listed.
  *
- * A day may move back while the earlier year has a day left — or while it stays at 0 or above once the day has
- * moved, because a January day charged back can spend that year's Boxing Day day in lieu (`leaveYearChoices`
- * → `prevOpen`, al-entitlement.js `movesBackWithin`). When neither holds, the earlier
- * year's button is disabled on every day still on the later year, and one line says why; when only the day in
- * lieu holds, the button stays open beside "0 days left" and one line says what pays for the move. A day
- * already moved can always move forward again — that is never refused. The figures are the banner's own
- * (`alPosition`), so the panel and the banner above it cannot disagree about whether a year has room.
- *
- * ── WHO SEES IT ─────────────────────────────────────────────────────────────────────────────────
- *
- * Anyone on the card for themselves, and a manager or the admin for anyone: the same people who may book the
- * leave in the first place (owner, decision 1). Hidden while the switch is off (`leaveYearChoiceEnabled`),
- * while the member's records are unread, and when nothing is listed.
- *
- * ── THE EARLIER YEAR'S ROOM IS THE CLERKS' FIGURE, OR NO MOVE ───────────────────────────────────
- *
- * Whether the earlier year has room is its allowance less its leave, and the allowance is the clerks' figure
- * where they set one (`alAllowances`, al-entitlement.js). Until that figure has been read this visit — still
- * on its way, failed, or a refresh that failed — the room is the code's own figure, and a tap is a save with
- * no bar to ask again. So, unless the figures are `'loaded'`, the earlier year's button is closed on every
- * day still on the later year and one line says why; a tap that does move a day back waits for a read still
- * out (`whenReady`, bounded) and asks again before it saves. Moving a day FORWARD is never held.
+ * ── THE EARLIER YEAR'S ROOM IS THE CLERKS' FIGURE, OR NO MOVE ──
+ * Until the clerks' figures (`alAllowances`) are `'loaded'` this visit, the room would be the code's own figure, and
+ * a tap is a save with no bar to ask again. So the earlier year's button is closed and one line says why; a tap that
+ * does move a day back waits for a read still out (`whenReady`, bounded) and asks again before it saves. Moving a day
+ * FORWARD is never held.
  */
 
 import { leaveYearChoiceEnabled } from './leave-year.js';
@@ -54,19 +41,18 @@ import { saveFailureMessage } from './claim-retry.js';
 import { withClearedDays } from './admin-own-write.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
-/** "3 days left", "1 day left", "2 over" — a remaining figure as a reader says it. @param {number} n */
+/** A remaining figure as a reader says it: "3 days left", "2 over". @param {number} n */
 export function leftWords(n) {
     if (n < 0) return `${-n} over`;
     return `${n} day${n === 1 ? '' : 's'} left`;
 }
 
 /**
- * The panel's markup for the model `leaveYearChoices` returns. Pure, so the words and the disabled
- * states are tested without a page. Every value interpolated is a year or a date the model built.
+ * The panel's markup for the model `leaveYearChoices` returns. Pure. Every value interpolated is a year or a date the
+ * model built.
  * @param {ReturnType<typeof leaveYearChoices>} groups
- * @param {{ busyDate?: string|null, unchecked?: boolean }} [opts]  `busyDate`: the day being saved — while it
- *   is set every year button is disabled; `unchecked`: the clerks' figures are not known this visit, so the
- *   earlier year is closed as if full (header)
+ * @param {{ busyDate?: string|null, unchecked?: boolean }} [opts] `busyDate`: the day being saved; `unchecked`: the
+ *   clerks' figures are not known, so the earlier year is closed (header)
  * @returns {string}
  */
 export function leaveYearPanelHtml(groups, { busyDate = null, unchecked = false } = {}) {
@@ -74,22 +60,20 @@ export function leaveYearPanelHtml(groups, { busyDate = null, unchecked = false 
         const prevLeft = /** @type {number} */ (g.positions[g.prev].remaining);
         const ownLeft  = /** @type {number} */ (g.positions[g.january].remaining);
         const note = !g.prevOpen
-            // Never "these days stay on 2027's": untrue of a day already moved to 2026, which the panel lists
-            // too. True of every day listed: no MORE can go.
+            // Never "these days stay on 2027's": the panel also lists days already moved.
             ? `<p class="ly-note">${g.prev} has no days left, so no more days can be moved to ${g.prev}.</p>`
             : unchecked ? `<p class="ly-note">The allowance figures could not be checked yet, so no more days can be moved to ${g.prev} for now.</p>`
-            // OPEN AT "0 DAYS LEFT" (header): without a word, an open button beside "no days left" reads as a fault.
+            // Open at "0 days left" (header): without a word it reads as a fault.
             : prevLeft < 1 ? `<p class="ly-note">${g.prev} shows no days left, but its day in lieu for working Boxing Day can cover one more January day moved back to ${g.prev}.</p>`
             : '';
         const rows = g.days.map(d => {
             const label = fmtPeriodDate(d.date);
-            // EVERY day's pair is closed while one saves, not only that day's: the click is refused until the
-            // save lands (`busyDate` in the handler), and a button that looks pressable but does nothing is
-            // worse than one that says it is waiting.
+            // EVERY day's pair is closed while one saves: the click would be refused, and a button that looks
+            // pressable but does nothing is worse than one that is waiting.
             const busy = busyDate !== null;
             const opt = (/** @type {number} */ y) => {
                 const pressed = d.from === y;
-                // The earlier year is closed while it has no room — but never to a day already on it.
+                // …but never to a day already on it.
                 const closed = y === g.prev && (!g.prevOpen || unchecked) && !pressed;
                 return `<button type="button" class="leaveyear-opt" data-date="${d.date}" data-year="${y}"`
                     + ` aria-pressed="${pressed}"${busy || closed ? ' disabled' : ''}>${y}</button>`;
@@ -107,9 +91,8 @@ export function leaveYearPanelHtml(groups, { busyDate = null, unchecked = false 
 }
 
 /**
- * Wire the panel. Returns `refresh`, which the page calls wherever the leave banner refreshes —
- * a member switch, a load landing, a save — so the two can never show different moments. The three
- * elements default to admin.html's own; the rest is injected, so this module loads in Node.
+ * Wire the panel. Returns `refresh`, which the page calls wherever the leave banner refreshes, so the two never show
+ * different moments. The elements default to admin.html's own.
  * @param {{
  *   root?: HTMLElement, body?: HTMLElement, feedback?: HTMLElement,
  *   getMember: () => any,
@@ -120,8 +103,8 @@ export function leaveYearPanelHtml(groups, { busyDate = null, unchecked = false 
  *   onSaved: () => void,
  *   failureMessage?: (err: any) => string,
  *   allowance?: { state: () => string, whenReady: () => Promise<any> },
- * }} given  `allowance`: what the page knows of the clerks' figures (admin-override-store.js); omitted, they
- *   are taken as known, as a page that reads none behaves
+ * }} given
+ *   `allowance`: the clerks' figures' state (admin-override-store.js); omitted, they are taken as known
  * @returns {{ refresh: () => void }}
  */
 export function initLeaveYearPanel(given) {
@@ -156,19 +139,16 @@ export function initLeaveYearPanel(given) {
         const member = deps.getMember();
         const name = member?.name ?? null;
         if (name !== shownFor) { shownFor = name; say('', ''); keepFocus = null; }
-        // A REDRAW KEEPS THE KEYBOARD'S PLACE. The panel is rebuilt whole, before the save and again after
-        // it, which would send the focus of the year just pressed to <body>. It goes back to that day's
-        // button once one is pressable again (both are disabled while it saves), and only while nothing else
-        // has taken the focus in between.
+        // A REDRAW KEEPS THE KEYBOARD'S PLACE: the panel is rebuilt before and after the save, which drops focus to
+        // <body>. It goes back to that day's button once one is pressable, unless something else has taken it.
         const active = /** @type {HTMLElement|null} */ (globalThis.document?.activeElement ?? null);
         if (active?.classList?.contains('leaveyear-opt') && deps.body.contains(active)) {
             keepFocus = { date: active.dataset.date || '', year: active.dataset.year || '' };
         } else if (active && active !== globalThis.document?.body) keepFocus = null;
         const groups = groupsFor(member);
-        // Shown while the line holds an error, list or no list (header).
         const errorShown = !!deps.feedback.textContent && /\berror\b/.test(deps.feedback.className);
         deps.root.hidden = groups.length === 0 && !errorShown;
-        // Another member's panel drawn while the save is out is held too: its taps are refused until it lands.
+        // Another member's panel drawn while the save is out is held too.
         deps.body.innerHTML = groups.length
             ? leaveYearPanelHtml(groups, { busyDate, unchecked: !figuresKnown() }) : '';
         if (!keepFocus) return;
@@ -186,16 +166,14 @@ export function initLeaveYearPanel(given) {
         const date = btn.dataset.date || '';
         const year = Number(btn.dataset.year);
         if (!member || !date || !Number.isInteger(year)) return;
-        // The earlier year is the one recorded; the day's own year is the default, recorded as nothing.
+        // The day's own year is the default, recorded as nothing.
         const leaveYear = year === Number(date.slice(0, 4)) ? null : year;
         busyDate = date;
         say('Saving…', '');
         refresh();
-        // THE LINE SAYS WHOSE DAY IT WAS when the panel now shows somebody else: a manager who picks another
-        // member while the save is out must not read "Saved — Mon 4 Jan …" under that member's panel, about a
-        // day that is not theirs.
+        // THE LINE SAYS WHOSE DAY IT WAS when the panel now shows somebody else.
         const whose = () => (deps.getMember()?.name === member.name ? '' : `${member.name}’s `);
-        // A day moved BACK spends the earlier year's room: asked again on the clerks' figures, waited for (header).
+        // A day moved BACK spends the earlier year's room: asked again on the clerks' figures (header).
         if (leaveYear !== null && deps.allowance) {
             await deps.allowance.whenReady();
             const group = groupsFor(member).find(g => g.prev === leaveYear && g.days.some(d => d.date === date));
@@ -209,7 +187,7 @@ export function initLeaveYearPanel(given) {
             }
         }
         try {
-            // The save hands back the day when a change staged on it in Change a Shift was cleared (admin-own-write.js).
+            // The save hands back the day when it cleared a change staged on it (admin-own-write.js).
             const cleared = await deps.save({ memberName: member.name, date, leaveYear });
             busyDate = null;
             say(withClearedDays(`Saved — ${whose()}${fmtPeriodDate(date)} now comes out of ${year}’s allowance.`, cleared || []), 'success');

@@ -1,28 +1,31 @@
 // @ts-check
 /**
- * operations-link-designs.js — Operations → Saved link designs: download, as one file, everything the removed Link Designer
- * page had saved in Firestore (owner, 22 Dec 2026: the page may go "as long as the work remains archived").
+ * operations-link-designs.js — Operations → Saved link designs: download, as one file, everything the removed Link
+ * Designer page had saved in Firestore (owner: the page may go "as long as the work remains archived").
  *
  * @removeAfter 2027-03-31 operations-link-designs.js, its card, tips and test, with the two link rules and the designer claim (ROADMAP.md → "Link Designer: close the back end")
  *
- * The page's code is kept in the `Linksdesigner` repository; the designs people saved in it were never files, and this is the
- * only way to them. It reads `linkDesigns` (the bin too) and `linkTargetSets`, and changes nothing.
+ * The saved designs were never files, and this is the only way to them. It reads `linkDesigns` (the bin too) and
+ * `linkTargetSets`, and changes nothing.
  *
- *  · **WHOLE, OR NOT AT ALL.** Offline, Firestore answers a list from this device's cache, which may hold none or some of
- *    them, and a short archive would look like a full one. So an answer from the cache is refused.
- *  · **NO COLLEAGUE'S NAME LEAVES WITH IT.** Who saved, made or binned a design is left out (`cleaned`).
- *  · Some of these may be ideas nobody has been shown, so the file goes to the owner, never straight to a public repository.
+ * · **WHOLE, OR NOT AT ALL.** Offline, Firestore answers a list from this device's cache, and a short archive would
+ *   look like a full one. So an answer from the cache is refused.
+ * · **NO COLLEAGUE'S NAME LEAVES WITH IT.** Who saved, made or binned a design is left out (`cleaned`).
+ * · Some may be ideas nobody has been shown, so the file goes to the owner, never straight to a public repository.
  */
 
 /** @typedef {{ id: string, data: () => Record<string, any> }} Saved */
 
-/** One saved document as the file keeps it: no "By" field, which names a colleague, and each time as text. @param {Saved} d */
+/**
+ * One saved document as the file keeps it: no "By" field, which names a colleague, and each time as text.
+ * @param {Saved} d
+ */
 export function cleaned(d) {
     return { id: d.id, ...Object.fromEntries(Object.entries(d.data()).filter(([k]) => !/By$/.test(k))
         .map(([k, v]) => [k, typeof v?.toMillis === 'function' ? new Date(v.toMillis()).toISOString() : v])) };
 }
 
-/** "1 design" / "3 designs". @param {number} n @param {string} one */
+/** @param {number} n @param {string} one */
 const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /**
@@ -40,7 +43,7 @@ export function packDesigns(designs, setups, now) {
     };
 }
 
-/** Hand the reader a file. @param {string} name @param {string} text */
+/** @param {string} name @param {string} text */
 function saveFile(name, text) {
     const url = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = document.createElement('a');
     a.href = url; a.download = name;
@@ -49,7 +52,7 @@ function saveFile(name, text) {
 }
 
 /**
- * Wire the card. Called once by operations-app.js, which wires its fold with the others.
+ * Wire the card.
  * @param {{ fs: { db: any, collection: Function, getDocs: Function }, collections: { linkDesigns: string, linkTargetSets: string },
  *           save?: (name: string, text: string) => void }} deps `fs` is what firebase-client.js re-exports
  */

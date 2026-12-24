@@ -1,81 +1,66 @@
 // @ts-check
 /**
- * unsaved-draft.js — a copy of unsaved work, kept on this device for the moments a page goes away without
- * asking.
+ * unsaved-draft.js — a copy of unsaved work, kept on this device for the moments a page goes away without asking: iOS
+ * never shows "Leave page?" (`beforeunload`) and discards background pages, and a swipe back asks nothing on any
+ * phone. (The exits the app draws itself ask in the page.)
  *
- * ── WHY IT EXISTS ───────────────────────────────────────────────────────────────────────────────
+ * When the page becomes hidden WITH unsaved work, a copy goes into localStorage (`keepDraftWhenHidden`,
+ * page-session.js), and the next load by the SAME signed-in member asks "Restore your unsaved changes from 14:20?"
+ * before anything is put back.
  *
- * iOS never shows the browser's "Leave page?" (`beforeunload`), so `warnOnUnload` protects nothing on an
- * iPhone; iOS also discards a background page whenever it wants the memory; and a swipe back, or away to
- * another app, asks nothing on any phone. The in-page questions (drawer, About panel, logo, sign-out) cover
- * the exits the app draws itself; these are the ones it does not, and in-memory work (Admin's staged
- * week) was silently lost through them.
- *
- * So when the page becomes hidden WITH unsaved work, a copy goes into localStorage (`keepDraftWhenHidden`,
- * page-session.js), and the next load by the SAME signed-in member asks "Restore your unsaved changes from
- * 14:20?" before anything is put back.
- *
- * ── THE RULES ───────────────────────────────────────────────────────────────────────────────────
- *   1. NEVER APPLIED SILENTLY. A draft is offered, and only Restore puts it back; Discard deletes it. Putting
- *      the question away unanswered — a tap outside it, Escape, Android Back — is neither: the question
- *      arrives a moment after the page, so a tap meant for the page lands on its backdrop, and that must not
- *      delete the work. The draft waits and is asked about next load.
- *   2. NEVER ACROSS MEMBERS. One slot per page per signed-in member: the key carries the name, and a read
- *      refuses a draft whose stored name is not the reader's, so a colleague signing in on the same phone is
- *      offered nothing. An ANSWERED sign-out or leave keeps nothing either: the member chose to discard
- *      (`keepDraftWhenHidden`, page-session.js).
- *   3. IT MIRRORS THE UNSAVED STATE AT THE LAST HIDE. Hidden while dirty writes it; hidden while clean
- *      deletes it (which clears it after a save, a discard, or a design switched away from); a save clears it
- *      at once as well, and Restore and Discard both delete the copy they answered — that copy only, as
- *      another tab may have kept a newer one while the question waited (`dropIfStill`). A clean hide may NOT
- *      delete a draft an EARLIER page life left that has not been answered yet (the page can be hidden while
- *      still loading the data its offer waits for), or one ANOTHER TAB kept: each page life marks what it
- *      keeps (`life`), and `forget` deletes only its own — otherwise a clean tab deletes the copy a second
- *      tab just kept of work that exists nowhere else. A draft with no mark is forgotten as before.
- *   4. A DAY, THEN GONE. A draft older than `DRAFT_MAX_AGE_MS` — or dated in the future, whose age cannot be
- *      judged — is not offered, and is deleted when read. Every page that keeps drafts also sweeps such
- *      drafts away for EVERY member when it opens: one is otherwise read only by its own member on its own
- *      page, and a colleague's staged week on a shared PC would stay in storage for good.
+ * ── THE RULES ──
+ *   1. NEVER APPLIED SILENTLY. Only Restore puts a draft back; Discard deletes it. Putting the question away
+ *      unanswered (a tap outside it, Escape, Android Back) is neither: it arrives a moment after the page, so a tap
+ *      meant for the page can land on its backdrop. The draft waits and is asked about next load.
+ *   2. NEVER ACROSS MEMBERS. One slot per page per signed-in member: the key carries the name, and a read refuses a
+ *      draft whose stored name is not the reader's. An ANSWERED sign-out or leave keeps nothing either.
+ *   3. IT MIRRORS THE UNSAVED STATE AT THE LAST HIDE. Hidden while dirty writes it; hidden while clean, or a save,
+ *      deletes it. Restore and Discard delete only the copy they answered, as another tab may have kept a newer one
+ *      while the question waited (`dropIfStill`). A clean hide may NOT delete a draft an EARLIER page life left
+ *      unanswered (the page can be hidden while still loading the data its offer waits for), or one ANOTHER TAB kept,
+ *      of work that exists nowhere else: each page life marks what it keeps (`life`), and `forget` deletes only its
+ *      own, or one with no mark.
+ *   4. A DAY, THEN GONE. A draft older than `DRAFT_MAX_AGE_MS`, or dated in the future, is not offered, and is
+ *      deleted when read. Every page that keeps drafts also sweeps such drafts away for EVERY member when it opens,
+ *      or a colleague's staged week would stay in a shared PC's storage for good.
  *   5. A DRAFT IS WORK, NOT A DECISION. What it puts back is unsaved again, and saving it asks the page's own
- *      questions. Admin puts back only
- *      the rows whose saved record is still the one the row was DRAWN from, compared whole by the rule a save
- *      uses (`keptRecord` / `sameKeptRecord`, override-compare.js — a shorter signature missed a moved leave
- *      year, a note and a fresh save), and names the days it left alone.
- *   6. WORK A SAVE HAS SINCE LANDED IS NOT UNSAVED. A page hidden while a save was still waiting keeps that
- *      save's rows, rightly: a save held only in memory (a second tab, where the IndexedDB lease is
- *      single-tab) or a transaction still waiting is lost with the page. But a save in this device's queue
- *      usually lands, and the next load must not ask "Restore your unsaved changes?" about changes that WERE
- *      saved. So `offer` takes `unsaved`: the draft's data with what has since landed taken out, or null when
- *      that is all of it. Null deletes the draft without a question; anything else is what is asked about and
- *      put back. Admin judges it from what the save was SENDING when the page went (`sendingDays`,
- *      admin-week-editor.js) against what each day holds now (`unsavedWeekDraft`, admin-week-row-state.js) —
- *      the outcome, never a guess about which queue the save was in.
+ *      questions. Admin puts back only the rows whose saved record is still the one the row was DRAWN from, compared
+ *      whole by the rule a save uses (`keptRecord` / `sameKeptRecord`, override-compare.js), and names the days it
+ *      left alone.
+ *   6. WORK A SAVE HAS SINCE LANDED IS NOT UNSAVED. A page hidden while a save was still waiting keeps that save's
+ *      rows, rightly: a save held only in memory (a second tab, where the IndexedDB lease is single-tab) or a waiting
+ *      transaction is lost with the page. But a queued save usually lands, and the next load must not ask about
+ *      changes that WERE saved. So `offer` takes `unsaved`: the draft's data with what has since landed taken out, or
+ *      null when that is all of it, which deletes the draft without a question. Admin judges it from what the save
+ *      was SENDING when the page went (`sendingDays`, admin-week-editor.js) against what each day holds now
+ *      (`unsavedWeekDraft`, admin-week-row-state.js) — the outcome, never a guess about which queue the save was in.
  *
- * Storage goes through ls.js, so a browser whose storage throws (Safari's Block All Cookies) loses only this
- * safety net and never the page. Pure apart from that (and date-format.js, which imports nothing);
- * unit-tested in page-session.test.mjs, beside the trigger that writes it.
+ * Storage goes through ls.js, so a browser whose storage throws loses only this safety net. Otherwise pure. Tests:
+ * page-session.test.mjs.
  */
 
 import { lsGet, lsSet, lsDel, lsKeys } from './ls.js';
 import { formatClock } from './date-format.js';
 
-/** Every draft key starts here; the rest is `<page>_<encoded member name>` (`draftKey`). Only `myb_pc_`
- *  keys are the Pay Calculator's member data, so these never meet its ownership prompt. */
+/**
+ * Every draft key starts here (`draftKey`). Only `myb_pc_` keys are the Pay Calculator's member data, so these never
+ * meet its ownership prompt.
+ */
 export const DRAFT_PREFIX = 'myb_draft_';
 
-/** A draft is offered for a day after it was kept, and never after. */
 export const DRAFT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
-/** How far in the future a stored time may be before the draft's age is unknowable: a device clock
- *  nudged back by a sync, not a draft from another day. */
+/**
+ * How far in the future a stored time may be before the draft's age is unknowable: a device clock nudged back by a
+ * sync.
+ */
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
 
 /** The stored shape's version. A draft in any other shape is not offered. */
 const DRAFT_VERSION = 1;
 
 /**
- * The storage key of one page's draft for one signed-in member. The name is URI-encoded, so two
- * names can never share a key.
+ * One page's draft for one signed-in member. The name is URI-encoded, so two names can never share a key.
  * @param {string} page @param {string} by
  * @returns {string}
  */
@@ -89,8 +74,8 @@ export function draftKey(page, by) {
  */
 
 /**
- * A draft as it is stored. `life` names the page life that kept it (rule 3), so another tab's clean
- * hide leaves it alone; it is never read back as part of the draft.
+ * A draft as it is stored. `life` names the page life that kept it (rule 3); it is never read back as part of the
+ * draft.
  * @param {Draft & { life?: string }} draft
  * @returns {string}
  */
@@ -99,8 +84,8 @@ export function encodeDraft({ page, by, scope, data, savedAt, life }) {
 }
 
 /**
- * A stored draft as it may be OFFERED, or null — malformed, another version, another page, another
- * member (rule 2), or too old or too new to judge (rule 4).
+ * A stored draft as it may be OFFERED, or null — malformed, another version, page or member (rule 2), or too old or
+ * too new to judge (rule 4).
  * @param {string|null} raw
  * @param {{ page: string, by: string, now: number }} reader
  * @returns {Draft|null}
@@ -118,8 +103,7 @@ export function decodeDraft(raw, { page, by, now }) {
 }
 
 /**
- * The question a kept draft is offered with — a 24-hour clock, and "yesterday" when it is from
- * yesterday, because "from 23:50" read at 07:00 is otherwise this morning's.
+ * The question. "yesterday" is said, because "from 23:50" read at 07:00 is otherwise this morning's.
  * @param {number} savedAt @param {number} now
  * @returns {string}
  */
@@ -130,8 +114,7 @@ export function restoreQuestion(savedAt, now) {
 }
 
 /**
- * What Admin says once a week's draft is back: how to finish, and which days it left as saved
- * because their record has changed since (rule 5).
+ * What Admin says once a week's draft is back: how to finish, and which days it left as saved (rule 5).
  * @param {number} put   rows put back
  * @param {string[]} left  the days not put back, already worded
  * @returns {string}
@@ -145,10 +128,8 @@ export function weekRestoredLine(put, left) {
 }
 
 /**
- * Delete every draft on this device that no reader will ever be offered — past its day, dated beyond
- * the clock skew, or unreadable — whosever it is (rule 4). One still inside its day is left alone: it
- * is its own member's to be offered (rule 2). The age is all that is read, so a draft in a shape a
- * newer page writes is judged by the same day as every other.
+ * Delete every draft no reader will ever be offered — past its day, dated beyond the clock skew, or unreadable —
+ * whosever it is (rule 4). The age is all that is read, so a shape a newer page writes is judged the same way.
  * @param {number} now
  */
 function sweepStaleDrafts(now) {
@@ -162,28 +143,20 @@ function sweepStaleDrafts(now) {
 }
 
 /**
- * One page's draft slot for the signed-in member.
+ * One page's draft slot for the signed-in member. `peek` reads what may be offered; `keep` writes this page's unsaved
+ * work; `forget` deletes it (rule 3); `offer` asks once, through the page's own `confirmDialog` (rules 1 and 6). A
+ * draft `apply` could not put back (it returned false, or threw) stays for the next load.
  *
- * `peek` reads what may be offered. `keep` writes this page's unsaved work; `forget` deletes it, except a
- * draft an earlier page life left unanswered, or one another tab kept (rule 3). `offer` asks once, through
- * the page's own `confirmDialog`: Discard deletes the draft; Restore runs `apply` and deletes it afterwards —
- * each only the copy it asked about — unless `apply` could not put it back (returned false, or threw), when
- * it stays for the next load; a question dismissed unanswered leaves it waiting (rule 1). Before asking, an
- * `unsaved` hook takes out what has since saved (rule 6); when nothing is left the draft is deleted and
- * nothing is asked.
- *
- * `usable(data)` is the page's own test of a draft it could put back WHOLE: one that fails it is neither
- * offered nor kept: restored whole or not at all.
+ * `usable(data)` is the page's own test of a draft it could put back WHOLE: one that fails it is neither offered nor
+ * kept.
  * @param {{ page: string, by: string, now?: () => number, usable?: (data: Record<string, any>) => boolean }} opts
  */
 export function createDraftSlot({ page, by, now = Date.now, usable = () => true }) {
     sweepStaleDrafts(now());
     const key = draftKey(page, by);
     /**
-     * Delete the stored copy only while it is still `raw`, the exact copy this page read. Two tabs share the
-     * slot and a question waits for a person: going to one tab to answer it hides the other, which keeps a
-     * NEWER copy — and deleting whatever the slot held by then would delete the only copy of that work. Each
-     * keep's text (its time and page life are in it) is the revision.
+     * Delete the stored copy only while it is still `raw`, the exact copy this page read. Two tabs share the slot:
+     * going to one to answer its question hides the other, which keeps a NEWER copy, the only one of that work.
      * @param {string|null} raw
      */
     const dropIfStill = (raw) => { if (raw !== null && lsGet(key) === raw) lsDel(key); };
@@ -201,10 +174,10 @@ export function createDraftSlot({ page, by, now = Date.now, usable = () => true 
     const peek = () => read().draft;
     // An earlier page life's draft, still waiting for its question (rule 3).
     let waiting = !!peek();
-    // What THIS page life marks its own copy with (rule 3): a clean hide here must not delete a copy
-    // another tab kept. Unique enough for two tabs opened in the same millisecond.
+    // What THIS page life marks its own copy with (rule 3). Unique enough for two tabs opened in the same
+    // millisecond.
     const life = `${now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-    /** Was the stored draft kept by another page life? One with no mark is from before marks, and is not. */
+    /** Was the stored draft kept by another page life? One with no mark is not. */
     const anotherLifes = () => {
         /** @type {any} */ let stored = null;
         try { stored = JSON.parse(lsGet(key) ?? ''); } catch { /* unreadable: nobody's, so it may go */ }
@@ -215,10 +188,8 @@ export function createDraftSlot({ page, by, now = Date.now, usable = () => true 
         /** @param {Record<string, any>} scope @param {Record<string, any>} data */
         keep(scope, data) {
             if (!by) return;
-            // AN UNUSABLE COPY NEVER REPLACES A USABLE ONE: keeping an empty week would delete the last week
-            // that could be put back, and the next read would judge the empty one unusable and drop it. A
-            // page that means to throw its draft away calls `forget`; keeping something that could never be
-            // restored writes nothing, and the slot keeps what it had.
+            // AN UNUSABLE COPY NEVER REPLACES A USABLE ONE: keeping an empty week would delete the last week that
+            // could be put back. A page that means to throw its draft away calls `forget`.
             let restorable = false;
             try { restorable = !!usable(data); } catch { /* a test that cannot read it has its answer */ }
             if (!restorable) return;
@@ -227,18 +198,15 @@ export function createDraftSlot({ page, by, now = Date.now, usable = () => true 
         },
         forget() { if (!waiting && !anotherLifes()) lsDel(key); },
         /**
-         * `ask` is the page's `confirmDialog`, which resolves `dismissResult` — null — when the question
-         * is put away without an answer.
-         * `unsaved(draft)` is the page's answer to "is any of this still unsaved?" (rule 6): the data
-         * with what has since landed taken out, or null when nothing is left. A hook that throws is no
-         * answer, so the whole draft is asked about, as it was before the hook existed.
+         * `ask` is the page's `confirmDialog`, which resolves `dismissResult` — null — when put away without an
+         * answer. `unsaved(draft)` is rule 6's; a hook that throws is no answer, so the whole draft is asked about.
          * @param {{ ask: (o: { title: string, message: string, confirmLabel: string, cancelLabel: string, dismissResult: null }) => Promise<boolean|null>,
          *           apply: (draft: Draft) => any,
          *           unsaved?: (draft: Draft) => Record<string, any>|null }} o
          * @returns {Promise<'none'|'saved'|'discarded'|'restored'|'kept'|'unanswered'>}
          */
         async offer({ ask, apply, unsaved }) {
-            // Every delete below is of THIS copy, the one asked about, never of whatever the slot holds by then.
+            // Every delete below is of THIS copy, never of whatever the slot holds by then.
             const { raw, draft: read0 } = read();
             let draft = read0;
             if (!draft) { waiting = false; return 'none'; }

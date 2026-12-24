@@ -159,14 +159,15 @@ describe('"MYB" never names the app', () => {
     });
 
     test('every bug report names its page: "Marylebone Roster — <Page>"', () => {
-        // Accuracy audit, 19 Dec 2026: the Calendar's About passed a bare 'Marylebone Roster', so its bug
-        // reports arrived as "Bug Report — Marylebone Roster Version …" while every other page named itself.
-        // Every initAboutLightbox call must pass an appLabel; a literal one must name the page.
+        // Every initAboutLightbox call must pass an appLabel, and a literal one must name the page, or a bug report
+        // does not say which page it came from (the Calendar's did not, until 19 Dec 2026).
         const calls = [];
         for (const f of SERVED.filter(f => !f.startsWith('functions/') && f.endsWith('.js') && f !== 'about-lightbox.js')) {
             const src = read('./' + f);
-            for (const m of src.matchAll(/initAboutLightbox\(\s*\{([\s\S]*?)\}\s*\)/g)) {
-                const label = /appLabel\s*:\s*('[^']*'|[A-Z_]+)/.exec(m[1])?.[1];
+            // …under whatever name the module imports it.
+            const open = /\binitAboutLightbox as ([\w$]+)/.exec(src)?.[1] ?? 'initAboutLightbox';
+            for (const m of src.matchAll(new RegExp(`(?<![\\w$])${open.replace(/\$/g, '\\$')}\\(\\s*\\{([\\s\\S]*?)\\}\\s*\\)`, 'g'))) {
+                const label = /appLabel\s*:\s*('[^']*'|[\w$]+)/.exec(m[1])?.[1];
                 assert.ok(label, `${f}: initAboutLightbox without an appLabel — its bug reports would not name the page`);
                 calls.push(`${f}: ${label}`);
                 if (label.startsWith("'")) assert.match(label, /^'Marylebone Roster — \S[^']*'$/, `${f}: ${label}`);

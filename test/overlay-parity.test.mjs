@@ -22,12 +22,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { publicNames } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const here = new URL('.', REPO_ROOT_URL);
-const read = (/** @type {string} */ f) => readFileSync(new URL(f, here), 'utf8');
+const read = (/** @type {string} */ f) => (f.endsWith('.js') ? publicNames : String)(readFileSync(new URL(f, here), 'utf8'));
 const files = readdirSync(here);
 /**
  * Comments are not code. Stripped before any structural scan, the way this repo's other parity
@@ -93,17 +94,25 @@ function handsToCreateLightbox(src, id) {
     return false;
 }
 
+/** Every module a page loads: its own `<script>`s, then whatever each imports, at load or on demand. Two pages can each
+ *  have an overlay of one id, so an id is asked only of the modules that can run beside it. @param {string} html */
+const modulesOf = (html) => {
+    const seen = new Set([...html.matchAll(/<script\b[^>]*\bsrc="(?:\.\/)?([\w.-]+\.js)"/g)].map(m => m[1]));
+    for (const f of seen) if (JS.includes(f)) for (const m of stripComments(read(f)).matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"]\.\/([\w.-]+\.js)['"]/g)) seen.add(m[1]);
+    return seen;
+};
+
 test('every .lb-overlay in a served page is built with createLightbox', () => {
     /** @type {string[]} */ const problems = [];
     for (const page of HTML) {
-        const html = read(page);
+        const html = read(page), here = modulesOf(html);
         // The id and the class can appear in either order on the tag.
         for (const m of html.matchAll(/<div\b[^>]*\blb-overlay\b[^>]*>/g)) {
             const id = (m[0].match(/id="([^"]+)"/) || [])[1];
             if (!id) { problems.push(`${page}: an .lb-overlay with no id — nothing can wire it`); continue; }
             if (id in HAND_ROLLED) continue;
-            const owners = JS.filter(f => read(f).includes(`'${id}'`) || read(f).includes(`"${id}"`));
-            if (!owners.length) { problems.push(`${page}: #${id} is not referenced by any module`); continue; }
+            const owners = JS.filter(f => here.has(f)).filter(f => read(f).includes(`'${id}'`) || read(f).includes(`"${id}"`));
+            if (!owners.length) { problems.push(`${page}: #${id} is not referenced by any module the page loads`); continue; }
             if (!owners.some(f => handsToCreateLightbox(stripComments(read(f)), id))) {
                 problems.push(`${page}: #${id} is owned by ${owners.join(', ')}, none of which hands IT to `
                     + 'createLightbox — a hand-written lifecycle drifts from the shared one');
@@ -129,9 +138,7 @@ test('every close control is a <button type="button">, never a <span>', () => {
 });
 
 test('a hand-rolled lifecycle still obeys the topmost-overlay rule', () => {
-    // CALLED, not merely imported. The first cut tested for the NAME, and deleting the guard line
-    // while leaving the import — which is exactly what a careless edit does — passed it. A guard
-    // satisfied by an unused import is a guard satisfied by nothing.
+    // CALLED, not merely imported: a careless edit deletes the guard line and leaves the import.
     const missing = handRolledModules().filter(f => !/_isTopOverlay\s*\(/.test(stripComments(read(f))));
     assert.deepEqual(missing, [],
         'these modules dismiss an overlay themselves but never ask whether they are on top, so one '
@@ -147,16 +154,15 @@ test('a hand-rolled lifecycle refuses a second close', () => {
     for (const f of handRolledModules()) {
         const src = stripComments(read(f));
         // The guard must sit at the TOP of the close function, before the state it reads is cleared.
-        const close = src.match(/function close\w*\(\)\s*\{([\s\S]{0,400}?)\bdismissOverlay\b/);
+        const close = src.match(/function \w+\(\)\s*\{((?:(?!\bfunction\b)[\s\S]){0,1000}?)\bdismissOverlay\(/);
         if (!close) { problems.push(`${f}: no close function found calling dismissOverlay`); continue; }
         const guard = close[1].match(/\bif\s*\(\s*!?\s*([A-Za-z_$][\w$]*)\s*\)\s*return\b/);
         if (!guard) {
             problems.push(`${f}: its close has no already-closing guard before dismissOverlay`);
             continue;
         }
-        // The guard must read the state THIS close changes (test audit, 7 Nov 2026). Any `if (!x)
-        // return` passed, so `if (!viewer) return;` — a null check on an element that is always there —
-        // stood in for `if (!_viewerOpen) return;` and the second close ran the whole body again.
+        // The guard must read the state THIS close changes: a null check on an element that is always
+        // there would let a second close run the whole body again.
         const flag = guard[1];
         if (!new RegExp(`\\b${flag.replace(/\$/g, '\\$')}\\s*=(?!=)`).test(close[1].slice(guard.index + guard[0].length))) {
             problems.push(`${f}: its close guards on \`${flag}\`, which the close itself never sets — `

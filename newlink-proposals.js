@@ -1,55 +1,55 @@
 // @ts-check
 /**
- * newlink-proposals.js — the three SHORTLISTED designs for the new CEA link, and the few words for reading one: the day names,
- * the number of lines, what a cover week is, and whether a shift is early or late.
+ * newlink-proposals.js — the three SHORTLISTED designs for the new CEA link (Balanced V6 is the one chosen), and
+ * the few words for reading one: the day names, the number of lines, what a cover week is, and whether a shift is
+ * early or late.
  *
- * Balanced V6 is the new link; Level Crossing and Middle Ground are what it was chosen from. New CEA Link and the Links
- * Selector draw all three, and **the new link goes into the roster from here** (NEW_LINK_START.md → "When the new link
- * starts"), so a cell changed by hand here is a wrong shift on somebody's calendar.
+ * **The new link goes into the roster from here** (NEW_LINK_START.md → "When the new link starts"), so a cell
+ * changed by hand here is a wrong shift on somebody's calendar.
  *
- * **A COPY, CELL FOR CELL**, of each design's `.json` in `docs/links-26/30-days-off/` (Balanced V6's in `balanced/`).
- * `ref` is the design's code and its grid's fingerprint, as printed on its sheet. newlink-proposals.test.mjs works the
- * fingerprint out again, so a slip of one cell fails. Links are designed, checked and compared in a repository of their own,
- * `Linksdesigner`; the page this app had for it was removed (DECISIONS.md → "The Link Designer page removed").
+ * **A COPY, CELL FOR CELL**, of each design's `.json` in `docs/links-26/30-days-off/` (Balanced V6's in
+ * `balanced/`). `ref` is the design's code and its grid's fingerprint, as printed on its sheet;
+ * newlink-proposals.test.mjs works it out again, so a slip of one cell fails. Links are designed in a repository of
+ * their own, `Linksdesigner`.
  *
- * **The name kept, and the name shown.** The printed names end " — Dec 2026", but the link starts in January 2027 (owner
- * decision, newlink-config.js → STARTS), so the date would read as when it begins. The name is KEPT as printed, because the
- * pack's files say it, and SHOWN without the date, through `proposalDisplayName`, wherever a proposal is named.
+ * **The name kept, and the name shown.** The printed names end " — Dec 2026", but the link starts in January 2027
+ * (owner decision), so the date would read as when it begins. The name is KEPT as printed, because the pack's files
+ * say it, and SHOWN without the date, through `proposalDisplayName`.
  *
- * No recommendation (owner decision): the three are A to Z, and both pages sort them themselves (`proposalsAtoZ`).
- * Pure, with no imports, so it loads anywhere.
+ * No recommendation (owner decision): the three are A to Z (`proposalsAtoZ`). Pure, with no imports.
  */
 
 export const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
-/** Each day as a reader names it, short ('Mon') and whole ('Monday'). */
 export const DAY_SHORT = /** @type {Readonly<Record<string, string>>} */ (Object.freeze({
     sun: 'Sun', mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat' }));
 export const DAY_LONG = /** @type {Readonly<Record<string, string>>} */ (Object.freeze({
     sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' }));
 
-/** How many lines the new link has, declared once: never write the number down in a page's words. */
+/** Declared once: never write the number down in a page's words. */
 export const ROTATING_LINES = 26;
 
 /**
- * A COVER WEEK: spare on every contracted day, Monday to Saturday. The Sunday is not asked, because it may be spare, rest or a
- * timed duty worked as overtime; asking for all seven read such a week as a working one.
+ * A COVER WEEK: spare on every contracted day, Monday to Saturday. The Sunday is not asked: it may be spare, rest
+ * or a timed duty worked as overtime.
  * @param {Record<string, any>|null|undefined} row @returns {boolean}
  */
 export function isCoverWeek(row) {
     return !!row && DAYS.every(d => d === 'sun' || row[d] === 'SPARE');
 }
 
-/** A shift's start in minutes since midnight, or null for anything that is not a pair of real times (RD, SPARE, a malformed cell).
- *  @param {unknown} shift @returns {number | null} */
+/**
+ * A shift's start in minutes since midnight, or null for anything that is not a pair of real times.
+ * @param {unknown} shift @returns {number | null}
+ */
 export function startMinutes(shift) {
     const m = typeof shift === 'string' ? shift.match(/^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$/) : null;
     return m ? +m[1] * 60 + +m[2] : null;
 }
 
 /**
- * A shift's kind. A cell that is neither rest, cover nor a readable time is 'night', which no CEA works: a visible flag, where
- * 'rd' would hide it.
+ * A shift's kind. A cell that is neither rest, cover nor a readable time is 'night', which no CEA works: a visible
+ * flag, where 'rd' would hide it.
  * @param {string} shift @returns {'rd'|'spare'|'early'|'late'|'night'}
  */
 export function classifyShift(shift) {
@@ -168,14 +168,13 @@ export const PROPOSALS = Object.freeze([
     }),
 ].map(p => /** @type {Readonly<Proposal>} */ (p)));
 
-/** A proposal's name as it is SHOWN: the printed one without its " — Dec 2026". @param {{ name: string }} p */
+/** The printed name without its " — Dec 2026". @param {{ name: string }} p */
 export function proposalDisplayName(p) {
     return p.name.replace(/ — Dec 2026$/, '');
 }
 
 /**
- * Proposals A TO Z by the name shown, whatever order they arrive in: the one order New CEA Link and the Links Selector
- * use, so neither page's order decides the other's, and neither trusts the built-in order.
+ * A TO Z by the name shown: the one order New CEA Link and the Links Selector use, whatever order they arrive in.
  * @template {{ name: string }} P @param {ReadonlyArray<P>} proposals @returns {P[]}
  */
 export const proposalsAtoZ = (proposals) => [...proposals].sort((a, b) => proposalDisplayName(a).localeCompare(proposalDisplayName(b), 'en-GB'));

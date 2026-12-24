@@ -44,6 +44,10 @@ test('never throws, whatever the page', () => {
 
 test('the sign-in form warms them as the member starts on it — the password field and the name', () => {
     const src = readFileSync(new URL('../login-overlay.js', import.meta.url), 'utf8');
-    assert.match(src, /passwordInput\.addEventListener\('focus', \(\) => warmSignInConnections\(\)\)/);
-    assert.match(src, /nameSelect\.addEventListener\('change', \(\) => warmSignInConnections\(\)\)/);
+    const warm = /\bwarmSignInConnections as (\w+)/.exec(src)?.[1] ?? 'warmSignInConnections';
+    for (const [id, event] of [['loginPassword', 'focus'], ['loginName', 'change']]) {
+        const field = new RegExp(`(\\w+)\\s*=[^;\\n]*querySelector\\('#${id}'\\)`).exec(src)?.[1];
+        assert.ok(field, `#${id} was not found in the sign-in form — re-point this test`);
+        assert.match(src, new RegExp(`^\\s*${field}\\.addEventListener\\('${event}', \\(\\) => ${warm}\\(\\)\\)`, 'm'), `#${id} no longer warms them on ${event}`);
+    }
 });

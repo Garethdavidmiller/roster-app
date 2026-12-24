@@ -21,7 +21,7 @@ import { COMMENT_SCOPES, scopeCommentLines, commentCapFor, commentLines, servedS
 
 /** Comment lines allowed, by scope. Lowered by `npm run ratchets:update`. */
 const CAPS = {
-    'served code': 42_500,   // 47,000 until the Booked leave on a new line card: its four modules' reasoning, new code
+    'served code': 33_500,   // 47,000 until the Booked leave on a new line card: its four modules' reasoning, new code
 };
 
 describe('the served code\'s comments may not quietly grow', () => {

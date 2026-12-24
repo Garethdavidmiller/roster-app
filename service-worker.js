@@ -6,15 +6,15 @@
 //   Anything under docs/ or newlink-pack/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '30.83';
+const APP_VERSION = '30.85';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
-// '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
-// icons and URLs resolve against it, so the app works under a sub-path.
+// '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: assets, notification icons and URLs resolve against
+// it.
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
 
-// Memoised handle on this version's cache (one caches.open, not one per fetch event). Reset on
-// failure so a transient error doesn't poison the SW for its whole lifetime.
+// One caches.open, not one per fetch event. Reset on failure, so a transient error doesn't poison the SW for its
+// lifetime.
 /** @type {Promise<Cache>|null} */
 let _cacheHandle = null;
 function openCache() {
@@ -31,9 +31,9 @@ function unredirect(res) {
         : res;
 }
 
-// The fallback for an asset this version's cache misses and the network cannot give: the NEWEST
-// older app cache, never `caches.match()`, which returns the OLDEST copy (pwa.md), so HTML and JS/CSS
-// fall back to the same older release. Any error → null, which every caller degrades from.
+// The fallback for an asset this version's cache misses and the network cannot give: the NEWEST older app cache,
+// never `caches.match()`, which returns the OLDEST copy (pwa.md), so HTML and JS/CSS fall back to the same release.
+// Any error → null.
 /** Parse 'myb-roster-v16.85' → [16, 85]; newest-first comparator for App caches. @param {string} name */
 function _appCacheVersion(name) {
     const parts = name.slice('myb-roster-v'.length).split('.');
@@ -49,10 +49,8 @@ function compareAppCacheDesc(a, b) {
 async function matchNewestManagedCache(request, opts) {
     try {
         const names = (await caches.keys())
-            // App caches are 'myb-roster-v<ver>'. The SDK cache is 'myb-roster-sdk-v<ver>' — its
-            // 12th char is 's', not 'v', so startsWith('myb-roster-v') already excludes it. This
-            // version's or an OLDER one's only: a NEWER release's cache (its worker installed in
-            // another tab, this one not yet replaced) would put that release's file under this one's.
+            // 'myb-roster-sdk-v…' does not start with 'myb-roster-v'. This version's or an OLDER one's only: a NEWER
+            // release's (its worker installed in another tab) would put that release's file under this one's.
             .filter(name => name.startsWith('myb-roster-v')
                 && (name === CACHE_NAME || isOlderVersion(name.slice('myb-roster-v'.length), APP_VERSION)))
             .sort(compareAppCacheDesc);
@@ -436,9 +434,9 @@ const APP_FILES = [
     'write-gate.js',
 ];
 // END GENERATED app files
-// The same-origin app files served from this version's cache (matched SCOPE-RELATIVE). Each must ALSO
-// be in a precache list (CORE_ASSETS / SUPPLEMENTARY_ASSETS), or it is never precached. The
-// sw-asset-check test and deploy-mirror.yml parse this array by name.
+// The same-origin app files served from this version's cache (matched SCOPE-RELATIVE). Each must ALSO be in
+// CORE_ASSETS or SUPPLEMENTARY_ASSETS, or it is never precached. sw-asset-check and deploy-mirror.yml parse this
+// array by name.
 const MANAGED_FILES = [
     'paycalc-guide.html',
     'fip-guide.html', 'staff-guide.html',
@@ -450,9 +448,9 @@ const MANAGED_FILES = [
     ...APP_FILES,
 ];
 
-// Old addresses of pages that have moved or retired, and where each now lives (scope-relative). A navigation to one
-// is answered with a redirect BEFORE any cache is read, online or offline (the fetch handler, `movedTo`). None of them
-// is warmed: Firebase's 301 made each warm-up store a whole second copy of the page it leads to.
+// Old addresses of moved or retired pages, and where each now lives (scope-relative). A navigation to one is
+// redirected BEFORE any cache is read, online or offline (`movedTo`). None is warmed: Firebase's 301 would store a
+// second copy of the page it leads to.
 // GENERATED retired addresses: npm run generate:copies writes every line down to the END marker, from REDIRECT_PAGES and RETIRED_REDIRECTS (scripts/app-pages.mjs). Never edit them by hand.
 /** @type {Readonly<Record<string, string>>} */
 const RETIRED_ADDRESSES = Object.freeze({
@@ -465,8 +463,7 @@ const RETIRED_ADDRESSES = Object.freeze({
 });
 // END GENERATED retired addresses
 
-// Precached by the warm-up, one file at a time in batches, so a 404 or a blip skips that one file
-// (retried on the next wake) rather than aborting the warm-up.
+// Precached one file at a time in batches, so a 404 or a blip skips that one file (retried on the next wake).
 const CORE_ASSETS = [
     "./manifest.json",
     ...APP_FILES.map(f => `./${f}`),
@@ -503,10 +500,10 @@ const FONT_ASSETS = [
     "./fonts/inter-latin.woff2",
 ];
 
-// The photos a page shows, from `images/`, so a notice opened for the first time offline still shows its picture (owner
-// decision). Warmed like app code, not like an icon: `.webp` is not immutable in firebase.json, so the HTTP cache may be
-// stale. A notice's photo goes when its notice does — the ghost-entry check fails on a listed file that has gone, and
-// sw-asset-check.test.mjs on a page showing an `images/` file that is not listed.
+// The photos a page shows, so a notice opened for the first time offline still shows its picture (owner decision).
+// Warmed like app code, not like an icon: `.webp` is not immutable in firebase.json, so the HTTP cache may be stale.
+// A notice's photo goes when its notice does; sw-asset-check fails on a listed file that has gone, and on a page
+// showing an unlisted one.
 const IMAGE_ASSETS = [
     "./images/notices/balcombe-street-full.webp",
     "./images/notices/great-central-1961.webp",
@@ -532,11 +529,9 @@ const ICON_ASSETS = [
     "./icon-v2-badge.png",
 ];
 
-// ============================================
-// INSTALL — activate immediately; precache happens AFTER activation (see below)
-// ============================================
-// ⚠ Do not precache here: a worker cannot leave 'installing' until install's waitUntil settles, so
-// that held every update behind the whole app's re-fetches (pwa.md → Update lifecycle).
+// ── INSTALL — activate immediately ──
+// ⚠ Do not precache here: a worker cannot leave 'installing' until install's waitUntil settles, so that would hold
+// every update behind the whole app's re-fetches (pwa.md → Update lifecycle).
 self.addEventListener("install", () => {
     console.log(`[SW ${APP_VERSION}] Installing (instant — precache deferred to post-activation)`);
     self.skipWaiting();
@@ -545,14 +540,15 @@ self.addEventListener("install", () => {
 // Written ONLY when a warm-up cached EVERY asset; its absence on startup means retry. No page asks for it.
 const PRECACHE_MARKER = './__precache-complete';
 
-// The in-flight warm-up. The fetch handler holds it in event.waitUntil, because a detached promise has
-// no lifetime guarantee: Chrome kills an idle SW ~30 s after the last event settles.
+// The in-flight warm-up. The fetch handler holds it in event.waitUntil: Chrome kills an idle SW ~30 s after the last
+// event settles, and a detached promise does not count.
 /** @type {Promise<void>|null} */
 let _warmupInFlight = null;
 
-/** Start (or join) the cache warm-up — DETACHED, never inside install's or activate's waitUntil
- *  (pwa.md). The marker, the startup re-check and the fetch handler's waitUntil make a killed or
- *  partial warm-up retry until complete. */
+/**
+ * Start (or join) the cache warm-up — DETACHED, never inside install's or activate's waitUntil (pwa.md). A killed or
+ * partial one is retried until complete.
+ */
 function startWarmup() {
     if (_warmupInFlight) return _warmupInFlight;
     _warmupInFlight = warmCacheAndSweepOld()
@@ -561,10 +557,11 @@ function startWarmup() {
     return _warmupInFlight;
 }
 
-/** Run precache fetches a few at a time, not all in parallel — the warm-up fires right after the
- *  post-update reload, and an unbounded burst starved the page's own critical path of the one
- *  mobile connection. Failures are recorded by the precache fn itself.
- *  @param {string[]} assets @param {(asset: string) => Promise<unknown>} precacheFn */
+/**
+ * A few at a time, not all in parallel: the warm-up fires right after the post-update reload, and an unbounded burst
+ * starves the page's own critical path on the one mobile connection.
+ * @param {string[]} assets @param {(asset: string) => Promise<unknown>} precacheFn  records its own failures
+ */
 async function fetchInBatches(assets, precacheFn) {
     const BATCH = 8;
     for (let i = 0; i < assets.length; i += BATCH) {
@@ -572,11 +569,12 @@ async function fetchInBatches(assets, precacheFn) {
     }
 }
 
-/** May this response be CACHED under this path? A managed-device proxy can answer any URL with a 200
- *  login page; cached under a module path it poisons the version cache (SyntaxError → stuck splash).
- *  The extension is matched to its type family; a MISSING type is accepted, and an UNKNOWN extension
- *  only rejects html. It gates caching only, so a rejection costs a re-fetch, nothing more.
- *  @param {string} assetPath @param {Response} res */
+/**
+ * May this response be CACHED under this path? A managed-device proxy can answer any URL with a 200 login page;
+ * cached under a module path it poisons the version cache (SyntaxError → stuck splash). A MISSING type is accepted,
+ * and an UNKNOWN extension only rejects html. A rejection costs a re-fetch, nothing more.
+ * @param {string} assetPath @param {Response} res
+ */
 function ctSafe(assetPath, res) {
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (!ct) return true;   // missing type — trust a same-origin 200 (offline-first tolerance)
@@ -593,10 +591,11 @@ function ctSafe(assetPath, res) {
     return !ct.includes('text/html');   // unknown extension — keep the original lenient reject-html rule
 }
 
-/** fetch, and hand the response to `store`, inside ONE hard timeout: one hung fetch (half-open TCP
- *  on flaky mobile) would stall its batch forever and pin the SW. The BODY is inside it too
- *  (fetch-timeout.js's rule), or a stalled body hangs `cache.put`. The abort rejects the put, and
- *  the per-asset .catch records a miss → normal retry-next-wake. */
+/**
+ * fetch, and hand the response to `store`, inside ONE hard timeout: one hung fetch (half-open TCP on flaky mobile)
+ * would stall its batch for ever and pin the SW. The BODY is inside it too, or a stalled body hangs `cache.put`; the
+ * abort rejects the put, which records a miss.
+ */
 async function fetchAndStore(/** @type {RequestInfo} */ req, /** @type {(res: Response) => any} */ store, ms = 30000) {
     if (typeof AbortController === 'undefined') return store(await fetch(req));
     const c = new AbortController();
@@ -608,8 +607,7 @@ async function warmCacheAndSweepOld() {
     const cache = await openCache();
     if (await cache.match(PRECACHE_MARKER)) return;   // already fully warmed + swept
     let allOk = true;
-    // revalidate → cache:'no-cache' (app code, a 304 check); otherwise the HTTP cache, for the immutable
-    // fonts and icons (FONT_ASSETS).
+    // revalidate → 'no-cache' (app code, a 304 check); otherwise the HTTP cache, for the immutable fonts and icons.
     const precache = (/** @type {string} */ asset, /** @type {boolean} */ revalidate) => (async () => {
         // The reloaded page fills this cache at the same moment: skip what is already there.
         if (await cache.match(asset)) return;
@@ -623,8 +621,8 @@ async function warmCacheAndSweepOld() {
     await fetchInBatches(SUPPLEMENTARY_ASSETS, a => precache(a, true));
     await fetchInBatches(IMAGE_ASSETS, a => precache(a, true));
     await fetchInBatches([...FONT_ASSETS, ...ICON_ASSETS], a => precache(a, false));
-    // The SDK too, its failures tracked SEPARATELY (sdkOk) so the CDN can never hold the app sweep
-    // hostage. Default cache mode: the URLs are immutable.
+    // The SDK's failures are tracked SEPARATELY, so the CDN can never hold the app sweep hostage. Default cache mode:
+    // its URLs are immutable.
     let sdkOk = true;
     const sdkCache = await caches.open(SDK_CACHE_NAME);
     const precacheSdk = (/** @type {string} */ sdkUrl) => (async () => {
@@ -637,9 +635,9 @@ async function warmCacheAndSweepOld() {
     })().catch(err => { sdkOk = false; console.warn(`[SW ${APP_VERSION}] SDK cache skipped (${sdkUrl}):`, err); });
     await fetchInBatches(SDK_ASSETS, precacheSdk);
 
-    // Sweep each group once its REPLACEMENT is complete (old app caches are the fallback for an
-    // incomplete one), the two decoupled. OLDER versions only: deleting every OTHER one let an old
-    // worker's retried warm-up delete the NEWER cache — sw-internals.test.mjs has the sequence.
+    // Sweep each group once its REPLACEMENT is complete (old app caches are the fallback for an incomplete one).
+    // OLDER versions only: otherwise an old worker's retried warm-up deletes the NEWER cache (sw-internals.test.mjs
+    // has the sequence).
     const cacheNames = await caches.keys();
     await Promise.all(
         cacheNames
@@ -670,11 +668,9 @@ function isOlderVersion(a, b) { const x = a.split('.').map(Number), y = b.split(
     } catch (_e) { /* best-effort */ }
 })();
 
-// ============================================
-// ACTIVATE — claim all open tabs IMMEDIATELY; cache warm-up runs detached
-// ============================================
-// waitUntil holds ONLY the claim: fetch events queue until it settles, so a precache here would hang
-// the reloaded page's every request.
+// ── ACTIVATE — claim all open tabs IMMEDIATELY; the warm-up runs detached ──
+// waitUntil holds ONLY the claim: fetch events queue until it settles, so a precache here would hang the reloaded
+// page's every request.
 self.addEventListener("activate", event => {
     console.log(`[SW ${APP_VERSION}] Activating — claiming clients`);
     event.waitUntil(Promise.all([
@@ -688,19 +684,15 @@ self.addEventListener("activate", event => {
     retireMirrorPush();   // detached, like the warm-up: waitUntil holds only the claim
 });
 
-// ============================================
-// THE PAGES MIRROR TAKES NO NOTIFICATIONS (owner decision; the main address keeps them)
-// ============================================
-// A push subscription belongs to the address it was made at, and the server cannot tell the mirror's from
-// the main address's: a record holds an endpoint and keys, nothing more. So the mirror's own worker gives
-// its subscription up. The next send to it meets 410 Gone, and the server deletes that record as it
-// deletes any dead one (functions/push.js). The main address is never touched: this runs only where the
-// worker's own scope is github.io. A mirror device that never opens the mirror again still gets this
-// worker: a push is itself an occasion for the browser to check for an update, so at most one more
-// notification arrives there. Remove this, and the guard in `pushsubscriptionchange`, once Pages is off.
+// ── THE PAGES MIRROR TAKES NO NOTIFICATIONS (owner decision; the main address keeps them) ──
+// A push subscription belongs to the address it was made at, and the server cannot tell the mirror's from the main
+// address's. So the mirror's own worker gives its subscription up: the next send meets 410 Gone, and the server
+// deletes that record as any dead one (functions/push.js). A mirror device that never opens the mirror again still
+// gets this worker, because a push is itself an occasion to check for an update; at most one more notification
+// arrives there. Remove this, and the guard in `pushsubscriptionchange`, once Pages is off.
 const ON_PAGES_MIRROR = /(^|\.)github\.io$/i.test(new URL(self.registration.scope).hostname);
 
-/** On the Pages mirror, give up this worker's push subscription (the header above). Never rejects. */
+/** On the Pages mirror, give up this worker's push subscription. Never rejects. */
 function retireMirrorPush() {
     if (!ON_PAGES_MIRROR || !self.registration.pushManager) return Promise.resolve(false);
     return self.registration.pushManager.getSubscription()
@@ -708,9 +700,7 @@ function retireMirrorPush() {
         .catch(err => { console.warn(`[SW ${APP_VERSION}] mirror push retire failed:`, err && err.message); return false; });
 }
 
-// ============================================
-// FETCH — HTML/JS/CSS from this version's cache (fetched on a miss only), cache-first for SDK + stable assets
-// ============================================
+// ── FETCH — HTML/JS/CSS from this version's cache (fetched on a miss only), cache-first for SDK + stable assets ──
 self.addEventListener("fetch", event => {
     // Keep an in-flight warm-up alive (_warmupInFlight). waitUntil throws if the event settled.
     if (_warmupInFlight) { try { event.waitUntil(_warmupInFlight); } catch (_e) { /* settled */ } }
@@ -718,8 +708,8 @@ self.addEventListener("fetch", event => {
     if (event.request.method !== "GET") return;
     const url = new URL(event.request.url);
 
-    // The SDK: cache-first, a miss cached. During an SDK bump an old page's old URLs fail this prefix
-    // check and pass through, fine for the seconds until the reload.
+    // The SDK: cache-first, a miss cached. During an SDK bump an old page's old URLs pass through, fine until its
+    // reload.
     if (url.href.startsWith(SDK_URL_PREFIX)) {
         event.respondWith(
             caches.open(SDK_CACHE_NAME).then(cache =>
@@ -733,16 +723,14 @@ self.addEventListener("fetch", event => {
                         return response;
                     })
                 )
-            // Terminal backstop: on a fully-broken Cache Storage the fallback lookup can ITSELF reject
-            // (→ failed SDK import → app won't boot), and the fetch above may never have run. So catch
-            // the lookup and end with a real network attempt, mirroring the doc branch.
+            // Terminal backstop: on a fully-broken Cache Storage this lookup can ITSELF reject (→ app won't boot),
+            // and the fetch above may never have run. So catch it and end with a real network attempt.
             ).catch(() => caches.match(event.request).catch(() => null))
              .then(r => r || fetch(event.request).catch(() => Response.error()))
         );
         return;
     }
-    // …and docs/ and newlink-pack/ (the New link pack, read by pdf-viewer.js) are documents: to the network, never kept
-    // for a release. The pack is fetched from Firebase's second address, so here only on that address itself.
+    // …and docs/ and newlink-pack/ (read by pdf-viewer.js) are documents: to the network, never kept for a release.
     if (url.origin !== self.location.origin || url.pathname.startsWith(`${SCOPE_PATH}docs/`)
         || url.pathname.startsWith(`${SCOPE_PATH}newlink-pack/`)) return;
 
@@ -752,9 +740,8 @@ self.addEventListener("fetch", event => {
     const relPath        = path.startsWith(SCOPE_PATH) ? path.slice(SCOPE_PATH.length) : path.replace(/^\//, '');
     const isManagedAsset = MANAGED_FILES.includes(relPath);
 
-    // A RETIRED ADDRESS IS REDIRECTED FIRST, online or offline (21 Dec 2026): to where its page lives now, keeping the
-    // query (the browser keeps the #fragment). Before any cache, so an older release's copy of the retired page —
-    // whose modules no longer link against this release's — can never be served under it.
+    // A RETIRED ADDRESS IS REDIRECTED FIRST, keeping the query (the browser keeps the #fragment). Before any cache,
+    // so an older release's copy, whose modules no longer link against this release's, can never be served under it.
     const movedTo = event.request.destination === 'document' && Object.prototype.hasOwnProperty.call(RETIRED_ADDRESSES, relPath)
         ? RETIRED_ADDRESSES[relPath] : null;
     if (movedTo) {
@@ -763,8 +750,8 @@ self.addEventListener("fetch", event => {
     }
 
     if (isDoc) {
-        // A miss is network-first: 'no-cache' (a 304 when unchanged), stored, and a cached copy if the
-        // network fails or passes 2 s. AbortController is feature-detected (it throws in an iOS < 15.1 SW).
+        // A miss is network-first: 'no-cache' (a 304 when unchanged), stored, and a cached copy if the network fails
+        // or passes 2 s. AbortController is feature-detected (it throws in an iOS < 15.1 SW).
         const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const freshReq   = new Request(event.request.url, {
             method:  event.request.method,
@@ -773,9 +760,7 @@ self.addEventListener("fetch", event => {
             cache:   'no-cache',
             ...(controller ? { signal: controller.signal } : {}),
         });
-        // Shared fallback: serve cached app on network failure OR a broken-site response (4xx/5xx).
-        // Only applies to document (navigation) requests — JS/CSS get Response.error() on failure.
-        // A NAVIGATION, not just a page path (the outer `isDoc`): a page fetched by a script gets no offline page.
+        // A NAVIGATION, not just a page path (`isDoc`): a page fetched by a script gets no offline page.
         const isNavigation = event.request.destination === 'document';
         // [path segment, the page that stands in for it offline, the name the offline page gives it].
         const PAGE_FALLBACKS = [
@@ -785,8 +770,7 @@ self.addEventListener("fetch", event => {
             ['newlink',    './newlink.html',    'New CEA Link'],
             ['links-selector', './links-selector.html', 'The Links Selector'],
             ['admin',      './admin.html',       'Admin'],
-            // The guides fall back to THEMSELVES (owner decision), not to the default Calendar, when the warm-up
-            // has not reached them. An old address never gets here: it is redirected first (`movedTo`).
+            // The guides fall back to THEMSELVES (owner decision), not to the default Calendar.
             ['staff-guide',    './staff-guide.html',    'The Staff &amp; Admin Guide'],
             ['paycalc-guide',  './paycalc-guide.html',  'The Pay Calculator Guide'],
             ['railcard-guide', './railcard-guide.html', 'The Railcard Guide'],
@@ -794,23 +778,24 @@ self.addEventListener("fetch", event => {
             ['fip-guide',      './fip-guide.html',      'The FIP Travel Guide'],
             ['moved',          './moved.html',          'This page'],
         ];
-        // Match the page by its exact path segment, not a substring — path.includes('admin') would mis-route
-        // a future '/admin-report.html' to the wrong fallback (the class of the historical /admin-app.js MIME bug).
+        // The exact path segment, not a substring: includes('admin') would send '/admin-report.html' to the wrong
+        // page.
         const match      = isNavigation && PAGE_FALLBACKS.find(([seg]) => path.endsWith(`/${seg}.html`));
         const fallback   = match ? match[1] : (isNavigation ? './index.html' : null);
         const offlineMsg = `${match ? match[2] : 'The Calendar'} hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.`;
-        // This version's cache first, then the newest older one (never caches.match — pwa.md); iOS can
-        // evict ALL Cache Storage, so a synthesised page is the floor. ignoreSearch: navigations are
-        // stored under the bare path. Every lookup is caught, so broken storage still reaches the floor.
+        // This version's cache first, then the newest older one (never caches.match — pwa.md). ignoreSearch:
+        // navigations are stored under the bare path. Every lookup is caught, so broken storage still reaches the
+        // floor.
         /** The best cached copy for this navigation, or null when there is NONE. */
         const findCachedFallback = () => openCache().then(c => c.match(event.request, { ignoreSearch: true })).catch(() => null)
             .then(r => r || matchNewestManagedCache(event.request, { ignoreSearch: true }))
             .then(r => r || (fallback ? openCache().then(c => c.match(fallback)).then(fr => fr || matchNewestManagedCache(fallback)).catch(() => null) : null))
             .then(r => r || null);
-        /** The synthesised last resort, with a "Try again" that RELOADS: an installed app has
-         *  no address bar, and a reload keeps the fragment a notification tap carried (#huddle), which
-         *  a link built from the request could not — the fragment never reaches a service worker. The
-         *  inline handler is allowed because a synthesised response carries no CSP. */
+        /**
+         * The synthesised last resort (iOS can evict ALL Cache Storage). "Try again" RELOADS: an installed app has no
+         * address bar, and a reload keeps the fragment a notification tap carried (#huddle), which never reaches a
+         * service worker. The inline handler is allowed because a synthesised response carries no CSP.
+         */
         const offlinePage = () => {
             if (!isNavigation) return Response.error();
             return new Response(
@@ -819,10 +804,9 @@ self.addEventListener("fetch", event => {
             );
         };
         event.respondWith((async () => {
-            // ── A HELD PAGE IS SERVED AT ONCE, AND NOTHING IS FETCHED (pwa.md). EXACT-page match only:
-            // '/' also tries './index.html'; never map one page to another here (that is the OFFLINE
-            // fallback). Broken storage DEGRADES to the network: a rejected navigation shows the
-            // browser's own error page, and the splash never loads.
+            // ── A HELD PAGE IS SERVED AT ONCE, AND NOTHING IS FETCHED (pwa.md). EXACT-page match only: '/' also
+            // tries './index.html'; never map one page to another here (that is the OFFLINE fallback). Broken storage
+            // DEGRADES to the network: a rejected navigation shows the browser's own error page.
             const cache = await openCache().catch(() => null);
             const cachedDoc = cache
                 ? (await cache.match(event.request, { ignoreSearch: true }).catch(() => null)
@@ -833,21 +817,19 @@ self.addEventListener("fetch", event => {
             let networkSettled = false;
             let viaPreload = false;   // a preload answer may be the browser's HTTP cache — see below
             const networkPromise = (event.preloadResponse
-                // The preload promise RESOLVES undefined when preload is off (→ our own fetch) but
-                // REJECTS when the preload request errors — so it needs a reject handler too, or an
-                // ONLINE user would get the offline page. Two-arg .then (not trailing .catch) so a
-                // genuine offline fetch rejection still propagates instead of re-fetching.
+                // The preload promise RESOLVES undefined when preload is off but REJECTS when its request errors, so
+                // it needs a reject handler, or an ONLINE user gets the offline page. Two-arg .then, not a trailing
+                // .catch, so a genuine offline fetch rejection still propagates.
                 ? event.preloadResponse.then(pre => (pre ? ((viaPreload = true), pre) : fetch(freshReq)), () => fetch(freshReq))
                 : Promise.resolve().then(() => fetch(freshReq))
             ).then(response => {
                 networkSettled = true;
-                // Only cache a genuine HTML document: a 200 that is NOT html (a host interstitial, a
-                // JSON error page) would be served for the life of the version cache. A MISSING
-                // content-type still caches (offline-first tolerance); only a clearly-non-html one is skipped.
+                // Only cache a genuine HTML document: anything else (a host interstitial, a JSON error page) would be
+                // served for the life of the version cache. A MISSING content-type still caches.
                 const ct = response ? (response.headers.get('content-type') || '') : '';
-                // NEVER A PRELOAD ANSWER (preload is off, but one may arrive): it may be last release's page
-                // from the HTTP cache. Serve it; STORE a NEW Request (the race aborts freshReq). Stored under
-                // the bare path (query stripped) — findCachedFallback matches ignoreSearch.
+                // NEVER STORE A PRELOAD ANSWER: it may be last release's page from the HTTP cache. Serve it; STORE a
+                // NEW Request (the race aborts freshReq), under the bare path, because findCachedFallback matches
+                // ignoreSearch.
                 if (response && response.status === 200 && (!ct || ct.includes('text/html'))) {
                     const store = viaPreload
                         ? fetch(new Request(event.request.url, { headers: event.request.headers, mode: 'same-origin', cache: 'no-cache' })).then(r => (r && r.status === 200 && /text\/html|^$/.test(r.headers.get('content-type') || '') ? r : null)).catch(() => null)
@@ -857,12 +839,11 @@ self.addEventListener("fetch", event => {
                 }
                 return response;
             }, err => { networkSettled = true; throw err; });
-            // Keep the SW alive so a late network result on a MISS still reaches the cache for the
-            // next open (a preload response cannot be aborted anyway, so consuming it is free).
+            // Keep the SW alive so a late network result still reaches the cache for the next open.
             try { event.waitUntil(networkPromise.catch(() => null)); } catch (_e) { /* settled */ }
 
-            // The 2 s race only when there is something to fall back to: with nothing cached it would
-            // serve "Offline" to an ONLINE member on a slow connection, so it waits for the network.
+            // The 2 s race only when there is something to fall back to: otherwise it would serve "Offline" to an
+            // ONLINE member on a slow connection.
             const fallbackDoc = await findCachedFallback();
             if (!fallbackDoc) {
                 let response;
@@ -871,8 +852,7 @@ self.addEventListener("fetch", event => {
                 return finishNetworkDoc(response);
             }
 
-            // The abort is GUARDED on networkSettled: firing it after the response resolved would
-            // kill the body mid-stream (a response arriving at ~1999ms destroyed by the 2000ms abort).
+            // GUARDED on networkSettled: aborting after the response resolved would kill the body mid-stream.
             const timeout = new Promise(resolve => setTimeout(() => {
                 if (!networkSettled && controller) controller.abort();
                 resolve('timeout');
@@ -889,18 +869,18 @@ self.addEventListener("fetch", event => {
             }
             return finishNetworkDoc(response);
         })().catch(() => fetch(event.request).catch(() => Response.error())));
-        // Ultimate backstop: if ANYTHING in the doc branch rejects, degrade to a plain network
-        // fetch, then a network-error response — never a rejected navigation.
+        // Ultimate backstop: if ANYTHING in the doc branch rejects, a plain network fetch, then a network-error
+        // response.
 
-        /** What a network answer for a document becomes. Shared by the two cache-miss paths above. @param {Response} response */
+        /** What a network answer for a document becomes. @param {Response} response */
         function finishNetworkDoc(response) {
             if (response && response.status === 200) return unredirect(response);
-            // A redirect under redirect-mode 'manual' surfaces as 'opaqueredirect' (status 0). Pass it
-            // straight through so the BROWSER follows it: treated as a broken-site response, every
-            // installed-PWA launch (start_url ./index.html → Firebase 301 → /) took the cache fallback.
+            // A redirect under redirect-mode 'manual' surfaces as 'opaqueredirect' (status 0). Pass it straight
+            // through so the BROWSER follows it, or every installed launch (start_url ./index.html → Firebase 301 →
+            // /) takes the cache fallback.
             if (response && response.type === 'opaqueredirect') return response;
-            // A 4xx/5xx for a navigation: the cached app if there is one (a tap still opens the app when
-            // the site is down), otherwise the SERVER'S answer, not "Offline" on a device that is online.
+            // A 4xx/5xx for a navigation: the cached app if there is one (a tap still opens the app when the site is
+            // down), otherwise the SERVER'S answer, not "Offline" on a device that is online.
             if (event.request.destination === 'document' && response && !response.ok) {
                 console.log(`[SW ${APP_VERSION}] Navigation got ${response.status} — falling back to cache:`, path);
                 return findCachedFallback().then(r => r || response);
@@ -908,14 +888,13 @@ self.addEventListener("fetch", event => {
             return response;
         }
     } else if (isManagedAsset) {
-        // JS/CSS: respond from this version's cache when the file is there, and fetch nothing; on a
-        // cold cache, wait for the network (the note below says why a held file is never refreshed).
+        // JS/CSS: from this version's cache when the file is there; on a cold cache, wait for the network.
         event.respondWith((async () => {
             const cache   = await openCache();
             const cached  = await cache.match(event.request);
-            // A CACHED FILE IS SERVED AND LEFT ALONE — no background refresh (pwa.md: it put two
-            // releases in one cache). A miss is fetched `no-cache` and stored, through `new Request(url,
-            // …)`, not opts on the existing Request (pwa.md → SW new Request(url) fetch pattern).
+            // A CACHED FILE IS SERVED AND LEFT ALONE — no background refresh (pwa.md: it put two releases in one
+            // cache). A miss is fetched through `new Request(url, …)`, not opts on the existing Request (pwa.md → SW
+            // new Request(url) fetch pattern).
             let network = null;
             if (!cached) {
                 network = fetch(new Request(event.request.url, {
@@ -934,20 +913,17 @@ self.addEventListener("fetch", event => {
                     .catch(() => null);
             }
             if (cached) return cached;
-            // Cold current-version cache: prefer a GOOD (2xx) network response; on a 4xx/5xx (a
-            // transient 502 mid-deploy) fall back to the NEWEST older cached copy
-            // (matchNewestManagedCache) — a bad response to a <script type=module> would stick the splash.
+            // Prefer a GOOD (2xx) network response; on a 4xx/5xx (a transient 502 mid-deploy) fall back to the NEWEST
+            // older cached copy: a bad response to a <script type=module> would stick the splash.
             const net = await network;
             return (net && net.ok ? net : null) || (await matchNewestManagedCache(event.request)) || Response.error();
         })().catch(() => matchNewestManagedCache(event.request)
             .then(r => r || fetch(event.request).catch(() => Response.error()))));
-        // A rejected respondWith for a <script type=module> breaks the module graph and sticks the
-        // splash, so a broken Cache Storage must degrade: the backstop's lookup cannot reject (and, like
-        // every fallback here, is never the oldest-first caches.match), and it ends with a real network
-        // attempt (an online device with wedged storage still gets its modules).
+        // A rejected respondWith for a <script type=module> breaks the module graph and sticks the splash, so broken
+        // storage must degrade: this lookup cannot reject, and it ends with a real network attempt.
     } else {
-        // Cache-first: icons/fonts/manifest from THIS version's cache, then the newest older one — never a bare
-        // caches.match(), the OLDEST release's copy (manifest.json is precached in each); a miss is fetched `no-cache`.
+        // Icons/fonts/manifest: cache-first from THIS version's cache, then the newest older one — never a bare
+        // caches.match(), the OLDEST release's copy; a miss is fetched `no-cache`.
         event.respondWith(
             openCache().then(cache => cache.match(event.request)).then(hit => hit || matchNewestManagedCache(event.request))
                 .then(cached => cached || fetch(new Request(event.request.url, { cache: 'no-cache', credentials: event.request.credentials,
@@ -960,54 +936,46 @@ self.addEventListener("fetch", event => {
                         }
                         return response;
                     }))
-                // As the other branches: on broken storage or an offline miss, degrade (the lookup
-                // guarded, then a network attempt) — never a rejected respondWith.
+                // On broken storage or an offline miss, degrade — never a rejected respondWith.
                 .catch(() => matchNewestManagedCache(event.request)
                     .then(r => r || fetch(event.request).catch(() => Response.error())))
         );
     }
 });
 
-// ============================================
-// MESSAGE — SKIP_WAITING
-// ============================================
-// Sent by the app if it detects a waiting SW: covers the rare case where install's skipWaiting() did not
-// auto-activate (multiple tabs, older Chrome).
+// ── MESSAGE — SKIP_WAITING ──
+// Sent by the app if it detects a waiting SW: the rare case where install's skipWaiting() did not auto-activate
+// (multiple tabs, older Chrome).
 self.addEventListener("message", event => {
     if (event.data && event.data.type === "SKIP_WAITING") {
         console.log(`[SW ${APP_VERSION}] SKIP_WAITING received — activating`);
         self.skipWaiting();
     }
-    // No REVALIDATION_COUNT reply any more: an older page that still asks gets none and records nothing.
+    // No REVALIDATION_COUNT reply: an older page that still asks gets none and records nothing.
 });
 
-// ============================================
-// PUSH — incoming notifications (every notifying feature)
-// ============================================
-// Payload { title, body, url, tag } from buildPushPayload. tag is one per feature (the table in
-// .claude/rules/notifications.md), or 'update' for a push with no readable data; a repeat of a tag
-// replaces the earlier notification rather than stacking.
+// ── PUSH — incoming notifications (every notifying feature) ──
+// Payload { title, body, url, tag } from buildPushPayload. One tag per feature (.claude/rules/notifications.md); a
+// repeat of a tag replaces the earlier notification rather than stacking.
 self.addEventListener("push", event => {
-    // Neutral defensive fallback for a data-less / unparseable push — we can't know the feature, so
-    // do NOT assume a Huddle (it would collide with real Huddle notifications). Well-formed payloads
-    // come from buildPushPayload (functions/push-notices.js) and Object.assign over these defaults.
+    // For a data-less or unparseable push the feature is unknown, so do NOT assume a Huddle: it would replace a real
+    // one. Well-formed payloads (functions/push-notices.js) Object.assign over these defaults.
     /** @type {{ title: string, body: string, url?: string, tag?: string }} */
     let data = { title: "Marylebone Roster", body: "Open the app for the latest update." };
     try { if (event.data) Object.assign(data, event.data.json()); } catch (_) {}
 
     const url = data.url || "./";
-    // buildPushPayload always sets a tag; a push without one gets a neutral tag (NOT 'huddle'), so an
-    // unidentified push never replaces or mislabels a real Huddle notification.
+    // A neutral tag, NOT 'huddle', for the same reason.
     const tag = data.tag || 'update';
 
     event.waitUntil(
         self.registration.showNotification(data.title, {
             body:    data.body,
-            // Without 'icon' iOS shows a globe. Against the scope, not the origin: on the Pages
-            // mirror the bare origin is a different, empty site. registration.scope ends in '/'.
+            // Without 'icon' iOS shows a globe. Against the scope (which ends in '/'), not the origin: on the Pages
+            // mirror the bare origin is a different, empty site.
             icon:    `${self.registration.scope}icon-v2-192.png`,
-            // Monochrome white-on-transparent silhouette — Android masks the badge to one colour in
-            // the status bar, so the full-colour icon-192 produced a muddy blob (notifications.md).
+            // Monochrome white-on-transparent: Android masks the badge to one colour, so a full-colour icon becomes a
+            // blob (notifications.md).
             badge:   `${self.registration.scope}icon-v2-badge.png`,
             tag,
             renotify: true,           // still vibrates/sounds even if replacing
@@ -1016,17 +984,14 @@ self.addEventListener("push", event => {
     );
 });
 
-// A tap brings the payload's page to the front. iOS-safe order: focus the window FIRST, then navigate
-// (navigate() on an unfocused window is dropped on iOS). includeUncontrolled is omitted: on iOS it can
-// return stale clients that accept navigate() and never render. A tap lands within scope, never the
-// bare origin (on the Pages mirror, a different, empty site).
+// A tap brings the payload's page to the front. iOS-safe order: focus the window FIRST, then navigate (navigate() on
+// an unfocused window is dropped on iOS). includeUncontrolled is omitted: on iOS it can return stale clients that
+// accept navigate() and never render.
 const APP_SCOPE = self.registration.scope;
-// Pages a push payload may open, RELATIVE to APP_SCOPE ('' = the root): only the page, query and hash
-// are taken and RE-BASED onto this install's scope, never the payload's origin or path.
-// Listing a page is not an access grant: it only decides which in-scope page a payload may open,
-// and each page runs its own gate (operations.html, the admin's reset-request queue, is only ever
-// SENT to the admin's own devices). It matches notifications.md → "Deep link" entry for entry
-// (sw-asset-check.test.mjs).
+// Pages a push payload may open, RELATIVE to APP_SCOPE ('' = the root): only the page, query and hash are taken and
+// RE-BASED onto this install's scope, never the payload's origin or path. Not an access grant: each page runs its own
+// gate (operations.html is only ever SENT to the admin's own devices). It matches notifications.md → "Deep link"
+// entry for entry (sw-asset-check.test.mjs).
 const SAFE_NOTIFICATION_PAGES = ['', 'paycalc.html', 'operations.html', 'settings.html', 'newlink.html'];
 
 self.addEventListener("notificationclick", event => {
@@ -1043,11 +1008,10 @@ self.addEventListener("notificationclick", event => {
     } catch (_) { /* keep the APP_SCOPE default */ }
     event.waitUntil(
         clients.matchAll({ type: 'window' }).then(list => {
-            // Find any open window belonging to this app
             const win = list.find(c => c.url.startsWith(APP_SCOPE));
             if (win) {
-                // focus() rejects on a stale iOS handle, and resolves null on a battery-frozen
-                // Android window: either way, open a window instead.
+                // focus() rejects on a stale iOS handle, and resolves null on a battery-frozen Android window: open a
+                // window instead.
                 return win.focus().then(focusedClient => {
                     if (!focusedClient) return clients.openWindow(targetUrl);
                     // Ask before navigating: a busy page is left alone and asked (sw-register.js).
@@ -1063,9 +1027,9 @@ self.addEventListener("notificationclick", event => {
 
     /** @param {WindowClient} focusedClient */
     function navigateOrOpen(focusedClient) {
-        // ALWAYS navigate, never compare focusedClient.url first: Client.url is the CREATION url and
-        // misses the huddle viewer's hash-strip, so a repeat #huddle tap compared equal and did nothing.
-        // A hash-only navigate is same-document, and the viewer strips its hash, so hashchange re-fires.
+        // ALWAYS navigate, never compare focusedClient.url first: Client.url is the CREATION url and misses the
+        // viewer's hash-strip, so a repeat #huddle tap would compare equal and do nothing. A hash-only navigate is
+        // same-document, and re-fires hashchange.
         if ('navigate' in focusedClient) {
             return focusedClient.navigate(targetUrl)
                 .catch(() => clients.openWindow(targetUrl));
@@ -1087,10 +1051,9 @@ function askIfBusy(client, targetUrl) {
     });
 }
 
-// THE SUBSCRIPTION ROTATED UNDER US: re-subscribe with the key the OLD one
-// carried — this file holds no copy of the VAPID key — or take the ready-made `newSubscription`.
-// notif.js re-saves the server record at once when the live endpoint differs from the one it last
-// saved. Full account: .claude/rules/notifications.md → "When the push service rotates a subscription".
+// THE SUBSCRIPTION ROTATED UNDER US: re-subscribe with the key the OLD one carried — this file holds no copy of the
+// VAPID key — or take the ready-made `newSubscription`. notif.js re-saves the server record. Full account:
+// .claude/rules/notifications.md → "When the push service rotates a subscription".
 self.addEventListener("pushsubscriptionchange", event => {
     if (ON_PAGES_MIRROR) return;   // the mirror takes no notifications: a lapsed subscription there stays lapsed
     const oldSub = event.oldSubscription;

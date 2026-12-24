@@ -30,6 +30,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRedrawScheduler, GESTURE_POLL_MS, START_STAGES } from '../calendar-redraw.js';
+import { localName } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -698,15 +699,27 @@ describe('what is owed can be read, and is a copy', () => {
 // calendar-app.js cannot be loaded here (it is the page). What these pin is that the page hands the
 // decisions over and keeps none of its own; that they WORK in a browser is e2e/calendar-swipe-redraw.spec.js.
 describe('calendar-app.js hands the decisions over, and keeps none', () => {
-    const app = read('calendar-app.js');
-    const code = app.split('\n').filter(l => !l.trim().startsWith('//') && !l.trim().startsWith('*')).join('\n');
+    const lines = read('calendar-app.js').split('\n').filter(l => !l.trim().startsWith('//') && !l.trim().startsWith('*')).join('\n');
+    /** What the page calls an import of its own. @param {string} name */
+    const own = (name) => localName(lines, name);
+    /** The page's own name for what this finds — or one that matches nothing. @param {RegExp} re */
+    const named = (re) => re.exec(lines)?.[1] ?? 'NOT_FOUND';
+    const scheduler = named(new RegExp(`const (\\w+) = ${own('createRedrawScheduler')}\\(`));
+    const code = lines.replace(new RegExp(`\\b${scheduler}\\.`, 'g'), 'redraw.');
+    const afterMonthRead = /function (\w+)\(\) \{ redraw\.repaint\('month-read'\); \}/.exec(code)?.[1] ?? 'NOT_FOUND';
+    const afterFirstLoad = /function (\w+)\(\) \{ redraw\.repaint\('first-load'\);/.exec(code)?.[1] ?? 'NOT_FOUND';
+
+    test('guard: the scheduler and its two callbacks were found', () => {
+        assert.ok(![scheduler, afterMonthRead, afterFirstLoad].includes('NOT_FOUND'), `${[scheduler, afterMonthRead, afterFirstLoad]}`);
+    });
 
     test('the page asks whether a gesture is live in ONE place: the hand-over to the scheduler', () => {
         // A new deferred job with a timer of its own has to ask this question to be safe — which is
         // exactly the sixth variable and third timer the module exists to prevent. It joins the wait.
-        const uses = code.match(/\bisSwipeGestureActive\b/g) ?? [];
-        assert.equal(uses.length, 2, 'expected the import and `gestureLive: isSwipeGestureActive` only');
-        assert.match(code, /gestureLive:\s*isSwipeGestureActive\b/);
+        const live = own('isSwipeGestureActive');
+        const uses = code.replace(/^import .*$/gm, '').match(new RegExp(`\\b${live}\\b`, 'g')) ?? [];
+        assert.equal(uses.length, 1, 'expected `gestureLive` only');
+        assert.match(code, new RegExp(`gestureLive:\\s*${live}\\b`));
     });
 
     test('every reason the page gives is one the scheduler declares, and every declared reason has a caller', () => {
@@ -720,45 +733,47 @@ describe('calendar-app.js hands the decisions over, and keeps none', () => {
     test('a month read repaints through ONE function, so several waits on a month repaint once', () => {
         // `ensureOverridesCached` keeps its waiters by identity. An inline arrow at any of these three
         // would be a new waiter on every render, and a month read would repaint once per render.
-        assert.match(code, /function _repaintAfterMonthRead\(\) \{ redraw\.repaint\('month-read'\); \}/);
-        assert.match(code, /ensureOverridesCached\(getDisplayYear\(\), getDisplayMonth\(\), _repaintAfterMonthRead\)/);
-        assert.match(code, /onMonthRead: _repaintAfterMonthRead,/);
-        assert.match(code, /renderCalendar: _repaintAfterMonthRead,/);
+        assert.match(code, new RegExp(`\\b${own('ensureOverridesCached')}\\(${own('getDisplayYear')}\\(\\), ${own('getDisplayMonth')}\\(\\), ${afterMonthRead}\\)`));
+        assert.match(code, new RegExp(`\\bonMonthRead: ${afterMonthRead},`));
+        assert.match(code, new RegExp(`\\brenderCalendar: ${afterMonthRead},`));
     });
 
     test('the first load repaints through the scheduler on both surfaces', () => {
-        assert.match(code, /function _repaintAfterFirstLoad\(\) \{ redraw\.repaint\('first-load'\); _markReadyIfGridShown\(\); \}/);
-        assert.match(code, /renderCalendar: _repaintAfterFirstLoad,/);
-        assert.match(code, /renderTeamView: _repaintAfterFirstLoad,/);
+        assert.match(code, new RegExp(`\\brenderCalendar: ${afterFirstLoad},`));
+        assert.match(code, new RegExp(`\\brenderTeamView: ${afterFirstLoad},`));
     });
 
     test('the name picker, the date turning and a returning grant each go through it', () => {
         assert.match(code, /addEventListener\('change', \(\) => \{ redraw\.nameChanged\(\); \}\)/);
-        assert.match(code, /if \(hasOverrideAccess\(\)\) redraw\.repaint\('date-turned'\);/);
+        assert.match(code, new RegExp(`if \\(${own('hasOverrideAccess')}\\(\\)\\) redraw\\.repaint\\('date-turned'\\);`));
         assert.match(code, /else redraw\.repaint\('access-returned'\);/);
     });
 
     test('start-up moves on in two places, and the page reads the stage where it used a flag', () => {
         assert.equal((code.match(/redraw\.reach\(/g) ?? []).length, 2);
         assert.match(code, /onGranted: \(\) => \{\s*redraw\.reach\('workspace'\);/);
-        assert.match(code, /redraw\.reach\('surface'\);[^\n]*\n\s*_markReadyIfGridShown\(\);/);
+        // The "usable" mark follows the surface stage, and the first load's callback asks for it too.
+        const mark = /redraw\.reach\('surface'\);[^\n]*\n\s*(\w+)\(\);/.exec(code)?.[1];
+        assert.ok(mark, 'nothing marks the page usable once its surface is up');
+        assert.match(code, new RegExp(`function ${afterFirstLoad}\\(\\) \\{[^}]*\\b${mark}\\(\\);`));
         assert.match(code, /if \(!redraw\.reached\('workspace'\)\) return;/);
         assert.match(code, /if \(!redraw\.reached\('surface'\)\) return;/);
     });
 
+    // The draw's steps, in the order they are written; `owes` and `cell` are its own names for the two answers.
+    const owes = /const (\w+) = redraw\.focusWanted\(/.exec(code)?.[1] ?? 'NOT_FOUND';
+    const cell = new RegExp(`const (\\w+) = ${owes} \\? ${own('rovingCellFor')}\\(`).exec(code)?.[1] ?? 'NOT_FOUND';
+    const ask = code.indexOf('redraw.focusWanted(');
+    const wipe = ask + code.slice(ask).search(/\.innerHTML = ''/);
+    const give = wipe + code.slice(wipe).search(new RegExp(`\\b${own('rovingCellFor')}\\(\\w+, redraw\\.focusDay\\(\\)\\)`));
+    const settle = wipe + code.slice(wipe).search(new RegExp(`redraw\\.focusSettled\\(${owes}, !!${cell}\\)`));
+
     test('the focus debt is asked before the grid is replaced, and settled after', () => {
-        const ask = code.indexOf('redraw.focusWanted(');
-        const wipe = code.indexOf("calendarDisplay.innerHTML = ''", ask);
-        const settle = code.indexOf('redraw.focusSettled(_wantsFocus, !!_anchor)', wipe);
         assert.ok(ask > 0 && wipe > ask && settle > wipe, 'focusWanted → replace the grid → focusSettled');
     });
 
     test('the draw tells the scheduler WHICH day had focus, and asks it which day to give it to', () => {
-        const ask = code.indexOf('redraw.focusWanted(');
-        const wipe = code.indexOf("calendarDisplay.innerHTML = ''", ask);
-        const give = code.indexOf('rovingCellFor(calendarContainer, redraw.focusDay())', wipe);
-        const settle = code.indexOf('redraw.focusSettled(_wantsFocus, !!_anchor)', wipe);
-        assert.match(code.slice(ask, wipe), /day: _onCell \? \(.*\.dataset\.detailDay \?\? null\) : null/);
+        assert.match(code.slice(ask, wipe), /onCell: (\w+),[\s\S]*\bday: \1 \? \(.*\.dataset\.detailDay \?\? null\) : null/);
         assert.ok(give > wipe && settle > give, 'replace the grid → rovingCellFor(…, focusDay()) → focusSettled');
     });
 });

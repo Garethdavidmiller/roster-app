@@ -1,40 +1,32 @@
 // @ts-check
 /**
- * paycalc-calendar-figures.js — the calendar's figures in the hours boxes: which of them are NOT SAVED yet, and what a
- * fill tells the member it did to the take-home.
+ * paycalc-calendar-figures.js — the calendar's figures in the hours boxes: which are NOT SAVED yet, and what a fill
+ * tells the member it did to the take-home.
  *
- * Owns: the ONE derivation of "a calendar figure not saved" (`unsavedCalendarFigures`, pure; `unsavedCalendarCats`, its
- * read of the page), its dashed paint (`markUnsavedCalendarFigures`, run at the end of every calculate() — paycalc-app.js)
- * and the Fill receipt's words (`fillReceiptWords`).
- * Does NOT own: the gold itself — `.roster-suggested` means "came from your calendar", saved or not, and keeps its own
- * writers (paycalc-roster-hint.js, paycalc-app.js); the save line's words (paycalc-save-line.js → `saveStatusWords`,
- * handed the count); the calendar rows (paycalc-roster-hint.js → `updateRosterHint`, which asks `unsavedCalendarCats`).
+ * Does NOT own the gold itself (`.roster-suggested`, written by paycalc-roster-hint.js and paycalc-app.js), the save
+ * line's words (paycalc-save-line.js) or the calendar rows (paycalc-roster-hint.js).
  *
- * ── THE RULES ─────────────────────────────────────────────────────────────────────────────────
+ * ── THE RULES ──
  *
- * 1. GOLD IS WHERE A FIGURE CAME FROM; THE DASHED EDGE IS WHETHER IT IS KEPT (owner decision). A box is
- *    unsaved when it is gold (`.roster-suggested`), holds something, and differs from what storage holds for this
- *    payslip (`readSavedPeriod`). Viewing a payslip saves nothing (paycalc.md invariant 11), so the background refresh's
- *    figures are counted in the £ and kept nowhere — this is how the member can tell.
- * 2. ONE DERIVATION. The paint, the save line's count and the calendar row's "suggested, not saved" all ask it, so the
- *    three can never disagree. Never count `.roster-suggested` alone: a figure the member filled or saved stays gold.
- * 3. AN EMPTY BOX IS NEVER COUNTED. The stale-RDW clear empties a gold box the calendar no longer gives while storage
- *    still holds the old figure; that box shows nothing, so it is not a figure on screen to keep.
- * 4. A FIGURE IS A PAIR. The count is of hours-and-minutes pairs (one per hours row), so "2 figures" is two rows; only
- *    the box that differs takes the edge.
- * 5. A READ STORAGE REFUSED SAYS NOTHING. A read that failed (`readSavedPeriod`'s `unread`) is not "nothing saved": the
- *    derivation counts nothing then, and the paint leaves the edges as the last read drew them, so a lone refused read
- *    never puts "except N figures" over a payslip whose figures are all kept. A DAMAGED record (read, but unreadable)
- *    keeps nothing on screen, so every gold box with something in it is unsaved; the save line's own warning ("Couldn't
- *    read this payslip's saved entries") outranks the count there (`saveStatusWords`).
- * 6. THE RECEIPT READS THE RESULT, IT DOES NOT ASSERT IT. The take-home before and after a fill are the result card's own
- *    figure, read either side of the fill; it says what changed, never why.
+ * 1. GOLD IS WHERE A FIGURE CAME FROM; THE DASHED EDGE IS WHETHER IT IS KEPT (owner decision). A box is unsaved when it
+ *    is gold, holds something, and differs from what storage holds for this payslip. Viewing saves nothing (paycalc.md
+ *    invariant 11), so the calendar's figures are counted in the £ and kept nowhere: this is how the member can tell.
+ * 2. ONE DERIVATION for the paint, the save line's count and the calendar row's "suggested, not saved". Never count
+ *    `.roster-suggested` alone: a figure the member filled or saved stays gold.
+ * 3. AN EMPTY BOX IS NEVER COUNTED, even where storage still holds a figure the calendar no longer gives.
+ * 4. A FIGURE IS A PAIR. The count is of hours-and-minutes pairs, so "2 figures" is two rows; only the box that differs
+ *    takes the edge.
+ * 5. A READ STORAGE REFUSED SAYS NOTHING. It is not "nothing saved": nothing is counted, and the edges stay as the last
+ *    read drew them. A DAMAGED record keeps nothing on screen, so every filled gold box is unsaved; the save line's own
+ *    warning outranks the count there.
+ * 6. THE RECEIPT READS THE RESULT, IT DOES NOT ASSERT IT: the result card's own figure either side of the fill. It says
+ *    what changed, never why.
  */
 
 import { HM_PAIRS } from './paycalc-format.js';
 import { readSavedPeriod } from './paycalc-migrations.js';
 
-/** The class that draws the dashed edge — on a gold box only. */
+/** The dashed edge, on a gold box only. */
 const UNSAVED_CLASS = 'roster-unsaved';
 
 /** A box's text as a number, or NaN for text that is not one. @param {string} s */
@@ -47,7 +39,7 @@ const _num = (s) => Number(String(s).trim());
  * @returns {{ ids: string[], cats: string[] }} the boxes to edge, and the rows (one per figure) they belong to
  */
 export function unsavedCalendarFigures({ boxes, saved }) {
-  if (saved?.unread) return { ids: [], cats: [] };   // rule 5: never a state that could not be read
+  if (saved?.unread) return { ids: [], cats: [] };   // rule 5
   const data = saved && !saved.error ? saved.data : null;
   /** @type {string[]} */ const ids = [];
   /** @type {string[]} */ const cats = [];
@@ -84,13 +76,13 @@ export function unsavedCalendarCats(pNum) {
 }
 
 /**
- * Paint the dashed edge on every unsaved calendar box of payslip `pNum`, take it off every other box, and say how
- * many figures are unsaved. Run at the end of every calculate(): every path that changes a box or storage ends there.
+ * Paint the dashed edge on every unsaved calendar box of payslip `pNum`, and take it off every other. Run at the end of
+ * every calculate(), where every path that changes a box or storage ends.
  * @param {number} pNum @returns {number} the count, for the save line
  */
 export function markUnsavedCalendarFigures(pNum) {
   const saved = readSavedPeriod(pNum);
-  if (saved.unread) return 0;   // rule 5: the edges stay as the last read drew them, and the line claims nothing
+  if (saved.unread) return 0;   // rule 5
   const { ids, cats } = unsavedCalendarFigures({ boxes: _boxesOnScreen(), saved });
   const edged = new Set(ids);
   for (const { hId, mId } of HM_PAIRS) {
@@ -103,16 +95,15 @@ export function markUnsavedCalendarFigures(pNum) {
 const _pounds = (s) => (/^−?£[\d,]+\.\d\d$/.test(String(s ?? '').trim()) ? String(s).trim() : null);
 
 /**
- * What a "Fill from calendar" did, in the words the hint line shows for eight seconds (rule 6). Pure.
+ * What a "Fill from calendar" did, in the hint line's words (rule 6). Pure.
  * @param {{ written: string[], cleared: string[], kept?: string[], loaded: boolean, before: string|null, after: string|null }} a
- *   written / cleared — the rows' names; kept — the rows a fill from the usual pattern alone left as the member had
- *   them; loaded — the recorded changes are in; before / after — the result card's take-home either side of the
- *   fill, as shown
+ *   written / cleared — the rows' names; kept — the rows a pattern-only fill left as the member had them; loaded — the
+ *   recorded changes are in; before / after — the take-home either side, as shown
  * @returns {string}
  */
 export function fillReceiptWords({ written, cleared, kept = [], loaded, before, after }) {
-  // WITHOUT THE RECORDED CHANGES A FILL IS THE USUAL PATTERN'S, and the receipt says so: "✓ Filled" alone read as the
-  // calendar's own answer. Such a fill replaces nothing the member had, and names what it kept.
+  // WITHOUT THE RECORDED CHANGES A FILL IS ONLY THE USUAL PATTERN'S, and the receipt says so. Such a fill replaces
+  // nothing the member had, and names what it kept.
   const stayed = kept.length ? ` · kept what you had for ${kept.join(' + ')}` : '';
   if (!written.length && !cleared.length) {
     if (loaded) return 'Nothing to fill — no special-rate shifts on this payslip';
@@ -126,6 +117,6 @@ export function fillReceiptWords({ written, cleared, kept = [], loaded, before, 
     + (loaded ? '' : ` from your usual pattern only — recorded shift changes could not be loaded (check signal)${stayed}`);
   const was = _pounds(before), now = _pounds(after);
   if (!was || !now) return did;
-  // Non-breaking inside the £ phrase, so a narrow line wraps before "Take-home", never between its two figures.
+  // Non-breaking inside the £ phrase, so a narrow line wraps before "Take-home".
   return `${did} · Take\u2011home\u00a0${was === now ? `${now}, unchanged` : `${was}\u00a0→\u00a0${now}`}`;
 }

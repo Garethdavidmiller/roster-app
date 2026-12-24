@@ -28,7 +28,7 @@
  *
  * The inverse is the real risk and is handled by the allowlist rather than by cleverness: a module
  * can be exercised thoroughly through BEHAVIOUR without its name appearing anywhere (the three
- * Operations cards are driven by e2e/operations.spec.js through their DOM, never by filename). A first
+ * Operations cards are driven by the e2e/operations*.spec.js files through their DOM, never by filename). A first
  * naive cut of this sweep reported twelve modules and ten of them were that case. So an entry here
  * is not "untested" — it is "unnamed, and here is why that is acceptable".
  *

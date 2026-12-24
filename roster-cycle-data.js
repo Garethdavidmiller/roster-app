@@ -1,18 +1,15 @@
 // @ts-check
-// MYB Roster — Shift Cycle Data
-// Pure data: the week-by-week shift patterns for each roster type.
-// No logic, no imports. Referenced by getRosterForMember() in roster-data.js.
+// roster-cycle-data.js — the week-by-week shift patterns for each roster type. Pure data, read through
+// getRosterForMember (roster-data.js).
 //
-// A PATTERN HAS NO START DATE. getBaseShift reads these tables for every date, past and future, so
-// editing a week in place — or a cycle's length or reference Sunday in CONFIG — redraws every day
-// already worked and re-judges the leave recorded on them, with nothing to say so. A NEW base roster
-// (the CEA link due in January 2027) is a NEW table: its own export here, its own length and
-// reference Sunday in CONFIG, its own roster type in roster-data.js, and each member moved onto it by
-// a dated `rosterChanges` entry (docs/NEW_LINK_START.md → "When the new link starts"). Edit a
-// week in place only to correct a cell that was always wrong; roster-data.test.mjs pins every week.
+// A PATTERN HAS NO START DATE. getBaseShift reads these tables for every date, past and future, so editing a week in
+// place — or a cycle's length or reference Sunday in CONFIG — redraws every day already worked and re-judges the leave
+// recorded on them, with nothing to say so. A NEW base roster (the CEA link due in January 2027) is a NEW table: its
+// own export here, its own length and reference Sunday in CONFIG, its own roster type in roster-data.js, and each
+// member moved onto it by a dated `rosterChanges` entry (docs/NEW_LINK_START.md → "When the new link starts").
+// Edit a week in place only to correct a cell that was always wrong; roster-data.test.mjs pins every week.
 
-// 20-week rotating roster pattern (CEA — main).
-// SP weeks mean "Spare" — can be rostered ANY day, ANY shift during that week.
+// CEA — main, 20 weeks. SPARE: can be rostered ANY day, ANY shift during that week.
 export const weeklyRoster = {
     1:  { sun: 'SPARE',       mon: 'SPARE',       tue: 'SPARE',       wed: 'SPARE',       thu: 'SPARE',       fri: 'SPARE',       sat: 'SPARE'       },
     2:  { sun: '14:30-23:25', mon: '15:15-23:55', tue: '15:15-23:55', wed: '15:15-23:55', thu: '15:15-23:55', fri: 'RD',          sat: 'RD'          },
@@ -36,7 +33,7 @@ export const weeklyRoster = {
     20: { sun: '08:30-16:30', mon: '06:20-14:20', tue: 'RD',          wed: 'RD',          thu: '08:00-16:30', fri: '13:30-22:00', sat: '14:30-22:00' },
 };
 
-// 8-week bilingual roster pattern (CEA — bilingual).
+// CEA — bilingual, 8 weeks.
 export const bilingualRoster = {
     1: { sun: 'SPARE',       mon: 'SPARE',       tue: 'SPARE',       wed: 'SPARE',       thu: 'SPARE',       fri: 'SPARE',       sat: 'SPARE'       },
     2: { sun: 'OFF',         mon: 'RD',          tue: 'RD',          wed: '15:00-23:30', thu: '15:00-23:30', fri: '15:00-23:30', sat: '14:25-23:55' },
@@ -48,26 +45,20 @@ export const bilingualRoster = {
     8: { sun: 'SPARE',       mon: 'SPARE',       tue: 'SPARE',       wed: 'SPARE',       thu: 'SPARE',       fri: 'SPARE',       sat: 'SPARE'       },
 };
 
-// Fixed rosters — per-member fixed patterns, one constant week each (no rotation).
-// A fixed member's `currentWeek` selects WHICH pattern they sit on; it does not advance.
+// Fixed rosters: one constant week each. `currentWeek` selects WHICH pattern a member sits on; it does not advance.
 //   (Who sits on each pattern is roster-member-data.js, and only there: a list here drifts.)
 //   1 — 12:00–19:00 Mon–Fri, RD weekends.
-//   2 — 09:00–16:00 Mon–Fri, RD weekends: pattern 1's shape with a 9am start, for a new starter's
-//                 line or anyone temporarily off a rotating link (through rosterChanges).
-//   3 — TRAINING, NO TIMES           'TRG' Mon–Fri, RD weekends (owner decision: "Training flavour with
-//                 no shift times"). A new starter's initial training shown as training — the Other
-//                 family's Training (OTHER_DAYS.md) — and not as a shift time. A BARE 'TRG' and nothing
-//                 else: no Sunday (an Other day can never be one), no 'RDW' marker and no times —
-//                 `validateRosterPatterns` refuses all three in a pattern.
-//                 Pay is unchanged by it: contracted hours come from the grade, never the pattern,
-//                 and a weekday contributes nothing to the roster-assist either way.
-//                 A 'TRG' day is WORKED (`isWorkedShift`). It earns no day in lieu on a bank holiday:
-//                 a Dispatcher's days in lieu are the roster clerks' figure, `lieuDays` (al-contract.js).
-//   4 — 09:00–16:00 Mon–Fri, RD weekends, and a REST DAY ON EVERY BANK HOLIDAY (owner
-//                 decision): a placeholder line for somebody off a rotating link for the time being, who
-//                 does not work bank holidays while on it. Pattern 2's hours; the bank holidays are the
-//                 one difference, so it is a pattern of its own rather than an edit to 2, which others
-//                 sit on and which works them. FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS, below.
+//   2 — 09:00–16:00 Mon–Fri, RD weekends: for a new starter's line or anyone temporarily off a rotating link (through
+//       rosterChanges).
+//   3 — TRAINING, NO TIMES: 'TRG' Mon–Fri, RD weekends (owner decision: "Training flavour with no shift times"), for a
+//       new starter's initial training (OTHER_DAYS.md). A BARE 'TRG' and nothing else: `validateRosterPatterns` refuses
+//       a Sunday, an 'RDW' marker or times. Pay is unchanged by it: contracted hours come from the grade, never the
+//       pattern.
+//       A 'TRG' day is WORKED (`isWorkedShift`), but earns no day in lieu on a bank holiday: a Dispatcher's days in
+//       lieu are the roster clerks' figure, `lieuDays` (al-contract.js).
+//   4 — 09:00–16:00 Mon–Fri, RD weekends, and a REST DAY ON EVERY BANK HOLIDAY (owner decision): a placeholder line for
+//       somebody off a rotating link for the time being. A pattern of its own, not an edit to 2, whose people work bank
+//       holidays. FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS, below.
 export const fixedRoster = {
     1: { sun: 'RD', mon: '12:00-19:00', tue: '12:00-19:00', wed: '12:00-19:00', thu: '12:00-19:00', fri: '12:00-19:00', sat: 'RD' },
     2: { sun: 'RD', mon: '09:00-16:00', tue: '09:00-16:00', wed: '09:00-16:00', thu: '09:00-16:00', fri: '09:00-16:00', sat: 'RD' },
@@ -76,19 +67,17 @@ export const fixedRoster = {
 };
 
 /**
- * The fixed patterns on which a bank holiday is a REST DAY, whatever its weekday says. A week of
- * seven cells cannot say it: a bank holiday falls on a date, not a weekday. Read where every pattern is
- * read, `getPatternShift` (roster-data.js), so the Calendar, Team Week, Admin's grid and the Christmas
- * rules (nobody on the line is due at work on 25 December) all see the same day off.
- * IN FORCE, LIKE A PATTERN: adding a number here redraws every past bank holiday of everyone on that
- * pattern, so `roster-data.test.mjs` pins the list with the weeks. A line that changes how it treats bank
- * holidays is a new pattern and a dated `rosterChanges` entry, as any other change to a line is.
+ * The fixed patterns on which a bank holiday is a REST DAY, whatever its weekday says: a week of seven cells cannot say
+ * it. Read in `getPatternShift` (roster-data.js), where every pattern is, so the Calendar, Team Week, Admin's grid and
+ * the Christmas rules (nobody on the line is due at work on 25 December) all see the same day off.
+ * IN FORCE, LIKE A PATTERN: adding a number here redraws every past bank holiday of everyone on that pattern, so
+ * `roster-data.test.mjs` pins the list. A line that changes how it treats bank holidays is a new pattern and a dated
+ * `rosterChanges` entry.
  */
 export const FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS = Object.freeze([4]);
 
-// 10-week CES (Customer Experience Supervisor) roster — Marylebone.
+// CES (Customer Experience Supervisor), 10 weeks.
 // Weeks 4 and 9 are Spare all week; weeks 5 and 10 open with a rostered Sunday, then Spare to Thursday.
-// Reference: F. Mohamed on Week 1 w/c 15 Feb 2026.
 export const cesRoster = {
     1:  { sun: 'RD',          mon: 'RD',          tue: 'RD',          wed: '05:40-14:30', thu: '06:20-15:30', fri: '05:40-14:30', sat: '05:40-15:00' },
     2:  { sun: 'RD',          mon: '06:20-15:30', tue: '05:40-14:30', wed: '06:20-15:30', thu: '05:40-14:30', fri: 'RD',          sat: 'RD'          },
@@ -102,14 +91,10 @@ export const cesRoster = {
     10: { sun: '15:30-00:30', mon: 'SPARE',       tue: 'SPARE',       wed: 'SPARE',       thu: 'SPARE',       fri: 'RD',          sat: 'RD'          },
 };
 
-// Dispatcher base roster — 10-week rotating cycle.
-// Source: MYB Dispatch Base Roster PDF, week starting 01/02/26.
-// Each person advances one row per week and wraps after row 10.
-// Rows 2 and 7 are rest weeks (Mon-Sat RD). Row 7 has a rostered
-// Sunday (uncontracted overtime — shown as worked, same as CEA/CES).
-// Row 9 Mon-Fri: Dia SP (Spare diagram) — shown as SPARE, same rule as CES.
-// Sunday and Saturday in row 9 have fixed times so are shown as worked shifts.
-// Overnight shifts (e.g. 22:30-07:00) labelled by the day they start on.
+// Dispatcher, 10 weeks. Source: MYB Dispatch Base Roster PDF, week starting 01/02/26.
+// Row 2 is a rest week; row 7 rests Mon–Sat after a rostered Sunday (uncontracted overtime, shown as worked, as
+// CEA/CES). Row 9 Mon–Fri: Dia SP (Spare diagram), shown as SPARE; its Sunday and Saturday have fixed times.
+// Overnight shifts (e.g. 22:30-07:00) sit on the day they start.
 export const dispatcherRoster = {
     1:  { sun: '22:00-07:00', mon: '22:30-07:00', tue: '22:30-07:00', wed: '22:30-07:00', thu: '22:30-07:00', fri: '22:30-07:00', sat: '22:30-09:00' },
     2:  { sun: 'RD',          mon: 'RD',          tue: 'RD',          wed: 'RD',          thu: 'RD',          fri: 'RD',          sat: 'RD'          },

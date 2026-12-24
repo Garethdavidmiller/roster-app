@@ -1,44 +1,35 @@
 // @ts-check
 /**
- * doc-upload.js — shared admin upload-card wiring for the Operations document uploads (Weekly Retail
- * Circular, Marylebone Newsletter, Daily Huddle).
+ * doc-upload.js — the Operations document upload cards (Weekly Retail Circular, Marylebone Newsletter, Daily Huddle).
  *
- * Owns: the file-picker → validate (type + 20 MB cap) → optional pre-upload transform → upload → feedback
- * skeleton, plus the today/tomorrow date cap — once, for the three cards.
- * Does NOT own: the Firestore/Storage upload itself (firebase-client.js
- * uploadCircular/uploadNewsletter/uploadHuddle), nor any card-specific transform (e.g. the Huddle's Mammoth
- * DOCX→HTML conversion — that stays in huddle.js, where its CDN SRI hash is patched).
+ * Owns: pick → validate (type + size cap) → optional transform → upload → feedback, and the today/tomorrow date cap.
+ * Does NOT own: the Firestore/Storage upload itself (firebase-client.js), nor a card's transform (the Huddle's
+ * DOCX→HTML stays in huddle.js, where its CDN SRI hash is patched). Per-card differences are config.
  *
- * Per-card differences are passed as config: accepted file types, an optional async `transform` that yields
- * extra args for the upload fn (the Huddle passes its htmlContent), the date offset (Huddle caps at tomorrow
- * — sent the evening before), the upload fn, and the copy.
+ * ── ONE UPLOAD AT A TIME, PER CARD ──
+ * From Upload to its answer the card is SHUT: the picker is disabled, a pick that reaches the handler anyway changes
+ * nothing, and a second press is ignored. Two uploads for one date would both report success, whichever COMMITS last
+ * going live and the other orphaned in Storage, and the first to finish would clear `docUploadInFlight` — Operations'
+ * sign that a reload must wait — while the second still runs.
  *
- * ── ONE UPLOAD AT A TIME, PER CARD ──────────────────────────────────────────────────────────────
- * From Upload to its answer the card is SHUT: the file picker is disabled, a pick that reaches the handler
- * anyway changes nothing, and a second press is ignored. Else two uploads for one date run side by side: both
- * report success, whichever COMMITS last becomes the live document (the wrong file as often as not), the other
- * sits in Storage unreferenced, and the first to finish ends the card's upload — Operations' sign that a reload
- * must wait (`docUploadInFlight`) — while the second still runs.
- *
- * ── A CARD MAY ASK BEFORE IT REPLACES ─────────────────────────────────────────────────────────────
+ * ── A CARD MAY ASK BEFORE IT REPLACES ──
  * An upload for a date already filed REPLACES that document. A card with `replacing` (the Huddle's — the flow files
- * documents nobody on the page put there) reads the chosen date first and, when something is filed, asks; Cancel
- * sends nothing. The read is advisory: one that fails or is slow goes on as before.
+ * documents nobody on the page put there) reads the date first and asks; Cancel sends nothing. The read is advisory:
+ * one that fails or is slow goes on without asking.
  *
- * ── THE UPLOAD IS A WRITE LIKE ANY OTHER (AUTH_AND_SESSIONS 22) ────────────────────────────────
- * It goes through `runGatedWrite` (claim-retry.js): refused while an earlier write on this page is
- * unconfirmed, and counted as one itself when it ends with the account gone — which keeps Operations' busy
- * check holding an update once this card's button has come back. Its outcomes are worded by
- * `unconfirmedWriteLine`, the app's one sentence for each.
+ * ── THE UPLOAD IS A WRITE LIKE ANY OTHER (AUTH_AND_SESSIONS 22) ──
+ * It goes through `runGatedWrite` (claim-retry.js): refused while an earlier write on this page is unconfirmed, and
+ * counted as one itself when it ends with the account gone. `unconfirmedWriteLine` words both.
  */
 
 import { formatDayMonthYear, londonDate, formatISO, parseISODate } from './date-format.js';
 import { sessionReady } from './session.js';
 import { runGatedWrite, unconfirmedWriteLine } from './claim-retry.js';
 
-/** THE document upload cap, in MB — the one place it is edited. `npm run generate:copies` writes it into
- *  storage.rules (the three upload blocks) and functions/index.js (`MAX_FILE_BYTES`), so the browser, Storage and
- *  the Functions refuse at one size (generate-copies.mjs → upload-cap says what each disagreement cost). */
+/**
+ * THE document upload cap, in MB — edit it here only. `npm run generate:copies` writes it into storage.rules and
+ * functions/index.js (`MAX_FILE_BYTES`), so all three refuse at one size.
+ */
 export const MAX_UPLOAD_MB = 20;
 const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 
@@ -46,19 +37,15 @@ const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 const _cardsUploading = new Set();
 
 /**
- * Whether any upload card is between Upload and its answer: Operations holds an update's reload while it is
- * (operations-app.js `_opsBusy`). A function, not a markup attribute the page looks for — a convention two files
- * keep between them, which an edit to either could break unseen.
+ * Is any card between Upload and its answer? Operations holds an update's reload while it is (`_opsBusy`).
  * @returns {boolean}
  */
 export const docUploadInFlight = () => _cardsUploading.size > 0;
 
-/** How long a card waits for an advisory read — whether a document is already filed for the date, and whether a
- *  newer one hides the upload — before it goes on without the answer. */
+/** How long a card waits for an advisory read before it goes on without the answer. */
 const NEWEST_WAIT_MS = 3000;
 
-/** `p`'s answer, or null once `NEWEST_WAIT_MS` has passed without one. @template T @param {Promise<T>} p
- *  @returns {Promise<T|null>} */
+/** `p`'s answer, or null after `NEWEST_WAIT_MS`. @template T @param {Promise<T>} p @returns {Promise<T|null>} */
 async function _within(p) {
   /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
   try {
@@ -69,10 +56,9 @@ async function _within(p) {
 }
 
 /**
- * The receipt for an upload a NEWER document of its kind hides. Staff are only ever shown the newest of
- * each kind — every viewer reads the latest `date`, and the server announces nothing older — so a
- * back-dated upload is filed and never offered, and its receipt must not say
- * staff will see it. @param {string} noun 'Huddle' | 'Circular' | 'Newsletter' @param {string} date
+ * The receipt for an upload a NEWER document hides. Staff are only ever shown the newest of each kind, so a
+ * back-dated upload's receipt must not say they will see it.
+ * @param {string} noun 'Huddle' | 'Circular' | 'Newsletter' @param {string} date
  * @param {string} newest  both dates as app copy spells them
  * @returns {string}
  */
@@ -81,11 +67,10 @@ function hiddenByNewerLine(noun, date, newest) {
 }
 
 /**
- * A document of this kind filed NEWER than `date`, if the read answers within `NEWEST_WAIT_MS` — otherwise null, and
- * the card's own receipt is given. Whether it is newer goes by the date it is FILED under, because that is the order
- * staff are shown documents in; the same day is not newer: an upload for a date already filed replaces it (the cards'
- * `?` panels say so). What the receipt and `onUploaded` are told is the day it is FOR (`dayFor`), where a card's kind
- * has one — the flow's evening Huddle, filed under today, is tomorrow's (docs-notifs-16).
+ * A document of this kind filed NEWER than `date`, or null when there is none or no answer in time. Judged by the
+ * date it is FILED under, the order staff are shown documents in; the same day is not newer, because that upload
+ * replaces it. The answer is the day it is FOR (`dayFor`) where a kind has one: the flow's evening Huddle, filed
+ * under today, is tomorrow's.
  * @param {string} date  'YYYY-MM-DD', just uploaded
  * @param {Promise<any>|null} newestP  `cfg.newest`'s answer, or null when the card asks nothing
  * @returns {Promise<string|null>} 'YYYY-MM-DD'
@@ -98,13 +83,12 @@ async function _newerThan(date, newestP) {
   return newest.dayFor ?? d;
 }
 
-/** Default accept predicate — PDF. @param {File} f */
+/** @param {File} f */
 export function isPdfFile(f) {
   return f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
 }
 
-/** Word (.docx) accept predicate. Matches by extension because Android often reports a .docx as
- *  application/zip or application/octet-stream (DOCX is a ZIP archive). @param {File} f */
+/** Matches by extension too: Android often reports a .docx as application/zip or octet-stream. @param {File} f */
 export function isDocxFile(f) {
   return f.name.toLowerCase().endsWith('.docx')
     || f.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -127,19 +111,19 @@ export function isDocxFile(f) {
  *   dateId: string, fileId: string, fileLabelId: string, uploadBtnId: string, feedbackId: string,
  *   uploadFn: (date: string, file: File, user: string, ...extra: any[]) => Promise<any>,
  *   currentUser: string|null,
- *   successMsg: (date: string, iso: string) => string,  // the date as app copy spells it (10 November 2026), then the ISO one
+ *   successMsg: (date: string, iso: string) => string,  // the date as app copy spells it, then the ISO one
  *   btnLabel: string,
  *   logPrefix: string,
- *   maxDateOffsetDays?: number,               // date input cap = today + this (default 0). Huddle: 1.
+ *   maxDateOffsetDays?: number,               // date cap = today + this (default 0). Huddle: 1
  *   isAccepted?: (f: File) => boolean,        // default: a PDF or a Word (.docx) file
- *   rejectTypeMsg?: string,                   // default 'Please choose a PDF or Word (.docx) file'
+ *   rejectTypeMsg?: string,
  *   sigMismatchMsg?: string,                  // shown on a SIGNATURE_MISMATCH upload error
- *   whereToCheck?: string|((iso: string) => string),  // where to look after a sign-out mid-upload (default 'whether it saved')
- *   onUploaded?: (iso: string) => void,       // once the upload has landed, the newest ISO date of its kind the page knows: its own, or a newer one the receipt read (the Newsletter's ☰ button)
+ *   whereToCheck?: string|((iso: string) => string),  // where to look after a sign-out mid-upload
+ *   onUploaded?: (iso: string) => void,       // after the upload: the newest date of its kind the page now knows
  *   transform?: (file: File, ctx: { setBtnText: (t: string) => void })
  *               => Promise<{ extraArgs?: any[], abortMsg?: string }>,  // e.g. DOCX→HTML → [htmlContent]
  *   noun?: string,                            // the kind, as the receipt names it ('Circular') — with `newest`
- *   newest?: () => Promise<{ date?: string, dayFor?: string|null }|null>,  // the newest of this kind by filed date (one filed after the upload hides it); `dayFor` names it
+ *   newest?: () => Promise<{ date?: string, dayFor?: string|null }|null>,  // the newest of this kind by filed date
  *   replacing?: ReplaceCheck,                 // ask before replacing a document already filed for the chosen date
  * }} cfg
  */
@@ -151,21 +135,17 @@ export function initDocUploadCard(cfg) {
   const feedback  = document.getElementById(cfg.feedbackId);
   if (!dateInput || !fileInput || !uploadBtn || !feedback || !fileLabel) return;
 
-  // Every document card takes a PDF or a Word file, so that is the default; a card that takes less says so.
   const isAccepted   = cfg.isAccepted    || (f => isPdfFile(f) || isDocxFile(f));
   const rejectTypeMsg = cfg.rejectTypeMsg || 'Please choose a PDF or Word (.docx) file';
   const sigMismatchMsg = cfg.sigMismatchMsg
     || 'That file isn’t a valid PDF or Word document — please choose the original file';
 
-  // Date default + max are recomputed on every submit, NOT frozen at page-init. An Operations tab left open
-  // overnight would otherwise (a) upload an untouched date under YESTERDAY — these are date-keyed setDoc
-  // replaces, so it OVERWRITES yesterday's real document and deletes its Storage file; (b) reject a correctly
-  // TYPED today/tomorrow against the stale max. "Touched" is tracked with a listener, not a value comparison
-  // (which would misread an admin who deliberately re-picked the same date).
+  // Default and max are recomputed on every submit, NOT frozen at page-init. A tab left open overnight would
+  // otherwise upload an untouched date under YESTERDAY, OVERWRITING that day's document, or refuse a correctly typed
+  // today. "Touched" is a listener, not a value comparison, which would misread somebody who re-picked the same date.
   let _dateTouched = false;
   ['input', 'change'].forEach(ev => dateInput.addEventListener(ev, () => { _dateTouched = true; }));
-  // LONDON's day, not the device's, as the roster week and the leave sheet ask: else a laptop on UTC between
-  // midnight and 01:00 in summer reads yesterday, and an untouched date replaces yesterday's document.
+  // LONDON's day, not the device's: a laptop on UTC between midnight and 01:00 in summer would read yesterday.
   function _refreshDateBounds() {
     const _today = londonDate(Date.now());
     const _maxDate = new Date(_today);
@@ -175,17 +155,14 @@ export function initDocUploadCard(cfg) {
       const today = formatISO(_today);
       if (dateInput.value !== today) {
         dateInput.value = today;
-        // Tell a progressive enhancement (date-picker.js) we changed the value programmatically. A plain
-        // 'change' would wrongly flip _dateTouched (this is NOT a user edit), so a bespoke event refreshes
-        // only the trigger label — which then cannot lie when an untouched tab rolls over midnight.
+        // Tells date-picker.js to refresh its label. Not a 'change': that would flip _dateTouched, and this is no
+        // user edit.
         dateInput.dispatchEvent(new CustomEvent('date-refreshed'));
       }
     }
   }
   _refreshDateBounds();
-  // …and again whenever the brand date picker is about to open: it reads `max` at OPEN time (date-picker.js),
-  // so a tab left open past midnight greyed out the real today with a reload the only escape. The same guard,
-  // a third moment.
+  // The picker reads `max` as it OPENS, so refresh then too, or a tab open past midnight greys out the real today.
   dateInput.addEventListener('date-picker-opening', () => _refreshDateBounds());
 
   function _reject(/** @type {string} */ msg) {
@@ -196,23 +173,18 @@ export function initDocUploadCard(cfg) {
     fileInput.value = '';
   }
 
-  // True from Upload to its answer — the transform included, since a DOCX conversion is part of the
-  // same upload. While it holds, nothing re-opens the card (header: ONE UPLOAD AT A TIME).
+  // True from Upload to its answer, the transform included.
   let _uploading = false;
-  /** Shut the card for an upload, or open it again once that upload has its answer.
-   *  @param {boolean} on */
+  /** Shut the card, or open it again once the upload has its answer. @param {boolean} on */
   function _setUploading(on) {
     _uploading = on;
     fileInput.disabled = on;
-    // Operations defers an SW-update reload while this is set (`docUploadInFlight`).
     if (on) _cardsUploading.add(uploadBtn);
     else _cardsUploading.delete(uploadBtn);
   }
 
   /**
-   * May this upload replace what is filed for `date`? Asked only by a card with `replacing` (the Huddle's), with the
-   * card already shut. The READ is advisory, as the receipt's is: one that fails or is slow goes on without asking,
-   * and the upload does what it always did. Only the admin's Cancel stops it.
+   * May this upload replace what is filed for `date`? Only the admin's Cancel stops it: the READ is advisory.
    * @param {string} date @returns {Promise<boolean>}
    */
   async function _mayReplace(date) {
@@ -228,13 +200,12 @@ export function initDocUploadCard(cfg) {
     }
     const q = filed ? r.question(filed, date) : null;
     if (!q) return true;
-    // A dialog that fails to answer is not a yes: nothing is replaced that nobody chose to replace.
+    // A dialog that fails to answer is not a yes.
     return (await r.ask({ ...q, confirmLabel: 'Replace it', cancelLabel: 'Cancel' }).catch(() => false)) === true;
   }
 
   fileInput.addEventListener('change', () => {
-    // A pick cannot land while the picker is disabled; if one reaches us anyway, the file in flight
-    // is the one this card is answering for, and Upload must not come back for a second.
+    // The picker is disabled, but if a pick reaches us anyway Upload must not come back for a second file.
     if (_uploading) return;
     const file = (fileInput.files || [])[0];
     /** @type {HTMLElement} */ (feedback).textContent = '';
@@ -252,17 +223,14 @@ export function initDocUploadCard(cfg) {
   });
 
   uploadBtn.addEventListener('click', async () => {
-    if (_uploading) return;   // one upload at a time — the header says why
-    _refreshDateBounds();   // stale-tab guard — see the init comment
+    if (_uploading) return;   // the header says why
+    _refreshDateBounds();   // a tab left open overnight
     const date = dateInput.value;
     const file = (fileInput.files || [])[0];
     if (!date || !file) return;
-    // Backstop: the date picker is the primary guard (it hides the native input and won't let an out-of-range
-    // day be selected), but this still enforces `max` should anything set the value another way — a
-    // far-future date would, because the latest-document queries order by date desc, SHADOW the real current
-    // document for every member until deleted.
+    // Backstop, should anything set the value another way than the picker. A far-future date would SHADOW the current
+    // document for every member until deleted, because the latest-document queries order by date desc.
     if (dateInput.max && date > dateInput.max) {
-      // The Huddle allows tomorrow, so the date it refuses is not merely "in the future".
       /** @type {HTMLElement} */ (feedback).textContent = cfg.maxDateOffsetDays === 1
         ? 'That date is too far ahead — choose today or tomorrow.'
         : cfg.maxDateOffsetDays ? 'That date is too far ahead — choose an earlier date.'
@@ -271,10 +239,9 @@ export function initDocUploadCard(cfg) {
       return;
     }
     uploadBtn.disabled = true;
-    // In flight until the answer below — every return path, and the finally, opens the card again.
     _setUploading(true);
     if (!(await _mayReplace(date))) {
-      // Nothing was sent. The file stays picked, so choosing another date and pressing Upload is one step.
+      // The file stays picked, so choosing another date and pressing Upload is one step.
       /** @type {HTMLElement} */ (feedback).textContent =
         `Not uploaded — the ${cfg.noun || 'document'} already filed for ${formatDayMonthYear(parseISODate(date))} is unchanged.`;
       /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback';
@@ -283,23 +250,18 @@ export function initDocUploadCard(cfg) {
       _setUploading(false);
       return;
     }
-    // Is a NEWER one of this kind already filed? Asked now, beside the upload, so the receipt need not
-    // wait for it; a read that fails or is slow is no answer, and the card's own receipt stands.
+    // Is a NEWER one already filed? Asked beside the upload, so the receipt need not wait for it.
     const newestP = cfg.newest ? sessionReady.then(() => cfg.newest?.()).catch(() => null) : null;
     /** @type {HTMLElement} */ (feedback).textContent = '';
     /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback';
 
-    // Optional pre-upload transform (e.g. the Huddle's DOCX→HTML). It may set its own button
-    // text (e.g. "Converting…") and either yield extra upload args or abort with a message.
     let extraArgs = [];
     if (cfg.transform) {
       let r;
       try {
         r = await cfg.transform(file, { setBtnText: t => { uploadBtn.textContent = t; } });
       } catch (err) {
-        // A transform that REJECTS (rather than returning {abortMsg}) must not strand the button disabled on
-        // "Converting…": today's only transform (_convertHuddleDocx) swallows its own throws, but the
-        // skeleton is generic.
+        // A transform that REJECTS, rather than returning {abortMsg}, must not strand the button on "Converting…".
         console.error(`[${cfg.logPrefix}] Transform failed:`, err);
         /** @type {HTMLElement} */ (feedback).textContent = 'Upload failed — please try again';
         /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback huddle-feedback--err';
@@ -321,22 +283,16 @@ export function initDocUploadCard(cfg) {
 
     uploadBtn.textContent = 'Uploading…';
     try {
-      // sessionReady: a returning admin skips the login handler, so auth.currentUser may still be
-      // null when the page opens — awaiting prevents a fast click hitting a permission failure.
+      // sessionReady: auth.currentUser may still be null when the page opens, and a fast click would be refused.
       await sessionReady;
-      // Through the page's write gate (header): refused before it starts while an earlier write is
-      // unconfirmed, and counted as unconfirmed itself if the account goes before it is.
       await runGatedWrite(() => cfg.uploadFn(date, file, cfg.currentUser || '', ...extraArgs));
-      // The date in app copy's own spelling ("10 November 2026" — a date with its year is in full), never
-      // the ISO key it was filed under.
       const shown = formatDayMonthYear(parseISODate(date));
       const newer = await _newerThan(date, newestP);
       /** @type {HTMLElement} */ (feedback).textContent = newer && cfg.noun
         ? hiddenByNewerLine(cfg.noun, shown, formatDayMonthYear(parseISODate(newer)))
         : cfg.successMsg(shown, date);
-      // THE NEWEST THE PAGE NOW KNOWS, not merely what was filed: a back-dated upload must not tell the
-      // Newsletter's ☰ button its own old date (on a device that had never asked, the button hid for an issue
-      // the receipt had just read as newer).
+      // THE NEWEST THE PAGE NOW KNOWS, not merely what was filed: a back-dated upload must not hand the Newsletter's
+      // ☰ button its own old date, which would hide it.
       cfg.onUploaded?.(newer ?? date);
       /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback huddle-feedback--ok';
       fileInput.value = '';
@@ -344,13 +300,10 @@ export function initDocUploadCard(cfg) {
       /** @type {HTMLElement} */ (fileLabel).classList.remove('visible');
     } catch (err) {
       console.error(`[${cfg.logPrefix}] Upload failed:`, err);
-      // "Try again" is wrong for a SUPERSEDED upload: somebody else saved for this date while ours was in
-      // flight, and retrying would overwrite their file with nobody having decided that — the admin needs to
-      // know a newer one exists, then choose. And for an UNCONFIRMED one: the write may have landed, so the
-      // honest instruction is to look before repeating it; "failed" would be a claim refused one layer down.
-      // An account that went mid-upload, or an earlier write left unconfirmed, comes FIRST, in the app's own
-      // sentence for each (claim-retry.js): the first is answered by signing in again, never by the
-      // "connection dropped" line, which is about a read that could not answer.
+      // "Try again" is wrong for a SUPERSEDED upload (somebody else saved this date meanwhile; the admin must choose)
+      // and for an UNCONFIRMED one (it may have landed: look first). An account gone mid-upload, or an earlier
+      // unconfirmed write, comes FIRST in the app's own sentence — it is answered by signing in, never by the
+      // "connection dropped" line.
       const _e = /** @type {any} */ (err);
       /** @type {HTMLElement} */ (feedback).textContent =
         unconfirmedWriteLine(_e, 'this upload', (typeof cfg.whereToCheck === 'function' ? cfg.whereToCheck(date) : cfg.whereToCheck) || 'whether it saved')

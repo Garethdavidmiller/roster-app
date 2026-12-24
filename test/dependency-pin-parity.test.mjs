@@ -100,11 +100,20 @@ describe('pdfjs-dist — the copy the PDF viewer loads is the version it declare
     const DIR = `./pdfjs/${VIEWER}/`;
     const found = (/** @type {string} */ f, /** @type {RegExp} */ re) => [...new Set([...read(f).matchAll(re)].map(m => m[1]))];
 
+    /** The constant pdf-viewer.js keeps the absolute address of `file` in, built from its ONE folder constant, or ''. Found
+     *  by what is assigned, never by the constant's name. @param {string} src @param {string} file */
+    const addressIn = (src, file) => {
+        const folder = /const ([\w$]+) = '\.\/pdfjs\/[^']*';/.exec(src)?.[1] ?? '';
+        const literal = (/** @type {string} */ s) => s.replace(/[.$]/g, '\\$&');
+        return folder && (new RegExp(`const ([\\w$]+) = new URL\\(\`\\$\\{${literal(folder)}\\}${literal(file)}\`, import\\.meta\\.url\\)\\.href;`).exec(src)?.[1] ?? '');
+    };
+
     test('the viewer loads its library and worker from the folder named for the version', () => {
-        const dirs = found('./pdf-viewer.js', /const PDFJS_DIR = '([^']*)';/g);
-        assert.deepEqual(dirs, [DIR], `pdf-viewer.js loads PDF.js from ${dirs.join(', ') || '(no PDFJS_DIR found)'}, not ${DIR}`);
-        assert.match(read('./pdf-viewer.js'), /new URL\(`\$\{PDFJS_DIR\}pdf\.min\.mjs`, import\.meta\.url\)/, 'the library is not loaded from PDFJS_DIR');
-        assert.match(read('./pdf-viewer.js'), /new URL\(`\$\{PDFJS_DIR\}pdf\.worker\.min\.mjs`, import\.meta\.url\)/, 'the worker is not loaded from PDFJS_DIR');
+        const src = read('./pdf-viewer.js');
+        const dirs = found('./pdf-viewer.js', /'(\.\/pdfjs\/[^']*)'/g);
+        assert.deepEqual(dirs, [DIR], `pdf-viewer.js loads PDF.js from ${dirs.join(', ') || '(no folder found)'}, not ${DIR}`);
+        assert.ok(addressIn(src, 'pdf.min.mjs'), 'the library is not loaded from that folder');
+        assert.ok(addressIn(src, 'pdf.worker.min.mjs'), 'the worker is not loaded from that folder');
     });
 
     test('pdfjs/ holds that one folder and nothing loose — a re-vendor never writes over a name a phone has kept', () => {
@@ -135,9 +144,9 @@ describe('pdfjs-dist — the copy the PDF viewer loads is the version it declare
         // folder a scanned sheet opens with its images missing (pdf-viewer.js's header, 3).
         const src = read('./pdf-viewer.js');
         assert.match(src, /getDocument\(\{[^}]*\buseWasm: false\b/, 'pdf-viewer.js no longer passes useWasm: false to getDocument');
-        assert.match(src, /getDocument\(\{[^}]*\bwasmUrl: DECODERS_URL\b/, 'pdf-viewer.js no longer passes the decoders\' folder as wasmUrl');
-        assert.match(src, /const DECODERS_URL = new URL\(`\$\{PDFJS_DIR\}wasm\/`, import\.meta\.url\)\.href;/,
-            'DECODERS_URL is not the wasm/ folder of PDFJS_DIR, with the trailing slash PDF.js requires');
+        const decoders = addressIn(src, 'wasm/');
+        assert.ok(decoders, 'pdf-viewer.js names no wasm/ folder of the build, with the trailing slash PDF.js requires');
+        assert.equal(/getDocument\(\{[^}]*\bwasmUrl: ([\w$]+)/.exec(src)?.[1], decoders, 'pdf-viewer.js no longer passes the decoders\' folder as wasmUrl');
         assert.doesNotMatch(src, /getDocument\(\{[^}]*isEvalSupported/,'isEvalSupported is ignored since PDF.js 5.7; passing it implies a protection that is not there');
         // From PDF.js 6 each decoder is one generated module whose default export is a function (5.x named it JBig2 / OpenJPEG).
         for (const [file, name] of [['jbig2_nowasm_fallback.js', 'JBIG2'], ['openjpeg_nowasm_fallback.js', 'OpenJPEG']]) {

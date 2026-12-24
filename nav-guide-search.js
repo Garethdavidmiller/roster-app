@@ -2,28 +2,21 @@
 /**
  * nav-guide-search.js — the cross-guide search box in the nav drawer's Reference zone.
  *
- * LAZY-LOADED: nav-guide-fold.js imports this module (and, through it, the ~100KB generated index) only when the
- * search input first gains focus — the drawer must stay cheap on every page boot. It renders results; every
- * RULE lives elsewhere: matching in guide-search.js (pure, tested), the index's truth in
- * guide-index-parity.test.mjs, and navigation in nav-panel.js's delegated guide-link handler.
+ * LAZY-LOADED by nav-guide-fold.js when the search input first gains focus, because of the ~100KB generated index. It
+ * only renders: matching is guide-search.js's, and navigation is nav-panel.js's delegated guide-link handler.
  *
- * That last point is load-bearing: a result row is an ordinary `<a class="nav-panel-link--guide" data-open-id
- * href="…#anchor">`, so the SAME delegated handler gives results the open-counter, the `?from=` back-link
- * hint (the hash survives `searchParams.set`) and the Android-Back history dance. Rendering anything else
- * would fork that behaviour.
+ * A result row must stay an ordinary `<a class="nav-panel-link--guide" data-open-id href="…#anchor">`, so that the SAME
+ * handler gives it the open counter, the `?from=` hint and the Android-Back history dance.
  *
- * Evidence chips: a provisional state the page declares is shown on the row, one chip per state, never merged
- * into a "worst" and never dropped (guide-search.js header, rule 1). A state the unit declares only through ONE
- * CLAIM inside it (the Shakespeare Explorer's break of journey, the Vilnius–Riga train on two FIP cards) says so —
- * "one rule in conflict" — rather than marking the whole product as a source conflict
- * (scripts/guide-index-lib.mjs → CLAIM_MARKERS).
+ * Evidence chips: a provisional state the page declares is shown on the row, one chip per state, never merged into a
+ * "worst" and never dropped (guide-search.js header, rule 1). A state declared only by ONE CLAIM inside the unit says
+ * so — "one rule in conflict" — rather than marking the whole product (scripts/guide-index-lib.mjs → CLAIM_MARKERS).
  *
- * THE COUNT IS THE WHOLE COUNT. The rows stop at RESULT_LIMIT, but the live region reads the line as the whole
- * answer: "8 of 23 matches" when capped, "3 matches" when not.
+ * THE COUNT IS THE WHOLE COUNT: "8 of 23 matches" when the rows are capped, "3 matches" when not.
  *
  * SEARCH MODE: while a query is active the drawer's pills and Latest and Travel sections step aside, so the results sit
- * just under the box rather than ~500px down — under the iPhone keyboard, which does not resize the page. The
- * rules are beside `syncSearchMode`; the hiding is one CSS rule, `.nav-panel--searching` in shared-nav.css.
+ * just under the box, not under the iPhone keyboard, which does not resize the page. The rules are beside
+ * `syncSearchMode`; the hiding is `.nav-panel--searching` in shared-nav.css.
  */
 
 import { GUIDE_INDEX } from './guide-index.js';
@@ -36,11 +29,9 @@ const EVIDENCE_LABELS = {
     draft:       'Draft — source not yet verified',
 };
 /**
- * A guide whose page sends the reader somewhere else: the FIP guide's conflict (the Vilnius–Riga train) is a
- * question for Rail Staff Travel, as its source banner says — a retail system sells no FIP coupon. And a
- * guide whose draft means something else: the Railcard guide's one draft (how long a Jobcentre Plus card
- * lasts) WAS read at its source, which does not say ("not established"), so the Rangers guide's "source not
- * yet verified" would tell a member nobody had looked. Its only draft marker is `rc-unsourced`.
+ * A guide whose page sends the reader somewhere else: the FIP guide's conflict is a question for Rail Staff Travel, as
+ * a retail system sells no FIP coupon. And one whose draft means something else: the Railcard guide's one draft WAS
+ * read at its source, which does not say, so "source not yet verified" would tell a member nobody had looked.
  * @type {Record<string, Partial<Record<keyof typeof EVIDENCE_LABELS, string>>>}
  */
 const PAGE_EVIDENCE_LABELS = {
@@ -48,8 +39,7 @@ const PAGE_EVIDENCE_LABELS = {
     'railcard-guide.html': { draft: 'Draft — the source does not say' },
 };
 /**
- * A state declared only by a claim-level marker: one rule in the card, not the card (header). The page's own
- * advice is kept — the FIP guide's question is still for Rail Staff Travel.
+ * A state declared only by a claim-level marker: one rule in the card, not the card. The page's own advice is kept.
  * @type {Partial<Record<keyof typeof EVIDENCE_LABELS, string>>}
  */
 const CLAIM_EVIDENCE_LABELS = { conflict: '⚠ One rule in conflict — see the card' };
@@ -61,7 +51,7 @@ const PAGE_CLAIM_EVIDENCE_LABELS = {
 const RESULT_LIMIT = 8;
 
 /**
- * The status line's words for a search: how many rows are shown, of how many matches.
+ * The status line's words for a search.
  * @param {number} shown the rows drawn (at most RESULT_LIMIT)
  * @param {number} total every match
  * @returns {string}
@@ -73,12 +63,10 @@ export function searchStatusText(shown, total) {
 }
 
 /**
- * Wire the search box. Called once per drawer BUILD, by nav-guide-fold.js on the box's first focus — a
- * rebuilt drawer (`resetNavPanel` then `initNavPanel`) has a fresh box and wires it again.
+ * Wire the search box. Called once per drawer BUILD: a rebuilt drawer has a fresh box.
  *
  * @param {{ guides: ReadonlyArray<{icon: string, label: string, url: string, openId: string}> }} cfg
- *   `guides` is the drawer's NAV_GUIDES (nav-destinations.js), handed over by nav-guide-fold.js, so the
- *   results can only ever name a guide the drawer lists.
+ *   the drawer's NAV_GUIDES, handed over, so the results can only ever name a guide the drawer lists
  */
 export function initGuideSearch({ guides }) {
     const input    = /** @type {HTMLInputElement|null} */ (document.getElementById('navGuideSearchInput'));
@@ -86,21 +74,18 @@ export function initGuideSearch({ guides }) {
     const _status  = document.getElementById('navGuideSearchStatus');
     const _list    = document.getElementById('navGuidesList');
     if (!input || !_results || !_status || !_list) return;
-    // Re-bound after the guard so the closures below see non-null types (narrowing does not
-    // survive into a nested function).
+    // Re-bound after the guard so the closures below see non-null types.
     const results = _results, status = _status, list = _list;
     const panel = document.getElementById('navPanel');
     const zone  = document.getElementById('navGuideSearchZone');
 
-    /** Whether the drawer is in search mode — the class is the state; this only spares a re-read. */
+    /** Whether the drawer is in search mode; the class is the state. */
     let searching = false;
     /**
-     * Put the drawer into search mode while a query is active, and take it out again. Driven by the QUERY
-     * (the attribute `render()` publishes), not focus: a box tapped and left empty keeps the drawer's map.
-     * Off while the Reference section is folded, because the fold hides the box.
-     * Two scroll rules, one per direction. Going IN, the drawer scrolls to its top, so the box is just under
-     * the header. Coming OUT with the box still focused (a cleared query), the box is held where it is: the
-     * pills and Latest come back ABOVE it and would push it ~500px down, under the keyboard still in use.
+     * Put the drawer into search mode while a query is active, and take it out again. Driven by the QUERY, not focus: a
+     * box tapped and left empty keeps the drawer's map. Off while Reference is folded, because the fold hides the box.
+     * Going IN, the drawer scrolls to its top. Coming OUT with the box still focused, the box is held where it is: the
+     * pills and Latest come back ABOVE it and would push it under the keyboard still in use.
      */
     function syncSearchMode() {
         const on = results.dataset.gsActive === '1' && !zone?.hidden;
@@ -121,7 +106,7 @@ export function initGuideSearch({ guides }) {
     /** @param {import('./guide-search.js').GuideSearchResult} r @returns {HTMLLIElement|null} */
     function buildRow(r) {
         const g = byPage.get(r.page);
-        if (!g) return null;                        // an index page the drawer doesn't list — skip (unreachable: guide-index-parity contract 2)
+        if (!g) return null;                        // a page the drawer doesn't list (guide-index-parity contract 2)
         const li = document.createElement('li');
         const a  = document.createElement('a');
         a.className = 'nav-panel-link nav-panel-link--guide nav-gs-result';
@@ -160,26 +145,21 @@ export function initGuideSearch({ guides }) {
     function render() {
         const q = input?.value ?? '';
         const active = tokeniseText(q).length > 0;
-        // PUBLISHED for the drawer's Reference toggle, which asks this attribute rather than setting `hidden
-        // = false` (which un-hid the static list over live results) or re-deriving "is a query active" — that
-        // test is `tokeniseText`, one line above, and a second copy would disagree the first time somebody
-        // typed a comma. One writer here, one reader there.
+        // PUBLISHED for the Reference toggle (nav-guide-fold.js), which must not re-derive "is a query active": a
+        // second copy of the `tokeniseText` test would disagree the first time somebody typed a comma.
         results.dataset.gsActive = active ? '1' : '';
-        // Every message this writes is an ordinary one: drop the error tone nav-guide-fold.js gives the
-        // "Search is unavailable" line, should this element ever have carried it.
+        // Drop the error tone nav-guide-fold.js gives the "Search is unavailable" line.
         delete status.dataset.state;
         if (!active) {
             results.hidden = true;
             results.textContent = '';
-            // The static list FOLLOWS THE FOLD: clearing a query under a folded
-            // Reference — the drawer reopening clears it — showed every guide beneath a heading that
-            // still said folded. The fold hides the search zone, so its state is read from there.
+            // The static list FOLLOWS THE FOLD, or a query cleared under a folded Reference would show every guide. The
+            // fold hides the search zone, so its state is read from there.
             list.hidden = !!zone?.hidden;
             status.textContent = '';
             syncSearchMode();
             return;
         }
-        // Every match is counted; the first RESULT_LIMIT are drawn (header: "The count is the whole count").
         const all = searchGuideIndex(GUIDE_INDEX, q, { limit: Infinity });
         const hits = all.slice(0, RESULT_LIMIT);
         results.textContent = '';
@@ -189,34 +169,28 @@ export function initGuideSearch({ guides }) {
         }
         results.hidden = hits.length === 0;
         list.hidden = true;
-        // A live region, so the count reaches a screen reader without moving focus. Wording leads
-        // with the number, never a glyph (status-glyph-parity).
+        // A live region. The wording leads with the number, never a glyph (status-glyph-parity).
         status.textContent = searchStatusText(hits.length, all.length);
         syncSearchMode();
     }
 
     input.addEventListener('input', render);
-    // Escape with text in the box clears the box; only an EMPTY box lets Escape bubble on to the
-    // drawer (which closes). Standard search-field behaviour, and it keeps one keypress from
-    // both clearing the query and dismissing the drawer.
+    // Escape with text in the box clears it; only an EMPTY box lets Escape bubble on to close the drawer.
     input.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && input.value) {
             e.stopPropagation();
             input.value = '';
             render();
         }
-        // THE KEYBOARD'S SEARCH KEY PUTS THE KEYBOARD AWAY: results arrive as you type, so "done typing" is
-        // the key's only useful meaning, and on an iPhone the keyboard covers the results. Not mid-IME
-        // composition, where Enter commits the characters.
+        // THE KEYBOARD'S SEARCH KEY PUTS THE KEYBOARD AWAY: results arrive as you type, and on an iPhone it covers
+        // them. Not mid-IME composition, where Enter commits the characters.
         if (e.key === 'Enter' && !e.isComposing) {
             e.preventDefault();
             input.blur();
         }
     });
 
-    // RESTORED WHEN THE DRAWER NEXT OPENS, not as it closes, or the pills and Latest reappear while the
-    // drawer is still sliding away. A drawer re-built by `resetNavPanel` is a new element with no query, and
-    // these observers go with the old one.
+    // RESTORED WHEN THE DRAWER NEXT OPENS, not as it closes, or the pills and Latest reappear while it slides away.
     if (panel && typeof MutationObserver === 'function') {
         let wasOpen = panel.classList.contains('open');
         new MutationObserver(() => {
@@ -225,7 +199,7 @@ export function initGuideSearch({ guides }) {
             wasOpen = open;
         }).observe(panel, { attributes: true, attributeFilter: ['class'] });
     }
-    // Folding Reference hides the box (nav-guide-fold.js's toggle), so search mode follows it both ways.
+    // Folding Reference hides the box, so search mode follows it both ways.
     if (zone && typeof MutationObserver === 'function') {
         new MutationObserver(syncSearchMode).observe(zone, { attributes: true, attributeFilter: ['hidden'] });
     }

@@ -162,8 +162,7 @@ const ANY_CEILINGS = {
     'functions/request-helpers.js':       2,
     'functions/reset-request.js':         2,
     'functions/roster-geometry.js':       4,
-    'functions/roster-parse-helpers.js':  4,
-    'functions/roster-prompt.js':         1,
+    'functions/roster-parse-helpers.js':  3,
     'functions/roster-sunday-repair.js':  1,
 };
 

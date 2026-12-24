@@ -1,23 +1,19 @@
 // @ts-check
 /**
- * glossary.js — "Glossary": the roster words a newcomer meets before anybody explains them, one line each,
- * and the one test of whether a piece of help text uses one.
+ * glossary.js — "Glossary": the roster words a newcomer meets before anybody explains them, one line each, and the one
+ * test of whether a piece of help text uses one.
  *
- * WHY (owner decision). The app's words are the railway's: RDW, AL, Spare, a pay cut-off, a lieu day,
- * Year to Date. Each page explains its own, but a colleague who meets one elsewhere — at 22:00 on a late
- * turn, with nobody to ask — needs somewhere to look it up (CLAUDE.md → "Plain English that TEACHES"). So the
- * words are defined ONCE, here, and shown in the page's own `?` panel (tips-lightbox.js): from the drawer's
- * Reference zone, and from the foot of any `?` panel whose text uses one.
+ * WHY (owner decision): a colleague who meets RDW or a lieu day at 22:00 on a late turn has nobody to ask (CLAUDE.md →
+ * "Plain English that TEACHES"). The words are defined ONCE, here, and shown in the page's own `?` panel
+ * (tips-lightbox.js): from the drawer's Reference zone, and from the foot of any `?` panel whose text uses one.
  *
- * ── RULES AN EDIT CAN BREAK ─────────────────────────────────────────────────────────────────────
- * 1. **One line each, in the app's own words** — taken from what the app already says where the word
- *    appears (the badge key, the day-detail panel, the Christmas rules, the Pay Calculator), so the
- *    glossary cannot teach a second meaning. Change a meaning there and here together.
- * 2. **No pay rate, no allowance figure.** Those live in `docs/PAYCALC_REFERENCE.md` and `al-contract.js`
- *    alone; a copy here would be the stale one. Say what a word MEANS, not what it is worth.
- * 3. **`mentionsGlossaryTerm` is what puts the link on a panel**, so a term added here is found in every
- *    panel without touching one. Its tests are glossary.test.mjs.
- */
+ * ── RULES AN EDIT CAN BREAK ──
+ * 1. **One line each, in the app's own words** — what the app already says where the word appears, so the glossary
+ *    cannot teach a second meaning. Change a meaning there and here together.
+ * 2. **No pay rate, no allowance figure.** Those live in `docs/PAYCALC_REFERENCE.md` and `al-contract.js` alone. Say
+ *    what a word MEANS, not what it is worth.
+ * 3. **`mentionsGlossaryTerm` is what puts the link on a panel**, so a term added here is found in every panel. Tests:
+ *    glossary.test.mjs.
 
 /**
  * @typedef {{ term: string, full?: string, group: string, icon: string, line: string, match?: ReadonlyArray<RegExp> }} GlossaryEntry
@@ -25,72 +21,69 @@
  */
 
 /**
- * The panel's headings, in order (owner decision: one long list makes HPP or CEA hard to find). Each entry
- * names its own, and the panel draws one section per heading, in this order (tips-lightbox.js).
+ * The panel's headings, in order (owner decision: one long list makes HPP or CEA hard to find).
  */
 export const GLOSSARY_GROUPS = Object.freeze(['Days on your calendar', 'Pay', 'Grades and rosters', 'Travel']);
 
 /**
- * The words, by heading, each heading in the order a newcomer meets them. `term` is the word as the app writes it;
- * `full` the words a short form stands for, shown with it ("RD — Rest day"), so a line never opens on a second
- * colon. @type {ReadonlyArray<GlossaryEntry>}
+ * The words, by heading, each in the order a newcomer meets them. `term` is the word as the app writes it; `full` what
+ * a short form stands for ("RD — Rest day"), so a line never opens on a second colon.
+ * @type {ReadonlyArray<GlossaryEntry>}
  */
 export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
     { group: 'Days on your calendar', term: 'Early, Late, Night', icon: '\u2600\ufe0f', line: 'A shift named by its start: Early from 04:00 to 10:59, Late from 11:00 to 20:59, Night from 21:00 to 03:59.' },
     { group: 'Days on your calendar', term: 'Turn', icon: '\ud83d\udd52', line: 'Another word for a shift, as in the late turn or your usual turn.', match: [/\b(?:early|late|night|usual) turn\b/i] },
     { group: 'Days on your calendar', term: 'RD', full: 'Rest day', icon: '\ud83c\udfe0', line: 'A day off in your roster pattern.', match: [/\bRD\b/, /\brest days?\b/i] },
-    // A Sunday worked is Rest Day Working too: Sundays are not contracted (CLAUDE.md; the payslip's "RDW Sun 1.5").
+    // A Sunday worked is Rest Day Working too: Sundays are not contracted.
     { group: 'Days on your calendar', term: 'RDW', full: 'Rest Day Working', icon: '\ud83d\udcbc', line: 'A shift worked on one of your rest days or on a Sunday, paid as overtime.', match: [/\bRDW\b/, /Rest Day Working/] },
-    // SUNDAY_FORBIDDEN_TYPES (override-utils.js): no leave and no absence on a Sunday; a worked Sunday is RDW.
+    // SUNDAY_FORBIDDEN_TYPES (override-utils.js).
     { group: 'Days on your calendar', term: 'Sunday', icon: '\ud83d\udcc5', line: 'Not a contracted day: leave and absences are not recorded on one, and a Sunday worked is paid as Rest Day Working.', match: [/\bSundays\b/i, /\bon a Sunday\b/i, /\ba Sunday (?:worked|shift)\b/i] },
-    // paycalc-help.js: Overtime is the extra on a day already worked; a whole day worked on a rest day is RDW, its own row.
+    // Overtime is the extra on a day already worked; a whole day worked on a rest day is RDW (paycalc-help.js).
     { group: 'Days on your calendar', term: 'Overtime', icon: '\u23f1\ufe0f', line: 'Extra hours on a day you were already due in; a whole shift on a rest day or a Sunday is Rest Day Working instead.', match: [/\bovertime\b/i] },
     { group: 'Days on your calendar', term: 'AL', full: 'Annual Leave', icon: '\ud83c\udfd6\ufe0f', line: 'A day of holiday taken from your yearly allowance.', match: [/\bAL\b/, /\bannual leave\b/i] },
     // "Absent", never "sick" (CLAUDE.md): the reason is never stored, and the line says so.
     { group: 'Days on your calendar', term: 'Absent', icon: '\ud83e\ude91', line: 'A day recorded as away from work, for any reason; the app keeps the day, never the reason.', match: [/\bAbsent\b/] },
-    // Not every Spare day is worked: a CEA or CES Spare week is four shifts, set nearer the time (newlink-tips.js;
-    // admin-tips.js, "a whole Spare week off uses 4 days, not 6"). A Dispatcher's Spare days are not counted that way.
+    // Not every Spare day is worked: a CEA or CES Spare week is four shifts, set nearer the time (newlink-tips.js). A
+    // Dispatcher's Spare days are not counted that way.
     { group: 'Days on your calendar', term: 'Spare', icon: '\ud83d\udccb', line: 'On standby: your shift for that day is set nearer the time; a CEA or CES Spare week works four of its days.', match: [/\bSpare\b/] },
-    // resolveOtherPay (other-day.js): as the day underneath, and on a rest day as Rest Day Working.
+    // resolveOtherPay (other-day.js).
     { group: 'Days on your calendar', term: 'Other', icon: '\ud83c\udff7\ufe0f', line: 'Training, induction, an assessment, a team day, union duties or a meeting, paid as the shift it replaces or, on a rest day, as RDW.' },
-    // al-swapped-days.js: a rest day with a working day swapped onto it counts for leave; Admin's "record a swap with a colleague".
+    // al-swapped-days.js: a rest day with a working day swapped onto it counts for leave.
     { group: 'Days on your calendar', term: 'Swap', icon: '\ud83d\udd04', line: 'A shift exchanged with a colleague, or a working day moved onto a rest day; leave on a swapped day uses your allowance.', match: [/\bswap(?:s|ped)?\b/i] },
     { group: 'Days on your calendar', term: 'BH', full: 'Bank holiday', icon: '\ud83c\udfdb\ufe0f', line: 'A public holiday; hours worked on one are paid at a higher rate.', match: [/\bBH\b/, /\bbank holidays?\b/i] },
-    // christmas-leave.js; admin-tips.js: from 2026 somebody due at work on either day is shown on leave, at no cost —
-    // never on a Sunday, which is not contracted (`isChristmasDueByPattern`'s rule 2; the Staff Guide says so too).
+    // christmas-leave.js: never on a Sunday (`isChristmasDueByPattern`'s rule 2; the Staff Guide says so too).
     { group: 'Days on your calendar', term: 'Christmas leave', icon: '\ud83c\udf84', line: 'From 2026, Christmas Day and Boxing Day show as leave if your pattern has you at work (never on a Sunday), without using your allowance.', match: [/\bChristmas leave\b/i] },
-    // Earned by working Boxing Day when the pattern had you at work (`boxingDayLieuDays`, christmas-leave.js); held in
-    // that December's allowance or the next year's (`boxingDayLieuYear`, al-entitlement.js), so the line names no year.
-    // A Dispatcher's days for bank holidays worked are the roster clerks' figure, not counted (`lieuDays`, al-contract.js).
+    // Held in that December's allowance or the next year's (`boxingDayLieuYear`, al-entitlement.js), so the line names
+    // no year. A Dispatcher's days for bank holidays worked are the roster clerks' figure (`lieuDays`, al-contract.js).
     { group: 'Days on your calendar', term: 'Lieu day', icon: '\ud83c\udf81', line: 'A day of leave added for working Boxing Day when due at work, or, for a Dispatcher, a bank holiday worked, as the roster clerks record it.', match: [/\blieu\b/i] },
     { group: 'Pay', term: 'Pay cut-off', icon: '\u2702\ufe0f', line: 'The last day of shifts paid on the coming payday; shifts after it are paid on the payday after that.', match: [/\bpay cut-off\b/i] },
     { group: 'Pay', term: 'Basic pay', icon: '\ud83d\udcb7', line: 'Your contracted hours at your hourly rate, before overtime and the extra paid for weekends and bank holidays.', match: [/\bbasic (?:pay|rate)\b/i] },
-    // Pension first, so this is the figure tax is worked out on (paycalc-help.js); the payslip prints its running total.
+    // Pension comes off first, so this is the figure tax is worked out on (paycalc-help.js).
     { group: 'Pay', term: 'Taxable Pay', icon: '\ud83e\uddee', line: 'Your pay after your pension comes off, which your tax is worked out on; your payslip shows it for the year so far.', match: [/\bTaxable Pay\b/i] },
     { group: 'Pay', term: 'Year to Date', icon: '\ud83d\udcca', line: 'The running totals on your payslip since the tax year began on 6\u00a0April, such as Taxable Pay and Tax\u00a0Paid.', match: [/\byear to date\b/i] },
-    // The Pay Calculator's header (owner decision); paycalc-calc.js: January 2027 carries 2025/26's premium.
+    // The Pay Calculator's header (owner decision); January 2027 carries 2025/26's premium (paycalc-calc.js).
     { group: 'Pay', term: 'HPP', full: 'Holiday Pay Premium', icon: '\ud83c\udfd6\ufe0f', line: 'A yearly top-up, because annual leave is paid at your basic rate; it is paid each January for the tax year before.', match: [/\bHPP\b/, /Holiday Pay Premium/i] },
-    // The Pay Calculator's back-pay header, in the Glossary's plain form (no contractions).
+    // The Pay Calculator's back-pay header, in plain form.
     { group: 'Pay', term: 'Back pay', icon: '\ud83d\udcc8', line: 'When a pay rise is backdated, what you are owed for the months already worked, paid as one lump on one payslip.', match: [/\bback pay\b/i] },
-    // paycalc-help.js: "a supplement paid alongside your hourly pay … paid every payslip anyway, including while you're on leave".
+    // paycalc-help.js.
     { group: 'Pay', term: 'London Allowance', icon: '\ud83c\udfd9\ufe0f', line: 'A fixed supplement paid with your hourly pay on every payslip, including while you are on leave.', match: [/\bLondon Allowance\b/i] },
     { group: 'Pay', term: 'Tax code', icon: '\ud83d\udd22', line: 'The code on your payslip that tells payroll how much of your pay is tax-free; the Pay Calculator explains each kind.', match: [/\btax code\b/i] },
     { group: 'Pay', term: 'NI', full: 'National Insurance', icon: '\ud83e\uddfe', line: 'A deduction taken with tax from your pay, which counts towards your State Pension.', match: [/\bNI\b/, /\bNational Insurance\b/i] },
-    // paycalc-help.js / paycalc-guide.html: "Smart RPS CR Scheme", taken off first, so tax, NI and student loan are on less.
+    // Taken off first, so tax, NI and student loan are worked out on less (paycalc-help.js).
     { group: 'Pay', term: 'Pension', icon: '\ud83c\udfe6', line: 'Your railway pension, shown on your payslip as Smart RPS CR Scheme; it comes off first, so less of your pay is taxed.', match: [/\bpension\b/i] },
     { group: 'Pay', term: 'Student loan', icon: '\ud83c\udf93', line: 'Repayments payroll takes from your pay for a student loan; the plan number is printed on that line of your payslip.', match: [/\bstudent loan\b/i] },
     { group: 'Grades and rosters', term: 'CEA', full: 'Customer Experience Ambassador', icon: '\ud83e\udeaa', line: 'A station grade, with its own roster and pay rate.', match: [/\bCEA\b/] },
     { group: 'Grades and rosters', term: 'CES', full: 'Customer Experience Supervisor', icon: '\ud83e\udeaa', line: 'The supervisors\u2019 grade, with its own roster and pay rate.', match: [/\bCES\b/] },
     // The owner's words: "A dispatcher dispatches trains."
     { group: 'Grades and rosters', term: 'Dispatcher', icon: '\ud83e\udeaa', line: 'The grade that dispatches trains, with its own roster.', match: [/\bdispatchers?\b/i] },
-    // The owner: a contract once given to staff needed for tourists, gradually merged into the main CEA grade.
-    // Its allowance differs (al-contract.js), but no figure is said here (rule 2).
+    // The owner: a contract once given to staff needed for tourists, gradually merged into the main CEA grade. Its
+    // allowance differs (al-contract.js), but no figure is said here (rule 2).
     { group: 'Grades and rosters', term: 'Bilingual contract', icon: '\ud83d\udde3\ufe0f', line: 'A CEA contract once given to staff who could help tourists in another language, now being merged into the main CEA grade.', match: [/\bbilingual\b/i] },
-    // week-info (calendar-renderer.js): "CEA Week 6". A fixed pattern has no number (roster-data.js).
+    // As the Calendar shows it, "CEA Week 6" (calendar-renderer.js). A fixed pattern has no number.
     { group: 'Grades and rosters', term: 'Week number', icon: '\ud83d\uddd3\ufe0f', line: 'Which week of your roster you are on, such as Week 6; each has its own shifts, and you move to the next one every Sunday.', match: [/\bweek number\b/i, /\bWeek \d+\b/] },
-    // newlink-tips.js's own definition (rule 1).
+    // newlink-tips.js's own definition.
     { group: 'Grades and rosters', term: 'Link', icon: '\ud83d\udd01', line: 'The set of weeks everyone on a roster works through in turn, one week each, then on to the next.', match: [/\b(?:the|today[’']s) (?:new )?link\b/i] },
-    // newlink-tips.js's "The weeks" panel, word for word.
+    // newlink-tips.js's "The weeks" panel.
     { group: 'Grades and rosters', term: 'Cover week', icon: '\ud83e\udd1d', line: 'A Spare week: four shifts between Monday and Saturday, set nearer the time, to cover leave and absence.', match: [/\bcover weeks?\b/i] },
     // fip-guide.html's opening line.
     { group: 'Travel', term: 'FIP', icon: '\ud83c\udf0d', line: 'Your European rail travel benefit as railway staff: discounted or free travel on most European national rail networks.', match: [/\bFIP\b/] },
@@ -99,24 +92,16 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
 /** How an entry's word is shown: the short form with what it stands for, "RD — Rest day". @param {GlossaryEntry} e */
 export const glossaryLabel = (e) => e.full ? `${e.term} \u2014 ${e.full}` : e.term;
 
-/** The panel's own title — the drawer row's words, and with no emoji: it is the dialog's name, read out (tips-content.test.mjs). */
+/** The panel's title — the drawer row's words, with no emoji: it is the dialog's name, read out. */
 export const GLOSSARY_TITLE = 'Glossary';
 
 /**
- * HOW EACH WORD IS WRITTEN WHERE IT IS USED is its entry's `match`, so a word added to the list is looked for
- * with it, never in a second list that forgets one. The short forms count only in capitals, as whole words:
- * "al" inside a word is not AL, "spare" and "absent" in a sentence are the ordinary words, and RD inside RDW
- * is not RD. The rest in any case ("pay cut-off", "a lieu day", "year to date"), with "Annual Leave", "Rest
- * Day Working", "bank holiday" and "Holiday Pay Premium" the long forms of AL, RDW, BH and HPP. A link is
- * "the link" or "today’s link", never a bare "link": "a new link" to a file is a web address
- * (operations-tips.js). A Sunday is the rule ("Sundays", "on a Sunday"), never a date ("Sunday 13 December").
- * "Pay cut-off", not "cut-off". Early, Late, Night and Other are not
- * looked for: each is an ordinary word at the start of a sentence.
- */
-
-/**
- * Does this text use a word the glossary defines? Markup is ignored, so a word inside a tag's attribute is not
- * a mention. @param {string} text @returns {boolean}
+ * Does this text use a word the glossary defines? Markup is ignored. Each entry's `match` is how its word is WRITTEN
+ * WHERE IT IS USED: short forms only in capitals and as whole words ("spare" and "absent" in a sentence are ordinary
+ * words, and RD inside RDW is not RD), the rest in any case. "the link" or "today’s link", never a bare "link", which
+ * may be a web address; a Sunday as the rule ("Sundays"), never a date; "pay cut-off", not "cut-off". Early, Late,
+ * Night and Other are not looked for: each is an ordinary word.
+ * @param {string} text @returns {boolean}
  */
 export function mentionsGlossaryTerm(text) {
     const words = String(text ?? '').replace(/<[^>]*>/g, ' ');

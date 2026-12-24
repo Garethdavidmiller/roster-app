@@ -5,29 +5,19 @@ Not version-stamped; not a runtime asset. Owner-facing operational doc.*
 
 ---
 
-## What this is (read first)
+## Read first
 
-The app now holds real operational records (rostered shifts, annual leave, absence,
-uploaded documents). This runbook is the "break glass" guide: how to get
-data or the live site back when something goes wrong — a wrong roster upload, a deleted
-override, a bad deploy, or a Firebase outage.
+**In an incident:** find your symptom in the **Quick reference** at the end, then its playbook below.
 
-**Two kinds of section:**
+**The golden rule:** the fastest recovery is almost always a **rollback** (Rules, Hosting and Functions all keep previous
+versions you can revert to in seconds) or a **manual re-entry** of a single record — *not* a full database restore. Reach for
+a full restore last.
 
-1. **Set up once, in advance** (the "Before you need it" block) — the backups and safety
-   nets that only help if they were switched on *before* the incident. Do these now.
-2. **Incident playbooks** — task-led, one per failure. Find your symptom, follow the steps.
+**Every command runs against the live project `myb-roster`.** Commands that only *read* or *export* are safe to rehearse.
+Commands that *import*, *restore*, *delete* or *deploy* change live data or the live site: read the whole step first, and
+never run an `import`/`restore` into the live database without understanding that it can **overwrite** current documents.
 
-**Plain-language note (for the owner):** every command below runs against the live
-Firebase project `myb-roster` (region `europe-west2`, London). Commands that only *read*
-or *export* are safe to rehearse. Commands that *import*, *restore*, *delete* or *deploy*
-change live data or the live site — read the whole step before running one, and never
-run an `import`/`restore` into the live database without understanding that it can
-**overwrite** current documents.
-
-**The golden rule:** the fastest recovery is almost always a **rollback** (Rules, Hosting,
-Functions all keep previous versions you can revert to in seconds) or a **manual re-entry**
-of a single record — *not* a full database restore. Reach for a full restore last.
+"Before you need it" is the backups and safety nets that only help if they were on *before* the incident.
 
 ---
 
@@ -38,51 +28,39 @@ of a single record — *not* a full database restore. Reach for a full restore l
 | Firebase project ID | `myb-roster` |
 | Region | `europe-west2` (London) |
 | Firestore database | `(default)` |
-| Firestore collections | **Do not keep a list here — read the `match /<collection>/…` blocks at the top level of `firestore.rules`** (`grep -n '^    match /' firestore.rules`): every one is a collection to scope, and a backup scoped from a hand-kept list silently omits whole features. What a scope gets wrong: losing `alUploads` makes the next annual-leave upload behave like the first, with no memory of leave an earlier Save brought in and the app has since cancelled; losing `errorLogNotice` costs nothing (the next check starts afresh). What each collection holds: `DATA_MODEL.md` |
+| Firestore collections | **Read them from `firestore.rules`** (`grep -n '^    match /' firestore.rules`): every one is a collection to scope, and a hand-kept list silently omits whole features. Losing `alUploads` makes the next annual-leave upload behave like the first, with no memory of leave an earlier Save brought in and the app has since cancelled; losing `errorLogNotice` costs nothing (the next check starts afresh). What each collection holds: `DATA_MODEL.md` |
 | Storage paths | `huddles/…`, `circulars/…`, `newsletters/…` |
-| Cloud Functions (europe-west2) | **Do not keep a second list here.** `functions-surface.test.mjs` pins the whole deploy surface in CI and is the only copy that cannot fall behind — read it. A rollback scoped from a hand-kept list misses whatever the list forgot. |
+| Cloud Functions (europe-west2) | **Read them from `functions-surface.test.mjs`**, which pins the whole deploy surface in CI |
 | Live site | `https://myb-roster.web.app` (Firebase Hosting). The GitHub Pages mirror closed after 17 Dec 2026 and opens the app on no device (OPERATIONS_RARE.md → "The Pages mirror — closed") |
 | Deploy mechanism | GitHub Actions via Workload Identity Federation → `github-deploy@myb-roster.iam.gserviceaccount.com`. Workflows: `deploy-functions.yml`, `deploy-hosting.yml`, `deploy-rules.yml`; `deploy-mirror.yml` still publishes the closed mirror |
 | Source of truth for a rollback | this git repo — `main` is what deploys |
-| **IAM prerequisite for `getDocumentUrl`** (first needed by the retired staff PIN's `unlockCalendarViewer`, deleted in its server release — KEEP it) | The Cloud Run runtime service account — currently `532910998075-compute@developer.gserviceaccount.com` — must hold **`roles/iam.serviceAccountTokenCreator` on itself**, and `iamcredentials.googleapis.com` must be enabled. Under Application Default Credentials the Admin SDK cannot sign locally (`getSignedUrl`); it calls the IAM Credentials API. **Gen-2 does not grant this by default and nothing in the repo can enforce it** — its absence caused the 10 Aug 2026 outage, in which every correct PIN returned 500 while every wrong one returned a healthy 401. Re-apply it if the runtime service account changes, if the function is given its own service account, or if the project is rebuilt (the command is §5b below). |
+| **IAM prerequisite for `getDocumentUrl`** — KEEP it | The Cloud Run runtime service account — currently `532910998075-compute@developer.gserviceaccount.com` — must hold **`roles/iam.serviceAccountTokenCreator` on itself**, and `iamcredentials.googleapis.com` must be enabled. The Admin SDK cannot sign locally (`getSignedUrl`); it calls the IAM Credentials API. **Gen-2 does not grant this by default and nothing in the repo can enforce it.** Re-apply it if the runtime service account changes, if the function is given its own service account, or if the project is rebuilt (the command is §5b below). |
 
-You need the **Firebase CLI** (`npm i -g firebase-tools`, then `firebase login`) and the
-**gcloud CLI** (`gcloud auth login`, `gcloud config set project myb-roster`) on your own
-machine for the CLI paths below. Most rollbacks can also be done from the **Firebase
-Console** with no CLI at all — those are called out because they're the fastest.
+**Tools:** the **Firebase CLI** (`npm i -g firebase-tools`, then `firebase login`) and the **gcloud CLI**
+(`gcloud auth login`, `gcloud config set project myb-roster`) on your own computer. Most rollbacks can be done from the
+**Firebase Console** with neither, and are fastest there.
 
-> CLI flags drift between tool versions. Where a command is shown, treat it as the shape
-> of the command and confirm the exact flags against `gcloud firestore --help` /
-> `firebase --help` before running it live.
+> CLI flags drift between tool versions: confirm the exact flags against `gcloud firestore --help` / `firebase --help` before
+> running a command live.
 
 ---
 
 ## Before you need it — set these up now
 
-These are the difference between "restored in minutes" and "gone". None exist by default —
-**and on THIS project two of the three are ON, verified 19 Sep 2026:**
+These are the difference between "restored in minutes" and "gone". None exist by default.
 
-```
-Schedules: present · PITR: present
-```
+**Where it stands** (verified 19 Sep 2026): PITR **on**, a backup schedule **on**. Not done: **nobody has tested a RESTORE**
+(section 6), and section 3's portable export is not set up.
 
-So the restore procedures below are **executable rather than aspirational**, and the conditional
-wording that runs through this file — *"if PITR is on"*, *"with PITR on"* — resolves to YES.
-
-**Whether they stay on is ASKED weekly, not remembered** —
-`.github/workflows/backup-check.yml` lists the backup schedules and reads the PITR setting on a
-schedule and on demand (`workflow_dispatch`), and opens/comments on the `deploy-failure` thread when
-BOTH are definitely absent. It is READ-ONLY and never turns anything on: that has a cost attached
-and is the owner's call. An "unknown" (the account it runs as may not hold
-`datastore.backupSchedules.list`) is reported as an unknown, never as an absence.
-
-**Still not done: nobody has tested a RESTORE** (section 6 has the steps, ready to follow), and section 3's portable export is not set up.
+**Whether they stay on is ASKED weekly** by `.github/workflows/backup-check.yml` (and on demand, `workflow_dispatch`): it
+comments on the `deploy-failure` thread when BOTH are definitely absent. It is READ-ONLY and never turns anything on: that has
+a cost and is the owner's call. An "unknown" (its account may not hold `datastore.backupSchedules.list`) is reported as an
+unknown, never as an absence.
 
 ### 1. Point-in-Time Recovery (PITR) — **ON since 19 Sep 2026**
 
-PITR lets you read the database *as it was* at any minute within the last **7 days**. It is
-the single biggest safety net for "someone deleted/overwrote a record an hour ago", and it
-costs almost nothing for a database this size.
+PITR lets you read the database *as it was* at any minute within the last **7 days**: the answer to "someone deleted a
+record an hour ago". To turn it on:
 
 - Console: **Firestore → Backups** (or the database settings) → enable **Point-in-time recovery**.
 - CLI:
@@ -90,13 +68,11 @@ costs almost nothing for a database this size.
   gcloud firestore databases update --database='(default)' --project=myb-roster --enable-pitr
   ```
 
-Once on, you can export a snapshot from any moment in the window (see "Restore from an
-export" below, `--snapshot-time`).
+To export a snapshot from any moment in the window: playbook A step 2 (`--snapshot-time`).
 
 ### 2. Scheduled Firestore backups — **ON since 19 Sep 2026**
 
-Firestore's **managed backups** run on a schedule and keep restorable copies (retention up
-to 14 weeks). Separate from PITR; survives longer.
+**Managed backups** run on a schedule and keep restorable copies for up to 14 weeks. Separate from PITR.
 
 ```
 gcloud firestore backups schedules create \
@@ -109,36 +85,33 @@ restore section. List/inspect with `gcloud firestore backups list`.
 
 ### 3. Keep a portable weekly export in Cloud Storage
 
-Native backups live inside Firestore. A plain **export to a GCS bucket** is a portable copy
-you fully own and can inspect or import selectively.
+Native backups live inside Firestore. An **export to a GCS bucket** is a copy you own and can inspect or import selectively.
 
 - Create a bucket once (same region): `gsutil mb -l europe-west2 gs://myb-roster-backups`
 - Manual export (safe, non-destructive — rehearse this one):
   ```
   gcloud firestore export gs://myb-roster-backups/$(date +%F) --project=myb-roster
   ```
-- To automate: a Cloud Scheduler job hitting the export API weekly, or just run the manual
-  command on a calendar reminder. For this team, a **weekly manual export** is enough.
+- For this team, a **weekly manual export** on a calendar reminder is enough.
 
 ### 4. Know the git rollback points
 
-Everything that deploys comes from `main`. For any bad deploy, the recovery is "get `main`
-back to the last-known-good commit and let the workflow redeploy", or use the platform's
-own version history (Rules/Hosting/Functions all keep one). Keep the repo cloned locally so
-you can `git revert` in an emergency — and `git pull` it before you deploy anything from it:
-`firebase deploy` uploads the folder it runs in, so an old clone puts old code live.
+Everything that deploys comes from `main`. For any bad deploy: revert `main` to the last-known-good commit and let the
+workflow redeploy, or use the platform's own version history (Rules/Hosting/Functions). Keep the repo cloned locally so you
+can `git revert` in an emergency — and `git pull` it before you deploy anything from it: `firebase deploy` uploads the folder
+it runs in, so an old clone puts old code live.
 
 ### 5. Rehearse once
 
-Do these three safe things once so they're not new under pressure:
+Three safe things, done once so they're not new under pressure:
 - Run a manual Firestore export (#3) and confirm files appear in the bucket.
 - Open **Firebase Console → Hosting → release history** and find the "Rollback" control.
 - Open **Firestore → Rules → history** and find the rollback control.
 
 ### 5b. The document-signing grant — one command, and nothing works without it
 
-`getDocumentUrl` hands staff a 15-minute URL for the Huddle, Circular or Newsletter instead of the
-permanent one. Signing requires the runtime service account to be able to sign AS ITSELF:
+`getDocumentUrl` hands staff a 15-minute URL for the Huddle, Circular or Newsletter. Signing it requires the runtime service
+account to be able to sign AS ITSELF:
 
 ```
 gcloud iam service-accounts add-iam-policy-binding \
@@ -147,21 +120,16 @@ gcloud iam service-accounts add-iam-policy-binding \
   --role="roles/iam.serviceAccountTokenCreator" --project=myb-roster
 ```
 
-That is the runtime service account named in the table at the top — the default Compute account, not
-an `@myb-roster.iam` one — and it is the SAME grant as the IAM prerequisite there, which the retired
-staff PIN's exchange needed first. Keep it: that exchange is deleted, `getDocumentUrl` is not.
+That is the runtime service account in the project-facts table — the default Compute account, not an `@myb-roster.iam` one.
 
-**Without it the endpoint answers 503 on every call.** That is deliberate and safe: the client
-treats 503 as "use the stored URL", so a missing grant degrades to the OLD behaviour rather than to
-a broken button. The symptom is therefore silent — documents keep opening on permanent URLs and
-nobody notices the change never took effect. Check the Functions log for
+**Without it the endpoint answers 503 on every call, and nobody notices:** the client treats 503 as "use the stored URL", so
+documents keep opening on permanent links. Check the Functions log for
 `signing failed — is serviceAccountTokenCreator granted?` after deploying.
 
 ### 6. The RESTORE DRILL — the owner's steps
 
-**Not done yet.** Backups are switched on, but nobody has ever brought one back, so nobody knows it works.
-The practice copies a backup into a spare database beside the real one, looks at it, and deletes it.
-Written for Gareth to follow (23 Dec 2026), checked against Google's own instructions but not yet run.
+**Not done yet**, so nobody knows a backup can be brought back. The practice copies one into a spare database beside the real
+one, looks at it, and deletes it. Written for Gareth to follow; checked against Google's own instructions but not yet run.
 
 **Before you start**
 - Use your own computer, not a phone or a station PC. Sign in as the Google account that owns `myb-roster`.
@@ -229,11 +197,8 @@ spare is deleted, because it is a second copy of everybody's data. If a screen l
 
 1. **If you know what it should be — just re-enter it.** This is the normal, fastest fix:
    Admin → **Change a Shift** (or the AL / Absence card) → set the correct value → save.
-   A manual save goes to ONE fixed document per member and date, `m_<date>_<encoded name>`
-   (`manualOverrideId`, override-id.js); roster imports keep random ids and may sit beside
-   it, the manual one winning. Re-creating one is a normal save, not a "restore" — and if you ever
-   copy a record back by hand, keep its ORIGINAL id: a manual record under a random id is the
-   duplicate that counts a day of leave twice.
+   If you ever copy a record back by hand instead, keep its ORIGINAL id (`m_<date>_<encoded name>`, `manualOverrideId`,
+   override-id.js): a manual record under a random id is the duplicate that counts a day of leave twice.
 2. **If you don't know the old value and PITR is on**, export a snapshot from before the
    change and read it:
    ```
@@ -247,10 +212,8 @@ spare is deleted, because it is a second copy of everybody's data. If a screen l
 
 ### B. A bad roster PDF was uploaded
 
-**Good news — this one mostly self-heals.** Roster-upload overrides are written with
-`source: 'roster_import'`, and re-uploading the correct roster for the same week
-**removes the stale imported overrides and re-applies the corrected ones**. Manual changes
-(`source: 'manual'`) are preserved and surface as conflicts for you to choose.
+**This one mostly self-heals.** Re-uploading the correct roster for the same week **removes the stale imported overrides
+(`source: 'roster_import'`) and re-applies the corrected ones**. Manual changes are preserved and surface as conflicts.
 
 1. Re-upload the **correct** PDF for the same week via Operations → **Weekly Roster**.
 2. Review the changes — only the days that differ are listed; on a conflict choose **Keep saved**
@@ -262,9 +225,8 @@ spare is deleted, because it is a second copy of everybody's data. If a screen l
 
 ### C. A Link Design was lost or corrupted
 
-Link design left the app on 23 December 2026: the designs are files in the `Linksdesigner` repository, so git is the way back.
-What was saved in the old page is still in `linkDesigns`; Operations → Saved link designs downloads it, and a design binned
-there is in that file too.
+The designs are files in the `Linksdesigner` repository, so git is the way back. What was saved in the app's old page:
+Operations → Saved link designs downloads it, a binned design included.
 
 ### D. A Circular / Newsletter / Huddle won't open or has the wrong metadata
 
@@ -277,15 +239,14 @@ Each document is a Firestore doc (`circulars/{date}` etc.) **plus** a Storage fi
 3. **Auto-prune caught up with it:** Huddles keep **3 months**, Circulars/Newsletters keep
    **6 months**, then both the doc and the file are deleted on purpose. That's not a fault —
    re-upload if it's still needed.
-4. A DOCX that downloads instead of opening is expected on some setups; for reliability,
-   prefer **PDF** uploads for Circulars/Newsletters (documented trade-off — Word opens via
-   Microsoft's Office Online viewer).
+4. A DOCX that downloads instead of opening is expected on some setups (Word opens via Microsoft's Office Online viewer);
+   prefer **PDF** uploads for Circulars/Newsletters.
 
 ### E. A Cloud Functions deploy broke something
 
 **Symptom:** Huddle ingest, roster parsing, or account setup stops working after a deploy.
 
-1. **Revert the commit and let the workflow redeploy** (matches the normal WIF/Actions flow):
+1. **Revert the commit and let the workflow redeploy:**
    ```
    git revert <bad-commit-sha>
    npm run bump next           # the revert put the old version number back
@@ -304,13 +265,12 @@ Each document is a Firestore doc (`circulars/{date}` etc.) **plus** a Storage fi
    ```
 3. Check function logs to confirm recovery: **Console → Functions → Logs**, or
    `firebase functions:log`.
-4. Secrets (`HUDDLE_SECRET`, `ANTHROPIC_API_KEY`, `VAPID_PRIVATE_KEY`; the retired `CALENDAR_VIEWER_PIN` was destroyed on 26 Nov 2026) live in
-   Firebase Secret Manager — a deploy doesn't wipe them; a broken function is almost always code, not secrets.
+4. Secrets (`HUDDLE_SECRET`, `ANTHROPIC_API_KEY`, `VAPID_PRIVATE_KEY`) live in Firebase Secret Manager — a deploy doesn't wipe
+   them; a broken function is almost always code, not secrets.
 
 ### F. A Firestore / Storage Rules deploy locked people out (or opened access)
 
-Rules are the security boundary — a bad rules change can silently break every write, or
-over-expose data. This is the **fastest** thing to roll back.
+A bad rules change can silently break every write, or over-expose data. This is the **fastest** thing to roll back.
 
 **First: is it the rules at all?** If members are denied everywhere after a CLAIMS change (a new
 claim required, a tier moved), that is a claim problem and a rules rollback is the wrong tool. Run
@@ -328,8 +288,7 @@ older believes a `name` any anonymous session can give itself.
    git commit -am "Bump after revert"
    git push origin main        # triggers deploy-rules.yml (rules tests gate it)
    ```
-3. Re-run `npm run test:rules` locally before any forward fix — the rules test suite is the
-   safety net that should have caught it.
+3. Re-run `npm run test:rules` locally before any forward fix.
 4. **Auth silently failing everywhere but rules look fine?** Check the **API key referrer
    allowlist** (GCP Console → APIs & Services → Credentials) — a missing domain makes every
    Firebase Auth call fail, and nothing on screen names the cause: a typed sign-in says only
@@ -338,14 +297,12 @@ older believes a `name` any anonymous session can give itself.
 
 ### G. A Hosting deploy broke the live site (blank page, CSP error, 404)
 
-**Remember the trap:** your own installed phone loads from its service-worker cache and will
-look fine **even when the live site is completely broken**. Always verify in a **fresh
+**The trap:** your own installed phone looks fine **even when the live site is completely broken**. Always verify in a **fresh
 private window** (no cache, no SW): does `https://myb-roster.web.app` load *past* the splash
 to the calendar, with no red console errors?
 
 1. **Revert the commit, bump, and let `deploy-hosting.yml` redeploy** — E's four commands. Without the bump the revert
-   puts the old version number back, and a phone that already holds that version's cache is never given the fix. (The
-   closed Pages mirror follows through `deploy-mirror.yml`; a Console rollback runs neither.)
+   puts the old version number back, and a phone that already holds that version's cache is never given the fix.
 2. **Hosting rollback (fastest, `myb-roster.web.app` ONLY):** **Console → Hosting → release history →
    Rollback** to the previous release — a stopgap while the revert deploys, never the whole fix.
    (There is **no `firebase hosting:rollback` CLI command** — the Console button is the rollback
@@ -356,8 +313,7 @@ to the calendar, with no red console errors?
 
 ### H. (retired) GitHub-mirror failover
 
-Retired when the mirror closed (17 Dec 2026): it opens the app on no device, so it is no failover. The
-letters after it keep their names.
+The mirror opens the app on no device, so it is no failover. The letters after it keep their names.
 
 ### I. Firebase / Google Cloud is having an outage
 
@@ -469,19 +425,17 @@ Use only when a record genuinely can't be re-entered by hand and PITR-read isn't
 
 ## The deploy identity (Workload Identity Federation)
 
-**Deploys hold no standing key.** The three deploy workflows and the weekly backup check (`backup-check.yml`) authenticate
-with short-lived GitHub OIDC tokens through Workload Identity Federation (`google-github-actions/auth`,
-pinned; the provider and service account are written in each YAML — they are not secrets — except
-that the backup check may take its account from the `BACKUP_CHECK_SERVICE_ACCOUNT` repository variable;
-in a deploy workflow only the `deploy` job holds `id-token: write`). The old `FIREBASE_SERVICE_ACCOUNT` JSON key and its GitHub
-secret are both deleted (v14.93), so no GCP credential exists outside GitHub Actions — which is why an
-agent session cannot run the restore drill for you.
+**Deploys hold no standing key.** The three deploy workflows and the weekly backup check (`backup-check.yml`) authenticate with
+short-lived GitHub OIDC tokens through Workload Identity Federation (`google-github-actions/auth`, pinned; the provider and
+service account are written in each YAML — they are not secrets — except that the backup check may take its account from the
+`BACKUP_CHECK_SERVICE_ACCOUNT` repository variable; in a deploy workflow only the `deploy` job holds `id-token: write`). The old
+`FIREBASE_SERVICE_ACCOUNT` key is deleted, so no GCP credential exists outside GitHub Actions — which is why an agent session
+cannot run the restore drill for you.
 
 **As built:** pool `github-pool`, provider `github-provider`, project number `532910998075`, service
 account `github-deploy@myb-roster.iam.gserviceaccount.com`. WIF resource names use the project
 NUMBER, not the id. The Functions deploy also needs the gen-2 role set on that account (Cloud
-Functions, Run, Build, Artifact Registry, Eventarc, Scheduler, Secret Manager, Service Account User),
-which WIF did not change.
+Functions, Run, Build, Artifact Registry, Eventarc, Scheduler, Secret Manager, Service Account User).
 
 **The one invariant any change must keep:** the provider carries the attribute condition
 `assertion.repository == 'Garethdavidmiller/roster-app'`, and the `roles/iam.workloadIdentityUser`
@@ -490,16 +444,13 @@ GitHub repository could impersonate the deploy account** — a whole-project com
 
 ### Tightening it — deploys from `main` only, and a read-only backup check (A7, owner step)
 
-**What is open** (`SECURITY_RELEASE_PLAN.md` → the A7 row). The condition names the REPOSITORY and
-nothing else, so a workflow on ANY branch can exchange its token for `github-deploy@`, which can
-replace the rules, the functions and the site: "deploy only from `main`" is an `if:` inside each
-workflow, and a pushed branch controls its own copy. Branch protection does not help — the token is
-minted on the branch. And the weekly backup check asks a read-only question as the deploy account.
+**What is open** (`SECURITY_RELEASE_PLAN.md` → the A7 row). The condition names the REPOSITORY and nothing else, so a workflow
+on ANY branch can exchange its token for `github-deploy@`, which can replace the rules, the functions and the site: "deploy only
+from `main`" is an `if:` inside each workflow, and a pushed branch controls its own copy. Branch protection does not help. And
+the weekly backup check asks a read-only question as the deploy account.
 
-Nothing in the repository can close the first half; it is the provider's condition, in GCP. The code
-side is done: no workflow authenticates from anything but `main`, so the tightened condition refuses
-nothing that runs today (a `workflow_dispatch` of the backup check from another branch is refused
-afterwards — that is the point). Run in Cloud Shell, signed in as the project owner:
+The code side is done, and no workflow authenticates from anything but `main`, so the tightened condition refuses nothing that
+runs today. Run in Cloud Shell, signed in as the project owner:
 
 ```bash
 PROJECT=myb-roster
@@ -557,23 +508,20 @@ after step 1 means the condition was mistyped; re-run step 1 with the line exact
 
 ## Related docs
 
-- `CLAUDE.md` — project identity, deployment health checks, API-key referrer allowlist.
+- `CLAUDE.md` — deployment health checks, API-key referrer allowlist.
 - `DATA_MODEL.md` — every collection's fields, which is what a hand-restored record must match.
 - `UPLOADS_REFERENCE.md` — how the Huddle, the roster PDF and the documents get in; `OPERATIONS_REFERENCE.md` — accounts, resets
   and the Error Log.
-- `AUTH_AND_SESSIONS.md` — the claim model and the sign-in design; `SECURITY_RELEASE_PLAN.md` — the
-  security work still to do.
-- `KNOWN_LIMITATIONS.md` — "The installed PWA masks live-site breakage" (why you must verify
-  in a fresh window).
+- `AUTH_AND_SESSIONS.md` — the claim model and the sign-in design.
+- `KNOWN_LIMITATIONS.md` — "The installed PWA masks live-site breakage".
 
 ---
 
 ## Tightening a read rule — the order is the whole safety story
 
-**The staff PIN's own rollout closed** (rules step 4 on 26 Aug 2026, verified in production on 27 Aug), and
-the PIN itself is retired (OPERATIONS_RARE.md → "The staff PIN (retired)"). Its narrative — the brakes, the 10 Aug failure, the go/no-go
-readings — is in git (`git show 28b217d0:docs/ROADMAP_HISTORY.md` → "The Calendar PIN rollout"). **What stays here is the playbook it proved, for any change that TIGHTENS a read
-rule**; the step numbers are cited elsewhere, so they are kept.
+The playbook for any change that TIGHTENS a read rule, proved by the staff PIN's rollout (its story:
+`git show 28b217d0:docs/ROADMAP_HISTORY.md` → "The Calendar PIN rollout"). The step numbers are cited elsewhere, so they are
+kept.
 
 **Never deploy the rules first.** A client that cannot satisfy a tightened read rule shows every staff
 phone a roster that is *wrong*, not obviously broken (the base roster with a "Couldn't update" chip).
@@ -588,7 +536,7 @@ old rule open with a declared hold line that a parity test pins, so the hold can
 2. **Merge; the server side goes live dark**, with the brakes on, proving the rest of the release on
    real devices while the feature is invisible.
 2b. **Prove the SUCCESS path in production, by hand, BEFORE step 3.** Probes that stop short of the
-   work (a `GET`, a deliberately wrong credential) prove nothing — the 10 Aug 2026 failure passed both.
+   work (a `GET`, a deliberately wrong credential) prove nothing: a real failure passed both.
    Read the function log on failure; the known candidate is the IAM gap in the project-facts table.
 3. **Client.** Release the client that can satisfy the new rule — hosting only, no rules change — and
    **let it soak** while the rule is still permissive, so a stale cached client keeps working.

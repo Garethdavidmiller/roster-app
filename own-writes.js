@@ -1,27 +1,23 @@
 // @ts-check
 /**
- * own-writes.js — how long a checked write waits for this device's OWN queued writes before it answers as
- * offline (`ownWritesSent`, `ownWritesSentFor`, `recordsClearOfOwnWrites`), and who is told when it waits
- * (`watchOwnWritesWaits`). The Firestore calls are injected, so it runs in a Node test. Re-exported by
- * claim-retry.js, the one place callers import it from.
+ * own-writes.js — how long a checked write waits for this device's OWN queued writes before it answers as offline,
+ * and who is told when it waits (`watchOwnWritesWaits`). The Firestore calls are injected, so it runs in Node.
+ * Callers import it from claim-retry.js.
  */
 
-/** How long a checked write waits for this device's own queued writes before it answers as offline. */
 export const OWN_WRITES_WAIT_MS = 8000;
 
 /**
- * Wait until every write THIS DEVICE has queued reached the server, or `ms` passes. A queued offline save
- * shows as saved, but a TRANSACTION reads the server: a checked delete found nothing, said "Deleted", then
- * the queued save put the record back. Asked after the queue drains, server and device agree.
- * `ms` bounds it (offline, the queue never drains): `false` means "treat as offline" — a write-only save is
- * held as a batch BEHIND the queue, so order is kept; anything else is refused. With nothing queued the SDK
- * answers at once.
- * @param {() => Promise<void>} waitForPendingWrites  the SDK's, bound to the page's Firestore — it
- *        rejects ('cancelled') if the account changes while it waits, and that rejection is passed on
+ * Wait until every write THIS DEVICE has queued reached the server, or `ms` passes. A queued offline save shows as
+ * saved, but a TRANSACTION reads the server: a checked delete would find nothing, say "Deleted", then the queued save
+ * would put the record back.
+ * `false` means "treat as offline" (offline, the queue never drains): a write-only save is held as a batch BEHIND the
+ * queue, so order is kept; anything else is refused.
+ * @param {() => Promise<void>} waitForPendingWrites  the SDK's, bound to the page's Firestore — it rejects
+ *   ('cancelled') if the account changes while it waits, and that rejection is passed on
  * @param {number} [ms]
- * @param {{ onSettled?: (w: OwnWritesWait) => void, now?: () => number }} [diag]  told once how the
- *        wait ended and how long it took (below); by default every `watchOwnWritesWaits` listener is.
- *        Told as the answer settles, before the caller sees it; a throw from it changes nothing
+ * @param {{ onSettled?: (w: OwnWritesWait) => void, now?: () => number }} [diag]  told once how the wait ended,
+ *   before the caller sees the answer; by default every `watchOwnWritesWaits` listener is
  * @returns {Promise<boolean>} true once the queue has drained; false when `ms` passed first
  */
 export function ownWritesSent(waitForPendingWrites, ms = OWN_WRITES_WAIT_MS, { onSettled = _announceOwnWritesWait, now = Date.now } = {}) {
@@ -38,25 +34,22 @@ export function ownWritesSent(waitForPendingWrites, ms = OWN_WRITES_WAIT_MS, { o
         .finally(() => clearTimeout(timer));
 }
 
-// ── WHEN THE WAIT RUNS OUT, ASK THE RECORDS ── `waitForPendingWrites` looks past the signed-in account
-// (`getHighestUnacknowledgedBatchId`, `@firebase/firestore` 4.19–4.20: an IDBKeyRange with no lower bound; 4.21.0 has one),
-// so a phone holding the retired staff PIN's unsent writes ran out its eight seconds on EVERY checked save —
-// and nobody can sign that account in to send them.
-// The check needs less than an empty queue: that no record THIS save touches has this account's write on its
-// way — answered per record from the cache (`metadata.hasPendingWrites`), where another account's queue does
-// not show. So on running out, the records are asked (owner decision): clear → the transaction goes
-// ahead; otherwise held or refused, writing nothing. Price: a phone with no data waits about sixteen seconds
-// before a save is held — accepted.
+// ── WHEN THE WAIT RUNS OUT, ASK THE RECORDS (owner decision) ──
+// `waitForPendingWrites` counts every account's queue on this device (`@firebase/firestore` before 4.21.0), so a
+// phone holding another account's unsent writes would run out the eight seconds on EVERY checked save. The check
+// needs less: that no record THIS save touches has this account's write on its way, which the cache answers per
+// record (`metadata.hasPendingWrites`). Clear → the transaction goes ahead; otherwise held or refused, writing
+// nothing. Price, accepted: a phone with no data waits about sixteen seconds before a save is held.
 
 /** @typedef {'clear'|'queued'|'unknown'} RecordsState */
 
 /**
- * Does any record a checked save touches still have this account's own write on its way? Cache only, never
- * the network. A record the cache never held rejects `unavailable` → 'clear' (a queued write would have put
- * it there); any other failure → 'unknown', treated as 'queued'.
- * IT CANNOT SEE A QUEUED DELETE (read as no document, `hasPendingWrites` false, `@firebase/firestore`
- * 4.20.0). Costless today: offline deletes always travel with a SET to the day's fixed id, which every caller
- * passes; a delete-only held save is refused (`commitChecked`).
+ * Does any record a checked save touches still have this account's own write on its way? Cache only. A record the
+ * cache never held rejects `unavailable` → 'clear' (a queued write would have put it there); any other failure →
+ * 'unknown', treated as 'queued'.
+ * IT CANNOT SEE A QUEUED DELETE (it reads as no document, `hasPendingWrites` false). Costless today: offline deletes
+ * always travel with a SET to the day's fixed id, which every caller passes; a delete-only held save is refused
+ * (`commitChecked`).
  * @param {(ref: any) => Promise<any>} readFromCache  the SDK's `getDocFromCache`
  * @param {Iterable<any>} refs  every document the save writes or deletes
  * @returns {Promise<RecordsState>}
@@ -76,25 +69,22 @@ export async function recordsClearOfOwnWrites(readFromCache, refs) {
 /** What the diagnostic says after "ran out", per answer. @type {Record<RecordsState, string>} */
 const RECORDS_WORDS = { clear: 'its records clear', queued: 'a record still queued', unknown: 'records unreadable' };
 
-// ── ONLINE, THE RECORDS FIRST — ON EVERY PHONE (owner decision) ── The leftover never leaves (until 4.21.0
-// the SDK looked past the account), and a per-phone note still cost eight seconds and a "Slow save (diagnostic)"
-// each week. So online, EVERY checked save asks its own records first; clear goes straight to the server, and
-// the SDK wait is only for a record still queued or unanswerable. OFFLINE, the wait still comes first (held
-// saves queue behind, and a run-out there is this account's own queue).
-// Price (accepted): this account's unsent write to a record the save does NOT touch is not waited for — the
-// transaction never reads it. The old `myb_queue_leftover` key is read by nothing and left in place.
+// ── ONLINE, THE RECORDS FIRST — ON EVERY PHONE (owner decision) ──
+// So another account's leftover costs no wait: clear goes straight to the server, and the SDK wait is only for a
+// record still queued or unanswerable. OFFLINE, the wait still comes first (held saves queue behind). Price,
+// accepted: this account's unsent write to a record the save does NOT touch is not waited for — the transaction never
+// reads it. The old `myb_queue_leftover` key is read by nothing and left in place.
 
 /**
- * Whether this device's own unsent writes to `refs` have reached the server, for a checked save. ONLINE:
- * records first, clear → true at once; otherwise the queue wait (`ownWritesSent`), then the records again.
- * OFFLINE: the wait first, then the records. Told ONCE how it ended ("skipped, its records clear", "drained",
- * "failed", "ran out, <records>") for the slow-save line.
+ * Whether this device's own unsent writes to `refs` have reached the server, for a checked save. ONLINE: records
+ * first, clear → true at once; otherwise the queue wait, then the records again. OFFLINE: the wait first, then the
+ * records. Told ONCE how it ended, for the slow-save line.
  * @param {() => Promise<void>} waitForPendingWrites
  * @param {(ref: any) => Promise<any>} readFromCache
  * @param {Iterable<any>} refs  every document the save writes or deletes
  * @param {number} [ms]
  * @param {{ onSettled?: (w: OwnWritesWait) => void, now?: () => number, online?: () => boolean }} [diag]
- *        `online`: whether the device says it is online (by default, and when it throws, it is)
+ *   `online`: whether the device says it is online (by default, and when it throws, it is)
  * @returns {Promise<boolean>}
  */
 export async function ownWritesSentFor(waitForPendingWrites, readFromCache, refs, ms = OWN_WRITES_WAIT_MS,
@@ -109,7 +99,6 @@ export async function ownWritesSentFor(waitForPendingWrites, readFromCache, refs
         tell({ ms: Math.max(0, now() - started), outcome: 'skipped, its records clear' });
         return true;
     }
-    // Offline, or one of ours is still on its way, or unreadable: wait for it, exactly as before.
     const drained = await ownWritesSent(waitForPendingWrites, ms, { onSettled: w => { heard.wait = w; }, now })
         .catch(err => { tell(heard.wait ?? { ms: Math.max(0, now() - started), outcome: 'failed' }); throw err; });
     if (drained) {
@@ -121,23 +110,23 @@ export async function ownWritesSentFor(waitForPendingWrites, readFromCache, refs
     return records === 'clear';
 }
 
-// ── HOW EACH WAIT WENT, FOR THE SLOW-SAVE DIAGNOSTIC ──────────────────────────────────
-//
-// Saves each EXACTLY 8.1s to confirm (OWN_WRITES_WAIT_MS is eight seconds) could be a `waitForPendingWrites`
-// that never answers, or Firestore's own transaction retries, which give up in about the same time. So every
-// wait says how it went: `ownWritesSent` hands `onSettled` its outcome, and by default announces it here,
-// where slow-save.js listens for the span of each save (`trackOwnWritesWaits`) and error-reporter.js writes
-// it on the diagnostic line. A plain in-module list rather than a DOM event: both modules import this one,
-// and Node can run it.
+// ── HOW EACH WAIT WENT, FOR THE SLOW-SAVE DIAGNOSTIC ──
+// A save that takes about 8 seconds could be `waitForPendingWrites` never answering or Firestore's own transaction
+// retries, so every wait says how it went. slow-save.js listens for the span of each save and error-reporter.js
+// writes it on the diagnostic line. A plain list, not a DOM event, so Node can run it.
 
-/** @typedef {'drained'|'ran out'|'failed'|`ran out, ${string}`|`skipped, ${string}`} OwnWritesOutcome  'failed': the SDK abandoned the wait (the account changed); "ran out, …" adds what the per-record check found (`ownWritesSentFor`); "skipped, …": online, the records were asked first and were clear, so it did not wait */
+/**
+ * @typedef {'drained'|'ran out'|'failed'|`ran out, ${string}`|`skipped, ${string}`} OwnWritesOutcome
+ * 'failed': the SDK abandoned the wait (the account changed). "ran out, …" adds what the per-record check found;
+ * "skipped, …": the records were asked first and were clear.
+ */
 /** @typedef {{ ms: number, outcome: OwnWritesOutcome }} OwnWritesWait */
 
 /** @type {Set<(w: OwnWritesWait) => void>} */
 const _ownWritesWatchers = new Set();
 
 /**
- * Hear how every own-saves wait ends, from now until the returned unsubscribe is called.
+ * Hear how every wait ends, until the returned unsubscribe is called.
  * @param {(w: OwnWritesWait) => void} cb
  * @returns {() => void}
  */
@@ -146,7 +135,7 @@ export function watchOwnWritesWaits(cb) {
     return () => { _ownWritesWatchers.delete(cb); };
 }
 
-/** Tell every watcher; one that throws silences nobody else, and never the save. @param {OwnWritesWait} w */
+/** One that throws silences nobody else, and never the save. @param {OwnWritesWait} w */
 function _announceOwnWritesWait(w) {
     for (const cb of [..._ownWritesWatchers]) {
         try { cb(w); } catch { /* a diagnostic never disturbs the save */ }

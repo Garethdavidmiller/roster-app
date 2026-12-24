@@ -1,32 +1,25 @@
 // @ts-check
 /**
- * notif-card-core.js — what the Settings Notifications card SAYS, for each state this device can be in.
+ * notif-card-core.js — what the Settings Notifications card SAYS for each state this device can be in: its words, the
+ * state it reports to the Settings summary (`notifCardWords`), and which kinds of notification it lists.
  *
- * Owns: the card's words and the state it reports to the Settings summary (`notifCardWords`), which kinds of
- * notification it lists, the installed app's name under its icon (`homeScreenLabel`), and the separators between
- * the listed kinds (`punctuateKinds`).
- * Does NOT own: any read. The permission, subscription and platform are read by notif-card.js through
- * notif.js and handed in. What a card state MEANS to the summary is settings-status.js's.
- * Edit here for: a wording change or a new state.
+ * Does NOT own: any read (notif-card.js, through notif.js, hands the facts in), or what a card state MEANS to the
+ * summary (settings-status.js).
  *
- * The words are a pure function of plain inputs because each state has been wrong at least once (a Disable
- * read back as "stopped", a blocked phone told to tap a padlock it did not have, an iPhone given the install
- * steps twice); they are tested in Node for every platform (notif-card-core.test.mjs), the wiring by
- * notif-card.test.mjs.
+ * Pure functions of plain inputs, so every platform's words are tested in Node (notif-card-core.test.mjs).
  *
- * TWO PLATFORMS, SERVED EQUALLY: every blocked-notification route is the platform's own, and none assumes
- * Chrome — an iPhone's permission is in iOS Settings under the app's Home Screen name; an installed Android
- * app's in Settings → Apps (no address bar); an Android tab's behind the address bar's site icon; a
- * computer's is Chrome's route with a pointer for other browsers. This module names no step it cannot verify.
+ * TWO PLATFORMS, SERVED EQUALLY: every blocked-notification route is the platform's own, and none assumes Chrome. An
+ * iPhone's permission is in iOS Settings under the app's Home Screen name; an installed Android app's in Settings →
+ * Apps (no address bar); an Android tab's behind the address bar's site icon; a computer's is Chrome's route with a
+ * pointer for other browsers. This module names no step it cannot verify.
  */
 import { installNeed } from './settings-status.js';
 import { MAIN_ADDRESS } from './mirror-move-words.js';
 
 /**
- * The installed app's name as it appears under its icon, READ from the page's `<meta
- * name="apple-mobile-web-app-title">` rather than written here (owner decision), so the advice follows a
- * rename and the source holds no app name in copy — that label is the one place the station code may name the
- * app (CLAUDE.md, app-name-parity.test.mjs). `null` when the meta is missing or empty.
+ * The installed app's name under its icon, READ from the page's `apple-mobile-web-app-title` meta rather than written
+ * here (owner decision), so the advice follows a rename and no copy holds an app name: that label is the one place the
+ * station code may name the app (app-name-parity.test.mjs). `null` when missing or empty.
  * @param {{ querySelector(sel: string): { getAttribute(name: string): string|null } | null } | null | undefined} doc
  * @returns {string|null}
  */
@@ -36,9 +29,8 @@ export function homeScreenLabel(doc) {
 }
 
 /**
- * Each listed kind with its separator: " ·" after every one but the last. A kind is one unbreakable run with
- * its separator inside it (settings.html), so hiding the LAST kind (the Error Log, to anyone but the admin) would
- * otherwise leave a stray "·".
+ * Each listed kind with its separator: " ·" after every one but the last. The separator sits inside the kind's
+ * unbreakable run (settings.html), so hiding the LAST kind would otherwise leave a stray "·".
  * @param {string[]} kinds the kinds being shown, in order, with or without separators
  * @returns {string[]}
  */
@@ -47,12 +39,12 @@ export function punctuateKinds(kinds) {
     return bare.map((k, i) => (i < bare.length - 1 ? `${k} ·` : k));
 }
 
-/** The line the card shows once Enable has waited `askLimitMs` with the browser's question still
- *  unanswered — Chrome's quiet prompt is easy to miss, and its promise may never settle. */
+/** After `askLimitMs` with the browser's question unanswered: Chrome's quiet prompt is easy to miss and may never
+ *  settle. */
 export const STILL_ASKING_LINE = 'Your browser is still asking whether to allow notifications. Answer its prompt and this card will update.';
-/** The line after a subscribe that failed — a dismissed prompt and a refusal each say so in the state's own words. */
+/** After a failed subscribe. A dismissed prompt and a refusal each speak in their state's own words. */
 export const ENABLE_FAILED_LINE = 'Couldn’t turn notifications on. Check your connection and try again — if it keeps failing, contact the admin.';
-/** …and when turning them OFF failed: they are still on, so it says so. */
+/** Turning them OFF failed: they are still on, so it says so. */
 export const DISABLE_FAILED_LINE = 'Couldn’t turn notifications off, so they are still on. Check your connection and try again — if it keeps failing, contact the admin.';
 
 /**
@@ -74,28 +66,24 @@ export const DISABLE_FAILED_LINE = 'Couldn’t turn notifications off, so they a
  * @property {string} status
  * @property {'enable'|'disable'|null} button  the one button shown, if any
  * @property {null | { text: string } | { lead: string, route: string, tail: string }} steps
- *   where a BLOCKED device allows notifications again: plain text, or a lead, a route kept on one line
- *   (`.nav-path`) and a tail
- * @property {'shown'|'after-install'|'hidden'} kinds  whether the card lists what it sends — never on a
- *   device that cannot get them, and as the installed app's on an iPhone that must install first
+ *   where a BLOCKED device allows notifications again: plain text, or a lead, a route kept on one line and a tail
+ * @property {'shown'|'after-install'|'hidden'} kinds  whether the card lists what it sends: never on a device that
+ *   cannot get them, and as the installed app's on an iPhone that must install first
  */
 
 /**
- * What the drawer's bell says when tapped OFF on the GitHub Pages mirror (nav-bell.js), where notifications are
- * never turned on (notif.js says why). The one page the mirror still opens is the Pay Calculator's way through
- * (mirror-gate.js), and it has the drawer; Settings never opens there, so this card has no mirror line of its own.
+ * What the drawer's bell says when tapped OFF on the GitHub Pages mirror (nav-bell.js), where notifications are never
+ * turned on (notif.js says why). Settings never opens there, so this card has no mirror line of its own.
  */
 export const MIRROR_OFF_LINE = `This is the app’s older address, which has closed. Turn notifications on at ${MAIN_ADDRESS.text} instead.`;
 
 /**
  * What the card says for this device in this state.
  *
- * A DEVICE THAT CANNOT GET THEM IS NOT PROMISED ANY. An iPhone in a browser cannot receive a push until the
- * app is on its Home Screen, so its chip says "Home Screen first" and the list is the installed app's.
- * Whether installing is the answer is `installNeed`'s (settings-status.js), which the Install card reads too,
- * so the two cannot disagree — and the line here is A POINTER, NOT A SECOND COPY of the steps
- * (owner-approved): the Install card lists the taps. Every other device without push says
- * why and lists nothing.
+ * A DEVICE THAT CANNOT GET THEM IS NOT PROMISED ANY. An iPhone in a browser gets no push until the app is on its Home
+ * Screen, so its chip says "Home Screen first" and the list is the installed app's. Whether installing is the answer is
+ * `installNeed`'s (settings-status.js), which the Install card reads too, so the two cannot disagree, and the line here
+ * is A POINTER, NOT A SECOND COPY of that card's steps (owner-approved). Any other device without push says why.
  * @param {NotifDevice} d
  * @returns {NotifWords}
  */
@@ -108,7 +96,7 @@ export function notifCardWords(d) {
             return { report: 'n/a', chip: 'Home Screen first', button: null, steps: null, kinds: 'after-install',
                 status: `On iPhone or iPad, notifications work only in the app on your Home Screen — see “Install on this device” below. ${then}` };
         }
-        // An iPhone ALREADY on the Home Screen with no push is an iOS from before Web Push (16.4).
+        // On the Home Screen with no push: an iOS from before Web Push (16.4).
         return { report: 'n/a', chip: 'Not available', button: null, steps: null, kinds: 'hidden',
             status: d.ios && d.installed
                 ? 'Notifications need iOS 16.4 or later. Update in Settings → General → Software Update.'
@@ -124,15 +112,13 @@ export function notifCardWords(d) {
             status: 'Notifications were on but have stopped. Select “Turn on notifications” to start them again.' };
     }
     if (d.state === 'denied') {
-        // BLOCKED, not off. The browser will not ask again, so the summary names it rather than
-        // telling the member to tap Enable — and the card says where it IS fixed.
+        // BLOCKED, not off: the browser will not ask again, so the card says where it IS fixed, not "tap Enable".
         return { report: 'blocked', chip: 'Blocked', button: null, kinds: 'shown',
             status: 'Notifications are blocked on this device, so this page can’t turn them on. To allow them:',
             steps: blockedSteps(d) };
     }
     if (d.offByChoice) {
-        // Switched off HERE, on purpose: `ok` to the summary, nothing to do — but
-        // not good news, so the chip is not green.
+        // Switched off HERE, on purpose: `ok` to the summary, but not good news, so the chip is not green.
         return { report: 'ok', chip: 'Off', tone: 'plain', button: 'enable', steps: null, kinds: 'shown',
             status: 'Notifications are off on this device. Select “Turn on notifications” to start them again.' };
     }
@@ -141,33 +127,28 @@ export function notifCardWords(d) {
 }
 
 /**
- * Where a blocked device allows notifications again — the platform's own route (see the header).
+ * Where a blocked device allows notifications again: the platform's own route (see the header).
  * @param {NotifDevice} d
  * @returns {{ text: string } | { lead: string, route: string, tail: string }}
  */
 function blockedSteps(d) {
-    // An installed web app's permission lives in the phone's Settings under the name under its icon, named
-    // when the page can read it. Android draws the manifest's `short_name` there, the same name as the iOS
-    // title meta `appLabel` reads.
+        // An installed app's permission is under the name under its icon; Android's `short_name` is the same name.
     const app = d.appLabel ? `${d.appLabel} (the name under its icon)` : 'this app by the name under its icon';
     if (d.ios) {
         return { text: `On iPhone or iPad: open Settings → Notifications, find ${app}, and turn on Allow Notifications.${COME_BACK}` };
     }
     if (d.android) {
-        // The INSTALLED app has no address bar, so no icon there to tap. In a tab the icon
-        // is DESCRIBED, not named a padlock: Chrome draws "two sliders" since 2023, an older one the
-        // padlock — and the address bar is the browser's, whichever browser it is.
+        // The INSTALLED app has no address bar. In a tab the icon is DESCRIBED, not named: newer Chromes draw two
+        // sliders, older ones a padlock.
         return { text: d.installed
             ? `On Android: open your phone’s Settings → Apps, find ${app}, and turn on Notifications.${COME_BACK}`
             : `On Android: tap the icon at the left of the address bar (a padlock or two sliders) → Site settings → Notifications → Allow.${COME_BACK}` };
     }
-    // A computer. The route is one unit (`.nav-path`), and the arrow into it keeps to the word before
-    // it (a no-break space): a line that starts "→" reads as broken punctuation.
+    // The no-break space before the arrow keeps a line from starting "→".
     return { lead: 'In Chrome: click the icon at the left of the address bar (a padlock or two sliders) → ',
         route: 'Site settings → Notifications → Allow',
         tail: `. In another browser, look in its settings for this site’s notifications.${COME_BACK}` };
 }
 
-/** The last thing every blocked route says: the card re-reads the permission when the page is visible again
- *  (notif-card.js, `visibilitychange` and `pageshow`), so the member need not reload to see it change. */
+/** The card re-reads the permission when the page is visible again (notif-card.js), so no reload is needed. */
 const COME_BACK = ' Then come back to this page — it updates by itself.';

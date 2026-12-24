@@ -249,7 +249,7 @@ test('settings — mobile 390 (signed in)', async ({ page }) => {
 // stopped testing anything and nothing to say so. So a missing anchor throws, and the test asserts
 // the fixture actually reached the DOM before it captures.
 // The fixture and the stub are `e2e/helpers.js`'s (`usageStats`, `stubUsageReads`) since v25.00, shared
-// with the card's behaviour tests in operations.spec.js. July 2026 is deliberately a month counted before
+// with the card's behaviour tests in operations-reports.spec.js. July 2026 is deliberately a month counted before
 // the release-reload change, so the baseline also holds the note that says so.
 const USAGE_FIXTURE = usageStats({
     month: '2026-07', prevMonth: '2026-06',

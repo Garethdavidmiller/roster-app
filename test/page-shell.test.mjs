@@ -25,9 +25,8 @@ test('every app page names itself by its own id, and a guide names nothing', () 
     for (const g of GUIDE_PAGES) assert.doesNotMatch(bodyTag(g.file), /data-app-page/, `${g.file} has a shell of its own`);
 });
 
-test('every page has its own sign-in card head: its id is in PAGE_DOOR', () => {
-    const table = /const PAGE_DOOR = [\s\S]*?\}\);/.exec(read('page-shell.js'))?.[0] ?? '';
-    for (const p of APP_PAGES) assert.match(table, new RegExp(`\\b${p.id}: \\[`), `${p.id} would head its sign-in card as the Calendar`);
+test('every page has its own sign-in card head: a row under its id, with an emoji, a tile and a name', () => {
+    for (const p of APP_PAGES) assert.match(code('page-shell.js'), new RegExp(`\\b${p.id}:\\s*\\[\\s*'[^']+',\\s*'[^']+',\\s*'[^']+'\\s*\\]`), `${p.id} would head its sign-in card as the Calendar`);
 });
 
 test('the pages that wait behind the loading sheet are exactly the ones with an early start; the Calendar imports the shell itself', () => {

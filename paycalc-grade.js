@@ -1,40 +1,19 @@
 // @ts-check
-// ============================================
-// A PAYSLIP'S GRADE — which grade each of its days was worked under
-// ============================================
+// A PAYSLIP'S GRADE — which grade each of its days was worked under. Pure: no DOM, no storage.
 //
-// A grade has a date (`roleHistory`, read by roster-roles.js), so a promotion re-prices nothing before it and
-// a payslip that SPANS the change is right on both sides. This module turns that into what a payslip needs:
-// the grades its 28 days were worked under, with the days on each.
+// A grade has a date (`roleHistory`, read by roster-roles.js), so a promotion re-prices nothing before it and a payslip
+// that SPANS the change is right on both sides.
 //
-//   gradeDays(member, p, setting)  → [{ grade, days }]   the payslip's days, by grade
-//   payslipPriced(parts)           → whether every day of them has a grade with rates
-//   unpricedPayslipLine(...)       → what a payslip it cannot price says in place of a figure
-//   byDays(parts, valueOf)         → one figure for the payslip, each grade's figure weighted by its days
-//   settingFromLegacy(...)         → what a device's pre-dated saved grade becomes (one migration)
-//   windowGrade(parts)             → the grade an award's backdated months were worked under
-//   gradeSplitLine(...)            → the sentence the changeover payslip carries under its rate
-//   rosterStretches(member, a, b)  → the roster's grades over a span, each with its first and last day
-//   rosterGradeLine(stretches)     → those in words, under the Grade box
-//   gradeChangeNote(stretches, d)  → the one-time line for a member whose grade changes on the roster
+// THE SETTING. `grade` is 'roster' (the default: follow the roster's dated grades) or a grade the member chose, which
+// covers every payslip from `from` (a period number) on; earlier ones still follow the roster. A manual grade is for
+// what the roster cannot know (acting up, or a row not yet corrected) and applies to WHOLE payslips: only the roster's
+// own dates split one.
 //
-// THE SETTING. `grade` is 'roster' (the default: follow the roster's dated grades) or a grade the member
-// chose themselves ('cea' | 'ces'), which covers every payslip from `from` (a period number) on; the payslips
-// before it still follow the roster. A manual grade is for what the roster cannot know — acting up, or a
-// roster row not yet corrected — and it applies to WHOLE payslips: only the roster's own dates split one.
-//
-// BY DAYS, NOT BY SHIFTS (owner decision). A payslip that spans a change of grade is priced at
-// each grade's rate weighted by the days on each side: 7 days as a CEA and 21 as a CES is (7 × £21.49 + 21 ×
-// £22.60) / 28 = £22.3225 an hour. For the contracted hours that is exactly what paying each day at its own
-// grade gives (35h + 105h of the 140); for premium hours it is an estimate, because hours are stored per
-// PAYSLIP and nothing finer says which side of the change a Saturday fell on — the back-pay card's
-// first-period fraction makes the same choice (PAYCALC_BACKPAY.md → "THE FIRST PERIOD IS A FRACTION").
-// Inventing a split would look more precise and be less true. VALIDATION_REGISTER.md holds the row to confirm
-// against the real payslip.
-//
-// ONE FIGURE, EXACTLY, WHEN THE GRADES AGREE. `byDays` returns the shared value itself whenever every part
-// has the same figure — every payslip of a member who never changed grade — so nothing moves by a rounding
-// error. Pure: no DOM, no storage.
+// BY DAYS, NOT BY SHIFTS (owner decision). A payslip that spans a change is priced at each grade's rate weighted by the
+// days on each side: 7 CEA and 21 CES days are (7 × £21.49 + 21 × £22.60) / 28 = £22.3225 an hour. For contracted hours
+// that is exact; for premium hours it is an estimate, because hours are stored per PAYSLIP and nothing finer says which
+// side a Saturday fell on. Inventing a split would look more precise and be less true. VALIDATION_REGISTER.md holds the
+// row to confirm against a real payslip.
 
 import { GRADES } from './paycalc-calc.js';
 import { gradeForRole } from './roster-data.js';
@@ -50,22 +29,20 @@ export const FROM_ROSTER = 'roster';
 /** @typedef {{ grade: string, from: number }} GradeSetting  grade: 'roster' | 'cea' | 'ces'; from: the first payslip (p.num) a chosen grade covers */
 /** @typedef {{ grade: string|null, days: number }} GradePart  grade: 'cea' | 'ces', or null for days under a role with no confirmed rates */
 
-/** Whole calendar days from `a` to `b`, both inclusive, read from LOCAL dates. @param {Date} a @param {Date} b */
+/** Whole LOCAL calendar days from `a` to `b`, both inclusive. @param {Date} a @param {Date} b */
 function spanDays(a, b) {
   return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())
     - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000) + 1;
 }
 
 /**
- * The grades a payslip's days were worked under, in order, each with its days (28 in all for a full
- * payslip). A chosen grade covers the whole payslip from its `from` on; otherwise the roster's dated
- * grades (`rolesInRange`) decide, day by day, and a role this app has no rates for comes back as
- * `grade: null` — it is never priced as something else (paycalc.md invariant 13).
+ * The grades a payslip's days were worked under, in order, each with its days. A chosen grade covers the whole payslip
+ * from its `from` on; otherwise the roster's dated grades decide, day by day. A role with no rates comes back as
+ * `grade: null`, never priced as something else (invariant 13).
  * @param {TeamMember|null|undefined} member  teamMembers entry, or null when nobody is signed in
- * @param {Period|null|undefined} p       a period from getPeriods() — `{ num, start, cutoff }`
+ * @param {Period|null|undefined} p       a period from getPeriods()
  * @param {GradeSetting|null|undefined} setting
- * @returns {GradePart[]}  [] without a period, or — when the roster decides — without a member or
- *   the period's dates (a bare `{ payday }` asks no question the roster can answer)
+ * @returns {GradePart[]}  [] without a period, or, when the roster decides, without a member or the period's dates
  */
 export function gradeDays(member, p, setting) {
   if (!p) return [];
@@ -80,9 +57,8 @@ export function gradeDays(member, p, setting) {
       if (tail && tail.grade === grade) tail.days += days;   // two roles with no rates are one unpriced stretch
       else roster.push({ grade, days });
     }
-    // A day the roster gives a role with no rates is refused even under a grade chosen by hand: the
-    // page admits a member by the role AT THE TIME (pay-audience.js), so a manager's later payslips
-    // are on screen, and a chosen CES must not price them (invariant 13 — never guessed).
+    // A day under a role with no rates is refused even under a grade chosen by hand: a manager's later payslips are on
+    // screen, and a chosen CES must not price them (invariant 13).
     if (!payslipPriced(roster)) return roster;
   }
   if (setting && setting.grade !== FROM_ROSTER && GRADES[setting.grade] && (p.num ?? Infinity) >= (setting.from || 0)) {
@@ -92,8 +68,7 @@ export function gradeDays(member, p, setting) {
 }
 
 /**
- * True when every day of a payslip has a grade this calculator has rates for — the payslip can be
- * priced. False for no days at all, which is no payslip to price.
+ * True when every day of a payslip has a grade with rates. False for no days at all.
  * @param {GradePart[]} parts
  * @returns {boolean}
  */
@@ -103,10 +78,9 @@ export function payslipPriced(parts) {
 }
 
 /**
- * One figure for a payslip: each grade's figure weighted by its days. When every part has the same
- * figure — every payslip of a member who never changed grade, and the contracted hours, which both
- * grades share — that figure comes back ITSELF, not recomputed, so it is exact. null when there are
- * no days, or when any part has no figure (a day under a role with no rates is never guessed).
+ * One figure for a payslip: each grade's figure weighted by its days. When every part has the same figure it comes back
+ * ITSELF, not recomputed, so a member who never changed grade is priced exactly. null when there are no days, or when
+ * any part has no figure (never guessed).
  * @param {GradePart[]} parts
  * @param {(grade: string) => number|null|undefined} valueOf
  * @returns {number|null}
@@ -128,19 +102,16 @@ export function byDays(parts, valueOf) {
 }
 
 /**
- * What a grade saved before grades had dates becomes. That grade was written on a first visit from
- * the roster — or chosen by hand, and the two cannot be told apart from the value alone — so:
- *   - a grade the member KEPT over the roster's (the grade question's "Keep") was a choice: it stays,
- *     covering every payslip, exactly as before;
- *   - a grade the roster itself gives them on some day of the payslips they can see came from the
- *     roster: the roster takes over, dates and all — which is the whole point for a member promoted
- *     since (their earlier payslips stay on the old grade, the later ones move);
- *   - any other grade stays, covering every payslip, exactly as before — and the grade question asks
- *     about it as it always has.
- * Nothing saved (or nothing usable) is the roster's to decide.
+ * What a grade saved before grades had dates becomes. It was written from the roster on a first visit or chosen by
+ * hand, and the value alone cannot say which, so:
+ *   - a grade the member KEPT over the roster's was a choice: it stays, covering every payslip;
+ *   - a grade the roster itself gives them on some day they can see came from the roster, which takes over, dates and
+ *     all;
+ *   - any other grade stays, covering every payslip, and the grade question asks about it.
+ * Nothing usable saved is the roster's to decide.
  * @param {{ saved: string|null|undefined, kept: string|null|undefined, rosterGrades: Array<string|null>, firstNum: number }} o
- *   rosterGrades — the grades the roster gives the member over the payslips they can see;
- *   firstNum — the first of those payslips, where a kept grade starts
+ *   rosterGrades — the roster's over the payslips they can see; firstNum — the first of those, where a kept grade
+ *   starts
  * @returns {GradeSetting}
  */
 export function settingFromLegacy({ saved, kept, rosterGrades, firstNum }) {
@@ -151,10 +122,9 @@ export function settingFromLegacy({ saved, kept, rosterGrades, firstNum }) {
 }
 
 /**
- * The grade an award's backdated months were worked under — the back-pay card prices one grade's
- * old and new rates. `mixed` is true when those months span a change of grade, which no member's
- * dates do today (paycalc-grade-wiring.test.mjs fails if one ever does): the card then prices the grade held
- * at the END of the window and its caller says so, rather than splitting a lump nobody has checked.
+ * The grade an award's backdated months were worked under: the back-pay card prices one grade's rates. `mixed` is true
+ * when those months span a change of grade, which no member's dates do today (paycalc-grade-wiring.test.mjs fails if
+ * one does): the card then prices the grade held at the END of the window and its caller says so.
  * @param {GradePart[]} parts  every period of the window's parts, in order
  * @returns {{ grade: string|null, mixed: boolean }}
  */
@@ -170,23 +140,18 @@ export function windowGrade(parts) {
 /** The day `days` after `d`, at local midnight. @param {Date} d @param {number} days */
 function dayAfter(d, days) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days); }
 
-
 /**
- * The line a payslip that spans a change of grade carries under its rate, or '' for any other:
- * "Your grade changed on Sun 22 November 2026, part-way through this payslip: 7 days at the CEA rate
- * (£21.49/hr) and 21 at the CES rate (£22.60/hr), so its hours are priced at £22.32/hr — the two
- * rates weighted by their days." The verb follows the date — "changes" while the day is still ahead
- * — and a payslip with more than one change names none of them, because one date would be wrong.
- * '' too when any of its days has no rate: those are never priced (byDays), so there is no blend to
- * explain.
+ * The line a payslip that spans a change of grade carries under its rate, or '' for any other. The verb follows the
+ * date ("changes" while it is ahead), and with more than one change no date is named, because one would be wrong. ''
+ * too when any day has no rate: there is no blend to explain.
  * @param {{ parts: GradePart[], rateOf: (grade: string) => number|null|undefined, start: Date, today: Date }} o
- *   start — the payslip's first day (p.start); today — the date the verb is read against
+ *   start — the payslip's first day; today — the date the verb is read against
  * @returns {string}
  */
 export function gradeSplitLine({ parts, rateOf, start, today }) {
   const counted = parts.filter(x => x.days > 0);
   if (counted.length < 2) return '';
-  // byDays refuses a part with no grade or no rate, so this is also the "unpriced day" case.
+  // Null also where a day has no grade or no rate.
   const blended = byDays(counted, rateOf);
   if (blended == null) return '';
   const each = counted.map(({ grade, days }, i) => {
@@ -206,10 +171,8 @@ export function gradeSplitLine({ parts, rateOf, start, today }) {
 /** @typedef {{ role: string|undefined, grade: string|null, from: Date, until: Date }} RosterStretch */
 
 /**
- * The roster's grades over an inclusive span, in order, each with its first and last day (local
- * midnight) — `rolesInRange` with the dates put back. This DESCRIBES the roster, for the line under
- * the Grade box and the one-time note, so it keeps roles apart where pricing (`gradeDays`) merges by
- * pay grade. [] without a member or either date.
+ * The roster's grades over an inclusive span, each with its first and last day (local midnight). This DESCRIBES the
+ * roster, so it keeps roles apart where pricing (`gradeDays`) merges by pay grade. [] without a member or either date.
  * @param {TeamMember|null|undefined} member @param {Date} start @param {Date} end
  * @returns {RosterStretch[]}
  */
@@ -226,14 +189,11 @@ export function rosterStretches(member, start, end) {
 }
 
 /**
- * What a payslip this calculator cannot price says in place of its figure, or '' for one it can. A
- * member is admitted by the role AT THE TIME (pay-audience.js), so a payslip worked — wholly or in
- * part — under a role with no confirmed rates is on screen and has NO figure, never a guessed one
- * (invariant 13): "No estimate for this payslip. From Sun 22 November 2026 the roster lists you as
- * Management, and this calculator only has rates for CEA and CES." `nearest` is the payday of the
- * nearest payslip it can price, when there is one, so the member knows where their figures are.
+ * What a payslip this calculator cannot price says in place of its figure, or '' for one it can: worked, wholly or in
+ * part, under a role with no confirmed rates, it has NO figure, never a guessed one (invariant 13). `nearest` is the
+ * payday of the nearest payslip it can price, so the member knows where their figures are.
  * @param {{ stretches: RosterStretch[], start: Date, cutoff: Date, nearest?: Date|null }} o
- *   stretches — rosterStretches over the payslip's own days; start/cutoff — its first and last day
+ *   stretches — over the payslip's own days; start/cutoff — its first and last day
  * @returns {string}
  */
 export function unpricedPayslipLine({ stretches, start, cutoff, nearest = null }) {
@@ -250,9 +210,7 @@ export function unpricedPayslipLine({ stretches, start, cutoff, nearest = null }
 }
 
 /**
- * What the roster says about the member's grade, in words, for the line under the Grade box:
- * "The roster lists you as CEA until 21 November 2026, then CES from 22 November 2026." — or, with no change in
- * the span, "The roster lists you as CES." '' when there is nothing to say.
+ * What the roster says about the member's grade, in words, for the line under the Grade box. '' when there is nothing.
  * @param {RosterStretch[]} stretches
  * @returns {string}
  */
@@ -268,10 +226,8 @@ export function rosterGradeLine(stretches) {
 }
 
 /**
- * The one-time line for a member whose roster grade changes within the payslips they can see — the
- * LATEST change between two grades this calculator has rates for — or null. `key` is the change's
- * first day as YYYY-MM-DD: the device remembers the change it was shown, so a later change is shown
- * in its turn. The verb follows the date, as in gradeSplitLine.
+ * The one-time line for the LATEST change between two priced grades within the payslips the member can see, or null.
+ * `key` is the change's first day: the device remembers the change it was shown, so a later one is shown in its turn.
  * @param {RosterStretch[]} stretches
  * @param {Date} today
  * @returns {{ key: string, text: string }|null}

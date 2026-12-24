@@ -2,7 +2,7 @@
 /**
  * operations-reset.test.mjs — every sentence Operations → Account status → Reset says, held to what the
  * server's answer reports (operations-reset.js). The page drives these through the real button in
- * e2e/operations.spec.js; this holds the RULES on their own, every combination of stages, fast, in the
+ * e2e/operations-accounts.spec.js; this holds the RULES on their own, every combination of stages, fast, in the
  * no-install lane — so a sentence that claims more than the answer said fails here first.
  *
  * The rules (the module header has the reasoning):

@@ -130,30 +130,30 @@ describe('buildPushPayload', () => {
     describe('a feature without a TTL, or sharing a tag, cannot load', () => {
         const path = require.resolve('./functions/push-notices.js');
         const source = readFileSync(path, 'utf8');
-        const loadWith = (find, replace) => {
-            assert.equal(source.split(find).length - 1, 1, `fixture check: ${JSON.stringify(find)} is in the table once`);
+        const loadWith = (/** @type {RegExp} */ find, /** @type {string} */ replace) => {
+            assert.equal(source.split(find).length - 1, 1, `fixture check: ${find} is in the table once`);
             const changed = new Module(path, null);
             changed.filename = path;
             changed.paths = [];
             changed._compile(source.replace(find, () => replace), path);
             return changed.exports;
         };
-        const PAY_TTL = `tag: 'pay-reminder', ttlSeconds: 12 * HOUR`;
+        const PAY_TTL = /tag: 'pay-reminder', ttlSeconds: [^,}]+/;   // the row's two public fields, whatever the number is written as
 
         test('the control: a row changed to another good value loads, and is the table the builder reads', () => {
-            const changed = loadWith(PAY_TTL, `tag: 'pay-reminder', ttlSeconds: 13 * HOUR`);
+            const changed = loadWith(PAY_TTL, `tag: 'pay-reminder', ttlSeconds: 13 * 3600`);
             assert.equal(changed.NOTIFICATION_FEATURES.pay.ttlSeconds, 13 * 3600);
             assert.equal(NOTIFICATION_FEATURES.pay.ttlSeconds, 12 * 3600, 'and the real table is untouched');
         });
 
-        for (const [what, ttl] of [['none', ''], ['zero', ', ttlSeconds: 0'], ['a negative one', ', ttlSeconds: -HOUR'], ['one that is not a number', ', ttlSeconds: \'12h\'']]) {
+        for (const [what, ttl] of [['none', ''], ['zero', ', ttlSeconds: 0'], ['a negative one', ', ttlSeconds: -3600'], ['one that is not a number', ', ttlSeconds: \'12h\'']]) {
             test(`a feature whose TTL is ${what} is refused, by name`, () => {
                 assert.throws(() => loadWith(PAY_TTL, `tag: 'pay-reminder'${ttl}`), /Notification feature pay has no ttlSeconds/);
             });
         }
 
         test('a feature given another feature\'s tag is refused, by name', () => {
-            assert.throws(() => loadWith(`tag: 'circular',`, `tag: 'huddle',`), /Notification feature (huddle|circular) shares its tag "huddle"/);
+            assert.throws(() => loadWith(/tag: 'circular',/, `tag: 'huddle',`), /Notification feature (huddle|circular) shares its tag "huddle"/);
         });
     });
 

@@ -21,6 +21,7 @@
 import { test, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { domFrom, installDom } from './fake-dom.mjs';
+import { localName } from './lib/source-scan.mjs';
 
 /** @type {{ year: number, month: number, opts: any }[]} */
 const built = [];
@@ -227,10 +228,16 @@ test('7. the panel under the finger is the grid\'s own month, never the stored c
 test('8. the page lets a resting finger go at the top of every draw it makes for a press (O2)', async () => {
     const { readFileSync } = await import('node:fs');
     const app = readFileSync(new URL('../calendar-app.js', import.meta.url), 'utf8');
-    const body = app.slice(app.indexOf('function renderCalendar() {'));
-    const abandon = body.indexOf('abandonPendingGesture();');
-    assert.ok(abandon > 0, 'renderCalendar lets the gesture go');
-    for (const later of ['showFirstRunPrompt()', "calendarDisplay.innerHTML = ''"]) {
-        assert.ok(body.indexOf(later) > abandon, `…before ${later}`);
+    /** What the page calls an import of its own. @param {string} name */
+    const own = (name) => localName(app, name);
+    // The draw is the function the page hands the redraw scheduler as `drawCalendar`.
+    const draw = /\bdrawCalendar: (\w+),/.exec(app)?.[1];
+    const at = app.indexOf(`function ${draw}() {`);
+    assert.ok(draw && at > 0, 'the page\'s draw was not found — re-point this test');
+    const body = app.slice(at, app.indexOf('\n}\n', at));
+    const abandon = body.indexOf(`${own('abandonPendingGesture')}();`);
+    assert.ok(abandon > 0, 'the draw lets the gesture go');
+    for (const [what, later] of [['the first-run prompt', body.indexOf(`${own('showFirstRunPrompt')}()`)], ['the grid', body.search(/\.innerHTML = ''/)]]) {
+        assert.ok(Number(later) > abandon, `…before ${what} replaces what is on screen`);
     }
 });

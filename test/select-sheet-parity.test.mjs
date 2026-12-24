@@ -53,7 +53,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { pageStylesheets, GUIDE_PAGES, REDIRECT_PAGES, APP_PAGES as APP_PAGE_LIST, appStylesheetFiles, sheetFiles } from '../scripts/app-pages.mjs';
-import { IS_PAGE, pageBlockComments, blockCommentsOutsideStrings } from './lib/source-scan.mjs';
+import { IS_PAGE, pageBlockComments, blockCommentsOutsideStrings, publicNames } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -205,7 +205,7 @@ function findEnhanced() {
     const ids = new Set();
     const unresolved = /** @type {string[]} */ ([]);
     for (const f of MODULES) {
-        const src = strip(read(f));
+        const src = publicNames(strip(read(f)));
         for (const m of src.matchAll(/initSelectSheets\(\s*\[([\s\S]*?)\]\s*[,)]/g)) {
             const specs = [...m[1].matchAll(/\bid:\s*['"]([^'"]+)['"]/g)].map(x => x[1]);
             if (!specs.length) unresolved.push(`${f}: initSelectSheets([…]) with no readable ids`);
@@ -644,7 +644,7 @@ const SAFE_BY_DECISION = {
         why: 'loadGradeSetting() is called by loadSettings(), which runs BEFORE initSelectSheets enhances '
             + "the Grade box, so the trigger's first paint reads the loaded grade",
         holds: () => orderedIn('paycalc-app.js', /\bloadSettings\s*\(\s*\)/, /\binitSelectSheets\s*\(/)
-            && /export function loadSettings\b[\s\S]*?\bloadGradeSetting\s*\(\s*\)/.test(strip(read('paycalc-settings.js'))),
+            && /export function loadSettings\b[\s\S]*?\bloadGradeSetting\s*\(\s*\)/.test(publicNames(strip(read('paycalc-settings.js')))),
         lapsed: 'loadGradeSetting() is no longer called by loadSettings(), or paycalc-app.js no longer runs '
             + 'loadSettings() before initSelectSheets()',
     },
@@ -669,7 +669,7 @@ const SAFE_BY_DECISION = {
 
 /** True while `first` still appears before `then` in the named file. */
 function orderedIn(/** @type {string} */ file, /** @type {RegExp} */ first, /** @type {RegExp} */ then) {
-    const src = strip(read(file));
+    const src = publicNames(strip(read(file)));
     const a = src.search(first);
     const b = src.search(then);
     return a !== -1 && b !== -1 && a < b;
@@ -713,7 +713,7 @@ test('a `.value =` on an enhanced select announces itself, or rebuilds, or repai
     const enhanced = findEnhanced().ids;
     const offenders = [];
     for (const f of MODULES) {
-        const src = strip(read(f));
+        const src = publicNames(strip(read(f)));
         if (!/\.value\s*=(?!=)/.test(src)) continue;
 
         // Resolve the local handles that ARE enhanced selects: a variable passed to

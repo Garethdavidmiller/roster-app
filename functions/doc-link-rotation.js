@@ -1,66 +1,54 @@
 'use strict';
 /**
- * functions/doc-link-rotation.js — give every stored Huddle, Circular and Newsletter file a NEW link key, so
- * every copy of an old link stops opening it (ARCHITECTURE.md EXC-007; AUTH_AND_SESSIONS.md → "The document
- * files (E6)"). Run from Operations → Document links via `rotateDocumentLinks` (./documents.js, which owns
- * the admin check).
+ * functions/doc-link-rotation.js — give every stored Huddle, Circular and Newsletter file a NEW link key, so every copy
+ * of an old link stops opening it (ARCHITECTURE.md EXC-007; AUTH_AND_SESSIONS.md → "The document files (E6)"). Run from
+ * Operations → Document links via `rotateDocumentLinks` (./documents.js, which owns the admin check).
  *
- * WHAT IS REPLACED: each file's permanent BEARER link (`…/o/<path>?alt=media&token=<key>`), checked against
- * the file's `firebaseStorageDownloadTokens`, NOT storage.rules. The app keeps one in `storageUrl` as the
- * fallback when a 15-minute signed link cannot be had (owner decision — DECISIONS.md); copies live in
- * histories, forwards, the Office viewer. The 15-minute links are signed from the PATH (getDocumentUrl), so
- * nothing members normally open is touched.
+ * WHAT IS REPLACED: each file's permanent BEARER link (`…/o/<path>?alt=media&token=<key>`), checked against the file's
+ * `firebaseStorageDownloadTokens`, NOT storage.rules. The app keeps one in `storageUrl` as the fallback when a
+ * 15-minute signed link cannot be had (owner decision — DECISIONS.md). The 15-minute links are signed from the PATH
+ * (getDocumentUrl), so nothing members normally open is touched.
  *
  * THREE STEPS PER FILE: EXPAND, MIGRATE, CONTRACT
  *   1. EXPAND   — add the new key BESIDE the old one. Both open the file.
  *   2. MIGRATE  — point the record's stored link at the new key, in a transaction that changes it only while the
  *                 record still points at THIS file (an upload mid-run has its own fresh key, and is left alone).
  *   3. CONTRACT — keep only the new key. Every old link dies here, and only here.
- * Between any two steps the stored link still opens the file (swap-key-then-record leaves it dead if the
- * record write fails). A failure stops that ONE file at its step, old link working, reported; re-running is
- * safe.
+ * Between any two steps the stored link still opens the file. A failure stops that ONE file at its step, old link
+ * working, reported; re-running is safe.
  *
- * A FILE NO RECORD POINTS AT (an older version, a half-failed prune's leftover) LOSES its key and gets none —
- * not deleted (retention's decision).
+ * A FILE NO RECORD POINTS AT (an older version, a half-failed prune's leftover) LOSES its key and gets none. It is not
+ * deleted: that is retention's decision. But both uploaders write the file before its record, so a NEW UPLOAD looks
+ * abandoned for seconds, and clearing it would leave its record arriving dead. As in `sweepHuddleOrphans`, two checks
+ * stand in the way:
+ *   · AGE: younger than UNLINKED_MIN_AGE_MS, or of unreadable age, keeps its key (`unlinkedTooNew`).
+ *   · A SECOND LOOK: the records are read again just before the first write, and a file named by then is left alone
+ *     (`changedDuringRun`) — for a record arriving days late from a phone that lost signal.
+ * Unused files are written first, straight after that look. A record later still arrives holding a dead link; the next
+ * check counts it and Replace mends it.
  *
- * OR A NEW UPLOAD THAT NO RECORD NAMES YET: both uploaders write the file before its record, so for seconds
- * it looks abandoned, and clearing it would leave its record arriving dead. As
- * `sweepHuddleOrphans` does, two checks stand between an unused file and losing its key:
- *   · AGE: younger than UNLINKED_MIN_AGE_MS (a day), or of unreadable age, keeps its key (`unlinkedTooNew`).
- *   · A SECOND LOOK: just before the first write the records are read again; a file named by then is left
- *   alone (`changedDuringRun`) — for a record arriving days late from a phone that lost signal.
- * Unused files are written first, straight after that look. A record later still arrives holding a dead link;
- * the next check counts it and Replace mends it.
+ * A STORED LINK THAT NO LONGER OPENS ITS FILE is that late record. Members still open the document (signed from the
+ * PATH); only the fallback is broken. `recordsDeadLink` counts it only on a file a run will rotate; `recordsMended`
+ * counts each such record a MIGRATE rewrote, once, after the transaction.
  *
- * A STORED LINK THAT NO LONGER OPENS ITS FILE — the late record above (a re-sent browser write
- * is refused by the rules — documents-client.js; ingestHuddle's re-run is guarded — ./huddle-ingest.js).
- * Members still open the document (signed from the PATH); only the fallback is broken. Counted in
- * `recordsDeadLink` only on a file a run will rotate (MIGRATE mends it); `recordsMended` counts each record a
- * MIGRATE rewrote, once, after the transaction — not one rewritten first by somebody else or on a file left
- * before its records moved.
+ * EVERY FILE'S KEYS ARE READ FRESH, NEVER FROM THE LISTING: the admin presses Replace on `recordsDeadLink`'s word, and
+ * a listing that arrived without keys would report every link broken.
  *
- * EVERY FILE'S KEYS ARE READ FRESH, NEVER FROM THE LISTING, wherever they decide anything — and for
- * `recordsDeadLink` too: the admin presses Replace on its word, and a listing that arrived without keys would
- * report every link broken. One read per file; a run re-reads before it writes.
+ * EVERY WRITE IS A COMPARE-AND-SET: keys only if the object is unchanged (`ifGenerationMatch` + `ifMetagenerationMatch`
+ * — else 412); records only if the stored link is EXACTLY the one read. A collision is `changedDuringRun`, never a
+ * failure or a guess.
+ * **But a refusal is not always somebody else's write**: the storage library and Firestore retry after a lost answer
+ * and are then refused. So a refused key write reads the file back (`writeKeys`) and counts as this run's when it is
+ * the same object carrying exactly these keys; a record already holding this run's link moved in this run.
  *
- * EVERY WRITE IS A COMPARE-AND-SET: keys only if the object is unchanged (`ifGenerationMatch` +
- * `ifMetagenerationMatch` — else 412); records only if the stored link is EXACTLY the one read. A collision
- * is `changedDuringRun`, never a failure or a guess.
- * **But a refusal is not always somebody else's write**: the storage library and Firestore retry after a lost
- * answer and are then refused. So a refused key write reads the file back (`writeKeys`) and counts as this
- * run's when it is the same object carrying exactly these keys (nobody else knows them; no key is no key); a
- * record already holding this run's link moved in this run.
+ * A PREVIEW UNLESS ASKED (`rotate: true`). Only the READS (records, listing, second look) may throw, all before the
+ * first write, so "could not read" means "nothing changed". Every write is caught per file (`failed`).
  *
- * A PREVIEW UNLESS ASKED (`rotate: true`): the READS (records, listing, second look) are the only place this
- * throws, all before the first write, so "could not read" means "nothing changed". Every write is caught per
- * file (`failed`).
+ * WHAT IT LEAVES ALONE: a record whose link is not a download link into its own folder of this bucket
+ * (`recordsUnreadable`), or with none — counted, never written. **Nor broken**: any `token` such a link carries is
+ * HELD, and a file carrying a held key is untouched (`held`).
  *
- * WHAT IT LEAVES ALONE: a record whose link it cannot read as a download link into its own folder of this
- * bucket (`recordsUnreadable`), or with none — counted, never written. **Nor broken**: any `token` such a
- * link carries is HELD, and a file carrying a held key is untouched (`held`).
- *
- * Needs nothing at load beyond ./doc-url-core.js (everything else injected), so it runs in the no-install
- * lane.
+ * Needs nothing at load beyond ./doc-url-core.js (everything else injected), so it runs in the no-install lane.
  */
 
 const { DOC_KINDS } = require('./doc-url-core');
@@ -68,23 +56,19 @@ const { DOC_KINDS } = require('./doc-url-core');
 /** The custom metadata key Firebase Storage checks a download link's `token` against. */
 const TOKEN_KEY = 'firebaseStorageDownloadTokens';
 const DOWNLOAD_HOST = 'firebasestorage.googleapis.com';
-/** Files handled at once. Enough to finish a few hundred files well inside the endpoint's limit. */
+/** Files handled at once: enough to finish a few hundred well inside the endpoint's limit. */
 const DEFAULT_LIMIT = 4;
 
 /**
- * How old an unused file must be before it loses its key (the header: a new upload is named by
- * nothing until its record lands). It must outlast the slowest upload between its file and its
- * record: the ingest is bounded by its 60-second limit, but the Operations card's record can wait in
- * Firestore's persistent cache across a dropped connection or a closed app. A DAY covers that by a
- * wide margin — the same day, for the same reason, as HUDDLE_ORPHAN_MIN_AGE_MS (./huddle-retention.js).
- * The cost: an unused file younger than a day keeps its key until a run the next day, and the report
- * says so.
+ * How old an unused file must be before it loses its key: longer than the slowest upload can take between its file and
+ * its record. The Operations card's record can wait in Firestore's persistent cache across a dropped connection or a
+ * closed app, so a DAY, as HUDDLE_ORPHAN_MIN_AGE_MS (./huddle-retention.js). A younger file keeps its key until a run
+ * the next day, and the report says so.
  */
 const UNLINKED_MIN_AGE_MS = 24 * 60 * 60 * 1000;
 
 /**
- * The permanent link for `path` under `key` — the shape ingestHuddle writes and the browser's
- * getDownloadURL returns.
+ * The permanent link for `path` under `key` — the shape ingestHuddle writes and getDownloadURL returns.
  * @param {string} bucketName
  * @param {string} path
  * @param {string} key
@@ -112,7 +96,7 @@ function pathOfDownloadUrl(url, bucketName) {
 
 /**
  * The keys a file carries now, in order.
- * @param {{ metadata?: Record<string, unknown>|null }|null|undefined} metadata  the object resource `file.getMetadata()` resolves with
+ * @param {{ metadata?: Record<string, unknown>|null }|null|undefined} metadata  from `file.getMetadata()`
  * @returns {string[]}
  */
 function keysOf(metadata) {
@@ -135,17 +119,15 @@ function tokenOfAnyLink(url) {
 }
 
 /**
- * The precondition that makes a metadata write a compare-and-set: only the object, and only the
- * metadata, that `metadata` was read from.
- * @param {import('@google-cloud/storage').FileMetadata} metadata  an object resource, from getMetadata or the last setMetadata
+ * The precondition that makes a metadata write a compare-and-set on the object and metadata read.
+ * @param {import('@google-cloud/storage').FileMetadata} metadata  from getMetadata or the last setMetadata
  */
 function sameObject(metadata) {
     return { ifGenerationMatch: metadata.generation, ifMetagenerationMatch: metadata.metageneration };
 }
 
 /**
- * A write refused because the file changed since it was read (412), or went (404): a re-upload
- * deletes the file it replaced once its record has moved, and retention deletes old ones.
+ * A write refused because the file changed since it was read (412), or went (404: a re-upload or retention).
  * @param {any} err
  */
 function changedUnderUs(err) {
@@ -154,9 +136,9 @@ function changedUnderUs(err) {
 }
 
 /**
- * Make `keys` a file's only keys (none for an empty list) on the object `before` was read from. Refused as
- * stale → read back: the same object carrying exactly these keys means the write landed (a library retry);
- * for no keys, somebody else's clear left it as this would. The one place a key is written.
+ * Make `keys` a file's only keys (none for an empty list) on the object `before` was read from. The one place a key is
+ * written. Refused as stale → read back: the same object carrying exactly these keys means the write landed (a library
+ * retry); for no keys, somebody else's clear left it as this would.
  * @param {import('@google-cloud/storage').File} file
  * @param {import('@google-cloud/storage').FileMetadata} before  the object resource the write is guarded on
  * @param {string[]} keys
@@ -182,8 +164,7 @@ async function writeKeys(file, before, keys) {
 }
 
 /**
- * Read every record's stored link: which file each one opens, and the keys of the links this cannot
- * read. Read once before the files are listed, and again before a run clears anything (the header).
+ * Read every record's stored link: which file each one opens, and the keys of the links this cannot read.
  * @param {import('firebase-admin/firestore').Firestore} db
  * @param {string[]} collections
  * @param {string} bucketName
@@ -201,8 +182,8 @@ async function readRecords(db, collections, bucketName) {
             const url = (doc.data() || {}).storageUrl;
             if (typeof url !== 'string' || !url) { withoutLink++; continue; }
             const path = pathOfDownloadUrl(url, bucketName);
-            // Into its OWN kind's folder or not at all: a circulars record opening a huddles file is
-            // a defect to report, never a link to rewrite (the same binding as isSignablePathForKind).
+            // Into its OWN kind's folder or not at all: a circulars record opening a huddles file is a defect to
+            // report, never a link to rewrite (as isSignablePathForKind).
             if (!path || !path.startsWith(`${name}/`)) {
                 unreadable++;
                 const held = tokenOfAnyLink(url);
@@ -219,8 +200,8 @@ async function readRecords(db, collections, bucketName) {
 
 /** A record that names a file, with its stored link. @typedef {{ ref: import('firebase-admin/firestore').DocumentReference, url: string, dead: boolean }} LinkRef */
 /**
- * One file and what the rotation will do to it: re-key it under the records in `refs`, or, with no
- * records, clear its spare keys (`meta` its metadata as first read).
+ * One file and what the rotation will do to it: re-key it under the records in `refs`, or, with none, clear its keys
+ * (`meta` its metadata as first read).
  * @typedef {{ file: any, refs: LinkRef[]|null, meta?: any, namedSince?: boolean }} PlanEntry
  */
 
@@ -240,18 +221,15 @@ async function eachLimited(items, limit, fn) {
 }
 
 /**
- * Every file is counted ONCE — in `linked`, `unlinkedWithKey`, `unlinkedTooNew`, `unlinkedWithoutKey`,
- * `held`, or `failed` at `read` — so they add up to `files` (a file found held on the second look moves from
- * `linked` to `held`). What a run then did (`rotated`, `cleared`, `changedDuringRun`, a later `failed`) is
- * counted on top.
+ * Every file is counted ONCE — in `linked`, `unlinkedWithKey`, `unlinkedTooNew`, `unlinkedWithoutKey`, `held`, or
+ * `failed` at `read` — so they add up to `files`. What a run then did (`rotated`, `cleared`, `changedDuringRun`, a
+ * later `failed`) is counted on top.
  * @typedef {object} RotationReport
  * @property {boolean} rotate               false: a preview, and nothing was changed
  * @property {number}  files                files found in the three document folders
  * @property {number}  linked               of those, files a record's stored link opens
  * @property {number}  unlinkedWithKey      files no record points at that still carry a key — old enough to lose it
- * @property {number}  unlinkedTooNew       files no record points at that still carry a key, but younger than
- *                                          UNLINKED_MIN_AGE_MS or of unknown age: an upload may still be writing
- *                                          their record, so they keep it, for a run the next day
+ * @property {number}  unlinkedTooNew       the same, but younger than UNLINKED_MIN_AGE_MS or of unknown age: kept
  * @property {number}  unlinkedWithoutKey   files no record points at, already without a key
  * @property {number}  held                 files a link this cannot read may open: never touched
  * @property {number}  recordsDeadLink      records of files in use whose stored link names a key the file no
@@ -260,8 +238,7 @@ async function eachLimited(items, limit, fn) {
  * @property {number}  recordsUnreadable    records whose stored link this cannot read (left alone)
  * @property {number}  recordsWithoutLink   records with no stored link at all
  * @property {number}  rotated              files given a new key, their records moved onto it
- * @property {number}  recordsMended        of the records in `recordsDeadLink`, those a run moved onto the new
- *                                          key, so they open their file again (always 0 in a preview)
+ * @property {number}  recordsMended        of `recordsDeadLink`, those a run moved onto the new key
  * @property {number}  cleared              unlinked files whose key was taken away
  * @property {number}  changedDuringRun     files an upload or another run changed mid-run: left alone
  * @property {{ path: string, step: 'read'|'expand'|'migrate'|'contract'|'clear' }[]} failed
@@ -281,7 +258,7 @@ async function eachLimited(items, limit, fn) {
 async function rotateDocumentLinks({ bucket, db, rotate = false, newKey, limit = DEFAULT_LIMIT, nowMs = Date.now() }) {
     const collections = Object.values(DOC_KINDS).map(k => k.collection);
 
-    // ── READ: which file each record's stored link opens ──────────────────────
+    // ── READ: which file each record's stored link opens ──
     const { linkedBy, heldKeys, withoutLink: recordsWithoutLink, unreadable: recordsUnreadable } =
         await readRecords(db, collections, bucket.name);
     /** @type {any[]} */
@@ -306,8 +283,8 @@ async function rotateDocumentLinks({ bucket, db, rotate = false, newKey, limit =
     const plan = [];
     await eachLimited(files, limit, async (file) => {
         const refs = linkedBy.get(file.name);
-        // EVERY file's keys are read FRESH (the header says why); an unused file's age comes from the
-        // same answer, so it is the age of the very object a clear is guarded on.
+        // An unused file's age comes from the same fresh read, so it is the age of the very object a clear is guarded
+        // on.
         let meta;
         try { [meta] = await file.getMetadata(); }
         catch (_) { report.failed.push({ path: file.name, step: 'read' }); return; }
@@ -315,16 +292,14 @@ async function rotateDocumentLinks({ bucket, db, rotate = false, newKey, limit =
         if (keys.some(k => heldKeys.has(k))) { report.held++; return; }
         if (refs) {
             report.linked++;
-            // A stored link naming a key this file no longer carries: dead, and mended by a run (the header).
             const marked = refs.map(r => ({ ...r, dead: !keys.includes(tokenOfAnyLink(r.url) ?? '') }));
             report.recordsDeadLink += marked.filter(r => r.dead).length;
             plan.push({ file, refs: marked });
             return;
         }
         if (!keys.length) { report.unlinkedWithoutKey++; return; }
-        // Too new to be sure nothing will name it: an upload may still be writing its record (the
-        // header). An age that cannot be read is not old enough — a stray key costs one more run, a
-        // switched-off one is a record holding a dead link.
+        // An age that cannot be read is not old enough: a stray key costs one more run, a cleared one is a record
+        // holding a dead link.
         const created = Date.parse((meta && meta.timeCreated) || '');
         if (!Number.isFinite(created) || nowMs - created < UNLINKED_MIN_AGE_MS) { report.unlinkedTooNew++; return; }
         report.unlinkedWithKey++;
@@ -332,8 +307,7 @@ async function rotateDocumentLinks({ bucket, db, rotate = false, newKey, limit =
     });
     if (!report.rotate) return report;
 
-    // ── A SECOND LOOK at the records — before the first write, so it may still throw ──
-    // A record written since the first read can name a file that read found unused (the header).
+    // ── A SECOND LOOK at the records (the header) — before the first write, so it may still throw ──
     const clears = plan.filter(p => !p.refs);
     if (clears.length) {
         const again = await readRecords(db, collections, bucket.name);
@@ -346,7 +320,6 @@ async function rotateDocumentLinks({ bucket, db, rotate = false, newKey, limit =
     await eachLimited(clears, limit, async ({ file, meta, namedSince }) => {
         if (namedSince) { report.changedDuringRun++; return; }
         try {
-            // Only from the object whose keys were counted.
             await writeKeys(file, meta, []);
             report.cleared++;
         } catch (err) {
@@ -381,11 +354,11 @@ async function rotateDocumentLinks({ bucket, db, rotate = false, newKey, limit =
                 const changed = await db.runTransaction(async (/** @type {import('firebase-admin/firestore').Transaction} */ tx) => {
                     const snap = await tx.get(ref);
                     const now = snap.exists ? (snap.data() || {}) : null;
-                    // Already this run's new link: an earlier attempt of THIS transaction committed and
-                    // its answer was lost, so Firestore ran it again (the header). Nobody else knows `key`.
+                    // Already this run's link: an earlier attempt of THIS transaction committed, its answer lost.
+                    // Nobody else knows `key`.
                     if (now && now.storageUrl === url) return true;
-                    // Only a record nobody has written since it was read: an upload that moved it, or
-                    // replaced the file at the same path, has given it a link of its own.
+                    // Only a record nobody has written since it was read: an upload that moved it, or replaced the file
+                    // at the same path, has given it a link of its own.
                     if (!now || now.storageUrl !== was) return false;
                     tx.update(ref, { storageUrl: url });
                     return true;
@@ -395,9 +368,8 @@ async function rotateDocumentLinks({ bucket, db, rotate = false, newKey, limit =
                 else if (dead) report.recordsMended++;
             }
         } catch (_) { report.failed.push({ path: file.name, step: 'migrate' }); return; }
-        // Every record was rewritten by somebody else: the file is left as it is — with the spare
-        // key, which nobody holds — for the next check to find, rather than contracted under records
-        // that have left it.
+        // Every record was rewritten by somebody else: leave the file as it is, with a spare key nobody holds, rather
+        // than contract it under records that have left it.
         if (moved === refs.length) { report.changedDuringRun++; return; }
         // 3 · CONTRACT — only now does any old link stop working, and only on the object expanded.
         try {

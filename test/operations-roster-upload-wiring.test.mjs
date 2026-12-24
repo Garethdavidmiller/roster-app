@@ -895,7 +895,7 @@ describe('the card while a read is in flight', () => {
         for (const id of ['#rosterParseBtn', '#rosterType', '#rosterWeekEnding', '#rosterFileInput']) assert.equal($(id).disabled, true, `${id} was left live mid-read`);
         assert.equal($('#rosterParseBtn').textContent, 'Reading…');
         assert.ok($('#rosterParseFeedback').classList.contains('huddle-feedback--working'));
-        assert.match($('#rosterParseFeedback').textContent, /^Reading the PDF — this takes about 15 seconds\./);
+        assert.match($('#rosterParseFeedback').textContent, /^Reading the PDF — this usually takes a few seconds,/);
         assert.equal(card.rosterUploadWork(), 'saving');
         $('#rosterWeekEnding').value = '2026-06-27';
         $('#rosterWeekEnding').dispatchEvent(new (/** @type {any} */ (globalThis).Event)('change'));

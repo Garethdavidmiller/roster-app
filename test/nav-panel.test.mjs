@@ -17,6 +17,7 @@ import assert from 'node:assert/strict';
 import { isSafeStorageUrl, officeViewerUrl, resolveDocumentOpenUrl } from '../storage-utils.js';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 import { domFrom, installDom } from './fake-dom.mjs';
+import { NAV_GUIDES } from '../nav-destinations.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -1010,7 +1011,8 @@ describe('the drawer\'s documents: a named session, or the page\'s own gate', ()
         const { readFileSync } = await import('node:fs');
         for (const file of ['paycalc-app.js']) {
             const src = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8');
-            const calls = src.split('initNavPanel({').slice(1).map(rest => rest.slice(0, rest.indexOf('});')));
+            const local = /\binitNavPanel as ([\w$]+)/.exec(src)?.[1] ?? 'initNavPanel';   // whatever it imports it as
+            const calls = src.split(`${local}({`).slice(1).map(rest => rest.slice(0, rest.indexOf('});')));
             assert.ok(calls.length > 0, `${file}: no initNavPanel call found`);
             for (const call of calls) assert.match(call, /canReadDocuments:/, `${file}: a drawer wired with no document gate`);
         }
@@ -1283,6 +1285,15 @@ describe('the drawer on a real page', () => {
         // Back from the guide can restore this page as it was left: the entry is spent, so opening the drawer again pushes a new one.
         p.tap(p.burger);
         assert.equal(p.went.pushes, 2, 'the drawer still claims an entry it gave to the guide, so this opening has none and Back leaves the page');
+    });
+
+    // COUNTED BY THE ID ON THE LINK, NEVER BY ITS ADDRESS: `paycalc-guide.html` contains `guide.html`, so a match on the
+    // address counts one guide as another, and both bars on the Usage card still look plausible.
+    test('every guide is counted under its own id', (t) => {
+        const p = realPage(t, { rail: true });   // a rail goes at once, so each tap counts before the next
+        for (const link of p.document.querySelectorAll('.nav-panel-link--guide')) p.tap(link);
+        assert.ok(NAV_GUIDES.length >= 5, 'premise: the guides are listed');
+        assert.deepEqual(opens.map(([id]) => id), NAV_GUIDES.map(g => g.openId));
     });
 
     test('a guide: Back inside the 120 ms cancels the navigation, and nothing is counted', (t) => {

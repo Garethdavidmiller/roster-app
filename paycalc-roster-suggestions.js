@@ -1,14 +1,10 @@
 // @ts-check
 /**
- * paycalc-roster-suggestions.js
- * Roster-to-pay suggestion engine for the pay calculator.
+ * paycalc-roster-suggestions.js — the roster-to-pay suggestion engine for the pay calculator.
  *
- * Owns: override cache state, Firestore override fetch, per-period shift
- * categorisation (sat/sun/bh/bhOt/rdw/ot/box) and the day breakdown list.
- *
- * Does NOT own: DOM rendering, form filling, tax/NI/gross calculation.
- * Edit here for: overtime split rules, BH detection, override fetch logic.
- * Do not edit here for: pay maths (paycalc-calc.js), UI wiring (paycalc-app.js).
+ * Owns: the override cache and its Firestore fetch, and what each day of a payslip adds to each Hours box
+ * (sat/sun/bh/bhOt/rdw/ot/box).
+ * Does NOT own: DOM rendering, form filling (paycalc-roster-hint.js), pay maths (paycalc-calc.js).
  */
 
 import { getBaseShift } from './roster-data.js';
@@ -19,30 +15,24 @@ import { parseOtherValue, resolveOtherPay, OTHER_RDW_DEFAULT_MINS, shouldReplace
 import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
-// ── OVERRIDE CACHE ────────────────────────────────────────────────────────────
-// The recorded changes, YYYY-MM-DD → { type, value }, ONE MAP PER PAYSLIP. Populated asynchronously by
-// fetchOverridesForPeriod(); read synchronously by getRosterSuggestion(). Cleared on every period change so
-// stale data from the previous period can never leak into the current one. The year fill (paycalc-year-card.js) fetches payslip after payslip into this module
-// while the one on screen stays put, so a single map with a single "loaded" would belong to whichever payslip
-// it reached last, and the on-screen payslip's Replace would price itself from another payslip's changes. So
-// each answer is kept under the payslip it is FOR, a suggestion reads its own payslip's, and
-// `getOverridesFetchState(p)` answers for that payslip alone. `null` is a payslip whose fetch came back
-// without the server's answer.
+// ── OVERRIDE CACHE ──
+// The recorded changes, YYYY-MM-DD → { type, value }, ONE MAP PER PAYSLIP: the year fill (paycalc-year-card.js) fetches
+// payslip after payslip while the one on screen stays put, so a single map would price the on-screen payslip from
+// another's changes. Filled by fetchOverridesForPeriod(), cleared on every period change, read by
+// getRosterSuggestion(). `null` is a payslip whose fetch came back without the server's answer.
 /** @type {Map<string, Map<string, any>|null>} */
 const _byPayslip = new Map();
 const _NO_CHANGES = new Map();
-/** Test-only: the changes a unit test injects (`_setOverridesForTest`), standing for every payslip with no
- *  fetch of its own back since the reset. Never set in production, where such a payslip has no changes in
- *  hand at all — never a shared "last fetched" map, which would answer for whichever payslip it was. */
+/** Test-only: the changes a unit test injects, standing for every payslip with no fetch of its own back since the
+ *  reset. Never set in production, where such a payslip has no changes in hand at all. */
 let _testChanges = _NO_CHANGES;
 /** A payslip's key in `_byPayslip`: the window its changes are fetched for. @param {{ start: Date, cutoff: Date }} p */
 const _payslipKey = p => `${formatISO(p.start)}..${formatISO(p.cutoff)}`;
 
-/** Test-only: inject a pre-built overrides map so unit tests bypass Firestore. It stands for every payslip. */
+/** Test-only: inject an overrides map, bypassing Firestore. */
 export function _setOverridesForTest(/** @type {Map<string, any>} */ map) { _testChanges = map; _byPayslip.clear(); }
 
-/** Test-only: inject an extra date as a BH for a given year. Ensures cache is
- *  populated from real BHs first, then adds the extra date. */
+/** Test-only: add a bank holiday to a year's real ones. */
 export function _addBhDateForTest(/** @type {number} */ year, /** @type {string} */ iso) {
     if (!_bhDateKeyCache.has(year)) {
         _bhDateKeyCache.set(year, new Set(bhsForYear(year).map(/** @param {Date} bh */ bh => `${bh.getMonth()}-${bh.getDate()}`)));
@@ -51,7 +41,7 @@ export function _addBhDateForTest(/** @type {number} */ year, /** @type {string}
     _bhDateKeyCache.get(year).add(`${d.getMonth()}-${d.getDate()}`);
 }
 
-/** Test-only: remove a previously-injected BH date from the per-year cache. */
+/** Test-only: remove an injected bank holiday. */
 export function _removeBhDateForTest(/** @type {number} */ year, /** @type {string} */ iso) {
     if (_bhDateKeyCache.has(year)) {
         const d = parseISODate(iso);
@@ -59,23 +49,21 @@ export function _removeBhDateForTest(/** @type {number} */ year, /** @type {stri
     }
 }
 
-// Monotonic request token — incremented on every period change. A Firestore
-// fetch only writes its results if its token is still the latest, so a slow
-// fetch from an earlier period can never overwrite the current period's data.
+// Bumped on every period change. A fetch writes its results only if its token is still the latest, so a slow fetch from
+// an earlier period can never overwrite the current one's data.
 let _overrideFetchToken = 0;
 
 // 'checking':  Firestore fetch in progress — overrides not yet applied.
 // 'base-only': No session, or fetch failed — showing base roster only.
 // 'loaded':    Firestore succeeded — overrides applied to suggestions.
-// What the LAST fetch left, whichever payslip it was for. No page code reads it: every caller names its
-// payslip. It is kept for the browser lanes' settle-waits (e2e/paycalc-helpers.js → payPageReady, and
-// e2e/axe.spec.js), which wait for the page's own read to stop being 'checking' without knowing its window.
+// What the LAST fetch left, whichever payslip it was for. No page code reads it: it is kept for the browser lanes'
+// settle-waits (e2e/paycalc-helpers.js → payPageReady, e2e/axe.spec.js).
 let _overridesFetchState = 'base-only';
-/** What the last reset said — the answer for a payslip with no fetch of its own back since. */
+/** The answer for a payslip with no fetch of its own back since the last reset. */
 let _resetState = 'base-only';
 
-/** Called from onPeriodChange, and by the year fill (paycalc-year-card.js), to reset the cache before a
- *  new fetch starts — and to bump the fetch token, so a late fetch from before the reset writes nothing. */
+/** Reset the cache before a new fetch starts (a period change, the year fill). Bumping the token means a late fetch
+ *  from before the reset writes nothing. */
 export function resetOverrides(/** @type {string} */ newState) {
   _overrideFetchToken++;
   _testChanges = _NO_CHANGES;
@@ -85,11 +73,9 @@ export function resetOverrides(/** @type {string} */ newState) {
 }
 
 /**
- * The fetch state, for the badge and the fills. Given a payslip it answers for THAT payslip: 'loaded'
- * only when its own recorded changes are in hand, 'base-only' when its own fetch failed, otherwise
- * what the last reset said ('checking' while the period change's fetch is out). With no payslip, the
- * state the last fetch left — whichever payslip that was for; only the browser lanes' settle-waits ask that
- * (see `_overridesFetchState`), never the page.
+ * The fetch state for THAT payslip: 'loaded' only when its own recorded changes are in hand, 'base-only' when its own
+ * fetch failed, otherwise what the last reset said. With no payslip, the last fetch's state (`_overridesFetchState`),
+ * which the page never asks for.
  * @param {{ start: Date, cutoff: Date }} [p]
  */
 export function getOverridesFetchState(p) {
@@ -98,10 +84,8 @@ export function getOverridesFetchState(p) {
   return own ? 'loaded' : own === null ? 'base-only' : _resetState;
 }
 
-// ── BANK HOLIDAY HELPERS ──────────────────────────────────────────────────────
-// The year's bank holidays less Boxing Day (bhsForYear) are pure period maths, so they live in
-// paycalc-periods.js, which must not load this file's Firestore import. A Set<MM-DD> per year is cached here,
-// hot in getRosterSuggestion's 28-day scan.
+// ── BANK HOLIDAY HELPERS ── A Set per year, hot in getRosterSuggestion's 28-day scan. bhsForYear lives in
+// paycalc-periods.js, which must not load this file's Firestore import.
 const _bhDateKeyCache = new Map();
 
 function _isDateBH(/** @type {Date} */ d) {
@@ -112,10 +96,9 @@ function _isDateBH(/** @type {Date} */ d) {
   return /** @type {Set<string>} */ (_bhDateKeyCache.get(y)).has(`${d.getMonth()}-${d.getDate()}`);
 }
 
-// ── SHIFT LENGTH ──────────────────────────────────────────────────────────────
-/** Minutes in an "HH:MM-HH:MM" shift; one that ends at or before its start runs past midnight. The ONE
- *  parse in this engine, for the day's own value and the rostered shift it is capped against alike
- *  (other-day.js keeps a private `_shiftMins` of its own for an Other rest day's times).
+// ── SHIFT LENGTH ──
+/** Minutes in an "HH:MM-HH:MM" shift; one that ends at or before its start runs past midnight. The ONE parse in this
+ *  engine, for the day's value and the rostered shift it is capped against.
  *  @param {string} range */
 function _spanMins(range) {
   const [start, end] = range.split('-');
@@ -125,23 +108,18 @@ function _spanMins(range) {
   return mins <= 0 ? mins + 24 * 60 : mins;
 }
 
-// ── OVERTIME FORMATTER ────────────────────────────────────────────────────────
 const _fmtOt = (/** @type {number} */ m) => { const h = Math.floor(m / 60), mm = m % 60; return `+${h}h${mm ? ' ' + mm + 'm' : ''}`; };
 
-// ── FIRESTORE FETCH ───────────────────────────────────────────────────────────
+// ── FIRESTORE FETCH ──
 /**
- * Queries Firestore for override documents in the period window and stores them keyed by ISO date, under
- * this payslip in `_byPayslip`. Non-work values (AL, RD, SICK, SPARE)
- * are kept — getRosterSuggestion needs them to skip the base shift on that day.
+ * Fetch the member's override documents for the payslip's window into `_byPayslip`. Non-work values (AL, RD, SICK,
+ * SPARE) are kept: getRosterSuggestion needs them to skip the base shift on that day. Touches no DOM.
  *
- * Returns a Promise resolving to:
- *   'loaded'    — overrides fetched and cached successfully
- *   'base-only' — fetch failed; cache remains empty
- *   'cached'    — answered by the device's persistent cache (offline), not the server; treated
- *                 exactly like 'base-only' (state 'base-only', cache empty) but named apart
- *   'cancelled' — a newer period change superseded this fetch; caller must ignore
- *
- * The caller (paycalc-roster-hint.js) updates the UI after the Promise resolves; this function has no DOM access.
+ * Resolves to:
+ *   'loaded'    — fetched and cached
+ *   'base-only' — the fetch failed; no changes in hand
+ *   'cached'    — answered by the device's persistent cache (offline), not the server: treated as 'base-only'
+ *   'cancelled' — a newer period change superseded this fetch; the caller must ignore it
  *
  * @param {{ start: Date, cutoff: Date }} p
  * @param {string} memberName
@@ -150,9 +128,8 @@ const _fmtOt = (/** @type {number} */ m) => { const h = Math.floor(m / 60), mm =
 export async function fetchOverridesForPeriod(p, memberName) {
   const thisToken = _overrideFetchToken;
   try {
-    // Narrowed to THIS member: a date-range-only query downloads every member's overrides for the 28-day
-    // period on each period change. The (memberName ASC, date ASC) composite index this shape needs is
-    // declared in firestore.indexes.json and deployed by deploy-rules.yml.
+    // Narrowed to THIS member: a date-only query downloads every member's overrides. It needs the (memberName, date)
+    // composite index in firestore.indexes.json.
     const q = query(
       collection(db, COLLECTIONS.overrides),
       where('memberName', '==', memberName),
@@ -161,12 +138,9 @@ export async function fetchOverridesForPeriod(p, memberName) {
     );
     const snap = await getDocs(q);
     if (thisToken !== _overrideFetchToken) return 'cancelled';
-    // THE PERSISTENT CACHE ANSWERING FOR THE SERVER. Offline, getDocs resolves from IndexedDB instead of
-    // throwing — possibly with nothing, for a period this device never fetched. That is not "no recorded
-    // changes", so it is never 'loaded': the year fill names the period unreached, and the single Fill
-    // neither applies it nor CLEARS on it (clearZeros keys off 'loaded'). The on-screen suggestion falls back
-    // to the base pattern under the ⚠ badge, which is the truth. A partial cache is not worth a third state
-    // every consumer would have to learn to distrust.
+    // THE PERSISTENT CACHE ANSWERING FOR THE SERVER. Offline, getDocs resolves from IndexedDB instead of throwing,
+    // possibly with nothing. That is not "no recorded changes", so it is never 'loaded': the single Fill must not
+    // CLEAR on it, and the year fill names the period unreached.
     if (snap?.metadata?.fromCache) {
       _overridesFetchState = 'base-only';
       _byPayslip.set(_payslipKey(p), null);
@@ -176,9 +150,7 @@ export async function fetchOverridesForPeriod(p, memberName) {
     snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} doc */ doc => {
       const d = doc.data();
       if (!d.date || d.memberName !== memberName) return;
-      // THE SHARED RULE (`shouldReplaceOverride`), not a copy of it: an inline copy had already drifted (`>`
-      // for its `>=` on a same-class tie), unreachable in practice, which is why a copy is worth removing
-      // before the next difference is not.
+      // THE SHARED RULE, never an inline copy of it.
       const existing = map.get(d.date);
       if (shouldReplaceOverride(existing, d)) map.set(d.date, d);
     });
@@ -186,9 +158,7 @@ export async function fetchOverridesForPeriod(p, memberName) {
     _byPayslip.set(_payslipKey(p), map);
     return 'loaded';
   } catch (err) {
-    // A stale failure must not touch state either — without this check a slow
-    // failing fetch from a previous period could overwrite the badge state set
-    // by the current period's fetch.
+    // A stale failure must not touch the current period's state either.
     if (thisToken !== _overrideFetchToken) return 'cancelled';
     console.warn('[paycalc-roster-suggestions] fetchOverridesForPeriod failed — using base roster only:', (/** @type {{ message?: string }|null|undefined} */ (err))?.message ?? err);
     _overridesFetchState = 'base-only';
@@ -197,20 +167,19 @@ export async function fetchOverridesForPeriod(p, memberName) {
   }
 }
 
-// ── SUGGESTION ENGINE ─────────────────────────────────────────────────────────
-/** A bare Training day from the pattern, on a bank holiday: the contracted day (owner, 7 Nov 2026). */
+// ── SUGGESTION ENGINE ──
+/** A bare Training day from the pattern, on a bank holiday: the contracted day (owner). */
 const BARE_TRAINING_DAY_MINS = 7 * 60;
-/** How the day list names those 7 hours — a default the member checks, never a record. */
+/** A default the member checks, never a record. */
 const BARE_DAY_LABEL = `${BARE_TRAINING_DAY_MINS / 60}h default — adjust to actual`;
 
-/** One day behind an answer, for the card's day list. `type` is the category it counts towards.
+/** One day behind an answer. `type` is the category it counts towards.
  *  @typedef {{ date: Date, shift: string, type: string, source: 'base'|'override' }} RosterDay */
 /**
- * The engine's answer for one payslip. Each category's figure sits under its Hours box's own field ids (`satH`
- * / `satM` …, the HM_PAIRS ids), so a reader can index it by field id; how many days make each figure; which
- * came from a recorded change; which buckets hold a DEFAULT the member checks (invariant 1); the days behind
- * it. `none` marks the calendar's complete "no special-rate day" (paycalc-roster-hint.js → `_suggestionOrNone`),
- * which the engine itself never returns — it returns null.
+ * The engine's answer for one payslip: each category's figure under its Hours box's own field ids (HM_PAIRS), how many
+ * days make it, which came from a recorded change, which hold a DEFAULT the member checks (invariant 1), and the days
+ * behind it. `none` marks the calendar's complete "no special-rate day" (`_suggestionOrNone`, paycalc-roster-hint.js);
+ * the engine itself returns null there.
  * @typedef {{
  *   satH: number, satM: number, sunH: number, sunM: number, bhH: number, bhM: number, bhOtH: number, bhOtM: number,
  *   otH: number, otM: number, rdwH: number, rdwM: number, boxH: number, boxM: number,
@@ -233,25 +202,23 @@ const BOX_TYPES = /** @type {const} */ (['sat', 'sun', 'bh', 'bhOt', 'ot', 'rdw'
 const _hasTimes = v => !!v && v.includes('-') && v.includes(':');
 
 /**
- * What a day is priced as, once what was recorded on it is read: the value, the kind of record (null for the base roster's own
- * day), and whether a record set it.
+ * What a day is priced as, once its record is read: the value, the kind of record (null for the base roster's own day),
+ * and whether a record set it.
  *
- * ABSENCE = FULL PAY (owner decision): a sick/absent day (incl. HA hospital appointments and OD long-term-sick markings) pays
- * exactly as the day underneath — a rostered Saturday/BH keeps its premium at base hours; a weekday contributes nothing extra
- * (basic pay already covers it); a BASE REST DAY contributes nothing at all (the overpay guard for blanket Mon–Fri OD weeks).
- * AL is deliberately NOT changed — leave pay is payroll's own mechanism. A SWAPPED-IN day (a rest-day base whose absence
- * records contracted work in `replacedType`) is shown as Absent by the calendar, and pays as the day underneath here too — but
- * that day's TIMES were never kept (only its type is), so it contributes nothing rather than a guessed figure (paycalc.md
- * invariant 1). A weekday is exact either way: basic pay covers it.
+ * ABSENCE = FULL PAY (owner decision): a sick/absent day (hospital appointments and OD long-term-sick markings
+ * included) pays exactly as the day underneath. A rostered Saturday/BH keeps its premium at base hours; a weekday adds
+ * nothing, as basic pay covers it; a BASE REST DAY adds nothing at all (the overpay guard for blanket Mon–Fri OD
+ * weeks). AL is deliberately NOT priced this way — leave pay is payroll's own mechanism. A SWAPPED-IN day (contracted
+ * work on a rest-day base, in `replacedType`) kept no TIMES, so it contributes nothing rather than a guessed figure
+ * (invariant 1).
  *
  * PAY FOLLOWS WHAT THE CALENDAR SHOWS (owner decision). A record the Calendar does not draw is priced as the day underneath, by
- * the Calendar's own rule — `isOverrideDisplaySuppressed`, asked rather than restated: leave or an Other day on a Sunday, an
- * Other day or a Spare on 25 or 26 December. Every write path refuses those (CLAUDE.md, the Sunday layers), so only legacy data
- * reaches this; restated inline, a case goes missing, and a rostered Sunday the Calendar draws as worked pays nothing. (Skipping
- * the whole day would silently DROP a worked base Sunday's 1.5× hours while the calendar still showed them.)
+ * the Calendar's own `isOverrideDisplaySuppressed`, asked rather than restated: leave or an Other day on a Sunday, an
+ * Other day or a Spare on 25 or 26 December (legacy data only). Never skip the whole day: a worked base Sunday would
+ * lose its 1.5× hours.
  *
- * An OTHER day (OTHER_DAYS.md) is the only record that means "fall back to the day underneath"; every other one REPLACES the
- * base. Its pay lives in ONE place, resolveOtherPay (other-day.js): timed → classified like a recorded shift, `other` marking the
+ * An OTHER day is the only record that means "fall back to the day underneath"; every other one REPLACES the base. Its
+ * pay lives in ONE place, resolveOtherPay (other-day.js): timed → classified like a recorded shift, `other` marking the
  * never-less floor (`dayParts`); as-base → exactly the base shift; a rest day → `restDay`, its minutes (actual, or the 8h default).
  * @param {{ type: string, value: string }|undefined} ov  the day's record, if any @param {string} baseValue @param {Date} day @param {string} iso
  * @returns {{ value: string, type: string|null, recorded: boolean, other: boolean, restDay?: { mins: number, time: string|null } }}
@@ -267,22 +234,21 @@ function pricedAs(ov, baseValue, day, iso) {
 }
 
 /**
- * What one day adds to the Hours boxes. THE ORDER IS THE RULE: Boxing Day (3×) before anything, then Sunday (1.5× whether or not
- * it is also a bank holiday: the higher rate), then a bank holiday, a rest day worked, Saturday, a weekday.
+ * What one day adds to the Hours boxes. THE ORDER IS THE RULE: Boxing Day (3×) before anything, then Sunday (1.5×, even
+ * on a bank holiday), then a bank holiday, a rest day worked, Saturday, a weekday.
  *
  * THE SPLIT: a record longer than the rostered shift gives its rostered hours to the rostered category and the excess to
- * overtime. A shift recorded on a REST DAY has no rostered shift to cap against (nor has a SPARE: "rostered but shift TBC"), and is
- * a working day moved there (owner decision): every hour is that day's own rostered category ("Ord Basic Pay @1.25", "Bank
- * Holiday Rostered 1.25"), inside the contracted hours, never Rest Day Working or Bank Holiday Overtime on top, which is about a
- * day's basic pay too much. A day that IS rest-day working is recorded as RDW.
+ * overtime. A shift recorded on a REST DAY (or a SPARE) has no rostered shift to cap against, and is a working day
+ * moved there (owner decision): every hour is that day's own rostered category, inside the contracted hours, never Rest
+ * Day Working or Bank Holiday Overtime on top, which is about a day's basic pay too much. A day that IS rest-day
+ * working is recorded as RDW.
  *
- * A TRAINING DAY FROM THE PATTERN HAS NO TIMES (fixed pattern 3, a trainee's weeks). On a bank holiday it is the contracted
- * 7-hour day (owner decision, like the Monday-to-Friday 09:00-16:00 line), whether or not times are recorded on it, flagged as a
- * default the member checks (paycalc.md, invariant 1); else the member would lose their "Bank Holiday Rostered" hours, or have
- * the whole day paid as overtime on top of contracted ones. ONLY a bank holiday: a weekday is contracted basic pay, a Sunday or
- * Boxing Day cannot be a training day, and no pattern has a bare Training Saturday; an overtime split on a weekday would be a
- * category nobody decided. (The Boxing Day and Sunday tests beside the bank holiday's cannot change the answer today:
- * `bhsForYear` holds neither. Kept as belt and braces, so invariant 9's order survives a change to that list.)
+ * A TRAINING DAY FROM THE PATTERN HAS NO TIMES. On a bank holiday it is the contracted 7-hour day (owner decision),
+ * whether or not times are recorded on it, flagged as a default the member checks (invariant 1); otherwise they lose
+ * their "Bank Holiday Rostered" hours, or the whole day pays as overtime on top of contracted ones. ONLY a bank
+ * holiday: a weekday is contracted basic pay, and a Sunday or Boxing Day cannot be a training day. (The Boxing Day and
+ * Sunday tests beside the bank holiday's change nothing today, as `bhsForYear` holds neither: they keep invariant 9's
+ * order if that list changes.)
  * @param {Date} day @param {string} baseValue @param {ReturnType<typeof pricedAs>} as
  * @returns {DayPart[]}
  */
@@ -293,8 +259,7 @@ function dayParts(day, baseValue, as) {
   /** @param {BoxType} type @param {number} mins @param {string} shift @param {'base'|'override'} source @returns {DayPart} */
   const part = (type, mins, shift, source, guessed = false) => ({ type, mins, shift, source, guessed });
 
-  // An Other day on a rest day: a bank holiday pays as BH overtime ("Bank Holiday Overtime 1.25"), anything else is RDW. The
-  // actual times, or the 8h default the member adjusts; never split into overtime.
+  // An Other day on a rest day: bank holiday overtime on a bank holiday, else RDW; never split into overtime.
   if (as.restDay) {
     const { mins, time } = as.restDay;
     return [part(isBH ? 'bhOt' : 'rdw', mins, time ?? `${OTHER_RDW_DEFAULT_MINS / 60}h default — adjust to actual`, 'override', !time)];
@@ -306,8 +271,8 @@ function dayParts(day, baseValue, as) {
 
   /** The rostered shift's minutes; null where there is none to cap against. */
   const rostered = bareTraining ? BARE_TRAINING_DAY_MINS : _hasTimes(baseValue) ? _spanMins(baseValue) : null;
-  // NEVER-LESS floor (OTHER_DAYS.md decision 5): a timed Other day that ran SHORT of the rostered shift still pays the FULL shift
-  // (training 12:00-16:00 on a base Saturday 13:30-21:00 is 7.5h, not 4h). On a bare Training base that shift is the DEFAULT.
+  // NEVER-LESS floor (OTHER_DAYS.md decision 5): a timed Other day that ran SHORT of the rostered shift still pays the
+  // FULL shift. On a bare Training base that shift is the DEFAULT.
   const worked = _spanMins(as.value);
   const lifted = as.other && rostered !== null && worked < rostered;
   const mins = lifted ? rostered : worked;
@@ -327,24 +292,21 @@ function dayParts(day, baseValue, as) {
   if (isBH) return [part('bh', mins - over, as.value, source, lifted && bareTraining), ...excess('bhOt')];
   if (dow === 6) return [part('sat', mins - over, as.value, source), ...excess('ot')];
   // A weekday's rostered hours are contracted basic pay, so only the excess counts. A shift recorded on a weekday rest day (a
-  // swap, an ambiguous type) is ignored: it has no predictable pay category, and suggesting one was wrong.
+  // swap, an ambiguous type) is ignored: it has no predictable pay category.
   return excess('ot');
 }
 
 /**
- * Scan the period window using the logged-in member's base roster, merged with
- * any admin-entered overrides from Firestore, and add up what each day gives each Hours box (`dayParts`).
+ * The payslip's suggestion: the member's base roster merged with the recorded changes, day by day (`dayParts`). Null
+ * when no day is special-rate.
  *
- * Returns null if there are no special-category shifts in the period.
- *
- * @param {{ start: Date, cutoff: Date }} p - Pay period object
- * @param {TeamMember|null|undefined} member - teamMembers entry for the logged-in user (caller's responsibility)
+ * @param {{ start: Date, cutoff: Date }} p
+ * @param {TeamMember|null|undefined} member
  * @returns {RosterSuggestion|null}
  */
 export function getRosterSuggestion(p, member) {
   if (!member) return null;
-  // This payslip's own recorded changes (see `_byPayslip`); none where it has no fetch back since the
-  // reset, unless a unit test injected some (`_testChanges`).
+  // This payslip's own recorded changes, or none (see `_byPayslip`).
   const key = _payslipKey(p);
   const changes = _byPayslip.has(key) ? (_byPayslip.get(key) || _NO_CHANGES) : _testChanges;
 
@@ -352,9 +314,7 @@ export function getRosterSuggestion(p, member) {
   for (const cur = new Date(p.start); cur <= p.cutoff; cur.setDate(cur.getDate() + 1)) {
     const noon = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), 12);
     const iso  = formatISO(cur);
-    // A record dated before the member's start date is suppressed, exactly as every display layer
-    // suppresses it — the base there is already RD (getBaseShift), and the Calendar shows a rest day,
-    // so the suggestion must not pay for one.
+    // A record dated before the member's start is suppressed, as every display layer suppresses it.
     const ov   = isBeforeMemberStart(member, noon) ? undefined : changes.get(iso);
     const base = getBaseShift(member, noon);
     for (const part of dayParts(cur, base, pricedAs(ov, base, cur, iso))) parts.push({ ...part, date: new Date(cur) });
@@ -374,9 +334,9 @@ export function getRosterSuggestion(p, member) {
   return /** @type {RosterSuggestion} */ (/** @type {unknown} */ ({
     ...boxes,
     satFromOv: fromOv('sat'), sunFromOv: fromOv('sun'), bhFromOv: fromOv('bh'), boxFromOv: fromOv('box'),
-    // BH overtime only arises from an explicit override on a BH day, never from the base roster alone; likewise RDW.
+    // Both arise only from a recorded change, never from the base roster alone.
     bhOtFromOv: true, rdwFromOv: true,
-    // Which boxes hold an ESTIMATE from an untimed Other rest day, and which the 7h DEFAULT for a bare Training day.
+    // The 8h ESTIMATE from an untimed Other rest day, and the 7h DEFAULT for a bare Training day.
     defaulted8h: { rdw: guessed('rdw'), bhOt: guessed('bhOt') }, defaulted7h: { bh: guessed('bh') },
     memberName: member.name,
     days: parts.map(({ date, shift, type, source }) => ({ date, shift, type, source })),

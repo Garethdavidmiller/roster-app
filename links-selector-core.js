@@ -2,39 +2,29 @@
 /**
  * links-selector-core.js — the Links Selector's rules, with no page attached (links-selector.html).
  *
- * ── WHAT THE PAGE IS FOR ───────────────────────────────────────────────────────────────────────
+ * ── WHAT THE PAGE IS FOR ──
+ * Seeing the new link as a calendar (owner decision): the chosen design alone (newlink-config.js → `chosenProposal`;
+ * owner decision: "Winner only"). Choose a starting line, and the page draws your months as the Calendar does. New CEA
+ * Link shows WEEK NUMBERS on purpose, so a proposal is never read as somebody's roster (newlink-boundary.test.mjs);
+ * this page puts them on DATES, so it must be unmistakable instead: its own name, a "not on your roster yet" note on
+ * every month, and nobody's records. Nothing here reads or writes Firestore.
  *
- * Colleagues asked to SEE a proposal as a calendar (owner decision); since the vote it is the new link, the chosen
- * design alone (newlink-config.js → `chosenProposal`; owner decision: "Winner only"). Choose a starting
- * line, and the page draws your months as the Calendar does — same grid, badges and swipe. The New CEA Link page shows
- * the proposals as WEEK NUMBERS on purpose (newlink-boundary.test.mjs: a proposal must never be read as somebody's
- * roster); this page puts the new link on DATES and is built to be unmistakable instead: its own name, a "not on your
- * roster yet" note on every month, and nobody's records. Nothing here reads or writes Firestore.
- *
- * ── THE ROTATION ───────────────────────────────────────────────────────────────────────────────
- *
+ * ── THE ROTATION ──
  * "Start on line x": in the week beginning Sunday `STARTS` you work line x; each Sunday after you move DOWN one line,
- * and after the last go back to line 1 — as every rotating link turns (roster-data.js → getWeekNumberForDate). So the
- * line on a date is one function of the start line and whole weeks since `STARTS`, and no month can disagree with the
- * one before.
+ * and after the last go back to line 1, as every rotating link turns (roster-data.js → getWeekNumberForDate). The line
+ * on a date is one function of the start line and whole weeks since `STARTS`, so no two months can disagree.
  *
- * ── THE DAYS IT DOES NOT DRAW ──────────────────────────────────────────────────────────────────
- *
- * Before `STARTS` the proposal has no day (owner decision: "Blank days"): today's link still runs then, so `dayOn`
- * is blank, and nothing before the start is counted. The month shows the reader's OWN roster on those days, quietly
- * inside a dashed edge (links-selector-render.js), so the run-up to the change is their own weeks, never a
- * proposal's; a reader with no roster line sees the date alone. No leave, absence or changed shift on any day (owner:
- * "Leave out").
+ * ── THE DAYS IT DOES NOT DRAW ──
+ * Before `STARTS` the proposal has no day (owner decision: "Blank days"): `dayOn` is blank, and nothing then is
+ * counted. The month shows the reader's OWN roster on those days (links-selector-render.js), never a proposal's; a
+ * reader with no roster line sees the date alone. No leave, absence or changed shift on any day (owner: "Leave out").
  * Christmas follows the Calendar's rule (christmas-leave.js): on 25 and 26 December a working day shows as
  * never-counted annual leave, anything else as rest.
  *
- * ── WHAT IT REMEMBERS ──────────────────────────────────────────────────────────────────────────
- *
- * The choice travels in the address (`?proposal=MB-26-V6&line=7&month=2027-02`) so a colleague can send the exact view
- * — the MONTH included, since a view sent for February opening on January was easy to miss — and the line is kept on
- * this device so the page reopens where it was left. A choice naming no line, or a proposal that is not the new link, is
- * ignored and said, never guessed; an address with no month, or one outside the page's months, opens on
- * `openingMonth`. The month is never kept on this device: a fresh page starts at today's month.
+ * ── WHAT IT REMEMBERS ──
+ * The choice travels in the address (`?proposal=MB-26-V6&line=7&month=2027-02`), so a colleague can send the exact
+ * view, the MONTH included; the line alone is kept on this device. A choice naming no line, or another proposal, is
+ * ignored and said, never guessed; an address with no month, or one outside the page's months, opens on `openingMonth`.
  */
 
 import { DAYS, ROTATING_LINES, isCoverWeek } from './newlink-proposals.js';
@@ -45,8 +35,7 @@ import { formatWeekdayDate, parseISODate, formatISO } from './date-format.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
- * The Sunday the new link starts — newlink-config.js → START_DAY, the one setting (whether it is agreed, and the words
- * that say so, are there too: `START_DAY_CONFIRMED`, `startQualifier`).
+ * The Sunday the new link starts: newlink-config.js → START_DAY, the one setting (whether it is agreed is there too).
  */
 export const STARTS = START_DAY;
 
@@ -62,7 +51,7 @@ export function startDate() {
     return new Date(y, m - 1, d);
 }
 
-/** Whole days from `a` to `b`, counted on the calendar, so a clock change cannot move a day. @param {Date} a @param {Date} b */
+/** Whole calendar days from `a` to `b`: a clock change cannot move one. @param {Date} a @param {Date} b */
 function daysBetween(a, b) {
     return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / DAY_MS);
 }
@@ -87,8 +76,7 @@ export function lineOn(startLine, date) {
 
 /**
  * What the proposal gives on `date` to somebody starting on `startLine`; `blank` before the link starts. On 25 and 26
- * December the Calendar's rule: a WORKING day is never-counted annual leave (`christmasLeave`), every other day a rest
- * day.
+ * December a WORKING day is never-counted annual leave (`christmasLeave`), every other day a rest day.
  * @param {{ patterns: Record<string, Record<string, string>> }} proposal
  * @param {number} startLine
  * @param {Date} date
@@ -97,30 +85,28 @@ export function lineOn(startLine, date) {
 export function dayOn(proposal, startLine, date) {
     const line = lineOn(startLine, date);
     if (line === null) return { blank: true };
-    // Never a guessed rest day: every line and day of every proposal is held by links-selector-core.test.mjs, so a
-    // missing cell is a broken proposal, said loudly, not drawn as a day off.
+    // Never a guessed rest day: a missing cell is a broken proposal, said loudly.
     const pattern = proposal.patterns[String(line)]?.[DAYS[date.getDay()]];
     if (pattern === undefined) throw new Error(`[selector] no value for week ${line}, ${DAYS[date.getDay()]}`);
     if (isChristmasRD(date)) {
-        // The Calendar's own rule, asked of the proposal's value (christmas-leave.js → isChristmasDueByPattern): never on a
-        // Sunday, never on a spare day.
+        // The Calendar's own rule: never on a Sunday, never on a spare day.
         const due = isChristmasDueByPattern(date, pattern);
         return { blank: false, shift: due ? 'AL' : 'RD', line, christmasLeave: due };
     }
     return { blank: false, shift: pattern, line, christmasLeave: false };
 }
 
-/** The member before the move onto the new link: its dated `rosterChanges` are released weeks ahead of the start, and from
- *  then on "Your roster today" would be the new link beside itself. @param {TeamMember|null|undefined} member */
+/** The member before the move onto the new link: its `rosterChanges` are released weeks ahead of the start, and would
+ *  make "Your roster today" the new link beside itself.
+ *  @param {TeamMember|null|undefined} member */
 const onTodaysLink = (member) => member?.rosterChanges?.some(c => c.from >= startDate())
     ? { ...member, rosterChanges: member.rosterChanges.filter(c => c.from < startDate()) } : member;
 
 /**
- * The reader's OWN roster on `date`, as it is today — for With mine (owner decision: clear
- * labelling). The base roster only, by the Calendar's two rules: `getBaseShift` (pattern, start date, scheduled moves,
- * 25/26 December at rest) and Christmas leave on top (`isChristmasLeaveDay`). Nothing RECORDED — that lives in
- * Firestore behind a claim, and this page reads none of it (owner: "Leave out"); nor which week of a proposal the
- * member would start on, decided later. The page says both.
+ * The reader's OWN roster on `date`, as it is today, for With mine (owner decision: clear labelling). The base roster
+ * only, by the Calendar's two rules: `getBaseShift`, and Christmas leave on top (`isChristmasLeaveDay`). Nothing
+ * RECORDED, which lives in Firestore behind a claim (owner: "Leave out"); nor which week of a proposal the member would
+ * start on, which is decided later. The page says both.
  * @param {TeamMember|null|undefined} member a teamMembers row
  * @param {Date} date
  * @returns {{ blank: false, shift: string, line: number, christmasLeave: boolean }} never blank: a roster has every day
@@ -132,8 +118,7 @@ export function rosterDayOn(member, date) {
 }
 
 /**
- * Is this line a cover week? `isCoverWeek`'s rule (newlink-proposals.js: spare Monday to Saturday, whatever the Sunday),
- * which the New CEA Link page reads too, so the two cannot count cover weeks differently.
+ * Is this line a cover week? By `isCoverWeek`, which New CEA Link reads too, so the two cannot count them differently.
  * @param {{ patterns: Record<string, Record<string, string>> }} proposal @param {number} line
  */
 export function isCoverLine(proposal, line) {
@@ -141,7 +126,7 @@ export function isCoverLine(proposal, line) {
 }
 
 /**
- * The line picker's options for a proposal: every line, and which are cover weeks.
+ * The line picker's options: every line, and which are cover weeks.
  * @param {{ patterns: Record<string, Record<string, string>> }} proposal
  * @returns {Array<{ value: string, label: string }>}
  */
@@ -153,7 +138,7 @@ export function lineOptions(proposal) {
 }
 
 /**
- * The lines a month's days fall on, for its header: the first and the last, or null for a month wholly before the start.
+ * The first and last lines a month's days fall on, or null for a month wholly before the start.
  * @param {number} startLine @param {number} year @param {number} month 0-indexed
  * @returns {{ first: number, last: number }|null}
  */
@@ -171,8 +156,7 @@ export function monthLines(startLine, year, month) {
 
 /**
  * The kinds of day a month of the proposal draws, in the Calendar's key words (calendar-overrides.js →
- * getShiftTypesInMonth): 'SPARE' and 'AL' are the two a proposal can have. Read through `dayOn`, as the grid is, so the
- * key never names a day the grid does not show.
+ * getShiftTypesInMonth). Read through `dayOn`, as the grid is, so the key never names a day the grid does not show.
  * @param {{ patterns: Record<string, Record<string, string>> }} proposal @param {number} startLine
  * @param {number} year @param {number} month 0-indexed
  * @returns {Set<string>}
@@ -196,9 +180,8 @@ export function shiftTypesInMonth(proposal, startLine, year, month) {
  */
 
 /**
- * The rows of With mine's table for one month (owner decision: side by side, same month, same week). One row per
- * date from the link's start, each week headed by the new link's week number, and the days before the start folded
- * into one row. Each cell is its column's own `dayAt`, so a column never disagrees with that column's own month.
+ * The rows of With mine's table for one month (owner decision: side by side, same month, same week): one row per date
+ * from the link's start, each week headed by the new link's week number, the days before the start folded into one row.
  * @param {number} startLine @param {number} year @param {number} month 0-indexed
  * @returns {TableRow[]}
  */
@@ -221,7 +204,7 @@ export function tableRows(startLine, year, month) {
 }
 
 /**
- * The kinds of day a YEAR of the proposal draws (the Year view's key), by the month's own rule across the months shown.
+ * The kinds of day a YEAR of the proposal draws, by the month's own rule across the months shown.
  * @param {{ patterns: Record<string, Record<string, string>> }} proposal @param {number} startLine @param {number} year
  * @returns {Set<string>}
  */
@@ -232,18 +215,17 @@ export function shiftTypesInYear(proposal, startLine, year) {
 }
 
 /**
- * ── WHAT A MONTH ADDS UP TO (owner decision) ──────────────────────────────────────────────────────────────────
+ * ── WHAT A MONTH ADDS UP TO (owner decision) ──
  *
- * A line of counts under each month, so a colleague reads "2 full weekends off" instead of counting squares, and side
- * by side reads the difference in one row. Each rule the owner's choice:
- * - **Earlies, lates, rest days and full weekends off are always counted**, 0 included ("0 weekends off" is the
- *   answer). Nights, spare days, Sunday shifts and Christmas leave only in a month that has them.
+ * A line of counts under each month, so a colleague reads "2 full weekends off" instead of counting squares. Each rule
+ * is the owner's choice:
+ * - **Earlies, lates, rest days and full weekends off are always counted**, 0 included. Nights, spare days, Sunday
+ *   shifts and Christmas leave only in a month that has them.
  * - **A full weekend off is a Saturday and the Sunday after, both rest days**, counted in the Saturday's month, so
  *   once.
  * - **A Sunday shift is counted on its own, as overtime** (CLAUDE.md → "Sundays are non-contracted"), never among
- *   earlies and lates, or Sunday turns make the contracted week look busier.
- * - **Only days from the link's start are counted** (`countedDates`), in every column — "Your roster today" over the
- *   SAME days.
+ *   earlies and lates, or the contracted week looks busier than it is.
+ * - **Only days from the link's start are counted** (`countedDates`), the SAME days in every column.
  * - **No hours.** A total of hours reads as pay, which this page does not show.
  * Every day is read through the column's own `dayAt`, so a total never disagrees with the days drawn above it.
  * @typedef {{ early: number, late: number, night: number, spare: number, rest: number, weekendsOff: number,
@@ -251,7 +233,7 @@ export function shiftTypesInYear(proposal, startLine, year) {
  */
 
 /**
- * The dates a total counts: every day of the months given that falls on or after the link's start.
+ * The dates a total counts: every day of the months given from the link's start on.
  * @param {number} year @param {number} firstMonth 0-indexed @param {number} [lastMonth] 0-indexed, default `firstMonth`
  * @returns {Date[]}
  */
@@ -268,13 +250,13 @@ export function countedDates(year, firstMonth, lastMonth = firstMonth) {
     return dates;
 }
 
-/** A rest day, as the grid draws one. @param {SelectorDay} day */
+/** @param {SelectorDay} day */
 const isRest = (day) => !day.blank && (day.shift === 'RD' || day.shift === 'OFF');
 
 /**
- * The Calendar's class for a day's kind ('early-shift', 'rest-day' …), by the Calendar's own rule
- * (calendar-renderer.js): a member's fixed early or late (`permanentShift`) wins over a worked day's time, as it does on
- * their Calendar. A proposal has no member, so its days are classed by their times alone.
+ * The Calendar's class for a day's kind ('early-shift', 'rest-day' …), by its own rule (calendar-renderer.js): a
+ * member's fixed early or late (`permanentShift`) wins over a worked day's time. A proposal has no member, so its times
+ * decide.
  * @param {string} shift @param {Partial<TeamMember>|null} [member]
  * @returns {string}
  */
@@ -312,9 +294,8 @@ export function dayTotals(dayAt, dates, member = null) {
 }
 
 /**
- * Each count, in the order a colleague weighs them, with the app's emoji for that kind of day (a weekend takes the ?
- * panel's 🛋️), its words, and its row name in the side-by-side table ("Sunday shifts", the note there saying they are
- * overtime). `always`: named even at 0.
+ * Each count, in the order a colleague weighs them: the app's emoji for that kind of day, its words, and its row name
+ * in the side-by-side table. `always`: named even at 0.
  * @type {ReadonlyArray<{ key: keyof DayTotals, icon: string, one: string, many: string, label: string, always: boolean }>}
  */
 const TOTAL_KINDS = Object.freeze([
@@ -329,7 +310,7 @@ const TOTAL_KINDS = Object.freeze([
 ]);
 
 /**
- * One month's (or year's) totals in words, for the line under it: "7 earlies". Plain plurals, never "early(s)".
+ * One month's (or year's) totals in words: "7 earlies". Plain plurals, never "early(s)".
  * @param {DayTotals} t
  * @returns {Array<{ key: keyof DayTotals, icon: string, words: string }>}
  */
@@ -339,8 +320,8 @@ export function totalsWords(t) {
 }
 
 /**
- * Several columns' totals as table rows — a row per count, a number per column ("Earlies 7 9 0"). A count no column has
- * is left out; one any column has shows in every column.
+ * Several columns' totals as table rows, a number per column. A count no column has is left out; one any column has
+ * shows in every column.
  * @param {ReadonlyArray<DayTotals>} columns
  * @returns {Array<{ key: keyof DayTotals, icon: string, label: string, counts: number[] }>}
  */
@@ -349,19 +330,20 @@ export function totalsRows(columns) {
         .map(k => ({ key: k.key, icon: k.icon, label: k.label, counts: columns.map(t => t[k.key]) }));
 }
 
-/** Does the month have days before the link starts — the ones the grid leaves blank? @param {number} year @param {number} month */
+/** Does the month have days before the link starts? @param {number} year @param {number} month */
 export function hasBlankDays(year, month) {
     return lineOn(1, new Date(year, month, 1)) === null;
 }
 
-/** Is { year, month } inside the months the page shows? @param {number} year @param {number} month */
+/** Is it one of the months the page shows? @param {number} year @param {number} month */
 export function inRange(year, month) {
     const n = year * 12 + month;
     return n >= FIRST_MONTH.year * 12 + FIRST_MONTH.month && n <= LAST_MONTH.year * 12 + LAST_MONTH.month;
 }
 
-/** The month a step lands on: a month, or in the Year view a year — whose month is brought inside the range, so a year only
- *  partly in it can be reached from any month of the next. @param {{ year: number, month: number }} from @param {number} delta @param {boolean} byYear
+/** The month a step lands on: a month, or in the Year view a year, whose month is brought inside the range, so a year
+ *  only partly in it can be reached from any month of the next.
+ *  @param {{ year: number, month: number }} from @param {number} delta @param {boolean} byYear
  *  @param {{ year: number, month: number }} [first] @param {{ year: number, month: number }} [last] */
 export function stepMonth(from, delta, byYear, first = FIRST_MONTH, last = LAST_MONTH) {
     const n = from.year * 12 + from.month + delta * (byYear ? 12 : 1);
@@ -372,7 +354,7 @@ export function stepMonth(from, delta, byYear, first = FIRST_MONTH, last = LAST_
     return to;
 }
 
-/** The month the page opens on: today's, inside the range — so before the link starts, its first month. @param {Date} [today] */
+/** The month the page opens on: today's, brought inside the range. @param {Date} [today] */
 export function openingMonth(today = new Date()) {
     const y = today.getFullYear(), m = today.getMonth();
     if (inRange(y, m)) return { year: y, month: m };
@@ -380,16 +362,15 @@ export function openingMonth(today = new Date()) {
 }
 
 /**
- * The choice to open with: the address's line, else this device's, else line 1 — of the new link, the only proposal
- * there is (`chosen`). A line is taken only when real.
+ * The choice to open with: the address's line, else this device's, else line 1, of the new link (`chosen`). A line is
+ * taken only when real.
  *
  * `ignored` names each part the ADDRESS gave that could not be used, so the page says so rather than quietly show
- * something else (`ignoredWords`): another proposal (a link shared before the vote), a mistyped line, or a view that is
- * not here — Compare all, retired with the vote, among them. What this device kept is never reported — a stale note is
- * simply replaced.
+ * something else (`ignoredWords`): another proposal, a mistyped line, or a view that is not here. What this device kept
+ * is never reported, only replaced.
  *
- * `month` is the address's month, or null when none or unshowable — then `openingMonth`, as for older links. An
- * unshowable month is not in `ignored`: the week shown is still the one sent.
+ * `month` is the address's month, or null when there is none or it cannot be shown; that is not in `ignored`, as the
+ * week shown is still the one sent.
  * @param {string} search the page's `location.search`
  * @param {{ line?: unknown }|null} stored what this device kept
  * @param {{ code: string }} [chosen] the new link; the pages pass nothing
@@ -407,8 +388,8 @@ export function initialChoice(search, stored, chosen = chosenProposal()) {
     const ignored = [];
     if (params.has('proposal') && params.get('proposal') !== chosen.code) ignored.push('proposal');
     if (params.has('line') && num(params.get('line')) === null) ignored.push('line');
-    // Neither the Year nor With mine is where the page OPENS by itself (owner: "not as the default view"): only an address
-    // that asks for one — a shared link, or a reload of one — and this device never remembers it.
+    // The page never OPENS on Year or With mine by itself (owner: "not as the default view"): only an address asks for
+    // one.
     const asked = params.get(VIEW_PARAM);
     const view = asked === MINE_VIEW || asked === YEAR_VIEW ? asked : MONTH_VIEW;
     if (asked !== null && asked !== MONTH_VIEW && view === MONTH_VIEW) ignored.push('view');
@@ -416,13 +397,11 @@ export function initialChoice(search, stored, chosen = chosenProposal()) {
 }
 
 /**
- * What the page says when the address named something it could not show, or ''. It says what IS shown instead, so a
- * colleague following a link knows they are not looking at what was sent. "The address", never "the link": on this page
- * the link is the roster, and one word for both confuses.
- * An address naming another proposal was most likely sent before the vote: it says the one shown is the new link,
- * never "isn't on the shortlist", which would be untrue of the two that were.
- * A VIEW it cannot show (Compare all, retired with the vote; With mine for a reader with no roster line, which the page
- * adds) opens the month, and says so after whatever else it says.
+ * What the page says when the address named something it could not show, or ''. It says what IS shown instead. "The
+ * address", never "the link": on this page the link is the roster.
+ * An address naming another proposal was most likely sent before the vote: it says the one shown was chosen, never
+ * "isn't on the shortlist", which would be untrue of two of them. A VIEW it cannot show (With mine for a reader with no
+ * roster line, which the page adds, among them) opens the month, and says so last.
  * @param {ReadonlyArray<'proposal'|'line'|'view'>} ignored from `initialChoice`, with 'view' added by the page
  * @param {string} proposalName the new link's name
  * @param {number} line the line shown
@@ -438,9 +417,9 @@ export function ignoredWords(ignored, proposalName, line) {
 }
 
 /**
- * The refusal card's words for a signed-in colleague the page does not admit — the New CEA Link page's audience, so
- * nobody it refuses is waiting for it. Two answers, each true for its reader: an Other Staff login has no roster line;
- * anybody else (a bilingual contract, a Dispatcher) keeps their own link, so the page will never be for them.
+ * The refusal card's words for a signed-in colleague the page does not admit. Two answers, each true for its reader: an
+ * Other Staff login has no roster line; anybody else (a bilingual contract, a Dispatcher) keeps their own link, so
+ * never "yet": the page will never be for them.
  * @param {{ otherStaff: boolean }} who
  * @returns {{ title: string, why: string }}
  */
@@ -452,25 +431,23 @@ export function refusalWords({ otherStaff }) {
         why: `It shows ${rota} for colleagues on a normal CEA contract, and yours keeps its own link.` };
 }
 
-/** The address's word for the view, and its values: `?view=year` is the Year, `?view=mine` is With mine, and no `view`
- *  is the month. (`?view=compare`, Compare all, went with the vote: such an address opens the month, said.) */
+/** The address's word for the view, and its values. No `view` is the month. */
 export const VIEW_PARAM = 'view';
 export const MONTH_VIEW = 'month';
 export const YEAR_VIEW = 'year';
 export const MINE_VIEW = 'mine';
 
-/** The address's word for the month on screen: `?month=2027-02`, the year and the month numbered from 1, as the app writes
- *  a month elsewhere (newlink-config.js → STARTS). In the Year view it is the month the page returns to. */
+/** The address's word for the month on screen: `?month=2027-02`, numbered from 1. In the Year view it is the month the
+ *  page returns to. */
 export const MONTH_PARAM = 'month';
 
-/** A month as the address writes it: { year: 2027, month: 1 } → '2027-02'. @param {{ year: number, month: number }} shown month 0-indexed */
+/** { year: 2027, month: 1 } → '2027-02'. @param {{ year: number, month: number }} shown month 0-indexed */
 export function monthParam({ year, month }) {
     return `${year}-${String(month + 1).padStart(2, '0')}`;
 }
 
 /**
- * The month an address names, or null for none, any other spelling, or one outside the months shown (`inRange`) — never
- * an error, never a guess.
+ * The month an address names, or null for none, any other spelling, or one outside the months shown. Never a guess.
  * @param {string|null|undefined} value the address's `month`
  * @returns {{ year: number, month: number }|null} month 0-indexed
  */
@@ -491,12 +468,12 @@ export function choiceQuery(proposal, line, view = MONTH_VIEW, shown) {
         + (shown ? `&${MONTH_PARAM}=${monthParam(shown)}` : '');
 }
 
-/** Why the week matters, in one sentence: everyone works every week in turn, so the start sets only WHEN each comes round. */
+/** Why the week matters: everyone works every week in turn, so the start sets only WHEN each comes round. */
 export const WEEK_WHY = 'This sets when your shifts and weekends off fall.';
 
 /**
- * The ask that goes with it, under the choice and in the ? panel — '' once its last day is over, so the page never asks for
- * what nobody is collecting. An offer, not a duty: "Prefer a week?" (owner decision).
+ * The ask that goes with it, or '' once its last day is over, so the page never asks for what nobody is collecting. An
+ * offer, not a duty: "Prefer a week?" (owner decision).
  * @param {Date} [now] @returns {string}
  */
 export function preferenceAsk(now = new Date()) {

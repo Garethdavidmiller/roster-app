@@ -44,6 +44,7 @@ entitlement rules). The field reference and the warning in full are here, beside
 > `payroll-anonymity.test.mjs` fails when a roster name sits on the same line as a payroll term
 > anywhere in the tracked tree, because the Pages mirror serves the test files themselves (measured:
 > 200 there, 404 on Firebase). Keep the arithmetic, drop the attribution.
+> A name on a printed roster that is NOT in `teamMembers` (a temporary worker) is never written in a committed file.
 
 
 ```javascript

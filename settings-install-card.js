@@ -1,13 +1,11 @@
 // @ts-check
 /**
- * settings-install-card.js — the Settings page's "Install on this device" card, and the hold on the browser's
- * install offer that feeds it.
+ * settings-install-card.js — the Settings page's "Install on this device" card, and the hold on the browser's install
+ * offer that feeds it.
  *
- * Two exports at two moments, and the split is the point: `captureInstallOffer` runs at page START, before
- * the sign-in wait, because Chromium fires `beforeinstallprompt` once and early; `initDeviceCard` runs once
- * the cards are wired, after sign-in, and adopts whatever was caught. WHEN installing is a to-do rather than
- * an offer is `installNeed` (settings-status.js), which a Node test holds; this module wires
- * it. Behaviour-tested in e2e/settings.spec.js.
+ * Two exports at two moments: `captureInstallOffer` runs at page START, before the sign-in wait, because Chromium
+ * fires `beforeinstallprompt` once and early; `initDeviceCard` runs once the cards are wired, and adopts whatever was
+ * caught. WHEN installing is a to-do rather than an offer is `installNeed` (settings-status.js).
  */
 
 import { getSession } from './session.js';
@@ -15,18 +13,17 @@ import { isIOS, isStandalonePWA } from './notif.js';
 import { installNeed } from './settings-status.js';
 
 /**
- * Hold the browser's install offer from page start until the Device card can use it.
+ * Hold the browser's install offer until the Device card can use it.
  * @returns {{ event: any, onChange: null | (() => void) }}
  */
 export function captureInstallOffer() {
     /** @type {{ event: any, onChange: null | (() => void) }} */
     const offer = { event: null, onChange: null };
     window.addEventListener('beforeinstallprompt', (e) => {
-        // Chrome's own mini-infobar is suppressed only for a member ALREADY signed in, for whom the Device
-        // card is about to offer the install instead; for a signed-out visitor that would take Chrome's offer
-        // away and put nothing in its place (install-prompt.js). The event is KEPT either way: an in-place
-        // sign-in still gets its install row, and `prompt()` works on an event whose default was not
-        // prevented.
+        // Chrome's own mini-infobar is suppressed only for a member ALREADY signed in, for whom the card is about to
+        // offer the install; for a signed-out visitor that would take Chrome's offer away and put nothing in its
+        // place. The event is KEPT either way: an in-place sign-in still gets its install row, and `prompt()` works
+        // on an event whose default was not prevented.
         if (getSession()) e.preventDefault();
         offer.event = e;
         offer.onChange?.();
@@ -35,15 +32,10 @@ export function captureInstallOffer() {
 }
 
 /**
- * The conditional "Install on this device" card (owner review).
- *
- * Installing makes push possible on iOS and makes pay data saved IN the installed app durable — this page's
- * two subjects, and neither something a member knows. The whole CARD is conditional: it appears only while
- * there is an install to offer (a permanent "✓ Installed" row would never do anything again). On Android the
- * offer is Chromium's `beforeinstallprompt` (never on WebKit, never inside an installed PWA), single-use, so
- * the card goes when it is spent or on `appinstalled`. On an iPhone the card states the taps — and, since the
- * Home Screen app keeps storage of its own, what does NOT come with the install: the sign-in, and the pay
- * figures.
+ * The conditional "Install on this device" card (owner). It appears only while there is an install to offer. On
+ * Android the offer is Chromium's `beforeinstallprompt` (never on WebKit, never inside an installed PWA), single-use,
+ * so the card goes when it is spent or on `appinstalled`. On an iPhone the card states the taps and, since the Home
+ * Screen app keeps storage of its own, what does NOT come with the install: the sign-in, and the pay figures.
  */
 export function initDeviceCard(/** @type {(state: import('./settings-status.js').CardState, chip?: string) => void} */ report,
                                /** @type {{ event: any, onChange: null | (() => void) }} */ offer,
@@ -51,16 +43,14 @@ export function initDeviceCard(/** @type {(state: import('./settings-status.js')
     const row   = document.getElementById('deviceCard');
     const btn   = /** @type {HTMLElement|null} */ (document.getElementById('installBtn'));
     const steps = /** @type {HTMLElement|null} */ (document.getElementById('installSteps'));
-    // A card whose markup is not there cannot be a thing to finish — and must not hold the
-    // summary on "Checking…" for ever by never reporting at all.
+    // A card whose markup is missing must still report, or the summary says "Checking…" for ever.
     if (!row || !btn || !steps) { report('n/a'); return; }
 
-    // Already installed: nothing to install.
     const installed = isStandalonePWA();
 
-    // **The report is synchronous and definite, and that is load-bearing.** The summary waits on every card
-    // it speaks for, so a state that only arrived with `beforeinstallprompt` would leave a browser that never
-    // fires it on "Checking your settings…" for ever.
+    // **The report is synchronous and definite, and that is load-bearing.** The summary waits on every card, so a
+    // state that only arrived with `beforeinstallprompt` would leave a browser that never fires it on "Checking your
+    // settings…" for ever.
     const need = installNeed({ ios: isIOS(), installed });
     report(need.state, need.chip);
 
@@ -77,7 +67,7 @@ export function initDeviceCard(/** @type {(state: import('./settings-status.js')
 
     /** @type {any} */
     let deferred = null;
-    // The offer is captured at page start (`captureInstallOffer`), since it may already have fired.
+    // It may already have fired.
     const adopt = () => {
         if (installed || !offer.event) return;
         deferred = offer.event;
@@ -90,10 +80,10 @@ export function initDeviceCard(/** @type {(state: import('./settings-status.js')
     btn.addEventListener('click', () => {
         if (!deferred) { row.hidden = true; return; }
         const p = deferred;
-        deferred = null;             // single-use: a spent prompt cannot be shown again
+        deferred = null;             // a spent prompt cannot be shown again
         row.hidden = true;
-        // Withdrawn either way it can be: a throw, or — Chromium's prompt() returns a promise — a rejection, which
-        // uncaught would reach the error log as an app fault. Nothing to recover in either.
+        // A throw or a rejection (Chromium's prompt() returns a promise), which uncaught would reach the error log as
+        // an app fault.
         try { Promise.resolve(p.prompt()).catch(() => {}); } catch { /* the browser withdrew it */ }
     });
 }

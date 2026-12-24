@@ -2,74 +2,53 @@
 /**
  * leave-year.js — WHICH YEAR'S ALLOWANCE a day of annual leave comes out of.
  *
- * ── THE RULE, AND THE ONE EXCEPTION ─────────────────────────────────────────────────────────────
- *
+ * ── THE RULE, AND THE ONE EXCEPTION ──
  * A day of annual leave counts against the year of its own date: the default, needing no record.
  *
- * The exception (owner decision): some staff may take a few of one year's days in the following January.
- * Such a day is still annual leave on, say, 4 January 2027 — calendar, roster and pay calculator all see an
- * ordinary day off — but it spends 2026's allowance. The override for that day carries `leaveYear: 2026`, and
- * nothing else changes. It belongs to EVERY January, not one year (owner decision);
- * why nothing earlier is offered is beside `LEAVE_YEAR_FROM`.
+ * The exception (owner decision): some staff may take a few of one year's days in the following January. Such a day is
+ * still ordinary annual leave on, say, 4 January 2027, but it spends 2026's allowance: its override carries
+ * `leaveYear: 2026`, and nothing else changes. It belongs to EVERY January, not one year (owner decision).
  *
- * The pattern is DEFAULT BY RULE, EXCEPTION BY RECORD — the same shape as `replacedType` (override-utils.js).
- * The depot workbook's one "carried forward: 3" figure per person was weighed and declined: 2027 would read
- * 35 days all year, and it cannot say which days were carried. AL_WORKBOOK.md §9 records how the two
- * bookkeepings agree (next year's remaining) and differ (last year's, by exactly the carried days).
+ * The depot workbook's "carried forward: 3" figure per person was declined: 2027 would read 35 days all year, and it
+ * cannot say which days were carried. AL_WORKBOOK.md §9 records how the two bookkeepings agree and differ.
  *
- * ── WHAT THE OWNER DECIDED ─────────────────────────────────────────────────────────
- *   1. A member may move their OWN January days; a manager or the admin anyone's — the override write
- *      isolation unchanged, so the rules need no clause about WHO.
+ * ── WHAT THE OWNER DECIDED ──
+ *   1. A member may move their OWN January days; a manager or the admin anyone's — the override write isolation
+ *      unchanged, so the rules need no clause about WHO.
  *   2. Any January leave day can be moved, and it stays correctable after January. No lock on 31 January.
  *   3. No more than the previous year has left, a Boxing Day day in lieu that covers the move counted
- *      (`movesBackWithin`). A count across documents, which Firestore rules cannot take —
- *      so it is the app's refusal (`leaveYearChoices` in al-entitlement.js), like the booking's own
- *      over-entitlement warning.
+ *      (`movesBackWithin`). A count across documents, which Firestore rules cannot take, so it is the app's refusal
+ *      (`leaveYearChoices` in al-entitlement.js).
  *
- * ── THE SHAPE IS THE RULES' SHAPE, EXACTLY ──────────────────────────────────────────────────────
+ * ── THE SHAPE IS THE RULES' SHAPE, EXACTLY ──
+ * `isValidLeaveYear` states what firestore.rules accepts: annual leave, dated in January, naming the year before as a
+ * whole number. A record that says anything else counts against its own year.
  *
- * `isValidLeaveYear` states what firestore.rules accepts: annual leave, dated in January, naming the year
- * before as a whole number. A record that says anything else counts against its own year — the reader ignores
- * what the writer could never have stored.
- *
- * ── THE SWITCH GOVERNS THE CHOICE, NEVER THE COUNTING ───────────────────────────────────────────
- *
- * `LEAVE_YEAR_CHOICE` decides whether the app OFFERS the choice — the rules accepting the field ship before
- * the client writing it (backend first — CLAUDE.md, Workflows), and it stays as the way to withdraw the
- * panel. COUNTING honours a stored `leaveYear` whatever the switch says: the record is the truth, and
- * switching off must not silently move a moved day back on every screen.
+ * ── THE SWITCH GOVERNS THE CHOICE, NEVER THE COUNTING ──
+ * `LEAVE_YEAR_CHOICE` decides whether the app OFFERS the choice, and stays as the way to withdraw the panel. COUNTING
+ * honours a stored `leaveYear` whatever the switch says: switching off must not silently move a moved day back.
  */
 
-/**
- * Whether the app OFFERS the choice. ON (owner decision), once the rules accepting `leaveYear` were live.
- *  @type {boolean} — declared, so flipping it is a one-word change the checker does not query.
- */
+/** Whether the app OFFERS the choice. ON (owner decision).
+ *  @type {boolean} — declared, so flipping it is a one-word change the checker does not query. */
 export const LEAVE_YEAR_CHOICE = true;
 
 /**
- * The first January the choice is offered for (owner decision: January 2026 can come out of 2025's
- * allowance). A lower year would offer nothing more: the panel lists only this year's January and next year's
- * (`offeredJanuaries`), so every January leaves it at the end of its own year. Counting never reads this: a
- * stored `leaveYear` on any January is honoured (`carriedFrom`).
+ * The first January the choice is offered for (owner decision: January 2026 can come out of 2025's allowance). A lower
+ * year would offer nothing more: `offeredJanuaries` lists only this year's and next year's. Counting never reads this.
  */
 export const LEAVE_YEAR_FROM = 2026;
 
 const JANUARY_RE = /^(\d{4})-01-(0[1-9]|[12]\d|3[01])$/;
 
-/**
- * Is the choice switched on? `__E2E.leaveYearChoice` is a TEST SEAM:
- * the browser suites pin either state. Nothing in production sets `__E2E`.
- * @returns {boolean}
- */
+/** Is the choice switched on? `__E2E.leaveYearChoice` is a TEST SEAM; nothing in production sets `__E2E`.
+ * @returns {boolean} */
 export function leaveYearChoiceEnabled() {
     const seam = /** @type {any} */ (globalThis).__E2E?.leaveYearChoice;
     return typeof seam === 'boolean' ? seam : LEAVE_YEAR_CHOICE === true;
 }
 
-/**
- * The year of an ISO date, as a number.
- * @param {string} date `YYYY-MM-DD` @returns {number}
- */
+/** @param {string} date `YYYY-MM-DD` @returns {number} */
 function yearOf(date) { return Number(date.slice(0, 4)); }
 
 /**
@@ -84,8 +63,8 @@ export function isValidLeaveYear(date, y) {
 }
 
 /**
- * The PREVIOUS year a leave day comes out of, or null when it counts against its own year.
- * Takes the date separately because the calendar's cache records do not carry one.
+ * The PREVIOUS year a leave day comes out of, or null when it counts against its own year. Takes the date separately
+ * because the calendar's cache records do not carry one.
  * @param {{type?: string, leaveYear?: unknown}|null|undefined} record
  * @param {string} date `YYYY-MM-DD`
  * @returns {number|null}
@@ -107,11 +86,10 @@ export function leaveYearOf(o) {
 /**
  * What `leaveYear` a rewrite of a day should carry, given the record it is about to delete.
  *
- * A write is delete-then-set, so without this an ordinary edit of a moved day (a manager re-saving its week,
- * a roster import) would quietly put it back on its own year. Leave stays leave ⇒ the choice is carried. The
- * day stops being leave ⇒ the choice goes, and leave again is a new booking from the default. Every path that
- * rewrites a day stamps it this way (Admin's week grid and range saves, the roster import, the leave sheet's
- * Save); the leave-year panel's own move sets the year asked for.
+ * A write is delete-then-set, so without this an ordinary edit of a moved day (a manager re-saving its week, a roster
+ * import) would quietly put it back on its own year. Leave stays leave ⇒ carried; the day stops being leave ⇒ the
+ * choice goes. Every path that rewrites a day stamps it this way; the leave-year panel's own move sets the year asked
+ * for.
  * @param {{type?: string, leaveYear?: unknown}|null|undefined} existing the record being replaced
  * @param {string} newType the type being written
  * @param {string} date `YYYY-MM-DD`, the day being written
@@ -131,8 +109,8 @@ export function canChooseLeaveYear(date) {
 }
 
 /**
- * The Januaries the choice is offered for, today: this year's and next year's, from
- * `LEAVE_YEAR_FROM`. This year's stays listed after January ends (the owner's decision 2).
+ * The Januaries the choice is offered for, today: this year's and next year's. This year's stays listed after January
+ * ends (the owner's decision 2).
  * @param {string} todayStr `YYYY-MM-DD`
  * @returns {number[]}
  */
@@ -142,12 +120,10 @@ export function offeredJanuaries(todayStr) {
 }
 
 /**
- * The Calendar leave panel's line about days that cross New Year, or null when none do. Without it this
- * year's Booked includes a day dated next year, and next year's figures leave out a day plainly on its
- * calendar.
+ * The Calendar leave panel's line about days that cross New Year, or null when none do. Without it this year's Booked
+ * includes a day dated next year, and next year's figures leave out a day plainly on its calendar.
  * @param {{ year: number, carriedIn: number, carriedOut: number }} args
- *   carriedIn — next January's days counted towards `year`; carriedOut — this January's days
- *   counted towards the year before
+ *   carriedIn — next January's days counted towards `year`; carriedOut — this January's days counted to the year before
  * @returns {string|null}
  */
 export function carryLine({ year, carriedIn, carriedOut }) {

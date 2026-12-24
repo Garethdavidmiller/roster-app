@@ -2,43 +2,36 @@
 /**
  * paycalc-role-card.js — what the Pay Calculator says to somebody it will not price.
  *
- * The calculator models CEA and CES pay and nothing else (`gradeForRole`, roster-data.js), and it WITHHOLDS
- * rather than captions for everybody who held neither grade on a day it can show (`payCalculatorPrices`,
- * pay-audience.js — the role at the time): its whole output is one confident £ figure, and a member told
- * "this may not apply" and handed one will use it (paycalc.md invariant 13). This module holds the WORDS of
- * that refusal, because they differ by who is reading (owner decision):
+ * The calculator models CEA and CES pay only (`gradeForRole`, roster-data.js), and WITHHOLDS rather than captions for
+ * everybody who held neither grade on a day it can show (`payCalculatorPrices`, pay-audience.js): a member told "this
+ * may not apply" and handed a £ figure will use it (paycalc.md invariant 13). This module holds the WORDS of that
+ * refusal, which differ by who is reading (owner decision):
  *
- *   · A DISPATCHER is told their pay is not covered YET, and the real condition for adding it —
- *     confirmed Dispatcher rates — never a date. The app does not make undated promises in staff
- *     copy (CLAUDE.md → "account recovery"), and the blocker is information the admin has to obtain.
- *   · A MANAGER is told who it is for and why they might point their team at it. There is no
- *     "will be added" for them: managers are not in line for it, and saying so would be untrue.
- *   · A SESSION NAME THE ROSTER NO LONGER HOLDS (a leaver, a rename) is told what it is — not a role
- *     gap — and to ask the admin.
+ *   · A DISPATCHER is told their pay is not covered YET, and the real condition for adding it (confirmed rates),
+ *     never a date.
+ *   · A MANAGER is told who it is for and why they might point their team at it — no "will be added", which would
+ *     be untrue.
+ *   · A SESSION NAME THE ROSTER NO LONGER HOLDS (a leaver, a rename) is told what it is — not a role gap — and to ask
+ *     the admin.
  *
- * Every version but the last says what the calculator DOES, in one sentence, and links the guide
- * (.claude/rules/staff-copy.md → "The four things a surface owes a member"). A refusal that names a page and
- * not what it is for teaches nothing, and the page's own guide link is hidden on the refusal (paycalc.css →
- * role-unsupported).
+ * Every version but the last says what the calculator DOES, and links the guide (.claude/rules/staff-copy.md): the
+ * page's own guide link is hidden on the refusal (paycalc.css → role-unsupported).
  *
- * It also holds the explanation on the page's SIGN-IN card (`PAYCALC_SIGN_IN_ABOUT`), for a visitor with no
- * named session, and says why the page needs their own sign-in: it keeps figures under a name.
+ * It also holds the page's SIGN-IN card's explanation (`PAYCALC_SIGN_IN_ABOUT`).
  */
 
-/** The Pay Calculator Guide. A guide needs no sign-in (auth-policy.js → `guides`), so this link works
- *  for every reader of these cards. */
+/** A guide needs no sign-in (auth-policy.js → `guides`), so this link works for every reader of these cards. */
 export const PAYCALC_GUIDE_URL = './paycalc-guide.html';
 
-/** What the calculator does — one sentence, naming both grades in full on first sight (CLAUDE.md →
- *  "Plain English that TEACHES"). Third person: its reader is somebody it does NOT serve. */
+/** What the calculator does — both grades named in full on first sight (CLAUDE.md → "Plain English that TEACHES").
+ *  Third person: its reader is somebody it does NOT serve. */
 const WHAT_IT_DOES =
     "It works out a Customer Experience Ambassador’s or Supervisor’s (CEA or CES) take-home pay from " +
     'the hours they work — Saturdays, Sundays, bank holidays, rest days worked and overtime — after ' +
     'tax, National Insurance and pension.';
 
 /**
- * The refusal card's words for a member the calculator will not price.
- * `what` is null where the card should not explain the calculator (the not-on-the-roster case).
+ * The refusal card's words. `what` is null where the card should not explain the calculator.
  * @param {string|null|undefined} role  the member's roster `role`; absent for a name the roster lacks
  * @returns {{ title: string, what: string|null, why: string, help?: string }}  `help`: the footer line, when not the general one
  */
@@ -64,14 +57,13 @@ export function unsupportedRoleCopy(role) {
             why: 'If someone in your team asks how their pay is worked out, this is where they can check it.',
         };
     }
-    // An "Other Staff" login: no roster, and no grade the calculator has rates for. Its drawer
-    // has no Pay pill, so this is the card somebody meets only by following an old link or typing the address.
+    // An "Other Staff" login: its drawer has no Pay pill, so only an old link or a typed address reaches this card.
     if (role === 'Other Staff') {
         return {
             title: 'The Pay Calculator is for CEAs and CESs',
             what: WHAT_IT_DOES,
             why: 'It works out pay from a roster line and a grade’s rates, so it has nothing to work from for your sign-in.',
-            // Admin refuses this login too, so "everything else" would be untrue: Admin's own card says the same line.
+            // Admin refuses this login too, so "everything else" would be untrue.
             help: 'The Calendar and Settings work as normal.',
         };
     }
@@ -83,9 +75,8 @@ export function unsupportedRoleCopy(role) {
 }
 
 /**
- * Fill the refusal card (`#unsupportedGradeBanner`, paycalc.html) for this member. The card's showing and the
- * calculator's hiding stay with the coordinator; this only writes the words. Where `what` is null, the WHOLE
- * "What it does" box goes — heading and guide link with it — or a heading is left over nothing.
+ * Write the refusal card's words (`#unsupportedGradeBanner`, paycalc.html). The coordinator shows it. Where `what` is
+ * null the WHOLE "What it does" box goes, or a heading is left over nothing.
  * @param {{ role?: string|null }|null|undefined} member
  * @param {Document} [doc]
  */
@@ -104,16 +95,14 @@ export function paintRoleCard(member, doc = document) {
 }
 
 /**
- * The explanation on the Pay Calculator's sign-in card (login-overlay.js → `about`): what it does,
- * who it is for, why it needs the reader's own sign-in, and the guide. The footnote is the advice for
- * a shared screen — figures stay in the browser they were typed into (the privacy note's own words).
+ * The explanation on the page's sign-in card (login-overlay.js → `about`): what it does, who for, why it needs the
+ * reader's own sign-in, the guide, and the advice for a shared screen.
  * @type {Readonly<{ lines: readonly string[], link: Readonly<{ href: string, label: string }>, footnote: string }>}
  */
 export const PAYCALC_SIGN_IN_ABOUT = Object.freeze({
     lines: Object.freeze([
         'Works out your take-home pay from the hours you work, for Customer Experience Ambassadors and Supervisors (CEA and CES).',
-        // "you sign in", the verb, and not "your sign-in", the noun: at the card's width the
-        // hyphenated noun broke across two lines as "sign-" / "in".
+        // "you sign in", the verb: the noun "sign-in" breaks across two lines at the card's width.
         'It keeps your figures under your own name, so you sign in as yourself.',
     ]),
     link: Object.freeze({ href: PAYCALC_GUIDE_URL, label: 'Read the Pay Calculator Guide →' }),

@@ -1,23 +1,20 @@
 // @ts-check
 /**
- * calendar-access-core.js — the PURE rules of Calendar access, split from `calendar-access.js` (which imports
- * the CDN SDK and cannot load in Node) — as `auth-state-core.js` / `auth-state.js`. The staff PIN is retired
- * (owner decision): no client file recognises a PIN.
+ * calendar-access-core.js — the PURE rules of Calendar access, split from `calendar-access.js`, which imports the
+ * CDN SDK and cannot load in Node. The staff PIN is retired (owner decision): no client file recognises a PIN.
  *
  * THE TWO RULES THAT MUST SURVIVE AN EDIT:
  * 1. **`decideAccess` grants a NAMED member and nobody else.**
- * 2. **`none` is the answer whenever anything is missing.** No partial state: a Calendar with the base roster
- *    but no overrides shows somebody their ORIGINAL shift — a locked Calendar is a visible failure, a wrong
- *    one invisible.
+ * 2. **`none` is the answer whenever anything is missing.** No partial state: the base roster without its
+ *    overrides shows somebody their ORIGINAL shift. A locked Calendar is a visible failure, a wrong one invisible.
  */
 
 import { nameToEmail } from './auth-identity.js';
 
 /**
- * May a one-time notice OPEN, given this browser's access? The one audience is `'members'` (`named`);
- * `'signed-out'` and `'everyone'` went with the staff PIN (owner decision). Anything else, a typo
- * included, is refused — failing closed is noticed in testing. A suppressed notice must be left UNFLAGGED by
- * its caller, so it arrives when the device is next signed in.
+ * May a one-time notice OPEN, given this browser's access? The one audience is `'members'` (owner decision);
+ * anything else, a typo included, is refused, because failing closed is noticed in testing. The caller must leave a
+ * suppressed notice UNFLAGGED, so it arrives when the device is next signed in.
  * @param {'members'|string} audience  as declared by the notice
  * @param {'named'|'none'|string} accessType  getAccessType()
  * @returns {boolean}
@@ -27,13 +24,11 @@ export function noticeAudienceAllows(audience, accessType) {
 }
 
 /**
- * May the day panel offer a PERSONAL action ("Leave dates", "Pay estimate")? Both mean *yours*: following one
- * from a colleague's day to your own leave list is a contradiction the member must work out (owner
- * decision). TWO REFUSALS, NEITHER SUBSUMING THE OTHER:
- *   1. **Only on a NAMED grant**, whatever the device remembers: a stored name can sit behind a locked page
- *      whose identity failed to restore (KNOWN_LIMITATIONS → "One interaction to expect on iOS").
- *   2. **The calendar on screen must be the signed-in member's own** (anyone may view a colleague's roster;
- *      an action that silently switches subject is worse than none).
+ * May the day panel offer a PERSONAL action ("Leave dates", "Pay estimate")? Both mean *yours*, so never on a
+ * colleague's day (owner decision). TWO REFUSALS, NEITHER SUBSUMING THE OTHER:
+ *   1. **Only on a NAMED grant**: a stored name can sit behind a locked page whose identity failed to restore.
+ *   2. **The calendar on screen must be the signed-in member's own**: an action that silently switches subject is
+ *      worse than none.
  * An absent, blank or unmatched name refuses; the drawer is the fallback.
  * @param {object} input
  * @param {'named'|'none'|string} input.accessType  getAccessType()
@@ -50,7 +45,6 @@ export function personalActionsAllowed({ accessType, sessionName, shownMember })
 
 /**
  * Decide what kind of Calendar access this browser has RIGHT NOW.
- *
  * @param {object} input
  * @param {{ name?: string|null }|null|undefined} input.session  the local MYB session (getSession())
  * @param {{ uid?: string, isAnonymous?: boolean, email?: string|null }|null|undefined} input.firebaseUser  auth.currentUser
@@ -60,45 +54,37 @@ export function decideAccess({ session, firebaseUser }) {
     const named = !!(session && typeof session.name === 'string' && session.name.trim());
     const u = firebaseUser || null;
 
-    // Rule 1: a live named session backed by a restored named Firebase identity — each half rejects a case
-    // the other cannot see:
-    //   · session without a Firebase user (a failed IndexedDB restore) — reads would be denied and the base
-    //   roster shown silently;
-    //   · Firebase user without a session — what `reconcileExpiredIdentity` tears down;
-    //   · a Firebase user who is somebody ELSE (another tab signed them in): an account with an email must
-    //   carry THIS member's. One with NO email passes — no client mints one, and requiring it locked out the
-    //   browser suite's stand-in identity.
+    // Rule 1: a live named session backed by a restored named Firebase identity. Each half rejects a case the
+    // other cannot see:
+    //   · session, no Firebase user (a failed restore) — reads would be denied and the base roster shown silently;
+    //   · Firebase user, no session — what `reconcileExpiredIdentity` tears down;
+    //   · a Firebase user who is somebody ELSE (another tab signed them in) — an account's email must be THIS
+    //     member's. One with NO email passes: no client mints one, and the browser suite's stand-in has none.
     if (named && u && !u.isAnonymous
         && (!u.email || u.email === nameToEmail(String(session?.name).trim()))) return 'named';
 
-    // Rule 2: everything else — an anonymous identity included, which grants nothing.
+    // Rule 2: everything else, an anonymous identity included.
     return 'none';
 }
 
 /**
- * The transient failures that mean the CONNECTION never answered — the network failed, timed out, or the reset check
- * (which runs before the sign-in, AUTH_AND_SESSIONS.md 23) could not be reached. The other transient codes are not the
- * signal: a rate limit (`auth/too-many-requests`, the station's shared address) is not helped by trying again, and an
- * internal or storage failure is not a connection; those keep the member's own sign-in.
+ * The transient failures that mean the CONNECTION never answered; `auth/reset-check-unavailable` is the check that
+ * runs before the sign-in (AUTH_AND_SESSIONS.md 23). The other transient codes are left out on purpose: a rate limit
+ * (the station's shared address) is not helped by trying again, and an internal or storage failure is not a
+ * connection. Those keep the member's own sign-in.
  */
 const NO_ANSWER_CODES = new Set(['auth/network-request-failed', 'auth/timeout', 'auth/reset-check-unavailable']);
 
 /**
  * WHY A HELD SESSION'S SILENT SIGN-IN DID NOT OPEN THE CALENDAR, so the card says what happened (owner decision:
- * asked to sign in again on a train with no signal reads as being signed out). The attempt
- * either reached an ANSWER and was refused — the member's own come-back card — or never reached one: no connection,
- * or still waiting. That is not a sign-out. The session is kept (AUTH_AND_SESSIONS.md 23), so the card names the
- * connection. The auth store is the classification (`terminalAuthEvent`, session.js; auth-policy.js's `pending` reads
- * the same statuses):
- *   · still starting or still trying (`initialising`, `resolving`) — no answer;
- *   · the browser knows it is OFFLINE — no answer, whatever the store says. An
- *     offline "refusal" never came from a server: a member this device has flagged as migrated, whose reset was
- *     checked in the last six hours, plans NO attempt (silent-sign-in.js → `planSilentAttempt`), so the store ends on
- *     `signedOut` with nothing sent, and the card would ask for a password the sign-in then could not send. A browser that
- *     wrongly says it is offline is not a dead end either: the card's "Sign in instead" is a tap away, and its own
- *     tries ask again once `online` fires;
- *   · a transient failure (`degraded`) — no answer when its code is the connection's (`NO_ANSWER_CODES`); any other
- *     transient code is the sign-in's;
+ * being asked to sign in again with no signal reads as being signed out). REFUSED gets the member's come-back card;
+ * NO ANSWER keeps the session (AUTH_AND_SESSIONS.md 23) and the card names the connection. From the auth store:
+ *   · `initialising`, `resolving` — no answer yet;
+ *   · the browser says it is OFFLINE — no answer, whatever the store says: an offline "refusal" never came from a
+ *     server. A member flagged as migrated plans NO attempt (silent-sign-in.js → `planSilentAttempt`), so the store
+ *     ends on `signedOut` with nothing sent, and the card would ask for a password it could not send. If the browser
+ *     is wrong about being offline, the card's "Sign in instead" is a tap away;
+ *   · `degraded` — no answer for a connection code (`NO_ANSWER_CODES`), otherwise the sign-in's;
  *   · a definitive answer (`signedOut`, `error`, …) while online — refused.
  * @param {{ online: boolean|undefined, authStatus: string, authError?: string|null }} r
  * @returns {'no-answer'|'refused'}
@@ -110,15 +96,13 @@ export function heldLockReason({ online, authStatus, authError = null }) {
     return 'refused';
 }
 
-/** The codes that say the NETWORK failed, as against an attempt that is only slow (`auth/timeout`: the auth layer has
- *  not started yet). `auth/reset-check-unavailable` is the reset check that could not be reached. */
+/** The codes that say the NETWORK failed, as against an attempt that is only slow (`auth/timeout`). */
 const NETWORK_CODES = new Set(['auth/network-request-failed', 'auth/reset-check-unavailable']);
 
 /**
- * WHICH NO ANSWER, for the no-connection card's words. "No connection" is a fact the
- * card states, so it is said only when it is known: the browser says it is offline, or the attempt failed on the
- * network. Otherwise the attempt is still out, or timed out waiting — which a slow but WORKING connection also
- * produces — and the card says "Still connecting". Asked only for a held session `heldLockReason` called no answer.
+ * WHICH NO ANSWER, for the no-connection card's words. "No connection" is said only when known: the browser says it
+ * is offline, or the attempt failed on the network. Otherwise the card says "Still connecting", because a slow but
+ * WORKING connection also times out. Asked only for a held session `heldLockReason` called no answer.
  * @param {{ online: boolean|undefined, authStatus: string, authError?: string|null }} r
  * @returns {'offline'|'waiting'}
  */
@@ -127,8 +111,6 @@ export function noAnswerKind({ online, authStatus, authError = null }) {
     return authStatus === 'degraded' && NETWORK_CODES.has(authError ?? '') ? 'offline' : 'waiting';
 }
 
-// There is no second, narrower answer. `decideProvisionalAccess` — a member-scoped paint of this
-// device's own cached roster before `decideAccess` could say `named` — was RETIRED by
-// owner decision: the cache read it relied on queues behind the same Firebase Auth
-// start-up it was meant to overtake, so it could not win. DECISIONS.md → "The provisional paint".
+// There is no narrower, provisional answer: that paint was RETIRED (owner decision). DECISIONS.md → "The provisional
+// paint".
 

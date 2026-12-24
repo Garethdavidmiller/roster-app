@@ -95,33 +95,33 @@ const lines = (/** @type {string} */ f) => countLines(readRepoFile(f, REPO_ROOT_
  * to reconsider — that is the whole mechanism.
  */
 const CAPS = {
-    'paycalc-app.js':           900,   // ← 22 Dec 2026: the Hours and Settings cards' wiring left for paycalc-hours-inputs.js and paycalc-settings-inputs.js
-    'admin-overrides.js':      550,
-    'login-overlay.js':        850,
+    'paycalc-app.js':           850,   // ← 22 Dec 2026: the Hours and Settings cards' wiring left for paycalc-hours-inputs.js and paycalc-settings-inputs.js
+    'admin-overrides.js':      500,
+    'login-overlay.js':        800,
     'admin-week-editor.js':    610,
     'admin-saved-changes.js':  444,   // the whole-app audit: a delete that stops part way names what is left
-    'admin-app.js':            972,
-    'override-utils.js':        700,
-    'firebase-client.js':       750,
-    'session.js':               750,
-    'calendar-app.js':         850,
+    'admin-app.js':            950,
+    'override-utils.js':        650,
+    'firebase-client.js':       700,
+    'session.js':               700,
+    'calendar-app.js':         750,
     'roster-data.js':          830,   // mostly data, not logic
-    'operations-roster-upload.js':  1040,
+    'operations-roster-upload.js':  1000,
     'nav-panel.js':             550,   // ← 20 Dec 2026, raised: the Travel links' tap counter, a listener of its own (wiring — when to count is recordOpen's and the rules')
-    'overlay.js':               650,
+    'overlay.js':               600,
     'settings-app.js':          575,   // the whole-app audit: typed work holds back an update; the keyboard is handed back
     'operations-app.js':        320,
     'operations-reports.js':    221,   // the whole-app audit: a run's report survives an update
     'service-worker.js':       750,
     'calendar-access.js':      450,
-    'paycalc-backpay.js':      950,
+    'paycalc-backpay.js':      850,
 
-    'functions/roster-parse-helpers.js':  800,   // ← 1,351 when capped (1,312 in Nov 2026), named "helpers", and the
+    'functions/roster-parse-helpers.js':  750,   // ← 1,351 when capped (1,312 in Nov 2026), named "helpers", and the
                                                  //   day-drift defence is among them. The clearest
                                                  //   candidate in this block for a rule to leave.
-    'functions/index.js':                 600,   // the composition root; its exports ARE the deploy surface
+    'functions/index.js':                 550,   // the composition root; its exports ARE the deploy surface
     'functions/auth-endpoints.js':        650,
-    'functions/documents.js':             550,
+    'functions/documents.js':             500,
 };
 
 describe('an already-large module may not get larger', () => {

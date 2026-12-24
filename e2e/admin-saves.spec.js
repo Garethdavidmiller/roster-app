@@ -913,7 +913,7 @@ test('admin: a saved-change delete that lands late leaves focus where the admin 
 // landed and the record was back. Now the delete waits for the queue: held while it is held, and away the
 // moment it is sent. The queue is the stub's (fixtures.js → waitForPendingWrites), a model of the SDK's —
 // and so is the record: the real SDK marks a record whose own save is still queued (`hasPendingWrites`),
-// and online the delete asks that record first (claim-retry.js → "ONLINE, THE RECORDS FIRST"), so the
+// and online the delete asks that record first (own-writes.js → "ONLINE, THE RECORDS FIRST"), so the
 // stub is told which one it is (`pendingIds`). Marked clear, the delete would not wait, and rightly.
 test('admin: a delete waits for the saves this device has not sent yet, then goes ahead', async ({ page }) => {
     await page.addInitScript((id) => {   // before the week's own seed, which keeps what is already here

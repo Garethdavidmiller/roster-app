@@ -1,18 +1,14 @@
 // @ts-check
-// The "Other day" grammar (OTHER_DAYS.md): the value an `other` override stores, how it is read and written,
-// and how such a day pays. Pure: no DOM, no Firestore — each export's JSDoc carries its own reasoning.
+// The "Other day" grammar (OTHER_DAYS.md): the value an `other` override stores, how it is read and written, and how
+// such a day pays. Pure: no DOM, no Firestore.
 //
-// override-utils.js RE-EXPORTS every name here, and its `resolveEffectiveShift` (the display ladder) reads
-// the grammar from here. Import from override-utils.js; this module is where the grammar is READ and CHANGED.
-//
-// `isRestShift` lives here because `resolveOtherPay` needs it, and this module may not import
-// override-utils.js, which imports it — a cycle (import-graph.test.mjs). It is re-exported from
-// override-utils.js.
+// Import from override-utils.js, which RE-EXPORTS every name here; this module is where the grammar is CHANGED. It
+// may not import override-utils.js back (a cycle: import-graph.test.mjs), which is why `isRestShift` lives here.
 
 import { timePairError } from './clock-input.js';   // ONE time rule, with a Shift's
 
 /**
- * Returns true if the shift is a non-working rest day (RD or OFF).
+ * A non-working rest day (RD or OFF).
  * @param {string} shift
  * @returns {boolean}
  */
@@ -20,58 +16,53 @@ export function isRestShift(shift) {
     return shift === 'RD' || shift === 'OFF';
 }
 
-// ── TRAINING / INDUCTION / ASSESSMENT (OTHER_DAYS.md) ──────────────────────
-// One override type ('other') whose value uses a human-readable grammar that mirrors the roster's own
-// language:
+// ── TRAINING / INDUCTION / ASSESSMENT (OTHER_DAYS.md) ──
+// One override type ('other') whose value mirrors the roster's own language:
 //
 //   value := FLAVOUR [" RDW"] [" HH:MM-HH:MM"]
 //   FLAVOUR := "TRG" | "IND" | "ASSESS" | "TEAM" | "UNION" | "MEET"
 //
-// Examples: 'TRG' · 'IND RDW' · 'ASSESS 08:00-16:00' · 'TRG RDW 08:00-16:00' · 'TEAM' · 'UNION' · 'MEET'.
-// " RDW" marks an Other-family rest-day (written on the roster as "TRG RDW"); the optional time range is the
-// ACTUAL hours, entered by the admin — or, for a MEETING only, printed on the roster ("10:00-14:00 MTG"
-// imports as 'MEET 10:00-14:00'). This module is the client-side single source for the grammar; a deliberate
-// duplicate of the RECOGNITION grammar (OTHER_DAY_ALIASES and BARE_OTHER_DAY) lives in
-// functions/roster-other-days.js — Cloud Functions are CommonJS and cannot import this module (as with
-// normaliseSurname). If the grammar changes, update both.
+// " RDW" marks a rest day; the optional range is the ACTUAL hours, entered by the admin — or, for a MEETING only,
+// printed on the roster ("10:00-14:00 MTG" imports as 'MEET 10:00-14:00'). The RECOGNITION grammar (OTHER_DAY_ALIASES
+// and BARE_OTHER_DAY) has a deliberate CommonJS duplicate in functions/roster-other-days.js: if the grammar changes,
+// update both.
 
-/** Badge (short) and full display words per Other-family flavour. Badge word shows in the
- *  calendar-cell badge next to 🏷️; full word is used on tap (day detail / tooltip / aria).
- *  `hideBaseTime` (optional) suppresses the base-shift-time fallback in the hours slot — see below.
- *  @type {Record<string, { badge: string, full: string, hideBaseTime?: boolean }>} */
+/**
+ * Per flavour: `badge` for the calendar cell, `full` for the day detail and aria. `hideBaseTime` suppresses the
+ * base-shift time in the hours slot. @type {Record<string, { badge: string, full: string, hideBaseTime?: boolean }>}
+ */
 export const OTHER_FLAVOURS = {
     TRG:    { badge: 'Train',  full: 'Training'   },
     IND:    { badge: 'Ind',    full: 'Induction'  },
     ASSESS: { badge: 'Assess', full: 'Assessment' },
     TEAM:   { badge: 'Team',   full: 'Team Day'   },
-    // `hideBaseTime`: Meetings + Union duties are "attend-an-event" days not tied to a rostered
-    // shift time, so the hours slot shows NO time unless one is entered/on the roster; the others
-    // happen DURING your shift and keep the base time. Pay is unaffected — `resolveOtherPay` is
-    // flavour-agnostic. (Owner decision.)
+    // Meetings and Union duties are not tied to the rostered shift time, so NO time shows unless one is entered or on
+    // the roster; the others happen DURING your shift. Pay is unaffected. (Owner decision.)
     UNION:  { badge: 'Union',  full: 'Union',     hideBaseTime: true },
     MEET:   { badge: 'Meet',   full: 'Meeting',   hideBaseTime: true },
 };
 
-/** Default duration credited to an Other-family REST-DAY (e.g. TRG RDW) when no actual times are
- *  recorded: 8 hours, pre-filled into the pay calculator's RDW bucket for the member to
- *  correct to the real hours (owner decision). Single source — never inline 480. */
+/**
+ * Credited to an Other-family REST-DAY with no actual times: 8 hours, pre-filled for the member to correct (owner
+ * decision). Single source — never inline 480.
+ */
 export const OTHER_RDW_DEFAULT_MINS = 480;
 
-/** "Training, Induction, …, Meeting or Spare": every flavour's full word, read from `OTHER_FLAVOURS`, then Spare
- *  (its own type, but the same pill) — the list a "choose the type of Other day" refusal names. */
+/**
+ * Every flavour's full word, then Spare (its own type, but the same pill), for a "choose the type of Other day"
+ * refusal.
+ */
 export const OTHER_DAY_KINDS = `${Object.values(OTHER_FLAVOURS).map(f => f.full).join(', ')} or Spare`;
 
-// Anchored full-string grammar. Time range is bounded HH:MM (00-23 / 00-59) so an
-// impossible time can never ride in on an Other-family value. The flavour alternation is DERIVED
-// from OTHER_FLAVOURS, never hand-written: the composer accepts any OTHER_FLAVOURS key, so a literal
-// list here would let it write a value this regex rejects — unparseable data, permanently.
+// Bounded HH:MM, so an impossible time can never ride in. The flavours are DERIVED from OTHER_FLAVOURS: the composer
+// accepts any of its keys, so a literal list here would let it write a value this regex rejects — unparseable,
+// permanently.
 const _OTHER_RE = new RegExp(
     `^(${Object.keys(OTHER_FLAVOURS).join('|')})( RDW)?( ([01]\\d|2[0-3]):[0-5]\\d-([01]\\d|2[0-3]):[0-5]\\d)?$`
 );
 
 /**
- * True when a stored override/shift value is an Other-family value (any flavour,
- * with or without the RDW marker and optional times).
+ * Is this an Other-family value (any flavour, with or without the RDW marker and times)?
  * @param {unknown} v
  * @returns {boolean}
  */
@@ -96,27 +87,24 @@ export function parseOtherValue(v) {
 }
 
 /**
- * COMPOSE an Other-family value — the writer half of the grammar `FLAVOUR[" RDW"][" HH:MM-HH:MM"]`, next to
- * `parseOtherValue` (its reader) so the two can never drift apart. A parse bug shows the wrong thing; a
- * compose bug writes bad data permanently.
+ * COMPOSE an Other-family value — the writer half of the grammar, next to `parseOtherValue` so the two cannot drift:
+ * a compose bug writes bad data permanently.
  *
- * Returns `{ value }` on success, or `{ error }` with a bare, staff-facing sentence (no date prefix — the
- * caller adds "Fri 3 Jul: " itself). Times are OPTIONAL: both blank means "use the default hours", but a
- * half-filled or malformed pair is an error, never a silent drop.
+ * Returns `{ value }`, or `{ error }` with a bare, staff-facing sentence (the caller adds the date). Times are
+ * OPTIONAL: both blank means "use the default hours", but a half-filled or malformed pair is an error, never a silent
+ * drop.
  *
- * SPARE is deliberately NOT handled here: it shares the Admin pill but is its own override TYPE
- * (`spare_shift` / 'SPARE'), routed by the caller before composing.
+ * SPARE is deliberately NOT handled here: it shares the Admin pill but is its own override TYPE (`spare_shift`),
+ * routed by the caller first.
  * @param {{ flavour?: string|null, rdwTicked?: boolean, baseIsRd?: boolean,
  *           start?: string, end?: string }} f
- *   `rdwTicked` is the row's RDW checkbox; `baseIsRd` is whether the day's BASE shift is a rest day
- *   (which FORCES the marker — see the caller's note: both display layers and the pay engine derive
- *   RDW-ness from a rest-day base anyway, so omitting it would make the stored value lie).
+ *   `rdwTicked` is the row's RDW checkbox; `baseIsRd` (the day's BASE shift is a rest day) FORCES the marker: the
+ *   display layers and the pay engine derive RDW-ness from the base anyway, so without it the stored value would lie.
  * @returns {{ value: string, error?: undefined } | { error: string, value?: undefined }}
  */
 export function composeOtherValue(f) {
     const flavour = (f && f.flavour) || '';
-    // Force an explicit choice — no silent Training default (owner decision): a manager
-    // recording an induction who didn't tap a type would otherwise have it saved as Training.
+    // An explicit choice, no silent Training default (owner decision): an induction would be saved as Training.
     if (!Object.prototype.hasOwnProperty.call(OTHER_FLAVOURS, flavour)) {
         return { error: `choose the type of Other day (${OTHER_DAY_KINDS})` };
     }
@@ -127,7 +115,7 @@ export function composeOtherValue(f) {
     let time = '';
     if (s || e) {
         if (!s || !e)                             return { error: 'fill in both times, or leave both blank to use the default hours' };
-        const bad = timePairError(s, e);   // ONE time rule, with a Shift's (clock-input.js)
+        const bad = timePairError(s, e);
         if (bad)                                  return { error: bad };
         time = ` ${s}-${e}`;
     }
@@ -135,7 +123,7 @@ export function composeOtherValue(f) {
 }
 
 /**
- * Duration of an HH:MM-HH:MM range in minutes; overnight ranges wrap past midnight.
+ * Minutes in an HH:MM-HH:MM range; overnight ranges wrap past midnight.
  * @param {string} time
  * @returns {number}
  */
@@ -149,18 +137,13 @@ function _shiftMins(time) {
 }
 
 /**
- * Resolve how an Other-family day PAYS (OTHER_DAYS.md — the pay mapping, in one place).
- * Display deliberately does NOT use this — it shows the 🏷️ badge; only pay consumers
- * (paycalc-roster-suggestions.js) resolve an Other day to the day underneath it.
+ * How an Other-family day PAYS (OTHER_DAYS.md): the one place, for pay consumers only. Display shows the badge and
+ * does NOT use this.
  *
- * Modes:
- *   'rdw'     — an Other-family rest-day: explicit " RDW" flag OR (belt-and-braces) the base
- *               is itself a rest day. mins = actual times when recorded, else the 8h
- *               default (OTHER_RDW_DEFAULT_MINS). All hours stay RDW — never split into OT.
- *   'timed'   — a rostered day with actual times recorded: classify like a shift
- *               override (the existing base-cap + excess→overtime split applies).
- *   'as-base' — a rostered day, no times: pay exactly as the base shift (the member is
- *               never paid less than their rostered shift, even if the Other day runs short).
+ *   'rdw'     — a rest day: the " RDW" flag OR a rest-day base. Actual times when recorded, else the 8h default. All
+ *   hours stay RDW — never split into OT.
+ *   'timed'   — a rostered day with actual times: classified like a shift override (base cap, excess → overtime).
+ *   'as-base' — a rostered day, no times: pays as the base shift, never less, even if the Other day runs short.
  *
  * @param {{ flavour: string, rdw: boolean, time: string|null }} parsed  from parseOtherValue()
  * @param {string} baseValue  the member's base roster shift for that date

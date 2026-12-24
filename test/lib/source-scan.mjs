@@ -63,6 +63,16 @@ export function blockCommentsOutsideStrings(s) {
     return out.join('');
 }
 
+/** What `src` calls `name`, something it imports: the name after `as`, or the export's own.
+ *  @param {string} src @param {string} name @returns {string} */
+export const localName = (src, name) => new RegExp(`\\b${name}\\s+as\\s+([\\w$]+)`).exec(src)?.[1] ?? name;
+
+/** `src` with every import read by the name its module EXPORTS, whatever this one calls it, so a scan for an exported
+ *  function finds each use and a rename inside a module fails nothing. @param {string} src @returns {string} */
+export const publicNames = (src) => [...src.matchAll(/([\w$]+)\s+as\s+([\w$]+)(?=[^{}]*\}\s*from\b)/g)]
+    .reduce((s, [, name, local]) => s.replace(new RegExp(`(?<![\\w$]|(?<!\\.\\.)\\.)${local.replace(/\$/g, '\\$')}(?![\\w$])`, 'g'), () => name), src)
+    .replace(/\b([\w$]+) as \1(?![\w$])/g, '$1');
+
 /**
  * The served browser modules: every root `.js` but the tool configs. Derived from the directory, so a module is
  * covered the day it lands. @returns {string[]}

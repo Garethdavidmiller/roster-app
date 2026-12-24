@@ -1,31 +1,21 @@
 // @ts-check
 /**
- * operations-speed.js — the App Speed card on operations.html (Project 0 latency).
+ * operations-speed.js — the App Speed card on operations.html. It reads Firestore and renders into its own card; it
+ * touches no coordinator state and no other card.
  *
- * One of the three reporting cards (operations-reports.js's header says why they are split). It awaits
- * `sessionReady`, reads Firestore, and renders into its own card by id; it touches no coordinator state and
- * no other card.
+ * ── WHAT IT SHOWS ──
+ * Signing in; Opening pages ("Usable", with last month beside it and the opens left before they were usable, then
+ * each page's three moments); a closer look at the busiest page (the stored copy of a member's own roster, the wait
+ * after a release, and "Usable" by device, by how the page was opened and by app version); and Opening documents.
+ * Each has a live question behind it.
  *
- * ── WHAT IT SHOWS ─────────────────────────────────────────────────────────────────────────────────
- *
- * Four sections: Signing in; Opening pages — "Usable", with last month beside it and the opens left before they
- * were usable, then each page's three moments; a closer look at the busiest page — the stored copy of a member's
- * own roster, the wait after a release, and "Usable" by device, by how the page was opened and by app version; and
- * Opening documents, the Daily Huddle, Circular and Newsletter from the tap. Each has a live question behind it;
- * nothing serves only the closed sign-in speed investigation (`LATENCY.md`) or its writes (perf-reporter.js).
- * Every key carries the kind of device (`deviceClass`, perf-stats.js), not the connection class.
- *
- * ── FOUR RULES EVERY FIGURE KEEPS ─────────────────────────────────────────────────────────────────
- *
- *   · A NUMBER SAYS WHAT IT IS. The big figure on each panel is the share that was QUICK, while its
- *     colour comes from the slow share — so it carries the word "quick" under it. A red "46%" was
- *     read as "46% bad".
- *   · NOTHING IN COLOUR ALONE. The slow segment is striped as well as red (operations.css), and every
- *     bar's figures are in its label: to red-green colour blindness the green and the red are close.
- *   · AN EXPLANATION IS ON SCREEN. A row's one-line description is drawn beneath it, never in the
- *     screen-reader label alone.
- *   · A SHARE NEVER ROUNDS TO A LIE. A real share under 1% reads "<1%", not "0%"; one short of the
- *     whole reads ">99%", not "100%" (`compactPct`).
+ * ── FOUR RULES EVERY FIGURE KEEPS ──
+ * · A NUMBER SAYS WHAT IT IS. Each panel's big figure is the share that was QUICK, while its colour comes from the
+ *   slow share, so it carries the word "quick": a red "46%" reads as "46% bad".
+ * · NOTHING IN COLOUR ALONE. The slow segment is striped as well as red (operations.css), and every bar's figures are
+ *   in its label.
+ * · AN EXPLANATION IS ON SCREEN, beneath its row, never in the screen-reader label alone.
+ * · A SHARE NEVER ROUNDS TO A LIE: a real share under 1% reads "<1%", one short of the whole ">99%" (`compactPct`).
  */
 import { sessionReady } from './session.js';
 import { withClaimRetry, getPerfStats } from './firebase-client.js';
@@ -38,13 +28,14 @@ import { escapeHtml } from './html-utils.js';
 import { PRIVACY_FOOTER, PAGE_META, metaFor, reportHeading, cardLoadError, monthToggle, monthLabel } from './operations-reports.js';
 
 /**
- * NO "TIMED THE OLDER WAY" NOTES: the card reads only this month and last, every open in them timed the way
- * `CLEAN_TIMINGS_FROM` times it. The version rows still never cross that release (`_bucketVersions`), silently.
+ * No "timed the older way" notes: every open in the two months read is timed the way `CLEAN_TIMINGS_FROM` times it.
+ * The version rows still never cross that release (`_bucketVersions`).
  */
 
-/** The version rows: a row closes at this many opens — at 20 a row's share moves ±20 points by chance, and a
- *  busy month's releases give the Calendar some fifty rows — and only the newest few are listed, the rest
- *  added up as one "Earlier versions" row. */
+/**
+ * A version row closes at this many opens (at 20 its share moves ±20 points by chance); only the newest few are
+ * listed, the rest added up as one "Earlier versions" row.
+ */
 const VERSION_ROW_OPENS = 100;
 const VERSION_ROWS_SHOWN = 4;
 
@@ -52,10 +43,9 @@ const VERSION_ROWS_SHOWN = 4;
 /** @typedef {Bands & { label: string, sub?: string }} BandRow */
 
 /**
- * The three moments a page open passes, in the order they happen. "Usable" is the one to read as how
- * fast the app is: "First appears" is the loading screen painting on the Calendar, and "Code loaded"
- * fires while the Calendar can still be blank — it waits on the access decision, which is
- * asynchronous and lands after DOMContentLoaded. Each says so in a line under its heading.
+ * The three moments of a page open, in order. "Usable" is the one to read as how fast the app is: "First appears" is
+ * the loading screen on the Calendar, and "Code loaded" fires while the Calendar, waiting on the access decision, can
+ * still be blank.
  */
 const MOMENTS = /** @type {const} */ ([
     { key: 'fcp',   emoji: '✨', label: 'First appears', explain: 'Something is on screen — on the Calendar, the loading screen.' },
@@ -63,24 +53,20 @@ const MOMENTS = /** @type {const} */ ([
     { key: 'ready', emoji: '✅', label: 'Usable',        explain: 'The page’s own content is on screen and ready to use — the one to read as how fast the app is.' },
 ]);
 
-// ── The card's builders ─────────────────────────────────────────────────────────────────────────
-// Each is a module-level function of its arguments alone, so it can be read — and tested — without a whole card.
-// The one piece that reads the card's own state (`panel`: which month is shown, and whether the "fills in" hint
-// has been said) stays inside `initPageSpeedCard`.
+// ── The card's builders ──
+// Functions of their arguments alone, so each can be tested without a whole card.
 
-// `thin` renders like `none` — neutral, no colour verdict. The percentage is still shown; it
-// is the CLAIM that is withheld, not the number.
+// `thin` renders like `none`: the percentage is shown, and only the colour verdict is withheld.
 const TONE_CLASS = { good: 'good', ok: 'ok', bad: 'bad', none: 'none', thin: 'none' };
 
-/** "46% quick, 40% a moment, 14% slow" — every bar's label, in the card's own words. @param {Bands} b */
+/** "46% quick, 40% a moment, 14% slow" — every bar's label. @param {Bands} b */
 const bandWords = (b) =>
     `${compactPct(b.pctQuick, b.quick, b.total)} quick, ${compactPct(b.pctOk, b.ok, b.total)} a moment, ${compactPct(b.pctSlow, b.slow, b.total)} slow`;
 
-/** The share that was quick — the same figure, in the same word, as every panel's headline: "over 1s" under a
- *  "44% quick" reads as a second measure. @param {Bands} b */
+/** The same figure, in the same word, as every panel's headline. @param {Bands} b */
 const quickShare = (b) => compactPct(b.pctQuick, b.quick, b.total);
 
-/** width:% segments (good/ok/slow) from a band row. @param {Bands} b */
+/** @param {Bands} b */
 const segs = (b) => {
     if (!b.total) return '';
     const w = (/** @type {number} */ n) => (n / b.total) * 100;
@@ -89,15 +75,17 @@ const segs = (b) => {
            `<span class="speed-seg speed-seg--bad"  style="width:${w(b.slow)}%"></span>`;
 };
 
-/** A block's label inside "A closer look" — the same rank as a `reportHeading(4, …)`, drawn as an eyebrow.
- *  @param {string} text */
+/**
+ * A block's label inside "A closer look": the rank of a `reportHeading(4, …)`, drawn as an eyebrow.
+ * @param {string} text
+ */
 const blockHeading = (text) => {
     const h = document.createElement('h4');
     h.className = 'usage-section-label speed-dim-label';
     h.textContent = text;
     return h;
 };
-/** A small muted framing line. @param {string} text */
+/** @param {string} text */
 const noteLine = (text) => {
     const p = document.createElement('p');
     p.className = 'speed-note';
@@ -105,8 +93,7 @@ const noteLine = (text) => {
     return p;
 };
 
-/** A full-width band bar under a headline, so a proportion can be compared as a shape — and so
- *  the middle band, which no single number states, is visible at all. @param {Bands} b */
+/** A full-width bar under a headline: it shows the middle band, which no single number states. @param {Bands} b */
 const overallBar = (b) => {
     const wrap = document.createElement('div');
     wrap.className = 'speed-bar speed-bar--overall';
@@ -115,7 +102,7 @@ const overallBar = (b) => {
     wrap.innerHTML = segs(b);
     return wrap;
 };
-/** The shared colour key — every bar on the card uses these three bands. */
+/** The colour key every bar on the card shares. */
 const legendEl = () => {
     const legend = document.createElement('div');
     legend.className = 'speed-legend';
@@ -125,28 +112,23 @@ const legendEl = () => {
     }).join('');
     return legend;
 };
-/** A toned verdict panel: the big quick share, a plain sentence, and all three bands in words.
- *  @param {{tone:'good'|'ok'|'bad'|'none'|'thin', text:string}} verdict
- *  @param {Bands} overall @param {number} total @param {string} unit
- *  @param {string} windowLabel "this month" / "last month"
- *  @param {boolean} [fillHint] an empty panel says the month "fills in" — once per card, not on
- *         every empty panel (the same sentence four times on the 1st of the month)
- *  @param {string} [prior] last month's figure in words ("November: 46% quick"), under this month's — the
- *         Calendar's Usable is rarely quick (it checks the sign-in with the server first), so the colour alone
- *         cannot say whether this month is normal; last month can */
+/**
+ * A toned verdict panel: the big quick share, a plain sentence, and all three bands in words.
+ * @param {{tone:'good'|'ok'|'bad'|'none'|'thin', text:string}} verdict
+ * @param {Bands} overall @param {number} total @param {string} unit
+ * @param {string} windowLabel "this month" / "last month"
+ * @param {boolean} [fillHint] an empty panel says the month "fills in" — once per card, not on every empty panel
+ * @param {string} [prior] last month's figure in words ("November: 46% quick"): the Calendar's Usable is rarely quick
+ *   (it checks the sign-in first), so the colour alone cannot say whether this month is normal
+ */
 const verdictBanner = (verdict, overall, total, unit, windowLabel, fillHint = false, prior = '') => {
     const div = document.createElement('div');
     div.className = `speed-verdict speed-verdict--${TONE_CLASS[verdict.tone]}`;
-    // NO "(few)" MARKER HERE, deliberately — `perfVerdict` already returns a whole sentence saying it
-    // ("Too few sign-ins to read as a trend"), directly above this line.
-    // ALL THREE BANDS, not just the headline one: the panel's COLOUR is driven by the slow share and its
-    // big number by the quick share, so naming the split removes the ambiguity where it arises.
-    // EACH FIGURE WRAPS WHOLE: each figure carries its own "·" and breaks only between figures (never
-    // "this / month" at 320px), and the count takes a line of its own below 480px
-    // (`.speed-verdict-count`), where it is a different kind of number from the split. The count is TWO
-    // pieces — the number with its noun, then the month — so at larger text on a phone "last month" takes a
-    // line of its own rather than the whole count running off the panel ("1,609 page opens last mo" at 320px
-    // under 1.3× text).
+    // NO "(few)" MARKER HERE: `perfVerdict` already returns a sentence saying it, directly above. ALL THREE BANDS:
+    // the panel's COLOUR comes from the slow share and its big number from the quick share, so the split removes the
+    // ambiguity. EACH FIGURE WRAPS WHOLE, carrying its own "·". The count takes a line of its own below 480px
+    // (`.speed-verdict-count`), and is TWO pieces so that larger text on a phone wraps it instead of running off the
+    // panel.
     const nowrap = (/** @type {string} */ t) => `<span class="speed-nowrap">${escapeHtml(t)}</span>`;
     const sub = total
         ? [`${compactPct(overall.pctQuick, overall.quick, total)} under 1s ·`,
@@ -154,8 +136,6 @@ const verdictBanner = (verdict, overall, total, unit, windowLabel, fillHint = fa
            `${compactPct(overall.pctSlow, overall.slow, total)} over 3s`].map(nowrap).join(' ')
           + `<span class="speed-verdict-count"><span class="speed-sep"> · </span>${nowrap(`${total.toLocaleString('en-GB')} ${unit}`)} ${nowrap(windowLabel)}</span>`
         : (fillHint ? escapeHtml('Fills in as staff use the app over the coming days.') : '');
-    // The WORD under the number: a red "46%" read as "46% bad"; it is 46% QUICK, under a panel coloured
-    // by how many were slow.
     const num = total
         ? `<span class="speed-verdict-figure">${escapeHtml(compactPct(overall.pctQuick, overall.quick, total))}</span>`
           + '<span class="speed-verdict-cap">quick</span>'
@@ -168,9 +148,10 @@ const verdictBanner = (verdict, overall, total, unit, windowLabel, fillHint = fa
     return div;
 };
 
-/** A row of column labels over a list. Hidden from screen readers: each figure below carries its
- *  own words instead, because a header is not associated with the cells under it here.
- *  @param {string} rowClass @param {string[]} labels '' for an unlabelled column */
+/**
+ * Column labels over a list. Hidden from screen readers: each figure below carries its own words.
+ * @param {string} rowClass @param {string[]} labels '' for an unlabelled column
+ */
 const columnHead = (rowClass, labels) => {
     const head = document.createElement('div');
     head.className = `speed-row ${rowClass} speed-dual-head`;
@@ -179,9 +160,11 @@ const columnHead = (rowClass, labels) => {
     return head;
 };
 
-/** One row: the label (with "(few)" on a thin one), the bar, the share that was quick, how many
- *  opens it rests on — bold for the finding, muted for the sample size — and, when the row has
- *  one, its explanation on a line of its own beneath. @param {BandRow} r */
+/**
+ * One row: the label, the bar, the share that was quick, how many opens it rests on and, when it has one, its
+ * explanation beneath.
+ * @param {BandRow} r
+ */
 const barRow = (r) => {
     const row = document.createElement('div');
     row.className = 'speed-row speed-row--why';
@@ -194,7 +177,7 @@ const barRow = (r) => {
         (r.sub ? `<span class="speed-row-expl">${escapeHtml(r.sub)}</span>` : '');
     return row;
 };
-/** Rows under a "quick · opens" header — the headline's own figure. @param {BandRow[]} rows */
+/** @param {BandRow[]} rows */
 const rowList = (rows) => {
     const list = document.createElement('div');
     list.className = 'speed-rows';
@@ -204,20 +187,19 @@ const rowList = (rows) => {
 };
 
 /**
- * Each page's three moments side by side, so one page's stages scan against every other's.
+ * Each page's three moments side by side.
  *
- * EACH BAR ANSWERS FOR ITSELF: a thin bar carries "(few)" beneath it and its label names its own count —
- * a row-wide marker from the code-loaded count let a Usable bar of 6 opens beside 500 read as a finding —
- * and every missing moment is a dash, never an empty track that reads as 0%. The "opens" column is the
- * page's code-loaded count: every watched open records that moment.
- *  @param {Array<any>} fcpByPage @param {Array<any>} pagesByPage @param {Array<any>} readyByPage @param {string} windowLabel
+ * EACH BAR ANSWERS FOR ITSELF: a thin bar carries "(few)" beneath it and its label names its own count, or a Usable
+ * bar of 6 opens beside 500 reads as a finding. A missing moment is a dash, never an empty track that reads as 0%.
+ * The "opens" column is the code-loaded count: every watched open records that moment.
+ * @param {Array<any>} fcpByPage @param {Array<any>} pagesByPage
+ * @param {Array<any>} readyByPage @param {string} windowLabel
  */
 const byPageRows = (fcpByPage, pagesByPage, readyByPage, windowLabel) => {
     const frag = document.createDocumentFragment();
-    // The window as the toggle names it ("this month"), not "December 2026" beside a toggle that says "This month".
+    // The window as the toggle names it, not "December 2026".
     frag.appendChild(reportHeading(4, '📑', `By page — ${windowLabel}`));
-    // Under its own heading, not above it beside the Usable note: two notes in a row between the panel and the
-    // table read as one block, and this one is about the table.
+    // Under its own heading: this note is about the table, not the Usable panel above.
     frag.appendChild(noteLine('Beside “usable”, each page shows when it first appears and when its code has loaded — together they help tell a slow connection from a slow page.'));
 
     const fcpMap   = new Map(fcpByPage.map(p => [p.page, p]));
@@ -239,13 +221,12 @@ const byPageRows = (fcpByPage, pagesByPage, readyByPage, windowLabel) => {
 
     const rows = document.createElement('div');
     rows.className = 'speed-rows';
-    // One quantity, one word: every count on this card is an OPEN. And the moments are
-    // named as their headings name them, so "appears" and "First appears" are not two things.
+    // Every count on this card is an OPEN, and the moments are named as their headings name them.
     rows.appendChild(columnHead('speed-row--dual', ['', 'first appears', 'code loaded', 'usable', 'opens']));
     allPages.forEach(pg => {
         const meta  = metaFor(PAGE_META, pg);
         const emoji = meta ? meta.emoji : '📄';
-        // escapeHtml: the id is a sample key any signed-in session can write, and this is innerHTML.
+        // The id is a sample key any signed-in session can write, and this is innerHTML.
         const label = meta ? meta.label : escapeHtml(pg);
         const f = fcpMap.get(pg);
         const r = pagesMap.get(pg);
@@ -256,7 +237,7 @@ const byPageRows = (fcpByPage, pagesByPage, readyByPage, windowLabel) => {
         row.innerHTML =
             `<span class="speed-row-label"><span class="speed-row-name"><span aria-hidden="true">${emoji}</span> ${label}</span></span>` +
             cell(f, 'first appears') + cell(r, 'code loaded') + cell(u, 'usable') +
-            // MUTED, not bold navy: the only number in the row is the sample size.
+            // MUTED, not bold: it is only the sample size.
             `<span class="speed-row-sub">${count.toLocaleString('en-GB')}<span class="visually-hidden"> opens</span></span>`;
         rows.appendChild(row);
     });
@@ -265,12 +246,10 @@ const byPageRows = (fcpByPage, pagesByPage, readyByPage, windowLabel) => {
 };
 
 /**
- * BEFORE THE SIGN-IN CHECK — when a member first sees their shifts, from the copy of their own roster
- * kept on their phone (calendar-snapshot.js). "Usable" times the grid AFTER the check, so it cannot say
- * whether the copy is doing its job; this row can, and the share says how often it had the chance. The
- * share is against "Usable" on the versions that can record a copy (`earlyRosterShareLabel`) — against
- * every version it printed 19% for a true 60%.
- *  @param {Record<string, number>} samples @param {string} page @param {string} windowLabel
+ * BEFORE THE SIGN-IN CHECK — when a member first sees their shifts, from the copy of their own roster kept on their
+ * phone (calendar-snapshot.js), which "Usable" (the grid AFTER the check) cannot say. The share is against "Usable"
+ * on the versions that can record a copy (`earlyRosterShareLabel`): against every version it is far too low.
+ * @param {Record<string, number>} samples @param {string} page @param {string} windowLabel
  */
 const earlyRosterRows = (samples, page, windowLabel) => {
     const { rows } = summariseEarlyRoster(samples, { page });
@@ -287,12 +266,10 @@ const earlyRosterRows = (samples, page, windowLabel) => {
 };
 
 /**
- * AFTER A RELEASE: the Calendar reloads onto an update while nobody is looking, so the load itself kept
- * nobody waiting; what is timed is the wait somebody then had (perf-reporter.js). Older versions timed
- * the background load, so the block reads only from UPDATE_OPENS_FROM (`summariseUpdateOpens`) and says
- * so. No share of the opens above: a reload nobody watched is not in "Usable", so the two counts are
- * different populations.
- *  @param {Record<string, number>} samples @param {string} page
+ * AFTER A RELEASE: the Calendar reloads onto an update while nobody is looking, so what is timed is the wait somebody
+ * then had (perf-reporter.js), and only from UPDATE_OPENS_FROM: older versions timed the background load. No share of
+ * the opens above: a reload nobody watched is not in "Usable", so the counts are different populations.
+ * @param {Record<string, number>} samples @param {string} page
  */
 const updateOpenRows = (samples, page) => {
     const { rows } = summariseUpdateOpens(samples, { page });
@@ -305,8 +282,10 @@ const updateOpenRows = (samples, page) => {
     return frag;
 };
 
-/** Several rows added up as one, its shares worked out again from the counts.
- *  @param {BandRow[]} rows @param {string} label @returns {BandRow} */
+/**
+ * Several rows as one, its shares worked out again from the counts.
+ * @param {BandRow[]} rows @param {string} label @returns {BandRow}
+ */
 const combinedRow = (rows, label) => {
     const quick = rows.reduce((n, r) => n + r.quick, 0);
     const ok    = rows.reduce((n, r) => n + r.ok, 0);
@@ -316,9 +295,11 @@ const combinedRow = (rows, label) => {
     return { label, quick, ok, slow, total, pctQuick: pct(quick), pctOk: pct(ok), pctSlow: pct(slow) };
 };
 
-/** The newest few version rows, and the rest added up as "Earlier versions" — never across `CLEAN_TIMINGS_FROM`,
- *  which times an open differently: a row from before it stays a row of its own (`afterSplit`, perf-stats.js).
- *  @param {Array<BandRow & { afterSplit?: boolean }>} all newest first @returns {BandRow[]} */
+/**
+ * The newest few version rows, and the rest added up — never across `CLEAN_TIMINGS_FROM`, which times an open
+ * differently: a row from before it stays a row of its own (`afterSplit`, perf-stats.js).
+ * @param {Array<BandRow & { afterSplit?: boolean }>} all newest first @returns {BandRow[]}
+ */
 const versionRowsShown = (all) => {
     const tail = all.slice(VERSION_ROWS_SHOWN);
     const before = tail.filter(r => r.afterSplit === false);
@@ -328,16 +309,15 @@ const versionRowsShown = (all) => {
 };
 
 /**
- * One page's "Usable" opens split by device, by how the page was opened or by app version. Usable, not "Code
- * loaded": split on code loading, readers took the rows for the whole load and read "newer versions are
- * slower" off the fresh download every update brings.
- *  @param {Record<string, number>} samples @param {string} page @param {'mode'|'version'|'device'} dimension
+ * One page's "Usable" opens split one way. Usable, not "Code loaded": every update brings a fresh download, so a
+ * code-loaded split makes newer versions look slower.
+ * @param {Record<string, number>} samples @param {string} page @param {'mode'|'version'|'device'} dimension
  */
 const breakdownRows = (samples, page, dimension) => {
     const isVersion = dimension === 'version';
     const { rows: split } = summarisePerfBy(samples, { page, metric: 'ready', dimension,
         minSamples: isVersion ? VERSION_ROW_OPENS : THIN_SAMPLE, splitAt: CLEAN_TIMINGS_FROM });
-    // An open from before the app recorded the device is no row of its own: it is said in a line instead.
+    // An open from before the app recorded the device is said in a line, not a row.
     const unrecorded = dimension === 'device' ? split.find(r => r.value === 'unknown') : null;
     const all = unrecorded ? split.filter(r => r !== unrecorded) : split;
     if (all.length < 2) return null;   // one group explains nothing — it IS the page total
@@ -349,10 +329,11 @@ const breakdownRows = (samples, page, dimension) => {
     return frag;
 };
 
-/** A CLOSER LOOK at the page with the most opens — not hardcoded to the Calendar, which is what
- *  it is today: pinning an id would leave the section answering about the wrong page the first
- *  time that changes. Four readings, each with a live question (see the header); nothing renders
- *  when none has data. @param {Record<string, number>} samples @param {Array<any>} byPage @param {string} windowLabel */
+/**
+ * A CLOSER LOOK at the page with the most opens, which is not always the Calendar, so no id is pinned. Nothing
+ * renders when no reading has data.
+ * @param {Record<string, number>} samples @param {Array<any>} byPage @param {string} windowLabel
+ */
 const closerLook = (samples, byPage, windowLabel) => {
     const busiest = byPage[0];
     if (!busiest || !busiest.total) return null;
@@ -366,8 +347,7 @@ const closerLook = (samples, byPage, windowLabel) => {
     if (!blocks.length) return null;
     const meta = metaFor(PAGE_META, busiest.page);
     const frag = document.createDocumentFragment();
-    // NOT escaped: the id is a sample key any signed-in session can write, but `reportHeading` sets TEXT, and
-    // escaping it as well would print "&lt;" on the screen.
+    // NOT escaped: `reportHeading` sets TEXT, and escaping as well would print "&lt;" on the screen.
     frag.appendChild(reportHeading(3, '🔍', `A closer look — ${meta ? `${meta.emoji} ${meta.label}` : busiest.page}`, { rule: true }));
     frag.appendChild(noteLine(`The busiest page, with ${busiest.total.toLocaleString('en-GB')} opens ${windowLabel}.`));
     blocks.forEach(b => frag.appendChild(/** @type {DocumentFragment} */ (b)));
@@ -375,9 +355,7 @@ const closerLook = (samples, byPage, windowLabel) => {
 };
 
 /**
- * OPENS NOBODY STAYED FOR, under "Usable": the opens that figure cannot see, because
- * nobody waited for them. One sentence — how many, what share, how many had waited over 3 seconds, and the page
- * left most — or nothing before there is anything to say.
+ * OPENS NOBODY STAYED FOR, which "Usable" cannot see. One sentence, or nothing before there is anything to say.
  * @param {Record<string, number>} samples @param {string} windowLabel
  */
 const leftLine = (samples, windowLabel) => {
@@ -400,10 +378,9 @@ const leftLine = (samples, windowLabel) => {
 };
 
 /**
- * OPENING DOCUMENTS: the Daily Huddle, Retail Circular and Newsletter, each timed from the
- * tap — or the notification that opened the app — until it is on screen or its "Open" button is ready. A row each,
- * in the card's own "quick · opens" shape, then the opens that never got there. Last month with nothing in it
- * shows no section; this month says it fills in.
+ * OPENING DOCUMENTS: each timed from the tap, or the notification that opened the app, until it is on screen or its
+ * "Open" button is ready. A row each, then the opens that never got there. An empty last month shows no section; this
+ * month says it fills in.
  * @param {Record<string, number>} samples @param {string} windowLabel @param {boolean} isThisMonth
  */
 const docsSection = (samples, windowLabel, isThisMonth) => {
@@ -433,12 +410,14 @@ const docsSection = (samples, windowLabel, isThisMonth) => {
     return frag;
 };
 
-/** How full this month's record is (`perfRecordFullness`): once full, every later write that
- *  month is refused and the card simply stops changing, which nothing else would show.
- *  @param {Record<string, number>} samples */
+/**
+ * How full this month's record is: once full, every later write that month is refused and the card simply stops
+ * changing, which nothing else would show.
+ * @param {Record<string, number>} samples
+ */
 const recordLine = (samples) => {
     const full = perfRecordFullness(samples);
-    // Only once it is worth knowing: "3% full" on every visit is a line to read past.
+    // Only once it is worth knowing.
     if (full < 0.5) return null;
     const p = document.createElement('p');
     p.className = 'usage-note' + (full >= 0.75 ? ' speed-note--warn' : '');
@@ -448,7 +427,7 @@ const recordLine = (samples) => {
     return p;
 };
 
-/** The card's closing note. "(few)" is one token and must not break across a line. */
+/** "(few)" is one token and must not break across a line. */
 const footer = () => {
     const note = document.createElement('p');
     note.className = 'usage-note';
@@ -459,7 +438,6 @@ const footer = () => {
     return note;
 };
 
-// ── App speed card (Project 0 latency, surfaced in plain language) ──────────────
 async function initPageSpeedCard() {
     const content = document.getElementById('pageSpeedContent');
     if (!content) return;
@@ -469,11 +447,9 @@ async function initPageSpeedCard() {
         const stats = await withClaimRetry(getPerfStats);   // { thisMonth, lastMonth }
         content.innerHTML = '';
 
-        // ── Window toggle: This month / Last month (trend across deploys; stable early in a month) ──
         /** @type {'thisMonth'|'lastMonth'} */ let active = 'thisMonth';
         const body = document.createElement('div');
 
-        /** Render the body for the active window. */
         const render = () => {
             const w = stats[/** @type {'thisMonth'|'lastMonth'} */ (active)];   // { month, login, fcp, pages, ready, samples }
             const windowLabel = active === 'thisMonth' ? 'this month' : 'last month';
@@ -489,7 +465,7 @@ async function initPageSpeedCard() {
             const panel = (s, kind, unit) => {
                 const hint = !s.total && active === 'thisMonth' && !hinted;
                 if (hint) hinted = true;
-                // Last month beside this month, when it rests on enough opens to compare with.
+                // Last month, when it rests on enough opens to compare with.
                 const lm = active === 'thisMonth' ? /** @type {any} */ (stats.lastMonth)?.[kind] : null;
                 const prior = lm && lm.total >= THIN_SAMPLE
                     ? `${monthLabel(stats.lastMonth.month, { year: false })}: ${compactPct(lm.overall.pctQuick, lm.overall.quick, lm.total)} quick`
@@ -497,16 +473,13 @@ async function initPageSpeedCard() {
                 return verdictBanner(perfVerdict(s.overall, kind), s.overall, s.total, unit, windowLabel, hint, prior);
             };
 
-            // Section 1 — Signing in (a distinct journey).
             body.appendChild(reportHeading(3, '🔑', 'Signing in'));
             body.appendChild(noteLine('Timed from pressing “Sign in” until the page is usable. Only fresh sign-ins count — normally far fewer than the people on the Usage card, since a saved session opens the app without signing in again.'));
             body.appendChild(panel(w.login, 'login', 'sign-ins'));
             if (w.login.total) body.appendChild(overallBar(w.login.overall));
 
-            // Section 2 — Opening pages. USABLE LEADS, alone: it is the one moment to read as how fast the app
-            // is, and two large green panels for "First appears" and "Code loaded" above it would be read first.
-            // Those two stay, in the by-page table, where they help tell a slow
-            // connection from a slow page.
+            // USABLE LEADS, alone: large green panels for "First appears" and "Code loaded" would be read first.
+            // Those two stay in the by-page table, where they help tell a slow connection from a slow page.
             body.appendChild(reportHeading(3, '📄', 'Opening pages', { rule: true }));
             const usable = MOMENTS.find(m => m.key === 'ready');
             if (usable) {
@@ -515,8 +488,7 @@ async function initPageSpeedCard() {
                 body.appendChild(panel(w.ready, 'ready', 'page opens'));
                 if (w.ready.total) body.appendChild(overallBar(w.ready.overall));
             }
-            // Only beside a figure it explains. Every page reports "Usable"; what it leaves out is an open that
-            // stopped to ask somebody to type or to say the connection was lost, and a page left too soon.
+            // Only beside a figure it explains.
             const left = leftLine(samples, windowLabel);
             if (left) body.appendChild(left);
             if (w.ready.total) {
@@ -526,11 +498,9 @@ async function initPageSpeedCard() {
                 body.appendChild(byPageRows(w.fcp.byPage, w.pages.byPage, w.ready.byPage, windowLabel));
             }
 
-            // Section 3 — a closer look at the busiest page.
             const closer = closerLook(samples, w.pages.byPage, windowLabel);
             if (closer) body.appendChild(closer);
 
-            // Section 4 — opening a document: its own journey, as signing in is.
             const docs = docsSection(samples, windowLabel, active === 'thisMonth');
             if (docs) body.appendChild(docs);
 
@@ -539,12 +509,11 @@ async function initPageSpeedCard() {
             body.appendChild(footer());
         };
 
-        // The folded row's chip: this month's "Usable" quick share — the one figure the card says to read as
-        // how fast the app is — green when its verdict is good, orange when slow, a plain fact between. Nothing when the
-        // month has no Usable timings yet: a chip is never a guess (operations-status-chips.js).
+        // The folded row's chip: this month's "Usable" quick share, green when its verdict is good, orange when slow,
+        // plain between. Nothing without timings: a chip is never a guess (operations-status-chips.js).
         const chip = document.getElementById('pageSpeedStatusChip');
         const usable = stats.thisMonth?.ready;
-        // ENOUGH opens, not any: else on the 1st of a month three opens print "100% quick".
+        // ENOUGH opens, not any: three on the 1st of a month would print "100% quick".
         if (chip && usable?.total >= THIN_SAMPLE) {
             const tone = perfVerdict(usable.overall, 'ready').tone;
             chip.textContent = `${compactPct(usable.overall.pctQuick, usable.overall.quick, usable.total)} quick`;

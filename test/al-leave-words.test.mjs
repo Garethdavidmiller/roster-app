@@ -426,7 +426,7 @@ test('the fixed lines: the offline one says why a cached read is not used, and t
 
 // ── THE SAVE'S WORDS (Phase 2b, 14 Nov 2026) ────────────────────────────────────────────────────
 // Every line the Save, its receipt and its Undo can say, singular and plural, in the names the
-// test people use. The browser tests (e2e/operations.spec.js) read these same functions, so a
+// test people use. The browser tests (e2e/operations-al-save.spec.js) read these same functions, so a
 // change of wording lands in both.
 
 test('the Save’s question, confirmation and button, singular and plural', () => {

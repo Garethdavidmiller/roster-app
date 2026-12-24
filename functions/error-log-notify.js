@@ -1,37 +1,26 @@
 'use strict';
 
 /**
- * functions/error-log-notify.js — tell the ADMIN's devices when new entries have reached the Error Log
- * documents.js runs it every fifteen minutes (`sendErrorLogNotification`), as it runs the pay
- * reminder whose send is ./pay-reminder.js. The RULES — what counts as new, what the notice says, when
- * one may be sent — are ./error-log-notice.js, pure and tested apart; this file reads, sends and keeps
- * the record.
+ * functions/error-log-notify.js — tell the ADMIN's devices when new entries have reached the Error Log. documents.js
+ * runs it every fifteen minutes (`sendErrorLogNotification`). The RULES are ./error-log-notice.js; this file reads,
+ * sends and keeps the record.
  *
- * ── WHY A SCHEDULE, NOT A TRIGGER ON EACH ENTRY ──────────────────────────────────────────────────
+ * ── A SCHEDULE, NOT A TRIGGER ON EACH ENTRY ──
+ * Every signed-in member writes `clientErrors`, so with a trigger somebody filling the log would add a function call to
+ * each write. A check every fifteen minutes costs the same whatever arrives.
  *
- * `clientErrors` is written by every signed-in member, so a trigger would run a Cloud Function for
- * EVERY entry — somebody filling the log would add a function call to each write. A check every
- * fifteen minutes costs the same whatever arrives; the price is up to fifteen minutes before the phone
- * rings, which an Error Log can afford.
+ * ── WHO IS TOLD ──
+ * The ADMIN only: roster-members.json `roles.admin` (owner decision). Never a manager, who cannot open the Error Log.
+ * The rule every admin notice shares: ./admin-recipients.js. No account left sends nothing.
  *
- * ── WHO IS TOLD ──────────────────────────────────────────────────────────────────────────────────
- *
- * The ADMIN only: roster-members.json `roles.admin` (owner decision). Never a manager, who cannot
- * open the Error Log. Each name's account must be enabled and carry the `admin` claim or it is dropped
- * — the one rule every admin notice shares, ./admin-recipients.js. No account left sends nothing.
- *
- * ── THE RECORD: errorLogNotice/state ─────────────────────────────────────────────────────────────
- *
+ * ── THE RECORD: errorLogNotice/state ──
  *   announcedThrough  the timestamp of the last entry a notice that REACHED a device covered (rule 2).
  *                     The entry's OWN Timestamp, never one rebuilt from milliseconds: Firestore keeps
- *                     microseconds, so a line rounded down to the millisecond would find the same entry
- *                     "new" again, and the admin would be told about it every hour for ever.
+ *                     microseconds, so a rounded line would find the same entry "new" every hour for ever.
  *   lastAttemptAt     when the last notice was attempted (rule 1).
  *
- * One edge the line cannot close: a write still committing at the moment of a check can carry a time
- * just before an entry the check already saw, and the line then passes it uncounted. That only happens
- * beside an entry that WAS seen, so the notice still goes: it can undercount, never stay silent while
- * the log grows, and the entry itself is in the Error Log.
+ * One edge the line cannot close: a write still committing during a check can carry a time just before an entry the
+ * check saw, and the line passes it uncounted. The notice still goes, so it can undercount, never stay silent.
  *
  * Server only: firestore.rules refuses every client read and write of `errorLogNotice`.
  */
@@ -58,9 +47,9 @@ async function notifyAdminOfErrorLog({ vapidPrivate, vapidPublic, STAFF_SITE_URL
     const snap = await ref.get();
     const state = snap.exists ? snap.data() : null;
     const due = noticeDue(asState(state), now());
-    // `!state` is already 'seed'; spelt out so the type checker knows the record exists below.
+    // `!state` is already 'seed'; spelt out for the type checker.
     if (due === 'seed' || !state) {
-        // Rule 6: the backlog is not news. `set`, not a merge: a record missing its line starts again whole.
+        // Rule 6. `set`, not a merge: a record missing its line starts again whole.
         await ref.set({ announcedThrough: FieldValue.serverTimestamp(), lastAttemptAt: null });
         console.log('[errorLog] first check: the line starts now, and nothing is sent');
         return { outcome: 'seeded' };
@@ -74,17 +63,17 @@ async function notifyAdminOfErrorLog({ vapidPrivate, vapidPublic, STAFF_SITE_URL
         .get();
     const summary = summariseNewEntries(page.docs.map((d) => d.data()));
     if (summary.examined === 0) return { outcome: 'nothing new' };
-    // The entry's own Timestamp (the header says why never a rebuilt one).
+    // The entry's own Timestamp (the header).
     const through = page.docs[summary.examined - 1].data().timestamp;
     const words = noticeWords(summary);
     if (!words) {
-        // Rule 3: every new entry is already resolved. Nothing to tell, and never look at them again.
+        // Rule 3: every new entry is already resolved. Never look at them again.
         await ref.update({ announcedThrough: through });
         return { outcome: 'all resolved' };
     }
 
-    // Rule 1, asked again INSIDE a transaction that stamps the attempt: two checks that overlap read the
-    // record one at a time, so only one of them rings the phone.
+    // Rule 1, asked again INSIDE a transaction that stamps the attempt, so only one of two overlapping checks rings the
+    // phone.
     const claimed = await db.runTransaction(async (tx) => {
         const fresh = await tx.get(ref);
         if (noticeDue(asState(fresh.exists ? fresh.data() : null), now()) !== 'look') return false;

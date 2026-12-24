@@ -1,26 +1,18 @@
 // @ts-check
 /**
- * roster-review-rows.js — one roster review row's markup, per cell state: what the admin sees for a day of
- * the imported week, and the controls they answer it with.
+ * roster-review-rows.js — one roster review row's markup, per cell state, and the controls the admin answers it with.
+ * Pure.
  *
- * Owns: `reviewRow` — the row's classes and inner HTML for a DIFF, REMOVE_IMPORT, GUARDED,
- *   UNREADABLE (with or without readings to offer) or CONFLICT cell — and `guardedRowHtml`, the GUARDED one's own.
- * Does NOT own: which state a cell is in or what is ticked (`computeCellStates`, roster-review-states.js),
- *   why a GUARDED row recorded nothing (`guardCopy`, there), the entry control
- *   (roster-entry-control.js), the badges (`shiftDisplay` / `manualShiftDisplay`, operations-roster-upload.js,
- *   handed in), or any click — operations-roster-upload.js draws the row and wires it.
+ * Does NOT own: which state a cell is in, what is ticked, or why a GUARDED row recorded nothing (`computeCellStates`,
+ *   `guardCopy`, roster-review-states.js), the entry control (roster-entry-control.js), the badges
+ *   (operations-roster-upload.js, handed in), or any click (operations-roster-upload.js wires them).
  * Read first: `.claude/rules/roster-import.md` — the import's whole contract.
- * Tested by operations-roster-upload.test.mjs (`reviewRow`).
+ * Tests: operations-roster-upload.test.mjs (`reviewRow`).
  *
- * Pure — a cell state in, markup out — and the reasoning for each row's
- * controls sits on the function that draws it.
- *
- * ── WHAT A ROW MAY NEVER DO ─────────────────────────────────────────────────────────────────────
- *
- * Show a default it does not have. A DIFF or REMOVE_IMPORT row's tick reads `chosen !== false`, so an
- * unticked row (a drifted member, an admin's skip, Christmas) is drawn unticked; a CONFLICT starts on "Keep
- * saved"; an UNREADABLE row with readings starts on NEITHER, because there is no safe default. The row draws
- * `chosen` — it never decides it.
+ * ── WHAT A ROW MAY NEVER DO ── Show a default it does not have. A DIFF or REMOVE_IMPORT row's tick reads `chosen !==
+ * false`, so an unticked row (a drifted member, an admin's skip, Christmas) is drawn unticked; a CONFLICT starts on
+ * "Keep saved"; an UNREADABLE row with readings starts on NEITHER, because there is no safe default. The row draws
+ * `chosen`; it never decides it.
  */
 
 import { escapeHtml as esc } from './html-utils.js';
@@ -28,16 +20,16 @@ import { entryControlHtml, entryLeftAsRest, unreadableTag } from './roster-entry
 import { CHRISTMAS_NOTE, guardCopy, guardedWriteValue, heldByHand, swapQuestionApplies } from './roster-review-states.js';
 
 /**
- * What a row is drawn from. `key` is `member|date`; `s` that cell's state; `dayName` / `dateStr` how the day is
- * named ("Mon", "2 Nov"); the two displays draw a value's badge (operations-roster-upload.js).
+ * What a row is drawn from. `key` is `member|date`; `s` that cell's state; `dayName` / `dateStr` how the day is named
+ * ("Mon", "2 Nov"); the two displays draw a value's badge (operations-roster-upload.js).
  * @typedef {{ key: string, s: import('./roster-review-states.js').CellState, date: string, dayName: string, dateStr: string,
  *           shiftDisplay: (shift: string, date?: string|null) => string,
- *           manualShiftDisplay: (s: { manualValue: string|null, manualType?: string|null }, date?: string|null) => string }} RowArgs
+ *           manualShiftDisplay: (s: { manualValue: string|null, manualType?: string|null }, date?: string|null) =>
+ *           string }} RowArgs
  */
 /** One state's row: the classes it adds, and its inner HTML. @typedef {{ cls: string[], html: string }} RowDrawn */
 
 /**
- * One review row: its classes and its inner HTML.
  * @param {RowArgs} a
  * @returns {{ className: string, html: string }}
  */
@@ -51,20 +43,19 @@ function drawRow(a) {
     const { key, s, date, dayName, dateStr, shiftDisplay } = a;
     if (s.state === 'DIFF') return diffRow(a);
     if (s.state === 'REMOVE_IMPORT') return removeImportRow(a);
-    // Said / did / why, plus the rest-day swap question.
     if (s.state === 'GUARDED') return { cls: ['roster-change-guarded'],
         html: guardedRowHtml({ key, s, dayName, dateStr, badgeHtml: shiftDisplay(s.parsedShift, date), esc, heldDisplay: () => heldNow(a) }) };
     if (s.state === 'UNREADABLE') return s.options ? readingsRow(a, s.options) : unreadRow(a);
     return conflictRow(a);
 }
 
-/** WHAT THE DAY HOLDS NOW, wearing its badge, dated so a Sunday time reads as RDW on every row. @param {RowArgs} a */
+/** What the day holds now, dated so a Sunday time reads as RDW on every row. @param {RowArgs} a */
 const heldNow = ({ s, date, manualShiftDisplay }) => manualShiftDisplay(s, date);
 
 /** Is a record saved on the day — one an answer would replace? @param {RowArgs['s']} s */
 const holdsRecord = (s) => !!s.manualId && s.manualValue != null;
 
-/** The day a row is about. @param {RowArgs} a */
+/** @param {RowArgs} a */
 const dayHtml = ({ dayName, dateStr }) => `<div class="roster-chg-day">
                 <span class="roster-day-abbr">${dayName}</span>
                 <span class="roster-day-date">${dateStr}</span>
@@ -92,8 +83,8 @@ function tickedRow(a, { tickLabel, from, to, note, act }) {
 /** @param {RowArgs} a */
 function diffRow(a) {
     const { s, date, shiftDisplay } = a;
-    // FROM IS WHAT THE DAY HOLDS NOW: an earlier upload's entry when there is one — the row then says
-    // so, as "Back to normal" does — else the base roster's day.
+    // FROM IS WHAT THE DAY HOLDS NOW: an earlier upload's entry when there is one (and the row says so), else the base
+    // day.
     const replacesUpload = holdsRecord(s);
     return tickedRow(a, {
         tickLabel: 'Save this change',
@@ -104,9 +95,8 @@ function diffRow(a) {
     });
 }
 
-/** A stale previous PDF import whose day now matches the base roster. Approving DELETES the stale override (writes
- *  nothing) so it can't mask a future base change. From = the currently-saved import value, to = the base it now
- *  matches. @param {RowArgs} a */
+/** A stale previous import whose day now matches the base roster. Approving DELETES it and writes nothing, so it can't
+ *  mask a future base change. @param {RowArgs} a */
 function removeImportRow(a) {
     return tickedRow(a, {
         tickLabel: 'Remove the earlier upload’s entry',
@@ -124,14 +114,11 @@ function removeImportRow(a) {
 function unreadableParts(a, enterIdle) {
     const { key, s, date } = a;
     const entered = s.chosen === 'entered';
-    // The tag, and the "couldn't read" tint only while the tag says so: one rule with the patch that follows
-    // every keystroke (`unreadableTag`), so a row redrawn after a refused Save keeps its answer.
     const tag = unreadableTag(s);
     return {
         cls: tag.cls === 'act-read' ? ['roster-change-unreadable'] : [],
         tag: `<span class="roster-act ${tag.cls}">${tag.text}</span>`,
-        // THE SAVED RECORD AN ANSWER REPLACES IS SHOWN, whoever wrote it: an earlier upload's entry is what
-        // the Calendar shows today, and Save deletes it — it is not only a hand-made one at stake.
+        // THE SAVED RECORD AN ANSWER REPLACES IS SHOWN, whoever wrote it: Save deletes an earlier upload's entry too.
         saved: holdsRecord(s) ? `<div class="roster-cb-opt">
                     <span class="roster-cb-lab">Saved</span>
                     <span class="roster-cv-manual">${heldNow(a)}</span>
@@ -142,10 +129,9 @@ function unreadableParts(a, enterIdle) {
 }
 
 /**
- * UNREADABLE, WITH READINGS: the two reads disagreed and we know BOTH — offer them rather than a dead end (owner
- * decision: "there is no way to choose the correct option from the results screen"). Same control as a CONFLICT
- * row, with one difference that matters: there is no safe default here, so it starts on NEITHER. `chosen` stays
- * null until the admin picks, and null writes nothing.
+ * UNREADABLE, WITH READINGS: the two reads disagreed and we know BOTH, so offer them (owner decision: "there is no way
+ * to choose the correct option from the results screen"). Unlike a CONFLICT there is no safe default, so it starts on
+ * NEITHER: `chosen` stays null until the admin picks, and null writes nothing.
  * @param {RowArgs} a @param {NonNullable<RowArgs['s']['options']>} options @returns {RowDrawn}
  */
 function readingsRow(a, options) {
@@ -176,12 +162,9 @@ function unreadNote(s) {
 }
 
 /**
- * UNREADABLE, WITH NO READINGS TO OFFER: the cell couldn't be parsed. No tick, and nothing is written unless the
- * admin enters the day below (roster-entry-control.js).
- *
- * The head keeps the ordinary day/value pairing side by side; the ROW becomes a column so the entry control sits
- * underneath at full width. Without the wrapper the row's own flex made the pills a ~90px vertical column (measured
- * on a screenshot; the source reads fine).
+ * UNREADABLE, WITH NO READINGS TO OFFER. No tick, and nothing is written unless the admin enters the day below
+ * (roster-entry-control.js). The head is wrapped so the ROW can be a column with the entry control underneath at full
+ * width; without it the row's own flex makes the pills a ~90px vertical column.
  * @param {RowArgs} a @returns {RowDrawn}
  */
 function unreadRow(a) {
@@ -201,9 +184,8 @@ function unreadRow(a) {
 }
 
 /**
- * CONFLICT — you already recorded something that differs from the new roster. Defaults to keeping yours
- * (chosen='manual', writes nothing); "Use new roster" switches to chosen='pdf'. The labels are plain words, but the
- * data-pick values stay 'manual'/'pdf', which the save path reads.
+ * CONFLICT — something you recorded differs from the new roster. Defaults to keeping yours, which writes nothing. The
+ * data-pick values 'manual'/'pdf' are what the save path reads.
  * @param {RowArgs} a @returns {RowDrawn}
  */
 function conflictRow(a) {
@@ -233,16 +215,13 @@ function conflictRow(a) {
 }
 
 /**
- * The inner HTML of a GUARDED review row. Pure, so the markup the admin answers is tested beside the
- * rule it asks about.
+ * The inner HTML of a GUARDED review row.
  *
- * THE TAG RIDES IN THE DAY LINE, AND WHAT THE ROSTER SAID GETS A LINE OF ITS OWN (the "Your choice"
- * card's shape) — a three-column row overlapped on a phone with large text.
+ * THE TAG RIDES IN THE DAY LINE, AND WHAT THE ROSTER SAID GETS A LINE OF ITS OWN: a three-column row overlapped on a
+ * phone with large text.
  *
- * WHAT IS SAVED NOW WEARS ITS BADGE: `heldDisplay` is the review's `manualShiftDisplay`, which
- * restores the 💼 RDW badge a stored rest-day-working shift loses (its value is the bare time), so "Saved
- * now" never shows a saved RDW as a plain shift, or a code such as `RD` or `TRG`. Without it, the
- * escaped value is shown.
+ * WHAT IS SAVED NOW WEARS ITS BADGE: `heldDisplay` is the review's `manualShiftDisplay`, which restores the 💼 RDW
+ * badge a stored rest-day-working shift loses (its value is the bare time). Without it, the escaped value is shown.
  * @param {{ key: string, s: any, dayName: string, dateStr: string, badgeHtml: string,
  *           esc: (v: string) => string, heldDisplay?: (s: any) => string }} a
  * @returns {string}
@@ -250,8 +229,8 @@ function conflictRow(a) {
 export function guardedRowHtml({ key, s, dayName, dateStr, badgeHtml, esc, heldDisplay }) {
     const asks = swapQuestionApplies(s);
     const recording = guardedWriteValue(s) !== null;
-    // WHAT IS SAVED NOW, AND WHAT THE ANSWER DOES TO IT: "Rest day — leave it" DELETES an old import
-    // (guardedWrites → deleteOnly), and leaving the row unanswered keeps it — so both are shown.
+    // WHAT IS SAVED NOW, AND WHAT THE ANSWER DOES TO IT, are both shown: "Rest day — leave it" DELETES an old import
+    // (guardedWrites → deleteOnly), and leaving the row unanswered keeps it.
     const held = s.manualId && s.manualValue != null ? String(s.manualValue) : null;
     const clearing = !recording && !!held && s.chosen === 'free' && !heldByHand(s);
     const btn = (/** @type {string} */ v, /** @type {boolean} */ on, /** @type {string} */ label) =>

@@ -31,6 +31,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { localName, publicNames } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -46,6 +47,16 @@ const pageMarkup = (f) => read(f).replace(/<!--[\s\S]*?-->/g, ' ');
 /** A test suite without its comment LINES. By line, never a block-comment pattern: the browser suites route by glob
  *  (a string holding slash-star-star), and a pattern would take one for a comment's opening. @param {string} f */
 const suiteCode = (f) => read(f).split('\n').filter(l => !/^\s*(\/\/|\/\*|\*)/.test(l)).join('\n');
+
+// A MODULE IS READ BY THE PUBLIC NAMES IT IMPORTS (24 Dec 2026), whatever it calls them locally: each check below asks
+// whether a page USES an exported function, and an import under another name uses it just as much.
+
+test('the shared readers of an import (test/lib/source-scan.mjs) see through a local name, and only that', () => {
+    const src = "import { save as put, other } from './a.js';\nput(1); x.put(2); f(...put); output(); other();";
+    assert.equal(publicNames(src), "import { save, other } from './a.js';\nsave(1); x.put(2); f(...save); output(); other();");
+    assert.equal(localName(src, 'save'), 'put');
+    assert.equal(localName(src, 'other'), 'other');
+});
 
 // THE PAGE LIST IS scripts/app-pages.mjs (v24.52, external technical-debt review). The three families —
 // app pages, the printable guides, the redirect stubs — are declared there, once, and the suites that
@@ -403,21 +414,15 @@ test('every app page has an auth-policy entry, so none falls back to the fail-cl
 });
 
 test('every coordinator that signs a member in also runs the forced set-password step', () => {
-    // `login-overlay.js` sets a ONE-SHOT marker on every confirmed sign-in, and `password-force.js`
-    // consumes it on the next authorised load of the page that ran it. A coordinator that mounts
-    // the sign-in but never runs the step leaves the marker to whichever page the member opens
-    // next — or, on the Calendar (which had no login until v23.19), to nobody: the member signs in
-    // on the app's front door and is never asked to choose a password. Found at v23.19 by review,
-    // when the front door became the place most members sign in.
-    // A page that starts through page-start.js with its session step on has the step run FOR it, on the allowed path
-    // and on a refusal that keeps the session; the module itself is held to running it below.
+    // `login-overlay.js` sets a ONE-SHOT marker on every confirmed sign-in, and `password-force.js` consumes it on the
+    // next authorised load. A coordinator that mounts the sign-in and never runs the step leaves the marker to whichever
+    // page opens next, or to nobody, and the member is never asked to choose a password. A page that starts through
+    // page-start.js with its session step on has the step run FOR it: page-start.test.mjs drives that.
     const coordinators = APP_PAGE_ENTRIES.map(p => p.coordinator);
-    const signsIn = coordinators.filter(f => existsSync(new URL(f, REPO_ROOT_URL)) && /initLoginOverlay\(|\bstartPage\(\{/.test(read(f)));
+    const signsIn = coordinators.filter(f => existsSync(new URL(f, REPO_ROOT_URL)) && /initLoginOverlay\(|\bstartPage\(\{/.test(codeOf(f)));
     assert.ok(signsIn.length >= 6, `expected every protected page's coordinator to mount the sign-in; found ${signsIn.length}`);
-    const missing = signsIn.filter(f => !/initPasswordForce\(/.test(read(f)) && !sessionStepOf(codeOnly(read(f))));
+    const missing = signsIn.filter(f => !/initPasswordForce\(/.test(codeOf(f)) && !sessionStepOf(codeOnly(read(f))));
     assert.deepEqual(missing, [], 'coordinators that sign a member in but never run initPasswordForce');
-    assert.match(sessionStepSource(), /initPasswordForce\(member, \{ ready: sessionReady \}\)/,
-        'page-start.js\'s session step no longer runs the forced set-password step, with the session as its barrier');
 });
 
 /** The options a coordinator passes to `startPage`, or '' when it does not start through it. @param {string} code */
@@ -426,11 +431,6 @@ function startPageOptions(code) { return optionsObjectAfter(code, 'startPage({')
 function sessionStepOf(code) {
     const opts = startPageOptions(code);
     return opts && !/\bestablish:\s*false\b/.test(opts) ? opts : '';
-}
-/** The body of page-start.js's session step, comments and strings blanked. */
-function sessionStepSource() {
-    const code = codeOnly(read('./page-start.js'));
-    return optionsObjectAfter(code, 'function startSession(spec, member, withLatency) {');
 }
 
 // ── The after-auth wiring: the calls whose failure is INVISIBLE ────────────────────────────────
@@ -462,18 +462,16 @@ const WIRED_AFTER_AUTH = ['initErrorReporter', 'recordUsage', 'recordPageLatency
  * token: the v20.22 bug. Every grant now holds a real user, so the two coincide, but the write gate
  * is still the promise a writer waits on — calendar-access.js says why).
  *
- * `paycalc.html` is the one `soft` page: it owns its auth chain locally and has no `sessionReady`,
- * so its barrier is the `afterAuth` closure that `ensureNamedSession(...).finally()` invokes. That
- * indirection is checked rather than trusted by the test below, which is the whole reason this
- * entry may name a local closure at all.
+ * `paycalc.html` is the one `soft` page: it owns its auth chain locally and has no `sessionReady`, so its barrier is
+ * the closure `ensureNamedSession(...).finally()` invokes, and `barrierIn` finds it there.
  */
 /** Declared per page in scripts/app-pages.mjs (`authBarrier`) since v24.52. @type {Record<string, string>} */
 const COORDINATOR_AUTH_BARRIER = Object.fromEntries(APP_PAGE_ENTRIES.map(p => [p.file, p.authBarrier]));
 
 const coordinatorFor = (/** @type {string} */ page) => /** @type {any} */ (appPage(page)).coordinator;
 
-/** Blank out comments and strings, preserving every byte offset, so a call named in prose or in a
- *  message string is never mistaken for a call site. */
+/** A module's code by its public names, comments and strings blanked, so a call named in prose or in a message string is
+ *  never mistaken for a call site. */
 function codeOnly(/** @type {string} */ src) {
     const out = src.split('');
     let i = 0;
@@ -492,7 +490,7 @@ function codeOnly(/** @type {string} */ src) {
         }
         i++;
     }
-    return out.join('');
+    return publicNames(out.join(''));
 }
 
 const CLOSERS = { ')': '(', ']': '[', '}': '{' };
@@ -530,6 +528,17 @@ function statementHead(/** @type {string} */ src, /** @type {number} */ i) {
         j--;
     }
     return src.slice(j + 1, i + 1);
+}
+
+/**
+ * What a page's writers wait on, as its code names it: the shared promise it imports, or — the Pay Calculator — the
+ * local closure it hands to `ensureNamedSession(…).finally(…)`. Found by that hand-over, never by its name: a name
+ * proves nothing, and a closure nobody hands to the session is no barrier ('' here).
+ * @param {string} code @param {string} declared the page's `authBarrier`
+ */
+function barrierIn(code, declared) {
+    if (new RegExp(`import\\s*\\{[^}]*\\b${declared}\\b`).test(code)) return declared;
+    return /ensureNamedSession\([^)]*\)[\s\S]{0,400}?\.finally\(\s*([\w$]+)\s*\)/.exec(code)?.[1] ?? '';
 }
 
 /** Every offset at which `name(` is CALLED (not imported) in already-comment-stripped source. */
@@ -578,10 +587,11 @@ test('each after-auth writer runs INSIDE its page\'s auth barrier, never bare', 
         for (const fn of WIRED_AFTER_AUTH) {
             const home = writerHome(file, barrier);
             const code = codeOnly(read(`./${home.file}`));
+            const waitsOn = barrierIn(code, home.barrier);
             const inside = callSites(code, fn).some((at) => {
                 const brace = enclosingBrace(code, at);
                 if (brace === -1) return false;                       // module scope: bare by definition
-                return statementHead(code, brace - 1).includes(home.barrier);
+                return !!waitsOn && new RegExp(`(?<![\\w$])${waitsOn.replace(/\$/g, '\\$')}(?![\\w$])`).test(statementHead(code, brace - 1));
             });
             if (!inside) bare.push(`${home.file}: ${fn}() never runs inside ${home.barrier}${home.file === file ? '' : ` (for ${file})`}`);
         }
@@ -590,13 +600,10 @@ test('each after-auth writer runs INSIDE its page\'s auth barrier, never bare', 
 });
 
 test('paycalc\'s local barrier is itself driven by the session, not merely named that', () => {
-    // The one entry in COORDINATOR_AUTH_BARRIER that names a local closure instead of a shared
-    // promise. `afterAuth` is a variable name and a variable name proves nothing, so the indirection
-    // is checked here: it must be handed to `ensureNamedSession(...)`. Without this, renaming any
-    // arrow function to `afterAuth` would satisfy the test above.
-    const code = codeOnly(read('./paycalc-app.js'));
-    assert.match(code, /ensureNamedSession\([^)]*\)[\s\S]{0,400}?\.finally\(\s*afterAuth\s*\)/,
-        'paycalc-app.js no longer hands afterAuth to ensureNamedSession — the barrier named in COORDINATOR_AUTH_BARRIER is not a barrier');
+    // The one page whose barrier is a local closure instead of a shared promise: it must be handed to
+    // `ensureNamedSession(…)`, or the test above has nothing to hold the page's writers to.
+    assert.notEqual(barrierIn(codeOnly(read('./paycalc-app.js')), COORDINATOR_AUTH_BARRIER['paycalc.html']), '',
+        'paycalc-app.js no longer hands a closure to ensureNamedSession(…).finally(…) — its writers have no barrier');
 });
 
 test('every app page has a nav pill, so the drawer is a complete map', () => {
@@ -780,22 +787,10 @@ test("a pill's GATE and the page policy's ROLE agree — in both directions", ()
 });
 
 test('every app page marks itself USABLE, so the App Speed figure covers all of them', () => {
-    /*
-     * `markPageReady()` stamps the "usable" milestone the App Speed card reports — the moment the
-     * page's own content is on screen, which is the only one of the three timings that describes
-     * what a member waits for (the other two, "appears" and "code loaded", are the browser's).
-     *
-     * It is recorded ONLY by pages that call it, and until v21.71 two never did: paycalc and
-     * settings. The card discloses the smaller total honestly, so nothing read as broken — but the
-     * omission was the worst possible shape. The pay calculator does the MOST work before it is
-     * usable (restore the saved hours, resolve the period, calculate), so the page most likely to
-     * feel slow was the one page absent from the measurement of slowness. A staff report of "the
-     * calculator is laggy" had no figure that could confirm or deny it.
-     *
-     * Asserted per COORDINATOR rather than per page, because that is where the call belongs and
-     * where a new page would forget it. The import is checked too: a call with no import is a
-     * ReferenceError at run time, which on the calendar's path would take the whole boot down.
-     */
+    // `markPageReady()` stamps the "usable" milestone the App Speed card reports: the page's own content is on screen,
+    // the only one of the three timings that describes what a member waits for. A page that never calls it is missing
+    // from the figure and nothing else says so (the Pay Calculator and Settings were, until v21.71). The import is
+    // checked too: a call with no import takes the page's start-up down. What the page passes is the recorder's business.
     const coordinators = readdirSync(new URL('.', REPO_ROOT_URL))
         .filter(f => f.endsWith('-app.js'))
         .sort();
@@ -804,15 +799,7 @@ test('every app page marks itself USABLE, so the App Speed figure covers all of 
     /** @type {string[]} */
     const missing = [];
     for (const file of coordinators) {
-        const src = read(`./${file}`);
-        // Comments are stripped first: several coordinators DISCUSS markPageReady in prose next to
-        // the call, so a bare substring match would pass on a file that only mentions it.
-        const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-        // ARGUMENTS ALLOWED (v21.99). This matched `markPageReady()` with EMPTY parentheses, so the
-        // moment the Calendar started passing what served its grid, the guard reported the busiest
-        // page in the app as never marking itself usable — a false alarm about the one page the
-        // contract most exists for. The property is that the page CALLS it; what it passes is the
-        // recorder's business.
+        const code = codeOf(file);
         const calls    = /markPageReady\s*\(/.test(code);
         const imported = /import\s*\{[^}]*\bmarkPageReady\b[^}]*\}\s*from\s*'\.\/perf-reporter\.js'/.test(code);
         if (!calls) missing.push(`${file} never calls markPageReady()`);
@@ -1024,8 +1011,8 @@ test('a retired redirect stub is gone, and firebase.json still sends its address
 // routines are now one module; these tests hold every page to it, so the next page cannot be the
 // one that hand-rolls a slightly different copy. What the routines DO is page-session.test.mjs.
 
-/** A coordinator's code with comments stripped, so prose about the old way is not mistaken for it. */
-const codeOf = (/** @type {string} */ f) => read(`./${f}`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+/** A module's code by its public names, comments stripped, so prose about the old way is not mistaken for it. */
+const codeOf = (/** @type {string} */ f) => publicNames(read(`./${f}`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''));
 
 test('every page reloads when Back restores it for a different member', () => {
     // A page that starts through page-start.js has it installed FIRST, by the start-up (page-start.test.mjs
@@ -1033,9 +1020,6 @@ test('every page reloads when Back restores it for a different member', () => {
     const missing = APP_PAGE_ENTRIES.filter(p => !/\breloadIfRestoredForSomeoneElse\(\)|\bstartPage\(\{/.test(codeOf(p.coordinator)));
     assert.deepEqual(missing.map(p => p.coordinator), [],
         'coordinators that never install page-session.js\'s back/forward-cache guard');
-    const body = optionsObjectAfter(codeOnly(read('./page-start.js')), 'export function startPage(spec) {');
-    const guard = body.indexOf('reloadIfRestoredForSomeoneElse()'), decide = body.indexOf('decideAndRoute(');
-    assert.ok(guard > -1 && decide > guard, 'page-start.js no longer installs the Back guard before startPage decides anything');
 });
 
 // …AND STARTS THROUGH ONE START-UP (extraction review, then the maintainability review, Nov 2026). Eight pages
@@ -1126,7 +1110,6 @@ test('every page with a named sign-in follows it with guardNamedSession', () => 
         assert.ok(viaStart || new RegExp(`guardNamedSession\\(\\{\\s*page:\\s*'${p.id}'`).test(code),
             `${p.coordinator} never runs guardNamedSession for its own page`);
     }
-    assert.match(sessionStepSource(), /guardNamedSession\(\{ page: spec\.page,/, 'page-start.js\'s session step no longer guards the page it starts');
 });
 
 // ── THE CONTENT STARTS BELOW THE iOS STATUS BAR, ON EVERY PAGE (v24.60) ──────────────────────────
@@ -1317,15 +1300,16 @@ test('every page asks reconcileExpiredIdentity as it starts, with no argument �
 // An old address (a stub, or a retired one) never reaches the fallbacks: since 21 Dec 2026 the worker redirects it
 // first (RETIRED_ADDRESSES, generated from scripts/app-pages.mjs; sw-fetch-doc.test.mjs drives it), so it has none.
 test('every served page has an offline fallback in the service worker, itself, and no old address has one', () => {
-    const body = (codeOf('service-worker.js').match(/const PAGE_FALLBACKS = \[([\s\S]*?)\n\s*\];/) || [])[1];
-    assert.ok(body, 'service-worker.js: PAGE_FALLBACKS is not found');
-    const fallbacks = Object.fromEntries([...body.matchAll(/\['([\w-]+)',\s*'([^']+)'/g)].map(m => [m[1], m[2]]));
+    // Read by the table's SHAPE, a row of [path segment, './page.html', the name the offline page gives it].
+    const rows = [...codeOf('service-worker.js').matchAll(/\[\s*'([\w-]+)',\s*'(\.\/[^']*)',\s*'[^']+'\s*,?\s*\]/g)];
+    assert.ok(rows.length >= 10, `only ${rows.length} rows of the worker's offline table were read — its shape changed`);
+    const fallbacks = Object.fromEntries(rows.map(m => [m[1], m[2]]));
     const old = new Set([...REDIRECT_PAGES, ...RETIRED_REDIRECTS].map(p => p.file));
     for (const file of servedFiles().filter(f => f !== 'index.html' && !old.has(f))) {
         const seg = file.replace(/\.html$/, '');
-        assert.ok(seg in fallbacks, `service-worker.js: ${file} has no PAGE_FALLBACKS entry, so offline it is answered with the Calendar`);
+        assert.ok(seg in fallbacks, `service-worker.js: ${file} has no row in the offline table, so offline it is answered with the Calendar`);
         assert.equal(fallbacks[seg], `./${file}`, `service-worker.js: ${file} falls back to ${fallbacks[seg]}`);
     }
     const unknown = Object.keys(fallbacks).filter(seg => !servedFiles().includes(`${seg}.html`) || old.has(`${seg}.html`));
-    assert.deepEqual(unknown, [], `service-worker.js: PAGE_FALLBACKS names pages that are not served, or an old address the worker redirects — ${unknown.join(', ')}`);
+    assert.deepEqual(unknown, [], `service-worker.js: the offline table names pages that are not served, or an old address the worker redirects — ${unknown.join(', ')}`);
 });

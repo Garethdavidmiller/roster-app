@@ -263,6 +263,39 @@ describe('normaliseShift', () => {
             assert.deepEqual(parseOtherValue(normaliseShift(raw)), { flavour: 'MEET', rdw, time }, raw);
         }
     });
+
+    // OWNER, 24 Dec 2026: "PIDD TRG is a training day", and the rule is right for all of them.
+    test('with no time, a cell ending in TRG is training and one starting with Assessment is an assessment day; RDW is kept', () => {
+        for (const [raw, want] of [['DISP TRG', 'TRG'], ['Dispatch TRG', 'TRG'], ['PIDD TRG', 'TRG'], ['Two Words TRG', 'TRG'],
+            ['RDW DISP TRG', 'TRG RDW'], ['DISP TRG RDW', 'TRG RDW'],
+            ['Assessment See AB', 'ASSESS'], ['Assessment See NS', 'ASSESS'], ['Assessments Room D123', 'ASSESS'], ['RDW Assessment See AB', 'ASSESS RDW']]) {
+            assert.equal(normaliseShift(raw), want, raw);
+        }
+    });
+
+    test('…but never where the cell holds a time, or its other words name another kind of day: the admin decides', () => {
+        for (const raw of ['0600-1400 DISP TRG', 'DISP 06:00 TRG', 'AL TRG', 'DISP SC TRG', 'MTG TRG', 'DISP RDW X TRG', 'Assessment AL',
+            'Assessment See AB SC', 'Assessment Team Day', 'Assessment 10:00', 'DISP TRG CANCELLED', 'See Assessment', 'DISPTRG', 'Medical', 'See AB']) {
+            assert.match(normaliseShift(raw, { quiet: true }), /^UNKNOWN\|/, raw);
+        }
+    });
+
+    test('a time beside a word that says it was not worked is a question: over the same base shift it would vanish', () => {
+        for (const word of ['Cancelled', 'CANC', 'Holiday', 'HOL', 'Annual Leave', 'Sickness', 'Absent', 'Not required']) {
+            assert.match(normaliseShift(`06:00-14:00 ${word}`, { quiet: true }), /^UNKNOWN\|/, word);
+        }
+        for (const duty of ['CEA BL 4', 'SUP 1', 'Dispatch', 'Shadow Nights', 'HDM', 'BIT', 'GER', 'Holborn']) {
+            assert.equal(normaliseShift(`06:00-14:00 ${duty}`, { quiet: true }), '06:00-14:00', duty);
+        }
+    });
+
+    test('a time is read behind an RDW marker or the depot code GER, with a duty code after it', () => {
+        for (const [raw, want] of [['GER 06:00-12:00', '06:00-12:00'], ['RDW 06:00-12:00 CEA 3', 'RDW|06:00-12:00'], ['06:00-12:00 CEA 9 RDW', 'RDW|06:00-12:00'],
+            ['RDW GER 0600-1200', 'RDW|06:00-12:00'], ['GER 06:00-12:00 SC', 'UNKNOWN|GER 06:00-12:00 SC']]) {
+            assert.equal(normaliseShift(raw, { quiet: true }), want, raw);
+        }
+    });
+
     test('…and so is one written TIME FIRST — never a plain shift with the day\'s code thrown away', () => {
         // Until Dec 2026 only a meeting was kept out of the trailing-content path, so "06:00-14:00 TRG"
         // came back as a bare 06:00–14:00 shift, the training day gone with nothing on the review to
@@ -413,15 +446,7 @@ describe('extractAIJson', () => {
         assert.deepEqual(extractAIJson('For example {"a":1} means something.\n' + real),
             { parsed: [{ Mon: 'RD' }], columnHeaders: ['Mon'] });
     });
-    // The GEOMETRY-path prompt asks for `{ parsed }` alone (no columnHeaders — there was no table to
-    // read them off), so a shape test that required both returned the preamble's `{}` and the upload
-    // failed as "an unexpected format". The caller still requires columnHeaders on the legacy path.
-    test('finds the geometry-path payload ({ parsed } only) past a valid-JSON preamble literal', () => {
-        const real = '{"parsed": [{"memberName": "X. Test", "Sunday": "BLANK"}]}';
-        assert.deepEqual(extractAIJson('Empty cells are {} in the source.\n' + real),
-            { parsed: [{ memberName: 'X. Test', Sunday: 'BLANK' }] });
-    });
-    test('the full legacy shape still wins over an earlier { parsed }-only span', () => {
+    test('the full shape wins over an earlier object that only has part of it', () => {
         const real = '{"columnHeaders": ["Mon"], "parsed": [{"Mon": "RD"}]}';
         assert.deepEqual(extractAIJson('e.g. {"parsed": []}\n' + real), { columnHeaders: ['Mon'], parsed: [{ Mon: 'RD' }] });
     });
@@ -457,13 +482,6 @@ describe('extractAIJson', () => {
 
     test('an answer wrapped in a stray outer brace is still found', () => {
         assert.deepEqual(extractAIJson('{{"columnHeaders": ["Sun"], "parsed": []}}'), { columnHeaders: ['Sun'], parsed: [] });
-    });
-
-    test('of two { parsed } answers the FIRST is taken, as the first full-shape answer is', () => {
-        // One rule for both shapes: the first span that is the payload. A reply giving two is a model
-        // ignoring "return ONLY valid JSON", and neither is preferred for being later.
-        const two = 'One: {"parsed": [{"memberName": "A. Person"}]} Two: {"parsed": [{"memberName": "B. Example"}]}';
-        assert.deepEqual(extractAIJson(two), { parsed: [{ memberName: 'A. Person' }] });
     });
 
     test('when nothing parses, the error names the FIRST span\'s failure — the one worth reading in the log', () => {
@@ -2405,8 +2423,8 @@ describe('a physically blank weekday never becomes a rest day', () => {
     // cross-check that has since been removed as unsound — see the long note in
     // applyColumnScanCrossCheck. The residual is real on the PDF path: if the model writes "RD" for
     // a physically empty weekday, nothing downstream can tell that from a printed RD, and the day is
-    // imported as a rest day. (The geometry path knows which cells are empty and sends that read to
-    // the review — reviewRestReadsOfEmptyCells, functions/roster-prompt.js.) It is recorded in
+    // imported as a rest day. (A grid read has no model to ignore anything: the empty cell itself is the
+    // question — functions/roster-grid-read.js.) It is recorded in
     // KNOWN_LIMITATIONS.md rather than asserted here, because a test that pins today's shortfall as
     // the expected answer is how this repo ended up defending the ambiguous-commit defect for ten
     // versions.

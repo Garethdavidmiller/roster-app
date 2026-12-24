@@ -6,7 +6,7 @@
  *
  * Until 3 Nov 2026 it also held every Admin, Link Designer, Operations, Settings and guide test, in one
  * file of 10,599 lines. Those now live in the admin-*.spec.js files (split by feature on 25 Nov 2026), 
- * operations.spec.js, settings.spec.js and guides.spec.js, moved test for test and unchanged.
+ * the operations specs, settings.spec.js and guides.spec.js, moved test for test and unchanged.
  */
 import { test, expect, freshBrowser, withInventedMember } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, seedCalendarMember, isTouchProject, scaleText, tooWide, clippedText, waitForPageSettled,

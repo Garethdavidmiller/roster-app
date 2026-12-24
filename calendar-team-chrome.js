@@ -1,21 +1,17 @@
 // @ts-check
 /**
- * calendar-team-chrome.js — what changes AROUND the grid when Team Week View opens or closes: the Team
- * button's words and spoken name, the month legend, the display's accessible name, the body class index.css
- * hangs the layout on, and the landscape paper rule.
+ * calendar-team-chrome.js — what changes AROUND the grid when Team Week View opens or closes: the Team button's
+ * words and spoken name, the legend, the display's accessible name, the body class index.css hangs the layout on,
+ * and the landscape paper rule.
  *
- * Handed the mode, never holding it: calendar-team-view.js owns whether Team View is on and calls
- * `applyTeamViewChrome` each time that changes (the toggle, a relaunch into the grid, "Who’s on with me").
- * None of this reads the week, the grade or the shared cache.
+ * Handed the mode, never holding it: calendar-team-view.js owns it, and calls `applyTeamViewChrome` each time it
+ * changes.
  */
 
 /**
- * The landscape paper rule, owned by the MODE. Installed by a print button, the paper would depend on WHICH
- * ROUTE printed: Ctrl+P, File → Print and AirPrint fall through to the stylesheet's portrait (measured:
- * 297×210 against 210×297). (The `p` key does not print here: `initCalendarShortcuts` stops Team View's keys
- * first.) A seven-column grid of shift times is landscape whichever control was used.
- * Present exactly while team view is, so it cannot linger into a later portrait calendar print, and no
- * `afterprint` (which iOS may never fire) has to remove it.
+ * The landscape paper rule, owned by the MODE: installed by a print button, Ctrl+P, File → Print and AirPrint would
+ * fall through to the stylesheet's portrait. Present exactly while Team View is, so no `afterprint` (which iOS may
+ * never fire) has to remove it.
  */
 /** @param {boolean} on */
 function applyTeamPrintPage(on) {
@@ -29,32 +25,27 @@ function applyTeamPrintPage(on) {
     document.head.appendChild(st);
 }
 
-/** Applies/removes all non-content DOM changes for team view mode.
- *  @param {boolean} teamViewMode  whether Team View is on */
+/** @param {boolean} teamViewMode  whether Team View is on */
 export function applyTeamViewChrome(teamViewMode) {
     applyTeamPrintPage(teamViewMode);
     const teamBtn = document.getElementById('teamViewBtn');
     const legend  = document.querySelector('.legend');
     if (teamBtn) {
-        // AN ACTION IN BOTH VIEWS, NOT A TOGGLE: in Team view it names the view it goes BACK to, so it is
-        // neither chosen nor pressed — no `.active`, no `aria-pressed`. innerHTML, not textContent: the icon
-        // is a span the compact form hides, and a plain string would put the raw emoji back on the next
-        // toggle. Static markup, no data.
+        // AN ACTION IN BOTH VIEWS, NOT A TOGGLE: in Team View it names the view it goes BACK to, so no `.active`
+        // and no `aria-pressed`. innerHTML, because the icon is a span the compact form hides.
         teamBtn.innerHTML = teamViewMode
             ? '<span class="btn-ico" aria-hidden="true">📅</span> Month'
             : '<span class="btn-ico" aria-hidden="true">👥</span> Team';
-        // Each name carries the word the button shows (WCAG 2.5.3 Label in Name — a voice user
-        // says "Month"), as #prevMonth's "Prev month" does; "monthly" is not the word "Month".
+        // Each name carries the word the button shows (WCAG 2.5.3): a voice user says "Month", and "monthly" is not
+        // that word.
         teamBtn.setAttribute('aria-label', teamViewMode
             ? 'Switch back to the month view'
             : 'Switch to Team Week View');
     }
-    // The month's Prev · name · Next row is hidden by `body.team-view-active` in index.css, and
-    // only there: below 1024px it goes, on a desktop its slot is kept so the toggle does not move
-    // under the pointer. One rule per width, which an inline style here could not express.
+    // The month's controls row is hidden by `body.team-view-active` in index.css alone: on a desktop its slot is
+    // kept, so the toggle does not move under the pointer, which an inline style could not express.
     if (legend)  /** @type {HTMLElement} */ (legend).style.display = teamViewMode ? 'none' : '';
-    // The same #calendarDisplay region holds a 7-day team table in team view — keep its
-    // accessible name honest for screen-reader users instead of always saying "calendar".
+    // The same region holds a team table in Team View, so it must not say "calendar".
     const display = document.getElementById('calendarDisplay');
     if (display) display.setAttribute('aria-label', teamViewMode ? 'Team week roster' : 'Monthly roster calendar');
     document.body.classList.toggle('team-view-active', teamViewMode);

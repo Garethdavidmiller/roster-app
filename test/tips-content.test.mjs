@@ -142,8 +142,9 @@ describe('paycalc-help.js — HELP_CONTENT', () => {
     });
 
     test('the page opens its ? buttons through the shared panel, and carries that panel\'s markup', () => {
-        assert.match(readFileSync('paycalc-lightboxes.js', 'utf8'),
-            /initTipsLightbox\(HELP_CONTENT\)/);
+        const src = readFileSync('paycalc-lightboxes.js', 'utf8');
+        const called = (/** @type {string} */ name) => new RegExp(`\\b${name}\\s+as\\s+([\\w$]+)`).exec(src)?.[1] ?? name;   // under the name it is imported by
+        assert.match(src, new RegExp(`(?<![\\w$.])${called('initTipsLightbox')}\\(\\s*${called('HELP_CONTENT')}\\s*\\)`));
         for (const id of ['tipsLightbox', 'tipsLightboxContent', 'tipsLightboxClose', 'tipsLbTitle', 'tipsLbBody']) {
             assert.match(html, new RegExp(`id="${id}"`), `paycalc.html: #${id} is missing — initTipsLightbox returns early without it`);
         }
@@ -240,12 +241,26 @@ describe('operations — the document cards promise only what the app does', () 
         assert.doesNotMatch(hint, /today|tomorrow/i);
     });
 
-    test('the Word line says when a Word Huddle is not shown inside the app', () => {
-        const huddle = readFileSync('huddle.js', 'utf8');
-        assert.match(huddle, /html\.length <= MAX_HUDDLE_HTML_CHARS \? html : null/, 'premise: a converted page over the cap is dropped');
-        assert.match(huddle, /message === 'load'\) \{/, 'premise: a converter that cannot be reached uploads the file with no page');
-        assert.match(readFileSync('storage-utils.js', 'utf8'), /pick\.type === 'docx' \? officeViewerUrl\(pick\.url\)/,
-            'premise: a Word file with no page opens in the Office viewer');
+    test('the Word line says when a Word Huddle is not shown inside the app', async (t) => {
+        // The app's half, run: what the Huddle card uploads beside a Word file (`extraArgs`, its page or null), and how a
+        // file with no page opens. The upload engine and Firestore's module are stand-ins; the conversion rule is the real one.
+        /** @type {any} */ let card;
+        const swaps = [mock.module('../doc-upload.js', { namedExports: { isDocxFile: () => true, initDocUploadCard: (/** @type {any} */ cfg) => { card = cfg; } } }),
+            mock.module('../firebase-client.js', { namedExports: { uploadHuddle: null, getLatestHuddle: null, getHuddleFiledOn: null } })];
+        const g = /** @type {any} */ (globalThis);
+        t.after(() => { swaps.forEach(s => s.restore()); delete g.window; delete g.document; delete g.mammoth; });
+        (await import('../huddle.js')).initHuddleUpload({ currentUser: null, askToConfirm: async () => true });
+        const upload = () => card.transform({ size: 6, arrayBuffer: async () => new ArrayBuffer(6) }, { setBtnText: () => {} });
+        const converted = (/** @type {string} */ page) => { g.mammoth = { convertToHtml: async () => ({ value: page }) }; g.window = { mammoth: g.mammoth }; return upload(); };
+        assert.deepEqual(await converted('<p>plan</p>'), { extraArgs: ['<p>plan</p>'] }, 'CONTROL: a page of ordinary size is kept');
+        assert.deepEqual(await converted('x'.repeat(200_001)), { extraArgs: [null] }, 'premise: a converted page over the cap is dropped');
+        t.mock.method(console, 'error', () => {}); t.mock.method(console, 'warn', () => {});
+        g.window = {}; g.document = { createElement: () => ({}), head: { appendChild: (/** @type {any} */ script) => script.onerror() } };
+        assert.deepEqual(await upload(), { extraArgs: [null] }, 'premise: a converter that cannot be reached uploads the file with no page');
+        const { resolveDocumentOpenUrl } = await import('../storage-utils.js');
+        const file = 'https://firebasestorage.googleapis.com/v0/b/myb-roster.firebasestorage.app/o/huddles%2Fx.docx?alt=media';
+        assert.match(resolveDocumentOpenUrl({ signed: null, stored: file, fileType: 'docx', storagePath: 'huddles/x.docx' })?.url ?? '',
+            /^https:\/\/view\.officeapps\.live\.com\//, 'premise: a Word file with no page opens in the Office viewer');
         const word = tips['daily-huddle'].sections.flatMap((/** @type {any} */ s) => s.items)
             .map((/** @type {any} */ i) => i.html).find((/** @type {string} */ h) => /\.docx/.test(h)) ?? '';
         assert.match(word, /too large to convert/);
@@ -298,10 +313,16 @@ describe('settings — the ? panel names the notifications the card lists', () =
 // Since contracts-b-3 the server sends it only to the grades the Pay Calculator prices, and the panel
 // still promised it to everybody — a Dispatcher or a manager agreed to a reminder that never comes.
 // The grades are read from the server's own list, so the panel and the send cannot part.
-describe('settings — the ? panel says who the pay reminder is for', () => {
+const REMINDED = (() => {
     const server = readFileSync('functions/pay-reminder.js', 'utf8');
-    const list = /PAY_REMINDER_GRADES\s*=\s*Object\.freeze\(\[([^\]]*)\]\)/.exec(server)?.[1] ?? '';
-    const grades = [...list.matchAll(/'(\w+)'/g)].map(m => m[1].toUpperCase());
+    // By the name the module EXPORTS it under: its own variable may be called anything.
+    const exported = /\bmodule\.exports\s*=\s*\{[^}]*\bPAY_REMINDER_GRADES\b(?:\s*:\s*([\w$]+))?/.exec(server);
+    const list = exported && new RegExp(`\\bconst\\s+${exported[1] ?? 'PAY_REMINDER_GRADES'}\\s*=\\s*Object\\.freeze\\(\\s*\\[([^\\]]*)\\]`).exec(server)?.[1];
+    return [...(list ?? '').matchAll(/(['"])(\w+)\1/g)].map(m => m[2].toUpperCase());
+})();
+
+describe('settings — the ? panel says who the pay reminder is for', () => {
+    const grades = REMINDED;
     const got = TIPS['settings-tips.js'].notifications.sections.find((/** @type {any} */ s) => /get/.test(s.heading ?? ''));
     const item = (got?.items ?? []).map((/** @type {any} */ i) => String(i.html)).find((/** @type {string} */ h) => h.startsWith('<strong>Pay reminder</strong>')) ?? '';
 
@@ -323,8 +344,7 @@ describe('settings — the ? panel says who the pay reminder is for', () => {
 describe('the pay reminder is promised only to the grades it is sent to, everywhere', () => {
     const settings = readFileSync('settings.html', 'utf8').replace(/<span class="keep-whole">([^<]*)<\/span>/g, '$1');
     const guide = readFileSync('staff-guide.html', 'utf8').replace(/\s+/g, ' ');
-    const server = readFileSync('functions/pay-reminder.js', 'utf8');
-    const grades = [...(/PAY_REMINDER_GRADES\s*=\s*Object\.freeze\(\[([^\]]*)\]\)/.exec(server)?.[1] ?? '').matchAll(/'(\w+)'/g)].map(m => m[1].toUpperCase());
+    const grades = REMINDED;
     // The guide's Notifications box, from its heading to the END OF THE BOX and no further (test audit, 22 Dec 2026).
     // The pattern this replaces (`…(?:<[^>]+>[^<]*)*?Settings`) was meant to stop at the first "Settings" and ran on
     // for 3,400 characters, into the Admin Guide: with "(CEA and CES)" moved out of the line and into the next

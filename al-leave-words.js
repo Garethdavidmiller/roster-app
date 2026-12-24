@@ -1,38 +1,30 @@
 // @ts-check
 /**
  * al-leave-words.js — every sentence the Annual Leave sheet card says (operations-al-sheet.js). Pure: the
- * comparison (al-leave-compare.js) decides each day, and this only says it, so every line is tested without a
- * browser (al-leave-words.test.mjs).
+ * comparison (al-leave-compare.js) decides each day, and this only says it.
  *
- * ── WRITTEN FOR THE PERSON ACTING ON IT ─────────────────────────────────────────────────────────
+ * ── WRITTEN FOR THE PERSON ACTING ON IT ──
+ * The reader is the admin with the clerks' sheet in one hand and Admin's Change a Shift in the other. So each day
+ * says what the SHEET says, then what the APP SHOWS: what the Calendar draws (`drawn`), never a stored record no
+ * surface draws. A difference is a fact about the records, never an instruction or one side being wrong: the
+ * workbook is a quota grid and the app a leave record, and both can be right (AL_WORKBOOK.md §9).
  *
- * The reader is the admin with the clerks' sheet in one hand and Admin's Change a Shift in the other. So each
- * day says, in this order, what the SHEET says (where the day was found, and whether the sheet's own total
- * counts it), then what the APP SHOWS — what the Calendar draws (`drawn`, from `resolveDayShift`); a stored
- * record no surface draws is not described as if it were. A difference is a fact about the records — never an
- * instruction, never one side being wrong: the workbook is a quota grid and the app a leave record, and both
- * can be right (AL_WORKBOOK.md §9).
- *
- * A day that needs a person's knowledge asks Admin's own question, "was it a swapped working day?", only
- * where Admin would (`swapQuestion`), because only the booker knows (al-swapped-days.js). Sheet leave over an
- * absence or a timed shift the Calendar draws is asked "was it leave?" (`absenceQuestion`, `shiftQuestion`;
- * owner decision), saying "absence", never its reason (CLAUDE.md → wording conventions). App-only leave
- * recorded over a swapped or changed day is asked "remove this leave?" (the `replaced` verdict; owner
- * decision), because that leave is the only record of the swap.
+ * A day that needs a person's knowledge is asked about, because only the booker knows: "was it a swapped working
+ * day?" (`swapQuestion`); "was it leave?" over an absence or a timed shift (`absenceQuestion`, `shiftQuestion`; owner
+ * decision), saying "absence", never its reason; and "remove this leave?" of app-only leave recorded over a swapped or
+ * changed day (the `replaced` verdict; owner decision), because that leave is the only record of the swap.
  *
  * The allowance is explained from each side's OWN parts, never from a rule restated here: the sheet's printed
- * figures, and the app's own note (`entitlementNote`, Admin's banner words) — a restated rule once blamed a
- * Dispatcher's difference on days in lieu where the app's figure was the LOWER one.
+ * figures, and the app's own note (`entitlementNote`).
  *
- * Calm, UK English, no exclamation marks (CLAUDE.md → staff-facing wording); "the admin" is never named,
- * because the reader is the admin.
+ * Calm, UK English, no exclamation marks (staff-copy.md); "the admin" is never named, because the reader is the admin.
  */
 import { formatWeekdayDate, formatDayMonthYear, NO_DATE, parseISODate } from './date-format.js';
 import { londonDayOf, paidByYearBefore } from './al-leave-file.js';
 import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 import { USE_A_LEAVE_DAY } from './admin-week-collect.js';
 
-/** "Tue 24 February 2026" — every date on the card carries its year, because the sheet runs into the next. @param {string} iso */
+/** "Tue 24 February 2026": always with the year, because the sheet runs into the next. @param {string} iso */
 export const dayLabel = iso => formatWeekdayDate(parseISODate(iso), true);
 
 /** @param {number} n @param {string} one @param {string} many */
@@ -59,17 +51,13 @@ export function sheetWords(foundIn, kind) {
     }
 }
 
-/**
- * A pattern shift in words: 'a rest day', 'a spare day', '06:00–14:00', or the code as it stands.
- * @param {string} shift
- */
+/** A pattern shift in words: 'a rest day', '06:00–14:00', or the code as it stands. @param {string} shift */
 export function patternWords(shift) {
     if (shift === 'RD' || shift === 'OFF') return 'a rest day';
     if (shift === 'SPARE') return 'a Spare day';
     const m = /^(\d\d:\d\d)-(\d\d:\d\d)$/.exec(shift ?? '');
     if (m) return `${m[1]}–${m[2]}`;
-    // An Other day is the word the Calendar and Admin show, never its code ("TRG" means nothing to most
-    // readers). OTHER_FLAVOURS is the one table of them.
+    // An Other day is the word the Calendar shows, never its code ("TRG" means nothing to most readers).
     const other = parseOtherValue(shift ?? '');
     if (other) {
         const t = other.time ? /^(\d\d:\d\d)-(\d\d:\d\d)$/.exec(other.time) : null;
@@ -81,9 +69,8 @@ export function patternWords(shift) {
 const RANGE = /^(\d{1,2}:\d\d)-(\d{1,2}:\d\d)$/;
 
 /**
- * What the Calendar draws on a day, in words. The pattern, when no record is shown there; otherwise
- * the drawn shift — so an absence on a rest day reads as the rest day the Calendar shows, and an old
- * timed shift on a Sunday as the rest day working it is drawn as.
+ * What the Calendar draws on a day, in words: the pattern when no record is shown there, otherwise the drawn shift,
+ * so an absence on a rest day reads as the rest day the Calendar shows.
  * @param {{ pattern: string, drawn: { shift: string, rdwTime: string, fromPattern: boolean, type: string|null } }} day
  * @returns {string}
  */
@@ -104,14 +91,14 @@ export function drawnWords(day) {
 }
 
 /**
- * What the APP has on a day, given the comparison's state for it. The day's question ends the line only where
- * the Save ASKS it, with its answers under the row (`asked`) — never on a copy that cannot be saved, or a day
- * removed in the app since, where nothing on screen could answer it.
+ * What the APP has on a day, given the comparison's state for it. The day's question ends the line only where the
+ * Save ASKS it, with its answers under the row, never where nothing on screen could answer it.
  * @param {{ state: string, pattern: string, sheetYear?: number, appYear?: number|null, swapQuestion?: boolean, absenceQuestion?: boolean,
- *           shiftQuestion?: boolean, drawn: { shift: string, rdwTime: string, fromPattern: boolean, type: string|null } }} day
+ *           shiftQuestion?: boolean, drawn: { shift: string, rdwTime: string, fromPattern: boolean, type: string|null }
+ *           }} day
  * @param {number} year the sheet's year
- * @param {boolean} [asked] the Save asks this day's question here: it is in the plan's `questions`, on a copy that
- *   can be saved (a check only says so instead: `ASKED_CHECK_ONLY`, `SWAP_CHECK_ONLY`)
+ * @param {boolean} [asked] this day is in the plan's `questions`, on a copy that can be saved (a check only says so
+ *   instead: `ASKED_CHECK_ONLY`, `SWAP_CHECK_ONLY`)
  * @returns {string}
  */
 export function appWords(day, year, asked = false) {
@@ -122,14 +109,12 @@ export function appWords(day, year, asked = false) {
     case 'rest-day': return `Not in the app — a rest day on their pattern${asked ? '. Was it a swapped working day?' : ''}`;
     case 'free-in-app': return day.swapQuestion
         ? `In the app, but on a rest day on their pattern, so it costs nothing there${asked ? '. Was it a swapped working day?' : ''}`
-        // Recorded over a rest day the pattern does not have says which shift the pattern has, or it reads as
-        // a contradiction beside Admin's row (owner decision).
+        // A working day in the pattern is named, or the line contradicts Admin's row (owner decision).
         : day.pattern && day.pattern !== 'RD' && day.pattern !== 'OFF'
             ? `In the app, but recorded over a rest day, so it costs nothing there — their pattern has ${patternWords(day.pattern)} that day`
             : 'In the app, but recorded over a rest day, so it costs nothing there';
     case 'other-year': return `In the app, but from ${day.appYear}’s allowance — the sheet has it as a ${day.sheetYear ?? year} day`;
     case 'carried': return `In the app from ${day.appYear}’s allowance — the sheet counts it in ${year} and carries a day forward from ${day.appYear} to pay for it`;
-    // An absence the Calendar draws is asked about: only the person who booked it knows (al-leave-plan.js).
     case 'differs': return `The app shows ${drawnWords(day)} instead${(day.absenceQuestion || day.shiftQuestion) && asked ? '. Was it leave?' : ''}`;
     case 'worked': return `The app shows ${drawnWords(day)} — work, which an upload would never overwrite`;
     case 'before-start': return 'Before their start date in the app, which shows and counts nothing then';
@@ -138,7 +123,7 @@ export function appWords(day, year, asked = false) {
     }
 }
 
-/** A figure in words, as the Admin banner says it: "3 left", "0 left", "1 over allowance". @param {number} n */
+/** "3 left", "0 left", "1 over allowance", as the Admin banner says it. @param {number} n */
 export const leftWords = n => (n < 0 ? `${-n} over allowance` : `${n} left`);
 
 /** The per-person figures line. @param {import('./al-leave-compare.js').PersonComparison} p */
@@ -152,11 +137,8 @@ export function figuresLine(p) {
 }
 
 /**
- * Why the sheet's own figure is corrected, from the days that move it: its total misses a day under another
- * spelling, or a dated over-quota day with the count left blank (each takes one off), and it counts a Sunday,
- * which is never leave (one back) — so the words must not assume the figure only rises. And from the owner's
- * rulings on the sheet's own defects (al-leave-file.js → `rulings`): a Used typed in place of its count, read
- * from the grid instead, and a name in two slots on one date, which is one day the sheet counts twice.
+ * Why the sheet's own figure is corrected: days its total misses, a Sunday it counts, and the owner's rulings on the
+ * sheet's defects (al-leave-file.js → `rulings`). The figure can rise or fall, so the words assume neither.
  * @param {import('./al-leave-compare.js').PersonComparison} p
  */
 function correctionWords(p) {
@@ -180,10 +162,10 @@ function correctionWords(p) {
         parts.push(`it counts ${twice.length} ${plural(twice.length, 'day', 'days')} twice, where the same name fills two slots on `
             + `${andList(twice.map(dayLabel))}, ${plural(twice.length, 'which is one day', 'each one day')} of leave`);
     }
-    // A day its over-quota column dates that the grid already counts: taken off twice (al-leave-file.js → `countedTwice`).
+    // A day its over-quota column dates that the grid already counts: taken off twice (`countedTwice`).
     const again = s.countedTwice ?? 0;
     if (again) parts.push(`its over-quota column counts ${again} ${plural(again, 'day', 'days')} the grid already counts, so ${plural(again, 'that day is', 'those days are')} taken off twice`);
-    // In the Admin banner's words, as the figures line above it is: a bare "-1" reads as a typo.
+    // In the Admin banner's words: a bare "-1" reads as a typo.
     return `Corrected, the sheet says ${leftWords(s.corrected)}, not ${leftWords(s.remaining)}: ${parts.join('; ')}.`;
 }
 
@@ -191,8 +173,7 @@ function correctionWords(p) {
 const lowerFirst = s => s.charAt(0).toLowerCase() + s.slice(1);
 
 /**
- * The lines that explain a person's figures beyond their days: a corrected sheet figure, a carry-over,
- * an allowance that differs, days the sheet deducts without dates, a gap nothing explains, a second row.
+ * The lines that explain a person's figures beyond their days.
  * @param {import('./al-leave-compare.js').PersonComparison} p
  * @param {number} year the sheet's year
  * @returns {string[]}
@@ -206,7 +187,7 @@ export function personNotes(p, year) {
             + `the app takes ${p.carried} January ${plural(p.carried, 'day', 'days')} from ${year - 1}’s allowance instead, `
             + 'marked as carried below.');
     }
-    // Days carried forward the app holds no moved day for: which days they are, only the admin can say.
+    // Carried days the app holds no moved day for: which days they are, only the admin can say.
     const toPlace = s ? s.carriedForward - p.carried : 0;
     if (toPlace > 0) {
         const january = (/** @type {string} */ state) => p.days.some(d => d.kind === 'leave' && d.state === state && d.date.startsWith(`${year}-01-`));
@@ -225,8 +206,7 @@ export function personNotes(p, year) {
     if (s && s.undated > 0) out.push(`The sheet deducts ${s.undated} more ${plural(s.undated, 'day', 'days')} over quota with no date, so ${plural(s.undated, 'it cannot', 'they cannot')} be checked against the app.`);
     if (s && p.counts.figures > 0) out.push(`The sheet says ${leftWords(s.corrected)} and the app ${leftWords(/** @type {number} */ (p.app.remaining))}, and nothing on the sheet shows why.`);
     if (p.otherRows > 0) {
-        // A row carrying a different number of days forward is said, never resolved: the figure used here may
-        // be the one that lost them, and only the clerks can say.
+        // A row carrying a different number of days forward is said, never resolved: only the clerks can say.
         const differs = (p.otherCarry ?? []).map(c => ` ${p.otherRows === 1 ? 'The other' : 'Another'} carries ${c} `
             + `${plural(c, 'day', 'days')} forward from ${year - 1}, and this one ${s?.carriedForward ?? 0}: only the clerks can say which is right.`);
         out.push(`The sheet lists them on ${p.otherRows + 1} rows; this uses the one with their days.${differs.join('')}`);
@@ -234,7 +214,7 @@ export function personNotes(p, year) {
     return out;
 }
 
-/** The short chips on a person's row: only what needs a look. Each says its own count. */
+/** The short chips on a person's row: only what needs a look. */
 const CHIP_WORDS = /** @type {Record<string, (n: number) => string>} */ ({
     'not-in-app': n => `${n} not in the app`,
     'rest-day': n => `${n} ${plural(n, 'rest day', 'rest days')} to ask about`,
@@ -250,8 +230,7 @@ const CHIP_WORDS = /** @type {Record<string, (n: number) => string>} */ ({
 });
 
 /**
- * A person's chips. An allowance that differs gets one too, first: a person can need a look for that
- * alone, and a closed row with no chip would not say why it is in the list.
+ * A person's chips. An allowance that differs gets one, first: a person can need a look for that alone.
  * @param {Record<string, number>} counts @param {boolean} [allowanceDiffers]
  * @returns {Array<{ key: string, text: string }>}
  */
@@ -272,7 +251,7 @@ const TOTAL_WORDS = /** @type {Record<string, [string, string]>} */ ({
     'worked': ['day has work recorded in the app', 'days have work recorded in the app'],
     'before-start': ['day of leave on the sheet comes before a start date in the app', 'days of leave on the sheet come before a start date in the app'],
     'app-only': ['day of leave is in the app and not on the sheet', 'days of leave are in the app and not on the sheet'],
-    // Explained, not a difference to chase — but the sheet may charge it, so the clerks are told.
+    // Explained, not a difference to chase, but the sheet may charge it, so the clerks are told.
     'spare-week': ['day of leave is past the first 4 days of leave in a Spare week, so it costs nothing in the app', 'days of leave are past the first 4 days of leave in a Spare week, so they cost nothing in the app'],
     'beyond': ['day of leave after the sheet’s last date comes out of this year’s allowance in the app', 'days of leave after the sheet’s last date come out of this year’s allowance in the app'],
     'undated': ['day over quota is on the sheet with no date, so it cannot be checked', 'days over quota are on the sheet with no date, so they cannot be checked'],
@@ -280,8 +259,7 @@ const TOTAL_WORDS = /** @type {Record<string, [string, string]>} */ ({
 });
 
 /**
- * The summary's lines, each with the kind it counts — the same key its chips wear, so the card can
- * colour a line like the chips it sums up. An allowance that differs comes first, as its chip does.
+ * The summary's lines, each keyed as its chips are, so the card can colour them alike.
  * @param {Record<string, number>} totals @param {number} [allowances] how many people's allowance differs
  * @returns {Array<{ key: string, text: string }>}
  */
@@ -306,7 +284,7 @@ export function reasonWords(reason) {
     }
 }
 
-/** The card's fixed lines and headings — every one of them here, so the browser test and the card read one source. */
+/** The card's fixed lines and headings. */
 export const CARD_WORDS = Object.freeze({
     checking: 'Checking the file and reading the app’s records…',
     unreadable: 'That file could not be read. Choose it again.',
@@ -326,10 +304,8 @@ export const CARD_WORDS = Object.freeze({
 });
 
 /**
- * Whether a Save takes away a day of leave the sheet lacks, and if not, why not — one line per verdict
- * (al-leave-compare.js → "App-only leave"). Each says what the Save does and what, if anything, is left
- * to the admin: the clerks' sheet is the highest authority (owner decision). `replaced` is the
- * question the Save asks of that day, with its answers under it (`SAVE_WORDS.removeReplaced`, `keepReplaced`).
+ * Whether a Save takes away a day of leave the sheet lacks, and if not, why not: one line per verdict
+ * (al-leave-compare.js → "App-only leave"; owner decision). `replaced` is the question the Save asks of that day.
  */
 /** @type {Readonly<Record<string, string>>} */
 export const REMOVAL_WORDS = Object.freeze({
@@ -342,18 +318,13 @@ export const REMOVAL_WORDS = Object.freeze({
     undated: 'Kept: this person’s sheet has over-quota days with no dates, so this could be one of them.',
 });
 
-/**
- * The `roster-week` verdict of a day that falls to `replaced` once its week has been worked
- * (al-leave-compare.js → `afterWeek`): after the week a Save asks before removing it — never removes it
- * unasked, as `REMOVAL_WORDS['roster-week']` says of the rest.
- */
+/** The `roster-week` verdict of a day that falls to `replaced` once its week is worked (`afterWeek`): after the
+ *  week a Save asks before removing it. */
 export const ROSTER_WEEK_ASKED = 'Not removed yet: the weekly roster put it there, and that week isn’t over, so the next roster upload could put it back. '
     + 'It was recorded over a swapped or changed day, so once the week has been worked a Save asks before removing it.';
 
 /**
- * The line under a day of leave the sheet lacks: its verdict's words — those of the verdict a roster week not
- * yet worked falls to, where that differs — and, on a card that cannot be saved, words that promise no Save
- * and ask nothing.
+ * The line under a day of leave the sheet lacks. On a card that cannot be saved it promises no Save and asks nothing.
  * @param {{ removal: string, afterWeek?: string|null }} a an app-only day (al-leave-compare.js)
  * @param {{ checkOnly?: boolean }} [o]
  * @returns {string}
@@ -365,21 +336,19 @@ export function removalNote(a, { checkOnly = false } = {}) {
     return REMOVAL_WORDS[a.removal] ?? '';
 }
 
-/** The `remove` verdict on a card that cannot be saved (too old, an older copy, the logs unreadable…):
- *  the card says it is a check only, so the day's line must not promise a Save will happen. */
+/** The `remove` verdict on a card that cannot be saved: it must not promise a Save will happen. */
 export const REMOVAL_CHECK_ONLY = 'Not on the sheet, so a Save would remove it, but this copy can’t be saved.';
 
-/** Sheet leave over a shift or an absence on a card that cannot be saved: no question, since no answer could be saved. */
+/** Sheet leave over a shift or an absence on a card that cannot be saved: no question, since no answer could be. */
 export const ASKED_CHECK_ONLY = 'A Save would ask whether this was leave, but this copy can’t be saved. To change the day now, use Change a Shift on the Admin page.';
 
-/** Sheet leave on a rest day on a card that cannot be saved: the same, for "was it a swapped working day?". */
+/** The same, for sheet leave on a rest day. */
 export const SWAP_CHECK_ONLY = 'A Save would ask whether this was a swapped working day, but this copy can’t be saved. To book it now, use the Admin page.';
 
-/** Sheet leave over a shift or an absence recorded after the clerks saved their copy (al-leave-compare.js →
- *  `newerRecord`): not asked, in the words of the `newer` verdict that keeps app-only leave for the same reason. */
+/** Sheet leave over a record made after the clerks saved their copy (`newerRecord`): not asked. */
 export const NEWER_NOT_ASKED = 'Not asked: it was recorded or changed after the clerks saved this copy, so the sheet may not know of it. To change the day, use Change a Shift on the Admin page.';
 
-/** The `replaced` verdict on a card that cannot be saved: no question, since no answer could be saved. */
+/** The `replaced` verdict on a card that cannot be saved: no question. */
 export const REPLACED_CHECK_ONLY = 'Not on the sheet, but recorded over a swapped or changed day, so a Save would ask before removing it. This copy can’t be saved.';
 
 /** The heading over leave the app takes from this year after the sheet ends. @param {number} year */
@@ -402,7 +371,7 @@ export const oldWords = maxAge => `That is more than ${maxAge} days old. Ask the
 /** Sunday tags nobody could be tied to. @param {number} n */
 export const unplacedWords = n => `${n} Sunday ${n === 1 ? 'tag' : 'tags'} on the sheet could not be tied to anybody the app holds.`;
 
-/** A day of leave only the app holds. @param {number|null} chargedTo the year whose allowance it costs a day of; null when it costs nothing */
+/** A day of leave only the app holds. @param {number|null} chargedTo the year whose allowance it costs; null when it costs nothing */
 export const appOnlyWords = chargedTo => (chargedTo === null ? 'Costs nothing in the app' : `Costs a day of ${chargedTo}’s allowance in the app`);
 
 /** The fold holding a person's other days. @param {number} n */
@@ -415,16 +384,14 @@ export const notComparedWords = n => `${n.name} — ${reasonWords(n.reason)}`;
 
 /** "6 November 2026" from an ISO instant or a server stamp. @param {any} at */
 const dateOf = at => {
-    // The London day, as the clerks and the admin both live it (al-leave-file.js → londonDayOf).
-    // An invalid Date would throw in toISOString: it reads as no date, never as a fault.
+    // The London day, as the clerks and the admin live it. An invalid Date would throw in toISOString.
     const day = londonDayOf(at instanceof Date ? (Number.isNaN(at.getTime()) ? '' : at.toISOString()) : String(at));
     return day ? formatDayMonthYear(parseISODate(day)) : NO_DATE;
 };
 
 /**
- * How old the clerks' copy is, in words, with the warning when past the limit — or, when the file does not
- * say, that it cannot be told: a file with no save time is valid (Stage 1 writes null when the workbook has
- * none), never "too old".
+ * How old the clerks' copy is, with the warning when past the limit. A file with no save time is valid (the workbook
+ * may have none) and is `unknown`, never "too old".
  * @param {{ saved: string|null, ageDays: number|null, maxAge: number }} a  `saved` is the ISO instant
  * @returns {{ line: string, old: boolean, unknown: boolean }}
  */
@@ -436,43 +403,42 @@ export function ageWords({ saved, ageDays, maxAge }) {
              old: ageDays > maxAge, unknown: false };
 }
 
-// ── THE SAVE (Phase 2b) ─────────────────────────────────────────────────────────────────────────
-// What the Save says (operations-al-save.js). The answer that records leave on a rest day IS the week grid's
-// own “Use a leave day” (`USE_A_LEAVE_DAY`, admin-week-collect.js), so it reads the same everywhere; the
-// sheet keeps its question and second answer, which the range card and week grid lack. A refusal says why and
-// what to do; nothing says the admin is wrong, nor anything about a colleague but that a day changed.
+// ── THE SAVE ──
+// What the Save says (operations-al-save.js). The answer that records leave on a rest day IS the week grid's own
+// “Use a leave day” (`USE_A_LEAVE_DAY`), so it reads the same everywhere. A refusal says why and what to do; nothing
+// says the admin is wrong, nor anything about a colleague but that a day changed.
 
 /** The Save's fixed lines. */
 export const SAVE_WORDS = Object.freeze({
     swapped: USE_A_LEAVE_DAY,
     free: 'Rest day — nothing recorded',
-    // The answers to "was it leave?" over an absence (al-leave-plan.js → ABSENCE_ANSWERS).
+    // "Was it leave?" over an absence (al-leave-plan.js → ABSENCE_ANSWERS).
     leave: 'Yes, leave — uses a leave day',
     absence: 'No, keep the absence',
-    // …and to "was it leave?" over a shift (al-leave-plan.js → SHIFT_ANSWERS): "Yes" is `leave` above.
+    // …and over a shift (SHIFT_ANSWERS): "Yes" is `leave` above.
     keepShift: 'No, keep the shift',
-    // The answers to "remove this leave?" over a swapped or changed day (al-leave-plan.js → REPLACED_ANSWERS).
+    // "Remove this leave?" over a swapped or changed day (REPLACED_ANSWERS).
     removeReplaced: 'Yes, remove it',
     keepReplaced: 'No, keep it',
     intro: 'Only the people you confirm are saved. For each of them, leave on the sheet that the app is missing is added, and leave in the app that the sheet doesn’t have is removed, where the line under it says so. Each day is checked again as it is written, and a day somebody has changed since this check is left as it is.',
     removedSince: 'Removed in the app since this sheet was last saved here, so the Save will not put it back. If it should be there, add it in Admin.',
-    // A day an earlier Save brought into line that now holds a shift or an absence (al-leave-plan.js → `changedSince`).
+    // A day an earlier Save brought into line that now holds a shift or an absence.
     changedSince: 'Changed in the app since this sheet was last saved here, so the Save will not write over it. If it should be leave, use Change a Shift on the Admin page.',
-    // The Save button when every question is answered and none of the answers writes anything.
+    // Every question is answered and no answer writes anything.
     nothingToSave: 'Nothing to save: every day asked about is kept as answered',
     undoAlreadyDone: 'This Save had already been undone, so nothing was changed.',
     nothingForSave: 'Nothing here is for the Save: a day that differs another way is changed in Admin, with Change a Shift.',
     confirmFirst: 'Confirm a person to save',
-    // Said once, beside Save (`intro`): who is saved. This line is only what the Save cannot do.
+    // Only what the Save cannot do: `intro` says who is saved.
     saveable: 'A day that differs another way is changed in Admin, with Change a Shift.',
     logsUnreadable: 'The record of earlier Saves couldn’t be read, so this file can’t be saved. Check again with a connection.',
     noName: 'You need to be signed in as yourself to save, so this file can’t be saved here.',
     offlineNow: 'You’re offline. Save again with a connection.',
     lost: 'The connection was lost, so the Save stopped. Check again when you’re back online: whatever was saved shows as already right, and saving again finishes it.',
     failed: 'The Save stopped part way. Check again to see what was saved, then save again to finish it.',
-    // A Save that failed before it sent anything (`saveReceipt`): it stopped at no part, so there is nothing to finish.
+    // It stopped at no part, so there is nothing to finish.
     failedBeforeSending: 'The Save couldn’t send anything, so nothing was saved. Try again; if it happens again, reload the page.',
-    // Save pressed on a later day than the check, when this copy can no longer be saved (operations-al-save.js → `runSave`).
+    // Save pressed on a later day than the check, when this copy can no longer be saved.
     dayChanged: 'Nothing was saved. This check was made on an earlier day, and this copy can’t be saved today, so it has been checked again below.',
     unreadAfter: 'The app’s records couldn’t be read after the Save, so it isn’t recorded yet. Check again with a connection to see what was saved and record it.',
     recorded: 'This Save is recorded, so it can be undone.',
@@ -501,8 +467,8 @@ export const SAVE_WORDS = Object.freeze({
 });
 
 /**
- * The words of a person's January days (al-leave-plan.js → `januaryDays`): the fold's line, what a tick does, and
- * what it leaves last year on — said again when no more can move, so a greyed box is explained.
+ * The words of a person's January days (al-leave-plan.js → `januaryDays`). What last year is left on is said again when
+ * no more can move, so a greyed box is explained.
  * @param {{ prev: number, dates: string[], moved: string[], left: number|null, open: boolean }} j
  */
 export const januaryWords = j => ({
@@ -524,10 +490,8 @@ export const shiftQuestionWords = date => `The app shows a shift on ${dayLabel(d
 /** The question over app-only leave recorded over a swapped or changed day. @param {string} date */
 export const replacedQuestionWords = date => `Remove the leave on ${dayLabel(date)}? It was recorded over a swapped or changed day.`;
 
-/**
- * " over an absence" / ", 1 of them over an absence" / ", 1 of them over an absence and 1 over a shift": how many
- * of `add` days go over an absence and over a shift. @param {number} add @param {number} absences @param {number} [shifts]
- */
+/** " over an absence" / ", 1 of them over an absence and 1 over a shift": how many of `add` days are.
+ * @param {number} add @param {number} absences @param {number} [shifts] */
 const overAbsenceWords = (add, absences, shifts = 0) => {
     const kinds = [absences ? [absences, plural(absences, 'an absence', 'absences')] : null,
         shifts ? [shifts, plural(shifts, 'a shift', 'shifts')] : null].filter(k => k !== null);
@@ -536,18 +500,17 @@ const overAbsenceWords = (add, absences, shifts = 0) => {
     return `, ${kinds.map(([n, w], i) => `${n}${i ? '' : ' of them'} over ${w}`).join(' and ')}`;
 };
 
-/** ", recorded over a swapped or changed day" / ", 1 of them recorded over…": how many of `remove` days were. @param {number} remove @param {number} over */
+/** How many of `remove` days were recorded over a swapped or changed day. @param {number} remove @param {number} over */
 const overSwapWords = (remove, over) => (!over ? ''
     : over === remove ? `, recorded over ${plural(over, 'a swapped or changed day', 'swapped or changed days')}`
     : `, ${over} of them recorded over ${plural(over, 'a swapped or changed day', 'swapped or changed days')}`);
 
 /**
- * What a person's confirmation does: days added — and how many of them over an absence — days already
- * booked that a swap now makes count, days of leave the sheet lacks taken away — and how many of
- * those were recorded over a swapped or changed day — and the allowance set from the sheet (owner decision).
+ * What a person's confirmation does.
  * @param {{ name: string, add: number, swap: number, remove?: number, overAbsence?: number, overShift?: number, overSwap?: number,
  *           allowance?: { next: number, app: number }|null, fromLast?: { days: number, year: number }|null }} a
- *   `fromLast`: of `add`, the January days last year's allowance pays for; `overAbsence` and `overShift`: of `add`; `overSwap`: of `remove`; `allowance`: the sheet's figure and the app's
+ *   `swap`: booked days a swap now makes count; `fromLast`: of `add`, the January days last year's allowance pays for;
+ *   `overAbsence` and `overShift`: of `add`; `overSwap`: of `remove`; `allowance`: the sheet's figure and the app's
  */
 export function confirmWords({ name, add, swap, remove = 0, overAbsence = 0, overShift = 0, overSwap = 0, allowance = null, fromLast = null }) {
     const parts = [
@@ -568,11 +531,10 @@ export const afterWords = p => `After this Save — ${figuresLine(p)}`;
 export const stillDiffersWords = chips => `Still different after it: ${chips.map(c => c.text).join(' · ')}`;
 
 /**
- * Days not yet answered, which the Save leaves alone: rest days, days shown as an absence, leave recorded
- * over a swapped or changed day, or a mix.
- * @param {number} n every question still to answer @param {number} [absences] how many of them are over an absence
- * @param {number} [swaps] how many of them are app-only leave recorded over a swapped or changed day
- * @param {number} [shifts] how many of them are over a shift
+ * Days not yet answered, which the Save leaves alone.
+ * @param {number} n every question still to answer @param {number} [absences] of them, over an absence
+ * @param {number} [swaps] of them, app-only leave recorded over a swapped or changed day
+ * @param {number} [shifts] of them, over a shift
  */
 export const unansweredWords = (n, absences = 0, swaps = 0, shifts = 0) => {
     const what = absences === 0 && swaps === 0 && shifts === 0 ? plural(n, 'rest day above is', 'rest days above are')
@@ -583,10 +545,8 @@ export const unansweredWords = (n, absences = 0, swaps = 0, shifts = 0) => {
     return `${n} ${what} still to answer, and won’t be saved until ${plural(n, 'it is', 'they are')}.`;
 };
 
-/**
- * The Save button. @param {{ days: number, people: number, allowances?: number }} t
- * @param {boolean} [settled] nobody has a day to confirm or a question left to answer: every answer kept its day
- */
+/** The Save button. @param {{ days: number, people: number, allowances?: number }} t
+ * @param {boolean} [settled] nothing left to confirm or answer: every answer kept its day */
 export const saveButtonWords = (t, settled = false) => {
     const n = t.allowances ?? 0;
     const what = [t.days > 0 ? `${t.days} ${plural(t.days, 'day', 'days')}` : '', n > 0 ? `${n} ${plural(n, 'allowance', 'allowances')}` : '']
@@ -596,9 +556,8 @@ export const saveButtonWords = (t, settled = false) => {
 };
 
 /**
- * What a person's allowance is, where it differs from the sheet's on the contract figure (al-leave-compare.js →
- * `allowanceSet`; owner decision): the sheet's figure and why, in the sheet's own parts, then what a Save
- * does with it — sets it, would set it on a copy that can be saved, or cannot, and why.
+ * What a person's allowance is, where it differs from the sheet's (al-leave-compare.js → `allowanceSet`; owner
+ * decision): the sheet's figure and why, in the sheet's own parts, then what a Save does with it.
  * @param {import('./al-leave-compare.js').AllowanceSet} a @param {{ checkOnly?: boolean }} [o]
  * @returns {string}
  */
@@ -616,13 +575,10 @@ export function allowanceSetWords(a, { checkOnly = false } = {}) {
 }
 
 /**
- * A person's days answered "No" to each question, so nothing is written, named under their row BEFORE a Save
- * — with no day to confirm there is no box, and the receipt names only people a Save wrote for. The receipt's
- * kept-days words, in the future tense. A day answered "Rest day — nothing recorded" that already holds leave
- * (`leftFreeHeld`) is never said to stay a rest day: the Calendar shows leave there, and it stays, costing
- * nothing — as the receipt says it (`leftFreeWords`).
+ * A person's days answered "No", so nothing is written, named under their row BEFORE a Save: with no day to confirm
+ * there is no box, and the receipt names only people a Save wrote for. A day answered "Rest day" that already holds
+ * leave (`leftFreeHeld`) is never said to stay a rest day: the Calendar shows leave there.
  * @param {{ leftFree?: string[], leftFreeHeld?: string[], keptAbsence?: string[], keptShift?: string[], keptReplaced?: string[] }} a
- *   `leftFreeHeld`: the days of `leftFree` that already hold leave
  * @returns {string} '' when there are none
  */
 export function answeredNoWords({ leftFree = [], leftFreeHeld = [], keptAbsence = [], keptShift = [], keptReplaced = [] }) {
@@ -643,9 +599,8 @@ export function answeredNoWords({ leftFree = [], leftFreeHeld = [], keptAbsence 
 }
 
 /**
- * While the Save runs: the days written so far — or, for a Save that sets only allowances, how many it is
- * setting (never "0 of 0 days").
- * @param {number} done @param {number} total days @param {number} [allowances] how many allowances the Save sets
+ * While the Save runs: the days written so far or, for one that sets only allowances, how many (never "0 of 0 days").
+ * @param {number} done @param {number} total days @param {number} [allowances]
  */
 export const savingWords = (done, total, allowances = 0) => (total === 0 && allowances > 0
     ? `Saving… ${allowances} ${plural(allowances, 'allowance', 'allowances')}`
@@ -655,8 +610,7 @@ export const savingWords = (done, total, allowances = 0) => (total === 0 && allo
 /**
  * Why this file cannot be saved (al-leave-plan.js → `saveRefusal`), with what to do instead.
  * @param {'age-unknown'|'too-old'|'older-copy'|'old-year'} code
- * @param {{ maxAge: number, year?: number, newest?: { clerksLastSaved: string, savedAt?: any }|null }} a
- *        `savedAt` as a Date; `year` the file's, for 'old-year'
+ * @param {{ maxAge: number, year?: number, newest?: { clerksLastSaved: string, savedAt?: any }|null }} a `savedAt` as a Date
  */
 export function refusalWords(code, { maxAge, year, newest = null }) {
     const fresh = 'Ask the clerks for a fresh copy and make a new leave file.';
@@ -669,10 +623,8 @@ export function refusalWords(code, { maxAge, year, newest = null }) {
 }
 
 /**
- * What the receipt's first line counts, from the days a Save landed (al-leave-log.js → `landedWrites`, or
- * what it saw confirmed): how many, how many were removals, and for how many PEOPLE with a day among them. A
- * person whose only change was an allowance has their own line, so one person's days and another's allowance
- * are never counted as "2 people".
+ * What the receipt's first line counts: the days a Save landed, how many were removals, and for how many PEOPLE with a
+ * day among them. An allowance-only change has its own line, so it never adds to "2 people".
  * @param {{ plans: Array<{ name: string, writes: Array<{ kind: string, date: string }> }>, saved: Map<string, string[]> }} a
  * @returns {{ days: number, people: number, removed: number }}
  */
@@ -690,18 +642,14 @@ export function savedCounts({ plans, saved }) {
 }
 
 /**
- * The receipt's first lines: what was saved, and for whom nothing was. `unsure`: the Save stopped where its
- * writes may have landed and the server could not be read since, so "Nothing was saved" would be a guess; the
- * reason line goes on alone. A refused person is refused whole — their days go in one part (al-leave-save.js;
- * 450 operations, and a sheet gives anybody a few dozen days) — unless the read after the Save shows some
- * landed anyway (a part whose answer was lost, re-run after a colleague's change), in `landedFor`, where
- * "nothing was saved" would be untrue.
- * And the allowances: each one set, by name, with what the app had; each one refused, because it changed
- * after the check (owner decision).
+ * The receipt's first lines: what was saved, and for whom nothing was; then the allowances set and refused (owner
+ * decision). `unsure`: writes may have landed and the server could not be read since, so "Nothing was saved" would be
+ * a guess. A refused person is refused whole, unless the read after shows some of their days landed anyway
+ * (`landedFor`: a part whose answer was lost, re-run after a colleague's change).
  * @param {{ days: number, people: number, refused: Map<string, string[]>, unsure?: boolean,
  *           landedFor?: Set<string>, removed?: number,
- *           allowances?: { set: Array<{ name: string, year: number, next: number, app: number }>, refused: string[] } }} a
- *   `landedFor`: the people the read after the Save shows saved for; `removed`: how many of `days` were leave taken away
+ *           allowances?: { set: Array<{ name: string, year: number, next: number, app: number }>, refused: string[] }
+ *   }} a `removed`: how many of `days` were leave taken away
  * @returns {string[]}
  */
 export function receiptWords({ days, people, refused, unsure = false, landedFor = new Set(), removed = 0, allowances = { set: [], refused: [] } }) {
@@ -725,21 +673,17 @@ export function receiptWords({ days, people, refused, unsure = false, landedFor 
 }
 
 /**
- * Everything a Save's receipt says once it has run (operations-al-save.js → `runSave`), from what landed:
- * the counts and refusals (`receiptWords`), why it stopped, the days left as answered for each person it
- * reached, and the record's own lines (`logLines`). Pure, so every combination is tested in node.
- * READ BACK WHOLE, IT DID NOT STOP PART WAY: when the read after the Save shows every chosen person's days and
- * allowance landed (or refused), the stop is not reported.
- * A SAVE THAT SENT NOTHING SAYS SO ONCE: a stop line that itself says nothing was saved
- * stands alone, and one that failed before sending never says "part way" — it stopped at no part, so there
- * is nothing to check or finish.
+ * Everything a Save's receipt says once it has run (operations-al-save.js → `runSave`), from what landed.
+ * READ BACK WHOLE, IT DID NOT STOP PART WAY: when the read after shows every chosen person's days and allowance landed
+ * (or refused), the stop is not reported.
+ * A SAVE THAT SENT NOTHING SAYS SO ONCE: a stop line that itself says nothing was saved stands alone, and one that
+ * failed before sending never says "part way".
  * @param {{ plans: import('./al-leave-plan.js').PersonPlan[], saved: Map<string, string[]>, setNames: string[],
  *           refused: Map<string, string[]>, allowancesRefused: string[],
  *           stopped: null|'offline'|'unconfirmed'|'failed'|'not-started', partial: boolean, readBack: boolean,
  *           sentNothing: boolean, unconfirmedLine?: string|null, logLines?: string[] }} a
- *   `plans`: the people chosen; `saved`: each person's days that landed (read back, or as the Save saw them
- *   confirmed when the read failed); `setNames`: the people whose allowance was set, the same way;
- *   `readBack`: the records were read after the Save; `sentNothing`: nothing reached the server;
+ *   `saved`: each person's days that landed (read back, or as confirmed when the read failed); `setNames`: the people
+ *   whose allowance was set, the same way; `readBack`: the records were read after the Save;
  *   `unconfirmedLine`: what claim-retry.js says of an unconfirmed write, or null
  * @returns {{ lines: string[], tone: 'ok'|'err' }}
  */
@@ -755,15 +699,12 @@ export function saveReceipt({ plans, saved, setNames, refused, allowancesRefused
         : stopped === 'failed' ? failed : null;
     /** @type {'ok'|'err'} */ const tone = !refused.size && !allowancesRefused.length && !stopped ? 'ok' : 'err';
     if (sentNothing && (stopLine === SAVE_WORDS.notStarted || stopLine === SAVE_WORDS.failedBeforeSending)) return { lines: [stopLine], tone };
-    // The days, the removals among them, and the people they were saved for — never a person whose only
-    // change was an allowance, which has its own line (`savedCounts`).
     const { days, people, removed } = savedCounts({ plans, saved });
     const allowances = { refused: allowancesRefused, set: plans.flatMap(p => (p.allowance && setNames.includes(p.name)
         ? [{ name: p.name, year: p.allowance.year, next: p.allowance.next, app: p.allowance.app }] : [])) };
     const lines = receiptWords({ days, people, refused, unsure: !readBack && partial, landedFor: new Set(saved.keys()), removed, allowances });
     if (stopLine) lines.push(stopLine);
-    // The days left as answered, for each person the Save reached: rest days, then absences, shifts, and leave
-    // over a swapped or changed day kept.
+    // The days left as answered, for each person the Save reached.
     const reached = plans.filter(p => saved.get(p.name)?.length);
     for (const p of reached) {
         const held = new Set(p.leftFreeHeld ?? []);
@@ -777,9 +718,8 @@ export function saveReceipt({ plans, saved, setNames, refused, allowancesRefused
 }
 
 /**
- * The days a Save left as rest days because they were answered "Rest day — nothing recorded" — named, as the
- * Admin leave card's receipt names them (admin-save-receipt.js): a Save may not do nothing silently.
- * A day that already held leave says so, because answering never deletes and the Calendar still shows it.
+ * The days a Save left as rest days, as answered. Named, like the three lists below: a Save may not do nothing
+ * silently. A day that already held leave says so, because the Calendar still shows it.
  * @param {string} name @param {Array<{ date: string, held: boolean }>} days
  */
 export function leftFreeWords(name, days) {
@@ -789,35 +729,22 @@ export function leftFreeWords(name, days) {
     return held.length ? `${line} The leave already recorded on ${held.join(', ')} was left as it is.` : line;
 }
 
-/**
- * The days a Save left as absences, answered "No, keep the absence" — named: a Save may not do nothing
- * silently.
- * @param {string} name @param {string[]} dates
- */
+/** Answered "No, keep the absence". @param {string} name @param {string[]} dates */
 export const keptAbsenceWords = (name, dates) => `For ${name}, ${dates.map(dayLabel).join(', ')} `
     + `${plural(dates.length, 'was left as an absence', 'were left as absences')}, as answered: nothing was written.`;
 
-/**
- * The days a Save left as shifts, answered "No, keep the shift" — named: a Save may not do nothing silently.
- * @param {string} name @param {string[]} dates
- */
+/** Answered "No, keep the shift". @param {string} name @param {string[]} dates */
 export const keptShiftWords = (name, dates) => `For ${name}, ${dates.map(dayLabel).join(', ')} `
     + `${plural(dates.length, 'was left as a shift', 'were left as shifts')}, as answered: nothing was written.`;
 
-/**
- * The app-only leave recorded over a swapped or changed day that a Save kept, answered "No, keep it" — named:
- * a Save may not do nothing silently.
- * @param {string} name @param {string[]} dates
- */
+/** App-only leave over a swapped or changed day, answered "No, keep it". @param {string} name @param {string[]} dates */
 export const keptReplacedWords = (name, dates) => `For ${name}, the leave on ${dates.map(dayLabel).join(', ')} `
     + 'was kept, as answered: nothing was removed.';
 
 /**
- * The Save whose Undo the summary offers, named beside it: the last Save of this year's sheet — or,
- * when a later Save added no leave (`latest` false), the last one that did (al-leave-log.js →
- * `judgeUploads`), so the line never calls an earlier Save the last.
+ * The Save whose Undo the summary offers: the last of this year's sheet or, when a later Save changed no leave
+ * (`latest` false), the last one that did, never called the last Save.
  * @param {{ savedAt: Date|null, savedBy: string, added: number, removed?: number, allowances?: number, latest?: boolean }} a
- *   `allowances`: how many allowances it set
  */
 export const lastSaveWords = ({ savedAt, savedBy, added, removed = 0, allowances = 0, latest = true }) => {
     const on = savedAt ? ` on ${dateOf(savedAt)}` : '';
@@ -831,9 +758,8 @@ export const lastSaveWords = ({ savedAt, savedBy, added, removed = 0, allowances
 /**
  * The Undo's question.
  * @param {number} n days the Save added @param {number} [r] days it removed
- * @param {number} [a] how many of the `n` it wrote over an absence, which the Undo puts back
- * @param {number} [s] how many of the `n` it wrote over a shift, which the Undo puts back too
- * @param {number} [al] how many allowances it set, which the Undo puts back to what they were
+ * @param {number} [a] of the `n`, over an absence, which the Undo puts back @param {number} [s] and over a shift
+ * @param {number} [al] allowances it set
  */
 export const undoConfirmWords = (n, r = 0, a = 0, s = 0, al = 0) => {
     const kinds = [a ? [a, plural(a, 'absence', 'absences')] : null, s ? [s, plural(s, 'shift', 'shifts')] : null].filter(k => k !== null);
@@ -855,23 +781,21 @@ const keyWords = key => { const [name, date] = key.split('|'); return `${name}, 
  * @param {{ removed: string[], kept: string[], gone: string[], restored?: string[], reabsent?: string[], reshifted?: string[],
  *           did?: 'added'|'removed'|'both'|'allowances', allowancesBack?: Array<{ name: string, year: number, old: number|null }>,
  *           allowancesKept?: Array<{ name: string, year: number }> }} r
- *   `reabsent`: the added days put back as the absence the Save's leave replaced; `reshifted`: as the shift;
- *   `did`: what the Save itself did, so an Undo that changed nothing names the right days ('allowances': it
- *   changed no day); `allowancesBack`: the allowances put back; `allowancesKept`: those set since, so kept
- * @returns {string[]}
- */
+  *   `reabsent`: the added days put back as the absence the Save's leave replaced; `reshifted`: as the shift;
+  *   `did`: what the Save itself did, so an Undo that changed nothing names the right days
+  * @returns {string[]}
+  */
 export function undoneWords({ removed, kept, gone, restored = [], reabsent = [], reshifted = [], did = 'added', allowancesBack = [], allowancesKept = [] }) {
     /** @type {string[]} */ const out = [];
     if (removed.length) out.push(`Took back ${removed.length} ${plural(removed.length, 'day', 'days')} of leave.`);
     if (reabsent.length) out.push(`Took back ${reabsent.length} ${plural(reabsent.length, 'day', 'days')} of leave the Save wrote over an absence, and put the ${plural(reabsent.length, 'absence', 'absences')} back.`);
     if (reshifted.length) out.push(`Took back ${reshifted.length} ${plural(reshifted.length, 'day', 'days')} of leave the Save wrote over a shift, and put the ${plural(reshifted.length, 'shift', 'shifts')} back.`);
     if (restored.length) out.push(`Put back ${restored.length} ${plural(restored.length, 'day', 'days')} of leave the Save had removed.`);
-    // Said by what the Save DID: a day gone is always one it added, but a day kept may be one it
-    // removed, so "each day it added has changed since" was untrue of a Save that also removed.
     for (const a of allowancesBack) {
         out.push(a.old === null ? `Put ${a.name}’s ${a.year} allowance back to the app’s own figure.`
             : `Put ${a.name}’s ${a.year} allowance back to ${a.old}.`);
     }
+    // Said by what the Save DID: a day kept may be one it removed, not only one it added.
     if (!removed.length && !restored.length && !reabsent.length && !reshifted.length && did !== 'allowances') out.push(!gone.length ? { added: SAVE_WORDS.undoNothing, removed: SAVE_WORDS.undoNothingRemoved, both: SAVE_WORDS.undoNothingEither }[did]
         : did === 'added' ? (!kept.length ? SAVE_WORDS.undoAllGone : SAVE_WORDS.undoNothingLeft)
         : did === 'both' ? SAVE_WORDS.undoNothingLeftBoth : SAVE_WORDS.undoNothingRemoved);

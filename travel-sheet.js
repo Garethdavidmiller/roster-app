@@ -1,33 +1,27 @@
 // @ts-check
 /**
- * THE TRAVEL SHEET — live trains and the Tube, one tap away (owner, 21 Dec 2026). Two ways in, one sheet: the
- * Calendar bar's 🚆, and the drawer's one Travel row on every page (`openTravelSheet`, from nav-panel.js). "Trains is
- * the real disaster" (the usage report that retired the Trains page) asked for live trains where a member already is;
- * six rows in the drawer pushed Reference out of sight, so the drawer keeps one row and this sheet lists the sites.
+ * THE TRAVEL SHEET — live trains and the Tube, one tap away (owner). Two ways in, one sheet: the Calendar bar's 🚆, and
+ * the drawer's one Travel row on every page (`openTravelSheet`, from nav-panel.js). A row per site in the drawer pushed
+ * Reference out of sight, so the drawer keeps one row and this sheet lists the sites.
  *
  * ONE LIST. The rows are drawn from `NAV_TRAVEL_SITES` (nav-destinations.js), so a site is added or dropped there,
- * once. Each row keeps the drawer's idiom for another website: the site's own icon on a tile, its name with ↗ (before
- * the tap), its one line of what it answers, and words for a screen reader saying it opens another website.
+ * once. Each keeps the drawer's idiom for another website: its icon on a tile, its name with ↗ (before the tap), its
+ * one line, and words for a screen reader saying it opens another website.
  *
- * ONE MARKUP, BUILT HERE. The sheet is the same on every page, so it is written once, below, and appended to the
- * page the first time it is needed — never copied into each page's HTML. `TRAVEL_SHEET_HTML` holds no data: the rows
- * are elements (`travelRow`), never a string read back as markup.
+ * ONE MARKUP, BUILT HERE and appended to the page the first time it is needed, never copied into each page's HTML.
  *
- * COUNTED: the sheet's opening is `travel-sheet`, from either door (one id: the report cannot tell the two apart), and
- * each site its own id (`train-*`), so the Operations report can tell whether the sheet is used and which site is.
- * Both are written once the page's session is in (an earlier write is refused by the rules, and lost), as the member
- * signed in on this device (`getSession`), never the Calendar's chosen member — the admin exclusion is about who is
- * reading (usage-reporter.js).
+ * COUNTED: the sheet's opening is `travel-sheet`, from either door, and each site has its own id (`train-*`). Both are
+ * written once the page's session is in (an earlier write is refused by the rules, and lost), as the member signed in
+ * on this device (`getSession`), never the Calendar's chosen member: the admin exclusion is about who is reading
+ * (usage-reporter.js).
  *
- * A TAP CLOSES THE SHEET: the site opens in a new tab, this page stays, and coming back to it should show the page,
- * not a list already used. The close is the lightbox's own, so its history entry is popped and no dead Back is left.
+ * A TAP CLOSES THE SHEET: the site opens in a new tab, and coming back should show the page, not a list already used.
+ * The close is the lightbox's own, so no dead Back is left.
  *
- * OFFLINE IT SAYS SO. Every row is another website; offline each would open a tab that fails. The sheet still lists
- * them (the member may be about to have a signal) under one line saying they need a connection, asked on every open
- * and again as the signal comes and goes.
+ * OFFLINE IT SAYS SO, on every open and as the signal comes and goes. It still lists the sites: the member may be about
+ * to have a signal.
  *
- * On a phone it is a bottom sheet (`lb-sheet`, `wireSheetDrag`); its look is the leave panel's head over the shared
- * picker's rows (shared-nav.css → "the Travel sheet").
+ * On a phone it is a bottom sheet (`lb-sheet`, `wireSheetDrag`); its look is shared-nav.css → "the Travel sheet".
  */
 import { createLightbox } from './overlay.js';
 import { wireSheetDrag } from './sheet-drag.js';
@@ -38,7 +32,7 @@ import { getSession } from './session.js';
 /** The open-counter id for the sheet itself (firestore.rules → `pvCountIds`, OPEN_META). */
 export const TRAVEL_SHEET_OPEN_ID = 'travel-sheet';
 
-/** The sheet's markup: static, no data (the rows are built as elements). */
+/** The sheet's markup: static, no data. */
 export const TRAVEL_SHEET_HTML = `
     <div id="travelSheet" class="lb-overlay lb-sheet" role="dialog" aria-labelledby="travelSheetTitle" aria-modal="true">
         <div id="travelSheetContent" class="lb-content">
@@ -84,17 +78,14 @@ export function travelRow(site) {
     return li;
 }
 
-/** @type {{ open: () => void, close: () => Promise<void> } | null} The page's one sheet, once built. */
+/** The page's one sheet, once built. @type {{ open: () => void, close: () => Promise<void> } | null} */
 let sheet = null;
 /** @type {() => boolean} */
 let online = () => navigator.onLine;
-/** @type {Promise<unknown>} Resolves once this page has a Firebase session: a count written before it is refused, and lost. */
+/** Resolves once this page has a Firebase session, which the counts wait for. @type {Promise<unknown>} */
 let countReady = Promise.resolve();
 
-/**
- * Count an open, as the member signed in on this device, once the page's session is in.
- * @param {string} openId
- */
+/** Count an open, once the page's session is in. @param {string} openId */
 function count(openId) {
     countReady.then(() => recordOpen(openId, getSession()?.name ?? null)).catch(() => { /* best-effort analytics */ });
 }
@@ -121,7 +112,6 @@ function travelSheet() {
             count(TRAVEL_SHEET_OPEN_ID);
         },
     });
-    // And again as the signal comes and goes while it is open.
     window.addEventListener('online', showOffline);
     window.addEventListener('offline', showOffline);
     wireSheetDrag({ handle: document.getElementById('travelSheetGrab'), panel: content, close: lb.close });
@@ -137,7 +127,7 @@ function travelSheet() {
 }
 
 /**
- * Open the sheet on this page, building it first if this is the first time (the drawer's Travel row).
+ * Open the sheet on this page, building it first if need be.
  * @param {{ ready?: Promise<unknown> }} [opts] `ready`: the page's session promise, which the counts wait for.
  */
 export function openTravelSheet({ ready } = {}) {
@@ -146,10 +136,9 @@ export function openTravelSheet({ ready } = {}) {
 }
 
 /**
- * Wire the Calendar bar's 🚆 to the sheet, built now so its first open is instant. Quietly does nothing on a page
- * without the button.
- * @param {{ isOnline?: () => boolean, ready?: Promise<unknown> }} [opts] `isOnline` is the test's seam (the page reads
- *   the browser's); `ready` is the page's session promise, which the counts wait for.
+ * Wire the Calendar bar's 🚆 to the sheet, built now so its first open is instant. A no-op on a page without it.
+ * @param {{ isOnline?: () => boolean, ready?: Promise<unknown> }} [opts] `isOnline` is the test's seam; `ready` is the
+ *   page's session promise.
  * @returns {{ open: () => void, close: () => Promise<void> } | null}
  */
 export function initTravelSheet({ isOnline, ready } = {}) {
@@ -162,7 +151,7 @@ export function initTravelSheet({ isOnline, ready } = {}) {
     return lb;
 }
 
-/** Forget the built sheet (tests only: each test starts from a fresh page). */
+/** Tests only: forget the built sheet. */
 export function _resetTravelSheetForTest() {
     sheet = null;
     online = () => navigator.onLine;

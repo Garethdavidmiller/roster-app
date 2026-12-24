@@ -589,7 +589,7 @@ test('another account\'s leftover write: a checked save and delete go straight t
     }
 
     // 3 · A save, then a delete of it. Both are checked; the delete is the one that used to be refused,
-    // and both used to spend eight seconds first. Online, each asks its own record first (claim-retry.js
+    // and both used to spend eight seconds first. Online, each asks its own record first (own-writes.js
     // → "ONLINE, THE RECORDS FIRST"), finds nothing of this account's on its way, and goes straight on.
     await page.reload();
     await page.evaluate(() => import('/claim-retry.js').then((m) => {
@@ -670,7 +670,7 @@ test('an admin reset: the member\'s next load does not sign itself back in with 
     await ops.goto('/operations.html');
     await ops.locator('#accountStatusToggleHeader').click();
     // The endpoint's own answer is what is read here, not the page's report of it: what Operations says
-    // after a reset is its own spec's business (e2e/operations.spec.js).
+    // after a reset is its own spec's business (e2e/operations-accounts.spec.js).
     const answered = ops.waitForResponse((r) => r.url().endsWith('/resetMemberPassword') && r.request().method() === 'POST');
     await ops.locator(`.acct-row[data-member="${MEMBER}"] .btn-acct-reset`).click();
     await clickDialogConfirm(ops);   // "Reset password?" → Reset
