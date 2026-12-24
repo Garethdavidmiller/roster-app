@@ -137,13 +137,14 @@ mock.module('../firebase-client.js', {
             return {
                 set: (/** @type {any} */ ref, /** @type {any} */ data) => { ops.push(['set', ref.id, data]); },
                 delete: (/** @type {any} */ ref) => { ops.push(['delete', ref.id, null]); },
-                commit: async () => { _batchCommits++; for (const [kind, id, data] of ops) serverWrite(id, kind === 'set' ? data : null); },
+                commit: async () => { _batchCommits++; await _batchAnswer; for (const [kind, id, data] of ops) serverWrite(id, kind === 'set' ? data : null); },
             };
         },
     },
 });
 /** Batches committed — the offline path's only trace. */
 let _batchCommits = 0;
+/** What a batch's commit waits for: a refusal rejects it. @type {Promise<void>|null} */ let _batchAnswer = null;
 /** Saves made OFFLINE on this device (v25.95): the page shows them, the server does not hold them yet.
  *  They land when the queue drains — at a checked write's wait, or when a test calls `_drain()`. */
 /** @type {Array<[string, any]>} */ let _queued = [];
@@ -580,6 +581,7 @@ describe('4 · the screen says something untrue', () => {
         el('fieldMember').value = 'A. One';
         await store.loadOverrides({ everyone: false, member: 'A. One' });
         assert.equal(calls.grid, 1, 'a stopped load must not keep saying "Loading…"');
+        assert.equal(calls.after, 1, 'and a leave preview waiting on it is told, or it says "Loading…" for ever');
         assert.match(_els.overrideTableBody.innerHTML, /↻ Try again/);
         assert.equal(_els.listCount.textContent, 'Error');
 
@@ -610,12 +612,12 @@ describe('4 · the screen says something untrue', () => {
         /** Offline, as Firestore answers it: no error, but this device's own copy — here with a row, so it could be believed. */
         const offlineRead = async () => Object.assign([row('held', 'A. One', '2026-01-01')], { fromCache: true });
 
-        test('Retry that succeeds cancels it: two reads, not three', async () => {
+        for (const everyone of [false, true]) test(`Retry that succeeds cancels it: two reads, not three (${everyone ? 'all staff' : 'one member'})`, async () => {
             const { store } = await freshStore();
             el('overrideTableBody'); el('listCount'); el('retryLoadLink');
             el('fieldMember').value = 'A. One';
             _handler = offlineRead;
-            await store.loadOverrides({ everyone: false, member: 'A. One' });
+            await store.loadOverrides({ everyone, member: 'A. One' });
             _handler = async () => [row('a1', 'A. One', '2026-09-01')];
             fire('retryLoadLink', 'click');
             await store.whenLoadSettled();
@@ -1257,6 +1259,17 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
         _txFails = Object.assign(new Error('Missing or insufficient permissions'), { code: 'permission-denied' });
         await assert.rejects(store.commitChecked(saveDay(), { shownFor: () => null, line }), (/** @type {any} */ e) => e.code === 'permission-denied');
         assert.equal(_batchCommits, 0);
+        // …and a save HELD offline is not answered until the server has it: the page would say "Saved" of a day still on
+        // the phone, and never hear that it was refused when the signal came back.
+        /** @type {(e: Error) => void} */ let refuse = () => {}; let answered = false;
+        _batchAnswer = new Promise((_, no) => { refuse = no; });
+        try {
+            const held = offline(() => store.commitChecked(saveDay(), { shownFor: () => null, line })).finally(() => { answered = true; });
+            await new Promise(ok => setImmediate(ok));
+            assert.deepEqual([_batchCommits, answered], [1, false]);
+            refuse(Object.assign(new Error('Missing or insufficient permissions'), { code: 'permission-denied' }));
+            await assert.rejects(held, (/** @type {any} */ e) => e.code === 'permission-denied');
+        } finally { _batchAnswer = null; }
     });
 });
 
