@@ -1251,7 +1251,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `legacy-redirect.js` — none
 - `links-selector-app.js` — `init`
 - `links-selector-boot.js` — none
-- `links-selector-core.js` — `STARTS` · `FIRST_MONTH` · `LAST_MONTH` · `startDate` · `lineOn` · `dayOn` · `rosterDayOn` · `isCoverLine` · `lineOptions` · `monthLines` · `shiftTypesInMonth` · `tableRows` · `shiftTypesInYear` · `countedDates` · `dayKind` · `dayTotals` · `totalsWords` · `totalsRows` · `hasBlankDays` · `inRange` · `stepMonth` · `openingMonth` · `initialChoice` · `ignoredWords` · `refusalWords` · `VIEW_PARAM` · `MONTH_VIEW` · `YEAR_VIEW` · `MINE_VIEW` · `MONTH_PARAM` · `monthParam` · `parseMonthParam` · `choiceQuery` · `WEEK_WHY` · `preferenceAsk`
+- `links-selector-core.js` — `STARTS` · `FIRST_MONTH` · `LAST_MONTH` · `startDate` · `lineOn` · `dayOn` · `rosterDayOn` · `isCoverLine` · `lineOptions` · `monthLines` · `shiftTypesInMonth` · `tableRows` · `shiftTypesInYear` · `countedDates` · `dayTotals` · `totalsWords` · `totalsRows` · `hasBlankDays` · `inRange` · `stepMonth` · `openingMonth` · `initialChoice` · `ignoredWords` · `refusalWords` · `VIEW_PARAM` · `MONTH_VIEW` · `YEAR_VIEW` · `MINE_VIEW` · `MONTH_PARAM` · `monthParam` · `parseMonthParam` · `choiceQuery` · `WEEK_WHY` · `preferenceAsk`
 - `links-selector-render.js` — `buildSelectorMonth` · `buildSelectorTable` · `buildSelectorYear`
 - `links-selector-tips.js` — `CARD_TIPS`
 - `login-core.js` — `SIGN_IN_GIVE_UP_MS` · `runNamedSignIn` · `isAboutLinkAllowed` · `resetRequestFailureLine` · `holdPasswordMarker` · `releasePasswordMarker` · `SHARED_SCREEN` · `signInAboutFor`

@@ -13,7 +13,8 @@
  * - translate3d, not translateX, for reliable GPU compositing on iOS Safari.
  */
 
-import { CONFIG, MONTH_NAMES, SWIPE_THRESHOLD } from './roster-data.js';
+import { MONTH_NAMES, SWIPE_THRESHOLD } from './roster-data.js';
+import { monthAtBoundary } from './calendar-month-nav.js';
 import { getDisplayMonth, getDisplayYear, persistViewedMonth, addMonths } from './calendar-state.js';
 import { buildCalendarContainer, getSwipeDirection } from './calendar-renderer.js';
 import { ensureOverridesCached, _initialFetchInProgress } from './calendar-overrides.js';
@@ -102,9 +103,8 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
     // At the year boundaries, a swipe toward the blocked side snaps back.
     function canNavigate(/** @type {'prev'|'next'} */ direction) {
         if (months) return months.canNavigate(direction);
-        if (direction === 'prev') return !(getDisplayYear() === CONFIG.MIN_YEAR && getDisplayMonth() === 0);
-        if (direction === 'next') return !(getDisplayYear() === CONFIG.MAX_YEAR && getDisplayMonth() === 11);
-        return true;
+        const { atStart, atEnd } = monthAtBoundary(getDisplayYear(), getDisplayMonth());
+        return direction === 'prev' ? !atStart : !atEnd;
     }
 
     // An adjacent month's panel. No global state is changed, so a throw corrupts nothing.

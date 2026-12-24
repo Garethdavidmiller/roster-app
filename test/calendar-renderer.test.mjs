@@ -697,11 +697,13 @@ describe('createDayCell', () => {
         // Spare-week training: no base time to show → side-channel empty → badge only.
         ['TRG', undefined, true, '', [], ['shift-time'], 'training never leaks its raw value into the hours slot'],
         ['RDW', 'early', true, '09:00-17:00', ['badge-rdw'], ['badge-early'], 'RDW always gets its own badge even when permanentShift is set'],
+        // Audit, 24 Dec 2026: a value nobody can read was drawn as a confident Late, its only clue (the value) hidden.
+        ['07:00-1500', 'late', true, undefined, ['badge-unknown', '07:00-'], ['badge-late'], 'a value the app cannot read stays Unknown, and on show, whatever the member\'s permanentShift'],
         ['RD', undefined, false, undefined, ['<div class="day-number">1</div>'], [], 'day number is rendered inside day-number div'],
     ])) {
         test(label, () => {
-            const html = rdwTime === undefined ? createDayCell(JAN_1, shift, permanentShift, worked)
-                : createDayCell(JAN_1, shift, permanentShift, worked, rdwTime);
+            const html = rdwTime === undefined ? createDayCell(JAN_1, shift, { permanentShift }, worked)
+                : createDayCell(JAN_1, shift, { permanentShift }, worked, rdwTime);
             for (const s of has) assert.ok(html.includes(s), `draws ${s}`);
             for (const s of hasNot) assert.ok(!html.includes(s), `does not draw ${s}`);
         });
@@ -1333,7 +1335,7 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
     test('nothing recorded: annual leave, said to be Christmas leave, changed from what was ROSTERED', () => {
         const cell = cellFor(build(MEMBER), 25);
         assert.equal(cell.dataset.detailShiftValue, 'AL');
-        assert.equal(cell.dataset.detailChristmas, '25');
+        assert.equal(cell.dataset.detailChristmas, 'Christmas Day');
         assert.match(cell.getAttribute('aria-label'), /Annual Leave \(Christmas, not counted\)/);
         // The pair must not read "Rest → Annual Leave" about somebody rostered a turn that day.
         assert.equal(cell.dataset.detailBaseShift, realRosterData.getPatternShift(MEMBER, XMAS));
@@ -1369,13 +1371,13 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         // day shows Christmas leave — which comes from the roster, and is nobody's change.
         _overrideCache.set(`${MEMBER.name}|2026-12-25`, { type: 'sick', value: 'SICK', note: '', source: 'manual', changedBy: 'X. Manager' });
         const cell = cellFor(build(MEMBER), 25);
-        assert.equal(cell.dataset.detailChristmas, '25');
+        assert.equal(cell.dataset.detailChristmas, 'Christmas Day');
         assert.equal(cell.dataset.detailBy, undefined);
     });
 
     test('a Spare saved on Boxing Day before Save refused one is not drawn — the day is what it would be without it (owner decision)', () => {
         for (const [m, shows] of [[RESTER, (/** @type {any} */ c) => c.dataset.detailShiftValue !== 'SPARE'],
-                                  [MEMBER, (/** @type {any} */ c) => c.dataset.detailShiftValue === 'AL' && c.dataset.detailChristmas === '26']]) {
+                                  [MEMBER, (/** @type {any} */ c) => c.dataset.detailShiftValue === 'AL' && c.dataset.detailChristmas === 'Boxing Day']]) {
             _overrideCache.set(`${m.name}|2026-12-26`, { type: 'spare_shift', value: 'SPARE', note: '', source: 'roster_import' });
             const cell = cellFor(build(m), 26);
             assert.ok(shows(cell), `${m === MEMBER ? 'due at work' : 'resting'}: drew ${cell.dataset.detailShiftValue}`);
@@ -1437,7 +1439,7 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         assert.equal(cell.dataset.detailBaseShift, realRosterData.getPatternShift(MEMBER, XMAS), 'the pair reads the rostered turn → Annual Leave');
         assert.equal(cell.dataset.detailAsRostered, undefined, 'not "As rostered": a record is on the day');
         assert.ok(cell.dataset.detailBy, 'and the record says who made it');
-        assert.equal(cell.dataset.detailChristmasRecorded, '25');
+        assert.equal(cell.dataset.detailChristmasRecorded, 'Christmas Day');
         assert.equal(cell.dataset.detailFromChristmas, undefined, 'the left badge is the pattern, the base roster');
     });
 
@@ -1449,7 +1451,7 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         assert.equal(cell.dataset.detailShiftValue, 'AL');
         assert.match(cell.getAttribute('aria-label'), /Annual Leave \(Christmas, not counted\)/);
         assert.equal(cell.dataset.detailChristmas, undefined, 'it is not the pattern\'s Christmas leave');
-        assert.equal(cell.dataset.detailChristmasRecorded, '26');
+        assert.equal(cell.dataset.detailChristmasRecorded, 'Boxing Day');
         assert.ok(cell.dataset.detailBy, 'somebody recorded it, so the panel still says who');
     });
 });
@@ -1464,7 +1466,7 @@ describe('cellFace — the day\'s face says what its badge and time say', () => 
             { words: [['sf-kind', 'Early'], ['sf-start', '06:20'], ['sf-end', '14:20']], corner: '', glyph: '☀️' });
     });
     test('a member whose turns all wear one kind: the kind they wear, not the time\'s', () => {
-        const face = cellFace({ shift: '06:20-14:20', permanentShift: 'late', isWorkedDay: true, markers: NONE, rest: false });
+        const face = cellFace({ shift: '06:20-14:20', member: { permanentShift: 'late' }, isWorkedDay: true, markers: NONE, rest: false });
         assert.equal(face.glyph, '🌙');
         assert.deepEqual(face.words, [['sf-word', 'Late']], 'no time is printed for them, so none is drawn');
     });

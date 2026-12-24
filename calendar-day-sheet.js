@@ -62,16 +62,11 @@ export function liftDayAboveSheet(cell, overlay, panel) {
 
 /**
  * THE DAY SHEET'S KIND, from the day that was tapped. The tint must match the cell, so it reads the cell's own class
- * and falls back to the sheet's words only when no cell is given: guessed from words, "Training — Rest Day Working"
- * turns RDW pink over a green cell. One function for the Calendar and the Links Selector, so they cannot drift.
- * @param {Element|null} cell the tapped day, if any
- * @param {string} words the sheet's shift words
+ * and never the sheet's words: guessed from those, "Training — Rest Day Working" turned RDW pink over a green cell. One function for the Calendar and the Links Selector, so they cannot drift.
+ * @param {Element|null} cell the tapped day
  * @returns {string} early, late, night, spare, rdw, al, sick, other, rest or unknown
  */
-export function daySheetKind(cell, words) {
+export function daySheetKind(cell) {
     const m = (cell?.className ?? '').match(/\b(early|late|night)-shift\b|\b(spare|rdw|al|sick|other|rest|unknown)-day\b/);
-    if (m) return m[1] ?? m[2];
-    return /Rest Day Working|RDW/i.test(words) ? 'rdw' : /Early/i.test(words) ? 'early' : /Late/i.test(words) ? 'late'
-        : /Night/i.test(words) ? 'night' : /Spare/i.test(words) ? 'spare' : /leave/i.test(words) ? 'al' : /Absent/i.test(words) ? 'sick'
-        : /Rest/i.test(words) ? 'rest' : /Not recognised|Unknown/i.test(words) ? 'unknown' : 'other';
+    return m?.[1] ?? m?.[2] ?? 'unknown';
 }

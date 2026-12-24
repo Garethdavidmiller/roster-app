@@ -10,7 +10,7 @@
 
 import { db, collection, query, where, getDocs, getDocsFromCache, COLLECTIONS } from './firebase-client.js';
 import { isAccessFailure as _isAccessFailure } from './claim-retry.js';
-import { getBaseShift, isNightShift } from './roster-data.js';
+import { getBaseShift, getShiftKind } from './roster-data.js';
 import { formatISO, isSunday } from './date-format.js';
 import { reconcileRangeIntoCache, collectOverrideRecords, isBeforeMemberStart, isOtherValue, isChristmasOrBoxingDay } from './override-utils.js';
 import { isChristmasLeaveDay, resolveDayShift } from './christmas-leave.js';
@@ -533,9 +533,8 @@ export function getShiftTypesInMonth(member, year, month, snapshot = null) {
         else if (shift === 'AL')   types.add('AL');
         else if (shift === 'SICK') types.add('SICK');
         else if (isOtherValue(shift)) types.add('OTHER');
-        // A day drawn as a NIGHT (the renderer's `night-shift` class). A member with a `permanentShift` is drawn
-        // all Early or Late, so never.
-        else if (isNightShift(shift) && member.permanentShift !== 'early' && member.permanentShift !== 'late') types.add('NIGHT');
+        // A day DRAWN as a night: a member with a `permanentShift` is drawn all Early or Late, so never.
+        else if (getShiftKind(shift, member) === 'night') types.add('NIGHT');
     }
 
     if (!snapshot) shiftTypesMonthCache.set(cacheKey, types);

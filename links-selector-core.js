@@ -254,23 +254,10 @@ export function countedDates(year, firstMonth, lastMonth = firstMonth) {
 const isRest = (day) => !day.blank && (day.shift === 'RD' || day.shift === 'OFF');
 
 /**
- * The Calendar's class for a day's kind ('early-shift', 'rest-day' …), by its own rule (calendar-renderer.js): a
- * member's fixed early or late (`permanentShift`) wins over a worked day's time. A proposal has no member, so its times
- * decide.
- * @param {string} shift @param {Partial<TeamMember>|null} [member]
- * @returns {string}
- */
-export function dayKind(shift, member = null) {
-    const cls = getShiftClass(shift);
-    const timed = cls === 'early-shift' || cls === 'late-shift' || cls === 'night-shift';
-    return timed && (member?.permanentShift === 'early' || member?.permanentShift === 'late') ? `${member.permanentShift}-shift` : cls;
-}
-
-/**
  * Count what `dayAt` gives on `dates` (see "WHAT A MONTH ADDS UP TO", above).
  * @param {(date: Date) => SelectorDay} dayAt a proposal from a week (`dayOn`), or a roster (`rosterDayOn`)
  * @param {ReadonlyArray<Date>} dates
- * @param {Partial<TeamMember>|null} [member] the roster's row, so a fixed early or late counts as it is drawn (`dayKind`)
+ * @param {Partial<TeamMember>|null} [member] the roster's row, so a fixed early or late counts as it is drawn
  * @returns {DayTotals}
  */
 export function dayTotals(dayAt, dates, member = null) {
@@ -282,7 +269,7 @@ export function dayTotals(dayAt, dates, member = null) {
         if (date.getDay() === 6 && isRest(day)
             && isRest(dayAt(new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)))) t.weekendsOff++;
         if (day.christmasLeave) { t.christmasLeave++; continue; }
-        const kind = dayKind(day.shift, member);
+        const kind = getShiftClass(day.shift, member);
         if (kind === 'rest-day') t.rest++;
         else if (kind === 'spare-day') t.spare++;
         else if (date.getDay() === 0 && isWorkedShift(day.shift)) t.sunday++;

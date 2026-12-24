@@ -216,7 +216,7 @@ export function christmasLeaveByYear({ member, overrides, thisYear }) {
 
 /**
  * The day panel's line for 25 or 26 December when the day is due at work: the Calendar's and the Links Selector's.
- * @param {'Christmas Day'|'Boxing Day'} dayName
+ * @param {string} dayName
  * @returns {string}
  */
 export const christmasDueLine = (dayName) => `${dayName}: due at work, so this is annual leave. It does not come off the allowance.`;

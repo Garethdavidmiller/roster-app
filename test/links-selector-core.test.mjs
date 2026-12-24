@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { STARTS, FIRST_MONTH, LAST_MONTH, startDate, lineOn, dayOn, isCoverLine, lineOptions,
     monthLines, inRange, openingMonth, stepMonth, initialChoice, choiceQuery, MONTH_PARAM, monthParam, parseMonthParam, shiftTypesInMonth, hasBlankDays, ignoredWords, refusalWords,
     tableRows, VIEW_PARAM, MINE_VIEW, MONTH_VIEW, YEAR_VIEW, rosterDayOn, shiftTypesInYear,
-    countedDates, dayTotals, totalsWords, totalsRows, dayKind, WEEK_WHY, preferenceAsk } from '../links-selector-core.js';
+    countedDates, dayTotals, totalsWords, totalsRows, WEEK_WHY, preferenceAsk } from '../links-selector-core.js';
 import { readFileSync } from 'node:fs';
 import { teamMembers, getBaseShift, isOtherStaff } from '../roster-data.js';
 import { START_DAY, chosenProposal } from '../newlink-config.js';
@@ -462,12 +462,7 @@ test('a roster\'s OFF day is a rest day, and a Saturday and Sunday OFF a weekend
 });
 
 test('a member\'s fixed early or late wins over a worked day\'s time, as on their Calendar; a proposal is read by its times', () => {
-    assert.equal(dayKind('14:00-22:00'), 'late-shift');
-    assert.equal(dayKind('14:00-22:00', { permanentShift: 'early' }), 'early-shift');
-    assert.equal(dayKind('06:20-14:20', { permanentShift: 'late' }), 'late-shift');
-    // never a day that is not a timed shift
-    for (const shift of ['RD', 'OFF', 'SPARE', 'AL', 'RDW']) assert.equal(dayKind(shift, { permanentShift: 'late' }), dayKind(shift), shift);
-    // and the totals count what the column draws
+    // The kind itself is getShiftClass's (roster-data.test.mjs); the totals count what the column draws.
     const t = dayTotals(() => ({ blank: false, shift: '14:00-22:00', line: 0, christmasLeave: false }), [day(2027, 2, 8)], { permanentShift: 'early' });
     assert.equal(t.early, 1);
     assert.equal(t.late, 0);
