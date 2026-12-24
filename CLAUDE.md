@@ -11,10 +11,9 @@
 | GitHub repository | `Garethdavidmiller/roster-app` |
 | Firebase project ID | `myb-roster` |
 | Firebase project region | `europe-west2` (London) |
-| Documentation milestone | `30.80` — the 0.10 checkpoint these docs are written against, and **deliberately NOT the current version**, which only `APP_VERSION` in `roster-data.js` states. The stamp in every stamped doc (this file, OPERATIONS_REFERENCE, KNOWN_LIMITATIONS, ROADMAP) is held to the latest milestone by `sw-asset-check.test.mjs` and `githooks/pre-commit`, so a bump crossing a 0.10 line fails until each is reviewed and re-stamped. |
-| Hosted URL | Deployed to Firebase Hosting via GitHub Actions on push to `main` |
-| Staff-facing URL | `https://myb-roster.web.app` — canonical, the **install target and the only address that takes notifications** (the mirror unsubscribes itself: `.claude/rules/notifications.md`). The GitHub Pages mirror `https://garethdavidmiller.github.io/roster-app/` (**note the `/roster-app/` path**) **closed after 17 December 2026**: every device there is sent to `moved.html` (`mirror-gate.js`), but Pages still publishes every committed file (the Pay Calculator's `?keep=pay` way through) with **no redirects and no HTTP headers** — which is why every page carries a `<meta>` CSP. ARCHITECTURE.md EXC-006. |
-| Cloud Function URLs | Base `https://europe-west2-myb-roster.cloudfunctions.net/` + the endpoint name. Each endpoint's header holds its rules; the two that are easy to get wrong are marked: |
+| Documentation milestone | `30.80` — the 0.10 checkpoint these docs were last reviewed at, **NOT the current version** (`APP_VERSION`, `roster-data.js`). A bump crossing a 0.10 line fails until every stamped doc (`DOC_STAMPS`, `scripts/doc-stamps.mjs`) is reviewed and re-stamped. |
+| Staff-facing URL | `https://myb-roster.web.app`, deployed on every push to `main` — canonical, the **install target and the only address that takes notifications** (the mirror unsubscribes itself: `.claude/rules/notifications.md`). The GitHub Pages mirror `https://garethdavidmiller.github.io/roster-app/` (**note the `/roster-app/` path**) **closed after 17 December 2026**: every device there is sent to `moved.html` (`mirror-gate.js`), but Pages still publishes every committed file (the Pay Calculator's `?keep=pay` way through) with **no redirects and no HTTP headers** — which is why every page carries a `<meta>` CSP. ARCHITECTURE.md EXC-006. |
+| Cloud Function URLs | Base `https://europe-west2-myb-roster.cloudfunctions.net/` + the endpoint name. Each endpoint's header holds its rules: |
 | | `ingestHuddle` (Power Automate, server to server, bearer `HUDDLE_SECRET`) · `parseRosterPDF` (`.claude/rules/roster-import.md`) · `setupRosterAuth` (accounts and claim tiers from `functions/roster-members.json`) · `rotateDocumentLinks` (admin, EXC-007) · `getSignInStats` (admin READ, integers only, no identity) · `getAccountSetupGaps` (admin READ; it returns NAMES, so it stays apart from `getSignInStats`) |
 | | `resetMemberPassword` — admin break-glass to the surname default, and `requestPasswordReset` — the only public unauthenticated endpoint, which records a request and resets nothing. **Both push through `sendTargetedPush`, never `fanOutPush`, and never carry a password** (a push renders on a lock screen); a reset for a lost or stolen phone sends no notice and deletes its push records. `.claude/rules/notifications.md` |
 | | `getDocumentUrl` — a SHORT-LIVED URL for the latest Huddle / Circular / Newsletter; the caller names a KIND, never a path. **It needs `roles/iam.serviceAccountTokenCreator` on the runtime service account, granted to ITSELF**, or every call 503s (RECOVERY_RUNBOOK.md). AUTH_AND_SESSIONS.md → E6 |
@@ -53,13 +52,13 @@ change — KNOWN_LIMITATIONS.md task #1.
 **Verify the LIVE URLs in a fresh browser / private window (no cache, no SW):**
 
 - [ ] `https://myb-roster.web.app` — loads *past* the splash to the calendar
-- [ ] `https://garethdavidmiller.github.io/roster-app/` — answers with “We’ve moved” (`moved.html`), not `404` (**note the `/roster-app/` path**)
+- [ ] `https://garethdavidmiller.github.io/roster-app/` — answers with “We’ve moved” (`moved.html`), not `404`
 - [ ] A sub-page deep-link works (`/admin.html`, `/paycalc.html`) — not just the root
 - [ ] DevTools → Console on each shows **no red errors** (CSP / failed module / `404` / `api-key-not-valid` / referrer-blocked)
 
 **Cadence:** every review, **and** immediately after any change to `firebase.json` (CSP/headers), the
-Firebase SDK version, the API-key referrer allowlist, or the hosting/Pages setup. Rationale and the
-symptom table: KNOWN_LIMITATIONS.md → "The installed PWA masks live-site breakage". **After every merge
+Firebase SDK version, the API-key referrer allowlist, or the hosting/Pages setup. Why:
+KNOWN_LIMITATIONS.md → "The installed PWA masks live-site breakage". **After every merge
 that deploys, run `npm run test:live` once Deploy Firebase Hosting and the mirror's deploy have
 FINISHED** — not at the merge, which reads the previous release (README.md → "The test lanes").
 
@@ -196,18 +195,14 @@ regression somewhere the author was not looking.
 ## Current file structure
 
 **The ONE file catalogue is `docs/FILE_INDEX.md`** — a task → file table, one line per file, and every
-module's generated exports. It ROUTES; it does not explain, and it is not a changelog. Three homes, one fact each:
+module's generated exports. A fact kept in two places drifts, so three homes, one fact each:
 
-| What | Where | Why there |
-|---|---|---|
-| **Routing** — what a file is, what it owns | `FILE_INDEX.md`, one line | it is what you need before you have opened anything |
-| **Design reasoning** — the invariants an edit can silently break | the module's own header | it is where an editor is already looking, and it cannot drift from the code beside it |
-| **Release history** — what changed at which version | git log | it describes the past; it cannot be checked, and it is read almost never |
+- **Routing** — what a file is, what it owns: one line in `FILE_INDEX.md`.
+- **Design reasoning** — the invariants an edit can silently break: the module's own header, where an editor is
+  already looking. It leaves a doc only once it is verified there.
+- **Release history** — what changed at which version: git log.
 
-A fact kept in two places drifts, and that drift is behind every stale doc claim this repo has had to
-correct. So a new module gets a one-line `FILE_INDEX.md` entry and its argument in its header. Reasoning leaves a doc only
-after it is verified in the module header. `doc-parity.test.mjs` caps this file's size, because it is
-loaded into every session.
+`doc-parity.test.mjs` caps this file's size, because it is loaded into every session.
 
 **The rule tested, the wiring not** — the named risk. A helper can be perfect and the answer still
 wrong, because the production line that calls it passed the wrong argument, was never called, ran in
