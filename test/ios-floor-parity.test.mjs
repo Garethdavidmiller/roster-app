@@ -19,18 +19,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
-import { ROOT, read, servedModules, refusedUses } from './lib/source-scan.mjs';
+import { ROOT, read, servedModules, refusedUses, teethProblems } from './lib/source-scan.mjs';
 
-/** @type {import('./lib/source-scan.mjs').Refusal[]} the call, and the Safari it arrived in */
+/** @type {Array<import('./lib/source-scan.mjs').Refusal & { eg: string }>} the call, the Safari it arrived in, and it as somebody would write it */
 const AFTER_16_4 = [
-    { re: /\.checkVisibility\s*\(/, label: 'Element.checkVisibility() — Safari 17.4' },
-    { re: /\.(union|intersection|difference|symmetricDifference|isSubsetOf|isSupersetOf|isDisjointFrom)\s*\(\s*new Set|\bSet\.prototype\.(union|intersection)/, label: 'Set methods — Safari 17.0' },
-    { re: /\b(Object|Map)\.groupBy\s*\(/, label: 'Object/Map.groupBy — Safari 17.4' },
-    { re: /\bPromise\.withResolvers\s*\(/, label: 'Promise.withResolvers — Safari 17.4' },
-    { re: /\bAbortSignal\.any\s*\(/, label: 'AbortSignal.any — Safari 17.4' },
-    { re: /\.showPopover\s*\(|\.togglePopover\s*\(/, label: 'the Popover API — Safari 17.0' },
-    { re: /\bstartViewTransition\s*\(/, label: 'View Transitions — Safari 18.0' },
-    { re: /\bscrollIntoViewIfNeeded\b(?!\s*\?)/, label: 'non-standard, absent from Firefox; never in app code' },
+    { re: /\.checkVisibility\s*\(/, label: 'Element.checkVisibility() — Safari 17.4', eg: 'if (el.checkVisibility()) return;' },
+    { re: /\.(union|intersection|difference|symmetricDifference|isSubsetOf|isSupersetOf|isDisjointFrom)\s*\(\s*new Set|\bSet\.prototype\.(union|intersection)/, label: 'Set methods — Safari 17.0', eg: 'const all = a.union(new Set(b));' },
+    { re: /\b(Object|Map)\.groupBy\s*\(/, label: 'Object/Map.groupBy — Safari 17.4', eg: 'Object.groupBy(rows, r => r.week)' },
+    { re: /\bPromise\.withResolvers\s*\(/, label: 'Promise.withResolvers — Safari 17.4', eg: 'const { promise } = Promise.withResolvers();' },
+    { re: /\bAbortSignal\.any\s*\(/, label: 'AbortSignal.any — Safari 17.4', eg: 'signal: AbortSignal.any([a, b])' },
+    { re: /\.showPopover\s*\(|\.togglePopover\s*\(/, label: 'the Popover API — Safari 17.0', eg: 'menu.togglePopover();' },
+    { re: /\bstartViewTransition\s*\(/, label: 'View Transitions — Safari 18.0', eg: 'document.startViewTransition(draw)' },
+    { re: /\bscrollIntoViewIfNeeded\b(?!\s*\?)/, label: 'non-standard, absent from Firefox; never in app code', eg: 'row.scrollIntoViewIfNeeded(false)' },
 ];
 /** @type {Record<string, string>} "<file>:<pattern label>" → why it is safe */
 const ALLOWED = {};
@@ -40,6 +40,8 @@ const served = servedModules();
 test('the premise: the served modules are found', () => {
     assert.ok(served.length > 100, `only ${served.length} root modules found`);
     assert.ok(served.includes('page-shell.js'));
+    // …and each pattern still catches the call it names: one that stopped matching would pass every module for ever.
+    assert.deepEqual(AFTER_16_4.flatMap(({ re, eg }) => teethProblems(re, { caught: [eg], passed: ['el.checkVisibility?.()'] })), []);
 });
 
 test('no served module calls a browser API newer than the oldest supported iPhone (iOS 16.4)', () => {

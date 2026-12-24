@@ -63,6 +63,7 @@ const codeOnly = src =>
 const MODULES = readdirSync(new URL('.', REPO_ROOT_URL))
     .filter(f => f.endsWith('.js'))
     .filter(f => f !== 'eslint.config.js');
+assert.ok(MODULES.length > 100, `premise: only ${MODULES.length} modules found, so every scan below reads nothing`);
 
 /**
  * `functions/` is deliberately OUT of scope: Cloud Functions are CommonJS and cannot import a
@@ -145,10 +146,10 @@ describe('the two local fixes it replaced are gone, not merely bypassed', () => 
         //
         // No file is exempt here — `codeOnly` already means a module may QUOTE the old patch in
         // its header without tripping this, which several now do.
-        for (const file of MODULES) {
-            assert.ok(!/Sept\\b\/\s*,\s*'Sep'/.test(codeOnly(read(`./${file}`))),
-                `${file} still string-patches "Sept" — compose from date-format.js instead`);
-        }
+        const PATCHES = /Sept\b[^'"`]*['"`]?\s*,\s*['"`]Sep['"`]/;
+        assert.deepEqual(teethProblems(PATCHES, { caught: ["s.replace(/\\bSept\\b/, 'Sep')", "s.replaceAll('Sept', 'Sep')"], passed: ["['Aug', 'Sep', 'Oct']"] }), []);
+        assert.deepEqual(MODULES.filter(file => PATCHES.test(codeOnly(read(`./${file}`)))), [],
+            'these still string-patch "Sept" — compose from date-format.js instead');
     });
 
     test('the long register still agrees with the app, which is why it is exempt', () => {
