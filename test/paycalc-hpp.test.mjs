@@ -642,7 +642,6 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
         calcHPP();
         assert.match(_els.hppBasis.textContent, /^Rough estimate from your Year to Date pay up to your 13 March 2026 payslip/);
         assert.ok(Number(_ls.get(hppEstKey(TY25))) > 0, 'and it is what the January payslip offers');
-        assert.equal(premiumStillToEstimate(TY25), 'done', 'so the January notice has nothing left to ask');
     });
 
     // One payslip filled in later took a whole year's £1,598.95 down to that payslip's £51.85, unsaid (24-hour check, 23 Dec
@@ -791,7 +790,6 @@ describe('one figure per tax year, from storage, and one year per block (Release
         assert.equal(_els.hppExactWrap.hidden, false);
         assert.equal(_els.hppExactLabel.textContent, 'Holiday Pay Premium figure for 2025/26');
         assert.equal(_ls.get(hppEstKey(TY25)), undefined, 'nothing stored for the January payslip');
-        assert.equal(premiumStillToEstimate(TY25), 'open', 'the January notice still has something to ask');
     });
 
     test('a rough estimate with an EMPTY Year to Date pair: none, and the year\'s Taxable Pay is asked for in place (call 8)', (t) => {
@@ -1239,73 +1237,11 @@ describe('premiumStillToEstimate — the reader the January notice is for', () =
         assert.equal(premiumStillToEstimate(TY25), 'none');
     });
 
-    test('a figure from the Year to Date pay on the year\'s LAST payslip, or typed in, is done', () => {
-        const last = /** @type {any} */ (periodsInTaxYear(TY25, getPeriods()).at(-1));
-        _ls.set(ytdSrcKey(TY25), String(last.num));
-        _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'ytd', exact: '' }));
-        _ls.set(hppEstKey(TY25), '445.10');
-        assert.equal(premiumStillToEstimate(TY25), 'done');
+    test('a premium already estimated or confirmed is still theirs: the notice and the card go on showing it', () => {
         _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'exact', exact: '320' }));
         _ls.set(hppEstKey(TY25), '320.00');
-        assert.equal(premiumStillToEstimate(TY25), 'done');
-    });
-
-    test('a rough figure from an EARLIER payslip\'s Year to Date pay covers part of the year: still open', () => {
-        // The notice asks for the LAST payslip's figure because only that one holds the whole year; a
-        // figure from the 19 Dec 2025 payslip is the low one it is there to replace.
-        _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'ytd', exact: '' }));
-        _ls.set(hppEstKey(TY25), '310.00');
-        _ls.set(ytdSrcKey(TY25), '46');
-        assert.equal(premiumStillToEstimate(TY25), 'open', 'from the 19 Dec 2025 payslip');
-        _ls.delete(ytdSrcKey(TY25));
-        assert.equal(premiumStillToEstimate(TY25), 'open', 'from no payslip on record');
-        // A figure the member TYPED is theirs to vouch for, whatever the card holds.
-        _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'exact', exact: '310' }));
-        assert.equal(premiumStillToEstimate(TY25), 'done');
-    });
-
-    test('the source chosen but no figure yet is still open', () => {
-        // FROM THE YEAR'S LAST PAYSLIP, so the figure is the only thing missing (test audit, 22 Dec 2026). With no
-        // payslip named the case was open for want of one, and the test of the figure itself could be replaced by
-        // `true` with every pay suite green.
-        const last = /** @type {any} */ (periodsInTaxYear(TY25, getPeriods()).at(-1));
-        _ls.set(ytdSrcKey(TY25), String(last.num));
-        _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'ytd', exact: '' }));
-        assert.equal(premiumStillToEstimate(TY25), 'open', 'nothing stored');
-        _ls.set(hppEstKey(TY25), '0.00');
-        assert.equal(premiumStillToEstimate(TY25), 'open', 'a £0 estimate is no figure');
-        _ls.set(hppEstKey(TY25), '445.10');
-        assert.equal(premiumStillToEstimate(TY25), 'done', 'premise: the figure was all that was missing');
-        // "Enter the figure yourself" chosen and left EMPTY, beside a figure another route stored: nothing typed,
-        // so nothing of theirs to vouch for.
-        _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'exact', exact: '' }));
-        assert.equal(premiumStillToEstimate(TY25), 'open', 'an empty box beside a stored figure is not a typed figure');
-    });
-
-    test('an hours estimate — part of a year typed in — is still open: the route may well be better', () => {
-        _ls.set(hppEstKey(TY25), '120.00');                   // no saved choice: the hours ran
-        assert.equal(premiumStillToEstimate(TY25), 'open');
-        _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'hours', exact: '' }));
-        assert.equal(premiumStillToEstimate(TY25), 'open');
-    });
-
-    test('a confirmed figure, £0 included, is done', () => {
         _ls.set(hppActualKey(TY25), '0.00');
-        assert.equal(premiumStillToEstimate(TY25), 'done');
-    });
-
-    test('an unreadable saved choice is not taken for theirs', () => {
-        _ls.set(hppModeKey(TY25), '{"mode":"ytd"');
-        _ls.set(hppEstKey(TY25), '445.10');
         assert.equal(premiumStillToEstimate(TY25), 'open');
-    });
-
-    test('it asks about the year it is handed, never another', () => {
-        _ls.set(hppModeKey(TY26), JSON.stringify({ mode: 'ytd', exact: '' }));
-        _ls.set(ytdSrcKey(TY26), String(/** @type {any} */ (periodsInTaxYear(TY26, getPeriods()).at(-1)).num));
-        _ls.set(hppEstKey(TY26), '500.00');
-        assert.equal(premiumStillToEstimate(TY26), 'done');
-        assert.equal(premiumStillToEstimate(TY25), 'open', '2026/27\'s figure says nothing about 2025/26');
     });
 });
 

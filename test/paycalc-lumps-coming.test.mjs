@@ -75,7 +75,7 @@ describe('the premium row', () => {
     test('a joiner’s year, or one they cannot see, is no row', () => {
         assert.deepEqual(rows(DEC18, { hpp: hpp({ still: 'none' }) }), []);
         assert.deepEqual(rows(DEC18, { hpp: hpp({ visible: false }) }), []);
-        assert.equal(rows(DEC18, { hpp: hpp({ still: 'done', figure: fig({ source: 'exact', amount: 400 }) }) }).length, 1, 'a figure the member made still shows');
+        assert.equal(rows(DEC18, { hpp: hpp({ figure: fig({ source: 'exact', amount: 400 }) }) }).length, 1, 'a figure the member made still shows');
         assert.deepEqual(rows(DEC18, { hpp: null }), [], 'no lead year');
     });
 
