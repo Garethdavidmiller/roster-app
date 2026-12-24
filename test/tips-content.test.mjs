@@ -40,12 +40,9 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 /**
  * Pages that own a CARD_TIPS block, paired with the HTML whose `?` buttons consume it.
  *
- * Link Designer, Trains and Operations' leave-file age interpolate constants into their tips strings. Link Designer:
- * four of its entries state the rotation length and one states the main cycle's length, and
- * `link-designer-rotation-parity.test.mjs` requires the former to be DERIVED rather than typed (the length
- * went 28 → 22 at v19.98 and left prose behind in fifteen places). Importing the module builds each
- * string from the module's REAL constants, so a tips string quoting the wrong number would still have
- * to be wrong about something else to pass.
+ * Some tips interpolate constants (Operations' leave-file age, the master admin's name). Importing the module builds
+ * each string from the module's REAL constants, so a tips string quoting the wrong number would still have to be wrong
+ * about something else to pass.
  */
 // FOUND, NOT LISTED (28 Nov 2026): every `*-tips.js` at the repository root is checked, so a new page's tips module
 // cannot be missed by forgetting to add it here. Each is read against `<name>.html` unless it says otherwise below.
@@ -232,6 +229,13 @@ describe('operations — the document cards promise only what the app does', () 
         const old = NEWSLETTER_CARD.whereToCheck('2020-01-06');
         assert.doesNotMatch(old, /#|address|Calendar/);
         assert.match(old, /upload it again/);
+    });
+
+    test('the Usage panel names whose devices the server leaves out, whichever admin is reading', async () => {
+        const { CONFIG } = await import('../roster-data.js');
+        const line = tips.usage.sections.flatMap((/** @type {any} */ s) => s.items).map((/** @type {any} */ i) => i.html)
+            .find((/** @type {string} */ h) => h.includes('Notifications on')) ?? '';
+        assert.match(line, new RegExp(`${CONFIG.MASTER_ADMIN}’s devices are left out\\.$`));
     });
 
     test('no panel title wears an emoji — the card\'s header carries it', () => {

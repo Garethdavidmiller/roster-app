@@ -194,7 +194,7 @@ export const CARD_TIPS = {
             { heading: 'People using the app', items: [
                 { icon: '👥', html: '<strong>People using the app</strong> — how many staff accounts were in use in the <strong>last 7</strong> and <strong>last 30 days</strong>. Each person counts <strong>once</strong>, however many devices they use, and simply opening the app counts.' },
                 { icon: '\u{1F423}', html: '<strong>Never signed in</strong> is the one to act on: accounts set up that have never been used — staff who may not know the app exists.' },
-                { icon: '\u{1F514}', html: '<strong>Notifications on</strong> — how many devices will receive the Daily Huddle and other notifications. <strong>On Apple devices</strong> are iPhones and iPads with the app on the Home Screen (an iPhone can only get notifications there), and Macs using Safari. Your own devices are left out.' },
+                { icon: '\u{1F514}', html: '<strong>Notifications on</strong> — how many devices will receive the Daily Huddle and other notifications. <strong>On Apple devices</strong> are iPhones and iPads with the app on the Home Screen (an iPhone can only get notifications there), and Macs using Safari. ' + CONFIG.MASTER_ADMIN + '’s devices are left out.' },
             ]},
             { heading: 'Member-devices in use', items: [
                 { icon: '📱', html: 'The same question as a <strong>trend</strong>: how many <strong>member-and-device pairs</strong> opened the app this month, with last month’s full figure beside it, and in the last 30 days. It keeps a month-by-month history, which the figures above do not.' },

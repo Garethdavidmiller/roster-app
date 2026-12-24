@@ -189,7 +189,7 @@ test('the replace question says who filed the Huddle there, and when it is tomor
     assert.equal(ask(filed(HUDDLE_FLOW_UPLOADER, utc(2026, 11, 27, 6, 5))), 'The Huddle email delivered a Huddle for this date at 06:05. Uploading replaces it with your file.');
     assert.equal(ask(filed('G. Miller', utc(2026, 11, 27, 13))), 'You uploaded a Huddle for this date at 13:00. Uploading replaces it with your file.',
         'the admin\'s own — and by hand is the day chosen, whatever the hour');
-    assert.equal(ask(filed('A. Other', utc(2026, 7, 27, 8))), 'A. Other uploaded a Huddle for this date at 09:00. Uploading replaces it with your file.', 'London time');
+    assert.equal(ask(filed('A. Other', utc(2026, 7, 27, 8))), 'A. Other uploaded a Huddle for this date on 27 July 2026 at 09:00. Uploading replaces it with your file.', 'London time, and the day when it is another');
     assert.equal(ask(filed(HUDDLE_FLOW_UPLOADER, undefined)), 'The Huddle email delivered a Huddle for this date. Uploading replaces it with your file.',
         'no arrival time: no time named, and never guessed to be tomorrow\'s');
     assert.equal(ask(filed(undefined, undefined)), 'A Huddle is already filed for this date. Uploading replaces it with your file.');
