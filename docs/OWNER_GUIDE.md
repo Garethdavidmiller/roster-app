@@ -48,6 +48,7 @@ nothing**: an installed app opens from its own saved copy even when the live sit
 - **On the 1st:** remove any app notice posted more than 180 days ago. Ask Claude to run `/new-notice`,
   which holds the list of live notices. A test blocks every release once one is overdue.
 - **Glance at the Error Log** and the **App Speed** card on Operations.
+- **Ask Claude for the guide checks due this month** (`docs/GUIDE_SOURCES.md`, the `Next` column).
 
 ---
 
@@ -77,7 +78,7 @@ Ask Claude to run the matching command; each is an ordered checklist.
 | A change of grade | — | `OPERATIONS_REFERENCE.md` → "A member changes grade" |
 | A change of name on the roster | — | `OPERATIONS_REFERENCE.md` → "Changing a member's roster name" |
 | A login for somebody not on the roster | — | `OPERATIONS_REFERENCE.md` → "Adding an Other Staff login" |
-| A question about somebody's leave against the clerks' sheet | `/al-workbook` | Read the sheet's own rules first; some real leave never shows in the calendar grid |
+| A new leave sheet from the clerks, and every January | `/al-workbook` | Ask it for a **leave file**, then give that to Operations → **Annual Leave sheet**. For a question about one person: some real leave never shows in the sheet's calendar grid |
 
 ---
 

@@ -51,43 +51,10 @@
     <button id="savePdfBtn" class="btn-print btn-pdf" type="button" aria-label="PDF — save or print this guide">⤓</button>
 </section>
 
-<!--
-    THE BANNER SUMMARISES; THE CARDS CARRY THE STATE (v20.10, owner).
-
-    This page shipped at v20.05 entirely DRAFT, behind one page-wide banner, because its content had
-    been assembled from public summaries — the National Rail pages are unreachable from the build
-    environment, so nothing on it had been read at its source.
-
-    The owner has now checked the products against the live National Rail pages (Aug 2026). Keeping
-    the page-wide banner after that would have been misleading in the OTHER direction: eight
-    well-sourced products and two contradictory ones presented as equally uncertain, so a reader can
-    no longer tell which is which. That costs exactly what the links-deletion bin note cost — not the
-    claim itself, but the reason to believe the next thing the page says.
-
-    So the state is per product, and there are three of them:
-      ✓ National Rail checked · Aug 2026   — read at source; the card states what the source states
-      ⚠ Source conflict · check retail system — read at source, and the source will not settle it
-      Draft · source not yet verified      — not yet read at source
-
-    A CONFLICT IS NOT A STRONGER DRAFT. Draft means nobody has looked; Conflict means somebody did
-    and the publisher contradicts itself. Re-reading fixes the first and cannot fix the second, so
-    they must never wear the same marker — a reader sent back to a page that has already been read
-    learns nothing and loses time at a gateline. Enforced by guide-sources.test.mjs.
-
-    AND THE STATE IS PER CLAIM, NOT PER CARD (v20.37). Two products were carrying a whole-card
-    Conflict marker for a disagreement that affected ONE line of them: the Shakespeare Explorer's
-    break-of-journey rule, and who operates the Thames 7-Day area. Marking the whole card provisional
-    for that is the same failure as the page-wide banner one level down — a reader cannot tell which
-    line is the doubtful one, so either they distrust the eight facts that are solid or they miss the
-    one that is not. A disputed claim now carries its own `data-guide-source` id and its own callout
-    (`.rr-unresolved`), and the card around it keeps whatever state its own sourcing earned —
-    except where the disputed claim IS the card's headline answer: the Thames 7-Day card keeps a
-    card-level Conflict because its Chiltern status is the operator question.
-    guide-sources.test.mjs accepts EITHER a card-level marker or a claim-level one.
-
-    Do NOT remove this banner while any card carries `.rr-card--draft` or `.rr-card--conflict`, or
-    while any claim carries `.rr-unresolved`.
--->
+<!-- THE BANNER SUMMARISES; THE CARDS CARRY THE STATE, one per product or, where one line is in doubt, on that claim
+     (`.rr-unresolved`): `✓ checked`, `⚠ Source conflict`, `Draft`. A conflict is not a stronger draft: re-reading settles a
+     draft and cannot settle a conflict. Keep this banner while any card is marked draft or conflict, or any claim is
+     unresolved. .claude/rules/guide-pages.md; guide-sources.test.mjs enforces it. -->
 <div class="source-banner" role="region" aria-label="Sources">
     <div class="draft-title draft-title--ok"><span aria-hidden="true">✓</span> Reference guide — sources checked <span class="keep-range">August–December</span> 2026</div>
     <p>Most entries below have been <strong>checked directly against current National Rail
@@ -109,34 +76,10 @@
 
 <main>
 
-    <!--
-        THE QUICK ANSWER LEADS, AND IT NO LONGER COUNTS ANYTHING (v20.10, owner).
-
-        Two things went at this pass, and both were the page over-reaching:
-
-        1. "~90 Ranger and Rover products" — a changing approximate figure, pinned. It bought nothing
-           a reader can act on, and it dates the page the moment the catalogue moves.
-        2. "Five are worth knowing / if it is not one of these five the answer is almost certainly no"
-           — a shortlist doing duty as a rule of exclusion. v20.08 removed the inference; v20.10
-           removes the framing that keeps regenerating it. There are now eight carded products, and
-           National Rail's catalogue changes: the list cannot be proved complete, and any wording that
-           implies it is will eventually cause the one failure this page can cause, which is refusing
-           a valid pass to a passenger who is right and cannot argue it.
-
-        What replaces both is a rule rather than a count: these are the ones we have identified and
-        checked; absence is not invalidity; check the retail system.
-    -->
-    <!--
-        MARYLEBONE FIRST (v20.37). The page used to lead with "On us?" — does Chiltern participate
-        anywhere. That is the wrong first question at this gateline, and the guide's own cards proved
-        it: the West Midlands Day Ranger answered "On us? ✓ Yes", and a reader had to get four rows
-        further down to discover the area stops at Leamington Spa and the ticket is worthless for the
-        journey they are standing in front of.
-
-        So every card now answers two SEPARATE questions, in this order: can it be used HERE, and
-        where on Chiltern does it work at all. They are not the same question and one cannot be
-        inferred from the other — which is the whole reason this pass exists.
-    -->
+    <!-- NO COUNT AND NO "ONLY THESE": the list cannot be proved complete, and wording that says it is would refuse a valid
+         pass. Not listed means check the retail system. -->
+    <!-- MARYLEBONE FIRST. "Can it be used here?" and "does Chiltern take it at all?" are two questions, and neither answers the
+         other: the West Midlands Day Ranger is a Chiltern ticket and no use at Marylebone. -->
     <h2 class="section" id="rr-quick">The quick answer</h2>
 
     <div class="quick">
@@ -151,14 +94,9 @@
         invalid</strong> — check the retail system.</p>
     </div>
 
-    <!-- TWO SCALES, AND THEY MUST NOT READ AS ONE (v20.37). The MYB/Chiltern badges say where a
-         ticket WORKS; the pills say how well we have CHECKED it. A green badge and a green pill mean
-         entirely different things, so the key states both separately and the badges carry a word,
-         never just a colour. -->
+    <!-- Two scales: the badges say where a ticket WORKS, the pills how well we have CHECKED it. Each badge carries a word,
+         and the key draws it as the cards do. -->
     <div class="key" role="group" aria-label="Key to symbols">
-        <!-- THE KEY DRAWS EACH BADGE AS THE CARDS DRAW IT (whole-app review, 24 Nov 2026): it drew "MYB ✓", which no
-             card wears, had no line for the Chiltern badges the page is built round, and told the green ✓ token a
-             meaning it has on no card (it marks "no time restriction" in a When row). -->
         <span class="key-item"><span class="myb-status myb-status--yes">✓&nbsp;Valid</span> beside Marylebone: you can accept it here</span>
         <span class="key-item"><span class="myb-status myb-status--no">⊘&nbsp;Not valid</span> beside Marylebone: you can’t accept it here</span>
         <span class="key-item"><span class="ch-status ch-status--yes">✓&nbsp;Valid</span> beside Chiltern: Chiltern is one of its operators</span>
@@ -168,15 +106,11 @@
         <span class="key-item"><span class="tok tok-no">⊘</span> not valid in the stated place or time</span>
         <span class="key-item"><span class="pill pill-checked">✓ checked</span> read at the National Rail source</span>
         <span class="key-item"><span class="pill pill-conflict">⚠ conflict</span> the source contradicts itself — check the retail system</span>
-        <!-- A key explains only what a card on the page wears. The amber "⚠ Check" badge (a product nobody can read a
-             source for) is worn by no card since v20.43, so its line is not here; it comes back with the next such
-             product, and the badge's recipe stays in rangers-guide.css (guide-sources.test.mjs keeps it apart from
-             the conflict badge). -->
+        <!-- Only what a card wears. The amber "⚠ Check" badge is on no card today; its recipe stays in rangers-guide.css, and its
+             line comes back here with the next product that needs it. -->
     </div>
 
-    <!-- SECTION ORDER IS THE FEATURE (v20.37). "Can I accept this here?" first, "where does it work
-         at all?" second. A product that names Chiltern but stops at Leamington is in the SECOND
-         section, however prominently its own page lists us as an operator. -->
+    <!-- A product that names Chiltern but stops at Leamington Spa belongs in the SECOND section, whatever its own page says. -->
     <h2 class="section" id="rr-myb">Valid at Marylebone</h2>
 
     <div class="rr-notes">
@@ -240,34 +174,9 @@
             <div class="rr-row"><span class="rr-lbl">Area</span><span class="rr-val">Most National Rail services across Great Britain. <strong>Not</strong> Eurostar, Heathrow Express, the Underground, DLR, London Trams, shipping services or private railways (Ffestiniog and Welsh Highland excepted)</span></div>
             <div class="rr-row"><span class="rr-lbl">When</span><span class="rr-val"><span class="rr-cutoff ok"><span class="tok tok-ok">✓</span> Any time on Chiltern</span><span class="rr-sub">The before-10:00 Mon&ndash;Fri bar names <strong>Avanti, CrossCountry, EMR and LNER only</strong>, at ten listed stations. Neither Chiltern nor Marylebone is among them</span></span></div>
         </div>
-        <!-- THE ADVANCE-SALE RULE USED TO LIVE HERE, AND IT IS NOT AN ALL LINE ROVER FACT (v20.37).
-             "3 days ahead, 5 by telesales or internet" is real, but it is stated on the ROVER TICKET
-             pages (read on he7 and s37) and appears nowhere on this product's page. Sitting on this
-             card under a ✓ pill, it read as this ticket's own selling rule — so a reader would not
-             know it governs the Heart of England Rover too, and the register row cited a page that
-             does not say it. It is now one general rule in "How to check one", cited where it was
-             actually read. -->
     </div>
-    <!-- SHAKESPEARE EXPLORER — AND THE CORRECTION THAT PUT IT BACK (v20.43).
-         v20.37 moved this card into a "we can no longer source this one" section after a catalogue
-         audit found no product page: absent from the promotions sitemap (246 entries), absent from
-         the tickets sitemap (1,090), three plausible URLs 404. The reasoning was sound and the
-         conclusion was WRONG. The page is live at /ticket-types/tickets/sh1/ and was live then.
-
-         The lesson is the same one the FIP eligibility miss taught, arriving from the opposite
-         direction. There, an absent statement was read as a permissive rule. Here, an absent INDEX
-         ENTRY was read as an absent PAGE. A catalogue's silence is a fact about the catalogue.
-         Before downgrading a product from National to Draft, query the ticket CODE directly — this
-         one costs a single request and would have settled it.
-
-         Read in full Aug 2026, and re-read at source on 10 Nov 2026, unchanged (GUIDE_SOURCES.md →
-         rr-shakespeare-core). Every claim below is from that page.
-
-         AMBER, NOT GREEN, AND ITS RETURN BAR IS A ⊘, NOT A ⚠ (guides audit, 16 Dec 2026). The card was green — "any
-         time" — while it carries a Mon–Fri bar on the way back, which is enforced at this gateline on the way in; and the
-         bar wore ⚠, the key's mark for a source that contradicts itself, on the one card that also has a real conflict.
-         The bar is settled (sh1's return conditions), so it is a ⊘ like every other When row, and the stripe says
-         "there is a Mon–Fri bar". guide-sources.test.mjs ties the two together. -->
+    <!-- ITS PRODUCT PAGE IS IN NO CATALOGUE LISTING, and it is live (GUIDE_SOURCES.md → rr-shakespeare-core): look a ticket up
+         by its CODE before calling it unsourced. AMBER, because of the Monday to Friday bar on the way back. -->
 
     <div class="rr-card rr-amber" id="rr-shakespeare" data-guide-source="rr-shakespeare-core"
          data-myb-validity="yes" data-chiltern-validity="yes">
@@ -295,10 +204,7 @@
             <div class="rr-row"><span class="rr-lbl">Back</span><span class="rr-val"><span class="rr-cutoff no"><span class="tok tok-no">⊘</span> <strong>Not on a train timed to arrive London before 10:00, Mon&ndash;Fri</strong></span><span class="rr-sub">Arrival time into Marylebone or Paddington, not departure. No bar at weekends</span></span></div>
             <div class="rr-row"><span class="rr-lbl">Discounts</span><span class="rr-val">Child 50%. <strong>Senior discount is available to anyone who has reached Senior Railcard age &mdash; they do not have to hold the Railcard.</strong> Family &amp; Friends applies on the <strong>four-day ticket only</strong>. GroupSave applies</span></div>
         </div>
-        <!-- CLAIM-LEVEL CONFLICT. A SEPARATE evidence record from the product itself, and that
-             separation is the point: one unresolved secondary condition used to make the whole card
-             wear `.rr-card--conflict`, so a passenger's basic ticket validity read as doubtful
-             because of a break-of-journey footnote. The conflict lives on the claim it concerns. -->
+        <!-- The doubt is about this one claim, so it has its own source row and the card keeps its own state. -->
         <div class="rr-chiltern rr-unresolved" data-guide-source="rr-shakespeare-boj">
             <span class="ct-label">Break of journey &mdash; source conflict:</span> the page's own
             description says break of journey <strong>is</strong> permitted at stations between London
@@ -312,9 +218,7 @@
             and do not refuse travel on it either &mdash; check the retail system.
         </div>
     </div>
-    <!-- THE SECTION THIS WHOLE PASS EXISTS FOR. Every product here names Chiltern on its own
-         National Rail page — and every one of them is useless at this gateline. Under the old
-         "Works on us" heading they sat beside the genuinely Marylebone-valid ones. -->
+    <!-- Each of these names Chiltern on its own National Rail page, and none is any use at this gateline. -->
     <h2 class="section" id="rr-elsewhere">Valid on Chiltern &mdash; but not at Marylebone</h2>
 
     <div class="rr-notes">
@@ -477,11 +381,7 @@
             <div class="rr-row"><span class="rr-lbl">When</span><span class="rr-val"><span class="rr-cutoff no"><span class="tok tok-no">⊘</span> before <strong>09:30</strong> Mon&ndash;Fri &mdash; <strong>or</strong> when the Off-Peak Day Return becomes valid, <strong>whichever is earlier</strong></span><span class="rr-sub">It also bars a named list of late-afternoon departures from London Paddington &mdash; all Great Western, none of ours</span></span></div>
             <div class="rr-row"><span class="rr-lbl">Area</span><span class="rr-val">Thames Valley. On the current 7-Day page its Chiltern stations are <strong>Banbury</strong>, <strong>Kings Sutton</strong>, <strong>Bicester Village</strong>, <strong>Islip</strong> and <strong>Oxford</strong> &mdash; Marylebone is not among them</span></div>
         </div>
-        <!-- TWO QUESTIONS, SEPARATELY ANSWERED (v20.37). The old card had one red "Not settled"
-             for everything, which is a waste of the one thing that IS settled: the geography. The
-             station list on the current page does not contain Marylebone, so the Marylebone answer
-             is a clean no. What remains unresolved is purely whether Chiltern is an operator on it
-             at all — which changes nothing here, and everything at Banbury. -->
+        <!-- Two questions, answered apart: Marylebone is settled (not in the station list); whether Chiltern is an operator is not. -->
         <div class="rr-chiltern rr-unresolved">
             <span class="ct-label">Operator &mdash; source conflict:</span> National Rail's current
             <strong>7 Day</strong> page lists <strong>Chiltern</strong>; the formal
@@ -510,10 +410,7 @@
         </div>
     </div>
 
-    <!-- THE NON-EXHAUSTIVE RULE, STATED ONCE MORE WHERE A READER WHO SCROLLED PAST THE TOP WILL
-         MEET IT. The three products this block used to merely NAME (Thames Rover 7 Day, West Midlands
-         Family Day Ranger, Chiltern Friends & Family) are full cards as of v20.10, so the list is
-         gone — what remains is the rule that made the list necessary. -->
+    <!-- The rule at the top, said again for a reader who scrolled past it. -->
     <div class="rr-notes" id="rr-reported">
         <h3>Anything else — check, don't refuse</h3>
         <p>This page covers the products most relevant to Marylebone, and is grouped by whether they work <strong>here</strong>. It is <strong>not</strong> the
@@ -524,19 +421,10 @@
 
     <h2 class="section" id="rr-checks">How to check one</h2>
 
-    <!-- The date-box rule earns a callout of its own: it is the only ranger/rover rule a gateline can
-         actually ENFORCE by looking, and it is the one most likely to be unknown to staff who have
-         never handled a flexi product. Same treatment the railcard guide gives the minimum-fare
-         mechanic — a selling/checking essential lives in a gotcha, not in a card row. -->
+    <!-- The one Ranger or Rover rule a gateline can check by looking, so it has a box of its own. -->
     <div class="gotcha" data-guide-source="rr-date-box">
         <div class="gotcha-title">The date box — the check you can actually do <span class="pill pill-checked">✓ National Rail checked&nbsp;· Nov&nbsp;2026</span></div>
-        <!-- CONDITIONAL, NOT UNIVERSAL (v20.10). This was written as a rule for every flexi Rover, sourced
-             from the generic Ranger/Rover landing page — which does not actually support the detail. The
-             Heart of England Rover page states it explicitly, and is now the source; the wording follows
-             it rather than generalising past it. Some Rovers say something different, and a staff member
-             applying this one to all of them would be enforcing a rule that ticket does not carry.
-             Re-read 10 Nov 2026: both ticket pages give the rule to the FLEXI Rover (any few days in a
-             longer period), and the Severn & Solent page now asks for the date in ink, not an ✗. -->
+        <!-- Conditional on purpose: both ticket pages give this rule to the FLEXI Rover, not to every Rover. -->
         <p>A <strong>Flexi Rover</strong> &mdash; valid for any few days within a longer period, such as
         3 days in 7 &mdash; is <strong>self-validated</strong>: the holder writes the date in the next box
         <strong>themselves, in ink, before beginning that day's journey</strong>. Numbers only &mdash;
@@ -551,18 +439,8 @@
         retail system.</p>
     </div>
 
-    <!-- A GENERAL ROVER RULE, MOVED OFF THE ALL LINE ROVER CARD (v20.37). It sat there as though it
-         were that product's own selling rule; it is stated on the ROVER TICKET pages (read on he7 and
-         s37) and not on the All Line promotion page at all. Sitting on one card, it told a reader
-         nothing about the Heart of England Rover in front of them. Note the Cotswolds Discoverer's
-         page carries a DIFFERENT rule (7 days), which is why this is scoped to Rovers, not to
-         everything on the page.
-         AND NOT TO EVERY ROVER EITHER (guides audit, 16 Dec 2026). It said "a Rover may not be issued more
-         than 3 days ahead … a Rover rule, not one product's", while the Shakespeare Explorer, "A Rover ticket"
-         in sh1's own words, says "Tickets can be bought in advance or immediately before travel" and
-         "Pre-booking Requirement: None". An office clerk could have refused to sell it a week ahead. The rule
-         now names the two Rovers whose pages state it, and "Day Rangers … set their own", which no row
-         sourced, is gone. -->
+    <!-- It names the two Rovers whose pages say it: the Shakespeare Explorer's page sets no limit, so "a Rover" would have a clerk
+         refuse a sale. guide-pages.md → "A rule that belongs to a CLASS". -->
     <div class="rr-notes" data-guide-source="rr-advance-sale">
         <h3>Selling a Rover</h3>
         <p><span class="pill pill-checked">✓ National Rail checked&nbsp;· Dec&nbsp;2026</span></p>
@@ -583,10 +461,7 @@
     </div>
 
 
-    <!-- ONE FACT UNDER ONE PILL (guides audit, 16 Dec 2026). This box was "Two things that catch people out", and its
-         "✓ National Rail checked" pill (rr-two-together) sat over the no-prices paragraph too — a page policy, not a
-         fact, whose "vary three ways (adult, child, railcard)" no source stated. The policy is now a note of its own
-         with no pill, and the box is titled by the one fact it certifies. -->
+    <!-- One fact under one pill. The no-prices note below is a page policy, so it has none. -->
     <div class="rr-notes" data-guide-source="rr-two-together">
         <h3>A Railcard can add its own time bar</h3>
         <p><span class="pill pill-checked">✓ National Rail checked&nbsp;· Nov&nbsp;2026</span></p>
