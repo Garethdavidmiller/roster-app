@@ -3,9 +3,9 @@
  * paycalc-ytd-payoff.js — what the Year to Date figures CHANGED on the payslip on screen, in words: the quiet line
  * under Income Tax.
  *
- * WHY: on an ordinary payslip they change the take-home by pennies, so a member reads "it did nothing"; on one that
- * carries a lump they are worth pounds, and nothing else says so. The line sets the Income Tax shown beside what this
- * payslip ALONE would take (`pricePayslip`'s `taxStandalone`).
+ * WHY: on an ordinary payslip those figures change the take-home by pennies, so a member reads "it did nothing"; on
+ * one that carries a lump they are worth pounds, and nothing else says so. The line sets the Income Tax shown beside
+ * what this payslip ALONE would take (`pricePayslip`'s `taxStandalone`).
  *
  * THE GATE IS WHAT computeTax DID, NEVER WHAT THE BOXES HOLD (paycalc.md invariant 18): only when `usingCumulative`.
  * Two cases that DID use them are held back, because the Income Tax row says something truer there:

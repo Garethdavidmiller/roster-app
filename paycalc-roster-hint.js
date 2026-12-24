@@ -411,7 +411,7 @@ export function clearRosterSuggestedAll() {
 
 /**
  * Apply a suggestion to the H/M pairs. `force` (an explicit Replace) overwrites every row but those in `keep`;
- * without it, only pairs the member has not typed in.
+ * without `force`, only pairs the member has not typed in are filled.
  * @param {any} s
  * @param {boolean} [force]
  * @param {{ clearZeros?: boolean, keep?: Set<string>|null }} [o] keep — the rows left exactly as they are

@@ -31,7 +31,6 @@ import { confirmView } from './paycalc-hpp-view.js';
  * "12abc" and "." alike: the box keeps the member's text and says why under it (moneyBoxUnread).
  * @param {{ label: string }|null} ty  the lead year, or the year before it from the rough estimate's box
  * @param {string} raw - the field's text
- * @param {{ label: string }|null} ty  the lead year (hppLeadYear), or the year before it from the rough estimate's box @param {string} raw - the field's text
  */
 export function commitHppActual(ty, raw) {
   if (!ty) return;

@@ -101,10 +101,11 @@ async function notifyAdminOfResetRequest(member, adminNames, vapidPrivate) {
     // parallel burst reads the rows before any push is stamped: fifty names, fifty pushes. So one transaction reads
     // every row and marks THIS one as the sender, unless a push was ACCEPTED inside the window (`notifiedAt`) or
     // another request is sending now (`notifyClaimedAt`). Transactions over the same rows commit one at a time, so one
-    // wins and the rest find its claim. The queue depth is read there too, after the write. · TWO attempts, not the
-    // SDK's five: each retry backs off 0.5–3.4 s, which would hold recorded requests past the answer floor
-    // (RESET_REQUEST_ANSWER_FLOOR_MS). · A push that reached nobody is tried ONCE more: the requests that stood aside
-    // for its claim would otherwise wait for the next request.
+    // wins and the rest find its claim. The queue depth is read there too, after the write.
+    //  · TWO attempts, not the SDK's five: each retry backs off 0.5–3.4 s, which would hold recorded requests past the
+    //    answer floor (RESET_REQUEST_ANSWER_FLOOR_MS).
+    //  · A push that reached nobody is tried ONCE more: the requests that stood aside for its claim would otherwise
+    //    wait for the next request.
     const rows = getFirestore().collection('resetRequests');
     const ms = (/** @type {any} */ t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : NaN);
     for (let round = 0; round < 2; round++) {
@@ -185,7 +186,7 @@ const requestPasswordReset = onRequest(
         // The kill switch. 503 rather than 404: it exists but is closed, and says nothing about the roster.
         if (enabled !== true) { res.status(503).json({ error: 'Reset requests are temporarily unavailable' }); return; }
 
-        const body = readJsonBody(req);   // a Buffer body used to answer 400 "Missing member" (functions-core-8)
+        const body = readJsonBody(req);   // a Buffer body used to answer 400 "Missing member"
         const member = typeof body.member === 'string' ? body.member.trim() : '';
         if (!member) { res.status(400).json({ error: 'Missing member' }); return; }
 

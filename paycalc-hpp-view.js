@@ -2,7 +2,7 @@
 /**
  * paycalc-hpp-view.js — THE ONE PLACE THAT DECIDES WHAT THE HOLIDAY PAY PREMIUM CARD SAYS AND ASKS (owner).
  *
- * Owns `premiumView` — everything a block of the card shows for one tax year, as plain values — part 4 (`confirmView`)
+ * Owns `premiumView` (everything a block of the card shows for one tax year, as plain values), part 4 (`confirmView`)
  * and `hppTileReading`, which the result card's "Coming up" row reads too. Does NOT own any figure (it reads
  * hppFigureFor's `HppFigure`), any storage, or the page: paycalc-hpp-card.js and paycalc-hpp-confirm.js paint this and
  * decide nothing.

@@ -480,7 +480,8 @@ export function buildActualComparison({ actual, estimate }) {
 }
 
 /**
- * The provenance chips under the take-home £: what noteworthy thing fed THIS number. A normal payslip renders NOTHING.
+ * The provenance chips under the take-home £: what noteworthy thing fed THIS number (Year to Date figures in
+ * use, the back pay or Holiday Pay Premium ticked in, hours from the calendar). A normal payslip renders NOTHING.
  * `prov-chip--add` marks money added (a ticked lump). Pure; `srcLabel` is app-generated, no user text.
  *
  * @param {{ usingCumulative: boolean, srcLabel?: string, bpAmount?: number, hppAmount?: number,

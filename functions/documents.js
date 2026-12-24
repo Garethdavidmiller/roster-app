@@ -288,7 +288,7 @@ const sendErrorLogNotification = onSchedule(
      * stored URL. RECOVERY_RUNBOOK.md records the grant.
      * Request:  POST { "kind": "huddle" | "circular" | "newsletter" }, Authorization: Bearer <ID token>
      * Success:  200 { url, expiresAt, fileType, storagePath }   (storagePath: the file signed — see below)
-     * Refusals: 405 method · 401 no/!valid token · 403 no door · 400 unknown kind
+     * Refusals: 405 method · 401 no/invalid token · 403 no door · 400 unknown kind
      *           404 nothing published yet · 503 signing unavailable (the IAM case above)
      */
     const getDocumentUrl = onRequest(

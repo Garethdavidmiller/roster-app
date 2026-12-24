@@ -104,7 +104,7 @@ export function stampPaycalcPrintLine() {
   if (!hdr) return;
   const periodSel = /** @type {HTMLSelectElement | null} */ (document.getElementById('periodSelect'));
   const p = periodSel ? periodByNum(+periodSel.value) : null;
-  // With a time, in the app's own words (roster-data.js → "the provenance line every printable surface closes on").
+  // With a time, in the app's own words (`printedStamp`, date-format.js).
   const printedNow = new Date();
   const now = printedStamp(printedNow, formatClock(printedNow));
   // The payday with its whole year, as the result card says it.

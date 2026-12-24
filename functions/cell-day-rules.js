@@ -38,8 +38,7 @@ const BLANK_READINGS = Object.freeze(['', BLANK_CELL_TOKEN, 'EMPTY', ...LONE_DAS
 /** The ways a roster writes "not available" — a rest day. `N/A` is a spelling of `NA`. */
 const NOT_AVAILABLE_TOKENS = new Set(['NA', 'N/A']);
 
-/** The Sunday code, "not available on a Sunday": not a spelling of `NA`, and a rest day on whichever day it is written.
- * */
+/** The Sunday code, "not available on a Sunday": not a spelling of `NA`, and a rest day on any day it is written. */
 const NOT_AVAILABLE_SUNDAY_TOKENS = new Set(['NS']);
 
 /** Sunday's index in a Sunday-first week. */

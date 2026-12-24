@@ -3,8 +3,8 @@
  * paycalc-clear-confirm.js — the Pay Calculator's two-tap "Clear all entries".
  *
  * Owns: arming the button, disarming it, and which tap CONFIRMS. Not what a clear deletes (`onConfirm`), or WHEN the
- * page disarms it (`reset`: a change of payslip, a hidden tab). Admin's two-tap controls are two-tap.js, which this
- * shares.
+ * page disarms it (`reset`: a change of payslip, a hidden tab). Admin's two-tap controls are two-tap.js, whose
+ * timing and helpers this uses.
  *
  * ── THE RULES ──
  *

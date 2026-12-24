@@ -174,8 +174,8 @@ export function init() {
     let _hoursTouchedSinceFetch = false;
     /** The latest background read of the recorded changes (`_readRecordedChanges`). */
     let _calendarAsked = Promise.resolve();
-    // The saved blob was CORRUPT: the warning promises only typing replaces it, so the fetch must not autosave
-    // a suggestion over it.
+    // The saved blob was CORRUPT: only typing (as the warning says) or "Fill from calendar" may replace it, so the
+    // background fetch must not autosave a suggestion over it.
     let _periodLoadWasCorrupt = false;
     /** Read a payslip's recorded shift changes in the background. Display-only: it re-fills the gold fields and the
      *  £, and saves nothing. @param {import('./paycalc-periods.js').Period} p @param {string} name */

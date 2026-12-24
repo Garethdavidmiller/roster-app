@@ -68,7 +68,8 @@ function setupWebPush(vapidPrivate, vapidPublic) {
 /**
  * Send one payload to each given record and count the ones the push service ACCEPTED — not attempted, and not a read
  * receipt either, so 0 is the trustworthy direction: nobody was reached. Only to a real push service (others skipped
- * and logged, never deleted). Deletes ONLY a genuinely dead subscription, never on a 401 (push-guards.js).
+ * and logged, never deleted). Deletes ONLY a genuinely dead subscription (404/410); a 401 is our own
+ * VAPID fault, and deleting on it would wipe the collection (push-guards.js).
  * @param {Array<{ id: string, ref: { delete: () => Promise<unknown> }, data: () => any }>} docs
  * @param {object} payload  JSON-stringified for the push body
  * @param {object} sendOptions  pushSendOptions' answer: the timeout and the TTL

@@ -84,8 +84,8 @@ const _isRetriableFirestoreError = (err) => _RETRIABLE_FIRESTORE_CODES.has(err &
 
 // How long after a roster upload ARRIVES the model call must be over, every attempt and the SDK's waits between them.
 // The SDK's default is ten minutes per attempt, and the PLATFORM ends this function at 120 s, so the admin would never
-// see this handler's answer. It leaves room for the geometry re-wait (GEOMETRY_WAIT_BUDGET_MS) and the reply, far above
-// an ordinary read (~15 s).
+// see this handler's answer. It leaves room for the geometry re-wait (GEOMETRY_WAIT_BUDGET_MS) and the reply, and is
+// far above an ordinary read (~15 s).
 const PARSE_MODEL_DEADLINE_MS = 100_000;
 
 /**

@@ -39,15 +39,15 @@
  * Tests: paycalc-unread.test.mjs, e2e/paycalc-unread.spec.js.
  */
 
-/** The status line's words while a part could not be loaded, below; Try again sits beside them. */
+/** The status line's words, one per part that could not be read, with Try again beside it. This one: the payslip. */
 export const UNREAD_LINE = "⚠ We couldn’t load this payslip — try again";
-/** The member's settings. */
+/** …the member's settings. */
 export const SETTINGS_UNREAD_LINE = "⚠ We couldn’t load your settings — try again";
-/** The Holiday Pay Premium a January payslip carries. */
+/** …the Holiday Pay Premium a January payslip carries. */
 export const HPP_UNREAD_LINE = "⚠ We couldn’t load this payslip’s Holiday Pay Premium — try again";
-/** The tax year's Pay Rise Back Pay card. */
+/** …the tax year's Pay Rise Back Pay card. */
 const BP_UNREAD_LINE = "⚠ We couldn’t load this tax year’s Pay Rise Back Pay — try again";
-/** The tax year's Year to Date figures — never "this payslip", whose entries are fine. */
+/** …the tax year's Year to Date figures — never "this payslip", whose entries are fine. */
 const YTD_UNREAD_LINE = "⚠ We couldn’t load this tax year’s Year to Date figures — try again";
 
 /** 'hpp' — the premium the payslip on screen carries. calculate() reads it on every run, so a refusal there makes the
