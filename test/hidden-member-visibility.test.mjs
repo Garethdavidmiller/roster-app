@@ -1,57 +1,31 @@
 // @lane hygiene
 // @ts-nocheck
 /**
- * hidden-member-visibility.test.mjs — a leaver is off the roster everywhere it is LISTED.
+ * hidden-member-visibility.test.mjs — a row marked `hidden: true` is on no list of staff, anywhere.
  *
- * `hidden: true` is how this app retires somebody. Nothing is deleted — their overrides and their pay
- * namespace stay on record — so the flag is the only thing standing
- * between a person who has left and every surface that lists staff.
+ * Nothing about a hidden row is deleted — its overrides and its pay namespace stay on record — so the flag is the
+ * only thing between it and every surface that lists staff.
  *
- * THE EXPENSIVE DIRECTION IS SHOWING THEM, and it is silent. The non-Management hidden rows in the
- * live roster are a CEA, a CES and a Dispatcher — each shares a grade with people who are still
- * here — so a leak does not produce a strange extra category anybody would query. It produces one
- * more name in an existing optgroup, or one more row in an existing grade tab, drawn from their old
- * base pattern in exactly the style of the colleagues either side of them. A manager then books
- * leave against it, or reads a week as covered by somebody who no longer works here. Nothing
- * errors and nothing looks wrong.
+ * THE EXPENSIVE DIRECTION IS SHOWING ONE, and it is silent. A hidden row can share a grade with people who are on
+ * the list, so a leak is not a strange extra category anybody would query: it is one more name in an optgroup, or
+ * one more row in a grade tab, drawn from its base pattern exactly as the rows either side of it. A manager then
+ * books leave against it, or reads a week as covered. Nothing errors and nothing looks wrong. Refusing too widely
+ * is the cheap direction: a member vanishing from a picker is reported the same morning.
  *
- * Refusing too widely is the cheap direction: a current member vanishing from a picker is reported
- * the same morning.
+ * ── WHAT IS EXECUTED AND WHAT IS READ ──────────────────────────────────────────────────────────
  *
- * ── WHY THIS IS FIVE COPIES AND NOT ONE ────────────────────────────────────────────────────────
+ * The Team Week View is EXECUTED: its graph imports no Firebase and it renders through a single `innerHTML`
+ * assignment, so the grid a member reads is built here and searched for names that should not be in it.
  *
- * The rule is written out five times in the served tree: `calendar-member.js`'s own picker (already
- * guarded, in calendar-member.test.mjs), `calendar-team-view.js`'s grade grid (through `hasTeamGradeLine`
- * in roster-data.js, which "Who's on with me" asks too), and three places in
- * `admin-app.js`. They AGREE — every one is the same `!m.hidden` predicate — and the last block
- * here asserts that they still do rather than taking it on trust, because a divergence is worse
- * than any single wrong copy: two surfaces would then give different answers to "who is on the
- * roster" with nothing between them to say so.
- *
- * They were left as five rather than folded into one exported predicate deliberately. The sites
- * span three served files and eight expressions (four more sit in `calendar-member.js`'s index
- * lookups), the rule is a single negated flag whose meaning is documented on the field itself in
- * `roster-member-data.js`, and `admin-app.js` is a coordinator already near its ratchet cap.
- * Centralising would edit three served files to save one token each — and would protect nothing on
- * its own, because the mutation that actually walked past every suite was a call site dropping the
- * filter altogether. Only a test sees that. So: a test.
- *
- * ── WHAT IS EXECUTED AND WHAT IS PINNED ────────────────────────────────────────────────────────
- *
- * The Team Week View is EXECUTED. Its graph imports no Firebase and it renders through a single
- * `innerHTML` assignment, so the grid a member actually reads can be built here and searched for
- * names that should not be in it.
- *
- * `admin-app.js`'s three are pinned against its source. They sit inside its `init()`
- * behind the session guard, the login overlay and the Firestore client — reachable only by mocking
- * the coordinator's entire import graph, which would test the mocks. Each pin names one site and
- * was verified by deleting the filter it names.
+ * The other lists are READ, in every served module: each place that walks the roster asks about `hidden`, or is
+ * named here with why it need not. The rule is written out at each site rather than folded into one predicate, and
+ * the defect that walked past every suite was a site dropping the filter altogether — which only a test sees.
  */
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { publicNames } from './lib/source-scan.mjs';
+import { publicNames, servedModules, blockCommentsOut } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -104,15 +78,14 @@ describe('preconditions', () => {
         // This is what makes the failure silent rather than obvious, and it is why the tests below
         // check NAMES rather than counting categories.
         const staffedGrades = new Set(VISIBLE.map(m => m.role));
-        const blending = HIDDEN.filter(m => staffedGrades.has(m.role)).map(m => `${m.name} (${m.role})`);
-        assert.ok(blending.length > 0,
+        assert.ok(HIDDEN.some(m => staffedGrades.has(m.role)),
             'expected at least one hidden member in a grade that is still staffed — if that ever '
             + 'stops being true the leak becomes visible, and these tests are still correct');
     });
 });
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────
-// DRAWING A LEAVER — the Team Week View, executed
+// DRAWING A HIDDEN ROW — the Team Week View, executed
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -159,7 +132,7 @@ const rowNames = html => [...html.matchAll(/class="tv-name-col">([^<]*)</g)]
     .map(m => m[1].replace('&shy;', ''))   // where a long surname may break
     .filter(n => n !== 'Name');
 
-describe('the Team Week View never draws somebody who has left', () => {
+describe('the Team Week View never draws a hidden row', () => {
     for (const grade of TEAM_GRADES) {
         test(`${grade}: no hidden row appears in the grid — and every CURRENT member of the grade is drawn`, () => {
             // One drawing, both directions: the leak first, named, and then exactly the grade's current staff,
@@ -185,7 +158,7 @@ describe('the Team Week View never draws somebody who has left', () => {
         assert.ok(allHiddenGrades.length > 0, 'expected at least one wholly-hidden grade (Management)');
         for (const role of allHiddenGrades) {
             assert.ok(!TEAM_GRADES.includes(role),
-                `${role} has no current staff but has a grade tab — it would render a grid of leavers`);
+                `${role} has nobody to list but has a grade tab — it would render a grid of hidden rows`);
         }
     });
 });
@@ -269,46 +242,35 @@ describe('the Team Week View draws no row for a week it does not know (CALENDAR_
     });
 });
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────
-// OFFERING A LEAVER — admin.html's staff pickers, pinned at source
+// OFFERING A HIDDEN ROW — every other list, read at its source
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 
-describe('admin.html never offers somebody who has left', () => {
-    const src = publicNames(read('admin-app.js'));
-
-    test('the optgroup LIST is built from current members only', () => {
-        // Dropping the filter here leaks no name — the per-role list below still refuses — it adds
-        // an empty "Management" optgroup to every staff picker on the page. Cheap and visible, and
-        // pinned because the fix for it sits one character from the expensive one.
-        assert.match(src, /new Set\(teamMembers\.filter\((\w+) => !\1\.hidden\)\.map\((\w+) => \2\.role\)\)/,
-            'the optgroup roles must come from non-hidden members — otherwise a grade with nobody '
-            + 'left in it still gets a heading in every picker');
+describe('no page offers a hidden row', () => {
+    test('every place a served module walks the roster asks about `hidden`, or says here why it need not', () => {
+        // LISTS, not lookups: `.filter`, `.map` and a `for…of` make a set of people somebody may be shown, while
+        // `.find(m => m.name === …)` resolves ONE record by name and must keep working for a hidden row (a manager
+        // still reads its saved changes and its entitlement). In every module, because this read admin-app.js alone
+        // and a list built in the next file along was nobody's.
+        const NOT_A_LIST = {
+            'calendar-member.js': 'validateTeamMembers: it checks every row, hidden ones too',
+            'paycalc-migrations.js': 'the slugs that tell one member\'s stored pay keys from another\'s',
+        };
+        const ASKS = /hidden|hasTeamGradeLine\(|isOtherStaff|managerOnly/;   // the last two are the sign-in's own two groups, by their own flags
+        const walks = servedModules().flatMap(file => [...publicNames(blockCommentsOut(read(file)).replace(/^\s*\/\/.*$/gm, ''))
+            .matchAll(/teamMembers\s*\.(?:filter|map|flatMap|forEach|reduce)\([^\n]*|(?:\bof |\.\.\.)teamMembers\b[^\n]*/g)].map(m => ({ file, expr: m[0] })));
+        for (const [file, least] of [['admin-app.js', 2], ['roster-data.js', 3], ['calendar-team-view.js', 1]]) {
+            assert.ok(walks.filter(w => w.file === file).length >= least, `premise: ${file}'s own lists are read`);
+        }
+        const silent = walks.filter(w => !ASKS.test(w.expr));
+        assert.deepEqual(silent.filter(w => !(w.file in NOT_A_LIST)).map(w => `${w.file}: ${w.expr}`), [], 'a list of members that never asks about `hidden`');
+        assert.deepEqual(Object.keys(NOT_A_LIST).filter(f => !silent.some(w => w.file === f)), [], 'an entry that excuses nothing any more — drop it');
     });
 
-    test('the members inside each optgroup are filtered — this is the leak', () => {
-        assert.match(src, /teamMembers\.filter\((\w+) => \1\.role === \w+ && !\1\.hidden\)/,
-            'the staff pickers must omit hidden members; without it a leaver is offered in the '
-            + 'Change a Shift, Annual Leave and Absence pickers, beside real colleagues');
-    });
-
-    test('a SAVED member name is re-checked against the roster before it is restored', () => {
-        // The saved name outlives the person. Restoring one that is no longer selectable blanks the
-        // staff picker (v12.32) — and the moment the option existed again it would silently re-point
-        // the page at a leaver.
-        assert.match(src, /teamMembers\.find\((\w+) => \1\.name === \w+ && !\1\.hidden\)/,
+    test('a SAVED member name is re-checked against the roster before Admin restores it', () => {
+        // The saved name can outlive the row's place on the list. Restoring one that is no longer selectable blanks
+        // the staff picker (v12.32).
+        assert.match(publicNames(read('admin-app.js')), /teamMembers\.find\((\w+) => \1\.name === \w+ && !\1\.hidden\)/,
             'the restored member must still be selectable; a stale name is rejected, not trusted');
-    });
-
-    test('every LIST admin-app.js builds out of the roster asks about `hidden`', () => {
-        // A guard on three named expressions is worth nothing if a fourth arrives. The rule is
-        // about lists, not lookups: `.filter` produces a set of people somebody will be shown,
-        // while `.find(m => m.name === …)` resolves ONE record by name and must keep working for a
-        // leaver (a manager still reads their saved changes and their entitlement).
-        const lists = [...src.matchAll(/teamMembers\.filter\([^\n]*/g)].map(m => m[0]);
-        assert.ok(lists.length >= 2, 'expected the two picker lists — has the dropdown moved?');
-        const unfiltered = lists.filter(expr => !/hidden/.test(expr));
-        assert.deepEqual(unfiltered, [],
-            'admin-app.js builds a list of members without asking about `hidden`:\n  ' + unfiltered.join('\n  '));
     });
 });
 
@@ -365,7 +327,7 @@ describe('the row marked as the reader\'s own is the member signed in — never 
 });
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────
-// THE FIVE COPIES SAY THE SAME THING
+// THE COPIES SAY THE SAME THING
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('the copies agree', () => {
