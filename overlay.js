@@ -11,7 +11,7 @@
  * The dialogs stay here: they are createLightbox's clients, and moved out they would form a cycle
  * (import-graph.test.mjs).
  * Body scroll lock: iOS Safari ignores overflow:hidden on body, so the body is pinned position:fixed at the scroll
- * offset and restored on close (`.lb-open`, shared.css).
+ * offset and restored on close (`.lb-open`, shared-overlays.css).
  */
 
 export { initCardCollapse, openCardNamedByHash } from './card-collapse.js';
@@ -23,7 +23,7 @@ export { _pushOverlayState, _isTopOverlay, _clearOverlayHistory, registerPopInte
 export { trapFocus } from './overlay-focus.js';
 export { watchScrollFade, pinCloseButton } from './overlay-panel-scroll.js';
 
-/** The phone-sheet breakpoint (shared.css → BOTTOM SHEETS ON A PHONE). @type {string} */
+/** The phone-sheet breakpoint (shared-overlays.css → BOTTOM SHEETS ON A PHONE). @type {string} */
 const SHEET_QUERY = 'screen and (max-width: 600px)';
 /**
  * Re-pin a panel's ✕ whenever the sheet breakpoint flips while it is open; returns the stop.
@@ -375,8 +375,8 @@ function _openDialog(o) {
         confirmBtn.type = 'button';
         confirmBtn.className = 'dialog-btn dialog-btn-confirm' + (o.danger ? ' danger' : '');
         confirmBtn.textContent = o.confirmLabel;
-        // Cancel first, confirm last. A REPORT draws no Cancel: beside an outcome that has already happened it read as
-        // a way to undo it.
+        // Cancel first, confirm last. A REPORT draws no Cancel: beside an outcome that has already happened, "Cancel"
+        // reads as a way to undo it.
         if (o.cancelLabel !== null) actions.appendChild(cancelBtn);
         actions.appendChild(confirmBtn);
         content.appendChild(actions);
@@ -384,7 +384,7 @@ function _openDialog(o) {
         overlay.appendChild(content);
         document.body.appendChild(overlay);
         // ON TOP OF WHATEVER IS SHOWING: a dialog can open over a HIGHER layer (the picker sheet, the sign-in card),
-        // and was painted beneath it while holding the keyboard. The newest overlay is the top of the stack, so it
+        // and would be painted beneath it while holding the keyboard. The newest overlay is the top of the stack, so it
         // paints one above the highest layer showing, if one outranks it. (Not yet `.visible`, this is not counted.)
         const beneath = _highestOpenLayer();
         if (beneath > _zOf(overlay)) overlay.style.zIndex = String(beneath + 1);

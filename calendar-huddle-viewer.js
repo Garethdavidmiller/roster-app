@@ -561,7 +561,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
             if (!docAccess.has()) { showLockedMessage(); return; }
             if (_huddleState === 'ready' && _huddleData && !_mustWaitForServer()) _triggerAutoOpen(_huddleData);
             else if (_huddleState === 'none' || _huddleState === 'error') showStateMessage(_huddleState);
-            else showLoading();   // no answer yet, or the cache's alone
+            else showLoading();   // no answer yet, or only the cache's
         });
     });
 

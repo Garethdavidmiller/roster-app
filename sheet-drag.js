@@ -4,8 +4,8 @@
  * that closes it (owner decision): the Calendar's day and leave panels, the month picker, the dropdown lists, the date
  * picker and the Travel sheet.
  *
- * Does NOT own: the sheets' SHAPE and slide (shared.css, "BOTTOM SHEETS ON A PHONE", `.lb-sheet`), a panel's content,
- * its lifecycle (`createLightbox`, overlay.js, never bypassed), or the day panel's lift of the tapped day
+ * Does NOT own: the sheets' SHAPE and slide (shared-overlays.css, "BOTTOM SHEETS ON A PHONE", `.lb-sheet`), a panel's
+ * content, its lifecycle (`createLightbox`, overlay.js, never bypassed), or the day panel's lift of the tapped day
  * (calendar-day-sheet.js).
  * No imports, nothing touched at import, so a module unit-tested in Node (select-sheet.js) can load it.
  *
@@ -13,8 +13,8 @@
  * an `.lb-sheet` overlay, an `.lb-sheet-grab` handle and one more `wireSheetDrag`, never a copy of this file. The menu
  * drawer's swipe (drawer-drag.js) takes `dragOutcome` too, for the same reason.
  *
- * WHETHER IT IS A SHEET IS THE STYLESHEET'S ANSWER: shared.css's phone query sets `--lb-sheet: 1` on every sheet's
- * panel, so the drag cannot act on a centred panel the CSS has not made a sheet.
+ * WHETHER IT IS A SHEET IS THE STYLESHEET'S ANSWER: shared-overlays.css's phone query sets `--lb-sheet: 1` on every
+ * sheet's panel, so the drag cannot act on a centred panel the CSS has not made a sheet.
  *
  * A DRAG ENDS IN THE LIGHTBOX'S OWN CLOSE, never a hand-rolled hide: the close takes the Back entry off, gives focus
  * back and unlocks the page, exactly as the ✕ does, and a picker dragged away has picked nothing. The drag only moves

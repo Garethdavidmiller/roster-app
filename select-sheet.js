@@ -17,8 +17,9 @@
  *
  * TWO ENTRY POINTS, ONE SHEET: `enhanceSelect` (a real `<select>`) and `openOptionSheet` (the caller holds the value).
  *
- * ON A PHONE THE SHEET RISES FROM THE BOTTOM EDGE (owner decision), via shared.css's `.lb-sheet`, with a pointer-only
- * drag handle that closes through the lightbox's own close (sheet-drag.js): nothing is picked. Wider, a dialog.
+ * ON A PHONE THE SHEET RISES FROM THE BOTTOM EDGE (owner decision), via shared-overlays.css's `.lb-sheet`, with a
+ * pointer-only drag handle that closes through the lightbox's own close (sheet-drag.js): nothing is picked. Wider, a
+ * dialog.
  *
  * `createLightbox` is INJECTED: `overlay.js` touches `window` at import, and this must load in Node for its tests. The
  * first caller's is remembered.
@@ -233,8 +234,8 @@ function ensureSheet() {
     search.appendChild(input);
     const list = document.createElement('div');
     list.className = 'picker-list';
-    // ONE sticky block (shared.css → `.picker-top`): a sheet opened on a row far down (`centreRow`) still says what it
-    // is for and how to close it.
+    // ONE sticky block (shared-overlays.css → `.picker-top`): a sheet opened on a row far down (`centreRow`) still says
+    // what it is for and how to close it.
     const top = document.createElement('div');
     top.className = 'picker-top';
     // The phone sheet's handle: for a pointer only, so out of the tab order and the accessibility tree.

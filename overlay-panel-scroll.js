@@ -5,7 +5,7 @@
  * (nav-drawer-lightboxes.js), which hand-roll their lifecycle.
  *
  * overlay.js re-exports both. Best-effort decoration: no module state, no imports, and nothing happens with no layout
- * API. shared.css holds the classes they toggle (`.has-more`, `.is-scrolled`, `.lb-close--pinned`).
+ * API. shared-overlays.css holds the classes they toggle (`.has-more`, `.is-scrolled`, `.lb-close--pinned`).
  */
 
 /**
@@ -49,8 +49,8 @@ export function watchScrollFade(panel) {
  * Keep a panel's ✕ in reach while the panel scrolls.
  *
  * The shared `.lb-close` is placed ABSOLUTELY inside the panel, so it scrolls away with the words and a long About or
- * notice leaves no close control on screen, and iOS has no system Back. shared.css's `.lb-close--pinned` makes it
- * sticky. This measures where the shared rule put it, so the pinned ✕ sits on the same spot at rest and the content
+ * notice leaves no close control on screen, and iOS has no system Back. shared-overlays.css's `.lb-close--pinned` makes
+ * it sticky. This measures where the shared rule put it, so the pinned ✕ sits on the same spot at rest and the content
  * does not move. Measured on every open, not restated per panel in CSS, where a copy of each padding would drift.
  *
  * Left alone: a ✕ that is not a direct child of the panel (the Tips' and the picker's sit in a sticky top of their

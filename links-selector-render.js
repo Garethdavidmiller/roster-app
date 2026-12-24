@@ -22,7 +22,7 @@
  * ── WITH MINE: SIDE BY SIDE (owner decision: a button, not the default view) ──
  * `buildSelectorTable` draws the same month for the reader's roster today and the new link as ONE TABLE: dates down the
  * side, a column each, so a row reads "this day, under each". Not Team Week View's orientation, which scrolls sideways
- * on a phone and splits one day's answers across rows; its cells ARE Team Week View's (index.css → `.tv-*`). The
+ * on a phone and splits one day's answers across rows; its cells ARE Team Week View's (index-team.css → `.tv-*`). The
  * heading is the Calendar's own, so the month picker opens from it.
  */
 

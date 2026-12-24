@@ -6,12 +6,13 @@
  * Owns: the lift (`liftDayAboveSheet`), its decision as a pure function (`liftFor`), and the tint the sheet wears
  * (`daySheetKind`), for the Calendar's and the Links Selector's day panel alike.
  * Does NOT own: whether a panel is a sheet, and the drag on its handle (sheet-drag.js), its shape and slide
- * (shared.css, `.lb-sheet`), its content (calendar-al-lightbox.js) or its lifecycle (`createLightbox`, overlay.js).
+ * (shared-overlays.css, `.lb-sheet`), its content (calendar-al-lightbox.js) or its lifecycle (`createLightbox`,
+ * overlay.js).
  *
- * THE LIFT IS THE DAY PANEL'S ALONE: every other sheet opens from a button (index.css keys it to
+ * THE LIFT IS THE DAY PANEL'S ALONE: every other sheet opens from a button (index-panels.css keys it to
  * `#dayDetailLightbox`). A sheet rises over the last weeks of the month. So before the open its height is measured
  * (the overlay shown invisibly for one synchronous read) and `.container` is given the lift that clears the day,
- * `--dd-lift`; index.css raises the page by it and settles it back as the sheet leaves.
+ * `--dd-lift`; index-panels.css raises the page by it and settles it back as the sheet leaves.
  * A TRANSFORM, NOT A SCROLL: a phone's Calendar scrolls far less than a last-row day needs, and `createLightbox`
  * fixes the body at its scroll and restores it on close (`lockBodyScroll`), so a scroll would fight the lock. A day
  * already clear lifts nothing, and no lift takes the day's own top off the screen.

@@ -101,8 +101,9 @@ export function armSkeleton(ms) {
 export function showBootSkeleton() {
     // The member's own stored roster is a better answer to "working" than an empty shape.
     if (snapshotInSlot()) return;
-    // Six weeks, the calendar's own worst case. The CSS measurements are the REAL page's (index.css → "The boot
-    // skeleton"), so the swap is a fill-in, not a re-layout. `aria-hidden`: the live region above is what is heard.
+    // Six weeks, the calendar's own worst case. The CSS measurements are the REAL page's (index-loading.css → "The
+    // boot skeleton"), so the swap is a fill-in, not a re-layout. `aria-hidden`: the live region above is what is
+    // heard.
     const card = mountLockCard({
         id: 'calendarBooting',
         className: 'cal-boot',

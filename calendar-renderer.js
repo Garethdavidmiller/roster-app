@@ -672,10 +672,10 @@ export function buildCalendarContainer(month, year, opts = {}) {
         // A filler cell carries no data-detail-*, so it would open a BLANK panel.
         if (!cell || cell.classList.contains('other-month')) return;
         // ONE RULE, EVERY POINTER: clicking a day opens the day panel (owner: "I want the day detail lightboxes
-        // like mobile on desktop"). There must be no pointer branch here: a pay-marked cell does not jump straight
-        // to the calculator; the panel's "Pay estimate" button does that.
-        // THE KEYBOARD IS DELIBERATELY DIFFERENT: Enter on a focused pay cell jumps, and opens this panel when the
-        // jump is refused (calendar-keyboard.js).
+        // like mobile on desktop"). There must be no pointer branch here. It REPLACED one: a mouse click on a
+        // pay-marked cell jumped to the calculator (now the panel's "Pay estimate" button) and on any other cell did
+        // nothing. THE KEYBOARD IS DELIBERATELY DIFFERENT: Enter on a focused pay cell jumps, and opens this panel when
+        // the jump is refused (calendar-keyboard.js).
         onDayDetail?.(cell);
     });
 

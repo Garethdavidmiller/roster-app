@@ -271,7 +271,7 @@ function renderCalendar() {
             // No button during the initial fetch: the header's sync chip is that read's retry, and this render starts
             // no read, so a Try again would leave "Checking" with nothing behind it.
             onRetryMonth: _initialFetchInProgress ? undefined : retryMonth,
-            checking: _initialFetchInProgress,   // "couldn't check" would be false
+            checking: _initialFetchInProgress,   // or it would say "couldn't check", which is false
         });
         // Preserve keyboard focus across the re-render: wiping #calendarDisplay drops focus to <body>, where the arrows
         // become MONTH jumps instead of day steps. preventScroll, so a background re-render can't yank the viewport.
@@ -366,7 +366,7 @@ function goToToday() {
 }
 
 _backToNow?.addEventListener('click', () => { if (!isSwipeCooldown()) goToToday(); });
-initTravelSheet({ ready: calendarAuthReady });   // its counts wait for the session
+initTravelSheet({ ready: calendarAuthReady });   // its use counts wait for the session
 
 document.getElementById('nextMonth')?.addEventListener('click', (e) => {
     if (isSwipeCooldown()) return;
