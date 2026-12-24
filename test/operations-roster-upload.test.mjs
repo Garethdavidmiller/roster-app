@@ -1521,6 +1521,7 @@ describe('a row whose Monday to Saturday were all unread', () => {
         assert.deepEqual([s.state, s.chosen], ['UNREADABLE', null]);
         assert.match(s.parsedShift, /^UNKNOWN\|Sunday \(rest day\) — part of this row wasn’t read; check the PDF$/);
         assert.deepEqual(writes.filter(w => w.date === SUNDAY), []);
+        assert.equal(sunday({ ...shifts, [SUNDAY]: '10:00-14:00' }).s.state, 'DIFF', 'a Sunday TIME takes no work away: an answer');
         // Its other days are answers, as on any row: a rest day read over a worked weekday is a ticked change.
         const day = DATES.slice(1, 6).find(d => /^\d/.test(baseOf(d))) ?? '';
         const weekday = computeCellStates({ parsed: [{ memberName: who.name, shifts: { ...shifts, [day]: 'RD' } }], dates: DATES }, []).get(`${who.name}|${day}`);
@@ -3871,6 +3872,7 @@ describe('D6 — what each review control does to its row', () => {
         c.chosen = 'pdf'; rs16.skipRow(/** @type {any} */ (c), false);
         assert.equal(c.chosen, 'manual', 'O5: Restore does not re-pick the new roster');
         const g = { state: 'GUARDED', chosen: 'swapped' };
+        assert.equal(rs16.skipRow(/** @type {any} */ (g), false), null); assert.equal(g.chosen, 'swapped', 'Restore leaves an answer as it is');
         assert.equal(rs16.skipRow(/** @type {any} */ (g), true), 'guarded'); assert.equal(g.chosen, null);
         assert.equal(rs16.skipRow(/** @type {any} */ ({ state: 'GUARDED', chosen: null }), true), null, 'nothing to take back');
         const u = { state: 'UNREADABLE', chosen: 'entered', entered: { value: 'x' }, draft: { type: 'shift', from: '06:00', to: '14:00', open: true } };
