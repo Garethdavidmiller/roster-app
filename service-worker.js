@@ -946,7 +946,7 @@ self.addEventListener("message", event => {
         self.skipWaiting();
     }
     // Which release is in charge: a page asks once as it opens, in case it missed the claim (sw-register.js).
-    const port = /** @type {any} */ (event).ports?.[0];
+    const port = /** @type {MessageEvent} */ (event).ports?.[0];
     if (port && event.data && event.data.type === 'myb-version?') port.postMessage({ version: APP_VERSION });
 });
 
