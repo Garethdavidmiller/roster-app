@@ -13,10 +13,8 @@ import { LONG_SERVING, LONG_SERVING_PC, poundsOf, openInvented } from './paycalc
 import { HM_PAIRS } from '../paycalc-format.js';
 
 /**
- * The calendar's hours are in, so the page has finished moving. They land up to a couple of seconds after the payslip is
- * picked, change the figures, and shorten the Hours card above the check. Ask BEFORE scrolling: on CI WebKit (22 Dec 2026)
- * the scroll was still being corrected, by 26px, between a press and its release, so the 44px button took the press and
- * never the click, and its section stayed shut.
+ * The calendar's hours are counted, so the figures read next are the ones the check is handed. It is NOT a wait for the page
+ * to stop moving, as this once claimed: the chip already says so for the payslip before. `clickInView` waits for that.
  * @param {import('@playwright/test').Page} page
  */
 const hoursAreIn = (page) => expect(page.locator('#provChips'), 'the calendar’s hours are in').toContainText('Hours from calendar');

@@ -437,6 +437,15 @@ export function firstFrameText(page, selector) {
  * @param {import('@playwright/test').Locator} locator
  */
 export async function clickInView(locator) {
+    // ONCE THE PAGE HAS STOPPED SLIDING. A press and its release are two events, and a panel still closing above moves the
+    // button between them: it takes the press, never the click, and nothing throws. Twice on CI WebKit (22 and 24 Dec 2026)
+    // the Boxing Day message, closing over 0.3s as another payslip is picked, moved the payslip check 26px. Bounded, so a
+    // transition some test has paused holds nothing up.
+    await locator.evaluate(() => Promise.race([
+        Promise.all(document.getAnimations().filter(a => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity)
+            .map(a => a.finished.catch(() => {}))),
+        new Promise(r => setTimeout(r, 2000)),
+    ]).then(() => {}));
     // Re-issued, not scrolled once. Applying a generated design leaves the Link Designer scrolled ~3,100px
     // down (measured: the RD brush chip sat at top -2891 in a 1000px viewport), and the app's own
     // scroll can land AFTER ours — so a single scrollIntoView is undone before the click and
