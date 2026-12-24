@@ -109,7 +109,7 @@
     .day-row .col-base .shift-badge:not(.badge-rest) { background: white; }
     .staged-bar { border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
     .week-nav .sp-sub { grid-column: 2; grid-row: 2; justify-self: center; display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; justify-content: center; row-gap: 2px; }
-    body .sp-sub .fieldpick { width: auto; border: 0; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; background-size: 0.62em auto; align-content: center; line-height: 1.3; padding: 0 26px 0 12px; border-radius: var(--radius-pill); background-color: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); background-position: right 11px center; height: auto; min-height: 28px; padding-block: 3px; max-width: 100%; }
+    body .sp-sub .fieldpick { width: auto; border: 0; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
     .sp-sub .fieldpick-sizer { display: none; }
     .sp-sub .fieldpick-face { text-align: left; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
     .sp-sub #thisWeekBtn { grid-column: auto; grid-row: auto; justify-self: auto; padding: 0; color: var(--text-mid); height: 28px; min-height: 0; line-height: 1.3; }
@@ -129,6 +129,7 @@
        tabular figures (113.9px at 12px, 129.1px at 14px here; CI's fonts drew one 1px wider), so the column is that and
        some room, from the badge's own size token. The header and the rows read the same variable: one template. */
     .week-grid-header, .day-row, body .day-row .col-base .shift-badge { --wg-base-col: calc(var(--type-small) * 8.5 + 16px); }
+    body .sp-sub .fieldpick { background-size: 0.62em auto; }
     @media (max-width: 359px) {
         body .bulk-type-group .type-pill-btn { padding-inline: 12px; }
     }
@@ -141,6 +142,7 @@
     #overridesToggleHeader .card-year-chip::after { content: ' saved'; }
     /* A count is a plain fact: leave's teal, the chip's own colour, is the leave card's. */
     #overridesToggleHeader .card-year-chip:not(:empty) { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
+    body .sp-sub .fieldpick { align-content: center; line-height: 1.3; }
     .sp-sub #thisWeekBtn .week-today-word { line-height: 1.3; }
     body .week-nav-label, body .sp-sub .fieldpick, .btn-bulk-select { position: relative; }
     .week-nav-label::before { content: ''; position: absolute; inset: -15px -4px -1px; }
@@ -185,6 +187,7 @@
     .rp-today:not(.rp-from):not(.rp-to) { color: var(--accent-gold); font-weight: 700; background: var(--sp-today-disc); }
     .rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):hover { background: var(--sp-today-disc); }
     .rp-today.rp-in-range:not(.rp-from):not(.rp-to) { color: var(--primary-blue); background: radial-gradient(closest-side, transparent 55%, var(--accent-gold) 57%, var(--accent-gold) 64%, transparent 66%), color-mix(in oklch, var(--page-accent) 20%, white); }
+    .al-booked-header { background: none; padding: 4px 8px 4px 14px; }
     .al-booked-box .collapse-chevron { flex: none; }
     .al-booked-box:not(:has(> .al-booked-body.open)) .collapse-chevron:not(:hover) { background: none; }   /* folded: a bare arrow, as every folded row's */
     .btn-show-all-overrides::before { content: ''; position: absolute; inset: -6px 0; }
@@ -216,6 +219,7 @@
     #prevWeekBtn, #nextWeekBtn, .rp-nav-btn { font-weight: 600; }
     #change-shift .card-header--row > .card-header-actions { display: contents; }
     #change-shift .card-header--row .btn-card-tips { grid-column: 3; grid-row: 1; }
+    .al-booked-header { min-height: 44px; padding-block: 2px; }
     .col-rd-hint strong { color: var(--rdw-text); }
     .al-swap-q { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
     .al-swap-q::before { content: '⚠ '; content: '⚠ ' / ''; color: var(--orange-text); }
@@ -275,6 +279,7 @@
     body #stagedBar { flex-wrap: wrap; row-gap: 8px; }
     #change-shift .card-header--row { padding-bottom: 2px; }
     .rp-grid:not(.rp-adj-panel) { margin-bottom: 0; }
+    body .sp-sub .fieldpick { padding: 0 26px 0 12px; border-radius: var(--radius-pill); background-color: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); background-position: right 11px center; }
     /* EVERY FIELD WEARS THE FIELD RING WHEN FOCUSED (css-tokens.md → "Focus indicators"): the name's pill and the Saved
        Changes month picker restate their own box-shadow, which out-ranked the shared focus rule's, so a keyboard
        reader saw the outline without the glow every other field adds beneath it. */
@@ -290,6 +295,8 @@
     #bulkBar .sp-bulk-toggle:focus-visible { outline: var(--focus-outline); outline-offset: 4px; border-radius: var(--radius-xs); }
     #bulkBar.sp-folded > :not(.sp-bulk-toggle) { display: none !important; }
     #bulkBar.sp-folded { padding-block: 8px; }
+    body .sp-sub .fieldpick { height: auto; min-height: 28px; padding-block: 3px; }
+    body .sp-sub .fieldpick { max-width: 100%; }
     .week-nav.sp-sub--wide #prevWeekBtn, .week-nav.sp-sub--wide #nextWeekBtn { grid-row: 1; }
     .week-nav.sp-sub--wide .sp-sub { grid-column: 1 / -1; }
     .week-nav.sp-measuring .sp-sub { flex-wrap: nowrap; }
@@ -425,7 +432,7 @@
         /* Four stats on one row — flex with dividers, matching the index lightbox layout */
         .al-banner-numbers { flex: 1; }
         .al-banner-divider { flex-shrink: 0; }
-        .al-banner-stat { padding-inline: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 2px; min-width: 0; flex: 1; }
+        .al-banner-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 2px; min-width: 0; flex: 1; }
         /* WRAPS, as the Calendar's twin does, or the card cuts the banner. Quieter by size and colour, never a fade. */
         .al-banner-stat .stat-breakdown { font-size: var(--type-micro); line-height: 1.25; text-align: center; color: var(--text-mid); }
         /* FOUR STATS ON ONE ROW STOP FITTING BELOW ~356px: "2026 ALLOWANCE" will not shrink, and the card

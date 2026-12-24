@@ -209,10 +209,8 @@
         /* EVERY SHIFT TIME FITS ITS DAY: "06:20-" is 38.5px at 11px, and at 320–359px it overran every cell.
            Today's 3px border takes 2px a side more than a day's, so Today's padding gives them back (Today's "22:30" read
            "22:3"); below 375 the padding, then the size, give way. calendar-phone-layout.spec.js measures 320–414px. */
-        @media (max-width: 480px) { .calendar-day.today { padding-inline: 1px; } }
         @media (max-width: 399px) { .shift-time { letter-spacing: 0; } }
-        @media (max-width: 374px) { .calendar-day { padding-inline: 2px; } .calendar-day.today { padding-inline: 0; } }
-        @media (max-width: 359px) { .shift-time { font-size: var(--type-micro); } .calendar-day { padding-inline: 1px; } }
+        @media (max-width: 359px) { .shift-time { font-size: var(--type-micro); } }
 
         /* ── Mobile landscape (phones on their side) ─────────────────────── */
         /* max-width: 1023px prevents this firing on a short desktop browser window

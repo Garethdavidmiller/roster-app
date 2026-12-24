@@ -56,20 +56,8 @@
     font-family: inherit;
     padding: 7px 11px;
     /* A long choice ("💼 RDW 14:30-22:00") ran into its own border: it wraps instead. */
-    cursor: pointer;
-    white-space: normal;
-    text-wrap: balance;
+    cursor: pointer; white-space: normal; text-wrap: balance;
     transition: background var(--dur-med), color var(--dur-med), border-color var(--dur-med);
-    position: relative;
-    min-height: 32px;
-    padding-block: 4px;
-    border: 0;
-    border-radius: 10px;
-    background: none;
-    box-shadow: none;
-    color: var(--text-mid);
-    font-size: var(--type-label);
-    font-weight: 600;
 }
 /* The swapped-day question's answer in a guarded row — leave's colour, as in the hand-entry box and on Admin
    (v25.21). A blocked row's rule in operations-reports.css still wins: it names this selector too. */

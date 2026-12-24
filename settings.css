@@ -40,10 +40,6 @@ body {
         column-gap: 24px;
         align-items: start;
     }
-    /* The summary speaks for the whole page, so it spans it. Without this it becomes an ordinary
-       grid item and sits in column 1, where it reads as a heading for the account cards rather
-       than as the page's answer. */
-    .settings-summary { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
 
     .col-main { grid-column: 1; }
     .col-side { grid-column: 2; }
@@ -148,6 +144,14 @@ body {
    left edge: the strip spans the page, and three short lines stacked at its left left ~1,000px of
    amber with nothing in it. One row says the same thing at a third of the height. */
 @media (min-width: 1024px) {
+    .settings-summary {
+        /* The summary speaks for the whole page, so it spans it. Without this it becomes an ordinary
+        grid item and sits in column 1, where it reads as a heading for the account cards rather
+        than as the page's answer. */
+        grid-column: 1 / -1;
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
     .settings-summary-items { display: flex; flex-wrap: wrap; gap: 0 20px; }
 }
 
@@ -329,12 +333,12 @@ body {
     }
     /* The answer's title at a section's 14px: at 15 it out-sized every section under it (owner, 9 Dec 2026; §5). */
     .settings-summary .status-strip-line { color: var(--text-dark); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; }
-    body .settings-summary[data-tone="todo"] {
+    body[data-app-page="settings"] .settings-summary[data-tone="todo"] {
       background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
     }
     .settings-summary[data-tone="todo"] .status-strip-line { color: var(--orange-text); }
     .settings-summary[data-tone="todo"] .status-strip-line::before { content: '⚠ '; content: '⚠ ' / ''; }
-    body .settings-summary[data-tone="all-set"] { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); padding: 7px 12px; border-radius: 10px; }
+    body[data-app-page="settings"] .settings-summary[data-tone="all-set"] { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); padding: 7px 12px; border-radius: 10px; }
     .settings-summary[data-tone="all-set"] .status-strip-line { color: var(--success-text); font-size: var(--type-label); line-height: 1.4; }
     /* A check that failed is GREY (owner, 11 Dec 2026: "Grey everywhere"): nothing was learnt, so
        nothing is coloured as a finding — red is kept for a real fault. The box, the section's tile and its chip agree. */
@@ -531,7 +535,7 @@ body {
        each other in one line of navy words, split by hairlines, so neither the count nor a target stood out. Each is now
        paper on the orange tile, ringed in its orange — the summary's own tint — 36px tall with its ›. */
     @media (min-width: 1024px) {
-      body .settings-summary[data-tone="todo"] { align-items: center; gap: 8px 16px; padding: 10px 12px 10px 16px; }
+      body[data-app-page="settings"] .settings-summary[data-tone="todo"] { align-items: center; gap: 8px 16px; padding: 10px 12px 10px 16px; }
       .settings-summary[data-tone="todo"] .settings-summary-items { margin: 0; gap: 8px; }
       .settings-summary-items li + li { border: 0; }
       body[data-app-page="settings"] .settings-summary-items a {

@@ -600,7 +600,7 @@ test('the Calendar\'s header logo opens no image menu when held', async ({ page 
         const css = (await Promise.all(files.map(async f => (await fetch('./' + f)).text()))).join('\n');
         return css.replace(/\/\*[\s\S]*?\*\//g, '').match(/\.title-icon\s*\{([^}]*)\}/)?.[1] ?? '';
     }, [...sheetFiles('index.css')]);
-    expect(rule, 'the header-logo rule was not found in index.css, so this checks nothing').toContain('height: 32px');
+    expect(rule, 'the header-logo rule was not found in index.css, so this checks nothing').toContain('height: 34px');
     expect(rule, 'holding the logo opens iOS\'s image menu').toMatch(/-webkit-touch-callout:\s*none/);
 });
 

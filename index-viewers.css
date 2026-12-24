@@ -33,8 +33,6 @@
             -webkit-overflow-scrolling: touch;
             padding: 16px;
             padding-bottom: max(16px, env(safe-area-inset-bottom));
-            padding-left: max(16px, env(safe-area-inset-left));
-            padding-right: max(16px, env(safe-area-inset-right));
             /* The viewer reads on the app's type scale, as #docViewer beside it does (whole-app review,
                24 Nov 2026): each size is the token nearest the rem it replaced. */
             font-size: var(--type-button);

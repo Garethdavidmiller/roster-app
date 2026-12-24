@@ -9,7 +9,7 @@
 /* ── Card header / body ─────────────────────────────────────────── */
 /* The header shares the CARD's surface, with a hairline beneath it: a grey band made every card read
    as a form from an older app, and the title now carries the hierarchy the band stood in for. */
-@media print { .card-header { border-bottom: 1px solid var(--border-light); padding: 11px 16px; gap: 3px; } }
+@media print { .card-header { border-bottom: 1px solid var(--border-light); gap: 3px; } }
 /* Card titles are `h2` on every app page, and only h2 is styled: when this selector accepted h3 too,
    one page's cards all became h3, looked right, and its outline ran h1 → h3 unseen (axe's heading-order
    rule is best-practice, not WCAG A/AA, so the a11y gate never saw it). A stray h3 now looks wrong. */
@@ -401,7 +401,7 @@ label.field-eyebrow { display: block; }
     .dp-quick-now::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--accent-gold); vertical-align: 1px; }
     .dp-quick-btn:disabled { color: var(--text-light); background: var(--surface-sunken); }
     .dp-quick-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-    #monthJumpCard { padding: 18px 16px max(16px, env(safe-area-inset-bottom)); --sheet-pad-x: 20px; padding-inline: 20px; }
+    #monthJumpCard { padding: 18px 16px max(16px, env(safe-area-inset-bottom)); }
     #monthJumpCard > h2 { margin: 2px 0 14px; }
     .month-jump-selects { gap: 8px; }
     body .month-jump-selects select { min-height: 48px; border: 0; border-radius: 10px; background-color: white; box-shadow: inset 0 0 0 1px var(--border-control); color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; text-align: left; padding-left: 14px; }
@@ -592,6 +592,7 @@ label.field-eyebrow { display: block; }
     .notice-actions .btn-action.btn-primary, .notice-actions .btn-action.btn-secondary, body.card-page .notice-actions .btn-action.btn-primary, body.card-page .notice-actions .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; font-size: var(--type-body); font-weight: 600; }
     .notice-actions .btn-action.btn-primary, body.card-page .notice-actions .btn-action.btn-primary { background: var(--primary-blue); color: white; }
     #iconLightboxContent > .lb-close, #alLightboxContent > .lb-close { grid-area: auto; }
+    #monthJumpCard { --sheet-pad-x: 20px; padding-inline: 20px; }
     @media (min-width: 601px) {
         #monthJumpCard { width: min(var(--modal-standard), var(--modal-cap)); }
     }
@@ -709,7 +710,7 @@ label.field-eyebrow { display: block; }
     :is(.card, .content-card).is-folded-first.is-folded-last { border-radius: 14px; }
     .is-folded > .card-header-toggle { min-height: 52px; padding: 8px 12px 10px; row-gap: 2px; align-content: center; border-radius: inherit; }
     .is-folded > .card-header.card-header-toggle .btn-card-tips { display: none; }
-    .is-folded > .card-header-toggle .collapse-chevron { width: 28px; margin-left: 4px; margin-block: 0; background: none; }
+    body.card-page .is-folded > .card-header-toggle .collapse-chevron { width: 28px; margin-left: 4px; margin-block: 0; background: none; }
     .group-label + .is-folded-first { margin-top: 6px; }
     /* Forced colours drop every shadow, so the list's edge and the lines between its rows are borders there. */
     @media (forced-colors: active) { :is(.card, .content-card).is-folded { border: 1px solid CanvasText; } :is(.card, .content-card).is-folded:not(.is-folded-first) { border-top: 0; } }
@@ -776,7 +777,7 @@ label.field-eyebrow { display: block; }
        "a short screen slims the floating bar". */
     @media (orientation: landscape) and (max-height: 560px) {
         body.roster-page nav.sp-bar:not(.sp-selbar--inpage) { align-items: center; padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
-        body nav.sp-bar:not(.sp-selbar--inpage) button { flex-direction: row; justify-content: center; align-self: center; gap: 8px; height: 44px; min-height: 44px; padding: 0 6px; margin: 0; }
+        body.roster-page nav.sp-bar:not(.sp-selbar--inpage) button { flex-direction: row; justify-content: center; align-self: center; gap: 8px; height: 44px; min-height: 44px; padding: 0 6px; margin: 0; }
         nav.sp-bar:not(.sp-selbar--inpage) button > span[aria-hidden="true"] { width: 28px; height: 24px; border-radius: var(--radius-sm); font-size: var(--type-body); }
         html body.roster-page.roster-page.roster-page { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
     }
@@ -807,7 +808,7 @@ label.field-eyebrow { display: block; }
         main > .pc-work, main > .pc-side { grid-row: 2; }
         main > .guide-footer-link { grid-row: 3; }
         main > .disclaimer { grid-row: 4; }
-        .settings-summary { align-items: center; padding-block: 4px; }
+        body[data-app-page="settings"][data-app-page="settings"] .settings-summary { align-items: center; padding-block: 4px; }
         body.auth-ready main.container > .col-side { margin-top: 0; }
     }
     @media (min-width: 1200px) {
@@ -939,7 +940,7 @@ label.field-eyebrow { display: block; }
         .nav-panel-close:hover { background: var(--nav-raised-strong); }
         /* A fold's arrow deepens with its heading, which is what the click works, and the name pickers in their sunken pill.
            `background-color`: Admin's chevron is an image. */
-        .collapse-chevron:hover, .card-header-toggle:hover .collapse-chevron { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        .collapse-chevron:hover, body:is(.card-page, .roster-page) .card-header-toggle:hover .collapse-chevron { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         body .sp-sub .fieldpick:hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
         #monthJumpCard select:hover { background-color: color-mix(in oklab, var(--primary-blue) 4%, white); }
     }

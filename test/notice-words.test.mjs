@@ -18,7 +18,7 @@ import { installNoticeFor } from '../install-notice.js';
 import { READ_AGAIN_IDS } from '../notice-archive.js';
 import { SECTION_MODS, NAV_PAGES } from '../nav-destinations.js';
 import { CHOSEN, STARTS, PREFERENCE_LAST_DAY, chosenProposal } from '../newlink-config.js';
-import { CALENDAR_NOTICE_FLAGS, NOTICE_FLAGS } from '../e2e/notice-flags.js';
+import { NOTICE_FLAGS } from '../e2e/notice-flags.js';
 import { formatDayMonthYear } from '../date-format.js';
 import { readable } from '../test-fixtures/notice-page.mjs';
 
@@ -107,7 +107,8 @@ describe('every notice', () => {
     // A notice opens over the page 1.5 seconds in, so a browser test that does not mark it done is racing it.
     test('is marked done by the browser suites, and no notice that has gone is', () => {
         assert.deepEqual(EVERY.map(n => n.doneKey).filter(k => !NOTICE_FLAGS.includes(k)), []);
-        assert.deepEqual(CALENDAR_NOTICE_FLAGS.filter(k => !CALENDAR_NOTICES.some(n => n.doneKey === k)), []);
+        // …bar the Links Selector's ? panel, which opens itself on a first visit and is no notice.
+        assert.deepEqual(NOTICE_FLAGS.filter(k => !EVERY.some(n => n.doneKey === k)), ['myb_links_selector_welcome_seen']);
         const helpers = read('e2e/helpers.js');
         for (const [fn, list] of Object.entries({ seedSession: 'NOTICE_FLAGS', seedSessionOnce: 'NOTICE_FLAGS', seedMember: 'NOTICE_FLAGS',
             seedMemberSession: 'NOTICE_FLAGS', seedCalendarMember: 'NOTICE_FLAGS', suppressCalendarNotices: 'CALENDAR_NOTICE_FLAGS' })) {

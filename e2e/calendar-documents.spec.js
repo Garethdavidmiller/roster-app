@@ -617,6 +617,23 @@ test('huddle: a Circular tap while the Huddle is open opens OVER it, takes the k
     await expect(page.locator('#huddleViewer'), 'Escape went to the viewer underneath').toHaveClass(/\bopen\b/);
 });
 
+test('a Circular opened from its notification while a notice is up is drawn over the notice', async ({ page }) => {
+    // The two share one layer, so the later in the page is on top: the notices, once built at the page's end, hid the
+    // document a member had just asked for, and Escape closed it unseen (review of v30.80, 24 Dec 2026).
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    const notice = await page.evaluate(async () => {
+        const [{ mountNoticeCard }, { CALENDAR_NOTICES }, { createLightbox }] = await Promise.all(['notice-card', 'calendar-notice-list', 'overlay'].map(m => import(`/${m}.js`)));
+        const overlay = mountNoticeCard(CALENDAR_NOTICES.find((/** @type {{ words: string[] }} */ n) => n.words.length));
+        createLightbox({ overlay, content: overlay.querySelector('.lb-content'), closeBtn: overlay.querySelector('.lb-close') }).open();
+        return overlay.id;
+    });
+    await expect(page.locator(`#${notice}`)).toBeVisible();
+    await page.evaluate(() => { location.hash = '#circular'; });
+    await expect(page.locator('#docViewer')).toBeVisible();
+    expect(await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('.lb-overlay')?.id)).toBe('docViewer');
+});
+
 test('huddle: a second Huddle tap while it is open keeps it on screen', async ({ page }) => {
     // The tap's popstate was read as Back: it closed the viewer, the tap re-opened it inside the
     // close's fade, and the fade's end hid it — "open", invisible, the page scroll-locked behind it.

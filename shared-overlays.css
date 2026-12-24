@@ -960,7 +960,7 @@ button.lightbox-bug-link {
     transition: background var(--dur-med);
 }
 /* 44px rows on touch, by line-height (a flex row drops the space after an emoji); a short phone pays from the icon. */
-@media (pointer: coarse) { .lightbox-bug-link, button.lightbox-bug-link { padding-block: 13px; line-height: 18px; } }
+@media (pointer: coarse) { .lightbox-bug-link, button.lightbox-bug-link { line-height: 18px; } }
 .lightbox-print-hint {
     text-wrap: balance;   /* Pay's "…hours entered and / settings used": two even lines, not a short tail */
     color: var(--text-mid);

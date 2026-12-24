@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * calendar-notice-list.js — THE CALENDAR'S ONE-TIME NOTICES, one entry each. A new notice is a new entry, and nothing else:
- * its words, its dates, who it is for, its link. The new-notice skill has the steps and the table of what is live.
+ * its words, its dates, who it is for, its link. The new-notice skill has the steps; `npm run notices` says what is live.
  *
  * DATA ONLY. What an entry may say is `Notice` (notice-card.js, which draws it); when it opens and what answers it is
  * notice-engine.js; the queue, and what each `theirs` asks, is calendar-notices.js.

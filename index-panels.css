@@ -105,27 +105,9 @@
             padding: 30px var(--sheet-pad-x) 26px;
             width: min(360px, 90vw);   /* 320 wrapped "Wednesday 9 / December 2026" and a shift's times as a dialog */
             /* CAPPED, SO A TALL PANEL SCROLLS INSIDE ITSELF: centred and uncapped, a busy day on a phone on its
-            side ran off both ends, its ✕ out of reach. SIZE only (the note above). */
+               side ran off both ends, its ✕ out of reach. SIZE only (the note above). */
             max-height: 86vh;
             max-height: 86dvh;
-            --k: var(--border-mid);
-            --ink: var(--text-mid);
-            --sheet-ground: var(--surface);
-            --sheet-grab: var(--border-mid);
-            background: var(--surface);
-            border: 0;
-            color: var(--text-dark);
-            -webkit-backdrop-filter: none;
-            backdrop-filter: none;
-            box-shadow: var(--shadow-3);
-            align-items: stretch;
-            text-align: left;
-            flex-direction: row;
-            flex-wrap: wrap;
-            align-content: flex-start;
-            gap: 8px;
-            --sheet-pad-x: 20px;
-            padding-inline: 20px;
         }
         /* THE DATE CLEARS THE CLOSE BUTTON, SYMMETRICALLY: at 18px of side padding the longest date touched the
            44px ✕ (MEASURED), and the line is centred, so 40px on BOTH sides; a long date wraps to two balanced lines. */
@@ -291,13 +273,6 @@
             border-radius: var(--radius-pill);
             font-size: var(--type-small);
             white-space: nowrap;
-            background: var(--surface-sunken);
-            outline: 0;
-            box-shadow: inset 0 0 0 1px var(--border-light);
-            color: var(--primary-blue);
-            font-weight: 700;
-            line-height: max(18px, 1.25em);
-            padding-block: 0;
         }
         /* The icon sits a shade larger than its label so the chip reads icon-first — that is the
            whole point of the chip, and at matched sizes the emoji disappeared into the word. */
@@ -498,7 +473,6 @@
            (measured on a Dispatcher's breakdown). Tighter cell padding buys it back. (The labels lost their
            capitals and tracking on 29 Nov 2026, owner, so there is no tracking left to drop here.) */
         @media (max-width: 359px) {
-            .al-lb-stat { padding-inline: 3px; }
             #alLightboxContent { --sheet-pad-x: 14px; }
         }
         /* THE DAY PANEL'S LEAVE BUTTON, EXACTLY (owner, 30 Nov 2026: "the buttons aren't consistent"). "Leave dates"

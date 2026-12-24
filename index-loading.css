@@ -339,7 +339,7 @@
     .sp-brand { display: flex; flex-direction: column; min-width: 0; }
     .sp-w1 { color: white; }
     .sp-w2 { color: var(--on-navy-muted); font-weight: 600; }
-    .controls, #swipeHint, #calendarDisplay, .calendar-container, .legend { background: var(--surface); box-shadow: none; border: 0; margin: 0; border-radius: 0; }
+    .controls, #swipeHint, body #calendarDisplay, .calendar-container, .legend { background: var(--surface); box-shadow: none; border: 0; margin: 0; border-radius: 0; }
     .controls { border-radius: var(--radius-panel) var(--radius-panel) 0 0; align-items: stretch; }
     #swipeHint { color: var(--text-light); font-size: var(--type-badge); text-align: center; order: 1; padding: 0 16px 8px; }
     .calendar-container { padding: 6px 12px 14px; border-top: 1px solid var(--border-light); }
@@ -425,7 +425,7 @@
     .calendar-header button#prevMonth, .calendar-header button#nextMonth, body[data-app-page="calendar"] .calendar-header > button.sp-ghost[data-slot="prev"], body[data-app-page="calendar"] .calendar-header > button.sp-ghost[data-slot="next"] { width: 36px; height: 36px; font-size: var(--type-title); box-shadow: none; }
     body[data-app-page="calendar"] .legend { order: 2; }
     /* Equal columns until a word needs more: at 2× text Travel and Admin, the bar’s widest words, are 65–68px, over an equal column at 320px and within 2px of the next word at 360px on CI’s fonts. min-content widens only the column whose word needs it; the 3px each side keeps 6px between words, and the five still fit 320px (e2e/calendar-phone-layout.spec.js → the bar's five). */
-    .sp-bar:not(.sp-selbar) { grid-template-columns: repeat(5, minmax(min-content, 1fr)); } .sp-bar:not(.sp-selbar) > button { padding-inline: 3px; }
+    .sp-bar:not(.sp-selbar) { grid-template-columns: repeat(5, minmax(min-content, 1fr)); } body[data-app-page="calendar"] .sp-bar:not(.sp-selbar) > button { padding-inline: 3px; }
     .month-year { font-size: var(--type-title); letter-spacing: -0.02em; }
     body.roster-page .sp-bar { padding-top: 8px; }
     body.roster-page .sp-bar button { --k: var(--blue-sky); gap: 5px; }
@@ -605,6 +605,8 @@
     .tv-key-dot--rest { background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     /* ── THE DAY PANEL ── */
     #dayDetailLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    #dayDetailContent { --k: var(--border-mid); --ink: var(--text-mid); }
+    #dayDetailContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); }
     #dayDetailContent[data-kind="early"] { --k: var(--orange); --ink: var(--orange-text); }
     #dayDetailContent[data-kind="late"] { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
     #dayDetailContent[data-kind="night"] { --k: var(--night); --ink: var(--night); }
@@ -620,6 +622,7 @@
     .day-detail-shift:not(:has(.dds-time:not([hidden]))) .dds-words { grid-row: 1 / span 2; font-weight: 700; font-size: var(--type-title); }
     #dayDetailContent[data-kind="rest"] .day-detail-shift { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
     #dayDetailContent[data-today] .day-detail-shift { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white), 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold); }
+    .ddm-chip { background: var(--surface-sunken); outline: 0; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-weight: 700; line-height: max(18px, 1.25em); padding-block: 0; }
     .ddm-chip.sp-now { background: color-mix(in oklab, var(--accent-gold) 10%, white); box-shadow: inset 0 0 0 1.5px var(--accent-gold); color: var(--gold-text); }
     .day-detail-pay-btn { --t: var(--green); }
     .day-detail-leave-btn { --t: var(--al); }
@@ -627,6 +630,7 @@
     .day-detail-actions .sp-tile, .day-detail-team-btn > span[aria-hidden="true"]:first-child { display: grid; place-items: center; flex: none; background: color-mix(in oklab, var(--t) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white); width: 32px; height: 32px; font-size: var(--type-medium); border-radius: 10px; }
     .day-detail-actions > *:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     .calendar-day.dd-open-day { outline: var(--focus-outline); outline-offset: 2px; }
+    #dayDetailContent { align-items: stretch; text-align: left; }
     .day-detail-asrostered, .day-detail-leaveyear, .day-detail-markers { justify-content: flex-start; text-align: left; }
     .ddc-eyebrow { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
     .ddc-badge.badge-early { --k: var(--orange); --ink: var(--orange-text); }
@@ -641,6 +645,7 @@
     .ddc-badge.badge-rest { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); --ink: var(--text-mid); }
     .ddc-pair > .ddc-badge:first-child > span:not([aria-hidden]) { text-decoration: line-through; text-decoration-thickness: 1.5px; }
     #dayDetailContent[data-changed] .dds-words::after { content: 'Changed'; content: 'Changed' / ''; margin-left: 8px; padding: 1px 7px; border-radius: var(--radius-pill); vertical-align: 1px; background: var(--primary-blue); color: white; font-size: var(--type-badge); font-weight: 600; }
+    #dayDetailContent { flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: 8px; }
     #dayDetailContent > * { flex: 1 1 100%; }
     #dayDetailContent > .day-detail-asrostered:not([hidden]), #dayDetailContent > .day-detail-asrostered:not([hidden]) ~ .day-detail-markers { flex: 0 1 auto; margin: 0; width: auto; }
     #dayDetailContent > .day-detail-asrostered:not([hidden]) { margin-right: 6px; }
@@ -658,6 +663,7 @@
     .day-detail-head:has(.day-detail-week:not([hidden])) .day-detail-who::after { content: '·'; margin: 0 7px; color: var(--border-mid); }
     #dayDetailClose::before { content: ''; position: absolute; inset: -4px -4px -9px; }
     #dayDetailClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+    #dayDetailContent { --sheet-pad-x: 20px; padding-inline: 20px; }
     .day-detail-actions > .day-detail-pay-btn, .day-detail-actions > .day-detail-leave-btn, .day-detail-actions > .day-detail-absence-btn, .day-detail-actions > .day-detail-team-btn { flex: 1 1 100%; }
     /* ── THE LEAVE SHEET ── */
     #alLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }

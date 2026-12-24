@@ -343,10 +343,6 @@ button.login-back:focus-visible { outline: var(--focus-outline); outline-offset:
 }
 /* …and with a mouse the drawer keeps Reference on screen: an admin's eight pills put it under the fold at
    650px, where the fade fell on empty navy. Density is a pointer decision (css-tokens.md). */
-@media (min-width: 1024px) and (max-height: 820px) and (pointer: fine) {
-    .nav-panel-pill  { padding-block: 6px; }
-    .nav-panel-link  { padding-block: 7px; }
-}
 
 /* ── Boot placeholder ────────────────────────────────────────────────────────────────────────────
    Admin and Operations hide `.container` until `body.auth-ready`, so before

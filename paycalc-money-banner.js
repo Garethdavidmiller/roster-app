@@ -173,7 +173,7 @@ const goTo = (which) => {
     openCard(cardId, bodyId, toggleId, { smooth: true, focusId });
 };
 
-/** The premium card, opened at part 1 with focus there (the notice's button, paycalc-lightboxes.js). */
+/** The premium card, opened at part 1 with focus there (the notice's button, paycalc-notice.js). */
 export const showPremiumCard = () => goTo('hpp');
 
 /**

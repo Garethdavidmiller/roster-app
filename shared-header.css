@@ -13,7 +13,6 @@
     auto margins shrink a flex item to its content (the Links Selector's header is one). */
     width: 100%;
     max-width: var(--sub-page-max-width);
-    margin-inline: auto;
     display: flex;
     gap: 12px;
     padding: 12px 16px 16px;
