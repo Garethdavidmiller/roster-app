@@ -2082,13 +2082,15 @@ describe('detectShiftedRow / assessRosterAlignment — a tie is read as the left
         const left = ROSTER.filter(m => detectShiftedRow(m, shifted(m, 1), DATES) === 'left').slice(0, 3);
         const right = ROSTER.filter(m => !left.includes(m) && detectShiftedRow(m, shifted(m, -1), DATES) === 'right').slice(0, 3);
         assert.deepEqual([left.length, right.length], [3, 3], 'fixture: the roster must have three of each');
-        const a = assessRosterAlignment({ dates: DATES, parsed: [
-            ...left.map(m => ({ memberName: m.name, shifts: shifted(m, 1) })),
-            ...right.map(m => ({ memberName: m.name, shifts: shifted(m, -1) })),
-        ] });
+        const later = right.map(m => ({ memberName: m.name, shifts: shifted(m, -1) }));
+        const a = assessRosterAlignment({ dates: DATES, parsed: [...left.map(m => ({ memberName: m.name, shifts: shifted(m, 1) })), ...later] });
         assert.equal(a.blocked, true);
         assert.equal(a.direction, 'left');
         assert.deepEqual(a.suspects, left.map(m => m.name));
+        // Three who slid right alone are refused the same way, and the stop says a day LATER.
+        const r = assessRosterAlignment({ dates: DATES, parsed: later });
+        assert.deepEqual([r.blocked, r.direction, r.suspects], [true, 'right', right.map(m => m.name)]);
+        assert.match(stopCopy(r, 'three people'), /shifted a day later — three people\..* a sign a cell was misread/);
     });
 });
 
