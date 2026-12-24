@@ -16,12 +16,12 @@
  * ── WHAT IT CHECKS ──────────────────────────────────────────────────────────────────────────────
  *
  * Every `allow` condition in firestore.rules and storage.rules, and every rules `function` body, that
- * tests for a bare session must ALSO REQUIRE a claim or an identity: on EVERY path through its `||`s,
+ * tests for a bare session must ALSO REQUIRE a claim or an identity: on EVERY path through its `||`s and `? :`s,
  * in at least one of its `&&`s. The words that count:
  *   · the identity helpers — `isMember()`, `isKnownIdentity()` — and any helper
  *     the rules define, each judged BY ITS OWN BODY, so a helper that is only `request.auth != null`
  *     cannot launder the rule that calls it, and weakening `isMember()` fails here too;
- *   · `memberName()` compared with something, or with `!= null` — a value, not a test, so it is the one
+ *   · `memberName()` compared with something (never `== null`, which is a stranger's), or with `!= null` — a value, not a test, so it is the one
  *     word taken on trust, and its body is pinned below (null unless `isMember()`);
  *   · a claim compared EQUAL to true — `token.admin`, `token.manager`, `token.linksDesigner`,
  *     directly or through `token.get(…)` — or the server-set `member` claim. NOT `calendarViewer`
@@ -160,8 +160,8 @@ const CLAIMS = '(?:admin|manager|linksDesigner)';
 const VOCABULARY = [
     new RegExp(`request\\.auth\\.token\\.${CLAIMS}\\s*==\\s*true\\b`),
     new RegExp(`request\\.auth\\.token\\.get\\(\\s*'${CLAIMS}'\\s*,[^)]*\\)\\s*==\\s*true\\b`),
-    /request\.auth\.token\.(?:get\(\s*'member'\s*,[^)]*\)|member)\s*==/,      // the server-set member claim
-    /\bmemberName\(\)\s*(?:==|!=\s*null\b)|==\s*memberName\(\)/,
+    /request\.auth\.token\.(?:get\(\s*'member'\s*,[^)]*\)|member)\s*==(?!\s*null\b)/,      // the server-set member claim
+    /\bmemberName\(\)\s*(?:==(?!\s*null\b)|!=\s*null\b)|(?<!\bnull\s*)==\s*memberName\(\)/,
 ];
 
 /**
@@ -174,6 +174,9 @@ const VOCABULARY = [
  */
 function requiresIdentity(expr, functions, visiting = new Set()) {
     const e = unwrap(expr);
+    // `a ? b : c` answers b or c, so BOTH must require one; what the question asks grants nothing by itself.
+    const asked = splitTop(e, '?');
+    if (asked.length > 1) return splitTop(asked.slice(1).join('?'), ':').every(p => requiresIdentity(p, functions, visiting));
     const ors = splitTop(e, '||');
     if (ors.length > 1) return ors.every(p => requiresIdentity(p, functions, visiting));
     const ands = splitTop(e, '&&');
@@ -316,7 +319,13 @@ describe('guard the guard', () => {
             "request.auth != null && (resource.data.source == 'manual' || request.auth.token.admin == true)",
             "request.auth != null && 'admin' in request.auth.token",
             'request.auth != null && memberName() != resource.data.memberName',
+            // NOBODY is what `== null` asks for: `memberName()` is null for every stranger, and so is their member claim.
+            'request.auth != null && memberName() == null',
+            'request.auth != null && null == memberName()',
+            "request.auth != null && request.auth.token.get('member', null) == null",
             "request.auth != null && resource.data.note.matches('a||b') ",
+            // One arm of a choice lets the stranger in, whatever the other arm asks.
+            'request.auth != null && (resource == null ? true : request.auth.token.admin == true)',
             // The retired staff PIN's claim (its server release, Nov 2026): a leftover session's token
             // still carries it, and it is a stranger's.
             "request.auth != null && request.auth.token.get('calendarViewer', false) == true",
@@ -342,6 +351,7 @@ describe('guard the guard', () => {
             'request.auth != null && memberName() == resource.data.memberName',
             'request.auth != null && ((resource == null && memberName() != null) || request.auth.token.admin == true)',
             'request.auth != null && request.resource.data.createdBy == memberName()',
+            'request.auth != null && (resource == null ? isMember() : request.auth.token.admin == true)',
             'false',
         ];
         for (const c of members) assert.ok(!flagged(c), `a rule that asks for a claim was flagged: ${c}`);
