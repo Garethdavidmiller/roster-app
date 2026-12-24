@@ -1577,10 +1577,11 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
             { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', chosen: 'swapped' },
             { state: 'CONFLICT', chosen: 'pdf', parsedShift: '07:00-15:00', manualId: 'm1' },
             { state: 'CONFLICT', chosen: null, parsedShift: '07:00-15:00', manualId: 'm2' },
-            { state: 'UNREADABLE', chosen: 0, options: [{ display: '07:00-15:00' }] },
+            { state: 'UNREADABLE', chosen: 0, options: [{ display: '07:00-15:00' }], entered: { display: '23:00-07:00' } },
         ]);
         const o = reviewOutcome(m);
         const writes = collectRosterWrites(m);
+        assert.equal(writes.at(-1)?.value, '07:00-15:00', 'the reading PICKED is written, never an entry typed before it');
         assert.equal(o.updates + o.clears, writes.length, 'the button promises exactly what Save writes');
         assert.equal(o.clears, writes.filter(w => w.deleteOnly).length);
         assert.deepEqual([o.updates, o.clears, o.conflictsTotal, o.conflictsSwitched], [4, 2, 2, 1]);
@@ -1591,7 +1592,7 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
         const { reviewOutcome } = await import('../roster-review-states.js');
         const u = { state: 'UNREADABLE', parsedShift: 'UNKNOWN|x' };
         const m = states([{ ...u, chosen: null }, { ...u, chosen: 'entered', entered: { display: '07:00-15:00' } },
-            { ...u, chosen: null, leftAsRest: true }]);
+            { ...u, chosen: null, leftAsRest: true }, { ...u, chosen: 0, options: [{ display: '07:00-15:00' }] }]);
         assert.equal(reviewOutcome(m).unreadable, 2, 'without the entry control, an answered rest day still looks unread');
         assert.equal(reviewOutcome(m, (/** @type {any} */ st) => !!st.leftAsRest).unreadable, 1,
             'the entry control says which rows were answered "nothing to record"');
@@ -1600,8 +1601,9 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
     test('held back counts only drifted rows still unticked, and a refused read is reported as one', async () => {
         const { reviewOutcome } = await import('../roster-review-states.js');
         const o = reviewOutcome(states([{ state: 'DIFF', chosen: false, drift: 'left', parsedShift: '07:00-15:00' },
-            { state: 'DIFF', chosen: true, drift: 'left', parsedShift: '07:00-15:00' }]));
-        assert.deepEqual([o.heldBack, o.updates, o.anySuspect], [1, 1, true]);
+            { state: 'DIFF', chosen: true, drift: 'left', parsedShift: '07:00-15:00' }, { state: 'REMOVE_IMPORT', chosen: false, drift: 'left', manualId: 'i1' },
+            { state: 'DIFF', chosen: true, parsedShift: '07:00-15:00' }]));
+        assert.deepEqual([o.heldBack, o.updates, o.anySuspect], [2, 2, true], 'an old entry not cleared is held back too, and one suspect person is enough to say so');
         assert.equal(reviewOutcome(states([{ state: 'DIFF', chosen: true, rosterBlocked: true }])).blocked, true);
     });
 
@@ -1620,8 +1622,9 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
         // An h3, straight under the card's h2: an h4 skipped a level (axe heading-order; drawing audit B8).
         assert.match(html, /^<h3 class="ro-h">When you tap “Save changes”<\/h3>/);
         assert.ok(!outcomeHtml({ ...zero, unreadable: 2 }).includes('Ticked rows will save'), 'no hint when nothing saves');
-        assert.ok(outcomeHtml(reviewOutcome(states([{ state: 'DIFF', chosen: true, parsedShift: '07:00-15:00' }])))
-            .includes('<strong>1</strong> day will be updated'), 'through the counts');
+        assert.match(outcomeHtml(reviewOutcome(states([{ state: 'DIFF', chosen: true, parsedShift: '07:00-15:00' }]))),
+            /<strong>1<\/strong> day will be updated.*Ticked rows will save/, 'through the counts, one day alone included');
+        assert.match(outcomeHtml({ ...zero, clears: 1 }), /<strong>1<\/strong> old entry will be cleared.*Ticked rows will save/);
     });
 });
 
@@ -3496,6 +3499,7 @@ describe('a person\'s section and its rows', () => {
         const asks = personSummary(WHO, ['2026-06-15'], states({ '2026-06-15': restAsk }));
         assert.equal(asks.pendingCount, 0);
         assert.equal(asks.canWrite, true);
+        assert.equal(personSummary(WHO, ['2026-06-14', '2026-06-15'], states({ '2026-06-14': { state: 'GUARDED', guarded: 'sunday' }, '2026-06-15': restAsk })).canWrite, true, 'beside a notice too');
         const notices = personSummary(WHO, ['2026-06-15'], states({ '2026-06-15': { state: 'GUARDED', guarded: 'sunday' } }));
         assert.equal(notices.canWrite, false, 'all notices: nothing to skip');
         assert.deepEqual(personSummary(WHO, ['2026-06-15'], states({})).changedDates, [], 'no cells: no section');
@@ -3714,6 +3718,8 @@ describe('O2 — an answer equal to the base roster writes no record (rule 5)', 
         assert.equal(rs16.answerIsBase('RDW|06:00-14:00', '06:00-14:00', '2026-06-15'), false, 'the overtime would be lost');
         assert.equal(rs16.answerIsBase('RDW|06:00-14:00', '06:00-14:00', '2026-06-14'), true, 'Sunday work is always RDW');
         assert.equal(rs16.answerIsBase('OFF', 'RD', '2026-06-15'), true, 'a rest day either way');
+        const sunday = { state: 'UNREADABLE', chosen: 0, options: [{ display: 'RDW|06:00-14:00' }], baseShift: '06:00-14:00', manualId: null };
+        assert.deepEqual(collectRosterWrites(new Map([['Q. Tester|2026-06-14', /** @type {any} */ (sunday)]])), [], 'and the Save asks it that way round');
         assert.equal(rs16.answerIsBase('AL', 'RD', '2026-06-15'), false, 'leave on a rest day counts (30 Nov 2026)');
         assert.equal(rs16.answerIsBase(null, 'RD', '2026-06-15'), false);
     });
@@ -3916,6 +3922,11 @@ describe('D6 — what each review control does to its row', () => {
         assert.equal(rs16.unsavedWork(states), false, 'a refused read writes nothing and takes no entry');
         const diffs = computeCellStates({ parsed: [{ memberName: worker16.name, shifts: { ...asBase16(), [TUE16]: 'RD' } }], dates: WEEK16 }, []);
         assert.equal(rs16.unsavedWork(diffs), true, 'a ticked change Save would write');
+        // Reading another roster asks only when an answer would be lost — and ONE answer among several is enough.
+        const drawn = () => new Map(['14', '15'].map(d => [`Q. Tester|2026-06-${d}`, /** @type {any} */ ({ state: 'DIFF', chosen: true })])), one = drawn();
+        assert.equal(rs16.reviewAnswered(one, drawn()), false, 'the ticks the review drew are not the admin’s');
+        one.get('Q. Tester|2026-06-15').chosen = false;
+        assert.equal(rs16.reviewAnswered(one, drawn()), true, 'one row un-ticked');
     });
 });
 
