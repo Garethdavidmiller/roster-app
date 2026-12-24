@@ -8,7 +8,7 @@
  *   override-utils.js) or the guards (`normaliseCellValue`, roster-cell-rules.js).
  * Read first: `.claude/rules/roster-import.md` — the import's whole contract.
  *
- * ── WHY IT EXISTS ── Real rosters hold cells like `SEE NATHAN`, which no parser will ever read as a shift. Without
+ * ── WHY IT EXISTS ── Real rosters hold cells like `SEE MANAGER`, which no parser will ever read as a shift. Without
  * this such a cell is a DEAD END: finish the review, go to Admin, and remember the person and the day.
  *
  * ── THE THREE RULES ──
