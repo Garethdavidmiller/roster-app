@@ -107,7 +107,13 @@ describe('normaliseShift', () => {
             [42, 'RD', 'non-string input → RD'],
             ['29:00-12:00 GER', 'UNKNOWN|29:00-12:00 GER', 'trailing content after an OUT-OF-RANGE leading time → UNKNOWN (surfaced, not silent RD)'],
             ['22:00-06:00', '22:00-06:00', 'night shift time'],
-            ['00:00-23:59', '00:00-23:59', 'boundary clock values accepted (00:00 and 23:59)'],
+            ['00:00-08:00', '00:00-08:00', 'boundary clock value accepted (00:00)'], ['15:59-23:59', '15:59-23:59', 'and 23:59'],
+            // The longest a shift may be is 12 hours: a misread end (owner's screenshot, 24 Dec 2026) is a question.
+            ['11:25-10:30', 'UNKNOWN|11:25-10:30', '23 hours'], ['07:00-19:00', '07:00-19:00', 'exactly 12'], ['07:00-19:05', 'UNKNOWN|07:00-19:05', 'over 12'],
+            ['RDW 11:25-10:30', 'UNKNOWN|RDW 11:25-10:30', '23 hours of overtime'], ['11:25-10:30 CEA 3', 'UNKNOWN|11:25-10:30 CEA 3', 'with a duty code'],
+            // A duty code beside a rest day is not the day; anything else beside it is a question.
+            ['RD CEA 3', 'RD', 'duty code'], ['RD CEA BL 4', 'RD', 'duty code'], ['CES 2 R.D.', 'RD', 'either side'], ['OFF D123', 'RD', 'OFF'], ['RD GER', 'RD', 'depot'], ['RD BANK HOLIDAY', 'RD', 'holiday'],
+            ['RD RD', 'UNKNOWN|RD RD', 'two rows in one'], ['RD AL', 'UNKNOWN|RD AL', 'two answers'], ['RD 0600', 'UNKNOWN|RD 0600', 'a time'], ['RD RDW', 'UNKNOWN|RD RDW', 'overtime'], ['CEA 3', 'UNKNOWN|CEA 3', 'a duty alone'],
             ['24:00-10:00', 'UNKNOWN|24:00-10:00', 'out-of-range hour only → UNKNOWN'],
             ['06:60-10:00', 'UNKNOWN|06:60-10:00', 'out-of-range minute only → UNKNOWN'],
             ['RDW 25:00-30:00', 'UNKNOWN|RDW 25:00-30:00', 'RDW with out-of-range time → UNKNOWN (surfaced, not a bogus shift)'],
@@ -152,8 +158,8 @@ describe('normaliseShift', () => {
                 ['Union course RDW', 'UNION RDW'], ['RDW Union course', 'UNION RDW'],
                 ['MTG RDW', 'MEET RDW'], ['RDW MTG', 'MEET RDW'], ['MEET RDW', 'MEET RDW'], ['RDW MEET', 'MEET RDW'],
             ].map(([c, w]) => /** @type {[string, string, string]} */ ([c, w, 'an Other-day word'])),
-            // A TIMED training cell is unexpected (the roster never sets times) → surfaced for review.
-            ['TRG 08:00-16:00', 'UNKNOWN|TRG 08:00-16:00', 'a timed training cell'],
+            // A timed training cell keeps its times (a CES training week, owner's screenshot, 24 Dec 2026).
+            ['TRG 08:00-16:00', 'TRG 08:00-16:00', 'a timed training cell'],
             // Overnight and short ranges are real: the zero-length guard (below) is about EQUALITY, not end < start.
             ['00:00-08:00', '00:00-08:00', 'midnight start'], ['08:00-16:00', '08:00-16:00', 'a day shift'],
             ['RDW 22:00-06:00', 'RDW|22:00-06:00', 'an overnight RDW'], ['08:00-08:01', '08:00-08:01', 'one minute apart'],
@@ -273,8 +279,8 @@ describe('normaliseShift', () => {
         }
     });
 
-    test('…but never where the cell holds a time, or its other words name another kind of day: the admin decides', () => {
-        for (const raw of ['0600-1400 DISP TRG', 'DISP 06:00 TRG', 'AL TRG', 'DISP SC TRG', 'MTG TRG', 'DISP RDW X TRG', 'Assessment AL',
+    test('…but never where a lone time is left in the cell, or its other words name another kind of day: the admin decides', () => {
+        for (const raw of ['0600-1400 AL TRG', '0600-1400 MTG TRG', '06:00-10:00 14:00-18:00 TRG', '11:25-10:30 TRG', 'DISP 06:00 TRG', 'AL TRG', 'DISP SC TRG', 'MTG TRG', 'DISP RDW X TRG', 'Assessment AL',
             'Assessment See AB SC', 'Assessment Team Day', 'Assessment 10:00', 'DISP TRG CANCELLED', 'See Assessment', 'DISPTRG', 'Medical', 'See AB']) {
             assert.match(normaliseShift(raw, { quiet: true }), /^UNKNOWN\|/, raw);
         }
@@ -306,21 +312,19 @@ describe('normaliseShift', () => {
         }
     });
 
-    test('…and so is one written TIME FIRST — never a plain shift with the day\'s code thrown away', () => {
-        // Until Dec 2026 only a meeting was kept out of the trailing-content path, so "06:00-14:00 TRG"
-        // came back as a bare 06:00–14:00 shift, the training day gone with nothing on the review to
-        // say so, while "TRG 06:00-14:00" went to review. Every Other-family word, in either order.
-        const warn = console.warn; console.warn = () => {};
-        try {
-            for (const raw of ['06:00-14:00 TRG', '06:00-14:00 Training', '0600-1400 TRAIN', '06:00-14:00 IND',
-                               '06:00-14:00 Induction', '06:00-14:00 ASSESS', '06:00-14:00 Assessment',
-                               '06:00-14:00 TEAM', '06:00-14:00 Team Day', '06:00-14:00 UNION',
-                               '06:00-14:00 Union course', '06:00-14:00 RDW TRG', '06:00-14:00 TRG CEA 3']) {
-                assert.equal(normaliseShift(raw), `UNKNOWN|${raw.toUpperCase()}`, raw);
+    test('every Other day keeps the times printed with it, in either order — never a plain shift with the code thrown away', () => {
+        const DAYS = { TRG: 'TRG', Training: 'TRG', TRAIN: 'TRG', IND: 'IND', Induction: 'IND', ASSESS: 'ASSESS', Assessment: 'ASSESS', TEAM: 'TEAM',
+            'Team Day': 'TEAM', UNION: 'UNION', 'Union course': 'UNION', MTG: 'MEET' };
+        for (const [word, day] of Object.entries(DAYS)) {
+            for (const [raw, want] of [[`10:30-22:30 ${word}`, `${day} 10:30-22:30`], [`${word} 1030-2230`, `${day} 10:30-22:30`],
+                [`10:30-22:30 RDW ${word}`, `${day} RDW 10:30-22:30`], [`10:30-22:30 ${word} RDW`, `${day} RDW 10:30-22:30`]]) {
+                assert.equal(normaliseShift(raw, { quiet: true }), want, raw);
             }
-            // A word merely CONTAINING a code is not one.
-            assert.equal(normaliseShift('06:00-12:00 INDUSTRY'), '06:00-12:00');
-        } finally { console.warn = warn; }
+        }
+        assert.equal(normaliseShift('10:30-22:30 DISP TRG', { quiet: true }), 'TRG 10:30-22:30');
+        // Not read whole, it is a question; and a word merely CONTAINING a code is not one.
+        assert.equal(normaliseShift('06:00-14:00 TRG CEA 3', { quiet: true }), 'UNKNOWN|06:00-14:00 TRG CEA 3');
+        assert.equal(normaliseShift('06:00-12:00 INDUSTRY', { quiet: true }), '06:00-12:00');
     });
     test('it says what it did to a cell, unless the caller only classifies one (import-server-8)', () => {
         const lines = [];

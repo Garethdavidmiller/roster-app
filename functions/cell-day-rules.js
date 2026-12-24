@@ -124,6 +124,21 @@ function blankCellMeaning(dayIndex, dayLabel) {
  * are not. */
 const NAMES_A_STATUS = /(?<![A-Z0-9])(?:A[./]?L|R[./]?D|S[./]?P|S[./]?N|S[./]?C|O[./]?D|H[./]?A|M[./]?L|C[./]?L|N[./]?[AS]|OFF|SPARE|SICK(?:NESS)?|ABSEN(?:T|CE)|LEAVE|HOL(?:S|IDAYS?)?|CANC(?:ELLED)?|NOT)(?![A-Z0-9])/;
 
+/** What may stand beside a printed rest day and change nothing: a duty code ("CEA 3", "CEA BL 4", "SUP 1", "D123",
+ *  "Dispatch"), the depot code, or a bank holiday. Never a clock time: a duty number is three digits at most. */
+const BESIDE_A_REST_DAY = /(?<![A-Z0-9])(?:(?:CEA|CES|SUP)(?: BL)?(?: \d{1,3})?|D\d{1,3}|DISPATCH|GER|BANK HOLIDAY|BH)(?![A-Z0-9])/g;
+
+/**
+ * Is this cell a printed rest day with nothing beside it but what `BESIDE_A_REST_DAY` allows? The grid reads a cell WHOLE,
+ * its duty line included, so a rest day with a code under it reached the review as "couldn't read". One RD or OFF, once:
+ * anything else in the cell, a second RD included (two rows read as one print that), is still a question.
+ * @param {string} s the cell, upper-cased @returns {boolean}
+ */
+function isRestDayWithDuty(s) {
+    const rest = s.replace(/\bR[./]D\b\.?/g, 'RD').replace(/\s+/g, ' ').replace(BESIDE_A_REST_DAY, ' ').trim();
+    return rest === 'RD' || rest === 'OFF';
+}
+
 /** The week's day names, Sunday first — indexed like `dates` and every cell row in the import. */
 const DAY_LABELS = Object.freeze(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
 
@@ -145,6 +160,7 @@ function valuesByDayKey(reply) {
 
 module.exports = {
     NAMES_A_STATUS,
+    isRestDayWithDuty,
     DAY_LABELS,
     valuesByDayKey,
     BLANK_CELL_TOKEN,
