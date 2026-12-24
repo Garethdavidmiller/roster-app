@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-*Last updated: December 2026 — v30.90 · Updated every 0.10 version*
+*Last updated: December 2026 — v31.00 · Updated every 0.10 version*
 
 # Claude Code Instructions — MYB Roster App
 
@@ -11,7 +11,7 @@
 | GitHub repository | `Garethdavidmiller/roster-app` |
 | Firebase project ID | `myb-roster` |
 | Firebase project region | `europe-west2` (London) |
-| Documentation milestone | `30.90` — the 0.10 checkpoint these docs were last reviewed at, **NOT the current version** (`APP_VERSION`, `roster-data.js`). A bump crossing a 0.10 line fails until every stamped doc (`DOC_STAMPS`, `scripts/doc-stamps.mjs`) is reviewed and re-stamped. |
+| Documentation milestone | `31.00` — the 0.10 checkpoint these docs were last reviewed at, **NOT the current version** (`APP_VERSION`, `roster-data.js`). A bump crossing a 0.10 line fails until every stamped doc (`DOC_STAMPS`, `scripts/doc-stamps.mjs`) is reviewed and re-stamped. |
 | Staff-facing URL | `https://myb-roster.web.app`, deployed on every push to `main` — canonical, the **install target and the only address that takes notifications** (the mirror unsubscribes itself: `.claude/rules/notifications.md`). The GitHub Pages mirror `https://garethdavidmiller.github.io/roster-app/` (**note the `/roster-app/` path**) **closed after 17 December 2026**: every device there is sent to `moved.html` (`mirror-gate.js`), but Pages still publishes every committed file (the Pay Calculator's `?keep=pay` way through) with **no redirects and no HTTP headers** — which is why every page carries a `<meta>` CSP. ARCHITECTURE.md EXC-006. |
 | Cloud Function URLs | Base `https://europe-west2-myb-roster.cloudfunctions.net/` + the endpoint name. Each endpoint's header holds its rules: |
 | | `ingestHuddle` (Power Automate, server to server, bearer `HUDDLE_SECRET`) · `parseRosterPDF` (`.claude/rules/roster-import.md`) · `setupRosterAuth` (accounts and claim tiers from `functions/roster-members.json`) · `rotateDocumentLinks` (admin, EXC-007) · `getSignInStats` (admin READ, integers only, no identity) · `getAccountSetupGaps` (admin READ; it returns NAMES, so it stays apart from `getSignInStats`) |
@@ -188,7 +188,7 @@ regression somewhere the author was not looking.
 | any `overlay.js` lifecycle | every lightbox in the app, including the one-time notices | `overlay.test.mjs` · `overlay-history.test.mjs` |
 | adding a PAGE | ONE entry in `scripts/app-pages.mjs`, a `PAGE_POLICIES` entry and a nav pill (whose name the Operations reports read), then `npm run generate:copies`, which writes the SW, stylesheet links, rules analytics id and guide back-arrow lists | `page-contract-parity.test.mjs` names each list the page has not joined |
 | adding a MODULE or changing its exports | `npm run generate:copies`, same commit | `generated-copies.test.mjs` · `githooks/pre-commit` |
-| `CONFIG.ADMIN_NAMES` / `MANAGER_NAMES` / `LINKS_DESIGNERS` / `FIRST_PAYDAY` / `PAYDAY_INTERVAL_DAYS`, or any `teamMembers` row | the SERVER's copy, and the rules' `otherStaffNames()` — run `npm run generate:copies` in the same commit | `generated-copies.test.mjs` · `sw-asset-check.test.mjs` |
+| `CONFIG.ADMIN_NAMES` / `MASTER_ADMIN` / `MANAGER_NAMES` / `FIRST_PAYDAY` / `PAYDAY_INTERVAL_DAYS`, or any `teamMembers` row | the SERVER's copy, and the rules' `otherStaffNames()` — run `npm run generate:copies` in the same commit | `generated-copies.test.mjs` · `sw-asset-check.test.mjs` |
 | a Firebase SDK bump (`package.json`'s exact `firebase`, its one pin) | `firebase-client.js`'s URLs, `FIREBASE_SDK_VERSION` and every page's SDK preloads — `npm run generate:copies` writes them | `generated-copies.test.mjs` |
 | the VAPID key | `functions/index.js` **and** `notif.js` — a mismatch is silent AND permanent | `sw-asset-check.test.mjs` |
 
@@ -393,7 +393,7 @@ contract is `docs/AUTH_AND_SESSIONS.md`; the working notes are `.claude/rules/se
   `session.js`) — without it a returning member's every write fails. Do not remove the call.
 - **Per-member write isolation is STRICT** — the member's own bound name, or an `admin`/`manager` claim
   writing on behalf (AUTH_AND_SESSIONS 4, 19).
-- **Three claim tiers** from `setupRosterAuth`, `linksDesigner` on top. **The `manager` tier is
+- **Three claim tiers** from `setupRosterAuth`. **The `manager` tier is
   load-bearing; do NOT grant managers `admin: true`.** A newly listed manager needs `npm run
   generate:copies` in the same commit, then — once Deploy Firebase Functions has finished — Set
   up accounts and a token refresh.

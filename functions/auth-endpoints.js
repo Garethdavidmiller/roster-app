@@ -59,7 +59,7 @@ const rosterMembers = require('./roster-members.json');
 
 // ── Set up accounts, a member at a time ──
 
-/** What a run did, by name — the response's lists. `demoted`: lost admin, manager or linksDesigner this run, and
+/** What a run did, by name — the response's lists. `demoted`: lost admin or manager this run, and
  *  signed out.
  *  @typedef {{ created: string[], skipped: string[], reclaimed: string[], disabled: string[], failed: string[], demoted: string[] }} SetupReport */
 /** An account ready for its claims. `previousClaims`: what the new stamp may take away — null for one just made or reset.
@@ -215,7 +215,7 @@ async function stampClaims({ uid, justCreated, previousClaims }, name, email, cl
             if (!justCreated) throw e;
             return getAuth().setCustomUserClaims(uid, claims);
         });
-        const tier = (claims.admin ? 'admin+name' : claims.manager ? 'manager+name' : 'name') + (claims.linksDesigner ? '+designer' : '');
+        const tier = (claims.admin ? 'admin+name' : claims.manager ? 'manager+name' : 'name');
         console.log(`[setupRosterAuth] Set ${tier} claim: ${email}`);
         lost = elevatedClaimsLost(previousClaims, claims);   // only once the new claims are on
     } catch (claimErr) {
@@ -324,8 +324,8 @@ function buildAuthEndpoints({ VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_UR
 /**
  * POST /setupRosterAuth — create Firebase Auth accounts for every active member and optionally disable leavers.
  * Idempotent: an enabled account with claims is re-claimed as it stands; one without (registered from outside, or
- * a disabled leaver's) is first reset to the member's default. Re-run when a name joins or leaves the admin,
- * manager or designer list.
+ * a disabled leaver's) is first reset to the member's default. Re-run when a name joins or leaves the admin or
+ * manager list.
  * B4: member and role lists are SERVER-OWNED (roster-members.json, generated from roster-data.js), never the
  * request body, so a tampered payload cannot self-promote or keep a rogue account.
  * Body (JSON) — ACTION flags only:
@@ -363,7 +363,7 @@ const setupRosterAuth = onRequest(
         const flags = parseSetupActionFlags(req.body, req.rawBody);
 
         // B4: the server-owned lists. Fails closed on a broken config, and unions the role names into
-        // `processMembers` so a leaver sweep can never disable an admin, manager or designer.
+        // `processMembers` so a leaver sweep can never disable an admin or manager.
         const cfg = resolveRosterAuthConfig(rosterMembers);
         if (cfg.error === 'missing-active-members') {
             res.status(500).json({ error: 'Server roster config missing activeMembers — run `npm run generate:roster-members`' });
@@ -375,7 +375,6 @@ const setupRosterAuth = onRequest(
         }
         const adminMembers    = new Set(cfg.admin);
         const managerMembers  = new Set(cfg.manager);
-        const designerMembers = new Set(cfg.designer);
         /** @type {SetupReport} */
         const report = { created: [], skipped: [], reclaimed: [], disabled: [], failed: [], demoted: [] };
         // Address → member, for each derivation that succeeded. Its keys are the leaver sweep's "active" set, built
@@ -396,7 +395,7 @@ const setupRosterAuth = onRequest(
             if (!account?.uid) continue;
             // New and existing accounts alike. Every account gets `name` (the rules' per-member isolation, B2).
             // setCustomUserClaims REPLACES all claims, so a member taken off a list loses that claim this run.
-            const claims = claimsForTier(name, { adminSet: adminMembers, managerSet: managerMembers, designerSet: designerMembers });
+            const claims = claimsForTier(name, { adminSet: adminMembers, managerSet: managerMembers });
             await stampClaims(account, name, email, claims, report);
         }
 

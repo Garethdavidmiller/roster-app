@@ -21,6 +21,12 @@ import { readFile } from 'node:fs/promises';
 // survives the reload. That gap is exactly the one the v19.13 tips crash fell through (a static
 // suite passed; a human pressing the button found it), so the destructive path gets a real browser.
 
+/** Paste a backup into the card, opening the fold its box sits in. @param {import('@playwright/test').Page} page @param {string} text */
+async function pasteBackup(page, text) {
+    if (!await page.locator('#ptPaste').isVisible()) await page.locator('#ptPasteFold summary').click();
+    await page.locator('#ptPaste').fill(text);
+}
+
 /**
  * THE PAGE HAS STOPPED GROWING — waited for, never slept past (test audit, 22 Dec 2026). The two deep-link tests below
  * measure where the card LANDS, and the page keeps growing after the first scroll (the period band, the calendar's rows
@@ -50,7 +56,7 @@ test('paycalc: the Settings deep link lands on the backup card OPEN', async ({ p
     await page.addInitScript(PT_QUIET);
     await page.goto('/paycalc.html#payTransferCard');
     await expect(page.locator('#payTransferBody')).toHaveClass(/open/);
-    await expect(page.locator('#ptSummary')).not.toBeEmpty();
+    await expect(page.locator('#ptRestoreNew'), 'the card has painted: nothing is saved here').toBeVisible();
 
     // Landing POSITION, not just state. One scrollIntoView is not enough — the calculator keeps
     // laying out afterwards and the card drifts back down (measured at y=681 of an 844px viewport,
@@ -131,7 +137,7 @@ test('paycalc: a long confirm dialog keeps its own buttons on screen', async ({ 
     await expect(page.locator('#payTransferBody')).toHaveClass(/open/);
 
     // A deliberately maximal backup: many payslips, four tax years, and damage to report.
-    await page.locator('#ptPaste').fill(JSON.stringify({
+    await pasteBackup(page, JSON.stringify({
         format: 'myb-paycalc-backup', version: 1, member: 'G. Miller', slug: 'gmiller',
         data: Object.fromEntries([
             ...Array.from({ length: 13 }, (_, i) => [`myb_pc_gmiller_p${20 + i}`, '{"satH":1']),
@@ -149,10 +155,15 @@ test('paycalc: a long confirm dialog keeps its own buttons on screen', async ({ 
     // The consequence and the damage warning must be READ, not scrolled to. Detail may sit below
     // the fold; a consequence may not, so both lead the message.
     const msg = page.locator('.dialog-message');
-    const top = (await msg.innerText()).slice(0, 260);
-    expect(top, top).toMatch(/Restoring replaces what is here and can’t be undone/);
-    expect(top, top).toMatch(/choose Cancel and use Download backup/);   // the way out, named (R5-10)
-    expect(top, top).toMatch(/damaged and will not open/);
+    // Measured, not counted: the words must sit inside the part of the message on screen before any scroll.
+    const seen = (/** @type {RegExp} */ re) => msg.evaluate((el, src) => {
+        const text = /** @type {Text} */ (el.firstChild), at = new RegExp(src).exec(el.textContent ?? '');
+        if (!at) return 'not said';
+        const r = document.createRange(); r.setStart(text, at.index); r.setEnd(text, at.index + at[0].length);
+        return r.getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom ? 'on screen' : 'below the fold';
+    }, re.source);
+    for (const re of [/replaces what is on this device, and you can undo it/, /You would lose/, /damaged and will not open/])
+        expect(await seen(re), String(re)).toBe('on screen');
     await expect(page.locator('.dialog-btn-cancel'), 'the button the message names').toHaveText('Cancel');
     await expect(confirm).toHaveText('Replace my pay data');
 
@@ -189,7 +200,7 @@ test('paycalc: the card itemises what is here, and the dialog names BOTH sides',
 
     // A backup of a DIFFERENT shape — one payslip, a different tax year — so the two halves of the
     // dialog cannot both be satisfied by the same string.
-    await page.locator('#ptPaste').fill(JSON.stringify({
+    await pasteBackup(page, JSON.stringify({
         format: 'myb-paycalc-backup', version: 1, member: 'G. Miller', slug: 'gmiller',
         data: {
             'myb_pc_gmiller_p20': '{"satH":1,"satM":0}',
@@ -199,13 +210,15 @@ test('paycalc: the card itemises what is here, and the dialog names BOTH sides',
     }));
     await page.locator('#ptPasteGo').click();
     const msg = page.locator('.dialog-message');
-    await expect(msg).toContainText('The backup holds:');
+    // What goes is NAMED — p16 (before the payday grid begins, so by number), back pay and the pension history are here and not in the copy.
+    await expect(msg).toContainText('You would lose, because the copy doesn’t have them:');
+    await expect(msg).toContainText('Payslip 16');
+    await expect(msg).toContainText('Back pay 2025/26');
+    await expect(msg).toContainText('The copy holds:');
     await expect(msg).toContainText('2 payslips of entered figures');
     // "Tax year 2026/27" — singular, and only true of the backup half: the incoming file's one
     // year is revealed solely by an `hpp_actual` key, which the pre-v22.14 count could not see.
     await expect(msg).toContainText('Tax year 2026/27');
-    await expect(msg).toContainText('This device currently holds:');
-    await expect(msg).toContainText('2025/26');   // present only on the device side
 
     // Cancel: nothing written, and the card says so.
     await page.locator('.dialog-btn-cancel').click();
@@ -244,7 +257,7 @@ test('paycalc: backup → restore round trip survives the reload', async ({ page
         localStorage.setItem('myb_pc_gmiller_p20', '{"satH":9,"satM":0}');
         localStorage.setItem('myb_from_old_address', 'old-pay');   // they came in through the closed address
     });
-    await page.locator('#ptPaste').fill(backup);
+    await pasteBackup(page, backup);
     // The card reloads the page 800ms after a successful restore. WAIT FOR THAT NAVIGATION, never a
     // fixed sleep: the old `waitForTimeout(1200)` raced it — on a slow CI runner the reload was
     // still in flight when the sleep ended, so the localStorage read below landed mid-navigation
@@ -331,7 +344,7 @@ test('paycalc: Download backup then Restore from a file puts back exactly this m
     await page.locator('#ptFile').setInputFiles({ name: download.suggestedFilename(), mimeType: 'application/json', buffer: file });
     const ask = page.locator('.dialog-overlay').last();
     await expect(ask.locator('.dialog-btn-confirm')).toHaveText('Replace my pay data');
-    await expect(ask.locator('.dialog-message')).toContainText('3 payslips of entered figures');   // what is here now: the third named
+    await expect(ask.locator('.dialog-message'), 'the payslip saved since').toContainText(/You would lose[^]*Payslip paid 28 August 2026[^]*These would change[^]*Payslip paid 31 July 2026/);
     await ask.locator('.dialog-btn-confirm').click();
     await expect(page.locator('#ptStatus')).toContainText('Restored 2 payslips. Reloading…');
     await reloaded;
@@ -352,7 +365,7 @@ test('paycalc: a backup with no payslips says it was restored, not "Restored 0 p
     await page.goto('/paycalc.html#payTransferCard');
     await expect(page.locator('#payTransferBody')).toHaveClass(/open/);
     await page.evaluate(() => localStorage.setItem('myb_pc_gmiller_code', 'K100'));   // something for it to replace
-    await page.locator('#ptPaste').fill(JSON.stringify({
+    await pasteBackup(page, JSON.stringify({
         format: 'myb-paycalc-backup', version: 1, member: 'G. Miller', slug: 'gmiller',
         data: { myb_pc_gmiller_code: '1257L' },
     }));
@@ -374,7 +387,7 @@ test('paycalc: a payslip saved elsewhere while the replace question is open is n
     await page.goto('/paycalc.html#payTransferCard');
     await expect(page.locator('#payTransferBody')).toHaveClass(/open/);
     await page.evaluate(() => localStorage.setItem('myb_pc_gmiller_code', 'K100'));   // something for it to replace
-    await page.locator('#ptPaste').fill(JSON.stringify({
+    await pasteBackup(page, JSON.stringify({
         format: 'myb-paycalc-backup', version: 1, member: 'G. Miller', slug: 'gmiller',
         data: { myb_pc_gmiller_code: '1257L' },
     }));
@@ -408,7 +421,7 @@ test("paycalc: another member's backup is refused and writes nothing", async ({ 
         .filter(k => k.startsWith('myb_pc_')).sort().map(k => [k, localStorage.getItem(k)])));
     await page.evaluate(() => localStorage.setItem('myb_pc_gmiller_p16', '{"satH":4,"satM":0}'));
     const before = await payKeys();
-    await page.locator('#ptPaste').fill(JSON.stringify({
+    await pasteBackup(page, JSON.stringify({
         format: 'myb-paycalc-backup', version: 1, member: other, slug: 'qexample',
         data: { myb_pc_qexample_p16: '{"satH":9,"satM":0}' },
     }));
@@ -437,7 +450,7 @@ test('paycalc: a backup with no owner recorded asks whose it is, and Cancel writ
     const before = await page.evaluate(() => JSON.stringify(Object.fromEntries(
         Object.keys(localStorage).filter(k => k.startsWith('myb_pc_')).sort().map(k => [k, localStorage.getItem(k)]))));
 
-    await page.locator('#ptPaste').fill(OWNERLESS);
+    await pasteBackup(page, OWNERLESS);
     await page.locator('#ptPasteGo').click();
     const ask = page.locator('.dialog-overlay').last();
     await expect(ask.locator('.dialog-title')).toHaveText('Whose backup is this?');
@@ -459,7 +472,7 @@ test('paycalc: an ownerless backup restored as mine brings its Year to Date figu
     await expect(page.locator('#payTransferBody')).toHaveClass(/open/);
     await page.evaluate(() => localStorage.setItem('myb_pc_gmiller_code', 'K100'));
 
-    await page.locator('#ptPaste').fill(OWNERLESS);
+    await pasteBackup(page, OWNERLESS);
     const reloaded = page.waitForEvent('load');
     await page.locator('#ptPasteGo').click();
     await page.locator('.dialog-overlay').last().locator('.dialog-btn-confirm').click();   // "Restore as mine"
@@ -534,7 +547,7 @@ test('paycalc: a restore onto storage that refuses writes changes nothing', asyn
         };
     });
 
-    await page.locator('#ptPaste').fill(backup);
+    await pasteBackup(page, backup);
     await page.locator('#ptPasteGo').click();
     await page.locator('.dialog-btn-confirm').click();
     await expect(page.locator('#ptStatus')).toContainText('nothing was changed');
@@ -620,7 +633,7 @@ test('paycalc: a restore that cannot read an original it would replace writes no
         localStorage.setItem('myb_pc_gmiller_p53', 'ORIG-53');
     });
     await refuseReads(page);
-    await page.locator('#ptPaste').fill(handBackup({ myb_pc_gmiller_p52: 'NEW-52', myb_pc_gmiller_p53: 'NEW-53' }));
+    await pasteBackup(page, handBackup({ myb_pc_gmiller_p52: 'NEW-52', myb_pc_gmiller_p53: 'NEW-53' }));
     await page.locator('#ptPasteGo').click();
     // The original is unreadable ONCE, after the question: the card's own check reads it first, and the
     // restore's read of what it is about to replace is the one refused. Then a write is refused too.
@@ -652,7 +665,7 @@ test('paycalc: a restore over pay data it cannot read or list does not even ask,
         + 'Your backup is still fine — try the restore again.';
     // An unreadable value…
     await page.evaluate(() => /** @type {any} */ (window).__unreadable.add('myb_pc_gmiller_p52'));
-    await page.locator('#ptPaste').fill(handBackup({ myb_pc_gmiller_p52: 'NEW-52' }));
+    await pasteBackup(page, handBackup({ myb_pc_gmiller_p52: 'NEW-52' }));
     await page.locator('#ptPasteGo').click();
     await expect(page.locator('#ptStatus')).toHaveText(unread);
     await expect(page.locator('.dialog-btn-confirm'), 'no question over data it could not read').toHaveCount(0);
@@ -675,7 +688,7 @@ test('paycalc: pay data that becomes unreadable while the replace question is op
     await expect(page.locator('#payTransferBody')).toHaveClass(/open/);
     await page.evaluate(() => localStorage.setItem('myb_pc_gmiller_p52', 'ORIG-52'));
     await refuseReads(page);
-    await page.locator('#ptPaste').fill(handBackup({ myb_pc_gmiller_p52: 'NEW-52' }));
+    await pasteBackup(page, handBackup({ myb_pc_gmiller_p52: 'NEW-52' }));
     await page.locator('#ptPasteGo').click();
     await expect(page.locator('.dialog-btn-confirm')).toBeVisible();
     // Every line the status shows from here is recorded: a passing "changed while that question was
@@ -701,7 +714,7 @@ test('paycalc: a restore whose rollback cannot put everything back says the devi
     await page.goto('/paycalc.html#payTransferCard');
     await expect(page.locator('#payTransferBody')).toHaveClass(/open/);
     await page.evaluate(() => localStorage.setItem('myb_pc_gmiller_p52', 'ORIG-52'));
-    await page.locator('#ptPaste').fill(handBackup({ myb_pc_gmiller_p52: 'NEW-52', myb_pc_gmiller_p53: 'NEW-53' }));
+    await pasteBackup(page, handBackup({ myb_pc_gmiller_p52: 'NEW-52', myb_pc_gmiller_p53: 'NEW-53' }));
     await page.locator('#ptPasteGo').click();
     // p53's write is refused, and once p52 holds the backup's figure, putting the original back is refused too.
     await page.evaluate(() => {
@@ -716,8 +729,8 @@ test('paycalc: a restore whose rollback cannot put everything back says the devi
     });
     await page.locator('.dialog-btn-confirm').click();
     const status = page.locator('#ptStatus');
-    await expect(status).toContainText('so some of your pay data here may now be from the backup and some from before');
-    await expect(status).toContainText('restore from the same file again');
+    await expect(status).toContainText('so some of your pay data here may now be new and some from before');
+    await expect(status).toContainText('restore the same backup again');
     await expect(status).not.toContainText('nothing was changed');
     await expect(status).toHaveClass(/pt-status--warn/);
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_p52')), 'premise: genuinely part-restored').toBe('NEW-52');
@@ -740,6 +753,7 @@ const fakeShareDevice = (/** @type {import('@playwright/test').Page} */ page, /*
     Object.defineProperty(navigator, 'canShare', { configurable: true, value: (/** @type {any} */ d) => !!d?.files?.length });
     Object.defineProperty(navigator, 'share', { configurable: true, value: (/** @type {any} */ d) => {
         w.__shares.push(d.files.map((/** @type {File} */ f) => f.name));
+        w.__sharedFile = d.files[0];
         return w.__shareEnds === 'abort' ? Promise.reject(new DOMException('cancelled', 'AbortError')) : Promise.resolve();
     } });
     // IN THE TAP: a listener on the document runs AFTER the button's own handler, in the same
@@ -748,11 +762,11 @@ const fakeShareDevice = (/** @type {import('@playwright/test').Page} */ page, /*
     // also runs before this listener, because the browser checkpoints them between listeners, so this
     // cannot tell one from a synchronous call; the handler makes the call synchronously anyway.)
     document.addEventListener('click', (e) => {
-        if (/** @type {Element} */ (e.target)?.id === 'ptDownload') w.__sharedInTap = w.__shares.length;
+        if (['ptDownload', 'ptShare'].includes(/** @type {Element} */ (e.target)?.id)) w.__sharedInTap = w.__shares.length;
     });
 }, ua);
 
-test('paycalc: on an iPhone, Download backup opens the share sheet in the tap and says how it ended', async ({ page }) => {
+test('paycalc: on an iPhone, Send or save a copy opens the share sheet in the tap and says how it ended', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await seedSession(page);
     await page.addInitScript(PT_QUIET);
@@ -785,19 +799,130 @@ test('paycalc: away from an iPhone, Download backup stays a download and says wh
     await seedSession(page);
     await page.addInitScript(PT_QUIET);
     await page.addInitScript(() => localStorage.setItem('myb_pc_gmiller_p16', '{"satH":7,"satM":30}'));
-    // Android CAN share files too — and must still get the download it has always had.
+    // Android CAN share files too, with its own button — and this one must still be the download it has always been.
     await fakeShareDevice(page, ANDROID_UA);
     await page.goto('/paycalc.html#payTransferCard');
     await expect(page.locator('#payTransferBody')).toHaveClass(/open/);
 
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#ptDownload').click()]);
     expect(download.suggestedFilename()).toMatch(/^myb-pay-backup-gmiller-\d{4}-\d{2}-\d{2}\.json$/);
-    expect(await page.evaluate(() => /** @type {any} */ (window).__shares.length), 'Android is never sent to the share sheet').toBe(0);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__shares.length), 'Download never opens the share sheet here').toBe(0);
     const status = page.locator('#ptSaveStatus');
     await expect(status).toContainText(`If you’re asked, choose Download`);
     await expect(status, 'the page cannot see a download finish, so it must not claim one').not.toContainText('Saved as');
     await expect(status, 'and it is not dressed as a confirmation either').not.toHaveClass(/pt-status--ok/);
     expect(errors).toHaveLength(0);
+});
+
+// ── MOVING TO A NEW PHONE (owner, 24 Dec 2026: "audit the move your pay data feature and improve it") ─────────────
+// A copy that only reached the old phone's Downloads never got anywhere. Android can share a .txt file and not a .json
+// one, so its Send button shares the same backup as text, and Restore takes that file.
+test('paycalc: on an Android phone Send a copy shares the backup as a .txt file in the tap, and that file restores onto an empty phone unasked', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await seedSession(page);
+    await page.addInitScript(PT_QUIET);
+    await page.addInitScript(() => { const m = window.matchMedia.bind(window);   // a touch screen, on every project
+        window.matchMedia = q => (q === '(pointer: coarse)' ? /** @type {any} */ ({ matches: true, addEventListener() {}, removeEventListener() {} }) : m(q)); });
+    await fakeShareDevice(page, ANDROID_UA);
+    await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { configurable: true,
+        value: (/** @type {any} */ d) => d.files.every((/** @type {File} */ f) => f.name.endsWith('.txt') && f.type === 'text/plain') }));
+    await page.goto('/paycalc.html#payTransferCard');
+    await payPageReady(page);
+    const save = page.locator('#ptSavePart'), status = page.locator('#ptSaveStatus');
+    await expect(save, 'nothing here to save, so the card opens on Restore').toBeHidden();
+    await expect(page.locator('#ptRestore')).toHaveClass(/btn-primary/);
+
+    await page.evaluate(() => { localStorage.setItem('myb_pc_gmiller_p53', '{"satH":7,"satM":30}'); });
+    await page.reload();
+    await payPageReady(page);
+    await expect(save).toBeVisible();
+    await expect(page.locator('#ptIphone'), 'an iPhone’s words are an iPhone’s').toBeHidden();
+    await expect(page.locator('#ptSteps')).toContainText('select Send a copy and send it to yourself');
+    await page.locator('#ptShare').click();
+    await expect(status).toContainText('Check it has arrived before you clear this phone');
+    expect(await page.evaluate(() => /** @type {any} */ (window).__sharedInTap)).toBe(1);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__shares[0][0])).toMatch(/^myb-pay-backup-gmiller-\d{4}-\d{2}-\d{2}\.txt$/);
+    const text = await page.evaluate(() => /** @type {any} */ (window).__sharedFile.text());
+    await page.evaluate(() => { /** @type {any} */ (window).__shareEnds = 'abort'; });
+    await page.locator('#ptShare').click();
+    await expect(status).toContainText('Not sent');
+
+    // THE NEW PHONE: nothing of theirs, only what the app wrote for itself — so nothing red is asked.
+    await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('myb_pc_gmiller_')) localStorage.removeItem(k);
+        localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await page.reload();
+    await payPageReady(page);
+    await expect(save).toBeHidden();
+    const reloaded = page.waitForEvent('load');
+    await page.locator('#ptFile').setInputFiles({ name: 'myb-pay-backup-gmiller-2026-12-24.txt', mimeType: 'application/octet-stream', buffer: Buffer.from(text) });
+    await expect(page.locator('#ptStatus')).toContainText('Restored 1 payslip');
+    await expect(page.locator('.dialog-overlay'), 'nothing to lose, so nothing asked').toHaveCount(0);
+    await reloaded;
+    await payPageReady(page);
+    expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_p53'))).toBe('{"satH":7,"satM":30}');
+    await expect(page.locator('#payTransferBody')).toHaveClass(/open/);
+    await expect(page.locator('#ptReceiptLine')).toContainText('Your figures are here: 1 payslip');
+    await expect(page.locator('#ptUndo'), 'nothing was replaced, so nothing to put back').toBeHidden();
+    expect(errors).toHaveLength(0);
+});
+
+test('paycalc: a restore can be undone after the reload, to exactly what was here', async ({ page }) => {
+    await seedSession(page);
+    await page.addInitScript(PT_QUIET);
+    await page.goto('/paycalc.html');
+    await payPageReady(page);
+    await page.evaluate(() => { localStorage.setItem('myb_pc_gmiller_p53', '{"satH":7,"satM":30}'); localStorage.setItem('myb_pc_gmiller_p54', '{"satH":5,"satM":0}'); });
+    await page.reload();
+    await payPageReady(page);
+    const mine = () => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('myb_pc_gmiller_')).sort().map(k => [k, localStorage.getItem(k)])));
+    const before = await mine();
+    await page.locator('#payTransferToggle .collapse-chevron').click();
+    const copy = handBackup({ myb_pc_gmiller_p53: '{"satH":1,"satM":0}', myb_pc_gmiller_p55: '{"satH":2,"satM":0}' });
+    await pasteBackup(page, copy);
+    await page.locator('#ptPasteGo').click();
+    let reloaded = page.waitForEvent('load');
+    await page.locator('.dialog-btn-confirm').click();
+    await reloaded;
+    await payPageReady(page);
+    expect(await mine(), 'premise: replaced').not.toHaveProperty('myb_pc_gmiller_p54');
+
+    // A second copy, chosen and cancelled, does not cost the way back from the first.
+    await pasteBackup(page, handBackup({ myb_pc_gmiller_p53: '{"satH":3,"satM":0}' }));
+    await page.locator('#ptPasteGo').click();
+    await page.locator('.dialog-btn-cancel').click();
+    await expect(page.locator('#ptStatus')).toHaveText('Nothing was changed.');
+    await page.reload();
+    await payPageReady(page);
+
+    await page.locator('#ptUndo').click();
+    const ask = page.locator('.dialog-overlay').last();
+    await expect(ask.locator('.dialog-message')).toContainText('Anything you have entered since then goes');
+    reloaded = page.waitForEvent('load');
+    await ask.locator('.dialog-btn-confirm').click();
+    await reloaded;
+    await payPageReady(page);
+    expect(await mine(), 'key for key what was here').toEqual(before);
+    await expect(page.locator('#ptReceiptLine')).toHaveText('Your earlier figures are back.');
+    await expect(page.locator('#ptUndo')).toBeHidden();
+});
+
+test('paycalc: a copy that matches changes nothing and asks nothing; one cut short, and a file far too big, each say so', async ({ page }) => {
+    await seedSession(page);
+    await page.addInitScript(PT_QUIET);
+    await page.goto('/paycalc.html#payTransferCard');
+    await payPageReady(page);
+    const status = page.locator('#ptStatus');
+    await page.evaluate(() => localStorage.setItem('myb_pc_gmiller_p53', '{"satH":7,"satM":30}'));
+    const same = handBackup({ myb_pc_gmiller_p53: '{"satH":7,"satM":30}' });
+    await pasteBackup(page, same);
+    await page.locator('#ptPasteGo').click();
+    await expect(status).toContainText('matches what is already here');
+    await pasteBackup(page, same.slice(0, -20));
+    await page.locator('#ptPasteGo').click();
+    await expect(status).toContainText('it arrived cut short or altered');
+    await page.locator('#ptFile').setInputFiles({ name: 'film.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(5_000_001) });
+    await expect(status).toContainText('too big to be a pay backup');
+    await expect(page.locator('.dialog-overlay')).toHaveCount(0);
 });
 
 // AT THE OLD ADDRESS A DOWNLOAD IS NOT A COPY YET (outside review of v30.70): pressing the button ended “We’ve moved”'s reminder
@@ -821,6 +946,12 @@ for (const atOld of [false, true]) test(`paycalc: ${atOld ? 'at the old address,
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#ptDownload').click()]);
     await expect(page.locator('#ptSaveStatus')).toContainText('Downloading');
     if (atOld) {
+        // THE SAME PHONE, SO THE FILE IS KEPT, NOT SENT: the steps are for the new app here, and nothing says email.
+        await expect(page.locator('#ptShare')).toBeHidden();
+        await expect(page.locator('#ptDownload')).toHaveClass(/btn-primary/);
+        await expect(page.locator('#ptStepsTitle')).toHaveText('Moving to the new app');
+        await expect(page.locator('#ptSteps li').first()).toHaveText('Here, select Download backup and keep the file.');
+        await expect(page.locator('#ptSteps li').nth(1)).toContainText('In the new app, sign in and open the Pay page');
         await download.cancel();
         await expect(got).toBeVisible();
         expect(await noted(), 'refused or not, the page cannot tell').toBe('started');
@@ -851,6 +982,7 @@ for (const atOld of [false, true]) test(`paycalc: ${atOld ? 'at the old address,
 // #payTransferCard lands on a closed header, which reads as a dead link.
 test('paycalc: an empty calculator points at Restore, and the link opens the backup card', async ({ page }) => {
     const errors = collectFatalErrors(page);
+    await fakeShareDevice(page, IPHONE_UA);
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSession(page);
     await page.addInitScript(PT_QUIET);

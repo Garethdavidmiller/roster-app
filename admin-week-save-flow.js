@@ -18,7 +18,7 @@
  * those asks again, so nothing unread is ever overridden, and leave over the allowance is still its own question.
  */
 
-import { teamMembers } from './roster-data.js';
+import { teamMembers, CONFIG } from './roster-data.js';
 import { executeSave, validateShiftRules, formatDisplay, setSaveInFlight, whenOverridesReady, hasOverrideAuthorityFor,
     buildMemberDateMap, getAllOverrides, refusedLine } from './admin-overrides.js';
 import { allowanceFiguresState, allowanceFiguresHeld, whenAllowanceFigures, loadFailedFor } from './admin-override-store.js';
@@ -37,7 +37,7 @@ import { planAlWeekSave } from './admin-al-week-save.js';
  *           mayOverride: () => boolean,
  *           askOverride: (o: { msg: string, sub: string, resume: () => Promise<void>, onCancel: () => void }) => void }} deps
  *   `askOverAllowance`: the over-allowance bar's `show` (admin-confirm-bar.js), which holds the batch while it asks
- *   `mayOverride`: is this the admin, asked at each press; `askOverride`: the same bar, for a rule the admin may override
+ *   `mayOverride`: is this the master admin, asked at each press; `askOverride`: the same bar, for a rule they may override
  * @returns {() => Promise<void>}
  */
 export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeedback, askOverAllowance, mayOverride, askOverride }) {
@@ -77,7 +77,7 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         if (rules.errors.some(e => !read.includes(e))) {
             const words = rules.errors.join(' · ');
             if (!canOverride(rules.broken)) return showError(words);
-            if (!mayOverride()) return showError(`${words}. If it’s right, ask the admin to save it.`);
+            if (!mayOverride()) return showError(`${words}. If it’s right, ask ${CONFIG.MASTER_ADMIN} to save it.`);
             // A line each: the bar keeps the breaks (admin.css).
             return askOverride({ msg: overrideHeadline(memberName, rules.broken), sub: rules.errors.map(e => (rules.errors.length > 1 ? `• ${e}` : e)).join('\n'),
                 resume: () => save(rules.errors),

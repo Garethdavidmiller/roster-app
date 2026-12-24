@@ -310,6 +310,7 @@ test('paycalc: a primary button and the secondary under it are drawn by one reci
     expect(mine, '"Yes, it’s mine" against "No — delete it"').toBe(fresh);
     await page.locator('#dataOwnerClose').click();
     await expect(page.locator('#dataOwnerLightbox')).not.toHaveClass(/visible/);
+    await page.evaluate(() => localStorage.setItem('myb_pc_gmiller_p53', '{"satH":7,"satM":30}'));   // the Save half shows only where there is something to save
     if (!await page.locator('#payTransferBody').evaluate(el => el.classList.contains('open'))) {
         await page.locator('#payTransferToggle .collapse-chevron').click();
     }

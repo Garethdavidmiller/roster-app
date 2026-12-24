@@ -86,7 +86,7 @@ function claimedByAnotherMember(user) {
  * whose `member` names nobody (the runbook's hand-set admin) needs only a roster address. `name` is not consulted:
  * without the claim it is the display name.
  * @param {Record<string, unknown>|null|undefined} claims  a verified, decoded ID token
- * @param {'admin'|'manager'|'linksDesigner'} role
+ * @param {'admin'|'manager'} role
  * @returns {boolean}
  */
 function holdsRole(claims, role) {

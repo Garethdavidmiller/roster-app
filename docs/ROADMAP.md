@@ -1,6 +1,6 @@
 # Marylebone Roster — Product Roadmap
 
-*Last updated: December 2026 — v30.90 · Updated every 0.10 version*
+*Last updated: December 2026 — v31.00 · Updated every 0.10 version*
 
 **What should we build next, why, and what has to be true before we do it?** That is the only
 question this file answers. Open decisions stay here, in `NOW`: "you need to decide X" is roadmap.
@@ -261,24 +261,12 @@ comes**, has three parts, each bound by a rule found while planning it:
 
 ## LATER — conditional; no work before the trigger
 
-### Link Designer: close the back end
-**Status:** Blocked on the owner · **Owner:** Gareth · **Trigger:** the owner says the saved designs are downloaded (asked again 23 Dec 2026) and may go ·
-**Review:** 31 March 2027 (the card's `@removeAfter`)
+### Link Designer: delete what it saved
+**Status:** Blocked on the owner · **Owner:** Gareth · **Trigger:** none; at the owner’s convenience
 
-The page went on 23 December 2026 (DECISIONS.md → "The Link Designer page removed"). What is left behind it, in order,
-each its own release:
-
-1. **Download.** The owner presses Operations → Saved link designs → Download the designs, and keeps the file. It
-   leaves out who saved each one, but may hold ideas nobody has been shown, so it does not go into a public repository.
-2. **Delete the data**, on the owner's word only: `linkDesigns` and `linkTargetSets`, the bin included.
-3. **Remove the card** (`operations-link-designs.js`), then the two collections' rules, their rules tests and their
-   DATA_MODEL.md entries.
-4. **Remove the permission:** `CONFIG.LINKS_DESIGNERS`, the server's copy, the `linksDesigner` claim and the wording that
-   names it. `git grep -n -i "linksDesigner\|LINKS_DESIGNERS"` finds every place: `functions/` (account rules, lifecycle and
-   identity), `scripts/generate-roster-members.mjs`, `calendar-member.js`, `firestore.rules`, the leaver skill, AUTH_AND_SESSIONS.md
-   and their tests. Set up accounts then clears it from the tokens.
-5. **One shared helper that page alone called:** `promptDialog` (`overlay.js`). Remove it, or keep it for the next page that
-   needs one. `openOptionSheet` (`select-sheet.js`) stays: every drop-down in the app opens through it; only its `export` is unused.
+The card, the two collections' rules and the `linksDesigner` permission went on 24 December 2026, on the owner's word. Nothing
+in the app can read what is left: in the Firebase console → Firestore, delete `linkDesigns` and `linkTargetSets`. Then this
+entry goes.
 
 ### Four small ideas from the link design move
 **Status:** Idea · **Owner:** Gareth · **Trigger:** none; each waits for somebody to want it

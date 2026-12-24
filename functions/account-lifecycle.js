@@ -79,7 +79,7 @@ function unwrittenResetAnswer(member, err, { restored }) {
 }
 
 /** The claims a tier adds above `name`/`member` — what a re-stamp can take away (D3). */
-const ELEVATED_CLAIMS = Object.freeze(['admin', 'manager', 'linksDesigner']);
+const ELEVATED_CLAIMS = Object.freeze(['admin', 'manager']);
 
 /**
  * Which elevated claims an account HELD (strictly `true`, as the rules read it) and will not hold after a

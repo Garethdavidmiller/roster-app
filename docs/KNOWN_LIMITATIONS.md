@@ -2,7 +2,7 @@
 
 # KNOWN_LIMITATIONS.md — what the app cannot do today, and why
 
-*Last updated: December 2026 — v30.90 · Updated every 0.10 version*
+*Last updated: December 2026 — v31.00 · Updated every 0.10 version*
 
 These are known, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -455,7 +455,8 @@ default is guessable by anyone who knows the URL and the convention (the login h
 
 - **Who notices:** nobody — a guessed sign-in looks like a real one.
 - **Fix, one action away:** each account sets its own password in Settings → Password, after which the surname no longer works. The
-  master admin account has its own (owner-reported, 25 Jul 2026). The **management accounts**, which write any member's leave,
+  master admin account has its own (owner-reported, 25 Jul 2026). **Check another admin's says ✓ Own before Set up accounts gives
+  them the tier.** The **management accounts**, which write any member's leave,
   absence and shifts on behalf, are what stays open; Operations → Account status shows who has migrated — check there, not here.
 - **Decision: leave-as-is** (owner, July 2026). A targeted fix (a real secret for those accounts, with a `setupRosterAuth` guard) was
   scoped and not built: impact-high, likelihood-bounded by an unadvertised URL and a small known team. The staff-wide replacement is

@@ -18,7 +18,7 @@ serveInventedRows(teamMembers, [inventedRow({ name: 'S. Siexample' })]);
 const {
     BACKUP_FORMAT, BACKUP_VERSION,
     selectBackupKeys, summarise, buildBackup, validateBackup, rekeyEntries, backupFilename,
-    applyRestore, restoredLine, collectBackupEntries, unreadableBackupLine,
+    applyRestore, restoredLine, collectBackupEntries, unreadableBackupLine, restoreChanges, replaceQuestion, receiptLine, FILE_STEM,
 } = await import('../paycalc-transfer.js');
 const { PAY_DATA_GENERATION, keyOwnerSlug, memberSlug } = await import('../paycalc-migrations.js');
 const { periodByNum, payslipPeriodNum } = await import('../paycalc-periods.js');
@@ -597,7 +597,7 @@ describe('the identity rule (option A — refuse a different member)', () => {
 describe('malformed input is refused in the member\'s own terms', () => {
     const cases = [
         ['not json at all',              'x', /couldn’t be read/],
-        ['a truncated paste',            makeBlob().slice(0, 60), /couldn’t be read/],
+        ['a truncated paste',            makeBlob().slice(0, 60), /is a pay backup, but it arrived cut short/],
         ['a JSON array',                 '[]', /doesn’t look like a backup/],
         ['null',                         'null', /doesn’t look like a backup/],
         ['someone else’s JSON file',    '{"hello":"world"}', /not a pay calculator backup/],
@@ -930,5 +930,65 @@ describe('the line a restore ends on', () => {
     test('payslips are counted, one and many', () => {
         assert.equal(restoredLine({ periods: 1 }), 'Restored 1 payslip. Reloading…');
         assert.equal(restoredLine({ periods: 12 }), 'Restored 12 payslips. Reloading…');
+    });
+});
+
+describe('what replacing would do, in a member’s words', () => {
+    const k = (/** @type {Record<string, string>} */ o) => Object.fromEntries(Object.entries(o).map(([t, v]) => [PREFIX + t, v]));
+    const H = (/** @type {number} */ h) => JSON.stringify({ satH: h, satM: 0 });
+    const changes = (/** @type {any} */ here, /** @type {any} */ copy) => restoreChanges(k(here), k(copy), PREFIX);
+
+    test('names what is lost, newest payslip first, and what changes', () => {
+        assert.deepEqual(changes({ p52: H(1), p54: H(2), p55: H(3), code: '1257L', p53: H(4) }, { p52: H(9), p53: H(4) }), {
+            same: false, empty: false,
+            lost: ['Payslip paid 28 August 2026 (P24)', 'Payslip paid 31 July 2026 (P20)', 'Your settings'],
+            changed: ['Payslip paid 5 June 2026 (P12)'],
+        });
+    });
+
+    test('the same copy is the same; one figure apart is not', () => {
+        assert.equal(changes({ p52: H(1), setup: '1' }, { p52: H(1), setup: '1' }).same, true);
+        assert.equal(changes({ p52: H(1) }, { p52: H(2) }).same, false);
+        assert.equal(changes({ p52: H(1) }, { p52: H(1), p53: H(1) }).same, false, 'the copy holds one more');
+    });
+
+    test('what the app writes for itself is not a loss: a phone holding only that is empty', () => {
+        const own = { setup: '1', setup_2026_27: '1', snap_52: '{"sat":1}', ytd_src_2026_27: '53', hpp_est_2026_27: '3.10',
+            grade_kept: '1', hpp_mode_2026_27: '{"mode":"hours","exact":""}' };
+        assert.deepEqual(changes(own, { p52: H(1) }), { same: false, empty: true, lost: [], changed: [] });
+    });
+
+    test('a premium the member chose or typed IS a loss', () => {
+        for (const mode of ['{"mode":"exact","exact":"100"}', '{"mode":"ytd","exact":""}', '{"mode":"hours","exact":"100"}', '{'])
+            assert.deepEqual(changes({ hpp_mode_2026_27: mode }, { p52: H(1) }).lost, ['Holiday Pay Premium 2026/27'], mode);
+    });
+
+    const ask = (/** @type {any} */ o) => replaceQuestion({ changes: { same: false, empty: false, lost: [], changed: [] },
+        exportedAt: '2026-10-03T10:00:00Z', inventory: summariseOf(), damagedNote: '', undoable: true, ...o });
+    const summariseOf = () => /** @type {any} */ (validateBackup(makeBlob(), { currentSlug: SLUG })).inventory;
+
+    test('the question says how old the copy is, what goes, and whether it can be undone', () => {
+        const lost = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+        const q = ask({ changes: { same: false, empty: false, lost, changed: ['H'] } });
+        assert.match(q, /^This copy was saved on 3 October 2026\. It replaces what is on this device, and you can undo it until you close the app\.\n\nYou would lose, because the copy doesn’t have them:\n• A\n/);
+        assert.match(q, /• E\n• and 2 more\n/);
+        assert.match(q, /These would change to what the copy says:\n• H/);
+        assert.ok(q.indexOf('You would lose') < q.indexOf('The copy holds'), 'the decision leads');
+        assert.match(ask({ undoable: false }), /^This copy .* and that can’t be undone\. To keep a copy first, choose Cancel and save one\./);
+        const hurt = ask({ damagedNote: '\n\nDAMAGED', changes: { same: false, empty: false, lost: ['A'], changed: ['H'] } });
+        assert.ok(hurt.indexOf('• A') < hurt.indexOf('DAMAGED') && hurt.indexOf('DAMAGED') < hurt.indexOf('• H'), 'damage is read before the detail');
+        assert.match(ask({}), /Nothing you have entered here would be lost\./);
+        assert.match(ask({ exportedAt: 'rubbish' }), /^This copy replaces what is on this device,/);
+    });
+
+    test('the receipt counts the payslips and names the copy, and holds none of its own', () => {
+        assert.equal(receiptLine({ periods: 1 }, '2026-10-03T10:00:00Z'), 'Your figures are here: 1 payslip, from the copy saved on 3 October 2026. You can delete that file or message now.');
+        assert.equal(receiptLine({ periods: 0 }, undefined), 'Your copy is restored. You can delete that file or message now.');
+    });
+
+    test('a file with nothing of ours in it says what to look for', () => {
+        const res = /** @type {any} */ (validateBackup('hello', { currentSlug: SLUG }));
+        assert.match(res.error, new RegExp(`${FILE_STEM}\\.$`));
+        assert.ok(backupFilename('G. Miller', new Date()).startsWith(FILE_STEM));
     });
 });

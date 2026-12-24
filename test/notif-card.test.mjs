@@ -433,6 +433,9 @@ describe('what the card lists', () => {
         assert.deepEqual([els.notifKindResetRequests.hidden, els.notifKindErrorLog.hidden], [true, true], 'listed to a member who is never sent them');
         kinds = installDom();
         await openCard({ adminNotices: true });
+        assert.deepEqual([els.notifKindResetRequests.hidden, els.notifKindErrorLog.hidden], [false, true], 'another admin: the Error Log is the master admin’s');
+        kinds = installDom();
+        await openCard({ adminNotices: true, errorLogNotices: true });
         assert.deepEqual([els.notifKindResetRequests.hidden, els.notifKindErrorLog.hidden], [false, false]);
         assert.deepEqual(kinds.filter(k => !k.hidden).map(k => k.textContent).slice(-3), ['Password reset ·', 'Reset requests ·', 'Error Log']);
     });

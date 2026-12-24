@@ -7,7 +7,7 @@
  * settings-password-card.js and settings-install-card.js; the Pay Calculator Data card is wired here.
  */
 
-import { teamMembers } from './roster-data.js';
+import { teamMembers, CONFIG } from './roster-data.js';
 import { emailMayBeAnyDomain } from './email-utils.js';
 import { payCalculatorPrices, sentPayReminder } from './pay-audience.js';
 import { initNavPanel } from './nav-panel.js';
@@ -199,6 +199,7 @@ export function init() {
                 onState: (state, chip, tone) => reportSetting('notifications', state, chip, tone),
                 payReminders: sentPayReminder(teamMembers.find(m => m.name === currentUser) ?? null),
                 adminNotices: !!currentUser && navGatesFor(currentUser).isAdmin,
+                errorLogNotices: currentUser === CONFIG.MASTER_ADMIN,
                 sessionReady,
             });
         });

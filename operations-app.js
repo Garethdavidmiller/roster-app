@@ -8,7 +8,7 @@
  * each of which is its own `operations-*.js` module (the Huddle's is huddle.js).
  */
 
-import { auth, getLatestHuddle, getLatestCircular, getLatestNewsletter, db, collection, getDocs, COLLECTIONS } from './firebase-client.js';
+import { auth, getLatestHuddle, getLatestCircular, getLatestNewsletter } from './firebase-client.js';
 import { initErrorLog } from './operations-errors.js';
 import { createAttentionStrip, reportLoginAccounts, withdrawLoginAccounts } from './operations-attention.js';
 import { initUsageCard } from './operations-usage.js';
@@ -19,7 +19,6 @@ import { functionUrl } from './function-url.js';
 import { initHuddleUpload } from './huddle.js';
 import { initDocumentUploadCards } from './operations-doc-uploads.js';
 import { initDocLinksCard, docLinksRequestInFlight } from './operations-doc-links.js';
-import { initLinkDesignsCard } from './operations-link-designs.js';
 import { initAlSheetCard, alSheetBusy, alSheetUnsaved } from './operations-al-sheet.js';
 import { initLineMoveCard, lineMoveBusy, lineMoveUnsaved } from './operations-line-move.js';
 import { initAccountStatus, createResetRequests } from './operations-accounts.js';
@@ -107,7 +106,6 @@ export function init() {
     initHuddleUpload({ currentUser, afterUpload: () => chips.uploaded('huddle'), askToConfirm: confirmDialog });
     initDocumentUploadCards({ currentUser, afterUpload: kind => chips.uploaded(kind) });
     initDocLinksCard({ auth, askToConfirm: confirmDialog });
-    initLinkDesignsCard({ fs: { db, collection, getDocs }, collections: COLLECTIONS });   // temporary (its header)
     initAlSheetCard();
     initLineMoveCard();
 
@@ -130,7 +128,6 @@ export function init() {
     initCardCollapse('circularUploadToggleHeader',    'circularUploadBody',    'circularUploadChevron');
     initCardCollapse('newsletterUploadToggleHeader', 'newsletterUploadBody', 'newsletterUploadChevron');
     initCardCollapse('docLinksToggleHeader',       'docLinksBody',       'docLinksChevron');
-    initCardCollapse('linkDesignsToggleHeader',    'linkDesignsBody',    'linkDesignsChevron');
     initCardCollapse('rosterUploadToggleHeader',   'rosterUploadBody',   'rosterUploadChevron');
     initCardCollapse('alSheetToggleHeader',        'alSheetBody',        'alSheetChevron');
     initCardCollapse('lineMoveToggleHeader',       'lineMoveBody',       'lineMoveChevron');

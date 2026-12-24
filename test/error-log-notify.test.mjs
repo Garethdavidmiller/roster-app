@@ -166,8 +166,8 @@ describe('who is told: the admin, and nobody else', () => {
         const w = seeded({ entries: [entry(T0 - 30_000, 'TypeError: boom'), entry(T0 - 20_000, SLOW), entry(T0 - 10_000, SLOW)] });
         assert.deepEqual(await w.check(), { outcome: 'sent', accepted: 1 });
         assert.equal(w.sends.length, 1);
-        assert.deepEqual(w.sends[0].uids, ROSTER.roles.admin.map((/** @type {string} */ n) => `uid:${n}`));
-        assert.deepEqual(w.sends[0].uids, ['uid:G. Miller'], 'the master admin, today the owner alone');
+        assert.deepEqual(w.sends[0].uids, ROSTER.roles.master.map((/** @type {string} */ n) => `uid:${n}`));
+        assert.deepEqual(w.sends[0].uids, ['uid:G. Miller'], 'the master admin, never another admin');
         assert.deepEqual(w.sends[0].payload, {
             title: '🐛 Error Log — 3 new',
             body:  '1 error and 2 slow saves. Tap to open the Error Log.',

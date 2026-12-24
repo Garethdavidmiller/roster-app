@@ -1403,6 +1403,7 @@ test('no focusable field falls below 16px on a touch device @a11y', async ({ pag
             // 13.33px, zooming the page on every iPhone that focused it. Revealed HERE, in the same
             // task as the measuring: calculate() re-hides the payslip check on every run, and an await
             // between the two would give it the chance.
+            document.querySelectorAll('details').forEach(el => { el.open = true; });
             document.querySelectorAll('.hours-extra').forEach(el => el.classList.add('open'));
             for (const id of ['checkActualWrap', 'actualMoreWrap']) {
                 const wrap = document.getElementById(id);
@@ -1473,6 +1474,7 @@ test('every focusable field wears the field ring when focused @a11y', async ({ p
                 /** @type {HTMLElement|null|undefined} */ (card?.querySelector('.collapse-chevron') ?? card?.querySelector('.card-header-toggle'))?.click();
             });
         }
+        await page.evaluate(() => document.querySelectorAll('details').forEach(el => { el.open = true; }));   // Pay's paste box is in one
         // The ring is drawn on `:focus-visible`, and a script's focus() answers it the way the last
         // interaction did: after Pay's clicks above, a focused BUTTON (every `.fieldpick` trigger) is a
         // mouse user's and shows nothing. One Tab makes this a keyboard user's sweep — the reader the
