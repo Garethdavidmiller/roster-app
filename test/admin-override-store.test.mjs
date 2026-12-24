@@ -1464,13 +1464,18 @@ describe('the stored allowances ride with every load', () => {
         _allowanceHandler = async () => [];
     });
 
-    test('two reads out: one failing does not end a save’s wait while the other is still out', async () => {
+    test('two reads out: one failing does not end a save’s wait while the other is still out', async (t) => {
         const { store } = await freshStore();
         _handler = async () => [row('a1', 'A. One', '2026-09-01')];
         const failing = gate(), landing = gate();
         _allowanceHandler = async () => failing.promise;
         // Loads run one at a time, but a figures read outlives its load's brief wait (1.5 s): the first is still out.
-        await store.loadOverrides({ member: 'A. One' });
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const first = store.loadOverrides({ member: 'A. One' });
+        for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));
+        t.mock.timers.tick(1500);
+        await first;
+        t.mock.timers.reset();
         assert.equal(store.allowanceFiguresState(), 'checking', 'premise: the first read is still out');
         _allowanceHandler = async () => landing.promise;
         const second = store.loadOverrides({ member: 'B. Two' });
