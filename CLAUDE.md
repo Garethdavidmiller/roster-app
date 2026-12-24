@@ -150,9 +150,9 @@ discussion" decisions that bind only that area. A decision that binds more than 
 
 ## Feature contracts — read one BEFORE changing a feature
 
-> **Lost? `ARCHITECTURE.md` is the index**: which document is authoritative for each subject, **what is
-> deployed where that differs from what the documents describe** (the `EXC-*` table), and what the four
-> status words mean.
+> **Changing a rule? `DECISION_MAP.md` says where each one is decided**, which files ask it and which test catches it.
+> **Lost? `ARCHITECTURE.md` is the index**: which document is authoritative, **what is deployed where that differs from
+> what the documents describe** (the `EXC-*` table), and the four status words.
 
 Three documents state, as numbered invariants, what each feature must never stop doing — routing
 tables, each row pointing at the module header that argues it:

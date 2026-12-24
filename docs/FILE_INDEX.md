@@ -509,6 +509,7 @@ roster-app/
 │   ├── links-bilingual/ ← a shorter bilingual link: a discussion draft. Public on the Pages mirror, so it never names a colleague
 │   ├── archive/ ← never the authority: only files a live reader still needs, listed in its README
 │   ├── DECISIONS.md ← what is already DECIDED, and why; a reopened one MOVES back to ROADMAP.md
+│   ├── DECISION_MAP.md ← where each decision is made, who asks it, which test catches it. START HERE to change a rule
 │   ├── ARCHITECTURE.md ← the INDEX: which document is authoritative, the `EXC-*` table, the four status words
 │   ├── MAINTENANCE_CALENDAR.md ← work with a DEADLINE, each with a warning point
 │   ├── OWNER_GUIDE.md ← the owner's plain-English guide to running the app
@@ -773,7 +774,8 @@ roster-app/
 │   ├── upload-cap-parity.test.mjs ← the upload cap, equal in three languages
 │   ├── dependency-pin-parity.test.mjs ← a library pinned twice is ONE version; how to upgrade each
 │   ├── sw-asset-check.test.mjs ← deployment hygiene: SW asset lists, `APP_VERSION`, the VAPID key, doc stamps
-│   ├── csp-hygiene.test.mjs ← the CSP permits every host the app contacts; its host list is kept by hand
+│   ├── decision-map.test.mjs ← every row of DECISION_MAP.md is true of the code: the function, who asks it, the test
+│   ├── csp-hygiene.test.mjs ← the CSP permits every host the app contacts (its host list is kept by hand), the other headers, the database index
 │   ├── hosting-ignore-parity.test.mjs ← **tooling is not part of the served app**
 │   ├── immutable-assets.test.mjs ← **a new picture takes a new name**: pinned in `immutable-assets.json`
 │   ├── csp-meta-parity.test.mjs ← every page's `<meta>` CSP follows the header

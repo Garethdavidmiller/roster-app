@@ -92,6 +92,7 @@ const CAPS = {
     'docs/BRASS_PLAN.md':                    14_000,
     'docs/CALENDAR_DATA.md':                 16_600,   // 17 Dec 2026: invariants 3, 4, 11, 16, 17, 20 restated by the Calendar check (access gate on the leave read, no-answer keeps the own copy, months stamped as answered)
     'docs/DATA_MODEL.md':                    53_000,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
+    'docs/DECISION_MAP.md':                  12_500,   // 24 Dec 2026: new (the whole-app audit). A row a decision; a full map loses its least-asked row, not its cap.
     'docs/DECISIONS.md':                    39_500,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
     'docs/FILE_INDEX.md':                   150_000,   // the ONE catalogue, so it grows with every new module or suite. 24 Dec 2026: lowered from 219,000, every row cut to what the file is and its one trap.
     'docs/GUIDE_SOURCES.md':                142_000,   // guides check 16 Dec 2026: 14 new sourced register rows, and many re-read rows' findings
