@@ -54,32 +54,6 @@
 
             @media print { .calendar-day.today { z-index: 1; } }
 
-            /* Desktop type, not a phone's 10px/11px in a 186px cell. The date number is decided, and
-               untouched (DECISIONS.md → "Calendar cell type hierarchy"). */
-            .shift-badge {
-                font-size: var(--type-badge);
-                padding: 4px 12px;
-                margin-bottom: 5px;
-            }
-
-            .shift-time {
-                font-size: var(--type-body);
-                line-height: 1.4;
-            }
-
-            /* Decorative icons: larger on desktop */
-            .calendar-day.bank-holiday::before,
-            .calendar-day.easter-day::before {
-                font-size: var(--type-large) !important;
-                top: 5px !important;
-                right: 5px !important;
-            }
-            .calendar-day.payday::before,
-            .calendar-day.cutoff::before {
-                font-size: var(--type-medium) !important;
-                top: 5px !important;
-                left: 5px !important;
-            }
             .calendar-day.christmas-day::after {
                 font-size: var(--type-title) !important;
                 bottom: 6px !important;
@@ -94,30 +68,9 @@
             .swipe-hint   { display: none !important; }
         }
 
-        /* SHORT DESKTOP WINDOWS: the desktop's cell, tighter, so the month fits a laptop window (~590–790px
-           tall at 125–150%). Every row is `1fr`, so the TALLEST cell sets them all. ⚠️ THE CELL KEEPS THE DESKTOP'S
-           SHAPE — date, badge, time beneath (owner, 13 Nov 2026): one stacked variant set every row. Every line
-           states its `line-height`, so the 62px does not rest on the font's. e2e "the whole month fits a laptop window". */
+        /* SHORT DESKTOP WINDOWS (~590–790px tall, a laptop at 125–150%): the day keeps the desktop's shape (owner; e2e "the
+           whole month fits a laptop window"), and Christmas Day's tree moves up beside the date. */
         @media screen and (min-width: 1024px) and (max-height: 820px) {
-            .shift-badge { margin-bottom: 1px; padding: 2px 10px; line-height: 1.2; }
-            .shift-time { line-height: 1.25; }
-            /* The corner marks sit beside the date, above a badge line that starts ~22px down; at the
-               desktop's size and height a wide badge ran under the ⭐ in the corner. */
-            .calendar-day.bank-holiday::before,
-            .calendar-day.easter-day::before {
-                font-size: var(--type-medium) !important;
-                top: 1px !important;
-                right: 4px !important;
-                line-height: 1;
-            }
-            .calendar-day.payday::before,
-            .calendar-day.cutoff::before {
-                font-size: var(--type-body) !important;
-                top: 2px !important;
-                left: 4px !important;
-                line-height: 1;
-            }
-            /* The time is a short cell's foot, so the tree moves up beside the date. */
             .calendar-day.christmas-day::after {
                 top: 5px !important;
                 bottom: auto !important;
@@ -126,25 +79,9 @@
             }
         }
 
-        @media (max-width: 1023px) {
-            .shift-time {
-                font-size: var(--type-label);
-            }
-        }
-
         @media (max-width: 768px) {
             body {
                 padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-            }
-
-            .shift-time {
-                font-size: var(--type-badge);
-            }
-
-            .shift-badge {
-                font-size: 8px;
-                padding: 3px 8px;
-                margin-bottom: 4px;
             }
 
             .controls button {
@@ -158,14 +95,6 @@
                    does not scale with Android's text size and clipped the name at "Largest". */
                 line-height: 1.25;
             }
-        }
-
-        /* FROM 768px THE HEADER IS THE SUB-PAGES' HEADER (shared.css's `.app-header` numbers; an e2e
-           compares the two). Only the width differs, by decision; the height is stated because the
-           title is absolutely centred. AFTER the ≤768px block, which it must beat at 768. Not a phone
-           on its side, which keeps its compact header. `screen`: a printed sheet is this wide too. */
-        @media screen and (min-width: 768px) and (min-height: 501px), screen and (min-width: 1024px) {
-            .header h1 { font-weight: 700; }
         }
 
         @media (max-width: 480px) {
@@ -184,28 +113,7 @@
             .day-header {
                 border-radius: var(--radius-xs);
             }
-
-            /* A corner marker and the date share the top row of a cell about 50px wide, and "25" reached the ✂️.
-               The date moves off the marker's side by the marker's width; a cell
-               holds one corner each side at most (the marker rules above say which never meet). */
-            /* The pad gives way before the date does: on a 320px phone with larger text the cell is narrower than date
-               and pad together, and the cell clips — so it is never more than leaves the date (about 1.4em) room. */
-            .calendar-day.payday .day-number, .calendar-day.cutoff .day-number { box-sizing: border-box; }
-            .calendar-day.bank-holiday .day-number, .calendar-day.easter-day .day-number { box-sizing: border-box; }
-
-            .shift-badge {
-                font-size: 7px;
-                padding: 2px 5px;
-                flex-direction: column;
-                gap: 0;
-                width: 100%;        /* consistent width across all badge types */
-            }
         }
-        /* EVERY SHIFT TIME FITS ITS DAY: "06:20-" is 38.5px at 11px, and at 320–359px it overran every cell.
-           Today's 3px border takes 2px a side more than a day's, so Today's padding gives them back (Today's "22:30" read
-           "22:3"); below 375 the padding, then the size, give way. calendar-phone-layout.spec.js measures 320–414px. */
-        @media (max-width: 399px) { .shift-time { letter-spacing: 0; } }
-        @media (max-width: 359px) { .shift-time { font-size: var(--type-micro); } }
 
         /* ── Mobile landscape (phones on their side) ─────────────────────── */
         /* max-width: 1023px prevents this firing on a short desktop browser window
@@ -222,6 +130,4 @@
                 justify-content: center;
             }
             .controls button { padding: 7px 10px; font-size: var(--type-badge); }
-            .shift-badge { font-size: 7px; padding: 2px 6px; margin-bottom: 2px; }
-            .shift-time { font-size: var(--type-badge); }
         }

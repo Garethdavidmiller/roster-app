@@ -67,12 +67,11 @@
             color: var(--text-dark);
             font-variant-numeric: tabular-nums;   /* the times line up down a section */
             margin: 0 0 10px;
-            padding: 2px 4px 14px;
+            padding: 2px 4px 10px;
             background: none;
             border: 0;
             border-radius: 0;
             border-bottom: 1px solid var(--border-light);
-            padding-bottom: 10px;
         }
         @media (min-width: 768px) {
             /* Two columns of roles, each one unbroken: one column put the names 600px from their shifts. 900px is what two
@@ -131,7 +130,6 @@
         .tv-onwith-hide:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         .tv-onwith-note { margin: 6px 0 0; font-size: var(--type-label); }
         .tv-onwith-note .tv-retry { margin-inline: 0; }   /* the card's Try again keeps the note's left edge */
-   /* padding: a margin is cut at the top of a column */
         .tv-onwith-role { margin: 0; display: flex; align-items: baseline; gap: 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; margin-bottom: 2px; }
         .tv-onwith-list { list-style: none; margin: 0; padding: 0; }
         /* ONE ROW A COLLEAGUE, three tracks: the name takes what is left, the shift a fixed floor so every chip
@@ -178,7 +176,7 @@
             cursor: pointer;
             font-family: inherit;
             touch-action: manipulation;
-            transition: background var(--dur-med), border-color var(--dur-med), color var(--dur-med);
+            transition: background var(--dur-med), color var(--dur-med);
             padding: 0 14px;
             border: 0;
             border-radius: 10px;
@@ -200,10 +198,7 @@
             inset: -7px 0;
         }
         @media (hover: hover) and (pointer: fine) {
-            .grade-tab:not(.active):hover {
-                border-color: var(--primary-blue);
-                color: var(--primary-blue);
-            }
+            .grade-tab:not(.active):hover { color: var(--primary-blue); }
         }
         .grade-tab:active { opacity: 0.75; transform: scale(var(--press-scale)); }
         .grade-tab:focus-visible {

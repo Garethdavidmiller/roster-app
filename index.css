@@ -330,9 +330,6 @@
             font-weight: 700;
             color: var(--primary-blue);
         }
-        /* A step larger from 480px (owner, 29 Nov 2026: titles a step larger, at 700 not 800): 26px here, 28px from
-           1024px. A phone keeps 24px — at 25 or 26 the longest week note dropped beneath the widest month at 360
-           and 375px (e2e/calendar-phone-layout.spec.js), and that line is held deliberately (above). */
 
         .week-info {
             white-space: nowrap;            /* the note moves beneath whole, or not at all — it never breaks mid-phrase */
