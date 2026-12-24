@@ -894,29 +894,22 @@ self.addEventListener("fetch", event => {
             const cache   = await openCache();
             const cached  = await cache.match(event.request);
             // A CACHED FILE IS SERVED AND LEFT ALONE — no background refresh (pwa.md: it put two releases in one
-            // cache). A miss is fetched through `new Request(url, …)`, not opts on the existing Request (pwa.md → SW
-            // new Request(url) fetch pattern).
-            let network = null;
-            if (!cached) {
-                network = fetch(new Request(event.request.url, {
-                    cache:       'no-cache',
-                    credentials: event.request.credentials,
-                    mode:        event.request.mode === 'navigate' ? 'same-origin' : event.request.mode,
-                }))
-                    .then(response => {
-                        // ctSafe: never cache a proxy interstitial under a JS/CSS path.
-                        if (response && response.status === 200 && ctSafe(relPath, response)) {
-                            cache.put(event.request, response.clone())
-                                .catch(err => console.warn(`[SW ${APP_VERSION}] cache.put failed (quota?):`, err));
-                        }
-                        return response;
-                    })
-                    .catch(() => null);
-            }
+            // cache).
             if (cached) return cached;
+            // A miss is fetched through `new Request(url, …)`, not opts on the existing Request (pwa.md → SW new
+            // Request(url) fetch pattern).
+            const net = await fetch(new Request(event.request.url, {
+                cache:       'no-cache',
+                credentials: event.request.credentials,
+                mode:        event.request.mode === 'navigate' ? 'same-origin' : event.request.mode,
+            })).catch(() => null);
+            // ctSafe: never cache a proxy interstitial under a JS/CSS path.
+            if (net && net.status === 200 && ctSafe(relPath, net)) {
+                cache.put(event.request, net.clone())
+                    .catch(err => console.warn(`[SW ${APP_VERSION}] cache.put failed (quota?):`, err));
+            }
             // Prefer a GOOD (2xx) network response; on a 4xx/5xx (a transient 502 mid-deploy) fall back to the NEWEST
             // older cached copy: a bad response to a <script type=module> would stick the splash.
-            const net = await network;
             return (net && net.ok ? net : null) || (await matchNewestManagedCache(event.request)) || Response.error();
         })().catch(() => matchNewestManagedCache(event.request)
             .then(r => r || fetch(event.request).catch(() => Response.error()))));
