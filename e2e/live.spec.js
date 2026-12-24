@@ -55,6 +55,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { FILM } from '../newlink-config.js';
 
 /**
  * Set by the scheduled workflow: a run that cannot reach the origin with the browser's OWN socket
@@ -189,6 +190,14 @@ test('live: pages · a computer is sent to "We\'ve moved"', async ({ page }) => 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('We’ve moved');
     expect(go, 'marked as an arrival from here (old-address.js)').toBe('https://myb-roster.web.app/admin.html?from=old');
     expect(errs, 'console errors on the moved page').toEqual([]);
+});
+
+// THE FILM, ASKED FOR AS AN IPHONE ASKS: two bytes first. A server that sends the whole file instead gets no video played
+// in Safari, and no lane but this one meets the real server (24 Dec 2026).
+// `identity`, as a browser's player asks: two bytes of a compressed film unpack to none.
+test('live: firebase · the film answers a request for part of it', async ({ request }) => {
+    const r = await request.get(`${FIREBASE}/newlink-pack/${FILM.file}`, { headers: { Range: 'bytes=0-1', 'Accept-Encoding': 'identity' } });
+    expect([r.status(), r.headers()['content-type'], (await r.body()).length]).toEqual([206, 'video/mp4', 2]);
 });
 
 for (const target of TARGETS) test.describe(target.phone ? 'on a phone' : 'on a computer', () => {

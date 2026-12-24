@@ -13,6 +13,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { matchesGlob } from 'node:path/posix';
 import { repoFiles } from '../scripts/repo-files.mjs';
 import { PACK } from '../newlink-data.js';
 import { canOpenOutside } from '../pdf-viewer-core.js';
@@ -155,6 +156,14 @@ test('the film: about the chosen design, its files served, its parts where its c
     for (const p of FILM.parts) assert.ok(cues.some(c => c >= p.at && c - p.at < 1.3), `${p.label}: no words begin just after ${p.at}s`);
     assert.match(at('newlink-pack/CREDITS.md').toString(), /VCTK Corpus, University of Edinburgh/);
     assert.match(at('newlink-tips.js').toString(), /VCTK Corpus<\/a>, University of Edinburgh/, 'the licence asks for the credit where the film is shown');
+});
+
+test('the film may be kept for a while, or an iPhone cannot play it', () => {
+    // Hosting answers a request for PART of a file (206) only when the file is cacheable; a `no-cache` one comes whole (200),
+    // and Safari will not play a video sent so (measured live, 24 Dec 2026). The last rule to match is the one sent.
+    const { headers } = JSON.parse(readFileSync(new URL('firebase.json', REPO_ROOT_URL), 'utf8')).hosting;
+    const rules = headers.filter((/** @type {any} */ h) => matchesGlob(`/newlink-pack/${FILM.file}`, h.source) && h.headers.some((/** @type {any} */ x) => x.key === 'Cache-Control'));
+    assert.match(rules.at(-1).headers.find((/** @type {any} */ x) => x.key === 'Cache-Control').value, /^public, max-age=[1-9]/);
 });
 
 test('the new link starts on the pack\'s day — not with the timetable, which changes in December', () => {
