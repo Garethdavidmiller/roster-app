@@ -42,10 +42,6 @@ function line(el, text) {
 /** A four-figure year from a cell, or ''. @param {string|undefined} v */
 const asYear = v => /^\d{4}$/.test(v || '') ? /** @type {string} */ (v) : '';
 
-/** A member whose worked turns all wear ONE kind: the cell's badge says that kind whatever the time, so the panel's
- *  glyph and pair must too, or a 🌙 Late cell opens a ☀️ panel. @param {DOMStringMap} d */
-const oneKindOnly = d => d.detailPermanentShift ? /** @type {Partial<TeamMember>} */ ({ permanentShift: d.detailPermanentShift }) : undefined;
-
 /**
  * CHRISTMAS LEAVE (owner decision) — why a Christmas day reads as leave that costs nothing, or why a worked Boxing Day
  * adds a day. The renderer decides which (christmas-leave.js has the rules); the wording is neutral because the panel
@@ -551,11 +547,11 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
 
   /**
    * One shift badge, built as elements.
-   * @param {string} shift @param {Partial<TeamMember>|null} [who]  the member's `permanentShift`, as the cell honours it
+   * @param {string} shift
    * @returns {HTMLElement}
    */
-  function _badge(shift, who) {
-    const { cls, emoji, word, timed } = shiftBadgeParts(shift, who);
+  function _badge(shift) {
+    const { cls, emoji, word, timed } = shiftBadgeParts(shift);
     // A TIMED shift shows its time, not its kind: a time tweak is often the same kind, and "Early" under an Early card
     // says nothing changed. The colour, the emoji and the spoken sentence still say the kind.
     const body = timed ? shift : word;
@@ -670,7 +666,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
     const from = asYear(d.detailLeaveYear);
     line(leaveYrEl, from && `From the ${from} allowance`);
     line(xmasEl, christmasDayLine(d));
-    line(glyphEl, d.detailShiftValue ? shiftBadgeParts(d.detailShiftValue, oneKindOnly(d)).emoji : '');
+    line(glyphEl, d.detailShiftValue ? shiftBadgeParts(d.detailShiftValue).emoji : '');
   }
 
   /**
@@ -683,7 +679,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
     const from = d.detailBaseShift;
     const changed = !!(from && d.detailNowShift);
     if (changed) {
-      pairEl.replaceChildren(_badge(from, oneKindOnly(d)));
+      pairEl.replaceChildren(_badge(from));
       line(byEl, d.detailBy);
       // The badge is the BASE ROSTER, not the previous value — or, on 25 or 26 December where a record changed a
       // day of Christmas leave, that leave — and the caption says which (the renderer decides).

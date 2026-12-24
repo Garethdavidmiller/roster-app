@@ -66,28 +66,28 @@ const getSignInStats = onRequest(
 
         if (!(await requireAdmin(req, res))) return;
 
-        // An ALLOWLIST of the current roster, not a denylist of admins: a denylist counts a leaver the sweep has
-        // not reached, on a card that calls itself exact. Admins are left out, as recordUsage does.
+        // An ALLOWLIST of the current roster, not a denylist: a denylist counts a leaver the sweep has
+        // not reached, on a card that calls itself exact. The master admin alone is left out: another admin uses the app as staff do (owner decision; `leftOutOfCounts`).
         // From the SERVER-owned roster, never a client payload.
         const cfg = resolveRosterAuthConfig(rosterMembers);
         if (cfg.error) { res.status(500).json({ error: 'Server roster config invalid' }); return; }
 
         try {
             // Inside the try: `nameToEmail` throws on an entry that is not a name, and the card needs a JSON answer.
-            const adminSet = new Set(cfg.admin);
+            const masterSet = new Set(cfg.master);
             const allowedEmails = new Set(
-                cfg.processMembers.filter(n => !adminSet.has(n)).map(n => nameToEmail(n).toLowerCase()));
+                cfg.processMembers.filter(n => !masterSet.has(n)).map(n => nameToEmail(n).toLowerCase()));
             const users = await listAllUsers();
             const stats = summariseSignIns(users, now(), allowedEmails);
-            // The admins' own devices are left out, by account (`owner`).
-            const adminEmails = new Set(cfg.admin.map(n => nameToEmail(n).toLowerCase()));
-            const adminUids = new Set(users
-                .filter(u => typeof u.email === 'string' && adminEmails.has(u.email.toLowerCase()))
+            // The master admin's own devices are left out, by account (`owner`).
+            const masterEmails = new Set(cfg.master.map(n => nameToEmail(n).toLowerCase()));
+            const masterUids = new Set(users
+                .filter(u => typeof u.email === 'string' && masterEmails.has(u.email.toLowerCase()))
                 .map(u => u.uid));
             try {
                 const { getFirestore } = require('firebase-admin/firestore');
                 const snap = await getFirestore().collection('pushSubscriptions').select('endpoint', 'owner').get();
-                Object.assign(stats, summarisePushDevices(snap.docs.map(d => d.data()), adminUids));
+                Object.assign(stats, summarisePushDevices(snap.docs.map(d => d.data()), masterUids));
             } catch (e) {
                 console.error('[getSignInStats] notification count failed', fieldsOf(e).code, e);
             }

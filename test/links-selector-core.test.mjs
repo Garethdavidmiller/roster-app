@@ -467,12 +467,6 @@ test('a roster\'s OFF day is a rest day, and a Saturday and Sunday OFF a weekend
     assert.equal(t.weekendsOff, 1);
 });
 
-test('a member\'s fixed early or late wins over a worked day\'s time, as on their Calendar; a proposal is read by its times', () => {
-    // The kind itself is getShiftClass's (roster-data.test.mjs); the totals count what the column draws.
-    const t = dayTotals(() => ({ blank: false, shift: '14:00-22:00', line: 0, christmasLeave: false }), [day(2027, 2, 8)], { permanentShift: 'early' });
-    assert.equal(t.early, 1);
-    assert.equal(t.late, 0);
-});
 
 test('a blank day is never counted, and Christmas leave is its own count', () => {
     const p = PROPOSALS[0];

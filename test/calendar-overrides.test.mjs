@@ -342,15 +342,12 @@ describe('getShiftTypesInMonth', () => {
     });
 
     // THE NIGHT KEY FOLLOWS THE DAYS SHOWN (the Calendar audit's drawing D5, 16 Dec 2026): a CEA's changed night drew a
-    // dark Night cell with no key. A day lights NIGHT exactly when the grid draws it as one — never for a member whose
-    // turns all wear one kind (`permanentShift`), whose night is drawn as their Late.
-    test('a changed night lights NIGHT; an evening turn, or a member whose turns are all Late, does not', () => {
+    // dark Night cell with no key. A day lights NIGHT exactly when the grid draws it as one.
+    test('a changed night lights NIGHT; an evening turn, or a night worked as RDW, does not', () => {
         _getBaseShiftFn = () => '14:00-22:00';
         rosterOverridesCache.set('NightCea|2025-01-02', { type: 'shift', value: '22:00-06:30', source: 'manual' });
         assert.equal(getShiftTypesInMonth({ name: 'NightCea' }, 2025, 0).has('NIGHT'), true);
         assert.equal(getShiftTypesInMonth({ name: 'EveningOnly' }, 2025, 0).has('NIGHT'), false, '14:00-22:00 starts before 21:00');
-        rosterOverridesCache.set('AllLate|2025-01-02', { type: 'shift', value: '22:00-06:30', source: 'manual' });
-        assert.equal(getShiftTypesInMonth({ name: 'AllLate', permanentShift: 'late' }, 2025, 0).has('NIGHT'), false);
         rosterOverridesCache.set('NightRdw|2025-01-04', { type: 'rdw', value: '22:00-06:30', source: 'manual' });
         assert.equal(getShiftTypesInMonth({ name: 'NightRdw' }, 2025, 0).has('NIGHT'), false, 'an RDW night is drawn as RDW');
     });

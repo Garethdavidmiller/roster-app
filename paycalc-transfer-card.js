@@ -37,7 +37,7 @@
 import { lsGet, lsSet, lsDel, lsKeys, lsGetChecked, lsKeysChecked } from './ls.js';
 import { onPagesMirror } from './notif.js';
 import { isIOS } from './display-mode.js';
-import { notePayCopySaved, payFiguresArrived } from './old-address.js';
+import { notePayCopySaved, payCopyBegun, payFiguresArrived } from './old-address.js';
 import { pcPrefix, memberSlug } from './paycalc-migrations.js';
 import { getLoggedMember } from './paycalc-settings.js';
 
@@ -273,10 +273,17 @@ export function initTransferCard() {
         // WHAT TO EXPECT, NOT A RESULT: a download's outcome never comes back to the page, so the line is NEUTRAL,
         // never a green "Saved as …". At the old address the member says so, and only that ends the reminder
         // (old-address.js).
-        notePayCopySaved(onPagesMirror(), 'started');
-        if (gotBtn) gotBtn.hidden = !onPagesMirror();
+        startedCopy();
         saveStatus(`Downloading ${b.name}. If you’re asked, choose Download — it goes to your Downloads.`);
     });
+
+    /** At the old address, a copy is on its way and only the member can say it arrived: note it, and offer the button. */
+    function startedCopy() {
+        notePayCopySaved(onPagesMirror(), 'started');
+        if (gotBtn) gotBtn.hidden = !onPagesMirror();
+    }
+    // Back at the old address after leaving, they can still say so, without making a second copy.
+    if (gotBtn && payCopyBegun(onPagesMirror())) gotBtn.hidden = false;
 
     gotBtn?.addEventListener('click', () => {
         notePayCopySaved(onPagesMirror());
@@ -291,7 +298,8 @@ export function initTransferCard() {
         if ('unreadable' in b) { saveStatus(b.unreadable, 'warn'); return; }
         try {
             await navigator.clipboard.writeText(b.text);
-            notePayCopySaved(onPagesMirror());
+            // NOT YET A COPY KEPT (owner, 24 Dec 2026): the next thing copied replaces it, so the reminder goes on until they say.
+            startedCopy();
             // The clipboard gets the SHARPER warning: history and cross-device sync can keep it long after the paste.
             saveStatus('Copied. On the phone, Home Screen app or web address you are moving to, look under “Restore a backup”, '
                  + 'select “Copied it as text instead?” and paste it there. Then copy something else — this is your pay data in readable text, and some devices keep what you copy.', 'ok');

@@ -74,14 +74,11 @@ const TEAM  = publicNames(readFileSync('./calendar-team-view.js', 'utf8'));
 assert.match(WORDS, /\bSHIFT_KIND_LABELS\b[^;]*from '\.\/roster-data\.js'/, 'shift-words.js no longer takes SHIFT_KIND_LABELS from roster-data.js');
 assert.match(RENDERER, /from '\.\/shift-words\.js'/, 'calendar-renderer.js keeps a ladder of its own');
 
-const MEMBER = { name: 'G. Miller', currentWeek: 1, rosterType: 'main' };
-
 test('Team Week View names a day in the Calendar\'s words — no ladder, Christmas line or kind emoji of its own', () => {
     for (const name of ['shiftWords', 'CHRISTMAS_LEAVE_WORDS']) {
         assert.match(TEAM, new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from '\\./shift-words\\.js';`), `Team View no longer takes ${name} from shift-words.js`);
     }
     assert.match(TEAM, /\? CHRISTMAS_LEAVE_WORDS\b/, 'uncounted Christmas leave no longer takes the Calendar\'s words');
-    assert.match(TEAM, /\bshiftWords\(\w+, \w+, \w+, true\)/, 'a worked shift on Team View must state its time');
     assert.doesNotMatch(TEAM, /label: ['`]/, 'a cell label written out in Team View');
     assert.doesNotMatch(TEAM, /'Annual Leave \(Christmas, not counted\)'/, 'a second copy of CHRISTMAS_LEAVE_WORDS');
     assert.doesNotMatch(TEAM, /'☀️'|'🌙'|'🦉'/, 'a kind emoji map beside shiftBadgeParts');
@@ -175,7 +172,7 @@ describe('every shift a CELL can wear, the panel says in full words', () => {
 
     test('each has full words — that is what the panel says about it', () => {
         for (const v of VALUES()) {
-            const words = shiftWords(v, MEMBER, false);
+            const words = shiftWords(v);
             assert.ok(words && words.trim(), `no words for "${v}"`);
             assert.notEqual(words.trim(), v,
                 `"${v}" is explained by repeating itself. The panel exists to turn the cell's short ` +
@@ -192,19 +189,17 @@ describe('every shift a CELL can wear, the panel says in full words', () => {
         // one of them admits to not knowing.
         const badge = shiftBadgeParts('SEE MANAGER');
         assert.equal(badge.word, 'Unknown', 'precondition: the badge calls this Unknown');
-        const words = shiftWords('SEE MANAGER', MEMBER, false);
+        const words = shiftWords('SEE MANAGER');
         assert.ok(!/early shift|late shift|night shift/i.test(words),
             `the panel called an unrecognised value "${words}". The cell wears ❓ Unknown for it, ` +
             'so the panel must not name a shift kind it cannot know.');
     });
 
-    test('an EMPTY value is the rest day its badge says, for every kind of member', () => {
+    test('an EMPTY value is the rest day its badge says', () => {
         // `shiftBadgeParts('')` is 🏠 Rest, and the kind ladder read the same value as a LATE —
-        // "Late shift " (a permanentShift member's "Early shift") beside a Rest badge (review, Dec 2026).
+        // "Late shift " beside a Rest badge (review, Dec 2026).
         assert.equal(shiftBadgeParts('').word, 'Rest', 'precondition: the badge calls an empty value Rest');
-        for (const member of [MEMBER, { ...MEMBER, permanentShift: 'early' }]) {
-            assert.equal(shiftWords('', member, false), 'Rest day');
-        }
+        assert.equal(shiftWords(''), 'Rest day');
     });
 });
 

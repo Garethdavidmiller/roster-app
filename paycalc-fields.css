@@ -166,7 +166,7 @@
 #ptRestorePart .pt-actions { margin-bottom: 4px; }
 .pt-paste-fold summary { cursor: pointer; min-height: 44px; display: list-item; align-content: center; font-size: var(--type-small); font-weight: 600; color: var(--primary-blue); }
 .pt-paste-fold summary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-field); }
-#ptSaveStatus + .btn-action { margin-top: 10px; }   /* "I’ve got the file", at the old address after a download */
+#ptSaveStatus + .btn-action { margin-top: 10px; }   /* "I’ve got my copy", at the old address after a download */
 
 /* ── A ROLE THIS CALCULATOR HAS NO CONFIRMED RATES FOR ────────────────────────────────────────
    `body.role-unsupported` (paycalc-app.js). Two-part selectors: `.pc-side` is `display: contents` on mobile and

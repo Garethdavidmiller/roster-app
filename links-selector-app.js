@@ -323,7 +323,7 @@ function runSelector(member, tips) {
     const caption = () => view === MINE_VIEW ? `Your roster today beside ${proposalDisplayName(proposal)}` : proposalDisplayName(proposal);
     const build = (/** @type {number} */ y, /** @type {number} */ m) => {
         if (view === MINE_VIEW && myRow) return buildSelectorTable([
-            { name: 'Your roster today', kind: 'mine', member: myRow, dayAt: (d) => rosterDayOn(myRow, d) },
+            { name: 'Your roster today', kind: 'mine', dayAt: (d) => rosterDayOn(myRow, d) },
             { name: proposalDisplayName(proposal), kind: 'proposal', chosen: true, dayAt: (d) => dayOn(proposal, line, d), isCover: (n) => isCoverLine(proposal, n) },
         ], line, y, m, { caption: caption(), weeksOf: proposalDisplayName(proposal) });
         if (view === YEAR_VIEW) return buildSelectorYear(proposal, line, y,

@@ -120,8 +120,8 @@ BLOCK: each control writes its block's year (`hppBlockYear`). The payslips sourc
   payslip adjustment" — a negative one stays in (owner, 16 Dec 2026) — last year's premium, and the back-pay lump's basic and
   London arrears via `awardLumpNonPremium`; its premium share stays in). It pro-rates ALL of them by `getProRateFactor(p)`,
   London and pension as well as basic, mirroring `calculate()`. **What it cannot split is SAID on the card, never guessed**: a
-  year whose old rate is not on record (CES 2025/26 — "may include back pay", owner, 10 Nov 2026), a premium no tax year on
-  record claims (16 Jan 2026 carries 2024/25's — "may be a little high"), and a year ON record with no premium stored
+  year whose old rate is not on record (CES 2025/26 — "may include back pay", owner, 10 Nov 2026; "a few pounds out" only once January's premium is accounted for, owner, 24 Dec 2026), a premium no tax year on
+  record claims (16 Jan 2026 carries 2024/25's — "too high … by about £8 for every £100 of it"), and a year ON record with no premium stored
   (2025/26's, paid 15 Jan 2027), which **the lead block asks for** (`#hppBeforeIn`), stores under its own year and takes out.
   Why: the comments of `knownYtdLumps` and `_premiumInside`. The line says what it covers ("up to your … payslip"), and that an
   ended year may be low. Deliberately labelled **rough**: hours mode is more accurate.

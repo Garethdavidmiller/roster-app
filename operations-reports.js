@@ -7,14 +7,15 @@
  * Each card is imported DIRECTLY by `operations-app.js`. No re-export barrel here: one the cards import from is a
  * cycle (`import-graph.test.mjs`).
  */
+import { CONFIG } from './roster-data.js';
 import { formatDayMonth, formatClock } from './date-format.js';
 import { NAV_PAGES, NAV_INFORMATION, NAV_GUIDES, NAV_TRAVEL_SITES, pageName } from './nav-destinations.js';
 
 /**
- * The privacy footer both cards end on — ONE declaration. "while signed in as admin": both leave out only a SIGNED-IN
- * admin (usage-reporter.js), so "your own opens" alone would promise more than either does.
+ * The privacy footer both cards end on — ONE declaration, of whose opens they leave out (`leftOutOfCounts`,
+ * usage-stats.js).
  */
-const PRIVACY_FOOTER = 'Your own opens while signed in as admin are excluded. Anonymous — we never record who.';
+const PRIVACY_FOOTER = `${CONFIG.MASTER_ADMIN}’s own opens aren’t counted, nor another admin’s of this page. Anonymous — we never record who.`;
 
 /**
  * Emoji + label for each page id. READ FROM THE DRAWER'S PILLS (`NAV_PAGES`), not kept beside them: a hand-kept table

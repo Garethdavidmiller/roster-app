@@ -154,13 +154,13 @@ test('the premium paid on 16 Jan 2026 is asked for once the figure holds it, com
     await page.locator('#hppYtdPayIn').press('Enter');
     await expect(field).toBeVisible();
     await expect(page.locator('#hppBeforeLabel')).toHaveText('Holiday Pay Premium on your 16 January 2026 payslip');
-    await expect(page.locator('#hppBasis')).toContainText('This may be a little high');
+    await expect(page.locator('#hppBasis')).toContainText('This is too high if your 16 January 2026 payslip had a Holiday Pay Premium: by about £8 for every £100 of it.');
     const pounds = async () => Number(((await page.locator('#hppAmount').textContent()) || '').replace(/[£,]/g, ''));
     const high = await pounds();
     await box.fill('1500');
     await box.press('Enter');
     await expect(page.locator('#hppBasis')).toContainText('The £1,500.00 premium on your 16 January 2026 payslip is taken out first.');
-    await expect(page.locator('#hppBasis')).not.toContainText('little high');
+    await expect(page.locator('#hppBasis')).not.toContainText('too high');
     expect(high - await pounds(), '7.69% of £1,500 is no longer counted again').toBeCloseTo(115.38, 1);
     expect((await stored(page, pc)).hpp_actual_2024_25, 'under the year it was paid for').toBe('1500.00');
     await page.reload();

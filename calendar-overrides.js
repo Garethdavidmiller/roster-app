@@ -533,8 +533,7 @@ export function getShiftTypesInMonth(member, year, month, snapshot = null) {
         else if (shift === 'AL')   types.add('AL');
         else if (shift === 'SICK') types.add('SICK');
         else if (isOtherValue(shift)) types.add('OTHER');
-        // A day DRAWN as a night: a member with a `permanentShift` is drawn all Early or Late, so never.
-        else if (getShiftKind(shift, member) === 'night') types.add('NIGHT');
+        else if (getShiftKind(shift) === 'night') types.add('NIGHT');
     }
 
     if (!snapshot) shiftTypesMonthCache.set(cacheKey, types);

@@ -2465,8 +2465,8 @@ describe('getSignInStats — the exact sign-in count', () => {
     const { resolveRosterAuthConfig } = require('./functions/account-rules.js');
     const { nameToEmail } = require('./functions/roster-parse-helpers.js');
     const rosterCfg = resolveRosterAuthConfig(SERVER_ROSTER);
-    const adminSet = new Set(rosterCfg.admin);
-    const members = rosterCfg.processMembers.filter((n) => !adminSet.has(n));
+    const masterSet = new Set(rosterCfg.master);
+    const members = rosterCfg.processMembers.filter((n) => !masterSet.has(n));
     const DAY = 24 * 60 * 60 * 1000;
     const ago = (days) => new Date(Date.now() - days * DAY).toUTCString();
     const account = (name, lastSignIn, extra = {}) => ({
@@ -2492,12 +2492,13 @@ describe('getSignInStats — the exact sign-in count', () => {
         }
     });
 
-    test('an admin never counts, however recently they signed in', async () => {
-        const users = [...members.map((n) => account(n, null)), ...rosterCfg.admin.map((n) => account(n, ago(0)))];
+    test('the master admin never counts, however recently they signed in, and another admin does', async () => {
+        const users = [...members.map((n) => account(n, null)), ...rosterCfg.master.map((n) => account(n, ago(0)))];
         const { eps } = build({ existingUsers: users });
         const out = await call(eps.getSignInStats, getReq());
-        assert.equal(out.body.total, members.length, 'admins are left out of the allowlist');
+        assert.equal(out.body.total, members.length, 'the master admin is left out of the allowlist');
         assert.equal(out.body.last7, 0);
+        for (const n of rosterCfg.admin.filter((a) => !masterSet.has(a))) assert.ok(members.includes(n), `premise: ${n} is among those counted`);
     });
 
     test('an account that is not on the SERVER roster changes nothing', async () => {

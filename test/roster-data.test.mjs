@@ -613,19 +613,6 @@ test('getShiftKind: each boundary of the early, late and night bands', () => {
     ]) assert.equal(getShiftKind(shift), kind, title);
 });
 
-test('getShiftClass: a member\'s permanentShift forces a worked time\'s class, and nothing else', () => {
-    assert.equal(getShiftClass('14:00-22:00'), 'late-shift');
-    assert.equal(getShiftClass('14:00-22:00', { permanentShift: 'early' }), 'early-shift');
-    assert.equal(getShiftClass('22:00-06:30', { permanentShift: 'late' }), 'late-shift');
-    for (const shift of ['RD', 'OFF', 'SPARE', 'AL', 'SICK', 'RDW', 'TRG', '07:00-1500']) assert.equal(getShiftClass(shift, { permanentShift: 'late' }), getShiftClass(shift), shift);
-});
-
-test('getShiftKind: permanentShift wins over the time; without it, the time decides', () => {
-    assert.equal(getShiftKind('14:30-22:30', { permanentShift: 'early' }), 'early', 'permanentShift early wins over a late time');
-    assert.equal(getShiftKind('06:00-14:00', { permanentShift: 'late' }), 'late', 'permanentShift late wins over an early time');
-    assert.equal(getShiftKind('06:00-14:00', { name: 'X' }), 'early', 'member without permanentShift falls back to time-based');
-});
-
 // ---------------------------------------------------------------------------
 // getRosterForMember
 // ---------------------------------------------------------------------------

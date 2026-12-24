@@ -36,7 +36,7 @@ function parseSetupActionFlags(reqBody, rawBody) {
  * set, so every role-holder is provisioned and never an orphan.
  * @param {any} rosterMembers  the parsed roster-members.json
  * @returns {{ error: 'missing-active-members' } | { error: 'empty-admin' }
- *         | { error?: undefined, members: string[], admin: string[], manager: string[],
+ *         | { error?: undefined, members: string[], admin: string[], manager: string[], master: string[],
  *         processMembers: string[] }}
  *   One or the other, so a caller that has returned on `cfg.error` holds every list.
  */
@@ -45,10 +45,11 @@ function resolveRosterAuthConfig(rosterMembers) {
     const roles    = (rosterMembers && rosterMembers.roles) || {};
     const admin    = Array.isArray(roles.admin)    ? roles.admin    : [];
     const manager  = Array.isArray(roles.manager)  ? roles.manager  : [];
+    const master   = Array.isArray(roles.master)   ? roles.master   : admin;
     if (members.length === 0) return { error: 'missing-active-members' };
     if (admin.length === 0)   return { error: 'empty-admin' };
     const processMembers = [...new Set([...members, ...admin, ...manager])];
-    return { members, admin, manager, processMembers };
+    return { members, admin, manager, master, processMembers };
 }
 
 /**
@@ -70,7 +71,7 @@ function claimsForTier(name, { adminSet, managerSet }) {
 /**
  * How many DISTINCT accounts signed in, and were in use, inside each window. **No identity is stored,
  * transmitted or returned** — counts only. Windows are inclusive at the boundary.
- *  · **Only accounts on the CURRENT server-owned roster count** (`allowedEmails`, admins already left out):
+ *  · **Only accounts on the CURRENT server-owned roster count** (`allowedEmails`, the master admin already left out):
  *    enabled leftovers would inflate `total` and `neverSignedIn`.
  *  · **Disabled accounts are ignored entirely**, total included.
  *  · **A missing or unparseable `lastSignInTime` means never signed in.**
@@ -82,7 +83,7 @@ function claimsForTier(name, { adminSet, managerSet }) {
  * Firebase already keeps. An open computer tab refreshes hourly, so it counts as active while open.
  * @param {Array<{ email?: string, disabled?: boolean, metadata?: { lastSignInTime?: string|null, lastRefreshTime?: string|null } }>} users
  * @param {number} nowMs
- * @param {Set<string>} allowedEmails  lowercase emails of the CURRENT roster, admins already removed
+ * @param {Set<string>} allowedEmails  lowercase emails of the CURRENT roster, the master admin already removed
  * @returns {{ total: number, last7: number, last30: number, neverSignedIn: number, active7: number, active30: number }}
  */
 function summariseSignIns(users, nowMs, allowedEmails) {
@@ -117,14 +118,14 @@ function summariseSignIns(users, nowMs, allowedEmails) {
  * Screen app (iOS gives web push only when installed); a Mac's Safari is the rest. An admin's own devices are
  * left out, as their opens are elsewhere on the Usage card, and so is a record with no readable endpoint.
  * @param {Array<{ endpoint?: unknown, owner?: unknown }>} subs
- * @param {Set<string>} adminUids
+ * @param {Set<string>} leftOutUids
  * @returns {{ notifDevices: number, notifApple: number }}
  */
-function summarisePushDevices(subs, adminUids) {
+function summarisePushDevices(subs, leftOutUids) {
     const out = { notifDevices: 0, notifApple: 0 };
     for (const s of Array.isArray(subs) ? subs : []) {
         if (!s || typeof s.endpoint !== 'string') continue;
-        if (typeof s.owner === 'string' && adminUids && adminUids.has(s.owner)) continue;
+        if (typeof s.owner === 'string' && leftOutUids && leftOutUids.has(s.owner)) continue;
         let host;
         try { host = new URL(s.endpoint).hostname; } catch { continue; }
         out.notifDevices++;

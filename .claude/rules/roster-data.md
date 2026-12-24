@@ -62,7 +62,6 @@ entitlement rules). The field reference and the warning in full are here, beside
                            // rights; sees the roster (the retired staff PIN's view) plus their own Settings. Always with
                            // role: 'Other Staff' and hidden: true, never on a CONFIG role list (validateTeamMembers).
                            // Picked by its flag, like managerOnly (getMembersForGrade, signInMembers); a leaver's row is REMOVED.
-  permanentShift: 'early', // Optional — forces early/late badge on all worked days
   bilingualContract: true, // Optional — this CEA holds a BILINGUAL CONTRACT: 34 days' leave, not 32.
                            // The CONTRACT, not the line. A plain CEA is routinely placed on a bilingual
                            // line until a CEA one frees up, so `rosterType` cannot stand in for this.

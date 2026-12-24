@@ -257,10 +257,9 @@ const isRest = (day) => !day.blank && (day.shift === 'RD' || day.shift === 'OFF'
  * Count what `dayAt` gives on `dates` (see "WHAT A MONTH ADDS UP TO", above).
  * @param {(date: Date) => SelectorDay} dayAt a proposal from a week (`dayOn`), or a roster (`rosterDayOn`)
  * @param {ReadonlyArray<Date>} dates
- * @param {Partial<TeamMember>|null} [member] the roster's row, so a fixed early or late counts as it is drawn
  * @returns {DayTotals}
  */
-export function dayTotals(dayAt, dates, member = null) {
+export function dayTotals(dayAt, dates) {
     /** @type {DayTotals} */
     const t = { early: 0, late: 0, night: 0, spare: 0, rest: 0, weekendsOff: 0, sunday: 0, christmasLeave: 0 };
     for (const date of dates) {
@@ -269,7 +268,7 @@ export function dayTotals(dayAt, dates, member = null) {
         if (date.getDay() === 6 && isRest(day)
             && isRest(dayAt(new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)))) t.weekendsOff++;
         if (day.christmasLeave) { t.christmasLeave++; continue; }
-        const kind = getShiftClass(day.shift, member);
+        const kind = getShiftClass(day.shift);
         if (kind === 'rest-day') t.rest++;
         else if (kind === 'spare-day') t.spare++;
         else if (date.getDay() === 0 && isWorkedShift(day.shift)) t.sunday++;

@@ -182,8 +182,8 @@ const _isPlainClick = e => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shif
  *   isNotOtherStaff — the one gate that defaults to TRUE (nav-destinations.js → `otherStaffHidden` says why).
  */
 export function initNavPanel({ currentPage = 'calendar', memberName = null, onSignOut = null, beforeSignOut = null, isAdmin = false, canOpenNewlink = false, canOpenSelector = false, isNotOtherStaff = true, onLogoClick = null, onReadNotice = null, authReady = Promise.resolve(), canReadDocuments = () => !!memberName } = {}) {
-    // For the anonymous open-counters' admin-exclusion: the SIGNED-IN name, never a selected member. Never stored —
-    // only compared against CONFIG.ADMIN_NAMES (usage-reporter.js).
+    // For the anonymous open-counters' exclusion: the SIGNED-IN name, never a selected member. Never stored —
+    // only asked of `leftOutOfCounts` (usage-reporter.js).
     const _usageId = memberName;
     const burger = /** @type {HTMLElement} */ (document.getElementById('navMenuBtn'));
     if (!burger) return;
