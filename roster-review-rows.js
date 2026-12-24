@@ -16,7 +16,7 @@
  */
 
 import { escapeHtml as esc } from './html-utils.js';
-import { entryControlHtml, entryLeftAsRest, unreadableTag } from './roster-entry-control.js';
+import { entryControlHtml, unreadNote, unreadableTag } from './roster-entry-control.js';
 import { CHRISTMAS_NOTE, guardCopy, guardedWriteValue, heldByHand, swapQuestionApplies } from './roster-review-states.js';
 
 /**
@@ -24,7 +24,7 @@ import { CHRISTMAS_NOTE, guardCopy, guardedWriteValue, heldByHand, swapQuestionA
  * ("Mon", "2 Nov"); the two displays draw a value's badge (operations-roster-upload.js).
  * @typedef {{ key: string, s: import('./roster-review-states.js').CellState, date: string, dayName: string, dateStr: string,
  *           shiftDisplay: (shift: string, date?: string|null) => string,
- *           manualShiftDisplay: (s: { manualValue: string|null, manualType?: string|null }, date?: string|null) =>
+ *           savedShiftDisplay: (s: { savedValue: string|null, savedType?: string|null }, date?: string|null) =>
  *           string }} RowArgs
  */
 /** One state's row: the classes it adds, and its inner HTML. @typedef {{ cls: string[], html: string }} RowDrawn */
@@ -50,10 +50,10 @@ function drawRow(a) {
 }
 
 /** What the day holds now, dated so a Sunday time reads as RDW on every row. @param {RowArgs} a */
-const heldNow = ({ s, date, manualShiftDisplay }) => manualShiftDisplay(s, date);
+const heldNow = ({ s, date, savedShiftDisplay }) => savedShiftDisplay(s, date);
 
 /** Is a record saved on the day — one an answer would replace? @param {RowArgs['s']} s */
-const holdsRecord = (s) => !!s.manualId && s.manualValue != null;
+const holdsRecord = (s) => !!s.savedId && s.savedValue != null;
 
 /** @param {RowArgs} a */
 const dayHtml = ({ dayName, dateStr }) => `<div class="roster-chg-day">
@@ -155,12 +155,6 @@ function readingsRow(a, options) {
             </div>` };
 }
 
-/** What an unread cell's note says: how it was answered, or what to do. @param {RowArgs['s']} s */
-function unreadNote(s) {
-    if (s.chosen === 'entered' && s.entered) return '\u2713 you entered the shift below';
-    return entryLeftAsRest(s) ? 'a rest day \u2014 nothing is recorded' : 'check the paper roster, or enter it below';
-}
-
 /**
  * UNREADABLE, WITH NO READINGS TO OFFER. No tick, and nothing is written unless the admin enters the day below
  * (roster-entry-control.js). The head is wrapped so the ROW can be a column with the entry control underneath at full
@@ -220,7 +214,7 @@ function conflictRow(a) {
  * THE TAG RIDES IN THE DAY LINE, AND WHAT THE ROSTER SAID GETS A LINE OF ITS OWN: a three-column row overlapped on a
  * phone with large text.
  *
- * WHAT IS SAVED NOW WEARS ITS BADGE: `heldDisplay` is the review's `manualShiftDisplay`, which restores the 💼 RDW
+ * WHAT IS SAVED NOW WEARS ITS BADGE: `heldDisplay` is the review's `savedShiftDisplay`, which restores the 💼 RDW
  * badge a stored rest-day-working shift loses (its value is the bare time). Without it, the escaped value is shown.
  * @param {{ key: string, s: any, dayName: string, dateStr: string, badgeHtml: string,
  *           esc: (v: string) => string, heldDisplay?: (s: any) => string }} a
@@ -231,7 +225,7 @@ export function guardedRowHtml({ key, s, dayName, dateStr, badgeHtml, esc, heldD
     const recording = guardedWriteValue(s) !== null;
     // WHAT IS SAVED NOW, AND WHAT THE ANSWER DOES TO IT, are both shown: "Rest day — leave it" DELETES an old import
     // (guardedWrites → deleteOnly), and leaving the row unanswered keeps it.
-    const held = s.manualId && s.manualValue != null ? String(s.manualValue) : null;
+    const held = s.savedId && s.savedValue != null ? String(s.savedValue) : null;
     const clearing = !recording && !!held && s.chosen === 'free' && !heldByHand(s);
     const btn = (/** @type {string} */ v, /** @type {boolean} */ on, /** @type {string} */ label) =>
         `<button type="button" class="roster-choice-btn${on ? ' is-chosen' : ''}" data-key="${esc(key)}" data-swap="${v}" aria-pressed="${on}">${label}</button>`;

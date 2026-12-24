@@ -179,13 +179,13 @@ export function shiftDisplay(shiftStr, date = null) {
  * A stored MANUAL override value. A stored rdw's value is the bare time (the RDW-ness is in `type`), so it is
  * re-encoded, or a CONFLICT shows a saved RDW as a normal shift. DATED like every other value on the row, so a Sunday
  * time reads as RDW.
- * @param {{manualValue: string|null, manualType?: string|null}} s
+ * @param {{savedValue: string|null, savedType?: string|null}} s
  * @param {string|null} [date] ISO date of the row
  * @returns {string} HTML
  */
-export function manualShiftDisplay(s, date = null) {
-    const v = s.manualValue;
-    if (s.manualType === 'rdw' && v && isTimeRange(v)) {
+export function savedShiftDisplay(s, date = null) {
+    const v = s.savedValue;
+    if (s.savedType === 'rdw' && v && isTimeRange(v)) {
         return shiftDisplay(`${RDW_PREFIX}${v}`, date);
     }
     return shiftDisplay(/** @type {string} */ (v), date);
@@ -611,7 +611,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
          */
         const guardedInner = (key, s) => {
             const date = key.slice(key.lastIndexOf('|') + 1);
-            return reviewRow({ key, s, date, ...dayLabel(date), shiftDisplay, manualShiftDisplay }).html;
+            return reviewRow({ key, s, date, ...dayLabel(date), shiftDisplay, savedShiftDisplay }).html;
         };
 
         // What "Save changes" will actually do, on the button and in the summary above the list, taken from the
@@ -763,7 +763,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 const s   = /** @type {CellState} */ (cellStates.get(key));   // `changedDates` holds only days with a state
 
                 const row = document.createElement('div');
-                const drawn = reviewRow({ key, s, date, ...dayLabel(date), shiftDisplay, manualShiftDisplay });
+                const drawn = reviewRow({ key, s, date, ...dayLabel(date), shiftDisplay, savedShiftDisplay });
                 row.className   = drawn.className;
                 row.dataset.key = key;
                 row.innerHTML   = drawn.html;

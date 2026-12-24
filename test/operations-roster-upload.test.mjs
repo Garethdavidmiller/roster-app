@@ -126,13 +126,13 @@ mock.module('../firebase-client.js', {
     },
 });
 
-const { fetchOverridesForWeek, shiftDisplay, manualShiftDisplay, PARSE_ABORT_MS, PARSE_EXPECTED_MS, parseFailureLine,
+const { fetchOverridesForWeek, shiftDisplay, savedShiftDisplay, PARSE_ABORT_MS, PARSE_EXPECTED_MS, parseFailureLine,
         statusFailureLine } = await import('../operations-roster-upload.js');
 const { saveRosterWrites } = await import('../roster-import-save.js');
 const { shiftValueToOverrideType, isZeroLengthRange } = await import('../roster-cell-rules.js');
 const { teamMembers, getBaseShift } = await import('../roster-data.js');
 const { isBeforeMemberStart } = await import('../override-utils.js');
-const { computeCellStates, guardedWrites, replacedFromState, collectRosterWrites, carryReviewAnswers } = await import('../roster-review-states.js');
+const { computeCellStates, guardedWrites, replacedFromState, collectRosterWrites, carryReviewAnswers, heldByHand } = await import('../roster-review-states.js');
 // The alignment rules moved OUT of the coordinator at v22.16 (roster-alignment.js) — a Firebase-free
 // module, so this import needs none of the mocking above.
 const { detectShiftedRow, assessRosterAlignment, ALIGNMENT_BLOCK_THRESHOLD, driftCopy, stopCopy, geometryCopy } = await import('../roster-alignment.js');
@@ -231,16 +231,16 @@ describe('saveRosterWrites — stale-claim retry parity', () => {
     });
 
     test('the review row hands the save the replaced record\'s year — one builder for every site', () => {
-        assert.deepEqual(replacedFromState({ manualId: 'm1', manualType: 'annual_leave', manualReplacedType: null, manualLeaveYear: 2026 }),
+        assert.deepEqual(replacedFromState({ savedId: 'm1', savedType: 'annual_leave', savedReplacedType: null, savedLeaveYear: 2026 }),
             { type: 'annual_leave', replacedType: null, leaveYear: 2026 });
-        assert.deepEqual(replacedFromState({ manualId: 'm1', manualType: 'shift', manualReplacedType: 'sick', manualLeaveYear: null }),
+        assert.deepEqual(replacedFromState({ savedId: 'm1', savedType: 'shift', savedReplacedType: 'sick', savedLeaveYear: null }),
             { type: 'shift', replacedType: 'sick' }, 'no year: the key is absent, as the builders expect');
-        assert.equal(replacedFromState({ manualId: null, manualType: 'shift' }), null);
+        assert.equal(replacedFromState({ savedId: null, savedType: 'shift' }), null);
         // No save site may build the object by hand again — that is how a field reaches four of five.
         // Both files: the save sites moved to roster-review-states.js with collectRosterWrites (7 Nov 2026).
         for (const f of ['./operations-roster-upload.js', './roster-review-states.js']) {
             const src = readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
-            assert.doesNotMatch(src, /replacedFrom:\s*(state|s)\.manualId\s*\?/, f);
+            assert.doesNotMatch(src, /replacedFrom:\s*(state|s)\.savedId\s*\?/, f);
         }
     });
 
@@ -786,7 +786,7 @@ describe('computeCellStates — review state machine', () => {
             { memberName: mname, date: WD, value: differ, type: 'shift', source: 'roster_import', id: 'imp', createdAt: new Date(500) },
         ]);
         assert.equal(c.state, 'CONFLICT');
-        assert.equal(c.manualId, 'newer');
+        assert.equal(c.savedId, 'newer');
         assert.deepEqual(c.otherRecordIds, ['older', 'imp']);
     });
 
@@ -966,7 +966,7 @@ describe('computeCellStates — review state machine', () => {
             // "Rest day — leave it" deletes it and leaving the row keeps it, and the row used to show
             // neither: the tag said "Not recorded" either way.
             const { guardedRowHtml } = await import('../roster-review-rows.js');
-            const c = { ...onRestDay('SICK'), manualId: 'imp1', manualValue: '07:00-15:00', manualSource: 'roster_import' };
+            const c = { ...onRestDay('SICK'), savedId: 'imp1', savedValue: '07:00-15:00', savedSource: 'roster_import' };
             const html = (/** @type {any} */ s) => guardedRowHtml({ key: 'k', s, dayName: 'Mon', dateStr: '15 Jun', badgeHtml: 'B', esc: String });
             assert.match(html(c), /Saved now<\/span><span class="roster-guard-val">07:00-15:00/);
             assert.match(html(c), /Kept as saved/);
@@ -996,7 +996,7 @@ describe('computeCellStates — review state machine', () => {
             ).get(`${restMember.name}|${WD}`);
             assert.equal(c.state, 'GUARDED');
             assert.equal(c.chosen, null, 'nothing is pre-ticked');
-            assert.equal(c.manualId, 'i9', 'the answer must be able to replace or remove the old import');
+            assert.equal(c.savedId, 'i9', 'the answer must be able to replace or remove the old import');
         });
 
         // LATER UPLOAD WINS (owner, 30 Nov 2026): the roster's leave over an earlier upload's record on a rest
@@ -1007,7 +1007,7 @@ describe('computeCellStates — review state machine', () => {
                 { parsed: [{ memberName: restMember.name, shifts: { [WD]: 'AL' } }], dates: [WD] },
                 [{ memberName: restMember.name, date: WD, value: '07:00-15:00', type: 'shift', source: 'roster_import', id: 'i9' }],
             ).get(`${restMember.name}|${WD}`);
-            assert.deepEqual([c.state, c.chosen, c.manualId, c.manualSource], ['DIFF', true, 'i9', 'roster_import']);
+            assert.deepEqual([c.state, c.chosen, c.savedId, c.savedSource], ['DIFF', true, 'i9', 'roster_import']);
             const [w] = collectRosterWrites(new Map([[`${restMember.name}|${WD}`, c]]));
             assert.equal(w.replaceId, 'i9');
             assert.deepEqual(w.replacedFrom, { type: 'shift', replacedType: null, source: 'roster_import' },
@@ -1044,7 +1044,7 @@ describe('computeCellStates — review state machine', () => {
         });
 
         test('what a guarded row SAVES: swapped replaces the old import, rest day removes it, unanswered writes nothing', () => {
-            const base = { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', baseShift: 'RD', manualId: 'i9', manualType: 'shift', manualReplacedType: null, manualSource: 'roster_import' };
+            const base = { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', baseShift: 'RD', savedId: 'i9', savedType: 'shift', savedReplacedType: null, savedSource: 'roster_import' };
             assert.deepEqual(guardedWrites({ ...base, chosen: null }, 'X', WD), []);
             const sw = guardedWrites({ ...base, chosen: 'swapped' }, 'X', WD);
             assert.equal(sw.length, 1);
@@ -1054,7 +1054,7 @@ describe('computeCellStates — review state machine', () => {
             const free = guardedWrites({ ...base, chosen: 'free' }, 'X', WD);
             assert.deepEqual(free.map(w => [w.deleteOnly, w.replaceId]), [[true, 'i9']]);
             // No previous import: unchanged from v24.42 — rest day writes nothing.
-            assert.deepEqual(guardedWrites({ ...base, manualId: null, chosen: 'free' }, 'X', WD), []);
+            assert.deepEqual(guardedWrites({ ...base, savedId: null, chosen: 'free' }, 'X', WD), []);
             assert.deepEqual(guardedWrites({ ...base, chosen: 'swapped', rosterBlocked: true }, 'X', WD), []);
             // ONE gate, the question's own: a row that asks nothing writes nothing, whichever answer it
             // carries — a Sunday, Christmas, a refused read, a reading that is not leave or an absence.
@@ -1146,8 +1146,8 @@ describe('computeCellStates — review state machine', () => {
         ).get(`${mname}|${WORKDAY}`);
         assert.equal(c.state, 'UNREADABLE');
         assert.ok(c.options, 'still offers the two readings');
-        assert.equal(c.isManual, true, 'the row must know a MANUAL entry would be replaced');
-        assert.equal(c.manualValue, '23:00-06:00');
+        assert.equal(heldByHand(c), true, 'the row must know a MANUAL entry would be replaced');
+        assert.equal(c.savedValue, '23:00-06:00');
     });
 
     test('a flagged cell over a previous IMPORT is not flagged as manual', () => {
@@ -1159,7 +1159,7 @@ describe('computeCellStates — review state machine', () => {
             },
             [{ memberName: mname, date: WORKDAY, value: '23:00-06:00', type: 'shift', source: 'roster_import', id: 'i9' }],
         ).get(`${mname}|${WORKDAY}`);
-        assert.equal(c.isManual, false, 'replacing a previous import is routine, not a warning');
+        assert.equal(heldByHand(c), false, 'replacing a previous import is routine, not a warning');
     });
 
     test('no candidates from the server → the old skip-only row, not a broken picker', () => {
@@ -1290,7 +1290,7 @@ describe('collectRosterWrites — what one Save writes', () => {
     const D = '2026-06-16';
     /** One cell, keyed X|D, carrying the fields every state has. */
     const one = (/** @type {any} */ s) => collectRosterWrites(new Map([[`X|${D}`,
-        { baseShift: '06:00-14:00', manualId: null, otherRecordIds: [], ...s }]]));
+        { baseShift: '06:00-14:00', savedId: null, otherRecordIds: [], ...s }]]));
 
     test('a ticked DIFF writes the value the row DISPLAYED, never the parsed one', () => {
         const ws = one({ state: 'DIFF', chosen: true, parsedShift: 'SICK', displayShift: 'RD' });
@@ -1304,16 +1304,16 @@ describe('collectRosterWrites — what one Save writes', () => {
 
     test('an unticked DIFF or REMOVE_IMPORT writes nothing', () => {
         assert.deepEqual(one({ state: 'DIFF', chosen: false, parsedShift: '07:00-15:00', displayShift: '07:00-15:00' }), []);
-        assert.deepEqual(one({ state: 'REMOVE_IMPORT', chosen: false, manualId: 'i1' }), []);
+        assert.deepEqual(one({ state: 'REMOVE_IMPORT', chosen: false, savedId: 'i1' }), []);
     });
 
     test('a ticked REMOVE_IMPORT deletes the old import and writes nothing in its place', () => {
-        assert.deepEqual(one({ state: 'REMOVE_IMPORT', chosen: true, manualId: 'i1' }).map(w => [w.deleteOnly, w.replaceId, w.value]),
+        assert.deepEqual(one({ state: 'REMOVE_IMPORT', chosen: true, savedId: 'i1' }).map(w => [w.deleteOnly, w.replaceId, w.value]),
             [[true, 'i1', null]]);
     });
 
     test('a CONFLICT writes only on "Use new roster", and then the DISPLAYED value over the saved record', () => {
-        const c = { state: 'CONFLICT', parsedShift: 'SICK', displayShift: 'RD', manualId: 'm1', manualType: 'shift', manualReplacedType: null };
+        const c = { state: 'CONFLICT', parsedShift: 'SICK', displayShift: 'RD', savedId: 'm1', savedType: 'shift', savedReplacedType: null };
         assert.deepEqual(one({ ...c, chosen: null }), [], 'unanswered');
         assert.deepEqual(one({ ...c, chosen: 'manual' }), [], 'Keep saved, which Skip all also sets');
         const ws = one({ ...c, chosen: 'pdf' });
@@ -1347,8 +1347,8 @@ describe('collectRosterWrites — what one Save writes', () => {
         // is why no browser test can reach this line (see the wiring test under "a shifted read").
         const writers = [
             { state: 'DIFF', chosen: true, parsedShift: '07:00-15:00' },
-            { state: 'REMOVE_IMPORT', chosen: true, manualId: 'i1' },
-            { state: 'CONFLICT', chosen: 'pdf', parsedShift: '07:00-15:00', manualId: 'm1' },
+            { state: 'REMOVE_IMPORT', chosen: true, savedId: 'i1' },
+            { state: 'CONFLICT', chosen: 'pdf', parsedShift: '07:00-15:00', savedId: 'm1' },
             { state: 'UNREADABLE', chosen: 0, options: [{ display: '07:00-15:00' }] },
             { state: 'UNREADABLE', chosen: 'entered', entered: { display: 'AL' } },
             { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', chosen: 'swapped' },
@@ -1361,7 +1361,7 @@ describe('collectRosterWrites — what one Save writes', () => {
     });
 
     test('every write takes the day\'s other manual records with it — as a list, never undefined', () => {
-        const ws = one({ state: 'CONFLICT', chosen: 'pdf', parsedShift: '07:00-15:00', manualId: 'm2', otherRecordIds: ['m1', 'm0'] });
+        const ws = one({ state: 'CONFLICT', chosen: 'pdf', parsedShift: '07:00-15:00', savedId: 'm2', otherRecordIds: ['m1', 'm0'] });
         assert.deepEqual(ws[0].alsoDelete, ['m1', 'm0']);
         assert.deepEqual(one({ state: 'DIFF', chosen: true, parsedShift: '07:00-15:00' })[0].alsoDelete, []);
         const bare = collectRosterWrites(new Map([[`X|${D}`, { state: 'DIFF', chosen: true, parsedShift: '07:00-15:00', baseShift: 'RD' }]]));
@@ -1565,19 +1565,19 @@ describe('a row whose Monday to Saturday were all unread', () => {
 describe('reviewOutcome — what the summary and the Save button say', () => {
     const D = '2026-06-16';
     const states = (/** @type {any[]} */ list) => new Map(list.map((s, i) => [`P${i}|${D}`,
-        { baseShift: '06:00-14:00', manualId: null, otherRecordIds: [], ...s }]));
+        { baseShift: '06:00-14:00', savedId: null, otherRecordIds: [], ...s }]));
 
     test('every write the collector returns is counted, a delete as a clear — and nothing else is', async () => {
         const { reviewOutcome } = await import('../roster-review-states.js');
         const m = states([
             { state: 'DIFF', chosen: true, parsedShift: '07:00-15:00' },
             { state: 'DIFF', chosen: false, parsedShift: '07:00-15:00' },
-            { state: 'REMOVE_IMPORT', chosen: true, manualId: 'i1' },
+            { state: 'REMOVE_IMPORT', chosen: true, savedId: 'i1' },
             // "Rest day — leave it" over an old import DELETES it: a clear, not a shift updated.
-            { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', chosen: 'free', manualId: 'i2', manualValue: '10:00-18:00', manualSource: 'roster_import' },
+            { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', chosen: 'free', savedId: 'i2', savedValue: '10:00-18:00', savedSource: 'roster_import' },
             { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', chosen: 'swapped' },
-            { state: 'CONFLICT', chosen: 'pdf', parsedShift: '07:00-15:00', manualId: 'm1' },
-            { state: 'CONFLICT', chosen: null, parsedShift: '07:00-15:00', manualId: 'm2' },
+            { state: 'CONFLICT', chosen: 'pdf', parsedShift: '07:00-15:00', savedId: 'm1' },
+            { state: 'CONFLICT', chosen: null, parsedShift: '07:00-15:00', savedId: 'm2' },
             { state: 'UNREADABLE', chosen: 0, options: [{ display: '07:00-15:00' }] },
         ]);
         const o = reviewOutcome(m);
@@ -1821,7 +1821,7 @@ describe('an absence already on record must not swallow a worked shift', () => {
             const c = run('RDW|09:00-17:00', manual);
             assert.equal(c.state, 'CONFLICT',
                 'the PDF says they worked it — COVERED here would drop the shift with nothing on screen');
-            assert.equal(c.manualValue, manual, 'and the row must still show what is on record');
+            assert.equal(c.savedValue, manual, 'and the row must still show what is on record');
         });
 
         test(`a manual ${manual} on a rest day, with a plain worked TIME in the PDF, is a CONFLICT too`, () => {
@@ -2099,7 +2099,7 @@ describe('detectShiftedRow / assessRosterAlignment — a tie is read as the left
     });
 });
 
-// ── shiftDisplay / manualShiftDisplay — the review table's pure formatters (v18.85) ─────────────
+// ── shiftDisplay / savedShiftDisplay — the review table's pure formatters (v18.85) ─────────────
 // Both were module-private and reachable only through the DOM-heavy review table, so their
 // branches (unreadable sentinel, RDW re-encoding, Other-family detail, Sunday promotion) went
 // unpinned. They are pure, so they are worth asserting directly.
@@ -2159,22 +2159,22 @@ describe('shiftDisplay', () => {
     });
 });
 
-describe('manualShiftDisplay', () => {
+describe('savedShiftDisplay', () => {
     test('a saved RDW override is re-encoded so it shows the RDW badge, not an ordinary shift', () => {
         // RDW-ness lives in `type`, not the value — without the re-encode the admin could not tell
         // a saved RDW from a normal shift when resolving a CONFLICT (v16.19).
-        const asRdw    = manualShiftDisplay({ manualValue: '08:00-16:00', manualType: 'rdw' });
-        const asNormal = manualShiftDisplay({ manualValue: '08:00-16:00', manualType: 'shift' });
+        const asRdw    = savedShiftDisplay({ savedValue: '08:00-16:00', savedType: 'rdw' });
+        const asNormal = savedShiftDisplay({ savedValue: '08:00-16:00', savedType: 'shift' });
         assert.notEqual(asRdw, asNormal, 'an RDW override must not render identically to a plain shift');
         assert.equal(asRdw, shiftDisplay('RDW|08:00-16:00'));
     });
 
     test('a non-rdw type passes the value straight through', () => {
-        assert.equal(manualShiftDisplay({ manualValue: 'AL', manualType: 'annual_leave' }), shiftDisplay('AL'));
+        assert.equal(savedShiftDisplay({ savedValue: 'AL', savedType: 'annual_leave' }), shiftDisplay('AL'));
     });
 
     test('an rdw type with a non-time value is not re-encoded', () => {
-        assert.equal(manualShiftDisplay({ manualValue: 'RD', manualType: 'rdw' }), shiftDisplay('RD'));
+        assert.equal(savedShiftDisplay({ savedValue: 'RD', savedType: 'rdw' }), shiftDisplay('RD'));
     });
 });
 
@@ -2227,67 +2227,6 @@ describe('the review entry control refuses equal start and end', () => {
         assert.equal(ok.chosen, 'entered', 'an overnight range is ordinary and still commits');
     });
 });
-
-// ── ONE "COULDN'T READ" CHIP FOR BOTH UNREADABLE ROWS (polish round 2, owner-approved) ─────────
-//
-// Both unreadable row shapes say "Couldn't read" until answered. The one offering two readings
-// wore the DECISION style (`act-choice`) from the start, so the identical words looked like two
-// different problems. The style is now `act-read` until something will be written. Presentation
-// only: the helper reads `chosen` and never sets it. The render and the in-place patches are
-// driven through the real table by e2e/operations-roster.spec.js; this pins the rule every one of them calls.
-describe('unreadableTagClass — the chip style on an unreadable row', () => {
-    const options = [{ value: '06:00-14:00', display: '06:00-14:00' }, { value: 'RD', display: 'RD' }];
-    test('unanswered is "couldn\'t read" on BOTH shapes', async () => {
-        const { unreadableTagClass } = await import('../roster-review-states.js');
-        assert.equal(unreadableTagClass({ chosen: null }), 'act-read', 'garbled, nothing offered');
-        assert.equal(unreadableTagClass({ chosen: null, options }), 'act-read',
-            'two readings offered and none picked must look like the garbled row, not like a decision');
-    });
-    test('answered — a picked reading or a finished entry — is the decision style', async () => {
-        const { unreadableTagClass } = await import('../roster-review-states.js');
-        assert.equal(unreadableTagClass({ chosen: 0, options }), 'act-choice');
-        assert.equal(unreadableTagClass({ chosen: 1, options }), 'act-choice');
-        assert.equal(unreadableTagClass({ chosen: 'entered', entered: '06:00-14:00' }), 'act-choice');
-        assert.equal(unreadableTagClass({ chosen: 'entered', entered: '06:00-14:00', options }), 'act-choice');
-    });
-    test('an answer that would write nothing is still unanswered', async () => {
-        const { unreadableTagClass } = await import('../roster-review-states.js');
-        assert.equal(unreadableTagClass({ chosen: 'entered', entered: null, options }), 'act-read',
-            'an entry that composed to nothing writes nothing');
-        assert.equal(unreadableTagClass({ chosen: 5, options }), 'act-read', 'an index with no reading behind it');
-        assert.equal(unreadableTagClass(undefined), 'act-read');
-    });
-    test('patchEntryRow applies the same rule while an entry is typed', async () => {
-        const { patchEntryRow } = await import('../roster-entry-control.js');
-        /** A row holding only the tag — the part of the DOM `patchEntryRow` restyles. */
-        const rowWith = (/** @type {string} */ cls) => {
-            const set = new Set(['roster-act', cls]);
-            const act = { textContent: '', classList: { toggle: (/** @type {string} */ c, /** @type {boolean} */ on) => { if (on) set.add(c); else set.delete(c); } }, set };
-            const rowClasses = new Set(['roster-change-row']);
-            return { act, rowClasses, row: {
-                querySelector: (/** @type {string} */ q) => (q === '.roster-act' ? act : null),
-                classList: { toggle: (/** @type {string} */ c, /** @type {boolean} */ on) => { if (on) rowClasses.add(c); else rowClasses.delete(c); } },
-            } };
-        };
-        const unanswered = rowWith('act-choice');                 // what an options row used to wear
-        patchEntryRow(/** @type {any} */ (unanswered.row), false, { chosen: null, options });
-        assert.ok(unanswered.act.set.has('act-read') && !unanswered.act.set.has('act-choice'));
-        assert.equal(unanswered.act.textContent, 'Couldn’t read');
-        assert.ok(unanswered.rowClasses.has('roster-change-unreadable'), 'the row tint follows the chip');
-
-        const picked = rowWith('act-choice');                     // a reading picked, entry half-done
-        patchEntryRow(/** @type {any} */ (picked.row), false, { chosen: 0, options });
-        assert.ok(picked.act.set.has('act-choice') && !picked.act.set.has('act-read'));
-        assert.equal(picked.act.textContent, 'Your choice');
-        assert.ok(!picked.rowClasses.has('roster-change-unreadable'));
-
-        const entered = rowWith('act-read');
-        patchEntryRow(/** @type {any} */ (entered.row), true, { chosen: 'entered', entered: '06:00-14:00' });
-        assert.ok(entered.act.set.has('act-choice') && !entered.act.set.has('act-read'));
-        assert.equal(entered.act.textContent, 'Your entry');
-    });
-});
-
 
 // ── FAILING CLOSED ON A SHIFTED READ (v22.16, external review) ────────────────────────────────
 //
@@ -2805,15 +2744,15 @@ describe('an absence ENTERED on a base rest day asks the swap question (D1); lea
     }
 
     // The line under the boxes is PLAIN text, escaped only where it becomes markup: written as text
-    // (patchEntryRow), an escaped copy would show its entities (whole-app review, 24 Nov 2026).
+    // (paintUnreadableRow), an escaped copy would show its entities (whole-app review, 24 Nov 2026).
     test('the entry hint reads the same in the markup and when written as text', async () => {
-        const { entryControlHtml, patchEntryRow } = await import('../roster-entry-control.js');
+        const { entryControlHtml, paintUnreadableRow } = await import('../roster-entry-control.js');
         const s = { draft: { type: 'other', flavour: 'TRG', from: '07:00', to: '', open: true }, baseShift: '06:00-14:00', date: MON };
         const said = 'Fill in both times, or leave both blank to use the default hours';
         assert.match(entryControlHtml(`X|${MON}`, s, MON), new RegExp(`<p class="roster-entry-hint">${said}</p>`));
         const hint = { textContent: '' };
-        const row = { querySelector: (/** @type {string} */ q) => (q === '.roster-entry-hint' ? hint : null), classList: { toggle() {} } };
-        patchEntryRow(/** @type {any} */ (row), false, s);
+        const row = { querySelector: (/** @type {string} */ q) => (q === '.roster-entry-hint' ? hint : null), querySelectorAll: () => [], classList: { toggle() {} } };
+        paintUnreadableRow(/** @type {any} */ (row), /** @type {any} */ (s));
         assert.equal(hint.textContent, said);
     });
 
@@ -2848,7 +2787,7 @@ describe('an absence ENTERED on a base rest day asks the swap question (D1); lea
         // still drives the browser path to the payload.
         const { commitEntry, entryClick } = await import('../roster-entry-control.js');
         const { name, date } = restDayFixture();
-        const s = { state: 'UNREADABLE', parsedShift: 'UNKNOWN|x', baseShift: 'RD', date, manualId: null, otherRecordIds: [],
+        const s = { state: 'UNREADABLE', parsedShift: 'UNKNOWN|x', baseShift: 'RD', date, savedId: null, otherRecordIds: [],
                     chosen: null, entered: null, draft: { type: 'sick', from: '', to: '', open: true } };
         commitEntry(s);
         assert.deepEqual(collectRosterWrites(new Map([[`${name}|${date}`, s]])), [], 'unanswered: nothing is written');
@@ -2902,7 +2841,7 @@ describe('the roster\'s leave or absence over a HAND-RECORDED swap is shown as w
         const c = run('AL', manual('annual_leave', 'AL'));
         assert.equal(c.state, 'COVERED');
         assert.equal(c.chosen, null, 'nothing ticked, so nothing written');
-        assert.equal(c.manualReplacedType, null, 'premise: the hand-made record says nothing about the contract');
+        assert.equal(c.savedReplacedType, null, 'premise: the hand-made record says nothing about the contract');
     });
 
     const { importReplacedType } = await import('../roster-import-save.js');
@@ -3370,7 +3309,7 @@ describe('carryReviewAnswers — a refused Save keeps every answer but the chang
         assert.equal(states.get(key(MO)).chosen, false, 'Monday stays unticked');
         assert.equal(states.get(key(WE)).chosen, true, 'Wednesday stays ticked');
         assert.equal(states.get(key(TU)).chosen, null, 'Tuesday is asked again, over what it holds now');
-        assert.equal(states.get(key(TU)).manualValue, '14:00-22:00');
+        assert.equal(states.get(key(TU)).savedValue, '14:00-22:00');
         // What the second Save writes: Wednesday only — not the Monday the admin left out, and not Tuesday.
         assert.deepEqual(collectRosterWrites(states).map(w => w.date), [WE]);
     });
@@ -3483,7 +3422,7 @@ describe('a person\'s section and its rows', () => {
     const states = (/** @type {Record<string, any>} */ byDate) => new Map(Object.entries(byDate).map(([d, s]) => [`${WHO}|${d}`, s]));
     const restAsk = { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', chosen: null };
     const draw = (/** @type {any} */ s, date = '2026-06-15') =>
-        reviewRow({ key: `${WHO}|${date}`, s, date, dayName: 'Mon', dateStr: '15 Jun', shiftDisplay, manualShiftDisplay });
+        reviewRow({ key: `${WHO}|${date}`, s, date, dayName: 'Mon', dateStr: '15 Jun', shiftDisplay, savedShiftDisplay });
 
     test('the badge counts changes, not notices; a matching day gets no row', () => {
         const p = personSummary(WHO, ['2026-06-14', '2026-06-15', '2026-06-16'],
@@ -3513,11 +3452,11 @@ describe('a person\'s section and its rows', () => {
     });
 
     test('a CONFLICT starts on "Keep saved"; a REMOVE_IMPORT says the earlier upload’s hours give way to the normal shift', () => {
-        const c = draw({ state: 'CONFLICT', chosen: 'manual', manualValue: '07:00-15:00', parsedShift: '06:00-14:00' });
+        const c = draw({ state: 'CONFLICT', chosen: 'manual', savedValue: '07:00-15:00', parsedShift: '06:00-14:00' });
         assert.equal(c.className, 'roster-change-row roster-change-conflict');
         assert.match(c.html, /data-pick="manual" aria-pressed="true">Keep saved/);
         assert.match(c.html, /data-pick="pdf" aria-pressed="false">Use new roster/);
-        const r = draw({ state: 'REMOVE_IMPORT', chosen: true, manualValue: '07:00-15:00', baseShift: 'RD' });
+        const r = draw({ state: 'REMOVE_IMPORT', chosen: true, savedValue: '07:00-15:00', baseShift: 'RD' });
         assert.match(r.html, /Earlier upload’s entry — this roster shows the normal day/);
         assert.doesNotMatch(r.html, /no longer on the roster/, 'under a name it read as the person having left (owner, 26 Nov 2026)');
         assert.match(r.html, /act-clear">Back to normal/);
@@ -3537,21 +3476,21 @@ describe('a person\'s section and its rows', () => {
         const g = draw(restAsk);
         assert.equal(g.className, 'roster-change-row roster-change-guarded');
         assert.equal(g.html, guardedRowHtmlForRows({ key: `${WHO}|2026-06-15`, s: restAsk, dayName: 'Mon', dateStr: '15 Jun',
-            badgeHtml: shiftDisplay('SICK', '2026-06-15'), esc: escapeForRows, heldDisplay: manualShiftDisplay }));
+            badgeHtml: shiftDisplay('SICK', '2026-06-15'), esc: escapeForRows, heldDisplay: savedShiftDisplay }));
     });
 
     // "Saved now" printed the stored value as text (5 Dec 2026): a saved RDW's value is the bare time, so it
     // read as an ordinary shift, and codes such as RD or TRG were shown raw. It wears the badge a CONFLICT's
-    // saved value wears (`manualShiftDisplay`).
+    // saved value wears (`savedShiftDisplay`).
     test('a GUARDED row’s "Saved now" wears the saved value’s badge — a saved RDW keeps its 💼', () => {
         const SUN = '2026-06-14';
         const held = (/** @type {any} */ extra) => draw({ state: 'GUARDED', guarded: 'sunday-other', parsedShift: 'TRG', chosen: null,
-            manualId: 'm1', ...extra }, SUN).html.match(/Saved now<\/span><span class="roster-guard-val">([\s\S]*?)<\/span><\/div>/)?.[1];
-        const rdw = held({ manualValue: '10:00-14:00', manualType: 'rdw' });
-        assert.equal(rdw, manualShiftDisplay({ manualValue: '10:00-14:00', manualType: 'rdw' }));
+            savedId: 'm1', ...extra }, SUN).html.match(/Saved now<\/span><span class="roster-guard-val">([\s\S]*?)<\/span><\/div>/)?.[1];
+        const rdw = held({ savedValue: '10:00-14:00', savedType: 'rdw' });
+        assert.equal(rdw, savedShiftDisplay({ savedValue: '10:00-14:00', savedType: 'rdw' }));
         assert.match(String(rdw), /RDW/, 'a saved rest-day-working shift read as an ordinary one');
-        assert.equal(held({ manualValue: 'SICK', manualType: 'sick' }), manualShiftDisplay({ manualValue: 'SICK' }), 'an absence wears the Absent badge');
-        assert.equal(held({ manualValue: 'RD', manualType: 'rd' }), manualShiftDisplay({ manualValue: 'RD' }), 'not the bare code');
+        assert.equal(held({ savedValue: 'SICK', savedType: 'sick' }), savedShiftDisplay({ savedValue: 'SICK' }), 'an absence wears the Absent badge');
+        assert.equal(held({ savedValue: 'RD', savedType: 'rd' }), savedShiftDisplay({ savedValue: 'RD' }), 'not the bare code');
     });
 });
 
@@ -3757,7 +3696,7 @@ describe('B4 / O4 — a blank before the start date is no row', () => {
 describe('B3 — an unreadable row is drawn as the keystroke patch paints it', () => {
     const KEY = `${worker16?.name}|${TUE16}`;
     const options = [{ value: '06:00-14:00', display: '06:00-14:00', guarded: null }, { value: '07:00-15:00', display: '07:00-15:00', guarded: null }];
-    const draw = (/** @type {any} */ s) => reviewRow({ key: KEY, s, date: TUE16, dayName: 'Tue', dateStr: '16 Jun', shiftDisplay, manualShiftDisplay });
+    const draw = (/** @type {any} */ s) => reviewRow({ key: KEY, s, date: TUE16, dayName: 'Tue', dateStr: '16 Jun', shiftDisplay, savedShiftDisplay });
     const tagOf = (/** @type {string} */ html) => html.match(/class="roster-act ([^"]*)">([^<]*)</)?.slice(1);
     const base = { state: 'UNREADABLE', parsedShift: 'UNKNOWN|X', baseShift: '06:20-13:45', date: TUE16, christmas: false, draft: { type: 'shift', from: '05:00', to: '13:00' } };
 
@@ -3794,19 +3733,19 @@ describe('B3 — an unreadable row is drawn as the keystroke patch paints it', (
 describe('B5 / O3 — a review value is drawn dated, and "from" is what the day holds now', () => {
     const KEY = 'Q. Tester|2026-06-14';
     const draw = (/** @type {any} */ s, date = '2026-06-14') =>
-        reviewRow({ key: KEY, s, date, dayName: 'Sun', dateStr: '14 Jun', shiftDisplay, manualShiftDisplay }).html;
+        reviewRow({ key: KEY, s, date, dayName: 'Sun', dateStr: '14 Jun', shiftDisplay, savedShiftDisplay }).html;
     const from = (/** @type {string} */ html) => html.match(/roster-from-val">([\s\S]*?)<\/span>\s*<span class="roster-to-val/)?.[1];
 
     test('a worked base Sunday is RDW as the "from" of a change, as it is as the "to" of Back to normal', () => {
         const diff = draw({ state: 'DIFF', chosen: true, baseShift: '08:30-16:30', parsedShift: 'RD', displayShift: 'RD' });
         assert.equal(from(diff), shiftDisplay('08:30-16:30', '2026-06-14'));
         assert.match(String(from(diff)), /badge-rdw/, 'the same Sunday read "Early" on one row and "RDW" on another');
-        assert.match(manualShiftDisplay({ manualValue: '08:30-16:30', manualType: 'shift' }, '2026-06-14'), /badge-rdw/);
+        assert.match(savedShiftDisplay({ savedValue: '08:30-16:30', savedType: 'shift' }, '2026-06-14'), /badge-rdw/);
     });
 
     test('a change over an EARLIER UPLOAD shows that upload’s entry as "from", and says it is replaced', () => {
         const html = draw({ state: 'DIFF', chosen: true, baseShift: '06:00-14:00', parsedShift: '09:00-17:00', displayShift: '09:00-17:00',
-            manualId: 'imp', manualValue: '08:00-16:00', manualType: 'shift', manualSource: 'roster_import' }, '2026-06-15');
+            savedId: 'imp', savedValue: '08:00-16:00', savedType: 'shift', savedSource: 'roster_import' }, '2026-06-15');
         assert.equal(from(html), shiftDisplay('08:00-16:00', '2026-06-15'), 'the base was shown, not what the Calendar shows');
         assert.match(html, /Replaces an earlier upload’s entry/);
         const fresh = draw({ state: 'DIFF', chosen: true, baseShift: '06:00-14:00', parsedShift: '09:00-17:00', displayShift: '09:00-17:00' }, '2026-06-15');
@@ -3816,8 +3755,8 @@ describe('B5 / O3 — a review value is drawn dated, and "from" is what the day 
 
     test('an unreadable row over an earlier upload shows it as Saved, as one over a hand-made record does', () => {
         for (const options of [null, [{ value: '06:00-14:00', display: '06:00-14:00' }, { value: 'RD', display: 'RD' }]]) {
-            const html = draw({ state: 'UNREADABLE', chosen: null, parsedShift: 'UNKNOWN|X', baseShift: 'RD', options, isManual: false,
-                manualId: 'imp', manualValue: '08:00-16:00', manualType: 'shift', manualSource: 'roster_import', draft: {} }, '2026-06-15');
+            const html = draw({ state: 'UNREADABLE', chosen: null, parsedShift: 'UNKNOWN|X', baseShift: 'RD', options,
+                savedId: 'imp', savedValue: '08:00-16:00', savedType: 'shift', savedSource: 'roster_import', draft: {} }, '2026-06-15');
             assert.match(html, /roster-cb-lab">Saved<\/span>\s*<span class="roster-cv-manual">[^]*08:00-16:00/, 'the entry a pick deletes was not shown');
         }
     });
