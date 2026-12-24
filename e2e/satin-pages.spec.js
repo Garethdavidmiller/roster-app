@@ -2693,9 +2693,10 @@ test('satin pages: a section\'s hint starts where its title\'s words do, pill or
             const first = line.firstElementChild?.classList.contains('card-year-chip') && line.firstElementChild.getClientRects().length
                 && line.contains(line.firstElementChild) && !h.classList.contains('sp-chip-up') ? [Math.round(line.firstElementChild.getBoundingClientRect().left)] : [];
             const hint = /** @type {HTMLElement} */ (h.querySelector('.hint'));
-            const tr = document.createRange(); tr.selectNodeContents(hint);
+            const walk = document.createTreeWalker(hint, NodeFilter.SHOW_TEXT), boxes = /** @type {DOMRect[]} */ ([]);   // the words alone: a path kept whole is a box taller than its line
+            while (walk.nextNode()) { const tr = document.createRange(); tr.selectNodeContents(walk.currentNode); boxes.push(...tr.getClientRects()); }
             const lineLefts = new Map();
-            for (const b of tr.getClientRects()) if (b.width > 1) { const y = Math.round(b.top); lineLefts.set(y, Math.min(lineLefts.get(y) ?? 1e9, Math.round(b.left))); }
+            for (const b of boxes) if (b.width > 1) { const y = Math.round(b.top); lineLefts.set(y, Math.min(lineLefts.get(y) ?? 1e9, Math.round(b.left))); }
             // A line the pill leads starts with the pill, not the words beside it.
             const lefts = [...first, ...[...lineLefts.entries()].sort((p, q) => p[0] - q[0]).map(([, l], i) => (i === 0 && first.length ? first[0] : l))];
             return { name: (h2.textContent ?? '').trim(), edge: Math.round(edge), lefts };
@@ -3638,8 +3639,9 @@ test('satin pages: a section\'s line is two lines at most', async ({ page }, inf
         await page.evaluate(() => { for (const c of document.querySelectorAll('.collapse-chevron:not(.open)')) if (c.checkVisibility()) /** @type {HTMLElement} */ (c).click(); });
         await atRest(page);
         const lines = await page.locator('.card-header .hint').evaluateAll(hs => hs.filter(h => h.getClientRects().length && !h.closest('#hppCard, #backPayCard')).map(h => {
-            const r = document.createRange(); r.selectNodeContents(h);
-            const tops = [...new Set([...r.getClientRects()].filter(b => b.width > 1).map(b => Math.round(b.bottom / 6)))];   // one line's boxes share a bottom, a bold run's by a pixel
+            const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), boxes = /** @type {DOMRect[]} */ ([]);   // the words alone: a path kept whole is a box taller than its line
+            while (w.nextNode()) { const t = document.createRange(); t.selectNodeContents(w.currentNode); boxes.push(...t.getClientRects()); }
+            const tops = [...new Set(boxes.filter(b => b.width > 1).map(b => Math.round(b.bottom / 6)))];   // one line's boxes share a bottom, a bold run's by a pixel
             return { words: h.textContent?.trim().slice(0, 60), n: tops.length };
         }));
         if (url !== '/links-selector.html') expect(lines.length, `${url}: premise, lines were found`).toBeGreaterThan(0);
