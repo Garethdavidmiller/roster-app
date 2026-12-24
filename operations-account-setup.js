@@ -404,7 +404,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                 // Built rather than looked up by id, so the handler can never reach another preview's button.
                 const confirmBtn = document.createElement('button');
                 confirmBtn.type = 'button';
-                confirmBtn.className = 'btn-action';
+                confirmBtn.className = 'btn-action btn-secondary btn-destroys';
                 const confirmLabel = `Confirm — disable ${n} leaver${n !== 1 ? 's' : ''}`;
                 confirmBtn.textContent = confirmLabel;
                 resultEl.append(confirmBtn);

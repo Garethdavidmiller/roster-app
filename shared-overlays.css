@@ -276,14 +276,11 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     justify-content: flex-end;
     gap: 8px;
     margin-top: 16px;
+    /* A label never breaks ("Leave without saving" did, on two lines): the row wraps instead — side by side where they
+       fit, stacked full width where they do not, the confirming button last in reading order and first on screen. */
+    flex-wrap: wrap-reverse;
 }
-/* On a phone two long labels ("Keep editing", "Leave without saving") broke onto two lines each (5 Dec 2026):
-   the row now wraps instead, a label never does — side by side where they fit, stacked full width where they do
-   not, the confirming button last in reading order and first on screen. */
-@media (max-width: 600px) {
-    .dialog-actions { flex-wrap: wrap-reverse; }
-    .dialog-actions .dialog-btn { white-space: nowrap; }
-}
+.dialog-actions .dialog-btn { white-space: nowrap; }
 .dialog-btn {
     font-family: inherit;
     cursor: pointer;

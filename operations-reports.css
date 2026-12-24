@@ -81,7 +81,7 @@
 .usage-bar-count {
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    min-width: 2.5ch;
+    min-width: 5ch;   /* "1,284": every row's track ends at one place, so the bars compare */
     text-align: right;
     color: var(--primary-blue);
     font-size: var(--type-label);
@@ -582,6 +582,7 @@
     .usage-signin .usage-stats { margin-bottom: 6px; }
     /* Notifications sit inside the people section, one rank down, after its note. */
     .usage-notif { margin-top: 14px; }
+    .usage-notif .speed-subhead--sub { margin-bottom: 8px; }
     .usage-bar-row + .usage-bar-row { border-top: 1px solid color-mix(in oklab, var(--border-light) 70%, white); }
     .usage-bar-label > span[aria-hidden="true"] { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--radius-sm); font-size: var(--type-label); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     .usage-bar-row[data-count="0"] .usage-bar-label, .usage-bar-row[data-count="0"] .usage-bar-count { color: var(--text-mid); font-weight: 400; }

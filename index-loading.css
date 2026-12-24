@@ -143,8 +143,9 @@
             margin: 28px auto;
             padding: 40px 24px;
             background: var(--surface);
-            border-radius: var(--radius-md);   /* as .calendar-error, the other panel drawn in place of the grid */
+            border-radius: var(--radius-panel);
         }
+        @media screen { .first-run-prompt { max-width: none; margin: 0 0 8px; } }   /* the sheet's own width and rhythm */
         .first-run-prompt .first-run-emoji { font-size: 40px; margin-bottom: 6px; }
         .first-run-prompt h2 {
             font-size: var(--type-large);
@@ -210,6 +211,7 @@
                on a tall desktop viewport pushes it below the fold on a short laptop. */
             padding: 0 0 48px;   /* no top gap: the card opens where the calendar's sheet will, as every page's sign-in does */
         }
+        #calendarNoConnection:has(+ #calendarSnapshot) { padding-bottom: 8px; }   /* the saved copy follows at the sheets' own rhythm, not the lock card's 48px */
 
         /* A finger's 44px on Team Week's 29px week controls, vertical only as the grade tabs' (`::before`: the label's `::after` is its chevron). */
         @media (pointer: coarse) { .tv-week-nav, .team-week-text { position: relative; } .tv-week-nav::before, .team-week-text::before { content: ''; position: absolute; inset: -8px 0; } }
@@ -380,7 +382,7 @@
     /* THE CARD ENDS ON ITS CURVE WHEN THE KEY HAS GONE (drawing audit D8): only the legend carried the sheet's bottom
        corners, so every state that hides it ended square. The last piece shown takes them; a piece is hidden by `hidden`
        (calendar-lock-slot.js) or its module's inline `display: none`, and both are asked. */
-    .container:has(> #calendarLegend:is([hidden], [style*="none"])):has(> #swipeHint:is([hidden], [style*="none"])) > #calendarDisplay > .calendar-container { border-radius: var(--radius-panel); }
+    .container:has(> #calendarLegend:is([hidden], [style*="none"])):has(> #swipeHint:is([hidden], [style*="none"])) > #calendarDisplay > .calendar-container { border-bottom-left-radius: var(--radius-panel); border-bottom-right-radius: var(--radius-panel); }   /* the foot alone: a strip above may have squared the top */
     .container:has(> #calendarLegend:is([hidden], [style*="none"])) > #swipeHint:not([hidden]):not([style*="none"]) { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
     body[data-app-page="calendar"] .calendar-header { margin-top: 0; grid-template-columns: 36px 1fr 36px; row-gap: 0; }
     .sp-sub { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 0; }
@@ -448,7 +450,12 @@
     .top-prompt-dismiss:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     /* A strip shown above the month joins it under a hairline. Asked by the HIDE path (`display: none` or `hidden`), not
        the `display: flex` it once keyed on, so a strip shown any other way still joins (drawing audit T4). */
-    .top-prompt:not([hidden]):not([style*="none"]) ~ #calendarDisplay .calendar-container { border-radius: 0; border-top: 1px solid var(--border-light); padding-top: 12px; }
+    @media (max-width: 1023px) {   /* where a strip can be seen (index-layouts.css hides it from 1024px): a tablet turned sideways keeps its corners */
+        .top-prompt:not([hidden]):not([style*="none"]) ~ #calendarDisplay .calendar-container { border-radius: 0; border-top: 1px solid var(--border-light); padding-top: 12px; }
+        .top-prompt:not([hidden]):not([style*="none"]) ~ #calendarDisplay .team-view-container { border-radius: 0 0 var(--radius-panel) var(--radius-panel); border-top: 1px solid var(--border-light); }
+    }
+    /* …but with nobody chosen yet nothing is joined: the name, the strip and the prompt are three cards, 8px apart. */
+    body:has(.first-run-prompt) .top-prompt { margin-bottom: 8px; border-radius: var(--radius-panel); }
     .error-banner.visible { margin: 0 0 8px; padding: 10px 14px; border-radius: 14px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
     body.roster-page .sp-bar button:focus-visible { outline: var(--focus-outline-light); outline-offset: -2px; }
     #splash { gap: 0; padding-bottom: 6vh; }

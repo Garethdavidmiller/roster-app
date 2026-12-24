@@ -130,6 +130,9 @@
     .pbl-dot.pbb-tax, .pbl-item .pbb-tax { background: var(--primary-blue); }
     .summary { margin: 10px 0 0; padding: 0; background: none; border: 0; }
     .sum-row { padding: 11px 0; border: 0; border-top: 1px solid var(--border-light); color: var(--text-dark); font-size: var(--type-button); font-variant-numeric: tabular-nums; background: none; }
+    .sum-ded { align-items: baseline; }   /* a line may explain its figure in a sentence or two: the figure stays level with its name */
+    .sum-ded .sum-net-sub { margin-top: 3px; font-weight: 400; line-height: 1.4; }
+    .sum-ded .sum-net-sub strong { font-weight: 700; }
     .sum-row.sum-net { color: var(--primary-blue); font-weight: 700; }
     .sum-row.sum-bp .val, .sum-row.sum-hpp .val { color: var(--success-text) !important; font-weight: 700; }
     .sum-row.sum-sl-zero .val { color: var(--text-light) !important; }
@@ -271,8 +274,6 @@
        nothing moves at 1×. The foot reserves the bar's MEASURED height (paycalc-panels.css, paycalc-sticky-total.js). */
     /* A setting's picker shows its whole answer on two lines, as the sign-in card's does (B13: "None (or paid by…"). */
     .field .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
-    /* The refusal is the page's only card (B12): like the sign-in card, it stands on the canvas, not on the sheet. */
-    body.role-unsupported main { background: none; box-shadow: none; }
     /* A MOUSE GETS HOVER — the thing's own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §8; B9): each base `:hover`
        lost to Satin's resting rule. The quiet acts' 7% navy to 12%; the navy acts to the darker navy; a white
        row to the sunken ground. A chosen source row keeps its look. */

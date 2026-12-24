@@ -219,6 +219,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     font-variant-numeric: tabular-nums;
 }
 .actual-cmp th, .actual-cmp td { padding: 4px 6px; text-align: right; }
+.actual-cmp td { white-space: nowrap; }   /* a difference never leaves its minus sign on the line above */
 /* The table's OUTER cells sit flush, sharing the card's one left edge with the fields above; the 6px cell
    padding is for the gutters BETWEEN columns. */
 .actual-cmp tr > :first-child { padding-left: 0; }

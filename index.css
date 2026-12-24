@@ -203,10 +203,10 @@
 
         .swipe-hint {
             /* On the navy body canvas — on-navy (light) text, not the card greys. */ opacity: 1;
-            transition: opacity var(--dur-slower) var(--ease-standard);   /* calendar-swipe-hint.js reads this back (`dismissSwipeHint`), and hides the line once it has run */
+            transition: color var(--dur-slower) var(--ease-standard);   /* calendar-swipe-hint.js reads this back (`dismissSwipeHint`), and hides the line once it has run */
             pointer-events: none; -webkit-user-select: none; user-select: none;
         }
-        .swipe-hint.fade-out { opacity: 0; pointer-events: none; }
+        #swipeHint.fade-out { color: transparent; pointer-events: none; }   /* the WORDS fade: the line is part of the sheet, and faded whole it opened a navy band above the key */
         /* Team View does not swipe (calendar-swipe.js returns early in it), so "Swipe to change
            month" above the week table is a false instruction (polish pass). `!important` because
            the one-time reveal sets an inline `display`. */

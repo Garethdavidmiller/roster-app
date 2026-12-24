@@ -262,10 +262,10 @@ code { padding: 1px 5px; font-family: inherit; font-variant-numeric: tabular-num
     /* …but only a COLUMN's top heading is flush, and only the first column's on a phone, where the second stacks under
        it: a heading first in a screen-only wrapper (the Staff Guide's Travel), or the second column's first on a phone,
        sat 8px under the text above it, where every other sits about 22px (polish review, 26 Nov 2026). */
-    .cols > div > .no-print > h2:first-child { margin-top: 22px; }
+    .cols > div > .no-print > h2:first-child { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--sg-hair); }   /* and the hairline every other heading has (guide-shell.css asks `:not(:first-child)`) */
 }
 @media screen and (max-width: 640px) {
     .page:first-of-type .cols > div + div > h2:first-child,
     .cols > div + div > h2:first-child,
-    .cols > div > .no-print > h2:first-child { margin-top: 20px; }
+    .cols > div > .no-print > h2:first-child { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--sg-hair); }
 }

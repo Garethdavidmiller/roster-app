@@ -361,7 +361,9 @@
     background: none;
     box-shadow: none;
 }
-/* min-width AND overflow: without the overflow the name/timestamp painted over the remedy label
+/* A STACK AT EVERY WIDTH: the name on its own line, the remedy with Clear beneath it. (A computer drew one strip, and a
+   longer line dropped its Clear to a line of its own beside a neighbour whose had stayed.)
+   min-width AND overflow: without the overflow the name/timestamp painted over the remedy label
    once the row got tight (v18.94 fix — the row was measured at 375px, which v18.93 never was). */
 .rr-main  { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 100%; overflow: hidden; }
 .rr-main strong { font-size: var(--type-body); color: var(--text-dark); }
@@ -389,12 +391,6 @@
     cursor: pointer;
     flex: 0 0 auto;
     margin-left: auto;
-}
-/* Below the two-column breakpoint the row is a stack, not a strip: the name gets the full width and
-   the remedy sits with the Clear button beneath it. Above it, the original single strip. */
-@media (min-width: 1024px) {
-    .rr-main   { flex: 1 1 auto; }
-    .rr-remedy { flex: 0 0 auto; white-space: nowrap; text-align: right; }
 }
 .btn-rr-clear:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .btn-rr-clear:disabled { opacity: 0.5; cursor: default; }

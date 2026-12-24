@@ -169,7 +169,7 @@ globalThis.document = /** @type {any} */ ({
 const { isDataEmpty, fmt: fmtPounds } = await import('../paycalc-format.js');
 const { _decodeHours, _varPayForPeriod, resolveHppForPeriod, priorHppToStore, readHppState,
         savedPeriodPension, readPayslipHpp } = await import('../paycalc-hpp-reads.js');
-const { hppFromYtdTaxable, knownYtdLumps, premiumStillToEstimate } = await import('../paycalc-hpp-rough.js');
+const { hppFromYtdTaxable, knownYtdLumps, premiumSource, premiumStillToEstimate } = await import('../paycalc-hpp-rough.js');
 const { calcHPP, restoreHppState, saveHppState, hppFigureFor, hppLeadYear, hppBlockYear }
     = await import('../paycalc-hpp.js');
 const { commitHppActual } = await import('../paycalc-hpp-confirm.js');
@@ -1796,6 +1796,16 @@ describe('a premium figure storage would not read is never written over or delet
         _ls.delete(inside);
         calcHPP();
         assert.ok(Number(_ls.get(hppEstKey(TY25))) > Number(right), 'premise: with none on record the figure is higher');
+    });
+
+    // A low figure swaps the source to the payslips; one it could not READ is no evidence that it is low.
+    test('a Taxable Pay that cannot be read in full is not taken for one that is too low', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: NOV10 });
+        const inside = hppActualKey({ label: '2024/25' });
+        _ls.set(ytdPayKey(TY25), '3045.22'); _ls.set(ytdSrcKey(TY25), '49'); saveHours(40, { otH: 10 });
+        assert.equal(premiumSource(TY25), 'hours', 'premise: read, it is refused for the payslips');
+        _fail.add(inside);
+        try { assert.equal(premiumSource(TY25), 'ytd'); } finally { _fail.clear(); }
     });
 
     // @guards premium-unread-figure-kept

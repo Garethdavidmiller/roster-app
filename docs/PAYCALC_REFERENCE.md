@@ -127,7 +127,8 @@ BLOCK: each control writes its block's year (`hppBlockYear`). The payslips sourc
   ended year may be low. Deliberately labelled **rough**: hours mode is more accurate.
 - **The 2025/26 premium, paid in January 2027, has no hours here** — the calculator did not exist that year, and a calendar
   fill holds little of its overtime. So an ended year with a payslip not filled in starts on 'ytd' (`premiumSource`) if none is,
-  or if the year's whole Taxable Pay is held; a fill with no overtime or Rest Day Working in it says the figure will be low if
+  or if the year's whole Taxable Pay is held and the rough route can price it (a figure under basic pay, or in a grade with
+  no rates, never replaces the payslips' own); a fill with no overtime or Rest Day Working in it says the figure will be low if
   there was any, and the Pay page's notice (`hpp_2526`, to 15 Jan 2027) sends everybody back to it, to make a figure or adjust
   one.
 - **Each amount-source radio shows its CURRENT £** ("≈" marks the two estimates, the member's own figure shows plain, a source
