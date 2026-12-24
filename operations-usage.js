@@ -206,7 +206,7 @@ function _appendPeopleSection(content, chip) {
         fill(boxes[0], s.active7);
         fill(boxes[1], s.active30);
         fill(boxes[2], s.neverSignedIn);
-        // "staff accounts": the server's roster minus the admin.
+        // "staff accounts": the server's roster minus the master admin.
         note.textContent = `Each person counted once, however many devices — of ${s.total} staff accounts.`;
         const { notifDevices, notifApple } = s;
         if (typeof notifDevices === 'number' && typeof notifApple === 'number'
