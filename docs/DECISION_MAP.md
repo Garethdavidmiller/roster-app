@@ -52,7 +52,8 @@ at the top of the owner's file, or beside the function.
 | Did the save happen, fail, or is it unknown? | `write-gate.js` → `runGatedWrite`, `isUnknownOutcome` | every write, through `firebase-client.js`; `operations-accounts.js`, `settings-email-card.js` | `claim-retry` | `AUTH_AND_SESSIONS.md` 22 |
 | Has the day changed since it was shown? | `override-compare.js` → `sameOverrideRecord` | `admin-override-store.js`, `roster-import-save.js` | `override-utils`, `admin-override-store` | its header |
 | Have this member's saved changes been read? | `admin-override-coverage.js` → `hasAuthorityFor`, `unreadLine` | `admin-override-store.js`, `admin-range-booking.js`, `admin-week-save-flow.js` | `admin-override-coverage` | its header |
-| Is there enough rest between two shifts? | `admin-shift-rules.js` → `checkShiftRules` | `admin-overrides.js` | `admin-shift-rules` | its header |
+| Is a shift too long, the rest too short, or the run of days too long? | `admin-shift-rules.js` → `checkShiftRules`, `checkDaysInARow` | `admin-overrides.js` | `admin-shift-rules` | its header |
+| Which of those may the admin save anyway? | `admin-shift-rules.js` → `canOverride` | `admin-week-save-flow.js` | `admin-week-save-flow` | its header |
 | What does a printed roster cell mean? | `functions/roster-parse-helpers.js` → `normaliseShift`, `readPrintedCell` | `functions/roster-grid-read.js` | `roster-parse-helpers`, `roster-prompt-parity` | `.claude/rules/roster-import.md` |
 | What does the import offer for a day? | `roster-review-states.js` → `computeCellStates` | `operations-roster-upload.js` | `operations-roster-upload` | `.claude/rules/roster-import.md` |
 
