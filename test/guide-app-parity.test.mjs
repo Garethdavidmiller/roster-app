@@ -260,7 +260,7 @@ test('7. every control the Staff Guide names is still drawn under that name', ()
         'calendar-renderer.js': ['Saved copy'],
         'nav-panel-markup.js': ['Live Trains & Tube', 'Glossary', 'App Notices', 'Sign out'],
         'settings-status.js': ['things to finish'],
-        'settings-app.js': ['Not saved'],
+        'settings-email-card.js': ['Not saved'],
         'settings-password-card.js': ['Using surname'],
         'notif-card-core.js': ['Blocked'],
         'admin.html': ['Change a Shift', 'Record Annual Leave', 'Record Absence', 'Saved Changes', 'Recording for', 'All staff', 'Save changes',
