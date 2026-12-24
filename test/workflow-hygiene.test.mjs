@@ -2894,6 +2894,13 @@ describe('every CI lane runs the command it is there for', () => {
                 `${file}'s ${job} job no longer runs \`${cmd}\` — the lane can go green having checked nothing`);
         });
     }
+
+    test('the Functions are tested on the Node they run on', () => {
+        const runs = JSON.parse(readFileSync('functions/package.json', 'utf8')).engines.node;
+        for (const [file, job] of [['e2e.yml', 'functions'], ['deploy-functions.yml', 'check']]) {
+            assert.deepEqual([...jobOf(file, job).matchAll(/node-version: '([^']+)'/g)].map(m => m[1]), [runs], `${file} → ${job}`);
+        }
+    });
 });
 
 // ── THE RACE DETECTOR FILES WHAT IT FINDS, ONCE, AND COUNTS ONLY RACES (10 Nov 2026 review) ─────

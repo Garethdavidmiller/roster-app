@@ -51,8 +51,10 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { matchesGlob } from 'node:path';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, matchesGlob } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { hostingSkips, ALWAYS_DEPLOYS, appFiles } from '../scripts/generate-copies.mjs';
 import { repoFiles } from '../scripts/repo-files.mjs';
@@ -168,4 +170,29 @@ test('the upload check names exactly the files git does not track', async () => 
         'every upload path git does not track is a stray, whatever it is called — the check is not a list of names');
     assert.deepEqual(strayUploads(['index.html', 'calendar-app.js'], tracked), [], 'a bundle of committed files has no strays');
     assert.ok(MIN_EXPECTED_FILES >= 50, 'the "listing has stopped working" floor must stay well above an empty answer');
+});
+
+// THE COMMAND, not only the list it makes: with its call to the lister, its refusals or `main()` itself gone, everything
+// above still passed. Run on a scratch repository, with firebase-tools' own lister, which only an install has.
+test('the command stops the deploy for a stray, for a folder it cannot vouch for, and for nothing else', { skip: existsSync(new URL('node_modules/firebase-tools/', REPO_ROOT_URL)) ? false : 'needs npm ci (firebase-tools)' }, () => {
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));   // a hook's GIT_* name THIS checkout
+    const check = (/** @type {number} */ committed, /** @type {string[]} */ dropped, /** @type {Record<string, unknown>} */ hosting = {}) => {
+        const dir = mkdtempSync(join(tmpdir(), 'hosting-upload-'));
+        try {
+            writeFileSync(join(dir, 'firebase.json'), JSON.stringify({ hosting: { public: '.', ignore: ['.git/**'], ...hosting } }));
+            for (let i = 1; i < committed; i++) writeFileSync(join(dir, `page${i}.html`), '');
+            for (const args of [['init', '-q'], ['add', '-A']]) assert.equal(spawnSync('git', args, { cwd: dir, env }).status, 0, `premise: git ${args[0]} ran`);
+            for (const f of dropped) writeFileSync(join(dir, f), '');
+            const run = spawnSync(process.execPath, [fileURLToPath(new URL('scripts/hosting-upload-check.mjs', REPO_ROOT_URL))], { cwd: dir, env, encoding: 'utf8' });
+            return [run.status, run.stdout + run.stderr];
+        } finally { rmSync(dir, { recursive: true, force: true }); }
+    };
+    const creds = 'gha-creds-0123456789abcdef.json';
+    for (const [name, [status, said], want, words] of /** @type {Array<[string, any[], number, RegExp]>} */ ([
+        ['all committed', check(100, []), 0, /will upload 100 files/],
+        ['a stray', check(100, [creds]), 1, /1 file\(s\) that are not part of the committed app[^]*gha-creds-/],
+        ['the same file, ignored', check(100, [creds], { ignore: ['.git/**', '**/gha-creds-*.json'] }), 0, /will upload 100 files/],
+        ['too few to be the app', check(99, []), 1, /listing has stopped working/],
+        ['another folder published', check(100, [], { public: 'app' }), 1, /hosting\.public is no longer/],
+    ])) { assert.equal(status, want, `${name}: ${said}`); assert.match(said, words, name); }
 });

@@ -2209,12 +2209,11 @@ describe('summariseSignIns', () => {
         assert.deepEqual(stats, { total: 1, last7: 1, last30: 1, neverSignedIn: 0, active7: 1, active30: 1 });
     });
 
-    // Mirrors recordUsage's write-time CONFIG.ADMIN_NAMES filter — the figures must reflect real
-    // staff, not the developer's own testing, or the two halves of the card would disagree. The
-    // caller omits admins from the allowlist rather than passing a separate denylist.
-    test('admins are excluded by absence from the allowlist, case-insensitively', () => {
+    // As recordUsage leaves the master admin's opens out, or the two halves of the card would disagree. The caller
+    // omits them from the allowlist rather than passing a separate denylist.
+    test('the master admin is excluded by absence from the allowlist, case-insensitively', () => {
         const stats = summariseSignIns([
-            user('G.Miller@MYB-Roster.local', 1),   // admin: not in ROSTER
+            user('G.Miller@MYB-Roster.local', 1),   // the master admin: not in ROSTER
             user('A.One@MYB-Roster.local', 1),      // roster member, mixed case
         ], NOW, ROSTER);
         assert.deepEqual(stats, { total: 1, last7: 1, last30: 1, neverSignedIn: 0, active7: 1, active30: 1 });
@@ -2258,6 +2257,10 @@ describe('summariseSignIns', () => {
             [user('a.one@myb-roster.local', 30), user('b.two@myb-roster.local', 7)], NOW + 1000, ROSTER);
         assert.equal(justOver.last7,  0);
         assert.equal(justOver.last30, 1);
+        // The two figures the card SHOWS, at the same edges: signed in long ago, last used exactly then.
+        const used = (/** @type {number} */ days, now = NOW) => { const s = summariseSignIns([{ email: 'a.one@myb-roster.local', metadata: {
+            lastSignInTime: new Date(NOW - 90 * DAY).toUTCString(), lastRefreshTime: new Date(NOW - days * DAY).toUTCString() } }], now, ROSTER); return [s.active7, s.active30]; };
+        assert.deepEqual([used(7), used(7, NOW + 1000), used(30), used(30, NOW + 1000)], [[1, 1], [0, 1], [0, 1], [0, 0]]);
     });
 
     // Clock skew must never make a real member vanish from the count.

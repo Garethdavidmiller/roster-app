@@ -420,14 +420,14 @@ const ADMIN_CLAIMS = { admin: true, email: 'g.miller@myb-roster.local' };
 const MEMBER_GM = { name: 'G. Miller', member: 'G. Miller', email: 'g.miller@myb-roster.local', firebase: { sign_in_provider: 'password' } };
 
 describe('ingestHuddle — the refusals, and that a refusal writes NOTHING', () => {
-    // @guards huddle-ingest-secret
+    // @guards huddle-ingest-secret, huddle-ingest-secret-compared
     test('a wrong bearer token is a 401 with no Storage write, no doc, no push', async () => {
-        const b = build();
-        const out = await ingest(b.eps, { auth: 'Bearer wrong-secret' });
-        assert.equal(out.code, 401);
-        assert.equal(b.saved.length, 0);
-        assert.equal(b.store.size, 0);
-        assert.equal(b.sends.length, 0);
+        // The first is as LONG as the right one: the lengths are compared before the words are.
+        for (const auth of ['Bearer huddle-secreT', 'Bearer wrong', 'Bearer huddle-secret1', 'huddle-secret', 'Bearer huddle-secre\u0301']) {
+            const b = build();
+            assert.equal((await ingest(b.eps, { auth })).code, 401, auth);
+            assert.equal(b.saved.length + b.store.size + b.sends.length, 0, auth);
+        }
     });
 
     // A BLANK SECRET IS A DEPLOYMENT FAULT, NEVER AN OPEN DOOR (Nov 2026 review). The expected header
@@ -463,7 +463,8 @@ describe('ingestHuddle — the refusals, and that a refusal writes NOTHING', () 
         assert.equal((await ingest(b.eps, { method: 'GET' })).code, 405);
         assert.equal((await ingest(b.eps, { date: '' })).code, 400);
         assert.equal((await ingest(b.eps, { date: '2026-02-30' })).code, 400);
-        assert.equal((await ingest(b.eps, { body: '!!!not-base64!!!' })).code, 400);
+        // The second decodes to "%PDF-1" once the marks are skipped, as Buffer.from skips them.
+        for (const body of ['!!!not-base64!!!', 'JVBERi0x!!!', '']) assert.equal((await ingest(b.eps, { body })).code, 400, body);
         assert.equal(b.saved.length, 0, 'no refused request may reach Storage');
     });
 
@@ -548,7 +549,7 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
         const b = build({
             seed: {
                 'huddles/2026-04-01': { date: '2026-04-01', storagePath: 'huddles/2026-04-01-aa.pdf' },   // stale
-                'huddles/not-a-date': { date: '0000-00-00' },                                              // corrupt id
+                'huddles/2026-0': { date: '2026-0' },              // cut short, and as old as it says: its files would be the whole year's
                 'huddles/2026-08-01': { date: '2026-08-01', storagePath: 'huddles/2026-08-01-bb.pdf' },   // in window
             },
             objects: ['huddles/2026-04-01-aa.pdf', 'huddles/2026-04-01.pdf', 'huddles/2026-08-01-bb.pdf'],
@@ -557,7 +558,7 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
         assert.equal(out.code, 200);
         assert.ok(!b.store.has('huddles/2026-04-01'), 'stale doc pruned');
         assert.ok(b.store.has('huddles/2026-08-01'), 'in-window doc kept');
-        assert.ok(b.store.has('huddles/not-a-date'), 'a non-date id is never swept — the prefix-widening guard');
+        assert.ok(b.store.has('huddles/2026-0'), 'a non-date id is never swept — the prefix-widening guard');
         // BOTH the versioned and the legacy object for the stale date go; the in-window object stays
         assert.ok(b.deleted.includes('huddles/2026-04-01-aa.pdf'));
         assert.ok(b.deleted.includes('huddles/2026-04-01.pdf'));

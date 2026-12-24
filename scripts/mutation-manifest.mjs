@@ -260,6 +260,13 @@ const ENTRIES = [
         replace: '        if (false) {\n            res.status(401)',
         breaks: 'anybody can publish a Daily Huddle and push it to every phone',
     },
+    {
+        id: 'huddle-ingest-secret-compared',
+        file: 'functions/huddle-ingest.js',
+        find: 'return a.length === b.length && crypto.timingSafeEqual(a, b);',
+        replace: 'return a.length === b.length;',
+        breaks: 'anybody who guesses how LONG the Huddle secret is can publish a Huddle and notify everybody',
+    },
 
     // ── THE DOCUMENT DOOR (functions/documents.js, doc-url-core.js) ────────────────────────────
     {
