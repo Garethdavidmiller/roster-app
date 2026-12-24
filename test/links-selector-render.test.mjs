@@ -73,6 +73,30 @@ test('a month after the start: every day the proposal\'s own, with its week and 
     assert.match(/** @type {string} */ (month.querySelector('.sel-totals-head')?.textContent), /^February in total · starting on Week 3$/);
 });
 
+test('December 2027 in all three views, written out by hand from the two rosters: a Sunday, Christmas leave, a cover week', () => {
+    const XMAS = 'Annual Leave (Christmas, not counted)', today = new Date(2026, 10, 27);
+    // [your roster today on a week 1 main line, the new link from week 4]
+    const said = /** @type {Record<number, [string, string]>} */ ({ 12: ['Spare day', 'Late shift 14:30-22:30, overtime'], 19: ['Late shift 13:00-21:00, overtime', 'Late shift 15:15-23:25, overtime'],
+        24: ['Early shift 06:20-14:20', 'Late shift 15:45-23:55'], 25: [XMAS, XMAS], 26: ['Rest day', 'Rest day'], 27: ['Rest day', 'Spare, a cover week'] });
+    const me = /** @type {any} */ ({ name: 'Q. Example', role: 'CEA', rosterType: 'main', currentWeek: 1 });
+    const table = buildSelectorTable([{ name: 'Mine', kind: 'mine', dayAt: (d) => rosterDayOn(me, d) },
+        { name: 'New', kind: 'proposal', chosen: true, dayAt: (d) => dayOn(v6, 4, d), isCover: (n) => isCoverLine(v6, n) }], 4, 2027, 11, { today, caption: 'x', weeksOf: 'New' });
+    const rows = [...table.querySelectorAll('tbody:not(.cmp-totals) tr:not(.cmp-week)')];
+    const year = [...buildSelectorYear(v6, 4, 2027, { today }).querySelectorAll('.yr-month')][11];
+    const month = [...buildSelectorMonth(v6, 'New', 4, 2027, 11, { today }).querySelectorAll('.calendar-day[role="button"]')];
+    for (const [d, [mine, link]] of Object.entries(said)) {
+        const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(2027, 11, +d).getDay()];
+        assert.deepEqual([...rows[+d - 1].querySelectorAll('td')].map(c => c.getAttribute('aria-label')), [`Mine: ${mine}`, `New: ${link}`], `${d} December, With mine`);
+        assert.equal(year.querySelectorAll('.yr-day')[+d - 1].getAttribute('aria-label'), `${weekday} ${d}: ${link}`, `${d} December, the Year`);
+    }
+    assert.match(table.querySelector('.cmp-foot')?.textContent ?? '', /^Sunday shifts are overtime\. Spare is a cover week: /);
+    // what the day panel is handed: the time, the Sunday, the Christmas leave, the cover week and the markers
+    const panel = (/** @type {number} */ d) => ['shift-time', 'sunday', 'christmas', 'cover'].map(k => month[d - 1].getAttribute(`data-detail-${k}`));
+    assert.deepEqual([12, 24, 25, 26, 27].map(panel), [['14:30-22:30', 'overtime', null, null], ['15:45-23:55', null, null, null],
+        [null, null, 'Christmas Day', null], [null, null, null, null], [null, null, null, 'week']]);
+    assert.match(month[24].getAttribute('data-detail-markers') ?? '', /Christmas Day/);
+});
+
 test('every word put on the page is escaped: a proposal named with markup draws as text', () => {
     const named = '<img src=x onerror=1>';
     const table = buildSelectorTable([{ name: named, kind: 'proposal', chosen: true, dayAt: (d) => dayOn(v6, 2, d), isCover: (n) => isCoverLine(v6, n) }],
