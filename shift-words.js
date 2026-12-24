@@ -7,20 +7,14 @@
 
 import { getShiftKind, SHIFT_KIND_LABELS, shiftBadgeParts } from './roster-data.js';
 import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
-/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
  * The full words for a shift value: the shift a member is working, or the base-roster shift an override replaced.
- *
- * `alwaysTime` is what the base-roster line passes. A member with a `permanentShift` gets "Early shift" with no time,
- * because their badge never varies, but the base line answers "what was I rostered for?", where the time IS the answer.
  * @param {string} shift    the shift value (base or effective)
- * @param {Partial<TeamMember>}    member   `permanentShift` decides whether the time is implied
- * @param {boolean} derivedRdw  an Other day the override ladder derived as rest-day-worked
- * @param {boolean} [alwaysTime] state the time even when `permanentShift` would imply it
+ * @param {boolean} [derivedRdw]  an Other day the override ladder derived as rest-day-worked
  * @returns {string}
  */
-export function shiftWords(shift, member, derivedRdw, alwaysTime = false) {
+export function shiftWords(shift, derivedRdw = false) {
     // An empty value is a rest day, as `shiftBadgeParts` reads it.
     if (!shift || shift === 'RD' || shift === 'OFF') return 'Rest day';
     if (shift === 'SPARE') return 'Spare day';
@@ -37,8 +31,7 @@ export function shiftWords(shift, member, derivedRdw, alwaysTime = false) {
     // or night. Asked of `shiftBadgeParts`, the one authority on what a value IS. The raw value is kept: a real roster
     // says "SEE MANAGER", which a member can act on.
     if (shiftBadgeParts(shift).cls === 'badge-unknown') return `Not recognised: ${shift}`;
-    return SHIFT_KIND_LABELS[getShiftKind(shift, member)]
-        + ((member.permanentShift && !alwaysTime) ? '' : ` ${shift}`);
+    return `${SHIFT_KIND_LABELS[getShiftKind(shift)]} ${shift}`;
 }
 
 /**

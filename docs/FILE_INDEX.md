@@ -1290,7 +1290,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `notif-card.js` — `initNotificationsCard`
 - `notif.js` — `notifOffByChoice` · `onPagesMirror` · `notifSupported` · `getNotifState` · `peekNotifState` · `enableNotifications` · `disableNotifications` · `releaseDevicePush`
 - `number-utils.js` — `parseSmartFloat` · `moneyTextReads` · `moneyTextComplete` · `parseSmartFloatOrNull`
-- `old-address.js` — `cameFromOldAddress` · `payFiguresArrived` · `answeredOldAddress` · `notePayCopySaved`
+- `old-address.js` — `cameFromOldAddress` · `payFiguresArrived` · `answeredOldAddress` · `notePayCopySaved` · `payCopyBegun`
 - `operations-account-row.js` — `createRowLedger` · `say` · `sayEmail` · `paintReset` · `paintRemove` · `buildAccountRow`
 - `operations-account-setup.js` — `initAuthSetup`
 - `operations-accounts.js` — `initAccountStatus` · `createResetRequests`

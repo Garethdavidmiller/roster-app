@@ -198,7 +198,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         // The cell's aria-label, so meaning never depends on colour alone (the rest cell is a coloured "–"): the
         // Calendar's own words for the day, and a worked shift always states its time.
         const label = shift === 'AL' && isUncountedChristmasLeave(shift, dateStr, christmasLeave) ? CHRISTMAS_LEAVE_WORDS
-            : shiftWords(shift, member, derivedRdw, true) + (shift === 'RDW' && rdwTime ? ` ${rdwTime}` : '');
+            : shiftWords(shift, derivedRdw) + (shift === 'RDW' && rdwTime ? ` ${rdwTime}` : '');
         if (shift === 'RD' || shift === 'OFF') return { text: '–', cls: 'tv-rest', label };
         if (shift === 'SPARE')                 return { text: '📋 Spare', cls: 'tv-spare', label };
         if (shift === 'AL')                    return { text: '🏖️ AL', cls: 'tv-al', label };
@@ -208,8 +208,8 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         const _trg = parseOtherValue(shift);
         if (_trg) return { text: `🏷️ ${OTHER_FLAVOURS[_trg.flavour].badge}`, cls: 'tv-other', label };
         if (SHIFT_TIME_REGEX.test(shift)) {
-            const { emoji } = shiftBadgeParts(shift, member);
-            return { text: `${emoji} ${escapeHtml(shift)}`, cls: `tv-${getShiftKind(shift, member)}`, label };
+            const { emoji } = shiftBadgeParts(shift);
+            return { text: `${emoji} ${escapeHtml(shift)}`, cls: `tv-${getShiftKind(shift)}`, label };
         }
         if (!_unknownShiftWarned.has(shift)) { _unknownShiftWarned.add(shift); console.warn('[Team view] Unrecognised shift type:', shift); }
         return { text: escapeHtml(shift), cls: '', label };

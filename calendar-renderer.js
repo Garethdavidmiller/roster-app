@@ -126,18 +126,14 @@ export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type 
 /**
  * The WORDS a day cell shows after its date: the badge's word, and the time if it prints one. ONE answer for the
  * cell (`createDayCell`) and its name (`dayCellName`), so the name cannot describe another cell.
- * RDW and Other days hold a sentinel in `shift`, so their hours come in `rdwTime`. A member with a `permanentShift`
- * shows no hours on an ordinary turn (`timed`: the word stands for the time); every other kind keeps its own.
+ * RDW and Other days hold a sentinel in `shift`, so their hours come in `rdwTime`.
  * @param {string} shift
- * @param {Partial<TeamMember>|null|undefined} member
  * @param {boolean} isWorkedDay
  * @param {string} [rdwTime]
  * @returns {{ badge: ReturnType<typeof shiftBadgeParts>, timeShown: string }}
  */
-export function dayCellParts(shift, member, isWorkedDay, rdwTime = '') {
-    const badge = shiftBadgeParts(shift, member);
-    const implied = !!member?.permanentShift && !!badge.timed;
-    return { badge, timeShown: isWorkedDay && !implied ? hoursSlotTime(shift, rdwTime) || '' : '' };
+export function dayCellParts(shift, isWorkedDay, rdwTime = '') {
+    return { badge: shiftBadgeParts(shift), timeShown: isWorkedDay ? hoursSlotTime(shift, rdwTime) || '' : '' };
 }
 
 /**
@@ -158,14 +154,14 @@ export function dayCellName({ weekday, day, badgeWord, timeShown, fullWords, mar
 }
 
 /** A day cell's inner HTML. rdwTime: the hours of an RDW or Other day, whose `shift` is a sentinel. */
-export function createDayCell(/** @type {Date} */ date, /** @type {string} */ shift, /** @type {Partial<TeamMember>|null|undefined} */ member, /** @type {boolean} */ isWorkedDay, rdwTime = '') {
-    const { timeShown } = dayCellParts(shift, member, isWorkedDay, rdwTime);
+export function createDayCell(/** @type {Date} */ date, /** @type {string} */ shift, /** @type {boolean} */ isWorkedDay, rdwTime = '') {
+    const { timeShown } = dayCellParts(shift, isWorkedDay, rdwTime);
     // Escape BEFORE inserting the intentional <wbr>: the value can be an unvalidated legacy Firestore value, and
     // this goes into innerHTML.
     const displayTimeHtml = timeShown ? escapeHtml(timeShown).replace('-', '-<wbr>') : '';
     return `
         <div class="day-number">${date.getDate()}</div>
-        ${getShiftBadge(shift, { member })}
+        ${getShiftBadge(shift)}
         ${displayTimeHtml ? `<div class="shift-time">${displayTimeHtml}</div>` : ''}
     `;
 }
@@ -174,13 +170,13 @@ export function createDayCell(/** @type {Date} */ date, /** @type {string} */ sh
  * THE CELL'S FACE: the date and, in the corner, what the day is or pays; then the word, with the times beneath.
  * Worked out from the same parts `createDayCell` draws the badge and time from, so the two cannot disagree (both
  * stay, for the cell's name and for print).
- * @param {{ shift: string, member?: Partial<TeamMember>|null, isWorkedDay: boolean, rdwTime?: string,
+ * @param {{ shift: string, isWorkedDay: boolean, rdwTime?: string,
  *   markers: { icon?: string, label?: string }[], rest: boolean }} p `rest`: the cell is a rest day (`rest-day`)
  * @returns {{ words: [string, string][], corner: string, glyph: string }} each drawn word as [class, words], and
  *   the corner's marks, or else the kind's emoji there ('' for neither)
  */
-export function cellFace({ shift, member, isWorkedDay, rdwTime = '', markers, rest }) {
-    const { badge, timeShown } = dayCellParts(shift, member, isWorkedDay, rdwTime);
+export function cellFace({ shift, isWorkedDay, rdwTime = '', markers, rest }) {
+    const { badge, timeShown } = dayCellParts(shift, isWorkedDay, rdwTime);
     const { word } = badge;
     const t = timeShown.replace(/\s/g, '');
     /** @type {[string, string][]} */
@@ -485,16 +481,14 @@ const rdwHours = ({ shift, rdwTime }) => (shift === 'RDW' && rdwTime ? ` ${rdwTi
  * @returns {Record<string, string|undefined>}
  */
 function changeDetail(day, shiftLabel, known) {
-    const { member, shift, rosteredShift, override, christmasLeave } = day;
-    // On the VALUES, not the words: a permanent-early member's 06:20 and 07:00 both read "Early shift", hiding
-    // exactly the change worth stating.
+    const { shift, rosteredShift, override, christmasLeave } = day;
     if (sameShift(rosteredShift, shift)) {
         // "As rostered" is earned only by a settled server read; on a `stale` month it is withheld. Nor before a
         // start date, where everything is `RD` and the panel would confirm a rest day nobody was rostered for.
         return { detailAsRostered: known && !day.preStart ? '1' : undefined };
     }
     return {
-        detailBase: shiftWords(rosteredShift, member, false, true),
+        detailBase: shiftWords(rosteredShift),
         // The raw VALUES: the panel derives colour and emoji from `shiftBadgeParts`, as the cell does, and nothing
         // writes markup out of a `data-` attribute.
         detailBaseShift: rosteredShift, detailNowShift: shift,
@@ -502,7 +496,7 @@ function changeDetail(day, shiftLabel, known) {
         detailFromChristmas: day.fromChristmasLeave ? '1' : undefined,
         // The new value WITH its time, for the spoken sentence: "changed to Late shift" says nothing about a change
         // that is only a time.
-        detailNowSaid: (day.christmasNotCounted ? shiftLabel : shiftWords(shift, member, day.derivedRdw, true)) + rdwHours(day),
+        detailNowSaid: shiftLabel + rdwHours(day),
         // Christmas leave comes from the roster, so a suppressed document underneath must not lend it a "changed
         // by" line.
         detailBy: christmasLeave ? undefined : changeProvenance(override?.source, override?.changedBy) || undefined,
@@ -534,7 +528,7 @@ function panelDetail(day, { markers, shiftLabel, known }) {
     const said = shiftLabel + rdwHours(day);
     // Split so the panel can hold the TIME together across a wrap. Christmas leave is plain "Annual Leave" here:
     // the line under it says why.
-    const line = splitShiftLine(day.christmasNotCounted ? shiftWords(shift, member, false) : said);
+    const line = splitShiftLine(day.christmasNotCounted ? shiftWords(shift) : said);
     // A January leave day that comes out of LAST year's allowance (leave-year.js). Asked of the effective value
     // too, so a suppressed override can never put the line under a day that is not leave.
     const fromYear = shift === 'AL' ? carriedFrom(day.override, day.iso) : null;
@@ -556,8 +550,6 @@ function panelDetail(day, { markers, shiftLabel, known }) {
         // button.
         detailIso: day.iso,
         detailWorkedTimes: workedTimes({ shift, rdwTime: day.rdwTime }) || undefined,
-        // The badge says this kind whatever the time, so the panel is told too.
-        detailPermanentShift: member.permanentShift === 'early' || member.permanentShift === 'late' ? member.permanentShift : undefined,
         detailShiftWords: line.words, detailShiftTime: line.time || undefined,
         ...changeDetail(day, shiftLabel, known),
         detailLeaveYear: fromYear ? String(fromYear) : undefined,
@@ -573,8 +565,8 @@ function panelDetail(day, { markers, shiftLabel, known }) {
  * @param {Day} day @param {Date} today @param {boolean} known  the month is backed by a settled server read
  */
 function buildDayCell(day, today, known) {
-    const { member, date, shift, rdwTime, isWorkedDay } = day;
-    const shiftClass = getShiftClass(shift, member);
+    const { date, shift, rdwTime, isWorkedDay } = day;
+    const shiftClass = getShiftClass(shift);
     const cell = document.createElement('div');
     cell.className = `calendar-day ${shiftClass}`;
     cell.setAttribute('role', 'button');
@@ -585,8 +577,8 @@ function buildDayCell(day, today, known) {
     // ONE list for the tooltip and the panel's chips, so they cannot name different days.
     const markers = dayMarkers(on), extras = markers.map(m => m.label).join(', ');
     // The FULL word; the badge carries the short one.
-    const shiftLabel = day.christmasNotCounted ? CHRISTMAS_LEAVE_WORDS : shiftWords(shift, member, day.derivedRdw);
-    const { badge, timeShown } = dayCellParts(shift, member, isWorkedDay, rdwTime);
+    const shiftLabel = day.christmasNotCounted ? CHRISTMAS_LEAVE_WORDS : shiftWords(shift, day.derivedRdw);
+    const { badge, timeShown } = dayCellParts(shift, isWorkedDay, rdwTime);
     cell.setAttribute('aria-label', dayCellName({
         weekday: DAY_NAMES_FULL[date.getDay()], day: date.getDate(), badgeWord: badge.word, timeShown,
         fullWords: shiftLabel, markers: extras, monthYear: `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`,
@@ -600,8 +592,8 @@ function buildDayCell(day, today, known) {
     const marks = { today: on.isToday, 'bank-holiday': on.isBH, 'christmas-day': on.isXmas, 'easter-day': on.isEaster, payday: on.isPay, cutoff: on.isCutoff };
     for (const [mark, is] of Object.entries(marks)) if (is) cell.classList.add(mark);
 
-    cell.innerHTML = createDayCell(date, shift, member, isWorkedDay, rdwTime);
-    drawCellFace(cell, cellFace({ shift, member, isWorkedDay, rdwTime, markers, rest: shiftClass === 'rest-day' }));
+    cell.innerHTML = createDayCell(date, shift, isWorkedDay, rdwTime);
+    drawCellFace(cell, cellFace({ shift, isWorkedDay, rdwTime, markers, rest: shiftClass === 'rest-day' }));
     return cell;
 }
 

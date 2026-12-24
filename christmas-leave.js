@@ -182,7 +182,7 @@ export function dayKindOn(member, dateStr, override) {
     const date = parseISODate(dateStr);
     const { shift } = resolveDayShift(override ?? null, getBaseShift(member, date), date.getDay() === 0,
         isChristmasLeaveDay(member, date), isChristmasOrBoxingDay(dateStr));
-    return shiftBadgeParts(shift, member).cls.replace(/^badge-/, '');
+    return shiftBadgeParts(shift).cls.replace(/^badge-/, '');
 }
 
 /**

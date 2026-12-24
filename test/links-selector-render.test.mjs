@@ -94,18 +94,6 @@ test('the table\'s heading names whose weeks they are, and a day carries its hol
     assert.deepEqual([', bank holiday</span>', ', Easter Sunday</span>', ', Christmas Day</span>'].map(mark => march.split(mark).length - 1), [2, 1, 0]);
 });
 
-test('a member\'s fixed early or late is drawn, said and counted as on their Calendar', () => {
-    const fixed = { ...member, permanentShift: 'early' };
-    const late = (/** @type {Date} */ d) => ({ blank: false, shift: '14:00-22:00', line: 0, christmasLeave: false });
-    const table = buildSelectorTable([{ name: 'Your roster today', kind: 'mine', member: fixed, dayAt: late }], 2, 2027, 1,
-        { today: new Date(2026, 10, 27), caption: 'x', weeksOf: 'Balanced V6' });
-    const mon = /** @type {Element} */ (table.querySelectorAll('tbody:not(.cmp-totals) tr:not(.cmp-week)')[0].querySelector('td'));
-    assert.ok(mon.classList.contains('tv-early'), 'drawn as an early');
-    // February 2027's 24 days that are not Sundays: every one an early, and none a late (a Sunday is counted apart).
-    assert.equal(Number(table.querySelector('tr.cmp-total--early td')?.textContent), 24, 'counted as earlies, every one');
-    assert.equal(table.querySelector('tr.cmp-total--late td')?.textContent ?? '0', '0', 'and never as a late');
-});
-
 test('a night turn is counted as a night, in a row of its own beside the new link\'s none', () => {
     // No proposal has a night, so nothing drew this row or counted into it, and a roster that works nights is exactly the
     // reader With mine is for: turning the count's test round (`kind !== 'night-shift'`) passed every lane (gap check, 22 Dec

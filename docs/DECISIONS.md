@@ -302,6 +302,13 @@ route (`isChristmasWorkRecord`, `christmas-leave.js`), and Christmas Day follows
 Text that is no figure keeps the last one the box was left with, in the take-home and in storage; only a blank clears it, as
 the confirmed premium does. Held by `paycalc-backpay.test.mjs` and `e2e/paycalc-money-boxes.spec.js`.
 
+## Three audit questions answered (owner, 24 Dec 2026)
+
+- **The rough premium says how far out it may be**: "about £8 for every £100" of a January premium left in; "a few pounds" for
+  back pay, once that premium is typed.
+- **Text copied at the old address is not a copy kept**: "I've got my copy" ends the reminder.
+- **The "fixed early or late" member setting is removed.** **Reopen:** a starter whose badge it gets wrong.
+
 ## An "Other staff" login: the staff PIN's view under a person's own name (owner, 23 Nov 2026)
 
 A grade ("Other Staff") for people with no roster and no rights: a **plain member** account, not a new claim tier — what it
