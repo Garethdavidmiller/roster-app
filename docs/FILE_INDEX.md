@@ -971,6 +971,7 @@ roster-app/
 │   ├── newlink.spec.js ← the new link page through its real coordinator, including who is sent back
 │   ├── links-selector.spec.js ← the Links Selector through its real coordinator: the month, the week picker, the address and device memory, Next/Prev/swipe, the day panel, Christmas, and who is refused
 │   ├── large-screens.spec.js ← faults the 23 Dec 2026 survey found on laptops and tablets, each at the size it failed and either side
+│   ├── state-styles.spec.js ← the look of states no other test puts on a page: one row a state, its markup and what the design gives it
 │   ├── responsive.spec.js  ← desktop geometry at 1024–1440px, no horizontal overflow
 │   ├── iphone-audit.spec.js ← every page on an iPhone SE, 15 and 15 Pro Max, the busiest also in landscape, the drawer and each page's sheet open: no sideways scroll, no cut-off words, nothing under 24px, no field that makes Safari zoom. Real WebKit in branch CI's mobile-safari lane
 │   ├── axe.spec.js         ← the accessibility gate (axe-core, WCAG A/AA), tagged `@a11y`, BLOCKING inside `npm run test:e2e`; baseline in A11Y_BASELINE.md
@@ -1350,7 +1351,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-lightboxes.js` — `initPaycalcAbout` · `initPaycalcLightboxes`
 - `paycalc-lumps-coming.js` — `COMING_BEFORE` · `COMING_LABEL` · `lumpsComing` · `comingRowsHtml` · `ytdNudgeLump`
 - `paycalc-migrations.js` — `PAY_DATA_GENERATION` · `memberSlug` · `keyOwnerSlug` · `pcPrefix` · `SK` · `setPaycalcNamespace` · `markNotLegacy` · `periodKey` · `parseSavedPeriod` · `readSavedPeriod` · `taxYearSlug` · `hppEstKey` · `hppActualKey` · `hppIncKey` · `hppModeKey` · `bpKey` · `ytdPayKey` · `ytdSrcKey` · `ytdTaxKey` · `NOTICE_HPP_KEY` · `isActualsDev` · `readPayslipActuals` · `writePayslipActuals` · `clearPayslipActuals` · `DEVICE_KEYS` · `RETIRED_DEVICE_KEYS` · `hasPendingLegacyMigration` · `resolveLegacyMigration` · `runMigrations`
-- `paycalc-money-banner.js` — `backPayBannerCopy` · `hppBannerCopy` · `paintBanner` · `paintComing` · `showPremiumCard` · `wireBannerTicks`
+- `paycalc-money-banner.js` — `backPayBannerCopy` · `hppBannerCopy` · `paintBanner` · `paintComing` · `premiumBoxWaiting` · `showPremiumCard` · `wireBannerTicks`
 - `paycalc-notice.js` — `PREMIUM_NOTICE` · `showPremiumNotice`
 - `paycalc-payslip-header.js` — `paintPayslipHeader` · `buildTyTabs` · `stampPaycalcPrintLine` · `periodFace` · `drawNowDot`
 - `paycalc-pension.js` — `parsePensionTimeline` · `pensionTimelineReadable` · `serialisePensionTimeline` · `isOptedOutAt` · `withPensionChange` · `withOptOutStartAt` · `optOutStartRefusedBy` · `withRejoinAt` · `optOutStartsAt` · `migrateLegacyOptOut`

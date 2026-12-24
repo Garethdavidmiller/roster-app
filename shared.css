@@ -137,8 +137,6 @@
 
     /* Night shift */
     --night:             oklch(22.8% 0.0384 282.9deg);
-    --night-cell-bg:     rgba(20, 20, 40, 0.14);
-    --night-cell-border: rgba(20, 20, 40, 0.30);
 
     /* Spare / standby */
     --purple:       oklch(45.3% 0.1988 313.0deg);

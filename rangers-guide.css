@@ -157,7 +157,6 @@ h2.section { margin: 22px 0 10px; }
 
 /* An unconfirmed card is marked on the CARD, not only in the page banner, so the state survives
    being screenshotted, printed, or read after scrolling past the banner. */
-.rr-card--draft { background: linear-gradient(0deg, var(--amber-bg) 0%, var(--white) 26%); }
 /* ON SCREEN THE MARKER IS A RING, NOT A WASH (guides audit, 16 Dec 2026). Satin tints the whole card with its time
    rule (`body .rr-card`, guide-shell.css, at (0,2,1)), which painted over the wash above: the Thames 7-Day
    card carried its conflict only in its pill, so a screenshot of the card below the pill lost it. A second wash would
@@ -170,8 +169,6 @@ h2.section { margin: 22px 0 10px; }
 /* The tint is for WHITE cards. The gotcha is already amber and the notes block carries its own
    fill, so they take the marker class (the register test requires it on every Draft-anchored
    block) but keep their own background — their "Draft · source not yet verified" pill is what carries the state. */
-.gotcha.rr-card--draft { background: var(--amber-bg); }
-.rr-notes.rr-card--draft { background: var(--white); }
 
 .rr-top {
     display: flex;

@@ -332,15 +332,12 @@
   .roster-day-row { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; padding: 3px 0; border-top-color: color-mix(in oklab, var(--primary-blue) 13%, white); font-size: var(--type-small); }
   .roster-day-date  { min-width: 6em; flex-shrink: 0; white-space: nowrap; font-weight: 600; color: var(--text-dark); width: 76px; }
   .roster-day-shift { font-family: inherit; font-variant-numeric: tabular-nums; color: var(--text-dark); flex: 1 0 auto; white-space: nowrap; }
-  .roster-day-chip  { white-space: nowrap; flex-shrink: 0; margin-left: auto; max-width: 100%; border: 0; border-radius: 7px; padding: 1px 6px; font-size: var(--type-badge); font-weight: 700; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); }
+  .roster-day-chip  { --k: var(--border-mid); color: var(--text-mid); white-space: nowrap; flex-shrink: 0; margin-left: auto; max-width: 100%; border: 0; border-radius: 7px; padding: 1px 6px; font-size: var(--type-badge); font-weight: 700; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); }
   @container (max-width: 20em) {
     .roster-day-row { display: grid; grid-template-columns: auto minmax(0, 1fr); }
     .roster-day-shift { white-space: normal; }   /* "14:30-" / "23:25" before it ever runs past the box */
     .roster-day-chip  { grid-column: 1 / -1; justify-self: start; margin-left: 0; white-space: normal; }
   }
-  /* A day chip wears its pay line's colour, as the rate badge beside it does (owner, 3 December 2026): Saturday
-     the Saturday orange (deep, for white text), overtime the app's overtime purple. */
-  .roster-day-chip--box { background: var(--accent-gold);  color: var(--primary-blue); }
   .roster-view-link { align-self: stretch;   /* left-aligned like the lines round it, not centred on a phone */
     /* The prose link's recipe, underlined at rest (5 Dec 2026): a phone never hovers, so it was the one text link on
        the page without one. Hover thickens the line instead. */ text-underline-offset: 2px;

@@ -182,6 +182,9 @@
     border-radius: var(--radius-pill);
     font-size: var(--type-small);
     font-weight: 700;
+    background: color-mix(in oklab, var(--green) 10%, white);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white);
+    color: var(--success-text);
 }
 /* The WHOLE address, always: it WRAPS rather than ellipsising (Nov 2026). The card is read to check an
    address is right, and the app has no tooltip to give back what an ellipsis cut — at a desk the one-line

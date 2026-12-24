@@ -131,6 +131,7 @@
     .bp-banner-note:empty { display: none; }
 
     /* Payslip gross note */
+    .sum-row.sum-compare { margin-top: 6px; }
     .payslip-note { padding: 6px 16px 8px; color: var(--text-mid); font-size: var(--type-small); background: none; border: 0; }
 
     /* Breakdown */

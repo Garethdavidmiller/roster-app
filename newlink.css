@@ -199,7 +199,7 @@ body {
 .nl-d span:not(.visually-hidden) { display: block; }
 .nl-d--early { color: var(--text-dark); }
 .nl-d--late { color: var(--text-dark); }
-.nl-d--night { background: var(--night-cell-bg); border-color: var(--night-cell-border); color: var(--text-dark); --k: var(--night); }
+
 /* One entry a line on a phone, the swatches in one column (the 2 Nov 2026 polish: wrapping freely, the
    four broke across lines at random). On screen the key stays a column until 1024px, then one row (Satin, below); on
    paper it is one row from 600px. */
@@ -528,6 +528,7 @@ body[data-app-page="newlink"] .nl-flag { display: inline-flex; align-items: cent
 .nl-d { text-align: center; border-radius: 7px; padding: 3px 2px; color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .nl-d--early { --k: var(--orange); }
 .nl-d--late { --k: var(--blue-sky); }
+.nl-d--night { --k: var(--night); }   /* none of the three has one today: newlink-render.js → dutyKind */
 .nl-d--rest { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-weight: 600; }
 .nl-d--cover { --k: var(--purple); color: var(--purple); font-weight: 700; }
 .nl-swatch.nl-d--rest { box-shadow: inset 0 0 0 1px var(--border-mid); }

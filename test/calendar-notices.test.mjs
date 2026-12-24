@@ -219,17 +219,18 @@ describe('whose: exactly the people the page it points at lets in', () => {
     // A CEA who joined inside the year was paid some of it; one who joined after its last payslip's hours was not.
     test('the premium notice reads the joining day against the year\'s last payslip', async () => {
         for (const [name, told] of [['J. Inside', true], ['J. After', false]]) {
-            assert.equal((await shown({ name, answered: answeredBut('hpp_2526_2') })).length === 1, told, name);
+            assert.equal((await shown({ name, answered: answeredBut('hpp_2526_2'), now: at(2026, 12, 28) })).length === 1, told, name);
         }
     });
     test('the premium notice is one ask with the Pay page\'s: answered there, not asked here; its link answers both, its ✕ this one alone', async () => {
         const answered = answeredBut('hpp_2526_2'), id = 'premiumNotice', { doneKey, alsoAnswers: PAY_PAGE } = NOTICE.hpp_2526_2;
-        assert.deepEqual(await shown({ answered: { ...answered, [PAY_PAGE]: '1' } }), []);
+        const now = at(2026, 12, 28);
+        assert.deepEqual(await shown({ now, answered: { ...answered, [PAY_PAGE]: '1' } }), []);
         assert.deepEqual(page.flags, []);
-        assert.deepEqual(await shown({ answered }), [id]);
+        assert.deepEqual(await shown({ now, answered }), [id]);
         page.close(id);
         assert.deepEqual(page.flags, [doneKey]);
-        await shown({ answered });
+        await shown({ now, answered });
         page.press(id);
         assert.deepEqual([...page.flags].sort(), [doneKey, PAY_PAGE].sort());
     });

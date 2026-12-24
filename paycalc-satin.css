@@ -173,6 +173,7 @@
         text-wrap: balance;
     }
     #rosterDaysToggle { min-height: 44px; padding-block: 0; display: inline-flex; align-items: center; }
+    /* A day chip wears its pay line's colour, as the rate badge beside it does (owner, 3 December 2026). */
     .roster-day-chip.roster-day-chip--sun, .roster-day-chip.roster-day-chip--rdw, .roster-day-chip.roster-day-chip--box { --k: var(--rdw); color: var(--rdw-text); }
     .roster-day-chip.roster-day-chip--ot, .roster-day-chip.roster-day-chip--bhOt { --k: var(--ot); color: var(--ot-text); }
     .roster-day-chip.roster-day-chip--sat { --k: var(--orange); color: var(--orange-text); }

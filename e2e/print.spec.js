@@ -1098,7 +1098,7 @@ test('a filled pay estimate prints on two sheets, settings beside the result @pr
     await page.setViewportSize({ width: 1366, height: 900 });
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
-        for (const k of ['myb_pc_hpp_notice_2526_3_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup'])
+        for (const k of ['myb_pc_hpp_notice_2526_4_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup'])
             localStorage.setItem(k, '1');
     });
     await page.goto('/paycalc.html');
@@ -1276,7 +1276,7 @@ test('satin paper: the fullest pay estimate is a ledger on two sheets — earnin
     await page.setViewportSize({ width: 1366, height: 900 });
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
-        for (const k of ['myb_pc_hpp_notice_2526_3_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup'])
+        for (const k of ['myb_pc_hpp_notice_2526_4_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup'])
             localStorage.setItem(k, '1');
     });
     await page.goto('/paycalc.html');

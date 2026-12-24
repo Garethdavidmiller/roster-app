@@ -132,6 +132,7 @@
            the page's colour in them. */
         .rp-in-range { background: color-mix(in oklch, var(--page-accent) 20%, white); }
         .rp-preview  { background: color-mix(in oklch, var(--page-accent) 10%, white); }
+        .rp-preview-end { background: radial-gradient(circle closest-side, color-mix(in oklch, var(--page-accent) 30%, white) 95%, transparent 100%); }
         .rp-preview + .rp-preview-end, .rp-from + .rp-preview-end {
             background: radial-gradient(circle closest-side, color-mix(in oklch, var(--page-accent) 30%, white) 95%, transparent 100%),
                         linear-gradient(to left, transparent 50%, color-mix(in oklch, var(--page-accent) 10%, white) 50%);

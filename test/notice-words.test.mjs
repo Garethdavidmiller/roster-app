@@ -208,9 +208,13 @@ describe('the words a notice borrows from where it points', () => {
         const short = CALENDAR_NOTICES.find(n => n.id === 'premiumNotice');
         const same = n => [n.record.id, n.record.section, n.record.date, n.record.title, n.title, n.lastDay];   // the Pay page's says a little more
         assert.deepEqual(same(short), same(PREMIUM_NOTICE));
+        assert.deepEqual(short.words, PREMIUM_NOTICE.words, 'one set of words, on both pages');
+        // The payslip it draws is the one the card's box asks about, and marks the line the box is named after.
+        assert.match(short.words[1], /<span>16&nbsp;January&nbsp;2026<\/span>[\s\S]*payslip-peek-line"><span>Holiday Pay Premium<\/span>/);
+        assert.match(read('paycalc-hpp-view.js'), /label: `Holiday Pay Premium on \$\{on\}`/);
         assert.equal(short.alsoAnswers, NOTICE_HPP_KEY);
         assert.equal(short.go.href, './paycalc.html#hppCard');
-        assert.match(read('paycalc-app.js'), /openCardNamedByHash\('hppCard', 'hppCardBody', 'hppCardToggle'\);/);
+        assert.match(read('paycalc-app.js'), /openCardNamedByHash\('hppCard', 'hppCardBody', 'hppCardToggle', premiumBoxWaiting\);/);
     });
 });
 

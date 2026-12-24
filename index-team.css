@@ -421,8 +421,6 @@
             white-space: nowrap;
             touch-action: manipulation;
         }
-        /* Cell type colours — same variables as calendar-day cells */
-        .tv-sick  { background: var(--absence-light); --k: var(--absence); color: var(--absence-text); }
         .team-info-key {
             display: flex;
             flex-wrap: wrap;

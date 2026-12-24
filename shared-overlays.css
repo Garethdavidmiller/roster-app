@@ -143,11 +143,16 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     top: var(--lb-pin-y);
     right: auto;   /* the shared `right: 14px` would make it sticky SIDEWAYS too, against the panel's padding */
     z-index: 2;
+    display: flex;
     align-self: auto;
     flex-shrink: 0;
+    width: max-content;
     margin: var(--lb-pin-y) var(--lb-pin-x) var(--lb-pin-after) auto;
+    border-radius: 50%;
     transition: color var(--dur-med) var(--ease-standard), background-color var(--dur-med) var(--ease-standard);
 }
+/* The two occasion cards alone: every other ✕ is a disc already. */
+:is(.notice-lb-content--christmas, .notice-lb-content--newyear).is-scrolled > .lb-close--pinned { background-color: var(--lb-close-disc, white); }
 @media (prefers-reduced-motion: reduce) { .lb-close.lb-close--pinned { transition: none; } }
 
 /* BOTTOM SHEETS ON A PHONE (owner, 29 Nov 2026): `.lb-sheet` on an overlay — the Calendar's day, leave and month
@@ -677,6 +682,7 @@ button.lightbox-bug-link {
 .dp-day.dp-off { cursor: default; color: var(--border-mid); }
 /* WEEK MODE (`openDatePicker(…, { week: true })`): Sunday-first, so a week is one grid ROW, drawn as a band — the
    hovered week and the chosen week (Satin's tints), rounded at `dp-wk-first`/`-last`. */
+.dp-week .dp-day.dp-hoverweek:not(.dp-off) { border-radius: 0; background: var(--sp-dp-band); }
 .dp-week .dp-day.dp-inweek:not(.dp-off) { border-radius: 0; --dp-edge: color-mix(in oklab, var(--primary-blue) 58%, white); background: white; box-shadow: inset 0 1.5px 0 var(--dp-edge), inset 0 -1.5px 0 var(--dp-edge); }
 .dp-week .dp-day.dp-wk-first:is(.dp-inweek, .dp-hoverweek) {
     border-top-left-radius: var(--radius-pill); border-bottom-left-radius: var(--radius-pill);

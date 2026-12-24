@@ -566,6 +566,7 @@
     .tv-spare { --k: var(--purple); color: var(--purple); }
     .tv-rdw { --k: var(--rdw); }
     .tv-al { --k: var(--al); color: var(--al-text); }
+    .tv-sick { --k: var(--absence); color: var(--absence-text); }
     .tv-other { --k: var(--other); color: var(--other-text); }
     .tv-rest { background: transparent; color: var(--text-light); box-shadow: inset 0 0 0 1px var(--border-light); }
     .tv-cell { font-size: var(--type-badge); padding: 3px 4px; line-height: 1.25; }
