@@ -258,6 +258,12 @@ describe('the claim that came before the page was listening', () => {
         assert.deepEqual(o.asked, []);
         assert.equal(o.reloads, 0);
     });
+    // Audit, 24 Dec 2026: a marker left behind on a sign-in card (only a counted load clears it) stopped the question for
+    // the life of the tab, so a release missed on a later load stayed missed.
+    test('a marker hours old did not cause this load, so the question is asked again', async () => {
+        const o = await openUnder(newer, { marker: String(Date.now() - 3 * 3600 * 1000) });
+        assert.deepEqual([o.asked.length, o.reloads], [1, 1]);
+    });
 });
 
 test('beforeReload: called on EVERY update controllerchange (declining must not swallow the next)', async () => {

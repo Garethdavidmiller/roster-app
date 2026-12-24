@@ -36,6 +36,7 @@ import { bucketDuration, loginDurationBucket, deviceClass } from './perf-stats.j
 import { CONFIG } from './roster-data.js';
 import { SW_UPDATE_RELOAD as SW_RELOAD_KEY } from './storage-keys.js';
 import { isStandalone } from './display-mode.js';
+import { updateCausedLoad, loadStartEpoch } from './sw-register.js';   // the marker's writer judges it
 
 // A timestamp stored at the "Sign in" click (login-overlay.js), read once on the destination page. sessionStorage
 // survives a post-login reload in the same tab; it is cleared on read and on a failed sign-in, and recency-guarded,
@@ -52,12 +53,6 @@ export function clearLoginStart() {
     try { sessionStorage.removeItem(LOGIN_T0_KEY); } catch { /* sessionStorage unavailable */ }
 }
 
-// The marker `sw-register.js` writes immediately before an update reload. Compared with WHEN THIS LOAD STARTED, not
-// with now: a hidden reload can stay frozen for minutes before its reading runs. Ten seconds is generous, plus a
-// second of slack for the two clocks.
-const SW_RELOAD_WINDOW_MS = 10 * 1000;
-const SW_RELOAD_SKEW_MS = 1000;
-
 /** @type {boolean|null} this load's answer, once read */
 let _followedRelease = null;
 
@@ -71,11 +66,10 @@ export function loadFollowedRelease() {
     if (_followedRelease !== null) return _followedRelease;
     _followedRelease = false;
     try {
-        const t = Number(sessionStorage.getItem(SW_RELOAD_KEY));
-        if (t) {
+        const marker = sessionStorage.getItem(SW_RELOAD_KEY);
+        if (marker) {
             sessionStorage.removeItem(SW_RELOAD_KEY);
-            const gap = _loadStartEpoch() - t;
-            _followedRelease = gap >= -SW_RELOAD_SKEW_MS && gap < SW_RELOAD_WINDOW_MS;
+            _followedRelease = updateCausedLoad(marker);
         }
     } catch { /* sessionStorage unavailable — this load simply reports no release */ }
     return _followedRelease;
@@ -179,15 +173,6 @@ export function markAwaitingInput() {
 
 /** @param {number} t */
 function _beforeTyping(t) { return _awaitingInputAt === null || t < _awaitingInputAt; }
-
-/** Epoch ms at which this load started; derived where the browser has no `timeOrigin`. @returns {number} */
-function _loadStartEpoch() {
-    try {
-        const o = /** @type {any} */ (performance).timeOrigin;
-        if (typeof o === 'number' && o > 0) return o;
-        return Date.now() - (typeof performance.now === 'function' ? performance.now() : 0);
-    } catch { return Date.now(); }
-}
 
 /**
  * milestone id → performance.mark name. `rosterSnapshot` is when a member first SEES their shifts, from the stored
@@ -340,7 +325,7 @@ export function recordPageLatency(page, identity = null) {
                 if (!excluded) {
                     _pageReady.then((readyAt) => {
                         if (!_watched(readyAt)) return;
-                        const bucket = loginDurationBucket(t0, _loadStartEpoch() + readyAt);
+                        const bucket = loginDurationBucket(t0, loadStartEpoch() + readyAt);
                         if (bucket) recordPerfSample({ page: 'login', metric: 'loginTotal', bucket, mode, device });
                     }).catch(() => { /* never rejects */ });
                 }

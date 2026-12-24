@@ -105,8 +105,8 @@ export async function lazyImport(load) {
 //
 // WRITTEN WHERE THE RELOAD ACTUALLY HAPPENS, AND NOWHERE ELSE: a `beforeReload` may decline or hold the reload, and a
 // marker stamped at controllerchange would label whatever that tab opened next. So every reload path stamps
-// immediately before its own `reload()`, never when armed. A TIMESTAMP, not a flag: the reader compares it with when
-// its own load STARTED, so one that outlived its reload is refused. A failure to stamp must never stop the reload
+// immediately before its own `reload()`, never when armed. A TIMESTAMP, not a flag: `updateCausedLoad` compares it with when
+// the load STARTED, so one that outlived its reload is refused. A failure to stamp must never stop the reload
 // (iOS private mode throws).
 
 // ── THE RELOAD ITSELF MUST CHECK AGAIN ──
@@ -164,9 +164,32 @@ function markUpdateReload() {
     try { sessionStorage.setItem(SW_RELOAD_KEY, String(Date.now())); } catch { /* sessionStorage unavailable */ }
 }
 
-/** Did an update's reload bring this page here? Unreadable storage counts as yes: see `askWorkerRelease`. */
+// Compared with WHEN THIS LOAD STARTED, not with now: a hidden reload can stay frozen for minutes before its reading
+// runs. Ten seconds is generous, plus a second of slack for the two clocks.
+const RELOAD_WINDOW_MS = 10 * 1000;
+const RELOAD_SKEW_MS = 1000;
+
+/** When this load started, on the wall clock. @returns {number} */
+export function loadStartEpoch() {
+    try {
+        const o = /** @type {any} */ (performance).timeOrigin;
+        if (typeof o === 'number' && o > 0) return o;
+        return Date.now() - (typeof performance.now === 'function' ? performance.now() : 0);
+    } catch { return Date.now(); }
+}
+
+/**
+ * Did an update's own reload cause this load? The ONE reading of the marker, for the loop guard below and for
+ * perf-reporter.js. @param {string|null} marker what `SW_UPDATE_RELOAD` holds @returns {boolean}
+ */
+export function updateCausedLoad(marker) {
+    const gap = loadStartEpoch() - Number(marker);
+    return !!Number(marker) && gap >= -RELOAD_SKEW_MS && gap < RELOAD_WINDOW_MS;
+}
+
+/** The same, asked of storage. Unreadable storage counts as yes: see `askWorkerRelease`. */
 function followsUpdateReload() {
-    try { return sessionStorage.getItem(SW_RELOAD_KEY) !== null; } catch { return true; }
+    try { return updateCausedLoad(sessionStorage.getItem(SW_RELOAD_KEY)); } catch { return true; }
 }
 // Read as this module loads: perf-reporter.js consumes the marker later in the same load.
 let _afterUpdateReload = followsUpdateReload();

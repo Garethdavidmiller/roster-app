@@ -295,7 +295,7 @@ function _show(member, { askCurrent = false } = {}) {
             setError(PASSWORD_UNCONFIRMED);
             offerEscape();
             settled.then(late => {
-                if (!overlay.isConnected) return;    // they left; nothing to update
+                // "Continue for now" only hides this step, so a late success is still recorded.
                 if (late.status === 'ok') {
                     _indeterminate = false;
                     onWriteConfirmed();              // it landed after all — finish normally
