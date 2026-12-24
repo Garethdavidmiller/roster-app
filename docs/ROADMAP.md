@@ -228,7 +228,7 @@ Leave is booked against today's line, so a new line moves the rest days under it
 2027 leave sheet over all 26 starting lines: about one booked day in four becomes a rest
 day, and more than half of the holidays gain a working day nobody booked.
 
-Operations → Booked leave on a new line puts it right one person at a time (`OPERATIONS_REFERENCE.md` → Booked leave
+Operations → Booked leave on a new line puts it right one person at a time (`NEW_LINK_START.md` → Booked leave
 on a new line). Decided (owner, 22 Dec 2026): a holiday stays off as a whole at the new line's cost, once Resources
 agree (quota slots); a day that becomes rest comes back; a rest day just outside a holiday is only pointed out. A day they
 mean to work can be left as it is (owner, 23 Dec 2026).

@@ -31,7 +31,7 @@ never run an `import`/`restore` into the live database without understanding tha
 | Firestore collections | **Read them from `firestore.rules`** (`grep -n '^    match /' firestore.rules`): every one is a collection to scope, and a hand-kept list silently omits whole features. Losing `alUploads` makes the next annual-leave upload behave like the first, with no memory of leave an earlier Save brought in and the app has since cancelled; losing `errorLogNotice` costs nothing (the next check starts afresh). What each collection holds: `DATA_MODEL.md` |
 | Storage paths | `huddles/…`, `circulars/…`, `newsletters/…` |
 | Cloud Functions (europe-west2) | **Read them from `functions-surface.test.mjs`**, which pins the whole deploy surface in CI |
-| Live site | `https://myb-roster.web.app` (Firebase Hosting). The GitHub Pages mirror closed after 17 Dec 2026 and opens the app on no device (OPERATIONS_REFERENCE.md → "The Pages mirror — closed") |
+| Live site | `https://myb-roster.web.app` (Firebase Hosting). The GitHub Pages mirror closed after 17 Dec 2026 and opens the app on no device (OPERATIONS_RARE.md → "The Pages mirror — closed") |
 | Deploy mechanism | GitHub Actions via Workload Identity Federation → `github-deploy@myb-roster.iam.gserviceaccount.com`. Workflows: `deploy-functions.yml`, `deploy-hosting.yml`, `deploy-rules.yml`; `deploy-mirror.yml` still publishes the closed mirror |
 | Source of truth for a rollback | this git repo — `main` is what deploys |
 | **IAM prerequisite for `getDocumentUrl`** — KEEP it | The Cloud Run runtime service account — currently `532910998075-compute@developer.gserviceaccount.com` — must hold **`roles/iam.serviceAccountTokenCreator` on itself**, and `iamcredentials.googleapis.com` must be enabled. The Admin SDK cannot sign locally (`getSignedUrl`); it calls the IAM Credentials API. **Gen-2 does not grant this by default and nothing in the repo can enforce it.** Re-apply it if the runtime service account changes, if the function is given its own service account, or if the project is rebuilt (the command is §5b below). |
@@ -254,7 +254,7 @@ Each document is a Firestore doc (`circulars/{date}` etc.) **plus** a Storage fi
    git push origin main        # triggers deploy-functions.yml
    ```
    Watch the Actions run to green. **If `main` carries the status-check ruleset**
-   (OPERATIONS_REFERENCE.md → "Merging to main", step 1 — still open), a
+   (OPERATIONS_RARE.md → "Merging to main", step 1 — still open), a
    direct push is refused unless you are on its bypass list: push the revert to a branch and merge
    it as a pull request once CI passes. The same applies to every `git push origin main` below.
 2. **Emergency local redeploy** (if Actions itself is the problem), only from a checkout of today's
@@ -510,6 +510,8 @@ after step 1 means the condition was mistyped; re-run step 1 with the line exact
 
 - `CLAUDE.md` — deployment health checks, API-key referrer allowlist.
 - `DATA_MODEL.md` — every collection's fields, which is what a hand-restored record must match.
+- `UPLOADS_REFERENCE.md` — how the Huddle, the roster PDF and the documents get in; `OPERATIONS_REFERENCE.md` — accounts, resets
+  and the Error Log.
 - `AUTH_AND_SESSIONS.md` — the claim model and the sign-in design.
 - `KNOWN_LIMITATIONS.md` — "The installed PWA masks live-site breakage".
 

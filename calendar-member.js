@@ -286,7 +286,7 @@ const isYear = (/** @type {string} */ y) => /^\d{4}$/.test(y);
  * The entries of a year → days table, or null for anything else. @param {unknown} table
  * @returns {[string, unknown][]|null}
  */
-const yearEntries = (table) => table && typeof table === 'object' ? Object.entries(table) : null;
+const yearEntries = (table) => table && typeof table === 'object' && !Array.isArray(table) ? Object.entries(table) : null;
 const isYearsToDays = (/** @type {[string, unknown][]|null} */ entries) =>
     !!entries && entries.every(([y, n]) => isYear(y) && Number.isInteger(n) && Number(n) >= 0);
 
@@ -299,7 +299,7 @@ function allowanceErrors(member) {
     // Dispatcher's. Any other year is refused, not ignored, and asked per YEAR: a former Dispatcher's later year
     // would be silently dropped.
     if (member.lieuDays !== undefined) {
-        const entries = Array.isArray(member.lieuDays) ? null : yearEntries(member.lieuDays);
+        const entries = yearEntries(member.lieuDays);
         if (!isYearsToDays(entries)) errors.push('lieuDays must map a year to a whole number of days');
         for (const [y] of entries ?? []) {
             if (isYear(y) && allowanceRole(member, Number(y)) !== 'Dispatcher') errors.push(`lieuDays ${y} is read only for a year whose allowance is a Dispatcher's`);

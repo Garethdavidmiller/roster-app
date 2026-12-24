@@ -182,7 +182,7 @@ test('admin: a drawer pill or the logo asks before leaving staged edits', async 
     // flow is exactly that: the drawer's entry, the dialog's entry, the dialog closing. Four lines
     // with nothing of the app in them crashed it the same way, on both WebKit projects, here and on
     // CI. Playwright 1.63's WebKit (2359) does not — re-run 3 Nov 2026, three out of three
-    // (KNOWN_LIMITATIONS.md → "Playwright's WebKit crashed"). The stop stays because it is right on
+    // (whether a real iPhone does: PHONE_RELEASE_CHECKLIST.md → iPhone B). The stop stays because it is right on
     // either build: the Calendar is answered 204 No Content, which every browser treats as "stay on
     // this page", and the test reads what Leave asked for. Whether the Calendar honours the month is
     // the next test, which opens it without a dialog.

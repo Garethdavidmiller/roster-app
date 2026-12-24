@@ -34,7 +34,7 @@ analytics counter id, a new collection) ships **backend-first, in its own push**
 field first, the client that WRITES it only after the rules deploy is confirmed — in one push every
 such write permission-denies for minutes, and it has happened. Loosening the other way is always safe.
 **The closed Pages mirror** is still published by `deploy-mirror.yml`, after a passing Hosting run; it,
-`.nojekyll` and the address go only when Pages is turned off (OPERATIONS_REFERENCE.md → "The Pages mirror").
+`.nojekyll` and the address go only when Pages is turned off (OPERATIONS_RARE.md → "The Pages mirror").
 
 **⚠️ Firebase API key referrer restriction — add every domain the app is served from.** The web API
 key is restricted to HTTP referrers (GCP Console → APIs & Services → Credentials). If a domain is
@@ -383,11 +383,11 @@ Disclosure may hide the fourth, never the first. In full: **`.claude/rules/staff
 
 ## Huddle ingest
 
-Daily Huddle PDF/DOCX → Power Automate → `ingestHuddle` → Firebase Storage + Firestore `huddles` + a push notification: **see `OPERATIONS_REFERENCE.md`**. **Every Web Push payload follows `.claude/rules/notifications.md`** — the feature's own emoji first, "Latest X" for documents, a calm tone, the monochrome badge, and the single `buildPushPayload` builder. Never hand-write a payload literal.
+Daily Huddle PDF/DOCX → Power Automate → `ingestHuddle` → Firebase Storage + Firestore `huddles` + a push notification: **see `UPLOADS_REFERENCE.md`**. **Every Web Push payload follows `.claude/rules/notifications.md`** — the feature's own emoji first, "Latest X" for documents, a calm tone, the monochrome badge, and the single `buildPushPayload` builder. Never hand-write a payload literal.
 
 ## Weekly Roster Upload
 
-Admin uploads PDF → `parseRosterPDF` (the PDF's own cells, by rule; the AI only where its grid misses somebody) → review UI → Firestore, for every grade's roster. **`source: 'roster_import'`** on every roster-upload override (`computeCellStates()` reads it). **Read `.claude/rules/roster-import.md` before changing anything in the import** — every rule in it is there because a week was written onto the wrong days, or nearly was. The request/response format: `OPERATIONS_REFERENCE.md`.
+Admin uploads PDF → `parseRosterPDF` (the PDF's own cells, by rule; the AI only where its grid misses somebody) → review UI → Firestore, for every grade's roster. **`source: 'roster_import'`** on every roster-upload override (`computeCellStates()` reads it). **Read `.claude/rules/roster-import.md` before changing anything in the import** — every rule in it is there because a week was written onto the wrong days, or nearly was. The request/response format: `UPLOADS_REFERENCE.md`.
 
 ## Firebase Auth
 

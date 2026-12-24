@@ -83,7 +83,7 @@ const CAPS = {
     '.claude/skills/leaver/SKILL.md':         7_000,
     '.claude/skills/new-notice/SKILL.md':     8_000,   // 21 Dec 2026: each notice's @removeAfter tag replaces remembering the monthly cleanup (new content)
     '.claude/skills/new-starter/SKILL.md':   15_000,
-    'README.md':                             18_300,   // 12 Dec 2026: "a stand-in must behave like what it stands in for" in "The test lanes"
+    'README.md':                             19_600,   // 24 Dec 2026: RAISED 18,300 -> 19,600, how to read a red WebKit job and the rules lane's Java, moved from KNOWN_LIMITATIONS (which fell 15,000). 12 Dec 2026: "a stand-in must behave like what it stands in for" in "The test lanes"
     'design/satin/SATIN_DESIGN_LANGUAGE.md': 120_500,   // 23 Dec 2026: §3.5, how to add colour, with each page's measured share (owner's ask); 117,500 before it
     'docs/A11Y_BASELINE.md':                 10_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/AL_WORKBOOK.md':                  51_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
@@ -92,18 +92,21 @@ const CAPS = {
     'docs/BRASS_PLAN.md':                    14_000,
     'docs/CALENDAR_DATA.md':                 16_600,   // 17 Dec 2026: invariants 3, 4, 11, 16, 17, 20 restated by the Calendar check (access gate on the leave read, no-answer keeps the own copy, months stamped as answered)
     'docs/DATA_MODEL.md':                    53_000,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
-    'docs/DECISIONS.md':                    39_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
+    'docs/DECISIONS.md':                    39_500,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
     'docs/FILE_INDEX.md':                   150_000,   // the ONE catalogue, so it grows with every new module or suite. 24 Dec 2026: lowered from 219,000, every row cut to what the file is and its one trap.
     'docs/GUIDE_SOURCES.md':                142_000,   // guides check 16 Dec 2026: 14 new sourced register rows, and many re-read rows' findings
+    'docs/NEW_LINK_START.md':                9_000,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
+    'docs/OPERATIONS_RARE.md':               11_500,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
     'docs/PHONE_RELEASE_CHECKLIST.md':       19_000,   // 23 Dec 2026: one page from two (12,000 + 10,500)
-    'docs/KNOWN_LIMITATIONS.md':             63_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
+    'docs/KNOWN_LIMITATIONS.md':             52_000,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
     'docs/LATENCY.md':                       4_000,   // 23 Dec 2026: November's sign-in figures, from the archive copy deleted that day. 22 Dec 2026: the tap and download findings, both still binding
+    'docs/UPLOADS_REFERENCE.md':               22_000,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
     'docs/links-26/30-days-off/README.md':     23_000,
     'docs/links-26/README.md':                 30_000,
     'docs/links-26/RULES.md':                  12_000,
     'docs/links-bilingual/README.md':          9_500,   // 23 Dec 2026: takes its RULES.md (4,000 + 6,000)
     'docs/MAINTENANCE_CALENDAR.md':          17_300,   // 23 Dec 2026: RAISED 17,000 -> 17,300, four new dated jobs (Satin Part 3, Pages off, Link Designer's back end, the import's model). 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
-    'docs/OPERATIONS_REFERENCE.md':          67_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
+    'docs/OPERATIONS_REFERENCE.md':          27_500,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
     'docs/OTHER_DAYS.md':                    11_000,
     'docs/OWNER_GUIDE.md':                    7_000,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/PAYCALC_BACKPAY.md':               16_600,   // 29 Nov 2026: split out of PAYCALC_REFERENCE.md, so the next award has room. 19 Dec 2026: the card's four parts and its one accrual (Release 2 of the evolution plan)

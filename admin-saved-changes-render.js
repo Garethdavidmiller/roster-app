@@ -56,17 +56,14 @@ export function unreadListHtml(failed, offline) {
 }
 
 /**
- * Nothing to list. Month-aware: a month filter narrowing the view is not "nothing saved".
+ * Nothing to list. A month filter never empties the list: it offers only the months the rows fall in
+ * (`_rebuildMonthFilter`, admin-saved-changes.js).
  * @param {string} member  the one member listed, '' for all staff
- * @param {boolean} monthFiltered
  * @returns {string}
  */
-export function emptyListHtml(member, monthFiltered) {
+export function emptyListHtml(member) {
     const who = member ? ` for ${escapeHtml(member)}` : '';
-    const msg = monthFiltered
-        ? `No changes in the selected month${who}. Choose “All months” above to see other dates.`
-        : `No recorded changes yet${who}. Any shifts you record will appear here.`;
-    return `<div class="override-state">${msg}</div>`;
+    return `<div class="override-state">No recorded changes yet${who}. Any shifts you record will appear here.</div>`;
 }
 
 /**

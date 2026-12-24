@@ -510,6 +510,9 @@ roster-app/
 │   ├── ARCHITECTURE.md ← the INDEX: which document is authoritative, the `EXC-*` table, the four status words
 │   ├── MAINTENANCE_CALENDAR.md ← work with a DEADLINE, each with a warning point
 │   ├── OWNER_GUIDE.md ← the owner's plain-English guide to running the app
+│   ├── UPLOADS_REFERENCE.md ← how the Huddle, the roster PDF, the Circular and the Newsletter get in
+│   ├── OPERATIONS_RARE.md ← jobs needed now and then, or once
+│   ├── NEW_LINK_START.md ← the new CEA link: its page, and bringing it into the roster
 │   ├── LATENCY.md ← sign-in and start-up latency: the verdict and what still binds
 │   ├── VALIDATION_REGISTER.md ← what the app asserts on evidence nobody has checked (`VAL-*`)
 │   ├── DATA_MODEL.md ← the FIRESTORE COLLECTIONS, field by field; `firestore.rules` decides access

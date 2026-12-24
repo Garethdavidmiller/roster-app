@@ -75,6 +75,10 @@ only worth keeping if an unrun check looks different from a passed one.
       FIRST tap.
 - [ ] **Pay Calculator, Download backup:** the share sheet opens; *Save to Files* saves it and the
       status says so; cancelling says nothing was saved.
+- [ ] **Save straight from a time box:** Change a Shift, type a row's times, and tap Save with the keyboard still up. The first
+      tap saves. (Emulation may need two: KNOWN_LIMITATIONS → "Admin's Save may miss the first tap".)
+- [ ] **Leave, from a warning over the drawer:** change a row → ☰ → Calendar → **Leave**. The Calendar opens. (An older WebKit crashed
+      on this; no phone checked.)
 - [ ] **Unsaved Admin edits:** stage a change, then About → *Calendar* — it asks first. Stage
       one again, swipe back from the left edge and return — the page offers to restore it.
 - [ ] **Sign out, then swipe back.** Signed in, open Admin, go to the Calendar from the drawer and

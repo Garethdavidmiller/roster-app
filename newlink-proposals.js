@@ -4,7 +4,7 @@
  * the few words for reading one: the day names, the number of lines, what a cover week is, and whether a shift is
  * early or late.
  *
- * **The new link goes into the roster from here** (OPERATIONS_REFERENCE.md → "When the new link starts"), so a cell
+ * **The new link goes into the roster from here** (NEW_LINK_START.md → "When the new link starts"), so a cell
  * changed by hand here is a wrong shift on somebody's calendar.
  *
  * **A COPY, CELL FOR CELL**, of each design's `.json` in `docs/links-26/30-days-off/` (Balanced V6's in

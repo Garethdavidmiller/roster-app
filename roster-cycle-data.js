@@ -6,7 +6,7 @@
 // place — or a cycle's length or reference Sunday in CONFIG — redraws every day already worked and re-judges the leave
 // recorded on them, with nothing to say so. A NEW base roster (the CEA link due in January 2027) is a NEW table: its
 // own export here, its own length and reference Sunday in CONFIG, its own roster type in roster-data.js, and each
-// member moved onto it by a dated `rosterChanges` entry (docs/OPERATIONS_REFERENCE.md → "When the new link starts").
+// member moved onto it by a dated `rosterChanges` entry (docs/NEW_LINK_START.md → "When the new link starts").
 // Edit a week in place only to correct a cell that was always wrong; roster-data.test.mjs pins every week.
 
 // CEA — main, 20 weeks. SPARE: can be rostered ANY day, ANY shift during that week.

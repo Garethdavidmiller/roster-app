@@ -1000,7 +1000,7 @@ service cloud.firestore {
     // `viewerAttempts`, the retired staff PIN's throttle store, had a block here closed to every
     // client in both directions (v20.12). Its only writer, unlockCalendarViewer, went in the PIN's
     // server release, and no rule matching a collection refuses every client — so the block went
-    // too, and the owner purges what is left (OPERATIONS_REFERENCE.md → "The staff PIN (retired)").
+    // too, and the owner purges what is left (OPERATIONS_RARE.md → "The staff PIN (retired)").
 
     // ── errorLogNotice — the admin's Error Log notification record (v26.04) ────────────────────
     // One document, `state`: up to which Error Log entry the admin has been told, and when a notice

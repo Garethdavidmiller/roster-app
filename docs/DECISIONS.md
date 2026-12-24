@@ -276,7 +276,7 @@ sheet's as LAST CHECKED (`allowanceFiguresState`, `admin-override-store.js`).
 
 ## The Pay page's second notice: estimate last year's Holiday Pay Premium before January (owner, 16 Nov 2026)
 
-`hpp_2526`, to 15 Jan 2027, re-posted 23 Dec 2026 on a new flag for everybody with a 2025/26 payslip (owner): an early rough
+`hpp_2526`, to 15 Jan 2027, re-posted 23 and 24 Dec 2026, each on a new flag for everybody with a 2025/26 payslip (owner): an early rough
 estimate reads high because that year's pay holds the premium paid the January before, so the card asks for that premium and
 takes it out. Who sees it and when: `paycalc-notice.js`'s header.
 
@@ -303,7 +303,7 @@ it need not be one. **Not chosen:** a `viewer` claim with its own rules.
 
 The shared PIN was a barrier, not authentication; everyone signs in by name, and an Other Staff login gives the PIN's old
 view. It went in three releases — client, server, cleanup — never one push (RECOVERY_RUNBOOK.md → "Tightening a read rule —
-the order"), all shipped. The manual steps: OPERATIONS_REFERENCE.md → "The staff PIN (retired)".
+the order"), all shipped. The manual steps: OPERATIONS_RARE.md → "The staff PIN (retired)".
 
 ## What ROADMAP_HISTORY.md held that still binds (25 Nov 2026)
 
@@ -463,7 +463,7 @@ The owner's answer to all five was "stay as is". Do not re-raise them as faults.
 - A longer turn on a worked weekday is suggested as overtime.
 - A shift is priced wholly on the day it starts.
 
-## Three choices once filed as limitations (moved from KNOWN_LIMITATIONS.md, 19 Dec 2026)
+## Choices once filed as limitations (moved from KNOWN_LIMITATIONS.md, 19 and 24 Dec 2026)
 
 - **Two card-collapse systems — owner decision.** The Pay Calculator's cards animate open (`.collapsible-body`, a `max-height`
   reveal); the other pages' shared `.card-collapsible-body` is instant. Converging either way costs something. **Left as-is
@@ -472,3 +472,16 @@ The owner's answer to all five was "stay as is". Do not re-raise them as faults.
   and already reads at a glance. **Reopen:** a specific operational use from the owner.
 - **Shift DURATION in the day panel — declined.** The app has no paid-hours model (breaks are not in the data), so the only
   figure is the clock difference, which a member would read as paid. **Reopen:** a real paid-duration rule in the data.
+- **Operations reads both reports on every visit — not pursued (18 Dec 2026).** Usage and App Speed are read when the page
+  opens, whichever card the admin came for; the month's speed record is the largest document it reads. It also fills their
+  folded rows' chips. Reading each on first open was tried and backed out (11 Dec 2026): it works, and loses the chips. A small summary
+  document beside the speed record would close it, for a new write path, a rules change and a backend-first release — too much for a page only the admin opens.
+- **`calendar-app.js` and `admin-app.js` have no unit tests.** They are what remains once the pure logic is
+  extracted, so a unit harness would mock the whole page. Their seams are tested in the browser instead:
+  `personalActionsAllowed` at its call site (`e2e/calendar-day-detail.spec.js`), `_syncMemberFor`
+  (`e2e/admin-leave-booking.spec.js`), and every page calling `initErrorReporter`, `recordUsage` and `recordPageLatency`
+  inside its auth barrier (`page-contract-parity.test.mjs`) — before an identity each is refused in silence, and the Error Log then
+  looks healthy *because* it is broken.
+- **A back-pay lump on a payslip with no hours is left out of "This tax year so far" — judged correct.** The payslip is
+  listed under "Not entered yet", lump and all, while the result card shows the lump. Counting the lump alone would make
+  "N of M entered" and the money disagree. The HPP lump behaves the same (`paycalc-year-summary.test.mjs`).

@@ -835,6 +835,7 @@ describe('the no-surname-default memory (v21.62)', () => {
             assert.equal(await ensureFirebaseSession('G. Miller'), false);
             assert.equal(_probeCalls, 1);
             assert.equal(_signInCalls, 0, 'the recheck repeated the doomed sign-in after the probe had answered');
+            assert.equal(getFirebaseAuthError(), 'auth/invalid-credential', 'a refused recheck is a refusal, and says so');
             assert.ok(Number(store.get(FLAG)) > Date.now() - 60_000, 'the flag did not note the recheck');
             assert.equal(store.has(AUTH_KEY_), true, 'nothing was reset, so nothing may be ended');
             // Asked within the 6 hours: nothing at all.
