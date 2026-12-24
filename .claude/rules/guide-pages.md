@@ -36,15 +36,12 @@ paths:
 - **Searchability is not discoverability** (`staff-copy.md`, same heading). A guide still owes its reader an
   orientation, conceptual headings and "you may also need…" signposting; never close a discovery gap by
   pointing at the search box.
-- **An example of a search is not an answer to it.** A search tip naming phrases to try puts them into
-  the cross-guide index as body text, so the tip became the top hit for the phrase it suggested. Mark
-  any such element `data-gs-example`; `scripts/guide-index-lib.mjs` drops it before extracting (contract
-  6 in `guide-index-parity.test.mjs`). The staleness contract cannot see this: the index is TRUE of
-  the page.
-- **A guide that lists something the app keeps in one place is held to it.**
-  `guide-app-parity.test.mjs` reads the app's own lists (the menu in `nav-destinations.js`, the Admin
-  type buttons in `admin-shift-types.js`) and fails on the guide line that disagrees, in both directions.
-  A new list a guide restates gets a check there, not a reminder.
+- **An example of a search is not an answer to it.** The index reads a tip's sample phrase as body text, so the tip becomes the top
+  hit for it. Mark such an element `data-gs-example`; `scripts/guide-index-lib.mjs` drops it (contract 6 in
+  `guide-index-parity.test.mjs`).
+- **A guide that names something the app draws is held to it.** `guide-app-parity.test.mjs` reads the app's own lists (the menu,
+  the Admin type buttons) and the files that draw each named button, and fails on the guide line that disagrees. A new list
+  or control the Staff Guide names gets an entry there, not a reminder.
 - **Draw an app control as the app draws it.** A reader matches the page to the screen by sight, so
   a depicted control wears the real one's colours AND shape: the Staff Guide's five Calendar buttons
   are pieces of the Calendar's Satin bar: the navy ground, the emoji on a tile tinted in the
@@ -58,12 +55,10 @@ paths:
   content wrapper) between the shell and their own CSS. Each page then has its own external CSS file
   (`staff-guide.css`, `paycalc-guide.css`, `railcard-guide.css`, `fip-guide.css`, `rangers-guide.css`).
   Do not add a `shared.css` import to any guide.
-- **The two OLD guide URLs are 301s alone** since 18 Dec 2026, the day after the Pages mirror closed (owner, 16 Dec
-  2026): `guide.html` → `staff-guide.html`, `fip.html` → `fip-guide.html`, in `firebase.json`, which keeps a bookmark's
-  `#country` and `?from=`. Their stubs are deleted (they served only the mirror, which has no redirects), and
-  `RETIRED_REDIRECTS` in `scripts/app-pages.mjs` names both, held by `page-contract-parity.test.mjs`
-  (no file by that name, the 301 kept, and the service worker's offline fallback to the guide). **A guide rename now
-  needs only the Firebase redirect.** The stubs that remain (`link-designer.html`, `overtime.html`, `trains.html`) are `REDIRECT_PAGES`.
+- **The two OLD guide URLs are 301s alone**: `guide.html` → `staff-guide.html`, `fip.html` → `fip-guide.html`, in
+  `firebase.json`, which keeps a bookmark's `#country` and `?from=`. `RETIRED_REDIRECTS` in `scripts/app-pages.mjs` names both,
+  held by `page-contract-parity.test.mjs`. **A guide rename needs only the Firebase redirect.** The stubs that remain
+  (`link-designer.html`, `overtime.html`, `trains.html`) are `REDIRECT_PAGES`.
 - Guide pages use **no inline `<script>` or `onclick` handlers** — Firebase Hosting CSP
   (`script-src 'self'`) blocks them. All guide JS is in external files, and every guide loads the same
   three of its own: `guide-back.js`, `guide-print.js` (which also gives a Windows PC the app's emoji) and the chip bar's
@@ -310,9 +305,8 @@ estimated honestly; each row was checked against the code. The last column says 
 | 17 | `.claude/rules/guide-pages.md` | its `paths:` globs **and** its per-guide section (this file) | remembered |
 | 18 | `docs/FILE_INDEX.md` | the file catalogue, same-commit rule | enforced for a new `.js` module (pre-commit, `doc-parity.test.mjs`); the page and stylesheet lines remembered |
 
-Note #10 and #12: the open-id mapping has produced a real defect (a substring match filed every Pay
-Calculator Guide open under the Staff Guide), and the register's two-way contract is what stops a
-high-risk claim losing its source.
+Note #10: a substring match once filed every Pay Calculator Guide open under the Staff Guide. Note #12: the two-way contract is
+what stops a high-risk claim losing its source.
 
 ---
 
@@ -388,9 +382,8 @@ outside. It is settled from the **boundary polygon** in the railcard's own area-
 point-in-polygon — **never from the map's station index**, which indexes the whole *London & the South
 East* map (Bristol and Exeter included). On the current map the labels are drawn as outlines, so find
 the shape by its fill and its position before the outlined letters, and place stations by their own
-markers; Banbury is inside, on the edge (`GUIDE_SOURCES.md` → `rc-network-map`). A "correction" that
-read the index as the boundary, extending the area to Birmingham, was wrong, and was caught by the
-owner's operational knowledge. Two rules came out of it:
+markers; Banbury is inside, on the edge (`GUIDE_SOURCES.md` → `rc-network-map`). A "correction" that read
+the index as the boundary, taking the area to Birmingham, was wrong; the owner's knowledge caught it. Two rules came out of it:
 
 - **Direction of failure.** "Not valid past Banbury" refuses valid tickets; "valid to Birmingham"
   accepts invalid ones. On a revenue-facing page the second is worse, so a claim that loosens a
@@ -405,10 +398,9 @@ owner's operational knowledge. Two rules came out of it:
 
 ### Facts that are pinned — do not reintroduce the old claims
 
-- **The 16-17 Saver exists in physical form too.** Both formats are genuine; the real constraint is
-  that it is **not sold at stations** — a claim that now rests on an omission: the explicit sentence
-  has left the product page, and on 16 Dec 2026 no current page stating it was found (`rc-1617` lists
-  what was read). Re-source it before the February review, or reword it to what the sources say.
+- **The 16-17 Saver exists in physical form too.** The real constraint is that it is **not sold at stations**, which now rests on
+  an omission: no current page says it outright (`rc-1617` lists what was read, 16 Dec 2026). Re-source it before the February
+  review, or reword it to what the sources say.
 - **No 28-day deadline for a forgotten Railcard.** Chiltern's Charter allows one claim per 12 months
   and states no deadline.
 - **Network easements do not apply here.** The railcard's list of origin stations that may use the
@@ -480,15 +472,12 @@ is not re-verified), so it must never be an accident — which is why the invari
 **The country audit's standing rules** (every card was read against its live Rail Staff Travel
 country page):
 
-- **Never soften an unsourced claim — remove it.** Claims that survived by sounding plausible and are
-  not in the source, and must not return without one: Denmark refusing SJ/Snälltåget night trains,
-  Czech "ARRIVA vlaky and Trilex", Croatia bookable "via Trainseurope", Romania's "trains are slow".
-- **But "I could not find it" is NOT "it is not published."** A citation framework proves a claim has
-  a source; it can never prove the search was complete, so "nobody publishes this" is the one
-  conclusion the register cannot safely reach on its own. Before recording an absence, enumerate the
-  site's pages (the RST nav lists them) rather than the pages you happen to have open, and prefer "we
-  could not find X" in the register over "X does not exist". (The "12 months' service" rule was once
-  struck out this way; it is published on `/rst/faqs.html`, and `guide-sources.test.mjs` pins it.)
+- **Never soften an unsourced claim — remove it.** Four that sounded right and are not in the source must not return without
+  one: Denmark refusing SJ/Snälltåget night trains, Czech "ARRIVA vlaky and Trilex", Croatia "via Trainseurope", Romania's
+  "trains are slow".
+- **But "I could not find it" is NOT "it is not published."** The register proves a claim has a source, never that the search
+  was complete. Before recording an absence, enumerate the site's pages (the RST nav lists them), and write "we could not find
+  X", not "X does not exist". (The "12 months' service" rule was once struck out this way; it is on `/rst/faqs.html`.)
 - **"Private operator" is not the test for FIP validity.** GySEV, Euskotren, the five Polish
   regionals and Switzerland's BLS are all in FIP. The operative rule is **check the undertaking**, with
   Italo/OUIGO/RegioJet/Leo Express as examples rather than as a category.
@@ -591,13 +580,11 @@ Parkway*.
 
 ### A rule that belongs to a CLASS does not go on one card — and is scoped to the class that states it
 
-"May not be issued more than 3 days ahead (5 by telesales/internet)" is on the **Rover ticket pages**
-(`he7`, `s37`), not on any one promotion page — so it is one entry in "How to check one"
-(`rr-advance-sale`), cited where it was read. **But it is not every Rover's** (guides audit, 16 Dec
-2026): the Shakespeare Explorer, "A Rover ticket" on `sh1`, states no limit, and the `ce1` Discoverer
-allows 7 days from a station. So the note names the two Rovers whose pages say it, and a test fails if
-it speaks for "a Rover" again. Ask of any new fact: *is this true of this product, of its class, or of
-the products whose pages I actually read?*
+"May not be issued more than 3 days ahead (5 by telesales/internet)" is on the **Rover ticket pages** (`he7`, `s37`), not on a
+promotion page, so it is one entry in "How to check one" (`rr-advance-sale`). **But it is not every Rover's**: the Shakespeare
+Explorer (`sh1`) states no limit, and the `ce1` Discoverer allows 7 days from a station. So the note names the two whose pages
+say it, and a test fails if it speaks for "a Rover". Ask of any new fact: *is this true of this product, of its class, or of the
+products whose pages I actually read?*
 
 ### Evidence state is PER PRODUCT, and there are three of them (owner)
 
@@ -627,10 +614,8 @@ older TR3/TR7 formal page says GWR only; the Marylebone answer is a clean no eit
 promotion lists GWR only, so the two durations must never be merged into one card. Report both
 readings and say what to do meanwhile.
 
-**The `✓ checked` pill's green is measured, not assumed.** On paper it is DARKER than the pre-Satin
-`--green` (`#2e7d32` on its own 10% tint was 4.49:1, under AA; the darker mix is 5.78:1 —
-`rangers-guide.css`, beside `.pill-checked`). On screen Satin draws it in its own `--green`
-(`--sg-green-text`) on that tint: 6.73:1 (guides check, 16 Dec 2026). Re-measure if either value moves.
+**The `✓ checked` pill's green is measured, not assumed**: 5.78:1 on paper (`rangers-guide.css`, beside `.pill-checked`) and
+6.73:1 on screen. The plain brand green on its own tint is 4.49:1, under AA. Re-measure if either value moves.
 
 `guide-sources.test.mjs` enforces all of it: the class set, a per-class card marker on every anchored
 block, a banner that names every state actually present, and — because a classification with no
@@ -642,12 +627,9 @@ its marker. The banner goes when the last provisional row does.
 ### Design decisions
 
 - **It leads with the Marylebone answer — "A Ranger or Rover can be valid on Chiltern without being
-  valid at Marylebone" — and the products listed are a SHORTLIST, never a rule of exclusion.** It counts
-  nothing (a national total dated the page the moment the catalogue moved; removed at v20.10), and
-  opening with a long list makes the common case slow and the rare case ambiguous. But refusing a valid pass is the worse
-  gateline failure, and the only one this page can cause. **Not on the list means CHECK** — the page
-  says so where a reader who scrolled past the top meets it (`#rr-reported`, "Anything else — check,
-  don't refuse"). A product reported to reach us becomes a full card, never a bare list entry: a card
+  valid at Marylebone" — and the products listed are a SHORTLIST, never a rule of exclusion.** It counts nothing. Refusing a valid
+  pass is the worse gateline failure, and the only one this page can cause, so **not on the list means CHECK**, and the page says
+  so again near its foot (`#rr-reported`). A product reported to reach us becomes a full card, never a bare list entry: a card
   states days, area, time bars and break of journey, each a rule a passenger could be refused by.
 - **An unresolved rule is rendered as unresolved, and it does not wear the amber Chiltern callout**
   (`.rr-unresolved`, red). Amber means "here is the local answer no national page gives" — something

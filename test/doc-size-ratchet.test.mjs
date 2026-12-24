@@ -69,7 +69,7 @@ const CAPS = {
     '.claude/rules/admin.md':                11_000,
     '.claude/rules/calendar.md':             18_100,   // 21 Dec 2026: the bar's new decision (Travel in, Today out); before, 17 Dec: the Calendar check's
     '.claude/rules/css-tokens.md':           59_000,   // 7 Dec 2026: the chosen-fill rule narrowed to SOLID navy (a named tint allowed)
-    '.claude/rules/guide-pages.md':          63_000,   // guides check 16 Dec 2026: new rules (2× text, forced colours, the back route, Railcard/Rangers/FIP owner's calls)
+    '.claude/rules/guide-pages.md':          61_000,   // guides check 16 Dec 2026: new rules (2× text, forced colours, the back route, Railcard/Rangers/FIP owner's calls)
     '.claude/rules/nav-drawer.md':           12_000,
     '.claude/rules/notifications.md':        22_000,
     '.claude/rules/operations.md':            6_400,   // 23 Dec 2026: 6,350 -> 6,400, a day can be left as it is. The Booked leave on a new line card's row
