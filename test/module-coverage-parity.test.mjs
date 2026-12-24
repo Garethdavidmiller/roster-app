@@ -66,13 +66,13 @@ const NOT_RUNTIME = new Set(['eslint.config.js']);
  *     for real (not mocked), so every line of it runs under that suite. Each entry names both.
  */
 const UNNAMED_BY_DESIGN = {
-    'operations-boot.js': 'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
-    'admin-boot.js':      'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
-    'settings-boot.js':   'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
+    'operations-boot.js': 'boot shim, no branches; page-contract-parity asserts it exists',
+    'admin-boot.js':      'boot shim, no branches; page-contract-parity asserts it exists',
+    'settings-boot.js':   'boot shim, no branches; page-contract-parity asserts it exists',
     // These were named by sw-asset-check's preload table until the preloads became generated
     // (scripts/generate-copies.mjs reads them from scripts/app-pages.mjs, which names no file).
-    'paycalc-boot.js':    'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
-    'links-selector-boot.js':     'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
+    'paycalc-boot.js':    'boot shim, no branches; page-contract-parity asserts it exists',
+    'links-selector-boot.js':     'boot shim, no branches; page-contract-parity asserts it exists',
 
     'role-card.js': 'driven through the card it draws by e2e/links-selector.spec.js ("an Other Staff login is told the page is for the CEA roster, and offered no way to New CEA Link")',
     'settings-install-card.js': 'driven through its card by e2e/settings.spec.js ("settings: an iPhone in a browser is told to install, not that it is all set"); its rule is installNeed, held by settings-status.test.mjs',
