@@ -89,7 +89,8 @@ time-sensitive event. "Latest" does not apply; lead with the event and its urgen
 
 **Broadcasts** (`fanOutPush`, every subscribed device): the three documents. **Everything else is targeted** (`sendTargetedPush`, to named uids only) — the pay reminder
 to CEA and CES members only, the grades the Pay Calculator prices (owner, 10 Nov 2026;
-`functions/pay-reminder.js`), and the rest because of what it SAYS:
+`functions/pay-reminder.js`; a run that reached no device fails, so Cloud Scheduler tries again), and the rest
+because of what it SAYS:
 
 - **The reset request goes to the admin's devices only** — "N. Surname is locked out" sent to 50
   people is a leak, not a notification.
