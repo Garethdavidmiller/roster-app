@@ -91,7 +91,7 @@ function memberStorage() {
 function managerStorage() {
     return testEnv.authenticatedContext('uid_manager', memberClaims('S. Boyexample', { manager: true })).storage();
 }
-/** The shared Calendar PIN session. */
+/** The retired staff PIN's shared session: its claim grants nothing (AUTH_AND_SESSIONS 20). */
 function viewerStorage() {
     return testEnv.authenticatedContext('calendar-viewer', { calendarViewer: true }).storage();
 }
@@ -119,6 +119,10 @@ function addresslessAdminStorage() {
     return testEnv.authenticatedContext('uid_bare_admin', { admin: true }).storage();
 }
 
+/** `assertFails`, naming WHO got through: it takes no message of its own, so a label passed to it is dropped and one failure
+ *  among eight sessions reads the same as any other. @param {Promise<any>} attempt @param {string} what */
+const refused = (attempt, what) => assertFails(attempt).catch(err => { throw new Error(`${what}: ${err.message}`); });
+
 // ── Unique upload paths (avoid cross-test write interference) ─────────────────
 
 let _seq = 0;
@@ -142,7 +146,7 @@ async function seedFile(path) {
 
 describe('huddles / circulars / newsletters', () => {
     const OTHERS = /** @type {const} */ ([['a claimless session (anonymous sign-in, self-registered account)', staffStorage],
-        ['a named member', memberStorage], ['a manager', managerStorage], ['the shared calendar viewer', viewerStorage],
+        ['a named member', memberStorage], ['a manager', managerStorage], ['the retired staff PIN\'s session', viewerStorage],
         // The address half of `isAdmin()`: until the test audit of Dec 2026 only its TEXT was held
         // (storage-rules-static.test.mjs), and deleting the clause left every case in this file green.
         ['an admin claim at an address outside the roster domain', movedAdminStorage],
@@ -154,7 +158,7 @@ describe('huddles / circulars / newsletters', () => {
     for (const col of ['huddles', 'circulars', 'newsletters']) {
         test(`${col}: the admin alone reads — members open a minted URL, never the bucket`, async () => {
             await assertSucceeds(getBytes(ref(adminStorage(), `${col}/seed.pdf`)));
-            for (const [who, storage] of OTHERS) await assertFails(getBytes(ref(storage(), `${col}/seed.pdf`)), who);
+            for (const [who, storage] of OTHERS) await refused(getBytes(ref(storage(), `${col}/seed.pdf`)), who);
         });
 
         test(`${col}: the admin uploads a PDF or a DOCX and overwrites a file; nothing else, and nobody else`, async () => {
@@ -163,10 +167,10 @@ describe('huddles / circulars / newsletters', () => {
             const p = upath(col);
             await seedFile(p);
             await assertSucceeds(pdf(adminStorage(), p));
-            await assertFails(uploadBytes(ref(adminStorage(), upath(col)), TEXT_BYTES, { contentType: 'text/plain' }), 'text/plain');
+            await refused(uploadBytes(ref(adminStorage(), upath(col)), TEXT_BYTES, { contentType: 'text/plain' }), 'text/plain');
             for (const [who, storage] of OTHERS) {
-                await assertFails(pdf(storage(), upath(col)), `${who} created`);
-                await assertFails(pdf(storage(), p), `${who} overwrote`);
+                await refused(pdf(storage(), upath(col)), `${who} created`);
+                await refused(pdf(storage(), p), `${who} overwrote`);
             }
         });
 
@@ -176,7 +180,7 @@ describe('huddles / circulars / newsletters', () => {
             for (const [who, storage] of OTHERS) {
                 const p = upath(col);
                 await seedFile(p);
-                await assertFails(deleteObject(ref(storage(), p)), who);
+                await refused(deleteObject(ref(storage(), p)), who);
             }
             const p = upath(col);
             await seedFile(p);
@@ -229,7 +233,7 @@ describe('catch-all', () => {
         // none, so dropping the folder check from it left this file green (test audit, Dec 2026).
         for (const p of ['other/delete-me.pdf', 'huddles-old/delete-me.pdf']) {
             await seedFile(p);
-            await assertFails(deleteObject(ref(adminStorage(), p)), p);
+            await refused(deleteObject(ref(adminStorage(), p)), p);
         }
     });
 
@@ -243,7 +247,7 @@ describe('catch-all', () => {
         // The document block matches ANY folder and admits only the three `isDocFolder` names, so
         // this is the case that would open if that check were ever loosened to a prefix.
         for (const p of ['huddles-old/x.pdf', 'Huddles/x.pdf', 'circular/x.pdf']) {
-            await assertFails(uploadBytes(ref(adminStorage(), p), PDF_BYTES, { contentType: 'application/pdf' }));
+            await refused(uploadBytes(ref(adminStorage(), p), PDF_BYTES, { contentType: 'application/pdf' }), p);
         }
     });
 });
