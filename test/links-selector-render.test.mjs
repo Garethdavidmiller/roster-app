@@ -67,6 +67,8 @@ test('a month after the start: every day the proposal\'s own, with its week and 
         assert.equal(cell.getAttribute('data-detail-week'), `Week ${want.line}`);
         assert.equal(cell.getAttribute('data-detail-who'), 'Balanced V6');
     });
+    const boxes = [.../** @type {any} */ (month.querySelector('.calendar-grid')).children].slice(7);   // under the weekday names
+    assert.deepEqual([boxes.indexOf(days[0]), boxes.length], [1, 35], '1 February stands under Monday, in whole weeks');
     assert.equal(month.getAttribute('data-selector-month'), '2027-02', 'the address\'s spelling of the month');
     assert.match(/** @type {string} */ (month.querySelector('.sel-totals-head')?.textContent), /^February in total · starting on Week 3$/);
 });
@@ -133,6 +135,10 @@ test('a tap opens a day of the new link and nothing else: not a weekday\'s name,
 test('the Year: seven days a row, today marked, a cover week\'s spare day says so, and the days before the start blank', () => {
     const year = buildSelectorYear(v6, 1, 2027, { today: new Date(2027, 2, 10), firstMonth: 0, lastMonth: 11 });
     for (const row of year.querySelectorAll('.yr-grid tbody tr')) assert.equal(row.children.length, 7);
+    [...year.querySelectorAll('.yr-month')].forEach((box, m) => {
+        const cells = [...box.querySelectorAll('tbody td')], days = cells.filter(c => c.classList.contains('yr-day'));
+        assert.deepEqual([cells.indexOf(days[0]), days.length], [new Date(2027, m, 1).getDay(), new Date(2027, m + 1, 0).getDate()], `month ${m + 1}: its 1st under its weekday, and every day`);
+    });
     assert.equal(year.querySelectorAll('.yr-day.yr-today').length, 1);
     assert.equal(year.querySelectorAll('.yr-day.yr-blank').length, 16);
     const spare = year.querySelector('.yr-day.tv-spare');

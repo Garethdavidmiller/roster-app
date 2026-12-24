@@ -383,7 +383,7 @@ describe('watchLocalDate', () => {
         let calls = 0;
         watchLocalDate(() => { calls++; }, r.env);
         const armed = r.timer();
-        assert.ok(armed && armed.ms > 0 && armed.ms <= 2 * 60 * 1000, `timer armed for ${armed?.ms}ms, not the coming midnight`);
+        assert.equal(armed?.ms, 61_000, 'one second past the coming midnight, never a second from now and again');
         r.set('2026-09-27T00:00:01'); r.fireTimer();
         assert.equal(calls, 1);
         assert.ok(r.timer(), 'the timer re-arms for the following midnight');
