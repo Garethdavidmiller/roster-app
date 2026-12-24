@@ -4,7 +4,7 @@
  * Run: node scripts/run-tests.mjs test/unsaved-work.test.mjs   (part of `test:unit`)
  *
  * The cards that report into it are tested through their own pages (operations-app.test.mjs,
- * operations-accounts.test.mjs, and e2e/operations.spec.js for the drawer). This file holds the registry's own
+ * operations-accounts.test.mjs, and e2e/operations-accounts.spec.js for the drawer). This file holds the registry's own
  * three promises: a report is asked FRESH at every question, a part that reports again REPLACES itself, and a
  * report that throws counts as work held — "nothing to lose" is never the answer to a question that could not
  * be asked.

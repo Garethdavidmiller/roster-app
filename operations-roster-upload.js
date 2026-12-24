@@ -687,7 +687,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         // listeners), and a dead button looks perfect in a screenshot. (2) It DOWNLOADS: a `blob:` document
         // inherits this page's `object-src 'none'`, which blocks the embed Chrome renders a PDF in, so a tab
         // opened on it paints blank. Admitting `blob:` to `object-src` was declined (owner decision): a
-        // permanent relaxation on every page, both origins, for one button. e2e/operations.spec.js takes
+        // permanent relaxation on every page, both origins, for one button. e2e/operations-roster.spec.js takes
         // delivery of the file, not its button.
         const pdfFile = _parsedFile;
         if (pdfFile) {

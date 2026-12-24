@@ -2230,7 +2230,7 @@ describe('the review entry control refuses equal start and end', () => {
 // wore the DECISION style (`act-choice`) from the start, so the identical words looked like two
 // different problems. The style is now `act-read` until something will be written. Presentation
 // only: the helper reads `chosen` and never sets it. The render and the in-place patches are
-// driven through the real table by e2e/operations.spec.js; this pins the rule every one of them calls.
+// driven through the real table by e2e/operations-roster.spec.js; this pins the rule every one of them calls.
 describe('unreadableTagClass — the chip style on an unreadable row', () => {
     const options = [{ value: '06:00-14:00', display: '06:00-14:00' }, { value: 'RD', display: 'RD' }];
     test('unanswered is "couldn\'t read" on BOTH shapes', async () => {
@@ -2745,7 +2745,7 @@ describe('a shifted read fails closed', () => {
 // ── THE REST-DAY GUARD ASKS, ON EVERY ROUTE (whole-app review, Oct 2026) ─────────────────────────
 //
 // Two routes still answered the swap question in silence after v24.42 made the parsed path ask it.
-// Each is pinned here at the rule the save path reads; e2e/operations.spec.js drives both to the write.
+// Each is pinned here at the rule the save path reads; e2e/operations-roster.spec.js drives both to the write.
 
 /** A member, and a Mon–Sat date on which their base roster is a rest day. */
 function restDayFixture() {
@@ -2838,7 +2838,7 @@ describe('an absence ENTERED on a base rest day asks the swap question (D1); lea
 
     test('the save path carries the answer: a "swapped" entry is written with swapped=true', async () => {
         // Through the real entry control and the real save collector. This was a regex over the click
-        // handler until the collector became a pure function (7 Nov 2026); e2e/operations.spec.js
+        // handler until the collector became a pure function (7 Nov 2026); e2e/operations-roster.spec.js
         // still drives the browser path to the payload.
         const { commitEntry, entryClick } = await import('../roster-entry-control.js');
         const { name, date } = restDayFixture();
@@ -2978,7 +2978,7 @@ describe('the roster parse is never abandoned before the server could finish', (
 // app while the read ran, sent the admin to shrink a PDF that was fine. `parseFailureLine` is
 // exported (25 Nov 2026) and imported here; until then it was sliced out of the source by name and run
 // through `new Function`, which checked a copy and broke on a reflow. The click handler that feeds it is
-// driven in e2e/operations.spec.js.
+// driven in e2e/operations-roster.spec.js.
 describe('a roster read that fails in transit says what happened', () => {
     const line = parseFailureLine, expectedMs = PARSE_EXPECTED_MS;
 
@@ -3035,7 +3035,7 @@ describe('a roster read that fails in transit says what happened', () => {
 
     // Whole-app fix, Nov 2026: a refusal whose body carries no words — the platform's, not the
     // handler's — was "Unexpected error — please try again or contact support". The words now come
-    // from the status; the browser half (a 504 and a body that stalls) is in e2e/operations.spec.js.
+    // from the status; the browser half (a 504 and a body that stalls) is in e2e/operations-roster.spec.js.
     test('a refusal with no words of its own is worded from its status, and never sends anyone to "support"', async () => {
         assert.match(statusFailureLine(504), /^The server stopped the read because it took too long\. Try again/);
         assert.match(statusFailureLine(408), /took too long/);

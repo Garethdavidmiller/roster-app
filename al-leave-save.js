@@ -12,7 +12,7 @@
  * waits for this device's unsent saves, and recognises its own write after a lost answer only on a RE-RUN
  * (`lostAnswerOnly`) and only by the Save's id — a record like it without that id is the admin's own later
  * booking, refused like any change. The store loads with a check that can be saved, never with the page
- * (`preloadSaveStore`; e2e/operations.spec.js), from the page's own release; if it cannot load, the Save says
+ * (`preloadSaveStore`; e2e/operations-al-save.spec.js), from the page's own release; if it cannot load, the Save says
  * it never started (`STORE_UNLOADED`).
  *
  * OPERATIONS HAS NO ADMIN CACHE, so an id passed without its row means "must hold nothing": every overwritten

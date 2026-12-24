@@ -50,7 +50,7 @@
  *
  * Pure of the DOM: the coordinator (operations-roster-upload.js) hands it the rows and the records its review
  * loaded, and turns a refusal into words with `refusalLine`. Tested through operations-roster-upload.test.mjs
- * (the save) and e2e/operations.spec.js (a colleague's edit, end to end).
+ * (the save) and e2e/operations-roster.spec.js (a colleague's edit, end to end).
  */
 
 import { db, collection, doc, writeBatch, runTransaction, serverTimestamp, writeWithClaimRetry, whenOwnWritesSentFor, COLLECTIONS } from './firebase-client.js';

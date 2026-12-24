@@ -203,7 +203,7 @@ function _appendPeopleSection(content, chip) {
     const note = document.createElement('p');
     note.className = 'usage-note';
     // Close in length to the sentence that replaces it, so the section does not change height when the
-    // figures land (e2e/operations.spec.js, "holds its place").
+    // figures land (e2e/operations-reports.spec.js, "holds its place").
     note.textContent = 'Each person counted once, however many devices they use.';
     // Notifications: its own small block, so a missing pair removes only itself.
     const notif = document.createElement('div');

@@ -48,7 +48,7 @@
  *
  * Exported pieces are pure apart from `initDocLinksCard` and the count it keeps, so the wording and the
  * request are tested in Node (operations-doc-links.test.mjs) and the wiring in the browser
- * (e2e/operations.spec.js).
+ * (e2e/operations-documents.spec.js).
  */
 import { fetchWithTimeout, serverRefusal } from './fetch-timeout.js';
 import { endpointSentence, isMarkup } from './operations-reset.js';

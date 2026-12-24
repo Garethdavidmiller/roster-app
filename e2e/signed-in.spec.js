@@ -670,7 +670,7 @@ test('an admin reset: the member\'s next load does not sign itself back in with 
     await ops.goto('/operations.html');
     await ops.locator('#accountStatusToggleHeader').click();
     // The endpoint's own answer is what is read here, not the page's report of it: what Operations says
-    // after a reset is its own spec's business (e2e/operations.spec.js).
+    // after a reset is its own spec's business (e2e/operations-accounts.spec.js).
     const answered = ops.waitForResponse((r) => r.url().endsWith('/resetMemberPassword') && r.request().method() === 'POST');
     await ops.locator(`.acct-row[data-member="${MEMBER}"] .btn-acct-reset`).click();
     await clickDialogConfirm(ops);   // "Reset password?" → Reset

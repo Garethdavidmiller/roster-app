@@ -8,7 +8,7 @@
  * `resetMemberPassword` endpoint (functions/auth-endpoints.js). The Account status card (operations-accounts.js) owns the
  * row's button, the request and the re-read after a reset; this owns the words, and is pure — it imports only
  * fetch-timeout.js and one constant of account-calls.js — so a reader can check every outcome without a page.
- * The outcomes are driven on the real page by e2e/operations.spec.js.
+ * The outcomes are driven on the real page by e2e/operations-accounts.spec.js.
  *
  * ── THE LOST PHONE ──────────────────────────────────────────────────────────────────────────────────────────────────
  *

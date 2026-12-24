@@ -105,7 +105,7 @@ conditional state**.
 ### Admin and Operations, five reader-facing contrasts and a clipped ring — `color-contrast` / focus — ✅ FIXED (Nov 2026)
 
 Each measured on its own background, and each in a state no axe test drives, so each has its own e2e
-test (`e2e/admin-layout.spec.js`, `e2e/admin-leave-records.spec.js`, `e2e/operations.spec.js`):
+test (`e2e/admin-layout.spec.js`, `e2e/admin-leave-records.spec.js`, `e2e/operations-accounts.spec.js`):
 Admin's leave-left chip at 1–5 days (`--al-low`, 6.28:1); Admin's "⚠ Removing" badge (white on
 `--orange-deep`, 5.24:1); the AL banner's entitlement note (unfaded, 5.97:1, quieter by its size);
 Operations' Staff Login Accounts leaver line (`--error-text`, 6.63:1, its remedy unfaded); and the App
@@ -183,7 +183,7 @@ focused team week table scrolls it" holds it.
 six Other flavours with their three time slots, an unrecognised value and both permanent-shift
 members through the real renderer, and holds each cell's name to what it prints, with axe's word
 rule restated small. Operations' Account status buttons set their words and name together through one
-helper, the name leading with the words; `e2e/operations.spec.js` scans the card with axe's rule in
+helper, the name leading with the words; `e2e/operations-accounts.spec.js` scans the card with axe's rule in
 every state.
 
 ## The audit of 22 Dec 2026 — what axe cannot see

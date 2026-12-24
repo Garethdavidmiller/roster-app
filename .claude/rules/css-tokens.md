@@ -736,7 +736,7 @@ transition. Put both in the same
 into an atomic inline box, so `line-through` on a row never reaches a `display: inline-flex`
 `.shift-badge` inside it. And a cue declared beside its state can lose to a later rule at equal
 specificity (`.roster-change-conflict`/`.roster-change-unreadable`). **Assert the cue against every
-element type the surface can produce**, not the one your fixture renders; `e2e/operations.spec.js` does
+element type the surface can produce**, not the one your fixture renders; `e2e/operations-roster.spec.js` does
 that for both.
 
 **And do not assume a scanner sees a fade:** axe reports *nothing* for rows at `opacity: .35`, so

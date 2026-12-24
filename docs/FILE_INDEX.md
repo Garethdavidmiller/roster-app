@@ -220,7 +220,7 @@ roster-app/
 ├── nav-destinations.js     ← the drawer's destinations and pill gates as DATA; imports nothing
 ├── admin-day-change.js     ← Change a Shift's before → after for each staged day, beside Save and in the receipt, by the save's own leave plan. See also admin-saves.spec.js.
 ├── doc-dates.js            ← the ☰ menu's date beside the Daily Huddle, Circular and Newsletter (what the Calendar last heard). See also doc-dates.test.mjs.
-├── newsletter-recency.js   ← whether the ☰ menu offers the Marylebone Newsletter (latest issue under six weeks old). See also calendar-documents.spec.js, operations.spec.js.
+├── newsletter-recency.js   ← whether the ☰ menu offers the Marylebone Newsletter (latest issue under six weeks old). See also calendar-documents.spec.js, operations-documents.spec.js.
 ├── notice-archive.js       ← the App Notices archive's rules and its never-throwing read. See also notice-archive.test.mjs.
 ├── notice-photo-viewer.js  ← a notice's photo, whole: one viewer a tap on any notice photo fills and opens over its notice. See also notice-photo-viewer.test.mjs.
 ├── guide-search.js         ← the PURE rules of cross-guide search, including the one tokeniser shared with the index generator. Tested by guide-search.test.mjs
@@ -285,7 +285,7 @@ roster-app/
 ├── al-allowance-state.js ← what a page knows of those allowances (loaded, checking, stale, unchecked) per scope, and the line for each — one account for Admin's banner and the Calendar's leave panel. Tested by al-allowance-state.test.mjs
 ├── al-entitlement.js ← which annual-leave days consume entitlement and where that leaves a member — the ONE answer every surface asks. Its header. Pure; tested by al-entitlement.test.mjs
 ├── al-leave-file.js ← THE LEAVE FILE: the sealed contract between the session that reads the clerks' workbook and the Operations card. Pure; tested by al-leave-file.test.mjs
-├── al-leave-compare.js ← the leave sheet beside the app, person by person and day by day, judged by the app's own rules; writes nothing. Pure; tested by al-leave-compare.test.mjs. See also operations.spec.js.
+├── al-leave-compare.js ← the leave sheet beside the app, person by person and day by day, judged by the app's own rules; writes nothing. Pure; tested by al-leave-compare.test.mjs. See also operations-al-sheet.spec.js.
 ├── al-leave-plan.js ← what one Save of the Annual Leave sheet writes, person by person. Pure; tested by al-leave-plan.test.mjs
 ├── al-leave-log.js ← that Save's upload log, and what its Undo takes back. Pure; tested by al-leave-plan.test.mjs
 ├── al-leave-save.js ← the Annual Leave sheet's Save against Firestore, the upload log and the Undo. Tested by al-leave-save.test.mjs
@@ -326,17 +326,17 @@ roster-app/
 ├── admin-tips.js           ← CARD_TIPS for admin.html's `?` panels. Pure data
 ├── admin-boot.js           ← two-line bootstrap for admin.html (CSP blocks inline module scripts)
 ├── operations-app.js       ← coordinator for operations.html: session guard and card wiring; body is `init()`, run by operations-boot.js. See also coordinator-ratchet.test.mjs.
-├── operations-accounts.js  ← Account status (work emails, Reset) and the reset-request queue. See also operations.spec.js.
+├── operations-accounts.js  ← Account status (work emails, Reset) and the reset-request queue. See also operations-accounts.spec.js.
 ├── operations-account-row.js ← ONE Account status row, drawn from the ledger of what is busy and what the last answer said, so a redraw never forgets either. Tested by operations-accounts.test.mjs
 ├── operations-reports.js   ← what the Operations reporting cards SHARE; owns no card, and is not a re-export barrel (its header says why)
 ├── operations-errors.js    ← the Error Log card, with a no-silent-caps banner and a bug-report copy
 ├── operations-usage.js     ← the Usage card: page and document opens, active accounts, the exact sign-in figures
 ├── operations-speed.js     ← the App Speed card; the rules every figure keeps: its header
 ├── operations-attention.js ← the "Needs attention" strip: an index of exceptional card states; no reads, no navigation. Tested by operations-attention.test.mjs
-├── operations-reset.js     ← what Account status's Reset asks (incl. the lost-phone box) and every sentence about its answer. Pure; tested by operations-reset.test.mjs and e2e/operations.spec.js
-├── operations-doc-links.js ← the Document links card (Check, then Replace) and the words of every outcome; the work is functions/doc-link-rotation.js. Tested by operations-doc-links.test.mjs and e2e/operations.spec.js
-├── operations-al-sheet.js ← the Annual Leave sheet card: a leave file in, each member's records read whole, every difference drawn as text; nothing kept. Driven by e2e/operations.spec.js
-├── operations-al-save.js ← that card's Save: per-person confirmations, the receipt and the Undo. Driven by e2e/operations.spec.js
+├── operations-reset.js     ← what Account status's Reset asks (incl. the lost-phone box) and every sentence about its answer. Pure; tested by operations-reset.test.mjs and e2e/operations-accounts.spec.js
+├── operations-doc-links.js ← the Document links card (Check, then Replace) and the words of every outcome; the work is functions/doc-link-rotation.js. Tested by operations-doc-links.test.mjs and e2e/operations-documents.spec.js
+├── operations-al-sheet.js ← the Annual Leave sheet card: a leave file in, each member's records read whole, every difference drawn as text; nothing kept. Driven by e2e/operations-al-sheet.spec.js
+├── operations-al-save.js ← that card's Save: per-person confirmations, the receipt and the Undo. Driven by e2e/operations-al-save.spec.js
 ├── operations-line-move.js ← the "Booked leave on a new line" card: who is moving, their days, a button each and an Undo. Driven by e2e/operations-line-move.spec.js
 ├── operations-link-designs.js ← Operations → Saved link designs: download, as one file, everything the removed Link Designer page had saved in Firestore (owner, 22 Dec 2026: the page may go "as long as the work remains archived").
 ├── operations-doc-uploads.js ← the Circular and Newsletter upload cards' configuration; the card itself is doc-upload.js
@@ -377,9 +377,9 @@ roster-app/
 ├── admin-rangepicker.js    ← the inline date-range calendar. See also admin-rangepicker.test.mjs.
 ├── admin-deep-link.js ← where a hash on admin.html LANDS, including nested targets. Tested by admin-deep-link.test.mjs. See also admin-leave-booking.spec.js.
 ├── admin-feedback.js ← Change a Shift's feedback: the line under the week editor and the toast at the foot of the page.
-├── roster-alignment.js ← whether a roster read is trustworthy or a day out, judged against the member's own base pattern; and which week the form offers first. Its header. Tested by operations-roster-upload.test.mjs. See also operations.spec.js.
+├── roster-alignment.js ← whether a roster read is trustworthy or a day out, judged against the member's own base pattern; and which week the form offers first. Its header. Tested by operations-roster-upload.test.mjs. See also operations-roster.spec.js.
 ├── roster-cell-rules.js ← what a parsed roster cell MEANS as an override; every path producing a review value goes through it. Tested by roster-cell-rules.test.mjs
-├── roster-entry-control.js ← answering an unreadable roster cell in place. Its header. Tested by roster-entry-control.test.mjs. See also operations-roster-upload.test.mjs, operations.spec.js.
+├── roster-entry-control.js ← answering an unreadable roster cell in place. Its header. Tested by roster-entry-control.test.mjs. See also operations-roster-upload.test.mjs, operations-roster.spec.js.
 ├── roster-review-states.js ← the state of each roster-review cell, whether it is ticked, and what a Save writes. **Never "write it" where anything is in doubt.** Its header. See also operations-roster-upload.test.mjs.
 ├── roster-review-rows.js ← one roster review row's markup per cell state; draws `chosen`, never decides it. Pure; its header. Tested by operations-roster-upload.test.mjs
 ├── operations-roster-upload.js  ← Weekly Roster Upload COORDINATION: the review table, the file pick, the parse call and a refused Save. Tested by operations-roster-upload-wiring.test.mjs. See also coordinator-ratchet.test.mjs.
@@ -957,7 +957,15 @@ roster-app/
 │   ├── admin-layout.spec.js ← how Admin is drawn: readable chips, the Unsaved bar, the desktop audit
 │   ├── admin-helpers.js ← what more than one admin-*.spec.js needs (not a spec)
 │   ├── clock-box-properties.spec.js ← a real text clock box under seeded random edit sequences: never a time nobody typed, never a caret thrown past a digit. Desktop projects only; its header
-│   ├── operations.spec.js  ← Operations in a real browser
+│   ├── operations.spec.js  ← Operations in a real browser: who may open it, the upload cards, the dropdowns, the attention strip, offline
+│   ├── operations-documents.spec.js ← the Huddle, Circular and Newsletter uploads and receipts, Document links, Saved link designs
+│   ├── operations-reports.spec.js ← App Speed and Usage
+│   ├── operations-accounts.spec.js ← Account status, Reset, the reset requests, Staff Login Accounts
+│   ├── operations-error-log.spec.js ← the Error Log and its Resolves
+│   ├── operations-roster.spec.js ← the weekly roster upload: the read, the review, its Save
+│   ├── operations-al-sheet.spec.js ← the Annual Leave sheet card's check
+│   ├── operations-al-save.spec.js ← that card's Save and Undo
+│   ├── operations-helpers.js ← what the two leave-sheet specs share (not a spec)
 │   ├── operations-line-move.spec.js ← the "Booked leave on a new line" card in a real browser: save, Undo, a changed day, a lost answer
 │   ├── operations-drawing.spec.js ← how Operations is DRAWN: a mouse's hover on every control, larger text on a phone, the fold arrows' names (High Contrast is forced-colors.spec.js's)
 │   ├── hover.spec.js ← a mouse's hover on Admin, Settings, the Calendar, New CEA Link and the pop-ups: a control's own colour a shade deeper, a chosen one never repainted
