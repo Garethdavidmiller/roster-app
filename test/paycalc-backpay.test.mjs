@@ -1011,6 +1011,7 @@ describe('the card reports what it shows on every path, and keeps it (state)', (
 
     test('the tax sentence says "as pay on that one payslip", never "in full" (C8)', () => {
         calcBackPay();
+        assert.equal(els.backPayNotice.hidden, false, 'written, and nobody can see it');
         assert.doesNotMatch(els.backPayNotice.innerHTML, /in full/);
         assert.match(els.backPayNotice.innerHTML, /taxed as pay on that one payslip, so its tax depends on your pay for the year so far\. <a class="bp-ytd-link" href="\.\/paycalc\.html\?payday=2026-08-28#payslipCard">Year to Date ›<\/a>/);
     });
@@ -1502,8 +1503,10 @@ describe('a year flagged as accepted is priced as an ESTIMATE, from figures the 
         els.bpRisePct.value = '3';
         applyBpRisePct();
         assert.equal(els.newRateInput.value, '20.60', 'premise: the % fills the blank box');
-        els.newRateInput.value = '21.10';                         // the member corrects it by hand
         els.bpRisePct.value = '4';
+        applyBpRisePct();
+        assert.equal(els.newRateInput.value, '20.80', 'a second % is not taken: the lump is still priced at the first');
+        els.newRateInput.value = '21.10';                         // the member corrects it by hand
         applyBpRisePct();
         assert.equal(els.newRateInput.value, '21.10', 'the member’s correction was overwritten');
         assert.equal(els.newLondon.value, '280.80', 'a box still holding the auto figure follows the new %');
@@ -1579,11 +1582,14 @@ describe('a tax year with no award on record locks nothing, and its lump is an e
     // With no London pair typed the rates were never looked at: both boxes full, no figure, and not a word why (24 Dec 2026).
     test('both rates typed the wrong way round and no London Allowance: said, never a silent card', () => rolledOver(() => {
         openCard({ paidIn: YEAR_PERIODS[6].num });
+        type(); calcBackPay();
+        assert.match(els.backPayRows.innerHTML, /£/, 'premise: a lump was on the card before');
         Object.assign(els.oldRate, { value: '21.49' }); Object.assign(els.newRateInput, { value: '2.20' });
         els.oldLondon.value = els.newLondon.value = '';
         assert.equal(calcBackPay().state, 'rate-order');
         assert.match(els.bpAwardScope.innerHTML, /Check the two hourly rates below/);
         assert.equal(els.backPayNotice.textContent, 'ℹ️ No figure yet: the new rate must be higher than the old one.');
+        assert.equal(els.backPayRows.innerHTML, '', 'the earlier lump’s £ stayed under "no figure yet"');
     }));
     test('…and a decided award, whose payslip is on record, still hides it', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 2, 1, 9) });
