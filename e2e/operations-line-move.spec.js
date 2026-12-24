@@ -5,7 +5,7 @@
  */
 import { test, expect, withRosterRows } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { clickDialogConfirm, collectFatalErrors, seedSession, tooWide } from './helpers.js';
+import { clickDialogConfirm, collectFatalErrors, crowdedText, scaleText, seedSession, tooWide } from './helpers.js';
 import { lineMoveFixture, MOVE_TODAY } from './line-move-fixture.js';
 import { MOVE_WORDS as W, KIND_WORDS, tileDates, movingWords, headline, saveWords, savedWords, changedWords, undoneWords, clerksList, allowanceWords } from '../al-line-move-words.js';
 import { dayLabel } from '../al-leave-words.js';
@@ -47,6 +47,18 @@ test('operations new line: with nobody moving, the card is not on the page', asy
     // in the page's own HTML, so asked any sooner it is hidden whoever is moving.
     await expect(page.locator('#rosterTypeTrigger')).toBeAttached();
     await expect(page.locator('#lineMoveCard')).toBeHidden();
+});
+
+// A pair of days ("Tue 16 Feb and Wed 17 Feb") ran off the card at Android's largest text (24 Dec 2026).
+test('operations new line: at 2× text on a 360px phone every date is on the card', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await openCard(page);
+    await page.locator('#lineMoveCheckBtn').click();
+    await person(page, NAME).locator('.al-sheet-person-head').click();
+    await expect(page.locator('.al-sheet-date').filter({ hasText: ' and ' }).first(), 'premise: a pair of days is listed').toBeVisible();
+    expect(await crowdedText(page, '#lineMoveCard'), 'premise: it reads at the normal size').toEqual([]);
+    await scaleText(page, 2);
+    expect(await crowdedText(page, '#lineMoveCard')).toEqual([]);
 });
 
 test('operations new line: one person is put right, the clerks’ list says so, and the Undo puts every day back', async ({ page }) => {

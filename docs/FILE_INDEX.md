@@ -972,6 +972,7 @@ roster-app/
 │   ├── glossary.spec.js ← the glossary, from the drawer and a `?` panel
 │   ├── newlink.spec.js ← New CEA Link, including who is sent back
 │   ├── links-selector.spec.js ← the Links Selector, including who is refused
+│   ├── larger-text.spec.js ← every page, guide and pop-up at Android's largest text: nothing cut, off the side or overlapping
 │   ├── large-screens.spec.js ← layout faults found on laptops and tablets
 │   ├── state-styles.spec.js ← the look of states no other test puts on a page, one row a state
 │   ├── responsive.spec.js ← desktop geometry at 1024–1440px

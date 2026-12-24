@@ -363,7 +363,9 @@ describe('Account status is read again on demand, so a reset member stops readin
 
     test('after a failed load, the handle reaches the card a Try again draws', async () => {
         statuses = new Error('offline');
-        const card = await initAccountStatus();
+        const said = [], error = console.error; console.error = (...a) => { said.push(a); };
+        const card = await initAccountStatus().finally(() => { console.error = error; });
+        assert.equal(said[0]?.[1], statuses, 'the fault itself is in the console: the card blames the connection whatever it was');
         const retry = root.querySelector('.card-retry-btn');
         assert.ok(retry, 'premise: a failed load offers Try again');
         statuses = OWN;
@@ -620,8 +622,10 @@ describe('the reset-request queue', () => {
 
     test('a queue that could not be read says "couldn\'t check" to the strip, and drops a stale count', async () => {
         chip.textContent = '3';
-        requestsNext = new Error('permission-denied');
-        await make()();
+        const fault = requestsNext = new Error('permission-denied');
+        const said = [], error = console.error; console.error = (...a) => { said.push(a); };
+        await make()().finally(() => { console.error = error; });
+        assert.equal(said[0]?.[1], fault, 'the fault itself is in the console, as the other card\'s is');
         assert.deepEqual(unchecked, ['resets']);
         assert.deepEqual(reported, [], 'a failed load is never a reassuring zero');
         assert.equal(chip.textContent, '');
