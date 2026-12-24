@@ -82,10 +82,9 @@ export function seedSession(page, name = 'G. Miller') {
  * PASS THE ONE KEY YOU MEAN whenever more than one notice is live. Only one can be on screen at a
  * time: whichever reaches `openNoticeIfClear` first wins, the loser stays closed and unflagged, and
  * a spec asserting on the loser fails for a reason that has nothing to do with what it is testing.
- * The default names every Calendar notice, and only one of them can open on such a load: the Year
- * to Date notice and the install notice are wired only once the timetable notice was dismissed on an earlier
- * load, so clearing all three shows the timetable one. A spec about a follower clears its key alone
- * — the seeders have already marked the notices before it done.
+ * The default names every Calendar notice, and only one of them can open on such a load: the first in the list that is
+ * due on the test's day (calendar-notice-list.js: the order is the queue). A spec about a later one clears its key alone —
+ * the seeders have already marked the notices before it done.
  *
  * @param {import('@playwright/test').Page} page
  * @param {string[]} [keys] the done-flags to remove; defaults to every live notice

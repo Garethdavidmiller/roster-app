@@ -594,8 +594,8 @@ test.describe('new link', () => {
     }
 
     // PAPER HAS NO TAP-TO-EXPAND (17 Nov 2026). How the figures are worked out would print as its header alone; the other two
-    // proposals, a record nobody had opened, print not at all (print audit, 22 Dec 2026). Asked through the cascade under print media, as
-    // the Link Designer sheet is: a source scan would answer whether the rule is written, not whether it wins.
+    // proposals, a record nobody had opened, print not at all (print audit, 22 Dec 2026). Asked through the cascade under print
+    // media: a source scan would answer whether the rule is written, not whether it wins.
     test('on paper the method prints open, the unopened record not at all, and no chevron', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
