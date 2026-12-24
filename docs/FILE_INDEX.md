@@ -315,7 +315,6 @@ roster-app/
 ├── operations-al-sheet.js ← the Annual Leave sheet card: the check
 ├── operations-al-save.js ← that card's Save, receipt and Undo
 ├── operations-line-move.js ← the "Booked leave on a new line" card
-├── operations-link-designs.js ← the Saved link designs card: downloads the removed Link Designer's work
 ├── operations-doc-uploads.js ← the Circular and Newsletter upload cards' configuration
 ├── operations-status-chips.js ← each folded section's state on its row
 ├── operations-tips.js ← Operations' `?` words
@@ -570,7 +569,6 @@ roster-app/
 │   ├── operations-accounts.test.mjs ← Account status and the reset-request queue, as the cards run
 │   ├── unsaved-work.test.mjs ← asked fresh, replaced by name, a throw counts
 │   ├── operations-attention.test.mjs ← claiming too little or too much
-│   ├── operations-link-designs.test.mjs ← the file and its words
 │   ├── operations-doc-links.test.mjs ← what the card says and sends
 │   ├── operations-reset.test.mjs ← every sentence, held to the answer
 │   ├── operations-status-chips.test.mjs ← only a date this load heard
@@ -954,7 +952,7 @@ roster-app/
 │   ├── admin-helpers.js ← shared by the admin specs
 │   ├── clock-box-properties.spec.js ← a clock box under seeded random edits; desktop only
 │   ├── operations.spec.js ← who may open Operations, upload cards, attention strip, offline
-│   ├── operations-documents.spec.js ← document uploads, Document links, Saved link designs
+│   ├── operations-documents.spec.js ← document uploads, Document links
 │   ├── operations-reports.spec.js ← App Speed and Usage
 │   ├── operations-accounts.spec.js ← Account status, Reset, reset requests, login accounts
 │   ├── operations-error-log.spec.js ← the Error Log
@@ -1305,7 +1303,6 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `operations-doc-uploads.js` — `initDocumentUploadCards`
 - `operations-errors.js` — `initErrorLog` · `errorChipText` · `resolvedLine`
 - `operations-line-move.js` — `lineMoveBusy` · `lineMoveUnsaved` · `initLineMoveCard`
-- `operations-link-designs.js` — `cleaned` · `packDesigns` · `initLinkDesignsCard`
 - `operations-reports.js` — `keepPlace` · `PRIVACY_FOOTER` · `PAGE_META` · `OPEN_META` · `metaFor` · `reportHeading` · `STAFF_PAGE_IDS` · `popularityRows` · `cardLoadError` · `monthToggle` · `monthLabel` · `relativeTime`
 - `operations-reset.js` — `LOST_PHONE` · `resetQuestion` · `isMarkup` · `endpointSentence` · `resetFailure` · `resetOutcome`
 - `operations-roster-upload.js` — `rosterUploadWork` · `MAX_ROSTER_PDF_MB` · `PARSE_ABORT_MS` · `PARSE_EXPECTED_MS` · `parseFailureLine` · `statusFailureLine` · `shiftDisplay` · `manualShiftDisplay` · `fetchOverridesForWeek` · `initRosterUpload`

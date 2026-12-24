@@ -98,23 +98,22 @@ describe('elevatedClaimsLost — what a re-stamp takes away', () => {
     const tier = (/** @type {object} */ extra = {}) => ({ ...base, ...extra });
 
     test('each elevated claim, taken away, is reported', () => {
-        assert.deepEqual(ELEVATED_CLAIMS, ['admin', 'manager', 'linksDesigner']);
+        assert.deepEqual(ELEVATED_CLAIMS, ['admin', 'manager']);
         for (const k of ELEVATED_CLAIMS) {
             assert.deepEqual(elevatedClaimsLost(tier({ [k]: true }), tier()), [k], k);
         }
-        assert.deepEqual(elevatedClaimsLost(tier({ admin: true, linksDesigner: true }), tier()), ['admin', 'linksDesigner']);
+        assert.deepEqual(elevatedClaimsLost(tier({ linksDesigner: true }), tier()), [], 'a retired claim is no tier: losing it signs nobody out');
         assert.deepEqual(elevatedClaimsLost(tier({ admin: true }), tier({ manager: true })), ['admin'], 'admin → manager is a loss');
         assert.deepEqual(elevatedClaimsLost({ admin: true }, tier()), ['admin'], 'a hand-set claim counts as held');
     });
 
     test('the same tier, or a higher one, loses nothing', () => {
-        const same = [tier(), tier({ manager: true }), tier({ admin: true, linksDesigner: true })];
+        const same = [tier(), tier({ manager: true }), tier({ admin: true })];
         for (const t of same) assert.deepEqual(elevatedClaimsLost(t, { ...t }), [], JSON.stringify(t));
         assert.deepEqual(elevatedClaimsLost(tier(), tier({ manager: true })), [], 'member → manager');
         assert.deepEqual(elevatedClaimsLost(tier(), tier({ admin: true })), [], 'member → admin');
         assert.deepEqual(elevatedClaimsLost(tier({ manager: true }), tier({ admin: true })), [],
             'manager → admin: admin outranks manager, and the two are never stamped together');
-        assert.deepEqual(elevatedClaimsLost(tier({ linksDesigner: true }), tier({ manager: true, linksDesigner: true })), []);
     });
 
     test('an account with nothing before — new, or taken back — loses nothing', () => {
@@ -124,7 +123,7 @@ describe('elevatedClaimsLost — what a re-stamp takes away', () => {
     });
 
     test('only `true` counts as held, as the rules read it', () => {
-        assert.deepEqual(elevatedClaimsLost(tier({ admin: 'true', manager: 1, linksDesigner: false }), tier()), []);
+        assert.deepEqual(elevatedClaimsLost(tier({ admin: 'true', manager: 1 }), tier()), []);
         assert.deepEqual(elevatedClaimsLost(tier({ manager: true }), tier({ manager: 'true' })), ['manager'],
             'a stamp the rules would not believe is not the tier kept');
     });

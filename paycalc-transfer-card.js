@@ -66,15 +66,16 @@ const canSend = (f) => typeof navigator.share === 'function' && !!navigator.canS
 /**
  * The buttons and the words this device needs. WHICH BUTTON SENDS IT: an iPhone's Download already opens the share
  * sheet, so it is named for that. Android's download goes to a folder and stops there, so where the phone will share it,
- * Send leads: as TEXT, because Chromium shares .txt files and not .json ones. A computer keeps Download.
+ * Send leads: as TEXT, because Chromium shares .txt files and not .json ones. A computer keeps Download, and so does the
+ * OLD ADDRESS: the new app is on the same phone, so the file only has to be saved, never sent.
  * @param {HTMLButtonElement|null} dlBtn @param {HTMLInputElement|null} fileInput
  * @param {(id: string, on: boolean) => void} show
  * @returns {{ ios: boolean, saveLabel: string }} `saveLabel`: what Download is called here, for the lines that name it
  */
 function fitToPhone(dlBtn, fileInput, show) {
-    const ios = isIOS();
+    const ios = isIOS(), old = onPagesMirror();
     const sends = ios ? canSend(new File(['{}'], `${FILE_STEM}.json`, { type: 'application/json' }))
-        : window.matchMedia('(pointer: coarse)').matches && canSend(textFile('{}', `${FILE_STEM}.json`));
+        : !old && window.matchMedia('(pointer: coarse)').matches && canSend(textFile('{}', `${FILE_STEM}.json`));
     if (ios && sends && dlBtn) dlBtn.textContent = 'Send or save a copy';
     if (!ios && sends) {
         show('ptShare', true);
@@ -86,7 +87,12 @@ function fitToPhone(dlBtn, fileInput, show) {
         say('ptStepSave', ios ? saveLabel : 'Send a copy');
         say('ptStepHow', 'send it to yourself, by email for example');
     }
-    if (onPagesMirror()) say('ptStepWhere', 'In the new app');
+    if (old) {
+        say('ptStepsTitle', 'Moving to the new app');
+        say('ptStepFrom', 'Here');
+        say('ptStepHow', ios ? 'choose Save to Files' : 'keep the file');
+        say('ptStepWhere', 'In the new app');
+    }
     show('ptIphone', ios);
     // An iPhone goes straight to Files with the list; Android greys out a file whose kind a messaging app has changed,
     // the right one included, so there anything may be chosen and `validateBackup` decides.

@@ -97,14 +97,6 @@ export const CARD_TIPS = {
             { icon: '🚨', html: 'Use it if a document link has been shared somewhere it shouldn’t be. Running it again is always safe.' },
         ]}],
     },
-    'link-designs': {
-        title: 'Saved link designs',
-        sections: [{ items: [
-            { icon: '📐', html: 'A <strong>link</strong> is the pattern of weeks a team works through. The Link Designer was the page for drawing new ones; that work now happens outside this app.' },
-            { icon: '💾', html: 'The designs saved in that page are still stored. <strong>Download the designs</strong> puts them all in one file, to keep.' },
-            { icon: '🔒', html: 'Keep the file to yourself. It leaves out who saved each design, but some of them may be ideas nobody has been shown yet.' },
-        ]}],
-    },
     'line-move': {
         title: 'Booked leave on a new line',
         sections: [

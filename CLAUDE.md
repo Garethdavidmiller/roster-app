@@ -188,7 +188,7 @@ regression somewhere the author was not looking.
 | any `overlay.js` lifecycle | every lightbox in the app, including the one-time notices | `overlay.test.mjs` · `overlay-history.test.mjs` |
 | adding a PAGE | ONE entry in `scripts/app-pages.mjs`, a `PAGE_POLICIES` entry and a nav pill (whose name the Operations reports read), then `npm run generate:copies`, which writes the SW, stylesheet links, rules analytics id and guide back-arrow lists | `page-contract-parity.test.mjs` names each list the page has not joined |
 | adding a MODULE or changing its exports | `npm run generate:copies`, same commit | `generated-copies.test.mjs` · `githooks/pre-commit` |
-| `CONFIG.ADMIN_NAMES` / `MANAGER_NAMES` / `LINKS_DESIGNERS` / `FIRST_PAYDAY` / `PAYDAY_INTERVAL_DAYS`, or any `teamMembers` row | the SERVER's copy, and the rules' `otherStaffNames()` — run `npm run generate:copies` in the same commit | `generated-copies.test.mjs` · `sw-asset-check.test.mjs` |
+| `CONFIG.ADMIN_NAMES` / `MASTER_ADMIN` / `MANAGER_NAMES` / `FIRST_PAYDAY` / `PAYDAY_INTERVAL_DAYS`, or any `teamMembers` row | the SERVER's copy, and the rules' `otherStaffNames()` — run `npm run generate:copies` in the same commit | `generated-copies.test.mjs` · `sw-asset-check.test.mjs` |
 | a Firebase SDK bump (`package.json`'s exact `firebase`, its one pin) | `firebase-client.js`'s URLs, `FIREBASE_SDK_VERSION` and every page's SDK preloads — `npm run generate:copies` writes them | `generated-copies.test.mjs` |
 | the VAPID key | `functions/index.js` **and** `notif.js` — a mismatch is silent AND permanent | `sw-asset-check.test.mjs` |
 
@@ -393,7 +393,7 @@ contract is `docs/AUTH_AND_SESSIONS.md`; the working notes are `.claude/rules/se
   `session.js`) — without it a returning member's every write fails. Do not remove the call.
 - **Per-member write isolation is STRICT** — the member's own bound name, or an `admin`/`manager` claim
   writing on behalf (AUTH_AND_SESSIONS 4, 19).
-- **Three claim tiers** from `setupRosterAuth`, `linksDesigner` on top. **The `manager` tier is
+- **Three claim tiers** from `setupRosterAuth`. **The `manager` tier is
   load-bearing; do NOT grant managers `admin: true`.** A newly listed manager needs `npm run
   generate:copies` in the same commit, then — once Deploy Firebase Functions has finished — Set
   up accounts and a token refresh.

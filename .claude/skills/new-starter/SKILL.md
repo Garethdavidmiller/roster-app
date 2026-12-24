@@ -39,7 +39,7 @@ That file carries several things, two of which a new starter depends on, which i
 | What | Who it affects | What breaks if you skip it |
 |---|---|---|
 | the AI parsing name lists | CEA / CES / Dispatcher | the member's shifts are silently excluded from every roster PDF import |
-| the **server-owned auth lists** — `activeMembers` and `roles.admin`/`manager`/`designer` | **everyone, Management included** | `setupRosterAuth` trusts THIS file, not the client's `CONFIG`, so the account is provisioned without its claim. A new manager can sign in, sees the pages, and every write on another member's behalf permission-denies |
+| the **server-owned auth lists** — `activeMembers` and `roles.admin`/`manager` | **everyone, Management included** | `setupRosterAuth` trusts THIS file, not the client's `CONFIG`, so the account is provisioned without its claim. A new manager can sign in, sees the pages, and every write on another member's behalf permission-denies |
 
 ## Step 3 — Firebase Auth (always required — and only once step 2's functions deploy has finished)
 

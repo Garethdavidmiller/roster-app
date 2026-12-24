@@ -1502,25 +1502,23 @@ describe('parseSetupActionFlags', () => {
 describe('resolveRosterAuthConfig', () => {
     const GOOD = {
         activeMembers: ['G. Miller', 'A. Staff', 'S. Siexample', 'S. Stewart'],
-        roles: { admin: ['G. Miller'], manager: ['S. Stewart'], designer: ['G. Miller', 'S. Siexample'] },
+        roles: { admin: ['G. Miller'], manager: ['S. Stewart'] },
     };
     test('valid config returns the lists + a deduped processMembers union', () => {
         const r = resolveRosterAuthConfig(GOOD);
         assert.equal(r.error, undefined);
         assert.deepEqual(r.admin, ['G. Miller']);
         assert.deepEqual(r.manager, ['S. Stewart']);
-        assert.deepEqual(r.designer, ['G. Miller', 'S. Siexample']);
-        // processMembers = union(active, admin, manager, designer), deduped, no duplicates.
+        // processMembers = union(active, admin, manager), deduped, no duplicates.
         assert.deepEqual([...r.processMembers].sort(), ['A. Staff', 'G. Miller', 'S. Siexample', 'S. Stewart']);
     });
     test('a role-holder MISSING from activeMembers is still unioned in (lockout guard)', () => {
         const r = resolveRosterAuthConfig({
             activeMembers: ['A. Staff'],
-            roles: { admin: ['G. Miller'], manager: [], designer: ['S. Siexample'] },
+            roles: { admin: ['G. Miller'], manager: [] },
         });
         assert.equal(r.error, undefined);
         assert.ok(r.processMembers.includes('G. Miller'), 'admin unioned in even if absent from activeMembers');
-        assert.ok(r.processMembers.includes('S. Siexample'), 'designer unioned in too');
     });
     test('a MANAGER missing from activeMembers is unioned in as well', () => {
         // The case above passes `manager: []`, so dropping `...manager` from the union left this suite
@@ -1529,7 +1527,7 @@ describe('resolveRosterAuthConfig', () => {
         // whole station's on-behalf writes depend on goes with the account.
         const r = resolveRosterAuthConfig({
             activeMembers: ['A. Staff'],
-            roles: { admin: ['G. Miller'], manager: ['S. Stewart'], designer: [] },
+            roles: { admin: ['G. Miller'], manager: ['S. Stewart'] },
         });
         assert.equal(r.error, undefined);
         assert.ok(r.processMembers.includes('S. Stewart'), 'manager unioned in even if absent from activeMembers');
@@ -1544,39 +1542,30 @@ describe('resolveRosterAuthConfig', () => {
         assert.equal(resolveRosterAuthConfig({ activeMembers: ['A. Staff'], roles: {} }).error, 'empty-admin');
         assert.equal(resolveRosterAuthConfig({ activeMembers: ['A. Staff'] }).error, 'empty-admin');
     });
-    test('missing manager/designer lists default to empty (not an error)', () => {
+    test('a missing manager list defaults to empty (not an error)', () => {
         const r = resolveRosterAuthConfig({ activeMembers: ['A. Staff'], roles: { admin: ['G. Miller'] } });
         assert.equal(r.error, undefined);
         assert.deepEqual(r.manager, []);
-        assert.deepEqual(r.designer, []);
     });
 });
 
 describe('claimsForTier', () => {
-    const sets = (a, m, d) => ({ adminSet: new Set(a), managerSet: new Set(m), designerSet: new Set(d) });
+    const sets = (a, m) => ({ adminSet: new Set(a), managerSet: new Set(m) });
     test('each tier gets exactly its claims: member, admin, manager', () => {
         for (const [name, tierSets, want, why] of /** @type {[string, any, object, string][]} */ ([
-            ['A. Staff', sets([], [], []), { name: 'A. Staff', member: 'A. Staff' }, 'plain member → { name, member } only'],
-            ['G. Miller', sets(['G. Miller'], [], []), { name: 'G. Miller', member: 'G. Miller', admin: true }, 'admin → { name, member, admin }'],
-            ['S. Stewart', sets([], ['S. Stewart'], []), { name: 'S. Stewart', member: 'S. Stewart', manager: true }, 'manager → { name, member, manager }'],
+            ['A. Staff', sets([], []), { name: 'A. Staff', member: 'A. Staff' }, 'plain member → { name, member } only'],
+            ['G. Miller', sets(['G. Miller'], []), { name: 'G. Miller', member: 'G. Miller', admin: true }, 'admin → { name, member, admin }'],
+            ['S. Stewart', sets([], ['S. Stewart']), { name: 'S. Stewart', member: 'S. Stewart', manager: true }, 'manager → { name, member, manager }'],
         ])) assert.deepEqual(claimsForTier(name, tierSets), want, why);
     });
     test('admin OUTRANKS manager — a member in both gets admin only, never manager', () => {
-        const c = claimsForTier('G. Miller', sets(['G. Miller'], ['G. Miller'], []));
+        const c = claimsForTier('G. Miller', sets(['G. Miller'], ['G. Miller']));
         assert.deepEqual(c, { name: 'G. Miller', member: 'G. Miller', admin: true });
         assert.equal(c.manager, undefined);
     });
-    test('linksDesigner is additive — an admin who is also a designer gets both', () => {
-        assert.deepEqual(claimsForTier('G. Miller', sets(['G. Miller'], [], ['G. Miller'])),
-            { name: 'G. Miller', member: 'G. Miller', admin: true, linksDesigner: true });
-    });
-    test('an ordinary designer (S. Siexample) → { name, member, linksDesigner } (no admin/manager)', () => {
-        assert.deepEqual(claimsForTier('S. Siexample', sets([], [], ['S. Siexample'])),
-            { name: 'S. Siexample', member: 'S. Siexample', linksDesigner: true });
-    });
     test('`member` is the roster name itself, so one person\'s claim is never read as another\'s', () => {
         for (const n of ['A. Staff', 'G. Miller', 'S. Stewart']) {
-            assert.equal(claimsForTier(n, sets(['G. Miller'], ['S. Stewart'], [])).member, n);
+            assert.equal(claimsForTier(n, sets(['G. Miller'], ['S. Stewart'])).member, n);
         }
     });
 });
@@ -2515,7 +2504,6 @@ describe('summariseAccountGaps', () => {
         processMembers: ['G. Miller', 'S. Siexample', 'B. Toexample'],
         adminSet:    new Set(['G. Miller']),
         managerSet:  new Set(['S. Siexample']),
-        designerSet: new Set(['G. Miller']),
     };
     /** An account in exactly the state Set up accounts would leave it in. */
     const provisioned = (name, over = {}) => ({
@@ -2555,15 +2543,6 @@ describe('summariseAccountGaps', () => {
                 u.displayName === 'B. Toexample' ? { ...u, customClaims: { name: 'B. Toexample', manager: true } } : u);
             assert.deepEqual(summariseAccountGaps(users, CFG).setUp,
                 [{ name: 'B. Toexample', why: 'claims' }]);
-        });
-
-        test('a designer claim that was never applied', () => {
-            // linksDesigner is additive and orthogonal, so it is the one an admin/manager comparison
-            // that only looked at the TIER would miss.
-            const users = allGood().map(u =>
-                u.displayName === 'G. Miller' ? { ...u, customClaims: { name: 'G. Miller', admin: true } } : u);
-            assert.deepEqual(summariseAccountGaps(users, CFG).setUp,
-                [{ name: 'G. Miller', why: 'claims' }]);
         });
 
         test('an account provisioned before `member` existed (v24.24)', () => {

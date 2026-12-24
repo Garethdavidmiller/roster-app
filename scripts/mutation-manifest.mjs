@@ -164,8 +164,8 @@ const ENTRIES = [
     {
         id: 'setup-claims-sets',
         file: 'functions/auth-endpoints.js',
-        find: 'claimsForTier(name, { adminSet: adminMembers, managerSet: managerMembers, designerSet: designerMembers })',
-        replace: 'claimsForTier(name, { adminSet: managerMembers, managerSet: managerMembers, designerSet: designerMembers })',
+        find: 'claimsForTier(name, { adminSet: adminMembers, managerSet: managerMembers })',
+        replace: 'claimsForTier(name, { adminSet: managerMembers, managerSet: managerMembers })',
         breaks: 'every manager is stamped with the admin claim, and the admin loses theirs',
     },
     {

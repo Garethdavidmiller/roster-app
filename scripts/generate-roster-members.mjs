@@ -46,7 +46,6 @@ export function buildRosterMembers() {
             // Grants nothing: who the Error Log's phone notice goes to.
             master:   [CONFIG.MASTER_ADMIN],
             manager:  CONFIG.MANAGER_NAMES,
-            designer: CONFIG.LINKS_DESIGNERS,
         },
         // The pay cut-off cycle's anchor and length, for the scheduled pay reminder
         // (`isPayCutoffDay`, functions/roster-parse-helpers.js). It was a pair of hand-kept literals

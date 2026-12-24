@@ -6,7 +6,7 @@
  *       (firebase emulators:exec starts the Firestore emulator, runs these tests, stops it)
  *
  * Covers every top-level collection in firestore.rules — overrides, huddles, circulars,
- * newsletters, linkDesigns, linkTargetSets, staffContact, passwordStatus, resetRequests,
+ * newsletters, staffContact, passwordStatus, resetRequests,
  * clientErrors, errorLogNotice, oneOffPushes, alUploads, leaveMoves, alAllowances, pushSubscriptions and
  * analytics — and two stores no rule matches any more: `viewerAttempts`, the retired staff PIN's
  * throttle, and `overtimeWindows`, the archived Overtime page's (its data deleted 19 Dec 2026). The rules file is the authority, and a new collection there needs its own
@@ -89,8 +89,7 @@ function memberDb(uid = 'uid_staff') { return namedDb('S. Boyexample', uid); }
 function namedDb(name, uid = 'uid_n')  { return testEnv.authenticatedContext(uid, memberClaims(name)).firestore(); }
 /** Authenticated manager (manager + name claims) — writes overrides on behalf of any member (B2). */
 function managerDb(name, uid = 'uid_mgr') { return testEnv.authenticatedContext(uid, memberClaims(name, { manager: true })).firestore(); }
-/** Authenticated links designer (linksDesigner + name claims) — writes linkDesigns (H2). */
-function designerDb(name = 'S. Siexample', uid = 'uid_designer') { return testEnv.authenticatedContext(uid, memberClaims(name, { linksDesigner: true })).firestore(); }
+
 /** A LEFTOVER staff-PIN session (v20.12; the PIN retired 23 Nov 2026). The token its custom-token
  *  sign-in carries: exactly one claim, `calendarViewer`, and no `name`. It was a CAPABILITY that could
  *  read the Calendar; since the PIN's server release it grants NOTHING, and a device may still hold one
@@ -220,8 +219,8 @@ describe('overrides', () => {
     // This collection was `allow read;` — no auth at all — until v20.12. These four tests are the
     // proof that the door is shut, and the anonymous one is the substance of it: the Calendar used
     // to sign every visitor in anonymously, so a rule written as `request.auth != null` would look
-    // closed and admit exactly the people it was meant to exclude (the trap linkDesigns fell into
-    // until v19.39).
+    // closed and admit exactly the people it was meant to exclude (the trap an earlier
+    // collection's read rule fell into until v19.39).
     // (From v20.16 an `allow read;` HOLD line kept the collection public while the client that
     // satisfies this rule soaked; it was removed, and these tests flipped to refusals, on 26 Aug 2026.)
 
@@ -940,339 +939,6 @@ describe('huddles / circulars / newsletters — who reads, who writes, and the r
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// linkDesigns
-// ─────────────────────────────────────────────────────────────────────────────
-
-// THE PAGE THAT WROTE THESE LEFT THE APP on 23 Dec 2026 (DECISIONS.md → "The Link Designer page removed"). The saved designs
-// are still there, so the rules stay, and so do these cases, until the data goes (ROADMAP.md → "Link Designer: close the back
-// end"). The `link-designer-*.js` modules the comments below name are in the Linksdesigner repository's archive.
-describe('linkDesigns — designer-write enforcement (H2)', () => {
-    const DESIGN = () => ({ name: 'Line 1', patterns: {}, updatedAt: serverTimestamp(), updatedBy: 'S. Siexample' });
-
-    test('anon cannot read', async () => {
-        await assertFails(getDocs(collection(anonDb(), 'linkDesigns')));
-    });
-    // READ tightened at v19.39. The old rule was `request.auth != null`, documented as "any
-    // authenticated session" — but calendar-app.js then signed EVERY visitor in anonymously (until
-    // v24.34), so that included anyone who could open the app URL. These cases pin the new line: a
-    // signed-in member is in, a claim-less (anonymous-equivalent) session is out, admin is in without
-    // a name claim, and a designer whose token predates the linksDesigner claim can still LOAD — which
-    // is the whole reason the read is not simply narrowed to isLinksWriter().
-    test('a NAMED member can READ', async () => {
-        await assertSucceeds(getDocs(collection(namedDb('J. Daexample'), 'linkDesigns')));
-    });
-    test('a name-less authenticated session CANNOT READ (the Calendar\'s old anonymous session)', async () => {
-        await assertFails(getDocs(collection(staffDb(), 'linkDesigns')));
-    });
-    test('a designer on a token with `name` but NOT yet linksDesigner can still READ (self-heal path)', async () => {
-        await assertSucceeds(getDocs(collection(namedDb('S. Siexample', 'uid_stale'), 'linkDesigns')));
-    });
-    test('an admin can READ', async () => {
-        await assertSucceeds(getDocs(collection(adminDb(), 'linkDesigns')));
-    });
-    test('a designer can WRITE', async () => {
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', uid()), DESIGN()));
-    });
-    test('an admin can WRITE (admin outranks)', async () => {
-        await assertSucceeds(setDoc(doc(adminDb(), 'linkDesigns', uid()), DESIGN()));
-    });
-    test('a plain authenticated user (name only, no designer/admin) CANNOT WRITE', async () => {
-        await assertFails(setDoc(doc(namedDb('J. Daexample'), 'linkDesigns', uid()), DESIGN()));
-    });
-    test('a name-less authenticated session CANNOT WRITE', async () => {
-        await assertFails(setDoc(doc(staffDb(), 'linkDesigns', uid()), DESIGN()));
-    });
-    test('an anonymous session CANNOT WRITE', async () => {
-        await assertFails(setDoc(doc(anonDb(), 'linkDesigns', uid()), DESIGN()));
-    });
-
-    // Shape validation (v17.02 — Finding #12): create/update are schema-checked.
-    test('a designer CANNOT write an extra field (hasOnly)', async () => {
-        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()), { ...DESIGN(), evil: true }));
-    });
-    test('a designer CANNOT write a missing name', async () => {
-        const { name, ...noName } = DESIGN();
-        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()), noName));
-    });
-    test('a designer CANNOT write a non-string name', async () => {
-        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()), { ...DESIGN(), name: 42 }));
-    });
-    test('a designer CANNOT write an over-long name (>100)', async () => {
-        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()), { ...DESIGN(), name: 'x'.repeat(101) }));
-    });
-    test('a designer CANNOT write a non-map patterns', async () => {
-        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()), { ...DESIGN(), patterns: 'nope' }));
-    });
-    test('a designer CANNOT write a missing updatedAt timestamp', async () => {
-        const { updatedAt, ...noTs } = DESIGN();
-        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()), noTs));
-    });
-    // `revision` — the v22.15 concurrency identity, shipped rules-first and now stamped on every save
-    // by link-designer-design-store.js (this said "no client writes it yet" long after one did; test audit,
-    // 7 Nov 2026). Both directions matter and they are not symmetric: rejecting a legitimate revision
-    // would permission-deny every Link Designer save, while accepting a bad one
-    // lets a value through that the co-editing guard then compares against. A design with NO
-    // revision must keep working, because every design that exists today is one.
-    test('a designer CAN write a revision', async () => {
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', uid()), { ...DESIGN(), revision: 1 }));
-    });
-    test('a design with NO revision still writes — every existing design is one', async () => {
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', uid()), DESIGN()));
-    });
-    test('a designer CANNOT write a revision of 0 — it would read as "no revision"', async () => {
-        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()), { ...DESIGN(), revision: 0 }));
-    });
-    test('a designer CANNOT write a negative revision', async () => {
-        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()), { ...DESIGN(), revision: -3 }));
-    });
-    test('a designer CANNOT write a non-integer revision', async () => {
-        // A float would break monotonic comparison; a string would compare as text.
-        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()), { ...DESIGN(), revision: 1.5 }));
-        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()), { ...DESIGN(), revision: '2' }));
-    });
-    test('a revision survives alongside the soft-delete pair and the window', async () => {
-        // The four optional fields must be able to coexist — hasOnly is a ceiling, and a design in
-        // the bin that also carries a window and a revision is an ordinary state, not a corner.
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', uid()), {
-            ...DESIGN(), revision: 7, window: { monSat: {} },
-            deletedAt: serverTimestamp(), deletedBy: 'S. Siexample',
-        }));
-    });
-
-    // A HARD DELETE IS ONLY LEGITIMATE AGAINST A DESIGN ALREADY IN THE BIN (v19.84, external
-    // review P1). This test used to assert the opposite — that a designer could hard-delete a LIVE
-    // design — which is exactly the hole that let a stale "Remove for good" destroy a design a
-    // colleague had just restored. The client now purges through a transaction; this is the
-    // defence in depth beneath it, so a future client with the same bug can only fail.
-    test('a designer CANNOT hard-delete a LIVE design', async () => {
-        const id = uid();
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), DESIGN()));
-        await assertFails(deleteDoc(doc(designerDb(), 'linkDesigns', id)));
-    });
-    test('a designer CAN hard-delete a design that is in the bin', async () => {
-        const id = uid();
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), DESIGN()));
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { ...DESIGN(), deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }));
-        await assertSucceeds(deleteDoc(doc(designerDb(), 'linkDesigns', id)));
-    });
-    // Soft delete (v19.41). `deletedAt`/`deletedBy` are OPTIONAL — the live documents that
-    // predate the field must keep working, which is the case the hasOnly change could break.
-    test('a designer CAN soft-delete (write deletedAt + deletedBy)', async () => {
-        const id = uid();
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), DESIGN()));
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }, { merge: true }));
-    });
-    test('a LIVE design still writes with neither field (they are optional, not required)', async () => {
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', uid()), DESIGN()));
-    });
-    // A DESIGN LEAVES THE BIN ONLY THROUGH A RESTORE (16 Dec 2026). This test used to accept a FULL
-    // write carrying neither bin field over a binned design — the shape no client restores with, and
-    // exactly the shape of a save queued offline while a colleague binned the design, which undid the
-    // delete on sync. The store's restore is the merge below; the full set is its refused twin.
-    test('a designer CAN restore through the store\'s merge, and a full write over a binned design is refused', async () => {
-        const id = uid();
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { ...DESIGN(), revision: 3, deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }));
-        // What a queued save sends: new content, at a clock-sized revision (`queuedRevision`).
-        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { ...DESIGN(), patterns: { 1: { sun: 'SPARE' } }, revision: Date.now() }));
-        // Either half alone is refused too.
-        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN(), revision: Date.now() }));
-        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN(), patterns: { 1: { sun: 'SPARE' } }, revision: 4 }));
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { deletedAt: deleteField(), deletedBy: deleteField(), revision: 4, updatedAt: serverTimestamp(), updatedBy: 'S. Siexample' },
-            { merge: true }));
-        // NOTE what the rules CANNOT see: a full write leaving the grid and name exactly as binned, at the next
-        // revision and stamped now, produces the very document a restore does, so it is accepted as one. No client
-        // sends it — a queued save's revision is clock-sized, and an online save asks inside its transaction.
-    });
-    test('a restore must move the revision by exactly one, and carry nothing else', async () => {
-        // A queued save stamps a clock-sized revision (`queuedRevision`), so even an unchanged grid
-        // re-sent over a binned design cannot pass as a restore; nor can a restore that edits the grid.
-        const id = uid();
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { ...DESIGN(), revision: 3, deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }));
-        const unbin = (/** @type {Record<string, any>} */ extra) => setDoc(doc(designerDb(), 'linkDesigns', id),
-            { deletedAt: deleteField(), deletedBy: deleteField(), updatedAt: serverTimestamp(), updatedBy: 'S. Siexample', ...extra },
-            { merge: true });
-        await assertFails(unbin({ revision: Date.now() }));
-        await assertFails(unbin({ revision: 3 }));
-        await assertFails(unbin({ revision: 4, patterns: { 1: { sun: 'RD' } } }));
-        await assertFails(unbin({ revision: 4, name: 'Renamed' }));
-        await assertSucceeds(unbin({ revision: 4 }));
-    });
-    test('a design with NO revision restores to revision 1, as nextRevision answers', async () => {
-        const id = uid();
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { ...DESIGN(), deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }));
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { deletedAt: deleteField(), deletedBy: deleteField(), revision: 1, updatedAt: serverTimestamp(), updatedBy: 'S. Siexample' },
-            { merge: true }));
-    });
-    test('a designer CANNOT write a non-timestamp deletedAt', async () => {
-        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()),
-            { ...DESIGN(), deletedAt: 'yesterday' }));
-    });
-    test('a designer CANNOT write a non-string deletedBy', async () => {
-        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()),
-            { ...DESIGN(), deletedAt: serverTimestamp(), deletedBy: 42 }));
-    });
-    test('a designer CANNOT write an over-long deletedBy (>100)', async () => {
-        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()),
-            { ...DESIGN(), deletedAt: serverTimestamp(), deletedBy: 'x'.repeat(101) }));
-    });
-    // As the ADMIN, whose name a stamp does not check: a designer's wrong `deletedBy` or `updatedBy` is refused for not
-    // being their own, so with a designer the checks on the VALUE could go unseen.
-    test('the values themselves are checked, whoever writes: an empty name, a window that is no map, a stamp that is no short string', async () => {
-        const BIN = { deletedAt: serverTimestamp(), deletedBy: 'G. Miller' };
-        await assertSucceeds(setDoc(doc(adminDb(), 'linkDesigns', uid()), { ...DESIGN(), ...BIN, name: 'x'.repeat(100), window: { sun: {} } }));   // the control
-        for (const bad of [{ name: '' }, { window: '05:00' }, { updatedBy: ['x'] }, { updatedBy: 'x'.repeat(101) },
-            { ...BIN, deletedBy: ['x'] }, { ...BIN, deletedBy: 'x'.repeat(101) }]) {
-            await mustRefuse(setDoc(doc(adminDb(), 'linkDesigns', uid()), { ...DESIGN(), ...bad }), JSON.stringify(bad).slice(0, 80));
-        }
-    });
-    test('the widened hasOnly still rejects an unknown field', async () => {
-        // The soft-delete pair widened the allowlist; this pins that it widened by exactly two.
-        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()),
-            { ...DESIGN(), deletedAt: serverTimestamp(), archived: true }));
-    });
-    test('a NON-designer cannot hard-delete a design in the bin — a member, a manager or a bare session', async () => {
-        // The bin check above is only half of the delete rule; the other half is WHO. A design in the
-        // bin is the one a hard delete is aimed at, so it is the one a non-designer must be refused.
-        const id = uid();
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { ...DESIGN(), deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }));
-        for (const db of [namedDb('A. Person'), managerDb('Q. Example'), staffDb()]) {
-            await assertFails(deleteDoc(doc(db, 'linkDesigns', id)));
-        }
-        await assertSucceeds(deleteDoc(doc(designerDb(), 'linkDesigns', id)));   // the control
-    });
-    test('a NON-designer cannot soft-delete either (same gate as a hard delete)', async () => {
-        const id = uid();
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), DESIGN()));
-        await assertFails(setDoc(doc(namedDb('J. Daexample'), 'linkDesigns', id),
-            { deletedAt: serverTimestamp(), deletedBy: 'J. Daexample' }, { merge: true }));
-    });
-
-    test('a designer CAN rename via merge:true (merge keeps patterns, so hasOnly still holds)', async () => {
-        // The store's rename on a FRESH baseline writes { name, revision, updatedAt, updatedBy } with
-        // merge:true (link-designer-design-store.js `rename`; the stale one is below) — request.resource.data
-        // is the full post-merge doc (existing patterns preserved), so hasOnly passes.
-        const id = uid();
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN(), revision: 1 }));
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { name: 'Renamed', revision: 2, updatedAt: serverTimestamp(), updatedBy: 'S. Siexample' }, { merge: true }));
-    });
-
-    // "SAVED BY" AND "DELETED BY" ARE THE WRITER'S, AT THE SERVER'S TIME (22 Nov 2026). The store's
-    // fallback conflict check trusts `updatedBy`, and the old-length move and Keep only the shortlist
-    // read `updatedAt`, so a pair a client could choose let one designer sign a colleague's name or
-    // backdate a design into the bin. Each refusal below has its legitimate twin beside it.
-    describe('the save and delete stamps', () => {
-        const M = () => designerDb('M. Roexample', 'uid_roexample');
-        const past = () => Timestamp.fromMillis(Date.UTC(2026, 0, 1));
-        test('a save signed with a colleague\'s name is refused; the writer\'s own is accepted', async () => {
-            await assertFails(setDoc(doc(M(), 'linkDesigns', uid()), { ...DESIGN(), updatedBy: 'S. Siexample' }));
-            await assertSucceeds(setDoc(doc(M(), 'linkDesigns', uid()), { ...DESIGN(), updatedBy: 'M. Roexample' }));
-        });
-        test('a backdated updatedAt is refused, on a create and on a save', async () => {
-            await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()), { ...DESIGN(), updatedAt: past() }));
-            const id = uid();
-            await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), DESIGN()));
-            await assertFails(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN(), updatedAt: past() }));
-        });
-        test('a colleague\'s soft delete carries the saver\'s pair through untouched', async () => {
-            const id = uid();
-            await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), DESIGN()));
-            await assertSucceeds(setDoc(doc(M(), 'linkDesigns', id),
-                { deletedAt: serverTimestamp(), deletedBy: 'M. Roexample' }, { merge: true }));
-        });
-        test('a soft delete signed with someone else\'s name, or backdated, is refused', async () => {
-            const id = uid();
-            await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), DESIGN()));
-            await assertFails(setDoc(doc(M(), 'linkDesigns', id),
-                { deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }, { merge: true }));
-            await assertFails(setDoc(doc(M(), 'linkDesigns', id),
-                { deletedAt: past(), deletedBy: 'M. Roexample' }, { merge: true }));
-        });
-        test('a rename on a stale baseline leaves the pair as it was, and is accepted', async () => {
-            // link-designer-design-store.js writes only { name, revision } then, so the colleague's save is
-            // not signed as ours — the "unchanged" half of the rule.
-            const id = uid();
-            await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN(), revision: 1 }));
-            await assertSucceeds(setDoc(doc(M(), 'linkDesigns', id), { name: 'Renamed', revision: 2 }, { merge: true }));
-        });
-        test('a carried pair never covers new content — the patterns or window moved under a colleague\'s name', async () => {
-            // The "unchanged" half was there for the soft delete and the stale rename; it also let a crafted
-            // write change what the design SAYS while it still read "saved by" the colleague.
-            const id = uid();
-            await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN(), revision: 1 }));
-            await assertFails(setDoc(doc(M(), 'linkDesigns', id),
-                { patterns: { 1: { sun: 'RD' } }, revision: 2 }, { merge: true }));
-            await assertFails(setDoc(doc(M(), 'linkDesigns', id),
-                { window: { monSat: { start: '05:00', end: '23:00' } }, revision: 2 }, { merge: true }));
-            await assertFails(setDoc(doc(M(), 'linkDesigns', id),
-                { name: 'Renamed', patterns: { 1: { sun: 'RD' } }, revision: 2 }, { merge: true }));
-            // …the same content change, stamped by its writer now, is an ordinary save.
-            await assertSucceeds(setDoc(doc(M(), 'linkDesigns', id),
-                { patterns: { 1: { sun: 'RD' } }, revision: 2, updatedAt: serverTimestamp(), updatedBy: 'M. Roexample' }, { merge: true }));
-        });
-        test('a write that keeps the old time but swaps in another name is refused', async () => {
-            const id = uid();
-            await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), DESIGN()));
-            const env = testEnv;
-            let kept = null;
-            await env.withSecurityRulesDisabled(async ctx => {
-                kept = (await getDoc(doc(ctx.firestore(), 'linkDesigns', id))).data().updatedAt;
-            });
-            await assertFails(setDoc(doc(M(), 'linkDesigns', id), { updatedAt: kept, updatedBy: 'Q. Example' }, { merge: true }));
-        });
-        test('…and so is one that changes who binned a design, or when, and keeps the other', async () => {
-            const id = uid();
-            await testEnv.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'linkDesigns', id),
-                { ...DESIGN(), deletedAt: past(), deletedBy: 'S. Siexample' }));
-            await assertFails(setDoc(doc(M(), 'linkDesigns', id), { deletedBy: 'M. Roexample' }, { merge: true }));
-            await assertFails(setDoc(doc(M(), 'linkDesigns', id), { deletedAt: serverTimestamp() }, { merge: true }));
-            await assertSucceeds(setDoc(doc(M(), 'linkDesigns', id), { name: 'Renamed' }, { merge: true }));   // the pair carried whole
-        });
-        test('a colleague\'s full write over a binned design is refused — it would undo the delete', async () => {
-            // This test used to ACCEPT the write below as "a restore": a different designer replacing a
-            // binned design with new content, which is exactly what a save queued offline does on sync.
-            const id = uid();
-            await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-                { ...DESIGN(), revision: 1, deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }));
-            await assertFails(setDoc(doc(M(), 'linkDesigns', id),
-                { name: 'Line 1', patterns: { 1: { sun: 'SPARE' } }, updatedAt: serverTimestamp(), updatedBy: 'M. Roexample', revision: 2 }));
-        });
-        test('the restore the store writes — a merge clearing the deleter with deleteField() — is accepted, and only stamped now', async () => {
-            // link-designer-design-store.js's restore is THIS write, not the full set above: a merge, so the
-            // rule sees the stored pattern and name plus the cleared pair.
-            const id = uid();
-            await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-                { ...DESIGN(), revision: 1, deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }));
-            const restore = (/** @type {any} */ at, by = 'M. Roexample') => setDoc(doc(M(), 'linkDesigns', id),
-                { deletedAt: deleteField(), deletedBy: deleteField(), revision: 2, updatedAt: at, updatedBy: by }, { merge: true });
-            await assertFails(restore(past()));                       // backdated
-            await assertFails(restore(serverTimestamp(), 'S. Siexample'));  // signed as somebody else
-            await assertSucceeds(restore(serverTimestamp()));
-        });
-        test('the admin may stamp without a bound name — a break-glass token — but never another time', async () => {
-            // adminDb() carries `admin` and no memberName, so the name half is the admin's word; the TIME never is.
-            await assertSucceeds(setDoc(doc(adminDb(), 'linkDesigns', uid()), { ...DESIGN(), updatedBy: 'G. Miller' }));
-            await assertFails(setDoc(doc(adminDb(), 'linkDesigns', uid()), { ...DESIGN(), updatedBy: 'G. Miller', updatedAt: past() }));
-            const id = uid();
-            await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), DESIGN()));
-            await assertFails(setDoc(doc(adminDb(), 'linkDesigns', id),
-                { deletedAt: past(), deletedBy: 'G. Miller' }, { merge: true }));   // a backdated delete
-            await assertSucceeds(setDoc(doc(adminDb(), 'linkDesigns', id),
-                { deletedAt: serverTimestamp(), deletedBy: 'G. Miller' }, { merge: true }));
-        });
-    });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
 // staffContact
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -1529,7 +1195,7 @@ describe('resetRequests (the reset-request queue)', () => {
 
 // A TIER COUNTS ONLY AT A ROSTER SIGN-IN ADDRESS (owner, 21 Dec 2026): the claim stays on an account whose address has
 // changed, and no reset, change of tier or leaver step finds it there. One rule per tier, each with its control.
-describe('admin, manager and link designer count only at the account\'s own roster address', () => {
+describe('admin and manager count only at the account\'s own roster address', () => {
     const as = (/** @type {string} */ role, /** @type {string|undefined} */ email, /** @type {string|undefined} */ member = 'G. Miller') => {
         const claims = memberClaims('G. Miller', { [role]: true, email, member });
         if (email === undefined) delete claims.email;
@@ -1547,7 +1213,6 @@ describe('admin, manager and link designer count only at the account\'s own rost
     const ACTS = /** @type {Record<string, (db: any) => Promise<any>>} */ ({
         admin: db => getDoc(doc(db, 'resetRequests', 'R. Sample')),
         manager: db => deleteAfresh(db, 'overrides', { memberName: 'S. Siexample' }),
-        linksDesigner: db => deleteAfresh(db, 'linkDesigns', { name: 'x', deletedAt: new Date('2026-01-01') }),
     });
     for (const [role, act] of Object.entries(ACTS)) {
         test(`${role}: at home it works, and at any other address it does not`, async () => {
@@ -2310,151 +1975,6 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
     test('the admin deletes a log: it names people, so it is kept no longer than it is needed', async () => {
         const id = await writtenLog();
         await assertSucceeds(deleteDoc(doc(loggingAdminDb(), 'alUploads', id)));
-    });
-});
-
-describe('linkTargetSets — saved generator target sets, per-creator write (v21.04)', () => {
-    // The one promise: anyone may save a NEW set; only the creator (or admin) may overwrite or
-    // delete one. Every case here has a client-side twin in link-designer-target-sets.test.mjs — that copy
-    // drives the Save button, THIS is the protection, and the two must answer alike.
-    const SET = (createdBy = 'G. Miller', updatedBy = createdBy) => ({
-        name: 'Set A',
-        slots: [{ time: '06:20-14:20', weekday: 1, sat: 1, sun: 0 }],
-        spareLines: 4,
-        createdBy, updatedBy,
-        updatedAt: serverTimestamp(),
-    });
-    /** A set already on the server, owned by G. Miller, written past the rules. */
-    async function seedSet(id, createdBy = 'G. Miller') {
-        await testEnv.withSecurityRulesDisabled(async ctx => {
-            await setDoc(doc(ctx.firestore(), 'linkTargetSets', id),
-                { ...SET(createdBy), updatedAt: new Date() });
-        });
-    }
-    const designerAs = (name, uidSuffix) =>
-        testEnv.authenticatedContext('uid_' + uidSuffix, memberClaims(name, { linksDesigner: true })).firestore();
-
-    test('read matches linkDesigns: named yes, admin yes, anonymous and claim-less no', async () => {
-        await assertSucceeds(getDocs(collection(namedDb('S. Siexample'), 'linkTargetSets')));
-        await assertSucceeds(getDocs(collection(adminDb(), 'linkTargetSets')));
-        await assertFails(getDocs(collection(anonDb(), 'linkTargetSets')));
-        await assertFails(getDocs(collection(staffDb(), 'linkTargetSets')));
-    });
-
-    test('a designer can CREATE a set owned as THEMSELVES', async () => {
-        await assertSucceeds(setDoc(doc(designerAs('S. Siexample', 'siexample'), 'linkTargetSets', uid()),
-            SET('S. Siexample')));
-    });
-
-    test('a designer CANNOT create a set owned as somebody else — ownership is not forgeable', async () => {
-        await assertFails(setDoc(doc(designerAs('S. Siexample', 'siexample'), 'linkTargetSets', uid()),
-            SET('G. Miller', 'S. Siexample')));
-    });
-
-    test('THE PROMISE: a colleague cannot overwrite the creator\'s set', async () => {
-        const id = uid();
-        await seedSet(id, 'G. Miller');
-        await assertFails(setDoc(doc(designerAs('S. Siexample', 'siexample'), 'linkTargetSets', id),
-            { ...SET('G. Miller', 'S. Siexample') }));
-    });
-
-    test('…and cannot delete it either — losing the set is the whole thing being prevented', async () => {
-        const id = uid();
-        await seedSet(id, 'G. Miller');
-        await assertFails(deleteDoc(doc(designerAs('S. Siexample', 'siexample'), 'linkTargetSets', id)));
-    });
-
-    // The claim is asked for at the DELETE too, not only the name (test audit, Dec 2026: with the delete opened
-    // to any member this suite passed). The case it decides is a designer taken off the list, whose sets are
-    // still in their name.
-    test('a creator who is no longer a designer can neither overwrite nor delete their own set — the claim is asked for, not only the name', async () => {
-        const id = uid();
-        await seedSet(id, 'S. Siexample');
-        await assertFails(setDoc(doc(namedDb('S. Siexample'), 'linkTargetSets', id), SET('S. Siexample')));
-        await assertFails(deleteDoc(doc(namedDb('S. Siexample'), 'linkTargetSets', id)));
-        await assertSucceeds(deleteDoc(doc(designerAs('S. Siexample', 'siexample'), 'linkTargetSets', id)));   // the control
-    });
-
-    test('the creator CAN overwrite and delete their own set', async () => {
-        const id = uid();
-        await seedSet(id, 'G. Miller');
-        const mine = designerAs('G. Miller', 'miller');
-        await assertSucceeds(setDoc(doc(mine, 'linkTargetSets', id), SET('G. Miller')));
-        await assertSucceeds(deleteDoc(doc(mine, 'linkTargetSets', id)));
-    });
-
-    test('the ADMIN can overwrite and delete anyone\'s set (break-glass, as the design bin has)', async () => {
-        const id = uid();
-        await seedSet(id, 'S. Siexample');
-        const adminNamed = testEnv.authenticatedContext('uid_admin', memberClaims('G. Miller', { admin: true })).firestore();
-        await assertSucceeds(setDoc(doc(adminNamed, 'linkTargetSets', id), SET('S. Siexample', 'G. Miller')));
-        await assertSucceeds(deleteDoc(doc(adminNamed, 'linkTargetSets', id)));
-    });
-
-    test('an overwrite may not MOVE createdBy — ownership is not transferable by editing', async () => {
-        const id = uid();
-        await seedSet(id, 'G. Miller');
-        // Even the creator cannot hand the set to somebody else (nor, more to the point, can a
-        // future client bug silently re-own every set it touches).
-        await assertFails(setDoc(doc(designerAs('G. Miller', 'miller'), 'linkTargetSets', id),
-            SET('S. Siexample', 'G. Miller')));
-    });
-
-    test('a plain named member (no designer claim) cannot create', async () => {
-        await assertFails(setDoc(doc(namedDb('J. Daexample'), 'linkTargetSets', uid()), SET('J. Daexample')));
-    });
-
-    test('shape is validated: extra keys, bad types and empty tables are refused', async () => {
-        const db = designerAs('S. Siexample', 'siexample');
-        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), extra: 1 }));
-        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), slots: [] }));
-        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), slots: 'x' }));
-        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), spareLines: 2.5 }));
-        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), name: '' }));
-        await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), updatedAt: 'now' }));
-        // One past each limit; the limits themselves are taken by the test below.
-        const row = SET().slots[0];
-        for (const over of [{ name: 'n'.repeat(61) }, { slots: Array(61).fill(row) }, { spareLines: 30 }, { spareLines: -1 }]) {
-            await mustRefuse(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), ...over }), Object.keys(over)[0]);
-        }
-    });
-
-    test('a full table at the rules\' own limits is accepted, on a create and an overwrite', async () => {
-        const db = designerAs('S. Siexample', 'siexample');
-        const id = uid();
-        const full = { ...SET('S. Siexample'), name: 'n'.repeat(60), spareLines: 29,
-            slots: Array.from({ length: 60 }, (_, i) => ({ time: '06:20-14:20', weekday: i % 3, sat: 1, sun: 0 })) };
-        await assertSucceeds(setDoc(doc(db, 'linkTargetSets', id), full));
-        await assertSucceeds(setDoc(doc(db, 'linkTargetSets', id), { ...full, spareLines: 0 }));
-    });
-
-    // THE SAVE STAMP IS THE WRITER'S, AT THE SERVER'S TIME (16 Dec 2026), as a design's is.
-    // `writeIfUnchanged` (link-designer-target-sets-store.js) decides "unchanged" from `updatedAt`, so a
-    // stamp a client could choose would blind the creator's and the admin's version checks to each other.
-    describe('the save stamp', () => {
-        const past = () => Timestamp.fromMillis(Date.UTC(2026, 0, 1));
-        test('a backdated updatedAt is refused, on a create and an overwrite', async () => {
-            const db = designerAs('S. Siexample', 'siexample');
-            await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), updatedAt: past() }));
-            const id = uid();
-            await seedSet(id, 'S. Siexample');
-            await assertFails(setDoc(doc(db, 'linkTargetSets', id), { ...SET('S. Siexample'), updatedAt: past() }));
-            await assertSucceeds(setDoc(doc(db, 'linkTargetSets', id), SET('S. Siexample')));   // the control
-        });
-        test('an updatedBy naming somebody else is refused', async () => {
-            const db = designerAs('S. Siexample', 'siexample');
-            await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), SET('S. Siexample', 'G. Miller')));
-            const id = uid();
-            await seedSet(id, 'S. Siexample');
-            await assertFails(setDoc(doc(db, 'linkTargetSets', id), SET('S. Siexample', 'G. Miller')));
-        });
-        test('the admin may stamp an overwrite without a bound name — never another time', async () => {
-            // adminDb() carries `admin` and no memberName (a break-glass token): the client writes `currentUser ?? ''`.
-            const id = uid();
-            await seedSet(id, 'S. Siexample');
-            await assertSucceeds(setDoc(doc(adminDb(), 'linkTargetSets', id), SET('S. Siexample', '')));
-            await assertFails(setDoc(doc(adminDb(), 'linkTargetSets', id), { ...SET('S. Siexample', ''), updatedAt: past() }));
-        });
     });
 });
 
@@ -3392,18 +2912,6 @@ describe('a leftover staff-PIN session — refused everywhere', () => {
             { memberName: 'G. Miller', passwordSetAt: serverTimestamp() }));
     });
 
-    test('it CANNOT read link designs — the v19.39 `name`-claim rule holds against it', async () => {
-        // linkDesigns read was tightened from `request.auth != null` to a `name` claim precisely
-        // because the anonymous calendar session satisfied the old rule. The viewer is the new
-        // identity in that shape, so this is the same test re-run against it.
-        await assertFails(getDocs(collection(viewerDb(), 'linkDesigns')));
-    });
-
-    test('it CANNOT write a link design', async () => {
-        await assertFails(setDoc(doc(viewerDb(), 'linkDesigns', uid()),
-            { name: 'Proposal', patterns: {}, updatedAt: serverTimestamp(), updatedBy: 'x' }));
-    });
-
     test('it CANNOT read reset requests', async () => {
         await assertFails(getDocs(collection(viewerDb(), 'resetRequests')));
     });
@@ -3574,9 +3082,6 @@ describe('a name claim is believed only from the member\'s own account (v24.23)'
         });
         test(`${label}: cannot read that member's work email`, async () => {
             await assertFails(getDoc(doc(as('uid_x', claims), 'staffContact', 'G. Miller')));
-        });
-        test(`${label}: cannot read link designs through the member door`, async () => {
-            await assertFails(getDocs(collection(as('uid_x', claims), 'linkDesigns')));
         });
     }
 

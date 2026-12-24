@@ -129,7 +129,6 @@ const getAccountSetupGaps = onRequest(
                 processMembers: cfg.processMembers,
                 adminSet:    new Set(cfg.admin),
                 managerSet:  new Set(cfg.manager),
-                designerSet: new Set(cfg.designer),
             });
             // Counts only: the names are for the admin's screen, never the project's logs.
             console.log('[getAccountSetupGaps]', JSON.stringify({

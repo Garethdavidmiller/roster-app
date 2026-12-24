@@ -64,8 +64,6 @@ export const COLLECTIONS = {
     passwordStatus:    'passwordStatus',
     clientErrors:      'clientErrors',
     overrides:         'overrides',
-    linkDesigns:       'linkDesigns',
-    linkTargetSets:    'linkTargetSets',
     analytics:         'analytics',
     resetRequests:     'resetRequests',
     alUploads:         'alUploads',

@@ -946,6 +946,12 @@ for (const atOld of [false, true]) test(`paycalc: ${atOld ? 'at the old address,
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#ptDownload').click()]);
     await expect(page.locator('#ptSaveStatus')).toContainText('Downloading');
     if (atOld) {
+        // THE SAME PHONE, SO THE FILE IS KEPT, NOT SENT: the steps are for the new app here, and nothing says email.
+        await expect(page.locator('#ptShare')).toBeHidden();
+        await expect(page.locator('#ptDownload')).toHaveClass(/btn-primary/);
+        await expect(page.locator('#ptStepsTitle')).toHaveText('Moving to the new app');
+        await expect(page.locator('#ptSteps li').first()).toHaveText('Here, select Download backup and keep the file.');
+        await expect(page.locator('#ptSteps li').nth(1)).toContainText('In the new app, sign in and open the Pay page');
         await download.cancel();
         await expect(got).toBeVisible();
         expect(await noted(), 'refused or not, the page cannot tell').toBe('started');

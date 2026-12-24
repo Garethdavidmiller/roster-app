@@ -971,7 +971,6 @@ test('no doc writes down the size of a roster-owned list', () => {
     const actual = {
         manager:  members.roles.manager.length,
         admin:    members.roles.admin.length,
-        designer: members.roles.designer.length,
         active:   members.activeMembers.length,
         served:   readdirSync(new URL('.', REPO_ROOT_URL)).filter(f => /\.html$/.test(f)).length,
     };

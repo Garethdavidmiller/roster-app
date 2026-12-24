@@ -1070,10 +1070,10 @@ test('Other Staff: their own sign-in group, in everybody who can sign in, and in
 
 // A LEAVER LEFT ON A ROLE LIST KEEPS A WORKING LOGIN (review D5, Nov 2026). setupRosterAuth unions every
 // role name into the set it provisions and never sweeps (resolveRosterAuthConfig, so that a sweep can
-// never disable an admin or a designer), so a name hidden or removed from teamMembers but still in
-// CONFIG.ADMIN_NAMES or CONFIG.LINKS_DESIGNERS is re-enabled and re-claimed on every run — an admin's
-// tier included. The managers' half is the test above; these are the other two lists.
-for (const list of /** @type {const} */ (['ADMIN_NAMES', 'LINKS_DESIGNERS'])) {
+// never disable an admin), so a name hidden or removed from teamMembers but still in
+// CONFIG.ADMIN_NAMES is re-enabled and re-claimed on every run — an admin's
+// tier included. The managers' half is the test above; this is the other list.
+for (const list of /** @type {const} */ (['ADMIN_NAMES'])) {
     test(`every CONFIG.${list} name is a current member — a leaver on it keeps a working login`, () => {
         const current = new Set(['CEA', 'CES', 'Dispatcher', 'Management'].flatMap(g => getMembersForGrade(g).map(m => m.name)));
         assert.ok(CONFIG[list].length > 0, `premise: CONFIG.${list} names somebody`);

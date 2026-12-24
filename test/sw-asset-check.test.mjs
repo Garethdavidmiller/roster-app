@@ -494,7 +494,6 @@ test('functions/roster-members.json matches active staff in roster-data.js', asy
     assert.deepEqual(json.roles?.master,   [CONFIG.MASTER_ADMIN],  'roster-members.json roles.master != CONFIG.MASTER_ADMIN');
     assert.ok(CONFIG.ADMIN_NAMES.includes(CONFIG.MASTER_ADMIN), 'the master admin must hold the admin claim');
     assert.deepEqual(json.roles?.manager,  CONFIG.MANAGER_NAMES,   'roster-members.json roles.manager != CONFIG.MANAGER_NAMES — run npm run generate:roster-members');
-    assert.deepEqual(json.roles?.designer, CONFIG.LINKS_DESIGNERS, 'roster-members.json roles.designer != CONFIG.LINKS_DESIGNERS — run npm run generate:roster-members');
     // A non-empty admin list is load-bearing: setupRosterAuth fails closed on an empty one, but catch
     // it here too so a bad edit never even deploys.
     assert.ok(Array.isArray(json.roles?.admin) && json.roles.admin.length > 0, 'roster-members.json roles.admin must be non-empty (admin lockout guard)');

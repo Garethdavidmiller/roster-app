@@ -272,8 +272,6 @@ const PUBLIC_CONFIG_KEYS = /** @type {const} */ ({
         + 'buttons from it; the claim itself is set server-side and is what the rules check, so '
         + 'reading the name grants nothing.',
     MASTER_ADMIN:                     'Which admin is the owner. Same standing as ADMIN_NAMES: it grants nothing.',
-    LINKS_DESIGNERS:                  'Who may still write the removed Link Designer page\'s saved designs. Same standing: the '
-        + '`linksDesigner` claim is set server-side and is the control.',
     NEWLINK_PREVIEW:                  'Who may open the New link besides its audience (its preview until '
         + 'v25.60). Page access only, over files that are public anyway.',
     MANAGER_NAMES:                    'Who holds the manager claim. Same standing as ADMIN_NAMES.',
@@ -289,7 +287,7 @@ const PUBLIC_CONFIG_KEYS = /** @type {const} */ ({
 /** The CONFIG keys whose values name people or carry an address. Publishing a name is the decision
  *  most worth seeing, so it is recorded here rather than left implicit in a reason. */
 const CONFIG_KEYS_NAMING_PEOPLE = new Set([
-    'DEFAULT_MEMBER_NAME', 'ADMIN_NAMES', 'MASTER_ADMIN', 'LINKS_DESIGNERS', 'NEWLINK_PREVIEW',
+    'DEFAULT_MEMBER_NAME', 'ADMIN_NAMES', 'MASTER_ADMIN', 'NEWLINK_PREVIEW',
     'MANAGER_NAMES', 'SUPPORT_EMAIL',
 ]);
 

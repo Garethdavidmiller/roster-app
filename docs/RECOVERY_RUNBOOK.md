@@ -225,8 +225,8 @@ spare is deleted, because it is a second copy of everybody's data. If a screen l
 
 ### C. A Link Design was lost or corrupted
 
-The designs are files in the `Linksdesigner` repository, so git is the way back. What was saved in the app's old page:
-Operations → Saved link designs downloads it, a binned design included.
+The designs are files in the `Linksdesigner` repository, so git is the way back. What had been saved in the
+app's old page was removed on the owner's word (24 Dec 2026).
 
 ### D. A Circular / Newsletter / Huddle won't open or has the wrong metadata
 
@@ -373,7 +373,7 @@ has no field for a custom claim; only the Admin SDK can set one.
        if (existing.member && existing.member !== NAME) throw new Error(`claimed for ${existing.member} — stop`);
        if (existing.calendarViewer) throw new Error('this is the shared staff PIN account — stop');
        // The admin tier exactly as claimsForTier stamps it: name and member, admin, and never manager beside it.
-       const { manager, ...kept } = existing;   // linksDesigner, if held, is kept
+       const { manager, ...kept } = existing;
        const claims = { ...kept, name: NAME, member: NAME, admin: true };
        await getAuth().setCustomUserClaims(user.uid, claims);
        console.log('was', existing, '\nnow', claims);
@@ -493,7 +493,7 @@ after step 1 means the condition was mistyped; re-run step 1 with the line exact
 |---------|-------------|-------|
 | One shift/AL/absence wrong or deleted | Re-enter it | Admin → Change a Shift |
 | Bad roster upload | Re-upload correct PDF (self-heals imports) | Operations → Weekly Roster |
-| Link design lost | `git log` in the `Linksdesigner` repository; older ones, Operations → Saved link designs | git / Operations |
+| Link design lost | `git log` in the `Linksdesigner` repository | git |
 | Doc won't open / wrong date | Re-upload for the correct date | Operations |
 | Bad Functions deploy | `git revert`, `npm run bump next`, push; only if Actions is down, `firebase deploy --only functions` from a pulled checkout of `main` with the revert | git / CLI |
 | Bad Rules deploy | Console → Rules → Rollback to the previous version (seconds) — never past v24.23 | Firebase Console |

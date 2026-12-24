@@ -338,7 +338,7 @@ function otherStaffErrors(member) {
     if (!flagged) errors.push('role "Other Staff" needs otherStaff: true');
     else if (!graded) errors.push('otherStaff needs role "Other Staff"');
     if (member.hidden !== true) errors.push('otherStaff needs hidden: true');
-    for (const list of ['ADMIN_NAMES', 'MANAGER_NAMES', 'LINKS_DESIGNERS', 'NEWLINK_PREVIEW']) {
+    for (const list of ['ADMIN_NAMES', 'MANAGER_NAMES', 'NEWLINK_PREVIEW']) {
         if ((/** @type {any} */ (CONFIG)[list] || []).includes(member.name)) errors.push(`Other Staff cannot be on CONFIG.${list}`);
     }
     return errors;

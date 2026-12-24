@@ -34,10 +34,6 @@ export const CONFIG = {
     // The owner's own two things, which no other admin has: saving past the rest and days-in-a-row rules (admin-app.js),
     // and the Error Log's phone notice (functions/error-log-notify.js). Must be on ADMIN_NAMES.
     MASTER_ADMIN:                     'G. Miller',
-    // Who may still write to `linkDesigns` and `linkTargetSets`, what the removed Link Designer page saved (the
-    // server's `linksDesigner` claim is made from this). It goes with the two rules and the claim, once that data is
-    // saved and deleted (ROADMAP.md → "Link Designer: close the back end").
-    LINKS_DESIGNERS:                  ['G. Miller'],
     // Who besides the page's audience (auth-policy.js → `newlinkAudience`) may open the New link page: the colleague
     // who leads the change (owner decision). Page access only (public files), so no claim and no server copy.
     NEWLINK_PREVIEW:                  ['S. Silva'],

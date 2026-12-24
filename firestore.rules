@@ -20,7 +20,7 @@ rules_version = '2';
 // Last swept 23 Dec 2026 (on v30.64): `leaveMoves` takes `left`, read against its comments and DATA_MODEL.md; before that,
 // on 22 Dec (v30.58), the one block added since, `leaveMoves`, read against its comments, DATA_MODEL.md and its
 // client writer (al-line-move-save.js); before that,
-// on 21 Dec (v30.43), every tier read goes through `isAdmin`/`isManager`/`isLinksWriter`, and
+// on 21 Dec (v30.43), every tier read goes through `isAdmin`/`isManager`, and
 // passwordStatus' update asks `signedInSince` (v30.40); before that,
 // on v30.29, the analytics block re-read for the two new Travel counters (four Trains
 // counters on 20 Dec, v30.26); before that,
@@ -113,10 +113,10 @@ service cloud.firestore {
     }
 
     // ── A TIER IS BELIEVED ONLY AT A ROSTER SIGN-IN ADDRESS (owner, 21 Dec 2026) ─────────────────
-    // `admin`, `manager` and `linksDesigner` are claims only the server sets, but they stay on an account
+    // `admin` and `manager` are claims only the server sets, but they stay on an account
     // whose address has changed, and there no reset, change of tier or leaver step finds it. So a tier counts
     // only on an account at a roster address, and at the one its `member` claim derives to when it names
-    // somebody (the runbook's hand-set admin may name nobody). EVERY rule asks these three helpers, never
+    // somebody (the runbook's hand-set admin may name nobody). EVERY rule asks these helpers, never
     // the claim itself: rules-claim-gate.test.mjs. The server's copy: `holdsRole`, functions/member-identity.js.
     function atRosterAddress() {
       let email = request.auth.token.get('email', '');
@@ -147,74 +147,6 @@ service cloud.firestore {
     // no `name`, `member` or `admin`, so it is refused like an anonymous one.
     function isKnownIdentity() {
       return isMember() || isAdmin();
-    }
-
-    // ── WHO MAY WRITE THE LINKS WORKSPACE: the `linksDesigner` claim, or admin (who outranks) ──────
-    // ONE definition for linkDesigns and linkTargetSets, which each carried an identical copy until
-    // Nov 2026 — two copies of an access rule are two places for them to come apart. setupRosterAuth
-    // sets `linksDesigner: true` for CONFIG.LINKS_DESIGNERS (AUTH_AND_SESSIONS.md → "The claim tiers").
-    function isLinksWriter() {
-      return isAdmin()
-        || (request.auth != null && request.auth.token.get('linksDesigner', false) == true && atRosterAddress());
-    }
-
-    // ── A LINK DESIGN'S "SAVED BY" AND "DELETED BY" ARE THE WRITER'S, AT THE SERVER'S TIME ────────
-    // (22 Nov 2026; `linkStampIsWriters` stamps a saved staffing setup too since 16 Dec 2026, in
-    // linkTargetSets.) The pairs were shape-checked only, so a designer's client could save under a
-    // colleague's name — which the store's fallback conflict check TRUSTS (`updatedBy` decides
-    // whether a save is "ours") — or backdate `updatedAt`, which the old-length move and "Keep only
-    // the shortlist" read as "saved before …" and bin. A pair is accepted when the writer stamped
-    // it now as themselves, or when the write leaves it exactly as it was: a soft delete carries
-    // the saver's pair through untouched, and a save carries an earlier deleter's (none, after a
-    // restore). The admin may stamp without a bound name (a break-glass token), never another time.
-    // Every client writer already complies (`serverTimestamp()` and the session's own name), so
-    // this tightens nothing the app does; the one-off legacy migration was changed to stamp now.
-    // A CARRIED SAVE PAIR NEVER COVERS NEW CONTENT (Dec 2026): kept unchanged, it let a crafted write
-    // change the `patterns` or `window` under a colleague's "saved by". So the unchanged pair is
-    // accepted only when neither moved — the soft delete, the automatic move to the bin, and a
-    // rename. A RENAME IS LEFT OUT ON PURPOSE: on a stale baseline or offline the store writes only
-    // `{ name, revision }`, so the content under it, which is a colleague's, is not signed as ours
-    // (link-designer-design-store.js `rename`). Every content write stamps now: create, save, restore.
-    function linkStampIsWriters(by, at) {
-      return (by == memberName() || isAdmin())
-        && at == request.time;
-    }
-    function linkSaveStampOk() {
-      let d = request.resource.data;
-      return linkStampIsWriters(d.updatedBy, d.updatedAt)
-        || (resource != null
-            && d.updatedBy == resource.data.get('updatedBy', null)
-            && d.updatedAt == resource.data.get('updatedAt', null)
-            && !d.diff(resource.data).affectedKeys().hasAny(['patterns', 'window']));
-    }
-    function linkBinStampOk() {
-      let d = request.resource.data;
-      return (!('deletedBy' in d) && !('deletedAt' in d))
-        || linkStampIsWriters(d.get('deletedBy', null), d.get('deletedAt', null))
-        || (resource != null
-            && d.get('deletedBy', null) == resource.data.get('deletedBy', null)
-            && d.get('deletedAt', null) == resource.data.get('deletedAt', null));
-    }
-    // ── A DESIGN LEAVES THE BIN ONLY THROUGH A RESTORE (16 Dec 2026) ──────────────────────────────
-    // The first branch above accepts any write that carries neither bin field, and a SAVE carries
-    // neither (`docPayload` has no `deletedAt`). So a save queued on a device that was offline while a
-    // colleague binned the design replaced the binned document on sync, and the colleague's delete was
-    // undone with nobody told — the store checks the bin INSIDE its transaction, but a queued write has
-    // no transaction. Taking `deletedAt` away is therefore allowed only as the store's restore writes
-    // it (link-designer-design-store.js `restore`): a merge that touches the bin pair, the revision and
-    // the save stamp and nothing else, moves the revision by exactly one from the one it replaces (a
-    // queued save stamps a clock-sized revision, `queuedRevision`), and is stamped by its writer now.
-    // A refused queued save reaches the page as `settled: 'failed'`, which says "not saved" and keeps
-    // the work (store rule 6). Every other write is untouched by this: a create has no `resource`, and
-    // a live design has no `deletedAt` to lose.
-    function linkUnbinOk() {
-      let d = request.resource.data;
-      return resource == null
-        || !('deletedAt' in resource.data)
-        || ('deletedAt' in d)
-        || (d.diff(resource.data).affectedKeys().hasOnly(['deletedAt', 'deletedBy', 'revision', 'updatedAt', 'updatedBy'])
-            && d.get('revision', 0) == resource.data.get('revision', 0) + 1
-            && linkStampIsWriters(d.updatedBy, d.updatedAt));
     }
 
     // ── A DOCUMENT'S STORED LINK MOVES ONLY WITH ITS FILE (13 Nov 2026) ─────────────────────────
@@ -302,7 +234,7 @@ service cloud.firestore {
       //
       // ANONYMOUS IS DENIED, and that is the whole point: the Calendar used to sign every visitor
       // in anonymously, so `request.auth != null` here would have re-admitted exactly the people
-      // this closes out — the same trap the linkDesigns read rule fell into until v19.39, where a
+      // this closes out — the same trap an earlier collection's read rule fell into until v19.39, where a
       // rule that read as "any signed-in member" in fact meant "anybody who can open the app".
       // `admin` is listed for symmetry with that rule; claimsForTier gives every admin a `name` too.
       //
@@ -569,159 +501,6 @@ service cloud.firestore {
         (!('htmlContent' in request.resource.data) ||
          (request.resource.data.htmlContent is string && request.resource.data.htmlContent.size() <= 250000));
       allow delete: if isAdmin();
-    }
-
-    // NO PAGE WRITES linkDesigns OR linkTargetSets SINCE 23 DEC 2026 (DECISIONS.md → "The Link Designer page removed"). The
-    // saved designs are still here, so both rules stay until they go: ROADMAP.md → "Link Designer: close the back end". The
-    // `link-designer-*.js` files named in the comments are in the Linksdesigner repository's archive.
-    match /linkDesigns/{document=**} {
-      // Read requires a NAMED identity — a session that has actually signed in as a member —
-      // not merely `request.auth != null` (v19.39). The old rule was described as "any
-      // authenticated session", which read as "any signed-in member", but calendar-app.js then
-      // called signInAnonymously() on every visit (nothing has since v24.34): an anonymous
-      // session satisfied it, so anyone who could open the app URL could read every design
-      // straight from the API. The sensitivity judgement itself still holds — staff names were
-      // removed from designs at v12.39, leaving line numbers and shift times — but "non-sensitive
-      // to a colleague" is a different claim from "non-sensitive to anyone who finds the URL", and
-      // only the first was ever intended.
-      // Deliberately NOT narrowed to the linksDesigner claim: that is exactly the lockout the open
-      // read existed to prevent — a designer whose token predates the claim must still be able to
-      // LOAD the workspace, so that their first write can permission-deny and self-heal through
-      // writeWithClaimRetry. Requiring a bound member (`isMember()`) keeps that escape hatch (every
-      // provisioned member is one) while excluding the anonymous sessions that were never meant to be included.
-      allow read: if request.auth != null &&
-        (isMember() || isAdmin());
-      // Writes require the linksDesigner claim (or admin, who outranks). setupRosterAuth
-      // sets linksDesigner:true for CONFIG.LINKS_DESIGNERS. Closes H2 — before this, the
-      // link-designer-app.js client redirect was the ONLY control and the server accepted a write
-      // from any authenticated session. See AUTH_AND_SESSIONS.md → "The claim tiers".
-      // A designer on a pre-cutover token self-heals: link-designer-app.js wraps every linkDesigns
-      // write in writeWithClaimRetry (v16.29), so a permission-denied forces a token refresh
-      // and one retry — no manual sign-out needed. The test is `isLinksWriter()`, defined once at
-      // the top of the file (it was written out here and again in linkTargetSets until Nov 2026).
-      // Delete carries no body to validate (v17.02 — Finding #12), but it DOES have state to
-      // check (v19.84, external review P1): a hard delete is only ever legitimate against a
-      // design already in the bin. The client purges through a transaction that re-reads the
-      // server copy, so a design somebody restored a moment ago is spared — but that is a client
-      // rule, and this collection is writable by three designers at once. Requiring `deletedAt`
-      // here means a future client carrying the same bug it took a review to find cannot destroy
-      // a LIVE design; it can only fail. Soft-delete itself is an UPDATE and is unaffected.
-      allow delete: if isLinksWriter()
-        && ('deletedAt' in resource.data)
-        && resource.data.deletedAt is timestamp;
-      // Create/update are SHAPE-VALIDATED (v17.02 — Finding #12): linkDesigns was the last
-      // designer-writable collection with no schema check, so a designer/admin (or a bug on
-      // their session) could write an arbitrary/oversized document. hasOnly rejects any field
-      // beyond the known set; the `is` checks reject wrong types AND a missing field (reading a
-      // missing key is an evaluation error, which refuses the write). `patterns` is only
-      // type-checked as a map — its nested {"1".."N":{sun..sat}} shape isn't practical to
-      // validate in rules, and the 1 MB document limit already bounds its size. The rename
-      // path's merge:true write still satisfies hasOnly because request.resource.data reflects
-      // the full post-merge document (existing patterns + the new name and revision, and the
-      // save stamp only on a fresh baseline — link-designer-design-store.js `rename`).
-      // `deletedAt`/`deletedBy` are the v19.41 SOFT DELETE: present = in the bin, absent = live.
-      // Both are OPTIONAL — a live document must not be forced to carry them (every existing
-      // design predates the field, and hasOnly is about the ceiling, not the floor). When present
-      // they are type-checked like everything else. A restore clears them with deleteField(), so
-      // the resulting document has neither key, and only a restore may take them away
-      // (`linkUnbinOk`, top of the file).
-      // NOTE the rules cannot express "only a designer may empty the bin" any more finely than
-      // this: delete is already gated on isLinksWriter(), which is the same set of people who can
-      // soft-delete. Nothing expires from the bin: a binned design stays until a designer deletes it
-      // for good (link-designer-design-store.js), and no rule or client timer purges it.
-      // `window` is the v19.54 OPERATING WINDOW — when the station is staffed, stored per design
-      // so a proposal can test a moved boundary (the live case is Sunday, where five December 2026
-      // movements fall after the current 23:25 finish). OPTIONAL, like deletedAt/deletedBy: every
-      // design predates it and reads as the app default. Type-checked as a map only — its
-      // {monSat,sun}:{start,end} shape is checked on the client by link-designer-window.js's
-      // normaliseWindow, which is also the read path: a row it cannot read becomes the default, row
-      // by row, and a readable row comes back padded ("6:20" reads "06:20", canonicaliseWindowTime).
-      // The editor always writes padded times.
-      // `revision` is the v22.15 CONCURRENCY IDENTITY, and it ships here BEFORE any client writes
-      // it — the three deploy workflows fire in parallel from one push with no ordering guarantee,
-      // so a schema expansion must always land rules-first or every write in the window
-      // permission-denies against a `hasOnly` that has not caught up (the v21.55 `replacedType`
-      // lesson). Loosening in this direction is always safe: nothing writes the field yet.
-      //
-      // WHY A COUNTER AND NOT THE TIMESTAMP. `updatedAt` is a serverTimestamp, so a client cannot
-      // know its own write's value without reading it back AFTERWARDS — and a colleague's save can
-      // land in that gap, leaving us holding a baseline that points at a revision whose CONTENT we
-      // never took in. Our next save then matches, skips the conflict prompt, and silently
-      // overwrites them. A counter is computed INSIDE the transaction from the value that same
-      // transaction read, so there is no window to lose.
-      //
-      // OPTIONAL, like `window` and the soft-delete pair: every existing design predates it. It is
-      // an int and must be >= 1, so a zero or a negative cannot masquerade as "no revision".
-      allow create, update: if isLinksWriter() &&
-        request.resource.data.keys().hasOnly(['name', 'patterns', 'window', 'revision', 'updatedAt', 'updatedBy', 'deletedAt', 'deletedBy']) &&
-        request.resource.data.name is string &&
-        request.resource.data.name.size() >= 1 &&
-        request.resource.data.name.size() <= 100 &&
-        request.resource.data.patterns is map &&
-        request.resource.data.updatedAt is timestamp &&
-        request.resource.data.updatedBy is string &&
-        request.resource.data.updatedBy.size() <= 100 &&
-        (!('deletedAt' in request.resource.data) || request.resource.data.deletedAt is timestamp) &&
-        (!('window' in request.resource.data) || request.resource.data.window is map) &&
-        (!('revision' in request.resource.data) ||
-          (request.resource.data.revision is int && request.resource.data.revision >= 1)) &&
-        (!('deletedBy' in request.resource.data) ||
-          (request.resource.data.deletedBy is string && request.resource.data.deletedBy.size() <= 100)) &&
-        linkSaveStampOk() && linkBinStampOk() && linkUnbinOk();
-    }
-
-    match /linkTargetSets/{document=**} {
-      // SAVED GENERATOR TARGET SETS (v21.04). Owner: "I want others to be able to mess about but
-      // not lose my shift times set." The collection carries ONE rule beyond what linkDesigns
-      // already has, and this block exists to state it server-side: anyone who can write designs
-      // can CREATE a set, but OVERWRITING or DELETING one belongs to its creator (or the admin).
-      // The client's Save button asks the same question (canOverwriteTargetSet in
-      // link-designer-target-sets.js) — that copy drives the UI; THIS one is the protection.
-      //
-      // Read matches linkDesigns exactly, for the same self-heal reason documented there.
-      allow read: if request.auth != null &&
-        (isMember() || isAdmin());
-
-      // Writers are `isLinksWriter()` (top of the file), the same people who write designs.
-      function validShape() {
-        return request.resource.data.keys().hasOnly(['name', 'slots', 'spareLines', 'createdBy', 'updatedBy', 'updatedAt']) &&
-          request.resource.data.name is string &&
-          request.resource.data.name.size() >= 1 &&
-          request.resource.data.name.size() <= 60 &&
-          request.resource.data.slots is list &&
-          request.resource.data.slots.size() >= 1 &&
-          request.resource.data.slots.size() <= 60 &&
-          request.resource.data.spareLines is int &&
-          request.resource.data.spareLines >= 0 &&
-          request.resource.data.spareLines < 30 &&
-          request.resource.data.createdBy is string &&
-          request.resource.data.createdBy.size() >= 1 &&
-          request.resource.data.createdBy.size() <= 100 &&
-          request.resource.data.updatedBy is string &&
-          request.resource.data.updatedBy.size() <= 100 &&
-          request.resource.data.updatedAt is timestamp &&
-          // THE SAVE STAMP IS THE WRITER'S, AT THE SERVER'S TIME (16 Dec 2026), as linkDesigns' is
-          // (`linkStampIsWriters`, top of the file): `writeIfUnchanged`'s version check
-          // (link-designer-target-sets-store.js) compares `updatedAt`, so a client free to write a
-          // stale one would blind the creator's and the admin's checks to each other. Every client
-          // writer already complies (`serverTimestamp()` and the session's own name).
-          linkStampIsWriters(request.resource.data.updatedBy, request.resource.data.updatedAt);
-      }
-      // CREATE pins `createdBy` to the writer's own bound name (`memberName()`) — ownership cannot be forged at
-      // birth. The admin is held to the same pin: an admin-created set is owned by the admin's own
-      // name, not by whoever they might type, because a forged owner is a set someone ELSE can now
-      // never protect (they did not create it, yet it wears their name).
-      allow create: if isLinksWriter() && validShape() &&
-        request.resource.data.createdBy == memberName();
-      // UPDATE requires being the creator (or admin) AND leaves `createdBy` where it was —
-      // ownership is not transferable by editing. Without the immutability clause, the creator
-      // check would hold only until the first overwrite rewrote the owner field.
-      allow update: if isLinksWriter() && validShape() &&
-        (resource.data.createdBy == memberName() || isAdmin()) &&
-        request.resource.data.createdBy == resource.data.createdBy;
-      // DELETE: creator or admin. No body to validate.
-      allow delete: if isLinksWriter() &&
-        (resource.data.createdBy == memberName() || isAdmin());
     }
 
     // THE OTHER STAFF LOGINS (owner, 12 Dec 2026) — the only records whose email may be on a domain

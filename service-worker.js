@@ -303,7 +303,6 @@ const APP_FILES = [
     'operations-doc-uploads.js',
     'operations-errors.js',
     'operations-line-move.js',
-    'operations-link-designs.js',
     'operations-reports.js',
     'operations-reset.js',
     'operations-roster-upload.js',

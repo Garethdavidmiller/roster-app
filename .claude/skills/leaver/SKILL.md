@@ -35,13 +35,13 @@ cannot open their own roster on their last week.
       **An Other Staff login (`otherStaff`) is the same exception, for the same reason: REMOVE the row.**
       It carries `hidden: true` too and is picked by its flag. It holds no role, so there is no step 2b.
 
-- [ ] **2b · If they held a ROLE, remove them from it too** — `CONFIG.ADMIN_NAMES`,
-      `CONFIG.MANAGER_NAMES` or `CONFIG.LINKS_DESIGNERS` in `roster-data.js`. Those three lists are
+- [ ] **2b · If they held a ROLE, remove them from it too** — `CONFIG.ADMIN_NAMES`
+      or `CONFIG.MANAGER_NAMES` in `roster-data.js`. Those two lists are
       **not filtered by `hidden`**, and `setupRosterAuth` unions every role-holder into the set it
-      processes precisely so a leaver sweep can never disable an admin by accident. A manager or
-      designer left in one is therefore **immune to step 5**: they keep a working login, and the
+      processes precisely so a leaver sweep can never disable an admin by accident. A manager
+      left in one is therefore **immune to step 5**: they keep a working login, and the
       step-6 audit reports nothing, because as far as the server is concerned they are still active.
-      `roster-data.test.mjs` fails while a leaver is still on any of the three.
+      `roster-data.test.mjs` fails while a leaver is still on either.
 
 - [ ] **3 · `npm run generate:copies`, in the SAME commit.** Bump the version, push, and once
       it is on `main` **wait for Deploy Firebase Functions to finish green** — steps 5 and 6 read the

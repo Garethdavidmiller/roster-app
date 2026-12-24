@@ -36,7 +36,7 @@ function parseSetupActionFlags(reqBody, rawBody) {
  * set, so every role-holder is provisioned and never an orphan.
  * @param {any} rosterMembers  the parsed roster-members.json
  * @returns {{ error: 'missing-active-members' } | { error: 'empty-admin' }
- *         | { error?: undefined, members: string[], admin: string[], manager: string[], designer: string[],
+ *         | { error?: undefined, members: string[], admin: string[], manager: string[],
  *         processMembers: string[] }}
  *   One or the other, so a caller that has returned on `cfg.error` holds every list.
  */
@@ -45,27 +45,25 @@ function resolveRosterAuthConfig(rosterMembers) {
     const roles    = (rosterMembers && rosterMembers.roles) || {};
     const admin    = Array.isArray(roles.admin)    ? roles.admin    : [];
     const manager  = Array.isArray(roles.manager)  ? roles.manager  : [];
-    const designer = Array.isArray(roles.designer) ? roles.designer : [];
     if (members.length === 0) return { error: 'missing-active-members' };
     if (admin.length === 0)   return { error: 'empty-admin' };
-    const processMembers = [...new Set([...members, ...admin, ...manager, ...designer])];
-    return { members, admin, manager, designer, processMembers };
+    const processMembers = [...new Set([...members, ...admin, ...manager])];
+    return { members, admin, manager, processMembers };
 }
 
 /**
  * The custom claims for one member. admin outranks manager (a member in both gets `admin` only);
- * `linksDesigner` is additive. Every account gets `name` AND `member`, the roster name; `member` is a claim no
+ * Every account gets `name` AND `member`, the roster name; `member` is a claim no
  * display name can produce — KNOWN_LIMITATIONS.md → "The member claim".
  * @param {string} name
- * @param {{ adminSet: Set<string>, managerSet: Set<string>, designerSet: Set<string> }} sets
+ * @param {{ adminSet: Set<string>, managerSet: Set<string> }} sets
  * @returns {Record<string, any>}
  */
-function claimsForTier(name, { adminSet, managerSet, designerSet }) {
+function claimsForTier(name, { adminSet, managerSet }) {
     /** @type {Record<string, any>} */
     const claims = { name, member: name };
     if (adminSet.has(name))        claims.admin = true;
     else if (managerSet.has(name)) claims.manager = true;   // the `else` IS the "admin outranks manager" rule
-    if (designerSet.has(name))     claims.linksDesigner = true;
     return claims;
 }
 
@@ -136,7 +134,7 @@ function summarisePushDevices(subs, adminUids) {
 }
 
 /** The claims this app stamps on an account (claimsForTier) — the only ones the audit compares. */
-const MANAGED_CLAIMS = ['name', 'member', 'admin', 'manager', 'linksDesigner'];
+const MANAGED_CLAIMS = ['name', 'member', 'admin', 'manager'];
 
 /**
  * Which accounts are leaver ORPHANS: not in the active set, not disabled, and either at a `@myb-roster.local`
@@ -182,11 +180,11 @@ function computeOrphanLabels(users, activeEmails) {
  * ONLY `MANAGED_CLAIMS` ARE COMPARED, so a claim added by anything else is no gap.
  * @param {Array<{ uid?: string, email?: string, displayName?: string, disabled?: boolean, customClaims?: Record<string, any>|null }>} users
  *        every Firebase Auth user (all pages of listUsers)
- * @param {{ processMembers: string[], adminSet: Set<string>, managerSet: Set<string>, designerSet: Set<string> }} cfg
+ * @param {{ processMembers: string[], adminSet: Set<string>, managerSet: Set<string> }} cfg
  *        the SERVER-owned roster, exactly as setupRosterAuth resolves it
  * @returns {{ refused?: string, setUp: Array<{ name: string, why: 'no-account'|'other-member'|'disabled'|'unstamped'|'claims' }>, leavers: string[] }}
  */
-function summariseAccountGaps(users, { processMembers, adminSet, managerSet, designerSet }) {
+function summariseAccountGaps(users, { processMembers, adminSet, managerSet }) {
     const list = Array.isArray(users) ? users : [];
     /** @type {Map<string, {uid?: string, email?: string, disabled?: boolean, customClaims?: Record<string, any>|null}>} */
     const byEmail = new Map();
@@ -212,7 +210,7 @@ function summariseAccountGaps(users, { processMembers, adminSet, managerSet, des
         if (mustReclaim(user)) { setUp.push({ name, why: 'unstamped' }); continue; }
         if (user.disabled) { setUp.push({ name, why: 'disabled' });   continue; }
         const actual = user.customClaims || {};
-        const expected = claimsForTier(name, { adminSet, managerSet, designerSet });
+        const expected = claimsForTier(name, { adminSet, managerSet });
         for (const key of MANAGED_CLAIMS) {
             // `undefined` and absent must compare equal: setCustomUserClaims stores neither.
             if ((expected[key] ?? null) !== (actual[key] ?? null)) {

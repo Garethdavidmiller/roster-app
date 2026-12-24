@@ -446,25 +446,14 @@ Written by: `uploadNewsletter(date, file, uploadedBy)` in `firebase-client.js`, 
 Read by: `getLatestNewsletter()` in `firebase-client.js`, called from **`nav-panel.js`** (☰ → Marylebone Newsletter, opened as the Circular is) and from **`calendar-doc-viewer.js`** (the `#newsletter` in-app viewer, **notification taps only**).
 Also read once per Calendar load, for the latest issue's `date` only (`checkLatest`, `doc-dates.js`; the date and the six-week rule are `newsletter-recency.js`'s): the ☰ button shows while it is under six weeks old, and the date is kept on the device (localStorage `myb_newsletter_latest`, `''` once the server has said there is none) for every page's drawer to read.
 
-**linkDesigns** and **linkTargetSets** — *no page writes these since 23 Dec 2026*
-```
-linkDesigns      name · patterns (one entry per line) · window (when the station is staffed) · updatedAt · updatedBy ·
-                 revision (optional; the co-editing identity) · deletedAt / deletedBy (optional; present = in the bin)
-linkTargetSets   name · slots [{time, weekday, sat, sun}] · spareLines · createdBy · updatedBy · updatedAt
-```
-What was saved in the Link Designer before the page went (DECISIONS.md → "The Link Designer page removed"). Read by one thing:
-Operations → Saved link designs (`operations-link-designs.js`), which hands the admin every document as one file, the bin
-included. Access is unchanged and `firestore.rules` holds it, with its tests in `firestore.rules.test.mjs`. Both are deleted
-only when the owner says so: ROADMAP.md → "Link Designer: close the back end".
-
 ### Authentication — what the rules above depend on
 
 Not a collection. One fact the collections lean on is stated here; everything else about sign-in
 lives in its own home and is linked, not restated.
 
 - **Every member rule above keys on a bound identity** — `isMember()` / `memberName()` in
-  `firestore.rules`, `AUTH_AND_SESSIONS.md` invariant 19. The `admin`, `manager` and `linksDesigner`
-  claims come from `CONFIG.ADMIN_NAMES`, `CONFIG.MANAGER_NAMES` and `CONFIG.LINKS_DESIGNERS` in
+  `firestore.rules`, `AUTH_AND_SESSIONS.md` invariant 19. The `admin` and `manager`
+  claims come from `CONFIG.ADMIN_NAMES` and `CONFIG.MANAGER_NAMES` in
   `roster-data.js`, stamped by `setupRosterAuth` from the generated `functions/roster-members.json`.
 
 **Linked, not restated:** session lifetime, claim tiers and what a member may write — `AUTH_AND_SESSIONS.md` (invariants 2, 3, 4, 19); passwords, the surname
