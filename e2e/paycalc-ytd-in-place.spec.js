@@ -108,12 +108,12 @@ test('call 8: typed in the premium card on 13 Mar, the Year to Date card shows i
 
 test('call 8: a pair copied from 13 Feb is shown, never written over — and "From which payslip?" opens its picker', async ({ page }) => {
     const errors = collectFatalErrors(page);
-    const feb = { ytd_pay_2025_26: '26100.00', ytd_tax_2025_26: '2900.00', ytd_src_2025_26: String(FEB13) };
+    const feb = { ytd_pay_2025_26: '39100.00', ytd_tax_2025_26: '2900.00', ytd_src_2025_26: String(FEB13) };
     const pc = await open(page, '2026-12-18', feb);
-    await expect(page.locator('#hppYtdNeeds')).toHaveText('Reads your 2025/26 Year to Date Taxable Pay, £26,100.00, from your 13 February 2026 payslip. From which payslip? ›');
+    await expect(page.locator('#hppYtdNeeds')).toHaveText('Reads your 2025/26 Year to Date Taxable Pay, £39,100.00, from your 13 February 2026 payslip. From which payslip? ›');
     await expect(page.locator('#hppYtdField'), 'no box over a pair with figures in it').toBeHidden();
     const pair = await stored(page, pc);
-    expect([pair.ytd_pay_2025_26, pair.ytd_tax_2025_26, pair.ytd_src_2025_26], 'the 13 Feb pair untouched').toEqual(['26100.00', '2900.00', String(FEB13)]);
+    expect([pair.ytd_pay_2025_26, pair.ytd_tax_2025_26, pair.ytd_src_2025_26], 'the 13 Feb pair untouched').toEqual(['39100.00', '2900.00', String(FEB13)]);
     // On a 2025/26 payslip the link opens the Year to Date card at its "From which payslip?" picker.
     await go(page, pc, '2026-03-13', feb);
     const link = page.locator('#hppYtdNeeds [data-hpp-ytd="src"]');

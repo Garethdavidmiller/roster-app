@@ -105,7 +105,8 @@ function _ytdRefusal(r, now) {
   if (t.early) return `Your ${y} Year to Date figures were entered before your first ${y} payslip, so they can’t be used for this. In the Year to Date Figures card on a ${y} payslip, choose which payslip they came from, or copy in the figures from your latest payslip.`;
   if (t.count === 0) return `No ${y} payslips have been paid yet, so there’s nothing to estimate from — try again once the year is under way.`;
   if (t.unpriced) return `Your Year to Date pay includes your ${fdLong(t.unpriced.payday)} payslip, which this calculator can’t estimate for your grade then, so it can’t work out the premium from it — enter the figure yourself instead.`;
-  if (t.below) return 'Your Year to Date Taxable Pay looks lower than the expected basic pay, so there’s no premium to estimate from it — use your payslips in the calculator instead, or enter the figure yourself.';
+  // Most often that payslip's own Taxable Pay, which it prints too, or figures copied from an earlier payslip.
+  if (t.below) return 'Your Year to Date Taxable Pay looks lower than the expected basic pay, so there’s no premium to estimate from it. Check it’s the figure in the Year to Date box, not one payslip’s own pay, and that it came from the payslip named below. Or use your payslips in the calculator, or enter the figure yourself.';
   return `No premium pay in your ${y} Year to Date pay.`;
 }
 
@@ -202,15 +203,17 @@ function _lastInHand(ty, now) {
   return last && payslipMayBeInHand(last, now) ? last : null;
 }
 
-/** What the year's pair already holds (never a box over it: a pair with anything in it is the member's), with "From
- *  which payslip?" opened in place on a payslip of the year, else on the payslip the figures come from.
+/** What the year's pair already holds (never a box over it: a pair with anything in it is the member's), with a link to
+ *  put it right: opened in place on a payslip of the year, else on the payslip the figures come from.
  *  @param {HppFigure} r @param {OnScreen} on @param {Period} last */
 function _ytdHaveHtml(r, on, last) {
   const y = r.ty.label, from = r.ytd.early ? null : r.ytd.upTo;
   const src = from ? `, from your <strong>${fdLong(from.payday)}</strong> payslip` : ', not yet tied to a payslip';
+  // Refused as under basic pay: the figure or its payslip is wrong, so the link opens the card at the figure.
+  const [to, words] = r.ytd.below ? ['here', 'Correct it'] : ['src', 'From which payslip?'];
   const link = on.viewedTy?.label === y
-    ? ' <button type="button" class="bp-ytd-link" data-hpp-ytd="src">From which payslip? ›</button>'
-    : ` <a class="bp-ytd-link" href="./paycalc.html?payday=${formatISO((from ?? last).payday)}#payslipCard">From which payslip? ›</a>`;
+    ? ` <button type="button" class="bp-ytd-link" data-hpp-ytd="${to}">${words} ›</button>`
+    : ` <a class="bp-ytd-link" href="./paycalc.html?payday=${formatISO((from ?? last).payday)}#payslipCard">${words} ›</a>`;
   return `Reads your ${y} Year to Date Taxable Pay, <strong>${fmt(r.ytd.taxable)}</strong>${src}.${link}`;
 }
 

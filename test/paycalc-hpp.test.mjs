@@ -815,10 +815,10 @@ describe('one figure per tax year, from storage, and one year per block (Release
         assert.match(_els.hppYtdNeeds.textContent, /^Needs the Taxable Pay from your 13 March 2026 payslip — its Year to Date box covers the whole of 2025\/26\./);
         assert.match(_els.hppYtdNeeds.innerHTML, /href="\.\/paycalc\.html\?payday=2026-03-13#payslipCard"/);
         t.mock.timers.reset();
-        _ls.set(ytdPayKey(TY25), '28512.40'); _ls.set(ytdSrcKey(TY25), String(P(48).num));   // copied from 13 Feb
+        _ls.set(ytdPayKey(TY25), '43512.40'); _ls.set(ytdSrcKey(TY25), String(P(48).num));   // copied from 13 Feb
         paintAt(t, NOV17, 58);
         assert.equal(_els.hppYtdField.hidden, true, 'no box over a pair holding Taxable Pay');
-        assert.match(_els.hppYtdNeeds.textContent, /^Reads your 2025\/26 Year to Date Taxable Pay, £28,512\.40, from your 13 February 2026 payslip\. From which payslip\? ›$/);
+        assert.match(_els.hppYtdNeeds.textContent, /^Reads your 2025\/26 Year to Date Taxable Pay, £43,512\.40, from your 13 February 2026 payslip\. From which payslip\? ›$/);
         assert.match(_els.hppYtdNeeds.innerHTML, /<a class="bp-ytd-link" href="\.\/paycalc\.html\?payday=2026-02-13#payslipCard">From which payslip\? ›<\/a>/);
     });
 

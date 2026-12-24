@@ -82,7 +82,7 @@ export const SITUATIONS = [
     { name: 'a pair with only the tax typed is the member’s: named, never typed over', clock: CHRISTMAS, payday: DEC, seed: { ytd_tax_2025_26: '5000.00', ytd_src_2025_26: '49' },
       figure: 'Not estimated yet', green: false, says: /^No Taxable Pay for 2025\/26 yet — see below for the payslip it comes from\.$/, ask: 'taxable-there', askSays: /Open your 13 March 2026 payslip/ },
     { name: 'Taxable Pay below basic pay: refused, with what to do instead', clock: CHRISTMAS, payday: DEC, seed: taxable('9000.00'),
-      figure: 'Not estimated yet', green: false, says: /^Your Year to Date Taxable Pay looks lower than the expected basic pay/, ask: 'taxable-held', before: 'asked' },
+      figure: 'Not estimated yet', green: false, says: /^Your Year to Date Taxable Pay looks lower than the expected basic pay.*Check it’s the figure in the Year to Date box/, ask: 'taxable-held', askSays: /£9,000\.00, from your 13 March 2026 payslip\. Correct it ›$/, before: 'asked' },
     { name: 'last year’s figures typed before the year began: refused, never priced', clock: CHRISTMAS, payday: DEC, seed: taxable('50000.00', 'early'),
       figure: 'Not estimated yet', green: false, says: /were entered before your first 2025\/26 payslip/, ask: 'taxable-held', askSays: /not yet tied to a payslip/ },
     // ── A source chosen ──
