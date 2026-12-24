@@ -26,7 +26,7 @@
  * Pure apart from `ls.js` and newsletter-recency.js's store. Tests: doc-dates.test.mjs.
  */
 import { lsGet, lsSet } from './ls.js';
-import { latestNewsletterDate, recordLatestNewsletter, announceDocDates } from './newsletter-recency.js';
+import { latestNewsletterDate, recordLatestNewsletter, announceDocDates, isoDayNumber } from './newsletter-recency.js';
 import { formatWeekdayDate, formatDayMonthYear, parseISODate, londonClock } from './date-format.js';
 
 /**
@@ -53,13 +53,7 @@ export function recordDocDate(kind, issueDate) {
 }
 
 /** Is this a real 'YYYY-MM-DD' date — 2026-02-30 is not? @param {unknown} iso @returns {iso is string} */
-function _isRealIso(iso) {
-    if (typeof iso !== 'string') return false;
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-    if (!m) return false;
-    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
-    return d.toISOString().slice(0, 10) === iso;
-}
+const _isRealIso = (iso) => isoDayNumber(iso) !== null;
 
 /**
  * This device has just uploaded a document: keep its date unless a later one is already known — an older issue filed
@@ -185,10 +179,9 @@ export function huddleOpensAsFile() {
  * @returns {string}
  */
 export function docDateLabel(kind, now = new Date()) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(docDate(kind));
-    if (!m) return '';
-    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-    if (d.getMonth() !== Number(m[2]) - 1) return '';
+    const iso = docDate(kind);
+    if (!_isRealIso(iso)) return '';
+    const d = parseISODate(iso);
     const words = formatWeekdayDate(d, d.getFullYear() !== now.getFullYear());
     return kind === 'huddle' ? `for ${words}` : words;
 }
