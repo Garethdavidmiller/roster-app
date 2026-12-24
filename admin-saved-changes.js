@@ -63,10 +63,9 @@ let _currentIsManager = false;
 /** @type {() => void} */                     let _onAfterSave    = () => {};
 /** @type {(rows: any[]) => string[]} */      let _onOwnWrite     = () => [];
 /** @type {(iso: string) => string} */        let formatDisplay   = (s) => s;
-/** The page's over-allowance bar; without it a delete asks nothing. Its last argument is the question asked again on
- *  new figures (admin-confirm-bar.js).
- *  @type {((msg: string, sub: string, pendingSave: null, pendingDelete: string[], resume: () => void,
- *           recheck: () => ({ headline: string, detail: string }|null)) => void)|null} */
+/** The page's over-allowance bar; without it a delete asks nothing. `resume` is what "Save anyway" runs, `recheck` the
+ *  question asked again on new figures (admin-confirm-bar.js).
+ *  @type {((q: { msg: string, sub: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void)|null} */
 let _showALConfirm = null;
 
 /** Delegated listeners are attached once per page life. */
@@ -81,7 +80,7 @@ let _wired = false;
  * @param {() => void} deps.onAfterSave
  * @param {(rows: any[]) => string[]} deps.onOwnWrite `syncWeekAfterOwnWrite`: the days whose staged change it cleared
  * @param {(iso: string) => string} deps.formatDate
- * @param {typeof _showALConfirm} [deps.showALConfirm] its fifth argument is what "Save anyway" runs
+ * @param {typeof _showALConfirm} [deps.showALConfirm]
  * @returns {void}
  */
 export function initSavedChanges(deps) {
@@ -272,7 +271,7 @@ async function _deleteRow(btn, confirmed, atPress) {
     if (overage && _showALConfirm) {
         disarmConfirm(btn, '✕');
         btn.focus?.();   // the bar's Cancel goes back to the focused element
-        _showALConfirm(overage.headline, overage.detail, null, [], () => _deleteRow(btn, true, { ids, shown }), () => _deleteOverage(shown));
+        _showALConfirm({ msg: overage.headline, sub: overage.detail, resume: () => _deleteRow(btn, true, { ids, shown }), recheck: () => _deleteOverage(shown) });
         return;
     }
     // "Save anyway" had focus and its bar goes: focus follows the delete, as from the ✕.
@@ -360,8 +359,8 @@ function _initOverridesTable() {
         const overage = confirmed || !_showALConfirm ? null : _deleteOverage([...shown.values()]);
         if (overage && _showALConfirm) {
             bulkDeleteBtn.focus?.();   // what the bar's Cancel goes back to
-            _showALConfirm(overage.headline, overage.detail, null, [], () => _bulkDelete(bulkDeleteBtn, picked, true, { chunks, shown }),
-                () => _deleteOverage([...shown.values()]));
+            _showALConfirm({ msg: overage.headline, sub: overage.detail, resume: () => _bulkDelete(bulkDeleteBtn, picked, true, { chunks, shown }),
+                recheck: () => _deleteOverage([...shown.values()]) });
             return;
         }
 

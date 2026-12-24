@@ -15,9 +15,10 @@
  */
 
 import { carriedFrom } from './leave-year.js';
-import { computePeriodDeleteIds, withOutrankedManualCopies, christmasDayName } from './override-utils.js';
+import { computePeriodDeleteIds, withOutrankedManualCopies, christmasDayName, mergeBookedPeriods } from './override-utils.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
-import { namedDays } from './admin-period-dates.js';
+import { MONTH_ABB, isSunday } from './date-format.js';
+import { namedDays, isRestGap, addDays, fmtPeriodDate, fmtPeriodRange } from './admin-period-dates.js';
 import { twoTap, disarmConfirm, focusStillWith } from './two-tap.js';
 
 /**
@@ -147,27 +148,26 @@ export function pickBookedYear({ pinned, preferred, years }) {
  *  @typedef {{ years: string[], year: string, months: { month: string, rows: BookedRow[] }[],
  *     xmasDates: string[], xmasStored: string[], lent: number }} ListPlan */
 
+/** What a run of dates is and how it reads (admin-period-dates.js). */
+const DATE_RULES = { isSunday, mergePeriods: mergeBookedPeriods, isRestGap, addDays, monthAbb: MONTH_ABB,
+    fmtDate: fmtPeriodDate, fmtRange: fmtPeriodRange };
+
 /**
- * Build the renderer over injected handles.
+ * Build the renderer over injected handles. The date rules and words default to the app's own (a test may stand in for
+ * one).
  * @param {{
  *   doc: Document,
  *   getEntries: (memberName: string, type: string) => any[],
  *   hasAuthority: (memberName: string) => boolean,
  *   memberFor: (name: string) => any,
- *   isSunday: (iso: string) => boolean,
- *   mergePeriods: (dates: string[], isRestGap: (d: string) => boolean, addDay: (d: string) => string) => any[],
- *   isRestGap: (iso: string, memberObj: any, ovByDate?: Map<string, any>|null) => boolean,
- *   addDays: (iso: string, n: number) => string,
- *   monthAbb: string[],
  *   memberDateMap?: (name: string) => Map<string, any>,
- *   fmtDate: (iso: string) => string,
- *   fmtRange: (start: string, end: string) => string,
  *   onDelete: (type: string, memberName: string, start: string, end: string, feedbackEl: any, btn: any,
  *              listedCount: number, ask: { resume: ((atPress: any) => void), atPress?: any }) => (void | 'asked' | Promise<void | 'asked'>),
  *   onRendered?: (boxId: string) => void,
- * }} deps
+ * } & Partial<typeof DATE_RULES>} given
  */
-export function createBookedPeriods(deps) {
+export function createBookedPeriods(given) {
+    const deps = { ...DATE_RULES, ...given };
     /** Pinned year per box id — an explicit tap. @type {Record<string,string|null>} */
     const pinned = {};
 

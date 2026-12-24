@@ -142,6 +142,14 @@ export function isSunday(dateStr) {
     return parseISODate(dateStr).getDay() === 0;
 }
 
+/** The Sunday that starts a day's Sunday-to-Saturday week: the roster's own week, wherever one is drawn.
+ *  @param {string} dateStr  YYYY-MM-DD @returns {string} */
+export function sundayOf(dateStr) {
+    const d = parseISODate(dateStr);
+    d.setDate(d.getDate() - d.getDay());
+    return formatISO(d);
+}
+
 /** By calendar day only. @param {Date} date1 @param {Date} date2 */
 export function isSameDay(date1, date2) {
     return date1.getDate()     === date2.getDate()  &&

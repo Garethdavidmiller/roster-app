@@ -1,9 +1,9 @@
 /* Marylebone Roster — admin.css: the Admin page's stylesheet (admin.html). Linked after shared.css's seven
    files, so its rules can override them.
 
-   SEVEN FILES, ONE STYLESHEET (4 Dec 2026). This file opens it, with the page frame — its layout and cards, the member bar, the "Recording for" line, the Annual Leave balance banner and the week navigation; the rest is in admin-bulk,
-   -grid, -saved, -leave, -layouts and -staged.css, cut at component borders with no rule changed, so that each
-   part has a size cap of its own (stylesheet-ratchet.test.mjs). The page links all seven, in that order and
+   SEVEN FILES, ONE STYLESHEET. This file opens it, with the page frame: its layout and cards, the "Recording for" line,
+   the Annual Leave balance banner and the week navigation. The rest is in admin-bulk, -grid, -saved, -leave, -layouts
+   and -staged.css, cut at component borders so that each has a size cap of its own (stylesheet-ratchet.test.mjs). The page links all seven, in that order and
    one after another (`STYLESHEET_PARTS`, scripts/app-pages.mjs, which page-contract-parity.test.mjs checks
    the page against): the link order IS the cascade, as the one file's line order was, so never reorder them,
    and move rules between them only as whole blocks. Not `@import`: that fetches the parts one after another. */
@@ -87,8 +87,8 @@
     .day-row.today.selected, .day-row.today.active, .day-row.today.has-override { box-shadow: inset 0 0 0 2px var(--accent-gold); }
     /* AN UNTOUCHED DAY ANSWERS THE MOUSE, as a Calendar day does (owner, 16 Dec 2026: every control answers the pointer):
        its edge darkens toward navy and it gains the Calendar's lift. A row being edited, chosen or saved already wears
-       its own state, so it is left alone; today keeps its gold ring and takes only the lift. Satin draws the row's edge
-       as an inset shadow, so admin-grid.css's border hover had nothing to change (e2e/admin-week-grid.spec.js). */
+       its own state, so it is left alone; today keeps its gold ring and takes only the lift.
+       (e2e/admin-week-grid.spec.js). */
     @media (hover: hover) and (pointer: fine) {
         .day-row:not(.today):not(.selected):not(.active):not(.has-override):not(.row-error):hover { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 80%, var(--primary-blue)), 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
         .day-row.today:not(.selected):not(.active):not(.has-override):not(.row-error):hover { box-shadow: inset 0 0 0 2px var(--accent-gold), 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
@@ -242,7 +242,9 @@
     .al-year-chip::before { content: ''; position: absolute; inset: -5px 0; }
     .al-year-chip.is-active { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1); }
     .al-period-month-hdr { background: none; border: 0; padding: 8px 2px 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
-    body .al-period-count, body .al-period-free { border: 0; border-radius: 7px; padding: 2px 7px; font-size: var(--type-badge); font-weight: 700; background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); color: var(--al-text); }
+    /* The Absence list's pill is the same pill in absence's colour. */
+    body .sick-period-count { --al: var(--absence); --al-text: var(--absence-text); }
+    body .al-period-count, body .sick-period-count, body .al-period-free { border: 0; border-radius: 7px; padding: 2px 7px; font-size: var(--type-badge); font-weight: 700; background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); color: var(--al-text); }
     body .al-period-free { background: none; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
     /* Its row has nothing to delete, so the pill holds the column a ✕ would (admin-leave.css): Satin's ✕ is 36px, not 44. */
     .al-period-free:last-child { margin-right: calc(36px + 8px); }
@@ -260,12 +262,10 @@
     .list-feedback.success:not(:empty), .list-feedback:not(:empty) { margin: 10px 16px 14px; }
     body .al-banner-numbers { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1.2fr) auto minmax(0, 1.35fr); align-items: start; width: 100%; }   /* figures level with each other when one has words under it */
     body .al-banner-divider { width: 1px; height: 28px; align-self: center; background: color-mix(in oklab, var(--al) 26%, white); opacity: 1; }
-    /* TWO BY TWO WHEN THE BANNER IS NARROW FOR ITS TEXT (admin-leave.css, `@container al-banner`, which asks the same
-       question of today's flex row): Satin's row is a grid, which a flex-wrap cannot fold, so under a phone's larger
-       text the four stayed abreast and "Remaining" ran into "2026 allowance". Satin's banner is padded 6px, not
-       today's, so it has more room and its own threshold, measured: a 412px phone at 1.3 times gives it 21.4em and
-       its labels collide; 360px at the normal size gives 23.8em and they fit; 320px gives 20.8em, tighter than the
-       collision, so it folds too. */
+    /* TWO BY TWO WHEN THE BANNER IS NARROW FOR ITS TEXT (css-tokens.md → "Larger text: ask the box"): under a phone's
+       larger text the four stayed abreast and "Remaining" ran into "2026 allowance". Measured: a 412px phone at 1.3
+       times gives the banner 21.4em and its labels collide; 360px at the normal size gives 23.8em and they fit; 320px
+       gives 20.8em, tighter than the collision, so it folds too. */
     @container al-banner (width < 23em) {
         body .al-banner-numbers { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: 10px; }
         body .al-banner-divider { display: none; }
@@ -286,7 +286,6 @@
     .sp-sub .fieldpick:focus-visible { box-shadow: inset 0 0 0 1px var(--border-mid), var(--focus-ring); }
     .overrides-month-filter.fieldpick:focus-visible { box-shadow: var(--focus-ring); }
     #change-shift > .card-header .hint { display: none; }
-    .bulk-bar .bulk-step { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
     .bulk-bar .btn-bulk-apply { margin-top: 12px; }
     #bulkBar .sp-bulk-toggle { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 32px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; text-align: start; font: inherit; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; letter-spacing: normal; }
     #bulkBar .sp-bulk-toggle::before { content: ''; position: absolute; inset: -8px -6px; }
@@ -417,11 +416,6 @@
             margin-bottom: 14px;
             background: color-mix(in oklab, var(--al) 8%, white);
             box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 30%, white);
-            align-items: center;
-            /* THE OVER-LIMIT MESSAGE NEEDS A LINE, NOT A GAP: beside four stats that will not shrink
-            it collapsed to a sliver on a phone. It wraps to its own line under the figures. */
-            flex-wrap: wrap;
-            gap: 10px;
             font-size: var(--type-label);
             color: var(--primary-blue);
             container: al-banner / inline-size;
@@ -429,37 +423,10 @@
         /* `display: flex` out-specifies the `hidden` attribute: without this the banner draws empty
            (page-visibility-parity.test.mjs). */
         .al-banner[hidden] { display: none !important; }
-        /* Four stats on one row — flex with dividers, matching the index lightbox layout */
-        .al-banner-numbers { flex: 1; }
-        .al-banner-divider { flex-shrink: 0; }
-        .al-banner-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 2px; min-width: 0; flex: 1; }
+        /* Each of the four; the row they share, and when it folds two by two, are above (`.al-banner-numbers`). */
+        .al-banner-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 2px; min-width: 0; }
         /* WRAPS, as the Calendar's twin does, or the card cuts the banner. Quieter by size and colour, never a fade. */
         .al-banner-stat .stat-breakdown { font-size: var(--type-micro); line-height: 1.25; text-align: center; color: var(--text-mid); }
-        /* FOUR STATS ON ONE ROW STOP FITTING BELOW ~356px: "2026 ALLOWANCE" will not shrink, and the card
-           CUTS the surplus. So 2×2 there — an ellipsis, a mid-word break or a smaller micro-label all
-           lose information — and the dividers go with the single row. 359px keeps every working width.
-           ASKED OF THE BANNER, IN em (polish, 29 Nov 2026; css-tokens.md → "Larger text: ask the box"): a
-           359px width query never saw a phone's larger text, where four columns squeezed "2026 allowance
-           22 + 5 for bank holidays worked" into five lines and left the 🏖️ adrift beside them. A 359px
-           window gives the banner 277px of content, 21.31em of its 13px text, and a 360px one 21.38em —
-           so the threshold sits between them, and every default-size width answers as before. */
-        @container al-banner (width < 21.35em) {
-            .al-banner-numbers { flex-wrap: wrap; row-gap: 6px; }
-            .al-banner-stat    { flex: 1 1 45%; }
-            .al-banner-divider { display: none; }
-        }
-        .al-banner-warning-msg {
-            font-size: var(--type-badge);
-            font-weight: 600;
-            color: var(--al-warning);
-            background: var(--al-warning-bg);
-            border-radius: 4px;
-            padding: 2px 7px;
-            /* Its own full-width line beneath the figures. */
-            flex-basis: 100%;
-            text-align: center;
-        }
-
         /* `.fieldpick` is select-sheet.js's trigger button: a class cannot inherit an element selector,
            so every rule a <select> relies on names it too. THE PAGE'S OWN FIELDS ONLY (Nov 2026): bare,
            these five rules out-ranked fields the page hosts but does not own — the drawer's search went

@@ -5,8 +5,9 @@
 //
 // Owns: element lookup by prefix, the preview's guard chain (no member / no dates / bad range), rest-day counting via
 // isWorkingDate, and the whole save → feedback → refresh flow, with each kind of failure worded.
-// Does NOT own: the AL entitlement maths, the confirm-bar flag, the Spare note or which rest days are skipped —
-// admin-al.js injects them (preSave / renderReady / project). NEITHER CARD ASKS ABOUT A REST DAY (owner decision):
+// …and when a booking stops at the over-allowance bar (`stopsAtTheBar`), the same for both cards.
+// Does NOT own: the AL entitlement maths, the Spare note or which rest days are skipped — admin-al.js injects them
+// (overageFor / renderReady / project). NEITHER CARD ASKS ABOUT A REST DAY (owner decision):
 // the leave card skips each one, and its preview and receipt name them.
 //
 // ── ONE PICTURE OF THE MEMBER, AND THE SAVE ACTS ON THE ONE ON SCREEN NOW ──
@@ -77,6 +78,8 @@ function revealInSideColumn(el) {
     el.scrollIntoView({ block: 'nearest', behavior: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
+/** @typedef {{ headline: string, detail: string, unchecked?: boolean }} Overage  `projectAlOverage`'s answer, as the bar says it */
+
 /** What the writer answered: days written, Sundays set as rest, staged changes cleared.
  *  @typedef {Awaited<ReturnType<typeof recordRangeOverrides>>} RangeWritten */
 
@@ -138,8 +141,6 @@ function writtenLines(receipt, planned, { sundayCount, cleared = [] }) {
  * @param {Function} [cfg.afterDateChange] After updatePreview on a date change.
  * @param {(year:number)=>void} [cfg.onViewYearChange] The YEAR, when the picker's month crosses into a new one.
  * @param {Function} [cfg.afterSave] After a successful save.
- * @param {Function} [cfg.onClick] At the very top of the save click, before any guard (AL: takes the
- *   over-limit-confirmed flag, even on an early return).
  * @param {(ctx: { member: string, dates: string[], memberObj: any, ovByDate: Map<string, any>|null })
  *   => any} [cfg.project]
  *   WHAT THIS SAVE WILL DO, given the stored state. Handed to `renderReady` as `projection`; its `counts.writing`
@@ -150,11 +151,14 @@ function writtenLines(receipt, planned, { sundayCount, cleared = [] }) {
  *   same ones. Omitted, the projection's `answeredFree`.
  * @param {(projection: any, ovByDate: Map<string, any>|null) => string[]} [cfg.leftAloneLines] Receipt lines for
  *   left-alone days the shared receipt does not word (the Absence card's: admin-sick.js).
- * @param {() => (Promise<any>|null)} [cfg.beforeCheck] A wait the save needs before `preSave` may judge it, or null:
- *   the clerks' allowances still being read. Bounded by the caller.
- * @param {(ctx: { member: string, dates: string[], memberObj: any }) => boolean} [cfg.preSave] After the member/dates
- *   guard; true aborts the save (the over-allowance bar is up).
- * @returns {{ updatePreview: () => void, saveBtn: HTMLButtonElement }}
+ * @param {{ state: () => string, whenReady: () => Promise<any>, held?: () => boolean }} [cfg.allowance] What the page
+ *   knows of the clerks' allowances (admin-override-store.js). Still being read, a save waits for them (bounded there)
+ *   before it checks. Omitted, they are taken as known.
+ * @param {(ctx: { member: string, memberObj: any, projection: any }) => Overage|null} [cfg.overageFor] The year this
+ *   save would leave over its allowance, on the figures held now; null for none.
+ * @param {(q: { msg: string, sub: string, resume: () => void, recheck: () => Overage|null }) => void} [cfg.showALConfirm]
+ *   Puts that to the manager on the page's bar; `resume` is what "Save anyway" runs. Without it nothing is asked.
+ * @returns {{ updatePreview: () => void }}
  */
 export function createRangeBookingSection(cfg) {
     const fromInput  = /** @type {HTMLInputElement}  */ (document.getElementById(cfg.prefix + 'From'));
@@ -344,6 +348,36 @@ export function createRangeBookingSection(cfg) {
      *  @param {string} member @param {string[]} dates */
     const _stillOn = (member, dates) => cfg.memberSelect.value === member && String(getDates()) === String(dates);
 
+    // ── THE OVER-ALLOWANCE BAR ──
+    // "Save anyway" answers ONE press: `resume` marks it and presses Save, and the click takes the mark at its very
+    // top. A Save disabled since the bar went up ignores `.click()`, and a mark left set would take the NEXT Save past
+    // the check unasked, hence the `finally`.
+    let sayingAnyway = false;
+    /** The answer the bar last put to the manager: what "Save anyway" agrees to. @type {Overage|null} */
+    let asked = null;
+    const resume = () => { sayingAnyway = true; try { saveBtn.click(); } finally { sayingAnyway = false; } };
+
+    /**
+     * Does this booking stop at the bar? It never passes on an allowance the page has not got (`overageFor` then says
+     * the sheet could not be checked). A confirmed press agreed only to the answer it was SHOWN: one that WAITED for
+     * the clerks' figures is asked once more when they bring a real overage that is not that one.
+     * @param {string} member @param {string[]} dates @param {ReturnType<typeof _plan>} plan
+     * @param {{ confirmed: boolean, waited: boolean }} press
+     */
+    function stopsAtTheBar(member, dates, plan, { confirmed, waited }) {
+        if (!cfg.showALConfirm || !cfg.overageFor || (confirmed && !waited)) return false;
+        const { overageFor } = cfg;
+        const overage = overageFor({ member, memberObj: plan.memberObj, projection: plan.projection });
+        if (!overage || (confirmed && (overage.unchecked
+            || (asked?.headline === overage.headline && asked.detail === overage.detail)))) return false;
+        asked = overage;
+        cfg.showALConfirm({ msg: overage.headline, sub: overage.detail, resume, recheck: () => {
+            const now = _plan(member, dates);
+            return (asked = overageFor({ member, memberObj: now.memberObj, projection: now.projection }));
+        } });
+        return true;
+    }
+
     /**
      * Say what was recorded, clear the range, and show the days in Change a Shift.
      * @param {RangeWritten} written @param {string} member @param {string[]} dates
@@ -390,8 +424,7 @@ export function createRangeBookingSection(cfg) {
         if (saving) return;
         // Read BEFORE anything disables this button, as an engine may drop focus when it does.
         const hadFocus = globalThis.document?.activeElement === saveBtn;
-        // Before any guard, so per-click state is reset even on an early return.
-        cfg.onClick?.();
+        const confirmed = sayingAnyway;
 
         const member = cfg.memberSelect.value;
         const dates  = getDates();
@@ -401,19 +434,19 @@ export function createRangeBookingSection(cfg) {
         if (!hasOverrideAuthorityFor(member)) { _say('error', `⚠ ${unreadLine(member)}`); return; }
         // NOR ON AN ALLOWANCE STILL BEING READ, which can arrive after the records: wait, bounded, locked as a save
         // is, then go on only for the member and range still on screen.
-        const waitFor = cfg.beforeCheck?.();
-        if (waitFor) {
+        const waited = cfg.allowance?.state() === 'checking';
+        if (waited) {
             saving = true;
             saveBtn.disabled = true;
             // The button says why it is held: the wait can be seconds.
             saveBtn.textContent = 'Checking…';
-            try { await waitFor; } finally { saving = false; saveBtn.textContent = cfg.savingLabel; updatePreview(); }
+            try { await cfg.allowance?.whenReady(); } finally { saving = false; saveBtn.textContent = cfg.savingLabel; updatePreview(); }
             if (!_stillOn(member, dates)) return;
         }
         // THIS MOMENT'S PLAN, NOT THE PREVIEW'S (header).
         const plan = _plan(member, dates);
 
-        if (cfg.preSave && cfg.preSave({ member, dates, memberObj: plan.memberObj })) return;
+        if (stopsAtTheBar(member, dates, plan, { confirmed, waited })) return;
 
         // ONE WRITE AT A TIME ON THIS PAGE: this card and Change a Shift each replace a day's record, and run
         // together would leave two for the day.
@@ -451,5 +484,5 @@ export function createRangeBookingSection(cfg) {
     });
 
     // A caller's redraw repaints the days' kinds with the preview, so the two never describe different records.
-    return { updatePreview: () => { updatePreview(); picker.refresh(); }, saveBtn };
+    return { updatePreview: () => { updatePreview(); picker.refresh(); } };
 }

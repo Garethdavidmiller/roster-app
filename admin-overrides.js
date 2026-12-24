@@ -34,7 +34,7 @@ export { TYPES, PILL_TYPES, renderTable, resetTableMemberFilter,
          renderWeekGrid, buildWeekGridInto, updateWeekNavLabel, updateSaveBtn, resetBulkPills, _hasStagedEdits, setSaveInFlight, isSaveInFlight, sendingDays,
          NOT_ON_ROSTER_LINE };
 // All but `isOverrideCacheLoaded`, a test seam nothing in the app asks.
-import { initOverrideStore, getAllOverrides, setAllOverrides, removeFromCache, mutateCache,
+import { initOverrideStore, getAllOverrides, setAllOverrides, removeFromCache, mergeWritten,
          whenOverridesReady, whenLoadSettled, hasOverrideAuthorityFor,
          loadOverrides, ensureMemberLoaded, idsReplacedBy, withManualDuplicates, commitChecked } from './admin-override-store.js';
 export { initOverrideStore, getAllOverrides, setAllOverrides, removeFromCache,
@@ -82,10 +82,8 @@ export { isWorkingDate } from './al-entitlement.js';
  * @param {() => void} opts.onAfterSave called after any write; redraws the AL and absence views
  * @param {() => void} opts.markChanged marks the week grid as having unsaved changes
  * @param {(e: MouseEvent) => void} opts.onEditRow admin-app.js's handleEdit
- * @param {(msg: string, sub: string, pendingSave: null, pendingDelete: string[], resume: () => void,
- *          recheck: () => ({ headline: string, detail: string }|null)) => void} [opts.showALConfirm]
- *   the over-allowance bar, which a Saved Changes delete raises when it lowers an allowance; its last argument is the
- *   question asked again on new figures
+ * @param {(q: { msg: string, sub: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void}
+ *   [opts.showALConfirm] the over-allowance bar, which a Saved Changes delete raises when it lowers an allowance
  */
 export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = false, showSuccess, showError,
                                  onAfterSave, markChanged, onEditRow, showALConfirm }) {
@@ -117,6 +115,24 @@ export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = 
     _markChanged    = markChanged;
     // The once-only guard is on the LISTENERS (`initWeekEditor`, `initSavedChanges`); identity is re-assigned on
     // every call and must NOT be guarded.
+}
+
+/** Why a save may not go ahead: the member's records are unread, or nobody is signed in.
+ *  @typedef {'cache/load-failed'|'auth/session-expired'} WriteBlock */
+
+/**
+ * What every save of days waits for, and asks, before it writes. The session first: `auth.currentUser` is briefly null
+ * while a returning session restores, so asked too soon it says "signed out" untruly. Then the first load, and any
+ * still running: a cold cache would miss an existing roster_import shift (a duplicate) or a worked Sunday (erased by
+ * a rest-day correction), and a snapshot landing after the write would drop it. Still loading is not failed.
+ * @param {string[]} members every member the save touches @returns {Promise<WriteBlock|null>} null: go ahead
+ */
+export async function writeBlock(members) {
+    await sessionReady;
+    await whenOverridesReady();
+    const unread = () => members.some(m => !hasOverrideAuthorityFor(m));
+    if (unread()) await whenLoadSettled().catch(() => {});
+    return unread() ? 'cache/load-failed' : auth.currentUser ? null : 'auth/session-expired';
 }
 
 /** A save refused because a day it touches has changed. ONE commit, so nothing in it was saved. Exported for the week
@@ -165,21 +181,11 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
     // until the batch lands; `sending` keeps what it sends for a kept draft.
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = `Saving ${total} change${total !== 1 ? 's' : ''}…`; } setSaveInFlight(true, { grid: true, sending: sendingEntries(toSave, toDelete, removedRows, memberName) });
 
-    await sessionReady;
-    // A snapshot landing after this write would drop it from the cache.
-    await whenOverridesReady();
-    // A failed load leaves the cache empty: refuse. Asked of EVERY member the batch touches.
-    const writeMembers = [...new Set([memberName, ...toSave.map(e => e.memberName)].filter(Boolean))];
-    if (writeMembers.some(m => !hasOverrideAuthorityFor(m))) await whenLoadSettled().catch(() => {});   // still LOADING ≠ failed
-    if (writeMembers.some(m => !hasOverrideAuthorityFor(m))) {
-        _showError(globalThis.navigator?.onLine === false ? "You’re offline, so this member’s saved changes can’t be checked — reconnect, then save."
+    const blocked = await writeBlock(/** @type {string[]} */ ([...new Set([memberName, ...toSave.map(e => e.memberName)].filter(Boolean))]));
+    if (blocked) {
+        _showError(blocked === 'auth/session-expired' ? "You’ve been signed out — please sign in again."
+            : globalThis.navigator?.onLine === false ? "You’re offline, so this member’s saved changes can’t be checked — reconnect, then save."
             : "Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again.");
-        if (saveBtn) { saveBtn.textContent = 'Save changes'; }
-        setSaveInFlight(false);
-        return;
-    }
-    if (!auth.currentUser) {
-        _showError("You’ve been signed out — please sign in again.");
         // Before the try/finally, so the button is restored here.
         if (saveBtn) { saveBtn.textContent = 'Save changes'; }
         setSaveInFlight(false);
@@ -244,28 +250,18 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
         });
         _showSuccess(receipt.summary, receipt.lines);
 
-        // MERGE BY ID: a read can already hold what was just written, and an append would count the day twice in
-        // everything that counts rows.
-        const newIds     = new Set(newDocs.map(d => d.id));
-        const removedIds = new Set([...dropped].filter(id => !newIds.has(id)));
-        const merge = () => mutateCache(rows => {
-            const kept = rows.filter(o => !removedIds.has(o.id) && !newIds.has(o.id));
-            kept.push(...newDocs);
-            kept.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-            return kept;
-        });
         // Only the view this save came from. ASKED AT EACH REDRAW: a navigation can land inside the wait below too.
         const sameView = () => !!fieldMember?.value && !!fieldDate?.value
             && fieldMember.value === memberName && fieldDate.value === savedDate;
         // DRAWN AS SAVED NOW, not after the wait: a switched-off row with a saved record reads as a staged REMOVAL,
         // which the Unsaved bar and the kept-draft check would count.
-        merge();
+        mergeWritten(newDocs, dropped);
         if (sameView()) renderWeekGrid();
 
         // AND ANY LOAD ALREADY RUNNING LANDS FIRST: it can assign a snapshot older than this write, so merge AGAIN
         // after it. A FAILED load must not fail a committed save.
         await whenLoadSettled().catch(() => {});
-        merge();
+        mergeWritten(newDocs, dropped);
         renderTable();
         if (sameView()) renderWeekGrid();
         // AFTER the redraw: it asks whether anything is still staged, to forget the kept draft.
@@ -347,15 +343,8 @@ export function validateShiftRules(toSave, memberName, toDelete = []) {
  * @throws {Error} 'auth/session-expired', 'cache/load-failed', or a Firestore error
  */
 export async function recordRangeOverrides({ type, value, memberName, dates, changedBy }) {
-    // auth.currentUser is briefly null while a returning session restores: without this wait, a FALSE
-    // 'auth/session-expired'.
-    await sessionReady;
-    // A cold cache would miss an existing roster_import shift (a duplicate) or a worked Sunday (erased by an RD
-    // correction); a FAILED read is refused.
-    await whenOverridesReady();
-    if (!hasOverrideAuthorityFor(memberName)) await whenLoadSettled().catch(() => {});   // still loading ≠ failed
-    if (!hasOverrideAuthorityFor(memberName)) throw new Error('cache/load-failed');
-    if (!auth.currentUser) throw new Error('auth/session-expired');
+    const blocked = await writeBlock([memberName]);
+    if (blocked) throw new Error(blocked);
 
     const memberObj = teamMembers.find(m => m.name === memberName);
 
@@ -414,8 +403,7 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
             // the caller can say part may have saved. A first-chunk SIGNED_OUT may still land; the write gate
             // (claim-retry.js) refuses a retry until reload.
             if (newDocs.length || deletedIds.size) {
-                const landed = new Set([...deletedIds, ...newDocs.map(d => d.id)]);   // in the cache first, in case the re-read fails
-                mutateCache(rows => [...rows.filter(o => !landed.has(o.id)), ...newDocs]);
+                mergeWritten(newDocs, deletedIds);   // in the cache first, in case the re-read fails
                 try { await loadOverrides({ everyone: false, member: memberName }); } catch { /* best effort, of the BOOKED member; a capped re-read would not cover them */ }
                 /** @type {{ partialCommit?: boolean }} */ (err).partialCommit = true;
                 /** @type {{ cleared?: ReturnType<typeof syncWeekAfterOwnWrite> }} */ (err).cleared = syncWeekAfterOwnWrite(newDocs);   // the week follows the days that landed
@@ -429,9 +417,7 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
     // Any load already running lands FIRST, then the merge is BY ID, as in executeSave: a duplicated row here is a
     // duplicated DAY of annual leave.
     await whenLoadSettled().catch(() => {});
-    const newIds = new Set(newDocs.map(d => d.id));
-    mutateCache(rows => [...rows.filter(o => !deletedIds.has(o.id) && !newIds.has(o.id)), ...newDocs]);
-    mutateCache(rows => [...rows].sort((a, b) => (b.date || '').localeCompare(a.date || '')));
+    mergeWritten(newDocs, deletedIds);
     renderTable();
     // The week follows the booking: a change staged on a booked day is cleared and named, never saved over the leave.
     const cleared = syncWeekAfterOwnWrite(newDocs);

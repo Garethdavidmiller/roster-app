@@ -110,21 +110,9 @@
         /* The light-surface ring (v25.21; gold was ~1.5:1 on the white panel and vanishes on a gold end). */
         .rp-day:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 50%; }
         .rp-filler { cursor: default; pointer-events: none; min-height: 44px; }
-        .rp-today::after {
-            content: none;
-            position: absolute;
-            bottom: 5px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 3px;
-            height: 3px;
-            border-radius: 50%;
-            background: var(--accent-gold);
-        }
         /* The chosen range wears the PAGE's colour, as the date picker's chosen day does (v25.21 — the
            ends were navy and the run between them `--blue-light`): a pale tint for the days inside, the
-           full colour on the two ends, and fainter tints of it while a range is still being drawn.
-           Today's dot takes the ink on an end, or a gold dot on a gold circle would vanish. */
+           full colour on the two ends, and fainter tints of it while a range is still being drawn. */
         /* The ends are TRUE CIRCLES, the date picker's idiom (shared.css, `.dp-inweek.dp-sel`): a
            `closest-side` disc drawn on the cell, never `border-radius: 50%` on a cell wider than it is
            tall, which drew ovals. An end beside the band carries half the band behind its disc, so the
@@ -150,7 +138,6 @@
             background: radial-gradient(circle closest-side, var(--page-accent) 95%, transparent 100%),
                         linear-gradient(to left, transparent 50%, color-mix(in oklch, var(--page-accent) 20%, white) 50%);
         }
-        .rp-from.rp-today::after, .rp-to.rp-today::after { background: var(--page-accent-ink); }
 
         /* ---- Booked AL dates collapsible box ---- */
         .al-booked-box { border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); margin-top: 12px; overflow: hidden; }
@@ -260,9 +247,7 @@
         .al-period-cont { margin: 0 8px; font-size: var(--type-label); font-weight: 400; color: var(--text-light); }
         .al-period-dates > .al-period-cont:first-child { margin-left: 0; }
         .al-period-dates > .al-period-cont:last-child  { margin-right: 0; }
-        /* THE SAME PILL VOCABULARY AS SAVED CHANGES. These take the `.list-type-pill` recipe —
-           micro and bold (sentence case from 29 Nov 2026; the type pill keeps its capitals) — and its two colour pairs (`.lpill-annual_leave`,
-           `.lpill-sick`), so one page does not carry two different "annual leave" chips. A
+        /* THE SAME PILL VOCABULARY AS SAVED CHANGES (`.list-type-pill`; its face is admin.css's). A
            minimum width makes the counts a column the eye can run down: "1 day" and "12 days"
            packed against the delete control zig-zagged. */
         .al-period-count,
@@ -272,14 +257,9 @@
             display: inline-block;
             min-width: 5.5em;
             text-align: center;
-            font-size: var(--type-micro);
-            font-weight: 700;
-            padding: 3px 8px;
-            border-radius: var(--radius);
             white-space: nowrap;
             font-variant-numeric: tabular-nums;
         }
-        .sick-period-count { color: var(--absence);  background: var(--absence-light); }
         /* CHRISTMAS LEAVE (v25.37; re-laid v25.38) — on record but never counted. Its pill is the same
            day count in the same column as every other row's, HOLLOW: leave on record, nothing
            taken. Those rows end in a 44px delete control 8px after the pill, and this

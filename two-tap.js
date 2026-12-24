@@ -130,8 +130,8 @@ export function twoTap(btn, armedText, idleText, armedName, armedFor = '') {
 }
 
 /**
- * Back to idle — label, class and accessible name together, so no exit can restore two of the three. @param
- * {HTMLElement} btn @param {string} idleText
+ * Back to idle — label, class and accessible name together, so no exit can restore two of the three.
+ * @param {HTMLElement} btn @param {string} idleText
  */
 export function disarmConfirm(btn, idleText) {
     const b = /** @type {any} */ (btn);

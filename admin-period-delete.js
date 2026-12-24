@@ -40,8 +40,8 @@ import { setStatus } from './status-text.js';
  *   members: any[],
  *   isRestGap: (iso: string, memberObj: any) => boolean,
  *   isRead: (memberName: string) => boolean,
- *   showConfirm: (msg: string, sub: string, pendingSave: null, pendingDelete: any[], resume: () => void, owner: 'al'|'sick',
- *                 recheck: () => ({ headline: string, detail: string }|null)) => void,
+ *   showConfirm: (q: { msg: string, sub: string, resume: () => void, owner: 'al'|'sick',
+ *                 recheck: () => ({ headline: string, detail: string }|null) }) => void,
  *   sessionReady: Promise<any>,
  *   signedIn: () => boolean,
  *   commit: (shown: any[]) => Promise<any>,
@@ -78,7 +78,7 @@ export function createPeriodDelete(deps) {
         if (overage && ask.resume) {
             const resume = ask.resume, atPress = { shown, said };
             btn.focus?.();   // what the bar's Cancel goes back to
-            deps.showConfirm(overage.headline, overage.detail, null, [], () => resume(atPress), type === 'sick' ? 'sick' : 'al', overageNow);
+            deps.showConfirm({ msg: overage.headline, sub: overage.detail, resume: () => resume(atPress), owner: type === 'sick' ? 'sick' : 'al', recheck: overageNow });
             return 'asked';
         }
         const idSet = new Set(shown.map(o => o.id));

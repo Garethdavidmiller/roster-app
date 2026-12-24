@@ -19,15 +19,11 @@ import assert from 'node:assert/strict';
 
 /** Every configuration a card handed the factory, in order. @type {any[]} */
 const _cfgs = [];
-/** How many times a card clicked its own Save — "Save anyway" resumes that way. */
-let _clicks = 0;
-/** What a click RUNS, as the platform runs a button's listener: at once, inside `click()`. Null: nothing. */
-/** @type {(() => void)|null} */ let _onPress = null;
 /** The page's override cache, as the leave card's check reads it. @type {any[]} */
 let _overrides = [];
 
 mock.module('../admin-range-booking.js', { namedExports: {
-    createRangeBookingSection: (/** @type {any} */ cfg) => { _cfgs.push(cfg); return { updatePreview() {}, saveBtn: { click() { _clicks++; _onPress?.(); } } }; },
+    createRangeBookingSection: (/** @type {any} */ cfg) => { _cfgs.push(cfg); return { updatePreview() {} }; },
 } });
 mock.module('../admin-overrides.js', { namedExports: {
     getAllOverrides: () => _overrides,
@@ -46,26 +42,31 @@ const noop = () => {};
 /** @param {string} value */
 const select = (value) => /** @type {any} */ ({ value });
 
-/** Wire the Absence card and return the configuration it handed the factory; `confirms` records
- *  every over-allowance bar it shows, as the page's `showALConfirm` receives it. */
-function sickCfg(/** @type {any[]} */ confirms = [], /** @type {any} */ allowance = undefined) {
+/** The over-allowance answer a card's own check gives a booking, on the projection its own `project` makes: what the
+ *  factory asks before a save (`stopsAtTheBar`). Null: the save goes ahead.
+ *  @param {any} cfg @param {{ member: string, dates: string[], memberObj: any }} ctx */
+const overageOf = (cfg, { member, dates, memberObj }) => cfg.overageFor({ member, memberObj, projection: cfg.project({ member, dates, memberObj,
+    ovByDate: new Map(_overrides.filter(o => o.memberName === member).map(o => [o.date, o])) }) });
+
+/** Wire the Absence card and return the configuration it handed the factory. */
+function sickCfg(/** @type {any} */ allowance = undefined) {
     _cfgs.length = 0;
     initSickSection(/** @type {any} */ ({
         sickMember: select('F. Fixture'), syncSickMemberDisplay: noop, populateMemberDropdown: noop, lastMember: null,
         updateALBanner: noop, updateALBookedBox: noop, updateSickBookedBox: noop, refreshLeaveViews: noop,
         getCurrentUser: () => 'A. Admin', showInChangeAShift: noop, showSuccess: noop,
-        showALConfirm: (/** @type {any[]} */ ...a) => { confirms.push(a); }, hideALConfirm: noop, allowance,
+        showALConfirm: noop, hideALConfirm: noop, allowance,
     }));
     return _cfgs[0];
 }
 
-/** Wire the leave card; `confirms` records every over-allowance bar it shows. */
-function alCfg(/** @type {any[]} */ confirms = []) {
+/** Wire the leave card. */
+function alCfg() {
     _cfgs.length = 0;
     initALSection(/** @type {any} */ ({
         alMember: select('F. Fixture'), syncMemberDisplay: noop, populateMemberDropdown: noop, lastMember: null,
         updateALBanner: noop, updateALBookedBox: noop, updateSickBookedBox: noop, refreshLeaveViews: noop, setALPickerYear: noop,
-        getCurrentUser: () => 'A. Admin', showALConfirm: (/** @type {any[]} */ ...a) => { confirms.push(a); }, hideALConfirm: noop,
+        getCurrentUser: () => 'A. Admin', showALConfirm: noop, hideALConfirm: noop,
         showInChangeAShift: noop, showSuccess: noop,
     }));
     return _cfgs[0];
@@ -118,7 +119,7 @@ describe('the Absence card', () => {
             }
             _overrides = [...ovs, worked];
         }
-        const ask = (/** @type {any} */ cfg) => cfg.preSave({ member: person.name, dates: ['2026-12-26'], memberObj: person, swapAnswers: new Map() });
+        const ask = (/** @type {any} */ cfg) => overageOf(cfg, { member: person.name, dates: ['2026-12-26'], memberObj: person });
 
         test('premise: a pattern due at work on Boxing Day 2026, whose worked day lifts 2027 by one', () => {
             assert.ok(pattern);
@@ -127,73 +128,39 @@ describe('the Absence card', () => {
 
         test('at the limit, the save stops at the bar, which names the day in lieu', () => {
             nextYear(/** @type {number} */ (entitlementFor(person, 2027, [worked])));
-            /** @type {any[]} */ const confirms = [];
-            assert.equal(ask(sickCfg(confirms)), true, 'the allowance falls below what is booked: not silently');
-            assert.equal(confirms.length, 1);
-            assert.match(confirms[0][1], /^Boxing Day recorded as absent, so the extra day of leave earned by working it is taken back · /);
-            assert.equal(confirms[0][2], null, 'the range path, not the week grid\'s batch');
+            // Null would be silence: the allowance falls below what is booked.
+            assert.match(String(ask(sickCfg())?.detail), /^Boxing Day recorded as absent, so the extra day of leave earned by working it is taken back · /);
         });
 
         // Review, 1 Dec 2026: with the clerks' figures unchecked, a day in lieu taken back with room to spare passed
         // in silence on the code's figure. Now it asks, as the leave card does — and the check waits for a read still out.
-        test('THE CLERKS\' FIGURES UNCHECKED: a day in lieu taken back is asked about even with room, and the check waits', async () => {
+        test('THE CLERKS\' FIGURES UNCHECKED: a day in lieu taken back is asked about even with room, and the check waits', () => {
             nextYear(/** @type {number} */ (entitlementFor(person, 2027, [worked])) - 3);
-            assert.equal(ask(sickCfg([])), false, 'premise: with the figures known and room to spare, nothing is asked');
-            /** @type {any[]} */ const confirms = [];
-            let waited = 0;
-            const allowance = { state: () => 'unchecked', whenReady: async () => { waited++; }, held: () => false };
-            const cfg = sickCfg(confirms, allowance);
-            assert.equal(ask(cfg), true);
-            assert.equal(confirms.length, 1);
-            assert.match(confirms[0][1], /^Boxing Day recorded as absent/);
-            assert.equal(cfg.beforeCheck(), null, 'nothing out: no wait');
-            const reading = sickCfg([], { ...allowance, state: () => 'checking' });
-            await reading.beforeCheck();
-            assert.equal(waited, 1, 'a read still out is waited for before the check');
+            assert.equal(ask(sickCfg()), null, 'premise: with the figures known and room to spare, nothing is asked');
+            const allowance = { state: () => 'unchecked', whenReady: async () => {}, held: () => false };
+            const cfg = sickCfg(allowance);
+            assert.match(ask(cfg).detail, /^Boxing Day recorded as absent/);
+            assert.equal(cfg.allowance, allowance, 'the factory waits on the page\'s own account of a read still out');
         });
 
         // The bar raised on figures the page had not got is asked again when they arrive (admin-confirm-bar.js →
         // `recheck`), as the leave card's and the week grid's are: the card hands its own check as the bar's re-check.
-        test('THE BAR IS RE-CHECKED: the card hands the bar its own check, run on the figures held when they arrive', () => {
+        test('THE BAR IS RE-CHECKED: the card\'s own check runs on the figures held when it is asked', () => {
             nextYear(/** @type {number} */ (entitlementFor(person, 2027, [worked])) - 3);
-            /** @type {any[]} */ const confirms = [];
             let state = 'unchecked';
-            const cfg = sickCfg(confirms, { state: () => state, whenReady: async () => {}, held: () => false });
-            assert.equal(ask(cfg), true);
-            const recheck = confirms[0][5];
-            assert.equal(typeof recheck, 'function', 'the bar is handed a re-check');
-            assert.match(String(recheck()?.headline), /couldn’t be checked against the clerks’ leave sheet/, 'still unread: the same question');
+            const cfg = sickCfg({ state: () => state, whenReady: async () => {}, held: () => false });
+            assert.match(ask(cfg).headline, /couldn’t be checked against the clerks’ leave sheet/, 'still unread');
             state = 'loaded';
-            assert.equal(recheck(), null, 'the figures in, with room to spare: the bar can say it now fits');
-        });
-
-        // The press is modelled as the platform makes it: the Save's listener runs INSIDE `click()`, taking the
-        // flag first (`onClick`) and then asking (`preSave`). Until Nov 2026 this fake ran nothing and the test
-        // took the flag after the resume had returned — which pinned a flag that outlived the press, the defect
-        // that let a Save disabled under the bar arm the next ordinary Save past it (admin-range-booking.test.mjs N).
-        test('"Save anyway" presses this card\'s Save, and that one press is let through', () => {
-            nextYear(/** @type {number} */ (entitlementFor(person, 2027, [worked])));
-            /** @type {any[]} */ const confirms = [];
-            const cfg = sickCfg(confirms);
-            ask(cfg);
-            _clicks = 0;
-            /** @type {boolean[]} */ const vetoes = [];
-            _onPress = () => { cfg.onClick(); vetoes.push(ask(cfg)); };
-            try { confirms[0][4](); } finally { _onPress = null; }
-            assert.equal(_clicks, 1, 'the resume clicks the Absence card\'s own Save');
-            assert.deepEqual(vetoes, [false], 'the confirmed press saves');
-            cfg.onClick();
-            assert.equal(ask(cfg), true, 'and the next press is checked again');
+            assert.equal(ask(cfg), null, 'the figures in, with room to spare: the bar can say it now fits');
         });
 
         test('with a day to spare, nothing stops the save — but the preview names the day in lieu', () => {
             nextYear(/** @type {number} */ (entitlementFor(person, 2027, [worked])) - 1);
-            /** @type {any[]} */ const confirms = [];
-            const cfg = sickCfg(confirms);
-            assert.equal(ask(cfg), false);
-            assert.equal(confirms.length, 0);
-            const html = cfg.renderReady({ member: person.name, dates: ['2026-12-26'], memberObj: person,
-                memberOvByDate: new Map([['2026-12-26', worked]]), rangeStr: '26 Dec', workDays: 1, restCount: 0 });
+            const cfg = sickCfg();
+            assert.equal(ask(cfg), null);
+            const ovByDate = new Map([['2026-12-26', worked]]);
+            const html = cfg.renderReady({ member: person.name, dates: ['2026-12-26'], memberObj: person, memberOvByDate: ovByDate, rangeStr: '26 Dec',
+                projection: cfg.project({ member: person.name, dates: ['2026-12-26'], memberObj: person, ovByDate }) });
             assert.match(html, /Boxing Day recorded as absent, so the extra day of leave earned by working it is taken back/);
         });
     });
@@ -259,22 +226,14 @@ describe('the leave card', () => {
 
         test('booking the working day and a rest day fits: the rest day is skipped, and saves', () => {
             oneDayLeft();
-            /** @type {any[]} */ const confirms = [];
-            const cfg = alCfg(confirms);
-            // `swapAnswers` is what the retired question handed the check: it is not read any more.
-            const stopped = cfg.preSave({ member: 'F. Fixture', dates: [WORK, REST], memberObj: fixedCea,
-                swapAnswers: new Map([[REST, true]]) });
-            assert.equal(stopped, false, 'the rest day costs nothing: it is not written');
-            assert.equal(confirms.length, 0);
+            assert.equal(overageOf(alCfg(), { member: 'F. Fixture', dates: [WORK, REST], memberObj: fixedCea }), null,
+                'the rest day costs nothing: it is not written');
         });
 
         test('CONTROL: two working days against one left stops at the bar', () => {
             oneDayLeft();
-            /** @type {any[]} */ const confirms = [];
-            const cfg = alCfg(confirms);
-            const stopped = cfg.preSave({ member: 'F. Fixture', dates: [WORK2, WORK], memberObj: fixedCea });
-            assert.equal(stopped, true, 'two days against one left must not save silently');
-            assert.equal(confirms.length, 1, 'the over-allowance bar is shown');
+            assert.ok(overageOf(alCfg(), { member: 'F. Fixture', dates: [WORK2, WORK], memberObj: fixedCea }),
+                'two days against one left must not save silently');
         });
     });
 
@@ -309,18 +268,13 @@ describe('the leave card', () => {
 
         test('booking leave over the worked Boxing Day alone stops at the bar, naming 2027', () => {
             _overrides = [...fullNextYear(), worked];
-            /** @type {any[]} */ const confirms = [];
-            const stopped = alCfg(confirms).preSave({ member: 'F. Fixture', dates: [BOXING], memberObj: member });
-            assert.equal(stopped, true, 'the save takes back the day in lieu, and 2027 ends one over');
-            assert.equal(confirms.length, 1);
-            assert.match(String(confirms[0][1]), /33 days used of 32 allowed in 2027/);
+            // The save takes back the day in lieu, and 2027 ends one over.
+            assert.match(String(overageOf(alCfg(), { member: 'F. Fixture', dates: [BOXING], memberObj: member })?.detail), /33 days used of 32 allowed in 2027/);
         });
 
         test('CONTROL: with no work on Boxing Day nothing is taken back, so nothing is asked', () => {
             _overrides = fullNextYear().slice(0, 32);
-            /** @type {any[]} */ const confirms = [];
-            assert.equal(alCfg(confirms).preSave({ member: 'F. Fixture', dates: [BOXING], memberObj: member }), false);
-            assert.equal(confirms.length, 0);
+            assert.equal(overageOf(alCfg(), { member: 'F. Fixture', dates: [BOXING], memberObj: member }), null);
         });
     });
 });
