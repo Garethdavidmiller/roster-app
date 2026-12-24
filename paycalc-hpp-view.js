@@ -16,7 +16,7 @@
  */
 
 import { HPP_PERCENT } from './paycalc-calc.js';
-import { getPeriods, payslipMayBeInHand } from './paycalc-periods.js';
+import { getPeriods, periodByNum, payslipMayBeInHand } from './paycalc-periods.js';
 import { fmt, fdList, fdLong } from './paycalc-format.js';
 import { formatISO } from './date-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
@@ -139,10 +139,10 @@ function _knownBasis(r, isLead, now) {
  *  payslip uses instead. @param {HppFigure} r @param {boolean} isLead @param {Date} now @returns {string} HTML */
 function _warnings(r, isLead, now) {
   let html = '';
-  const s = r.hours.skipped.length;
+  const s = r.hours.skipped.length;   // named, or the member must open every payslip of the year to find it
   if (s && r.choice === 'hours' && !r.hasActual) {
-    const advice = skippedAdvice({ unread: r.hours.unread, damaged: s - r.hours.unread }, { noun: 'period' });
-    html += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn’t read ${s} saved payslip${s > 1 ? 's' : ''}, so ${r.hours.pCount ? 'this may be too low' : 'no premium could be calculated'} — ${advice}.</span>`;
+    const advice = skippedAdvice({ unread: r.hours.unread, damaged: s - r.hours.unread });
+    html += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn’t read ${s} saved payslip${s > 1 ? 's' : ''} (${fdList(r.hours.skipped.map(n => /** @type {Period} */ (periodByNum(n)).payday))}), so ${r.hours.pCount ? 'this may be too low' : 'no premium could be calculated'} — ${advice}.</span>`;
   }
   if (r.damaged) {
     html += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Your saved choice of where this figure comes from couldn’t be read, so this shows the estimate from your hours. ${r.stored > 0

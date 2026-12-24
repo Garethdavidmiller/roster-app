@@ -95,7 +95,7 @@ export const SITUATIONS = [
     { name: 'the saved choice is damaged: the hours shown, the stored figure kept', clock: CHRISTMAS, payday: DEC, seed: { ...slips(37, 49), hpp_mode_2025_26: '{"mode":"exa', hpp_est_2025_26: '1500.00' },
       figure: '£549.61', green: true, says: /£1,500\.00 stays in use until you choose an option below/, ask: 'nothing' },
     { name: 'a payslip that cannot be read, beside a complete figure: said, never headlined', clock: CHRISTMAS, payday: DEC, seed: { ...slips(37, 49), p45: '{not json', hpp_est_2025_26: '1234.56' },
-      figure: '£507.33', green: false, title: '2025/26 premium · from the payslips that could be read', says: /Couldn’t read 1 saved payslip.*adds £1,234\.56, the last complete estimate/, ask: 'nothing' },
+      figure: '£507.33', green: false, title: '2025/26 premium · from the payslips that could be read', says: /Couldn’t read 1 saved payslip \(21 Nov\).*adds £1,234\.56, the last complete estimate/, ask: 'nothing' },
     // ── The January payslip ──
     { name: 'the January payslip can be in hand: its premium is asked for', clock: IN_HAND, payday: JAN, seed: slips(37, 49),
       figure: '£549.61', green: true, says: /^From your payslips/, ask: 'nothing', confirm: 'open' },

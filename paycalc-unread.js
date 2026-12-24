@@ -112,12 +112,12 @@ const NOT_SAVED_WHILE_UNREAD = new Set(/** @type {UnreadPart[]} */ (['entries', 
  * What to do about saved payslips a total had to leave out: one storage REFUSED needs only opening again (its entries
  * are intact); one whose record is DAMAGED needs its hours entered again.
  * @param {{ unread: number, damaged: number }} n
- * @param {{ noun?: string, where?: string }} [o]  noun — what the card calls a payslip; where — after it
+ * @param {{ where?: string }} [o]  where — what follows "that payslip"
  * @returns {string} a clause beginning "open …"
  */
-export function skippedAdvice({ unread, damaged }, { noun = 'payslip', where = ' above' } = {}) {
+export function skippedAdvice({ unread, damaged }, { where = ' above' } = {}) {
   const many = unread + damaged > 1;
-  const them = many ? `those ${noun}s` : `that ${noun}`;
+  const them = many ? 'those payslips' : 'that payslip';
   if (!damaged) return `open ${them}${where} to load ${many ? 'them' : 'it'} again`;
   if (!unread) return `open ${them}${where} and enter the hours again`;
   return `open ${them}${where} to load them again, and enter the hours again on any that still can’t be read`;

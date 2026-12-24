@@ -729,7 +729,7 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
         _ls.set(hppEstKey(TY25), '999.00');
         _fail.add(periodKey(45));
         paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
-        assert.match(_els.hppBasis.textContent, /Couldn’t read 1 saved payslip, so this may be too low — open that period above to load it again\./);
+        assert.match(_els.hppBasis.textContent, /Couldn’t read 1 saved payslip \(\d+ [A-Z][a-z]{2}\), so this may be too low — open that payslip above to load it again\./);
         // The partial is SAID, not headlined in green: the tile is sunken, and the complete figure is the one
         // January adds. Before that payday, "adds … when you tick it".
         assert.equal(_els.hppTile.classList.contains('hpp-result--none'), true, 'an incomplete figure is never the green headline');
@@ -740,7 +740,7 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
         _ls.set(periodKey(45), 'not json{');
         _resetDom();
         calcHPP();
-        assert.match(_els.hppBasis.textContent, /open that period above and enter the hours again/);
+        assert.match(_els.hppBasis.textContent, /open that payslip above and enter the hours again/);
     });
 
     test('a joiner\'s payslip from before their start counts in neither the £, the stored figure nor the count', (t) => {
@@ -1716,7 +1716,7 @@ describe('this year\'s hours estimate with a payslip it could not read keeps the
         calcHPP();
         assert.match(blockEl('amount').textContent, /^£\d/, 'premise: the readable payslips still estimate');
         assert.equal(_ls.get(hppEstKey(TY26)), '999.00', 'an under-stated estimate replaced the stored figure');
-        assert.match(blockEl('basis').innerHTML, /Couldn’t read 1 saved payslip, so this may be too low/);
+        assert.match(blockEl('basis').innerHTML, /Couldn’t read 1 saved payslip \(\d+ [A-Z][a-z]{2}\), so this may be too low/);
     });
 });
 
