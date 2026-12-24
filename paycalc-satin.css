@@ -140,6 +140,7 @@
     .result-card > .bd-btn { margin: 4px 0 14px; width: 100%; }
  #bdRows .bd-row { padding-inline: 0; }   /* the ledger's one left edge (polish pass 1) */
     .bp-active-banner, .hpp-active-banner { margin: 10px 0 0; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); color: var(--success-text); }
+    .bd-body.open { padding-bottom: 14px; }   /* its last box stood 2px off the next section's line */
     .bd-body.open .payslip-note { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 5%, white); color: var(--text-dark); }
     .bd-body.open #absenceCaveat { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     .check-actual { margin: 12px 0 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; }

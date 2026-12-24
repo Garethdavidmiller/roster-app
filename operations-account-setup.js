@@ -423,7 +423,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                         // only when nothing ran: after a run nobody knows the end of, the line's own next step is to
                         // look first.
                         const again = /** @type {{ unknown?: boolean }} */ (e)?.unknown ? '' : ' Select Confirm to try again.';
-                        resultEl.insertAdjacentHTML('beforeend', `<p class="auth-result-error">❌ ${escapeHtml(sentenceOf(e))}${again}</p>`);
+                        resultEl.insertAdjacentHTML('beforeend', `<p class="auth-result-error"><span aria-hidden="true">⚠️</span> ${escapeHtml(sentenceOf(e))}${again}</p>`);
                         offerReload(resultEl.lastElementChild);
                         confirmBtn.disabled = false;
                         confirmBtn.textContent = confirmLabel;
@@ -462,7 +462,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
             // Re-audit, so the block above states what is true AFTER the run.
             loadGaps().catch(() => {});
         } catch (err) {
-            resultEl.innerHTML = `<p class="auth-result-error">❌ ${escapeHtml(sentenceOf(err))}</p>`;
+            resultEl.innerHTML = `<p class="auth-result-error"><span aria-hidden="true">⚠️</span> ${escapeHtml(sentenceOf(err))}</p>`;
             offerReload(resultEl.lastElementChild);
             resultEl.classList.add('visible');
             console.error('[authSetup]', err);

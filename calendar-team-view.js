@@ -316,7 +316,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                     </div>
                     <button class="tv-week-nav" id="tvNextWeek" aria-label="Next week">›</button>
                 </div>
-                <div class="team-table-wrap" id="gradeTabPanel" role="tabpanel" tabindex="0" aria-labelledby="gradeTab-${grade}">
+                <div class="tv-table-area"><div class="team-table-wrap" id="gradeTabPanel" role="tabpanel" tabindex="0" aria-labelledby="gradeTab-${grade}">
                     <table class="team-table">
                         <thead><tr>
                             <th scope="col" class="tv-name-col">Name</th>${dayHeaders}
@@ -324,7 +324,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                         <tbody>${tableBody}</tbody>
                     </table>
                 </div>
-                <p class="tv-scroll-hint touch-only">← Swipe table to see all 7 days →</p>
+                <p class="tv-scroll-hint touch-only">← Swipe table to see all 7 days →</p></div>
             </div>`;
 
         wireGradeTabs(calendarDisplay);

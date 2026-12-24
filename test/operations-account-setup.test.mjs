@@ -669,9 +669,9 @@ describe('a run tells the page, and a failed one says why in words', () => {
 // connection" for every failure, a lost admin claim's 403 and a 500 included.
 describe('a run nobody knows the end of says it may have run, in words', () => {
     for (const [what, reply, lead] of /** @type {Array<[string, any, RegExp]>} */ ([
-        ['Chrome’s dropped connection', new TypeError('Failed to fetch'), /^❌ The connection dropped — account setup may still have run\./],
-        ['Safari’s dropped connection', new TypeError('Load failed'), /^❌ The connection dropped — account setup may still have run\./],
-        ['a 200 whose body cannot be read', new SyntaxError('Unexpected end of JSON input'), /^❌ The server’s answer couldn’t be read — account setup may still have run\./],
+        ['Chrome’s dropped connection', new TypeError('Failed to fetch'), /^⚠️ The connection dropped — account setup may still have run\./],
+        ['Safari’s dropped connection', new TypeError('Load failed'), /^⚠️ The connection dropped — account setup may still have run\./],
+        ['a 200 whose body cannot be read', new SyntaxError('Unexpected end of JSON input'), /^⚠️ The server’s answer couldn’t be read — account setup may still have run\./],
     ])) {
         test(`${what}: may still have run, and what to read before running it again`, async () => {
             const w = await wire(CLEAN);
@@ -695,7 +695,7 @@ describe('a run nobody knows the end of says it may have run, in words', () => {
         await confirm.fire('click'); await drain();
         const text = els.authSetupResult.textContent;
         // Its next step is to LOOK, alone: "press Confirm to try again" beside it said the opposite (18 Dec 2026).
-        assert.match(text, /❌ The connection dropped — account setup may still have run\. Reload the page and read the check at the top of this card before you run it again\.<\/p>$/);
+        assert.match(text, /<span aria-hidden="true">⚠️<\/span> The connection dropped — account setup may still have run\. Reload the page and read the check at the top of this card before you run it again\.<\/p>$/);
         assert.doesNotMatch(text, /Load failed|\.\s*—|Confirm to try again/);
         assert.equal(confirm.disabled, false);
         assert.equal(confirm.textContent, 'Confirm — disable 1 leaver');
@@ -736,7 +736,7 @@ test('a confirm that fails asks Account status for nothing', async () => {
     await confirmButton().fire('click'); await drain();
     assert.equal(runs.length, 1);
     // Answered, so nothing ran: pressing again is the next step.
-    assert.match(els.authSetupResult.textContent, /❌ Couldn’t set up the accounts: x\. Select Confirm to try again\.<\/p>$/);
+    assert.match(els.authSetupResult.textContent, /<span aria-hidden="true">⚠️<\/span> Couldn’t set up the accounts: x\. Select Confirm to try again\.<\/p>$/);
 });
 
 describe('a check that could not answer says why, and blames the connection only when it was', () => {

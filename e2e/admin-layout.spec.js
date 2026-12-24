@@ -590,7 +590,10 @@ test('admin: Apply is greyed out until a day is ticked AND a type is chosen, and
     expect(staged).toEqual({ '2026-07-12': '', '2026-07-13': 'annual_leave', '2026-07-14': 'annual_leave',
         '2026-07-15': 'annual_leave', '2026-07-16': 'annual_leave', '2026-07-17': 'annual_leave', '2026-07-18': '' });
     await expect(page.locator('#saveBtn')).toBeEnabled();
-    await expect(apply, 'the days are still ticked and the type still chosen').toBeEnabled();
+    // Its work done, Apply steps back and Save changes is the one navy act; the next change to the bar lights it again.
+    await expect(apply, 'two navy acts, and the finished one the nearer').toBeDisabled();
+    await clickInView(page.locator('.day-row[data-date="2026-07-18"] .day-cb'));
+    await expect(apply, 'another day ticked: there is something to apply').toBeEnabled();
 });
 
 // A row's own pill can untick it — pressing the chosen type again takes the row back to nothing — and the

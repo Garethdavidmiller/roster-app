@@ -17,6 +17,7 @@
  */
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { domFrom } from './fake-dom.mjs';
 
 mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve() } });
 const _realDateFormat = await import('../date-format.js?real');   // spread first: only what is named is replaced
@@ -91,7 +92,8 @@ function el(id) {
  * @param {Record<string, any>} cfg  overrides for the card's config — `uploadFn` at least
  */
 function card(cfg) {
-    const els = { date: el('date'), file: el('file'), label: el('label'), btn: el('btn'), feedback: el('feedback') };
+    const els = { date: el('date'), file: el('file'), label: el('label'), btn: el('btn'),
+        feedback: /** @type {HTMLElement} */ (domFrom('<p id="fb"></p>').document.getElementById('fb')) };
     /** @type {Record<string, any>} */ const byId = { d: els.date, f: els.file, l: els.label, b: els.btn, fb: els.feedback };
     /** @type {any} */ (globalThis).document = {
         getElementById: (/** @type {string} */ id) => byId[id] ?? null,
@@ -290,8 +292,9 @@ describe('what the admin is told is what the engine decided (cal-docs-12, cal-do
         const els = card({ uploadFn: (/** @type {string} */ d, /** @type {any} */ f, /** @type {string} */ u) => e.client.uploadCircular(d, f, u) });
         await pick(els, pdf('circular.pdf'));
         await els.btn.fire('click');
-        assert.equal(els.feedback.textContent,
-            'Couldn’t confirm it was saved — the connection dropped. Reload to see whether it’s there, and upload again if it isn’t.');
+        assert.equal(els.feedback.firstChild?.textContent,
+            'Couldn’t confirm it was saved — the connection dropped. Reload the page to see whether it’s there, and upload again if it isn’t.');
+        assert.equal(els.feedback.querySelector('button')?.textContent, 'Reload the page', 'an installed app has no reload of its own');
         assert.deepEqual(e.deleted, [], 'the file the document may name is kept');
         // …and the card is left ready for the admin's next move: Upload back, under its own words, the file still picked.
         assert.equal(els.btn.disabled, false, 'after an upload that did not succeed, Upload stayed shut — a reload is the only way on');
@@ -304,7 +307,7 @@ describe('what the admin is told is what the engine decided (cal-docs-12, cal-do
     // upload is an instruction to overwrite a colleague's newer file.
     for (const [what, error, cfg, words] of /** @type {Array<[string, any, Record<string, any>, string]>} */ ([
         ['somebody else saved a newer file for the date', Object.assign(new Error('late'), { code: 'upload/superseded' }), {},
-            'Someone else saved a newer file for this date. Reload to see it, then upload again only if yours should replace it.'],
+            'Someone else saved a newer file for this date. Reload the page to see it, then upload again only if yours should replace it.'],
         ['the file is not what its name says', new Error('SIGNATURE_MISMATCH'), {},
             'That file isn’t a valid PDF or Word document — please choose the original file'],
         ['the file is not what its name says, on a card with its own words for it', new Error('SIGNATURE_MISMATCH'), { sigMismatchMsg: 'That isn’t a PDF.' },
@@ -316,7 +319,8 @@ describe('what the admin is told is what the engine decided (cal-docs-12, cal-do
             const els = card({ uploadFn: async () => { throw error; }, ...cfg });
             await pick(els, pdf('circular.pdf'));
             await els.btn.fire('click');
-            assert.equal(els.feedback.textContent, words);
+            assert.equal(els.feedback.firstChild?.textContent, words);
+            assert.equal(!!els.feedback.querySelector('button'), /Reload the page/.test(words), 'the button is there exactly when the words ask for it');
             assert.match(els.feedback.className, /--err/);
         });
     }
@@ -341,7 +345,7 @@ describe('what the admin is told is what the engine decided (cal-docs-12, cal-do
         await pick(els, pdf('huddle-again.pdf'));
         await els.btn.fire('click');
         assert.equal(runs, 1, 'no second upload ran');
-        assert.equal(els.feedback.textContent, claim.UNCONFIRMED_LINE);
+        assert.equal(els.feedback.firstChild?.textContent, claim.UNCONFIRMED_LINE);
     });
 
     test('without a named place to look, the sign-out line still says what to do', async (t) => {

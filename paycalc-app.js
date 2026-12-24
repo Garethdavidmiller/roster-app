@@ -533,7 +533,7 @@ export function init() {
         if (!after.ok || after.value !== null) {
           loadPeriodData(pNum);
           if (after.ok) _notSaved(pNum, "⚠ Couldn’t clear this payslip — its saved entries are still there. Try again", 'form', clearPeriod);
-          else _notSaved(pNum, "⚠ Couldn’t check this payslip was cleared — reload to see what is saved");
+          else _notSaved(pNum, "⚠ Couldn’t check this payslip was cleared. Try again", 'form', clearPeriod);
           return;
         }
       }

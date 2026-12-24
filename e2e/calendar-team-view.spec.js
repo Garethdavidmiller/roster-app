@@ -586,7 +586,7 @@ for (const [width, height, taller] of [[360, 695, 0], [360, 695, 55], [390, 760,
         await expect(page.locator('.team-table tbody tr').nth(15), 'a grade long enough to need scrolling').toBeAttached();
         const g = await page.evaluate(() => {
             const card = /** @type {Element} */ (document.querySelector('.team-view-container'));
-            const shown = [...card.children].filter(e => e.getBoundingClientRect().height > 0);
+            const shown = [...card.querySelectorAll('.team-table-wrap, .tv-scroll-hint')].filter(e => e.getBoundingClientRect().height > 0);
             const box = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
             return { vh: innerHeight, card: card.getBoundingClientRect().bottom - parseFloat(getComputedStyle(card).paddingBottom),
                 last: shown[shown.length - 1].getBoundingClientRect().bottom,
@@ -598,6 +598,23 @@ for (const [width, height, taller] of [[360, 695, 0], [360, 695, 55], [390, 760,
         expect(g.wrap, 'the box is under half the screen: two or three rows where the screen is short').toBeGreaterThanOrEqual(g.vh / 2 - 1);
     });
 }
+
+// …AND A SHORT GRADE'S SWIPE LINE STANDS UNDER ITS LAST NAME (design review, 24 Dec 2026): the box filled the card for eight
+// names as for thirty, so the line sat 250px below the table it is about.
+test('calendar: the swipe line stands under a short grade\'s last name', async ({ page }, info) => {
+    test.skip(!isTouchProject(info), 'the line is a touch screen\'s');
+    await page.setViewportSize({ width: 412, height: 915 });
+    await page.goto('/');
+    await page.locator('#teamViewBtn').click();
+    await page.getByRole('tab', { name: 'CES' }).click();
+    const hint = page.locator('.tv-scroll-hint');
+    await expect(hint).toBeVisible();
+    const gap = await page.evaluate(() => {
+        const last = /** @type {Element} */ (document.querySelector('.team-table tbody tr:last-child')).getBoundingClientRect().bottom;
+        return /** @type {Element} */ (document.querySelector('.tv-scroll-hint')).getBoundingClientRect().top - last;
+    });
+    expect(gap, 'the line is parted from the names it is about').toBeLessThanOrEqual(12);
+});
 
 // …and where the grade runs on below, the box's foot SAYS so (owner, 11 Dec 2026, a phone's screenshot: "Does the
 // area immediately above the bottom menu panel look a bit strange?"). Once the swipe line has been dismissed for good

@@ -12,6 +12,7 @@
  */
 import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { domFrom } from './fake-dom.mjs';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 // The REAL ls.js over memory storage; `_fail` holds keys whose read storage refuses (`lsGetChecked` → `ok: false`).
@@ -58,7 +59,7 @@ const P = (/** @type {number} */ n) => /** @type {any} */ (getPeriods().find((/*
 beforeEach(() => {
     _ls.clear();
     _fail.clear();
-    els = { ytdPay: el(), ytdTax: el(), ytdUptoNote: el(), ytdStatusChip: el() };
+    els = { ytdPay: el(), ytdTax: el(), ytdUptoNote: el(), ytdStatusChip: domFrom('<span></span>').document.querySelector('span') };
 });
 
 describe('the one guard: does either box hold figures?', () => {

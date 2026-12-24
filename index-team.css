@@ -312,9 +312,15 @@
         /* THE DATE ROW STAYS UP WHILE THE NAMES SCROLL: `overflow-x: auto` makes this box the sticky `thead`'s
            scroll container. ON A PHONE THE BOX TAKES WHAT THE CARD HAS LEFT (a basis of `0`, the leftover by
            construction); THE FLOOR keeps half a screen and scroll chains to the page; THE CEILING is for an engine
-           that sized the chain from the table. e2e/calendar-team-view.spec.js → "the Team View table fills its card". */
-        @media (max-width: 1023px) {
-            .team-table-wrap {
+           that sized the chain from the table. e2e/calendar-team-view.spec.js → "the Team View table fills its card".
+           `.tv-table-area` takes that room and the box inside it only its table's, so a grade of eight names has the
+           swipe line under the eighth, not at the card's foot. */
+        .tv-table-area { display: contents; }
+        @media screen and (max-width: 1023px) {
+            .team-table-wrap { flex: 0 1 auto; min-height: 0; }
+            .tv-table-area {
+                display: flex;
+                flex-direction: column;
                 flex: 1 1 0;
                 min-height: 50vh;
                 min-height: 50dvh;
@@ -328,6 +334,7 @@
            round it), so a longer table still scrolls in the same box. */
         @media (min-width: 600px) and (max-width: 1023px) and (min-height: 900px) {
             .team-view-container { flex: none; }
+            .tv-table-area { display: contents; }
             .team-table-wrap {
                 flex: none;
                 min-height: 0;

@@ -689,22 +689,30 @@
     .team-view-container { padding-top: 14px; }
     .tv-onwith-group { padding-top: 10px; }
     .tv-onwith-roles { container-type: inline-size; font-size: var(--type-label); }
-    /* NARROW FOR ITS TEXT (a 320px phone at any size, a 412px one from 1.3×): three tracks left the name so little that a
-       surname split inside a word ("F. Mohame / d"). The stretch goes under the name and the chip keeps the right; with two
-       stretches the name takes a line of its own, so each "until 14:30" sits beside its own chip. */
+    /* ONE ROW A COLLEAGUE DOWN TO 320px (owner, 28 Nov 2026), with the gaps closed up so every surname stays whole. NARROW FOR
+       ITS TEXT, or at 320px with a day on the chips (a night turn's), three tracks split a surname inside a word ("F. Mohame /
+       d"): the stretch goes under the name and the chip keeps the right. With two stretches the name takes a line of its own,
+       so each "until 14:30" sits beside its own chip. */
     @container (max-width: 23em) {
+        .tv-onwith-row { column-gap: 5px; grid-template-columns: minmax(0, 1fr) minmax(7.6em, max-content) 5em; }
+        .tv-onwith-roles:has(.tv-onwith-day) .tv-onwith-row { grid-template-columns: minmax(0, 1fr) max-content; grid-auto-flow: row dense; row-gap: 0; }
+        .tv-onwith-roles:has(.tv-onwith-day) .tv-onwith-shift { grid-column: 2; }
+        .tv-onwith-roles:has(.tv-onwith-day) .tv-onwith-when { grid-column: 1; }
+        .tv-onwith-roles:has(.tv-onwith-day) .tv-onwith-row[data-lines] .tv-onwith-name { grid-area: auto / 1 / auto / -1; }
+    }
+    @container (max-width: 21em) {
         .tv-onwith-row { grid-template-columns: minmax(0, 1fr) max-content; grid-auto-flow: row dense; row-gap: 0; }
         .tv-onwith-shift { grid-column: 2; }
         .tv-onwith-when { grid-column: 1; }
         .tv-onwith-row[data-lines] .tv-onwith-name { grid-area: auto / 1 / auto / -1; }
     }
     @container (max-width: 15.5em) {
-        .tv-onwith-row .tv-onwith-name { grid-column: 1 / -1; }
+        .tv-onwith-roles .tv-onwith-row .tv-onwith-name { grid-column: 1 / -1; }
         .tv-onwith-when { white-space: normal; }
     }
     @container (max-width: 12.5em) {   /* one column: the chip alone is most of the line */
-        .tv-onwith-row { grid-template-columns: minmax(0, 1fr); }
-        .tv-onwith-shift { grid-column: 1; justify-self: start; }
+        .tv-onwith-roles.tv-onwith-roles .tv-onwith-row { grid-template-columns: minmax(0, 1fr); }
+        .tv-onwith-roles.tv-onwith-roles .tv-onwith-shift { grid-column: 1; justify-self: start; }
     }
     body .sp-bar button.travel-btn { --k: var(--indigo); }
     /* ── THE WAY BACK TO NOW, on the heading's quiet line: Admin's recipe (admin.css → `.sp-sub #thisWeekBtn`), so the three

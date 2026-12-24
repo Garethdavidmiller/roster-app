@@ -213,6 +213,9 @@ label.field-eyebrow { display: block; }
    install button was hidden that way. */
 .btn-action[hidden] { display: none !important; }
 
+/* The way on inside a message: "Try again" (`retryButtonHtml`) or "Reload the page" (`offerReload`, status-text.js). */
+.card-retry-btn { margin-top: 10px; }
+
 .btn-action {
     display: inline-flex;
     align-items: center;
