@@ -267,8 +267,8 @@ sixteen rule files, 78% were caught, and the rule tests that look alike each mak
 safe to delete. The report's use is the faults NOTHING catches, and **each is a lead, not a finding**: it asks only
 test files that NAME the script and runs in UTC, so confirm with `scripts/mutate.mjs` against the tests of the pages
 that use the rule (most are caught there, or change nothing a person could see). Read this way, and the real gaps
-closed: pay sums, leave allowance and contract, Christmas, page access, roster and day rules, Calendar access.
-**Not yet read:** back pay, pay periods, the premium, leave compare and plan, Admin's projection, clock boxes, the
+closed: pay sums, the premium, leave allowance and contract, Christmas, page access, roster and day rules, Calendar
+access. **Not yet read:** back pay, pay periods, leave compare and plan, Admin's projection, clock boxes, the
 import's parse helpers.
 
 **Left (OWNER DECISION):** should a changed reference picture block a release? Today it is only reported.
