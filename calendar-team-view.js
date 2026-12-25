@@ -11,7 +11,7 @@
  * leaving drops it.
  */
 
-import { CONFIG, teamMembers, DAY_NAMES, MONTH_NAMES, TEAM_GRADES, hasTeamGradeLine, SHIFT_TIME_REGEX, getShiftKind, shiftBadgeParts } from './roster-data.js';
+import { CONFIG, teamMembers, DAY_NAMES, MONTH_NAMES, TEAM_GRADES, hasTeamGradeLine, shiftBadgeParts } from './roster-data.js';
 import { formatISO, parseISODate } from './date-format.js';
 import { escapeHtml } from './html-utils.js';
 import { shiftWords, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
@@ -23,7 +23,6 @@ import { TEAM_VIEW } from './storage-keys.js';
 import { lazyImport } from './sw-register.js';
 import { watchOverflowHint } from './overflow-hint.js';
 import { watchScrollFade } from './overlay-panel-scroll.js';
-import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 import { dayShown, isUncountedChristmasLeave } from './christmas-leave.js';
 import { worstKnowledge, decideDisplay, forget as forgetOverrideKnowledge } from './calendar-data-state.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
@@ -197,18 +196,12 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         // Calendar's own words for the day, and a worked shift always states its time.
         const label = shift === 'AL' && isUncountedChristmasLeave(shift, dateStr, christmasLeave) ? CHRISTMAS_LEAVE_WORDS
             : shiftWords(shift, derivedRdw) + (shift === 'RDW' && rdwTime ? ` ${rdwTime}` : '');
-        if (shift === 'RD' || shift === 'OFF') return { text: '–', cls: 'tv-rest', label };
-        if (shift === 'SPARE')                 return { text: '📋 Spare', cls: 'tv-spare', label };
-        if (shift === 'AL')                    return { text: '🏖️ AL', cls: 'tv-al', label };
-        if (shift === 'SICK')                  return { text: '🪑 Absent', cls: 'tv-sick', label };
-        if (shift === 'RDW') return { text: `💼 ${escapeHtml(rdwTime || '') || 'RDW'}`, cls: 'tv-rdw', label };
-        // The short word in the tiny cell; the FULL word in the label.
-        const _trg = parseOtherValue(shift);
-        if (_trg) return { text: `🏷️ ${OTHER_FLAVOURS[_trg.flavour].badge}`, cls: 'tv-other', label };
-        if (SHIFT_TIME_REGEX.test(shift)) {
-            const { emoji } = shiftBadgeParts(shift);
-            return { text: `${emoji} ${escapeHtml(shift)}`, cls: `tv-${getShiftKind(shift)}`, label };
-        }
+        // The Calendar's own badge, small: its emoji and SHORT word, or the hours where there are any (index-team.css has
+        // a `.tv-*` fill for each kind).
+        const { cls, emoji, word, timed } = shiftBadgeParts(shift);
+        const kind = cls.replace('badge-', '');
+        if (kind === 'rest') return { text: '–', cls: 'tv-rest', label };
+        if (kind !== 'unknown') return { text: `${emoji} ${escapeHtml(timed ? shift : (shift === 'RDW' && rdwTime) || word)}`, cls: `tv-${kind}`, label };
         if (!_unknownShiftWarned.has(shift)) { _unknownShiftWarned.add(shift); console.warn('[Team view] Unrecognised shift type:', shift); }
         return { text: escapeHtml(shift), cls: '', label };
     }

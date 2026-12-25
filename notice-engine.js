@@ -19,7 +19,8 @@ import { mountNoticeCard } from './notice-card.js';
 /** @typedef {import('./notice-card.js').Notice} Notice */
 /** @typedef {{ open: () => void, close: () => Promise<unknown> }} NoticeCard */
 /**
- * What a notice whose card depends on the moment, or whose button acts, adds to its row; each asked as the card opens.
+ * What a notice whose card depends on the moment, or whose button acts, adds to its row: `row` asked as the card is
+ * built, the first time it opens; `answered` told once an opening.
  * @typedef {{ row?: () => Partial<Notice>, go?: (card: NoticeCard) => void, answered?: () => void }} NoticeActs
  */
 
@@ -42,13 +43,15 @@ export function noticeIsDue(n) {
  */
 export function noticeCard(n, acts = {}) {
     /** @type {NoticeCard|null} */ let lb = null;
-    const answered = () => { lsSet(n.doneKey, '1'); acts.answered?.(); };
+    // A link answers as it is pressed, for the page is about to go; the close it makes would answer again.
+    let told = false;
+    const answered = () => { if (told) return; told = true; lsSet(n.doneKey, '1'); acts.answered?.(); };
     const build = () => {
         const now = { ...n, ...acts.row?.() };
         const overlay = mountNoticeCard(now);
         const at = (/** @type {string} */ part) => /** @type {HTMLElement} */ (overlay.querySelector(`#${n.id}${part}`));
         const card = createLightbox({ overlay, content: at('Content'), closeBtn: at('Close'),
-            onOpen: () => archiveNotice(now.record), onClose: answered });
+            onOpen: () => { told = false; archiveNotice(now.record); }, onClose: answered });
         for (const a of overlay.querySelectorAll('.notice-body a, .notice-actions a')) {
             a.addEventListener('click', e => {
                 answered();

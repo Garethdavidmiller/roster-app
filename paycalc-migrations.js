@@ -10,6 +10,7 @@ import { teamMembers } from './roster-data.js';
 import { lsGet, lsSet, lsDel, lsMove, lsSetVerified, lsDelVerified, lsGetChecked, lsKeysChecked } from './ls.js';
 import { paySetVerified, payDelVerified } from './paycalc-store.js';
 import { classifyPayKey, isSavedPeriodShape } from './paycalc-inventory.js';
+import { NOTICE_HPP_KEY } from './storage-keys.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 
 // ── STORAGE KEYS ── Prefix myb_pc_ (formerly cea_, renamed by _migrateCeaKeys).
@@ -192,11 +193,7 @@ export function ytdSrcKey(ty)     { return `${pcPrefix()}ytd_src_${taxYearSlug(t
 /** @param {{ label:string }} ty @returns {string} */
 export function ytdTaxKey(ty)     { return `${pcPrefix()}ytd_tax_${taxYearSlug(ty.label)}`; }
 
-/**
- * The Holiday Pay Premium notice's seen-flag (`hpp_2526`). Device-level, so it must be in `_ACTIVE_DEVICE_KEYS`:
- * an undeclared `myb_pc_` key reads as unnamespaced pay data and fires the ownership prompt.
- */
-export const NOTICE_HPP_KEY = 'myb_pc_hpp_notice_2526_5_shown';
+export { NOTICE_HPP_KEY };   // the Calendar's notice answers it too (storage-keys.js)
 
 // ── DEVICE-LOCAL PAYSLIP ACTUALS ── The member's own real payslip figures by ISO payday, for the
 // actual-vs-estimate comparison. ONLY in their own browser, never in a served file; seeded by the owner-only
@@ -238,7 +235,7 @@ export function clearPayslipActuals() { return payDelVerified(payslipActualsKey(
 const _ACTIVE_DEVICE_KEYS = [
     'myb_pc_cea_migrated',
     'myb_pc_pension_v882_migrated',
-    'myb_pc_hpp_notice_2526_5_shown',   // the Holiday Pay Premium notice, run 5
+    NOTICE_HPP_KEY,   // the Holiday Pay Premium notice, run 5
     'myb_pc_ns_migrated',
     'myb_pc_ns_claim',                // who answered "mine" while their copy is unfinished (NS_CLAIM_KEY)
 ];

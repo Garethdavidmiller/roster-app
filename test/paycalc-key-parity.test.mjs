@@ -23,6 +23,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DEVICE_KEYS, RETIRED_DEVICE_KEYS } from '../paycalc-migrations.js';
+import * as SHARED_KEYS from '../storage-keys.js';
 import { TAX_YEARS } from '../paycalc-calc.js';
 // The shape `paycalc-transfer.js` accepts — ITS regex, imported, so what is checked is what the backup uses.
 import { KEY_RE, selectBackupKeys } from '../paycalc-transfer.js';
@@ -42,8 +43,10 @@ const stripComments = (src) => src
     .replace(/^\s*\/\/.*$/gm, '')
     .replace(/\s\/\/\s.*$/gm, '');
 const CODE_SRC = stripComments(ALL_SRC);
-/** The code that can READ or WRITE a device key: every source but mirror-gate.js, whose list is a copy. */
-const USE_SRC = stripComments(SOURCES.filter(f => f !== 'mirror-gate.js').map(f => readFileSync(f, 'utf8')).join('\n'));
+/** The code that can READ or WRITE a device key: every source but mirror-gate.js, whose list is a copy. A key shared
+ *  through storage-keys.js is read as its value wherever it is named. */
+const USE_SRC = Object.entries(SHARED_KEYS).reduce((src, [name, key]) => src.replaceAll(new RegExp(`\\b${name}\\b`, 'g'), `'${key}'`),
+    stripComments(SOURCES.filter(f => f !== 'mirror-gate.js' && f !== 'storage-keys.js').map(f => readFileSync(f, 'utf8')).join('\n')));
 
 describe('hardcoded myb_pc_ keys must be declared device-level', () => {
     test('every literal key in the app is in DEVICE_KEYS', () => {
