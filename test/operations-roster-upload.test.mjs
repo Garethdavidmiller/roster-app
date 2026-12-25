@@ -1137,7 +1137,7 @@ describe('computeCellStates — review state machine', () => {
         assert.equal(c.isManual, true, 'the row must know a MANUAL entry would be replaced');
         assert.equal(c.manualValue, '23:00-06:00');
         const picked = collectRosterWrites(new Map([[`${mname}|${WORKDAY}`, { ...c, chosen: 0 }]]));
-        assert.deepEqual(picked.map(w => [w.value, w.replaceId]), [['AL', 'm9']], 'picked, it goes in place of what was there, never beside it');
+        assert.deepEqual(picked.map(w => [w.value, w.replaceId, w.replacedFrom?.type]), [['AL', 'm9', 'shift']], 'picked, it goes in place of what was there, never beside it, and says what that was');
     });
 
     test('a flagged cell over a previous IMPORT is not flagged as manual', () => {
@@ -1573,6 +1573,7 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
             { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', chosen: 'swapped' },
             { state: 'CONFLICT', chosen: 'pdf', parsedShift: '07:00-15:00', manualId: 'm1' },
             { state: 'CONFLICT', chosen: null, parsedShift: '07:00-15:00', manualId: 'm2' },
+            { state: 'CONFLICT', chosen: 'manual', parsedShift: '07:00-15:00', manualId: 'm3' },
             { state: 'UNREADABLE', chosen: 0, options: [{ display: '07:00-15:00' }], entered: { display: '23:00-07:00' } },
         ]);
         const o = reviewOutcome(m);
@@ -1580,7 +1581,7 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
         assert.equal(writes.at(-1)?.value, '07:00-15:00', 'the reading PICKED is written, never an entry typed before it');
         assert.equal(o.updates + o.clears, writes.length, 'the button promises exactly what Save writes');
         assert.equal(o.clears, writes.filter(w => w.deleteOnly).length);
-        assert.deepEqual([o.updates, o.clears, o.conflictsTotal, o.conflictsSwitched], [4, 2, 2, 1]);
+        assert.deepEqual([o.updates, o.clears, o.conflictsTotal, o.conflictsSwitched], [4, 2, 3, 1]);
         assert.equal(o.blocked, false);
     });
 
