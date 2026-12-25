@@ -1191,7 +1191,7 @@ describe('parseRosterPDF refuses a body it cannot read and an answer it cannot p
             req.headers['x-roster-type'] = 'dispatcher';
             const out = await call(index.parseRosterPDF, req);
             assert.equal(out.code, 400);
-            assert.match(String(out.body?.error), /^No roster members found for type "dispatcher"/);
+            assert.match(String(out.body?.error), /no staff list for this roster type \(dispatcher\), so nothing was read/);
             assert.equal(modelCalls().length, 0, 'the model was asked to read a roster for nobody');
         } finally {
             served.dispatcher = kept;

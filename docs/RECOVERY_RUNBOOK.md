@@ -334,7 +334,7 @@ The mirror opens the app on no device, so it is no failover. The letters after i
 
 ### J. Restoring a lost admin claim
 
-**Symptom:** Operations → Staff Login Accounts says *"Your account is missing the admin claim"*, or
+**Symptom:** Operations → Staff Login Accounts says *"Your sign-in on this device doesn’t have admin access"* after a fresh sign-in, or
 every admin action answers 403 "admin claim required". The admin can still sign in; the account
 has lost `admin: true`, which only `setupRosterAuth` stamps — and that endpoint itself needs it.
 

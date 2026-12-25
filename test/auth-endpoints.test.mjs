@@ -2143,7 +2143,7 @@ describe('setupRosterAuth refuses a server roster it cannot trust', () => {
         const out = await call(eps.setupRosterAuth, asAdmin({}));
 
         assert.equal(out.code, 500, 'it refuses rather than proceeding on a config it has judged bad');
-        assert.match(String(out.body && out.body.error), /admin/i,
+        assert.match(String(out.body && out.body.error), /staff list names no admin/,
             'a NAMED refusal, not a generic 500 — see the note above on which half of this bites');
         assert.deepEqual(authOps.filter((o) => AUTH_MUTATIONS.includes(o.op)), [],
             'no account was created, claimed or re-claimed on the way to the refusal');
@@ -2157,8 +2157,7 @@ describe('setupRosterAuth refuses a server roster it cannot trust', () => {
         const out = await call(eps.setupRosterAuth, asAdmin({}));
 
         assert.equal(out.code, 500);
-        assert.match(String(out.body && out.body.error), /activeMembers/,
-            'named explicitly, because the fix is a command the admin has to run');
+        assert.match(String(out.body && out.body.error), /staff list names nobody/);
         assert.deepEqual(authOps.filter((o) => AUTH_MUTATIONS.includes(o.op)), []);
     });
 
@@ -2195,7 +2194,7 @@ describe('setupRosterAuth refuses a server roster it cannot trust', () => {
                 const { eps, authOps, stamps, sends, db } = build({ rosterJson, existingUsers: [kept] });
                 const out = await call(eps[name], req);
                 assert.equal(out.code, 500, name);
-                assert.match(String(out.body && out.body.error), /^Server roster config invalid/, `${name}: ${JSON.stringify(out.body)}`);
+                assert.match(String(out.body && out.body.error), /^The server’s staff list names (no admin|nobody), so nothing was done\./, `${name}: ${JSON.stringify(out.body)}`);
                 assert.deepEqual(authOps.filter((o) => o.op !== 'verifyIdToken'), [], `${name} went on to the accounts`);
                 assert.deepEqual([stamps, sends, db._dump('resetRequests')], [[], [], {}], name);
             }

@@ -967,7 +967,7 @@ describe('staffContact', () => {
 
     // A MANAGER IS NOT AN ADMIN for this collection (test audit, 7 Nov 2026: adding `|| manager` to the
     // read rule left every rules test green — managers were tested only on overrides and Overtime).
-    // Staff are told "only you and the admin can see this email", so a manager reading it is a broken promise.
+    // Staff are told "only you and the admins can see this email", so a manager reading it is a broken promise.
     test("a manager cannot read a colleague's work email", async () => {
         await assertFails(getDoc(doc(managerDb('D. Waexample'), 'staffContact', MEMBER)));
     });

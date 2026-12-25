@@ -18,7 +18,7 @@ const { resolveRosterAuthConfig } = require('./account-rules');
 const { shouldRecordResetRequest, buildResetRequestNotice, shouldNotifyAdmin } = require('./reset-request-rules');
 const { setupWebPush, sendTargetedPush } = require('./push');
 const { enabledAdminUids } = require('./admin-recipients');
-const { readJsonBody } = require('./request-helpers');
+const { readJsonBody, refuseBrokenRoster } = require('./request-helpers');
 const { fieldsOf } = require('./caught');
 const { REGION } = require('./region');
 const rosterMembers = require('./roster-members.json');
@@ -191,7 +191,7 @@ const requestPasswordReset = onRequest(
         if (!member) { res.status(400).json({ error: 'Missing member' }); return; }
 
         const cfg = resolveRosterAuthConfig(rosterMembers);
-        if (cfg.error) { res.status(500).json({ error: 'Server roster config invalid' }); return; }
+        if (cfg.error) { refuseBrokenRoster(res, cfg.error); return; }
         // The roster IS public (login dropdown), so this reveals nothing; it stops junk names creating rows.
         if (!cfg.processMembers.includes(member)) {
             res.status(404).json({ error: 'Unknown member' });
