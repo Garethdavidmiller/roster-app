@@ -50,13 +50,13 @@ import { scrollMotion } from './card-collapse.js';
  *   sessionReady: Promise<any>,
  *   signedIn: () => boolean,
  *   commit: (shown: any[]) => Promise<any>,
- *   removeFromCache: (ids: Set<string>) => void,
+ *   landDelete: (ids: Set<string>, draw: () => void) => void,
  *   afterDelete: () => void,
  *   syncWeek: (rows: any[]) => string[],
  *   showToast: (msg: string) => void,
  * }} deps
- *   `allowance` — what the page knows of the clerks' allowances; `commit` — the checked transaction, with its claim retry and slow-save notice; `afterDelete` — redraws the Saved
- *     Changes table and every view of leave and absence; `syncWeek` — admin-own-write.js, answering the staged days
+ *   `allowance` — what the page knows of the clerks' allowances; `commit` — the checked transaction, with its claim retry and slow-save notice; `landDelete` — `landWrite` (admin-override-store.js),
+ *     which draws again after a load still running; `afterDelete` — redraws the Saved Changes table and every view of leave and absence; `syncWeek` — admin-own-write.js, answering the staged days
  *     it cleared.
  * @returns {(type: string, memberName: string, start: string, end: string, feedbackEl: HTMLElement|null,
  *            btn: HTMLButtonElement, listedCount?: number,
@@ -102,11 +102,10 @@ export function createPeriodDelete(deps) {
                 return;
             }
             await deps.commit(shown);
-            deps.removeFromCache(idSet);   // does NOT widen coverage
-            // The previews too: a range already picked was drawn over the deleted days.
-            deps.afterDelete();
-            // A change staged on a deleted day is cleared, and named below.
-            const cleared = deps.syncWeek(shown);
+            /** A change staged on a deleted day is cleared, and named below. @type {string[]} */
+            const cleared = [];
+            // `afterDelete` draws the previews too: a range already picked was drawn over the deleted days.
+            deps.landDelete(idSet, () => { deps.afterDelete(); cleared.push(...deps.syncWeek(shown)); });
             if (feedbackEl) {
                 // An earlier delete's fade must not take this line down; one naming a cleared change stays.
                 holdFeedback(feedbackEl);

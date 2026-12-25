@@ -83,12 +83,15 @@ function _leftAloneBy(type) {
  * True when the bar holds the admin's own choices: a day ticked, a type pressed or a time typed. A full redraw
  * unticks every day and clears the pills, so a BACKGROUND one (a load landing, or the page's own write) asks this
  * beside the staged rows (`holdsWork`, admin-overrides.js), or those choices vanish mid-use. The unsaved-changes
- * guard does not ask: a tick is not data.
+ * guard does not ask: a tick is not data. OVER A WEEK WITH NO DAYS IT HOLDS NOTHING, or a type left on it would stop
+ * the read that week is waiting for, landed or failed, from ever being drawn.
  * @returns {boolean}
  */
 export function bulkWorkOnScreen() {
+    const grid = document.getElementById('weekGrid');
+    if (!grid?.querySelector('.day-row')) return false;
     const typed = (/** @type {string} */ id) => !!(/** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value);
-    return !!document.getElementById('weekGrid')?.querySelector('.day-cb:checked') || !!_bulkActiveType || typed('bulkStart') || typed('bulkEnd');
+    return !!grid.querySelector('.day-cb:checked') || !!_bulkActiveType || typed('bulkStart') || typed('bulkEnd');
 }
 
 /**

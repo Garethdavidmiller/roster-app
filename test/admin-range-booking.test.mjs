@@ -176,8 +176,8 @@ let _otherSaveInFlight = false;
 /** Whether the member's records have been READ, and whether their last read failed (block F). The
  *  store itself pulls the gstatic SDK, so its one answer this module asks is stood in for. */
 let _authority = true;
-let _loadFailed = false;
-mock.module('../admin-override-store.js', { namedExports: { loadFailedFor: (/** @type {string} */ name) => _loadFailed && onCard(name), DELETE_REFUSED: 'overrides/delete-refused' } });
+/** @type {boolean|string} */ let _loadFailed = false;
+mock.module('../admin-override-store.js', { namedExports: { loadFailedFor: (/** @type {string} */ name) => onCard(name) && _loadFailed, DELETE_REFUSED: 'overrides/delete-refused' } });
 
 // The RULE that decides which dates are written stays real; only the widget is stubbed.
 const { getDateRange: realGetDateRange } = await import('../admin-rangepicker.js?real');
@@ -556,17 +556,10 @@ describe('what the admin is told', () => {
         assert.equal(fb.textContent, `⚠ ${line}Reload the page`, 'the advice, then the button that does it');
     });
 
-    test('a cache that never loaded says to retry the READ, not the save', async () => {
-        // recordRangeOverrides refused to write against an empty cache — pressing Save again would
-        // meet the same empty cache. Saved Changes' Try again reads the records again (loadOverrides),
-        // which is what changes the answer, and keeps what is staged where a reload would discard it.
-        const fb = await failWith(Object.assign(new Error('cache/load-failed'), {}));
+    test('a booking refused before it wrote (records unread, nobody signed in) shows that refusal’s own words', async () => {
+        // `writeBlock`'s (admin-overrides.test.mjs drives the real ones): never "check your connection".
+        const fb = await failWith(Object.assign(new Error('cache/load-failed'), { line: 'Couldn’t load this person’s saved changes — open Saved Changes and select Try again.' }));
         assert.equal(fb.textContent, "⚠ Couldn’t load this person’s saved changes — open Saved Changes and select Try again.");
-    });
-
-    test('an expired session says so, rather than blaming the connection', async () => {
-        const fb = await failWith(new Error('auth/session-expired'));
-        assert.match(fb.textContent, /signed out/i);
     });
 
     // A WRITE OF UNKNOWN OUTCOME IS SAID OF THE BOOKING (audit, 18 Dec 2026). The line was worked out for "this booking"
@@ -587,19 +580,6 @@ describe('what the admin is told', () => {
     test('an unrecognised failure falls back to the connection message', async () => {
         const fb = await failWith(new Error('something nobody has seen'));
         assert.match(fb.textContent, /connection/i);
-    });
-
-    test('the four failure messages are all DIFFERENT', async () => {
-        // Each exists because it sends the admin somewhere different. A refactor that collapsed two
-        // of them would pass every individual case above.
-        const seen = [];
-        for (const e of [
-            Object.assign(new Error('boom'), { partialCommit: true }),
-            new Error('cache/load-failed'),
-            new Error('auth/session-expired'),
-            new Error('generic'),
-        ]) { _els = {}; seen.push((await failWith(e)).textContent); }
-        assert.equal(new Set(seen).size, 4, seen.join(' | '));
     });
 
     test('no working days is reported as a NON-event, never as a success', async () => {
@@ -645,8 +625,7 @@ describe('what the admin is told', () => {
         // Also named by the review. Only a SUCCESS clears the picker; a failed save must leave the
         // dates exactly as chosen, because the admin's next act is to retry or adjust, and a
         // 60-day AL range re-entered by hand is how a retry becomes a different booking.
-        for (const err of [new Error('generic'), new Error('cache/load-failed'),
-                           new Error('auth/session-expired')]) {
+        for (const err of [new Error('generic'), Object.assign(new Error('refused'), { line: 'Refused.' })]) {
             _els = {}; _pickerResets = 0;
             const { section } = wire();
             setRange(section, '2026-10-05', '2026-10-09');
@@ -656,6 +635,14 @@ describe('what the admin is told', () => {
             assert.equal(el('alFrom').value, '2026-10-05');
             assert.equal(el('alSaveBtn').disabled, false, `${err.message}: still retryable`);
         }
+    });
+
+    test('a receipt that cannot be built is a failure that is SAID, and does not leave every Save on the page locked', async () => {
+        const { section } = wire({ cfg: { skippedDays: () => { throw new Error('x'); } } });
+        setRange(section, '2026-10-05', '2026-10-06');
+        await save();
+        assert.equal(el('alFeedback').className, 'feedback error');
+        assert.deepEqual([_writes.length, _lockCalls.at(-1), el('alSaveBtn').disabled], [0, false, false]);
     });
 
     test('a FAILED save refreshes nothing and jumps nowhere', async () => {
@@ -847,18 +834,14 @@ describe('F. a save on a member whose records have not been read is refused, not
     });
 
     test('with no signal it says that, before Save and at it — not that a read is on its way', async () => {
-        const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
-        Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
-        try {
-            const { section } = wire();
-            _authority = false;
-            setRange(section, '2026-10-05', '2026-10-07');
-            const line = "You’re offline, so this person’s saved changes can’t be checked — reconnect, then try again.";
-            assert.equal(el('alPreview').textContent, line);
-            await save();
-            assert.equal(el('alFeedback').textContent, `⚠ ${line}`);
-            assert.equal(_writes.length, 0);
-        } finally { if (was) Object.defineProperty(globalThis, 'navigator', was); else delete (/** @type {any} */ (globalThis)).navigator; }
+        const { section } = wire();
+        _authority = false; _loadFailed = 'offline';   // as the store says of a read no server answered
+        setRange(section, '2026-10-05', '2026-10-07');
+        const line = "You’re offline, so this person’s saved changes can’t be checked — reconnect, then try again.";
+        assert.equal(el('alPreview').textContent, line);
+        await save();
+        assert.equal(el('alFeedback').textContent, `⚠ ${line}`);
+        assert.equal(_writes.length, 0);
     });
 
     test('once the read has landed, the same press books', async () => {

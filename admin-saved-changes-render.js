@@ -43,15 +43,15 @@ export function savedChangeCardHtml(o, formatDisplay) {
 /**
  * A member's list not read: NOT "no changes". Loading (three shimmer rows, announced through a `role="status"` line),
  * or why it could not be read, with a Try again.
- * @param {boolean} failed the read failed (else it is still running)
- * @param {boolean} offline
+ * @param {import('./admin-override-coverage.js').LoadFailure} failed how the read failed, or '' while it is running
+ * @param {boolean} [everyone] the read was of every member, so Try again reads every member
  * @returns {string}
  */
-export function unreadListHtml(failed, offline) {
+export function unreadListHtml(failed, everyone = false) {
     return failed
-        ? `<div class="override-state">${offline
+        ? `<div class="override-state">${failed === 'offline'
             ? 'You’re offline — saved changes can’t be checked until you reconnect.' : 'Couldn’t load saved changes.'}`
-          + `<br>${retryButtonHtml('data-retry-member')}</div>`
+          + `<br>${retryButtonHtml(`data-retry="${everyone ? 'everyone' : 'member'}"`)}</div>`
         : '<div role="status"><span class="visually-hidden">Loading saved changes…</span></div>'
           + '<div class="skeleton-row" aria-hidden="true"></div>'.repeat(3);
 }
