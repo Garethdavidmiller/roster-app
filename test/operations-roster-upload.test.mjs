@@ -1137,7 +1137,14 @@ describe('computeCellStates — review state machine', () => {
         assert.equal(c.isManual, true, 'the row must know a MANUAL entry would be replaced');
         assert.equal(c.manualValue, '23:00-06:00');
         const picked = collectRosterWrites(new Map([[`${mname}|${WORKDAY}`, { ...c, chosen: 0 }]]));
-        assert.deepEqual(picked.map(w => [w.value, w.replaceId, w.replacedFrom?.type]), [['AL', 'm9', 'shift']], 'picked, it goes in place of what was there, never beside it, and says what that was');
+        assert.deepEqual(picked.map(w => [w.value, w.baseShift, w.replaceId, w.replacedFrom?.type]), [['AL', c.baseShift, 'm9', 'shift']],
+            'picked, it goes in place of what was there, never beside it, and says what that was');
+    });
+
+    test('a write over saved leave carries what that leave says: the day it replaced, the year that paid, and who wrote it', () => {
+        const saved = { memberName: mname, date: WORKDAY, value: 'AL', type: 'annual_leave', source: 'roster_import', id: 'i7', replacedType: 'shift', leaveYear: 2025 };
+        const writes = collectRosterWrites(computeCellStates({ parsed: [{ memberName: mname, shifts: { [WORKDAY]: 'SICK' } }], dates: [WORKDAY] }, [saved]));
+        assert.deepEqual(writes.map(w => [w.value, w.replaceId, w.replacedFrom]), [['SICK', 'i7', { type: 'annual_leave', replacedType: 'shift', leaveYear: 2025, source: 'roster_import' }]]);
     });
 
     test('a flagged cell over a previous IMPORT is not flagged as manual', () => {
@@ -2924,7 +2931,7 @@ describe('the roster\'s leave or absence over a HAND-RECORDED swap is shown as w
             assert.deepEqual(writes(null), [], 'unanswered: the entry is kept');
             assert.deepEqual(writes('free'), [], '"Rest day — leave it" deleted an entry somebody made by hand');
             const [w, ...rest] = writes('swapped');
-            assert.deepEqual([rest.length, `${w.memberName}|${w.date}`, w.value, w.replaceId, w.swapped], [0, key, 'SICK', 'm1', true]);
+            assert.deepEqual([rest.length, `${w.memberName}|${w.date}`, w.value, w.baseShift, w.replaceId, w.replacedFrom?.type, w.swapped], [0, key, 'SICK', c.baseShift, 'm1', type, true]);
             assert.equal(importReplacedType({ replacedFrom: w.replacedFrom, type: 'sick', swapped: true, baseShift: c.baseShift }), 'shift',
                 'without it the Calendar hides an absence on a rest day');
             const html = (/** @type {any} */ chosen) => guardedRowHtml({ key, s: { ...c, chosen }, dayName: 'Mon', dateStr: '1 Jan', badgeHtml: 'Absent', esc: (/** @type {string} */ v) => v });
