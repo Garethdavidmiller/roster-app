@@ -76,7 +76,8 @@ export const CALENDAR_NOTICES = Object.freeze([
     // Sources: Mike McCartney in Disc & Music Echo, 22 March 1969 (the-paulmccartney-project.com, "Paul McCartney marries
     // Linda Eastman"): his train from Birmingham broke down, another witness was standing by, and Paul's words. "An hour
     // late" is that page's; the Daily Mirror said 55 minutes. The register office was in Marylebone Town Hall.
-    // @removeAfter 2027-02-21 the Valentine's Day notice and its look (valentines-2027, 14 Feb 2027 alone; owner: deleted once over) — /new-notice's retire checklist
+    // Shown on the day alone, then kept in App Notices for its 180 days (owner).
+    // @removeAfter 2027-08-13 the Valentine's Day notice and its look (valentines-2027, posted 14 Feb 2027), 180 days on — /new-notice's retire checklist
     {
         id: 'valentineNotice', badge: '💌', tile: 'season', section: 'Valentine’s Day', look: 'valentine',
         doneKey: 'myb_notice_valentines_2027_done', starts: new Date(2027, 1, 14), lastDay: '14 Feb 2027',
@@ -90,10 +91,10 @@ export const CALENDAR_NOTICES = Object.freeze([
         ],
         greeting: 'Happy Valentine’s Day',
         record: {
-            id: 'valentines-2027', section: 'General', date: '14 Feb 2027', until: '14 Feb 2027',   // leaves App Notices with it
+            id: 'valentines-2027', section: 'General', date: '14 Feb 2027',
             title: 'A thought for Valentine’s Day',
             body: 'When Mike McCartney’s train broke down in 1969, his brother Paul held the wedding at Marylebone Town Hall until '
-                + 'he came. The people who love us wait for us like that. Happy Valentine’s Day.',
+                + 'he came. The people who love us wait for us like that.',
         },
     },
     // ── Live travel, in the menu (owner) ──

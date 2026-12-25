@@ -100,9 +100,8 @@ describe('every notice', () => {
                 const tag = /@removeAfter (\d{4}-\d\d-\d\d)/.exec(above.slice(above.lastIndexOf('@removeAfter')))?.[1];
                 // The history series goes together, so its one tag counts from the last of the twelve.
                 const posted = n.series ? list.filter(x => x.series).at(-1) : n;
-                const after = day => Math.round((new Date(tag) - new Date(day)) / 86_400_000);
-                // One that leaves App Notices on its last day has nothing left to keep: it may go a week later.
-                assert.ok(after(posted.record.date) === 180 || (n.record.until === n.lastDay && after(n.lastDay) === 7), `${n.id}: ${tag}`);
+                const days = Math.round((new Date(tag) - new Date(posted.record.date)) / 86_400_000);
+                assert.equal(days, 180, `${n.id}: ${tag}`);
             }
         }
     });
@@ -123,7 +122,7 @@ describe('every notice', () => {
         const again = CALENDAR_NOTICES.filter(n => READ_AGAIN_IDS.includes(n.record.id));
         assert.equal(again.length, READ_AGAIN_IDS.length, 'the drawer offers a notice this page does not hold');
         assert.deepEqual(CALENDAR_NOTICES.filter(n => !again.includes(n)).map(n => n.record.id),
-            ['christmas-2026', 'new-year-2027', 'valentines-2027', 'train-sites-2026', 'install-app-2026', 'newlink-week-2026', 'hpp_2526_2']);
+            ['christmas-2026', 'new-year-2027', 'train-sites-2026', 'install-app-2026', 'newlink-week-2026', 'hpp_2526_2']);
     });
 });
 
