@@ -62,7 +62,7 @@ describe('every notice', () => {
     });
     test('files words that stay true for 180 days', () => {
         for (const n of [...SHOWN.map(x => x.record), ...REVISED_RECORDS]) {
-            assert.doesNotMatch(`${n.title} ${n.body}`, /\btoday\b(?!’s| —)|\bsoon\b|\btomorrow\b|\bthis (week|month)\b|\banniversary\b|\byears? ago\b|\bstarts on\b/i, n.id);
+            assert.doesNotMatch(`${n.title} ${n.body}`, /\btoday\b(?!’s| —)|\bsoon\b|\btomorrow\b|\bthis (week|month)\b|\banniversary\b|\byears? ago\b|\bstarts on\b|\blast (january|month|year)\b/i, n.id);
             assert.ok(n.body.length > 40, n.id);
         }
     });
