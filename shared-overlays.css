@@ -728,21 +728,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 .status-strip[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
 .status-strip[data-tone="all-set"] .status-strip-line { color: var(--success-text); font-size: var(--type-label); line-height: 1.4; }
 
-/* ONE EDGE AND ONE ✕ for the panels that open over a page — notices, About, App Notices, coming-soon and the
-   leave panel. One rule, so they cannot drift; a panel joins this list. Their white ground, and the ✕'s
-   colours on it, are the Satin block's in shared-cards.css; the two seasonal cards keep these. */
-.notice-lb-content,
-#iconLightboxContent,
-#navNoticesContent,
-#navComingSoonContent,
-#alLightboxContent {
-    --lb-close-color: var(--lb-close-navy);
-    --lb-close-hover: var(--lb-close-navy-hover);
-    --lb-close-disc:  var(--primary-blue);
-    border: 1px solid var(--on-navy-raised-strong);
-    box-shadow: var(--shadow-3);
-}
-
 /* THE THREE ZONES as the two seasonal cards draw them; every other notice has its own spacing, white paper and dark ink in
    the Satin block (shared-cards.css).
    Header zone — badge, title, optional date. The 28px top padding is load-bearing: .lb-close is a
@@ -817,7 +802,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    font's ⤢ is an emoji on some phones), on the sheet's own navy with the on-navy edge; the whole photo is the target. */
 .notice-photo-open { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none;
     font: inherit; color: inherit; cursor: zoom-in; touch-action: manipulation; }
-.notice-photo-open:focus-visible { outline-offset: 2px; }
 .notice-photo-expand { position: absolute; right: 6px; bottom: 6px;
     display: grid; place-items: center; pointer-events: none; }
 
@@ -839,7 +823,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 }
 .photo-viewer-caption { line-height: 1.35; padding: 9px 6px 2px; color: var(--text-mid); font-size: var(--type-small); text-align: left; }
 .photo-viewer-caption a { text-decoration: underline; text-underline-offset: 2px; color: var(--primary-blue); font-weight: 600; }
-.photo-viewer-caption a:focus-visible, .photo-viewer .lb-close:focus-visible { outline-offset: 2px; outline: var(--focus-outline); }
 /* A link in a notice's prose (a credit, a quiet second link): its words' colour, underlined — on the navy a colour alone
    marks nothing (axe `link-in-text-block`), and the browser's blue is unreadable there. */
 .notice-main a { text-decoration: underline; text-underline-offset: 2px; }
@@ -866,16 +849,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 /* High contrast repaints a fill as the page, so a notice's button and badge lost their edges.
    System colours only: a `var(--…)` here would paint over the reader's theme. */
 @media (forced-colors: active) { .notice-badge { border: 1px solid CanvasText; } }
-
-/* Gold focus where the ground is still navy — today only inside the two seasonal cards (the Christmas and New
-   Year notices, an owner exception: their ✕, act and links), because the Satin block rings every other control
-   here navy on white. The 2px offset puts it on the navy. e2e/pages.spec.js reads each computed ring. */
-.notice-lb-content .lb-close:focus-visible, #iconLightboxClose:focus-visible, #navNoticesClose:focus-visible,
-#navComingSoonClose:focus-visible, .notice-lb-content .btn-action:focus-visible, .lightbox-bug-link:focus-visible,
-.lightbox-print-btn:focus-visible, .notice-cta:focus-visible, #navNoticesList:focus-visible,
-.notice-main a:focus-visible {
-    outline: var(--focus-outline-gold); outline-offset: 2px;
-}
 
 /* ============================================================
    ABOUT LIGHTBOX EXTRAS — the update status, tips and Print.

@@ -301,8 +301,9 @@
  */
 @media screen {
     #attentionStrip { margin-bottom: 12px; }   /* its look is the shared status strip (shared-overlays.css) */
-    .huddle-upload-btn, body[data-app-page="operations"] .btn-action.btn-primary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; opacity: 1; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
-    .huddle-file-label, .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
+    .btn-action.btn-primary { border: 0; }
+    .huddle-upload-btn { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; opacity: 1; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
+    .huddle-file-label { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
     /* Once its answer is on screen, the button that read the file steps back, so the one navy act is the next step
        (as Booked leave's "Check again" does). */
     #rosterUploadCard:has(#rosterReviewSection.visible) #rosterParseBtn:not(:disabled), #alSheetCard:has(#alSheetResult:not([hidden])) #alSheetCheckBtn:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
@@ -454,7 +455,6 @@
     :is(.error-row, .usage-bar-row)[data-page="other"] { --k: var(--text-mid); }
     .usage-bar-row .usage-bar-fill { background: var(--k); }
     .review-shift-unreadable, .ro-read .ro-k { color: var(--orange-text); }
-    body .card-year-chip.ops-status-chip { color: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     .card-year-chip.ops-status-chip.ops-chip--ok { color: var(--success-text); background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); }
     .card-year-chip.ops-status-chip.ops-chip--warn { color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
     .card-year-chip.ops-status-chip:empty { display: none; }

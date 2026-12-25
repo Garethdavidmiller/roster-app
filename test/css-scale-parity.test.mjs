@@ -433,9 +433,7 @@ test('the shared pop-ups wear Satin\'s panel corner (the swap did not overreach)
 // A GREY CHIP MEANS A PLAIN FACT, so it looks the same on every page that draws one ("15 Jan", "Scheduled", "12 saved"):
 // the sunken fill, one hairline, quiet ink. Colour is a finding — green good news, amber a warning, gold where you are.
 const GREY_CHIPS = /** @type {const} */ ([
-    ['admin.css', '#overridesToggleHeader .card-year-chip:not(:empty)'],
-    ['operations-reports.css', 'body .card-year-chip.ops-status-chip'],
-    ['paycalc-satin.css', 'body .card-year-chip:not(:empty)'],
+    ['shared-cards.css', 'body.card-page .card-year-chip'],
 ]);
 
 test('every grey chip wears the same fill, hairline and ink', () => {

@@ -427,7 +427,7 @@ body { font-size: var(--type-body); color: var(--text-dark); }
  */
 @media screen {
     main.app { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 4px 0 6px; box-shadow: var(--shadow-3); }
-    body[data-app-page="newlink"] .card-collapsible-body > .card-body { padding: 2px 0 8px; }
+    .card-collapsible-body > .card-body { padding: 0 0 8px; }
     #nlStatusCard .card-header--row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 6px; align-items: start; padding: 14px 16px 10px; }
     #nlStatusCard .card-header--row > div:first-child { display: contents; }
     #nlStatusCard .card-header--row h2 { grid-column: 1; grid-row: 1; margin: 0; align-self: center; }
