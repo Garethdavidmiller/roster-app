@@ -1391,7 +1391,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `perf-reporter.js` — `markLoginStart` · `clearLoginStart` · `loadFollowedRelease` · `markAwaitingInput` · `markMilestone` · `markPageDrawn` · `PAGE_DRAWN_EVENT` · `whenPageDrawn` · `markPageReady` · `recordPageLatency` · `NO_DOC_TIMING` · `startDocTiming`
 - `perf-stats.js` — `bucketDuration` · `perfSampleKey` · `parsePerfSampleKey` · `deviceClass` · `SPEED_GROUPS` · `summarisePerf` · `PERF_DIMENSIONS` · `summarisePerfBy` · `EARLY_ROSTER` · `summariseEarlyRoster` · `EARLY_ROSTER_FROM` · `versionNumber` · `shareLabel` · `compactPct` · `earlyRosterShareLabel` · `UPDATE_OPENS` · `UPDATE_OPENS_FROM` · `summariseUpdateOpens` · `summariseLeftBeforeReady` · `DOC_KINDS` · `summariseDocOpens` · `CLEAN_TIMINGS_FROM` · `perfRecordFullness` · `THIN_SAMPLE` · `perfVerdict` · `LOGIN_MAX_MS` · `loginDurationBucket` · `createPerfBatcher`
 - `print-guard.js` — `PRINT_UNAVAILABLE_TEXT` · `OPEN_IN_SAFARI_LABEL` · `printIsBlocked` · `openInSafari` · `printOrExplain` · `explainNoPrint`
-- `print-masthead.js` — `refreshPrintMasthead` · `startPrintMasthead`
+- `print-masthead.js` — `words` · `refreshPrintMasthead` · `startPrintMasthead`
 - `print-notice.js` — `isPrintKey` · `noticeWords` · `refusePrintKey`
 - `role-card.js` — `roleCard`
 - `roster-alignment.js` — `memberOnReview` · `defaultWeekEnding` · `detectShiftedRow` · `ALIGNMENT_BLOCK_THRESHOLD` · `assessRosterAlignment` · `geometryCopy` · `driftCopy` · `stopCopy`
@@ -1414,7 +1414,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `settings-password-card.js` — `passwordSaving` · `passwordTyped` · `initPasswordCard`
 - `settings-status.js` — `CARD_ORDER` · `shouldOpen` · `installNeed` · `summarise`
 - `settings-tips.js` — `CARD_TIPS` · `cardTipsFor`
-- `sheet-drag.js` — `SHEET_CLOSE_FRACTION` · `FLICK_PX_PER_MS` · `FLICK_MIN_PX` · `isSheet` · `dragOutcome` · `wireSheetDrag`
+- `sheet-drag.js` — `SHEET_CLOSE_FRACTION` · `FLICK_PX_PER_MS` · `FLICK_MIN_PX` · `isSheet` · `dragOutcome` · `dragTrail` · `wireSheetDrag`
 - `shift-words.js` — `shiftWords` · `shiftExplanation` · `splitShiftLine` · `COVER_WEEK_WORDS` · `SUNDAY_OVERTIME_WORDS` · `CHRISTMAS_LEAVE_WORDS`
 - `silent-sign-in.js` — `AUTH_RESTORE_TIMEOUT_MS` · `noDefaultKey` · `RESET_RECHECK_MS` · `THROTTLE_HOLD_MS` · `throttledNote` · `planSilentAttempt` · `afterRecheck` · `remembersRefusal` · `SIGN_IN_CLOCK_SKEW_MS` · `sessionStartMs` · `RENEW_STEP_MS` · `renewedExpiry`
 - `slow-save.js` — `SLOW_SAVE_MS` · `SLOW_SAVE_TEXT` · `SLOW_SAVE_TEXT_BATCHED` · `SLOW_SAVE_TEXT_ONLINE` · `SLOW_SAVE_TEXT_BATCHED_ONLINE` · `SLOW_SAVE_TEXT_UNHELD` · `SLOW_SAVE_TEXT_UNHELD_ONLINE` · `slowSaveText` · `SLOW_SAVE_EVENT` · `watchSlowCommit` · `trackHiddenTime` · `trackOwnWritesWaits` · `writesInFlight` · `withSlowSaveNotice`

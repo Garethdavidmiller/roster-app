@@ -11,7 +11,7 @@
  *
  * ONE DRAG FOR EVERY SHEET, with no state outside the call, so no two sheets can come to feel different. A new sheet is
  * an `.lb-sheet` overlay, an `.lb-sheet-grab` handle and one more `wireSheetDrag`, never a copy of this file. The menu
- * drawer's swipe (drawer-drag.js) takes `dragOutcome` too, for the same reason.
+ * drawer's swipe (drawer-drag.js) takes `dragOutcome` and `dragTrail` too, for the same reason.
  *
  * WHETHER IT IS A SHEET IS THE STYLESHEET'S ANSWER: shared-overlays.css's phone query sets `--lb-sheet: 1` on every
  * sheet's panel, so the drag cannot act on a centred panel the CSS has not made a sheet.
@@ -59,6 +59,28 @@ export function dragOutcome({ dy, height, velocity }) {
 }
 
 /**
+ * The last 100 ms of a drag along one axis, and how fast it was let go. The RELEASE is noted too, so a finger held
+ * still before it lets go is no flick.
+ * @returns {{ start: (at: number, t: number) => void, note: (at: number, t: number) => void, velocity: () => number }}
+ *   `velocity` in px/ms, positive the way `at` grows
+ */
+export function dragTrail() {
+    /** @type {{ at: number, t: number }[]} */ let trail = [];
+    return {
+        start(at, t) { trail = [{ at, t }]; },
+        note(at, t) {
+            trail.push({ at, t });
+            while (trail.length > 2 && t - trail[0].t > 100) trail.shift();
+        },
+        velocity() {
+            const first = trail[0], last = trail[trail.length - 1];
+            const ms = last.t - first.t;
+            return ms > 0 ? (last.at - first.at) / ms : 0;
+        },
+    };
+}
+
+/**
  * Wire the sheet's handle: a drag down that closes or snaps back (`dragOutcome`), and a tap that closes. A drag never
  * also counts as a tap: the click that ends it is swallowed.
  * @param {{ handle: HTMLElement|null, panel: HTMLElement|null, close: () => unknown }} parts
@@ -67,8 +89,7 @@ export function wireSheetDrag({ handle, panel, close }) {
     if (!handle || !panel) return;
     /** @type {number|null} */ let pointer = null;
     let startY = 0, dy = 0, height = 0, moved = false, swallowClick = false;
-    /** The last moves, for the release speed. @type {{ y: number, t: number }[]} */
-    let trail = [];
+    const trail = dragTrail();
 
     handle.addEventListener('pointerdown', (e) => {
         swallowClick = false;
@@ -79,7 +100,7 @@ export function wireSheetDrag({ handle, panel, close }) {
         dy = 0;
         moved = false;
         height = panel.offsetHeight;
-        trail = [{ y: e.clientY, t: e.timeStamp }];
+        trail.start(e.clientY, e.timeStamp);
         try { handle.setPointerCapture(e.pointerId); } catch { /* a pointer already gone: the up still ends it */ }
         panel.classList.add('is-dragging');
     });
@@ -88,24 +109,18 @@ export function wireSheetDrag({ handle, panel, close }) {
         dy = Math.max(0, e.clientY - startY);   // the sheet is already as high as it goes
         // …but upward is still a DRAG, never a tap, or the click a mouse sends on release closes the sheet.
         if (Math.abs(e.clientY - startY) > 4) moved = true;
-        trail.push({ y: e.clientY, t: e.timeStamp });
-        while (trail.length > 2 && e.timeStamp - trail[0].t > 100) trail.shift();
+        trail.note(e.clientY, e.timeStamp);
         panel.style.setProperty('--sheet-drag', `${dy}px`);
     });
     /** @param {PointerEvent} e @param {boolean} cancelled */
     const end = (e, cancelled) => {
         if (e.pointerId !== pointer) return;
         pointer = null;
-        // The release joins the trail, so a finger held still before it lets go is no flick.
-        trail.push({ y: e.clientY, t: e.timeStamp });
-        while (trail.length > 2 && e.timeStamp - trail[0].t > 100) trail.shift();
-        const first = trail[0], last = trail[trail.length - 1];
-        const ms = last.t - first.t;
-        const velocity = ms > 0 ? (last.y - first.y) / ms : 0;
+        trail.note(e.clientY, e.timeStamp);
         panel.classList.remove('is-dragging');
         panel.style.removeProperty('--sheet-drag');
         swallowClick = moved;
-        if (!cancelled && dragOutcome({ dy, height, velocity }) === 'close') close();
+        if (!cancelled && dragOutcome({ dy, height, velocity: trail.velocity() }) === 'close') close();
     };
     handle.addEventListener('pointerup', (e) => end(e, false));
     handle.addEventListener('pointercancel', (e) => end(e, true));

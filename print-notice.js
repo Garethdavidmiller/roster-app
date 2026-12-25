@@ -11,6 +11,8 @@
  * page with no note is left alone. Idempotent: Operations runs its start-up again after an in-place sign-in.
  */
 
+import { words } from './print-masthead.js';   // on every app page already
+
 const WIRED = 'printNoticeKey';
 
 /**
@@ -22,9 +24,6 @@ const WIRED = 'printNoticeKey';
 export function isPrintKey(e) {
     return (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && typeof e.key === 'string' && e.key.toLowerCase() === 'p';
 }
-
-/** @param {Element|null|undefined} el */
-const words = (el) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 /**
  * What the dialog says, read from the page's note; null where the page has none.
