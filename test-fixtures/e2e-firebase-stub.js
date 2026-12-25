@@ -143,13 +143,14 @@ Object.assign(_e2e(), {
 // firestore.rules in one table, by the TOKEN alone, so a page opened as the wrong person is refused here as it is on a
 // phone. `member`: any roster member. `own`: the member the document is named for. `office`: the member it is about, or
 // a manager. An admin may do all of it but another member's `self`. A collection not listed is the admin's.
-// The rules' FIELDS are the rules lane's (`npm run test:rules`), never restated here.
+// The rules' FIELDS are the rules lane's (`npm run test:rules`), which also asks both of them who may READ each collection.
 /** @type {Record<string, [read: string, write: string]>} */
 const RULES = {
   overrides: ['member', 'office'], alAllowances: ['member', 'admin'],
   huddles: ['member', 'admin'], circulars: ['member', 'admin'], newsletters: ['member', 'admin'],
   staffContact: ['own', 'own'], passwordStatus: ['own', 'self'],
   analytics: ['admin', 'member'], pushSubscriptions: ['nobody', 'member'], clientErrors: ['admin', 'create'],
+  errorLogNotice: ['nobody', 'nobody'], oneOffPushes: ['nobody', 'nobody'],   // the server's own
 };
 /** @param {0|1} kind read or write @param {string} col @param {{ id?: string, about?: (string|undefined)[], creates?: boolean }} [doc] */
 const _allowed = (kind, col, { id, about = [], creates = false } = {}) => {

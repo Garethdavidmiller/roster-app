@@ -3101,3 +3101,21 @@ describe('isCounterMonth at any date — zero-padded months and the year end', (
         await assertFails(write('2027-02', '2026-12-15T12:00:00Z'));
     });
 });
+
+// The browser tests' stand-in for Firebase holds "who may read what" in a table of its own. A page it lets read what
+// the real rules refuse passes there and fails on a phone, so each collection's read is asked of both.
+describe('the browser tests\' stand-in answers a read as these rules do', () => {
+    test('every collection, asked by nobody, a member, a manager and an admin', async () => {
+        const stub = /** @type {any} */ (await import('../test-fixtures/e2e-firebase-stub.js')), G = /** @type {any} */ (globalThis);
+        const cols = [...readFileSync(join(__dir, 'firestore.rules'), 'utf8').matchAll(/^ {4}match \/(\w+)\/\{/gm)].map(m => m[1]);
+        assert.ok(cols.length > 12, 'premise: the rules name their collections');
+        const claims = { nobody: null, member: memberClaims('Q. Example'), manager: memberClaims('Q. Example', { manager: true }), admin: memberClaims('Q. Example', { admin: true }) };
+        for (const [who, held] of Object.entries(claims)) for (const col of cols) for (const id of ['Q. Example', 'S. Sample']) {
+            const db = (held ? testEnv.authenticatedContext('uid_stand_in', held) : testEnv.unauthenticatedContext()).firestore();
+            const may = (/** @type {Promise<unknown>} */ read) => read.then(() => true, (/** @type {any} */ e) => { assert.equal(e.code, 'permission-denied'); return false; });
+            Object.assign(G.__E2E_AUTH, { accounts: {}, email: null, last: null, session: held && 'Q. Example' });
+            G.__E2E = { authUser: !!held, claims: held };
+            assert.equal(await may(stub.getDoc(stub.doc({}, col, id))), await may(getDoc(doc(db, col, id))), `${who} reading ${col}/${id}: the stand-in and the rules disagree`);
+        }
+    });
+});
