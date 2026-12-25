@@ -31,6 +31,9 @@ const HELD = [
     { decision: 'Every session teaches: Gareth is not a coder, and every message explains as it goes',
         words: '"Educate me as a non coder as you go"; "The sessions stopped explaining at some point" (25 Dec 2026)',
         file: 'CLAUDE.md', holds: /is \*\*not a coder: teach as you go, in every message\*\*/ },
+    { decision: 'A changed reference picture is reported, never blocking: neither picture lane can fail a pull request',
+        words: '"No, leave pictures reported but not blocking" (25 Dec 2026)', file: '.github/workflows/e2e.yml',
+        holds: /\n {2}visual-webkit:\n(?: {4}.*\n){1,8}? {4}continue-on-error: true\n[\s\S]*\n {2}visual:\n(?: {4}.*\n){1,12}? {4}continue-on-error: true\n/ },
     { decision: 'The upload buttons read "Choose file", not "Choose PDF"', words: 'intentional: a Huddle can be PDF or Word (CLAUDE.md)',
         file: 'operations.html', holds: /<label for="huddleFileInput"[^>]*>Choose file<\/label>/ },
 ];
