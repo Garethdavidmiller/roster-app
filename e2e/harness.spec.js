@@ -49,6 +49,9 @@ test('a second tab is the same browser: the same account, the same invented coll
     const tab = await appTab(page.context());
     await tab.goto('/settings.html');
     await expect.poll(() => account(tab)).toEqual(signedIn);
+    // @ts-expect-error -- the module as the page serves it
+    expect(await tab.evaluate(async n => (await import('/roster-data.js')).teamMembers.some((/** @type {any} */ m) => m.name === n), manager), 'and their row is on its roster').toBe(true);
+    expect(await tab.evaluate(() => /** @type {any} */ (window).__E2E.signIns), 'the account was already here: nobody signed in again').toBeUndefined();
 });
 
 test('the page and the test process are both on London time', async ({ page }) => {
