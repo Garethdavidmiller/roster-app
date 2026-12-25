@@ -22,7 +22,7 @@
 import assert, { AssertionError } from 'node:assert/strict';
 import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // vendored: runs with nothing installed
 
-// ── THREE BROWSER BEHAVIOURS LINKEDOM LEAVES OUT, which a form's code relies on ──────────────────────────────────
+// ── FOUR BROWSER BEHAVIOURS LINKEDOM LEAVES OUT, which a form's code relies on ───────────────────────────────────
 // Filled in once, on linkedom's own prototypes, so every document this file draws has them:
 //   1. a `<select>`'s value can be SET (choosing the first option with that value, or none), and READ as a browser
 //      reads it: the first option when none is marked, '' once set to a value it lacks — linkedom has a getter only,
@@ -30,6 +30,11 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
 //      linkedom leaves `undefined`;
 //   2. `focus()` moves `document.activeElement`, and does nothing on a disabled control — linkedom only fires the event;
 //   3. `new Option(text, value, defaultSelected, selected)` — made in the installed document (`installDom`).
+//   4. a tick box or radio READS `checked`: ticked in the page's markup it is ticked, set it is what was set, and
+//      choosing a radio unticks the others of its name — linkedom has no `checked` at all, so a box the markup ticks
+//      read `undefined` (found 25 Dec 2026, once tests ran on the page's own rows). One difference from a browser,
+//      on purpose: the tick is KEPT in the `checked` attribute, because that is where linkedom's `:checked` looks,
+//      and the app finds its ticked boxes by that selector.
 {
     const { document: probe } = parseHTML('<!doctype html><html><body></body></html>');
     const proto = (/** @type {string} */ tag) => Object.getPrototypeOf(probe.createElement(tag));
@@ -67,6 +72,18 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
             const options = /** @type {HTMLOptionElement[]} */ ([...this.options]);
             options.forEach((o, at) => o.toggleAttribute('selected', at === Number(i)));
             this._fakeDomNone = options[Number(i)] ? null : options.map(o => o.value).join('\n');
+        },
+    });
+    Object.defineProperty(proto('input'), 'checked', {
+        configurable: true,
+        get() { return this.hasAttribute('checked'); },
+        set(v) {
+            this.toggleAttribute('checked', !!v);
+            const name = this.getAttribute('name');
+            if (!v || !name || this.getAttribute('type') !== 'radio') return;
+            for (const other of (this.closest('form') ?? this.ownerDocument).querySelectorAll('input[type="radio"]')) {
+                if (other !== this && other.getAttribute('name') === name) other.removeAttribute('checked');
+            }
         },
     });
     const elementProto = Object.getPrototypeOf(Object.getPrototypeOf(proto('button')));   // HTMLElement

@@ -36,7 +36,7 @@ test('the cap is the true count — lower it when fakes are removed', () => {
     assert.equal(total, CAP, `the hand-built selector fakes are down to ${total}: set CAP to ${total} in this file`);
 });
 
-// THE STAND-IN ITSELF answers as a browser does where linkedom leaves a gap (fake-dom.mjs's three behaviours): a
+// THE STAND-IN ITSELF answers as a browser does where linkedom leaves a gap (fake-dom.mjs's four behaviours): a
 // stand-in that answers wrongly is the hand-built fake again, only harder to see.
 test('test/fake-dom.mjs: a select reads and sets as a browser\'s, focus moves, and Option builds in the page', async () => {
     const { domFrom, installDom } = await import('./fake-dom.mjs');
@@ -65,6 +65,24 @@ test('test/fake-dom.mjs: a select reads and sets as a browser\'s, focus moves, a
         const o = new /** @type {any} */ (globalThis).Option('Text', 'v', true);
         assert.deepEqual([o.ownerDocument === document, o.value, o.textContent, o.hasAttribute('selected')], [true, 'v', 'Text', true]);
     } finally { restore(); }
+});
+
+test('test/fake-dom.mjs: a tick box reads as the markup ticked it, then as it was set; a radio unticks the others of its name', async () => {
+    const { domFrom } = await import('./fake-dom.mjs');
+    const { document } = domFrom('<input id="on" type="checkbox" checked><input id="off" type="checkbox">'
+        + '<form><input id="a" type="radio" name="how" checked><input id="b" type="radio" name="how"><input id="c" type="radio" name="other" checked></form>'
+        + '<input id="outside" type="radio" name="how" checked>');
+    const box = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
+    const ticked = () => [...document.querySelectorAll('input:checked')].map(i => i.id);
+    assert.deepEqual([box('on').checked, box('off').checked], [true, false], 'a box the page\'s markup ticks read as unticked (linkedom alone: undefined)');
+    box('on').checked = false;
+    box('off').checked = true;
+    assert.deepEqual([box('on').checked, box('off').checked], [false, true]);
+    assert.deepEqual(ticked(), ['off', 'a', 'c', 'outside'], 'and `:checked`, which the app finds its ticked boxes by, agrees with the property');
+    box('b').checked = true;
+    assert.deepEqual(ticked(), ['off', 'b', 'c', 'outside'], 'the other radio of that name in the form gave way; another name and another form did not');
+    box('b').checked = false;
+    assert.deepEqual(ticked(), ['off', 'c', 'outside'], 'unticking one chooses no other');
 });
 
 test('test/fake-dom.mjs: a failed comparison of two elements fails at once and names both; anything else is Node\'s own', async () => {
