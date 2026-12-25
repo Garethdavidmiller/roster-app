@@ -558,6 +558,7 @@ roster-app/
 │   ├── lib/source-scan.mjs ← the shared loop of the "never in the source" parity tests; a helper
 │   ├── lib/roster-rows.mjs ← the roster rows the pay tests sign in as, chosen by shape, never by name; a helper
 │   ├── lib/fake-session.mjs ← ONE pretend sign-in (`fakeSession`, every call kept in order) and one empty database (`quietFirebase`) for the unit suites: the real module's own export names, strict where there is no answer; a helper
+│   ├── lib/fake-firestore.mjs ← the ONE pretend Firestore the unit tests share: it records every read and write, and refuses a call the test did not ask for; a helper
 │   ├── e2e-firebase-stub.test.mjs ← the browser suites' Firebase stub answers as the SDK does
 │   ├── nav-gates.test.mjs ← the pills drawn against the pages `requirePage` admits, for every roster name
 │   ├── notice-archive.test.mjs ← the archive's rules, and what App Notices reads back

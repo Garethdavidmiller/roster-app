@@ -3,12 +3,14 @@
  * Unit tests for admin-overrides.js pure/near-pure exports.
  * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/admin-overrides.test.mjs
  *
- * firebase-client.js is mocked — it imports Firebase from CDN URLs unreachable in Node.
+ * firebase-client.js is the shared pretend one (test/lib/fake-firestore.mjs) — the real one imports Firebase from CDN
+ * URLs unreachable in Node.
  * global.document is stubbed so validateShiftRules' DOM marking no-ops cleanly.
  */
 
 import { test, describe, mock, beforeEach, afterEach, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { fakeFirestore } from './lib/fake-firestore.mjs';
 
 // validateShiftRules calls document.getElementById to mark grid rows with .row-error.
 // Return null so the optional-chain .querySelector?.(...)?.classList silently no-ops.
@@ -22,66 +24,6 @@ global.document = {
 // can reach them. `auth` is mutated by tests to set currentUser.
 const mockAuth = { currentUser: null };
 
-// How many of the NEXT batch.commit() calls should throw `permission-denied` (tests set this to
-// simulate a stale-claim manager token). Each mock batch also refuses a second commit on the SAME
-// object, so a bug that reused a committed WriteBatch on retry would fail this test.
-let _failNextCommits = 0;
-
-// How many of the NEXT getDocs() calls should reject (tests set this to simulate a failed initial
-// Saved-Changes load — Finding #2). Mirrors _failNextCommits.
-let _failNextGetDocs = 0;
-
-// How many of the NEXT getDocs() calls answer from the OFFLINE CACHE (`metadata.fromCache`) — empty,
-// which is what Firestore hands back on a dead signal for a query this device never ran (v24.48).
-let _cachedNextGetDocs = 0;
-
-// How many single-document SERVER reads (`getDoc`) have been issued — the re-reads a delete or a
-// leave-year move makes before it writes.
-let _getDocReads = 0;
-
-// Every MEMBER read's member — `where('memberName', '==', …)` — in order. A collection read records nothing.
-/** @type {string[]} */ const _memberReads = [];
-
-// When a number: that many commits land, and every commit after it is refused — a long range whose
-// first batch saved and a later one did not (a PARTIAL commit). null leaves every commit alone.
-/** @type {number|null} */ let _commitsThatLand = null;
-
-// Lets a test HOLD a getDocs in flight (a load that has started and not yet resolved) and choose the
-// rows it eventually returns. That is the only way to exercise the ordering between a save and a
-// load, which is a property of WHEN each one writes the cache, not of what either computes.
-/** @type {null | { promise: Promise<any>, resolve: (rows: any[]) => void }} */
-let _getDocsGate = null;
-
-/** Every payload handed to `batch.set()`, in order — what production would actually write. */
-const _batchWrites = [];
-
-/** How many writes each committed batch carried. Firestore refuses a batch of more than 500 WHOLE,
- *  and the mock now does too, so a save that sizes its batches wrongly fails here as it would live. */
-const _commitSizes = [];
-
-// A minimal SERVER: committed batches apply their sets and deletes here, by document id (v24.48).
-// The concurrency defect was a property of the COLLECTION — two documents for one member and date —
-// and a mock that only recorded payloads could not see it, because both payloads were correct.
-/** @type {Map<string, any>} */
-const _server = new Map();
-/** Each server document's version, bumped by every committed write — what a transaction's reads are
- *  held to at its commit, exactly as Firestore holds them (v25.89). @type {Map<string, number>} */
-const _versions = new Map();
-/** Apply one committed write to the server. @param {string} kind @param {string} id @param {any} data */
-function _apply(kind, id, data) {
-    if (kind === 'set') _server.set(id, data); else _server.delete(id);
-    _versions.set(id, (_versions.get(id) ?? 0) + 1);
-}
-/** Runs ONCE, after a transaction has read and before it commits — a colleague's save landing in the
- *  gap the external review reproduced (Nov 2026). @type {(() => void)|null} */
-let _betweenReadAndCommit = null;
-/** How many times a transaction's function has run — a re-run is the proof it saw a change. */
-let _txRuns = 0;
-/** Commits that LAND but whose answer is lost (`unavailable`): Firestore runs the function again
- *  (transaction_runner.ts), and the re-run reads the commit's own writes (v25.89, review). */
-let _landsUnanswered = 0;
-/** Transactions that end `unavailable` without reaching the server (v25.90). */
-let _txUnreachable = 0;
 /**
  * Run `fn` on a device that says it is OFFLINE (`navigator.onLine === false`), then put navigator back.
  * @template T @param {() => Promise<T>} fn @returns {Promise<T>}
@@ -94,147 +36,52 @@ async function offline(fn) {
     }
 }
 
-/** Refuse, loudly, a collection or a filter no Admin save or read makes. @param {string} asked @param {string[]} known */
-const onlyKnown = (asked, known) => { if (!known.includes(asked)) throw new Error(`fake Firestore: nothing here asks for "${asked}"`); };
+// THE PRETEND FIRESTORE (test/lib/fake-firestore.mjs). Must be made before importing the module under test.
+// A path, a filter or a document of any OTHER collection or field throws (24 Dec 2026): all three were thrown away,
+// so a save into the wrong collection, or a member read filtered on the wrong field, passed every test here.
+// What the PAGE reads is answered empty unless a test holds the read (`openGetDocsGate`); what a save's transaction
+// reads is the server below. The stored allowances' read (al-allowance-read.js) rides with every load, and is answered
+// APART: empty, and never by the counters and the gate below, which are about the override reads.
+// THE REAL RETRY RULE, not a copy of it (test audit, 21 Dec 2026): its `writeWithClaimRetry` runs `runWithClaimRetry`
+// (claim-retry.js) against `mockAuth`, so recordRangeOverrides and executeSave meet the real decision — one forced
+// refresh, the ORIGINAL permission-denied kept when the refresh fails. A hand copy here let the "refresh fails" test
+// below pass against the test's own code. (The SDK-bound sign-out watch around it is firebase-client.test.mjs's.)
+// Nothing is queued on this device (v25.95): the wait a checked write makes first answers at once. What the wait does
+// is admin-override-store.test.mjs block 8.
+const fs = fakeFirestore(mock, { auth: mockAuth, collections: ['overrides', 'alAllowances'], documents: ['overrides'],
+    filters: ['memberName ==', 'year in'], answers: { overrides: () => [], alAllowances: () => [] },
+    uses: ['collection', 'query', 'where', 'orderBy', 'limit', 'getDocs', 'getDoc', 'doc', 'serverTimestamp', 'whenOwnWritesSentFor',
+        'writeBatch', 'runTransaction', 'writeWithClaimRetry'] });
 
-// Every id the mock `doc()` has handed out, newest last. A save's batch takes the most recent, so a
-// test can resolve a late read with the SAME document the write created — which is the whole point:
-// the defect is one Firestore id appearing twice, not two different rows landing on one date.
-/** @type {string[]} */
-const _issuedDocIds = [];
-function openGetDocsGate() {
-    let resolve = (/** @type {any[]} */ _rows) => {};
-    const promise = new Promise(res => { resolve = rows => res({ size: rows.length, forEach: (/** @type {any} */ fn) => rows.forEach((/** @type {any} */ r) => fn({ id: r.id, data: () => r })) }); });
-    _getDocsGate = { promise, resolve };
-    return _getDocsGate;
-}
+// A minimal SERVER: committed batches apply their sets and deletes here, by document id (v24.48).
+// The concurrency defect was a property of the COLLECTION — two documents for one member and date —
+// and a mock that only recorded payloads could not see it, because both payloads were correct.
+const _server = fs.col('overrides');
+/** Apply one committed write to the server — a colleague's save. @param {string} kind @param {string} id @param {any} [data] */
+const _apply = (kind, id, data) => fs.serverWrite(`overrides/${id}`, kind === 'set' ? data : null);
 
-// THE REAL RETRY RULE, not a copy of it (test audit, 21 Dec 2026): `runWithClaimRetry` (claim-retry.js) is what
-// firebase-client's `writeWithClaimRetry` runs, and it is pure, so recordRangeOverrides and executeSave meet the
-// real decision — one forced refresh, the ORIGINAL permission-denied kept when the refresh fails. A hand copy here
-// let the "refresh fails" test below pass against the test's own code. (The SDK-bound sign-out watch around it is
-// firebase-client.test.mjs's.)
-const { runWithClaimRetry } = await import('../claim-retry.js');
-/** @template T @param {() => Promise<T>} writeFn @returns {Promise<T>} */
-const mockWriteWithClaimRetry = (writeFn) => runWithClaimRetry(writeFn, {
-    retryCode: 'permission-denied',
-    hasUser: () => !!mockAuth.currentUser,
-    refresh: () => /** @type {any} */ (mockAuth.currentUser).getIdToken(true),
-});
+/** Every payload handed to `batch.set()`, in order, and a transaction's sets once it has committed — what production
+ *  would actually write. RECORDED, not discarded (v21.83). `set: () => {}` threw away the only evidence of what a save
+ *  actually writes, so every assertion here could only reach the summary the function RETURNS — and a field dropped
+ *  from the payload was invisible. That is how `replacedType` came to be stamped by code nothing checked. */
+const batchWrites = () => fs.units.filter(u => u.kind === 'batch' || u.state === 'landed').flatMap(u => u.ops)
+    .filter(o => o.op === 'set').map(o => /** @type {any} */ (o.data));
+/** How many writes each commit that landed carried. Firestore refuses a batch of more than 500 WHOLE, and the pretend
+ *  one does too, so a save that sizes its batches wrongly fails here as it would live. */
+const commitSizes = () => fs.commits.map(u => u.ops.length);
 
-// Must be called before importing the module under test.
-mock.module('../firebase-client.js', {
-    namedExports: {
-        db:              null,
-        // The stored allowances' read (al-allowance-read.js) rides with every load, and is answered APART:
-        // empty, and never by the counters and the gate below, which are about the override reads.
-        // A path, a filter or a document of any OTHER collection or field throws (24 Dec 2026): all three were thrown away,
-        // so a save into the wrong collection, or a member read filtered on the wrong field, passed every test here.
-        collection:      (/** @type {any} */ _db, /** @type {string} */ path) => { onlyKnown(path, ['overrides', 'alAllowances']); return path === 'alAllowances' ? { allowances: true } : null; },
-        query:           (/** @type {any} */ c) => (c?.allowances ? c : null),
-        where:           (/** @type {string} */ f, /** @type {string} */ op, /** @type {string} */ v) => { onlyKnown(`${f} ${op}`, ['memberName ==', 'year in']); if (f !== 'year') _memberReads.push(v); return null; },
-        orderBy:         () => null,
-        limit:           () => null,
-        getDocs:         async (/** @type {any} */ q) => {
-            if (q?.allowances) return { forEach: () => {}, metadata: { fromCache: false } };
-            if (_failNextGetDocs > 0) { _failNextGetDocs--; throw new Error('Firestore unreachable'); }
-            if (_getDocsGate) { const g = _getDocsGate; _getDocsGate = null; return g.promise; }
-            if (_cachedNextGetDocs > 0) { _cachedNextGetDocs--; return { size: 0, forEach: () => {}, metadata: { fromCache: true } }; }
-            return { forEach: () => {} };
-        },
-        deleteDoc:       async () => {},
-        // The server's copy a delete re-reads first (Oct 2026) — the same `_server` the batches commit
-        // to, so a colleague's later save is exactly what the re-read finds.
-        // COUNTED (test audit, 7 Nov 2026), so a test can say a refusal was reached without asking.
-        getDoc:          async (/** @type {any} */ ref) => { _getDocReads++; return { exists: () => _server.has(ref.id), data: () => _server.get(ref.id), metadata: {} }; },
-        // An EXPLICIT id (doc(db, col, id)) is honoured — that is how a manual write names its document
-        // since v24.48; only an auto-id call mints a fresh one.
-        doc:             (() => { let n = 0; return (/** @type {any[]} */ ...a) => { onlyKnown(a[1], ['overrides']); const id = a.length >= 3 ? String(a[2]) : 'mock-doc-' + (++n); _issuedDocIds.push(id); return { id }; }; })(),
-        serverTimestamp: () => null,
-        // Nothing queued on this device (v25.95): the wait a checked write makes first answers at once.
-        // What the wait does is admin-override-store.test.mjs block 8.
-        whenOwnWritesSentFor: async () => true,
-        writeBatch:      () => {
-            let committed = false;
-            /** @type {any[]} */ const ops = [];
-            return {
-                // RECORDED, not discarded (v21.83). `set: () => {}` threw away the only evidence of
-                // what a save actually writes, so every assertion here could only reach the summary
-                // the function RETURNS — and a field dropped from the payload was invisible. That is
-                // how `replacedType` came to be stamped by code nothing checked.
-                set: (ref, data) => { _batchWrites.push(data); ops.push(['set', ref?.id, data]); },
-                delete: (ref) => { ops.push(['delete', ref?.id]); },
-                commit: async () => {
-                    if (committed) throw new Error('WriteBatch reused after commit()');
-                    committed = true;
-                    if (ops.length > 500) {
-                        const e = /** @type {any} */ (new Error('Maximum 500 writes allowed per request'));
-                        e.code = 'invalid-argument';
-                        throw e;
-                    }
-                    if (_commitsThatLand !== null && _commitsThatLand-- <= 0) {
-                        throw Object.assign(new Error('Missing or insufficient permissions'), { code: 'permission-denied' });
-                    }
-                    _commitSizes.push(ops.length);
-                    if (_failNextCommits > 0) {
-                        _failNextCommits--;
-                        const e = /** @type {any} */ (new Error('Missing or insufficient permissions'));
-                        e.code = 'permission-denied';
-                        throw e;
-                    }
-                    for (const [kind, id, data] of ops) _apply(kind, id, data);
-                },
-            };
-        },
-        // A TRANSACTION as Firestore runs one (v25.89): reads first, and when a document it read has
-        // changed by the commit, the whole function runs again — which is what makes a delete's check and
-        // the delete itself inseparable. Its sets are recorded in `_batchWrites` only when they commit.
-        runTransaction: async (/** @type {any} */ _db, /** @type {Function} */ fn) => {
-            // NO SERVER (v25.90): how a transaction ends when it never reached one — Firestore has
-            // already retried it five times by then, so the mock surfaces the last failure directly.
-            if (_txUnreachable > 0) { _txUnreachable--; throw Object.assign(new Error('Failed to get document because the client is offline.'), { code: 'unavailable' }); }
-            for (let attempt = 0; attempt < 5; attempt++) {
-                _txRuns++;
-                /** @type {Map<string, number>} */ const readAt = new Map();
-                /** @type {any[]} */ const ops = [];
-                await fn({
-                    get: async (/** @type {any} */ ref) => {
-                        _getDocReads++;
-                        readAt.set(ref.id, _versions.get(ref.id) ?? 0);
-                        const data = _server.get(ref.id);
-                        return { exists: () => _server.has(ref.id), data: () => (data ? { ...data } : undefined) };
-                    },
-                    set: (/** @type {any} */ ref, /** @type {any} */ data) => { ops.push(['set', ref?.id, data]); },
-                    delete: (/** @type {any} */ ref) => { ops.push(['delete', ref?.id]); },
-                });
-                const between = _betweenReadAndCommit; _betweenReadAndCommit = null; between?.();
-                if ([...readAt].some(([id, v]) => (_versions.get(id) ?? 0) !== v)) continue;
-                // The refusals a batch's commit can meet, met here too (v25.90): an ordinary save is a
-                // transaction whenever the server can be reached, so the rules' refusal and Firestore's
-                // 500-write cap reach it the same way. Counted like a batch, for the same tests.
-                if (ops.length > 500) throw Object.assign(new Error('Maximum 500 writes allowed per request'), { code: 'invalid-argument' });
-                if (_commitsThatLand !== null && _commitsThatLand-- <= 0) throw Object.assign(new Error('Missing or insufficient permissions'), { code: 'permission-denied' });
-                _commitSizes.push(ops.length);
-                if (_failNextCommits > 0) { _failNextCommits--; throw Object.assign(new Error('Missing or insufficient permissions'), { code: 'permission-denied' }); }
-                for (const [kind, id, data] of ops) { if (kind === 'set') _batchWrites.push(data); _apply(kind, id, data); }
-                if (_landsUnanswered > 0) { _landsUnanswered--; continue; }   // landed, answer lost: run it again
-                return;
-            }
-            throw Object.assign(new Error('transaction contention'), { code: 'aborted' });
-        },
-        writeWithClaimRetry:           mockWriteWithClaimRetry,
-        auth:                          mockAuth,
-        authReady:                     Promise.resolve(),
-        onAuthStateChanged:            () => () => {},
-        nameToEmail:                   () => '',
-        normaliseSurname:              s => s,
-        signInWithEmailAndPassword:    async () => {},
-        createUserWithEmailAndPassword: async () => {},
-        signInAnonymously:             async () => {},
-        signOut:                       async () => {},
-        COLLECTIONS:     { overrides: 'overrides', huddles: 'huddles', circulars: 'circulars', newsletters: 'newsletters', pushSubscriptions: 'pushSubscriptions', staffContact: 'staffContact', clientErrors: 'clientErrors', linkDesigns: 'linkDesigns', alAllowances: 'alAllowances' },
-    },
-});
+// How many of the NEXT commits should throw `permission-denied` (a stale-claim manager token). A batch also refuses a
+// second commit on the SAME object, so a bug that reused a committed WriteBatch on retry would fail this test.
+const failNextCommits = (/** @type {number} */ n) => fs.failCommits({ times: n });
+// How many of the NEXT override reads should reject (a failed initial Saved-Changes load — Finding #2).
+const failNextGetDocs = (/** @type {number} */ n) => fs.failReads({ collection: 'overrides', times: n, error: new Error('Firestore unreachable') });
+// That many commits land, and every commit after it is refused — a long range whose first batch saved and a later one
+// did not (a PARTIAL commit).
+const commitsThatLand = (/** @type {number} */ n) => fs.failCommits({ after: n });
+// Lets a test HOLD a getDocs in flight (a load that has started and not yet resolved) and choose the
+// rows it eventually returns. That is the only way to exercise the ordering between a save and a
+// load, which is a property of WHEN each one writes the cache, not of what either computes.
+const openGetDocsGate = () => fs.holdReads({ collection: 'overrides' });
 
 // admin-overrides.js imports `sessionReady` from session.js; recordRangeOverrides/executeSave await it
 // before the auth.currentUser check (the v14.86 write-race fix). Provide an already-resolved promise so
@@ -276,7 +123,7 @@ function setAllOverrides(rows) {
     for (const r of rows ?? []) if (r?.id && !_server.has(r.id)) { const { id, ...data } = r; _server.set(id, { ...data }); }
 }
 // …and each test starts from an empty server, so nothing one test wrote is a "colleague's" record in the next.
-beforeEach(() => { _server.clear(); });
+beforeEach(() => { fs.reset(); });
 // The leave-year save left admin-overrides.js for its own module (v25.18, the ratchet) — same mocks.
 const { setLeaveYear } = await import('../admin-leave-year-save.js');
 // What a week row was DRAWN from is remembered by the row-state module (v25.89) — the real one, so a test
@@ -298,7 +145,7 @@ const { isRestShift } = await import('../override-utils.js');
 describe('cache-load-failure guard (Finding #2)', () => {
     test('a FAILED initial load leaves the cache marked NOT loaded, and range writes refuse', async () => {
         assert.equal(isOverrideCacheLoaded(), false, 'flag starts false before any load');
-        _failNextGetDocs = 1;
+        failNextGetDocs(1);
         // Member-scoped since v21.38 — the fake DOM has no member field, so the member is named here
         // rather than read off it. A bare loadOverrides() with nobody selected is now a no-op by
         // design: granting authority for a query that was never run is the thing coverage prevents.
@@ -331,7 +178,7 @@ describe('cache-load-failure guard (Finding #2)', () => {
     test('a read served from the OFFLINE CACHE grants nothing, and is reported as a failed load', async () => {
         const { hasOverrideAuthorityFor } = await import('../admin-overrides.js');
         const { loadFailedFor } = await import('../admin-override-store.js');
-        _cachedNextGetDocs = 1;
+        fs.cacheReads({ collection: 'overrides', times: 1, empty: true });
         await loadOverrides({ member: 'G. Miller' });
         assert.equal(hasOverrideAuthorityFor('G. Miller'), false, 'no authority to write from a cached read');
         assert.equal(loadFailedFor('G. Miller'), true, 'the week grid shows its failed state and Retry, not an empty week');
@@ -377,14 +224,13 @@ describe('cache-load-failure guard (Finding #2)', () => {
         auth.currentUser = /** @type {any} */ ({ uid: 'admin' });
         const realGet = global.document.getElementById;
         global.document.getElementById = (/** @type {string} */ id) => (id === 'fieldMember' ? { value: 'G. Miller' } : null);
-        _batchWrites.length = 0;
         try {
             await executeSave([{ memberName: 'S. Siexample', date: '2026-06-15', type: 'rdw', value: '06:20-14:00' }]);
         } finally {
             global.document.getElementById = realGet;
             auth.currentUser = null;
         }
-        assert.deepEqual(_batchWrites, [], 'a day was written for a member whose saved changes were never read');
+        assert.deepEqual(batchWrites(), [], 'a day was written for a member whose saved changes were never read');
         assert.equal(getAllOverrides().some(o => o.memberName === 'S. Siexample'), false);
     });
 
@@ -412,7 +258,6 @@ describe('cache-load-failure guard (Finding #2)', () => {
 // is that `recordRangeOverrides` puts it in the payload: deleting that line left every suite green
 // (wiring audit, 26 Aug 2026), because the mock batch discarded what it was handed.
 describe('recordRangeOverrides — the payload, not the summary', () => {
-    beforeEach(() => { _batchWrites.length = 0; });
 
     test('annual leave over a SWAPPED-IN shift records what it replaced', async () => {
         setAllOverrides([{ id: 'ov-swap', memberName: 'G. Miller', date: '2026-06-15', type: 'shift', value: '09:00-17:00' }]);
@@ -423,7 +268,7 @@ describe('recordRangeOverrides — the payload, not the summary', () => {
         });
         auth.currentUser = null;
 
-        const written = _batchWrites.find(w => w.date === '2026-06-15');
+        const written = batchWrites().find(w => w.date === '2026-06-15');
         assert.ok(written, 'the save must write the day');
         assert.equal(written.type, 'annual_leave');
         assert.equal(written.replacedType, 'shift',
@@ -442,7 +287,7 @@ describe('recordRangeOverrides — the payload, not the summary', () => {
         });
         auth.currentUser = null;
 
-        const written = _batchWrites.find(w => w.date === '2026-06-16');
+        const written = batchWrites().find(w => w.date === '2026-06-16');
         // Required, not `if (written)` (test audit, 7 Nov 2026): a save that wrote nothing at all
         // passed the conditional form, and "no replacement recorded" said nothing then.
         assert.ok(written, 'the save must write the day');
@@ -487,7 +332,6 @@ describe('recordRangeOverrides — the page’s cache drops what the booking rep
 describe('recordRangeOverrides — a rest day in the range', () => {
     const REST = '2026-09-25', WORK = '2026-09-21';   // G. Miller: Fri 25 Sep is RD, Mon 21 Sep worked
     const sickOnRest = { id: 'sick-rest', memberName: 'G. Miller', date: REST, type: 'sick', value: 'SICK' };
-    beforeEach(() => { _batchWrites.length = 0; });
 
     test('the premise: the dates are a rest day and a working day on his line', async () => {
         const { getBaseShift } = await import('../roster-data.js');
@@ -504,7 +348,7 @@ describe('recordRangeOverrides — a rest day in the range', () => {
             type: 'annual_leave', value: 'AL', memberName: 'G. Miller', dates: [WORK, REST], changedBy: 'G. Miller',
         });
         auth.currentUser = null;
-        assert.deepEqual(_batchWrites.map(w => w.date), [WORK], 'only the working day is written');
+        assert.deepEqual(batchWrites().map(w => w.date), [WORK], 'only the working day is written');
         assert.equal(res.workingCount, 1);
         assert.ok(getAllOverrides().some(o => o.id === 'sick-rest'), 'the absence record survives');
     });
@@ -516,7 +360,7 @@ describe('recordRangeOverrides — a rest day in the range', () => {
             type: 'sick', value: 'SICK', memberName: 'G. Miller', dates: [REST], changedBy: 'G. Miller',
         });
         auth.currentUser = null;
-        assert.deepEqual(_batchWrites.map(w => w.date), [REST]);
+        assert.deepEqual(batchWrites().map(w => w.date), [REST]);
     });
 });
 
@@ -546,7 +390,7 @@ describe('recordRangeOverrides — an absence range over a rest day holding Rest
         if (pairOf(m)) who = m;
     }
     const pair = who && pairOf(who);
-    beforeEach(() => { _batchWrites.length = 0; if (who) teamMembers.push(who); });
+    beforeEach(() => { if (who) teamMembers.push(who); });
     afterEach(() => { if (who) teamMembers.splice(teamMembers.indexOf(who), 1); });
 
     test('the working day takes the absence; the Rest Day Working stands', async () => {
@@ -557,7 +401,7 @@ describe('recordRangeOverrides — an absence range over a rest day holding Rest
         auth.currentUser = /** @type {any} */ ({ uid: 'admin' });
         const res = await recordRangeOverrides({ type: 'sick', value: 'SICK', memberName: who.name, dates: [work, rest], changedBy: 'A. Admin' });
         auth.currentUser = null;
-        assert.deepEqual(_batchWrites.map(w => w.date), [work], 'only the working day is written');
+        assert.deepEqual(batchWrites().map(w => w.date), [work], 'only the working day is written');
         assert.equal(res.workingCount, 1);
         assert.ok(getAllOverrides().some(o => o.id === 'rdw-rest'), 'the Rest Day Working record survives');
     });
@@ -568,7 +412,7 @@ describe('recordRangeOverrides — an absence range over a rest day holding Rest
         auth.currentUser = /** @type {any} */ ({ uid: 'admin' });
         await recordRangeOverrides({ type: 'annual_leave', value: 'AL', memberName: who.name, dates: [work, rest], changedBy: 'A. Admin' });
         auth.currentUser = null;
-        assert.deepEqual(_batchWrites.map(w => w.date), [work, rest]);
+        assert.deepEqual(batchWrites().map(w => w.date), [work, rest]);
     });
 });
 
@@ -590,10 +434,6 @@ describe('the leave-year choice — what is written', () => {
         for (const r of rows) { const { id, ...data } = r; _server.set(id, data); }
     };
     beforeEach(() => {
-        _batchWrites.length = 0;
-        _failNextCommits = 0;
-        _betweenReadAndCommit = null;
-        _landsUnanswered = 0;
         mockAuth.currentUser = { uid: 'gm', getIdToken: async () => {} };
     });
 
@@ -607,7 +447,7 @@ describe('the leave-year choice — what is written', () => {
     test('moving it back writes the year, keeps it annual leave, and lands on the fixed id', async () => {
         seed([leave()]);
         await setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER });
-        const w = _batchWrites.at(-1);
+        const w = batchWrites().at(-1);
         assert.equal(w.leaveYear, 2026);
         assert.equal(w.type, 'annual_leave');
         assert.equal(w.value, 'AL');
@@ -622,7 +462,7 @@ describe('the leave-year choice — what is written', () => {
     test('moving it forward again REMOVES the year — absent is the default', async () => {
         seed([leave({ leaveYear: 2026 })]);
         await setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: null, changedBy: MEMBER });
-        assert.ok(!('leaveYear' in _batchWrites.at(-1)));
+        assert.ok(!('leaveYear' in batchWrites().at(-1)));
         // The record must still BE there (test audit, 7 Nov 2026): `?? {}` passed a deleted day too.
         assert.ok(_server.get(FIXED), 'moving the year removed the leave itself');
         assert.ok(!('leaveYear' in _server.get(FIXED)));
@@ -633,7 +473,7 @@ describe('the leave-year choice — what is written', () => {
     test('a manager moving a colleague\'s day is the `changedBy` on the written payload', async () => {
         seed([leave()]);
         await setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: 'Y. Recorder' });
-        const w = _batchWrites.at(-1);
+        const w = batchWrites().at(-1);
         assert.equal(w.memberName, MEMBER);
         assert.equal(w.changedBy, 'Y. Recorder');
         assert.equal(_server.get(FIXED)?.changedBy, 'Y. Recorder', 'and it is what the server holds');
@@ -642,7 +482,7 @@ describe('the leave-year choice — what is written', () => {
     test('what the leave replaced travels with it — a swapped-in day still costs after it moves', async () => {
         seed([leave({ replacedType: 'shift' })]);
         await setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER });
-        assert.equal(_batchWrites.at(-1).replacedType, 'shift');
+        assert.equal(batchWrites().at(-1).replacedType, 'shift');
     });
 
     test('an imported leave day becomes the member\'s own record, and the import goes', async () => {
@@ -664,7 +504,7 @@ describe('the leave-year choice — what is written', () => {
         delete _server.get(OTHER_ID).id;
         await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }),
             (/** @type {any} */ e) => /changed since the page loaded/.test(e.line));
-        assert.equal(_batchWrites.length, 0, 'nothing was written');
+        assert.equal(batchWrites().length, 0, 'nothing was written');
         assert.ok(!('leaveYear' in _server.get(FIXED)), 'this day stays on its own year');
     });
 
@@ -679,7 +519,7 @@ describe('the leave-year choice — what is written', () => {
         delete _server.get(OTHER_FIXED).id;
         await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }),
             (/** @type {any} */ e) => /changed since the page loaded/.test(e.line));
-        assert.equal(_batchWrites.length, 0, 'nothing was written');
+        assert.equal(batchWrites().length, 0, 'nothing was written');
         assert.ok(!('leaveYear' in _server.get(FIXED)), 'this day stays on its own year');
     });
 
@@ -701,7 +541,7 @@ describe('the leave-year choice — what is written', () => {
         _server.set(FIXED, { ...leave(), type: 'shift', value: '07:00-15:00' });   // a manager changed it since
         await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }),
             (/** @type {any} */ e) => /changed since the page loaded/.test(e.line));
-        assert.equal(_batchWrites.length, 0, 'nothing was written');
+        assert.equal(batchWrites().length, 0, 'nothing was written');
     });
 
     test('REFUSED when the leave was cancelled elsewhere — it must not reappear', async () => {
@@ -718,11 +558,11 @@ describe('the leave-year choice — what is written', () => {
         // offline, the re-read fails, and the admin is told to reconnect about a day that is not
         // even leave. Refused here, nothing is read and the line is the one that is true.
         seed([leave({ type: 'shift', value: '07:00-15:00' })]);
-        const reads = _getDocReads;
+        const reads = fs.docReads.length + fs.txReads.length;
         await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }),
             (/** @type {any} */ e) => /changed since the page loaded/.test(e.line));
-        assert.equal(_getDocReads, reads, 'the server was asked about a day the page already knew was not leave');
-        assert.equal(_batchWrites.length, 0, 'nothing was written');
+        assert.equal(fs.docReads.length + fs.txReads.length, reads, 'the server was asked about a day the page already knew was not leave');
+        assert.equal(batchWrites().length, 0, 'nothing was written');
     });
 
     test('REFUSED when the fixed id holds a record this page never loaded', async () => {
@@ -730,20 +570,20 @@ describe('the leave-year choice — what is written', () => {
         _server.set(FIXED, { ...leave(), type: 'shift', value: '07:00-15:00' });
         await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }),
             (/** @type {any} */ e) => typeof e.line === 'string');
-        assert.equal(_batchWrites.length, 0);
+        assert.equal(batchWrites().length, 0);
     });
 
     test('REFUSED when a manager saves a shift AFTER the check and before the write — never turned back into leave (v25.89)', async () => {
         // The external review's reproduction: the check said "still leave", a manager saved a worked shift,
         // and the move then wrote a whole annual-leave record over it. Check and write are one transaction now.
         seed([leave()]);
-        const runs = _txRuns;
-        _betweenReadAndCommit = () => _apply('set', FIXED, { ...leave(), type: 'shift', value: '07:00-15:00', changedBy: 'S. Manager' });
+        const runs = fs.txRuns;
+        fs.betweenReadAndCommit = () => _apply('set', FIXED, { ...leave(), type: 'shift', value: '07:00-15:00', changedBy: 'S. Manager' });
         await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }),
             (/** @type {any} */ e) => /changed since the page loaded/.test(e.line));
         assert.equal(_server.get(FIXED)?.type, 'shift', 'the shift a manager saved was turned back into annual leave');
-        assert.equal(_txRuns - runs, 2, 'the transaction ran again and met the shift');
-        assert.equal(_batchWrites.length, 0, 'nothing was written');
+        assert.equal(fs.txRuns - runs, 2, 'the transaction ran again and met the shift');
+        assert.equal(batchWrites().length, 0, 'nothing was written');
     });
 
     test('REFUSED when the day was moved to the other allowance on another device — the same leave, another year', async () => {
@@ -751,7 +591,7 @@ describe('the leave-year choice — what is written', () => {
         _server.set(FIXED, { ...leave(), leaveYear: 2026 });
         await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }),
             (/** @type {any} */ e) => /changed since the page loaded/.test(e.line));
-        assert.equal(_batchWrites.length, 0);
+        assert.equal(batchWrites().length, 0);
     });
 
     test('a commit whose ANSWER was lost is run again, and the move it made counts as made — never "nothing was saved" (v25.89, review)', async () => {
@@ -759,10 +599,10 @@ describe('the leave-year choice — what is written', () => {
         // the re-run then reads this move's own write — another year, another stamp — which no longer
         // matches the record the page showed. The independent review drove this through the real save.
         seed([leave()]);
-        _landsUnanswered = 1;
-        const runs = _txRuns;
+        fs.landsUnanswered = 1;
+        const runs = fs.txRuns;
         await setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER });
-        assert.equal(_txRuns - runs, 2, 'premise: the function ran again after its commit landed');
+        assert.equal(fs.txRuns - runs, 2, 'premise: the function ran again after its commit landed');
         assert.equal(_server.get(FIXED)?.leaveYear, 2026);
         const cached = getAllOverrides().filter(o => o.memberName === MEMBER && o.date === DAY);
         assert.equal(cached.length, 1, 'one record for the day');
@@ -798,7 +638,7 @@ describe('the leave-year choice — what is written', () => {
         // It was written as '' — dropping the note while the module promised "nothing else about it changes".
         seed([leave({ note: 'Booked at the October review' })]);
         await setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER });
-        assert.equal(_batchWrites.at(-1).note, 'Booked at the October review');
+        assert.equal(batchWrites().at(-1).note, 'Booked at the October review');
         assert.equal(_server.get(FIXED)?.note, 'Booked at the October review');
     });
 
@@ -806,20 +646,20 @@ describe('the leave-year choice — what is written', () => {
         seed([leave()]);
         await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2025, changedBy: MEMBER }), /leave-year\/invalid/);
         await assert.rejects(setLeaveYear({ memberName: MEMBER, date: '2027-02-02', leaveYear: 2026, changedBy: MEMBER }), /leave-year\/invalid/);
-        assert.equal(_batchWrites.length, 0);
+        assert.equal(batchWrites().length, 0);
     });
 
     test('the range card booking over a moved day KEEPS the year', async () => {
         seed([leave({ leaveYear: 2026 })]);
         await recordRangeOverrides({ type: 'annual_leave', value: 'AL', memberName: MEMBER, dates: [DAY], changedBy: MEMBER });
-        assert.equal(_batchWrites.find(w => w.date === DAY)?.leaveYear, 2026);
+        assert.equal(batchWrites().find(w => w.date === DAY)?.leaveYear, 2026);
     });
 
     test('an absence recorded over a moved day DROPS it — the day is no longer leave', async () => {
         seed([leave({ leaveYear: 2026 })]);
         await recordRangeOverrides({ type: 'sick', value: 'SICK', memberName: MEMBER, dates: [DAY], changedBy: MEMBER });
         // The absence must be WRITTEN (test audit, 7 Nov 2026): `?? {}` passed a save that wrote nothing.
-        const written = _batchWrites.find(w => w.date === DAY);
+        const written = batchWrites().find(w => w.date === DAY);
         assert.ok(written, 'the absence was not written');
         assert.equal(written.type, 'sick');
         assert.ok(!('leaveYear' in written));
@@ -828,14 +668,14 @@ describe('the leave-year choice — what is written', () => {
     test('the week grid re-saving a moved day as leave KEEPS the year', async () => {
         seed([leave({ leaveYear: 2026 })]);
         await executeSave([{ memberName: MEMBER, date: DAY, type: 'annual_leave', value: 'AL', note: '', existingId: FIXED }]);
-        assert.equal(_batchWrites.find(w => w.date === DAY)?.leaveYear, 2026);
+        assert.equal(batchWrites().find(w => w.date === DAY)?.leaveYear, 2026);
     });
 
     test('the week grid changing a moved day to a shift DROPS it', async () => {
         seed([leave({ leaveYear: 2026 })]);
         await executeSave([{ memberName: MEMBER, date: DAY, type: 'shift', value: '07:00-15:00', note: '', existingId: FIXED }]);
         // The shift must be WRITTEN (test audit, 7 Nov 2026): `?? {}` passed a save that wrote nothing.
-        const written = _batchWrites.find(w => w.date === DAY);
+        const written = batchWrites().find(w => w.date === DAY);
         assert.ok(written, 'the shift was not written');
         assert.equal(written.type, 'shift');
         assert.ok(!('leaveYear' in written));
@@ -851,7 +691,7 @@ describe('the leave-year choice — what is written', () => {
         mockAuth.currentUser = null;
         const signedOut = await setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }).catch(e => e);
         assert.equal(saveFailureMessage(signedOut), "You’ve been signed out, so nothing was saved — please sign in again.");
-        assert.equal(_batchWrites.length, 0, 'nothing was written');
+        assert.equal(batchWrites().length, 0, 'nothing was written');
     });
 });
 
@@ -865,8 +705,6 @@ describe('executeSave — a day answered "swapped" carries the contracted-work s
     const MEMBER = 'G. Miller';
     const REST_DAY = '2027-01-13';                  // a Wednesday rest day on this line (premise below)
     beforeEach(() => {
-        _batchWrites.length = 0;
-        _failNextCommits = 0;
         setAllOverrides([]);
         mockAuth.currentUser = { uid: 'gm', getIdToken: async () => {} };
     });
@@ -880,7 +718,7 @@ describe('executeSave — a day answered "swapped" carries the contracted-work s
 
     test('"Yes, swapped — uses a leave day" writes replacedType "shift", and the instruction itself is not stored', async () => {
         await executeSave([{ memberName: MEMBER, date: REST_DAY, type: 'annual_leave', value: 'AL', note: '', swapped: true }]);
-        const w = _batchWrites.find(x => x.date === REST_DAY);
+        const w = batchWrites().find(x => x.date === REST_DAY);
         assert.ok(w, 'premise: the day was written');
         assert.equal(w.replacedType, 'shift', 'the allowance would read the day as a free rest day');
         assert.ok(!('swapped' in w), 'a stray key reaches hasOnly() in the rules and refuses the whole save');
@@ -888,7 +726,7 @@ describe('executeSave — a day answered "swapped" carries the contracted-work s
 
     test('CONTROL: the same day saved without the answer carries no such stamp', async () => {
         await executeSave([{ memberName: MEMBER, date: REST_DAY, type: 'annual_leave', value: 'AL', note: '' }]);
-        const w = _batchWrites.find(x => x.date === REST_DAY);
+        const w = batchWrites().find(x => x.date === REST_DAY);
         assert.ok(w, 'premise: the day was written');
         assert.notEqual(w.replacedType, 'shift');
     });
@@ -900,7 +738,7 @@ describe('executeSave — a day answered "swapped" carries the contracted-work s
         const setRest = { id: 'c1', memberName: MEMBER, date: WORK_DAY, type: 'correction', value: 'RD', source: 'manual' };
         setAllOverrides([setRest]);
         await executeSave([{ memberName: MEMBER, date: WORK_DAY, type: 'annual_leave', value: 'AL', note: '', existingId: 'c1', swapped: true }]);
-        const w = _batchWrites.find(x => x.date === WORK_DAY && x.type === 'annual_leave');
+        const w = batchWrites().find(x => x.date === WORK_DAY && x.type === 'annual_leave');
         assert.ok(w, 'premise: the day was written');
         assert.equal(w.replacedType, 'shift');
     });
@@ -910,7 +748,7 @@ describe('executeSave — a day answered "swapped" carries the contracted-work s
         const setRest = { id: 'c2', memberName: MEMBER, date: WORK_DAY, type: 'correction', value: 'RD', source: 'manual' };
         setAllOverrides([setRest]);
         await executeSave([{ memberName: MEMBER, date: WORK_DAY, type: 'annual_leave', value: 'AL', note: '', existingId: 'c2' }]);
-        const w = _batchWrites.find(x => x.date === WORK_DAY && x.type === 'annual_leave');
+        const w = batchWrites().find(x => x.date === WORK_DAY && x.type === 'annual_leave');
         assert.ok(w, 'premise: the day was written');
         assert.equal(w.replacedType, 'correction');
     });
@@ -1147,14 +985,13 @@ describe('recordRangeOverrides — stale-claim retry', () => {
 
     beforeEach(() => {
         setAllOverrides([]);
-        _failNextCommits = 0;
         mockAuth.currentUser = null;
     });
 
     test('a permission-denied write force-refreshes the token once and retries, and the save succeeds', async () => {
         const refreshCalls = [];
         mockAuth.currentUser = { uid: 'mgr', getIdToken: async (/** @type {boolean} */ f) => { refreshCalls.push(f); } };
-        _failNextCommits = 1;   // first commit throws permission-denied; the retry's fresh batch succeeds
+        failNextCommits(1);   // first commit throws permission-denied; the retry's fresh batch succeeds
 
         // Mon 15 Jun 2026 — G. Miller Week 1 is SPARE (worked), so one AL override is written.
         const result = await recordRangeOverrides({
@@ -1173,7 +1010,7 @@ describe('recordRangeOverrides — stale-claim retry', () => {
     test('a permission-denied that persists on retry surfaces to the caller, refreshes ONCE, writes nothing', async () => {
         const refreshCalls = [];
         mockAuth.currentUser = { uid: 'mgr', getIdToken: async (/** @type {boolean} */ f) => { refreshCalls.push(f); } };
-        _failNextCommits = 2;   // both the first attempt and the retry fail
+        failNextCommits(2);   // both the first attempt and the retry fail
 
         // recordRangeOverrides has no try/catch — it rejects so the caller (AL/sick save handler)
         // shows its own error rather than silently reporting success.
@@ -1196,9 +1033,9 @@ describe('recordRangeOverrides — stale-claim retry', () => {
             // Refresh blows up (offline/flaky) — its network error must NOT replace the permission-denied.
             getIdToken: async () => { refreshCalls++; throw new Error('network-request-failed'); },
         };
-        // Count commit attempts via _failNextCommits: first commit throws permission-denied; if the
+        // Count commit attempts via failNextCommits: first commit throws permission-denied; if the
         // helper wrongly retried after a failed refresh, a second commit would run.
-        _failNextCommits = 1;
+        failNextCommits(1);
         const _origLen = getAllOverrides().length;
         await assert.rejects(
             () => recordRangeOverrides({
@@ -1208,7 +1045,7 @@ describe('recordRangeOverrides — stale-claim retry', () => {
             /** @param {any} err */ err => err?.code === 'permission-denied' && !/network/.test(err?.message ?? ''),
         );
         assert.equal(refreshCalls, 1, 'exactly one refresh attempt');
-        // _failNextCommits stays at 0 (consumed by the single first commit); had it retried, it would
+        // failNextCommits stays at 0 (consumed by the single first commit); had it retried, it would
         // have attempted a second commit that (with the counter at 0) would have SUCCEEDED and written.
         assert.equal(getAllOverrides().length, _origLen, 'no write lands — the failed refresh aborts before any retry');
     });
@@ -1222,14 +1059,13 @@ describe('executeSave — stale-claim retry', () => {
 
     beforeEach(() => {
         setAllOverrides([]);
-        _failNextCommits = 0;
         mockAuth.currentUser = null;
     });
 
     test('a permission-denied write force-refreshes once, retries, and the shift save lands', async () => {
         const refreshCalls = [];
         mockAuth.currentUser = { uid: 'mgr', getIdToken: async (/** @type {boolean} */ f) => { refreshCalls.push(f); } };
-        _failNextCommits = 1;
+        failNextCommits(1);
 
         await executeSave([{ memberName: 'G. Miller', date: '2026-06-15', type: 'shift', value: '07:00-15:00', note: '' }]);
 
@@ -1241,7 +1077,7 @@ describe('executeSave — stale-claim retry', () => {
     test('a persistent permission-denied leaves the cache untouched (UI cannot lie)', async () => {
         setAllOverrides([{ id: 'keep-1', memberName: 'G. Miller', date: '2026-05-01', type: 'shift', value: '08:00-16:00' }]);
         mockAuth.currentUser = { uid: 'mgr', getIdToken: async () => {} };
-        _failNextCommits = 2;   // both attempts fail — executeSave swallows into _showError
+        failNextCommits(2);   // both attempts fail — executeSave swallows into _showError
 
         await executeSave([{ memberName: 'G. Miller', date: '2026-06-15', type: 'shift', value: '07:00-15:00', note: '' }]);
 
@@ -1257,7 +1093,6 @@ describe('executeSave — stale-claim retry', () => {
 // saving it deleted nothing and left the range's document beside the new one — a hidden duplicate.
 describe('executeSave — the replaced document is the one deleted', () => {
     beforeEach(() => {
-        _failNextCommits = 0;
         mockAuth.currentUser = { uid: 'mgr', getIdToken: async () => {} };
     });
 
@@ -1284,8 +1119,6 @@ describe('two editors saving the same day', () => {
     const docsForDay = () => [..._server.entries()].filter(([, d]) => d.memberName === MEMBER && d.date === DAY);
     beforeEach(() => {
         _server.clear(); _server.set('legacy-1', LOADED()[0]);
-        _failNextCommits = 0;
-        _betweenReadAndCommit = null;
         mockAuth.currentUser = { uid: 'mgr', getIdToken: async () => {} };
     });
 
@@ -1381,11 +1214,11 @@ describe('two editors saving the same day', () => {
         const mine = { id: fixed, memberName: MEMBER, date: DAY, type: 'annual_leave', value: 'AL', source: 'manual', createdAt: new Date(1) };
         _server.set(fixed, { ...mine });
         setAllOverrides([mine]);
-        const runs = _txRuns;
-        _betweenReadAndCommit = () => _apply('set', fixed, { ...mine, type: 'rdw', value: '14:00-22:00', changedBy: 'S. Manager' });
+        const runs = fs.txRuns;
+        fs.betweenReadAndCommit = () => _apply('set', fixed, { ...mine, type: 'rdw', value: '14:00-22:00', changedBy: 'S. Manager' });
         await executeSave([], [fixed]);
         assert.equal(_server.get(fixed)?.value, '14:00-22:00', "a colleague's shift, saved after the check, was deleted");
-        assert.equal(_txRuns - runs, 2, 'the transaction ran again and met the change');
+        assert.equal(fs.txRuns - runs, 2, 'the transaction ran again and met the change');
     });
 
     test('a save that clears one day and writes another is ONE commit — refused, it writes neither', async () => {
@@ -1472,10 +1305,10 @@ describe('two editors saving the same day', () => {
         const imp = { id: 'import-17', memberName: MEMBER, date: '2026-06-17', type: 'shift', value: '06:20-14:20', source: 'roster_import', createdAt: new Date(1) };
         _server.set(cleared, { ...mine }); _server.set('import-17', { ...imp });
         setAllOverrides([mine, imp]);
-        const runs = _txRuns;
-        _betweenReadAndCommit = () => _apply('delete', cleared);
+        const runs = fs.txRuns;
+        fs.betweenReadAndCommit = () => _apply('delete', cleared);
         await executeSave([{ memberName: MEMBER, date: '2026-06-17', type: 'rdw', value: '14:00-22:00', note: '' }], [cleared]);
-        assert.equal(_txRuns - runs, 2, 'the stale read made it run again');
+        assert.equal(fs.txRuns - runs, 2, 'the stale read made it run again');
         assert.equal(_server.has('import-17'), false, 'the re-run left the replaced import beside the new record');
         assert.equal(_server.get('m_2026-06-17_G.%20Miller')?.value, '14:00-22:00');
         // …and NOTHING FROM THE FIRST RUN COUNTS in the page either (review): a re-run that kept the first
@@ -1485,27 +1318,27 @@ describe('two editors saving the same day', () => {
     });
 
     test('online, a save with nothing to clear is ONE transaction that checks the day first (v25.90)', async () => {
-        const runs = _txRuns, commits = _commitSizes.length;
+        const runs = fs.txRuns, commits = commitSizes().length;
         setAllOverrides(LOADED());
         await executeSave([{ memberName: MEMBER, date: DAY, type: 'shift', value: '07:00-15:00', note: '' }]);
-        assert.equal(_txRuns - runs, 1, 'an online save that writes was not checked');
-        assert.equal(_commitSizes.length - commits, 1);
+        assert.equal(fs.txRuns - runs, 1, 'an online save that writes was not checked');
+        assert.equal(commitSizes().length - commits, 1);
         assert.equal(_server.get('m_2026-06-16_G.%20Miller')?.value, '07:00-15:00');
     });
 
     test('offline, the same save is a BATCH — the one shape a phone can hold — and checks nothing', async () => {
-        const runs = _txRuns;
+        const runs = fs.txRuns;
         setAllOverrides(LOADED());
         await offline(() => executeSave([{ memberName: MEMBER, date: DAY, type: 'shift', value: '07:00-15:00', note: '' }]));
-        assert.equal(_txRuns, runs, 'an offline save ran a transaction, which never queues on the device');
+        assert.equal(fs.txRuns, runs, 'an offline save ran a transaction, which never queues on the device');
         assert.equal(_server.get('m_2026-06-16_G.%20Miller')?.value, '07:00-15:00');
     });
 
     test('"online" with no server — the phone with bars and no data — is held as a batch, not lost', async () => {
         setAllOverrides(LOADED());
-        _txUnreachable = 1;
+        const unreachable = fs.failTransactions({ times: 1 });
         await executeSave([{ memberName: MEMBER, date: DAY, type: 'shift', value: '07:00-15:00', note: '' }]);
-        assert.equal(_txUnreachable, 0, 'premise: the check tried the server');
+        assert.equal(unreachable.times, 0, 'premise: the check tried the server');
         assert.equal(_server.get('m_2026-06-16_G.%20Miller')?.value, '07:00-15:00', 'the save was dropped instead of held');
     });
 
@@ -1514,12 +1347,12 @@ describe('two editors saving the same day', () => {
         const mine = { id: fixed, memberName: MEMBER, date: DAY, type: 'annual_leave', value: 'AL', source: 'manual', createdAt: new Date(1) };
         _server.clear();
         setAllOverrides([mine]);
-        _txUnreachable = 1;
+        fs.failTransactions({ times: 1 });
         const errs = /** @type {any[]} */ ([]); const realError = console.error;
         console.error = (/** @type {any[]} */ ...a) => { errs.push(a[1]); };
         try {
             await executeSave([{ memberName: MEMBER, date: '2026-06-17', type: 'shift', value: '07:00-15:00', note: '' }], [fixed]);
-        } finally { console.error = realError; _txUnreachable = 0; }
+        } finally { console.error = realError; fs.failTransactions(null); }
         assert.equal(errs.find(Boolean)?.code, 'unavailable');
         assert.equal(_server.get(fixed)?.value, 'AL', 'the removal was made without the server');
         assert.equal(_server.has('m_2026-06-17_G.%20Miller'), false, 'half of it was held');
@@ -1550,16 +1383,15 @@ describe('recordRangeOverrides — batches sized by WRITES (Firestore refuses mo
         const dup = (/** @type {string} */ date, /** @type {string} */ tag, /** @type {number} */ secs) =>
             ({ id: `${tag}-${date}`, memberName: 'C. Reexample', date, type: 'shift', value: '12:00-19:00', source: 'manual', createdAt: { seconds: secs } });
         setAllOverrides(days.flatMap(date => [dup(date, 'dupA', 100), dup(date, 'dupB', 200)]));
-        _commitSizes.length = 0; _batchWrites.length = 0; _failNextCommits = 0;
         auth.currentUser = /** @type {any} */ ({ uid: 'admin' });
         try {
             const res = await recordRangeOverrides({ type: 'sick', value: 'SICK', memberName: 'C. Reexample', dates: days, changedBy: 'G. Miller' });
             assert.equal(res.workingCount, days.length, 'premise: every weekday is a working day for C. Reexample');
         } finally { auth.currentUser = null; }
-        assert.ok(_commitSizes.length >= 2, 'a range this long needs more than one batch');
-        assert.ok(_commitSizes.every(n => n <= 500), `a batch carried ${Math.max(..._commitSizes)} writes`);
-        assert.equal(_commitSizes.reduce((a, b) => a + b, 0), days.length * 3, 'every day: two deletes and its new record');
-        assert.equal(new Set(_batchWrites.filter(w => w.type === 'sick').map(w => w.date)).size, days.length, 'every day was written');
+        assert.ok(commitSizes().length >= 2, 'a range this long needs more than one batch');
+        assert.ok(commitSizes().every(n => n <= 500), `a batch carried ${Math.max(...commitSizes())} writes`);
+        assert.equal(commitSizes().reduce((a, b) => a + b, 0), days.length * 3, 'every day: two deletes and its new record');
+        assert.equal(new Set(batchWrites().filter(w => w.type === 'sick').map(w => w.date)).size, days.length, 'every day was written');
     });
 
     // A PARTIAL COMMIT RESYNCS THE BOOKED MEMBER (whole-app check, Nov 2026). Left to the store's default, a
@@ -1574,14 +1406,14 @@ describe('recordRangeOverrides — batches sized by WRITES (Firestore refuses mo
         const dup = (/** @type {string} */ date, /** @type {string} */ tag, /** @type {number} */ secs) =>
             ({ id: `${tag}-${date}`, memberName: 'C. Reexample', date, type: 'shift', value: '12:00-19:00', source: 'manual', createdAt: { seconds: secs } });
         setAllOverrides(days.flatMap(date => [dup(date, 'dupA', 100), dup(date, 'dupB', 200)]));   // the cache claims everybody
-        _memberReads.length = 0; _failNextCommits = 0; _commitsThatLand = 1;
+        commitsThatLand(1);
         auth.currentUser = /** @type {any} */ ({ uid: 'admin', getIdToken: async () => {} });
         /** @type {any} */ let err;
         try {
             await recordRangeOverrides({ type: 'sick', value: 'SICK', memberName: 'C. Reexample', dates: days, changedBy: 'G. Miller' });
-        } catch (e) { err = e; } finally { auth.currentUser = null; _commitsThatLand = null; }
+        } catch (e) { err = e; } finally { auth.currentUser = null; fs.failCommits(null); }
         assert.equal(err?.partialCommit, true, 'premise: the first batch landed and a later one did not');
-        assert.deepEqual(_memberReads, ['C. Reexample'], 'the resync reads the booked member');
+        assert.deepEqual(fs.queries.flatMap(q => q.wheres.filter(w => w.field === 'memberName').map(w => w.value)), ['C. Reexample'], 'the resync reads the booked member');
     });
 });
 
@@ -1589,7 +1421,6 @@ describe('recordRangeOverrides — batches sized by WRITES (Firestore refuses mo
 describe('recordRangeOverrides — the Sunday correction is provably the booking\'s', () => {
     beforeEach(() => {
         setAllOverrides([]);
-        _failNextCommits = 0;
         mockAuth.currentUser = { uid: 'test-user', getIdToken: async () => {} };
     });
 
@@ -1613,9 +1444,8 @@ describe('recordRangeOverrides — the Sunday correction is provably the booking
         const week = ['2026-06-15', '2026-06-16', '2026-06-17', '2026-06-18', '2026-06-19', '2026-06-20'];
         setAllOverrides(week.flatMap(date => Array.from({ length: 74 }, (_, i) =>
             ({ id: `dup${i}-${date}`, memberName: 'G. Miller', date, type: 'shift', value: '12:00-19:00', source: 'manual', createdAt: { seconds: 100 + i } }))));
-        _commitSizes.length = 0;
         await recordRangeOverrides({ type: 'annual_leave', value: 'AL', memberName: 'G. Miller', changedBy: 'G. Miller', dates: [...week, '2026-06-21'] });
-        assert.deepEqual(_commitSizes, [451], 'the correction was split from its leave into a batch of its own');
+        assert.deepEqual(commitSizes(), [451], 'the correction was split from its leave into a batch of its own');
         const all = getAllOverrides();
         const corr = all.find(o => o.date === '2026-06-21' && o.type === 'correction');
         assert.ok(corr, 'premise: the worked Sunday got its correction');
@@ -1626,10 +1456,9 @@ describe('recordRangeOverrides — the Sunday correction is provably the booking
     // NO WORKING DAYS → NOTHING (records audit M45): the range cards mock this function, so nothing checked that it
     // refuses, itself, to write a Sunday correction on its own — which would erase a worked Sunday with no booking.
     test('a range of only a worked Sunday writes nothing — no correction without a booking', async () => {
-        _commitSizes.length = 0;
         const res = await recordRangeOverrides({ type: 'annual_leave', value: 'AL', memberName: 'G. Miller', changedBy: 'G. Miller', dates: ['2026-06-21'] });
         assert.deepEqual(res, { workingCount: 0, sundayCount: 0, cleared: [] });
-        assert.deepEqual(_commitSizes, [], 'a write was made');
+        assert.deepEqual(commitSizes(), [], 'a write was made');
         assert.equal(getAllOverrides().length, 0, 'a lone correction was written over a worked Sunday');
     });
 });
@@ -1787,7 +1616,7 @@ describe('a save is not duplicated by a load that finishes after it', () => {
 
         // The id the save's batch actually used — a read reaching the server after the commit returns
         // exactly this document, which is what makes the duplicate a duplicate rather than two rows.
-        const savedId = _issuedDocIds[_issuedDocIds.length - 1];
+        const savedId = fs.issued[fs.issued.length - 1].id;
         gate.resolve([{ id: savedId, memberName: 'G. Miller', date: '2026-10-05', type: 'rdw', value: '06:20-14:00' }]);
         await loading;
         await saving;
@@ -1817,7 +1646,7 @@ describe('the AL/absence range path survives a load in either direction', () => 
             type: 'annual_leave', value: 'AL', memberName: 'G. Miller', dates: [date], changedBy: 'G. Miller',
         });
         for (let i = 0; i < 30; i++) await Promise.resolve();
-        gate.resolve(snapshotIds(_issuedDocIds).map(id => ({
+        gate.resolve(snapshotIds(fs.issued.map(r => r.id)).map(id => ({
             id, memberName: 'G. Miller', date, type: 'annual_leave', value: 'AL',
         })));
         await loading;
@@ -1979,13 +1808,12 @@ describe('the week grid follows a range booking and a leave-year move', () => {
         rs = await import('../admin-week-row-state.js');
         ow = await import('../admin-own-write.js');
         realDocument = global.document;
-        _failNextCommits = 0; _commitsThatLand = null; _failNextGetDocs = 0;
         mockAuth.currentUser = { uid: 'gm', getIdToken: async () => {} };
     });
     afterEach(() => {
         global.document = realDocument;
         ow.initOwnWrite({ build: () => {}, redraw: () => {}, recount: () => {}, holdsWork: () => false, markChanged: () => {} });
-        mockAuth.currentUser = null; _commitsThatLand = null; _failNextGetDocs = 0;
+        mockAuth.currentUser = null;
     });
 
     test('a booking over a day with a staged edit clears it and says which; the row then compares with the booking', async () => {
@@ -2013,7 +1841,7 @@ describe('the week grid follows a range booking and a leave-year move', () => {
         setAllOverrides(range.flatMap(date => [dup(date, 'dupA', 100), dup(date, 'dupB', 200)]));
         showWeek('C. Reexample', range.slice(0, 5));                       // the first week, inside the first commit
         stage(range[1], 'annual_leave');
-        _commitsThatLand = 1; _failNextGetDocs = 1;                   // the second commit refused, and the re-read fails too
+        commitsThatLand(1); failNextGetDocs(1);                   // the second commit refused, and the re-read fails too
         /** @type {any} */ let err;
         const realError = console.error; console.error = () => {};
         try { await recordRangeOverrides({ type: 'sick', value: 'SICK', memberName: 'C. Reexample', dates: range, changedBy: 'G. Miller' }); }
@@ -2058,11 +1886,10 @@ describe('the week grid records who made the change, not whom it is for', () => 
                 showSuccess: () => {}, showError: () => {}, onAfterSave: () => {}, markChanged: () => {}, onEditRow: () => {} });
         } finally { global.document = bare; }
         setAllOverrides([]);
-        _failNextCommits = 0;
         mockAuth.currentUser = /** @type {any} */ ({ uid: 'mgr', getIdToken: async () => {} });
-        const before = _batchWrites.length;
+        const before = batchWrites().length;
         await executeSave([{ memberName: MEMBER, date: DAY, type: 'shift', value: '07:00-15:00', note: '' }]);
-        const written = _batchWrites.slice(before).find(w => w.memberName === MEMBER && w.date === DAY);
+        const written = batchWrites().slice(before).find(w => w.memberName === MEMBER && w.date === DAY);
         assert.ok(written, 'the save wrote nothing — the assertion below would prove nothing');
         assert.equal(written.changedBy, RECORDER, 'the editor, not the member, made this change');
     });
@@ -2092,8 +1919,6 @@ describe('a save with no signed-in user writes nothing and says so', () => {
         global.document.getElementById = (/** @type {string} */ id) => (id === 'fieldMember' ? { value: MEMBER } : null);   // whose week it is
         errors.length = 0; successes.length = 0; receipt = [];
         setAllOverrides([]);
-        _failNextCommits = 0;
-        _batchWrites.length = 0;
         mockAuth.currentUser = null;
     });
 
@@ -2101,7 +1926,7 @@ describe('a save with no signed-in user writes nothing and says so', () => {
         await executeSave([{ memberName: MEMBER, date: DAY, type: 'shift', value: '07:00-15:00', note: '' }]);
         assert.deepEqual(errors, ['You’ve been signed out — please sign in again.']);
         assert.deepEqual(successes, []);
-        assert.deepEqual(_batchWrites, []);
+        assert.deepEqual(batchWrites(), []);
         assert.equal(getAllOverrides().length, 0, 'and the page does not draw the day as saved');
         assert.equal(isSaveInFlight(), false, 'the page went on refusing every other save as "still saving"');
     });
@@ -2113,7 +1938,7 @@ describe('a save with no signed-in user writes nothing and says so', () => {
         assert.equal(successes.length, 1);
         assert.match(successes[0], /^1 change saved for G\. Miller/);
         assert.deepEqual(receipt, ['18 June 2026 — Shift 07:00-15:00']);
-        assert.deepEqual(_batchWrites.map(w => `${w.date} ${w.type}`), [`${DAY} shift`]);
+        assert.deepEqual(batchWrites().map(w => `${w.date} ${w.type}`), [`${DAY} shift`]);
         // An Other day is raw grammar in the record, and is never said as its code (24 Dec 2026: no test here read it).
         await executeSave([{ memberName: MEMBER, date: DAY, type: 'other', value: 'TRG RDW 09:00-17:00', note: '' }]);
         assert.deepEqual(receipt, ['18 June 2026 — Training RDW 09:00-17:00']);
@@ -2121,7 +1946,7 @@ describe('a save with no signed-in user writes nothing and says so', () => {
 
     test('a week save the server REFUSES says so in the failure line — never the success line — and the day is not drawn as saved', async () => {
         mockAuth.currentUser = /** @type {any} */ ({ uid: 'gm', getIdToken: async () => {} });
-        _failNextCommits = 2;   // the first attempt and its one retry
+        failNextCommits(2);   // the first attempt and its one retry
         await executeSave([{ memberName: MEMBER, date: DAY, type: 'shift', value: '07:00-15:00', note: '' }]);
         assert.deepEqual(errors, ['Couldn’t save — you may have been signed out. Please sign in again.']);
         assert.deepEqual(successes, []);
@@ -2133,7 +1958,7 @@ describe('a save with no signed-in user writes nothing and says so', () => {
     test('a save that leaves every staged day alone writes nothing, and says so — signed in or not', async () => {
         await executeSave([], [], ['2026-12-25']);
         assert.deepEqual([successes, receipt], [[`Nothing to record for ${MEMBER}`], ['25 December 2026 — Christmas Day, never counted: nothing to record']]);
-        assert.deepEqual([errors, _batchWrites], [[], []]);
+        assert.deepEqual([errors, batchWrites()], [[], []]);
         assert.equal(nothing, true, 'nothing was saved, so it is not drawn as a save');
     });
 
@@ -2150,13 +1975,13 @@ describe('a save with no signed-in user writes nothing and says so', () => {
         await offline(() => executeSave(day));
         assert.deepEqual(errors, ['Couldn’t load this person’s saved changes — open Saved Changes and select Try again.',
             'You’re offline, so this person’s saved changes can’t be checked — reconnect, then save.']);
-        assert.deepEqual([successes, _batchWrites], [[], []]);
+        assert.deepEqual([successes, batchWrites()], [[], []]);
     });
 
     test('the range card: rejects with auth/session-expired before anything is written', async () => {
         await assert.rejects(recordRangeOverrides({ type: 'annual_leave', value: 'AL', memberName: MEMBER, dates: ['2026-06-15'], changedBy: MEMBER }),
             /auth\/session-expired/);
-        assert.deepEqual(_batchWrites, []);
+        assert.deepEqual(batchWrites(), []);
         assert.equal(getAllOverrides().length, 0);
     });
 });

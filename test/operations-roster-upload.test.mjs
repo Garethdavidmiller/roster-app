@@ -13,36 +13,37 @@
  * read, or asking about a cell that needed no question, costs a re-upload or a tap. Each block leans
  * hard on the first and keeps only enough of the second to stop its gate becoming one nobody can pass.
  *
- * firebase-client.js is mocked via mock.module() because it imports Firebase from CDN URLs that are
- * unreachable in Node. roster-data.js, override-utils.js and roster-alignment.js are pure, imported for real.
+ * firebase-client.js is the shared pretend one (test/lib/fake-firestore.mjs): the real one imports Firebase from CDN
+ * URLs that are unreachable in Node. roster-data.js, override-utils.js and roster-alignment.js are pure, imported for real.
  */
 
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fakeFirestore } from './lib/fake-firestore.mjs';
 
 // Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
-// ── Mock-controllable state for the roster-upload save-path tests ───────────────
-let   _idTokenRefreshes = 0;
-let   _refreshShouldFail = false;     // model getIdToken(true) failing (offline/flaky)
-let   _commitBehavior   = () => {};   // called on each batch.commit(); may throw
-const _batchOps         = [];         // one ops-array per writeBatch() BUILT, and per transaction COMMITTED
+// ── The pretend Firestore (test/lib/fake-firestore.mjs), and this file's names for what it recorded ──────────────
+// It must be made before the module under test is imported.
+// overlay.js needs a page. The question it asks here is operations-roster-upload-wiring.test.mjs's.
+mock.module('../overlay.js', { namedExports: { confirmDialog: async () => true } });
+// A ref RECORDS its id, and so does every write handed over (test audit, 7 Nov 2026). `doc: () => ({})` and a delete
+// that kept nothing meant a delete pointed at the wrong document — the date, the member — passed every test, and the
+// stale import it was meant to remove stayed on the Calendar. New ids are DISTINCT, so a second copy of a row would show.
+// `whenOwnWritesSentFor` records what it is asked (`fs.ownWritesAsked`): the fallback asks exactly those records, and a
+// set left off would let an older queued write of this account's land over the import's. `writeWithClaimRetry` is the
+// real retry rule: when the token refresh fails (`fs.refreshFails`) the ORIGINAL permission-denied is kept.
+const fs = fakeFirestore(mock, { collections: ['overrides'], filters: ['date in'], uses: ['collection', 'query', 'where', 'getDocs', 'doc',
+    'writeBatch', 'runTransaction', 'serverTimestamp', 'whenOwnWritesSentFor', 'writeWithClaimRetry'] });
+/** One ops-array per batch BUILT, and per transaction that LANDED: an attempt Firestore discarded is not one. */
+const batchOps = () => fs.units.filter(u => u.kind === 'batch' || u.state === 'landed').map(u => u.ops);
+/** Every run of a transaction's function with its ops, a re-run Firestore discarded included. */
+const txAttempts = () => fs.units.filter(u => u.kind === 'tx').map(u => u.ops);
 // The import's checked save (v25.92). What a transaction READS is the SERVER's copy, which may differ
 // from what the review loaded — that difference is the whole point, so it has a seam of its own.
-const _serverDocs       = new Map();  // id → the record as the server holds it now
-const _txAttempts       = [];         // every attempt's ops, a re-run Firestore discarded included
-const _txReads          = [];         // every id a transaction read
-let   _txRerunOnce      = false;      // run the function twice, as Firestore does when a read record changed
-let   _minted           = 0;          // new ids are DISTINCT, so a second copy of a row would show
-// This device's own queued saves (v25.95): what a deleting part waits on before its transaction.
-let   _ownWritesSent    = () => Promise.resolve(true);   // true: drained; false: not in time
-let   _ownWritesAsked   = 0;
-/** @type {string[][]} the ids each wait was asked about */
-const _ownWritesFor = [];
-// getDocs impl the fetchOverridesForWeek tests swap in (default: empty result set).
-let   _getDocsImpl      = async () => ({ docs: [] });
+const _serverDocs = fs.col('overrides');   // id → the record as the server holds it now
 
 /** A permission-denied error shaped like Firestore's (writeWithClaimRetry keys on .code). */
 function _denied() {
@@ -50,74 +51,6 @@ function _denied() {
     /** @type {any} */ (e).code = 'permission-denied';
     return e;
 }
-
-// mock.module must be called before the module under test is imported.
-// overlay.js needs a page. The question it asks here is operations-roster-upload-wiring.test.mjs's.
-mock.module('../overlay.js', { namedExports: { confirmDialog: async () => true } });
-mock.module('../firebase-client.js', {
-    namedExports: {
-        db: null,
-        collection: () => ({}),
-        query: () => null,
-        where: () => null,
-        getDocs: async (/** @type {any} */ ...args) => _getDocsImpl(...args),
-        // The ref RECORDS its id (test audit, 7 Nov 2026). `doc: () => ({})` and a delete that kept
-        // nothing meant a delete pointed at the wrong document — the date, the member — passed every
-        // test, and the stale import it was meant to remove stayed on the Calendar.
-        doc: (/** @type {any} */ _db, /** @type {any} */ _col, /** @type {any} */ id) => ({ id: id ?? `(new-${++_minted})` }),
-        writeBatch: () => {
-            const ops = [];
-            _batchOps.push(ops);
-            return {
-                set:    (/** @type {any} */ ref, /** @type {any} */ data) => ops.push({ op: 'set', id: ref?.id, data }),
-                delete: (/** @type {any} */ ref) => ops.push({ op: 'delete', id: ref?.id }),
-                commit: async () => { _commitBehavior(); },
-            };
-        },
-        // A transaction: its function runs against the server's copies (`_serverDocs`), and only the
-        // attempt that finishes counts as committed — an earlier one is discarded, as Firestore does.
-        runTransaction: async (/** @type {any} */ _db, /** @type {Function} */ fn) => {
-            const attempt = async () => {
-                const ops = [];
-                _txAttempts.push(ops);
-                await fn({
-                    get: async (/** @type {any} */ ref) => { _txReads.push(ref.id); return { exists: () => _serverDocs.has(ref.id), data: () => _serverDocs.get(ref.id) }; },
-                    set: (/** @type {any} */ ref, /** @type {any} */ data) => ops.push({ op: 'set', id: ref?.id, data }),
-                    delete: (/** @type {any} */ ref) => ops.push({ op: 'delete', id: ref?.id }),
-                });
-                return ops;
-            };
-            if (_txRerunOnce) { _txRerunOnce = false; await attempt(); }
-            const ops = await attempt();
-            _commitBehavior();
-            _batchOps.push(ops);
-        },
-        serverTimestamp: () => 'TS',
-        // Asked with every record the part touches — recorded, because the fallback asks exactly those, and
-        // a set left off would let an older queued write of this account's land over the import's.
-        whenOwnWritesSentFor: async (/** @type {Iterable<any>} */ refs) => { _ownWritesAsked++; _ownWritesFor.push([...refs].map(r => r.id)); return _ownWritesSent(); },
-        // Faithful mini-implementation of the real helper: on permission-denied, refresh the token and retry once.
-        writeWithClaimRetry: async (/** @type {Function} */ fn) => {
-            try { return await fn(); }
-            catch (err) {
-                if (/** @type {any} */ (err)?.code === 'permission-denied') {
-                    // Model getIdToken(true): it may fail (offline/flaky). When it does, the ORIGINAL
-                    // permission-denied is preserved and NOT replaced by the refresh's own error — the
-                    // caller keys its user-facing message on err.code (matches firebase-client.js).
-                    try {
-                        // A SIMULATED refresh failure, not a wrap of `err` — it has no cause to carry.
-                        // eslint-disable-next-line preserve-caught-error
-                        if (_refreshShouldFail) throw new Error('token refresh failed (network)');
-                        _idTokenRefreshes++;
-                    } catch { throw err; }
-                    return await fn();   // retry once with the fresh token
-                }
-                throw err;
-            }
-        },
-        COLLECTIONS: { overrides: 'overrides' },
-    },
-});
 
 const { fetchOverridesForWeek, shiftDisplay, savedShiftDisplay, PARSE_ABORT_MS, PARSE_EXPECTED_MS, parseFailureLine,
         statusFailureLine } = await import('../operations-roster-upload.js');
@@ -167,27 +100,27 @@ describe('shiftValueToOverrideType — training (OTHER_DAYS.md)', () => {
 // a stale admin/manager claim, like every other Admin write path.
 
 describe('saveRosterWrites — stale-claim retry parity', () => {
-    beforeEach(() => { _idTokenRefreshes = 0; _refreshShouldFail = false; _batchOps.length = 0; _commitBehavior = () => {}; });
+    beforeEach(() => { fs.reset(); });
 
     const one = [{ memberName: 'G. Miller', date: MON, value: '06:30-14:30', baseShift: 'RD' }];
 
     // @guards import-write-source
     test('happy path — one batch, one commit, no token refresh, roster_import payload', async () => {
         await saveRosterWrites(one, 'G. Miller');
-        assert.equal(_batchOps.length, 1);
-        const sets = _batchOps[0].filter(o => o.op === 'set');
+        assert.equal(batchOps().length, 1);
+        const sets = batchOps()[0].filter(o => o.op === 'set');
         assert.equal(sets.length, 1);
         assert.equal(sets[0].data.source, 'roster_import');
         assert.equal(sets[0].data.type, 'shift');       // weekday plain time → shift
         assert.equal(sets[0].data.value, '06:30-14:30');
         assert.equal(sets[0].data.changedBy, 'G. Miller');
-        assert.equal(_idTokenRefreshes, 0);
+        assert.equal(fs.tokenRefreshes, 0);
     });
 
     test('returns how many rows it REFUSED, so the receipt counts only what was written (v24.38)', async () => {
         const refused = await saveRosterWrites([...one, { memberName: 'G. Miller', date: MON, value: '06:00-06:00', baseShift: 'RD' }], 'G. Miller');
         assert.equal(refused, 1);
-        assert.equal(_batchOps[0].filter(o => o.op === 'set').length, 1, 'and only the real shift was set');
+        assert.equal(batchOps()[0].filter(o => o.op === 'set').length, 1, 'and only the real shift was set');
         assert.equal(await saveRosterWrites(one, 'G. Miller'), 0);
     });
 
@@ -198,14 +131,14 @@ describe('saveRosterWrites — stale-claim retry parity', () => {
         const movedLeave = { type: 'annual_leave', replacedType: null, leaveYear: 2026 };
         await saveRosterWrites([{ memberName: 'G. Miller', date: JAN, value: 'AL', baseShift: '15:15-23:55',
             replaceId: 'manual-1', replacedFrom: movedLeave }], 'G. Miller');
-        const set = _batchOps[0].find(o => o.op === 'set');
+        const set = batchOps()[0].find(o => o.op === 'set');
         assert.equal(set?.data.type, 'annual_leave');
         assert.equal(set?.data.leaveYear, 2026);
         // …and an import that makes the day a SHIFT drops it: the day is no longer leave.
-        _batchOps.length = 0;
+        fs.forget();
         await saveRosterWrites([{ memberName: 'G. Miller', date: JAN, value: '15:15-23:55', baseShift: '15:15-23:55',
             replaceId: 'manual-1', replacedFrom: movedLeave }], 'G. Miller');
-        assert.ok(!('leaveYear' in _batchOps[0].find(o => o.op === 'set').data));
+        assert.ok(!('leaveYear' in batchOps()[0].find(o => o.op === 'set').data));
     });
 
     test('the review row hands the save the replaced record\'s year — one builder for every site', () => {
@@ -228,7 +161,7 @@ describe('saveRosterWrites — stale-claim retry parity', () => {
         // the plain time (the RDW| encoding stripped).
         await saveRosterWrites(
             [{ memberName: 'G. Miller', date: MON, value: 'RDW|14:30-22:00', baseShift: 'RD' }], 'G. Miller');
-        const sets = _batchOps[0].filter(o => o.op === 'set');
+        const sets = batchOps()[0].filter(o => o.op === 'set');
         assert.equal(sets.length, 1);
         assert.equal(sets[0].data.type, 'rdw');
         assert.equal(sets[0].data.value, '14:30-22:00');
@@ -239,14 +172,14 @@ describe('saveRosterWrites — stale-claim retry parity', () => {
             { memberName: 'G. Miller', date: MON, value: '06:30-14:30', baseShift: 'RD', replaceId: 'win', alsoDelete: ['dup1', 'dup2'] },
             { memberName: 'G. Miller', date: SUN, value: '06:00-06:00', baseShift: 'RD', replaceId: 'w2', alsoDelete: ['dup3'] },
         ], 'G. Miller');
-        assert.equal(_batchOps[0].filter(o => o.op === 'delete').length, 3, 'the winner and its two copies; the refused row touches nothing');
+        assert.equal(batchOps()[0].filter(o => o.op === 'delete').length, 3, 'the winner and its two copies; the refused row touches nothing');
     });
 
     test('an OFF day over a worked base saves as a rest-day correction whose value is RD (test audit, Nov 2026)', async () => {
         // Bilingual and CES rosters print OFF. It maps to a `correction`, and the rules allow a
         // correction ONLY with the value 'RD' — so without the normalisation the whole batch is refused.
         await saveRosterWrites([{ memberName: 'G. Miller', date: MON, value: 'OFF', baseShift: '06:30-14:30' }], 'G. Miller');
-        const sets = _batchOps[0].filter(o => o.op === 'set');
+        const sets = batchOps()[0].filter(o => o.op === 'set');
         assert.equal(sets.length, 1);
         assert.equal(sets[0].data.type, 'correction');
         assert.equal(sets[0].data.value, 'RD', 'a correction carrying OFF is refused by the rules — the whole batch with it');
@@ -259,9 +192,9 @@ describe('saveRosterWrites — stale-claim retry parity', () => {
             { memberName: 'G. Miller', date: MON, value: null, baseShift: 'RD', replaceId: 'stale-import', deleteOnly: true, alsoDelete: ['dupA'] },
             { memberName: 'G. Miller', date: SUN, value: '06:30-14:30', baseShift: 'RD', replaceId: 'old-record', alsoDelete: [] },
         ], 'G. Miller');
-        const deleted = _batchOps[0].filter(o => o.op === 'delete').map(o => o.id);
+        const deleted = batchOps()[0].filter(o => o.op === 'delete').map(o => o.id);
         assert.deepEqual(deleted, ['stale-import', 'dupA', 'old-record']);
-        const sets = _batchOps[0].filter(o => o.op === 'set');
+        const sets = batchOps()[0].filter(o => o.op === 'set');
         assert.equal(sets.length, 1, 'the delete-only row writes nothing');
         assert.match(sets[0].id, /^\(new-/, 'the new value lands on a new document, not on the one deleted');
     });
@@ -270,9 +203,9 @@ describe('saveRosterWrites — stale-claim retry parity', () => {
         const many = Array.from({ length: 200 }, () =>
             ({ memberName: 'G. Miller', date: MON, value: '06:30-14:30', baseShift: 'RD', replaceId: 'w', alsoDelete: ['a', 'b'] }));
         await saveRosterWrites(many, 'G. Miller');
-        assert.ok(_batchOps.length > 1, 'split');
-        for (const ops of _batchOps) assert.ok(ops.length <= 450, `a batch of ${ops.length} operations`);
-        assert.equal(_batchOps.flat().filter(o => o.op === 'set').length, 200, 'every row still written');
+        assert.ok(batchOps().length > 1, 'split');
+        for (const ops of batchOps()) assert.ok(ops.length <= 450, `a batch of ${ops.length} operations`);
+        assert.equal(batchOps().flat().filter(o => o.op === 'set').length, 200, 'every row still written');
     });
 
     test('a replaced doc\'s type survives into replacedType — swap evidence is not destroyed (v21.56)', async () => {
@@ -283,9 +216,9 @@ describe('saveRosterWrites — stale-claim retry parity', () => {
         await saveRosterWrites(
             [{ memberName: 'G. Miller', date: MON, value: '06:30-14:30', baseShift: 'RD',
                replaceId: 'old1', replacedFrom: { type: 'rdw', replacedType: null } }], 'G. Miller');
-        const sets = _batchOps[0].filter(o => o.op === 'set');
+        const sets = batchOps()[0].filter(o => o.op === 'set');
         assert.equal(sets[0].data.replacedType, 'rdw');
-        assert.equal(_batchOps[0].filter(o => o.op === 'delete').length, 1);
+        assert.equal(batchOps()[0].filter(o => o.op === 'delete').length, 1);
     });
 
     test('a rest day answered "swapped" (v24.42) is recorded as covering a swapped-in working day', async () => {
@@ -294,7 +227,7 @@ describe('saveRosterWrites — stale-claim retry parity', () => {
         await saveRosterWrites(
             [{ memberName: 'G. Miller', date: MON, value: 'SICK', baseShift: 'RD', replaceId: null, replacedFrom: null, swapped: true },
              { memberName: 'G. Miller', date: MON, value: 'AL',   baseShift: 'RD', replaceId: null, replacedFrom: null, swapped: true }], 'G. Miller');
-        const sets = _batchOps[0].filter(o => o.op === 'set');
+        const sets = batchOps()[0].filter(o => o.op === 'set');
         assert.deepEqual(sets.map(o => [o.data.type, o.data.replacedType]), [['sick', 'shift'], ['annual_leave', 'shift']]);
     });
 
@@ -302,56 +235,56 @@ describe('saveRosterWrites — stale-claim retry parity', () => {
         await saveRosterWrites(
             [{ memberName: 'G. Miller', date: MON, value: '06:30-14:30', baseShift: 'RD',
                replaceId: null, replacedFrom: null }], 'G. Miller');
-        const sets = _batchOps[0].filter(o => o.op === 'set');
+        const sets = batchOps()[0].filter(o => o.op === 'set');
         assert.ok(!('replacedType' in sets[0].data));
     });
 
     test('permission-denied once → force token refresh → batch REBUILT → success', async () => {
         let n = 0;
-        _commitBehavior = () => { if (n++ === 0) throw _denied(); };   // first commit denied, second ok
+        fs.onCommit = () => { if (n++ === 0) throw _denied(); };   // first commit denied, second ok
         await saveRosterWrites(one, 'G. Miller');                  // must NOT throw
-        assert.equal(_idTokenRefreshes, 1, 'forced exactly one token refresh');
-        assert.equal(_batchOps.length, 2, 'a fresh batch was built for the retry (not reused)');
+        assert.equal(fs.tokenRefreshes, 1, 'forced exactly one token refresh');
+        assert.equal(batchOps().length, 2, 'a fresh batch was built for the retry (not reused)');
     });
 
     test('persistent permission-denied → rejects after one retry (feedback stays error)', async () => {
-        _commitBehavior = () => { throw _denied(); };
+        fs.onCommit = () => { throw _denied(); };
         await assert.rejects(saveRosterWrites(one, 'G. Miller'), /permission/i);
-        assert.equal(_idTokenRefreshes, 1, 'refreshed once');
-        assert.equal(_batchOps.length, 2, 'tried the original + one retry, then gave up');
+        assert.equal(fs.tokenRefreshes, 1, 'refreshed once');
+        assert.equal(batchOps().length, 2, 'tried the original + one retry, then gave up');
     });
 
     test('token refresh itself FAILS → original permission-denied preserved, no retry', async () => {
         // Offline/flaky getIdToken(true): the caller must still see a permission-denied (an
         // authorisation problem), NOT the refresh's network error — and there is no second attempt.
-        _refreshShouldFail = true;
-        _commitBehavior = () => { throw _denied(); };
+        fs.refreshFails = true;
+        fs.onCommit = () => { throw _denied(); };
         await assert.rejects(saveRosterWrites(one, 'G. Miller'), /permission/i);
-        assert.equal(_idTokenRefreshes, 0, 'refresh failed → not counted as a successful refresh');
-        assert.equal(_batchOps.length, 1, 'no retry attempted after a failed refresh');
+        assert.equal(fs.tokenRefreshes, 0, 'refresh failed → not counted as a successful refresh');
+        assert.equal(batchOps().length, 1, 'no retry attempted after a failed refresh');
     });
 
     test('a non-auth error is NOT retried', async () => {
-        _commitBehavior = () => { throw new Error('network down'); };
+        fs.onCommit = () => { throw new Error('network down'); };
         await assert.rejects(saveRosterWrites(one, 'G. Miller'), /network/);
-        assert.equal(_idTokenRefreshes, 0);
-        assert.equal(_batchOps.length, 1);
+        assert.equal(fs.tokenRefreshes, 0);
+        assert.equal(batchOps().length, 1);
     });
 
     test('deleteOnly (REMOVE_IMPORT) writes a delete and no set', async () => {
         await saveRosterWrites(
             [{ memberName: 'G. Miller', date: MON, value: 'RD', baseShift: '06:00-14:00', replaceId: 'stale1', deleteOnly: true }],
             'G. Miller');
-        assert.equal(_batchOps[0].filter(o => o.op === 'set').length, 0);
-        assert.equal(_batchOps[0].filter(o => o.op === 'delete').length, 1);
+        assert.equal(batchOps()[0].filter(o => o.op === 'set').length, 0);
+        assert.equal(batchOps()[0].filter(o => o.op === 'delete').length, 1);
     });
 
     test('replaceId on a normal write emits a delete + a set (replace in place)', async () => {
         await saveRosterWrites(
             [{ memberName: 'G. Miller', date: MON, value: '06:30-14:30', baseShift: 'RD', replaceId: 'old1' }],
             'G. Miller');
-        assert.equal(_batchOps[0].filter(o => o.op === 'delete').length, 1);
-        assert.equal(_batchOps[0].filter(o => o.op === 'set').length, 1);
+        assert.equal(batchOps()[0].filter(o => o.op === 'delete').length, 1);
+        assert.equal(batchOps()[0].filter(o => o.op === 'set').length, 1);
     });
 });
 
@@ -364,9 +297,7 @@ const { IMPORT_CHANGED_CODE, refusalLine, UNSENT_SAVES_DETAIL } = await import('
 
 describe('the import\'s Save is checked against what the review loaded (v25.92)', () => {
     beforeEach(() => {
-        _batchOps.length = 0; _txAttempts.length = 0; _txReads.length = 0; _serverDocs.clear();
-        _txRerunOnce = false; _commitBehavior = () => {}; _idTokenRefreshes = 0; _refreshShouldFail = false;
-        _ownWritesSent = () => Promise.resolve(true); _ownWritesAsked = 0; _ownWritesFor.length = 0;
+        fs.reset();
     });
     const TUE = '2026-06-16';
     /** A record as the review loaded it — and, unless a test says otherwise, as the server still holds it. */
@@ -378,18 +309,18 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
 
     test('a part that only ADDS is a plain batch, as before — no transaction, so it is still held offline', async () => {
         await saveRosterWrites([{ memberName: 'G. Miller', date: MON, value: '06:30-14:30', baseShift: 'RD' }], 'G. Miller');
-        assert.equal(_txAttempts.length, 0, 'no transaction for a part that deletes nothing');
-        assert.equal(_batchOps.length, 1);
+        assert.equal(txAttempts().length, 0, 'no transaction for a part that deletes nothing');
+        assert.equal(batchOps().length, 1);
     });
 
     test('a part that deletes is ONE transaction that reads every record it deletes, and writes when each is unchanged', async () => {
         const m1 = rec('m1'), dup = rec('dupA', { value: '22:00-06:00' });
         _serverDocs.set('m1', m1).set('dupA', dup);
         await saveRosterWrites([useNew('m1', { alsoDelete: ['dupA'] })], 'G. Miller', shownOf(m1, dup));
-        assert.deepEqual(_txReads.sort(), ['dupA', 'm1']);
-        assert.equal(_txAttempts.length, 1);
-        assert.deepEqual(_batchOps[0].filter(o => o.op === 'delete').map(o => o.id), ['m1', 'dupA']);
-        assert.equal(_batchOps[0].filter(o => o.op === 'set').length, 1);
+        assert.deepEqual(fs.txReads.map(r => r.id).sort(), ['dupA', 'm1']);
+        assert.equal(txAttempts().length, 1);
+        assert.deepEqual(batchOps()[0].filter(o => o.op === 'delete').map(o => o.id), ['m1', 'dupA']);
+        assert.equal(batchOps()[0].filter(o => o.op === 'set').length, 1);
     });
 
     test('a record a colleague REWROTE after the read refuses the part — nothing written, the day named', async () => {
@@ -400,7 +331,7 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
         assert.deepEqual(err.days, [{ memberName: 'G. Miller', date: MON }], 'only the changed day is named');
         assert.equal(err.savedEarlier, false);
         assert.equal(err.partialCommit, undefined, 'a refusal is not an unknown outcome');
-        assert.equal(_batchOps.length, 0, 'nothing in the part was written — not even the other day');
+        assert.equal(batchOps().length, 0, 'nothing in the part was written — not even the other day');
     });
 
     test('a colleague who saved the SAME values still made a different record — refused', async () => {
@@ -412,23 +343,23 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
 
     test('a record already GONE is no difference — deleting what is not there harms nobody', async () => {
         await saveRosterWrites([useNew('m1')], 'G. Miller', shownOf(rec('m1')));
-        assert.deepEqual(_batchOps[0].map(o => o.op), ['delete', 'set']);
+        assert.deepEqual(batchOps()[0].map(o => o.op), ['delete', 'set']);
     });
 
     test('a record the review never LOADED is refused, never deleted on trust', async () => {
         _serverDocs.set('m1', rec('m1'));
         const err = await saveRosterWrites([useNew('m1')], 'G. Miller', new Map()).catch(e => e);
         assert.equal(err?.code, IMPORT_CHANGED_CODE);
-        assert.equal(_batchOps.length, 0);
+        assert.equal(batchOps().length, 0);
     });
 
     test('new ids are minted ONCE: a re-run of the transaction writes the same documents, never a second copy', async () => {
         const m1 = rec('m1');
         _serverDocs.set('m1', m1);
-        _txRerunOnce = true;
+        fs.betweenReadAndCommit = () => fs.serverWrite('overrides/m1', m1);   // the same record lands in the gap: run it again
         await saveRosterWrites([useNew('m1'), useNew(null, { date: TUE })], 'G. Miller', shownOf(m1));
-        assert.equal(_txAttempts.length, 2, 'Firestore ran the function twice');
-        const ids = _txAttempts.map(ops => ops.filter(o => o.op === 'set').map(o => o.id));
+        assert.equal(txAttempts().length, 2, 'Firestore ran the function twice');
+        const ids = txAttempts().map(ops => ops.filter(o => o.op === 'set').map(o => o.id));
         assert.deepEqual(ids[0], ids[1], 'the second attempt wrote the very documents the first would have');
         assert.equal(new Set(ids[1]).size, 2);
     });
@@ -443,7 +374,7 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
         assert.equal(err?.code, IMPORT_CHANGED_CODE);
         assert.equal(err.savedEarlier, true);
         assert.deepEqual(err.days, [{ memberName: 'G. Miller', date: shown.get('w280').date }]);
-        assert.equal(_batchOps.length, 1, 'the first part landed; the refused one wrote nothing');
+        assert.equal(batchOps().length, 1, 'the first part landed; the refused one wrote nothing');
         assert.equal(err.partialCommit, undefined, 'what landed is KNOWN: said by savedEarlier, never as an unknown outcome');
     });
 
@@ -457,11 +388,11 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
 
     test('a deleting part that never reaches the server is an UNKNOWN outcome — marked partialCommit even first', async () => {
         _serverDocs.set('m1', rec('m1'));
-        _commitBehavior = () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
+        fs.onCommit = () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
         const err = await saveRosterWrites([useNew('m1')], 'G. Miller', shownOf(rec('m1'))).catch(e => e);
         assert.equal(err?.partialCommit, true, 'its commit may have landed with the answer lost');
         // …whereas a part that only adds is a batch the device keeps sending: its first failure is not one.
-        _commitBehavior = () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
+        fs.onCommit = () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
         const err2 = await saveRosterWrites([useNew(null)], 'G. Miller').catch(e => e);
         assert.equal(err2?.partialCommit, undefined);
     });
@@ -480,11 +411,11 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
 
     test('a deadline that ran out is the same unknown outcome — and an answer from the server is not one', async () => {
         _serverDocs.set('m1', rec('m1'));
-        _commitBehavior = () => { throw Object.assign(new Error('slow'), { code: 'deadline-exceeded' }); };
+        fs.onCommit = () => { throw Object.assign(new Error('slow'), { code: 'deadline-exceeded' }); };
         const late = await saveRosterWrites([useNew('m1')], 'G. Miller', shownOf(rec('m1'))).catch(e => e);
         assert.equal(late?.partialCommit, true, 'a transaction whose deadline passed may have committed all the same');
         // The control: the server ANSWERED, refusing it, so nothing of this first part can have landed.
-        _commitBehavior = () => { throw Object.assign(new Error('refused'), { code: 'invalid-argument' }); };
+        fs.onCommit = () => { throw Object.assign(new Error('refused'), { code: 'invalid-argument' }); };
         const refused = await saveRosterWrites([useNew('m1')], 'G. Miller', shownOf(rec('m1'))).catch(e => e);
         assert.equal(refused?.code, 'invalid-argument');
         assert.equal(refused.partialCommit, undefined);
@@ -496,41 +427,41 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
     test('a deleting part waits for this device\'s own unsent saves before its transaction starts', async () => {
         _serverDocs.set('m1', rec('m1'));
         /** @type {(sent: boolean) => void} */ let drained = () => {};
-        _ownWritesSent = () => new Promise(r => { drained = r; });
+        fs.ownWritesSent = () => new Promise(r => { drained = r; });
         const saving = saveRosterWrites([useNew('m1')], 'G. Miller', shownOf(rec('m1')));
         await new Promise(r => setTimeout(r, 0));
-        assert.equal(_txAttempts.length, 0, 'the transaction read the server before this device\'s own saves had reached it');
+        assert.equal(txAttempts().length, 0, 'the transaction read the server before this device\'s own saves had reached it');
         drained(true);
         await saving;
-        assert.equal(_txAttempts.length, 1);
-        assert.equal(_ownWritesAsked, 1);
+        assert.equal(txAttempts().length, 1);
+        assert.equal(fs.ownWritesAsked.length, 1);
     });
 
     test('the wait is told every record the part deletes AND writes — the fallback asks exactly those', async () => {
         _serverDocs.set('m1', rec('m1'));
         await saveRosterWrites([useNew('m1')], 'G. Miller', shownOf(rec('m1')));
-        const committed = _txAttempts.at(-1) ?? [];
+        const committed = txAttempts().at(-1) ?? [];
         const touched = [...new Set(committed.map((/** @type {any} */ o) => o.id))].sort();
         assert.ok(committed.some((/** @type {any} */ o) => o.op === 'set'), 'the fixture must write as well as delete, or this proves half of it');
-        assert.deepEqual([...(_ownWritesFor[0] ?? [])].sort(), touched);
+        assert.deepEqual((fs.ownWritesAsked[0] ?? []).map(r => r.id).sort(), touched);
     });
 
     test('…and when they have not reached the server in time, nothing is sent and the review stays open', async () => {
         _serverDocs.set('m1', rec('m1'));
-        _ownWritesSent = () => Promise.resolve(false);
+        fs.ownWritesSent = () => Promise.resolve(false);
         const err = await saveRosterWrites([useNew('m1')], 'G. Miller', shownOf(rec('m1'))).catch(e => e);
         assert.equal(err?.code, 'unavailable');
         assert.equal(err.partialCommit, undefined, 'no transaction started, so nothing can have landed: the review must not close as "may be saved"');
         assert.equal(err.message, UNSENT_SAVES_DETAIL, 'the admin reads this after "Couldn’t save — "');
-        assert.equal(_txAttempts.length, 0);
-        assert.equal(_batchOps.length, 0);
+        assert.equal(txAttempts().length, 0);
+        assert.equal(batchOps().length, 0);
     });
 
     test('a part that only ADDS does not wait — its batch joins the queue behind them', async () => {
-        _ownWritesSent = () => Promise.resolve(false);
+        fs.ownWritesSent = () => Promise.resolve(false);
         await saveRosterWrites([useNew(null)], 'G. Miller');
-        assert.equal(_ownWritesAsked, 0);
-        assert.equal(_batchOps.length, 1);
+        assert.equal(fs.ownWritesAsked.length, 0);
+        assert.equal(batchOps().length, 1);
     });
 
     test('a LATER deleting part that gives up after an earlier part landed is still "part of it may be saved"', async () => {
@@ -538,11 +469,11 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
         const adds = Array.from({ length: 230 }, (_, i) => useNew(null, { date: `2026-07-${String(1 + (i % 28)).padStart(2, '0')}` }));
         const dels = Array.from({ length: 5 }, (_, i) => useNew(`d${i}`));
         const shown = new Map(dels.map(r => [r.replaceId, rec(r.replaceId)]));
-        _ownWritesSent = () => Promise.resolve(false);
+        fs.ownWritesSent = () => Promise.resolve(false);
         const err = await saveRosterWrites([...adds, ...dels], 'G. Miller', shown).catch(e => e);
         assert.equal(err?.code, 'unavailable');
         assert.equal(err.partialCommit, true);
-        assert.equal(_batchOps.length, 1);
+        assert.equal(batchOps().length, 1);
     });
 
     test('the refusal names the days, in the app\'s date style, and says what to do next', () => {
@@ -574,12 +505,10 @@ describe('leave on a rest day, and an earlier upload under it, through the revie
         const states = computeCellStates({ parsed: [{ memberName: who.name, shifts }], dates: Object.keys(shifts) }, existing);
         choose(states);
         await saveRosterWrites(collectRosterWrites(states), 'A. Admin', new Map(existing.map(o => [o.id, o])));
-        return { states, ops: _batchOps.flat() };
+        return { states, ops: batchOps().flat() };
     };
     beforeEach(() => {
-        _batchOps.length = 0; _txAttempts.length = 0; _txReads.length = 0; _serverDocs.clear();
-        _txRerunOnce = false; _commitBehavior = () => {}; _idTokenRefreshes = 0; _refreshShouldFail = false;
-        _ownWritesSent = () => Promise.resolve(true); _ownWritesAsked = 0; _ownWritesFor.length = 0;
+        fs.reset();
         teamMembers.push(/** @type {any} */ (who));
     });
     afterEach(() => { teamMembers.splice(teamMembers.indexOf(/** @type {any} */ (who)), 1); });
@@ -644,7 +573,7 @@ describe('leave on a rest day, and an earlier upload under it, through the revie
         const earlier = { id: 'imp-jan', memberName: who.name, date: JAN, type: 'annual_leave', value: 'AL', replacedType: 'correction', leaveYear: 2026, source: 'roster_import' };
         await saveRosterWrites([{ memberName: who.name, date: JAN, value: 'AL', baseShift: '06:00-14:00', replaceId: 'imp-jan',
             replacedFrom: { type: 'annual_leave', replacedType: 'correction', leaveYear: 2026, source: 'roster_import' } }], 'A. Admin', new Map([['imp-jan', earlier]]));
-        const set = _batchOps.flat().find(o => o.op === 'set');
+        const set = batchOps().flat().find(o => o.op === 'set');
         assert.deepEqual([set?.data.leaveYear, set?.data.replacedType], [2026, 'shift']);
     });
 });
@@ -656,10 +585,10 @@ describe('leave on a rest day, and an earlier upload under it, through the revie
 // fetchOverridesForWeek THROWS a tagged `conflictReadFailed` error (never returns []) so the
 // parse handler stops, hides the review, clears _cellStates, and shows the fail-closed message.
 describe('fetchOverridesForWeek — fail-closed conflict read (v16.25 regression)', () => {
-    beforeEach(() => { _getDocsImpl = async () => ({ docs: [] }); });
+    beforeEach(() => { fs.reset(); });
 
     test('a getDocs rejection throws a tagged conflictReadFailed error — NOT []', async () => {
-        _getDocsImpl = async () => { throw new Error('unavailable'); };
+        fs.failReads({ error: new Error('unavailable') });
         await assert.rejects(
             () => fetchOverridesForWeek(['2026-06-15', '2026-06-16']),
             (/** @type {any} */ err) => {
@@ -673,25 +602,21 @@ describe('fetchOverridesForWeek — fail-closed conflict read (v16.25 regression
     test('an answer served from the OFFLINE CACHE fails closed too (Oct 2026 review)', async () => {
         // persistentLocalCache: offline, getDocs RESOLVES from the device — often empty for this
         // week. Accepting it hid every prior import and manual change from the review.
-        _getDocsImpl = async () => ({ docs: [], metadata: { fromCache: true } });
+        fs.cacheReads({ empty: true });
         await assert.rejects(() => fetchOverridesForWeek(['2026-06-15']),
             (/** @type {any} */ err) => err.conflictReadFailed === true);
     });
 
     test('a permission-denied rejection also fails closed (does not swallow to [])', async () => {
-        _getDocsImpl = async () => { throw _denied(); };
+        fs.failReads({ error: _denied() });
         await assert.rejects(
             () => fetchOverridesForWeek(['2026-06-15']),
             (/** @type {any} */ err) => err.conflictReadFailed === true);
     });
 
     test('happy path returns the mapped overrides (id + data spread), never throws', async () => {
-        _getDocsImpl = async () => ({
-            docs: [
-                { id: 'o1', data: () => ({ memberName: 'G. Miller', date: '2026-06-15', value: 'AL', source: 'manual' }) },
-                { id: 'o2', data: () => ({ memberName: 'S. Boyexample',  date: '2026-06-16', value: 'SICK', source: 'manual' }) },
-            ],
-        });
+        fs.serverWrite('overrides/o1', { memberName: 'G. Miller', date: '2026-06-15', value: 'AL', source: 'manual' });
+        fs.serverWrite('overrides/o2', { memberName: 'S. Boyexample',  date: '2026-06-16', value: 'SICK', source: 'manual' });
         const rows = await fetchOverridesForWeek(['2026-06-15', '2026-06-16']);
         assert.equal(rows.length, 2);
         assert.deepEqual(rows[0], { id: 'o1', memberName: 'G. Miller', date: '2026-06-15', value: 'AL', source: 'manual' });
@@ -704,8 +629,7 @@ describe('fetchOverridesForWeek — fail-closed conflict read (v16.25 regression
     test('a record this device saved but has not sent yet comes back as its own copy (v25.96)', async () => {
         const written = new Date('2026-06-01T09:30:00Z');
         const fields = { memberName: 'G. Miller', date: '2026-06-15', value: 'AL', source: 'manual', createdAt: null };
-        _getDocsImpl = async () => ({ docs: [{ id: 'o1', metadata: { hasPendingWrites: true },
-            data: (/** @type {any} */ o) => (o?.serverTimestamps === 'estimate' ? { ...fields, createdAt: { toDate: () => written } } : fields) }] });
+        fs.holdReads().resolve([{ id: 'o1', ...fields, _pending: { createdAt: written } }]);   // the read's answer: an unsent save
         const [row] = await fetchOverridesForWeek(['2026-06-15']);
         assert.ok(row.createdAt instanceof Date, 'read with no stamp, it can never match the save once it lands');
         assert.equal(row.createdAt.getTime(), written.getTime());
@@ -3865,7 +3789,7 @@ describe('the small shared readings (D2, D3, D7)', () => {
 // `rosterUploadWork` is what operations-app.js reports for the card (unsaved-work.js), asked before sign-out, the
 // logo, the drawer and an unload,
 // so it is tested through the real card — a read in flight, a review drawn, a Save that fails — with a fake
-// DOM just large enough for the review to draw. Firestore is this file's mock (`_getDocsImpl`, `_commitBehavior`).
+// DOM just large enough for the review to draw. Firestore is this file's pretend one (`fs.onCommit` is its commit).
 describe('the Weekly Roster card: rosterUploadWork, a failed Save (B6), and a stale receipt (B7)', () => {
     /** A stand-in element, rich enough for `renderReviewTable`. */
     function el() {
@@ -3910,7 +3834,7 @@ describe('the Weekly Roster card: rosterUploadWork, a failed Save (B6), and a st
         els.rosterChangeList.parentNode = el();
         els.rosterType.value = 'main';
         els.rosterWeekEnding.value = WEEK16[6];
-        _batchOps.length = 0; _commitBehavior = () => {}; _getDocsImpl = async () => ({ docs: [] });
+        fs.reset();
         for (const k of ['document', 'FileReader', 'fetch', 'CSS']) saved[k] = /** @type {any} */ (globalThis)[k];
         Object.assign(globalThis, {
             document: { getElementById: (/** @type {string} */ id) => els[id] ?? null, visibilityState: 'visible',
@@ -3926,7 +3850,7 @@ describe('the Weekly Roster card: rosterUploadWork, a failed Save (B6), and a st
         els.rosterFileInput.files = [{ name: 'roster.pdf', size: 1000 }];
         await els.rosterFileInput.fire('change');
     });
-    afterEach(() => { for (const [k, v] of Object.entries(saved)) /** @type {any} */ (globalThis)[k] = v; _commitBehavior = () => {}; });
+    afterEach(() => { for (const [k, v] of Object.entries(saved)) /** @type {any} */ (globalThis)[k] = v; fs.onCommit = null; });
 
     /** Press Read roster, let the server answer with `body`, and wait for the review. */
     async function read(body = PARSE(), ok = true) {
@@ -3963,7 +3887,7 @@ describe('the Weekly Roster card: rosterUploadWork, a failed Save (B6), and a st
     test('saving while a Save is sending, and nothing once it has landed', async () => {
         await read();
         let during = null;
-        _commitBehavior = () => { during = card.rosterUploadWork(); };
+        fs.onCommit = () => { during = card.rosterUploadWork(); };
         await els.rosterApplyBtn.click();
         assert.equal(during, 'saving', 'a Save in flight');
         assert.match(els.rosterApplyFeedback.textContent, /^Done — 1 change applied/);
@@ -3973,7 +3897,7 @@ describe('the Weekly Roster card: rosterUploadWork, a failed Save (B6), and a st
     test('a Save that fails with Firestore’s own words shows the plain sentence, and the button gets its count back', async () => {
         await read();
         assert.equal(els.rosterApplyBtn.textContent, 'Save 1 change', 'premise');
-        _commitBehavior = () => { throw Object.assign(new Error('Transaction too big. Decrease transaction size.'), { code: 'invalid-argument' }); };
+        fs.onCommit = () => { throw Object.assign(new Error('Transaction too big. Decrease transaction size.'), { code: 'invalid-argument' }); };
         await els.rosterApplyBtn.click();
         assert.equal(els.rosterApplyFeedback.textContent,
             'Couldn’t save — something unexpected went wrong. Read the roster again to see what was saved, then try again.');
@@ -3985,7 +3909,7 @@ describe('the Weekly Roster card: rosterUploadWork, a failed Save (B6), and a st
     test('the one error this import words itself — saves not yet sent — keeps its words', async () => {
         const { UNSENT_SAVES_DETAIL } = await import('../roster-import-save.js');
         await read();
-        _commitBehavior = () => { throw Object.assign(new Error(UNSENT_SAVES_DETAIL), { code: 'unavailable', unsent: true }); };
+        fs.onCommit = () => { throw Object.assign(new Error(UNSENT_SAVES_DETAIL), { code: 'unavailable', unsent: true }); };
         await els.rosterApplyBtn.click();
         assert.equal(els.rosterApplyFeedback.textContent, `Couldn’t save — ${UNSENT_SAVES_DETAIL}`);
     });

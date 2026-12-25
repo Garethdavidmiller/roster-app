@@ -14,7 +14,7 @@
  *
  * So every test here goes in through the page's own controls — the file input, Read roster, a tick, Skip all,
  * a type pill, a time box, Save — and comes out at what a person would see or what a colleague's calendar would
- * hold: the text on the card, and the records the mocked Firestore was GIVEN (every `set` and `delete` is kept,
+ * hold: the text on the card, and the records the pretend Firestore was GIVEN (every `set` and `delete` is kept,
  * never discarded). It is kept apart from the big file for a second reason too: that one has async `describe`
  * blocks, so a `--test-name-pattern` run of it fails before anything is mutated; this one has none, so
  * `scripts/mutate.mjs` can run one test of it cleanly.
@@ -30,70 +30,21 @@ import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { domFrom, installDom } from './fake-dom.mjs';
+import { fakeFirestore, matching } from './lib/fake-firestore.mjs';
 
-// ── The mocked Firestore: it RECORDS everything it is given ─────────────────────────────────────────────────
-/** @type {Array<{ kind: 'batch'|'tx', ops: Array<{ op: 'set'|'delete', id: string, data?: any }> }>} */
-const committed = [];
-/** What the server holds now, by id — what a transaction reads. Defaults to what the review read. */
-const serverDocs = new Map();
+// ── The pretend Firestore (test/lib/fake-firestore.mjs): it RECORDS everything it is given ─────────────────────────
 /** Every record saved, in this week or any other: the read below hands back only what it was asked for. */
 /** @type {any[]} */ let weekRecords = [];
-/** Every question the card asked of Firestore, as it was put. @type {any[]} */
-let asked = [];
-/** Answers as Firestore does: the records whose field is one of the values asked for, and no others. @param {any} q */
-const answerQuery = q => {
-    asked.push(q);
-    const [field, op, values] = q.where;
-    assert.equal(op, 'in', 'this fake answers an `in` query only');
-    return { docs: weekRecords.filter(r => values.includes(r[field])).map(r => snap(r)), metadata: { fromCache: false } };
-};
-/** @type {(q: any) => any} */ let getDocsImpl = answerQuery;
-/** Called as each batch or transaction commits; may throw. */
-/** @type {() => void} */ let commitHook = () => {};
-let minted = 0;
-
-/** @param {any} r a record with an id */
-function snap(r) {
-    const { id, ...data } = r;
-    return { id, data: () => data, metadata: { hasPendingWrites: false } };
-}
-
-mock.module('../firebase-client.js', {
-    namedExports: {
-        db: null,
-        COLLECTIONS: { overrides: 'overrides' },
-        collection: (/** @type {any} */ _db, /** @type {string} */ name) => ({ name }),
-        query: (/** @type {any} */ col, /** @type {any} */ where) => ({ collection: col.name, where }),
-        where: (/** @type {any[]} */ ...args) => args,
-        getDocs: async (/** @type {any} */ q) => getDocsImpl(q),
-        // `doc(collection)` mints an id; `doc(db, name, id)` names one.
-        doc: (/** @type {any} */ a, /** @type {any} */ col, /** @type {any} */ id) => {
-            assert.equal(id === undefined ? a?.name : col, 'overrides', 'a roster record was addressed in another collection');
-            return { id: id ?? `new-${++minted}` };
-        },
-        writeBatch: () => {
-            /** @type {any[]} */ const ops = [];
-            return {
-                set: (/** @type {any} */ ref, /** @type {any} */ data) => ops.push({ op: 'set', id: ref.id, data }),
-                delete: (/** @type {any} */ ref) => ops.push({ op: 'delete', id: ref.id }),
-                commit: async () => { commitHook(); committed.push({ kind: 'batch', ops }); },
-            };
-        },
-        runTransaction: async (/** @type {any} */ _db, /** @type {Function} */ fn) => {
-            /** @type {any[]} */ const ops = [];
-            await fn({
-                get: async (/** @type {any} */ ref) => ({ exists: () => serverDocs.has(ref.id), data: () => serverDocs.get(ref.id) }),
-                set: (/** @type {any} */ ref, /** @type {any} */ data) => ops.push({ op: 'set', id: ref.id, data }),
-                delete: (/** @type {any} */ ref) => ops.push({ op: 'delete', id: ref.id }),
-            });
-            commitHook();
-            committed.push({ kind: 'tx', ops });
-        },
-        serverTimestamp: () => 'TS',
-        whenOwnWritesSentFor: async () => true,
-        writeWithClaimRetry: async (/** @type {Function} */ fn) => fn(),
-    },
-});
+// A roster record is never addressed in another collection, and the week is only ever asked for by its dates.
+const fs = fakeFirestore(mock, { collections: ['overrides'], filters: ['date in'],
+    uses: ['collection', 'query', 'where', 'getDocs', 'doc', 'writeBatch', 'runTransaction', 'serverTimestamp', 'whenOwnWritesSentFor',
+        'writeWithClaimRetry'],
+    // Answers as Firestore does: the records whose field is one of the values asked for, and no others.
+    answers: { overrides: q => matching(weekRecords, q) } });
+/** Each batch (`kind: 'batch'`) or transaction (`'tx'`) that landed, with the `ops` it was handed. */
+const committed = fs.commits;
+/** What the server holds now, by id — what a transaction reads. Defaults to what the review read. */
+const serverDocs = fs.col('overrides');
 
 /** What the card asked before letting a review go, and the answer it gets. */
 /** @type {any[]} */ const confirms = [];
@@ -183,9 +134,7 @@ const deletes = () => ops().filter(o => o.op === 'delete').map(o => o.id);
 beforeEach(() => {
     ({ document: doc } = domFrom(CARD));
     restoreDom = installDom(doc);
-    committed.length = 0; serverDocs.clear(); weekRecords = []; minted = 0; sent = []; downloads = []; asked = [];
-    commitHook = () => {};
-    getDocsImpl = answerQuery;
+    fs.reset(); weekRecords = []; sent = []; downloads = [];
     for (const k of ['FileReader', 'fetch', 'CSS', 'URL', 'setTimeout']) savedGlobals[k] = /** @type {any} */ (globalThis)[k];
     const realSetTimeout = savedGlobals.setTimeout;
     Object.assign(globalThis, {
@@ -312,7 +261,7 @@ describe('Save sends exactly the ticked rows, as roster-import records', () => {
 describe('the check of what is already saved', () => {
     test('it asks the overrides for exactly the seven days of the week read', async () => {
         await read(parseOf([row(A)]));
-        assert.deepEqual(asked, [{ collection: 'overrides', where: ['date', 'in', WEEK] }]);
+        assert.deepEqual(fs.queries, [{ collection: 'overrides', wheres: [{ field: 'date', op: 'in', value: WEEK }], order: [], limit: null }]);
     });
 
     test('a hand-made entry on any day of the week is met as a conflict, the first and the last as well as the middle', async () => {
@@ -803,7 +752,7 @@ describe('a Save the server refused or never confirmed', () => {
 
     test('…and with no answer to that check, a Save that only adds still goes', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
-        getDocsImpl = () => { throw new Error('no answer'); };
+        fs.failReads({ error: new Error('no answer') });
         await tap($('#rosterApplyBtn'));
         assert.deepEqual(sets().map(r => [r.memberName, r.date]), [[A.name, TUE]]);
     });
@@ -814,7 +763,7 @@ describe('a Save the server refused or never confirmed', () => {
         await tap(rowOf(A, TUE).querySelector('[data-pick="pdf"]'));
         const { id, ...changed } = manual('hand-1', A, TUE, { value: '11:00-19:00' });
         serverDocs.set(id, changed);
-        getDocsImpl = () => { throw new Error('offline'); };
+        fs.failReads({ error: new Error('offline') });
         await tap($('#rosterApplyBtn'));
         assert.ok(!$('#rosterReviewSection').classList.contains('visible'));
         assert.match($('#rosterApplyFeedback').textContent, /^Nothing was saved: .+ Read the roster again to see the latest, then save again\.$/);
@@ -825,7 +774,7 @@ describe('a Save the server refused or never confirmed', () => {
     test('a connection lost part-way closes the review, as some of it may be saved', async () => {
         weekRecords = [manual('old-1', A, TUE, { source: 'roster_import', value: '07:00-15:00' })];
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
-        commitHook = () => { throw Object.assign(new Error('Failed to get document because the client is offline.'), { code: 'unavailable' }); };
+        fs.onCommit = () => { throw Object.assign(new Error('Failed to get document because the client is offline.'), { code: 'unavailable' }); };
         await tap($('#rosterApplyBtn'));
         assert.equal($('#rosterApplyFeedback').textContent, 'The save stopped part-way, so some of the roster may already be saved. Read the roster again to check what was saved before applying it again.');
         assert.ok(!$('#rosterReviewSection').classList.contains('visible'), 'an ambiguous review stayed open to be saved again');
@@ -835,7 +784,7 @@ describe('a Save the server refused or never confirmed', () => {
 
     test('signed out mid-save closes the review and says to check after signing in', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
-        commitHook = () => { throw Object.assign(new Error('signed out'), { code: SIGNED_OUT_CODE }); };
+        fs.onCommit = () => { throw Object.assign(new Error('signed out'), { code: SIGNED_OUT_CODE }); };
         await tap($('#rosterApplyBtn'));
         assert.equal($('#rosterApplyFeedback').textContent, 'You were signed out before this roster was confirmed. Sign in again, then check what was saved by reading the roster again.');
         assert.ok(!$('#rosterReviewSection').classList.contains('visible'));
@@ -844,7 +793,7 @@ describe('a Save the server refused or never confirmed', () => {
 
     test('an earlier unconfirmed write on the page stops the Save, and says reload', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
-        commitHook = () => { throw Object.assign(new Error('unconfirmed'), { code: UNCONFIRMED_CODE }); };
+        fs.onCommit = () => { throw Object.assign(new Error('unconfirmed'), { code: UNCONFIRMED_CODE }); };
         await tap($('#rosterApplyBtn'));
         assert.equal($('#rosterApplyFeedback').textContent, UNCONFIRMED_LINE + 'Reload the page', 'and the button that does it');
         assert.equal($('#rosterApplyBtn').disabled, true);
@@ -853,7 +802,7 @@ describe('a Save the server refused or never confirmed', () => {
 
     test('a refused permission says the session may have expired, and the review stays with its count', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
-        commitHook = () => { throw Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' }); };
+        fs.onCommit = () => { throw Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' }); };
         await tap($('#rosterApplyBtn'));
         assert.equal($('#rosterApplyFeedback').textContent, 'Couldn’t save — your session may have expired. Try signing out and back in.');
         assert.ok($('#rosterApplyFeedback').classList.contains('huddle-feedback--err'));
@@ -867,7 +816,7 @@ describe('a Save the server refused or never confirmed', () => {
     test('while a Save is sending, the review and the form are locked and it counts as saving', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
         /** @type {any} */ let during = null;
-        commitHook = () => { during = { work: card.rosterUploadWork(), inert: $('#rosterChangeList').inert,
+        fs.onCommit = () => { during = { work: card.rosterUploadWork(), inert: $('#rosterChangeList').inert,
             cancel: $('#rosterCancelBtn').disabled, file: $('#rosterFileInput').disabled, label: $('#rosterApplyBtn').textContent,
             parse: $('#rosterParseBtn').disabled, save: $('#rosterApplyBtn').disabled }; };
         await tap($('#rosterApplyBtn'));
@@ -908,7 +857,7 @@ describe('Read roster sends the file with its week and type, and a failed read s
     test('the check of what is saved failing leaves no review to apply', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
         assert.ok($('#rosterReviewSection').classList.contains('visible'), 'premise');
-        getDocsImpl = () => ({ docs: [], metadata: { fromCache: true } });
+        fs.cacheReads({ empty: true });
         await tap($('#rosterParseBtn'));
         assert.equal($('#rosterParseFeedback').textContent, 'Couldn’t check the changes already saved, so the roster was not applied. Check your connection and try again.');
         assert.ok(!$('#rosterReviewSection').classList.contains('visible'));
