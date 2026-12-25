@@ -19,7 +19,7 @@ const {
     isBlankReading, isNotAvailable, isNotAvailableSunday, blankCellMeaning,
     NAMES_A_STATUS, isRestDayWithDuty, DAY_LABELS, valuesByDayKey,
 } = require('./cell-day-rules');
-const { readOtherDayCell, namesOtherDay } = require('./roster-other-days');
+const { OTHER_DAY_NAMES, readOtherDayCell, namesOtherDay } = require('./roster-other-days');
 const { isValidIsoDate, addDays } = require('./london-clock');
 const { fieldsOf } = require('./caught');
 
@@ -408,15 +408,16 @@ function normaliseScanValue(raw) {
     return norm.startsWith('UNKNOWN|') ? null : norm;
 }
 
-/** Human form of a normalised shift for the "read two ways" message ("RDW|t" → "RDW t", capped). @param {unknown} v @returns {string} */
+/** A normalised shift as the admin's review message says it, in STAFF-FACING terms: "Absent", never the internal 'SICK';
+ * "Training RDW 10:30-22:30", never 'TRG'. Whole: a time cut short reads as another time. @param {unknown} v @returns {string} */
 function reviewLabel(v) {
-    // For the admin's review message, in STAFF-FACING terms: "Absent", never the internal 'SICK'.
     const s = String(v);
     if (s === 'SICK')              return 'Absent';
     if (s === 'RD' || s === 'OFF') return 'Rest day';
     if (s === 'AL')                return 'AL';
     if (s === 'SPARE')             return 'Spare';
-    return s.replace('RDW|', 'RDW ').slice(0, 20);
+    const [day, ...rest] = s.replace('RDW|', 'RDW ').split(' ');
+    return [OTHER_DAY_NAMES[day] ?? day, ...rest].join(' ');
 }
 
 /** A value the cross-check can weigh: a string that was read, not an `UNKNOWN|…` already bound for review. @param {unknown} v */

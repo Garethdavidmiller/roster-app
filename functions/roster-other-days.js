@@ -24,7 +24,8 @@
  *
  * ── TRG AT THE END, ASSESSMENT AT THE START (owner, 24 Dec 2026) ──
  * Its time taken out, a cell ending in TRG is a training day whatever comes before ("DISP TRG", "PIDD TRG"), and one
- * starting with Assessment is an assessment day whatever follows ("Assessment See AB"). `wordyOtherDay`.
+ * starting with Assessment, or its short form Assess, is an assessment day whatever follows ("Assessment See AB").
+ * `wordyOtherDay`.
  */
 
 const { NAMES_A_STATUS } = require('./cell-day-rules');
@@ -39,6 +40,10 @@ const OTHER_DAY_ALIASES = {
     UNION: 'UNION', 'UNION COURSE': 'UNION',
     MTG: 'MEET', MEET: 'MEET', MEETING: 'MEET', MEETINGS: 'MEET',
 };
+
+/** Each sentinel in the words the client shows it by (`OTHER_FLAVOURS[…].full`, other-day.js; held equal by
+ * roster-parse-helpers.test.mjs). @type {Readonly<Record<string, string>>} */
+const OTHER_DAY_NAMES = Object.freeze({ TRG: 'Training', IND: 'Induction', ASSESS: 'Assessment', TEAM: 'Team Day', UNION: 'Union', MEET: 'Meeting' });
 
 /** A bare Other-family cell: the flavour word, with an RDW marker on either side or neither. */
 const BARE_OTHER_DAY = /^(?:RDW\s+)?(TRG|TRAINING|TRAIN|IND(?:UCTION)?|ASSESS(?:MENTS?)?|TEAM(?:\s+DAYS?)?|UNION(?:\s+COURSE)?|MTG|MEET(?:INGS?)?)(?:\s+(RDW))?$/;
@@ -57,7 +62,7 @@ function wordyOtherDay(s) {
     const rdw = /^RDW\s|\sRDW$/.test(s);
     const cell = s.replace(/^RDW\s+|\s+RDW$/g, '');
     const [flavour, others] = /\sTRG$/.test(cell) ? ['TRG', cell.slice(0, -4)]
-        : /^ASSESSMENTS?\s/.test(cell) ? ['ASSESS', cell.replace(/^ASSESSMENTS?\s+/, '').replace(/\bSEE\s+\S+/, ' ')]
+        : /^ASSESS(?:MENTS?)?\s/.test(cell) ? ['ASSESS', cell.replace(/^\S+\s+/, '').replace(/\bSEE\s+\S+/, ' ')]
         : [null, ''];
     if (!flavour || NAMES_A_STATUS.test(others) || namesOtherDay(others) || /\bRDW\b/.test(others)) return null;
     return rdw ? `${flavour} RDW` : flavour;
@@ -107,4 +112,4 @@ const OTHER_DAY_WORD = new RegExp(`\\b(?:${[...new Set(Object.keys(OTHER_DAY_ALI
  */
 function namesOtherDay(s) { return OTHER_DAY_WORD.test(s); }
 
-module.exports = { OTHER_DAY_ALIASES, readOtherDayCell, namesOtherDay };
+module.exports = { OTHER_DAY_ALIASES, OTHER_DAY_NAMES, readOtherDayCell, namesOtherDay };
