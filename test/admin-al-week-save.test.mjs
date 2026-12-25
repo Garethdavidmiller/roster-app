@@ -602,5 +602,9 @@ describe('planAlDelete — a delete from Saved Changes asks as the week grid doe
         assert.match(String(askRoomy({ figuresUnchecked: true, figuresLastChecked: true })?.detail), /^By the allowance when last checked/);
         assert.equal(planAlDelete({ rows: [leave2027[0]], members: [Q], overrides: roomy, isRead: () => true, figuresUnchecked: true }), null,
             'a delete that lowers nothing still asks nothing');
+        // The year in question comes from the record the delete REMOVES: here nothing else is on record to lead to it.
+        const alone = (/** @type {any[]} */ ovs) => planAlDelete({ rows: [worked], members: [Q], overrides: ovs, isRead: () => true, figuresUnchecked: true })?.detail;
+        assert.equal(alone([worked]), 'By the app’s own figure: 0 days used of 32 allowed in 2027. The sheet’s figure may be different.');
+        assert.match(String(alone([leave2027[0], worked])), /: 1 day used of 32 allowed/, 'and one day is "1 day"');
     });
 });
