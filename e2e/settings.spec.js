@@ -848,6 +848,15 @@ test('settings: while a password CHANGE is on its way, a tap waits and signing o
     await dialog.getByRole('button', { name: 'Stay signed in' }).click();
     expect(await page.evaluate(() => localStorage.getItem('myb_admin_session')), 'a declined sign-out keeps the session').not.toBeNull();
 
+    // …BUT A WORK EMAIL TYPED MEANWHILE IS, and it went without a word: the question asked only about the change on its way.
+    if (!await page.locator('#workEmailInput').isVisible()) await page.locator('#contactToggleHeader').click();
+    await page.locator('#workEmailInput').fill('g.miller2');
+    await page.locator('#navMenuBtn').click();
+    await page.locator('#navSignOutBtn').click();
+    await expect(dialog).toContainText('A change is still saving — if you sign out now it may be lost. Your unsaved changes on this page will be lost too.');
+    await dialog.getByRole('button', { name: 'Keep editing' }).click();
+    await page.locator('#workEmailInput').fill('');   // nothing is saved, so an empty box holds nothing
+
     await page.evaluate(() => /** @type {any} */ (window).__E2E_releasePasswordWrite(true));
     await expect(page.locator('#pwFeedback')).toContainText('Password updated');
     await expect.poll(() => tapIsHeld(page), { message: 'still held once the change had landed' }).toBe(false);

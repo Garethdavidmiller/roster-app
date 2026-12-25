@@ -23,7 +23,7 @@ import { initEmailCard } from './settings-email-card.js';
 import { initPasswordCard, passwordSaving, passwordTyped } from './settings-password-card.js';
 import { captureInstallOffer, initDeviceCard } from './settings-install-card.js';
 import { setStatus } from './status-text.js';
-import { workAtRisk } from './unsaved-work.js';
+import { workAtRisk, workHeld } from './unsaved-work.js';
 import { signOutAndLeave, askBeforeSignOut } from './page-session.js';
 import { watch } from './page-shell.js';
 import { writesInFlight } from './slow-save.js';
@@ -144,10 +144,11 @@ export function init() {
             onSignOut:   () => signOutAndLeave({ to: './' }),
             // A SAVE ON ITS WAY IS ASKED ABOUT FIRST: `writesInFlight` counts the email's write and the password's
             // change, and `passwordSaving()` covers the password's re-authentication, before anything is written. It
-            // asks "without saving?" only until the change is sent: after that "still saving" is the whole truth. A
-            // work email typed and not saved is asked about too (owner): `workAtRisk`. A half-typed password is not:
-            // there is nothing in it to keep.
-            beforeSignOut: askBeforeSignOut(() => (passwordSaving() || workAtRisk()) && writesInFlight() === 0),
+            // asks "without saving?" only until the change is sent: after that "still saving" is the whole truth of
+            // what was SENT. A work email typed and not sent is asked about too (owner), beside another save on its
+            // way as well. A half-typed password is not: there is nothing in it to keep.
+            beforeSignOut: askBeforeSignOut(() => (writesInFlight() > 0
+                ? workHeld().some(w => w.state === 'editing') : passwordSaving() || workAtRisk())),
         });
     }
 
