@@ -93,6 +93,10 @@ for (const c of CASES) {
                 ...t('#setupBanner .setup-confirm button'), ...t('.period-pick-label'), ...t('#fillYearBtn'), ...t('#actualMoreBtn')];
         });
 
+        // Printed with the cursor still in an hours box, which is how a member leaves the page: paper has no focus to show.
+        await page.locator('#satH').focus();
+        expect(await page.locator('#satH').evaluate(e => getComputedStyle(e).outlineStyle), 'premise: the box shows its focus on screen').toBe('solid');
+
         // UNDER PRINT MEDIA, AT THE PRINTABLE WIDTH: what the sheet holds, measured where the cause can be named.
         await page.setViewportSize({ width: PRINTABLE_PX, height: 1000 });
         await page.emulateMedia({ media: 'print' });
@@ -106,7 +110,8 @@ for (const c of CASES) {
             // Every button paper still draws, but a setting's picker face, which prints as its value (select-sheet.js).
             const buttons = [...document.querySelectorAll('button')].filter(b => shown(b) && !b.classList.contains('fieldpick'))
                 .map(b => b.id || b.className);
-            return { pageWidth: document.documentElement.scrollWidth, wide, figures, buttons,
+            const box = (/** @type {string} */ id) => { const s = getComputedStyle(/** @type {Element} */ (document.getElementById(id))); return `${s.outlineStyle}, ${s.boxShadow}`; };
+            return { pageWidth: document.documentElement.scrollWidth, wide, figures, buttons, focus: [document.activeElement?.id, box('satH')], unfocused: ['satH', box('satM')],
                 hidden: Object.fromEntries(['#stickyTotal', '#lumpsComing', '.coming-row', '#checkActualWrap', '#setupBanner',
                     '.period-controls', '.period-pick-label', '#fillYearBtn', '.btn-card-tips', '.collapse-chevron', '#rosterHintBar',
                     '.show-more-btn', '#payBreakBar', '#netYtdNudge', '.banner-optin', '.banner-link', '#hppCard', '#backPayCard',
@@ -119,6 +124,7 @@ for (const c of CASES) {
         expect(paper.pageWidth, 'the page is no wider than the printable width').toBeLessThanOrEqual(PRINTABLE_PX);
         expect(paper.wide, 'no element runs past the printable width').toEqual([]);
         expect(cut, 'no words cut inside the sheet').toEqual([]);
+        expect(paper.focus, 'the box left focused prints as the one beside it, with no ring').toEqual(paper.unfocused);
         expect(Object.entries(paper.hidden).filter(([, h]) => !h).map(([s]) => s), 'screen-only controls are not printed').toEqual([]);
         // The ledger's heading is a button on screen ("Full pay breakdown"), its own words for the ledger on paper; the
         // adjustment's +/− prints as the sign of its figure, where the row prints.

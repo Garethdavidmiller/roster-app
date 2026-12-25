@@ -250,8 +250,7 @@
             touch-action: manipulation;
             flex-shrink: 0;
             line-height: 1;
-            min-height: 44px;
-            width: 36px;
+            width: 36px;    /* a disc; its 44px reach is the ::before in index-loading.css */
             height: 36px;
             padding: 0;
             border-radius: 50%;

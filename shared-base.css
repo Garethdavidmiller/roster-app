@@ -398,6 +398,9 @@ body, p { text-wrap: var(--wrap-prose); }
     @media print { body { padding-left:  max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); } }
 }
 
+/* PAPER HAS NO FOCUS: a box left focused prints as what it holds, not inside a ring. */
+@media print { :focus-visible { outline: none !important; } }
+
 /* Screen-reader-only text — THE shared utility: read out, never seen (`.sr-only` is the same job; new markup
    takes `.visually-hidden`). Every declaration `!important`, for `.fieldpick-native`'s reason: an element
    rule out-ranks a class (Admin's `input[type="text"]` gave a hidden username a full-width box). */

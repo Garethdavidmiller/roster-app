@@ -15,7 +15,8 @@
     justify-content: center;
     -webkit-overflow-scrolling: touch;
 }
-@media print { #loginOverlay, #pwForceOverlay { background: var(--primary-blue); overflow-y: auto; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); } }
+/* On paper the card stands on the sheet: a printed ground is ink behind dark words. */
+@media print { #loginOverlay, #pwForceOverlay { padding: 20px; } }
 #loginOverlay.visible, #pwForceOverlay.visible { display: flex; }
 
 /* The SAME card mounted INLINE — the Calendar's front door mounts the shared login card in its lock slot

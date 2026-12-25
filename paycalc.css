@@ -97,9 +97,8 @@
     .period-badge { white-space: nowrap; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border: 0; border-radius: var(--radius-pill); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 1.5; }
 
     /* Save indicator row */
-    /* THE GAP KEEPS RETRY OFF "CLEAR ALL ENTRIES": under the longest failure the status wraps and pushes
-       Retry against Clear (0px apart at 320 and 375px), and each touch region reaches 6px sideways, so a thumb
-       could land on the destructive control. 12px is the two overhangs, and only when the row is full. */
+    /* THE GAP KEEPS RETRY OFF "CLEAR ALL ENTRIES": each one's touch region reaches 6px sideways, so 12px is the two
+       overhangs — less, and in a full row a thumb aimed at Retry could land on the destructive control. */
     .save-row {
         justify-content: space-between;
         width: 100%;
@@ -107,7 +106,7 @@
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        column-gap: 8px;
+        column-gap: var(--space-3);
         row-gap: 4px;
         grid-row: 7;
         margin: 0;

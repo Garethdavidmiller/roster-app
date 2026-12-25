@@ -155,7 +155,7 @@
            header repeated the year because nothing else on the card said which one a row was in.
            The chips own the year now, so the headers below are the month alone. Rendered even for
            a single year — that is what makes the months underneath unambiguous. */
-        .al-year-bar { display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; margin: 4px 0 8px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 10px; flex-wrap: wrap; }
+        .al-year-bar { display: inline-flex; flex-wrap: wrap; gap: 10px 2px; padding: 3px; margin: 4px 0 8px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 10px; }   /* five years take a second row on a phone, 10px under the first so the chips' 44px reaches never meet */
         .al-year-chip {
             min-height: 34px;
             min-width: 64px;

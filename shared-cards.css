@@ -1016,7 +1016,8 @@ label.field-eyebrow { display: block; }
     /* …AND THE WORDS THAT ACT TINT AS WELL. On an iPhone's engine a button set in a line of words (`inline-block`) takes the
        rule above and does not draw the fade: `:active` true, the rule matched, the opacity still 1 (e2e/press.spec.js on
        WebKit, 22 Dec 2026: "Add them" on Pay). A tint of its own ink it does draw. */
-    :is(.net-ytd-btn, .banner-link, .bp-ytd-link, .actuals-import-link, .top-prompt-dismiss, .top-prompt-later):active:not(:disabled) { background-color: color-mix(in oklab, currentColor 14%, transparent); border-radius: 7px; }
+    :is(.net-ytd-btn, .banner-link, .bp-ytd-link, .actuals-import-link, .top-prompt-dismiss, .top-prompt-later):active:not(:disabled) { background-color: color-mix(in oklab, currentColor 14%, transparent); }
+    :is(.net-ytd-btn, .banner-link, .bp-ytd-link, .actuals-import-link):active:not(:disabled) { border-radius: 7px; }   /* the words alone: the strip's ✕ and "Not now" keep their own shape */
     /* ── WINDOWS HIGH CONTRAST on the card pages (audit, 22 Dec 2026): the ☰'s three bars are a background and its shadows, so the
        theme left Admin, Settings, Pay, Operations, and New CEA Link a blank circle; a Save was a loose word.
        After every resting rule above. Admin's, Settings' and each other page's own acts: at the end of their own rules. ── */

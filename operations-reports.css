@@ -260,9 +260,6 @@
     max-width: 64ch;
     text-wrap: var(--wrap-prose);
 }
-/* The record-size line once the month's record is three quarters full — the one note on the card
-   that asks for something to be done. */
-.speed-note--warn { color: var(--warning-amber); font-weight: 600; }
 /* One token, never two lines: the footer's “(few)”. */
 .speed-token { white-space: nowrap; }
 
@@ -488,6 +485,9 @@
     .speed-dim-label { margin: 14px 0 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
     .speed-note, .usage-note, .usage-empty { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; margin: 0 0 8px; }
     .speed-note:last-child, .usage-note:last-child { margin-bottom: 0; }
+    /* The record-size line once the month's record is three quarters full: the one note on the card that asks for something
+       to be done. AFTER the notes' own colour above, which it ties with. */
+    .speed-note--warn { color: var(--warning-amber); font-weight: 600; }
     /* The finding in a counting line — "12 opens were left before they were usable" — in the body's ink, as a
        panel's figure is: the note around it explains, the count is what was found. */
     .speed-note--left strong { color: var(--text-dark); }

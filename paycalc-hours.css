@@ -47,10 +47,7 @@
       text-align: center;
       touch-action: manipulation; transition: border-color var(--dur-base), box-shadow var(--dur-base), background-color var(--dur-base);
     }
-    @media print {
-        .hhmm-field input:not([type="checkbox"]):not([type="radio"]):focus-visible { outline: var(--focus-outline); outline-offset: 2px; box-shadow: var(--focus-ring); }
-        .hhmm-field .hhmm-lbl { letter-spacing: 0.5px; }
-    }
+    @media print { .hhmm-field .hhmm-lbl { letter-spacing: 0.5px; } }
     .hhmm-sep { font-size: var(--type-title); font-weight: 400; padding-bottom: 14px; flex-shrink: 0; color: var(--text-light); }
 
     /* Live decimal-conversion preview, e.g. "= 7h 30m", shown beneath an hours
@@ -150,13 +147,13 @@
        `style="…"` spacings the stylesheet's own header said were not there (paycalc-fields.css; the drawing audit). */
     .field.field--gap, .field.field--gap:last-child { margin-bottom: 12px; }
     .field-hint--gap { padding-top: 4px; }
-    .field > label {
+    .field > label, .field > .field-eyebrow {   /* the eyebrow names a group: a choice, or a pair of boxes */
         display: block;
         margin-bottom: 6px;
         font-size: var(--type-label);
     }
-    .field > label .note { text-transform: none; letter-spacing: 0; color: var(--text-light); margin-left: 4px; }
-    @media print { .field > label .note { font-weight: 400; font-size: var(--type-micro); } }
+    .field > :is(label, .field-eyebrow) .note { text-transform: none; letter-spacing: 0; color: var(--text-light); margin-left: 4px; }
+    @media print { .field > :is(label, .field-eyebrow) .note { font-weight: 400; font-size: var(--type-micro); } }
     .field input:not([type="checkbox"]):not([type="radio"]), .field select, .field .fieldpick {
       width: 100%; min-height: 44px; padding: 9px 14px;
       border: var(--field-border); border-radius: var(--radius-field);
