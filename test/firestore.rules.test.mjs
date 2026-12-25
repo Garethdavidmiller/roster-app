@@ -1826,7 +1826,7 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
     test('fromAbsence: an optional list of added days that replaced an absence, never more than were added', async () => {
         const db = loggingAdminDb();
         const added = ['C. Specimen|2026-08-03', 'C. Specimen|2026-08-04'];
-        await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromAbsence: ['C. Specimen|2026-08-03'] }));
+        await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromAbsence: ['C. Specimen|2026-08-03|correction'] }));
         await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromAbsence: [] }));
         await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromAbsence: [...added, 'C. Specimen|2026-08-05'] }), 'fromAbsence past added');
         for (const fromAbsence of ['C. Specimen|2026-08-03', null, 3, { a: 1 }]) {

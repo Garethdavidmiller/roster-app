@@ -212,6 +212,14 @@ describe('an answer that lands while the grade filter hides the member is said w
         // …and it stays through a later redraw, until the button is next pressed.
         await chooseGrade('');
         assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Reset ✓');
+        // What the server could not do is traced in the console, which the next person at a shared PC can open: no name.
+        /** @type {any[]} */ const traced = [], warn = console.warn;
+        console.warn = (...a) => { traced.push(a); };
+        resetNext = deferred();
+        resetNext.resolve({ revoked: true, notified: false });
+        await rowOf().querySelector('.btn-acct-reset').fire('click').finally(() => { console.warn = warn; });
+        assert.equal(traced.length, 1);
+        assert.equal(JSON.stringify(traced).includes(WHO), false);
     });
 
     test('a Remove that failed: its line on their row when it is back, and the Remove still off for an unknown outcome', async () => {

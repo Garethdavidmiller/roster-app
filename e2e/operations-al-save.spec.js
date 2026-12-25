@@ -54,8 +54,10 @@ test('operations annual leave sheet: the Save adds a confirmed person’s missin
     const oldLog = (/** @type {string} */ id, /** @type {number} */ year) => ({ id, year, fileDigest: `sha256:${'a'.repeat(64)}`,
         workbookSha256: 'a'.repeat(64), clerksLastSaved: '2000-01-03T09:00:00Z', lastSavedByClerk: true,
         savedAt: Date.now() - 400 * 86_400_000, savedBy: 'G. Miller', appVersion: 'e2e', inLine: [], added: [] });
+    // Last year's was logged by a server ten minutes ahead of this device: a Save now still begins after it.
+    const ahead = Date.now() + 600_000;
     await openAlSheet(page, fx.records, { writesLand: true, docsByQuery: { overrides: fx.records,
-        alUploads: [oldLog('log-too-old', thisYear - 3), oldLog('log-year-before-last', thisYear - 2), oldLog('log-last-year', thisYear - 1)] } });
+        alUploads: [oldLog('log-too-old', thisYear - 3), oldLog('log-year-before-last', thisYear - 2), { ...oldLog('log-last-year', thisYear - 1), savedAt: ahead }] } });
     await chooseLeaveFile(page, fx.text);
     await page.locator('#alSheetCheckBtn').click();
     const save = page.locator('#alSheetSaveBtn');
@@ -105,6 +107,7 @@ test('operations annual leave sheet: the Save adds a confirmed person’s missin
     // so: that mark, not a date, is how its Undo knows a day is still the Save's (al-leave-log.js).
     const logId = String(logs[0].path).slice('alUploads/'.length);
     expect(logs[0].data.writesMarked, 'the log says its Save marked every record').toBe(true);
+    expect(new Date(logs[0].data.startedAt).getTime(), 'after every Save already logged, whatever this device’s clock says').toBeGreaterThan(ahead);
     for (const w of writes) expect(w.data.uploadId, `${w.data.date} carries the id of the Save’s log`).toBe(logId);
     // The fresh check: A's two days are in line, nothing is left to save, and the Save can be undone.
     await expect(page.locator('#alSheetSaveBtn'), 'the same file again has nothing to save').toHaveCount(0);
@@ -178,7 +181,7 @@ test('operations annual leave sheet: a January day is taken from last year’s a
 
 // A confirmation is given for what the box said, and what last year had LEFT is part of it: the day was still saved
 // against last year after somebody else had used that allowance up (24 Dec 2026).
-test('operations annual leave sheet: a January day taken from last year asks for the confirmation again once last year has fewer days left', async ({ page }) => {
+test('operations annual leave sheet: a January day taken from last year asks for the confirmation again once last year has fewer days left, and is this year’s once it has none', async ({ page }) => {
     const errors = collectFatalErrors(page);
     const fx = await alSheetFixture({ bJanuary: true });
     const last = fx.year - 1, [first] = fx.dates.january;
@@ -193,13 +196,27 @@ test('operations annual leave sheet: a January day taken from last year asks for
     await again.click();
     await b.locator('.al-sheet-person-head').click();
     await expect(confirm, 'nothing has changed, so it stands').toBeChecked();
-    await page.evaluate(([name, date]) => { /** @type {any} */ (window).__E2E.docsByQuery.overrides.push({ id: 'taken-elsewhere',
-        memberName: name, date, type: 'annual_leave', value: 'AL', note: '', source: 'manual', changedBy: name, createdAt: 1 }); },
-    [fx.B.name, findDay(fx.B, `${last}-06-01`, isTimed)]);
+    const bookElsewhere = (/** @type {string[]} */ dates) => page.evaluate(([name, ds]) => { for (const date of ds) /** @type {any} */ (window).__E2E.docsByQuery.overrides.push({
+        id: `elsewhere-${date}`, memberName: name, date, type: 'annual_leave', value: 'AL', note: '', source: 'manual', changedBy: name, createdAt: 1 }); }, /** @type {[string, string[]]} */ ([fx.B.name, dates]));
+    /** @type {string[]} */ const free = [];
+    while (free.length < 40) free.push(findDay(fx.B, `${last}-06-01`, isTimed, free));
+    await bookElsewhere([free[0]]);
     await again.click();
     await b.locator('.al-sheet-person-head').click();
     await expect(b.locator('.al-sheet-january').getByRole('checkbox', { name: dayLabel(first) }), 'the choice itself is kept').toBeChecked();
     await expect(confirm, 'last year has a day fewer: asked again').not.toBeChecked();
+    // All of last year gone: neither the day the admin chose nor the one the sheet charges there can be paid from it.
+    await bookElsewhere(free.slice(1));
+    await again.click();
+    await b.locator('.al-sheet-person-head').click();
+    for (const d of [first, fx.dates.january[2]]) {
+        const box = b.locator('.al-sheet-january').getByRole('checkbox', { name: dayLabel(d) });
+        await expect(box).not.toBeChecked();
+        await expect(box).toBeDisabled();
+    }
+    await expect(b.locator('.al-sheet-january')).toContainText('so no more days can come out of it');
+    await expect(b.getByRole('checkbox', { name: confirmWords({ name: fx.B.name, add: 3, swap: 0 }), exact: true })).not.toBeChecked();
+    expect(await tapIsHeld(page), 'a choice that cannot stand is nothing unsaved').toBe(false);
     expect(errors).toEqual([]);
 });
 
@@ -234,8 +251,6 @@ test('operations annual leave sheet: the Save removes leave the sheet lacks, log
     const logs = await writtenTo(page, 'alUploads');
     expect(logs).toHaveLength(1);
     expect(logs[0].data).toMatchObject({ added: [`${fx.A.name}|${fx.dates.missing}`], removed: [`${fx.A.name}|${fx.dates.appOnly}`] });
-    // When the Save began goes on the log, so one written late still dates "since the Save" from it (al-leave-log.js).
-    expect(logs[0].data.startedAt, 'the log says when the Save began').toBeTruthy();
     // The fresh check: the day is gone from the app, and the last Save names both halves.
     await expect(a.locator('.al-sheet-day--app-only')).toHaveCount(0);
     await expect(page.locator('.al-sheet-last')).toContainText('by G. Miller, adding 1 day of leave and removing 1 day.');
@@ -866,19 +881,20 @@ test('operations annual leave sheet: a Save whose answer is lost and which canno
     expect((await writtenTo(page, 'alUploads'))[0].data.added).toEqual([fx.dates.missing, fx.dates.restDay].map(d => `${fx.A.name}|${d}`).sort());
 });
 
-test('operations annual leave sheet: a Save whose answer is lost on the way back is reported from what landed, and recorded so it can be undone', async ({ page }) => {
+// 'internal' names no connection, and proves no more than one lost that nothing landed (25 Dec 2026).
+for (const code of ['unavailable', 'internal']) test(`operations annual leave sheet: a Save whose answer is lost on the way back (${code}) is reported from what landed, and recorded so it can be undone`, async ({ page }) => {
     // The server committed and the answer never came: the Save itself saw a lost connection. The read
     // after it is what says what was saved (al-leave-log.js → landedWrites), and the log is written
     // from it — "Nothing was saved" here would be untrue, and an unrecorded Save could not be undone.
     const fx = await alSheetFixture();
     await openAlSheet(page, fx.records, { writesLand: true });
     await confirmA(page, fx);
-    await page.evaluate(() => { /** @type {any} */ (window).__E2E.txLoseAnswer = true; });
+    await page.evaluate(c => { /** @type {any} */ (window).__E2E.txLoseAnswer = c; }, code);
     await page.locator('#alSheetSaveBtn').click();
     const feedback = page.locator('#alSheetFeedback');
     await expect(feedback).toContainText(SAVE_WORDS.recorded);
     await expect(feedback).toContainText(receiptWords({ days: 2, people: 1, refused: new Map() })[0]);
-    await expect(feedback, 'read back whole, it did not stop part way').not.toContainText(SAVE_WORDS.lost);
+    for (const stopped of [SAVE_WORDS.lost, SAVE_WORDS.failed]) await expect(feedback, 'read back whole, it did not stop part way').not.toContainText(stopped);
     await expect(feedback).not.toContainText('Nothing was saved');
     const logs = await writtenTo(page, 'alUploads');
     expect(logs).toHaveLength(1);

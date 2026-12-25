@@ -107,7 +107,8 @@
  *   slot-comment                   → `slots`: { "<grade>|<YYYY-MM-DD>|<the comment>": "<app name>" | null } —
  *                                    a comment on an `N/A` slot naming somebody due at work, whose leave no
  *                                    figure counts; null when it is not leave. Carried in the next file's map.
- *                                    One marked RD or CL, or on their rest day, is not asked about: a note says so
+ *                                    One marked RD or CL, on their rest day, or naming somebody whose days are not
+ *                                    imported, is not asked about: a note says so
  *   typed-used                     → `typedUsed`: { "<grade>|<spelling>": "count-the-grid" } — THE RULINGS
  *   double-slot                    → `doubleSlots`: { "<grade>|<spelling>|<YYYY-MM-DD>": "one-day" } — THE RULINGS
  *
@@ -153,9 +154,9 @@ import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { dirname, resolve, relative, isAbsolute, join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { readXlsx, serialToIso, splitRef, colNumber } from './xlsx-read.mjs';
+import { readXlsx, serialToIso, splitRef, colNumber, colLetters } from './xlsx-read.mjs';
 import { LEAVE_FILE_FORMAT, LEAVE_FILE_VERSION, validateLeaveFile, sealLeaveFile, readLeaveFile, describeRefusal,
-    isSundayIso, isChristmasIso, isRealIsoDate, paidByYearBefore } from '../al-leave-file.js';
+    isSundayIso, isChristmasIso, isRealIsoDate, londonDayOf, paidByYearBefore, leaveYearDue } from '../al-leave-file.js';
 import { leaveRecordability } from '../al-leave-compare.js';
 import { getBaseShift } from '../roster-data.js';
 import { parseISODate } from '../date-format.js';
@@ -348,13 +349,6 @@ function couldMean(iso, day) {
     return iso >= from && iso < next;
 }
 
-/** A column's letters from its number (1 → A). @param {number} n */
-function colLetters(n) {
-    let out = '';
-    for (let k = n; k > 0; k = Math.floor((k - 1) / 26)) out = String.fromCharCode(65 + ((k - 1) % 26)) + out;
-    return out;
-}
-
 /** The answer that applies the owner's ruling on a typed Used (THE RULINGS). */
 export const TYPED_USED_ANSWER = 'count-the-grid';
 /** The answer that applies the owner's ruling on one name in two slots (THE RULINGS). */
@@ -475,7 +469,7 @@ export function readLeaveWorkbook(wb, year, unexpected, note = () => {}) {
     /** @type {any[]} */ const totals = [];
     for (const row of [...sheetRowNumbers].sort((a, b) => a - b)) {
         const c = tot.cells.get(`G${row}`);
-        if (!c || (!c.f && (c.v === null || (typeof c.v === 'string' && !c.v.trim())))) {
+        if (!c || (c.f === null && (c.v === null || (typeof c.v === 'string' && !c.v.trim())))) {
             // Used is blank, or not there at all. A placeholder (a grade and nothing else) is nobody's.
             // Anything a person's row carries is not read by skipping it, so it stops the file.
             if (losable(row)) {
@@ -492,12 +486,12 @@ export function readLeaveWorkbook(wb, year, unexpected, note = () => {}) {
         // a `Surname . I` in column B. Its days are counted from the grid as if the COUNTIF were there —
         // under column B's spelling, in its own grade's block — once that is answered (THE RULINGS).
         const m = c.f ? COUNTIF.exec(c.f) : null;
-        const typedUsed = !c.f && typeof c.v === 'number' && Number.isInteger(c.v) && c.v >= 0 && gradeIn(row)
+        const typedUsed = c.f === null && typeof c.v === 'number' && Number.isInteger(c.v) && c.v >= 0 && gradeIn(row)
             && !!sheetParts(String(val(`B${row}`) ?? ''));
         if ((!m || m[1] !== cal.name) && !typedUsed) {
             if (personLike(row)) {
                 unexpected({ kind: 'unexpected', what: `totals row ${row}: its Used is not one COUNTIF of this calendar by name, so its days and its column E cannot be read` });
-            } else if (c.f || typeof c.v === 'number') {
+            } else if (c.f !== null || typeof c.v === 'number') {
                 note(`totals row ${row}: column G is not a count of this calendar, and the row is not a person's (left out)`);
             }
             continue;
@@ -1151,7 +1145,7 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
     let notLeave = 0;
     for (const s of wbr.slotComments) {
         const date = /** @type {string} */ (wbr.dateOfRow.get(s.row));
-        if (isSundayIso(date) || isChristmasIso(date)) continue;
+        if (isSundayIso(date) || isChristmasIso(date)) { notLeave++; continue; }
         const said = /^(.*?)[\s-]+(AL|RD|CL|NA|L\/L|TOIL)'?$/i.exec(s.text);
         if (said && said[2].toUpperCase() !== 'AL') { notLeave++; continue; }
         const who = said ? said[1] : s.text;
@@ -1161,9 +1155,12 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
         if (hits.length === 1 && daysOf.get(hits[0])?.has(date)) continue;   // the sheet has the day already
         const usable = (/** @type {unknown} */ v) => v === null || (typeof v === 'string' && known.has(v));
         const carried = /** @type {any} */ (prev).slots;
-        const answer = answers.slots && Object.hasOwn(answers.slots, key) && usable(answers.slots[key]) ? answers.slots[key]
-            : carried && Object.hasOwn(carried, key) && usable(carried[key]) ? carried[key] : undefined;
-        if (answer === undefined) {
+        const given = answers.slots && Object.hasOwn(answers.slots, key);
+        const answer = given ? answers.slots?.[key] : carried && Object.hasOwn(carried, key) ? carried[key] : undefined;
+        if (answer === undefined || !usable(answer)) {
+            if (answer !== undefined) notes.push(`slots "${key}" was ${given ? 'answered with' : 'mapped to'} a name no longer on the roster, so it is asked again`);
+            const reason = hits.length === 1 ? leaveRecordability(members.find(m => m.name === hits[0]), year) : null;
+            if (reason) { notes.push(`${date}: a comment on a closed ${s.grade} slot names somebody not imported (${reason}), so it is not asked about`); continue; }
             if (pattern === 'RD' || pattern === 'OFF') { notes.push(`${date}: a comment on a closed ${s.grade} slot names somebody on their rest day (not leave, left out)`); continue; }
             ask({ kind: 'slot-comment', key, date, grade: s.grade, text: s.text, pattern, suggestions: hits });
             continue;
@@ -1174,10 +1171,9 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
         const used = usedOf.get(answer);
         if (!used && rowsOf.has(answer)) continue;   // their row is still being asked about
         if (!used && !gradeOf.has(answer)) gradeOf.set(answer, s.grade);
-        addDay(answer, { name: answer, date, kind: 'leave', foundIn: 'slot-comment', countedBySheet: false,
-                         ...(date.startsWith(`${year}-01-`) ? { leaveYear: year - 1 } : {}) });
+        addDay(answer, { name: answer, date, kind: 'leave', foundIn: 'slot-comment', countedBySheet: false });
     }
-    if (notLeave) notes.push(`${notLeave} ${notLeave === 1 ? 'comment' : 'comments'} on closed slots marked as something other than leave (left out)`);
+    if (notLeave) notes.push(`${notLeave} ${notLeave === 1 ? 'comment' : 'comments'} on closed slots marked as something other than leave, or on a Sunday or a closed day (left out)`);
 
     if (questions.length) return { file: null, questions, notes };
 
@@ -1197,7 +1193,7 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
         const misspelt = days.filter(d => d.foundIn === 'grid-misspelt').length;
         const blankE = days.filter(d => d.foundIn === 'column-e-uncounted').length;
         const sundays = days.filter(d => d.kind === 'sunday-counted').length;
-        const slots = days.filter(d => d.foundIn === 'slot-comment' && !paidByYearBefore(d)).length;
+        const slots = days.filter(d => d.foundIn === 'slot-comment' && !paidByYearBefore(d, year)).length;
         const grade = used ? used.grade : gradeOf.get(name);
         if (!grade) { ask({ kind: 'unexpected', what: 'a person with neither a row nor a block' }); continue; }
         // The rulings applied to their rows, in one order, and what those on the used row say its Used
@@ -1226,7 +1222,7 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
     }
     const listed = new Set([...people.map(p => p.name), ...notImported.keys()]);
     const days = people.flatMap(p => [...(daysOf.get(p.name)?.values() ?? [])]
-        .map(d => (d.kind === 'leave' && d.date.startsWith(`${year + 1}-`) ? { ...d, leaveYear: year } : d)))
+        .map(d => { const leaveYear = leaveYearDue(d, year); return leaveYear === undefined ? d : { ...d, leaveYear }; }))
         .sort((a, b) => byCodeUnit(a.name, b.name) || byCodeUnit(a.date, b.date));
     /** The leave-file version that first carried each feature (al-leave-file.js reads up to LEAVE_FILE_VERSION). */
     const VERSION_FOR = { rulings: 2, countedTwice: 3, slots: 4 };
@@ -1394,7 +1390,7 @@ export async function main(argv) {
         }
     }
     if (!args.previous && !args['first-run']) throw new Error('give --previous <last.leave.json>, or --first-run to be asked about every match');
-    const today = typeof args.today === 'string' ? args.today : new Date().toISOString().slice(0, 10);
+    const today = typeof args.today === 'string' ? args.today : londonDayOf(new Date().toISOString());
     if (!isRealIsoDate(today)) throw new Error('--today must be YYYY-MM-DD');
 
     const { nameMap: previousMap, rulings: previousRulings } = typeof args.previous === 'string'

@@ -5,7 +5,8 @@
  * al-line-move.js's, the save and its Undo al-line-move-save.js's, the words al-line-move-words.js's.
  *
  * ── SHOWN ONLY WHEN SOMEBODY IS MOVING ──
- * The card stays `hidden` until the roster holds a move ahead, or one of the last four weeks (`lineMoveToCheck`).
+ * The card stays `hidden` until the roster holds a move ahead, or one of the last four weeks (`lineMovesToCheck`).
+ * Somebody with one of each has a row for each, named by its start day.
  *
  * ── ONE PERSON AT A TIME (owner) ──
  * No "save all". Each button says what it will do, in days; what was worked out is on screen above it; and after it
@@ -32,24 +33,24 @@ import { sessionReady, getSession } from './session.js';
 import { teamMembers } from './roster-data.js';
 import { londonDate, formatISO } from './date-format.js';
 import { tsToMillis } from './override-utils.js';
-import { lineMoveFor, lineMoveToCheck } from './al-line-move.js';
+import { lineMoveFor, lineMovesToCheck } from './al-line-move.js';
 import { dayLabel } from './al-leave-words.js';
 import { readMoveRecords, saveMove, undoMove } from './al-line-move-save.js';
 import { readMemberRecords, preloadSaveStore, CACHED_READ } from './al-leave-save.js';
 import { requireAllowanceFigures, ALLOWANCES_CACHED } from './al-allowance-read.js';
 import { MOVE_WORDS as W, KIND_WORDS, tileDates, movingWords, headline, holidayWords, allowanceWords, movePills, saveWords, savedWords, keptWords,
-    undoAsk, undoneWords, changedWords, clerksList } from './al-line-move-words.js';
+    undoAsk, undoneWords, changedWords, clerksList, rowWords } from './al-line-move-words.js';
 import { el } from './operations-al-save.js';
 import { confirmDialog } from './overlay.js';
 import { unconfirmedWriteLine } from './claim-retry.js';
 
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 /** @typedef {import('./al-line-move-save.js').MoveRecord} MoveRecord */
-/** @typedef {{ member: TeamMember, change: any, from: string, records: any[], ticked: Set<string>, skipped: Set<string> }} Mover
+/** @typedef {{ member: TeamMember, change: any, from: string, until: string|null, records: any[], ticked: Set<string>, skipped: Set<string> }} Mover
  *   `ticked`: marked days to give back; `skipped`: days to add that are to be left */
 
 /** The days a tile lists together, and the leave sheet's look each borrows. */
-const KINDS = /** @type {const} */ ([{ of: 'add', key: 'to-leave' }, { of: 'back', key: 'to-rest' }, { of: 'held', key: 'rest-day' }, { of: 'beside', key: 'mention' }, { of: 'left', key: 'mention' }]);
+const KINDS = /** @type {const} */ ([{ of: 'add', key: 'to-leave' }, { of: 'back', key: 'to-rest' }, { of: 'costs', key: 'mention' }, { of: 'held', key: 'rest-day' }, { of: 'beside', key: 'mention' }, { of: 'left', key: 'mention' }]);
 
 let _working = false;
 let _shown = false;
@@ -59,13 +60,14 @@ export const lineMoveBusy = () => _working || _shown || _ticks;
 /** What leaving the page asks about. */
 export const lineMoveUnsaved = () => _working || _ticks;
 
-/** Everybody whose move is to be checked. @param {string} todayStr @returns {Mover[]} */
+/** Every move to be checked, by person. @param {string} todayStr @returns {Mover[]} */
 function movers(todayStr) {
-    return teamMembers.filter(m => !m.hidden).flatMap(member => {
-        const change = lineMoveToCheck(member, todayStr);
-        return change ? [{ member, change, from: formatISO(change.from), records: [], ticked: new Set(), skipped: new Set() }] : [];
-    }).sort((a, b) => a.member.name.localeCompare(b.member.name));
+    return teamMembers.filter(m => !m.hidden).flatMap(member => lineMovesToCheck(member, todayStr)
+        .map(({ change, until }) => ({ member, change, until, from: formatISO(change.from), records: [], ticked: new Set(), skipped: new Set() })))
+        .sort((a, b) => a.member.name.localeCompare(b.member.name) || a.from.localeCompare(b.from));
 }
+/** @param {Mover[]} list @returns {string[]} */
+const namesOf = list => [...new Set(list.map(p => p.member.name))];
 
 /** Wire the card (header). */
 export function initLineMoveCard() {
@@ -78,7 +80,7 @@ export function initLineMoveCard() {
     /** @type {Mover[]} */ let people = movers(today());
     if (!people.length) return;
     card.hidden = false;
-    who.textContent = movingWords(people);
+    who.textContent = movingWords(people.map(p => ({ name: p.member.name, from: p.from })));
     feedback.tabIndex = -1;
     /** @type {MoveRecord[]} */ let kept = [];
 
@@ -93,9 +95,9 @@ export function initLineMoveCard() {
     const since = () => people.map(p => p.from).sort()[0] ?? today();
     const standing = (/** @type {Mover} */ p) => kept.filter(r => r.memberName === p.member.name && r.moveFrom === p.from && !('undoneAt' in r));
     const moveOf = (/** @type {Mover} */ p) => {
-        const gaveBack = new Set(standing(p).flatMap(r => r.removed.map(k => k.split('|')[1])));
-        const left = new Set(standing(p).flatMap(r => (r.left ?? []).map(k => k.split('|')[1])));
-        const read = (/** @type {Set<string>} */ keep) => lineMoveFor({ member: p.member, change: p.change, records: p.records, todayStr: today(), keep, gaveBack, skip: p.skipped, left });
+        const days = (/** @type {'removed'|'added'|'left'} */ of) => new Set(standing(p).flatMap(r => (r[of] ?? []).map(k => k.split('|')[1])));
+        const done = { gaveBack: days('removed'), added: days('added'), left: days('left') };
+        const read = (/** @type {Set<string>} */ keep) => lineMoveFor({ member: p.member, change: p.change, until: p.until, records: p.records, todayStr: today(), keep, skip: p.skipped, ...done });
         const marked = read(new Set()).marked;
         return read(new Set(marked.filter(d => !p.ticked.has(d))));
     };
@@ -137,7 +139,7 @@ export function initLineMoveCard() {
             // be booked by the next Save.
             const before = new Map(people.map(({ member, from, ticked, skipped }) => [`${member.name}|${from}`, { ticked, skipped }]));
             people = movers(today()).map(p => ({ ...p, ...before.get(`${p.member.name}|${p.from}`) }));
-            const rows = await readAgain(people.map(p => p.member.name));
+            const rows = await readAgain(namesOf(people));
             for (const p of people) { p.records = rows.get(p.member.name) ?? []; keepAnswers(p); }
             void preloadSaveStore();
             say([], 'ok');
@@ -167,8 +169,7 @@ export function initLineMoveCard() {
         try {
             said = await run(me);
             const rows = await readAgain([name]);
-            const p = people.find(x => x.member.name === name);
-            if (p) { p.records = rows.get(name) ?? []; keepAnswers(p); }
+            for (const p of people.filter(x => x.member.name === name)) { p.records = rows.get(name) ?? []; keepAnswers(p); }
             draw();
         } catch (err) {
             console.error('[leave move] not read again:', /** @type {{ code?: string, name?: string }|null|undefined} */ (err)?.code ?? 'unknown');
@@ -180,7 +181,7 @@ export function initLineMoveCard() {
 
     /** @param {import('./al-line-move-save.js').Sent} sent @param {string} name @param {string} what */
     const notSent = (sent, name, what) => (sent.why === 'changed' ? changedWords(name, sent.dates) : unconfirmedWriteLine(sent.err, what, 'the list below')
-        ?? (sent.why === 'offline' ? W.saveOffline : `${what === 'this Undo' ? 'Not undone' : `Nothing was saved for ${name}`}. Check your connection and try again.`));
+        ?? (sent.why === 'offline' ? W.saveOffline : sent.why === 'unsure' ? W.unsure : `${what === 'this Undo' ? 'Not undone' : `Nothing was saved for ${name}`}. Check your connection and try again.`));
 
     /** @param {Mover} p */
     const save = p => act(p.member.name, W.saving, async me => {
@@ -200,7 +201,7 @@ export function initLineMoveCard() {
             const rows = read.get(r.memberName) ?? [];
             const out = await undoMove({ record: r, records: rows, undoneBy: me });
             // Asked again, a day left is still one they meant to work (header); `keepAnswers` drops any not asked about.
-            if (out.ok) for (const k of r.left ?? []) people.find(p => p.member.name === r.memberName)?.skipped.add(k.split('|')[1]);
+            if (out.ok) for (const k of r.left ?? []) people.find(p => p.member.name === r.memberName && p.from === r.moveFrom)?.skipped.add(k.split('|')[1]);
             return { ok: out.ok, lines: out.ok ? undoneWords(out, r.memberName, r.left?.length ?? 0) : [notSent(out, r.memberName, 'this Undo')] };
         });
     };
@@ -216,7 +217,7 @@ export function initLineMoveCard() {
     function person(p) {
         const block = el('details', 'al-sheet-person fold'), head = el('summary', 'al-sheet-person-head'), body = el('div', 'al-sheet-person-body');
         const top = el('span', 'al-sheet-person-top'), figures = el('span', 'al-sheet-figures'), pills = el('span', 'al-sheet-chips');
-        top.append(el('span', 'al-sheet-name', p.member.name));
+        top.append(el('span', 'al-sheet-name', rowWords(p.member.name, people.filter(x => x.member === p.member).length > 1 ? p.from : null)));
         head.append(top, figures, pills);
         block.append(head, body);
         const move = moveOf(p), saved = standing(p);
@@ -312,9 +313,9 @@ export function initLineMoveCard() {
         for (const p of people) {
             const m = moveOf(p), saved = standing(p).length > 0;
             if (toAnswer(p, m)) look.push(p);
-            else (saved ? done : m.beside.length || m.held.length ? mention : settled).push(p);
+            else (saved ? done : m.beside.length || m.held.length || m.costs.length ? mention : settled).push(p);
         }
-        /** @type {Node[]} */ const parts = [el('p', 'al-sheet-overall', headline(look.length, people.length))];
+        /** @type {Node[]} */ const parts = [el('p', 'al-sheet-overall', headline(namesOf(look).length, namesOf(people).length))];
         if (look.length) {
             const list = el('div', 'al-sheet-people');
             list.append(...look.map(person));
@@ -324,7 +325,7 @@ export function initLineMoveCard() {
         if (mention.length) parts.push(group(W.mention, mention, true));
         if (done.length) parts.push(group(W.done, done));
         if (settled.length) parts.push(group(W.settled, settled));
-        const text = clerksList(people.flatMap(p => standing(p)));
+        const text = clerksList(kept.filter(r => people.some(p => standing(p).includes(r))));
         if (text) parts.push(clerks(text));
         result.replaceChildren(...parts);
         result.hidden = false;

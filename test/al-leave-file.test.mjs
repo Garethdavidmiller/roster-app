@@ -71,7 +71,7 @@ test('the sample is what it claims: real dates, the tag on a Sunday, the leave o
         assert.equal(isSundayIso(d.date), d.kind !== 'leave', `${d.date} ${d.kind}`);
     }
     assert.deepEqual(validateLeaveFile(f), []);
-    assert.deepEqual(personSums(f.people[0], f.days.filter(d => d.name === 'A. Example')), []);
+    assert.deepEqual(personSums(f.people[0], f.days.filter(d => d.name === 'A. Example'), 2026), []);
     assert.equal(usedRow(f.people[0])?.row, 12);
     assert.equal(usedRow(f.people[1]), null);
 });
@@ -360,6 +360,7 @@ describe('leave named only in a comment on a closed slot (version 4, `slot-comme
     });
     test('in any other month it is leave the sheet’s total misses, so the corrected figure is lower', () => {
         assert.deepEqual(validateLeaveFile(withSlots('A. Example', [{ date: '2026-05-04' }], 27)), []);
+        assert.deepEqual(validateLeaveFile(withSlots('A. Example', [{ date: '2027-01-01', leaveYear: 2026 }], 27)), [], 'next January’s too');
         assert.deepEqual(codes(withSlots('A. Example', [{ date: '2026-05-04' }])), ['sum-corrected']);
         assert.ok(codes(withSlots('A. Example', [{ date: '2026-05-04', leaveYear: 2025 }], 27)).includes('bad-leave-year'));
     });

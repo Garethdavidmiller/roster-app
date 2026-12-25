@@ -445,7 +445,7 @@ export async function initAccountStatus() {
         // Null when the row's own receipt says it all.
         const outcome = resetOutcome(name, result, { lostDevice });
         if (outcome) {
-            console.warn('[Operations] resetMemberPassword partial for', name,
+            console.warn('[Operations] resetMemberPassword partial:',
                          { revoked: result?.revoked, notified: result?.notified, lostDevice: result?.lostDevice });
             report(name, outcome);   // the reset itself already succeeded
         }

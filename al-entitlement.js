@@ -18,10 +18,10 @@
  */
 
 import { getBaseShift, isChristmasRD } from './roster-data.js';
-import { isSunday, parseISODate, formatISO } from './date-format.js';
+import { isSunday, parseISODate } from './date-format.js';
 import { getALEntitlement, dispatcherBaseAL, allowanceRole, gradeAllowance } from './al-contract.js';
 import { storedAllowance } from './al-allowance-figures.js';
-import { isRestShift, isContractedWorkOverride, contractEvidence, isBeforeMemberStart, winnersByDate } from './override-utils.js';
+import { isRestShift, isContractedWorkOverride, contractEvidence, isBeforeMemberStart, shiftISODate, winnersByDate } from './override-utils.js';
 import { leaveYearOf, offeredJanuaries } from './leave-year.js';
 import { isChristmasClosureDate, boxingDayLieuDays, boxingDayForAllowance, allowanceYearsOf } from './christmas-leave.js';
 import { roleOn } from './roster-roles.js';
@@ -207,8 +207,7 @@ export function spareUnderneath(member, date, ovByDate) {
  * Is `date` in a SPARE WEEK as the base roster has it — the days the cap of four counts (owner decision)?
  * THE BASE ROSTER, NOT THE RECORD: leave over an assigned Spare day keeps only `replacedType: 'shift'`, like any
  * swapped-in day; only the member's line knows the week was Spare. Read a day at a time, so partial Spare lines,
- * mid-week `rosterChanges` and 25/26 December behave. A Spare turn saved over a base working day is NOT a Spare
- * week.
+ * mid-week `rosterChanges` and 25/26 December behave. A Spare turn saved over a base working day is NOT a Spare week.
  * @param {TeamMember|null|undefined} member @param {string} date
  * @returns {boolean}
  */
@@ -221,9 +220,8 @@ export function rosteredSpareDay(member, date) {
  * @param {string} date @returns {string[]}
  */
 export function spareWeekDays(date) {
-    const d = parseISODate(date);
-    const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
-    return Array.from({ length: 6 }, (_, i) => formatISO(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)));
+    const monday = -((parseISODate(date).getDay() + 6) % 7);
+    return Array.from({ length: 6 }, (_, i) => shiftISODate(date, monday + i));
 }
 
 /**
@@ -497,9 +495,8 @@ function lateWords(boxingYear, year) {
 }
 
 /**
- * The member's overrides of one `type`, ascending by date. **Resolve the winner FIRST, then ask what it is**:
- * filtering the raw collection lists an orphan `annual_leave` under a NEWER `shift` as leave, and disagrees with
- * the banner.
+ * The member's overrides of one `type`, ascending by date. **Resolve the winner FIRST, then ask what it is**: filtering
+ * the raw collection lists an orphan `annual_leave` under a NEWER `shift` as leave, and disagrees with the banner.
  * @param {Array<any>} overrides every override the page holds
  * @param {string} memberName
  * @param {string} type `'annual_leave'` | `'sick'` | …

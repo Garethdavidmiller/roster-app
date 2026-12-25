@@ -232,8 +232,8 @@ XML route is the cross-check.
 day the pattern has them AT WORK, and the sheet's Used does not count them (three people, nine days, all 1–9 January). **They
 look like leave charged to the OLD year** [inferred]: two of the three have exactly as many undated column-E days in the 2026
 file (3 and 4), and January 2026's `N/A` slots say `AL` the same way. §10 question 18. **The script asks about each**
-(`slot-comment`, §6) and charges a January one to the year before; the card lets the admin choose again. A comment can give
-another reason for being away: that is not leave, and the reason is never repeated.
+(`slot-comment`, §6) and charges one in the sheet's OWN January to the year before; the card lets the admin choose again. A
+comment can give another reason for being away: that is not leave, and the reason is never repeated.
 
 ---
 

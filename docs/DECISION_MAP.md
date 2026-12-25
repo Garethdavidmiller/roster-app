@@ -86,7 +86,7 @@ row to the code. “Its header” is the comment at the top of the owner's file,
 | Who gets a notification? | `functions/push.js` → `sendTargetedPush`, `fanOutPush` | `functions/pay-reminder.js`, `functions/reset-request.js`, `functions/documents.js` | `push-transport` | `.claude/rules/notifications.md` |
 | What does a notification say, and how long may it wait? | `functions/push-notices.js` → `buildPushPayload` | `functions/pay-reminder.js`, `functions/reset-request.js`, `functions/documents.js` | `push-notices` | `.claude/rules/notifications.md` |
 | May a notice open now? | `overlay.js` → `openNoticeIfClear` | `calendar-notices.js`, `admin-notice.js`, `paycalc-notice.js` | `overlay-history`, `notice-engine` | `.claude/rules/nav-drawer.md` |
-| Which clock says a record is old enough to delete? | `firebase-client.js` → `trustedNow` | `analytics-client.js`, `al-leave-save.js`, `al-line-move-save.js` | `al-leave-save`, `analytics-client` | its header |
+| Which clock says a record is old enough to delete? | `firebase-client.js` → `trustedNow` | `analytics-client.js`, `al-leave-save.js` (`clearBefore`) | `al-leave-save`, `analytics-client` | its header |
 | Has the new CEA link started? | `newlink-config.js` → `linkStarted` | `newlink-app.js`, `newlink-render.js`, `links-selector-app.js` | `newlink-render`, `newlink-config` | `NEW_LINK_START.md` |
 
 ## Pairs that sound alike and are not

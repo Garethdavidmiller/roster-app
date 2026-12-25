@@ -254,11 +254,12 @@ export const runTransaction = (/** @type {any} */ _db, /** @type {any} */ fn) =>
     }).then(() => fn(tx));
   }
   // window.__E2E.txLoseAnswer makes the NEXT transaction commit, its writes landing, and then REJECT
-  // with 'unavailable': the connection lost between the server's commit and its answer, so the page
+  // with 'unavailable' (or the code it holds): the connection lost between the server's commit and its answer, so the page
   // cannot know the write landed (the leave sheet's Save). One-shot.
   if (e2e.txLoseAnswer) {
+    const code = typeof e2e.txLoseAnswer === 'string' ? e2e.txLoseAnswer : 'unavailable';
     e2e.txLoseAnswer = false;
-    return Promise.resolve(fn(tx)).then(() => { throw Object.assign(new Error('connection lost'), { code: 'unavailable' }); });
+    return Promise.resolve(fn(tx)).then(() => { throw Object.assign(new Error('connection lost'), { code }); });
   }
   return Promise.resolve(fn(tx));
 };

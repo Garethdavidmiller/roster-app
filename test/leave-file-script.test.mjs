@@ -359,6 +359,17 @@ describe('the reader (scripts/xlsx-read.mjs)', () => {
         assert.deepEqual(s.cells.get('G6'), { v: 'joined', f: 'A1&"!"' });
     });
 
+    test('a filled-down formula is its own on every cell: relative references move with it, fixed ones, strings and quoted names do not', () => {
+        const text = `COUNTIF('A1 o''clock'!$C2:F$9,"A1")+Other!A1+LOG10(B2)`, shared = 'G2:H3';
+        const s = readXlsx(buildXlsx({ sheets: [{ name: 'S', cells: { G2: { f: text, v: 1, shared }, G3: { f: '', v: 2, shared }, H3: { f: '', v: 3, shared }, G9: 4 } }] })).sheet('S');
+        assert.deepEqual(['G2', 'G3', 'H3', 'G9'].map(r => s.cells.get(r)?.f), [text, `COUNTIF('A1 o''clock'!$C3:F$9,"A1")+Other!A2+LOG10(B3)`,
+            `COUNTIF('A1 o''clock'!$C3:G$9,"A1")+Other!B2+LOG10(C3)`, null]);
+        const orphan = buildXlsx({ sheets: [{ name: 'S', cells: { G3: { f: '', v: 2, shared } } }] });
+        assert.throws(() => readXlsx(orphan).sheet('S'), /a filled-down formula with no first cell in xl\/worksheets\/sheet1\.xml/);
+        // A formula of another kind can have no text at all: still not a figure somebody typed.
+        assert.equal(readXlsx(buildXlsx({ sheets: [{ name: 'S', cells: { G3: { f: '', v: 2 } } }] })).sheet('S').cells.get('G3')?.f, '');
+    });
+
     test('comments come from THEIR OWN sheet — a thread in order, replies kept — and a note beside them', () => {
         const wb = readXlsx(book);
         const s = wb.sheet("Bert & Ann's");
@@ -395,6 +406,11 @@ describe('the reader (scripts/xlsx-read.mjs)', () => {
         assert.throws(() => readZip(zip(parts, { claimMethod: { name: 'xl/workbook.xml', method: 12 } })), /unsupported compression in xl\/workbook\.xml/);
         assert.throws(() => readZip(Buffer.from('not a zip at all, just words in a file')), /not a zip file/);
         assert.throws(() => readXlsx(zip([['other.txt', Buffer.from('x')]])), /missing part xl\/workbook\.xml/);
+        // A cell whose text is not in the workbook is never read as an empty one: it may be somebody's name.
+        const lost = readXlsx(zip([['xl/workbook.xml', '<workbook xmlns:r="r"><sheets><sheet name="S" r:id="a"/></sheets></workbook>'],
+            ['xl/_rels/workbook.xml.rels', '<Relationships><Relationship Id="a" Target="s.xml"/></Relationships>'],
+            ['xl/s.xml', '<worksheet><c r="A1" t="s"><v>0</v></c></worksheet>']].map(([n, x]) => /** @type {[string, Buffer]} */ ([n, Buffer.from(x)]))));
+        assert.throws(() => lost.sheet('S'), /a cell whose text is missing in xl\/s\.xml/);
     });
 
     test('the cap holds DURING inflation: an entry that claims to be small and inflates past it is refused', () => {
@@ -627,6 +643,18 @@ describe('the method: where it once guessed, it now asks or refuses', () => {
         const { file, questions } = build(brokenBook(), { members: [...MEMBERS, T_BROKEN] });
         assert.deepEqual(questions, []);
         assert.deepEqual(daysFor(file, 'T. Broken'), [['T. Broken', '2026-03-24', 'leave', 'column-e'], ['T. Broken', '2026-03-25', 'leave', 'grid']]);
+    });
+
+    test('a Used filled down from the row above is that row’s count, not a figure somebody typed', () => {
+        // B. Sample's second row, copied down as a clerk makes one: Excel keeps the formula's text on the first cell alone.
+        const f = `COUNTIF('New Marylebone Calendar'!${RANGE.CEA},"Sample . B")`, shared = 'G3:G4';
+        const { file, questions } = build(leaveWorkbook({ totalsCells: { G3: { f, v: 2, shared }, G4: { f: '', v: 2, shared } } }));
+        assert.deepEqual(questions, []);
+        assert.deepEqual(file, build(leaveWorkbook()).file, 'the same file as with the formula on each row');
+        // A formula with no text to read stops the file by that name, never as a typed figure to rule on.
+        const unread = build(leaveWorkbook({ totalsCells: { G4: { f: '', v: 2 } } })).questions;
+        assert.deepEqual(unread.map((/** @type {any} */ q) => q.kind), ['unexpected']);
+        assert.match(unread[0].what, /totals row 4: its Used is not one COUNTIF/);
     });
 
     test('a person’s row whose Used is not ONE count of this calendar stops the file — it is never dropped', () => {
@@ -1485,6 +1513,16 @@ describe('the command line (main)', () => {
         assert.equal(readFileSync(join(TMP, 'again.leave.json'), 'utf8'), readFileSync(out, 'utf8'));
     });
 
+    test('with no --today, the file is dated by London’s day: after midnight on a summer night, the new one', () => {
+        // 00:30 on 2 July in London, still the 1st by UTC.
+        const clock = `const R = Date; globalThis.Date = class extends R { constructor(...a) { super(...(a.length ? a : [R.UTC(2026, 6, 1, 23, 30)])); } };`;
+        const out = join(TMP, 'dated.leave.json');
+        const run = spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(clock)}`, SCRIPT, '--workbook', workbook, '--year', '2026',
+            '--first-run', '--answers', answerEverything(), '--out', out], { encoding: 'utf8', cwd: TMP });
+        assert.equal(run.status, 0, run.stderr);
+        assert.equal(JSON.parse(readFileSync(out, 'utf8')).made.on, '2026-07-02');
+    });
+
     test('it refuses to write inside the repository, or anything not named .leave.json', () => {
         const inside = cli([...base, '--first-run', '--out', join(ROOT, 'x.leave.json')]);
         assert.equal(inside.status, 1);
@@ -1648,6 +1686,7 @@ describe('leave named only in a comment on a closed slot (AL_WORKBOOK.md §5; ow
     const key = (/** @type {string} */ d, /** @type {string} */ t) => `${grade}|${d}|${normaliseKey(t)}`;
     const said = { [january]: 'B Sample AL', [later]: 'B Sample' };
     const slots = { [key(january, 'B Sample AL')]: 'B. Sample', [key(later, 'B Sample')]: 'B. Sample' };
+    const NEXT = '2027-01-01';   // the sheet runs into the January after its own year
     /** @param {any} file */
     const found = file => file.days.filter((/** @type {any} */ d) => d.foundIn === 'slot-comment').map((/** @type {any} */ d) => [d.name, d.date, d.leaveYear]);
 
@@ -1658,16 +1697,19 @@ describe('leave named only in a comment on a closed slot (AL_WORKBOOK.md §5; ow
             [['slot-comment', key(january, 'B Sample AL'), ['B. Sample']], ['slot-comment', key(later, 'B Sample'), ['B. Sample']]]);
         assert.match(String(questions[0].pattern), /^\d\d:/);
     });
-    test('answered, a January day is the year before’s and any other is this year’s, and the next run asks nothing', async () => {
-        const { file, questions } = build(book(said), { answers: { ...ANSWERS, slots } });
+    test('answered, a day of the sheet’s own January is the year before’s and any other is this year’s, next January’s too; the next run asks nothing', async () => {
+        const all = { ...said, [NEXT]: 'B Sample AL' }, slotsOfAll = { ...slots, [key(NEXT, 'B Sample AL')]: 'B. Sample' };
+        const { file, questions } = build(book(all), { answers: { ...ANSWERS, slots: slotsOfAll } });
         assert.deepEqual(questions, []);
         assert.equal(file.version, 4);
-        assert.deepEqual(found(file), [['B. Sample', january, 2025], ['B. Sample', later, undefined]]);
+        assert.deepEqual(found(file), [['B. Sample', january, 2025], ['B. Sample', later, undefined], ['B. Sample', NEXT, 2026]]);
+        const read = await readLeaveFile(JSON.stringify(await sealLeaveFile(file)));
+        assert.equal(read.ok, true, 'and the card reads it');
         const plain = build(leaveWorkbook()).file.people.find((/** @type {any} */ p) => p.name === 'B. Sample');
         const p = file.people.find((/** @type {any} */ x) => x.name === 'B. Sample');
-        assert.equal(p.corrected.remaining, plain.corrected.remaining - 1, 'one day less: the January one is last year’s');
+        assert.equal(p.corrected.remaining, plain.corrected.remaining - 2, 'two days less: only this January’s is last year’s');
         const { nameMap, rulings } = await carriedFrom(JSON.stringify(await sealLeaveFile(file)));
-        const next = build(book(said), { answers: {}, previousMap: nameMap, previousRulings: rulings });
+        const next = build(book(all), { answers: {}, previousMap: nameMap, previousRulings: rulings });
         assert.deepEqual(next.questions.filter((/** @type {any} */ q) => q.kind === 'slot-comment'), []);
     });
     test('answered as not leave, marked RD or CL, or on their rest day, it is left out — and only the first is recorded', () => {
@@ -1680,6 +1722,17 @@ describe('leave named only in a comment on a closed slot (AL_WORKBOOK.md §5; ow
             assert.equal(file.nameMap.slots, undefined);
             assert.ok(notes.some((/** @type {string} */ n) => /closed/.test(n) && /left out/.test(n)), 'said, so nothing is skipped in silence');
         }
+    });
+    test('an answer that is not on the roster is asked again, with a note; somebody not imported, and a Sunday, are never asked about', () => {
+        const odd = build(book(said), { answers: { ...ANSWERS, slots: { ...slots, [key(later, 'B Sample')]: 'Z. Nobody' } } });
+        assert.deepEqual(odd.questions.map((/** @type {any} */ q) => q.key), [key(later, 'B Sample')]);
+        assert.ok(odd.notes.some((/** @type {string} */ n) => /answered with a name no longer on the roster, so it is asked again/.test(n)));
+        const gone = MEMBERS.find(m => m.name === 'F. Leaver'), due = (() => { for (let d = '2026-02-02'; ; d = addDays(d, 1)) if (!isSundayIso(d) && /^\d/.test(getBaseShift(gone, parseISODate(d)))) return d; })();
+        const quiet = build(book({ [due]: 'F Leaver AL', '2026-01-11': 'B Sample AL' }));
+        assert.deepEqual(quiet.questions, []);
+        assert.deepEqual(found(quiet.file), []);
+        assert.ok(quiet.notes.includes(`${due}: a comment on a closed CEA slot names somebody not imported (leaver), so it is not asked about`));
+        assert.ok(quiet.notes.some((/** @type {string} */ n) => /^1 comment on closed slots .*on a Sunday/.test(n)));
     });
     test('a day the sheet already holds is never taken twice', () => {
         const [held] = PLACED.filter(([, , t]) => t === 'Sample . B').map(([iso]) => iso);

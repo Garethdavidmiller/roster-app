@@ -96,8 +96,8 @@ export function replacedTypeOnWrite(existing, newType, swapped = false) {
     return swapped ? replacedTypeForSwap(existing, newType) : nextReplacedType(existing, newType);
 }
 
-/** The record an absence range writes. */
-const ABSENT = { type: 'sick', value: 'SICK' };
+/** What an absence is recorded as — data values; staff copy says "absence" (CLAUDE.md). */
+export const ABSENT = Object.freeze({ type: 'sick', value: 'SICK' });
 
 /**
  * The days of an ABSENCE range where the absence would HIDE what the day holds, left as they are. The Calendar hides a

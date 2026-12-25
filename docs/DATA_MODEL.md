@@ -284,8 +284,9 @@ removed           Optional list of "Name|YYYY-MM-DD" — the days this Save REMO
                   removed nothing
 fromAbsence       Optional list of "Name|YYYY-MM-DD" — the days among `added` where the Save wrote leave over an
                   ABSENCE the admin answered was leave (owner, 29 Nov 2026), so its undo puts the absence back
-                  rather than leave the day empty. Never longer than added. `[]` when there are none (absent on an older
-                  log, whose undo deletes every day it added)
+                  rather than leave the day empty. "…|<type>" where the absence had itself replaced something the leave
+                  does not carry, so it comes back with it (since v31.05). Never longer than added. `[]` when there are none
+                  (absent on an older log, whose undo deletes every day it added)
 removedReplaced   Optional list of "Name|YYYY-MM-DD|<type>" — the days among `removed` whose leave had been recorded
                   over a swapped or changed day, with the type it replaced (owner, 29 Nov 2026), so the undo puts
                   the leave back with it. Never longer than removed. `[]` when there are none (absent on an older log, whose

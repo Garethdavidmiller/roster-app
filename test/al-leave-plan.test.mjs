@@ -22,9 +22,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ANSWERS, ABSENCE_ANSWERS, SHIFT_ANSWERS, isShiftQuestion, REPLACED_ANSWERS, isReplacedQuestion, dayKey, parseDayKey, writableDate, questionsFor, planPerson,
     writeFor, writesFor, saveTotals, recordsAfter, saveRefusal, oldestSaveableYear,
-    questionKinds, carryAnswers, ANSWERS_BY_KIND, WRITING_ANSWERS, removableDate, saveParts, januaryDays } from '../al-leave-plan.js';
+    questionKinds, carryAnswers, ANSWERS_BY_KIND, WRITING_ANSWERS, removableDate, saveParts, januaryDays, withinLastYear } from '../al-leave-plan.js';
 import { LOG_MAX_DAYS, LOG_MAX_ALLOWANCES, HELD_STATES, judgeUploads, logLists, logFields, planUndo, landedWrites, changedDays, logCounts,
-    logBegan, uploadLogYears, oldestKeptLogYear } from '../al-leave-log.js';
+    logBegan, saveStart, uploadLogYears, oldestKeptLogYear } from '../al-leave-log.js';
 import { receiptWords, savedCounts } from '../al-leave-words.js';
 import { comparePerson, DAY_STATES } from '../al-leave-compare.js';
 import { getBaseShift, isBankHoliday } from '../roster-data.js';
@@ -483,6 +483,11 @@ describe('sheet leave over an absence: asked "was it leave?" (owner, 29 Nov 2026
             const carried = nextReplacedType(absent, 'annual_leave');
             const costs = consumesEntitlement(CEA, date, new Map([[date, { type: 'annual_leave', value: 'AL', replacedType: carried }]]));
             assert.equal(p.writes[0].fields?.replacedType, costs ? carried : 'shift', what);
+            // …and the log's Undo puts back the absence it wrote over, not one that had replaced a shift.
+            const read = [{ id: p.writes[0].fixedId, ...p.writes[0].fields, uploadId: UP, createdAt: { seconds: 900 } }], recordsByName = new Map([[CEA.name, read]]);
+            const lists = logLists({ after: [compare(CEA, [leave(CEA, date)], read)], plans: [p], recordsByName, savedBy: ADMIN, uploadId: UP });
+            const [back] = planUndo({ log: /** @type {any} */ ({ id: UP, savedBy: ADMIN, added: lists.added, fromAbsence: lists.fromAbsence }), recordsByName }).reabsence;
+            assert.deepEqual([back.fields?.type, back.fields?.replacedType], ['sick', under === 'sick' ? null : under], what);
             if (!costs) wouldBeFree.push(`${pat(CEA, date) === 'RD' ? 'rest' : 'work'} ${under}`);
         }
         assert.ok(asked > Object.keys(TYPES).length, `premise: ${asked} of them are asked about`);
@@ -985,6 +990,16 @@ describe('what the logs already written say about a new file', () => {
             assert.equal(logBegan({ startedAt: at(1000) }), 0, 'no stamp, no time');
         });
 
+        test('saveStart: this device’s clock, unless that puts the Save before one already logged, undone or made from this page', () => {
+            const start = (/** @type {any[]} */ logs, last = 0) => saveStart(logs, last, 900_000).getTime();
+            assert.equal(start([]), 900_000);
+            assert.equal(start([{ ...A, savedAt: at(800) }]), 900_000, 'a clock that is right is used as it is');
+            const slow = start([A, B]);
+            assert.ok(slow > 1_300_000 && start([A, { ...B, undoneAt: at(1400) }]) > 1_400_000 && start([A, B], slow) > slow);
+            // So the Save made last is offered, on a device whose clock is behind.
+            assert.equal(judge([A, B, log({ id: 'C', startedAt: { seconds: slow / 1000 }, savedAt: at(1500), added: ['Y. Example|2026-04-08'], inLine: ['Y. Example|2026-04-08'] })]).undoable?.id, 'C');
+        });
+
         test('logCounts counts each list once, and changedDays is their sum', () => {
             const l = { added: ['a', 'b'], removed: ['c'], allowances: ['d', 'e', 'f'] };
             assert.deepEqual(logCounts(l), { added: 2, removed: 1, allowances: 3 });
@@ -1363,6 +1378,11 @@ describe('what an Undo may take back', () => {
         assert.deepEqual(u.reabsence.map(w => w.fields), [absence(WORK, null), absence(REST, 'shift')],
             'the leave’s own “sick” is the absence itself and goes; a shift underneath is kept');
         assert.deepEqual([u.kept, u.gone, u.alreadyAbsent], [[], [], []]);
+        // One a roster upload wrote still stands under the leave: taking the leave back is the whole of it. A different one is not it.
+        const under = (/** @type {object} */ over = {}) => planUndo({ log, undoneBy: 'B. Undoer', recordsByName: new Map([[CEA.name, [records[2],
+            rec(CEA, REST, 'sick', 'SICK', { id: 'upload', source: 'roster_import', replacedType: 'shift', ...over })]]]) });
+        assert.deepEqual([under().uncover, under().reabsence], [[{ row: records[2], as: 'absence' }], []]);
+        assert.deepEqual([under({ replacedType: undefined }).uncover, under({ source: 'manual' }).uncover], [[], []]);
     });
 
     test('…a day changed since is kept, one gone is gone, and a log with no fromAbsence takes every day back exactly as before', () => {
@@ -1443,7 +1463,7 @@ describe('what an Undo may take back', () => {
         const under = (/** @type {object} */ over = {}) => rec(CEA, WORK, 'shift', '06:20-14:20', { id: 'upload-shift', source: 'roster_import', ...over });
         const undo = (/** @type {any} */ below) => {
             const u = planUndo({ log, recordsByName: new Map([[CEA.name, [own(WORK, { replacedType: 'shift' }), below]]]), undoneBy: 'B. Undoer' });
-            return [u.uncover.map(r => r.id), u.reshift.map(w => w.fields?.value), u.remove];
+            return [u.uncover.map(x => x.row.id), u.reshift.map(w => w.fields?.value), u.remove];
         };
         assert.deepEqual(undo(under()), [[manualOverrideId(CEA.name, WORK)], [], []]);
         // Another shift under it is not what the leave replaced: that was a hand-made one, so it is written back.
@@ -1586,6 +1606,17 @@ describe('which year pays for a January day (owner, 22 Dec 2026)', () => {
         const worked = [...leaving(0), rec(CEA, '2026-12-26', 'shift', '13:30-21:00')];
         assert.deepEqual([ask(chosen([], worked), worked)?.left, ask(chosen([], worked), worked)?.open], [0, true]);
         assert.deepEqual([ask(chosen([JAN], worked), worked)?.left, ask(chosen([JAN], worked), worked)?.open], [0, false]);
+    });
+    test('a day charged to last year while it had room, or by the sheet itself, goes back to its own year once last year has none: the latest first', () => {
+        const capped = (/** @type {string[]} */ moved, /** @type {number} */ n) => {
+            const records = leaving(n);
+            return paidBy(withinLastYear({ plan: chosen(moved, records), member: CEA, records, year: 2027, todayStr: '2026-12-22' }));
+        };
+        assert.deepEqual([capped([JAN, JAN2], 2)[JAN2], capped([JAN, JAN2], 1), capped([JAN, JAN2], 0)],
+            [2026, { [JAN]: 2026, [JAN2]: null, [MARCH]: null }, { [JAN]: null, [JAN2]: null, [MARCH]: null }]);
+        // Joined with the new year: there is no figure to judge the sheet's own charge by, so it stands.
+        const joiner = { ...CEA, startDate: new Date(2027, 0, 1) };
+        assert.equal(paidBy(withinLastYear({ plan: chosen([JAN]), member: joiner, records: [], year: 2027, todayStr: '2026-12-22' }))[JAN], 2026);
     });
     test('nothing is asked with no January day to add: none on the sheet, or every one already in the app', () => {
         assert.equal(ask(plan(compare27([leave(CEA, MARCH)]), [])), null);

@@ -40,9 +40,11 @@ import { deflateRawSync, crc32 } from 'node:zlib';
 
 /**
  * @typedef {string|number|null
- *   |{ f: string, v?: number|string|null }
+ *   |{ f: string, v?: number|string|null, shared?: string }
  *   |{ inline: string }
  *   |{ rich: Array<{ t: string, rPh?: boolean }> }} CellSpec
+ *   `shared`: the range a formula was filled down over, as Excel stores one: the text on its first cell, and `f: ''`
+ *   on the others, which name only that range's number.
  * @typedef {{ text: string, person: string, reply?: boolean, written?: string }} ThreadEntry
  *   `written` is the entry's `dT`, when Excel says it was written. Left out, the entry has no `dT`: a
  *   thread that does not say when it was written, so nothing is settled by it (make-leave-file.mjs).
@@ -143,7 +145,8 @@ export function buildXlsx(spec, damage = {}) {
             else if ('f' in value) {
                 const v = value.v;
                 const t = typeof v === 'string' ? ' t="str"' : '';
-                xml = `<c r="${ref}"${t}><f>${esc(value.f)}</f>${v === null || v === undefined ? '' : `<v>${esc(String(v))}</v>`}</c>`;
+                const over = value.shared ? ` t="shared" si="${esc(value.shared)}"${value.f ? ` ref="${esc(value.shared)}"` : ''}` : '';
+                xml = `<c r="${ref}"${t}><f${over}>${esc(value.f)}</f>${v === null || v === undefined ? '' : `<v>${esc(String(v))}</v>`}</c>`;
             } else if ('inline' in value) xml = `<c r="${ref}" t="inlineStr"><is><t>${esc(value.inline)}</t></is></c>`;
             else {
                 const runs = value.rich.map(run => (run.rPh
