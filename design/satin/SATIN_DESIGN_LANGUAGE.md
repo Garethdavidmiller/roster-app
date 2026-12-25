@@ -788,10 +788,10 @@ It lives in the shared Satin block, and a pop-up has no rules of its own: that i
 | **The Circular, the Newsletter** | a notice's head: tile, name, the issue's date ("8 February 2027"); the one navy act full width; none yet, a quiet line |
 | **A photo, whole** | on paper: the photo inset 10px with a 14px corner (24 − 10), its credit the quiet line, the ✕ a paper disc over the photo's corner. **Exempt, by reason:** the credit's links are inline text links (WCAG's inline exception), and the ⤢ on a photograph is the rows' 32px tile, not a circle — the whole photo is the control |
 
-**THE ONE EXCEPTION: an occasion notice keeps its own dark card** (owner, 9 and 10 Dec 2026). Christmas and the New Year wear
-`.notice-lb-content--christmas` and `--newyear` on a dark, blurred backdrop, never Satin's paper: every Satin notice rule
-excludes them, and `e2e/satin-pages.spec.js` → "the season's two cards keep their own dark look" holds them. A future occasion notice
-joins the same way — its own modifier class, added to each `:not(…)` and to that test.
+**THE ONE EXCEPTION: an occasion notice keeps its own dark card** (owner, 9 and 10 Dec 2026). Christmas, the New Year and
+Valentine's Day wear `.notice-lb-content--season`, each with its own three colours, on a dark, blurred backdrop, never Satin's
+paper: every Satin notice rule excludes them, and `e2e/satin-pages.spec.js` → "the occasion cards keep their own dark look" holds
+them. A future occasion joins the same way: `/new-notice` → "Is it a notice at all?".
 
 **Rules the pop-ups and the pages share**
 

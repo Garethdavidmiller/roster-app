@@ -5,7 +5,7 @@
  * Owns: what a row may say (`Notice`, below) and the card it becomes, with the ids everything else finds it by:
  *   `<id>Lb` the overlay, `<id>Content`, `<id>Close`, `<id>Go`.
  * Does NOT own: when a notice opens and what answers it (notice-engine.js), who it is for (each page's own module), or
- *   how it looks (`.notice-*`, shared-overlays.css and shared-cards.css; the two seasonal looks, index-panels.css).
+ *   how it looks (`.notice-*`, shared-overlays.css and shared-cards.css; the occasions' own looks, index-panels.css).
  *
  * BUILT WHEN IT OPENS, not with the page, which would carry every card for the one a day anybody meets.
  * THE WORDS ARE HTML, written in this repository and nowhere else: a row may use <strong>, <em>, `&nbsp;` and a link.
@@ -37,18 +37,19 @@ import { noticeDateInFull } from './notice-archive.js';
  * @property {string} [section] the section's word, where App Notices files it under another
  * @property {string} [title]   the title as HTML, where its line breaks need a hand
  * @property {string} [series]  "1 of 12", after the date
- * @property {'christmas'|'newyear'} [look]  a seasonal card's own look (owner decision)
- * @property {string} [greeting] a seasonal card's last line
+ * @property {'christmas'|'newyear'|'valentine'} [look]  an occasion card's own look (owner decision)
+ * @property {string} [greeting] an occasion card's last line
  * @property {NoticePhoto} [photo]
  * @property {{ label: string, href?: string }} [go]  its one act: a link with `href` (out of the app: a new tab), else a button
  * @property {string} [theirs]  the question that says whose it is; without one, every member's
  * @property {string} [alsoAnswers] another notice's done key: its link answers that one too, and that one answered, this is not offered
  */
 
-/** The seasonal cards' small ornament under the masthead: a star, and a clock near midnight. */
+/** The occasion cards' small ornament under the masthead: a star, a clock at midnight, a heart. */
 const ORNAMENTS = {
     christmas: '<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M8 0 9.6 6.4 16 8 9.6 9.6 8 16 6.4 9.6 0 8 6.4 6.4Z"/></svg>',
     newyear:   '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="6.6"/><path d="M8 8V3.4"/><circle cx="8" cy="8" r="0.9" fill="currentColor" stroke="none"/></svg>',
+    valentine: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M8 13.8C3.6 10.7 1.4 8.3 1.4 5.6A3.4 3.4 0 0 1 8 4.3a3.4 3.4 0 0 1 6.6 1.3c0 2.7-2.2 5.1-6.6 8.2Z"/></svg>',
 };
 /** The mark in a photo's corner: it opens larger. */
 const EXPAND = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg>';
@@ -78,7 +79,7 @@ function photoHtml({ src, width, height, focus, alt, credit }) {
 }
 
 /**
- * The masthead: the section's tile, the title, and the section and posting day. A seasonal card has its own.
+ * The masthead: the section's tile, the title, and the section and posting day. An occasion card has its own.
  * @param {Notice} n
  */
 function headHtml(n) {
@@ -97,7 +98,7 @@ export function noticeCardHtml(n) {
     const { go, id } = n;
     const act = !go ? '' : `<div class="notice-actions">${go.href ? link(go.href, go.label, ` id="${id}Go" class="notice-cta"`)
         : `<button id="${id}Go" class="notice-cta" type="button">${go.label}</button>`}</div>`;
-    const look = n.look ? ` notice-lb-content--${n.look}` : n.photo ? ' notice-lb-content--photo' : '';
+    const look = n.look ? ` notice-lb-content--season notice-lb-content--${n.look}` : n.photo ? ' notice-lb-content--photo' : '';
     return `<div id="${id}Content" class="lb-content notice-lb-content${look}">`
         + `<button id="${id}Close" class="lb-close" type="button" aria-label="Close">✕</button>${headHtml(n)}`
         + `<div class="notice-main">${n.photo ? photoHtml(n.photo) : ''}${n.words.map(w => (w.startsWith('<div') ? w : `<p class="notice-body">${w}</p>`)).join('')}`

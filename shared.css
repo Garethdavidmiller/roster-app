@@ -183,6 +183,12 @@
     --newyear-ground-lift:   oklch(24.0% 0.045 280deg);   /* the top of the sheet's gradient */
     --newyear-champagne:     oklch(87.0% 0.045 85deg);
 
+    /* 💌 The Valentine's Day message's card (owner, 25 Dec 2026): claret and rose gold. Measured on the ground: the body's
+       white at 78% 10.1:1, the date's 70% 8.3:1, the rose gold 9.6:1. */
+    --valentine-ground:      oklch(26.0% 0.066 12deg);
+    --valentine-ground-lift: oklch(31.5% 0.078 14deg);   /* the top of the sheet's gradient */
+    --valentine-rose-gold:   oklch(84.0% 0.060 40deg);
+
     /* Settings page */
     --indigo:       oklch(48.0% 0.175 272.0deg);
 

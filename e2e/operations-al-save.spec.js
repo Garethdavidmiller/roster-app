@@ -471,7 +471,7 @@ test('operations annual leave sheet: leave over a shift is asked about, saved wh
     expect(errors).toEqual([]);
 });
 
-test('operations annual leave sheet: a shift answered "No", keep the shift" is named on the receipt, written nowhere, and leaves nothing unsaved', async ({ page }) => {
+test('operations annual leave sheet: a shift answered "No, keep the shift" is named on the receipt, written nowhere, and leaves nothing unsaved', async ({ page }) => {
     const errors = collectFatalErrors(page);
     const fx = await alSheetFixture();
     const day = fx.dates.missing;

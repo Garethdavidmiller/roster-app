@@ -465,28 +465,27 @@
         #alLbRetry { margin-top: 8px; }
         .al-lb-carry[hidden] { display: none !important; }
 
-/* THE SEASONAL CARDS — the two notices with a look of their own (owner, 5 Dec 2026: "traditional seasonal, classy,
-   mature, in line with the wording"), an exception to "no per-notice CSS" made on the owner's word; each leaves with
-   its notice (Christmas after 27 December, New Year after 3 January). A printed card's grammar, kept quiet: a sheet
-   of the season's colour, a hairline frame in its metal inset from the edge, the masthead centred over a drawn ornament
-   between two rules, and the greeting set apart at the foot. ONE recipe, read through three custom properties each
-   card sets (`--season-ground`, `--season-lift`, `--season-metal`), so the two cannot drift: Christmas is evergreen
-   and antique gold, the New Year midnight and champagne. The PROSE stays left-aligned — paragraphs of five lines
-   ("Prose is left-aligned once it passes ~2 lines", css-tokens.md); only the short masthead and the one-line greeting
-   centre, as About's masthead does. Inter only, no snow, no clip-art. Contrast is measured on each ground beside its
-   tokens (shared.css). After the opaque sheet rule, which it re-grounds at equal specificity: HERE, in the Calendar's
-   own sheet, because the cards are only ever on the Calendar, and this sheet is linked after the shared ones. */
+/* THE OCCASION CARDS — the notices with a look of their own (owner, 5 Dec 2026: "traditional seasonal, classy, mature, in
+   line with the wording"), an exception to "no per-notice CSS" made on the owner's word; each look leaves with its notice.
+   A printed card's grammar, kept quiet: a sheet of the occasion's colour, a hairline frame in its metal inset from the
+   edge, the masthead centred over a drawn ornament between two rules, and the greeting set apart at the foot. ONE recipe
+   for every card marked `--season` (notice-card.js), read through the three custom properties its own modifier sets, so no
+   two can drift: Christmas is evergreen and antique gold, the New Year midnight and champagne, Valentine's Day claret and
+   rose gold. The PROSE stays left-aligned — paragraphs of five lines ("Prose is left-aligned once it passes ~2 lines",
+   css-tokens.md); only the short masthead and the one-line greeting centre, as About's masthead does. Inter only, no snow,
+   no clip-art. Contrast is measured on each ground beside its tokens (shared.css). After the opaque sheet rule, which it
+   re-grounds at equal specificity: HERE, in the Calendar's own sheet, because the cards are only ever on the Calendar, and
+   this sheet is linked after the shared ones. */
 .notice-lb-content--christmas { --season-ground: var(--christmas-ground); --season-lift: var(--christmas-ground-lift); --season-metal: var(--christmas-gold); }
 .notice-lb-content--newyear   { --season-ground: var(--newyear-ground);   --season-lift: var(--newyear-ground-lift);   --season-metal: var(--newyear-champagne); }
-.notice-lb-content--christmas,
-.notice-lb-content--newyear {
+.notice-lb-content--valentine { --season-ground: var(--valentine-ground); --season-lift: var(--valentine-ground-lift); --season-metal: var(--valentine-rose-gold); }
+.notice-lb-content--season {
     --lb-close-disc: var(--season-ground);
     background-color: var(--season-ground);
     background-image: linear-gradient(180deg, var(--season-lift), var(--season-ground) 60%);
     border-color: color-mix(in oklch, var(--season-metal) 35%, transparent);
 }
-.notice-lb-content--christmas::before,
-.notice-lb-content--newyear::before {   /* the inset frame: drawn over the sheet, never in the way of a tap */
+.notice-lb-content--season::before {   /* the inset frame: drawn over the sheet, never in the way of a tap */
     content: '';
     position: absolute;
     inset: 7px;
@@ -494,17 +493,15 @@
     border-radius: calc(var(--radius-panel) - 7px);
     pointer-events: none;
 }
-.notice-lb-content--christmas .notice-head,
-.notice-lb-content--newyear .notice-head { align-items: center; text-align: center; border-bottom: 0; padding-bottom: 8px; }
-.notice-lb-content--christmas .notice-date,
-.notice-lb-content--newyear .notice-date { text-align: center; }
+.notice-lb-content--season .notice-head { align-items: center; text-align: center; border-bottom: 0; padding-bottom: 8px; }
+.notice-lb-content--season .notice-date { text-align: center; }
 .notice-badge--season {   /* inside a seasonal card, so it reads that card's metal */
     background: transparent;
     color: var(--season-metal);
     box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--season-metal) 60%, transparent);
 }
 /* The rule under the masthead: a drawn ornament between two hairlines — Christmas's four-point star, the New Year's
-   clock at twelve (drawn, so no font decides its shape). */
+   clock at twelve, Valentine's heart (drawn, so no font decides its shape). */
 .notice-ornament { display: flex; align-items: center; gap: 10px; padding: 2px var(--space-5) 0; color: var(--season-metal); }
 .notice-ornament::before,
 .notice-ornament::after { content: ''; flex: 1; height: 1px; background: color-mix(in oklch, var(--season-metal) 45%, transparent); }

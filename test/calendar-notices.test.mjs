@@ -113,7 +113,7 @@ describe('each notice in the list', () => {
 
     test('the order is the queue: the season, then what asks something, then the history, each after the one before', () => {
         const history = CALENDAR_NOTICES.filter(x => x.tile === 'history');
-        assert.deepEqual(CALENDAR_NOTICES.map(x => x.id), ['christmasNotice', 'newYearNotice', 'trainSitesNotice', 'installNotice', 'newlinkNotice', 'premiumNotice',
+        assert.deepEqual(CALENDAR_NOTICES.map(x => x.id), ['christmasNotice', 'newYearNotice', 'valentineNotice', 'trainSitesNotice', 'installNotice', 'newlinkNotice', 'premiumNotice',
             'teamNotice', 'selectorNotice', ...history.map(x => x.id)]);
         history.forEach((x, i) => {
             assert.equal(x.series, `${i + 1} of ${history.length}`, x.id);

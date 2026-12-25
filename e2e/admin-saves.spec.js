@@ -338,7 +338,7 @@ test('admin: a slow save says "Waiting for signal" only when the browser reports
     // SIGNAL BARS AND NO DATA (25 Dec 2026): the check never reached the server, so the save is held after all, and the
     // line says that, not "keep this page open", whatever the browser says of the connection.
     await chooseType(page.locator('.week-panel .day-row[data-date="2027-01-13"]'), 'sick');
-    await page.evaluate(() => { Object.assign(/** @type {any} */ (window).__E2E, { txFailOn: { col: 'overrides', code: 'unavailable', times: 9 }, holdCommits: true }); });
+    await page.evaluate(() => { Object.assign(/** @type {any} */ (window).__E2E, { txFailOn: { col: 'overrides', code: 'unavailable', times: 9 }, holdCommits: false, holdBatchCommits: true }); });
     await clickInView(page.locator('#saveBtn'));
     await expect(notice).toContainText('It is held on this device', { timeout: 5000 });
 });
@@ -571,7 +571,7 @@ test('admin: switching member fetches THAT member, and their week is not drawn a
         await press();
         const third = await select.evaluate((/** @type {HTMLSelectElement} */ sel, seen) =>
             [...sel.options].find(o => o.value && o.value !== sel.value && o.value !== seen)?.value ?? '', 'G. Miller');
-        await page.evaluate(() => { Object.assign(/** @type {any} */ (window).__E2E, { docsHeld: true, heldFailWith: 'dropped' }); });
+        await page.evaluate(() => { Object.assign(/** @type {any} */ (window).__E2E, { docsHeld: true, heldFailWith: true }); });
         await select.selectOption(third);
         await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });
         await expect(page.locator('#weekGrid')).toContainText('Couldn’t load this person’s saved changes', { timeout: 10000 });

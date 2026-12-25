@@ -2595,9 +2595,9 @@ test('satin pages: every pop-up on the Calendar and Pay — the notices too — 
         await steady(page, () => page.locator('.lb-overlay[id]').count());
         await mountNotices(page, `${url.slice(1) || 'index.html'}`);   // built as each opens: here, all at once
         const before = new Set((await legacyResidue(page)).map(f => `${f.kind} ${f.box}`));
-        // The season's two cards are today's by decision, and the next test holds them to it.
+        // The occasion cards are their own by decision, and the next test holds them to it.
         const ids = await page.locator('.lb-overlay[id]').evaluateAll(os => os.filter(o => !o.classList.contains('visible')
-            && !o.querySelector('.notice-lb-content--christmas, .notice-lb-content--newyear')).map(o => o.id));
+            && !o.querySelector('.notice-lb-content--season')).map(o => o.id));
         expect(ids.length, `${url}: the premise — pop-ups to open`).toBeGreaterThan(3);
         for (const id of ids) {
             await page.evaluate(i => { const o = /** @type {HTMLElement} */ (document.getElementById(i)); o.classList.add('visible', 'open'); document.body.classList.add('lb-open'); }, id);
@@ -2637,17 +2637,17 @@ test('satin pages: every pop-up on the Calendar and Pay — the notices too — 
     expect(found, 'today\'s marks in a pop-up (e2e/satin-residue.js says what each kind is)').toEqual([]);
 });
 
-// THE SEASON'S TWO CARDS KEEP THEIR OWN LOOK (owner, 9 Dec 2026: "The seasonal two cards should retain their original
+// THE OCCASION CARDS KEEP THEIR OWN LOOK (owner, 9 Dec 2026: "The seasonal two cards should retain their original
 // look"; 10 Dec: "Keep the dark backdrop for both"). Satin's notice recipe had once laid Christmas and the New Year on
-// white paper. What makes them the season's is held by value: the card, its words, and the dark room behind it.
-test('satin pages: the season\'s two cards keep their own dark look, on a dark backdrop', async ({ page }, info) => {
+// white paper. What makes each its occasion's is held by value: the card, its words, and the dark room behind it.
+test('satin pages: the occasion cards keep their own dark look, on a dark backdrop', async ({ page }, info) => {
     onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
     await seedCalendarMember(page, ADMIN); await suppressCalendarNotices(page); await seedSession(page, ADMIN);
     await page.goto('/');
     await drawn(page);
     await mountNotices(page, 'index.html');
-    const read = await page.evaluate(() => ['christmasNoticeContent', 'newYearNoticeContent'].map(id => {
+    const read = await page.evaluate(() => ['christmasNoticeContent', 'newYearNoticeContent', 'valentineNoticeContent'].map(id => {
         const card = /** @type {HTMLElement} */ (document.getElementById(id));
         const room = /** @type {HTMLElement} */ (card.parentElement);
         room.classList.add('visible', 'open');
@@ -2659,6 +2659,7 @@ test('satin pages: the season\'s two cards keep their own dark look, on a dark b
     expect(read).toEqual([
         { id: 'christmasNoticeContent', paper: 'linear-gradient(oklch(0.33 0.06 165), oklch(0.28 0.055 165) 60%)', ...words },
         { id: 'newYearNoticeContent', paper: 'linear-gradient(oklch(0.24 0.045 280), oklch(0.17 0.03 285) 60%)', ...words },
+        { id: 'valentineNoticeContent', paper: 'linear-gradient(oklch(0.315 0.078 14), oklch(0.26 0.066 12) 60%)', ...words },
     ]);
 });
 

@@ -189,7 +189,7 @@ async function faded(page) {
  * panel is paper (`--surface`, shared-cards.css), but the measurement stays, because what it refuses is still real:
  *   · a panel that is not opaque has nothing fixed to measure against — the page behind decides — and says so as a
  *     0:1 entry (a panel with its fill taken away passed the scan alone, mutation-checked);
- *   · a panel that wears a GRADIENT (the two seasonal notices) is measured against every colour in it, and the worst
+ *   · a panel that wears a GRADIENT (the occasion notices) is measured against every colour in it, and the worst
  *     is the answer; any other background image is refused the same way as a see-through panel.
  * @param {import('@playwright/test').Page} page
  * @param {string} panelSel  the opaque panel
@@ -1010,7 +1010,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     });
 
     // EVERY NOTICE'S CARD, FROM THE LIST ITSELF (24 Dec 2026). Four notices were each scanned here under a title about
-    // "its badge on the glass", which the cards lost with Satin; the other fourteen, the two seasonal cards among them,
+    // "its badge on the glass", which the cards lost with Satin; the other fourteen, the occasion cards among them,
     // were scanned by nothing. And axe never rated a card's posting date, nor one word on a seasonal card: it calls text over
     // a gradient, or partly overlapped, "incomplete", which is not a violation. So each entry of CALENDAR_NOTICES is drawn
     // by the app's own card, opened and scanned, and its words measured. A notice added to the list is held from that day.

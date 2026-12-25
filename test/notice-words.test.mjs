@@ -122,7 +122,7 @@ describe('every notice', () => {
         const again = CALENDAR_NOTICES.filter(n => READ_AGAIN_IDS.includes(n.record.id));
         assert.equal(again.length, READ_AGAIN_IDS.length, 'the drawer offers a notice this page does not hold');
         assert.deepEqual(CALENDAR_NOTICES.filter(n => !again.includes(n)).map(n => n.record.id),
-            ['christmas-2026', 'new-year-2027', 'train-sites-2026', 'install-app-2026', 'newlink-week-2026', 'hpp_2526_2']);
+            ['christmas-2026', 'new-year-2027', 'valentines-2027', 'train-sites-2026', 'install-app-2026', 'newlink-week-2026', 'hpp_2526_2']);
     });
 });
 
@@ -155,6 +155,7 @@ describe('every photo', () => {
 const SAYS = {
     'christmas-2026': [[/nearly everyone is trying to get somewhere that matters to them/, /Nearly two thousand years ago, Seneca wrote that wherever there is a human being, there is a chance for kindness\. Happy Christmas$/], /notice-actions|Gareth|the admin/],
     'new-year-2027': [[/Bristol ran about ten minutes behind London\./, /in 1880 the law followed/, /Every departure on the board is a promise that someone, somewhere, will be met\./, /Happy New Year$/], /\btonight\b|Corn Exchange/i],
+    'valentines-2027': [[/In March 1969 Mike McCartney’s train broke down on the way to Marylebone Town Hall, a few minutes’ walk from our station\. He was best man to his brother Paul, who was marrying Linda Eastman\./, /“No,” said Paul\. “We’ve been waiting for you\.”/, /nobody else was Mike\./, /May there always be somebody waiting for you\. Happy Valentine’s Day$/], /\b(?:partner|wife|husband|couple|marriage)\b|British Rail/i],
     'balcombe-street-2026': [[/On 6 December 1975, four IRA gunmen .* 22b Balcombe Street, beside Marylebone station, .* hostage\./, /millions watched the stand-off on television\./, /on 12 December, and the couple were freed\./], /Matthews|O’Connell|Duggan|Butler|Doherty|today/],
     'great-central-2026': [[/Marylebone opened in 1899 as the London end of the Great Central/, /Its trains beyond Aylesbury stopped in the Beeching cuts, on 3 September 1966\./], /built in 1899/],
     'beatles-2026': [[/The opening of A Hard Day’s Night, the Beatles running from screaming fans to catch a train, was filmed here on Sundays in April 1964, while the station was closed\./, /The chase alongside a long brick wall is Boston Place, the street beside the station\./], /\b(?:5|12)(?:th)? April\b/],
