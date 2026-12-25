@@ -330,13 +330,13 @@ function readGridPage({ items, vx, hy }) {
 
 // ── 3. The adapter — the only code that touches pdfjs ──
 
-/** @typedef {{ available: boolean, reason?: string, rows: Array<{ name: string, cells: string[], occupancy: boolean[] }>, pagesRead: number, pagesRejected: number, weekEndings?: Array<{ printed: string, iso: string|null }>, letters?: string, dayHeaders?: number, pagesMisordered?: number }} RosterGeometry */
+/** @typedef {{ available: boolean, reason?: string, rows: Array<{ name: string, cells: string[], occupancy: boolean[] }>, pagesRead: number, pagesRejected: number, weekEndings?: Array<{ printed: string, iso: string|null }>, letters?: string, unread?: boolean, dayHeaders?: number, pagesMisordered?: number }} RosterGeometry */
 
 /**
  * Read the roster PDF's grid. NEVER THROWS — a failure is `available: false` or fewer pages, so the import proceeds
  * without it. Also gathers the `Week Ending:` headings from every page with text (roster-week-heading.js), and counts
  * the day headers; `pagesMisordered` are the pages refused for their day order (section 2). `letters` is every letter
- * printed, a page to a word, for `isOnSheet` — none at all where any page went unread, a scanned one included.
+ * read, a page to a word; `unread`: some page's text was not, a scanned one included, so nobody can be called off the sheet.
  * @param {Buffer|Uint8Array} pdfBytes
  * @param {{ loadPdfjs?: () => Promise<any>, workBudgetMs?: number, now?: () => number }} [deps]  injectable for tests
  * @returns {Promise<RosterGeometry>}
@@ -419,7 +419,7 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
         }
         result.rows.push(...rows);
     }
-    if (unread) result.letters = '';
+    result.unread = unread;
     result.available = result.rows.length > 0;
     // The honest reason: a page READ that placed no member row is `no-rows`, not `no-text` (a scanned sheet); a grid
     // refused for its day order is `day-order`, not `no-grid` (the operator list).
@@ -461,10 +461,16 @@ const surnameOf = (tokens) => tokens.reduce((a, b) => (b.length > a.length ? b :
  * Is this member's surname printed ANYWHERE on the file, in a row or out of one, whole or inside another word? "No" means
  * they are not on this week's sheet; "yes" may be a colleague of the same name or a row the grid missed, so the caller
  * treats it as a miss. Asked of the letters alone, run together, because a name can be split over several text runs.
- * @param {string} memberName @param {{ letters?: string }} geometry @returns {boolean}
+ * Where any page went `unread`, everybody may be on it.
+ * @param {string} memberName @param {{ letters?: string, unread?: boolean }} geometry @returns {boolean}
  */
 function isOnSheet(memberName, geometry) {
-    return !geometry.letters || geometry.letters.includes(surnameOf(nameTokens(memberName)));
+    return !!geometry.unread || !geometry.letters || printsSurname(memberName, geometry);
+}
+
+/** Is this member's surname among the letters that WERE read? @param {string} memberName @param {{ letters?: string }} geometry */
+function printsSurname(memberName, geometry) {
+    return (geometry.letters || '').includes(surnameOf(nameTokens(memberName)));
 }
 
 /**
@@ -678,6 +684,7 @@ module.exports = {
     readGridPage,
     extractRosterGeometry,
     isOnSheet,
+    printsSurname,
     matchGeometryRow,
     geometryCoverage,
     applyGeometryWitness,

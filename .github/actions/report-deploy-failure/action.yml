@@ -54,9 +54,10 @@ inputs:
   # How the deploy ended, because the two need different words (whole-app review, 10 Nov 2026). A
   # job that runs out of its timeout-minutes ends CANCELLED, not failed, and may have stopped
   # part-way through its release. And one that uploaded, then failed its own check of the live site, did
-  # deploy: `unconfirmed` says that much and no more.
+  # deploy: `unconfirmed` says that much and no more. `mirror`: this target went out, and the run's failure
+  # elsewhere held back the Pages mirror, which follows a run that passed.
   result:
-    description: 'How the deploy job ended, failure (the default), cancelled, which is how a job that ran out of time ends, or unconfirmed, uploaded with the live check after it failed.'
+    description: 'How the deploy job ended, failure (the default), cancelled, which is how a job that ran out of time ends, unconfirmed, uploaded with the live check after it failed, or mirror, deployed with only the Pages mirror held back.'
     required: false
     default: 'failure'
   # The Pages mirror publishes the commit a Hosting run released, which is often behind the commit
@@ -109,6 +110,10 @@ runs:
           HEADLINE=$(printf '%s\n' \
           "**${TARGET} was uploaded, and the check of the live site after it failed.** This commit may be" \
           "live, or the site may not be answering: open it in a private window before anything else.")
+        elif [ "$RESULT" = "mirror" ]; then
+          HEADLINE=$(printf '%s\n' \
+          "**${TARGET} went out, and the Pages mirror did not.** This commit is live on the main address." \
+          "Another job in the run failed, and the mirror is published only after a run that passed.")
         elif [ "$SHA" = "none" ]; then
           HEADLINE="**${TARGET} did not deploy.** It stopped before choosing what to publish, so nothing went out."
         else
@@ -162,6 +167,7 @@ runs:
           echo "Opening a deploy-failure issue"
           TITLE="⚠️ Deploy failed — ${TARGET} did not update"
           if [ "$RESULT" = "unconfirmed" ]; then TITLE="⚠️ Deploy not confirmed — ${TARGET}"; fi
+          if [ "$RESULT" = "mirror" ]; then TITLE="⚠️ The Pages mirror was left behind — ${TARGET} went out"; fi
           gh issue create --title "$TITLE" \
             --label "$LABEL" --body "$BODY" \
             || echo "::warning::Could not open a deploy-failure issue — the real failure is above."

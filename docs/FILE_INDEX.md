@@ -1467,7 +1467,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/request-helpers.js` — `jsonBodyOf` · `readJsonBody` · `headerText` · `bearerToken` · `requireAdmin` · `readRawBody` · `fileSignatureMatches` · `refuseBrokenRoster`
 - `functions/reset-request-rules.js` — `shouldRecordResetRequest` · `shouldNotifyAdmin` · `buildResetRequestNotice`
 - `functions/reset-request.js` — `buildResetRequestEndpoint`
-- `functions/roster-geometry.js` — `settledGeometry` · `GEOMETRY_WAIT_BUDGET_MS` · `GEOMETRY_WORK_BUDGET_MS` · `awaitGeometryWithin` · `GRID_COLUMNS` · `rulesFromOperatorList` · `readGridPage` · `extractRosterGeometry` · `isOnSheet` · `matchGeometryRow` · `geometryCoverage` · `applyGeometryWitness` · `_isClaim` · `_nameTokens` · `_PATH_OP`
+- `functions/roster-geometry.js` — `settledGeometry` · `GEOMETRY_WAIT_BUDGET_MS` · `GEOMETRY_WORK_BUDGET_MS` · `awaitGeometryWithin` · `GRID_COLUMNS` · `rulesFromOperatorList` · `readGridPage` · `extractRosterGeometry` · `isOnSheet` · `printsSurname` · `matchGeometryRow` · `geometryCoverage` · `applyGeometryWitness` · `_isClaim` · `_nameTokens` · `_PATH_OP`
 - `functions/roster-grid-read.js` — `buildCellTable` · `readGridWeek`
 - `functions/roster-other-days.js` — `OTHER_DAY_ALIASES` · `OTHER_DAY_NAMES` · `readOtherDayCell` · `namesOtherDay`
 - `functions/roster-parse-helpers.js` — `normaliseShift` · `readPrintedCell` · `ACROSS_DAYS` · `buildWeekDates` · `extractAIJson` · `HEADER_TO_INDEX` · `headerToDayIndex` · `mapColumnHeadersToDates` · `memberRows` · `buildSafeEntries` · `applyColumnScanCrossCheck` · `normaliseScanValue` · `reviewLabel` · `parseStrictIsoDate`

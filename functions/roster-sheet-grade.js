@@ -10,10 +10,11 @@
  * names, and none of another's.
  *
  * NEVER GUESS: only a file printing MOST of another grade's names, and fewer than a quarter of the chosen one's, is
- * refused. A file whose text was not all read (`letters` empty: a scanned sheet) says nothing, and is read as before.
+ * refused. It judges the pages that WERE read, so a picture page among them hides nothing; a file with no text at all
+ * (a scanned sheet) says nothing, and is read as before.
  */
 
-const { isOnSheet } = require('./roster-geometry');
+const { printsSurname } = require('./roster-geometry');
 
 /** The roster types, in the words of the upload form's own list (operations.html).
  *  @type {Readonly<Record<string, string>>} */
@@ -29,7 +30,7 @@ function wrongGradeMessage(geometry, staff, chosen) {
     if (!geometry || !geometry.letters) return null;
     const share = (/** @type {string} */ grade) => {
         const names = Array.isArray(staff[grade]) ? staff[grade] : [];
-        return names.length ? names.filter(name => isOnSheet(name, geometry)).length / names.length : 0;
+        return names.length ? names.filter(name => printsSurname(name, geometry)).length / names.length : 0;
     };
     const other = Object.keys(ROSTER_GRADES).find(grade => grade !== chosen && share(grade) > 1 / 2);
     if (!other || share(chosen) >= 1 / 4) return null;

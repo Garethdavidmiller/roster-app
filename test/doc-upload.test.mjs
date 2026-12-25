@@ -422,6 +422,20 @@ describe('a receipt says whether staff will be shown the upload', () => {
         assert.equal(els.feedback.textContent, CIRCULAR('10 November 2026'), 'the receipt waited another three seconds after the upload landed');
     });
 
+    test('…and an answer slower than that, but in hand when the upload lands, still words the receipt', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        /** @type {(v: any) => void} */ let landed = () => {}, answered = () => {}; let told = null;
+        const els = card({ uploadFn: () => new Promise(r => { landed = r; }), noun: 'Newsletter', newest: () => new Promise(r => { answered = r; }), successMsg: CIRCULAR, onUploaded: iso => { told = iso; } });
+        await pick(els, pdf('newsletter.pdf'));
+        void els.btn.fire('click');
+        const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+        await settle(); t.mock.timers.tick(4000); answered({ date: '2026-11-14' });
+        await settle(); t.mock.timers.tick(2000); landed('url');
+        await settle();
+        assert.match(els.feedback.textContent, /staff are shown the newest one, dated 14 November 2026/);
+        assert.equal(told, '2026-11-14', 'the ☰ button was told the old date, which can hide it');
+    });
+
     // …AND WHAT THE NEWSLETTER'S ☰ BUTTON IS TOLD. The card told it the upload's OWN date, so on a device
     // that had never asked, an old issue filed for the record hid the button — although the receipt had just read a
     // newer issue. Driven through the real recency rule, which is what decides the button.

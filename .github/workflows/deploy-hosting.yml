@@ -634,13 +634,14 @@ jobs:
   # only `deploy`, which a cancelled gate leaves skipped. The notice says "cut off part-way" only when `deploy`
   # itself was: a gate job cut off uploaded nothing.
   #
-  # NOT WHERE THE DEPLOY SUCCEEDED: `tested` can fail while the gate it could not answer for runs in full and the
-  # release goes out. And one that uploaded, then failed its live check, is `unconfirmed`, never "did not deploy".
+  # WHERE THE DEPLOY SUCCEEDED IT SAYS SO: `tested` can fail while the gate it could not answer for runs in full and the
+  # release goes out, which leaves only the Pages mirror behind (it follows a run that PASSED): `mirror`, until
+  # deploy-mirror.yml goes. And one that uploaded, then failed its live check, is `unconfirmed`, never "did not deploy".
   #
   # What it cannot report: an outage wide enough to take down `checkout` or the action itself.
   report-failure:
     needs: [tested, check, smoke, csp, signed-in, safari, deploy]
-    if: (failure() || contains(needs.*.result, 'cancelled')) && needs.deploy.result != 'success'
+    if: failure() || contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -654,4 +655,4 @@ jobs:
         with:
           target: 'Firebase Hosting'
           token: ${{ github.token }}
-          result: ${{ needs.deploy.result == 'cancelled' && 'cancelled' || needs.deploy.outputs.uploaded == 'success' && 'unconfirmed' || 'failure' }}
+          result: ${{ needs.deploy.result == 'success' && 'mirror' || needs.deploy.result == 'cancelled' && 'cancelled' || needs.deploy.outputs.uploaded == 'success' && 'unconfirmed' || 'failure' }}

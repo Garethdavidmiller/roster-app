@@ -228,17 +228,13 @@ describe('a failed deploy is announced, whenever it fails', () => {
             // review). `failure()` alone is false for a cancelled job: the v24.44 deploy cut off at
             // 20m00s told nobody. The spelling matters as much as the shape — GitHub's value is
             // `cancelled`, and a `canceled` here would never match anything.
-            // Hosting alone also asks that the deploy did not succeed (25 Dec 2026): its `tested` job can fail while the
-            // gate runs in full and the release goes out, and that opened an issue saying it had not.
-            assert.match(block, file === 'deploy-hosting.yml'
-                ? /^ {4}if: \(failure\(\) \|\| contains\(needs\.\*\.result, 'cancelled'\)\) && needs\.deploy\.result != 'success'[ \t]*$/m
-                : /^ {4}if: failure\(\) \|\| contains\(needs\.\*\.result, 'cancelled'\)[ \t]*$/m,
+            assert.match(block, /^ {4}if: failure\(\) \|\| contains\(needs\.\*\.result, 'cancelled'\)[ \t]*$/m,
                 `${file}: report-failure needs the JOB-level 'if: failure() || contains(needs.*.result, `
                 + "'cancelled')' — a step-level guard could not fire when the job failed during setup, "
                 + 'and `failure()` alone does not fire when the deploy ran out of time.');
             // Hosting reads its deploy job's own result (10 Nov 2026): its tests run in jobs of their
             // own, and one of those cut off means nothing was uploaded — "did not go out" is then true.
-            assert.match(block, /^ {10}result: \$\{\{ (?:contains\(needs\.\*\.result, 'cancelled'\)|needs\.deploy\.result == 'cancelled') && 'cancelled' \|\| (?:needs\.deploy\.outputs\.uploaded == 'success' && 'unconfirmed' \|\| )?'failure' \}\}[ \t]*$/m,
+            assert.match(block, /^ {10}result: \$\{\{ (?:needs\.deploy\.result == 'success' && 'mirror' \|\| )?(?:contains\(needs\.\*\.result, 'cancelled'\)|needs\.deploy\.result == 'cancelled') && 'cancelled' \|\| (?:needs\.deploy\.outputs\.uploaded == 'success' && 'unconfirmed' \|\| )?'failure' \}\}[ \t]*$/m,
                 `${file}: report-failure must tell the notice how the deploy ended — a deploy cut off `
                 + 'part-way is not one that "did not go out"');
             // Without issues:write the reporter runs and the API call fails — a notifier that
@@ -268,6 +264,8 @@ describe('a failed deploy is announced, whenever it fails', () => {
         assert.ok(upload < deploy.indexOf('- name: Verify live site'), 'and the live check comes after it');
         assert.match(deploy, /^ {6}uploaded: \$\{\{ steps\.release\.outcome \}\}/m);
         assert.match(jobBlock('deploy-hosting.yml', 'report-failure').block, /needs\.deploy\.outputs\.uploaded == 'success' && 'unconfirmed'/);
+        // …and a release that went out in a run that failed elsewhere says that, not that it did not.
+        assert.match(jobBlock('deploy-hosting.yml', 'report-failure').block, /result: \$\{\{ needs\.deploy\.result == 'success' && 'mirror' \|\|/);
     });
 
     test('the mirror\'s notice names the release its plan chose, not main\'s tip', () => {
@@ -403,6 +401,13 @@ if (a[0] === 'api') {
             assert.doesNotMatch(body, /did not deploy|did \*\*not\*\* go out/);
             assert.match(calls, /^issue create --title ⚠️ Deploy not confirmed — Firebase Hosting /m);
             assert.match(notice({}).calls, /^issue create --title ⚠️ Deploy failed — Firebase Hosting did not update /m, 'CONTROL');
+        });
+
+        test('a release that went out says so, and that only the mirror was left behind', () => {
+            const { body, calls } = notice({ RESULT: 'mirror' });
+            assert.match(body, /\*\*Firebase Hosting went out, and the Pages mirror did not\.\*\*/);
+            assert.doesNotMatch(body, /did not deploy|did \*\*not\*\* go out/);
+            assert.match(calls, /^issue create --title ⚠️ The Pages mirror was left behind /m);
         });
 
         test('another commit is named with ITS version, read at that commit', () => {
@@ -936,7 +941,7 @@ for (const [file, wantGate] of /** @type {[string, string[]][]} */ ([
         test('the notice says "cut off part-way" only when the deploy job itself was', () => {
             // A gate job cut off means nothing was uploaded, which is the plain "did not deploy" notice.
             assert.match(jobs.get('report-failure') ?? '',
-                /^ {10}result: \$\{\{ needs\.deploy\.result == 'cancelled' && 'cancelled' \|\| (?:needs\.deploy\.outputs\.uploaded == 'success' && 'unconfirmed' \|\| )?'failure' \}\}[ \t]*$/m,
+                /^ {10}result: \$\{\{ (?:needs\.deploy\.result == 'success' && 'mirror' \|\| )?needs\.deploy\.result == 'cancelled' && 'cancelled' \|\| (?:needs\.deploy\.outputs\.uploaded == 'success' && 'unconfirmed' \|\| )?'failure' \}\}[ \t]*$/m,
                 "report-failure must pass the deploy job's own result: a cancelled gate job uploaded nothing");
         });
 

@@ -64,6 +64,7 @@ const {
     GRID_COLUMNS, rulesFromOperatorList, readGridPage, extractRosterGeometry,
     matchGeometryRow, applyGeometryWitness, geometryCoverage, awaitGeometryWithin,
     GEOMETRY_WAIT_BUDGET_MS, GEOMETRY_WORK_BUDGET_MS, _isClaim, _nameTokens, _PATH_OP,
+    isOnSheet,
 } = require('./functions/roster-geometry.js');
 const { buildSafeEntries, buildWeekDates, applyColumnScanCrossCheck } = require('./functions/roster-parse-helpers.js');
 const { applySundayScanCorrections, settleDisputedSundays } = require('./functions/roster-sunday-repair.js');
@@ -1272,7 +1273,7 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
         assert.equal(g.reason, 'no-grid');
     });
 
-    test('the letters printed are kept page by page — and none at all once any page\'s text went unread', async () => {
+    test('the letters printed are kept page by page — and nobody is called off a sheet with a page unread', async () => {
         const real = createRequire(new URL('../functions/package.json', import.meta.url))('pdfjs-dist/legacy/build/pdf.mjs');
         const pdf = buildPdf([rosterPage(ROSTER), rosterPage(ROSTER)]);
         const failing = { ...real, getDocument: (/** @type {any} */ o) => { const task = real.getDocument(o); return { destroy: () => task.destroy(), promise: task.promise.then((/** @type {any} */ doc) => ({ numPages: 2,
@@ -1280,12 +1281,13 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
         const whole = await extractRosterGeometry(pdf), torn = await extractRosterGeometry(pdf, { loadPdfjs: async () => failing });
         assert.match(String(whole.letters), /miller.* .*miller/);
         assert.ok(torn.rows.length > 0, 'premise: page one was still read');
-        assert.equal(torn.letters, '', 'nobody can be called off a sheet that was not read whole');
+        const stranger = (/** @type {any} */ g) => isOnSheet('Q. Strangerexample', g);
+        assert.deepEqual([stranger(whole), stranger(torn)], [false, true], 'nobody can be called off a sheet that was not read whole');
         // A scanned page among text ones prints nothing to read; a blank spill page is one there is nothing on.
         const scan = ['q 500 0 0 700 50 50 cm BI /W 1 /H 1 /CS /G /BPC 8 ID \x80 EI Q'];
         const scanned = await extractRosterGeometry(buildPdf([rosterPage(ROSTER), scan]));
-        assert.deepEqual([scanned.rows.length > 0, scanned.letters], [true, ''], 'somebody printed only on the scan would be called off the sheet');
-        assert.match(String((await extractRosterGeometry(buildPdf([rosterPage(ROSTER), ['q Q']]))).letters), /miller/);
+        assert.deepEqual([scanned.rows.length > 0, stranger(scanned)], [true, true], 'somebody printed only on the scan would be called off the sheet');
+        assert.equal(stranger(await extractRosterGeometry(buildPdf([rosterPage(ROSTER), ['q Q']]))), false);
     });
 
     test('the adapter asks pdfjs for no WebAssembly, and no longer passes the removed eval switch (v25.91)', async () => {

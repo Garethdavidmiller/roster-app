@@ -69,17 +69,27 @@ function hiddenByNewerLine(noun, date, newest) {
 }
 
 /**
+ * Is a NEWER one already filed? Asked now, and timed, beside the upload, so its receipt waits only for what is left of
+ * the three seconds, and takes an answer already in hand however long that took.
+ * @param {(() => Promise<any>)|undefined} newest  the card's read; one that asks nothing has none
+ * @returns {() => Promise<any>} its answer, or null for none in time
+ */
+function _askNewest(newest) {
+  if (!newest) return async () => null;
+  const answer = sessionReady.then(() => newest()).catch(() => null);
+  const timeUp = new Promise(r => { setTimeout(() => r(null), NEWEST_WAIT_MS); });
+  return () => Promise.race([answer, timeUp]);
+}
+
+/**
  * A document of this kind filed NEWER than `date`, or null when there is none or no answer in time. Judged by the
  * date it is FILED under, the order staff are shown documents in; the same day is not newer, because that upload
  * replaces it. The answer is the day it is FOR (`dayFor`) where a kind has one: the flow's evening Huddle, filed
  * under today, is tomorrow's.
- * @param {string} date  'YYYY-MM-DD', just uploaded
- * @param {Promise<any>|null} newestP  `cfg.newest`'s answer, already bounded, or null when the card asks nothing
- * @returns {Promise<string|null>} 'YYYY-MM-DD'
+ * @param {string} date  'YYYY-MM-DD', just uploaded @param {any} newest  `_askNewest`'s answer
+ * @returns {string|null} 'YYYY-MM-DD'
  */
-async function _newerThan(date, newestP) {
-  if (!newestP) return null;
-  const newest = await newestP;
+function _newerThan(date, newest) {
   const d = newest?.date;
   if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d) || d <= date) return null;
   return newest.dayFor ?? d;
@@ -260,9 +270,7 @@ export function initDocUploadCard(cfg) {
       notSent(`Not uploaded — the ${cfg.noun || 'document'} already filed for ${formatDayMonthYear(parseISODate(date))} is unchanged.`);
       return;
     }
-    // Is a NEWER one already filed? Asked, and timed, beside the upload: the receipt waits only for what is left.
-    const { newest } = cfg;
-    const newestP = newest ? sessionReady.then(() => _within(newest())).catch(() => null) : null;
+    const newest = _askNewest(cfg.newest);   // beside the upload, for its receipt
     _say('');
 
     let extraArgs = [];
@@ -286,7 +294,7 @@ export function initDocUploadCard(cfg) {
       await sessionReady;
       await runGatedWrite(() => cfg.uploadFn(date, file, cfg.currentUser || '', ...extraArgs));
       const shown = formatDayMonthYear(parseISODate(date));
-      const newer = await _newerThan(date, newestP);
+      const newer = _newerThan(date, await newest());
       if (newer && cfg.noun) _say(hiddenByNewerLine(cfg.noun, shown, formatDayMonthYear(parseISODate(newer))), 'warn');
       else _say(cfg.successMsg(shown, date), 'ok');
       // THE NEWEST THE PAGE NOW KNOWS, not merely what was filed: a back-dated upload must not hand the Newsletter's

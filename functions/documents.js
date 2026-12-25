@@ -15,7 +15,7 @@
 const { onRequest }         = require('firebase-functions/v2/https');
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule }        = require('firebase-functions/v2/scheduler');
-const { getFirestore } = require('firebase-admin/firestore');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getStorage } = require('firebase-admin/storage');
 const crypto = require('crypto');
 const { getAuth } = require('firebase-admin/auth');
@@ -78,10 +78,11 @@ function buildDocumentEndpoints({
 
     /**
      * Is this delivery of a "created" event the one that announces the document? Events are delivered AT LEAST once, so
-     * the same one can arrive twice, and each would ring every phone. The first leaves `announceClaim` on the record, a
-     * value of its own: Firestore runs a transaction again after a commit whose answer was lost, and that attempt must
-     * know its own claim from another delivery's. A record that is gone, or cannot be claimed, answers true, for
-     * `isLatestOfKind`'s reason.
+     * the same one can arrive twice, and each would ring every phone. The first leaves `announceClaim` on the record (a
+     * corrected file replaces the record and the mark with it, so a repeat after that can ring again), a value of its
+     * own: Firestore runs a transaction again after a commit whose answer was lost, and that attempt must know its own
+     * claim from another delivery's. A record that is gone, or cannot be claimed, answers true, for `isLatestOfKind`'s
+     * reason.
      * @param {string} collectionName @param {string} date @returns {Promise<boolean>}
      */
     async function claimAnnouncement(collectionName, date) {
@@ -107,7 +108,7 @@ function buildDocumentEndpoints({
      * is logged, never thrown.
      * @param {string} collectionName @param {string} date
      * @param {string} label  the trigger's name, for the log
-     * @param {() => Promise<void>} send
+     * @param {() => Promise<number>} send  how many subscriptions took it
      */
     async function announceCreated(collectionName, date, label, send) {
         if (!(await isLatestOfKind(collectionName, date))) {
@@ -119,11 +120,14 @@ function buildDocumentEndpoints({
             return;
         }
         console.log(`[${label}] ${date} — fanning out push`);
+        let accepted = 0;
         try {
-            await send();
+            accepted = await send();
         } catch (err) {
             console.warn(`[${label}] Push fan-out error:`, fieldsOf(err).message);
         }
+        // Nobody was told, so a repeat of this event is a second chance, not a repeat.
+        if (!accepted) await getFirestore().collection(collectionName).doc(date).update({ announceClaim: FieldValue.delete() }).catch(() => {});
     }
 
     // It shares this domain's latest-of-kind question and the Huddle send, so HUDDLE_PUSH_PAUSED governs both doors.
@@ -178,6 +182,7 @@ async function sendDocPushNotifications(feature, body, vapidPrivate) {
     setupWebPush(vapidPrivate, VAPID_PUBLIC_KEY);
     const accepted = await fanOutPush(buildPushPayload({ feature, body, baseUrl: STAFF_SITE_URL }), `[${feature}]`);
     logAccepted(`[${feature}] Notification`, accepted);
+    return accepted;
 }
 
 /**
@@ -214,7 +219,7 @@ const onNewsletterCreated = onDocumentCreated(
 async function sendHuddlePushNotifications(huddleDate, vapidPrivate) {
     if (HUDDLE_PUSH_PAUSED) {
         console.log(`[push] HUDDLE_PUSH_PAUSED=true — skipping notifications for ${huddleDate}.`);
-        return;
+        return 0;
     }
     setupWebPush(vapidPrivate, VAPID_PUBLIC_KEY);
     // Every body is ONE pattern (owner decision): a plain sentence of fact, then a "Tap to …" action.
@@ -224,6 +229,7 @@ async function sendHuddlePushNotifications(huddleDate, vapidPrivate) {
         baseUrl: STAFF_SITE_URL,
     }), '[push]');
     logAccepted(`[push] Huddle notification for ${huddleDate}`, accepted);
+    return accepted;
 }
 
 /**

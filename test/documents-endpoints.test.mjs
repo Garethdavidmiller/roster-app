@@ -49,6 +49,8 @@ const webpushPath = require.resolve('web-push', { paths: [fnDir] });
 const ROSTER = require('./functions/roster-members.json');
 const { nameToEmail } = require('./functions/auth-identity.js');
 
+/** `FieldValue.delete()`, as the fake store reads it. */
+const GONE = Symbol('deleted');
 const SERVER_TS = { __serverTimestamp: true };
 
 /**
@@ -115,7 +117,7 @@ function makeDb(seed = {}) {
         // A partial write, merged — and refused on a missing document, as the SDK's `update` is.
         update: async (/** @type {any} */ data) => {
             if (!store.has(path)) throw Object.assign(new Error('no document to update'), { code: 5 });
-            store.set(path, { ...store.get(path), ...data });
+            store.set(path, Object.fromEntries(Object.entries({ ...store.get(path), ...data }).filter(([, v]) => v !== GONE)));
         },
         delete: async () => { store.delete(path); deletes.push(path); },
     });
@@ -297,12 +299,13 @@ function build({ seed = {}, objects = [], keys = {}, maxFileBytes = 20 * 1024 * 
     const fsFake = makeDb(seed);
     const stFake = makeStorage(objects, keys);
     const sends = /** @type {{payload: any, tag: string}[]} */ ([]);
+    /** What the next broadcasts answer: how many took it, or an Error to throw. One, when empty. @type {Array<number|Error>} */ const fanOuts = [];
     /** Every TARGETED send, with the uids it was addressed to. */
     const targeted = /** @type {{payload: any, uids: string[], tag: string}[]} */ ([]);
     const stub = (/** @type {string} */ p, /** @type {any} */ exports) => {
         require.cache[p] = /** @type {any} */ ({ id: p, filename: p, loaded: true, exports });
     };
-    stub(firePath, { getFirestore: () => fsFake.db, FieldValue: { serverTimestamp: () => SERVER_TS } });
+    stub(firePath, { getFirestore: () => fsFake.db, FieldValue: { serverTimestamp: () => SERVER_TS, delete: () => GONE } });
     // The token world. `tokenClaims === null` means verifyIdToken THROWS — an absent, expired or
     // REVOKED token are the same refusal to the handler and must stay so.
     let tokenClaims = /** @type {any} */ (null);
@@ -328,7 +331,12 @@ function build({ seed = {}, objects = [], keys = {}, maxFileBytes = 20 * 1024 * 
     stub(pushPath, {
         setupWebPush: (/** @type {{ value: () => string }} */ priv, /** @type {string} */ pub) => { keysSet = priv.value() === 'vapid-private' && pub === 'vapid-public'; },
         // Answers as the real one does (26 Nov 2026): how many subscriptions accepted — one, here.
-        fanOutPush: async (/** @type {any} */ payload, /** @type {string} */ tag) => { needsKeys(); sends.push({ payload, tag }); return 1; },
+        fanOutPush: async (/** @type {any} */ payload, /** @type {string} */ tag) => {
+            needsKeys(); sends.push({ payload, tag });
+            const next = fanOuts.shift() ?? 1;
+            if (next instanceof Error) throw next;
+            return next;
+        },
         // Recorded APART from the broadcasts. The documents are broadcasts and the pay reminder is
         // targeted (owner decision, 10 Nov 2026), so a handler on the wrong sender shows up as a
         // send in the wrong array — never as the right count in the right one.
@@ -356,7 +364,7 @@ function build({ seed = {}, objects = [], keys = {}, maxFileBytes = 20 * 1024 * 
         ADMIN_FUNCTION_ORIGINS: ['https://myb-roster.web.app'],
         rosterMembers: ROSTER,
     });
-    return { eps, sends, targeted, setNow: (/** @type {any} */ n) => { now = n; },
+    return { eps, sends, fanOuts, targeted, setNow: (/** @type {any} */ n) => { now = n; },
         setClaims: (/** @type {any} */ c) => { tokenClaims = c; },
         setRevoked: (/** @type {boolean} */ r) => { tokenRevoked = r; }, ...fsFake, ...stFake };
 }
@@ -569,7 +577,7 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
     test('a COMMIT-AMBIGUOUS failure leaves the object alone — uncertainty is not permission to delete', async () => {
         // Every code the Admin SDK retries a transaction on. 1 (cancelled) and 2 (unknown) were read as a definite
         // failure, so a Huddle that had landed lost its file (25 Dec 2026).
-        for (const code of [1, 2, 4, 8, 10, 13, 14, 16]) {
+        for (const code of [1, 2, 4, 8, 10, 13, 14, 16, 409]) {
             const b = build();
             b.failTransaction(Object.assign(new Error('no answer'), { code }));
             const out = await ingest(b.eps, {});
@@ -980,6 +988,18 @@ describe('a repeated "created" event rings nobody twice', () => {
             refused.failTransaction(Object.assign(new Error('unavailable'), { code: 14 }));
             await refused.eps[name].run(event);
             assert.equal(refused.sends.length, 1, 'silence is the failure nobody sees');
+        });
+
+        test(`${name}: an announcement that failed, or reached nobody, is made again if the event is repeated`, async () => {
+            for (const first of [new Error('no signal'), 0]) {
+                const b = build({ seed: { [path]: DOC } });
+                b.fanOuts.push(first);
+                await b.eps[name].run(event);
+                assert.deepEqual(b.store.get(path), DOC, 'the mark was kept for a notice nobody had');
+                await b.eps[name].run(event);
+                await b.eps[name].run(event);
+                assert.equal(b.sends.length, 2, 'once more, and no more');
+            }
         });
     }
 });

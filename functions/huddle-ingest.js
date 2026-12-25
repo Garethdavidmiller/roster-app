@@ -125,7 +125,7 @@ function isNewArrival({ existed, replacedBy }) {
  * @param {number}   deps.MAX_FILE_BYTES
  * @param {number}   deps.MAX_HUDDLE_HTML_CHARS
  * @param {(collectionName: string, date: string) => Promise<boolean>} deps.isLatestOfKind
- * @param {(huddleDate: string, vapidPrivate: any) => Promise<void>} deps.sendHuddlePushNotifications
+ * @param {(huddleDate: string, vapidPrivate: any) => Promise<number>} deps.sendHuddlePushNotifications
  */
 function buildIngestHuddle({
     HUDDLE_SECRET, VAPID_PRIVATE_KEY, readRawBody, nowInLondon,
