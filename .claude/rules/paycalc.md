@@ -75,6 +75,8 @@ section.
 - **Student and Postgraduate Loan (`computeSL`): only the DEDUCTION is floored to a whole pound** —
   never the excess before the rate, which gave £213 on the reference P2 payslip where the real figure
   is £214 (`PAYSLIP_ACTUALS.sl` in `paycalc-calc.test.mjs`).
+- **National Insurance's four-weekly limits are the ANNUAL figures ÷ 52 × 4, rounded UP to the pound**
+  (£967 and £3,867), never four of the weekly ones (`niLimit`).
 - **National Insurance is rounded to the penny band by band; income tax is rounded DOWN to the
   penny**; the take-home is the summary's rows subtracted as shown (`takeHomePay`), so they add up.
 - **Plan 5 is not repayable in 2025/26**; one undergraduate plan and a Postgraduate Loan can apply

@@ -33,11 +33,14 @@ export const TAX_BY_YEAR = {
   '2027/28': { pa: 12570/P_YR, b: 50270/P_YR, h: 125140/P_YR, r20:0.20, r40:0.40, r45:0.45 },
 };
 
-// NI thresholds: HMRC specifies them weekly, so 4-weekly = weekly × 4. Annual ÷ 13 would overstate NI.
+/** A National Insurance limit for a four-weekly payslip, by HMRC's rule: the ANNUAL figure ÷ 52 × 4, rounded UP to the
+ *  whole pound. Never four of the weekly limits, which is £1 more and which no payslip uses. HMRC, "NICs guidance for
+ *  software developers", 5.2 and its table of earnings limits (£967 and £3,867). @param {number} annual */
+const niLimit = annual => Math.ceil(annual / P_YR);
 export const NI_BY_YEAR = {
-  '2025/26': { pt: 242 * 4, uel: 967 * 4, r8:0.08, r2:0.02 },
-  '2026/27': { pt: 242 * 4, uel: 967 * 4, r8:0.08, r2:0.02 }, // confirmed unchanged
-  '2027/28': { pt: 242 * 4, uel: 967 * 4, r8:0.08, r2:0.02 }, // the same Annex A
+  '2025/26': { pt: niLimit(12570), uel: niLimit(50270), r8:0.08, r2:0.02 },
+  '2026/27': { pt: niLimit(12570), uel: niLimit(50270), r8:0.08, r2:0.02 }, // confirmed unchanged
+  '2027/28': { pt: niLimit(12570), uel: niLimit(50270), r8:0.08, r2:0.02 }, // the same Annex A
 };
 
 // ── A STAND-IN ── A figure not published yet is LAST YEAR'S, marked `standsIn` with its year, and the estimate says so
@@ -660,10 +663,10 @@ export function computeSL(sacGross, plan, slByYear, skip = false) {
   if (skip || plan === 'none' || !slByYear) return 0;
   const slPlan = (/** @type {Record<string, any>} */ (slByYear))[plan];
   if (!slPlan) return 0;   // not repayable this year (e.g. Plan 5 in 2025/26)
-  // HMRC method: earnings less the period threshold (annual ÷ 13, floored to the PENNY), the rate on the FULL excess
+  // HMRC method ("Collection of student loans", 3): earnings less the period threshold (annual ÷ 13, floored to the
+  // PENNY; National Insurance's limits are worked another way, `niLimit`), the rate on the FULL excess
   // (pence included), then the DEDUCTION rounded DOWN to a whole pound.
   // ⚠️ Do NOT add a whole-pound floor on the excess: a real Plan 1 payslip then comes out £1 short.
-  // Annual ÷ 13 is not yet checked against HMRC's weekly × 4 for the four-weekly threshold: VAL-PAY-008.
   return floorPounds(Math.max(0, sacGross - loanThreshold(slPlan.t)) * slPlan.r);
 }
 

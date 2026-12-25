@@ -165,11 +165,11 @@ describe('2027/28 prices on its own figures, and says where one is last year\'s'
         return summary();
     };
 
-    test('1257L, no loan: £435.00 tax, £173.99 NI, £2,533.85 home, and nothing to explain', () => {
+    test('1257L, no loan: £435.00 tax, £174.07 NI, £2,533.77 home, and nothing to explain', () => {
         const s = priced('1257L', 'none');
         assert.match(s, /Income Tax−£435\.00/);
-        assert.match(s, /National Insurance−£173\.99/);
-        assert.equal(net(), '£2,533.85');
+        assert.match(s, /National Insurance−£174\.07/);
+        assert.equal(net(), '£2,533.77');
         assert.doesNotMatch(s, /published yet/);
     });
 

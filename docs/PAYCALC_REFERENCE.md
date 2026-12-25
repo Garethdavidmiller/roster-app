@@ -83,7 +83,8 @@ date). By hand, all in `paycalc-calc.js`, and the test that catches each miss:
    the last row). **Nothing fails if it is never added**: the calendar row is the reminder. A wrong `first`/`last` or
    `hppPaidJan`: `paycalc-hpp-schedule.test.mjs` (13 a year, no overlap, the first January after).
 2. **The four threshold tables** (`TAX_BY_YEAR`, `NI_BY_YEAR`, `SL_BY_YEAR`, `SCOTTISH_TAX_BY_YEAR`), read from GOV.UK's
-   employer tables, never copied forward: `paycalc-current-year.test.mjs` → "every configured tax year has an entry in all four
+   employer tables (National Insurance's ANNUAL figures: `niLimit` works the four-weekly ones), never copied forward:
+   `paycalc-current-year.test.mjs` → "every configured tax year has an entry in all four
    tables"; and its `CURRENT` must move to the new year ("CURRENT is the newest tax year"), with the Scottish and loan literals
    re-read there. One not published yet: last year's, marked `standsIn`, which its row says.
 3. **Not at the rollover:** `AWARD_RATES`, `GRADES`, `PENSION_STEPS` and `PENDING_AWARD_PCT` move with the AWARD (above); until
@@ -255,8 +256,10 @@ This is how each works.
   whole pound. **Do NOT floor the excess to a whole pound before the rate**: it gave £213 on the reference P2 payslip where the
   correct figure is £214.
 - **National Insurance is rounded to whole pennies, band by band** (reg 12(1)(b): read off the third decimal place — 5 or less
-  rounds down, 6 or more rounds up), then the bands are added. **Income tax is rounded DOWN to the penny** (HMRC's tax-table
-  routines). The rules and their sources are in `paycalc-calc.js`, beside `takeHomePay`.
+  rounds down, 6 or more rounds up), then the bands are added. **Its limits for four weeks are the annual figures ÷ 52 × 4,
+  rounded UP to the whole pound: £12,570 gives £967 and £50,270 gives £3,867** (HMRC, NICs guidance for software developers,
+  5.2 and its 4-weekly table). Four of the weekly limits, £968 and £3,868, is 8p too little on an ordinary payslip.
+- **Income tax is rounded DOWN to the penny** (HMRC's tax-table routines). The rules and their sources are in `paycalc-calc.js`, beside `takeHomePay`.
 - **Plan 5** is NOT repayable in 2025/26 (repayments begin 6 Apr 2026) — absent from `SL_BY_YEAR['2025/26']`, so `computeSL`
   returns 0 there and the UI disables it for that year.
 - **One undergraduate plan + a Postgraduate Loan can apply together** — a plan `<select>` (None/1/2/4/5) plus a separate

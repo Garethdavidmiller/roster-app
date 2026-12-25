@@ -169,8 +169,8 @@ describe('computeYearSoFar', () => {
     //   London Allowance                       286.10   → gross 3,960.89
     //   less the pension                       147.36   → Taxable Pay 3,813.53
     //   tax: 3,813.53 − 966.92 = 2,846.61, whole pounds 2,846 × 20%  = 569.20
-    //   NI:  (3,813.53 − 968) × 8% = 227.6424                        = 227.64
-    //   take-home 3,813.53 − 569.20 − 227.64                         = 3,016.69
+    //   NI:  (3,813.53 − 967) × 8% = 227.7224                        = 227.72
+    //   take-home 3,813.53 − 569.20 − 227.72                         = 3,016.61
     // @guards year-bank-holiday-hours, year-bank-holiday-overtime, year-boxing-day-hours
     test('bank-holiday and Boxing Day hours reach the year: the January payslip to the penny', () => {
         _ls.set('myb_pc_p62', JSON.stringify({ bhH: 8, bhM: 0, bhOtH: 4, bhOtM: 0, boxH: 8, boxM: 0 }));
@@ -178,7 +178,7 @@ describe('computeYearSoFar', () => {
         _hasBoxing = (p) => p.num === 62;
         const y = computeYearSoFar(TY, OPTS);
         assert.equal(y.entered, 1);
-        assert.deepEqual([y.taxable, y.tax, y.ni, y.net].map((v) => v.toFixed(2)), ['3813.53', '569.20', '227.64', '3016.69']);
+        assert.deepEqual([y.taxable, y.tax, y.ni, y.net].map((v) => v.toFixed(2)), ['3813.53', '569.20', '227.72', '3016.61']);
         // The boxes are HIDDEN on a payslip with no such day, and a figure left in one is not pay (the hidden-rows
         // guard): the same saved payslip, in a pay period with neither, is its basic pay alone —
         // 3,008.60 + 286.10 − 147.36 = 3,147.34.
