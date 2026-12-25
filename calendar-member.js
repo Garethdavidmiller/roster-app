@@ -27,11 +27,6 @@ let _staleMemberName = null;
 /** @type {number|null} */
 let _selectedIndexFallback = null;
 
-// Whether the held selection is the DEFAULT nobody chose, held for a signed-out page whose saved member was
-// removed. A sign-in on the lock card grants in place, with no reload to resolve the selection again, so
-// `rebaseSelectionOnSignIn` lets this go. A pick, or a saved pick still on the roster, is a choice and stays.
-let _heldUnchosenDefault = false;
-
 // THIS PAGE'S FIRST RUN, held once decided. A first run holds no selection, so reading the shared key live would
 // give a hidden manager who picked a colleague in Admin and pressed Back that colleague's calendar under a picker
 // still reading "Choose a name". Only a pick on THIS page (`saveSelectedMember`) or a sign-in on its lock card
@@ -135,27 +130,25 @@ export function getSelectedMemberIndex() {
  */
 function _defaultSelection() {
     const idx = getDefaultMemberIndex();
-    if (!isFirstRun()) { _selectedIndexFallback = idx; _heldUnchosenDefault = true; }
+    if (!isFirstRun()) _selectedIndexFallback = idx;
     return idx;
 }
 
 /**
- * A sign-in on a lock card, granted IN PLACE (`calendar-access.js` → `finishSignIn`): forget a DEFAULT held for
- * nobody, so the next ask resolves as a reload would, to the signed-in member's own calendar or, with no visible
- * roster row, the prompt. Kept, it would show the default member's calendar and withhold the reader's own personal
- * actions. A selection somebody CHOSE is kept.
+ * A sign-in on a lock card, granted IN PLACE (`calendar-access.js` → `finishSignIn`), with no reload to resolve the
+ * selection again. NO SAVED PICK NOW means what this page holds is nobody's: the default, or the choice of whoever
+ * the device held before (`saveSession` forgot it). It is let go, so the next ask resolves as a reload would, to the
+ * signed-in member's own calendar or, with no visible roster row, the prompt. A pick still saved belongs to the same
+ * person coming back, and is kept.
  */
 export function rebaseSelectionOnSignIn() {
     _firstRunHeld = false;
-    if (!_heldUnchosenDefault) return;
-    _selectedIndexFallback = null;
-    _heldUnchosenDefault = false;
+    if (!lsGet(SELECTED_MEMBER)) _selectedIndexFallback = null;
 }
 
 /** Test-only: forget this page's held selection. */
 export function _resetSelectionFallbackForTest() {
     _selectedIndexFallback = null;
-    _heldUnchosenDefault = false;
     _firstRunHeld = false;
 }
 
@@ -163,7 +156,6 @@ export function _resetSelectionFallbackForTest() {
 export function saveSelectedMember(index) {
     if (index >= 0 && index < teamMembers.length) {
         _selectedIndexFallback = index;
-        _heldUnchosenDefault = false;
         _firstRunHeld = false;
         lsSet(SELECTED_MEMBER, teamMembers[index].name);
     }

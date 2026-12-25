@@ -18,7 +18,7 @@
  */
 import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter, withInventedMember } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
-import { seedMember, seedMemberSession, seedSession, seedCalendarMember, signInThroughOverlay, collectFatalErrors, clearNoticeFlags, suppressCalendarNotices, isTouchProject, recordFirstFrameText, firstFrameText } from './helpers.js';
+import { seedMember, seedMemberSession, seedSession, seedSessionOnce, seedCalendarMember, signInThroughOverlay, collectFatalErrors, clearNoticeFlags, suppressCalendarNotices, isTouchProject, recordFirstFrameText, firstFrameText } from './helpers.js';
 import { forcePasswordSet } from './fixtures.js';
 import { NOTICE_FLAGS } from './notice-flags.js';
 import { openMenu, drawerAsDialog } from './admin-helpers.js';
@@ -139,6 +139,30 @@ test('signing in from the front door SAVES the session and lands on the roster â
     await page.waitForTimeout(500);
     expect(await stillThisPage(page).catch(() => false), 'a restore of the member\'s own page was reloaded').toBe(true);
     expect(errors, errors.join('\n')).toEqual([]);
+});
+
+// WHOSE MONTH (owner, 25 Dec 2026). The last person's calendar, and Team View if they had left it open, were what the
+// next to sign in saw. The whole journey, in one tab: only a sign-in clears them, so nothing here seeds one twice.
+test('after a sign-out the next person opens on their OWN month, not the last person\'s, nor Team View', async ({ page }) => {
+    const next = await withInventedMember(page, { name: 'S. Siexample' });
+    await seedSessionOnce(page, 'G. Miller');
+    await suppressCalendarNotices(page);
+    await page.addInitScript(() => {
+        window.__E2E = Object.assign(window.__E2E || {}, { authUser: !sessionStorage.getItem('__e2e_signed_out'), signInEstablishes: true });
+        if (!localStorage.getItem('myb_roster_selected_member') && !sessionStorage.getItem('__e2e_signed_out')) {
+            localStorage.setItem('myb_roster_selected_member', 'G. Miller'); localStorage.setItem('myb_team_view', '1');
+        }
+    });
+    await page.goto('/index.html');
+    await expect(page.locator('.team-week-text'), 'premise: G. Miller left Team View open').toBeVisible({ timeout: 20_000 });
+    await page.evaluate(() => sessionStorage.setItem('__e2e_signed_out', '1'));
+    await openMenu(page);
+    await page.locator('#navSignOutBtn').click();
+    await expect(page.locator('#calendarLock #loginCard')).toBeVisible({ timeout: 20_000 });
+    await signInThroughOverlay(page, next);
+    await expect(page.locator('.calendar-day:not(.other-month)').first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('#teamMemberSelect option:checked')).toHaveText(next);
+    await expect(page.locator('.team-week-text')).toHaveCount(0);
 });
 
 // NO SIGNAL IS NOT A SIGN-OUT (owner, 12 Dec 2026, on a train: "Rather than say no connection, it dropped out to the

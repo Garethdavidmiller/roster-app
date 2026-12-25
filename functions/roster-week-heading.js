@@ -13,9 +13,10 @@
  *
  * ── NEVER GUESS, IN EITHER DIRECTION ──
  * A heading that names a real Saturday other than the week chosen REFUSES the whole read, with a message naming both
- * weeks. Anything less certain refuses nothing and is logged: no text layer (a scanned sheet), a layout without the
- * heading (the Supervisor and Dispatch sheets are not measured), a date that is not a Saturday. Only a date after the
- * label is read: the footer's `Print Date:` carries one too, and it is never the week.
+ * weeks. Anything less certain refuses nothing, is logged, and the review asks the admin to check the week (owner, 25 Dec
+ * 2026): no text layer (a scanned sheet), a layout without the heading (all six sheets measured print it, two of each
+ * grade), a date that is not a Saturday. Only a date after the label is read: the footer's `Print Date:` carries one too,
+ * and it is never the week.
  */
 
 const { isValidIsoDate, isoDayOfWeek } = require('./london-clock');

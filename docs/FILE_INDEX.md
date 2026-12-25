@@ -240,7 +240,7 @@ roster-app/
 ├── auth-state.js ← the store over it; session.js alone feeds it
 ├── auth-policy.js ← which pages an identity may open. CLIENT UX only: the server rules are the boundary
 ├── sw-register.js ← service-worker registration and update lifecycle
-├── splash-watchdog.js ← CLASSIC recovery script for index.html, for when the module graph fails
+├── splash-watchdog.js ← CLASSIC recovery script for every app page, for when its modules fail
 ├── festive.js ← Christmas 2026's background pattern; temporary
 ├── error-reporter.js ← uncaught errors → `clientErrors`. **Never call it bare**
 ├── last-error.js ← the last error caught, for the bug-report email
@@ -1089,6 +1089,7 @@ roster-app/
     ├── roster-parse-helpers.js ← roster-parse helpers, and the server's name → account derivation
     ├── roster-geometry.js ← where the PDF's OWN GRID says each cell is
     ├── roster-sunday-repair.js ← the Sunday-anchored repair, layer 1 against day drift
+    ├── roster-sheet-grade.js ← refuses a roster sheet for another grade than the one chosen
     ├── roster-week-heading.js ← the week the roster SAYS it is for; another week is refused
     ├── roster-grid-read.js ← the week read from the PDF's cells by rule, no AI
     ├── roster-prompt.js ← how the AI reads a roster the grid cannot place
@@ -1465,6 +1466,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/roster-other-days.js` — `OTHER_DAY_ALIASES` · `readOtherDayCell` · `namesOtherDay`
 - `functions/roster-parse-helpers.js` — `normaliseShift` · `readPrintedCell` · `ACROSS_DAYS` · `fileSignatureMatches` · `buildWeekDates` · `extractAIJson` · `HEADER_TO_INDEX` · `headerToDayIndex` · `mapColumnHeadersToDates` · `memberRows` · `buildSafeEntries` · `applyColumnScanCrossCheck` · `normaliseScanValue` · `reviewLabel` · `parseStrictIsoDate` · `isPayCutoffDay` · `nameToEmail` · `nameToPassword` · `surnameCore`
 - `functions/roster-prompt.js` — `buildPdfPrompt` · `SHIFT_VOCABULARY` · `repeatedMembers` · `MODEL_REQUEST` · `DECLINED_ERROR`
+- `functions/roster-sheet-grade.js` — `ROSTER_GRADES` · `wrongGradeMessage`
 - `functions/roster-sunday-repair.js` — `applySundayScanCorrections` · `settleDisputedSundays`
 - `functions/roster-week-heading.js` — `weekEndingsOnPage` · `checkSheetWeek`
 <!-- exports:end -->

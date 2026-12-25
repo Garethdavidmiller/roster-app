@@ -51,6 +51,37 @@ const popstates = (page) => page.evaluate(() => /** @type {any} */ (window).__e2
 
 // ── The boot placeholder (v20.80) ───────────────────────────────────────────────────────────────
 
+// ── A page whose own script never runs (owner, 25 Dec 2026) ─────────────────────────────────────
+//
+// Audit of v31.01: a phone that had saved only part of a release opened Pay just after the next one. One file asked another
+// for something it did not have, no script ran, and the page looked right: "No entries saved", and nothing typed was kept.
+// The same fault, made here in the page's own first script. (splash-watchdog.js; test/splash-watchdog.test.mjs holds when.)
+for (const { file, id, boot } of APP_PAGES_LIST.filter(p => p.id !== 'calendar')) {
+    test(`${id}: a page whose files do not fit together reloads itself, and comes up`, async ({ page }) => {
+        let loads = 0; page.on('load', () => loads++);
+        let broken = true;
+        await page.route(`**/${boot}`, route => { if (!broken) return route.continue(); broken = false;
+            return route.fulfill({ contentType: 'text/javascript', body: "import { notInThisRelease } from './roster-data.js'; notInThisRelease();" }); });
+        await seedMemberSession(page);
+        await page.goto(`/${file}`, { waitUntil: 'commit' });
+        await expect.poll(() => loads, { message: 'it never reloaded' }).toBe(2);
+        await expect(page.locator('html')).toHaveClass(/page-drawn/);
+        await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    });
+}
+
+test('pay: still broken after its one reload, it says so and offers a way on, over a page that would keep nothing typed', async ({ page }) => {
+    let loads = 0; page.on('load', () => loads++);
+    await page.route('**/paycalc-boot.js', route => route.fulfill({ contentType: 'text/javascript', body: "import { notInThisRelease } from './roster-data.js'; notInThisRelease();" }));
+    await page.goto('/paycalc.html', { waitUntil: 'commit' });
+    const panel = page.getByRole('alertdialog', { name: 'Marylebone Roster couldn’t finish loading' });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Reload' })).toBeFocused();
+    expect(loads, 'one reload, never a loop').toBe(2);
+    // Over everything: what is under any point of the screen is the panel, never an hours box.
+    expect(await page.evaluate(() => [[.5, .1], [.5, .5], [.1, .9]].every(([x, y]) => document.elementFromPoint(innerWidth * x, innerHeight * y)?.closest('[role="alertdialog"]')))).toBe(true);
+});
+
 for (const [label, url, appJs] of [
     ['admin', '/admin.html', 'admin'],
     ['operations', '/operations.html', 'operations'],

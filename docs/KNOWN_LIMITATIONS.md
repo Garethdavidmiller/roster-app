@@ -365,7 +365,7 @@ only read that saw the empty cell. A grid read has no scan.
 
 `checkSheetWeek` (`functions/roster-week-heading.js`) reads the printed `Week Ending: DD/MM/YYYY` heading and refuses a sheet for another
 week before anything is written. **Unchecked:** a scanned sheet (no text layer), and a grid read that never settles within its budget. Then
-the upload proceeds, the Functions log says "the sheet's own week was not checked", and only the admin catches a whole week out.
+the upload proceeds, the review asks the admin to check the PDF's week, and only they can catch a whole week out.
 
 ---
 
@@ -615,14 +615,15 @@ A new service worker takes over every open tab at once (`skipWaiting`), so betwe
 onto it, a page could pair one version's HTML/JS with another's and throw. Mitigated: every asset comes from the one
 version-pinned cache (`myb-roster-v{APP_VERSION}`); a miss that cannot be fetched falls back to the **newest** older
 cache for HTML and JS alike (`matchNewestManagedCache`); and the `controllerchange` reload (`sw-register.js`)
-converges every client. Roster data is always live.
+converges every client. Roster data is always live. **And a page whose files do not fit together reloads itself**: no script
+of its own ran, so `splash-watchdog.js`, which needs none, reloads it once the new worker is in charge (every page, owner,
+25 Dec 2026; the Calendar had it before). Measured with two real releases, on a phone slowed four times that had saved
+only part of the first: Pay opened dead 10 times in 11 and stayed so; now none does, about six seconds in.
 
-**Residual (accepted):** a partially-warmed current cache can pair a fresh module with an older
-fallback for that one window, and a `beforeReload`-deferred reload (an admin mid-edit) runs old JS
-against a new worker until it reloads. **Decision:** closing it needs per-file version markers (the
-cheap HTML marker was removed — it made every bump touch ~8 files) or per-load version coordination with
-a self-heal reload (a reload-loop hazard), both in the highest-outage-risk file. Revisit only if a real
-mixed-version incident is seen.
+**Residual (accepted):** those seconds; a mixture that links but means different things in its two halves, which nothing
+sees; and a `beforeReload`-deferred reload (an admin mid-edit) runs old JS against a new worker until it reloads.
+**Decision:** closing it needs per-file version markers (the cheap HTML marker was removed — it made every bump touch ~8
+files), in the highest-outage-risk file.
 
 ### Desktop Safari, and most of the iPhone suite, do not gate a release
 

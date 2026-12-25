@@ -1539,6 +1539,30 @@ test.describe('operations: the roster read, cut off', () => {
         await page.context().setOffline(false);
     });
 
+    // Owner, 25 Dec 2026. The server's words (functions/roster-sheet-grade.js) say to change the type and select Read roster, so
+    // that must be all it takes: the file is still chosen, and the second read is sent for the grade now shown.
+    test('the wrong grade chosen: the message says which, and changing it and reading again is all it takes', async ({ page }) => {
+        await seedSession(page, 'G. Miller');
+        const said = 'This looks like the roster for CES, but you chose CEA / Bilingual. Change the roster type to CES, then select Read roster.';
+        /** @type {string[]} */ const sent = [];
+        await page.route('**/parseRosterPDF*', route => {
+            const type = route.request().headers()['x-roster-type']; sent.push(type);
+            return route.fulfill(type === 'cea' ? { status: 409, contentType: 'application/json', body: JSON.stringify({ error: said }) }
+                : { status: 200, contentType: 'application/json', body: JSON.stringify({ ...ROSTER_REVIEW_PARSE, rosterType: 'ces', sheetWeek: 'unread' }) });
+        });
+        await page.goto('/operations.html');
+        await choosePdf(page);
+        await page.locator('#rosterParseBtn').click();
+        await expect(page.locator('#rosterParseFeedback')).toHaveText(`Couldn’t read the roster: ${said}`);
+        await page.locator('#rosterType').selectOption('ces');
+        await page.locator('#rosterParseBtn').click();
+        await expect(page.locator('#rosterReviewLabel')).toBeVisible();
+        expect(sent).toEqual(['cea', 'ces']);
+        await expect(page.locator('#rosterParseFeedback')).toHaveText('');
+        // And a sheet whose own week could not be read says so above the list, naming the week it is being read for.
+        await expect(page.locator('#rosterChangeList .note-box--amber').first()).toHaveText('⚠ The week printed on this roster couldn’t be read. Check the PDF is for the week ending 8 August 2026.');
+    });
+
     // Whole-app fix, Nov 2026 (import-client-10): a parse that runs past the function's own limit is
     // answered by the platform, not the handler — a gateway error whose body is not JSON — and it was
     // reported as "Unexpected error — please try again or contact support". There is no support.

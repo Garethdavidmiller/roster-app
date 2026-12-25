@@ -773,6 +773,7 @@ describe('parseRosterPDF — a sheet printed for another week is refused before 
     test('the heading for the week chosen lets the read go on as before', async () => {
         const { out } = await send(withHeading('05/09/2026'));
         assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
+        assert.equal(out.body.sheetWeek, 'match');
         assert.equal(modelCalls().length, 1);
     });
 
@@ -785,6 +786,7 @@ describe('parseRosterPDF — a sheet printed for another week is refused before 
             const { out, logs } = await send(pdf);
             assert.equal(out.code, 200, `${label}: ${JSON.stringify(out.body).slice(0, 200)}`);
             assert.ok(logs.some(l => l.includes('the sheet\'s own week was not checked')), `${label}: the log does not say so`);
+            assert.equal(out.body.sheetWeek, 'unread', `${label}: the review is not told`);
         }
     });
 
@@ -810,6 +812,7 @@ describe('parseRosterPDF — a sheet printed for another week is refused before 
         try {
             const { out } = await send(withHeading('05/09/2026'));
             assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
+            assert.equal(out.body.sheetWeek, 'match', 'read late, and still told to check a week that was checked');
             assert.equal(modelCalls().length, 1);
         } finally { SLOW.early = false; }
     });
@@ -961,6 +964,53 @@ describe('end to end: a real PDF through the real extractor and the real handler
         assert.deepEqual(out.body.missingMembers, [CEA.at(-1)]);
         assert.deepEqual(DATES.map(d => out.body.parsed.find((/** @type {any} */ e) => e.memberName === CEA[1]).shifts[d]), OTHERS);
         assert.equal(out.body.geometry.status, 'complete');
+    });
+
+    // THE WRONG GRADE CHOSEN (functions/roster-sheet-grade.js; owner, 25 Dec 2026). The AI was handed the chosen grade's names for a sheet printing none of
+    // them, and told to match the closest.
+    describe('a sheet for another grade than the one chosen', () => {
+        const STAFF = require('./functions/roster-members.json'), LABEL = { cea: 'CEA / Bilingual', ces: 'CES', dispatcher: 'Dispatchers' };
+        const sent = async (/** @type {string[]} */ names, /** @type {string} */ chosen) => {
+            GEO.real = true;
+            const logs = [], warn = console.warn; console.warn = (...a) => logs.push(a.join(' '));
+            try {
+                build({ aiReply: JSON.stringify({ columnHeaders: DAYS, parsed: [said(STAFF[chosen][0], OTHERS)] }) });
+                const req = rosterRequest(); req.headers['x-roster-type'] = chosen;
+                req.rawBody = Buffer.from(buildPdf([rosterPage([['Sunday', ...DAYS], ...names.map(n => [n, ...OTHERS])], { top: 800, rowH: 25 })]).toString('base64'), 'utf8');
+                return { out: await call(index.parseRosterPDF, req), logs };
+            } finally { GEO.real = false; console.warn = warn; }
+        };
+        for (const chosen of /** @type {const} */ (['cea', 'ces', 'dispatcher'])) for (const printed of /** @type {const} */ (['cea', 'ces', 'dispatcher'])) {
+            if (chosen === printed) continue;
+            test(`${LABEL[printed]} sent as ${LABEL[chosen]}: refused at once, naming both, and no AI is asked`, async () => {
+                const { out, logs } = await sent(STAFF[printed], chosen);
+                assert.equal(out.code, 409, JSON.stringify(out.body).slice(0, 300));
+                assert.deepEqual(out.body, { error: `This looks like the roster for ${LABEL[printed]}, but you chose ${LABEL[chosen]}. `
+                    + `Change the roster type to ${LABEL[printed]}, then select Read roster.` });
+                assert.deepEqual(AI.calls, []);
+                assert.ok(logs.some(l => l.includes('REFUSED: This looks like')), 'the log does not say why');
+            });
+        }
+        test('the early wait that gave up asks again once the read settles, and still refuses it', async () => {
+            SLOW.early = true;
+            try {
+                const { out } = await sent(STAFF.ces, 'cea');
+                assert.deepEqual([out.code, out.body.parsed], [409, undefined]);
+                assert.equal(modelCalls().length, 1, 'premise: the early check had nothing to go on');
+            } finally { SLOW.early = false; }
+        });
+        test('each roster type is named as the upload form’s own list names it, so "Change the roster type to …" can be followed', () => {
+            const list = /<select id="rosterType"[\s\S]*?<\/select>/.exec(readFileSync(new URL('operations.html', REPO_ROOT_URL), 'utf8'))?.[0] ?? '';
+            assert.deepEqual(require('./functions/roster-sheet-grade.js').ROSTER_GRADES, LABEL);
+            assert.deepEqual(LABEL, Object.fromEntries([...list.matchAll(/<option value="(\w+)">([^<]+)</g)].map(m => [m[1], m[2]])));
+        });
+        test('never on a guess: half of another grade, a quarter of the chosen one, or a sheet nobody is on is read as before', async () => {
+            for (const [why, names] of /** @type {Array<[string, string[]]>} */ ([
+                ['half of another grade', STAFF.ces.slice(0, Math.floor(STAFF.ces.length / 2))],
+                ['another grade, and a quarter of the chosen one', [...STAFF.ces, ...STAFF.cea.slice(0, Math.ceil(STAFF.cea.length / 4))]],
+                ['strangers', ['Q. Strangerexample', 'Z. Ghostexample']],
+            ])) assert.notEqual((await sent(names, 'cea')).out.code, 409, why);
+        });
     });
 
     // THE WITNESS'S PLACE IN THE HANDLER, on the AI path. `applyGeometryWitness` is proved in its own suite and the

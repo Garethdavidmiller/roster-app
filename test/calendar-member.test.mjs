@@ -387,19 +387,31 @@ describe('a sign-in on the lock card, granted in place', () => {
         assert.equal(page.isFirstRun(), true, 'an admin\'s roster was drawn for a login with none of its own');
     });
 
+    // Owner, 25 Dec 2026: the last person's pick was kept through a sign-out, so the next opened on their month.
+    test('the LAST person’s pick is let go: whoever signs in opens on their own calendar', async () => {
+        store.set(MEMBER_KEY, 'A. Smith');                       // left by the last person here
+        const page = await import('../calendar-member.js?in-place-after-another');
+        assert.equal(page.getCurrentMember().name, 'A. Smith', 'premise: the locked page held it');
+        store.delete(MEMBER_KEY);                                // what `saveSession` does for somebody not held here
+        _session = { name: 'B. Jones' };
+        page.rebaseSelectionOnSignIn();
+        assert.equal(page.getCurrentMember().name, 'B. Jones', 'the next person opened on the last person’s month');
+        assert.equal(page.isFirstRun(), false);
+    });
+
     test('without the rebase the default stands — the hook is what does it', async () => {
         const page = await lockedPageAfterLoad('no-rebase');
         _session = { name: 'B. Jones' };
         assert.equal(page.getCurrentMember().name, 'A. Smith', 'premise: the held default outlives the sign-in on its own');
     });
 
-    test('a selection somebody CHOSE is kept', async () => {
-        const page = await lockedPageAfterLoad('picked');
-        page.saveSelectedMember(1);   // B. Jones, picked by hand before signing in
-        store.delete(MEMBER_KEY);     // iOS private mode: the key did not persist, so only the page's hold knows the pick
-        _session = { name: 'A. Smith' };
+    test('the SAME person coming back keeps the calendar they had picked', async () => {
+        _session = { name: 'A. Smith' };                         // held here, asked only to confirm the password
+        store.set(MEMBER_KEY, 'B. Jones');                       // the colleague they were reading, still saved
+        const page = await import('../calendar-member.js?in-place-same-person');
+        assert.equal(page.getCurrentMember().name, 'B. Jones', 'premise');
         page.rebaseSelectionOnSignIn();
-        assert.equal(page.getCurrentMember().name, 'B. Jones', 'a pick on this page was taken away by a sign-in');
+        assert.equal(page.getCurrentMember().name, 'B. Jones', 'a pick was taken away by a sign-in');
     });
 
     test('the page wires it into the in-place sign-in, before the grant draws anything', () => {
