@@ -814,6 +814,10 @@ describe('the January days the Admin card offers to move', () => {
         const [g] = leaveYearChoices({ overrides: ovs, member: P, todayStr: NOV });
         assert.equal(g.positions[2026].remaining, 0, 'premise: 2026 is exactly full');
         assert.equal(g.prevOpen, true, 'the move spends Boxing Day 2026’s day in lieu, so 2026 stays at 0');
+        // ONE day is tried, however many the January holds (break-it report, 25 Dec 2026): tried together, two would
+        // take 2026 under and close a move that is open.
+        const alsoBooked = rec(costing('2027-01-04', 2)[1], 'annual_leave', 'AL');
+        assert.equal(leaveYearChoices({ overrides: [...ovs, alsoBooked], member: P, todayStr: NOV })[0].prevOpen, true);
         // …which is what the move gives, read as every surface reads it.
         const moved = ovs.map(o => (o === jan ? { ...o, leaveYear: 2026 } : o));
         assert.deepEqual(alPosition({ overrides: moved, member: P, year: 2026, todayStr: NOV }).remaining, 0);
@@ -1302,6 +1306,29 @@ describe('a Spare week costs at most four days of leave', () => {
         const map = new Map(ovs.map(o => [o.date, o]));
         assert.deepEqual([mon, tue, wed, thu, fri, sat].map(d => consumesEntitlement(mover, d, map)), [true, true, true, true, true, true]);
         assert.equal(countedAlDates({ overrides: ovs, member: mover, year: 2027 }).size, 6);
+    });
+
+    // THE MIRROR CASE, which nothing held (break-it report, 25 Dec 2026): the cap asked of a day that is not Spare
+    // itself counted the four Spare days before it, so the worked days after them came free.
+    test('…and worked days LATER in a week that began Spare each cost a day too: the four are spent, the cap is not theirs', () => {
+        const [mon, tue, wed, thu, fri, sat] = WEEK;
+        let leaver = null;
+        for (let w = 2; w <= CONFIG.MAIN_ROSTER_WEEKS && !leaver; w++) {
+            const m = { ...M, name: 'Mid Week Leaver', rosterChanges: [{ from: parseISODate(fri), rosterType: 'main', currentWeek: w }] };
+            const shifts = WEEK.map(d => getBaseShift(m, parseISODate(d)));
+            if (shifts.slice(0, 4).every(v => v === 'SPARE') && shifts.slice(4).every(v => !isRestShift(v) && v !== 'SPARE')) leaver = m;
+        }
+        assert.ok(leaver, 'premise: a Spare week left on the Friday for a line at work that Friday and Saturday');
+        const ovs = WEEK.map(d => ({ ...al(d), memberName: leaver.name }));
+        const map = new Map(ovs.map(o => [o.date, o]));
+        assert.deepEqual([mon, tue, wed, thu, fri, sat].map(d => consumesEntitlement(leaver, d, map)), [true, true, true, true, true, true]);
+        assert.equal(countedAlDates({ overrides: ovs, member: leaver, year: 2027 }).size, 6);
+    });
+
+    test('with no records at all the base roster answers, never a throw: the map is optional', () => {
+        assert.equal(consumesEntitlement(M, WEEK[2]), true, 'a Spare day midweek, asked with nothing recorded');
+        assert.equal(spareUnderneath(M, WEEK[0], null), true);
+        assert.equal(lowersAllowance(M, WEEK[0], null), false);
     });
 
     describe('a Spare week over New Year (review, 22 Nov 2026)', () => {

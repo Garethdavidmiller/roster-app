@@ -587,6 +587,18 @@ describe('the Boxing Day in lieu — taken from 27 December where the year has r
         assert.equal(entitlementFor(CEA, 2026, recs), contract26());
     });
 
+    // The breakdown adds the day carried in and the day taken late; only the first was ever exercised (break-it
+    // report, 25 Dec 2026), so taking the second OFF instead passed every test.
+    test('a Dispatcher’s breakdown counts the day taken late in its own year, and its parts still add up', () => {
+        const full = Number(getALEntitlement(DISP_2026, 2026));
+        const recs = [ov(DISP_2026, '2026-12-26', 'rdw', '06:00-14:00'), ...leaveDays(DISP_2026, 2026, full),
+            ov(DISP_2026, lateDay(DISP_2026, 2026), 'annual_leave', 'AL')];
+        assert.equal(boxingDayLieuYear(DISP_2026, 2026, recs), 2026, 'premise: taken late, in its own year');
+        const split = /** @type {any} */ (dispatcherBreakdown({ member: DISP_2026, year: 2026, overrides: recs }));
+        assert.deepEqual([split.boxingDay, split.boxingDayYears], [1, [2026]]);
+        assert.equal(split.base + split.lieu + split.boxingDay, entitlementFor(DISP_2026, 2026, recs));
+    });
+
     test('removing the late day puts the day in lieu back in the next year', () => {
         const late = ov(CEA, lateDay(CEA, 2026), 'annual_leave', 'AL');
         const base = [worked(), ...leaveDays(CEA, 2026, contract26())];
