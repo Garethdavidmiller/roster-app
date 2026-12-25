@@ -198,7 +198,9 @@ export function openCardNamedByHash(cardId, bodyId, toggleId, landOn = () => nul
     watch = setTimeout(stop, DEEP_LINK_WATCH_MS);
     if (typeof ResizeObserver === 'function') {
         observer = new ResizeObserver(correct);
-        observer.observe(document.body);
+        // The BORDER box: Pay's take-home bar reserves its space as PADDING on <body>, which the default content box never
+        // reports, so a bar that arrived after the last card left the landing 67px low (a slow WebKit run, 25 Dec 2026).
+        observer.observe(document.body, { box: 'border-box' });
     } else {
         // No observer: a single retry, better than never correcting.
         setTimeout(correct, 400);

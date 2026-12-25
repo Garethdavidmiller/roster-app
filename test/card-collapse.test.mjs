@@ -36,8 +36,8 @@ g.history = { pushState() {}, back() {} };
 g.document = { getElementById: (/** @type {string} */ id) => elements.get(id) ?? null };
 g.MouseEvent = class { constructor(/** @type {string} */ type, /** @type {object} */ init) { this.type = type; Object.assign(this, init); } };
 class FakeResizeObserver {
-    constructor(/** @type {Function} */ cb) { this.cb = cb; this.targets = /** @type {any[]} */ ([]); this.disconnected = false; observers.push(this); }
-    observe(/** @type {any} */ t) { this.targets.push(t); }
+    constructor(/** @type {Function} */ cb) { this.cb = cb; this.targets = /** @type {any[]} */ ([]); this.options = /** @type {any[]} */ ([]); this.disconnected = false; observers.push(this); }
+    observe(/** @type {any} */ t, /** @type {any} */ o) { this.targets.push(t); this.options.push(o); }
     disconnect() { this.disconnected = true; }
 }
 
@@ -100,6 +100,7 @@ describe('openCardNamedByHash — the deep link that opens a collapsed card', ()
         openCardNamedByHash('payCard', 'payBody', 'payToggle');
         const [ro] = observers;
         assert.ok(ro, 'the page body is watched for growth');
+        assert.deepEqual(ro.options, [{ box: 'border-box' }], 'by its BORDER box: space reserved as padding (Pay’s take-home bar) is growth too');
         ro.cb();
         ro.cb();
         assert.equal(card.scrolls.length, 3, 'one scroll at once, one per growth');
