@@ -123,28 +123,30 @@ h2:first-of-type { margin-top: 4px; }
 .steps li {
     counter-increment: s;
     position: relative;
-    padding-left: 28px;
+    padding-left: 32px;
     margin-bottom: 8px;
     line-height: 1.5;
 }
-@media print { .steps li { color: var(--mid); margin-bottom: 3px; font-size: 10px; } }
+@media print { .steps li { padding-left: 28px; color: var(--mid); margin-bottom: 3px; font-size: 10px; } }
 .steps li strong { color: var(--text); }
+/* A step's number is a quiet chip, as Settings' are: a solid circle is a control (Satin §4). Paper draws the circle. */
 .steps li::before {
     content: counter(s);
     position: absolute;
     left: 0;
-    top: 1px;
-    background: var(--navy);
-    color: white;
-    font-size: 10px;
+    top: 0;
+    background: color-mix(in oklab, var(--navy) 7%, white);
+    color: var(--navy);
+    font-size: 11px;
     font-weight: 700;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
     display: flex;
     align-items: center;
     justify-content: center;
 }
+@media print { .steps li::before { top: 1px; width: 18px; height: 18px; border-radius: 50%; background: var(--navy); color: white; font-size: 10px; } }
 
 /* ── Shift-badge chip — its tint, corner and ink are guide-shell.css's ── */
 .sb {
@@ -232,9 +234,7 @@ code { padding: 1px 5px; font-family: inherit; font-variant-numeric: tabular-num
 @media screen {
     p, .steps li { font-size: var(--type-body); color: var(--text); }
     .info, table, code { font-size: var(--type-label); }
-    /* A step's number is a quiet chip, as Settings' are: a solid circle is a control (Satin §4). Paper keeps the circle. */
-    .steps li { padding-left: 32px; min-height: 22px; }
-    .steps li::before { top: 0; width: 22px; height: 22px; border-radius: 7px; background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); font-size: 11px; }
+    .steps li { min-height: 22px; }
     /* The first line sits --guide-top under the chips, as on every guide. */
     .page:first-of-type { padding-top: var(--guide-top); }
     .page:first-of-type .cols > div > h2:first-child { margin-top: 0; }

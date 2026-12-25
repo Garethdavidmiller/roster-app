@@ -99,21 +99,23 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
     border-bottom: 1px solid var(--border);
 }
 .steps li:last-child { border-bottom: none; }
+/* A step's number is a quiet chip, as Settings' are: a solid circle is a control (Satin §4). Paper draws the circle. */
 .steps li::before {
     content: counter(step);
     position: absolute;
-    left: 12px;
+    left: 14px;
     top: 14px;
-    width: 26px; height: 26px;
-    background: var(--navy);
-    color: white;
-    border-radius: 50%;
+    width: 22px; height: 22px;
+    background: color-mix(in oklab, var(--navy) 7%, white);
+    color: var(--navy);
+    border-radius: 7px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
 }
+@media print { .steps li::before { left: 12px; width: 26px; height: 26px; border-radius: 50%; background: var(--navy); color: white; font-size: 12px; } }
 /* Only the step's own TITLE is a block, hence the child combinator: the title is a direct child of the <li>, the body's
    emphasis sits inside the <span>, where a block would break its sentence across lines. */
 .steps li > strong { display: block; font-size: 14px; font-weight: 700; margin-bottom: 2px; }
@@ -716,7 +718,5 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     .two-up .card p, .section-intro { font-size: var(--type-body); color: var(--text); }
     /* Reading text in the text colour, as the shell says. */
     .steps li span, .not-fip-desc { color: var(--text); }
-    /* A step's number is a quiet chip, as Settings' are: a solid circle is a control (Satin §4). Paper keeps the circle. */
-    .steps li::before { left: 14px; width: 22px; height: 22px; border-radius: 7px; background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); font-size: 11px; }
     .content { padding-top: var(--guide-top); }
 }

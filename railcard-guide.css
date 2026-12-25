@@ -521,7 +521,7 @@ div.check {
 @media screen {
     .key, .key--ticket, .weekend-note, .rc-row, .rc-cutoff, .rc-chiltern, .rc-layer, .gotcha,
     .check-item, .photo-table, .digital p, .myb-way, .myb-rule, .myb-foot, .split-half p { font-size: var(--type-label); }
-    .rc-cost, .rc-sub, .myb-way-sub, .foot { font-size: var(--type-small); }
+    .rc-sub, .myb-way-sub, .foot { font-size: var(--type-small); }
     /* Reading text is in the text colour, not the grey (guide-pages.md → "Three text sizes"). */
     .split-half p, .digital p, .qc-note, .check-note { color: var(--text); }
     /* The first line sits --guide-top under the chips, as on every guide. */
