@@ -261,15 +261,6 @@ comes**, has three parts, each bound by a rule found while planning it:
 
 ## LATER — conditional; no work before the trigger
 
-### The tests — the break-it lists not yet read
-**Status:** Idea · **Owner:** Gareth · **Trigger:** a change to one of the rule files below, or a spare hour
-
-`npm run test:break` makes one deliberate fault at a time in a rule file and says which tests catch it. Read so far, and
-the real gaps closed: pay sums, the premium, leave allowance and contract, Christmas, page access, roster and day rules,
-Calendar access. **Not yet read:** back pay, pay periods, leave compare and plan, Admin's projection, clock boxes, the
-import's parse helpers. A fault nothing catches is a lead, not a finding: the tool's header says how to confirm one. What
-the audit settled is `DECISIONS.md` → "The test audit".
-
 ### Link Designer: delete what it saved
 **Status:** Blocked on the owner · **Owner:** Gareth · **Trigger:** none; at the owner’s convenience
 

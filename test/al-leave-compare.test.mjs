@@ -286,6 +286,9 @@ describe('every state is reached, for the reason the header gives', () => {
         // And the carry with nothing moved: the sheet allows more, and says so.
         const none = compare(CEA, days, [AL(CEA, d), AL(CEA, e), AL(CEA, f)], { sheet: { carriedForward: 3, used: 3 } });
         assert.deepEqual([none.carried, none.allowanceDiffers], [0, true]);
+        // No totals row carries nothing forward, so nothing is explained away for them.
+        const noRow = compare(CEA, days, moved, { person: noRowPerson(CEA) });
+        assert.deepEqual([noRow.carried, noRow.days.map((/** @type {any} */ x) => x.state)], [0, ['other-year', 'other-year', 'other-year']]);
     });
 
     test('only a day moved BACK is carried — a next-January day the app leaves on its own year is not', () => {
@@ -471,6 +474,13 @@ describe('app-only leave: its own pass, inside the sheet’s dates only', () => 
         assert.equal(res.counts['app-only'], 3);
     });
 
+    test('the sheet’s first and last dates are themselves inside it', () => {
+        const d1 = find(CEA, '2026-03-02', timed), d2 = find(CEA, '2026-03-09', timed, [d1]);
+        const res = comparePerson({ person: sheetPerson(CEA), days: [], member: CEA, records: [AL(CEA, d1), AL(CEA, d2)],
+            year: YEAR, todayStr: TODAY, firstDate: d1, lastDate: d2 });
+        assert.deepEqual(res.appOnly.map((/** @type {any} */ a) => a.date), [d1, d2]);
+    });
+
     test('next January inside the sheet: a day charged to this year is listed; one left on its own year is next year’s', () => {
         const d1 = find(CEA, `${YEAR + 1}-01-02`, timed);
         const d2 = find(CEA, `${YEAR + 1}-01-02`, timed, [d1]);
@@ -654,6 +664,15 @@ describe('app-only leave: whether a Save may remove it (owner, 29 Nov 2026)', ()
         // (review, 30 Nov 2026): second, it offered to remove leave the sheet could never have held.
         assert.equal(removalVerdict({ ...base, undated: 0, rows: [{ ...old, leaveYear: null }] }), 'replaced');
         assert.equal(removalVerdict({ ...base, undated: 0, rows: [{ ...old, replacedType: null, leaveYear: null }] }), 'remove');
+        // A removal takes EVERY leave record of the day (`removeFor`), so ONE record with a reason to keep it keeps the
+        // day, whatever a plain copy beside it says (break-it report, 25 Dec 2026: asked of all the rows, nothing failed).
+        const plain = { createdAt: { seconds: 1 }, source: 'manual', replacedType: null, leaveYear: null };
+        for (const [reason, verdict, date] of /** @type {[Record<string, any>, string, string][]} */ ([
+            [{ leaveYear: YEAR - 1 }, 'other-year', PAST], [{ source: 'roster_import' }, 'roster-week', '2026-11-20'], [{ replacedType: 'shift' }, 'replaced', PAST],
+        ])) {
+            assert.equal(removalVerdict({ ...base, date, undated: 0, rows: [plain, { ...plain, ...reason }] }), verdict);
+            assert.equal(removalVerdict({ ...base, date, undated: 0, rows: [plain, plain] }), 'remove', 'CONTROL: two plain copies go');
+        }
     });
 });
 
@@ -693,6 +712,8 @@ describe('the figures are the app’s own', () => {
         const noRow = compare(DISP, [], [], { person: noRowPerson(DISP) });
         assert.equal(noRow.sheet, null);
         assert.equal(noRow.allowanceDiffers, false);
+        // …and nothing invented in their place: no gap, no undated day, no reason to look.
+        assert.deepEqual([noRow.figuresGap, noRow.counts.undated, noRow.counts.figures, noRow.needsALook], [0, 0, 0, false]);
     });
 
     test('a figure that differs is offered with WHY, in the sheet’s own parts — and never one the rules would refuse', () => {
@@ -707,6 +728,9 @@ describe('the figures are the app’s own', () => {
         const joiner = { ...DISP, name: 'L. Example', startDate: new Date(2026, 5, 1), proRatedAL: { 2026: 12 } };
         assert.deepEqual(set(joiner, { allowance: 30, columnE: 5, joinerReduction: 5 }),
             { year: YEAR, sheet: 25, app: 12, stored: null, reason: 'joiner', lieu: 0, blocked: null });
+        assert.equal(set(CEA, { allowance: 32, columnE: 1, joinerReduction: 1 })?.reason, 'joiner', 'a reduction of ONE day is one too');
+        // A credited Dispatcher's row back at the grade's 22 has lost its days in lieu: another figure, not days in lieu.
+        assert.deepEqual(set(DISP_CREDITED, { allowance: 22 }), { year: YEAR, sheet: 22, app: 24, stored: null, reason: 'other', lieu: 0, blocked: null });
         // The figures firestore.rules would refuse are shown and never offered: under 0, over the most, a year outside.
         assert.equal(set(CEA, { allowance: 60 })?.blocked, null, 'CONTROL: the most the rules take');
         assert.equal(set(CEA, { allowance: 61 })?.blocked, 'range');
@@ -723,6 +747,7 @@ describe('the figures are the app’s own', () => {
                                       undated: 3, joinerReduction: 0, countedTwice: 0, typedUsed: null, doubleSlots: [] });
         assert.equal(res.otherRows, 1);
         assert.deepEqual(res.otherCarry, [], 'a second row with the same figures says nothing more');
+        assert.equal(compare(CEA, [], []).otherRows, 0, 'and a person on one row has no other');
     });
 
     test('the owner’s rulings on the USED row travel to the card’s words — a ruling on another row does not', () => {
@@ -849,6 +874,9 @@ describe('"agree" means the figures agree', () => {
         assert.equal(res.figuresGap, -1);
         assert.equal(res.counts.figures, 1);
         assert.equal(res.needsALook, true);
+        // One day the OTHER way too: the smallest gap there is, and the commonest.
+        const over = compare(CEA, [], [], { sheet: { corrected: 33 } });
+        assert.deepEqual([over.figuresGap, over.counts.figures, over.needsALook], [1, 1, true]);
         // And never with a named reason beside it: the fallback is for the gap nothing else explains.
         const named = compare(CEA, [leave(CEA, find(CEA, '2026-03-01', timed))], [], { sheet: { used: 1 } });
         assert.equal(named.counts.figures, 0);
