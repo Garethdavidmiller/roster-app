@@ -533,6 +533,12 @@ describe('periodDelete — what a row\'s ✕ deletes, and the line that says so'
             }
         });
 
+        it('a Sunday the PDF printed as rest was set by no booking: it stays when the leave beside it goes', () => {
+            const TUE = '2026-10-20', r = ask([of('ps', SUN, 'correction', 'RD', pdf), of('pm', MON, 'annual_leave', 'AL', pdf), of('pt', TUE, 'annual_leave', 'AL', pdf),
+                of('mon', MON, 'annual_leave', 'AL'), of('tue', TUE, 'annual_leave', 'AL')], MON, TUE, 2);
+            assert.deepEqual([r.ids.sort(), r.said], [['mon', 'pm', 'pt', 'tue'], '✓ Deleted 2 days of Annual Leave for Q. Example']);
+        });
+
         it('a rest day the PDF printed under hand-made Sunday work is neither taken nor said to be back', () => {
             const r = ask([of('p', SUN, 'correction', 'RD', pdf), of('work', SUN, 'rdw', '09:00-17:00'),
                 of('sat', SAT, 'annual_leave', 'AL'), of('mon', MON, 'annual_leave', 'AL')], SAT, MON, 2);

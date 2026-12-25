@@ -425,7 +425,7 @@ export function shiftISODate(dateStr, deltaDays) {
  * middle of remaining leave).
  * THE EDGE SUNDAY: the Recorded-dates list never shows a Sunday, so a booking ending or starting on one is listed short
  * of it. The Sunday straight after `end` / before `start`, reached through rest days, counts as part of the range
- * …BUT ONLY A CORRECTION THAT BOOKING WROTE: `recordRangeOverrides` commits leave and corrections in one batch, so
+ * …BUT ONLY A CORRECTION THAT BOOKING WROTE, never a roster PDF's: `recordRangeOverrides` commits leave and corrections in one batch, so
  * their `createdAt`s are one instant; an edge correction with another stamp (a manager's own Rest Day) is kept.
  * INTERIOR Sundays go with the period.
  * EACH DAY IS ASKED FOR WHAT IT SHOWS (`winnersByDate`), now for what goes and AFTERWARDS for what is left: a roster PDF's
@@ -458,7 +458,7 @@ export function computePeriodDeleteIds(allOverrides, { type, memberName, start, 
     };
     const edges = new Set([edgeSunday(end, 1), edgeSunday(start, -1)].filter(Boolean));
     const bookedAt = new Set(allOverrides.filter(o => leaveIds.has(o.id)).map(o => tsToMillis(o.createdAt)).filter(Boolean));
-    const sameBooking = (/** @type {{ date: string, createdAt?: unknown }} */ o) => edges.has(o.date) && bookedAt.has(tsToMillis(o.createdAt));
+    const sameBooking = (/** @type {{ date: string, source?: unknown, createdAt?: unknown }} */ o) => !isRosterImport(o) && edges.has(o.date) && bookedAt.has(tsToMillis(o.createdAt));
     const correctionIds = allOverrides
         .filter(o => o.memberName === memberName && (inRange(o) || sameBooking(o)) &&
             o.type === 'correction' && o.value === 'RD' && isSunday(o.date) &&
