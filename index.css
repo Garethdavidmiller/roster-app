@@ -161,14 +161,9 @@
         .controls .control-group--stacked .fieldpick { align-self: stretch; }
 
         .controls select, .controls .fieldpick, .controls button {
-            padding: 9px 14px;
-            border: 2px solid var(--border-light);
-            border-radius: var(--radius-button);   /* the app's button corner (v25.12 — was a literal 10px) */
-            font-size: var(--type-body);
+            border-radius: var(--radius-button);
             cursor: pointer;
-            background-color: white;
             font-family: inherit;
-            font-weight: 600;
             transition: background-color var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard);
             touch-action: manipulation; /* Removes 300ms tap delay */
         }
@@ -177,14 +172,19 @@
             text-align-last: center;
             -webkit-appearance: none; /* Removes iOS glossy bubble */
             appearance: none;
-            background-image: var(--caret-chevron);
             background-repeat: no-repeat;
             background-size: 1em;
         }
-
-        /* text-align on <option> is not supported cross-browser — omitted */
-
-        /* The bar's buttons (Team, AL, Travel, Admin, Pay) are `nav.sp-bar`'s, styled in index-loading.css. */
+        /* Never the hidden value holder (`.fieldpick-native`): this outranks its 1px, and at its widest option's width it made the
+           Links Selector's page 27px wider than a phone under Android's largest text, pushing "With mine" off the bar's end. */
+        .controls .fieldpick, .controls select:not(.fieldpick-native) {
+            width: fit-content !important; min-width: 0; max-width: 100%; height: 40px; padding: 0 28px 0 2px;
+            justify-content: flex-start; text-align: left;
+            border: 0; box-shadow: none; background-color: transparent; background-position: right 8px center;
+            color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.015em;
+        }
+        .controls select:not(.fieldpick-native) { background-image: var(--caret-chevron); }
+        .controls .fieldpick { justify-items: start; align-content: center; padding-right: 4px; }   /* its chevron follows the name (index-loading.css) */
 
         .swipe-hint {
             /* On the navy body canvas — on-navy (light) text, not the card greys. */ opacity: 1;
@@ -427,19 +427,12 @@
 
         @media print { .day-number { text-align: center; width: 100%; display: block !important; visibility: visible !important; margin: 0 !important; padding: 0 !important; } }
 
-        .shift-badge {
-            align-items: center;
+        .shift-badge {   /* the shared badge (shared-header.css), as wide as its cell */
             justify-content: center;
             gap: 4px;
             padding: 6px 14px;
-            border-radius: var(--radius-pill);
-            font-size: var(--type-badge);
-            font-weight: 700;
             margin-bottom: 8px;
-            text-transform: uppercase;
             letter-spacing: 0.5px;
-            box-shadow: none;
-            white-space: nowrap;
             min-width: 80%;
             transition: transform var(--dur-fast) var(--ease-spring),
                         background-color var(--dur-fast) var(--ease-standard),

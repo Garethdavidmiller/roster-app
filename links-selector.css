@@ -153,8 +153,6 @@ body.selector-year-active .selector-marker-key { display: none; }
  */
 @media screen {
     .sp-sheet { background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3); margin: 0 0 8px; display: flex; flex-direction: column; }
-    .sp-sheet > *, .sp-sheet .calendar-container, .sp-sheet .legend { background: none; border-radius: 0; margin: 0; box-shadow: none; }
-    .sp-sheet > .legend { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
     /* THE HEAD SAYS WHAT THIS IS, ONCE (owner, 22 Dec 2026): the new link by name, its start and "not on your roster yet" on
        the page's own line, the ? a circle at its end. */
     .selector-head { grid-template-columns: 40px minmax(0, 1fr) 28px; padding-bottom: 10px; border-bottom: 0; }
@@ -190,9 +188,8 @@ body.selector-year-active .selector-marker-key { display: none; }
     .sp-choice > .control-group--stacked:has(.fieldpick:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
     #selectorControls .fieldpick::before { content: ''; position: absolute; inset: 0; }
     #selectorControls .fieldpick:focus-visible { outline: none; }
-    #calendarDisplay:has(> .role-card) { background: none; }   /* the refusal card is the whole sheet: the month's square one showed at its corners */
-    .calendar-container { padding-top: 12px; }
-    .calendar-header { grid-template-columns: 36px 1fr 36px; margin: 0 0 10px; }
+    .calendar-container { border-top: 1px solid var(--border-light); padding-top: 12px; }
+    .calendar-header > .sp-title { display: flex; flex-direction: column; align-items: center; min-width: 0; }
     .yr-title { font-size: var(--type-title); letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue); }
     .calendar-day.selector-blank .day-number { color: var(--text-light); }
     .legend-color.selector-blank-key { background: transparent; border: 1px dashed var(--border-mid); }

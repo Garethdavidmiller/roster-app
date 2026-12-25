@@ -78,11 +78,6 @@
                 padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
             }
 
-            .controls button {
-                padding: 10px 14px;
-                font-size: var(--type-small);
-            }
-
             .controls select, .controls .fieldpick {
                 /* PINNED: `normal` measured 17px or 20px on a native select, moving the grid 3px. 20px is the safe
                    direction and lands the select on the 44px floor. UNITLESS (1.25 × 16px): a px line-height
@@ -94,10 +89,6 @@
         @media (max-width: 480px) {
             body {
                 padding: max(3px, env(safe-area-inset-top)) max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left));
-            }
-
-            .controls button {
-                padding: 10px 10px;  /* tighten horizontal padding so Prev/Next don't overflow on ~375px screens */
             }
 
             .calendar-day {
@@ -123,5 +114,4 @@
                 flex-wrap: wrap;
                 justify-content: center;
             }
-            .controls button { padding: 7px 10px; font-size: var(--type-badge); }
         }
