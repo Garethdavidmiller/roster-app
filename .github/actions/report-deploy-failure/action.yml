@@ -53,9 +53,10 @@ inputs:
     required: true
   # How the deploy ended, because the two need different words (whole-app review, 10 Nov 2026). A
   # job that runs out of its timeout-minutes ends CANCELLED, not failed, and may have stopped
-  # part-way through its release.
+  # part-way through its release. And one that uploaded, then failed its own check of the live site, did
+  # deploy: `unconfirmed` says that much and no more.
   result:
-    description: 'How the deploy job ended, failure (the default) or cancelled, which is how a job that ran out of time ends.'
+    description: 'How the deploy job ended, failure (the default), cancelled, which is how a job that ran out of time ends, or unconfirmed, uploaded with the live check after it failed.'
     required: false
     default: 'failure'
   # The Pages mirror publishes the commit a Hosting run released, which is often behind the commit
@@ -104,6 +105,10 @@ runs:
           "**${TARGET} did not finish deploying.** It was cut off — it ran out of time, or the run was" \
           "cancelled — so what is live depends on how far it got: the last successful deploy, this" \
           "commit, or, for Cloud Functions, which deploy one by one, some functions on each.")
+        elif [ "$RESULT" = "unconfirmed" ]; then
+          HEADLINE=$(printf '%s\n' \
+          "**${TARGET} was uploaded, and the check of the live site after it failed.** This commit may be" \
+          "live, or the site may not be answering: open it in a private window before anything else.")
         elif [ "$SHA" = "none" ]; then
           HEADLINE="**${TARGET} did not deploy.** It stopped before choosing what to publish, so nothing went out."
         else
@@ -155,7 +160,9 @@ runs:
             || echo "::warning::Could not comment on issue #$EXISTING — the real failure is above."
         else
           echo "Opening a deploy-failure issue"
-          gh issue create --title "⚠️ Deploy failed — ${TARGET} did not update" \
+          TITLE="⚠️ Deploy failed — ${TARGET} did not update"
+          if [ "$RESULT" = "unconfirmed" ]; then TITLE="⚠️ Deploy not confirmed — ${TARGET}"; fi
+          gh issue create --title "$TITLE" \
             --label "$LABEL" --body "$BODY" \
             || echo "::warning::Could not open a deploy-failure issue — the real failure is above."
         fi

@@ -80,7 +80,7 @@ describe('flaky-reporter', () => {
         assert.deepEqual(result, { status: 'failed' });
         assert.ok(written.some(l => l.startsWith('::error ') && l.includes('the month heads the grid')),
             'the flaky test is named as an error on the checks page');
-        assert.match(readFileSync(/** @type {string} */ (process.env.GITHUB_STEP_SUMMARY), 'utf8'), /this pull request's run fails/);
+        assert.match(readFileSync(/** @type {string} */ (process.env.GITHUB_STEP_SUMMARY), 'utf8'), /so this run fails/);
     });
 
     test('main\'s push run only warns: the same flake leaves the result alone', async () => {
@@ -114,7 +114,7 @@ describe('flaky-reporter', () => {
 
     // Test audit, 22 Dec 2026 — three things the header promises and nothing asked.
     test('with PW_FAIL_ON_FLAKY not set at all — the deploy gate — a flake only warns', async () => {
-        // e2e.yml sets it from the event name; a job that does not set it is not a pull request's. Read as
+        // e2e.yml sets it; a job that does not set it runs after the merge. Read as
         // "anything but false", a flake found after a merge would hold back the release.
         assert.equal(process.env.PW_FAIL_ON_FLAKY, undefined, 'premise: beforeEach leaves it unset');
         const { result, written } = await run([fakeTest('the month heads the grid', 'flaky', [RACE])]);

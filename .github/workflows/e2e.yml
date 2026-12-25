@@ -455,9 +455,9 @@ jobs:
         run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }} --workers=4
         env:
           CI: true
-          # A test that passed only on its retry FAILS a pull request's run (e2e/flaky-reporter.mjs, 18 Dec 2026);
-          # a branch's push run only warns, so a flake found after a merge never holds back a release.
-          PW_FAIL_ON_FLAKY: ${{ github.event_name == 'pull_request' }}
+          # A test that passed only on its retry FAILS the run (e2e/flaky-reporter.mjs), a push's as well as a pull
+          # request's: either may be the one a merge goes by. Main's own run is deploy-hosting.yml's, which only warns.
+          PW_FAIL_ON_FLAKY: true
           # Where the cut falls: the entry's `weights` (e2e.yml's smoke job says why and how they were measured).
           PWTEST_SHARD_WEIGHTS: ${{ matrix.weights }}
 
@@ -559,9 +559,8 @@ jobs:
         run: npm run test:webkit -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}
         env:
           CI: true
-          # A test that passed only on its retry FAILS a pull request's run (e2e/flaky-reporter.mjs, 18 Dec 2026);
-          # a branch's push run only warns, so a flake found after a merge never holds back a release.
-          PW_FAIL_ON_FLAKY: ${{ github.event_name == 'pull_request' }}
+          # A test that passed only on its retry FAILS the run: the smoke job above says why.
+          PW_FAIL_ON_FLAKY: true
           # Where the cut falls: the entry's `weights` (the smoke job above says why; the measurements are below).
           PWTEST_SHARD_WEIGHTS: ${{ matrix.weights }}
 
@@ -582,13 +581,14 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-  # THE BROWSER TESTS A PULL REQUEST CHANGED, IN COMPUTER SAFARI (owner, 23 Dec 2026). That browser runs in full only at night
+  # THE BROWSER TESTS A BRANCH CHANGED, IN COMPUTER SAFARI (owner, 23 Dec 2026). That browser runs in full only at night
   # (webkit-nightly.yml), so a new test that was wrong there was found the morning after it merged. scripts/changed-specs.mjs
-  # finds the tests whose own lines changed; most pull requests change few or none, and then nothing is installed. Each setup
-  # step is the webkit job's above, which says why it is there.
+  # finds the tests whose own lines changed; most branches change few or none, and then nothing is installed. On a push too:
+  # that run is sometimes the one that survives (the top of this file). Each setup step is the webkit job's above, which says
+  # why it is there.
   webkit-changed:
     needs: guard
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.guard.outputs.skip != 'true' && needs.guard.outputs.browsers != 'false' }}
+    if: ${{ !cancelled() && needs.guard.outputs.skip != 'true' && needs.guard.outputs.browsers != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
@@ -597,7 +597,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The merge commit and its parents: HEAD^1 is the branch this merges into.
+          # A pull request's merge commit and its parents: HEAD^1 is the branch it merges into.
           fetch-depth: 2
 
       - name: Install Node.js
@@ -609,10 +609,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Find the browser tests this pull request changed
+      - name: Find the browser tests this branch changed
         id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
         run: |
-          node scripts/changed-specs.mjs > "$RUNNER_TEMP/changed-specs.txt"
+          base='HEAD^1'
+          if [ "$EVENT" = "push" ]; then
+            # The branch's own tip: compared with where it left main, which this shallow checkout does not hold.
+            base=$(gh api "repos/$REPO/compare/main...$SHA" --jq .merge_base_commit.sha)
+            git fetch --no-tags --quiet --depth=1 origin "$base"
+          fi
+          node scripts/changed-specs.mjs "$base" > "$RUNNER_TEMP/changed-specs.txt"
           cat "$RUNNER_TEMP/changed-specs.txt"
           if [ -s "$RUNNER_TEMP/changed-specs.txt" ]; then echo "any=true" >> "$GITHUB_OUTPUT"; fi
 
@@ -670,8 +681,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true   # parity with deploy-rules.yml (silences JS-action node-version warnings)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -844,9 +853,8 @@ jobs:
         run: npm run test:signed-in
         env:
           CI: true
-          # A test that passed only on its retry FAILS a pull request's run (e2e/flaky-reporter.mjs, 18 Dec 2026);
-          # a branch's push run only warns, so a flake found after a merge never holds back a release.
-          PW_FAIL_ON_FLAKY: ${{ github.event_name == 'pull_request' }}
+          # A test that passed only on its retry FAILS the run: the smoke job above says why.
+          PW_FAIL_ON_FLAKY: true
 
       - name: Upload Playwright report on failure
         if: failure()
@@ -1420,6 +1428,6 @@ jobs:
         with:
           name: tested-tree-${{ steps.tree.outputs.tree }}
           path: ${{ runner.temp }}/tested-tree.txt
-          retention-days: 7
+          retention-days: 1   # the deploy takes only today's
           # A re-run of this run records the same tree again.
           overwrite: true

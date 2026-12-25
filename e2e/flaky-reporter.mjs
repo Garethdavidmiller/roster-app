@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * flaky-reporter.mjs — names every test that passed only on its retry, and fails a pull request's run on one.
+ * flaky-reporter.mjs — names every test that passed only on its retry, and fails a branch's run on one.
  *
  * In CI each browser test may run twice (`retries: 1`, playwright.config.mjs), and one that fails and
  * then passes leaves the run GREEN. The list reporter prints "1 flaky" at the foot of a long log and
@@ -11,17 +11,17 @@
  * WHAT IT DOES, in GitHub Actions only (locally there is no retry, so nothing is ever flaky):
  *   · names each test whose outcome was `flaky` as a GitHub warning, beside the file and line;
  *   · lists them on the run's summary page (`GITHUB_STEP_SUMMARY`), one list per job;
- *   · ON A PULL REQUEST (`PW_FAIL_ON_FLAKY=true`, set by e2e.yml from the event name) it FAILS the run
- *     when any of them failed for a reason of its own (18 Dec 2026). Until then a flake was caught only
- *     by somebody reading the job logs before merging, which nothing guaranteed. A pull request is
- *     where a race can still be fixed before it ships; one that fails twice later blocks a release.
+ *   · BEFORE A MERGE (`PW_FAIL_ON_FLAKY=true`, set by e2e.yml, a branch's push as well as its pull request)
+ *     it FAILS the run when any of them failed for a reason of its own (18 Dec 2026). Until then a flake was
+ *     caught only by somebody reading the job logs before merging, which nothing guaranteed. That is where a
+ *     race can still be fixed before it ships; one that fails twice later blocks a release.
  *
  * WHAT STILL PASSES: the ONE failure the retry was written for — the local static server dropping a
  * socket under load (`route.fetch: read ECONNRESET`, 9 Sep 2026; playwright.config.mjs says why
  * nothing in a test can avoid it). It is named, as before, and changes no result. Anything else that
- * failed once and passed once is a race in the app or the test, and the pull request waits for it.
+ * failed once and passed once is a race in the app or the test, and the merge waits for it.
  *
- * NEVER ON MAIN'S PUSH RUN. That run, and the Hosting deploy's own gate, keep the warn-only behaviour:
+ * NEVER ON MAIN. The Hosting deploy's own gate and the nightly run keep the warn-only behaviour:
  * a flake found after a merge must not hold back a release the pull request already proved.
  *
  * Added to the reporter list of every config that retries in CI: playwright.config.mjs (the smoke
@@ -89,7 +89,7 @@ export default class FlakyReporter {
                     `### ${flaky.length} ${flaky.length === 1 ? 'test' : 'tests'} passed only on a retry`,
                     '',
                     blocking.length
-                        ? 'Each failed once first, so this pull request\'s run fails: fix the race before it merges.'
+                        ? 'Each failed once first, so this run fails: fix the race before it merges.'
                         : 'Green, but each failed once first. Fix the race before it fails twice.',
                     '',
                     ...lines.map(({ file, line, name, infra }) => `- \`${file}:${line}\` ${name}${infra ? ' — the local server dropped a socket' : ''}`),
@@ -100,7 +100,7 @@ export default class FlakyReporter {
             }
         }
         if (!blocking.length) return undefined;
-        console.error(`[flaky-reporter] ${blocking.length} ${blocking.length === 1 ? 'test' : 'tests'} passed only on a retry — failing this pull request's run.`);
+        console.error(`[flaky-reporter] ${blocking.length} ${blocking.length === 1 ? 'test' : 'tests'} passed only on a retry — failing this run.`);
         return { status: 'failed' };
     }
 }

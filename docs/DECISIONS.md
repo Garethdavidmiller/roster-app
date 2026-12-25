@@ -106,9 +106,9 @@ make them look lighter rather than hiding anything.
   `scripts/app-pages.mjs`. **The pull request's Safari run does not stand in for it** (owner, 18 Nov 2026) — two
   independent locks. **Trigger:** this job holding releases on false failures, or a need for faster releases.
 - **The release gate may reuse a pull request's proof** (owner, 17 Nov 2026): the deploy skips its gate only on a
-  byte-identical tree whose PR run passed the same four, failing closed at every step. With it, shards are cut by measured
-  `weights` and a documentation-only PR skips the browser jobs. **Declined:** more workers per runner, paid runners,
-  dropping the one retry.
+  byte-identical tree whose PR run passed the same four **that day** (some tests fail from a date). Shards are cut by
+  measured `weights`; a documentation-only PR skips the browser jobs. **Declined:** more workers per runner, paid
+  runners, dropping the one retry.
 - **The Huddle print notice keeps `:has()`** (external review, 8 Sep 2026); the reasoning is beside the rule in
   `index-loading.css`.
 - **Pay-data transfer notice — DISMISSED as drafted** (owner, 31 Jul 2026). **Do not simply re-raise it**: if it returns

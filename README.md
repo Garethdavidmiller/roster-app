@@ -142,8 +142,8 @@ Shift", "Absent", "Year to Date").
   is apt, so it needs root; without it the launch dies listing missing shared objects, which reads
   like "unsupported". The standing "do not run playwright install" advice is about CHROMIUM, which IS
   pre-installed — it is not a ban on installing WebKit.
-  **How to read a red `webkit` job:** an engine difference fails both attempts, so red means something. CI retries once: on a branch
-  push that absorbs a slow runner, while on a pull request a pass only on retry fails the run too, unless the local server
+  **How to read a red `webkit` job:** an engine difference fails both attempts, so red means something. CI retries once, and before
+  a merge a pass only on retry fails the run too, unless the local server
   dropped the connection (`e2e/flaky-reporter.mjs`). Different names failing between runs is a flake; the same test again is a
   fault (`playwright.webkit.mjs` has the one case that gets this wrong). A pass on retry can be a real bug: give it one run that logs before
   calling it a flake. **Never skip a test on WebKit.** The lane is the iPhone Pro size staff carry under the iPhone 13 descriptor, upright: only

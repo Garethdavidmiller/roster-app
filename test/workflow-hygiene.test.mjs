@@ -229,13 +229,17 @@ describe('a failed deploy is announced, whenever it fails', () => {
             // review). `failure()` alone is false for a cancelled job: the v24.44 deploy cut off at
             // 20m00s told nobody. The spelling matters as much as the shape — GitHub's value is
             // `cancelled`, and a `canceled` here would never match anything.
-            assert.match(block, /^ {4}if: failure\(\) \|\| contains\(needs\.\*\.result, 'cancelled'\)[ \t]*$/m,
+            // Hosting alone also asks that the deploy did not succeed (25 Dec 2026): its `tested` job can fail while the
+            // gate runs in full and the release goes out, and that opened an issue saying it had not.
+            assert.match(block, file === 'deploy-hosting.yml'
+                ? /^ {4}if: \(failure\(\) \|\| contains\(needs\.\*\.result, 'cancelled'\)\) && needs\.deploy\.result != 'success'[ \t]*$/m
+                : /^ {4}if: failure\(\) \|\| contains\(needs\.\*\.result, 'cancelled'\)[ \t]*$/m,
                 `${file}: report-failure needs the JOB-level 'if: failure() || contains(needs.*.result, `
                 + "'cancelled')' — a step-level guard could not fire when the job failed during setup, "
                 + 'and `failure()` alone does not fire when the deploy ran out of time.');
             // Hosting reads its deploy job's own result (10 Nov 2026): its tests run in jobs of their
             // own, and one of those cut off means nothing was uploaded — "did not go out" is then true.
-            assert.match(block, /^ {10}result: \$\{\{ (?:contains\(needs\.\*\.result, 'cancelled'\)|needs\.deploy\.result == 'cancelled') && 'cancelled' \|\| 'failure' \}\}[ \t]*$/m,
+            assert.match(block, /^ {10}result: \$\{\{ (?:contains\(needs\.\*\.result, 'cancelled'\)|needs\.deploy\.result == 'cancelled') && 'cancelled' \|\| (?:needs\.deploy\.outputs\.uploaded == 'success' && 'unconfirmed' \|\| )?'failure' \}\}[ \t]*$/m,
                 `${file}: report-failure must tell the notice how the deploy ended — a deploy cut off `
                 + 'part-way is not one that "did not go out"');
             // Without issues:write the reporter runs and the API call fails — a notifier that
@@ -257,6 +261,15 @@ describe('a failed deploy is announced, whenever it fails', () => {
                 + 'handler already covers every failure the step could see, and more.');
         });
     }
+
+    test('Hosting that uploaded and then failed its live check is not reported as "did not deploy"', () => {
+        const deploy = jobBlock('deploy-hosting.yml', 'deploy').block;
+        const upload = deploy.indexOf('        id: release\n        run: npx firebase deploy --only hosting');
+        assert.ok(upload > -1, 'the `release` step is the one that uploads');
+        assert.ok(upload < deploy.indexOf('- name: Verify live site'), 'and the live check comes after it');
+        assert.match(deploy, /^ {6}uploaded: \$\{\{ steps\.release\.outcome \}\}/m);
+        assert.match(jobBlock('deploy-hosting.yml', 'report-failure').block, /needs\.deploy\.outputs\.uploaded == 'success' && 'unconfirmed'/);
+    });
 
     test('the mirror\'s notice names the release its plan chose, not main\'s tip', () => {
         // 10 Nov 2026 review: the mirror publishes the commit a Hosting run released, while its own
@@ -383,6 +396,14 @@ if (a[0] === 'api') {
             assert.match(body, /ran out of time, or the run was\s+cancelled/);
             assert.doesNotMatch(body, /did \*\*not\*\* go out/,
                 'a deploy cut off part-way may be partly live; "did not go out" would send the reader the wrong way');
+        });
+
+        test('one that uploaded and then failed its live check is never said not to have deployed', () => {
+            const { body, calls } = notice({ RESULT: 'unconfirmed' });
+            assert.match(body, /\*\*Firebase Hosting was uploaded, and the check of the live site after it failed\.\*\*/);
+            assert.doesNotMatch(body, /did not deploy|did \*\*not\*\* go out/);
+            assert.match(calls, /^issue create --title ⚠️ Deploy not confirmed — Firebase Hosting /m);
+            assert.match(notice({}).calls, /^issue create --title ⚠️ Deploy failed — Firebase Hosting did not update /m, 'CONTROL');
         });
 
         test('another commit is named with ITS version, read at that commit', () => {
@@ -924,7 +945,7 @@ for (const [file, wantGate] of /** @type {[string, string[]][]} */ ([
         test('the notice says "cut off part-way" only when the deploy job itself was', () => {
             // A gate job cut off means nothing was uploaded, which is the plain "did not deploy" notice.
             assert.match(jobs.get('report-failure') ?? '',
-                /^ {10}result: \$\{\{ needs\.deploy\.result == 'cancelled' && 'cancelled' \|\| 'failure' \}\}[ \t]*$/m,
+                /^ {10}result: \$\{\{ needs\.deploy\.result == 'cancelled' && 'cancelled' \|\| (?:needs\.deploy\.outputs\.uploaded == 'success' && 'unconfirmed' \|\| )?'failure' \}\}[ \t]*$/m,
                 "report-failure must pass the deploy job's own result: a cancelled gate job uploaded nothing");
         });
 
@@ -1040,10 +1061,24 @@ describe('the Hosting deploy skips only what the PR lane proved, on the same tre
         assert.match(job, /actions\/artifacts\?name=tested-tree-\$tree&/,
             'the deploy must look for exactly the name e2e.yml\'s tested job writes');
         assert.match(job, /select\(\.expired == false\)/, 'an expired record has no file and proves nothing');
-        assert.match(job, /\[ "\$made" = "\.github\/workflows\/e2e\.yml \$REPO" \]/,
+        assert.match(job, /\[ "\$made" = "\.github\/workflows\/e2e\.yml \$REPO \$today" \]/,
             'a record counts only if e2e.yml made it, in this repository: a fork\'s pull request runs here too, and can '
             + 'upload an artifact under any name');
         assert.doesNotMatch(job, /actions\/checkout@/, 'the proof check needs no checkout');
+    });
+
+    test('a proof counts on the day its run started, and never the day after: some tests fail from a date', () => {
+        const script = stepScript(readFileSync(join(WF_DIR, 'deploy-hosting.yml'), 'utf8'), 'Was this tree proven today?');
+        const tree = 'c'.repeat(40), day = (/** @type {number} */ back) => new Date(Date.now() - back * 86_400_000).toISOString();
+        const asked = (/** @type {object} */ run, event = 'push') => runStep(script, { env: { REPO: 'o/r', SHA: 'x', EVENT: event }, gh: `
+            const run = ${JSON.stringify({ path: '.github/workflows/e2e.yml', head_repository: { full_name: 'o/r' }, created_at: day(0), ...run })};
+            process.stdout.write(jq(/commits/.test(a[1]) ? { tree: { sha: '${tree}' } } : /artifacts/.test(a[1]) ? { artifacts: [{ expired: false, workflow_run: { id: 7 } }] } : run));` }).outputs.tested;
+        assert.equal(asked({}), 'true', 'CONTROL: today\'s run on this tree');
+        assert.equal(asked({ created_at: day(1), run_started_at: day(0) }), 'false', 'yesterday\'s, one job of it run again today');
+        assert.equal(asked({ head_repository: { full_name: 'fork/r' } }), 'false', 'a fork\'s');
+        assert.equal(asked({ path: '.github/workflows/other.yml' }), 'false', 'another workflow\'s');
+        assert.equal(asked({}, 'workflow_dispatch'), 'false', 'a run started by hand');
+        assert.equal(runStep(script, { env: { REPO: 'o/r', SHA: 'x', EVENT: 'push' }, gh: 'process.exit(1)' }).outputs.tested, 'false', 'GitHub does not answer');
     });
 });
 
