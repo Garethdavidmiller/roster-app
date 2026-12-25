@@ -329,6 +329,8 @@ test('admin: the recorded-dates list shows one year at a time, and only years th
                     // make the "no empty chip" assertion below unfalsifiable — a chip row built
                     // from a min→max range would produce exactly the right answer by accident.
                     { id: 'b1', memberName: 'Q. Example', date: '2028-06-22', type: 'annual_leave', value: 'AL', note: '' },
+                    // Three more, so the chips are more than a phone's card holds on one line.
+                    ...[2022, 2023, 2024].map(y => ({ id: `c${y}`, memberName: 'Q. Example', date: `${y}-05-10`, type: 'annual_leave', value: 'AL', note: '' })),
                 ],
             });
         });
@@ -345,7 +347,11 @@ test('admin: the recorded-dates list shows one year at a time, and only years th
         await expect(page.locator('#alBookedBody')).toBeVisible();
 
         const chips = page.locator('#alBookedBody .al-year-chip');
-        await expect(chips).toHaveText(['2026', '2028']);
+        await expect(chips).toHaveText(['2022', '2023', '2024', '2026', '2028']);
+        // Five years on a 375px phone: every chip is inside the card, which clips what runs past it.
+        await page.setViewportSize({ width: 375, height: 812 });
+        expect(await chips.evaluateAll(els => els.filter(e => e.getBoundingClientRect().right > /** @type {Element} */ (e.closest('#alBookedBody')).getBoundingClientRect().right)
+            .map(e => e.textContent)), 'year chips that run off the card').toEqual([]);
         // A YEAR WITH NO BOOKINGS MUST NEVER GET A CHIP. 2027 sits between the two that have one,
         // so it is exactly what a chip row built from a min→max range would invent — and its empty
         // list would read as "no leave recorded", about a member who has plenty.

@@ -36,8 +36,6 @@
 .shift-types .sb { text-transform: none; }
 /* On paper its chip is in the line of text: a chip's own height on six rows ran the guide to a third sheet. */
 @media print { .shift-types .sb { display: inline; font-size: inherit; } }
-/* The two install cards pair while each has 9em, and stack under larger text (one at 2× could not hold "or ••• then
-   Share", which its &nbsp;s keep together): the rule is under the install grid's own, which it must follow. */
 
 /* "Admins only" role tag — marks the one admin-restricted workflow (Weekly Roster Upload, on the
    admin-only Operations page) so non-admin staff reading this shared guide know it doesn't apply
@@ -137,7 +135,7 @@
     align-items: center;
     gap: 8px;
     background: var(--navy);
-    color: rgba(255, 255, 255, 0.70);    /* = --on-navy-muted */
+    color: var(--on-navy-muted);
     font-size: 12px;
     font-weight: 600;
     padding: 4px 12px 4px 4px;
@@ -163,14 +161,15 @@
 .feature-desc strong { color: var(--text); }
 
 /* ── Install grid ────────────────────────────────────── */
+/* The two cards pair while each has 9em, and stack under larger text. */
 .install-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9em, (100% - 8px) / 2)), 1fr)); }
 @media print { .install-grid { grid-template-columns: 1fr 1fr; } }
 .install-card { padding: 10px 11px; background: var(--card); }
 @media print { .install-card { border: 1px solid var(--border); } }
 .install-os   { font-weight: 700; color: var(--navy); margin-bottom: 4px; font-size: var(--type-small); }
-@media print { .install-os { font-size: 11px; margin-bottom: 1px; } }
 .install-steps { color: var(--mid); line-height: 1.6; }
-@media print { .install-steps { font-size: 11px; } }
+/* On paper the phone's name runs into its steps, so the iPhone's longer first step adds no line: the sheet has none to spare. */
+@media print { .install-os, .install-steps { display: inline; font-size: 11px; } .install-os { margin-right: 4px; } }
 
 /* ── AN ODD LAST ITEM SPANS BOTH COLUMNS ────────────────────────────────────────────────────
    An orphan in column 1 with an empty cell beside it reads in print as a missing item.

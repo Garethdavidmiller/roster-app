@@ -603,9 +603,10 @@ async function expectCardAlone(page) {
             const el = t.parentElement;
             if (r.getClientRects().length) found.push(`${el?.id ? '#' + el.id : el?.tagName}: ${t.textContent.trim().slice(0, 30)}`);
         }
-        return { card: !!card?.getClientRects().length, found };
+        return { card: !!card?.getClientRects().length, found, ground: card && getComputedStyle(card).backgroundColor };
     });
     expect(outside.card, 'the card itself prints').toBe(true);
+    expect(outside.ground, 'the card printed on a sheet of navy ink').toBe('rgba(0, 0, 0, 0)');
     expect(outside.found.slice(0, 5), 'page text on the paper under the sign-in card').toEqual([]);
     await page.evaluate(() => document.fonts.ready);
     const sheet = textRuns(await page.pdf({ preferCSSPageSize: true, printBackground: true }));

@@ -1,5 +1,5 @@
 /* Marylebone Roster — operations-roster.css, part 2 of the 6 files operations.css is served as:
-   the roster upload card: its type menu, the in-place entry for an unreadable cell, the type colours, the circuit breaker and the dims.
+   the roster upload card: its type menu, the in-place entry for an unreadable cell, the circuit breaker and the dims.
    operations.css's header names all 6 and says why their order is the cascade. */
 
 /* ---- Roster upload card ---- */
@@ -9,10 +9,7 @@
    asks for the pair's full width and wraps as ONE piece: on a card wide enough for all three the row
    reads menu · week · "Choose file", one line like the Huddle's; on a phone the menu takes the first line
    (growing to fill it) and the pair the second, exactly the Huddle's row. Without the group the three
-   wrapped one by one, and at 390px "Choose file" took a line alone. `align-content` keeps the words centred in the taller box, as the date's are.
-   TWO CLASSES, NOT ONE: the page's field rule below (`:where(.container) .fieldpick`) weighs one class,
-   the `:where()` adding nothing, and comes later — so a one-class rule here lost its `width: auto` to
-   that rule's `width: 100%`, and the menu took a whole line at every width (measured, 24 Nov 2026). */
+   wrapped one by one, and at 390px "Choose file" took a line alone. `align-content` keeps the words centred in the taller box, as the date's are. */
 .roster-upload-row > .huddle-row { flex: 999 1 auto; min-width: 0; margin-bottom: 0; }
 .huddle-row > .roster-type-select {
     flex: 1 1 auto;
@@ -31,7 +28,7 @@
 }
 /* …and the date's type size, on the visible menu only (5 Dec 2026): at 16px "CEA / Bilingual" read a size larger
    than "Sat 18 Jul 2026" on the same line. Both are buttons, which open no keyboard, so iOS's 16px focus-zoom rule
-   does not reach them; the hidden native `<select>` (`.fieldpick-native`) keeps its 16px from the rule above. */
+   does not reach them; the hidden native `<select>` (`.fieldpick-native`) keeps a 16px of its own. */
 .huddle-row > .fieldpick.roster-type-select { font-size: var(--type-body); }
 .roster-review-label { font-size: var(--type-label); font-weight: 700; color: var(--primary-blue); margin: 0 0 10px; }
 #rosterChangeList { margin-bottom: 14px; }
@@ -143,7 +140,7 @@
 .roster-entry-pill:disabled { opacity: .38; cursor: not-allowed; }
 .roster-entry-times { display: flex; align-items: center; gap: 8px; }
 .roster-entry-time {
-    /* >=16px, or iOS zooms the page the moment this is focused — the rule the e2e scans for. */
+    /* Its 16px, under which an iPhone zooms the page on focus, is the card pages' field recipe's (shared-cards.css). */
     flex: 1;
     min-width: 0;
 }

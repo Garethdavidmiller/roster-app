@@ -57,6 +57,12 @@ const STATES = [
         want: 'background-image: radial-gradient(circle closest-side, var(--primary-blue) 62%, transparent 66%)' },
     { what: 'Operations: the spinner follows the words it belongs to', url: '/operations.html', at: 'p',
         html: '<section class="huddle-feedback huddle-feedback--working"><p>Reading…</p></section>', want: 'display: inline' },
+    { what: 'App Speed: the record three quarters full is said in amber, not in a note’s grey', url: '/operations.html', at: 'p',
+        html: '<p class="usage-note speed-note--warn">The record is 80% full.</p>', want: 'color: var(--warning-amber); font-weight: 600' },
+    { what: 'Pay, days from the calendar: Bank Holiday Overtime is the bank holiday teal, as its badge and row are', url: '/paycalc.html', at: '.roster-day-chip',
+        html: '<div class="roster-day-row"><span class="roster-day-chip roster-day-chip--bhOt">Bank Holiday Overtime</span></div>', want: 'background-color: color-mix(in oklab, var(--al) 10%, white); color: var(--al-text)' },
+    { what: 'Calendar: the strip’s ✕ is a circle', url: '/', size: PHONE, at: '.top-prompt-dismiss',
+        html: '<div class="top-prompt"><button class="top-prompt-dismiss">✕</button></div>', want: 'width: 36px; height: 36px; border-top-left-radius: 50%' },
     { what: 'Staff Guide: a heading first in its column on a phone has its hairline too', url: '/staff-guide.html', size: PHONE, at: 'h2',
         html: '<div class="cols"><div></div><div><h2>x</h2></div></div>', want: 'border-top-width: 1px; border-top-style: solid' },
 ];

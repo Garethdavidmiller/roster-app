@@ -23,7 +23,7 @@ Depth comes from three layered surfaces, defined in `shared.css :root`:
 
 **On the NAVY canvas the third rung is a white overlay, not an off-white fill** — `--on-navy-raised`
 (white 9%), `--on-navy-hairline` (white 12%) and `--on-navy-raised-strong` (white 16%, the
-pressed/hover rung above it), with `--on-navy-muted` (0.70) for text, all in `shared.css :root` (a card surface would be a hole punched in the navy). The masthead's ☰, the bottom
+pressed/hover rung above it), with `--on-navy-muted` (0.70) and `--on-navy-strong` (0.85) for text, all in `shared.css :root` (a card surface would be a hole punched in the navy). The masthead's ☰, the bottom
 bars and the navy banners' quiet acts use them — never a local copy of the literals.
 
 Form fields rest on `--field-bg` (= sunken) and **brighten to `white` on `:focus-visible`**. **Focus rules use the literal value `white`, NOT `var(--surface)`** —

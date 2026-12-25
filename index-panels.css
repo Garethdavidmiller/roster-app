@@ -65,12 +65,7 @@
 
         /* ---- About panel: Tips / keyboard shortcuts section (index.html's #calendarTips / #teamViewTips) ----
            Only the Calendar's About has one, so these live here; shared.css owns `.touch-only` and its `[hidden]`. */
-        .lightbox-tips {
-            margin-top: 16px;
-            padding-top: 14px;
-            border-top: 1px solid rgba(255,255,255,0.12);
-            width: 100%;
-        }
+        .lightbox-tips { width: 100%; }
         .lightbox-tip {
             display: flex;
             align-items: center;
@@ -138,8 +133,8 @@
         .day-detail-meta { --dot: 17px; display: flex; flex-wrap: wrap; width: calc(100% + var(--dot)); margin-left: calc(-1 * var(--dot)); clip-path: inset(0 0 0 var(--dot)); }
         .day-detail-meta > *::before { content: '·'; content: '·' / ''; display: inline-block; width: var(--dot); text-align: center; color: var(--border-mid); }
         .day-detail-who { overflow-wrap: anywhere; }
-        /* THE SHIFT, LED BY ITS OWN KIND GLYPH (the cell's, from `shiftBadgeParts`). NORMAL TEXT FLOW, NOT A
-           FLEX ROW: as a flex column the glyph stayed centred against a wrapped line, away from its words. */
+        /* THE SHIFT: its words, and its times under them, with its kind's glyph (the cell's, from `shiftBadgeParts`) at the
+           words' right. */
         .day-detail-shift {
             font-size: 21px;
             font-weight: 700;
@@ -340,7 +335,6 @@
 
         /* ---- Annual Leave lightbox (on a phone a sheet: above) ---- */
         #alLightboxContent {
-            flex-direction: column;
             border-radius: var(--radius-panel);
             --sheet-pad-x: 20px;   /* its side padding, which the phone sheet's handle spans (above) */
             padding: 32px var(--sheet-pad-x) 28px;
@@ -364,10 +358,9 @@
             align-items: center;
             text-align: left;
         }
-        /* …AND IT SCROLLS, IT DOES NOT SQUASH. A capped flex column shrinks a child whose flex minimum
-           is zero before it scrolls, and `.al-lb-stats`'s `overflow: hidden` makes it zero (measured at
-           667×375). A day-panel zone given `overflow` would need this too; the landscape e2e checks both. */
-        #alLightboxContent > * { flex-shrink: 0; grid-column: 1 / -1; }
+        /* A GRID, so past its cap it scrolls: a flex column first squashed `.al-lb-stats`, whose `overflow: hidden` lets it
+           shrink to nothing (measured at 667×375). The landscape e2e checks it. */
+        #alLightboxContent > * { grid-column: 1 / -1; }
         #alLightboxClose { --lb-close-disc: var(--primary-blue); --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); font-size: var(--type-body); width: 36px; height: 36px; min-width: 0; min-height: 0; z-index: 2; }   /* the navy ✕ pair, shared.css → "The ✕ — ONE colour" */
 
         .al-lb-title  { font-weight: 700; align-self: end; margin-right: 44px; color: var(--primary-blue); letter-spacing: -0.02em; line-height: 1.15; font-size: var(--type-large); }

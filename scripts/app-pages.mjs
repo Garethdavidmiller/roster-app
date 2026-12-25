@@ -53,8 +53,9 @@ import { NAV_GUIDES } from '../nav-destinations.js';
  *                                 Calendar's grid, so it loads index.css (page-css-parity accepts its classes there)
  * @property {boolean} preloads    the page preloads its WHOLE local module graph, not only the Firebase SDK.
  *                                 `npm run generate:copies` writes the list (scripts/generate-copies.mjs →
- *                                 modulePreloads). Only the deepest graphs carry one — a page-load decision,
- *                                 measured; the reasoning is in each page's comment above its preloads
+ *                                 modulePreloads). The four pages with over 130 modules: on a fast line with a
+ *                                 phone's delay (30 Mbps, 120 ms) Admin and Operations were usable 0.5 s sooner
+ *                                 cold, and no later at 9 or 1.6 Mbps, where the bytes are the wait (25 Dec 2026)
  */
 /**
  * @typedef {object} GuidePage
@@ -79,10 +80,10 @@ const app = (file, id, more = {}) => ({
 /** The seven app pages. Order is the nav drawer's, for readability only. @type {ReadonlyArray<AppPage>} */
 export const APP_PAGES = Object.freeze([
     app('index.html', 'calendar', { url: '/', css: 'index.css', boot: null, cards: false, authBarrier: 'calendarAuthReady', preloads: true }),
-    app('admin.html', 'admin'),
+    app('admin.html', 'admin', { preloads: true }),
     // paycalc names a LOCAL closure as its barrier, handed to ensureNamedSession — checked as such.
     app('paycalc.html', 'paycalc', { authBarrier: 'afterAuth', preloads: true }),
-    app('operations.html', 'operations'),
+    app('operations.html', 'operations', { preloads: true }),
     app('settings.html', 'settings'),
     // The new link (the December link until v25.10): the chosen design and the other two shortlisted, for the colleagues who will work the new
     // link. An admin preview from v25.06; open to the normal CEA contract and the managers since v25.60 (auth-policy.js → PAGE_POLICIES.newlink).

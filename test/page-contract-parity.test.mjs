@@ -295,12 +295,16 @@ test('each guide\'s declared shape is true of its page, and the guide suites rea
     }
 });
 
-test('every app page and every guide opts out of algorithmic dark mode', () => {
+test('every app page and every guide opts out of algorithmic dark mode, and gives the browser the app\'s own toolbar colour', () => {
     // The app has no dark theme; a force-dark browser inverts the off-white cards and leaves the
     // navy, which is a real staff report rather than a hypothetical. The guides have none either, and
     // their navy header and gold chips are exactly what a forced inversion turns to mud.
     const missing = [...APP_PAGES, ...GUIDES].filter(p => !/name="color-scheme"[^>]*only light/.test(pageMarkup(`./${p}`)));
     assert.deepEqual(missing, [], 'pages without `color-scheme: only light`');
+    // ...and each gives a browser tab the app's own toolbar colour: the five guides gave none, so opening one lost the navy.
+    const { theme_color } = JSON.parse(read('./manifest.json'));
+    assert.deepEqual([...APP_PAGES, ...GUIDES].filter(p => /<meta name="theme-color" content="([^"]*)">/.exec(pageMarkup(`./${p}`))?.[1] !== theme_color),
+        [], `pages whose theme-color is not the manifest's ${theme_color}`);
 });
 
 /**

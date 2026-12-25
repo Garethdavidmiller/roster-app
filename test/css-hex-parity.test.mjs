@@ -150,7 +150,7 @@ const RGB_BASELINE = /** @type {Record<string, number>} */ ({
     // 5 Dec 2026 (v28.25): index.css 4 → 0, index-team.css 3 → 0 and shared-login.css 1 → 0, their navy
     // shadows moved onto the --shadow-* presets (the three levels of depth, css-tokens.md).
     // 15 Dec 2026 (2.10): shared-nav.css 1 → 0, the drawer's side shadow, which Satin's replaced on every page.
-    'index-viewers.css': 1, 'shared-overlays.css': 1,
+    'shared-overlays.css': 1,
     // Railcard 8 → 0, Rangers 10 → 0 and FIP 5 → 1 (Nov 2026): the card shadow is guide-shell.css's
     // `--shadow-card` token now, a definition (exemption 1).
     // 16 Dec 2026: guide-shell.css 2 → 1, the dead pre-Satin chip hover's shadow (guides check). staff-guide.css went
@@ -330,10 +330,17 @@ describe('colours come from tokens, not from literals typed into a rule', () => 
     test('no stylesheet, app or guide, adds a coloured rgb() literal — and the ones it held only go down', () => {
         const counts = /** @type {Record<string, number>} */ ({});
         const found = /** @type {Record<string, string[]>} */ ({});
+        // A white overlay is neutral, unless a token names that very one (`--on-navy-*`): five sheets typed those out (Dec 2026).
+        const plain = (/** @type {string} */ v) => v.split(/[\s,/]+/).map(Number).join(' ');
+        const named = new Map([...readFileSync('shared.css', 'utf8').matchAll(/(--on-navy-[\w-]+):\s*rgba?\(([^)]*)\)/g)].map(m => [plain(m[2]), m[1]]));
+        assert.ok(named.size >= 5, `premise: shared.css's on-navy whites were read (${named.size})`);
+        const typed = /** @type {string[]} */ ([]);
         for (const file of SHEETS) {
             const css = blankComments(readFileSync(file, 'utf8'));
             const prints = printRegions(css);
             for (const m of css.matchAll(RGB)) {
+                const token = named.get(plain(m[1].trim()));
+                if (token && !declarationAt(css, m.index).trim().startsWith('--')) typed.push(`${file}:${lineOf(css, m.index)}  ${m[0]} is var(${token})`);
                 if (NEUTRAL_RGB.test(m[1].trim())) continue;                    // white or black, any alpha
                 const at = m.index;
                 if (prints.some(([s, e]) => at >= s && at < e)) continue;      // 4. paper
@@ -345,6 +352,7 @@ describe('colours come from tokens, not from literals typed into a rule', () => 
                 (found[file] ||= []).push(`${file}:${lineOf(css, at)}  ${m[0]}`);
             }
         }
+        assert.deepEqual(typed, [], 'a white overlay on navy that has a name — write the token');
         const over = SHEETS.filter(f => (counts[f] || 0) > (RGB_BASELINE[f] || 0))
             .map(f => `${f}: ${counts[f]} coloured rgb() literals, ${RGB_BASELINE[f] || 0} allowed\n    ${found[f].join('\n    ')}`);
         assert.deepEqual(over, [],

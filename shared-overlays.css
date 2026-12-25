@@ -325,7 +325,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     transition: background var(--dur-med), color var(--dur-med);
 }
 
-/* `display: block` above out-specifies the `hidden` attribute, so a hidden row would be drawn
+/* Its `display: flex` (shared-cards.css) out-specifies the `hidden` attribute, so a hidden row would be drawn
    for everyone. Found by page-visibility-parity.test.mjs. */
 .lightbox-bug-link[hidden] { display: none !important; }
 
@@ -739,7 +739,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     --lb-close-color: var(--lb-close-navy);
     --lb-close-hover: var(--lb-close-navy-hover);
     --lb-close-disc:  var(--primary-blue);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border: 1px solid var(--on-navy-raised-strong);
     box-shadow: var(--shadow-3);
 }
 
@@ -901,7 +901,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 /* The About panel's Print group: its button and its caption, drawn as one row in the Satin block (shared-cards.css). */
 .lightbox-print-wrap {
     width: 100%;
-    flex-direction: column;
     align-items: center;
 }
 .lightbox-print-btn {

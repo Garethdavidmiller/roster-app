@@ -122,7 +122,9 @@ const REMOVES_OUTLINE = [
  * @param {string} css
  */
 function focusSuppressions(css) {
-    const src = css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+    const blank = (/** @type {string} */ c) => c.replace(/[^\n]/g, ' ');
+    // PAPER HAS NO FOCUS: a print block is blanked with the comments (one level of rules, all a print block holds).
+    const src = css.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/@media print[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, blank);
     /** @type {string[]} */ const offenders = [];
     /** @type {Set<string>} */ const exemptUsed = new Set();
     let rules = 0;
