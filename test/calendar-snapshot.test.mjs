@@ -283,9 +283,10 @@ describe('the leave balance — the same copy, the same rules', () => {
         assert.equal(stored().leave, undefined, 'the aged-out balance was written back beside a fresh month');
     });
 
-    test('the retired per-member keys are swept, and nothing else is', () => {
+    test('the retired keys are swept, and nothing else is', () => {
         store.set(`myb_al_stats_${OWN}|2026`, '{}');
         store.set(`myb_al_stats_${OTHER}|2025`, '{}');
+        store.set('myb_queue_leftover', '1');
         store.set('myb_roster_selected_member', OWN);
         snap.sweepRetiredLeaveKeys();
         assert.deepEqual([...store.keys()], ['myb_roster_selected_member']);

@@ -1,5 +1,5 @@
 /* Marylebone Roster — operations-accounts.css, part 4 of the 6 files operations.css is served as:
-   the account cards: work email progress, the account status table, account setup, the review section's show rule, the error log and password reset requests.
+   the account cards: the account status table with its work emails, account setup, the review section's show rule, the error log and password reset requests.
    operations.css's header names all 6 and says why their order is the cascade. */
 
 /* ---- Account status: the grade filter ---- */
@@ -127,10 +127,9 @@
     container: acct-list / inline-size;   /* the row's shape asks the CARD's width (operations-reports.css) */
     gap: 0;
 }
-/* One member = a small stacked block: a head line (name · password pill · Reset) over an
-   email line (address · Set/Edit/Remove). Stacking keeps both actionable rows readable at 375px. */
+/* One member, two lines: the name and the password pill, over the address with its Reset and Set or Edit and Remove
+   (each one's place is Satin's, operations-reports.css). Stacking keeps both readable at 375px. */
 .acct-row {
-    flex-direction: column;
     width: 100%;
     min-width: 0;
     box-sizing: border-box;

@@ -108,7 +108,7 @@ const huddleForDate = (date, at) => huddleForAnyDate(date, at, HUDDLE_FLOW_UPLOA
 
 test('the flow\'s uploader is the value the flow writes', () => {
     const ingest = readFileSync(new URL('../functions/huddle-ingest.js', import.meta.url), 'utf8');
-    assert.match(ingest, new RegExp(`uploadedBy: '${HUDDLE_FLOW_UPLOADER}',`), 'functions/huddle-ingest.js writes another uploadedBy');
+    assert.match(ingest, new RegExp(`const FLOW_UPLOADER = '${HUDDLE_FLOW_UPLOADER}';`), 'functions/huddle-ingest.js writes another uploadedBy');
 });
 
 test('a Huddle put up BY HAND is for the day chosen, whenever it went up', () => {

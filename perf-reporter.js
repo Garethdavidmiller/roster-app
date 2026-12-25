@@ -98,16 +98,16 @@ let _hiddenAgainAt = Infinity;
  * tap when it ends; hidden in between, the reading is a frozen tab, not a wait.
  */
 let _lastHiddenAt = -Infinity;
-/** Called once each, with the moment. @type {Array<(t: number) => void>} */
-let _hideWaiters = [];
+/** Called once each, with the moment. @type {Set<(t: number) => void>} */
+const _hideWaiters = new Set();
 /** @param {number} t */
 function _hidden(t) {
     _lastHiddenAt = t;
-    const waiters = _hideWaiters; _hideWaiters = [];
+    const waiters = [..._hideWaiters]; _hideWaiters.clear();
     for (const fn of waiters) { try { fn(t); } catch { /* telemetry never breaks the page */ } }
 }
-/** Run `fn` the next time the page is hidden or unloads. @param {(t: number) => void} fn */
-function _onNextHide(fn) { _hideWaiters.push(fn); }
+/** Run `fn` the next time the page is hidden or unloads. @param {(t: number) => void} fn @returns {() => void} forget it */
+function _onNextHide(fn) { _hideWaiters.add(fn); return () => { _hideWaiters.delete(fn); }; }
 /** The first moment it was visible: 0 when it loaded visible; null until then. */
 let _firstVisibleAt = /** @type {number|null} */ (null);
 /** @type {(t: number) => void} */
@@ -461,6 +461,7 @@ export function startDocTiming(kind, identity, { fromLoad = false } = {}) {
         const settle = (metric) => {
             if (settled) return;
             settled = true;
+            forget();   // a PC left on screen all shift is never hidden, so each open would leave its waiter behind
             if (!metric) return;
             let t;
             try { t = performance.now(); } catch { return; }
@@ -468,8 +469,7 @@ export function startDocTiming(kind, identity, { fromLoad = false } = {}) {
             if (typedSince(t)) return;
             write(metric, t);
         };
-        _onNextHide((t) => {
-            if (settled) return;
+        const forget = _onNextHide((t) => {
             settled = true;
             if (!typedSince(t)) write('docLeft', t);
         });

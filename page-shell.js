@@ -64,6 +64,10 @@ function hide(e) { e.setAttribute('aria-hidden', 'true'); return e; }
  *
  * "SHOWN" IS EITHER loaded or DRAWN (perf-reporter.js → markPageDrawn): a card page's sheet can lift before load. So
  * it also runs at the moment the page is drawn, for whatever changed while a frame was pending.
+ *
+ * A PASS MEASURES THE PAGE, AND THAT COSTS NO LAYOUT OF ITS OWN: nothing is written after it, so the paint uses the one
+ * it asked for (Pay, a key in an hours box, 25 Dec 2026: one layout with the dress and one without). Choosing which
+ * changes to answer was tried: it cost more than the pass.
  * @param {() => void} dress
  */
 export function watch(dress) {
@@ -193,38 +197,42 @@ export const PAGE_DOOR = /** @type {Record<string, [string, string, string]>} */
  */
 function dressDoorHeads() {
     const page = document.body.dataset.appPage ?? 'calendar';   // the page's key in PAGE_DOOR
-    const pageTile = (/** @type {string} */ emoji, /** @type {string} */ kind) => { const t = hide(el('span', 'sp-ptile', emoji)); t.dataset.page = kind; return t; };
-    const door = (/** @type {Element|null} */ card, /** @type {HTMLElement} */ tile, /** @type {Element|null} */ title, /** @type {Element|null} */ line) => {
+    /** @param {Element|null} card @param {[string, string]} tile  its emoji, and the page its colour is
+     *  @param {Element|string|null} title @param {Element|string|null} line  each the card's own element, or words:
+     *  nothing is built until a card needs it, because this runs after every change */
+    const door = (card, [emoji, kind], title, line) => {
         if (!card || card.querySelector('.sp-door-head') || !title) return;
+        const tile = hide(el('span', 'sp-ptile', emoji));
+        tile.dataset.page = kind;
         // `--lone`: the tile and title alone. A CLASS, NOT `:not(:has(…)) > *`, which made the browser restyle the
         // whole page after every change on it (css-scale-parity.test.mjs, block 7).
         const head = el('div', line ? 'sp-door-head' : 'sp-door-head sp-door-head--lone');
-        head.append(tile, title);
-        if (line) head.append(line);
+        head.append(tile, typeof title === 'string' ? el('h2', 'sp-door-title', title) : title);
+        if (line) head.append(typeof line === 'string' ? el('div', 'sp-door-line', line) : line);
         card.prepend(head);
     };
     const [emoji, kind, name] = PAGE_DOOR[page] ?? PAGE_DOOR.calendar;
     const login = document.getElementById('loginCard');
-    if (login && !login.querySelector('.sp-door-head')) door(login, pageTile(emoji, kind), el('h2', 'sp-door-title', 'Sign in'), el('div', 'sp-door-line', name));
+    door(login, [emoji, kind], 'Sign in', name);
     // THE CALENDAR'S FRONT DOOR SAYS WHAT SIGNING IN GIVES YOU (owner decision), for the colleague who has never
     // signed in. The front door only.
     if (page === 'calendar' && login?.closest('#calendarLock') && !login.querySelector('.sp-door-lead')) {
         login.querySelector('.sp-door-head')?.after(el('p', 'sp-door-lead', 'Your shifts, rest days and leave for any month, and who you’re on with each day.'));
     }
     const again = document.querySelector('.cal-lock-card:not(.cal-noconn-card)');
-    door(again, pageTile('📅', 'calendar'), el('h2', 'sp-door-title', 'Sign in'), again?.querySelector('.login-subtitle') ?? null);
+    door(again, ['📅', 'calendar'], 'Sign in', again?.querySelector('.login-subtitle') ?? null);
     // NO CONNECTION (owner decision): headed by the STATE, never "Sign in" — a dropped signal is not a sign-out. Its
     // own title moves into the head, so a retry that retitles it is what the head shows.
     const noconn = document.querySelector('.cal-noconn-card');
-    door(noconn, pageTile('📅', 'calendar'), noconn?.querySelector('.login-app-name') ?? null, noconn?.querySelector('.login-subtitle') ?? null);
+    door(noconn, ['📅', 'calendar'], noconn?.querySelector('.login-app-name') ?? null, noconn?.querySelector('.login-subtitle') ?? null);
     const pwf = document.getElementById('pwForceContent');
-    door(pwf, pageTile('🔒', 'step'), pwf?.querySelector('.login-app-name') ?? null, null);
+    door(pwf, ['🔒', 'step'], pwf?.querySelector('.login-app-name') ?? null, null);
     const role = document.querySelector('.role-card:not(.hidden)');
     if (role && !role.querySelector('.sp-door-head')) {
         const icon = role.querySelector('.role-card-icon');
         const glyph = (icon?.textContent ?? '').trim() || emoji;
         icon?.remove();
-        door(role, pageTile(glyph, kind), role.querySelector('.role-card-title'), null);
+        door(role, [glyph, kind], role.querySelector('.role-card-title'), null);
     }
 }
 

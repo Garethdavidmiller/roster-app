@@ -15,7 +15,7 @@
  */
 
 import { enhanceSelect } from './select-sheet.js';
-import { MONTH_NAMES, computeEaster, resolveMemberRoster } from './roster-data.js';
+import { computeEaster, resolveMemberRoster } from './roster-data.js';
 import { formatClock, printedStamp } from './date-format.js';
 import { authReady, getLatestNewsletter, getLatestCircular } from './firebase-client.js';
 import { checkLatest } from './doc-dates.js';
@@ -35,8 +35,8 @@ import { recordUsage } from './usage-reporter.js';
 import { recordPageLatency, markPageReady, markMilestone, markAwaitingInput } from './perf-reporter.js';
 import { initHuddleViewer } from './calendar-huddle-viewer.js';
 import { initDocViewer } from './calendar-doc-viewer.js';
-import { rosterOverridesCache, ensureOverridesCached, getShiftTypesInMonth, _initialFetchInProgress, hasOverrideAccess, setOverrideAccessLostHandler, monthKey, clearFetchedMonth, monthAnsweredAt } from './calendar-overrides.js';
-import { forget as forgetOverrideKnowledge, knowledgeOf, decideDisplay, showsRoster } from './calendar-data-state.js';
+import { rosterOverridesCache, ensureOverridesCached, getShiftTypesInMonth, firstLoadHolds, hasOverrideAccess, setOverrideAccessLostHandler, clearFetchedMonth, monthAnsweredAt } from './calendar-overrides.js';
+import { monthKey, forget as forgetOverrideKnowledge, knowledgeOf, decideDisplay, showsRoster } from './calendar-data-state.js';
 import { createLegend } from './calendar-legend.js';
 import { initCalendarAccess, calendarAccessReady, calendarAuthReady, getAccessType, handleAccessLost } from './calendar-access.js';
 import { personalActionsAllowed } from './calendar-access-core.js';
@@ -45,7 +45,7 @@ import { buildCalendarContainer, buildRenderErrorPanel, RENDER_FAILED_WORDS, set
 import { clearSnapshot } from './calendar-snapshot.js';
 import { createOwnCopy } from './calendar-own-copy.js';
 import { initMonthJump } from './calendar-month-jump.js';
-import { updateNavButtonState, pulseToday, announceMonthChange, adminDateFor, payMonthFor } from './calendar-month-nav.js';
+import { monthPageTitle, updateNavButtonState, pulseToday, announceMonthChange, adminDateFor, payMonthFor } from './calendar-month-nav.js';
 import { showStaleMemberBanner, showFirstRunPrompt } from './calendar-member-messages.js';
 import { initSwipeHint, dismissSwipeHint } from './calendar-swipe-hint.js';
 import { createFirstGrant } from './calendar-first-grant.js';
@@ -139,7 +139,6 @@ const ownCopy = createOwnCopy({
     isTeamViewMode: () => teamView.isTeamViewMode(),
     currentMemberName: () => /** @type {any} */ (getCurrentMember())?.name,
     cache: rosterOverridesCache,
-    monthKey,
     answeredAt: monthAnsweredAt,   // dated by its server answer, not by this render
     buildCalendarContainer,
     markMilestone,
@@ -273,17 +272,18 @@ function renderCalendar() {
         const calendarDisplay = document.getElementById('calendarDisplay');
         if (!calendarDisplay) throw new Error('Calendar display element not found');
 
-        document.title = `${MONTH_NAMES[getDisplayMonth()]} ${getDisplayYear()} — Marylebone Roster`;
+        document.title = monthPageTitle();
 
         // A member coming straight back finds this month (kept half an hour: calendar-state.js)
         persistViewedMonth();
 
+        const held = firstLoadHolds(getDisplayYear(), getDisplayMonth());
         const calendarContainer = buildCalendarContainer(getDisplayMonth(), getDisplayYear(), {
             onDayDetail: /** @param {any} cell */ (cell) => openDayDetail?.(cell),
-            // No button during the initial fetch: the header's sync chip is that read's retry, and this render starts
-            // no read, so a Try again would leave "Checking" with nothing behind it.
-            onRetryMonth: _initialFetchInProgress ? undefined : retryMonth,
-            checking: _initialFetchInProgress,   // or it would say "couldn't check", which is false
+            // No button on a month the first load holds: the header's sync chip is that read's retry, and this render
+            // starts no read, so a Try again would leave "Checking" with nothing behind it.
+            onRetryMonth: held ? undefined : retryMonth,
+            checking: held,   // or it would say "couldn't check", which is false
         });
         // Preserve keyboard focus across the re-render: wiping #calendarDisplay drops focus to <body>, where the arrows
         // become MONTH jumps instead of day steps. preventScroll, so a background re-render can't yank the viewport.
@@ -308,9 +308,9 @@ function renderCalendar() {
         updateNavButtonState();
         ownCopy.save();
 
-        // A no-op if the month is fetched, else a background fetch and re-render. Skipped during the initial fetch: a
-        // competing one could race it into a blank re-render.
-        if (!_initialFetchInProgress) ensureOverridesCached(getDisplayYear(), getDisplayMonth(), _repaintAfterMonthRead);
+        // A no-op if the month is fetched, else a background fetch and re-render. Skipped for a month the first load
+        // holds: its answer draws it.
+        if (!held) ensureOverridesCached(getDisplayYear(), getDisplayMonth(), _repaintAfterMonthRead);
 
     } catch (error) {
         console.error('[calendar] Error rendering calendar:', error);
@@ -440,13 +440,11 @@ try {
         // The Team View flag is read here because the picker will be hidden. A first run shows nobody, so names nobody.
         if (staleAtLoad) _showStaleMemberBanner(staleAtLoad, isFirstRun() ? null : (/** @type {any} */ (getCurrentMember())).name, lsGet(TEAM_VIEW) === '1');
 
-        // BEFORE the first render: it sets _initialFetchInProgress and pre-claims the window's months, or the first
-        // render's ensureOverridesCached would fire a COMPETING fetch on every launch.
+        // BEFORE the first render: it holds and pre-claims the window's months, or the first render's
+        // ensureOverridesCached would fire a COMPETING fetch on every launch.
         const _initialFetch = initInitialFetch({
             isTeamViewMode: () => teamView.isTeamViewMode(),
-            // ONE callback for both surfaces: the scheduler asks which is on screen, and waits for a swipe in progress.
-            renderCalendar: _repaintAfterFirstLoad,
-            renderTeamView: _repaintAfterFirstLoad,
+            draw: _repaintAfterFirstLoad,   // the scheduler asks which surface is on screen, and waits for a swipe
             refetchTeamView: () => teamView.refetchShownWeek(),   // stale months released: re-READ, not repaint
             // BACKGROUND repaints, not the first load's callback, which also times the ready metric.
             repaint: _repaintAfterMonthRead,

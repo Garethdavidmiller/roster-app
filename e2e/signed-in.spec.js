@@ -770,7 +770,10 @@ test('the silent re-sign-in: a member on the surname default whose stored sign-i
 
     const traffic = signInTraffic(page);
     await page.goto('/');
-    await expect(liveGrid(page)).toBeVisible();
+    // Still on the surname, so "set your own password" opens over the month and hides it: the month is asked for as DRAWN,
+    // or this passes only by looking before that step is up.
+    await expect(page.locator('#pwForceOverlay'), 'signed in, and asked again to choose their own').toBeVisible();
+    await expect(liveGrid(page)).toBeAttached();
     await expect(page.locator('#calendarLock'), 'no sign-in card, not even their own').toHaveCount(0);
     expect(await sdkHolds(page), 'signed back in, as themselves').toBe(nameToEmail(MEMBER));
     // The last reset is asked about FIRST — the real rules answering the REST read — and only then

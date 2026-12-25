@@ -6,8 +6,8 @@
 
     /* ── PRINT STYLES ────────────────────────────────────────────────── */
     /* Paycalc prints as a keep-able pay estimate: the RESULT (take-home + full breakdown) LEADS,
-       then the hours entered, then the settings context — the input-form chrome, occasional cards
-       and EVERY overlay are stripped, and the navy hero prints navy-on-white, not an ink block. */
+       then the settings it was worked out on, then the hours entered — the input-form chrome, occasional cards
+       and EVERY overlay are stripped. */
     @media print {
       @page { margin: 1.2cm; size: A4 portrait; }
       * {
@@ -22,7 +22,7 @@
         margin: 0 !important; overflow: visible !important;
         min-height: auto !important;
       }
-      /* One column: result → hours → settings → disclaimer. The flex container is <main> (.app is
+      /* One column: result → settings → hours → disclaimer. The flex container is <main> (.app is
          only the max-width wrapper), and the WRAPPERS are ordered, not their cards through
          display: contents, which does not reliably honour `order`. */
       .app { max-width: 100% !important; display: block !important; padding: 0 !important; }
@@ -72,8 +72,6 @@
         page-break-inside: avoid !important;
         margin-bottom: 0 !important;
       }
-      /* `gap` owns the print flow's spacing, as for the two cards above, and it prints as they do:
-         a hairline, not a screen shadow smudged under the last line of the first sheet. */
       .hhmm-wrap { display: flex !important; }
       .hhmm-field input:not([type="checkbox"]):not([type="radio"]) {
           border-radius: var(--radius-field);

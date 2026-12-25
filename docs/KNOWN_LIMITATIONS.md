@@ -628,8 +628,8 @@ files), in the highest-outage-risk file.
 ### Desktop Safari, and most of the iPhone suite, do not gate a release
 
 The deploy waits for every page opening and the signed-in journeys on the iPhone's engine, and no more of Safari (DECISIONS.md → "A
-few Safari tests gate the release"). The rest of the iPhone suite runs on branches. Desktop Safari runs in full only nightly (a pull
-request runs there just the browser tests it changed, `webkit-changed`), so a fault only a Mac shows is usually found the next morning. And
+few Safari tests gate the release"). The rest of the iPhone suite runs on branches. Desktop Safari runs in full only nightly (a
+branch runs there just the browser tests it changed, `webkit-changed`), so a fault only a Mac shows is usually found the next morning. And
 Playwright's Linux WebKit reports every safe-area inset as zero, so the Dynamic Island is a check on a real phone
 (`PHONE_RELEASE_CHECKLIST.md`).
 

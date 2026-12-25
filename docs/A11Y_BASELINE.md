@@ -88,7 +88,7 @@ month". Three ways to fix one; reach for the first:
 - **Build the name from the strings the control shows** (`dayCellParts` feeds both the calendar cell and `dayCellName`).
 - **Let the name come from the content**, and put what only an icon said in a visually hidden phrase at the end (the Pay Calculator's
   calendar rows).
-- **Lead with the visible word** where the name is a fixed string: "Prev month", "AL — view annual leave balance", "Confirm delete 2
+- **Lead with the visible word** where the name is a fixed string: "AL — view annual leave balance", "Confirm delete 2
   selected changes".
 
 **Check the MARKUP, not only the name.** Adjacent spans with no space between them read as one word ("Designs0 saved") that no name can
@@ -111,7 +111,8 @@ Held by `e2e/accessibility.spec.js` unless said:
 - **A two-tap delete waits until answered or left**, and is spoken — never a few seconds' timeout (`two-tap.js`; 2.2.1;
   `two-tap.test.mjs`).
 - **A refused box says why** when a reader comes back to it: `markFault` (status-text.js; 3.3.1).
-- **Headings** on Settings and Operations sit under their group (`aria-level="3"`); signed out, one top-level `main`.
+- **Headings**: a card's title sits under its page's own title and its group (`aria-level="3"`, `card-header-parity.test.mjs`); signed out,
+  one top-level `main`.
 - **At 400% zoom** pinned bars may not fill the window, and a pinned row may not cover the focused control (1.4.10, 2.4.11).
 - **A press shows on an iPhone** too (`shared-cards.css`; `e2e/press.spec.js`).
 

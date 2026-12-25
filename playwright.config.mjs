@@ -4,7 +4,7 @@
 // Run in CI: see .github/workflows/e2e.yml
 
 import { defineConfig, devices } from '@playwright/test';
-import { devServer } from './e2e/dev-server.mjs';
+import { devServer, timezoneId } from './e2e/dev-server.mjs';
 
 // One decision, shared with `baseURL` so the two cannot disagree: which port this
 // CHECKOUT serves on, and therefore which running server may be reused. See
@@ -62,6 +62,7 @@ export default defineConfig({
         // webServer readiness probe (and every page.goto) hang then fail. Pinning
         // both sides to 127.0.0.1 removes the ambiguity.
         baseURL: DEV.baseURL,
+        timezoneId,
         // Block service workers in tests: the app's SW (cache-first from the version-named
         // cache, `clients.claim()`) would otherwise intercept fetches and compete with the
         // Firebase route stub.

@@ -10,22 +10,20 @@
     .net-amount {
       font-feature-settings: 'tnum' 1;
     }
-    /* On-navy colours are the shared tokens; the 0.85–0.92 near-white emphasis has none between
-       `--on-navy-muted` and white (the Calendar shares the tier), so it stays literal for now. */
     @media print { .net-period { margin-top: 8px; } }
     .net-hint   { letter-spacing: 0.1px; }
     .net-unpriced { max-width: 34em; }
     @media print { .net-unpriced { font-size: var(--type-label); margin: 10px auto 0; line-height: 1.45; } }
-    /* Provenance chips: quiet on-navy labels naming what is inside the £ (the drawer's translucent
-       chip language). Gold = money ADDED to the total (back pay, HPP); neutral = how it was worked
-       out. :empty hides the row, so a normal payslip pays no space for it. */
+    /* Provenance chips: quiet labels naming what is inside the £. Green = money ADDED to the total (back pay, HPP); gold =
+       hours from the calendar; neutral = how it was worked out (paycalc-satin.css). :empty hides the row, so a normal
+       payslip pays no space for it. */
     .prov-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-start; margin: 10px 0 0; }
     .prov-chips:empty { display: none; }
     .prov-chip {
       display: inline-flex; align-items: center; gap: 5px;
     }
     /* The Year to Date pointer (owner): shown only where the latest figures would sharpen this
-       estimate (`ytdUpdateFrom`). Quiet like the hint below it; the button is white and underlined
+       estimate (`ytdUpdateFrom`). Quiet like the hint below it; the button is navy and underlined
        so it reads as the one thing to press, and its padding takes it to 24px tall. */
     .net-ytd {
       max-width: 34em; text-wrap: var(--wrap-prose);
@@ -169,8 +167,7 @@
     }
     .bd-row.bd-extra .b-lbl { color: var(--text-mid); }
 
-    /* ── CONTENT CARDS ── stack at 12px on mobile, deliberately tighter than the hero blocks' 16px;
-       the desktop grid gives everything one 16px rhythm. */
+    /* ── CONTENT CARDS ── sections of one sheet, a hairline over each */
     .content-card { overflow: hidden; background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; border-top: 1px solid var(--border-light); }
 
     /* ── SETTINGS NEW-YEAR NOTICE ── */

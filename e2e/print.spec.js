@@ -591,9 +591,10 @@ async function expectCardAlone(page) {
             const el = t.parentElement;
             if (r.getClientRects().length) found.push(`${el?.id ? '#' + el.id : el?.tagName}: ${t.textContent.trim().slice(0, 30)}`);
         }
-        return { card: !!card?.getClientRects().length, found };
+        return { card: !!card?.getClientRects().length, found, ground: card && getComputedStyle(card).backgroundColor };
     });
     expect(outside.card, 'the card itself prints').toBe(true);
+    expect(outside.ground, 'the card printed on a sheet of navy ink').toBe('rgba(0, 0, 0, 0)');
     expect(outside.found.slice(0, 5), 'page text on the paper under the sign-in card').toEqual([]);
     await page.evaluate(() => document.fonts.ready);
     const sheet = textRuns(await page.pdf({ preferCSSPageSize: true, printBackground: true }));
@@ -627,6 +628,31 @@ for (const [url, ready] of /** @type {Array<[string, string]>} */ ([
         await expectCardAlone(page);
     });
 }
+
+// PAPER HAS NO FOCUS. The rule took away the outline alone, and a sign-in field also wears a navy edge and a 4px glow,
+// so Pay printed signed out carried them round "Choose your grade", where the page puts the cursor on a computer.
+test('a sign-in box left focused prints as it does unfocused @print', async ({ page, browserName }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });   // no colour read half-way through its change
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#loginCard')).toBeVisible();
+    const look = (/** @type {string} */ id) => page.locator(`#${id}`).evaluate(e => { const s = getComputedStyle(e);
+        return [s.outlineStyle, s.boxShadow, s.borderTopColor, s.backgroundColor].join(' | '); });
+    // A BUTTON given focus by a script wears no ring in Safari, which asks for the keyboard; a text box always does.
+    for (const id of browserName === 'webkit' ? ['loginPassword'] : ['loginGradeTrigger', 'loginPassword']) {
+        await page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement)?.blur());
+        await page.emulateMedia({ media: 'print' });
+        const rest = await look(id);
+        await page.emulateMedia({ media: 'screen' });
+        const screenRest = await look(id);
+        // Asked until it takes: Safari gives no focus until the page has opened.
+        await expect.poll(() => page.locator(`#${id}`).evaluate(e => { /** @type {any} */ (e).disabled = false; e.focus(); return document.activeElement === e; })).toBe(true);
+        await expect.poll(() => look(id), { message: `premise: #${id} wears its ring on screen` }).not.toBe(screenRest);
+        await page.emulateMedia({ media: 'print' });
+        await expect.poll(() => look(id), { message: `#${id} prints inside its ring` }).toBe(rest);
+        await page.emulateMedia({ media: 'screen' });
+    }
+});
 
 // ── A NAME IS NEVER ELLIPSISED ON PAPER (v23.71) ────────────────────────────────────────────────
 // THE MEASUREMENT THAT MISSED THIS IS THE POINT. The v23.20 print review read each name cell's box and

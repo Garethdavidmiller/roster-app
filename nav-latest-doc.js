@@ -31,8 +31,10 @@ const DOC_FETCH_BUDGET_MS = 8000;
  *   canReadDocuments: () => boolean, authReady: Promise<any>, _usageId: string|null }} drawer
  */
 export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePanelVisualOnly, _openComingSoon, canReadDocuments, authReady, _usageId }) {
-    // Guard against repeated taps while a fetch is in flight.
-    let _docFetching = false;
+    /** The rows with a fetch in flight: a repeated tap on one waits, and its neighbours stay live. @type {Set<string>} */
+    const _fetching = new Set();
+    /** The row last tapped. Where no tab opens, every row is shown in this page, so only that row's may take it. */
+    let _lastTapped = '';
 
     /**
      * Failure/no-doc fallback, GUARDED on the drawer still being the open surface: the fetch can settle up to 8s later,
@@ -58,14 +60,15 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
      * @param {string} docId - open-counter id ('circular' | 'newsletter' | 'huddle')
      */
     function _openLatestDoc(triggerEl, fetchFn, docId) {
-        if (_docFetching) return;
+        if (_fetching.has(docId)) return;
         // THE DOCUMENT GATE (calendar-doc-access.js), before the blank tab: one closing a second later looks broken.
         if (!canReadDocuments()) {
             // The viewers' own words (calendar-doc-viewer.js).
             _docFailureFallback(triggerEl, `Sign in to read the ${triggerEl.dataset.csTitle}.`);
             return;
         }
-        _docFetching = true;
+        _fetching.add(docId);
+        _lastTapped = docId;
         // Visible in-flight state: on a weak signal the tapped link would otherwise look broken.
         triggerEl.classList.add('nav-panel-link--loading');
         triggerEl.setAttribute('aria-busy', 'true');
@@ -74,8 +77,9 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
         /** Open the Calendar's in-app viewer instead: on the Calendar a hash change after the drawer's Back echo;
          *  elsewhere a navigation, and the drawer's entry goes with the page. */
         const _handOverToViewer = () => {
-            if (panel.isConnected === false) {
-                // The drawer the tap came from has been rebuilt: nothing to hand over from.
+            if (panel.isConnected === false || (!newTab && _lastTapped !== docId)) {
+                // The drawer the tap came from has been rebuilt; or no tab opens here, so the one page is the later
+                // tap's. Where each row opens its own tab, this tap's was closed for the viewer: it is still owed it.
             } else {
                 // THROUGH THE DRAWER'S OWN LINK PATH (`_followNav`, nav-panel.js), on the Calendar too: `location.href` would skip the unsaved-work question, which
                 // watches `.nav-panel a[href]` (page-session.js).
@@ -84,7 +88,7 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
                 handoff.setAttribute('data-doc-handoff', ''); handoff.href = `./#${docId}`; handoff.click();
             }
         };
-        // A wedged promise would leave _docFetching stuck, killing BOTH doc links and orphaning the blank tab.
+        // A wedged promise would leave the row dead and orphan the blank tab.
         const timed = new Promise((_res, reject) =>
             setTimeout(() => reject(new Error('doc-fetch-timeout')), DOC_FETCH_BUDGET_MS));
         // Wait for a Firebase session before reading (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"), or the read is
@@ -129,8 +133,8 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
                     recordOpen(docId, _usageId);
                     // This page stays, so close with a real history.back(), or a dead entry swallows the next Back…
                     newTab.location.href = openUrl;
-                    // …but ONLY if this drawer is still the open surface.
-                    if (isPanelOpen() && panel.isConnected !== false) closePanel();
+                    // …but ONLY if this drawer is still the open surface, and no other row's answer is owed to it.
+                    if (_fetching.size === 1 && isPanelOpen() && panel.isConnected !== false) closePanel();
                 } else {
                     // NO TAB CAME BACK — a popup blocker, or a home-screen app on iOS. Navigating THIS page would leave
                     // an installed app on a bare PDF with no way back.
@@ -151,7 +155,7 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
         }).finally(() => {
             triggerEl.classList.remove('nav-panel-link--loading');
             triggerEl.removeAttribute('aria-busy');
-            _docFetching = false;
+            _fetching.delete(docId);
         });
     }
 

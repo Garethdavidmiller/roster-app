@@ -938,13 +938,13 @@ describe('end to end: a real PDF through the real extractor and the real handler
     // them, and told to match the closest.
     describe('a sheet for another grade than the one chosen', () => {
         const STAFF = require('./functions/roster-members.json'), LABEL = { cea: 'CEA / Bilingual', ces: 'CES', dispatcher: 'Dispatchers' };
-        const sent = async (/** @type {string[]} */ names, /** @type {string} */ chosen) => {
+        const sent = async (/** @type {string[]} */ names, /** @type {string} */ chosen, /** @type {string[][]} */ after = []) => {
             GEO.real = true;
             const logs = [], warn = console.warn; console.warn = (...a) => logs.push(a.join(' '));
             try {
                 build({ aiReply: JSON.stringify({ columnHeaders: DAYS, parsed: [said(STAFF[chosen][0], OTHERS)] }) });
                 const req = rosterRequest(); req.headers['x-roster-type'] = chosen;
-                req.rawBody = Buffer.from(buildPdf([rosterPage([['Sunday', ...DAYS], ...names.map(n => [n, ...OTHERS])], { top: 800, rowH: 25 })]).toString('base64'), 'utf8');
+                req.rawBody = Buffer.from(buildPdf([rosterPage([['Sunday', ...DAYS], ...names.map(n => [n, ...OTHERS])], { top: 800, rowH: 25 }), ...after]).toString('base64'), 'utf8');
                 return { out: await call(index.parseRosterPDF, req), logs };
             } finally { GEO.real = false; console.warn = warn; }
         };
@@ -959,6 +959,10 @@ describe('end to end: a real PDF through the real extractor and the real handler
                 assert.ok(logs.some(l => l.includes('REFUSED: This looks like')), 'the log does not say why');
             });
         }
+        test('a page that is only a picture hides nothing: the pages that were read still say whose roster it is', async () => {
+            const { out } = await sent(STAFF.ces, 'cea', [['q 500 0 0 700 50 50 cm BI /W 1 /H 1 /CS /G /BPC 8 ID \x80 EI Q']]);
+            assert.deepEqual([out.code, AI.calls], [409, []]);
+        });
         test('the early wait that gave up asks again once the read settles, and still refuses it', async () => {
             SLOW.early = true;
             try {

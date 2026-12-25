@@ -111,10 +111,10 @@ describe('every notice', () => {
         // …bar the Links Selector's ? panel, which opens itself on a first visit and is no notice.
         assert.deepEqual(NOTICE_FLAGS.filter(k => !EVERY.some(n => n.doneKey === k)), ['myb_links_selector_welcome_seen']);
         const helpers = read('e2e/helpers.js');
-        for (const [fn, list] of Object.entries({ seedSession: 'NOTICE_FLAGS', seedSessionOnce: 'NOTICE_FLAGS', seedMember: 'NOTICE_FLAGS',
-            seedMemberSession: 'NOTICE_FLAGS', seedCalendarMember: 'NOTICE_FLAGS', suppressCalendarNotices: 'CALENDAR_NOTICE_FLAGS' })) {
-            const from = helpers.indexOf(`export function ${fn}(`);
-            assert.ok(from >= 0 && helpers.slice(from, helpers.indexOf('\n}\n', from)).includes(`[...${list}]`), `${fn} must hand its init script [...${list}]`);
+        const seeders = ['seedSession', 'seedSessionOnce', 'seedMember', 'seedMemberSession', 'seedCalendarMember'];
+        for (const [fn, hands] of [['seedDevice', '[...NOTICE_FLAGS]'], ['suppressCalendarNotices', '[...CALENDAR_NOTICE_FLAGS]'], ...seeders.map(fn => [fn, 'return seedDevice(page, {'])]) {
+            const from = helpers.indexOf(`function ${fn}(`);
+            assert.ok(from >= 0 && helpers.slice(from, helpers.indexOf('\n\n', from)).includes(hands), `${fn} must hand its init script the notices' flags: ${hands}`);
         }
         for (const file of ['e2e/visual-harness.js', 'e2e/calendar-access.spec.js', 'e2e/signed-in.spec.js']) assert.ok(read(file).includes('[...NOTICE_FLAGS'), file);
     });
@@ -155,6 +155,7 @@ describe('every photo', () => {
 const SAYS = {
     'christmas-2026': [[/nearly everyone is trying to get somewhere that matters to them/, /Nearly two thousand years ago, Seneca wrote that wherever there is a human being, there is a chance for kindness\. Happy Christmas$/], /notice-actions|Gareth|the admin/],
     'new-year-2027': [[/Bristol ran about ten minutes behind London\./, /in 1880 the law followed/, /Every departure on the board is a promise that someone, somewhere, will be met\./, /Happy New Year$/], /\btonight\b|Corn Exchange/i],
+    'valentines-2027': [[/In March 1969 Mike McCartney’s train broke down on the way to Marylebone Town Hall, a few minutes’ walk from our station\. He was best man to his brother Paul, who was marrying Linda Eastman\./, /“No,” said Paul\. “We’ve been waiting for you\.”/, /nobody else was Mike\./, /May there always be somebody waiting for you\. Happy Valentine’s Day$/], /\b(?:partner|wife|husband|couple|marriage)\b|British Rail/i],
     'balcombe-street-2026': [[/On 6 December 1975, four IRA gunmen .* 22b Balcombe Street, beside Marylebone station, .* hostage\./, /millions watched the stand-off on television\./, /on 12 December, and the couple were freed\./], /Matthews|O’Connell|Duggan|Butler|Doherty|today/],
     'great-central-2026': [[/Marylebone opened in 1899 as the London end of the Great Central/, /Its trains beyond Aylesbury stopped in the Beeching cuts, on 3 September 1966\./], /built in 1899/],
     'beatles-2026': [[/The opening of A Hard Day’s Night, the Beatles running from screaming fans to catch a train, was filmed here on Sundays in April 1964, while the station was closed\./, /The chase alongside a long brick wall is Boston Place, the street beside the station\./], /\b(?:5|12)(?:th)? April\b/],

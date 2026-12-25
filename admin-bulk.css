@@ -71,7 +71,7 @@
             font-family: inherit;
             cursor: pointer;
             white-space: nowrap;
-            transition: border-color var(--dur-fast), color var(--dur-fast);
+            transition: background var(--dur-fast);
         }
 
 

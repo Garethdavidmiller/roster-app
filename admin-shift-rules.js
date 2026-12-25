@@ -41,8 +41,8 @@
  * The first three are refused at the grid's pills too, as a Sunday's are; this is the backstop at Save. The absence
  * is refused ONLY at Save, because the pill is how one already saved there is removed.
  *
- * Also here: the weeks the grid may be moved to (`weekStepAllowed`, `linkableDate`) and whether a picked date is a
- * move at all (`sameWeek`), over the one week start (`weekSunday`).
+ * Also here: the weeks the grid may be moved to (`weekStepAllowed`) and whether a picked date is a move at all
+ * (`sameWeek`), over the one week start (`weekSunday`).
  *
  * Pure. Tests: admin-shift-rules.test.mjs.
  */
@@ -50,7 +50,7 @@
 import { parseOtherValue, isRestShift, isBeforeMemberStart, christmasDayName } from './override-utils.js';
 import { CONFIG, isWorkedShift } from './roster-data.js';
 import { isChristmasWorkRecord } from './christmas-leave.js';
-import { formatISO, parseISODate, sundayOf } from './date-format.js';
+import { formatISO, londonClock, parseISODate, sundayOf } from './date-format.js';
 
 /** Maximum length of a single shift. */
 const MAX_SHIFT_MINS = 12 * 60;
@@ -80,6 +80,21 @@ export function effectiveEndMins(startStr, endStr) {
     return e >= s ? e : e + 24 * 60;
 }
 
+/** @typedef {{ date: string, mins: number }} ClockTime `mins` from that day's midnight; past 24:00 is the next day */
+/**
+ * The time that REALLY passes between two London clock times, whatever zone this device is in: an hour from what the
+ * clocks say over the two weekends they change, which `why` then explains (else '').
+ * @param {ClockTime} from @param {ClockTime} to @returns {{ mins: number, why: string }}
+ */
+function timeBetween(from, to) {
+    const wall = (/** @type {ClockTime} */ t) => { const [y, m, d] = t.date.split('-').map(Number); return Date.UTC(y, m - 1, d, 0, t.mins) / 60000; };
+    // London's minutes ahead of UTC. Asked twice: a wall time read as if it were UTC can be the wrong side of the change.
+    const ahead = (/** @type {number} */ at) => (parseMinutes(londonClock(at * 60000)) - at % 1440 + 1440) % 1440;
+    const real = (/** @type {number} */ at) => at - ahead(at - ahead(at));
+    const shown = wall(to) - wall(from), mins = real(wall(to)) - real(wall(from));
+    return { mins, why: mins === shown ? '' : `, as the clocks go ${mins < shown ? 'forward' : 'back'}` };
+}
+
 /**
  * What times, if any, a value constrains by.
  * @param {string} value the effective shift value on the adjacent day
@@ -101,6 +116,12 @@ export function constrainingTime(value, baseShiftFor) {
     return shift;
 }
 
+/** @param {string} date @param {string} time HH:MM-HH:MM @returns {{ start: ClockTime, end: ClockTime }} */
+function shiftTimes(date, time) {
+    const [s, e] = time.split('-');
+    return { start: { date, mins: parseMinutes(s) }, end: { date, mins: effectiveEndMins(s, e) } };
+}
+
 /** "12 hours", "1 hour", "11 hours 50 minutes". @param {number} mins @returns {string} */
 function hoursWords(mins) {
     const unit = (/** @type {number} */ n, /** @type {string} */ w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -117,23 +138,22 @@ function restWords(mins) {
 /**
  * The refusal for too little rest. A gap below nothing is an OVERLAP, and exactly nothing is back to back
  * (22:00–06:00, then 06:00–14:00); each is said as what happens, not as "-1h rest".
- * @param {string} day the day being saved, as displayed @param {number} gap minutes between the two shifts
+ * @param {string} day the day being saved, as displayed @param {ReturnType<typeof timeBetween>} between the two shifts
  * @param {'after'|'before'} side the neighbour's side @param {string} other the neighbouring day, as displayed
  * @returns {string}
  */
-function restGapLine(day, gap, side, other) {
+function restGapLine(day, { mins: gap, why }, side, other) {
     const rule = `there must be at least ${LIMIT_WORDS.rest} between shifts`;
     // After the day before, this shift STARTS against its end; before the day after, it ENDS against its start.
     const [mine, theirs, past] = side === 'after' ? ['starts', 'ends', 'before'] : ['ends', 'starts', 'after'];
     if (gap < 0)   return `${day}: ${mine} ${past} the ${other} shift ${theirs} — ${rule}`;
     if (gap === 0) return `${day}: ${mine} as the ${other} shift ${theirs} — ${rule}`;
     // The rule's unit in full here too (owner decision), for a reader new to it.
-    return `${day}: only ${restWords(gap)} ${side} the ${other} shift — there must be at least ${LIMIT_WORDS.rest}`;
+    return `${day}: only ${restWords(gap)} ${side} the ${other} shift${why} — there must be at least ${LIMIT_WORDS.rest}`;
 }
 
 /**
  * Check the maximum-duration and minimum-rest rules across a pending save batch.
- *
  * @param {object} args
  * @param {any[]} args.toSave                       pending entries `{date, value, type}`
  * @param {(type: string) => boolean} args.isFixedType  true for types whose value is not a time
@@ -142,16 +162,16 @@ function restGapLine(day, gap, side, other) {
  * @param {(dateISO: string) => string} args.formatDate    display form for a message
  * @param {(dateISO: string, delta: number) => string} args.shiftDate  date arithmetic, ±1 day
  * @returns {{ errors: string[], failedDates: string[], broken: ShiftRule[] }} `failedDates` is deduplicated: one row can
- *   break both neighbours' gaps, and both sentences are worth saying
+ *   break both neighbours' gaps. One gap is one sentence, and fails both its days when both are in the save
  */
 export function checkShiftRules({ toSave, isFixedType, resolveShift, baseShiftFor, formatDate, shiftDate }) {
     /** @type {string[]} */ const errors = [];
     /** @type {string[]} */ const failedDates = [];
     /** @type {Set<ShiftRule>} */ const broken = new Set();
-    const fail = (/** @type {ShiftRule} */ rule, /** @type {string} */ date, /** @type {string} */ msg) => {
+    /** The gaps already said, by their two days. @type {Set<string>} */ const said = new Set();
+    const fail = (/** @type {ShiftRule} */ rule, /** @type {string} */ date) => {
         if (!failedDates.includes(date)) failedDates.push(date);
         broken.add(rule);
-        errors.push(msg);
     };
 
     toSave.forEach(entry => {
@@ -160,13 +180,11 @@ export function checkShiftRules({ toSave, isFixedType, resolveShift, baseShiftFo
         const checkValue = constrainingTime(value, () => baseShiftFor(date));
         if (!checkValue) return;                     // nothing to check
 
-        const [startStr, endStr] = checkValue.split('-');
-        const startMins = parseMinutes(startStr);
-        const endMins   = effectiveEndMins(startStr, endStr);
-
-        const duration = endMins - startMins;
-        if (duration > MAX_SHIFT_MINS) {
-            fail('length', date, `${formatDate(date)}: shift is ${hoursWords(duration)} long — the longest allowed is ${LIMIT_WORDS.shift}`);
+        const { start, end } = shiftTimes(date, checkValue);
+        const long = timeBetween(start, end);
+        if (long.mins > MAX_SHIFT_MINS) {
+            fail('length', date);
+            errors.push(`${formatDate(date)}: shift is ${hoursWords(long.mins)} long${long.why} — the longest allowed is ${LIMIT_WORDS.shift}`);
             return;                                   // an over-long shift is the finding; stop here
         }
 
@@ -174,16 +192,13 @@ export function checkShiftRules({ toSave, isFixedType, resolveShift, baseShiftFo
             const adjISO = shiftDate(date, delta);
             const adjShift = constrainingTime(resolveShift(adjISO), () => baseShiftFor(adjISO));
             if (!adjShift) return;
-            const [adjStart, adjEnd] = adjShift.split('-');
-            if (delta === -1) {
-                const prevEnd = effectiveEndMins(adjStart, adjEnd);
-                const gap = startMins + 24 * 60 - prevEnd;
-                if (gap < MIN_REST_MINS) fail('rest', date, restGapLine(formatDate(date), gap, 'after', formatDate(adjISO)));
-            } else {
-                const nextStart = parseMinutes(adjStart);
-                const gap = nextStart + 24 * 60 - endMins;
-                if (gap < MIN_REST_MINS) fail('rest', date, restGapLine(formatDate(date), gap, 'before', formatDate(adjISO)));
-            }
+            const adj = shiftTimes(adjISO, adjShift);
+            const gap = delta === -1 ? timeBetween(adj.end, start) : timeBetween(end, adj.start);
+            if (gap.mins >= MIN_REST_MINS) return;
+            fail('rest', date);
+            const pair = [date, adjISO].sort().join('|');
+            if (!said.has(pair)) errors.push(restGapLine(formatDate(date), gap, delta === -1 ? 'after' : 'before', formatDate(adjISO)));
+            said.add(pair);
         });
     });
 
@@ -260,14 +275,6 @@ export function weekStepTarget(iso, days) {
  *  @param {string} iso @param {number} days @returns {boolean} */
 export function weekStepAllowed(iso, days) {
     return weekStepTarget(iso, days) !== null;
-}
-
-/** A `?date=` Admin may open on: a REAL day inside the configured years. 30 February empties the date field, and the
- *  arrows then give NaN. @param {string|null} s @returns {boolean} */
-export function linkableDate(s) {
-    if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s) || formatISO(parseISODate(s)) !== s) return false;
-    const y = Number(s.slice(0, 4));
-    return y >= CONFIG.MIN_YEAR && y <= CONFIG.MAX_YEAR;
 }
 
 /** The Sunday that starts a real day's week, or null for anything else: the ONE week start of the grid.

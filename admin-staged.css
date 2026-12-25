@@ -8,7 +8,7 @@
             bottom: 0;
             left: 0;
             right: 0;
-            z-index: 7400; /* below AL confirm bar (7600), above normal content */
+            z-index: var(--z-unsaved);
             display: flex;
             align-items: center;
             gap: 12px;
@@ -38,7 +38,7 @@
             min-width: 0;
             font-size: var(--type-label);
             font-weight: 600;
-            color: rgba(255,255,255,0.85);
+            color: var(--on-navy-strong);
             text-wrap: balance;
         }
         .staged-bar-label strong { color: white; }
@@ -106,7 +106,7 @@
             cursor: pointer;
             white-space: nowrap;
             font-family: inherit;
-            transition: border-color var(--dur-fast), color var(--dur-fast);
+            transition: background var(--dur-fast);
         }
 
         /* ── Other sub-controls (OTHER_DAYS.md) — flavour + RDW tick, shown while the

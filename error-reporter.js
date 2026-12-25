@@ -92,6 +92,7 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
  * @param {unknown} err      - Error object, rejection reason, or message string
  * @param {string}  [src=''] - Source URL (from window.onerror) or current pathname
  * @param {boolean} [early=false] - caught before the page's sign-in settled
+ * @returns {boolean} whether it was written
  */
 function _report(err, src = '', early = false) {
     try {
@@ -100,24 +101,25 @@ function _report(err, src = '', early = false) {
         // An unhandledrejection carries no filename, so the STACK alone says which script threw. The filter gets
         // both, unaltered: the IndexedDB rule keys off the Auth script's NAME.
         const stackText = err instanceof Error ? (err.stack ?? '') : '';
-        if (!shouldReport(message, src, location.hostname, stackText)) return;
+        if (!shouldReport(message, src, location.hostname, stackText)) return false;
 
         const dedupKey = message.slice(0, 120);
-        if (_seen.has(dedupKey)) return;
+        if (_seen.has(dedupKey)) return false;
         _seen.add(dedupKey);
 
         // The per-load ceiling (header).
         const diagnostic = message.startsWith(DIAGNOSTIC_PREFIX);
         if (!diagnostic && _written >= MAX_ERRORS_PER_LOAD) {
-            if (_limitNoted) return;
+            if (_limitNoted) return false;
             _limitNoted = true;
             _write(ERROR_LIMIT_MESSAGE, '', early);
-            return;
+            return false;
         }
         if (!diagnostic) _written++;
         _write(message, stackText.slice(0, ERROR_CAPS.stack), early);
+        return true;
     } catch {
-        // Never surface a secondary error from the reporter.
+        return false;   // never surface a secondary error from the reporter
     }
 }
 
@@ -222,7 +224,7 @@ function _ownWritesText(w) {
     if (!o || typeof o.ms !== 'number' || !Number.isFinite(o.ms)) return '';
     const several = typeof o.count === 'number' && o.count > 1 ? ` (${o.count} waits)` : '';
     // Another save shared this one's span, so the wait may be that save's.
-    const shared = o.overlapped === true ? ', another save overlapped — the wait may be that save’s' : '';
+    const shared = o.overlapped === true ? ', may be an overlapping save’s' : '';
     return ` · own-saves wait ${(o.ms / 1000).toFixed(1)}s, ${o.outcome}${several}${shared}`;
 }
 
@@ -237,9 +239,9 @@ function _reportSlowSave(d) {
         const token = _tokenText(d?.id);
         if (d?.id !== undefined) _tokens.delete(d.id);
         if (!d || !d.onlineWhenSlow || _slowSavesLogged >= 3) return;
-        _slowSavesLogged++;
-        const installed = isStandalone();
-        // "fail", not "refuse": a save can also end on the device, abandoned by a sign-out.
-        _report(`${DIAGNOSTIC_PREFIX}: the save took ${((d.ms ?? 0) / 1000).toFixed(1)}s to ${d.ok === false ? 'fail' : 'be confirmed'} — a ${d.batched ? 'batched ' : ''}save while the phone said it was online · ${_hiddenText(d.hiddenMs)} · ${token}${_ownWritesText(d.ownWrites)} · installed app: ${installed ? 'yes' : 'no'}`, location.pathname);
+        // "fail", not "refuse": a save can also end on the device, abandoned by a sign-out. Under the message cap at its
+        // longest, and the record's `context` says whether it was the installed app.
+        const said = _report(`${DIAGNOSTIC_PREFIX}: the save took ${((d.ms ?? 0) / 1000).toFixed(1)}s to ${d.ok === false ? 'fail' : 'be confirmed'} — a ${d.batched ? 'batched ' : ''}save while the phone said it was online · ${_hiddenText(d.hiddenMs)} · ${token}${_ownWritesText(d.ownWrites)}`, location.pathname);
+        if (said) _slowSavesLogged++;   // one dropped as a repeat has said nothing, so it spends nothing
     } catch { /* never surface a secondary error from the reporter */ }
 }

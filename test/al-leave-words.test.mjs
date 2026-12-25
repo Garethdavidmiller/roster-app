@@ -207,7 +207,7 @@ test('a corrected sheet figure says which way each day moved it — a counted Su
     const slot = (/** @type {string} */ date, /** @type {number} */ sheetYear) => day({ foundIn: 'slot-comment', kind: 'leave', date, sheetYear });
     assert.equal(corrected([slot('2026-01-05', 2025), slot('2026-05-04', 2026)], 12, 11),
         'Corrected, the sheet says 11 left, not 12 left: it doesn’t count 1 day named only in a comment on a closed slot.');
-    assert.match(corrected([slot('2026-05-04', 2026), slot('2026-05-05', 2026)], 12, 10), /doesn’t count 2 days named only in a comment/);
+    assert.match(corrected([slot('2026-05-04', 2026), slot('2027-01-01', 2026)], 12, 10), /doesn’t count 2 days named only in a comment/, 'next January’s is this year’s too');
     // The owner's rulings on the sheet's own defects (al-leave-file.js → `rulings`): a typed Used, and one
     // name in two slots. Each moves the figure, so each is named — never a sentence that ends in nothing.
     const ruled = (/** @type {any} */ more, remaining, correctedTo) =>
@@ -747,7 +747,7 @@ test('leave the sheet lacks: every verdict has its own line, and only a removal 
     assert.match(REMOVAL_WORDS.remove, /removes it/);
     for (const v of REMOVAL_VERDICTS.filter(x => x !== 'remove')) assert.doesNotMatch(REMOVAL_WORDS[v], /^The Save removes/, v);
     // Asked, not kept: a swapped day is the admin's to decide (owner, 29 Nov 2026), so its line is the question.
-    assert.equal(REMOVAL_WORDS.replaced, 'Remove this leave? It was recorded over a swapped or changed day, so the day goes back to the base roster.');
+    assert.equal(REMOVAL_WORDS.replaced, 'Remove this leave? It was recorded over a swapped or changed day, so the day goes back to what the roster has for it.');
     // Flagged, not kept: a week not yet worked says what happens to it instead.
     assert.match(REMOVAL_WORDS['roster-week'], /once the week has been worked/);
     assert.match(REMOVAL_WORDS['no-totals'], /^Kept: .*no totals row/);

@@ -141,7 +141,9 @@ test('admin: the "Removing" badge on a saved day staged for removal is readable'
 // A failed read shows two Retries at once — Saved Changes' and the week grid's, the second added
 // "because this is the card they are looking at" — and only the first was styled: the rule was scoped
 // to `.override-state`, so the week grid's rendered as plain grey text with no pointer.
-test('admin: the week grid\'s Try again looks like Saved Changes\' Try again', async ({ page }) => {
+// …and the two say the same thing of the same read (25 Dec 2026): with signal bars and no data the list said "You're
+// offline" and the week "Couldn't load".
+test('admin: the week grid\'s Try again looks like Saved Changes\' Try again, and both say why alike', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
@@ -149,9 +151,9 @@ test('admin: the week grid\'s Try again looks like Saved Changes\' Try again', a
         const sel = /** @type {HTMLSelectElement} */ (el);
         return [...sel.options].find(o => o.value && o.value !== sel.value)?.value ?? '';
     });
-    await page.evaluate(() => { /** @type {any} */ (window).__E2E.failGetDocs = true; });
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsFromCache = true; });   // no server answers it
     await page.locator('#fieldMember').selectOption(other);
-    const week = page.locator('#retryWeekLink'), list = page.locator('#retryLoadLink');
+    const week = page.locator('#retryWeekLink'), list = page.locator('#overrideTableBody .card-retry-btn');
     await expect(week, 'premise: the week grid offers a Retry').toHaveCount(1, { timeout: 10000 });
     await expect(list, 'premise: Saved Changes offers one too').toHaveCount(1);
     const look = (/** @type {import('@playwright/test').Locator} */ l) => l.evaluate(el => {
@@ -159,6 +161,14 @@ test('admin: the week grid\'s Try again looks like Saved Changes\' Try again', a
         return [c.color, c.cursor, c.textDecorationLine, c.fontWeight, c.fontSize].join(' | ');
     });
     expect(await look(week)).toBe(await look(list));
+    await expect(page.locator('#weekGrid')).toContainText('You’re offline — this person’s saved changes can’t be checked until you reconnect.');
+    await page.locator('#overridesToggleHeader').click();
+    await expect(page.locator('#overrideTableBody')).toContainText('You’re offline — saved changes can’t be checked until you reconnect.');
+    // The list's Try again reads this member again, and both are drawn.
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsFromCache = false; });
+    await list.click();
+    await expect(page.locator('#weekGrid .day-row')).toHaveCount(7);
+    await expect(list).toHaveCount(0);
 });
 
 // With "reduce motion" on, the drawer, every lightbox and the notices appear without moving — and the

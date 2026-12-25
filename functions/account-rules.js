@@ -3,13 +3,11 @@
 /**
  * functions/account-rules.js — the ACCOUNT rules: which claims an account carries, which accounts are leaver
  * orphans, who is not properly set up, and how many accounts have signed in. Pure: no Admin SDK.
- * Importers require it directly: roster-parse-helpers.js cannot re-export it without a require cycle
- * (`nameToEmail` stays there — surname-parity.test.mjs reads that file).
  * Tests: roster-parse-helpers.test.mjs (the account block), auth-endpoints.test.mjs, account-lifecycle.test.mjs.
  */
 
-const { nameToEmail } = require('./roster-parse-helpers');
-const { claimedByAnotherMember, mustReclaim } = require('./member-identity');
+const { nameToEmail } = require('./auth-identity');
+const { claimedByAnotherMember, mustReclaim, isRosterAddress } = require('./member-identity');
 const { jsonBodyOf } = require('./request-helpers');
 
 // ── setupRosterAuth — pure decision helpers (B4) ──
@@ -33,7 +31,8 @@ function parseSetupActionFlags(reqBody, rawBody) {
 /**
  * Resolve the SERVER-OWNED member and role lists, failing closed (`{ error }`) on an empty active list or an
  * empty admin list (which would strip the admin claim and lock provisioning out). Role names join the member
- * set, so every role-holder is provisioned and never an orphan.
+ * set, so every role-holder is provisioned and never an orphan. No `master` list is nobody, never every admin: the
+ * Error Log notice goes to that one alone.
  * @param {any} rosterMembers  the parsed roster-members.json
  * @returns {{ error: 'missing-active-members' } | { error: 'empty-admin' }
  *         | { error?: undefined, members: string[], admin: string[], manager: string[], master: string[],
@@ -45,7 +44,7 @@ function resolveRosterAuthConfig(rosterMembers) {
     const roles    = (rosterMembers && rosterMembers.roles) || {};
     const admin    = Array.isArray(roles.admin)    ? roles.admin    : [];
     const manager  = Array.isArray(roles.manager)  ? roles.manager  : [];
-    const master   = Array.isArray(roles.master)   ? roles.master   : admin;
+    const master   = Array.isArray(roles.master)   ? roles.master   : [];
     if (members.length === 0) return { error: 'missing-active-members' };
     if (admin.length === 0)   return { error: 'empty-admin' };
     const processMembers = [...new Set([...members, ...admin, ...manager])];
@@ -153,7 +152,7 @@ function computeOrphanLabels(users, activeEmails) {
     const out = [];
     for (const user of users || []) {
         const email = ((user && user.email) || '').toLowerCase();
-        const ours = email.endsWith('@myb-roster.local') || MANAGED_CLAIMS.some((k) => user?.customClaims?.[k]);
+        const ours = isRosterAddress(email) || MANAGED_CLAIMS.some((k) => user?.customClaims?.[k]);
         if (user && ours && !activeEmails.has(email) && !user.disabled) {
             // Its display name only when the ADDRESS was made from it: the holder can set any name, so a leaver
             // could be listed as a current member.
@@ -191,7 +190,7 @@ function summariseAccountGaps(users, { processMembers, adminSet, managerSet }) {
     const byEmail = new Map();
     for (const u of list) {
         const email = u && typeof u.email === 'string' ? u.email.toLowerCase() : '';
-        if (!email.endsWith('@myb-roster.local')) continue;
+        if (!isRosterAddress(email)) continue;
         byEmail.set(email, u);
     }
     // Not `list.length === 0`: a project holding only non-roster accounts must not report the whole roster missing.

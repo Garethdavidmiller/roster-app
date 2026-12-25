@@ -395,6 +395,21 @@ describe('the pay reminder is promised only to the grades it is sent to, everywh
     });
 });
 
+// THE iPHONE INSTALL STEPS: ONE WORDING (Dec 2026)
+// Three pages give them, and two named Safari and where its toolbar sits — wrong in every other iPhone browser, and in
+// Safari itself from iOS 26. settings.html states the rule: name the CONTROL, never the browser or the position.
+test('the iPhone install steps say where Share is in one wording, and never where on the screen or in which browser', () => {
+    const steps = {
+        'settings.html': /<li>(Tap <strong>Share<[^]*?)<\/li>/, 'staff-guide.html': /<div class="install-os">(iPhone[^]*?)<\/div>\s*<\/div>/,
+        'moved.html (iPhone)': /data-device="ios" hidden>(Share is [^<]*)</, 'moved.html (either phone)': /data-device="other">(On an iPhone:[^<]*?) On Android/,
+    };
+    for (const [where, re] of Object.entries(steps)) {
+        const said = re.exec(readFileSync(where.split(' ')[0], 'utf8'))?.[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ') ?? '';
+        assert.match(said, /Share\b.* — on iOS 26 or later it is under •••/, `${where}: "${said}"`);
+        assert.doesNotMatch(said, /Safari|Chrome|\b(bottom|top)\b/, `${where}: "${said}"`);
+    }
+});
+
 // WHAT THE WORK EMAIL IS FOR (Nov 2026 review)
 // CLAUDE.md's wording convention: the email is for "account recovery", and "Self-service recovery isn't
 // available yet. For now, ask the admin if you forget your password." The card says exactly that; its ?

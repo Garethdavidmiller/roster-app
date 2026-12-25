@@ -194,8 +194,6 @@ test('paycalc: Move Your Pay Data lists the payslips entered since the page open
 // unit-tested (paycalc-transfer.test.mjs); this is the card passing it the right thing.
 
 test.describe('a backup saved after midnight in summer', () => {
-    test.use({ timezoneId: 'Europe/London' });
-
     test('paycalc: a backup saved at 00:30 UK time is named for that day, not the day before', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await page.clock.setFixedTime(new Date('2026-07-14T23:30:00Z'));   // 00:30 on 15 Jul in the UK

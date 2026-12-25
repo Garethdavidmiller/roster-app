@@ -4,8 +4,8 @@
  *
  * Admin fetches the SELECTED MEMBER first and the rest only when asked, so "did the load succeed?" is the wrong
  * question: the cache can be loaded and know nothing about the member on screen. Data that has not arrived looks
- * exactly like no data, and none of the results throw: an import document not deleted because the date looked free,
- * so two overrides for one day; a worked Sunday erased by an RD correction; a short rest gap missed; "AL left: 32"
+ * exactly like no data, and none of the results throw: an older hand-made copy not deleted because the date looked free,
+ * so two for one day; a worked Sunday erased by an RD correction; a short rest gap missed; "AL left: 32"
  * over a member who has taken 26 days. So every WRITE, and every surface that states a FIGURE, asks about the member
  * (`hasAuthorityFor`).
  *
@@ -55,7 +55,7 @@ export function withMember(cov, member) {
  * Record that the collection has been read.
  *
  * A CAPPED READ IS NOT A COMPLETE ONE: the OLDEST documents are not returned. Fine for the list, which carries a
- * banner, and not for a WRITE: the range writer would miss an existing import and write a duplicate, and a past
+ * banner, and not for a WRITE: the range writer would miss an older hand-made copy and write a duplicate, and a past
  * year's leave would be under-counted. So it grants only `allPartial`. `members` is untouched: a member read
  * individually has no cap and stays authoritative.
  * @param {Coverage} cov
@@ -125,16 +125,18 @@ export function mergeCappedRead(docs, fresh, members) {
  *  grid. */
 const RETRY_LINE = 'Couldn’t load this person’s saved changes — open Saved Changes and select Try again.';
 
+/** @typedef {''|'offline'|'error'} LoadFailure how a load ended badly (`loadFailedFor`, admin-override-store.js) */
+
 /**
  * Why nothing can be saved, or said, about a member whose records have not been read: offline, a failed read, or one
  * still out. ONE set of words for the week grid and both range cards.
- * @param {boolean} failed did their last load fail (`loadFailedFor`)?
+ * @param {LoadFailure} failed did their last load fail, and how
  * @param {{ act?: string, preview?: boolean }} [o] `act`: what to do again once connected. `preview`: a line that
  *   redraws itself when the read lands, so it asks nothing of the reader.
  * @returns {string}
  */
 export function unreadLine(failed, { act = 'try again', preview = false } = {}) {
-    if (globalThis.navigator?.onLine === false) return `You’re offline, so this person’s saved changes can’t be checked — reconnect, then ${act}.`;
+    if (failed === 'offline') return `You’re offline, so this person’s saved changes can’t be checked — reconnect, then ${act}.`;
     if (failed) return RETRY_LINE;
     return preview ? 'Loading this person’s saved changes…' : 'Still loading this person’s saved changes — try again in a moment.';
 }

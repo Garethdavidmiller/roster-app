@@ -21,18 +21,16 @@ import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 const { store } = installMemoryStorage();
 
 const { ownMonthsToStore, ownCopyWindow, createOwnCopy } = await import('../calendar-own-copy.js');
-const { noteKnowledge, forget: resetKnowledge } = await import('../calendar-data-state.js');
+const { monthKey, noteKnowledge, forget: resetKnowledge } = await import('../calendar-data-state.js');
 const { CALENDAR_SNAPSHOT, SELECTED_MEMBER, TEAM_VIEW } = await import('../storage-keys.js');
 
-/** calendar-overrides.js's key, which the page hands in (that module needs Firebase). */
-const monthKey = (/** @type {number} */ y, /** @type {number} */ m) => `${y}-${String(m + 1).padStart(2, '0')}`;
 const ME = 'G. Miller', COLLEAGUE = 'S. Boyexample';
 const rec = (extra = {}) => ({ type: 'annual_leave', value: 'AL', source: 'manual', changedBy: ME, ...extra });
 
 describe('ownCopyWindow — the months kept around today', () => {
     test('last month, this one and the three after it, oldest first, across a year end', () => {
         // Written out: counted from the module's own MONTHS_BEFORE and MONTHS_AFTER, it agreed with any window.
-        assert.deepEqual(ownCopyWindow(new Date(2026, 11, 15), monthKey), ['2026-11', '2026-12', '2027-01', '2027-02', '2027-03']);
+        assert.deepEqual(ownCopyWindow(new Date(2026, 11, 15)), ['2026-11', '2026-12', '2027-01', '2027-02', '2027-03']);
     });
 });
 
@@ -94,7 +92,6 @@ describe('createOwnCopy — save and snapshotFor, wired as the page wires them',
         isTeamViewMode: () => world.team,
         currentMemberName: () => world.shown,
         cache,
-        monthKey,
         answeredAt: (key) => answered.get(key),
         buildCalendarContainer: (...args) => { built.push(args); return /** @type {any} */ ({ querySelector: () => null }); },
         markMilestone: (id) => { marked.push(id); },

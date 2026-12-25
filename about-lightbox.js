@@ -130,7 +130,8 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
         printQueued = true;
         // Landed, not merely started: the explain path's dialog pushes its own history entry, which the close's
         // echo would otherwise consume, and the next hardware Back would leave the page.
-        lb.close().then(() => printOrExplain({ print: printFn ?? (() => window.print()), explain: () => explainNoPrint(confirmDialog) }));
+        lb.close().then(() => printOrExplain({ print: printFn ?? (() => window.print()), explain: () => explainNoPrint(confirmDialog) }))
+            .catch(err => console.error('[about-lightbox] could not print:', err));
     });
 
     return lb;

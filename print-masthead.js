@@ -18,8 +18,8 @@
  */
 import { printedStamp, formatClock } from './date-format.js';
 
-/** @param {Element|null|undefined} e */
-const words = (e) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
+/** An element's words on one line, '' for none. @param {Element|null|undefined} e */
+export const words = (e) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 const stampNow = () => { const now = new Date(); return printedStamp(now, formatClock(now)); };
 

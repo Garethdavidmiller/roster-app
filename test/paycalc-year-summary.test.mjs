@@ -327,6 +327,13 @@ describe('computeYearSoFar', () => {
         assert.equal(y.skipped, 1);
         assert.equal(y.unread, 1);
         assert.equal(y.entered, 1);
+        // One READ and then not priced is intact too: counted as damaged, the card said to enter its hours again.
+        _fail.clear();
+        _hasBh = p => { if (p.num === 60) throw new Error('will not price'); return false; };
+        try {
+            const z = computeYearSoFar(TY, OPTS);
+            assert.deepEqual([z.skipped, z.unread, z.entered], [1, 1, 1]);
+        } finally { _hasBh = () => false; }
     });
 
     // @guards year-back-pay-own-payslip

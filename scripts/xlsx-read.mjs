@@ -15,7 +15,7 @@
  * ── WHAT IT READS, AND WHAT IT REFUSES ─────────────────────────────────────────────────────────
  *
  * Sheet names and their parts (through the relationships, never by guessing a file name — §6),
- * cells (values and formula text), shared strings (phonetic runs left out, as Excel shows them),
+ * cells (values and formula text, one filled down from another cell included), shared strings (phonetic runs left out, as Excel shows them),
  * the threaded comments (each with `dT`, when it was written, kept as written) and the legacy notes of a sheet (scoped to THAT sheet through its own
  * relationships: reading every comment file into one map once invented a day of leave, §6), the
  * people who wrote threaded comments, and docProps/core.xml (the last save, and who made it).
@@ -197,6 +197,12 @@ export function colNumber(col) {
     for (const ch of col.toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64);
     return n;
 }
+/** A column's letters from its number (1 → A). @param {number} n */
+export function colLetters(n) {
+    let out = '';
+    for (let k = n; k > 0; k = Math.floor((k - 1) / 26)) out = String.fromCharCode(65 + ((k - 1) % 26)) + out;
+    return out;
+}
 /** @param {string} ref e.g. `E12` @returns {{ col: string, row: number }} */
 export function splitRef(ref) {
     const m = /^\$?([A-Z]{1,3})\$?(\d+)$/.exec(ref);
@@ -204,10 +210,24 @@ export function splitRef(ref) {
     return { col: m[1], row: Number(m[2]) };
 }
 
+/**
+ * A filled-down formula as its own cell has it: Excel stores the text once, on the first cell, so every relative
+ * reference in it moves as far as this cell is from that one. Strings and quoted sheet names are stepped over.
+ * @param {{ ref: string, text: string }} first @param {string} ref @returns {string}
+ */
+function filledDown(first, ref) {
+    const a = splitRef(first.ref), b = splitRef(ref);
+    const down = b.row - a.row, across = colNumber(b.col) - colNumber(a.col);
+    return first.text.replace(/"(?:[^"]|"")*"|'(?:[^']|'')*'|(?<![\w.$])(\$?)([A-Z]{1,3})(\$?)(\d+)(?![\w(!])/g,
+        (all, colFixed, col, rowFixed, row) => (col === undefined ? all
+            : `${colFixed}${colFixed ? col : colLetters(colNumber(col) + across)}${rowFixed}${rowFixed ? row : Number(row) + down}`));
+}
+
 // ── The workbook ────────────────────────────────────────────────────────────────────────────────
 
 /**
- * @typedef {{ v: string|number|boolean|null, f: string|null }} Cell
+ * @typedef {{ v: string|number|boolean|null, f: string|null }} Cell  `f`: null for a typed cell; '' for a formula of a
+ *   kind with no text, which is still not a typed figure
  * @typedef {{ name: string, path: string, cells: Map<string, Cell>,
  *             threaded: Map<string, Array<{ id: string, parentId: string|null, personId: string|null, written: string|null, text: string }>>,
  *             notes: Map<string, string> }} Sheet
@@ -279,19 +299,35 @@ export function readXlsx(buf) {
         const xml = parseXml(text(path));
         /** @type {Map<string, Cell>} */
         const cells = new Map();
-        for (const c of findAll(xml, 'c')) {
+        const nodes = findAll(xml, 'c');
+        /** The first cell of each filled-down formula, by its number. @type {Map<string, { ref: string, text: string }>} */
+        const firstOf = new Map();
+        for (const c of nodes) {
+            const f = child(c, 'f');
+            if (f?.attrs.t === 'shared' && f.text) firstOf.set(f.attrs.si, { ref: c.attrs.r, text: f.text });
+        }
+        /** @param {XmlNode|null} f @param {string} ref @returns {string|null} */
+        const formula = (f, ref) => {
+            if (!f || f.text || f.attrs.t !== 'shared') return f && f.text;
+            const first = firstOf.get(f.attrs.si);
+            if (!first) throw refuse(`a filled-down formula with no first cell in ${path}`);
+            return filledDown(first, ref);
+        };
+        for (const c of nodes) {
             const ref = c.attrs.r;
             if (!ref) throw refuse(`a cell with no reference in ${path}`);
             const t = c.attrs.t ?? 'n';
             const vNode = child(c, 'v');
-            const fNode = child(c, 'f');
             /** @type {string|number|boolean|null} */ let v = null;
-            if (t === 's') v = vNode ? (shared[Number(vNode.text)] ?? null) : null;
+            if (t === 's') {
+                v = vNode ? shared[Number(vNode.text)] ?? null : null;
+                if (vNode && v === null) throw refuse(`a cell whose text is missing in ${path}`);
+            }
             else if (t === 'inlineStr') { const is = child(c, 'is'); v = is ? stringItemText(is) : ''; }
             else if (t === 'str' || t === 'e' || t === 'd') v = vNode ? unescapeExcel(vNode.text) : null;
             else if (t === 'b') v = vNode ? vNode.text === '1' : null;
             else if (vNode && vNode.text !== '') { const n = Number(vNode.text); v = Number.isFinite(n) ? n : null; }
-            cells.set(ref, { v, f: fNode && fNode.text ? fNode.text : null });
+            cells.set(ref, { v, f: formula(child(c, 'f'), ref) });
         }
         // This sheet's OWN comments, through its own relationships (§6: never by file name).
         const relName = path.replace(/([^/]+)$/, '_rels/$1.rels');

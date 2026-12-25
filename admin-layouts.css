@@ -210,19 +210,6 @@
             }
 
         }
-        /* Desktop row density. The day row is identical at 390px and 1280px — 69px tall,
-           because the day label stacks ("Sun" over "19 Jul") and the padding is sized for a thumb.
-           That is right on a phone and wasteful with a mouse: seven rows put ~480px of largely empty
-           card into the page's primary control, which is also what makes the left column tall enough
-           to open the navy void beside it. On a pointer device put the label on ONE line and trim the
-           padding — the row drops to ~46px, the card loses ~160px, and the void shrinks with it.
-           (The horizontal space is deliberately NOT reclaimed: the badge's right-alignment gives a
-           scannable column, and the width is genuinely used once a row is ticked and its pills +
-           time inputs appear on rows 2 and 3.) */
-        @media (min-width: 1024px) and (pointer: fine) {
-            .col-day .day-date { display: inline; margin-left: 6px; }
-        }
-
         /* The printed note (the page's .print-notice): hidden on screen; each design's print rules show it. */
         .print-notice[hidden] { display: none; }
 

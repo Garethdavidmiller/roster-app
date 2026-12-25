@@ -21,8 +21,9 @@
  */
 import { formatWeekdayDate, formatDayMonthYear, NO_DATE, parseISODate } from './date-format.js';
 import { londonDayOf, paidByYearBefore } from './al-leave-file.js';
-import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
+import { isTimeRange, parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 import { USE_A_LEAVE_DAY } from './admin-week-collect.js';
+import { asksReload } from './status-text.js';
 
 /** "Tue 24 February 2026": always with the year, because the sheet runs into the next. @param {string} iso */
 export const dayLabel = iso => formatWeekdayDate(parseISODate(iso), true);
@@ -51,22 +52,23 @@ export function sheetWords(foundIn, kind) {
     }
 }
 
+/** "06:00–14:00" for a worked time range, '' for anything else. @param {string|null|undefined} v */
+const rangeWords = v => (isTimeRange(v) ? String(v).replace('-', '–') : '');
+
 /** A pattern shift in words: 'a rest day', '06:00–14:00', or the code as it stands. @param {string} shift */
 export function patternWords(shift) {
     if (shift === 'RD' || shift === 'OFF') return 'a rest day';
     if (shift === 'SPARE') return 'a Spare day';
-    const m = /^(\d\d:\d\d)-(\d\d:\d\d)$/.exec(shift ?? '');
-    if (m) return `${m[1]}–${m[2]}`;
+    const range = rangeWords(shift);
+    if (range) return range;
     // An Other day is the word the Calendar shows, never its code ("TRG" means nothing to most readers).
     const other = parseOtherValue(shift ?? '');
     if (other) {
-        const t = other.time ? /^(\d\d:\d\d)-(\d\d:\d\d)$/.exec(other.time) : null;
-        return `${OTHER_FLAVOURS[other.flavour].full}${other.rdw ? ' (Rest Day Working)' : ''}${t ? ` ${t[1]}–${t[2]}` : ''}`;
+        const t = rangeWords(other.time);
+        return `${OTHER_FLAVOURS[other.flavour].full}${other.rdw ? ' (Rest Day Working)' : ''}${t ? ` ${t}` : ''}`;
     }
     return String(shift ?? '');
 }
-
-const RANGE = /^(\d{1,2}:\d\d)-(\d{1,2}:\d\d)$/;
 
 /**
  * What the Calendar draws on a day, in words: the pattern when no record is shown there, otherwise the drawn shift,
@@ -83,11 +85,11 @@ export function drawnWords(day) {
     if (d.shift === 'AL') return 'annual leave';
     if (d.shift === 'SICK') return 'an absence';
     if (d.shift === 'RDW') {
-        const t = RANGE.exec(d.rdwTime ?? '');
-        return `Rest Day Working (RDW)${t ? `, ${t[1]}–${t[2]}` : ''}`;
+        const t = rangeWords(d.rdwTime);
+        return `Rest Day Working (RDW)${t ? `, ${t}` : ''}`;
     }
-    const m = RANGE.exec(d.shift ?? '');
-    return m ? `a shift, ${m[1]}–${m[2]}` : 'a change of shift';
+    const t = rangeWords(d.shift);
+    return t ? `a shift, ${t}` : 'a change of shift';
 }
 
 /**
@@ -139,14 +141,14 @@ export function figuresLine(p) {
 /**
  * Why the sheet's own figure is corrected: days its total misses, a Sunday it counts, and the owner's rulings on the
  * sheet's defects (al-leave-file.js → `rulings`). The figure can rise or fall, so the words assume neither.
- * @param {import('./al-leave-compare.js').PersonComparison} p
+ * @param {import('./al-leave-compare.js').PersonComparison} p @param {number} year the sheet's
  */
-function correctionWords(p) {
+function correctionWords(p, year) {
     const count = (/** @type {(d: any) => boolean} */ f) => p.days.filter(f).length;
     const misspelt = count(d => d.foundIn === 'grid-misspelt');
     const blank = count(d => d.foundIn === 'column-e-uncounted');
     const sundays = count(d => d.kind === 'sunday-counted');
-    const slots = count(d => d.foundIn === 'slot-comment' && !paidByYearBefore({ ...d, leaveYear: d.sheetYear }));
+    const slots = count(d => d.foundIn === 'slot-comment' && !paidByYearBefore(d, year));
     /** @type {string[]} */ const parts = [];
     if (misspelt) parts.push(`its total misses ${misspelt} ${plural(misspelt, 'day', 'days')} under another spelling`);
     if (slots) parts.push(`it doesn’t count ${slots} ${plural(slots, 'day', 'days')} named only in a comment on a closed slot`);
@@ -181,7 +183,7 @@ const lowerFirst = s => s.charAt(0).toLowerCase() + s.slice(1);
 export function personNotes(p, year) {
     /** @type {string[]} */ const out = [];
     const s = p.sheet;
-    if (s && s.corrected !== s.remaining) out.push(correctionWords(p));
+    if (s && s.corrected !== s.remaining) out.push(correctionWords(p, year));
     if (s && p.carried > 0) {
         out.push(`The sheet carries ${s.carriedForward} ${plural(s.carriedForward, 'day', 'days')} forward from ${year - 1}; `
             + `the app takes ${p.carried} January ${plural(p.carried, 'day', 'days')} from ${year - 1}’s allowance instead, `
@@ -311,7 +313,7 @@ export const CARD_WORDS = Object.freeze({
 export const REMOVAL_WORDS = Object.freeze({
     remove: 'The Save removes it once you confirm this person.',
     newer: 'Kept: it was recorded or changed after the clerks saved this copy, so the sheet may not have it yet.',
-    replaced: 'Remove this leave? It was recorded over a swapped or changed day, so the day goes back to the base roster.',
+    replaced: 'Remove this leave? It was recorded over a swapped or changed day, so the day goes back to what the roster has for it.',
     'other-year': 'Kept: it comes out of another year’s allowance, so that year’s sheet is the one to check it against.',
     'roster-week': 'Not removed yet: the weekly roster put it there, and that week isn’t over, so the next roster upload could put it back. A Save removes it once the week has been worked.',
     'no-totals': 'Kept: this person has no totals row on the sheet, so leave over the depot quota has nowhere to be recorded there, and this could be such a day.',
@@ -456,8 +458,8 @@ export const SAVE_WORDS = Object.freeze({
     undoAllGone: 'There was nothing left to take back: every day it added is already gone.',
     undoNothingLeft: 'Nothing was taken back: each day it added has changed since, or is already gone.',
     undoNothingLeftBoth: 'Nothing was undone: each day it added or removed has changed since, or is already gone.',
-    notStarted: 'The Save couldn’t start, so nothing was saved. Reload the page, then check again and save.',
-    undoNotStarted: 'The Undo couldn’t start, so nothing was taken back. Reload the page and select Undo again.',
+    notStarted: asksReload('The Save couldn’t start, so nothing was saved. Reload the page, then check again and save.'),
+    undoNotStarted: asksReload('The Undo couldn’t start, so nothing was taken back. Reload the page and select Undo again.'),
     undoOffline: 'You’re offline, so nothing was taken back. Select Undo again with a connection.',
     undoUnread: 'The app’s records couldn’t be read, so nothing was taken back. Check your connection and select Undo again.',
     recheckFailed: 'The check after it stopped part way. Check again to see what the app now holds.',

@@ -113,6 +113,7 @@ const chip = fakeEl('span');
 /** @type {any} */ (globalThis).window = { addEventListener() {} };
 
 const { initErrorLog, errorChipText, resolvedLine } = await import('../operations-errors.js');
+const { UNCONFIRMED_CODE } = await import('../claim-retry.js');
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const entry = (/** @type {string} */ id, /** @type {string} */ message) => ({ id, message, resolved: false, memberName: 'A. Member', page: 'admin.html' });
@@ -297,4 +298,23 @@ test('a row\'s Resolve that answers after a partly failed "Resolve all shown" ke
         await row.click();
         assert.deepEqual(sent, ['b'], 'Resolve again sends the one that failed');
     } finally { refuse.clear(); holdRow = null; }
+});
+
+// The other order: a row's own Resolve settles while "Resolve all shown" is still sending, or after it ended with an
+// outcome nobody knows. Its count-down handed the button back, and a second press re-stamped every entry.
+test('a row\'s Resolve never hands "Resolve all shown" back while it is sending, or after an outcome nobody knows', async () => {
+    await load({ errors: [entry('a', 'first fault'), entry('b', 'second fault'), entry('c', 'third fault')] });
+    const allBtn = byClass('error-resolve-all-btn')[0], [rowA, rowB] = byClass('error-resolve-btn');
+    const held = () => { /** @type {(e?: Error) => void} */ let settle = () => {}; holdRow = new Promise((r, j) => { settle = e => (e ? j(e) : r(undefined)); }); return settle; };
+    try {
+        const batchAnswers = held(), batch = allBtn.click();
+        holdRow = null;
+        await rowA.click();
+        assert.equal(chip.textContent, '2', 'premise: the row landed');
+        assert.deepEqual([allBtn.disabled, allBtn.textContent], [true, 'Resolving…']);
+        batchAnswers(Object.assign(new Error('no answer'), { code: UNCONFIRMED_CODE })); await batch;
+        assert.deepEqual([allBtn.disabled, allBtn.textContent], [true, '2 not confirmed'], 'premise: nobody knows');
+        await rowB.click();
+        assert.deepEqual([allBtn.disabled, allBtn.textContent], [true, '2 not confirmed'], 'still off: the write gate would refuse it');
+    } finally { holdRow = null; }
 });

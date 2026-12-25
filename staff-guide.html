@@ -10,6 +10,7 @@
     <script src="./mirror-gate.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="only light">
+    <meta name="theme-color" content="#001e3c">
     <!-- Staff-only app: nothing here has a public audience. Mirrors the X-Robots-Tag header in
          firebase.json, and is the ONLY noindex signal the GitHub Pages mirror gets (it cannot serve
          headers). Rationale in robots.txt; enforced by sw-asset-check.test.mjs. -->
@@ -205,17 +206,17 @@
             <!-- THE iPHONE CARD SAYS WHERE TO STAND, AND WHERE SHARE IS NOW (iPhone audit, Nov 2026). Its
                  steps, followed on THIS page, added the guide to the Home Screen rather than the roster;
                  and on iOS 26 Safari keeps Share under •••. The where-to-stand line is screen-only: on
-                 paper there is no guide page to add. The ••• goes into the card's FIRST line because the
-                 printed sheet has no line to spare — a third one printed a third sheet, measured
-                 (e2e/print.spec.js). -->
+                 paper there is no guide page to add. A printed card holds three lines and no more: a fourth
+                 printed a third sheet, measured (e2e/print.spec.js). Settings and moved.html say where Share is
+                 in the same words (tips-content.test.mjs). -->
             <div class="install-grid">
                 <div class="install-card">
                     <div class="install-os">Android · Chrome</div>
                     <div class="install-steps">Browser menu (⋮)<br>→ Add to Home Screen</div>
                 </div>
                 <div class="install-card">
-                    <div class="install-os">iPhone · Safari</div>
-                    <div class="install-steps"><span class="no-print">On the roster’s Calendar page, not this guide:<br></span>Share (□↑), or&nbsp;•••&nbsp;then&nbsp;Share<br>→ Add to Home Screen</div>
+                    <div class="install-os">iPhone</div>
+                    <div class="install-steps"><span class="no-print">On the roster’s Calendar page, not this guide:<br></span>Share (□↑) — on iOS 26 or later it is under&nbsp;•••<br>→ Add to Home Screen</div>
                 </div>
             </div>
             <!-- NOT "loads faster" (v22.38, external review). The app's own field data does not support it —

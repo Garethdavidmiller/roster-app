@@ -4,8 +4,8 @@
  * what it knows, the Firestore reads that fill it, and the states those reads put on screen.
  *
  * ── THE CLERKS' ALLOWANCES ARE KNOWN, BEING READ, OR UNCHECKED — AND A SAVE ASKS WHICH ──
- * Every load reads the stored allowances beside the records, waiting at most 1.5 s. Unread, the code's figure would
- * stand in silently and a stored LOWER figure let a booking go over with no bar. So the page keeps
+ * Every load reads the stored allowances beside the records, waiting at most 1.5 s, or not at all once some are held.
+ * Unread, the code's figure would stand in silently and a stored LOWER figure let a booking go over with no bar. So the page keeps
  * `allowanceFiguresState` (al-allowance-state.js) from the LATEST read to settle: 'loaded', 'checking', 'stale'
  * (failed after an earlier one landed), else 'unchecked'. A save waits for one still out (`whenAllowanceFigures`),
  * and warns on figures it has not got (`figuresUnchecked`); every settled read is announced
@@ -29,13 +29,13 @@
 import { db, collection, query, where, orderBy, limit, getDocs, getDoc, doc, runTransaction, writeBatch, whenOwnWritesSentFor, COLLECTIONS } from './firebase-client.js';
 import { sessionReady } from './session.js';
 import { manualOverrideId } from './override-id.js';
-import { withOutrankedManualCopies } from './override-utils.js';
+import { isRosterImport, withOutrankedManualCopies } from './override-utils.js';
 import { sameOverrideRecord, overrideFromSnapshot } from './override-compare.js';
 import { unconfirmedWriteLine, failureAdvice, NO_SERVER_CODES as NO_SERVER } from './claim-retry.js';
 import { emptyCoverage, withMember, withAll, hasAuthorityFor, coversEveryone, replaceMemberSlice, mergeCappedRead } from './admin-override-coverage.js';
 import { ADMIN_YEARS } from './al-allowance-read.js';
-import { retryButtonHtml } from './admin-period-dates.js';
 import { unreadListHtml } from './admin-saved-changes-render.js';
+import { asksReload } from './status-text.js';
 import { readAllowances, allowanceState, allowanceHeld, whenAllowanceKnown, onAllowanceSettled, scopeKey } from './al-allowance-state.js';
 
 /** @type {any[]} The cache itself. */
@@ -82,14 +82,10 @@ export function initOverrideStore({ renderTable, renderWeekGrid, holdsWork, onAf
     _onAfterLoad    = onAfterLoad;
 }
 
-// ── INITIAL-LOAD READINESS ── Resolves once the FIRST loadOverrides() has SETTLED, so nothing acts on a cold cache:
-//   • The WRITE functions (executeSave, recordRangeOverrides) gate INTERNALLY: from an empty cache an import doc is
-//     not deleted, a worked Sunday could be erased, and a late snapshot could clobber the post-write cache. Save is
-//     disabled synchronously before the first await, so there is no double-tap window.
-//   • The Change a Shift handler (admin-week-save-flow.js) gates its PRE-write reads too.
-//   • The RANGE cards refuse until `hasOverrideAuthorityFor(member)`.
-// Resolving on FAILURE is deliberate: the write fails its own commit anyway, better than a Save hung for ever.
-// loadOverrides() always runs in the authorised init branch, so no write path pends indefinitely.
+// ── INITIAL-LOAD READINESS ── Resolves once the FIRST loadOverrides() has SETTLED, so nothing acts on a cold cache: every
+// write waits for it (`writeBlock`, admin-overrides.js), and so do Change a Shift's checks (admin-week-save-flow.js).
+// Resolving on FAILURE is deliberate: the write is then refused for want of records, better than a Save hung for ever.
+// loadOverrides() always runs in the authorised init branch, so no write waits for good.
 /** @type {(v?: any) => void} */
 let _resolveOverridesReady = () => {};
 const _overridesReady = new Promise(res => { _resolveOverridesReady = res; });
@@ -97,7 +93,7 @@ const _overridesReady = new Promise(res => { _resolveOverridesReady = res; });
 /** Resolves when the initial override load has settled (success or failure). @returns {Promise<void>} */
 export function whenOverridesReady() { return _overridesReady; }
 
-// SUCCESS, separate from the settled promise: a failed first read leaves the cache EMPTY, so the write paths ALSO ask
+// SUCCESS is apart from the settled promise: a failed first read leaves the cache EMPTY, so the write paths ALSO ask
 // this and REFUSE. A COVERAGE RECORD, NOT A FLAG, because the load is staged: "the load succeeded" and "we know this
 // member" are different questions (admin-override-coverage.js).
 /** @type {import('./admin-override-coverage.js').Coverage} */
@@ -120,14 +116,33 @@ export function getAllOverrides()    { return _allOverrides; }
 
 /**
  * Put a write that has landed into the cache, WITHOUT touching what the cache claims to know: through
- * `setAllOverrides` a save would silently grant authority over every member. BY ID, because a read can already hold
- * what was just written, and an append would count the day twice in everything that counts rows. Newest first.
- * @param {any[]} written the records written @param {Iterable<string>} [gone] the ids deleted with them
- * @returns {void}
+ * `setAllOverrides` it would silently grant authority over every member. BY ID, because a read can already hold what
+ * was just written, and an append would count the day twice in everything that counts rows. Newest first.
+ * @param {any[]} written @param {Iterable<string>} gone as `landWrite`
  */
-export function mergeWritten(written, gone = []) {
+function mergeWritten(written, gone) {
     const out = new Set([...gone, ...written.map(d => d.id)]);
     _allOverrides = [..._allOverrides.filter(o => !out.has(o.id)), ...written].sort(_newestDayFirst);
+}
+
+/**
+ * What EVERY save and delete on this page does once it has landed: into the cache and drawn, and both AGAIN once a load
+ * already running has landed, whose snapshot can be older than the write and would drop it. The first pass runs before
+ * this returns, so a caller need not wait to say what happened. The second never rejects: it is not the write failing.
+ * @param {any[]} written the records written @param {Iterable<string>} gone the ids deleted
+ * @param {() => void} draw redraws what shows them @returns {Promise<void>}
+ */
+export async function landWrite(written, gone, draw) {
+    mergeWritten(written, gone);
+    draw();
+    if (!_loadInFlight) return;
+    const held = _allOverrides;
+    try {
+        await whenLoadSettled().catch(() => {});
+        if (_allOverrides === held) return;   // it failed: nothing to put right, and what it says of itself stays up
+        mergeWritten(written, gone);
+        draw();
+    } catch (err) { console.error('[Admin] Redrawing after a load failed:', err); }
 }
 /** @param {{ date?: string }} a @param {{ date?: string }} b */
 const _newestDayFirst = (a, b) => String(b.date ?? '').localeCompare(String(a.date ?? ''));
@@ -135,32 +150,35 @@ const _newestDayFirst = (a, b) => String(b.date ?? '').localeCompare(String(a.da
 /** Has the collection been read, capped or complete? The LIST's question, never a write's. @returns {boolean} */
 export function coversAllStaff() { return coversEveryone(_coverage); }
 
-/** Did this member's last load FAIL? @param {string} member @returns {boolean} */
-export function loadFailedFor(member) { return _loadFailedFor.has(member); }
+/** @typedef {import('./admin-override-coverage.js').LoadFailure} LoadFailure */
+/** Did this member's last load FAIL, and how? The page's ONE judgement of "offline": no server answered the read.
+ *  `navigator.onLine` is true with signal bars and no data. @param {string} member @returns {LoadFailure} */
+export function loadFailedFor(member) { return _loadFailedFor.get(member) ?? ''; }
 
 /** Did the last collection read hit the query cap? @returns {boolean} */
 export function isTruncated() { return _overridesTruncated; }
 /** @param {any[]} arr */
 export function setAllOverrides(arr) {
     _allOverrides = arr;
-    // A TEST SEAM, and AN ASSERTION OF COMPLETENESS (full coverage). To DROP rows use `removeFromCache`: a delete
-    // must not widen the claim.
+    // A TEST SEAM, and AN ASSERTION OF COMPLETENESS (full coverage). A write uses `landWrite`, which widens nothing.
     _coverage = withAll(_coverage);
     _resolveOverridesReady();
 }
 
 /** Is this cached row a MANUAL record of this member's date? @param {any} o @param {string} m @param {string} d */
-const _isManualOn = (o, m, d) => o.memberName === m && o.date === d && (o.source || '') !== 'roster_import';
+const _isManualOn = (o, m, d) => o.memberName === m && o.date === d && !isRosterImport(o);
 
 /**
- * The documents a MANUAL write of this member's date replaces: whatever won the day and every manual record of it,
- * older duplicates included — never the fixed id the write lands on, which it overwrites.
- * @param {string} memberName @param {string} date @param {string|null|undefined} winnerId @returns {string[]}
+ * The documents a MANUAL write of this member's date replaces: every hand-made record of it, older duplicates
+ * included — never the fixed id the write lands on, which it overwrites.
+ * A ROSTER PDF'S ENTRY IS NEVER ONE OF THEM: it STANDS UNDER the change, which outranks it (`shouldReplaceOverride`),
+ * so deleting the change brings back the turn the roster printed. Deleted with it, as it was until v31.05, the day fell
+ * back to the base pattern: a turn nobody was rostered for, until that week was uploaded again.
+ * @param {string} memberName @param {string} date @returns {string[]}
  */
-export function idsReplacedBy(memberName, date, winnerId) {
-    const ids = new Set([winnerId, ..._allOverrides.filter(o => _isManualOn(o, memberName, date)).map(o => o.id)]);
-    ids.delete(manualOverrideId(memberName, date));
-    return [...ids].filter(Boolean);
+export function idsReplacedBy(memberName, date) {
+    const fixed = manualOverrideId(memberName, date);
+    return _allOverrides.filter(o => _isManualOn(o, memberName, date) && o.id && o.id !== fixed).map(o => o.id);
 }
 
 /**
@@ -191,18 +209,6 @@ export function deleteChunks(picked, size) {
     return chunks;
 }
 
-/**
- * Drop deleted rows WITHOUT widening what the cache claims to know: through `setAllOverrides` the next "All staff"
- * view would render one member's slice as everybody.
- * @param {Set<string>|string[]} ids Firestore document IDs that no longer exist
- * @returns {void}
- */
-export function removeFromCache(ids) {
-    const set = ids instanceof Set ? ids : new Set(ids);
-    _allOverrides = _allOverrides.filter(o => !set.has(o.id));
-}
-
-
 // ── ONE LOAD AT A TIME, BUT NEVER THE WRONG ONE ── Same query → share the flight (two snapshots out of order would
 // let the older win). DIFFERENT query → CHAIN behind it, so a second member is still fetched and a collection read
 // cannot land on top of a member read it started before.
@@ -211,8 +217,8 @@ let _loadInFlight = null;
 /** @type {string|null} */
 let _loadInFlightKey = null;
 
-/** Which members' last load FAILED: stuck, not waiting, and the surfaces that report them say different things. */
-const _loadFailedFor = new Set();
+/** Which members' last load FAILED: stuck, not waiting. @type {Map<string, LoadFailure>} */
+const _loadFailedFor = new Map();
 /** The one retry waiting for the signal to return. @type {(() => void)|null} */
 let _onlineRetry = null;
 /** Whether that retry re-reads everybody (`true`) or the member on screen. */
@@ -229,8 +235,7 @@ function settleOnlineRetry(everyone) {
     _onlineRetry = null;
 }
 
-/** Settles when any in-flight load has finished. The write paths await it, so a collection read cannot resolve on top
- *  of a just-committed cache mutation. @returns {Promise<void>} */
+/** Settles when any in-flight load has finished. @returns {Promise<void>} */
 export function whenLoadSettled() { return _loadInFlight ?? Promise.resolve(); }
 
 /**
@@ -281,7 +286,7 @@ function refuseCachedRead(snap) {
 
 /** A refused delete's words. TRUE only of one transaction: a bulk delete refused after some of its chunks has its own
  *  words (admin-saved-changes.js). */
-export const CHANGED_ELSEWHERE_LINE = 'Someone else has changed this since your list loaded, so nothing was deleted. Reload the page to see the latest, then try again.';
+export const CHANGED_ELSEWHERE_LINE = asksReload('Someone else has changed this since your list loaded, so nothing was deleted. Reload the page to see the latest, then try again.');
 /** The words when the check could not reach the server. */
 export const UNCHECKED_DELETE_LINE = "Couldn’t check for newer changes, so nothing was deleted. Reconnect and try again.";
 
@@ -469,14 +474,15 @@ export async function deleteIfUnchanged(items) {
  * recorder, so the check knows each document from the save itself and recognises its own records after a lost answer.
  * @param {(w: DayWriter) => void} write
  * @param {{ shownFor: (memberName: string, date: string) => any, removed?: Iterable<string|{id: string}>,
- *           line: string|((dates: string[]) => string), holdOffline?: boolean, mustExistFirst?: Iterable<string> }} opts
+ *           line: string|((dates: string[]) => string), holdOffline?: boolean, mustExistFirst?: Iterable<string>,
+ *           onHeld?: () => void }} opts
  *   `shownFor`: the record the page showed for a day this save writes, or null; `removed`: the days it removes, as
  *   `commitIfUnchanged` takes them; `holdOffline: false` for a save that removes any: with no server it is refused,
- *   never held unchecked; `mustExistFirst`: as `commitIfUnchanged`
+ *   never held unchecked; `mustExistFirst`: as `commitIfUnchanged`; `onHeld`: told as the save is held on this device
  * @returns {Promise<{ checked: boolean, done: boolean }>} `checked` false: held unchecked, offline; `done`: the
  *   server already held exactly this save, so nothing was written
  */
-export async function commitChecked(write, { shownFor, removed = [], line, holdOffline = true, mustExistFirst = [] }) {
+export async function commitChecked(write, { shownFor, removed = [], line, holdOffline = true, mustExistFirst = [], onHeld }) {
     if (!holdOffline || globalThis.navigator?.onLine !== false) {
         /** @type {Map<string, any>} */ const sets = new Map();
         /** @type {Set<string>} */ const deletes = new Set();
@@ -514,6 +520,7 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
     if (deletes > 0 && sets === 0) {
         throw Object.assign(new Error('a save that only removes is never held offline'), { code: 'unavailable' });
     }
+    onHeld?.();
     await batch.commit();
     return { checked: false, done: false };
 }
@@ -521,14 +528,14 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
 // ── MOVING A DAY BETWEEN ALLOWANCES REWRITES IT AS LEAVE ── so it goes through `commitIfUnchanged` too
 // (admin-leave-year-save.js), or a stale page could RESURRECT cancelled leave or overwrite a new shift.
 
-export const LEAVE_YEAR_CHANGED_LINE = 'This day has changed since the page loaded, so nothing was saved. Reload the page to see the latest, then try again.';
+export const LEAVE_YEAR_CHANGED_LINE = asksReload('This day has changed since the page loaded, so nothing was saved. Reload the page to see the latest, then try again.');
 
 /** The list's loading skeleton for a member not yet read — never over ticked rows of a list already read:
  *  `renderTable` ticks them again only if it can still see them.
  *  @param {HTMLElement|null} tableBody @param {boolean} everyone @param {string} member */
 function drawUnread(tableBody, everyone, member) {
     const reread = everyone ? coversEveryone(_coverage) : hasAuthorityFor(_coverage, member);
-    if (tableBody && !(reread && tableBody.querySelector?.('.row-select:checked'))) tableBody.innerHTML = unreadListHtml(false, false);
+    if (tableBody && !(reread && tableBody.querySelector?.('.row-select:checked'))) tableBody.innerHTML = unreadListHtml('');
 }
 
 /** @param {{ everyone: boolean, member: string }} opts @returns {Promise<void>} */
@@ -542,7 +549,7 @@ async function _loadOverridesInner(opts) {
     if (!everyone && !member) { _resolveOverridesReady(); return; }
     // THE ALLOWANCES FROM THE CLERKS' SHEET (owner decision; al-contract.js), every member's, waited for only briefly
     // (header); a late answer redraws the banners and re-checks a bar already up.
-    const figures = readAllowances(ADMIN_SCOPE, { waitMs: 1500, onLate: () => _onAfterLoad() });
+    const figures = readAllowances(ADMIN_SCOPE, { waitMs: allowanceFiguresHeld() ? 0 : 1500, onLate: () => _onAfterLoad() });
     drawUnread(tableBody, everyone, member);
     try {
         if (everyone) {
@@ -551,6 +558,7 @@ async function _loadOverridesInner(opts) {
             refuseCachedRead(snap);
             /** @type {any[]} */ const rows = [];
             snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => rows.push(overrideFromSnapshot(d)));
+            await figures;
             // Say the list is partial rather than show it silently; the probe row goes.
             _overridesTruncated = snap.size > OVERRIDES_QUERY_CAP;
             if (_overridesTruncated) {
@@ -574,13 +582,14 @@ async function _loadOverridesInner(opts) {
             refuseCachedRead(snap);
             /** @type {any[]} */ const fresh = [];
             snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => fresh.push(overrideFromSnapshot(d)));
+            await figures;
             // A replace, not a merge: a document the read does not contain has been deleted.
             _allOverrides = replaceMemberSlice(_allOverrides, member, fresh);
             _coverage = withMember(_coverage, member);
             _loadFailedFor.delete(member);
         }
+        // THE CACHE AND THE SCREEN CHANGE TOGETHER: the figures were waited for above, so nothing is awaited in between.
         settleOnlineRetry(everyone);
-        await figures;   // the banner, the projection and the over-allowance check all read the allowance
         // The member read has no `orderBy`, so it comes in document-id order.
         _allOverrides.sort(_newestDayFirst);
         _renderTable();
@@ -591,7 +600,9 @@ async function _loadOverridesInner(opts) {
         _onAfterLoad();
     } catch (err) {
         console.error('[Admin] Load failed:', err);
-        if (!everyone && member) _loadFailedFor.add(member);
+        /** @type {LoadFailure} */
+        const failed = /** @type {{ code?: string }|null|undefined} */ (err)?.code === CACHED_READ ? 'offline' : 'error';
+        if (!everyone && member) _loadFailedFor.set(member, failed);
         // Repaint the week into its failed state rather than leave "Loading…" up — unless edits are staged, which a
         // failed refresh must not wipe.
         if (!_holdsWork()) _renderWeekGrid();
@@ -599,23 +610,16 @@ async function _loadOverridesInner(opts) {
         // `loadFailedFor`).
         _onAfterLoad();
         if (tableBody) {
-            // RETRY, NOT RELOAD: a reload re-runs sign-in and every card, and discards staged edits.
-            const offline = /** @type {{ code?: string }|null|undefined} */ (err)?.code === CACHED_READ;
-            tableBody.innerHTML = `<div class="override-state">${offline
-                ? 'You’re offline — saved changes can’t be checked until you reconnect.'
-                : 'Couldn’t load saved changes.'}<br>${retryButtonHtml('id="retryLoadLink"')}</div>`;
-            const retry = document.getElementById('retryLoadLink');
-            // No captured member: re-resolve from the page when Retry is pressed. But a failed MEMBER read retries as
-            // a member read: a capped "All staff" read never covers the member, so Retry would fail for ever.
-            const again = () => { loadOverrides({ everyone }); };
+            // RETRY, NOT RELOAD, which re-runs sign-in and every card and discards staged edits. It asks again for what
+            // THIS read asked for: a capped "All staff" read never covers a member, and would fail for ever.
+            tableBody.innerHTML = unreadListHtml(failed, everyone);
             // Back online, it tries again by itself. ONE retry waits, the latest, not one per failed load.
-            if (offline) {
+            if (failed === 'offline') {
                 if (_onlineRetry) window.removeEventListener('online', _onlineRetry);
-                _onlineRetry = () => { _onlineRetry = null; again(); };
+                _onlineRetry = () => { _onlineRetry = null; loadOverrides({ everyone }); };
                 _onlineRetryEveryone = everyone;
                 window.addEventListener('online', _onlineRetry, { once: true });
             }
-            retry?.addEventListener('click', again);
         }
         if (listCount) listCount.textContent = 'Error';
     } finally {

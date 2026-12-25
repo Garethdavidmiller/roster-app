@@ -136,15 +136,15 @@ const ENTRIES = [
     {
         id: 'setup-requires-admin',
         file: 'functions/auth-endpoints.js',
-        find: 'if (!(await requireAdmin(req, res))) return;\n\n        // B4: only ACTION flags',
+        find: '        if (!admin) return;\n\n        // B4: only ACTION flags',
         replace: '\n\n        // B4: only ACTION flags',
         breaks: 'anybody can run Set up accounts: re-stamp every claim, disable leavers, reset re-enabled accounts',
     },
     {
         id: 'reset-requires-admin',
         file: 'functions/auth-endpoints.js',
-        find: 'if (!(await requireAdmin(req, res))) return;   // a revoked admin',
-        replace: '// a revoked admin',
+        find: 'must not reset accounts\n        if (!admin) return;',
+        replace: 'must not reset accounts',
         breaks: 'anybody can reset any member\'s password to their surname default',
     },
     {
@@ -181,6 +181,13 @@ const ENTRIES = [
         find: 'lost = elevatedClaimsLost(previousClaims, claims);',
         replace: 'lost = [];',
         breaks: 'a member who loses admin or manager keeps using it until their token renews',
+    },
+    {
+        id: 'setup-enable-after-claims',
+        file: 'functions/auth-endpoints.js',
+        find: 'stays disabled — run Set up accounts again)`\n            : `${name} (claim-failed: ${why})`);\n        console.error(`[setupRosterAuth] Failed to set claim for ${name}: ${why}`);\n        return;',
+        replace: 'stays disabled — run Set up accounts again)`\n            : `${name} (claim-failed: ${why})`);\n        console.error(`[setupRosterAuth] Failed to set claim for ${name}: ${why}`);',
+        breaks: 'a returning name\'s account is usable at the previous holder\'s tier, an admin\'s say, because its own claims did not land',
     },
     {
         id: 'reset-on-roster-only',
@@ -249,8 +256,8 @@ const ENTRIES = [
     {
         id: 'rotate-links-admin',
         file: 'functions/documents.js',
-        find: "if (!(await requireAdmin(req, res, 'rotateDocumentLinks'))) return;",
-        replace: '',
+        find: "const admin = await requireAdmin(req, res, 'rotateDocumentLinks');\n            if (!admin) return;",
+        replace: "const admin = { email: '' };",
         breaks: 'anybody can rotate the document links, breaking every copy staff have saved',
     },
     {
@@ -465,15 +472,15 @@ const ENTRIES = [
     {
         id: 'week-write-authority',
         file: 'admin-overrides.js',
-        find: "return unread() ? 'cache/load-failed' : auth.currentUser",
-        replace: 'return auth.currentUser',
+        find: "if (who !== undefined) return refused('cache/load-failed'",
+        replace: "if (false) return refused('cache/load-failed'",
         breaks: 'a save goes ahead over saved changes this page never loaded, writing a duplicate of a colleague\'s day',
     },
 
     {
         id: 'import-write-source',
         file: 'roster-import-save.js',
-        find: "note: '', source: 'roster_import', changedBy: currentUser,",
+        find: "note: '', source: ROSTER_IMPORT, changedBy: currentUser,",
         replace: "note: '', source: 'manual', changedBy: currentUser,",
         breaks: 'an imported week is filed as a manager\'s hand edit, so the next import can never correct it',
     },
@@ -763,9 +770,9 @@ const ENTRIES = [
     {
         id: 'pay-year-own-tables',
         file: 'paycalc-calc.js',
-        find: "(TAX_BY_YEAR))[yearLabel]          || TAX_BY_YEAR['2025/26'],",
-        replace: "(TAX_BY_YEAR))[yearLabel]          && TAX_BY_YEAR['2025/26'],",
-        breaks: 'every tax year is priced on the 2025/26 tax bands, unseen until the first year whose figures differ',
+        find: 'if (table[yearLabel]) return table[yearLabel];',
+        replace: "if (table[yearLabel]) return table['2025/26'];",
+        breaks: 'every tax year is priced on the 2025/26 tables, unseen until the first year whose figures differ',
     },
 
     // ── THE WEEKLY ROSTER IMPORT'S DEFENCES (roster-review-states.js, functions/roster-sunday-repair.js) ──

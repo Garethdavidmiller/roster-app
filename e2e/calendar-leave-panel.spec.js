@@ -192,9 +192,13 @@ test('christmas: a day due at work is leave never counted, and a worked Boxing D
     await expect(cell('Friday 25 December 2026')).toHaveAttribute('data-detail-shift-value', 'AL');
     await cell('Friday 25 December 2026').click();
     await expect(line).toBeVisible();   // the text alone is no proof: a hidden line still holds it
-    await expect(line).toHaveText('Christmas Day: due at work, so this is annual leave. It does not come off the allowance.');
-    // The pair names the turn the member was ROSTERED — never "Rest day", which `getBaseShift` makes the day.
-    await expect(page.locator('#dayDetailChangeSaid')).toHaveText(/^Base roster Late shift 14:00-22:30, changed to /);
+    await expect(line).toHaveText('Due at work on Christmas Day, so this is annual leave. It doesn’t come off the allowance.');
+    // NOBODY CHANGED IT (owner, 25 Dec 2026): the turn the member was ROSTERED is what it "would have been", with no
+    // "Changed" tag and nothing crossed out.
+    await expect(page.locator('#dayDetailChangeFrom')).toHaveText('Would have been');
+    await expect(page.locator('#dayDetailChangeSaid')).toHaveText('Would have been: Late shift 14:00-22:30');
+    await expect(page.locator('#dayDetailContent')).not.toHaveAttribute('data-changed', '');
+    await expect(page.locator('#dayDetailChangePair .ddc-badge > span').last()).not.toHaveCSS('text-decoration-line', 'line-through');
     await page.locator('#dayDetailClose').click();
 
     await expect(cell('Saturday 26 December 2026')).toHaveAttribute('data-detail-shift-value', 'RDW');
@@ -212,7 +216,7 @@ test('christmas: a day due at work is leave never counted, and a worked Boxing D
     // as a mistake beside a colleague's 32.
     await page.locator('#alBtn').click();
     await expect(page.locator('#alLbYear')).toHaveText('2026');
-    await expect(page.locator('#alLbChristmas')).toHaveText('Christmas Day: annual leave that does not come off the allowance');
+    await expect(page.locator('#alLbChristmas')).toHaveText('Christmas Day: annual leave that doesn’t come off the allowance');
     await expect(page.locator('#alLbTaken')).toHaveText('0');
     await expect(page.locator('#alLbEntitlement')).toHaveText('32');
     await expect(page.locator('#alLbBreakdown')).toBeHidden();

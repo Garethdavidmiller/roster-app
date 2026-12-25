@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# githooks/pre-merge-commit — a merge git completes by itself is a commit, and git runs this hook for it and never
+# pre-commit. So it runs the same checks. (A merge with a conflict is finished by `git commit`, which runs
+# pre-commit. Nothing runs either for a rebase or a cherry-pick: CI is what sees those.)
+exec bash "$(dirname "${BASH_SOURCE[0]}")/pre-commit"

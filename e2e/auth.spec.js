@@ -1,7 +1,7 @@
 import { test, expect, forcePasswordSet, withOtherStaff, withInventedMember, withManagers } from './fixtures.js';
 import { APP_PAGES } from '../scripts/app-pages.mjs';
 import { openMenu } from './admin-helpers.js';
-import { collectFatalErrors, seedSession, seedMember, seedMemberSession, pickFirstMemberAndPassword, armEnforcementWithFailingSignIn, signInThroughOverlay } from './helpers.js';
+import { collectFatalErrors, seedSession, seedMember, seedMemberSession, armEnforcementWithFailingSignIn, signInThroughOverlay } from './helpers.js';
 import { nameToEmail } from '../auth-identity.js';
 
 // (Each page's signed-out card being built at all — its grade list, nothing thrown — is held for every page at once,
@@ -19,9 +19,7 @@ test('login overlay: while auth is in flight, button shows "Signing in…", no s
     await page.goto('/admin.html');
     await expect(page.locator('#loginOverlay')).toBeVisible();
 
-    const { pw } = await pickFirstMemberAndPassword(page);
-    await page.locator('#loginPassword').fill(pw);
-    await page.locator('#loginSubmit').click();
+    await signInThroughOverlay(page, 'G. Miller');
 
     // In-flight: the button is disabled with the progress label, and NO local session exists yet —
     // the whole point of the v14.75 fix is that saveSession runs only AFTER auth resolves.
@@ -57,9 +55,7 @@ test('login overlay: a failed named sign-in (B1) shows an error, restores the bu
     await page.goto('/admin.html');
     await expect(page.locator('#loginOverlay')).toBeVisible();
 
-    const { pw } = await pickFirstMemberAndPassword(page);
-    await page.locator('#loginPassword').fill(pw);
-    await page.locator('#loginSubmit').click();
+    await signInThroughOverlay(page, 'G. Miller');
 
     await expect(page.locator('#loginError')).toBeVisible();
     await expect(page.locator('#loginSubmit')).toHaveText('Sign in →');
@@ -86,13 +82,11 @@ test('login overlay: Enter in the password field signs in through the form, whic
     await page.addInitScript(() => { window.__E2E = { failSignIn: true }; });
     await page.goto('/admin.html');
     await expect(page.locator('#loginOverlay')).toBeVisible();
-    const { pw } = await pickFirstMemberAndPassword(page);
-    const chosen = await page.locator('#loginName').inputValue();
-    await page.locator('#loginPassword').fill(pw);
+    await signInThroughOverlay(page, 'G. Miller', { submit: false });
     await page.locator('#loginPassword').press('Enter');
     await expect(page.locator('#loginError'), 'Enter reached the sign-in').toBeVisible();
     await expect(page).toHaveURL(/admin\.html$/);
-    await expect(page.locator('#loginUsername')).toHaveValue(chosen);
+    await expect(page.locator('#loginUsername')).toHaveValue('G. Miller');
     await expect(page.locator('#loginUsername')).toHaveAttribute('autocomplete', 'username');
 });
 
@@ -420,13 +414,12 @@ test('forced password overlay: rejects a short or mismatched password and stays 
 // THE OTHER lockout guard. A mandatory overlay that fails to save is a trap unless it eventually
 // offers a way out, so after repeated auth-layer failures an escape appears and genuinely closes it.
 //
-// The hermetic stub makes this easy to drive: `getAuth()` returns `{ currentUser: null }` by default,
-// so changeOwnPassword rejects with 'Not signed in' every time. The HAPPY path needs the opt-in signed-in
-// user (window.__E2E.authUser) AND its authUserEmail, the page member's own account: both password calls
-// refuse any other (own-password.js, audit A3/B4) — e2e/settings.spec.js drives it on both surfaces. The password RULES are unit-tested (auth-identity.test.mjs) and
-// the write path is the same changeOwnPassword the shipped Settings card uses.
+// Firebase refuses the password write each time (`updateFailCode`). The HAPPY path is e2e/settings.spec.js's, on both
+// surfaces. The password RULES are unit-tested (auth-identity.test.mjs) and the write path is the same
+// changeOwnPassword the shipped Settings card uses.
 test('forced password overlay: offers a way out after repeated save failures', async ({ page }) => {
     await forcePasswordSet(page);
+    await page.addInitScript(() => { window.__E2E = { updateFailCode: 'auth/internal-error' }; });
     await page.goto('/settings.html');
     await signInThroughOverlay(page, 'G. Miller');
     await expect(page.locator('#pwForceOverlay')).toBeVisible();
@@ -448,6 +441,7 @@ test('forced password overlay: Enter on "Continue for now" lets the member out �
     // The overlay-wide Enter handler pressed Save from ANY focus, so a keyboard user on the escape
     // retried the write instead (v25.06). A field's Enter still saves; the escape's Enter escapes.
     await forcePasswordSet(page);
+    await page.addInitScript(() => { window.__E2E = { updateFailCode: 'auth/internal-error' }; });
     await page.goto('/settings.html');
     await signInThroughOverlay(page, 'G. Miller');
     for (let i = 0; i < 3; i++) {

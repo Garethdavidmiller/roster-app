@@ -5,9 +5,10 @@
  * What more than one admin-*.spec.js file needs is in admin-helpers.js; the tests that span pages, and
  * the shared drawer, dialogs and sheets, are in pages.spec.js.
  */
-import { test, expect, withInventedMember } from './fixtures.js';
+import { test, expect, withInventedMember, withManagers } from './fixtures.js';
 import { seedSession, chooseType, clickInView, seedMemberSession, waitForReadsToLand, pastDoubleTap } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
+import { manualOverrideId } from '../override-id.js';
 import { getBaseShift, CONFIG, teamMembers } from '../roster-data.js';
 import { fmtPeriodDate } from '../admin-period-dates.js';
 import {
@@ -290,7 +291,7 @@ test('admin: a save that is waiting for the server says so, and the notice clear
     await expect.poll(() => page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || [])
         .filter((/** @type {any} */ w) => /^Slow save \(diagnostic\)/.test(w.data?.message ?? ''))
         .map((/** @type {any} */ w) => w.data.message)), { timeout: 5000 })
-        .toEqual([expect.stringMatching(/took \d+\.\ds to be confirmed — a save while the phone said it was online · on screen throughout · sign-in token \d+\.\ds · own-saves wait 0\.\ds, skipped, its records clear · installed app: /)]);
+        .toEqual([expect.stringMatching(/took \d+\.\ds to be confirmed — a save while the phone said it was online · on screen throughout · sign-in token \d+\.\ds · own-saves wait 0\.\ds, skipped, its records clear$/)]);
 });
 
 test('admin: a slow save says "Waiting for signal" only when the browser reports being offline (v24.54)', async ({ page, context }) => {
@@ -325,6 +326,16 @@ test('admin: a slow save says "Waiting for signal" only when the browser reports
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || [])
         .filter((/** @type {any} */ w) => /^Slow save/.test(w.data?.message ?? '')).length),
         'an offline-when-slow save must not be logged as a diagnostic').toBe(0);
+    // …AND EACH DAY WENT TO ITS OWN RECORD: the right leave under another day's id would pass every line above.
+    const sent = await page.evaluate(() => /** @type {any} */ (window).__E2E.setWrites.filter((/** @type {any} */ w) => w.data.type === 'annual_leave').map((/** @type {any} */ w) => [w.path, w.data.date, w.data.memberName]));
+    expect(sent.map(([path]) => path)).toEqual(sent.map(([, date, who]) => `overrides/${manualOverrideId(who, date)}`));
+    expect(sent).toHaveLength(5);
+    // SIGNAL BARS AND NO DATA (25 Dec 2026): the check never reached the server, so the save is held after all, and the
+    // line says that, not "keep this page open", whatever the browser says of the connection.
+    await chooseType(page.locator('.week-panel .day-row[data-date="2027-01-13"]'), 'sick');
+    await page.evaluate(() => { Object.assign(/** @type {any} */ (window).__E2E, { txFailOn: { col: 'overrides', code: 'unavailable', times: 9 }, holdCommits: false, holdBatchCommits: true }); });
+    await clickInView(page.locator('#saveBtn'));
+    await expect(notice).toContainText('It is held on this device', { timeout: 5000 });
 });
 
 // A CHANGE MADE WHILE A SAVE IS SENDING IS REFUSED, NOT TAKEN AND THROWN AWAY (Nov 2026)
@@ -533,8 +544,13 @@ test('admin: switching member fetches THAT member, and their week is not drawn a
         // were only checked once the read had landed, so a week painted as seven base-roster days before the member
         // was read passed (proved by mutation — the unread-member gate in admin-week-editor.js removed). Held, the
         // moment between the pick and the answer can be looked at.
+        // WITH A TYPE PRESSED ON THE BULK BAR FIRST (25 Dec 2026). Left on it over a week with no days, it counted as work
+        // the read may not draw over, so the week it was waiting for never came: "Loading…" until the week was changed.
+        const press = async () => { await unfoldBulkBar(page); await clickInView(page.locator('#bulkTypePills .pill-rdw')); };
+        await press();
         await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = true; });
         await select.selectOption(other);
+        await expect(page.locator('#bulkTypePills .pill-rdw'), 'the last person’s type is not left armed for this one').toHaveAttribute('aria-pressed', 'false');
         await expect.poll(async () => page.evaluate(() => (window.__E2E?.whereCalls || [])
             .filter(w => w[0] === 'memberName').map(w => w[2])),
         { message: 'selecting a member must fetch that member' }).toContain(other);
@@ -543,6 +559,18 @@ test('admin: switching member fetches THAT member, and their week is not drawn a
         // And the grid comes back: the loading state is a moment, not a dead end.
         await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });
         await expect(page.locator('.day-row').first()).toBeVisible({ timeout: 10000 });
+
+        // …NOR DOES A PRESSED TYPE HIDE A READ THAT FAILED: the week says so, with the way back, and comes when it is used.
+        await press();
+        const third = await select.evaluate((/** @type {HTMLSelectElement} */ sel, seen) =>
+            [...sel.options].find(o => o.value && o.value !== sel.value && o.value !== seen)?.value ?? '', 'G. Miller');
+        await page.evaluate(() => { Object.assign(/** @type {any} */ (window).__E2E, { docsHeld: true, heldFailWith: true }); });
+        await select.selectOption(third);
+        await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });
+        await expect(page.locator('#weekGrid')).toContainText('Couldn’t load this person’s saved changes', { timeout: 10000 });
+        await page.locator('#retryWeekLink').click();
+        await expect(page.locator('#weekGrid .day-row')).toHaveCount(7);
+        await expect(page.locator('#bulkBar')).not.toHaveAttribute('inert', /.*/);
     });
 
 // THE ROW AS IT WAS DRAWN (v25.89, independent review). A removal staged in the week grid is compared with
@@ -568,8 +596,7 @@ test('admin: clearing a day a colleague has since changed is refused, even after
         w.__E2E.txDocs = [theirs];
     }, id);
     await page.locator('#overridesToggleHeader').click();
-    await page.locator('#showAllOverridesBtn').click();
-    await waitForReadsToLand(page, 'the All staff read never landed');
+    await waitForReadsToLand(page, 'the All staff read never landed', { after: () => page.locator('#showAllOverridesBtn').click() });
     await expect(row.locator('.overwrite-badge'), 'premise: the staged removal of the AL is still on screen').toContainText('Removing');
     await page.locator('#saveBtn').click();
     await expect(page.locator('#formFeedback')).toContainText('so nothing was saved', { timeout: 10000 });
@@ -618,8 +645,7 @@ test('admin: re-typing a day a colleague has changed is refused, even after a re
         w.__E2E.txDocs = [theirs];
     }, id);
     await page.locator('#overridesToggleHeader').click();
-    await page.locator('#showAllOverridesBtn').click();
-    await waitForReadsToLand(page, 'the All staff read never landed');
+    await waitForReadsToLand(page, 'the All staff read never landed', { after: () => page.locator('#showAllOverridesBtn').click() });
     await page.locator('#saveBtn').click();
     await expect(page.locator('#formFeedback')).toContainText('Someone else has changed Wed 9 Dec since the page loaded, so nothing was saved.', { timeout: 10000 });
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), "the colleague's RDW was overwritten").toBe(0);
@@ -772,6 +798,35 @@ test('admin: deleting a saved change for another day of the week keeps the stage
     expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths), 'and the leave stays deleted')
         .toEqual([`overrides/${OWN_MON}`]);
 });
+
+// A READ STILL RUNNING WHEN A DELETE LANDS (25 Dec 2026). Its snapshot was taken while the record was there, and landing
+// last it put the record back: listed, counted as leave and refused as "Someone else has changed…" until a reload. Every
+// save already waited for such a read; the three deletes did not (`landWrite`, admin-override-store.js).
+for (const from of ['a row', 'the ticked rows', 'a recorded period']) {
+    test(`admin: ${from} deleted while everybody's changes are still being read stays deleted`, async ({ page }) => {
+        await openWeekWithMondayLeave(page);
+        await page.locator('#overridesToggleHeader').click();
+        await page.evaluate(() => { /** @type {any} */ (window).__E2E.txHold = true; });   // the delete is slow…
+        if (from === 'a row') await deleteSavedChange(page, OWN_MON);
+        else {
+            if (from === 'a recorded period') for (const id of ['alToggleHeader', 'alBookedToggle']) await clickInView(page.locator(`#${id}`));
+            else await clickInView(page.locator(`#overrideTableBody .row-select[data-id="${OWN_MON}"]`));
+            const del = from === 'a recorded period' ? page.locator('#alBookedBody .btn-period-delete').first() : page.locator('#bulkDeleteBtn');
+            await clickInView(del);
+            await pastDoubleTap(page);
+            await clickInView(del);
+        }
+        await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = true; });
+        await clickInView(page.locator('#showAllOverridesBtn'));   // …and the read of everybody starts with the record still there
+        await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.txHold = false; e.releaseTx(); });
+        await expect(page.locator(from === 'a recorded period' ? '#alFeedback' : '#listFeedback'), 'said at once, not when the read lands').toContainText('Deleted');
+        await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });
+        await waitForReadsToLand(page);
+        await expect(page.locator('#overrideTableBody'), 'the read brought the deleted leave back').toContainText('No recorded changes yet');
+        await expect(page.locator('#alBookedBody .btn-period-delete'), 'and counted it as leave again').toHaveCount(0);
+        await expect(weekRow(page, '2026-08-24')).not.toHaveClass(/has-override/);
+    });
+}
 
 // TICKS AND THE BULK BAR ARE WORK TOO (slow-save audit, 14 Dec 2026). With nothing STAGED, a landed own write
 // redrew the whole week — which unticks every day and resets the bulk bar. A manager who ticked days and chose a
@@ -962,8 +1017,7 @@ test('admin: a colleague\'s change on a staged day is still refused after the pa
         w.__E2E.txDocs = [theirs, fri];
     }, fridayLeave);
     await page.locator('#overridesToggleHeader').click();
-    await page.locator('#showAllOverridesBtn').click();   // the read that brings the colleague's change into the page
-    await waitForReadsToLand(page, 'the All staff read never landed');
+    await waitForReadsToLand(page, 'the All staff read never landed', { after: () => page.locator('#showAllOverridesBtn').click() });   // the read that brings the colleague's change into the page
     await deleteSavedChange(page, OWN_FRI);
     await expect(page.locator('#listFeedback')).toContainText('Deleted: G. Miller');
     await expect(friday.locator('.overwrite-badge'), 'Friday follows the delete').toHaveCount(0);
@@ -1001,13 +1055,47 @@ test('admin: a rest-day answer the record has since settled is not applied, and 
         w.__E2E.txDocs = [imported];
     }, { name: who.name, date: rest });
     await page.locator('#overridesToggleHeader').click();
-    await page.locator('#showAllOverridesBtn').click();   // the read that brings the import into the page
-    await waitForReadsToLand(page, 'the All staff read never landed');
+    await waitForReadsToLand(page, 'the All staff read never landed', { after: () => page.locator('#showAllOverridesBtn').click() });   // the read that brings the import into the page
     await expect(row.locator('.type-pill-btn[data-type="annual_leave"]'), 'premise: the staged leave is still on screen').toHaveAttribute('aria-pressed', 'true');
     await clickInView(page.locator('#saveBtn'));
     await expect(page.locator('#formFeedback')).toContainText(
         `Someone else has changed ${fmtPeriodDate(rest)} since the page loaded, so nothing was saved.`, { timeout: 10000 });
     expect(await writtenDays(page), 'an acceptance given about a rest day is not applied over the shift').toEqual([]);
+});
+
+// A ROSTER PDF'S TURN COMES BACK WHEN THE CHANGE MADE OVER IT IS DELETED (whole-app check, 25 Dec 2026). The save used to
+// delete the PDF's entry, so a change made by mistake and deleted left the base pattern on the Calendar: a turn nobody
+// was rostered for, until that week was uploaded again. The whole journey, on the writes the page really sends.
+test('admin: deleting a change made over a roster PDF day shows the PDF\'s shift again, not the usual pattern', async ({ page }) => {
+    const who = await withInventedMember(page, { name: 'S. Siexample', currentWeek: 1 });
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(n => {
+        localStorage.setItem('myb_roster_selected_member', n);
+        const w = /** @type {any} */ (window);
+        w.__E2E = { ...(w.__E2E || {}), authUser: true, writesLand: true, docsByQuery: { overrides: [{ id: 'pdf-day', memberName: n, date: '2027-01-12',
+            type: 'shift', value: '10:35-19:05', note: '', source: 'roster_import', createdAt: 1_770_000_000_000 }] } };
+    }, who);
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await page.locator('#fieldDate').evaluate((el) => {
+        /** @type {HTMLInputElement} */ (el).value = '2027-01-11';
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const row = page.locator('.day-row[data-date="2027-01-12"]');
+    await expect(row.locator('.type-pill-btn[data-type="shift"]'), 'premise: the PDF\'s shift is on the day').toHaveAttribute('aria-pressed', 'true');
+    await chooseType(row, 'sick');
+    await clickInView(page.locator('#saveBtn'));
+    await expect(page.locator('#formFeedback')).toContainText('1 change saved', { timeout: 10000 });
+    await page.locator('#overridesToggleHeader').click();
+    const cards = page.locator('#overrideTableBody .btn-delete');
+    await expect(cards, 'one row for the day: the change in force').toHaveCount(1);
+    await clickInView(cards.first());
+    await pastDoubleTap(page);
+    await clickInView(cards.first());
+    await expect(page.locator('#listFeedback')).toContainText('Deleted', { timeout: 10000 });
+    await expect(row.locator('.type-pill-btn[data-type="shift"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(row.locator('.day-start'), 'its own times, not the pattern\'s').toHaveValue('10:35');
+    await expect(page.locator('#overrideTableBody .source-pill'), 'and the PDF\'s entry is what the list holds').toHaveText('PDF upload');
 });
 
 // …AND A CLEARED CHANGE TAKES THE OVER-ALLOWANCE QUESTION WITH IT. "Save anyway" writes the batch captured
@@ -1132,9 +1220,36 @@ test('admin: a signed-in LEAVER gets every member select cleared and disabled, s
     await expect(page.locator('#alToggleHeader .hint')).toHaveText('Not available for this account');
 });
 
+// WHAT THE SERVER ALLOWS IS THE TOKEN'S, NOT THE PAGE'S (claim-retry.js). A manager just put on the list holds a token
+// from before it: their save for a colleague is refused, the token renewed ONCE and the save sent ONCE more. An account
+// the server does not hold as a manager's is refused again, and is told so. A member saves their own days on their own.
+for (const [who, knobs, says, sent] of /** @type {const} */ ([
+    ['a manager whose sign-in predates their manager claim', { staleToken: true }, '1 change saved for', { refused: 1, renewed: 1, saved: 1 }],
+    ['a manager the server holds as a plain member', { claims: true }, 'you may have been signed out. Please sign in again.', { refused: 2, renewed: 1, saved: 0 }],
+    ['a plain member, on their own week', null, '1 change saved for', { refused: 0, renewed: 0, saved: 1 }],
+])) test(`admin: ${who} saves an absence — by the token, renewed at most once`, async ({ page }) => {
+    const self = await withInventedMember(page, { name: 'D. Waexample' });
+    const colleague = await withInventedMember(page, { name: 'S. Siexample' });
+    if (knobs) await withManagers(page, [self]);
+    await seedSession(page, self);
+    await page.addInitScript(([knob, name, epoch, member]) => {
+        localStorage.setItem('myb_claim_epoch', String(epoch));   // or the page renews every device's token once, as it opens
+        localStorage.setItem('myb_roster_selected_member', member);
+        window.__E2E = { authUser: true, ...(knob ? { [knob]: { name, member: name } } : {}) };
+    }, /** @type {const} */ ([knobs && Object.keys(knobs)[0], self, CONFIG.CLAIM_EPOCH, knobs ? colleague : self]));
+    await page.goto('/admin.html?date=2027-01-11');
+    const monday = page.locator('.day-row[data-date="2027-01-11"]');
+    await expect(page.locator('#fieldMember')).toHaveValue(knobs ? colleague : self);
+    await waitForReadsToLand(page);
+    await chooseType(monday, 'sick');
+    await page.locator('#saveBtn').click();
+    await expect(page.locator('#formFeedback')).toContainText(says);
+    const got = await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; return { refused: (e.refusedWrites || []).length, renewed: e.tokenRefreshes || 0, saved: (e.batchWrites || []).length }; });
+    expect(got).toEqual(sent);
+});
+
 test('admin: a member who is neither admin nor manager is locked to their own name, and the bulk bar offers no Other', async ({ page }) => {
-    const self = /** @type {import('../roster-data.js').TeamMember} */ (teamMembers.find(m => !m.hidden && m.role === 'CEA'
-        && !CONFIG.ADMIN_NAMES.includes(m.name) && !(CONFIG.MANAGER_NAMES || []).includes(m.name)));
+    const self = { name: await withInventedMember(page) };
     await seedMemberSession(page, self.name);
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
@@ -1160,10 +1275,15 @@ test('admin: ✏️ on a hidden member\'s Saved Changes row refuses, and the wee
     await page.waitForSelector('.day-row', { timeout: 10000 });
     await page.locator('#fieldMember').selectOption('G. Miller');
     await page.locator('#overridesToggleHeader').click();
-    await page.locator('#showAllOverridesBtn').click();
-    await waitForReadsToLand(page, 'the All staff read never landed');
+    await waitForReadsToLand(page, 'the All staff read never landed', { after: () => page.locator('#showAllOverridesBtn').click() });
+    // WITH A CHANGE STAGED (25 Dec 2026): refused before it is asked about. Asked first, "Discard" was given for a move that
+    // was then refused, and the day stayed staged with nothing guarding it.
+    await chooseType(weekRow(page, '2026-08-27'), 'correction');
     await clickInView(page.locator(`.btn-edit[data-member="${leaver}"]`).first());
+    await expect(page.locator('#unsavedBanner'), 'asked to discard for a move that cannot happen').toBeHidden();
     await expect(page.locator('#formFeedback')).toContainText(`${leaver} isn’t on the roster any more`);
     await expect(page.locator('#formFeedback')).toContainText(by === CONFIG.MASTER_ADMIN ? 'or put them back on the roster first' : `or ask ${CONFIG.MASTER_ADMIN} to put them back on the roster`);
     await expect(page.locator('#fieldMember'), 'the ✏️ went on to edit whoever was selected').toHaveValue('G. Miller');
+    await page.locator('#nextWeekBtn').click();
+    await expect(page.locator('#unsavedBanner'), 'the staged day is still guarded').toBeVisible();
 });

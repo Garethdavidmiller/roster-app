@@ -9,6 +9,7 @@
  */
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { domFrom } from './fake-dom.mjs';
 
 /** The session the prompt reads, as session.js would answer. @type {{ name: string }|null} */
 let session = null;
@@ -46,32 +47,42 @@ describe('staleMemberLine', () => {
 // ── showFirstRunPrompt — whose name the first run asks for ──────────────────────────────────────
 // Two readers meet the prompt (calendar-member.js → isFirstRun): a brand-new visitor, signed out, and a SIGNED-IN
 // login with no roster row of its own (Other Staff, a hidden manager — owner, 1 Dec 2026). The second's name is
-// not in the list, so "Choose your name" sent it looking for itself. Driven through the real prompt, against the
-// three elements it writes.
+// not in the list, so "Choose your name" sent it looking for itself. Driven through the real prompt, in a real DOM.
 describe('showFirstRunPrompt', () => {
-    /** @type {{ innerHTML: string }} */ let display;
-    /** @type {{ textContent: string }} */ let announcer;
-    /** @type {string[]} */ let headerAttrsRemoved;
+    /** @type {HTMLElement} */ let display;
+    /** @type {HTMLElement} */ let announcer;
+    /** @type {HTMLElement} */ let header;
+    /** What the announcer was given to say, in order. @type {string[]} */ let said;
     beforeEach(() => {
         session = null;
-        display = { innerHTML: '' };
-        announcer = { textContent: '' };
-        headerAttrsRemoved = [];
-        /** @type {any} */ (globalThis).document = {
-            getElementById: (/** @type {string} */ id) => (id === 'calendarDisplay' ? display : id === 'ariaAnnouncer' ? announcer : null),
-            querySelector: (/** @type {string} */ sel) => (sel === '.header' ? { removeAttribute: (/** @type {string} */ a) => headerAttrsRemoved.push(a) } : null),
-        };
-        /** @type {any} */ (globalThis).requestAnimationFrame = (/** @type {() => void} */ fn) => fn();
+        const { document } = domFrom('<header class="header" data-member-name="A. Member"></header><main id="calendarDisplay"></main><div id="ariaAnnouncer"></div>');
+        display = /** @type {HTMLElement} */ (document.getElementById('calendarDisplay'));
+        announcer = /** @type {HTMLElement} */ (document.getElementById('ariaAnnouncer'));
+        header = /** @type {HTMLElement} */ (document.querySelector('.header'));
+        /** @type {any} */ (globalThis).document = document;
+        said = [];
+        /** @type {any} */ (globalThis).requestAnimationFrame = (/** @type {() => void} */ fn) => { fn(); said.push(announcer.textContent ?? ''); };
     });
-    const heading = () => /<h2>([^<]*)<\/h2>/.exec(display.innerHTML)?.[1];
-    const body = () => /<p>([^<]*)<\/p>/.exec(display.innerHTML)?.[1];
+    const heading = () => display.querySelector('h2')?.textContent;
+    const body = () => display.querySelector('p')?.textContent;
 
     test('signed out, a new visitor is asked for their own name', () => {
         showFirstRunPrompt();
         assert.equal(heading(), 'Choose your name to see your shifts');
         assert.equal(body(), 'Pick your name from the list above, and your roster will appear.');
         assert.equal(announcer.textContent, 'Choose your name from the list above to see your shifts.');
-        assert.deepEqual(headerAttrsRemoved, ['data-member-name'], 'a real member\'s name was left on the print header');
+        assert.equal(header.hasAttribute('data-member-name'), false, 'a real member\'s name was left on the print header');
+    });
+
+    // The first load alone draws three or four times, and every draw of a first run comes here.
+    test('a redraw of the prompt already up is not said again; the prompt put back over something else is', () => {
+        showFirstRunPrompt();
+        showFirstRunPrompt();
+        assert.equal(said.length, 1, 'the same words were read out twice in a second');
+        display.innerHTML = '<table></table>';   // Team View, and back
+        showFirstRunPrompt();
+        assert.equal(said.length, 2);
+        assert.equal(heading(), 'Choose your name to see your shifts');
     });
 
     test('signed in with no roster of its own, the login is asked whose roster to see — never for "your name"', () => {

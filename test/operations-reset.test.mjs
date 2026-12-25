@@ -118,9 +118,9 @@ test('a reset with no admin signed in on this device was never sent either: the 
 });
 
 // AN ANSWER NOBODY HAS SAYS WHAT THE TIMEOUT SAYS, BESIDE RETRY (owner, 16 Dec 2026 — the audit's 5a). A dropped
-// connection, a 502 or 504 from in front of the function, a 5xx with no sentence: the reset may have landed, exactly as
+// connection, a 408, 502 or 504 from in front of the function, a 5xx with no sentence: the reset may have landed, exactly as
 // with a timeout, and a bare "Try again" implied nothing had happened. Resetting again is harmless, so Retry stays.
-test('a 5xx with no sentence, a 502/504 or a dropped connection may have gone through: it says so, beside Retry', () => {
+test('a 5xx with no sentence, a 408/502/504 or a dropped connection may have gone through: it says so, beside Retry', () => {
     const timeout = Object.assign(new Error('timed out'), { cause: Object.assign(new Error('timeout'), { code: FETCH_TIMEOUT_CODE }) });
     const timedOutNote = resetFailure(NAME, timeout).note;
     for (const err of [
@@ -128,6 +128,7 @@ test('a 5xx with no sentence, a 502/504 or a dropped connection may have gone th
         answered(500, JSON.stringify({ error: '<b>broken</b>' })),
         answered(502, JSON.stringify({ error: 'Bad gateway' })),   // not one the endpoint writes
         answered(504, '<html>upstream request timeout</html>'),
+        answered(408, JSON.stringify({ error: 'Request Timeout' })),   // the platform's: it may come while the reset runs
         answered(500, 'not json'),
         new TypeError('Failed to fetch'),   // Chrome
         new TypeError('Load failed'),       // Safari

@@ -15,7 +15,7 @@
 
 import { teamMembers, getBaseShift } from './roster-data.js';
 import { londonDate, parseISODate, formatISO } from './date-format.js';
-import { isRdwEncoded, stripRdw, isUnknownEncoded, normRest } from './roster-cell-rules.js';
+import { stripRdw, isUnknownEncoded, normRest } from './roster-cell-rules.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
@@ -34,8 +34,8 @@ export function memberOnReview(name) {
  * Saturday after next, Sunday to Wednesday it is the week in progress, and a Saturday keeps the next Saturday: Thursday
  * to the following Wednesday all offer the same week. A whole week out is not one of the ±1 offsets `detectShiftedRow`
  * compares, and a PDF with no text layer has no printed heading for the server to refuse, so next week's sheet read
- * against this week's dates would land every row seven days early. So the page asks this again while the week is
- * untouched (operations-roster-upload.js). The day of the week is LONDON's, whatever the device's zone.
+ * against this week's dates would land every row seven days early. So the page asks this again, and a week
+ * picked by hand lapses once this answer moves on (operations-roster-upload.js). The day of the week is LONDON's, whatever the device's zone.
  * @param {number|Date} now
  * @returns {string} ISO `YYYY-MM-DD`, always a Saturday
  */
@@ -65,7 +65,7 @@ export function detectShiftedRow(member, shifts, dates) {
         const v = shifts[date];
         if (typeof v !== 'string' || v === '' ) return null;
         if (isUnknownEncoded(v)) return null;            // already flagged — no signal
-        return normRest(isRdwEncoded(v) ? stripRdw(v) : v);
+        return normRest(stripRdw(v));
     };
     const baseAt = (/** @type {string} */ date, /** @type {number} */ offset) => {
         const d = parseISODate(date);

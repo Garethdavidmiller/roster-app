@@ -43,14 +43,20 @@
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
     --navy:      #001e3c;   /* = --primary-blue      */
     --navy-dark: #00152a;   /* = --primary-blue-dark */
-    --navy-mid:  #0a2d52;   /* mid-navy tint, used by guide + paycalc-guide */
+    --navy-mid:  #0a2d52;   /* the light end of the document guides' printed header (guide-doc.css) */
     --gold:      #f5c800;   /* = --accent-gold       */
+    /* White over the navy header, = shared.css's tokens of the same names (guide-colour-parity.test.mjs). */
+    --on-navy-raised:        rgba(255, 255, 255, 0.09);
+    --on-navy-raised-strong: rgba(255, 255, 255, 0.16);
+    --on-navy-hairline:      rgba(255, 255, 255, 0.12);
+    --on-navy-muted:         rgba(255, 255, 255, 0.70);
+    --on-navy-strong:        rgba(255, 255, 255, 0.85);
     --white:     #fff;      /* white, for the page sheets' cards and the print notice's words — the shell owns it as the guides load no app tokens */
     --scroll-thumb: #cfd4dc; /* the thin scrollbar thumb — the guides load no app tokens */
     --placeholder:  #5f6672; /* placeholder text — the job --text-light does in the app. Measured on the FIELD, not on white:
                                 5.20:1 on the FIP finder's #f0f3f7 fill and 5.78:1 on white (floor 4.5:1). axe does not measure a
                                 placeholder, so guide-colour-parity.test.mjs does, against every guide field fill */
-    --info-bg:   #eef4ff;   /* blue tint used for .info boxes in guide + paycalc-guide */
+    --info-bg:   #eef4ff;   /* the blue tint of an .info box, and FIP's --blue-bg */
     --rule:      #d6dce5;   /* the section headings' hairline — it shows on both guide grounds */
 
     /* THE GUIDES' ONE PALETTE (owner, Nov 2026): a page declares only what is its own. The two DOCUMENT guides keep their own greys
@@ -77,10 +83,10 @@
     /* THE GUIDES' THREE TEXT SIZES (v26.24, owner, 16 Nov 2026) — the app's own body, label and small
        steps (shared.css `--type-body` / `--type-label` / `--type-small`), under the same names because
        they ARE the same scale: a guide is read by the people who use the app, minutes apart.
-       Each page's stylesheet applies them ON SCREEN ONLY, in one block at its end, so every printed
-       sheet keeps the sizes it was composed at (the Staff Guide prints one sheet with a few pixels to
-       spare). What keeps its own size: labels, pills and tags, the app's controls drawn on the page,
-       card titles and figures — e2e/guides.spec.js names them, and fails on any other size. */
+       Each page's stylesheet applies them ON SCREEN ONLY — in its `@media screen` block, or beside a print
+       size of its own — so every printed sheet keeps the sizes it was composed at. What keeps its own size:
+       labels, pills and tags, the app's controls drawn on the page, card titles and figures —
+       e2e/guides.spec.js names them, and fails on any other size. */
     --type-body:  14px;   /* reading — paragraphs, lists and steps */
     --type-label: 13px;   /* dense — boxes and callouts, card rows, tables, keys */
     --type-small: 12px;   /* sources, sub-lines, dates and footers */
@@ -166,8 +172,8 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     position: sticky;
     top: 0;
     z-index: 10;
-    /* The rule under the header is PAPER's: Satin draws none on screen (`border-bottom: 0`), and the
-       paper block at the end recolours this one navy under the printed title banner. */
+    /* The rule under the header is PAPER's alone (the print block, below), recoloured navy at the end under the printed
+       title banner. */
 }
 /* The printed title banner's words: the `.sp-gprint` copy of the title block, which shows only on paper. */
 .page-header h1   { font-size: 17px; font-weight: 700; }
@@ -188,8 +194,8 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     border-radius: 50%;
     display: grid;
     place-items: center;
-    background: rgba(255, 255, 255, 0.09);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    background: var(--on-navy-raised);
+    box-shadow: inset 0 0 0 1px var(--on-navy-hairline);
     color: white;
     font-size: 24px;
     line-height: 1;
@@ -199,7 +205,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
 /* The ‹ sits on the navy header, so its ring is white (css-tokens.md → `--focus-outline-light`). No corner of its own:
    the ring follows the circle. */
 .btn-back:focus-visible {
-    outline: 2px solid rgba(255, 255, 255, 0.85);
+    outline: 2px solid var(--on-navy-strong);
     outline-offset: 2px;
 }
 
@@ -473,17 +479,15 @@ input, textarea, select { caret-color: var(--navy); }
 @media screen {
     /* ── the guides' screen ── */
     body { --sg-surface: oklch(98% 0.004 250deg); --sg-sunken: oklch(96.3% 0.006 250deg); --sg-hair: oklch(93.1% 0 0); --sg-rest-edge: oklch(84.5% 0 0); --sg-orange: oklch(77.0% 0.1741 64.1deg); --sg-orange-text: oklch(44.0% 0.1741 64.1deg); --sg-green: oklch(48.5% 0.145 144.2deg); --sg-green-text: oklch(42.5% 0.1159 144.3deg); --sg-red: oklch(56.8% 0.2002 26.4deg); --sg-mid: oklch(45.0% 0 0); --sg-ink: oklch(32.1% 0 0); --sg-light: oklch(50.0% 0 0); --bg: var(--sg-surface); --rule: var(--sg-hair); --border: var(--sg-hair); --text: var(--sg-ink); --mid: var(--sg-mid); --light: var(--sg-light); --amber: var(--sg-orange-text); --amber-bg: color-mix(in oklab, var(--sg-orange) 10%, white); --amber-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --green: var(--sg-green-text); --green-bg: color-mix(in oklab, var(--sg-green) 9%, white); --green-bdr: color-mix(in oklab, var(--sg-green) 34%, white); --red: color-mix(in oklch, var(--sg-red) 82%, black); --red-bg: color-mix(in oklch, var(--sg-red) 10%, white); --red-bdr: color-mix(in oklab, var(--sg-red) 40%, white); --info-bg: color-mix(in oklab, var(--navy) 5%, white); --navy-bg: color-mix(in oklab, var(--navy) 5%, white); --tip-strong: var(--navy); --yellow-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --blue-bdr: color-mix(in oklab, var(--navy) 18%, white); --warn-text: var(--sg-orange-text); --shadow-card: none; background: var(--sg-surface); --sg-grey: oklch(70% 0 0); }
-    .page-header { border-bottom: 0; gap: 12px; }
+    .page-header { gap: 12px; min-height: 56px; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 8px; }
     .page-header::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 24px; pointer-events: none; background: radial-gradient(circle at 100% 100%, transparent 23.5px, var(--navy) 24px) left top / 24px 24px no-repeat, radial-gradient(circle at 0 100%, transparent 23.5px, var(--navy) 24px) right top / 24px 24px no-repeat; }
-    .page-header { min-height: 56px; }
     .sp-gbrand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
-    .sp-gbrand img { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
+    .sp-gbrand img { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 0 0 1px var(--on-navy-hairline); }
     .sp-gname { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; white-space: normal; min-width: 0; line-height: 1.15; }
-    .sp-gname .sp-w2 { color: rgba(255, 255, 255, 0.7); font-weight: 600; }
+    .sp-gname .sp-w2 { color: var(--on-navy-muted); font-weight: 600; }
     .btn-back::before { content: ''; position: absolute; inset: -2px; }
     /* Under a mouse the circle deepens, as the card pages' menu button does (--on-navy-raised-strong). */
-    @media (hover: hover) and (pointer: fine) { .btn-back:hover { background: rgba(255, 255, 255, 0.16); } }
-    .page-header { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 8px; }
+    @media (hover: hover) and (pointer: fine) { .btn-back:hover { background: var(--on-navy-raised-strong); } }
     @media (max-width: 340px) {
         .sp-gname { font-size: 16px; }
     }

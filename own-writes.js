@@ -73,7 +73,7 @@ const RECORDS_WORDS = { clear: 'its records clear', queued: 'a record still queu
 // So another account's leftover costs no wait: clear goes straight to the server, and the SDK wait is only for a
 // record still queued or unanswerable. OFFLINE, the wait still comes first (held saves queue behind). Price,
 // accepted: this account's unsent write to a record the save does NOT touch is not waited for — the transaction never
-// reads it. The old `myb_queue_leftover` key is read by nothing and left in place.
+// reads it.
 
 /**
  * Whether this device's own unsent writes to `refs` have reached the server, for a checked save. ONLINE: records

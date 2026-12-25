@@ -18,7 +18,17 @@
  * It returns the NAME, not a boolean, so a caller cannot check the binding and then read the unchecked field anyway.
  */
 
-const { nameToEmail } = require('./roster-parse-helpers');
+const { nameToEmail } = require('./auth-identity');
+
+/**
+ * Is this a roster sign-in address, `nameToEmail`'s domain, in any letter case? The server's copy of the address half of
+ * `atRosterAddress()` in firestore.rules.
+ * @param {unknown} email
+ * @returns {boolean}
+ */
+function isRosterAddress(email) {
+    return typeof email === 'string' && /^[^@]+@myb-roster\.local$/i.test(email);
+}
 
 /**
  * The member a decoded ID token genuinely belongs to, or `null`.
@@ -83,17 +93,19 @@ function claimedByAnotherMember(user) {
 /**
  * Whether a decoded ID token holds a TIER on an account at its roster sign-in address. The server's copy of
  * `isAdmin()`/`isManager()` in firestore.rules, which says why the claim alone is not enough. Strictly `true`; a token
- * whose `member` names nobody (the runbook's hand-set admin) needs only a roster address. `name` is not consulted:
- * without the claim it is the display name.
+ * with NO `member` claim (the runbook's hand-set admin) needs only a roster address, and any other must be the one that
+ * claim derives to, so an empty or malformed one holds nothing. `name` is not consulted: without the claim it is the
+ * display name.
  * @param {Record<string, unknown>|null|undefined} claims  a verified, decoded ID token
  * @param {'admin'|'manager'} role
  * @returns {boolean}
  */
 function holdsRole(claims, role) {
     if (!claims || typeof claims !== 'object' || claims[role] !== true) return false;
-    const email = typeof claims.email === 'string' ? claims.email.toLowerCase() : '';
-    return /^[^@]+@myb-roster\.local$/.test(email)
-        && claimedByAnotherMember({ email, customClaims: { member: claims.member } }) === null;
+    const { email, member } = claims;
+    if (typeof email !== 'string' || !isRosterAddress(email)) return false;
+    if (member === undefined || member === null) return true;
+    return typeof member === 'string' && member !== '' && claimedByAnotherMember({ email, customClaims: { member } }) === null;
 }
 
-module.exports = { holdsRole, memberNameFromClaims, mustReclaim, claimedByAnotherMember, unlinkOtherProviders };
+module.exports = { isRosterAddress, holdsRole, memberNameFromClaims, mustReclaim, claimedByAnotherMember, unlinkOtherProviders };

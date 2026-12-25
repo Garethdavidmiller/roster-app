@@ -9,6 +9,17 @@ import { parseSmartFloat, parseSmartFloatOrNull, parseAmountOrNull, moneyTextRea
 import { clampMinute, decimalToHM } from './paycalc-format.js';
 import { taxCodeNotRecognised } from './paycalc-breakdown.js';
 import { setStatus } from './status-text.js';
+import { unreadNow } from './paycalc-store.js';
+import { notSavedWhileUnread } from './paycalc-unread.js';
+
+/** @param {string} id */
+export const $ = id => document.getElementById(id);
+/** Write an element's text, where the page has it. @param {string} id @param {string} text */
+export const setText = (id, text) => { const el = $(id); if (el) el.textContent = text; };
+/** Name a figure by its ROLE and year (`data-row`; paycalc-breakdown.js's header). @param {Element|null} el @param {string} key */
+export const markRow = (el, key) => { if (typeof el?.setAttribute === 'function') el.setAttribute('data-row', key); };
+/** A field a member types or picks in. @param {Element|null} el @returns {boolean} */
+export const isFormField = el => !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
 
 /** @param {string} id */
 export function numVal(id) {
@@ -84,10 +95,7 @@ export function hmPair(hId, mId) {
   return hm ?? { h: hoursTextReads(raw) ? intVal(hId) : 0, m: minutesTextReads(mins) ? intVal(mId) : 0 };
 }
 
-/**
- * @param {string} hId
- * @param {string} mId
- */
+/** @param {string} hId @param {string} mId */
 export function hhmmDec(hId, mId) { const { h, m } = hmPair(hId, mId); return h + m / 60; }
 
 /** @param {string} mId */
@@ -101,10 +109,7 @@ export function clampMins(mId) {
 }
 
 // The live decimal hint beneath an hours pair, created on first need. Null if the markup is missing.
-/**
- * @param {string} hId
- * @param {boolean} make
- */
+/** @param {string} hId @param {boolean} make */
 export function _decHintEl(hId, make) {
   const wrap = document.getElementById(hId)?.closest('.hhmm-wrap');
   if (!wrap) return null;
@@ -187,12 +192,12 @@ export function paintTaxCodeWarning({ code, recognised }) {
 /**
  * A box whose text cannot be used, and its line: the box is marked at fault (`aria-invalid`, which shared-base.css draws)
  * and the line takes the error's ink. A line that only asks the member to CHECK a figure it has used (`#satWarn`,
- * `#pensionWarn`) never comes here, and stays the caution's orange.
- * @param {Element} input @param {Element} warn @param {boolean} show
+ * `#pensionWarn`) never comes here, and stays the caution's orange, as does a usable figure not kept (`fault` false).
+ * @param {Element} input @param {Element} warn @param {boolean} show @param {boolean} [fault]
  */
-function _paintFault(input, warn, show) {
-    if (show) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
-    warn.classList.toggle('is-fault', true);
+function _paintFault(input, warn, show, fault = show) {
+    if (fault) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+    warn.classList.toggle('is-fault', fault);
     warn.classList.toggle('show', show);
 }
 
@@ -249,6 +254,15 @@ export const MONEY_NO_MINUS = '⚠ Type the amount without a minus sign';
 /** What a money box carries from the moment it is LEFT until it is typed in again. */
 export const MONEY_LEFT_ATTR = 'data-money-left';
 
+/** Mark a box whose figure the device did not keep, UNTIL A SAVE OF IT READS BACK. Typing never ends it: the same figure
+ *  typed again fires no `change`, so with the mark gone nothing would save it and nothing would say so.
+ *  @param {HTMLInputElement} input @param {boolean} kept */
+export function markMoneyKept(input, kept) {
+  if (!kept) input.dataset.notKept = '1'; else delete input.dataset?.notKept;
+}
+/** What is said under such a box NOW: the write gate's own words while something has to load first. @returns {string} */
+export const notKeptLine = () => { const part = unreadNow(); return part ? notSavedWhileUnread(part) : '⚠ Not saved — this device didn’t keep it. Try again.'; };
+
 /**
  * Is this money box's text unreadable IN ITS STATE? While it is typed in, the shapes on the way to a figure read; once
  * left, only a finished figure or a blank does, so a "." left in a box is said under it, never taken as "no figure"
@@ -271,7 +285,8 @@ export function wireMoneyBoxesLeft(doc, ids) {
   const mark = (/** @type {Event} */ e, /** @type {boolean} */ left) => {
     const box = /** @type {HTMLInputElement|null} */ (e.target);
     if (!box || !ids.includes(box.id)) return;
-    if (left) box.setAttribute(MONEY_LEFT_ATTR, '1'); else box.removeAttribute(MONEY_LEFT_ATTR);
+    if (left) box.setAttribute(MONEY_LEFT_ATTR, '1');
+    else box.removeAttribute(MONEY_LEFT_ATTR);
     paintMoneyWarning(box.id);
   };
   doc.addEventListener('change', (e) => mark(e, true), true);
@@ -279,15 +294,16 @@ export function wireMoneyBoxesLeft(doc, ids) {
 }
 
 /**
- * A money box's own warning while its text cannot be read: `paintHoursWarning`'s recipe, with the box `aria-invalid`.
- * Writes only on a change, so a screen reader hears it once.
+ * A money box's own warning while its text cannot be read (`paintHoursWarning`'s recipe) or the device has not kept its
+ * figure (`markMoneyKept`, no fault of the box's). Writes only when the words change, so a screen reader hears each once.
  * @param {string} id the money box's id
  * @returns {void}
  */
 export function paintMoneyWarning(id) {
   const input = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
   if (!input) return;
-  const show = moneyBoxUnread(input);
+  const unread = moneyBoxUnread(input), notKept = !unread && input.dataset?.notKept ? notKeptLine() : '';
+  const show = unread || !!notKept;
   const wid = `${id}Unreadable`;
   let warn = document.getElementById(wid);
   if (!warn) {
@@ -302,11 +318,12 @@ export function paintMoneyWarning(id) {
     const named = (input.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
     input.setAttribute('aria-describedby', [...named, wid].join(' '));
   }
-  if (show === warn.classList.contains('show')) return;
-  const minus = parseSmartFloatOrNull(input.value) != null && parseAmountOrNull(input.value) == null;
-  if (show) setStatus(warn, minus ? MONEY_NO_MINUS : MONEY_UNREADABLE);
+  const minus = unread && parseSmartFloatOrNull(input.value) != null && parseAmountOrNull(input.value) == null;
+  const words = notKept || (minus ? MONEY_NO_MINUS : MONEY_UNREADABLE);
+  if (show === warn.classList.contains('show') && (!show || warn.textContent === words)) return;
+  if (show) setStatus(warn, words);
   else warn.textContent = '';
-  _paintFault(input, warn, show);
+  _paintFault(input, warn, show, unread);
 }
 
 /**
@@ -318,7 +335,7 @@ export function paintMoneyWarning(id) {
  */
 export function commitFocusedField() {
   const f = /** @type {HTMLElement|null} */ (document.activeElement);
-  if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) f.blur();
+  if (isFormField(f)) /** @type {HTMLElement} */ (f).blur();
 }
 
 /**

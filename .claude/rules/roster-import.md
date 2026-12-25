@@ -251,8 +251,7 @@ only genuinely independent evidence, so it must never be warn-only above a fully
   naming a meeting that cannot be read cleanly goes to review, never to a plain shift. The reasoning
   is in `functions/roster-other-days.js`.
 - **A Sunday refuses a training or meeting day AS AN OTHER DAY** (owner: "You can't have training or a
-  meeting on a Sunday"). A bare Sunday training or meeting day is a GUARDED row on EVERY Sunday, under
-  its own reason (`sunday-other`): nothing is written, whatever the base, a saved record or an earlier
+  meeting on a Sunday"). One printed bare is a GUARDED row on EVERY Sunday, under its own reason (`sunday-other`): nothing is written, whatever the base, a saved record or an earlier
   import says, and the day stays as it is — never a ticked DIFF or a CONFLICT whose "use new roster"
   turns a worked day into rest. **One printed WITH TIMES is somebody working those hours on a Sunday**
   and is recorded as rest-day working at its times (`sundaySafeValue`); never turn it into `RD`, which
@@ -275,7 +274,7 @@ notes, sent to the review.
 - **A cell the rules cannot read goes to the review naming what is printed**, never to the AI: a second reader of the
   same cell would be believed, and the admin holds the PDF.
 - **Its times taken out, a cell ending in TRG is a training day whatever comes before it, and one starting with
-  Assessment is an assessment day** (owner, 24 Dec 2026: "PIDD TRG is a training day", and the rule "is right for all
+  Assessment (or Assess) is an assessment day** (owner, 24 Dec 2026: "PIDD TRG is a training day", and the rule "is right for all
   of them"). RDW is kept. Another kind of day beside it ("AL TRG") sends it to the review
   (`wordyOtherDay`, `functions/roster-other-days.js`). The AI's code table says the same.
 - **A cell is read WHOLE, its lines joined** — never "take the first line". Every non-first line measured is a DUTY
@@ -284,7 +283,7 @@ notes, sent to the review.
   (`/SC`, `*SC*`, `[AL]`: `NAMES_A_STATUS`), never dropped as a duty code: over the same base shift no row would show it.
 - **An empty cell keeps the day's rule**: rest on a Sunday, a question Monday to Saturday.
 - **Text printed across two days' cells is a question on each** (`ACROSS_DAYS`), never the day it starts in.
-- **The log counts cells and never quotes one**: beside a name and a date, an absence's printed code is its reason.
+- **The log counts cells and never quotes one**: beside a name and a date, an absence's code is its reason.
 
 **The day is the column's POSITION, so the column order is read, never assumed.** Every roster
 measured prints Sunday first, but a template printed Monday first would hand every row over a day
@@ -315,10 +314,10 @@ would lose the witness on a slow PDF. Every other fail-open reason
 full reasoning is beside `settledGeometry` in `functions/roster-geometry.js`.
 
 **A member not on this week's sheet does NOT turn the grid read off** (owner, 24 Dec 2026). Where every page's text was
-read and their surname is printed nowhere on the file (`isOnSheet`), there is no row to have missed: everybody else is
+read (a scanned page's is not) and their surname is printed nowhere on the file (`isOnSheet`), there is no row to have missed: everybody else is
 read from the cells and the review names them (`missingMembers`). A surname printed anywhere, or more than a quarter of
 the names absent, is still a miss. Counted as one, a single colleague off the CEA sheet handed the week to the AI, which
-asked about rest days the sheet prints. The coordinator logs the path, the reason and the unmatched count: read that first.
+asked about rest days the sheet prints. The log gives the path, the reason and the unmatched count: read it first.
 
 **On the AI's read, a member the grid placed is held to their own cells** (`holdToCells`): a day read as something else than
 its cell prints is a question offering both, and a day called EMPTY is read from its cell where the PDF agrees with the

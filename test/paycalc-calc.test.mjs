@@ -290,6 +290,17 @@ describe('getTaxYearForOffset', () => {
     assert.equal(getTaxYearForOffset(last.last + 1).label, last.label);
     assert.equal(getTaxYearForOffset(99).label, last.label);
   });
+  // …and the thresholds the same way: a year not in the tables fell back to 2025/26, the OLDEST on record.
+  test('thresholds for a year not on record are the nearest year\'s, and it says so', () => {
+    const last = TAX_YEARS[TAX_YEARS.length - 1].label, warn = console.warn;
+    /** @type {string[]} */ const said = [];
+    console.warn = (m) => { said.push(m); };
+    try {
+      assert.deepEqual(getThresholds('2040/41'), getThresholds(last));
+      assert.deepEqual(getThresholds('2019/20'), getThresholds(TAX_YEARS[0].label));
+    } finally { console.warn = warn; }
+    assert.match(said[0], /2040\/41/);
+  });
 
   // The page asks before a payslip is chosen (`taxYearForPeriod(viewedPeriod())`): the first year, never a throw.
   test('taxYearForPeriod: a payslip is priced by its own year, and no payslip at all answers the first', () => {

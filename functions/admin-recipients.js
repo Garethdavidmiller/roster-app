@@ -17,7 +17,7 @@
  * `firebase-admin/auth` is required at CALL time, so each test case's fresh fake is the one asked.
  */
 
-const { nameToEmail } = require('./roster-parse-helpers');
+const { nameToEmail } = require('./auth-identity');
 const { fieldsOf } = require('./caught');
 
 /**

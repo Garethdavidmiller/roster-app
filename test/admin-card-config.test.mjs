@@ -186,8 +186,8 @@ describe('a range over days that already hold something', () => {
     const held = new Map([[DATES[0], rec('annual_leave', 'AL')], [DATES[1], rec('sick', 'SICK')],
         [DATES[2], rec('other', 'TRG 09:00-17:00')], [DATES[3], rec('shift', '10:00-18:00')],
         [DATES[4], rec('shift', '12:00-19:00', 'roster_import')]]);
-    const preview = (/** @type {any} */ cfg) => cfg.renderReady({ member: 'F. Fixture', dates: DATES, memberObj: fixedCea, memberOvByDate: held, rangeStr: '',
-        projection: cfg.project({ member: 'F. Fixture', dates: DATES, memberObj: fixedCea, ovByDate: held }) }).replace(/<[^>]+>/g, '');
+    const preview = (/** @type {any} */ cfg, dates = DATES) => cfg.renderReady({ member: 'F. Fixture', dates, memberObj: fixedCea, memberOvByDate: held, rangeStr: '',
+        projection: cfg.project({ member: 'F. Fixture', dates, memberObj: fixedCea, ovByDate: held }) }).replace(/<[^>]+>/g, '');
 
     test('the Absence card names the leave, the training day and the changed shift it replaces', () => {
         const said = preview(sickCfg());
@@ -201,6 +201,9 @@ describe('a range over days that already hold something', () => {
         const said = preview(alCfg());
         assert.match(said, /Absent replaced on Tue 1 Dec/);
         assert.doesNotMatch(said, /Annual Leave replaced/);
+        // Rest Day Working's record holds its hours alone, and was named by them: "09:00–17:00 replaced on Sat 5 Dec".
+        held.set('2026-12-05', rec('rdw', '09:00-17:00'));
+        assert.match(preview(alCfg(), [...DATES, '2026-12-05']), /Rest Day Working replaced on Sat 5 Dec/);
     });
 });
 

@@ -21,14 +21,14 @@
  * ── WHAT A FAILURE MAY CLAIM ──
  * - A TIMEOUT IS NOT A FAILURE: the abort stopped the waiting, not the server. Nothing may say it failed, and no
  *   Retry.
- * - A REFUSAL (4xx) comes before anything changes, names its reason, and offers no Retry: retrying cannot change it.
+ * - A REFUSAL (a 4xx, never a 408) comes before anything changes, names its reason, and offers no Retry: retrying cannot change it.
  * - A 503 says it changed nothing (it could not record the reset; no stamp, no reset); a 500's sentence says it is
  *   not known, or that nothing did. Each is shown as written, under a title that claims neither, beside Retry.
  * - A body that is MARKUP is never shown as a reason.
  * - A failure BEFORE ANYTHING WAS SENT (`RESET_NOT_SENT`) is the one that knows nothing changed, so it says so beside
  *   Retry.
- * - EVERY OTHER FAILURE IS AN ANSWER NOBODY HAS (owner decision): a dropped connection, a 502 or 504 from in front of
- *   the function, a 5xx with no sentence. It says what the timeout says — it may have gone through — but keeps Retry,
+ * - EVERY OTHER FAILURE IS AN ANSWER NOBODY HAS (owner decision): a dropped connection, a 408, 502 or 504 from in front
+ *   of the function, a 5xx with no sentence. It says what the timeout says — it may have gone through — but keeps Retry,
  *   because resetting again is harmless. A bare "Try again" would imply nothing had happened.
  *
  * ── A SENTENCE, OR MARKUP ──

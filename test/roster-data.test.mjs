@@ -499,13 +499,12 @@ describe('🪑 is the absence emoji everywhere a day is drawn — never an illne
 
     test('every other place that draws an absence uses the chair too', () => {
         // Each is a source of the absence glyph that is not built from shiftBadgeParts, so the test
-        // above cannot see it: the Team Week View's cell, the glossary's entry, Admin's preview line and
-        // the pages' headings and badge key.
+        // above cannot see it: the glossary's entry, Admin's preview line and the pages' headings and badge key. (The
+        // Team Week View's cell is, and calendar-team-view.test.mjs reads what it draws.)
         const SOURCES = [
-            ['calendar-team-view.js', /=== 'SICK'\)\s+return \{ text: '([^ ']+) Absent'/],
             ['glossary.js', /term: 'Absent', icon: '([^']+)'/],
             ['admin-sick.js', /return `(\S+) <strong>\$\{\w+\}<\/strong>/],
-            ['admin.html', /<h2><span aria-hidden="true">([^<]+)<\/span> Record Absence<\/h2>/],
+            ['admin.html', /<h2[^>]*><span aria-hidden="true">([^<]+)<\/span> Record Absence<\/h2>/],
             ['staff-guide.html', /<span class="sb sb-absent">(\S+) Absent<\/span>/],
         ];
         for (const [file, re] of SOURCES) {

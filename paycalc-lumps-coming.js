@@ -42,11 +42,10 @@ export const COMING_BEFORE = 2;
 /** The words over the rows, which also name their group (owner decision: "clearly marked"). */
 export const COMING_LABEL = 'Coming up — not in this estimate';
 
-/** Whether the carrier's payday is still to come, by calendar DAY: a payday Date is 12:00 local, so a time comparison
- *  would keep the row until noon on the day the money lands.
- *  @param {Payslip} carrier @param {Date} now @returns {boolean} */
-const _toCome = (carrier, now) =>
-  now < new Date(carrier.payday.getFullYear(), carrier.payday.getMonth(), carrier.payday.getDate());
+/** Whether the carrier is still to be paid, on the app's one clock: a payday counts as paid from 12:00 (owner;
+ *  DECISIONS.md), which is the hour a payday Date carries. On payday morning the premium card still says "next", and so
+ *  does the row. @param {Payslip} carrier @param {Date} now @returns {boolean} */
+const _toCome = (carrier, now) => now < carrier.payday;
 
 /** Whether `p` is in the window before the payslip that carries a lump, while that payday is still to come.
  *  @param {Payslip} p @param {Payslip} carrier @param {Date} now @returns {boolean} */

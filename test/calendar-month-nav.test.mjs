@@ -13,9 +13,8 @@ import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 installMemoryStorage();   // calendar-state.js reads the stored month at import
 
-const { CONFIG } = await import('../roster-data.js');
+const { CONFIG, linkableDate } = await import('../roster-data.js');
 const { parseISODate, sundayOf } = await import('../date-format.js');
-const { linkableDate } = await import('../admin-shift-rules.js');
 const { monthAtBoundary, adminDateFor, payMonthFor, paintEndButton, pulseToday } = await import('../calendar-month-nav.js');
 
 describe('monthAtBoundary — where Prev and Next stop', () => {

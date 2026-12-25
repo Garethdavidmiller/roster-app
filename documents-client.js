@@ -42,7 +42,7 @@ const CACHE_ONLY_EMPTY = 'documents/cache-only-empty';
 
 /**
  * Check a file's leading bytes match its declared type (PDF `%PDF-`, DOCX `PK\x03\x04`), as the server's
- * `fileSignatureMatches` does (`functions/roster-parse-helpers.js`). **Fails CLOSED**: unreadable or under 5 bytes
+ * `fileSignatureMatches` does (`functions/request-helpers.js`). **Fails CLOSED**: unreadable or under 5 bytes
  * cannot be genuine.
  * @param {File}         file
  * @param {'pdf'|'docx'} expectedType the type derived from the filename

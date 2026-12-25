@@ -331,11 +331,13 @@
             <!-- ONE HEADING BLOCK: one flex child is one zone, so the week sits with its date, not midway to the shift. -->
             <div class="day-detail-head">
                 <div class="day-detail-date" id="dayDetailDate"></div>
-                <!-- The roster week this date falls in. Absent for a member on a fixed line, who has no rotating week
-                     (`weekContext`, calendar-renderer.js). -->
-                <div class="day-detail-week" id="dayDetailWeek" hidden></div>
-                <!-- WHOSE DAY: often a colleague's, and on a phone the picker that says whose is behind the sheet. -->
-                <div class="day-detail-who" id="dayDetailWho" hidden></div>
+                <!-- Today, WHOSE day (often a colleague's, and on a phone the picker that says whose is behind the sheet), and the
+                     roster week the date falls in, absent for a member on a fixed line (`weekContext`, calendar-renderer.js). -->
+                <div class="day-detail-meta">
+                    <span class="day-detail-now" id="dayDetailNow" hidden>Today</span>
+                    <span class="day-detail-who" id="dayDetailWho" hidden></span>
+                    <span class="day-detail-week" id="dayDetailWeek" hidden></span>
+                </div>
             </div>
             <!-- The shift, led by the emoji the tapped cell wears; hidden from a screen reader, for whom the words beside it say
                  the kind. -->
@@ -460,7 +462,7 @@
         <nav class="controls" id="calendarControls" aria-label="Calendar navigation">
             <div class="controls-row" id="navRow">
                 <div class="control-group">
-                    <button type="button" id="prevMonth" aria-label="Prev month">‹</button>
+                    <button type="button" id="prevMonth" aria-label="Previous month">‹</button>
                 </div>
                 <div class="control-group control-group--stacked">
                     <label for="teamMemberSelect" class="visually-hidden">Your name:</label>

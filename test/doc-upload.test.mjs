@@ -409,6 +409,33 @@ describe('a receipt says whether staff will be shown the upload', () => {
         assert.equal(els.feedback.textContent, CIRCULAR('10 November 2026'));
     });
 
+    test('…counted from when it was asked: an upload that itself took three seconds is answered at once', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        /** @type {(v: string) => void} */ let landed = () => {};
+        const els = card({ uploadFn: () => new Promise(r => { landed = r; }), noun: 'Circular', newest: () => new Promise(() => {}), successMsg: CIRCULAR });
+        await pick(els, pdf('circular.pdf'));
+        void els.btn.fire('click');
+        for (let i = 0; i < 20; i++) await Promise.resolve();
+        t.mock.timers.tick(3000);
+        landed('url');
+        for (let i = 0; i < 20; i++) await Promise.resolve();
+        assert.equal(els.feedback.textContent, CIRCULAR('10 November 2026'), 'the receipt waited another three seconds after the upload landed');
+    });
+
+    test('…and an answer slower than that, but in hand when the upload lands, still words the receipt', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        /** @type {(v: any) => void} */ let landed = () => {}, answered = () => {}; let told = null;
+        const els = card({ uploadFn: () => new Promise(r => { landed = r; }), noun: 'Newsletter', newest: () => new Promise(r => { answered = r; }), successMsg: CIRCULAR, onUploaded: iso => { told = iso; } });
+        await pick(els, pdf('newsletter.pdf'));
+        void els.btn.fire('click');
+        const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+        await settle(); t.mock.timers.tick(4000); answered({ date: '2026-11-14' });
+        await settle(); t.mock.timers.tick(2000); landed('url');
+        await settle();
+        assert.match(els.feedback.textContent, /staff are shown the newest one, dated 14 November 2026/);
+        assert.equal(told, '2026-11-14', 'the ☰ button was told the old date, which can hide it');
+    });
+
     // …AND WHAT THE NEWSLETTER'S ☰ BUTTON IS TOLD. The card told it the upload's OWN date, so on a device
     // that had never asked, an old issue filed for the record hid the button — although the receipt had just read a
     // newer issue. Driven through the real recency rule, which is what decides the button.
@@ -468,6 +495,36 @@ describe('the upload date is London’s day, whatever the device’s clock is se
     // A TAB LEFT OPEN OVERNIGHT (test audit, 22 Dec 2026). The date and its cap are worked out again at every press and
     // every opening of the date picker; with either taken out, an untouched date was filed under YESTERDAY — replacing
     // yesterday's document — and no test said so.
+    // Kept past its upload, a picked date filed the next document over the one just uploaded (whole-app check, 25 Dec 2026).
+    test('a picked date is for one document: an upload that lands puts it back to today; one that fails keeps it', async (t) => {
+        t.mock.method(console, 'error', () => {});
+        await onUtcDeviceAfterMidnight(async () => {
+            /** @type {string[]} */ const filedUnder = [];
+            let fails = true;
+            const els = card({ uploadFn: async (/** @type {string} */ d) => { if (fails) throw new Error('blip'); filedUnder.push(d); return 'url'; } });
+            let told = 0;
+            els.date.addEventListener('date-refreshed', () => { told++; });
+            await pick(els, pdf('last-week.pdf'));
+            els.date.value = '2026-06-04';
+            await els.date.fire('change');
+            await els.btn.fire('click');
+            assert.equal(els.date.value, '2026-06-04', 'an upload that failed lost its picked date');
+            fails = false;
+            await els.btn.fire('click');
+            assert.deepEqual([els.date.value, told], ['2026-06-11', 1], 'the card still offers the last document’s date, or never told the picker');
+            await pick(els, pdf('this-week.pdf'));
+            await els.btn.fire('click');
+            assert.deepEqual(filedUnder, ['2026-06-04', '2026-06-11'], 'the next document replaced the one just uploaded');
+            // Picked while an upload is still out, a date is for the document after it.
+            await pick(els, pdf('another.pdf'));
+            const sending = els.btn.fire('click');
+            els.date.value = '2026-06-05';
+            await els.date.fire('change');
+            await sending;
+            assert.equal(els.date.value, '2026-06-05', 'the date picked for the next document was taken back');
+        });
+    });
+
     test('a tab left open past midnight files an untouched date under today, and tells the date picker', async () => {
         _realISO = true;
         let now = Date.parse('2026-11-10T12:00:00Z');

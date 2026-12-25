@@ -19,7 +19,7 @@ const TEST_DIR = new URL('./', import.meta.url);
 /** A selector compared by hand: `sel === '#x'`, `s === '.y'`, `q === 'input[…]'`. */
 const HAND_FAKE = /\b(?:sel|selector|s|q|query)\s*===\s*['"`][#.[a-zA-Z]/g;
 /** The count on 12 Dec 2026, after page-session.test.mjs moved to the real card (10 → 3). Lower it as fakes go. */
-const CAP = 80;   // 90 → 80 (25 Dec 2026): the Notifications card, the leave and day panels and the week grid's row states are drawn in a real DOM. 91 → 90 (24 Dec 2026): the unread row's tag is tested in the real DOM. 92 → 91 (24 Dec 2026): the slow document read’s second, repeated test went. 93 → 92 (24 Dec 2026): the month heading’s test reads the sheet. 99 → 93 (23 Dec 2026): the Link Designer's tests went with its page. 100 → 99 (22 Dec 2026): the pulse's test looks for a rule by name no longer. 103 → 100 (22 Dec 2026): the header badge's test went with the badge. 104 → 103 (21 Dec 2026): print-notice.test.mjs draws each page's note in a real DOM. 105 → 104 (19 Dec 2026): paycalc-hpp.test.mjs reads the card's real id map (HPP_BLOCKS). 107 → 105 (18 Dec 2026): 107 → 105 (18 Dec 2026): login-overlay.test.mjs mounts the real sign-in card; doc-upload.test.mjs's `[data-uploading]` fake went with the attribute (`docUploadInFlight`)
+const CAP = 79;   // 90 → 80 (25 Dec 2026): the Notifications card, the leave and day panels and the week grid's row states are drawn in a real DOM. 91 → 90 (24 Dec 2026): the unread row's tag is tested in the real DOM. 92 → 91 (24 Dec 2026): the slow document read’s second, repeated test went. 93 → 92 (24 Dec 2026): the month heading’s test reads the sheet. 99 → 93 (23 Dec 2026): the Link Designer's tests went with its page. 100 → 99 (22 Dec 2026): the pulse's test looks for a rule by name no longer. 103 → 100 (22 Dec 2026): the header badge's test went with the badge. 104 → 103 (21 Dec 2026): print-notice.test.mjs draws each page's note in a real DOM. 105 → 104 (19 Dec 2026): paycalc-hpp.test.mjs reads the card's real id map (HPP_BLOCKS). 107 → 105 (18 Dec 2026): 107 → 105 (18 Dec 2026): login-overlay.test.mjs mounts the real sign-in card; doc-upload.test.mjs's `[data-uploading]` fake went with the attribute (`docUploadInFlight`)
 
 const counts = readdirSync(TEST_DIR).filter(f => f.endsWith('.test.mjs') && f !== 'fake-dom-ratchet.test.mjs')
     .map(f => [f, (readFileSync(new URL(f, TEST_DIR), 'utf8').match(HAND_FAKE) ?? []).length])
@@ -60,6 +60,20 @@ test('test/fake-dom.mjs: a select reads and sets as a browser\'s, focus moves, a
     assert.equal(document.activeElement?.id, 'i');
     /** @type {HTMLElement} */ (document.getElementById('d')).focus();
     assert.equal(document.activeElement?.id, 'i', 'a disabled control takes no focus');
+    s.innerHTML = '<option value="x" selected>X</option><option value="y" selected>Y</option>';
+    assert.deepEqual([s.value, s.selectedIndex], ['y', 1], 'two marked: the last');
+    const i = /** @type {HTMLInputElement} */ (document.getElementById('i'));
+    i.value = 'typed';
+    assert.deepEqual([i.value, i.getAttribute('value'), document.querySelector('[value="typed"]')], ['typed', null, null], 'typed text is no attribute');
+    // WHAT A BROWSER WILL NOT FOCUS KEEPS THE FOCUS WHERE IT WAS, and a blur gives it back to the body.
+    const page = domFrom('<button id="on"></button><div id="plain"></div><div id="roving" tabindex="-1"></div><button id="hid" hidden></button><section inert><button id="inert"></button></section>'
+        + '<div style="display:none"><a id="undrawn" href="#"></a></div><a id="noHref"></a><fieldset disabled><input id="off"></fieldset><details><summary id="sum"></summary><button id="folded"></button></details>').document;
+    const focused = (/** @type {string} */ id) => { const on = /** @type {HTMLElement} */ (page.getElementById('on')); on.focus(); /** @type {HTMLElement} */ (page.getElementById(id)).focus(); return page.activeElement?.id; };
+    assert.deepEqual(['plain', 'hid', 'inert', 'undrawn', 'noHref', 'off', 'folded', 'roving', 'sum'].map(focused), [...Array(7).fill('on'), 'roving', 'sum']);
+    page.createElement('button').focus();
+    assert.equal(page.activeElement?.id, 'sum', 'nor one that is not in the page');
+    /** @type {HTMLElement} */ (page.activeElement).blur();
+    assert.equal(page.activeElement === page.body, true);
     const restore = installDom(document);
     try {
         const o = new /** @type {any} */ (globalThis).Option('Text', 'v', true);

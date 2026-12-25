@@ -19,7 +19,7 @@
  * a hand-edited document) is ignored, so it can never become somebody's allowance.
  */
 
-/** The years a stored figure may be for — firestore.rules' bounds. */
+/** The years the app reads and sets a figure for, inside the rules' wider bounds (`isLeaveYear`, 2020–2100). */
 export const ALLOWANCE_YEARS = Object.freeze({ first: 2025, last: 2035 });
 /** The most days a stored figure may hold — firestore.rules' bound. */
 export const ALLOWANCE_MAX = 60;
@@ -31,6 +31,9 @@ let _figures = new Map();
  * @param {number|string} year @param {string} name @returns {string} */
 export const allowanceDocId = (year, name) => `${Number(year)}_${name}`;
 
+/** The `source` of every stored allowance: the clerks' leave sheet, its one writer. (firestore.rules holds the word again.) */
+export const LEAVE_SHEET = 'leave_sheet';
+
 /**
  * A stored figure as the rules accept it, or null for anything else (header).
  * @param {any} row @returns {{ memberName: string, year: number, allowance: number }|null}
@@ -40,7 +43,7 @@ export function allowanceRow(row) {
     const { year, allowance } = row;
     if (!Number.isInteger(year) || year < ALLOWANCE_YEARS.first || year > ALLOWANCE_YEARS.last) return null;
     if (!Number.isInteger(allowance) || allowance < 0 || allowance > ALLOWANCE_MAX) return null;
-    if (row.source !== 'leave_sheet') return null;
+    if (row.source !== LEAVE_SHEET) return null;
     return { memberName: row.memberName, year, allowance };
 }
 

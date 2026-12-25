@@ -29,7 +29,7 @@ const built = [];
 const reads = [];
 mock.module('../calendar-overrides.js', { namedExports: {
     ensureOverridesCached: (/** @type {number} */ y, /** @type {number} */ m) => { reads.push([y, m]); },
-    _initialFetchInProgress: false, rosterOverridesCache: new Map(), monthKey: () => '',
+    firstLoadHolds: () => false, rosterOverridesCache: new Map(),
 } });
 mock.module('../calendar-member.js', { namedExports: { getCurrentMember: () => null } });
 // The REAL swipe arithmetic (`?real` is a module of its own, so the mock below does not intercept it).
@@ -79,7 +79,7 @@ function start({ reduced = true, copyFirst = false } = {}) {
         isTeamViewMode: () => false,
         changeMonth: (d) => { moves++; const n = state.addMonths(state.getDisplayMonth(), state.getDisplayYear(), d); state.setDisplayMonth(n.month); state.setDisplayYear(n.year); },
         renderCalendar: () => {}, updateLegend: () => {}, updateNavButtonState: () => {}, openDayDetail: null,
-        onRetryMonth: () => {}, firstLoadRunning: () => firstLoad,
+        onRetryMonth: () => {}, heldByFirstLoad: () => firstLoad,
     });
 }
 

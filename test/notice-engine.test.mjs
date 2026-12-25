@@ -86,10 +86,13 @@ describe('what a card does', () => {
     });
     test('a link out of the app answers and closes, and the browser opens the new tab', () => {
         const words = N.words.map(w => w.replace('more">', 'more" target="_blank">'));
-        show({ ...N, words });
+        const answered = mock.fn(), card = show({ ...N, words }, { answered });
         page.press(N.id, 'https://example.org/more');
         assert.deepEqual([page.followed, page.closed], [[], [N.id]]);
         assert.ok(page.flags.includes('test_done'));
+        assert.equal(answered.mock.callCount(), 1, 'the press answered, and its own close answered again');
+        openNoticeIfClear(card); card.close();
+        assert.equal(answered.mock.callCount(), 2, 'shown again, it is answered again');
     });
     test('its button only acts: what it says is asked as it opens, and it is the close that answers', () => {
         const go = mock.fn();

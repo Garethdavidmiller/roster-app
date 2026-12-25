@@ -107,7 +107,7 @@ export const CARD_TIPS = {
         title: 'Saved Changes',
         sections: [
             { heading: 'Viewing', items: [
-                { icon: '🔍', html: 'The list follows the <strong>name chosen at the top of the page</strong>. Select <strong>All staff</strong> above the table for everyone’s changes, and <strong>This member only</strong> to come back.', adminOnly: true },
+                { icon: '🔍', html: 'The list follows the <strong>name chosen at the top of the page</strong>. Select <strong>All staff</strong> above the table for everyone’s changes, and <strong>This person only</strong> to come back.', adminOnly: true },
                 { icon: '🔍', html: 'This list shows your own saved changes only.', staffOnly: true },
                 { icon: '📅', html: 'The <strong>month filter</strong> narrows it to one month. It starts on this month.', adminOnly: true },
                 // Staff default to All months on purpose (admin-saved-changes.js).

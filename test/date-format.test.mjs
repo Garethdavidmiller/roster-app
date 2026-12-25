@@ -195,6 +195,16 @@ describe('an unusable date does not render as arithmetic', () => {
         assert.equal(formatDayMonthYear(londonDate(0)), '1 January 1970');
     });
 
+    // The machine spelling was left out (31.04 check): '2026-13-40' was no Sunday, so nothing refused leave on it, and an
+    // unusable date was the key 'NaN-NaN-NaN', kept in the cache for the next caller.
+    test('the ISO helpers name no day for one that cannot be read, and leave is never put on it', () => {
+        assert.equal(formatISO(new Date(NaN)), '');
+        for (const odd of ['2026-13-40', '', 'not a date']) {
+            assert.equal(sundayOf(odd), '', odd);
+            assert.equal(isSunday(odd), true, odd);
+        }
+    });
+
     test('a valid date is untouched by the guard', () => {
         const d = new Date(2026, 8, 18, 14, 23);
         assert.equal(formatDayMonth(d), '18 Sep');

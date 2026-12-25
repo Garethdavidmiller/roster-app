@@ -46,8 +46,8 @@ const MENDED_ONE = '1 document whose link no longer opened its file now has a wo
 async function serverPreview(files, records) {
     const bucket = { name: BUCKET, getFiles: async (/** @type {{ prefix: string }} */ { prefix }) =>
         [Object.keys(files).filter(p => p.startsWith(prefix)).map(name => ({ name, getMetadata: files[name] }))] };
-    const db = { collection: (/** @type {string} */ name) => ({ get: async () => ({
-        docs: (records[name] || []).map((d, i) => ({ ref: { path: `${name}/${i}` }, data: () => d })) }) }) };
+    const db = { collection: (/** @type {string} */ name) => ({ select: () => ({ get: async () => ({
+        docs: (records[name] || []).map((d, i) => ({ ref: { path: `${name}/${i}` }, data: () => d })) }) }) }) };
     return describePreview(await rotateDocumentLinks({ bucket, db, newKey: () => 'k' }));
 }
 
@@ -71,8 +71,8 @@ async function serverRun(files, records) {
         [[...keys.keys()].filter(p => p.startsWith(prefix)).map(file)] };
     const snap = (/** @type {string} */ p) => ({ ref: { path: p }, exists: store.has(p), data: () => store.get(p) });
     const db = {
-        collection: (/** @type {string} */ name) => ({ get: async () => ({
-            docs: [...store.keys()].filter(p => p.startsWith(`${name}/`)).map(snap) }) }),
+        collection: (/** @type {string} */ name) => ({ select: () => ({ get: async () => ({
+            docs: [...store.keys()].filter(p => p.startsWith(`${name}/`)).map(snap) }) }) }),
         runTransaction: async (/** @type {(tx: any) => Promise<any>} */ fn) => fn({
             get: async (/** @type {{ path: string }} */ ref) => snap(ref.path),
             update: (/** @type {{ path: string }} */ ref, /** @type {any} */ d) => { store.set(ref.path, { ...store.get(ref.path), ...d }); },

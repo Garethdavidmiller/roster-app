@@ -90,7 +90,9 @@ export function gradeAllowance(member, year) {
     if (role === 'CES') return 34;
     // The CONTRACT THEY HOLD, NOT THE LINE THEY ARE ON (owner decision — header). `rosterType === 'bilingual'` IS THE
     // WRONG TEST AND IT LOOKS RIGHT: it would hand a plain CEA on a bilingual line two days they are not owed, and a
-    // wrong balance still renders and still books.
+    // wrong balance still renders and still books. IT IS THE CONTRACT NOW, read for every year: the member table dates a
+    // grade (`roleHistory`), not a contract. When one changes, Save the earlier years' sheets again (Operations → Annual
+    // Leave sheet): the clerks' figure is stored where it differs from this one, and comes first.
     if (role === 'CEA') return member?.bilingualContract === true ? 34 : 32;
     return null;
 }
@@ -100,7 +102,6 @@ export function gradeAllowance(member, year) {
  *
  * NOT THE WHOLE ALLOWANCE: read it through `entitlementFor` (al-entitlement.js), which adds the day in lieu for
  * a worked Boxing Day. `christmas-leave.test.mjs` fails if any other module calls this directly.
- *
  * @param {TeamMember|null|undefined}    member
  * @param {number} [year]    - calendar year; defaults to current year
  * @returns {number|null} null when there is no entitlement on record: the member could not be resolved, no

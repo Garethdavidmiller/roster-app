@@ -8,6 +8,7 @@ on:
       - 'firestore.rules'
       - 'firestore.indexes.json'
       - 'storage.rules'
+      - 'firebase.json'   # its `firestore` and `storage` sections; a change to another part redeploys what is already live
   workflow_dispatch:
 
 # ── ONE DEPLOY AT A TIME, AND THE NEWEST ONE LAST (1 Sep 2026) ─────────────────────────────────
@@ -27,8 +28,6 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
       # No token left on disk: every dependency's install script runs in this job, and nothing here
       # needs git credentials (deploy-hosting.yml says why).
@@ -78,8 +77,6 @@ jobs:
       contents: read
       actions: read     # the re-run check below lists this workflow's runs
       id-token: write   # required for GitHub OIDC → Workload Identity Federation (A2)
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
       # No token left on disk: nothing here needs git credentials (deploy-hosting.yml says why).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -243,7 +243,14 @@ function headerDays(cells) {
 /** The order every read assumes: each header cell that names a day names its own column's. */
 const inWeekOrder = (/** @type {Array<number|undefined>} */ days) => days.every((d, i) => d === undefined || d === i);
 
-/** @typedef {{ s: string, x: number, y: number, to: number }} PlacedRun */
+/** @typedef {{ s: string, x: number, y: number, end: number, to: number }} PlacedRun  `end`: where it stops, in x; NaN with no width */
+
+/** The gap between two runs of one line, in points, that is a printed space: under a space at any size a roster prints. */
+const SPACE_GAP = 1.5;
+/** One line's runs as its text: "06:20" and "-14:20" touch and are one time; "06:00-14:00" and "RDW" stand apart, and run
+ * together no rule reads them. @param {PlacedRun[]} runs */
+const lineText = (runs) => runs.sort((p, q) => p.x - q.x)
+    .map((run, i) => (i && run.x - runs[i - 1].end > SPACE_GAP ? ' ' : '') + run.s).join('').replace(/\s+/g, ' ').trim();
 
 /** A cell's text: its lines top first, each read left to right. @param {PlacedRun[]} cellRuns @returns {string} */
 function cellText(cellRuns) {
@@ -255,7 +262,7 @@ function cellText(cellRuns) {
         lines.set(k, [...(lines.get(k) ?? []), run]);
     }
     return [...lines.entries()].sort((p, q) => q[0] - p[0])
-        .map(([, runs]) => runs.sort((p, q) => p.x - q.x).map(i => i.s).join('').replace(/\s+/g, ' ').trim())
+        .map(([, runs]) => lineText(runs))
         .filter(Boolean).join(' | ');
 }
 
@@ -278,16 +285,16 @@ function readGridPage({ items, vx, hy }) {
     if (!Array.isArray(vx) || vx.length !== GRID_COLUMNS) return null;
     if (!Array.isArray(hy) || hy.length < 2) return null;
 
-    // Top to bottom (PDF y grows upwards); a member's row is the band between two rules.
+    // Top to bottom (PDF y grows upwards). A member's row is the band BETWEEN two rules: text outside them is in no row.
     const rows = [...hy].sort((p, q) => q - p);
     /** Each run in the cell it starts in; `to` the last day it prints into. @type {Map<number, { name: string[], cells: PlacedRun[][] }>} */
     const byRow = new Map();
     let placed = 0, crossing = 0;
     for (const it of items || []) {
-        const s = String(it.str ?? '').trim();
-        if (!s) continue;
+        const s = String(it.str ?? '');   // its own spaces kept: they part it from the next run on its line
+        if (!s.trim()) continue;
         const { x, y } = it;
-        const ri = rows.findIndex((r, i) => y < r && (i + 1 >= rows.length || y >= rows[i + 1]));
+        const ri = rows.findIndex((r, i) => y < r && y >= rows[i + 1]);
         if (ri < 0) continue;
         const ci = vx.findIndex((v, i) => i + 1 < vx.length && x >= v - 1 && x < vx[i + 1]);
         if (ci < 0) continue;
@@ -295,7 +302,7 @@ function readGridPage({ items, vx, hy }) {
         const r = /** @type {any} */ (byRow.get(ri));
         if (ci === 0) { r.name.push(s); continue; }
         const to = Math.max(ci, vx.findLastIndex((v, i) => i <= DAY_LABELS.length && v + 1 < x + (it.w || 0)));
-        r.cells[ci - 1].push({ s, x, y, to: to - 1 });
+        r.cells[ci - 1].push({ s, x, y, end: x + (it.w ?? NaN), to: to - 1 });
         placed++;
         if (to > ci) crossing++;
     }
@@ -323,13 +330,13 @@ function readGridPage({ items, vx, hy }) {
 
 // ── 3. The adapter — the only code that touches pdfjs ──
 
-/** @typedef {{ available: boolean, reason?: string, rows: Array<{ name: string, cells: string[], occupancy: boolean[] }>, pagesRead: number, pagesRejected: number, weekEndings?: Array<{ printed: string, iso: string|null }>, letters?: string, dayHeaders?: number, pagesMisordered?: number }} RosterGeometry */
+/** @typedef {{ available: boolean, reason?: string, rows: Array<{ name: string, cells: string[], occupancy: boolean[] }>, pagesRead: number, pagesRejected: number, weekEndings?: Array<{ printed: string, iso: string|null }>, letters?: string, unread?: boolean, dayHeaders?: number, pagesMisordered?: number }} RosterGeometry */
 
 /**
  * Read the roster PDF's grid. NEVER THROWS — a failure is `available: false` or fewer pages, so the import proceeds
  * without it. Also gathers the `Week Ending:` headings from every page with text (roster-week-heading.js), and counts
  * the day headers; `pagesMisordered` are the pages refused for their day order (section 2). `letters` is every letter
- * printed, a page to a word, for `isOnSheet` — none at all where any page's text went unread.
+ * read, a page to a word; `unread`: some page's text was not, a scanned one included, so nobody can be called off the sheet.
  * @param {Buffer|Uint8Array} pdfBytes
  * @param {{ loadPdfjs?: () => Promise<any>, workBudgetMs?: number, now?: () => number }} [deps]  injectable for tests
  * @returns {Promise<RosterGeometry>}
@@ -340,6 +347,8 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
     /** Kept apart until every page is read: whether a page with no day header can be believed depends on the OTHERS. */
     /** @type {Array<{ page: number, rows: RosterGeometry['rows'], headed: boolean }>} */
     const pageRows = [];
+    /** The pages that print no text: blank, or scanned. @type {any[]} */
+    const textless = [];
     const deadline = now() + workBudgetMs;
     let pdfjs;
     try {
@@ -369,7 +378,7 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
             try {
                 const page = await doc.getPage(p);
                 const tc = await page.getTextContent();
-                if (!tc.items.length) { textRead = true; continue; }  // an empty page is not a rejection
+                if (!tc.items.length) { textless.push(page); textRead = true; continue; }  // an empty page is not a rejection
                 const items = tc.items.map((/** @type {{ str: string, transform: number[], width: number }} */ it) => ({ str: it.str,
                     x: it.transform[4], y: it.transform[5], w: it.width * (it.str.trimEnd().length / (it.str.length || 1)) }));
                 result.weekEndings.push(...weekEndingsOnPage(items)); // before the grid: it may reject the page
@@ -393,6 +402,7 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
                 console.warn(`[roster-geometry] page ${p} could not be read: ${fieldsOf(err).message}`);
             } finally { if (!textRead) unread = true; }
         }
+        if (!unread) unread = await scannedAmong(textless, result.letters, pdfjs.OPS, () => now() >= deadline);
     } catch (err) {
         result.reason = 'unreadable-pdf';
         console.warn(`[roster-geometry] the PDF could not be opened — the geometry witness did not run: ${fieldsOf(err).message}`);
@@ -409,7 +419,7 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
         }
         result.rows.push(...rows);
     }
-    if (unread) result.letters = '';
+    result.unread = unread;
     result.available = result.rows.length > 0;
     // The honest reason: a page READ that placed no member row is `no-rows`, not `no-text` (a scanned sheet); a grid
     // refused for its day order is `day-order`, not `no-grid` (the operator list).
@@ -418,6 +428,19 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
             : result.pagesRead ? 'no-rows' : result.pagesRejected ? 'no-grid' : 'no-text';
     }
     return result;
+}
+
+/** Is one of the pages printing no text a SCAN — a picture nobody read — not a blank one? One that cannot be asked counts.
+ *  Asked only where the other pages printed `letters`: reading a scan's drawing means decoding it.
+ *  @param {any[]} textless pdfjs pages @param {string|undefined} letters @param {Record<string, number>} OPS @param {() => boolean} outOfTime */
+async function scannedAmong(textless, letters, OPS, outOfTime) {
+    if (!letters?.trim()) return false;
+    const pictures = new Set(Object.keys(OPS).filter(name => /^paint\w*Image/.test(name)).map(name => OPS[name]));
+    for (const page of textless) {
+        if (outOfTime()) return true;
+        try { if ((await page.getOperatorList()).fnArray.some((/** @type {number} */ op) => pictures.has(op))) return true; } catch { return true; }
+    }
+    return false;
 }
 
 // ── 4. The witness ──
@@ -438,10 +461,16 @@ const surnameOf = (tokens) => tokens.reduce((a, b) => (b.length > a.length ? b :
  * Is this member's surname printed ANYWHERE on the file, in a row or out of one, whole or inside another word? "No" means
  * they are not on this week's sheet; "yes" may be a colleague of the same name or a row the grid missed, so the caller
  * treats it as a miss. Asked of the letters alone, run together, because a name can be split over several text runs.
- * @param {string} memberName @param {{ letters?: string }} geometry @returns {boolean}
+ * Where any page went `unread`, everybody may be on it.
+ * @param {string} memberName @param {{ letters?: string, unread?: boolean }} geometry @returns {boolean}
  */
 function isOnSheet(memberName, geometry) {
-    return !geometry.letters || geometry.letters.includes(surnameOf(nameTokens(memberName)));
+    return !!geometry.unread || !geometry.letters || printsSurname(memberName, geometry);
+}
+
+/** Is this member's surname among the letters that WERE read? @param {string} memberName @param {{ letters?: string }} geometry */
+function printsSurname(memberName, geometry) {
+    return (geometry.letters || '').includes(surnameOf(nameTokens(memberName)));
 }
 
 /**
@@ -655,6 +684,7 @@ module.exports = {
     readGridPage,
     extractRosterGeometry,
     isOnSheet,
+    printsSurname,
     matchGeometryRow,
     geometryCoverage,
     applyGeometryWitness,

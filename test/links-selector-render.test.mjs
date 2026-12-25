@@ -46,7 +46,7 @@ test('a month before the link starts: no proposal day, the reader\'s own day sai
         assert.equal(cell.getAttribute('tabindex'), '-1', 'a stop for the arrow keys, not a Tab stop');
         assert.equal(cell.getAttribute('data-detail-day'), null, 'opens no day panel');
         const shift = rosterDayOn(member, new Date(2027, 0, d)).shift;
-        assert.match(/** @type {string} */ (cell.getAttribute('aria-label')), /before the new link starts · your roster today: /, `${d} January`);
+        assert.match(/** @type {string} */ (cell.getAttribute('aria-label')), /before the new link starts · your roster: /, `${d} January`);
         // drawn quietly: its times, or the Calendar's own short word for a day with none
         const shown = [...cell.querySelectorAll('.selector-was-line')].map(l => l.getAttribute('data-t')).join('');
         if (/^\d\d:\d\d-\d\d:\d\d$/.test(shift)) assert.equal(shown, shift.replace('-', ''), `${d} January: its times`);

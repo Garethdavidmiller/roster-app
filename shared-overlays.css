@@ -79,16 +79,16 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 
    A list INSIDE a surface fades out by a mask: on a scroll container it is applied to the border box, so it stays at
    the bottom edge instead of scrolling away. `has-more` is toggled by overlay-panel-scroll.js, so a panel that fits is
-   never faded. The seasonal cards (a photograph for a ground), the drawer's body and Admin's side column wear it.
+   never faded. The occasion cards (a gradient for a ground), the drawer's body and Admin's side column wear it.
    Never over a FOCUS RING: a mask clips all outside the border box, and the App Notices list is a Tab stop. */
-.notice-lb-content--christmas.has-more, .notice-lb-content--newyear.has-more,
+.notice-lb-content--season.has-more,
 .nav-panel-body.has-more, .col-side.has-more, .nav-notices-list.has-more:not(:focus-visible) {
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
             mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
 }
 /* …but a PANEL fades into its OWN ground: masked, the page and its bottom bar showed through its foot on any short screen.
    `--panel-foot` is its bottom padding, measured: a sticky box stops at the padding, and words scroll on through it. */
-.lb-content.has-more:not(.notice-lb-content--christmas, .notice-lb-content--newyear)::after {
+.lb-content.has-more:not(.notice-lb-content--season)::after {
     content: ""; display: block; flex: none; align-self: stretch; grid-column: 1 / -1; pointer-events: none;   /* a centred column drew it 0px wide, a grid as wide as its icons */
     --fade: max(32px, calc(8px + var(--panel-foot, 0px)));
     position: sticky; bottom: calc(-1 * var(--panel-foot, 0px)); height: var(--fade); margin-top: calc(-1 * var(--fade));
@@ -154,7 +154,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     transition: color var(--dur-med) var(--ease-standard), background-color var(--dur-med) var(--ease-standard);
 }
 /* The two occasion cards alone: every other ✕ is a disc already. */
-:is(.notice-lb-content--christmas, .notice-lb-content--newyear).is-scrolled > .lb-close--pinned { background-color: var(--lb-close-disc, white); }
+.notice-lb-content--season.is-scrolled > .lb-close--pinned { background-color: var(--lb-close-disc, white); }
 @media (prefers-reduced-motion: reduce) { .lb-close.lb-close--pinned { transition: none; } }
 
 /* BOTTOM SHEETS ON A PHONE (owner, 29 Nov 2026): `.lb-sheet` on an overlay — the Calendar's day, leave and month
@@ -325,7 +325,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     transition: background var(--dur-med), color var(--dur-med);
 }
 
-/* `display: block` above out-specifies the `hidden` attribute, so a hidden row would be drawn
+/* Its `display: flex` (shared-cards.css) out-specifies the `hidden` attribute, so a hidden row would be drawn
    for everyone. Found by page-visibility-parity.test.mjs. */
 .lightbox-bug-link[hidden] { display: none !important; }
 
@@ -658,10 +658,10 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    Card layout: .notice-lb-content (below) — use class="lb-content notice-lb-content".
    The markup is notice-card.js's; two of the Pay page's dialogs (paycalc.html) wear the same card.
    Title uses .lightbox-app-name (scoped to --type-large, 18px, inside .notice-lb-content).
-   All per-notice visual needs met here — do NOT add page-specific overrides. The ONE exception is the two
-   seasonal cards, Christmas and the New Year (index-panels.css), on the owner's word. ── */
+   All per-notice visual needs met here — do NOT add page-specific overrides. The ONE exception is the
+   occasion cards, Christmas and its like (index-panels.css), on the owner's word. ── */
 
-/* The section's name on a seasonal card's masthead (.notice-badge--season, index-panels.css). Every other notice wears its
+/* The section's name on an occasion card's masthead (.notice-badge--season, index-panels.css). Every other notice wears its
    page's tile, `.sp-ptile` (shared-cards.css). */
 .notice-badge {
     display: inline-flex;
@@ -679,8 +679,8 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    each zone owns its own. Two faults that are easy to reintroduce:
 
    1. A SEE-THROUGH CARD. A notice is an interruption, not a look AT something behind it, so its ground
-      is solid: white paper (the Satin block in shared-cards.css), or its own photograph on the two
-      seasonal cards.
+      is solid: white paper (the Satin block in shared-cards.css), or a gradient of its own on an
+      occasion card.
 
    2. NO GROUPING. Space is tight WITHIN a zone and generous BETWEEN zones, with a hairline under
       the header — even spacing with no grouping is what "undesigned" looks like.
@@ -728,22 +728,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 .status-strip[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
 .status-strip[data-tone="all-set"] .status-strip-line { color: var(--success-text); font-size: var(--type-label); line-height: 1.4; }
 
-/* ONE EDGE AND ONE ✕ for the panels that open over a page — notices, About, App Notices, coming-soon and the
-   leave panel. One rule, so they cannot drift; a panel joins this list. Their white ground, and the ✕'s
-   colours on it, are the Satin block's in shared-cards.css; the two seasonal cards keep these. */
-.notice-lb-content,
-#iconLightboxContent,
-#navNoticesContent,
-#navComingSoonContent,
-#alLightboxContent {
-    --lb-close-color: var(--lb-close-navy);
-    --lb-close-hover: var(--lb-close-navy-hover);
-    --lb-close-disc:  var(--primary-blue);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow: var(--shadow-3);
-}
-
-/* THE THREE ZONES as the two seasonal cards draw them; every other notice has its own spacing, white paper and dark ink in
+/* THE THREE ZONES as the occasion cards draw them; every other notice has its own spacing, white paper and dark ink in
    the Satin block (shared-cards.css).
    Header zone — badge, title, optional date. The 28px top padding is load-bearing: .lb-close is a
    44px target at top:14px, so it occupies y 14–58, and this padding plus the badge's own height
@@ -817,7 +802,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    font's ⤢ is an emoji on some phones), on the sheet's own navy with the on-navy edge; the whole photo is the target. */
 .notice-photo-open { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none;
     font: inherit; color: inherit; cursor: zoom-in; touch-action: manipulation; }
-.notice-photo-open:focus-visible { outline-offset: 2px; }
 .notice-photo-expand { position: absolute; right: 6px; bottom: 6px;
     display: grid; place-items: center; pointer-events: none; }
 
@@ -839,7 +823,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 }
 .photo-viewer-caption { line-height: 1.35; padding: 9px 6px 2px; color: var(--text-mid); font-size: var(--type-small); text-align: left; }
 .photo-viewer-caption a { text-decoration: underline; text-underline-offset: 2px; color: var(--primary-blue); font-weight: 600; }
-.photo-viewer-caption a:focus-visible, .photo-viewer .lb-close:focus-visible { outline-offset: 2px; outline: var(--focus-outline); }
 /* A link in a notice's prose (a credit, a quiet second link): its words' colour, underlined — on the navy a colour alone
    marks nothing (axe `link-in-text-block`), and the browser's blue is unreadable there. */
 .notice-main a { text-decoration: underline; text-underline-offset: 2px; }
@@ -867,16 +850,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    System colours only: a `var(--…)` here would paint over the reader's theme. */
 @media (forced-colors: active) { .notice-badge { border: 1px solid CanvasText; } }
 
-/* Gold focus where the ground is still navy — today only inside the two seasonal cards (the Christmas and New
-   Year notices, an owner exception: their ✕, act and links), because the Satin block rings every other control
-   here navy on white. The 2px offset puts it on the navy. e2e/pages.spec.js reads each computed ring. */
-.notice-lb-content .lb-close:focus-visible, #iconLightboxClose:focus-visible, #navNoticesClose:focus-visible,
-#navComingSoonClose:focus-visible, .notice-lb-content .btn-action:focus-visible, .lightbox-bug-link:focus-visible,
-.lightbox-print-btn:focus-visible, .notice-cta:focus-visible, #navNoticesList:focus-visible,
-.notice-main a:focus-visible {
-    outline: var(--focus-outline-gold); outline-offset: 2px;
-}
-
 /* ============================================================
    ABOUT LIGHTBOX EXTRAS — the update status, tips and Print.
    ============================================================ */
@@ -901,7 +874,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 /* The About panel's Print group: its button and its caption, drawn as one row in the Satin block (shared-cards.css). */
 .lightbox-print-wrap {
     width: 100%;
-    flex-direction: column;
     align-items: center;
 }
 .lightbox-print-btn {

@@ -4,10 +4,10 @@
  * message's button, carrying a tap across the sign-in's reload, and taking a notification tap's own history entry off.
  *
  * Does NOT own either viewer — calendar-huddle-viewer.js (`#huddle`) and calendar-doc-viewer.js (`#circular`,
- * `#newsletter`) — nor WHEN a tap is carried, which is each viewer's own rule. Imports only overlay.js, so it loads
- * in Node.
+ * `#newsletter`) — nor WHEN a tap is carried, which is each viewer's own rule.
  */
 import { suppressNextPop, whenHistorySettled } from './overlay.js';
+import { SAVED_COPY_WORDS } from './calendar-data-state.js';
 
 /**
  * The pill for an answer this device's cache gave alone (CALENDAR_DATA.md 18), in the month grid's and the leave
@@ -19,7 +19,7 @@ export function savedCopyNote() {
     note.className = 'calendar-stale-note';
     const words = document.createElement('span');
     words.setAttribute('role', 'status');
-    words.textContent = 'Saved copy — couldn’t check for changes';
+    words.textContent = SAVED_COPY_WORDS;
     note.appendChild(words);
     return note;
 }

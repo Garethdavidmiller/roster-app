@@ -34,7 +34,7 @@ import { isDataEmpty } from './paycalc-format.js';
 export function resolveHppForPeriod(actualRaw, estRaw) {
   const actual = parseSmartFloatOrNull(actualRaw);
   if (actual != null) return { amount: Math.max(0, actual), isEstimate: false, hasActual: true };
-  const est = Math.max(0, parseFloat(String(estRaw ?? '')) || 0);
+  const est = Math.max(0, parseSmartFloatOrNull(estRaw) ?? 0);
   return { amount: est, isEstimate: est > 0, hasActual: false };
 }
 
@@ -140,7 +140,7 @@ export function _hoursEstimate(ty, allPeriods) {
   let usingActuals = false;
   let extraShifts  = false;   // any overtime or RDW but a Sunday's: a calendar fill may have had none to give
   const skipped = /** @type {number[]} */ ([]);   // periods that couldn't be read: surfaced, never dropped silently
-  let unread = 0;   // of those, the reads storage refused: their entries are intact
+  let unread = 0;   // of those, the ones intact in storage: a refused read, or a record that would not price
   // Paid payslips with NO saved hours, named on the card. A future payslip isn't "missing".
   const missingPaid = /** @type {Date[]} */ ([]);
   const _now = new Date();
@@ -173,7 +173,7 @@ export function _hoursEstimate(ty, allPeriods) {
       totalVar += _varPayForPeriod(p, parsed.data, /** @type {number} */ (settledRateFor(p, ty)));
     } catch (e) {
       // Must not abort the whole estimate, but dropped silently it would under-state the premium.
-      skipped.push(p.num);
+      skipped.push(p.num); unread++;
       console.warn('[PayCalc] HPP skipped period', p.num, e);
     }
   });

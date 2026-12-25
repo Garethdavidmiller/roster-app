@@ -387,7 +387,7 @@ test('no served file carries a version comment stamp or a ?v= cache-buster', () 
 });
 
 // EXACTLY TWO DECIMALS (tooling-4, whole-app review, Nov 2026). The worker orders its caches by integer
-// segment (`isOlderVersion`, `_appCacheVersion`: 25.7 is 25.07) and CI's version job by hundredths (25.7 is
+// segment (`isOlderVersion`: 25.7 is 25.07) and CI's version job by hundredths (25.7 is
 // 25.70; scripts/version-claims.mjs `hundredths` now refuses it outright). They agree on every NN.NN and on nothing else — and the bump script
 // accepts any digits.digits, so `25.7` after 25.69 would have each half read it differently: the 25.69
 // worker would think the new release OLDER and could sweep its cache. A release must not carry one.
@@ -400,6 +400,13 @@ test('APP_VERSION is NN.NN — the one shape the worker and CI order alike', () 
     assert.ok(isReleaseVersion(version),
         `APP_VERSION '${version}' is not two decimals (NN.NN). The service worker orders versions by integer `
         + 'segment and CI by hundredths, and the two agree only on NN.NN — bump to the next NN.NN instead.');
+});
+
+// IS THIS THE OLD ADDRESS? Asked in three files that cannot share a function: the gate is a classic script in the head,
+// the worker a classic worker. Spelt two ways until 25 Dec 2026.
+test('the old address is recognised by one test, wherever it is asked', () => {
+    const spelt = ['mirror-gate.js', 'notif.js', 'service-worker.js'].map(f => [f, readFileSync(join(ROOT, f), 'utf8').match(/\/\S*github\\\.io\S*?\/i?(?=\.test\()/g)]);
+    assert.deepEqual(spelt, spelt.map(([f]) => [f, ['/github\\.io$/i']]));
 });
 
 // The cross-version fallback (the NEWEST older cache, never the oldest-first caches.match) is pinned at

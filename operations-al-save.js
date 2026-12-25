@@ -54,15 +54,16 @@
  * The January days a person's Save would add sit in one fold above their box, a tick each for "last year pays for
  * this" (al-leave-plan.js → `januaryDays`). It is open where the sheet itself points at last year — days carried
  * forward, or a day named on a closed slot — and closed otherwise, because most January leave is this year's. A
- * choice is kept across checks, and is unsaved while it differs from the sheet's.
+ * choice is kept across checks, and is unsaved while it differs from the sheet's. One last year can no longer pay for
+ * is dropped (`withinLastYear`): the fold shows it unticked, and says what is left.
  *
  * ── NOTHING IS KEPT ──
  * The answers name colleagues against their leave, so they live in this module's memory alone, never in storage, and
  * the page asks before it is left while any are unsaved (`alSheetUnsaved`, operations-al-sheet.js).
  */
 import { planPerson, saveTotals, recordsAfter, saveRefusal, parseDayKey, isAbsenceQuestion, isShiftQuestion,
-    isReplacedQuestion, questionKinds, carryAnswers, januaryDays, ANSWERS_BY_KIND, WRITING_ANSWERS } from './al-leave-plan.js';
-import { judgeUploads, logLists, logFields, landedWrites, changedDays, logCounts, landedAllowances } from './al-leave-log.js';
+    isReplacedQuestion, questionKinds, carryAnswers, januaryDays, withinLastYear, ANSWERS_BY_KIND, WRITING_ANSWERS } from './al-leave-plan.js';
+import { judgeUploads, logLists, logFields, landedWrites, changedDays, logCounts, landedAllowances, saveStart } from './al-leave-log.js';
 import { readAllowanceRows } from './al-allowance-read.js';
 import { withStoredAllowance } from './al-allowance-figures.js';
 import { saveLeavePlans, readMemberRecords, newUploadLogId, writeUploadLog, pruneUploadLogs, undoUpload, preloadSaveStore,
@@ -90,7 +91,7 @@ import { unconfirmedWriteLine } from './claim-retry.js';
  *   `landedWrites`); a person whose allowance it tried is in it too, with no days (`landedAllowances`)
  * @typedef {import('./al-leave-plan.js').PersonPlan} PersonPlan
  * @typedef {{ file: import('./al-leave-file.js').LeaveFile, people: Map<string, any>, todayStr: string, me: string|null, hooks: CardHooks,
- *             judged: ReturnType<typeof judgeUploads>|null, refusal: null|'no-name'|'logs'|'old-year'|'age-unknown'|'too-old'|'older-copy',
+ *             logs: any[], judged: ReturnType<typeof judgeUploads>|null, refusal: null|'no-name'|'logs'|'old-year'|'age-unknown'|'too-old'|'older-copy',
  *             plans: () => PersonPlan[] }} ReviewCtx
  *   What one review's Save, record and Undo work from; `plans` gives the confirmed people's as they stand
  */
@@ -107,6 +108,7 @@ const emptyMemory = () => ({ answers: new Map(), kinds: new Map(), ticks: new Ma
 /** The visit's answers, the kind of question each was given for, and each tick with what its box said (header). */
 let _memory = emptyMemory();
 let _seq = 0;
+let _lastStart = 0;   // when this page's last Save began (`saveStart`)
 
 export const alSaveWorking = () => _working;
 /** Sheet states with nothing left to add, so none of their January days is chosen here (`januaryFold`). */
@@ -198,25 +200,26 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     // EACH PERSON IS PLANNED ONCE PER ANSWER, NOT ONCE PER ROW: a plan depends only on this check and their answers,
     // and unkept, every drawn day would plan every person again.
     /** @type {Map<string, PersonPlan>} */ const planned = new Map();
+    /** @param {string} name */
+    const whose = name => ({ member: teamMembers.find(m => m.name === name), records: records.get(name) ?? [], year: file.year, todayStr });
     /** One person's part, as it stands or as if confirmed. @param {string} name @param {boolean} asConfirmed @returns {PersonPlan} */
     const planOf = (name, asConfirmed) => {
         const key = `${asConfirmed}|${name}`;
         const kept = planned.get(key);
         if (kept) return kept;
-        const plan = planPerson({ person: people.get(name), records: records.get(name) ?? [],
+        const plan = withinLastYear({ ...whose(name), plan: planPerson({ person: people.get(name), records: records.get(name) ?? [],
             answers: answers.get(name) ?? new Map(), confirmed: asConfirmed, protectedKeys,
             // The admin's choice on a January day comes first (header). Otherwise the sheet charges every day it
             // lists to its own year; the planner keeps that only for a next-January day (leave-year.js).
             leaveYears: new Map(daysOf(name).map((/** @type {import('./al-leave-file.js').LeaveDay} */ d) => [d.date, years.get(name)?.get(d.date) ?? d.leaveYear ?? file.year])), changedBy: me ?? '',
-            fileDigest: file.digest });
+            fileDigest: file.digest }) });
         planned.set(key, plan);
         return plan;
     };
     /** @param {string} name */
     const replan = name => { planned.delete(`true|${name}`); planned.delete(`false|${name}`); };
     /** @param {string} name */
-    const januaryOf = name => januaryDays({ plan: planOf(name, true), member: teamMembers.find(m => m.name === name),
-        records: records.get(name) ?? [], year: file.year, todayStr });
+    const januaryOf = name => januaryDays({ ...whose(name), plan: planOf(name, true) });
     /**
      * Keep the year chosen for a January day, or forget it where it is the sheet's own again.
      * @param {string} name @param {string} date @param {number} year
@@ -261,7 +264,6 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     const boxSays = (name, box) => (box ? JSON.stringify([box.words, box.after, box.still, januaryOf(name)?.left ?? null,
         box.would.writes.map(w => [w.kind, w.date, w.fixedId, w.replaces.map(r => r.id), w.fields?.leaveYear ?? null]), box.would.allowance]) : null);
 
-    // What this check takes from the memory (header). What it does not ask, it does not keep.
     for (const [name, was] of _memory.answers) {
         if (!people.has(name)) continue;
         const kept = carryAnswers({ kinds: questionKinds(people.get(name), protectedKeys), was, wasKinds: _memory.kinds.get(name) });
@@ -271,6 +273,8 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         if (!people.has(name)) continue;
         const still = new Set(januaryOf(name)?.dates ?? []);
         for (const [date, y] of was) if (still.has(date)) chooseYear(name, date, y);
+        const paid = new Set(januaryOf(name)?.moved);
+        for (const [date, y] of years.get(name) ?? []) if (y !== file.year && !paid.has(date)) chooseYear(name, date, file.year);
     }
     // A check that cannot be saved shows no box, so it keeps the ticks as they were: an unreadable record of earlier
     // Saves is a moment's lost signal, not a decision.
@@ -284,7 +288,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     _memory = { answers, kinds, ticks, years };
     const plans = () => [...confirmed].map(n => planOf(n, true)).filter(p => p.writes.length || p.allowance);
     /** @type {ReviewCtx} */
-    const ctx = { file, people, todayStr, me, hooks, judged, refusal, plans };
+    const ctx = { file, people, todayStr, me, hooks, logs: logs ?? [], judged, refusal, plans };
 
     /**
      * One day's question under its row; every answer redraws the person's box and the Save button.
@@ -444,7 +448,6 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             const panel = el('div', 'al-sheet-save-person');
             const unanswered = el('p', 'al-sheet-explain');
             const nothing = el('p', 'al-sheet-note', SAVE_WORDS.nothingForSave);
-            // Nothing else on the screen names these days (header).
             const answeredNo = el('p', 'al-sheet-note al-sheet-answered-no');
             const label = el('label', 'al-sheet-confirm');
             const box = /** @type {HTMLInputElement} */ (el('input'));
@@ -501,7 +504,6 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             bar.append(el('p', 'al-sheet-save-intro', SAVE_WORDS.intro), button);
             redrawBar = () => {
                 const t = saveTotals(plans());
-                // Every answer kept its day (header).
                 const settled = [...people.keys()].every(n => { const w = planOf(n, true); return !w.writes.length && !w.allowance && !w.unanswered.length; });
                 button.textContent = saveButtonWords(t, settled);
                 button.disabled = t.days === 0 && t.allowances === 0;   // while a Save runs the whole result is inert
@@ -543,8 +545,8 @@ async function runSave(ctx) {
     try {
         // Before anything is sent: every record of this Save carries it (al-leave-log.js).
         const id = newUploadLogId();
-        // A log written late, from a later check, still says when the Save began.
-        const startedAt = new Date();
+        const startedAt = saveStart(ctx.logs, _lastStart);
+        _lastStart = startedAt.getTime();
         const { days: total, allowances: setting } = saveTotals(chosen);
         hooks.say([savingWords(0, total, setting)], 'working');
         /** @type {Awaited<ReturnType<typeof saveLeavePlans>>} */ let out;
@@ -556,7 +558,6 @@ async function runSave(ctx) {
             out = { saved: new Map(), refused: new Map(), attempted: new Map(), unconfirmed: new Map(), stopped: 'failed', code: null, partial: true,
                 allowancesSet: [], allowancesRefused: [] };
         }
-        // Nothing reached the server (header).
         sentNothing = !!out.stopped && !out.saved.size && !out.refused.size && !out.partial
             && !out.allowancesSet.length && !out.allowancesRefused.length;
         /** @type {string[]} */ const logLines = [];
@@ -687,7 +688,6 @@ async function runUndo({ me, hooks }, log) {
         receipt = [code === STORE_UNLOADED ? SAVE_WORDS.undoNotStarted : code === LOG_UNREAD ? SAVE_WORDS.undoUnread : SAVE_WORDS.undoStopped];
         tone = 'err';
     }
-    // The review stays, and its Undo with it (header).
     if (sentNothing) {
         hooks.say(receipt, tone);
         _working = false;

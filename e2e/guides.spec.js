@@ -2397,7 +2397,7 @@ test('staff guide: the iPhone install card says to add it from the Calendar, and
     const card = page.locator('.install-card').filter({ hasText: 'iPhone' });
     await expect(card).toHaveCount(1);
     await expect(card).toContainText('On the roster’s Calendar page, not this guide');
-    await expect(card).toContainText('Share (□↑), or ••• then Share');
+    await expect(card).toContainText('Share (□↑) — on iOS 26 or later it is under •••');
     await expect(card).toContainText('→ Add to Home Screen');
 });
 

@@ -7,7 +7,7 @@
  *   · a SUNDAY: leave, absence and a plain shift (layer 1 of the Sunday rule — CLAUDE.md "Sundays are
  *     non-contracted");
  *   · CHRISTMAS DAY AND BOXING DAY, any weekday: no Other day and no Spare turn (owner decision), so no Other pill at
- *     all. Asked before the Sunday branch, so that branch never sees either day;
+ *     all. On a Sunday, that day takes both rules, and Christmas's is the one that decides Other;
  *   · a day BEFORE THE MEMBER'S START DATE: nothing at all — the Calendar never shows one.
  * A record SAVED before a day refused its type keeps its own pill usable for one act, removing it (`_onToRemove`,
  * admin-week-row-state.js, after these rules run).

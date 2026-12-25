@@ -51,10 +51,7 @@ export function calendarDrawerOptions(session, deps) {
 /** The hooks the drawer was last wired with, so a rebuild needs nothing passed in. @type {CalendarDrawerDeps|null} */
 let _deps = null;
 
-/**
- * Build the drawer for the session saved now. Called once, at load.
- * @param {CalendarDrawerDeps} deps
- */
+/** Build the drawer for the session saved now. Called once, at load. @param {CalendarDrawerDeps} deps */
 export function wireCalendarDrawer(deps) {
     _deps = deps;
     initNavPanel(calendarDrawerOptions(getSession(), deps));

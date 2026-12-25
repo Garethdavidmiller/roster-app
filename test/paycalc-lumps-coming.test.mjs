@@ -93,9 +93,8 @@ describe('the premium row', () => {
         const at = (/** @type {Date} */ now, /** @type {object} */ o = {}) =>
             lumpsComing({ p: DEC18, now, hpp: hpp({ figure: fig(), ...o }), bp: null, greenNote: NONE });
         assert.equal(at(new Date('2027-01-14T09:00:00')).length, 1, 'premise: the day before its payday, still coming');
-        assert.equal(at(new Date('2027-01-14T23:59:00')).length, 1, 'the last minute before its payday');
-        // By calendar DAY: the payday Date is 12:00 local, and the money has landed from 00:00.
-        for (const t of ['00:00', '10:00', '12:00', '23:59']) {
+        assert.equal(at(new Date('2027-01-15T11:59:00')).length, 1, 'payday morning: paid from 12:00 (owner), so still coming');
+        for (const t of ['12:00', '23:59']) {
             assert.deepEqual(at(new Date(`2027-01-15T${t}:00`)), [], `on its payday at ${t}`);
         }
         assert.deepEqual(at(new Date('2027-01-20T09:00:00')), [], 'after it');
@@ -112,10 +111,8 @@ describe('the premium row', () => {
             { damaged: true, partial: true, amount: 212.19, stored: 1500 }]) {
             assert.deepEqual(on(f), [], `a known figure is the green note's, never this row's: ${JSON.stringify(f)}`);
         }
-        assert.equal(on({ source: 'none', amount: 0, stored: 0 }, new Date('2027-01-14T23:59:00')).length, 1, 'the last minute before its payday');
-        for (const t of ['00:00', '10:00']) {
-            assert.deepEqual(on({ source: 'none', amount: 0, stored: 0 }, new Date(`2027-01-15T${t}:00`)), [], `once paid, nothing — from 00:00 (${t})`);
-        }
+        assert.equal(on({ source: 'none', amount: 0, stored: 0 }, new Date('2027-01-15T11:59:00')).length, 1, 'payday morning');
+        assert.deepEqual(on({ source: 'none', amount: 0, stored: 0 }, new Date('2027-01-15T12:00:00')), [], 'once paid, nothing');
         assert.deepEqual(lumpsComing({ p: JAN15, now: NOW, hpp: hpp(), bp: null, greenNote: { hpp: true, bp: false } }), [], 'beside its note, nothing');
         for (const r of [...on({ source: 'none', amount: 0, stored: 0 }), ...on(null)]) assert.doesNotMatch(r.line, /£/);
     });
@@ -181,8 +178,8 @@ describe('the back-pay row', () => {
     test('once paid, nothing: the payslip before it, looked back at after 28 Aug’s payday, has no row', () => {
         assert.deepEqual(rows(slip(54, '2026-07-31'), { bp: bp() }), [], 'read on 19 Dec');
         const on = (/** @type {string} */ iso) => lumpsComing({ p: slip(54, '2026-07-31'), now: new Date(iso), hpp: null, bp: bp(), greenNote: NONE });
-        assert.equal(on('2026-08-27T23:59:00').length, 1, 'premise: the last minute before its payday');
-        for (const t of ['00:00', '10:00', '23:59']) assert.deepEqual(on(`2026-08-28T${t}:00`), [], `on its payday at ${t}`);
+        assert.equal(on('2026-08-28T11:59:00').length, 1, 'premise: payday morning, still coming');
+        for (const t of ['12:00', '23:59']) assert.deepEqual(on(`2026-08-28T${t}:00`), [], `on its payday at ${t}`);
     });
 
     test('only on the two payslips BEFORE the paid-in one — never on it, never after it, never on another year’s payslip', () => {

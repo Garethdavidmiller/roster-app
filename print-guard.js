@@ -38,10 +38,7 @@ export function printIsBlocked({
     return standalone === true;
 }
 
-/**
- * Open this page where printing works. Must run inside a user gesture.
- * @param {string} [url]
- */
+/** Open this page where printing works. Must run inside a user gesture. @param {string} [url] */
 export function openInSafari(url = window.location.href) {
     window.open(url, '_blank', 'noopener');
 }

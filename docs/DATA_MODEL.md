@@ -36,13 +36,11 @@ value        "HH:MM-HH:MM" for shift/rdw; "SPARE" for spare_shift; "AL" for annu
              an Other day uses the grammar FLAVOUR[" RDW"][" HH:MM-HH:MM"] — the flavours are the keys
              of `OTHER_FLAVOURS` (other-day.js, the grammar's single source), then an optional
              rest-day marker and optional actual times (see OTHER_DAYS.md)
-note         WRITE-ONLY, and always `""`. The rules require the field present and a string, so every
-             write still sends it — but nothing in the app can produce a value for it and nothing
-             displays one. Its read paths were removed on the owner's decision: nobody used it, and
+note         WRITE-ONLY, and always `""`: the rules require it, and refuse anything else. Nothing in the app
+             can produce a value for it and nothing displays one. Its read paths were removed on the owner's decision: nobody used it, and
              free text about a named colleague is a GDPR exposure with no purpose. Dropping the field
-             itself is a THREE-PUSH backend-first sequence, because `hasOnly` and the `is string`
-             check fail in opposite directions: (1) rules drop the `is string`/`size()` requirement
-             while keeping `note` in `hasOnly`; (2) the client stops writing it; (3) rules drop it
+             itself is a THREE-PUSH backend-first sequence, because `hasOnly` and the `== ''`
+             check fail in opposite directions: (1) rules drop `note == ''` while keeping `note` in `hasOnly`; (2) the client stops writing it; (3) rules drop it
              from `hasOnly`. Doing (2) or (3) first permission-denies every override write.
 source       "manual" | "roster_import" — required by Firestore rules; written by all override save paths.
              The rules let ONLY the admin write "roster_import" (the import runs on the admin-only
@@ -116,6 +114,9 @@ fileType     "pdf" | "docx" — the short form on both paths: browser writes are
 uploadedAt   Firestore server timestamp — the rules require `== request.time` of a client write
 uploadedBy   Member name string (manual upload) or "power-automate" (Cloud Function ingest)
 htmlContent  Converted HTML string — present when a DOCX was uploaded/ingested; absent for PDFs. At most 250 KB (the rules cap it)
+announceClaim Optional — a random id the create trigger leaves when it announces a hand upload, so the same "created"
+             event delivered twice rings phones once (`claimAnnouncement`, functions/documents.js). Written by the server
+             alone (the rules refuse it from a browser), read by nothing else, and gone when the date is uploaded again
 ```
 Reads: a bound member identity (`isMember()` — AUTH_AND_SESSIONS.md invariant 19) or `admin`. The client also refuses the read at source while the Calendar is locked (CALENDAR_DATA.md 15; Huddle notification tap behaviour in UPLOADS_REFERENCE.md).
 Writes: require auth + admin claim. Cloud Function writes via Admin SDK (bypasses rules).
@@ -125,7 +126,7 @@ Auto-prunes: docs older than **3 months** (Firestore doc + Storage file) are del
 ```
 memberName  Must match teamMembers[n].name exactly — used as the document ID
 workEmail   Work email address (5–200 chars; must be the `@chilternrailways.co.uk` domain — case-insensitive, anchored so look-alikes/subdomains are rejected, and no whitespace in the local part). Enforced by firestore.rules AND the client `isChilternWorkEmail()` (email-utils.js, single source `CONFIG.WORK_EMAIL_DOMAIN`); keep the two in sync. EXCEPT an Other Staff record (owner, 12 Dec 2026): any address `isValidEmail()` accepts, asked of the RECORD's name against the rules' generated `otherStaffNames()`, so the admin saving on their behalf is answered the same (`firestore-contract-parity.test.mjs`). ONE decision for both screens, `contactEmailProblem(v, memberName)` (email-utils.js): at most `CONTACT_EMAIL_MAX` (200) characters, `isValidEmail`'s shape (no doubled or edge dots, a real domain, no commas or brackets) — the rules build the same shape from `emailLocal()` + `emailDomain()`, and the parity test holds shape and cap equal (an outside review, 12 Dec 2026)
-updatedAt   Firestore server timestamp
+updatedAt   Firestore server timestamp — the rules require `== request.time`
 ```
 Read/write restricted: owner can read/write/delete their own doc; admin can read, write and delete any.
 The owner test is a bound member identity (`memberName()` — AUTH_AND_SESSIONS.md invariant 19) — anonymous sessions, and the retired PIN's, cannot write.
@@ -176,7 +177,7 @@ the admin included; the only writer is the `requestPasswordReset` function. Why,
 endpoint     Browser push endpoint URL — also used (hashed) as the document ID
 keys.p256dh  base64url-encoded p256dh public key
 keys.auth    base64url-encoded auth secret
-subscribedAt Firestore server timestamp — required by the rules
+subscribedAt Firestore server timestamp — the rules require `== request.time`
 owner        Optional — the writer's Firebase Auth uid, stamped by `savePushSubscription`
 ```
 Written by `savePushSubscription`, deleted by `deletePushSubscription` in `firebase-client.js`.
@@ -283,8 +284,9 @@ removed           Optional list of "Name|YYYY-MM-DD" — the days this Save REMO
                   removed nothing
 fromAbsence       Optional list of "Name|YYYY-MM-DD" — the days among `added` where the Save wrote leave over an
                   ABSENCE the admin answered was leave (owner, 29 Nov 2026), so its undo puts the absence back
-                  rather than leave the day empty. Never longer than added. `[]` when there are none (absent on an older
-                  log, whose undo deletes every day it added)
+                  rather than leave the day empty. "…|<type>" where the absence had itself replaced something the leave
+                  does not carry, so it comes back with it (since v31.05). Never longer than added. `[]` when there are none
+                  (absent on an older log, whose undo deletes every day it added)
 removedReplaced   Optional list of "Name|YYYY-MM-DD|<type>" — the days among `removed` whose leave had been recorded
                   over a swapped or changed day, with the type it replaced (owner, 29 Nov 2026), so the undo puts
                   the leave back with it. Never longer than removed. `[]` when there are none (absent on an older log, whose
@@ -358,7 +360,7 @@ leave record it writes carries its id as `uploadId`, and `planUndo` (al-leave-lo
 `<year>_<memberName>` (owner, 30 Nov 2026)
 ```
 memberName        the member, exactly as teamMembers names them
-year              the leave year (2025–2035)
+year              the leave year (the rules take 2020–2100, as for alUploads; the app uses `ALLOWANCE_YEARS`)
 allowance         the year's allowance in whole days (0–60): the sheet's figure less a joiner's reduction,
                   BEFORE days carried forward and before a worked Boxing Day's day in lieu, which the app
                   adds itself (al-entitlement.js → entitlementFor)
@@ -434,6 +436,7 @@ storagePath  Firebase Storage object path, e.g. "circulars/2026-06-25-lv9kab12.p
 fileType     "pdf" | "docx" (no inline HTML conversion — a PDF opens directly, a Word doc opens via Microsoft's Office Online viewer (`officeViewerUrl`, storage-utils.js) so it renders with images instead of downloading; rule-constrained to [pdf,docx])
 uploadedAt   Firestore server timestamp — the rules require `== request.time`; the retention sweep (`pruneOldDocs`) trusts it as its clock
 uploadedBy   Member name string
+announceClaim As for huddles: the create trigger's mark that this document has been announced
 ```
 Read: a bound member identity (`isMember()` — AUTH_AND_SESSIONS.md invariant 19) or `admin` (matches the Huddle model). Write: admin only (Storage rules also enforce PDF-or-DOCX, ≤20 MB).
 Written by: `uploadCircular(date, file, uploadedBy)` in `firebase-client.js`, called from `operations-doc-uploads.js` (the card's settings for `doc-upload.js`).

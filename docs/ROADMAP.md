@@ -269,7 +269,7 @@ comes**, has three parts, each bound by a rule found while planning it:
 **Status:** Blocked on the owner · **Owner:** Gareth · **Trigger:** none; at the owner’s convenience
 
 The card, the two collections' rules and the `linksDesigner` permission went on 24 December 2026, on the owner's word. Nothing
-in the app can read what is left: in the Firebase console → Firestore, delete `linkDesigns` and `linkTargetSets`. Then this
+in the app can read what is left: in the Firebase console → Firestore, delete the retired `linkDesigns` and `linkTargetSets`. Then this
 entry goes.
 
 ### Four small ideas from the link design move

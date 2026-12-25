@@ -115,10 +115,7 @@ function nameTheCopy(copy) {
     }
 }
 
-/**
- * Stack each name's line that cannot fit (see the header).
- * @param {Element|null} root the month panels' parent
- */
+/** Stack each name's line that cannot fit (see the header). @param {Element|null} root the month panels' parent */
 function stackNameLines(root) {
     for (const s of root?.querySelectorAll('.calendar-header .sp-sub') ?? []) {
         if (!s.clientWidth) continue;   // a hidden panel: nothing to measure

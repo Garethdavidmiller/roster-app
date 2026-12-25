@@ -46,13 +46,146 @@
     <!-- Firebase Auth endpoints — overlap TLS with HTML parse so the first sign-in / token restore isn't cold. -->
     <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
-    <!-- The Firebase SDK, fetched from the moment the HTML is parsed. Its modules sit five levels down the import chain,
-         so without these hints it does not start downloading for a second or two, and nothing on the page can finish
-         before it does. `modulepreload` only fetches and compiles: the running order is unchanged. -->
+    <!-- The Firebase SDK and this page's own modules, fetched from the moment the HTML is parsed. The browser finds modules
+         one import level at a time and the SDK sits five down, so without these hints it does not start downloading for a
+         second or two, and nothing on the page can finish before it does. `modulepreload` only fetches and compiles: the
+         running order is unchanged. Measured: scripts/app-pages.mjs, `preloads`. -->
     <!-- GENERATED module preloads: npm run generate:copies writes every line down to the END marker, from firebase-client.js and this page's imports. Never edit them by hand. -->
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js" crossorigin>
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js" crossorigin>
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js" crossorigin>
+    <link rel="modulepreload" href="./about-lightbox.js">
+    <link rel="modulepreload" href="./account-calls.js">
+    <link rel="modulepreload" href="./admin-al-banner.js">
+    <link rel="modulepreload" href="./admin-al-projection.js">
+    <link rel="modulepreload" href="./admin-al-spare-note.js">
+    <link rel="modulepreload" href="./admin-al-week-save.js">
+    <link rel="modulepreload" href="./admin-al-year.js">
+    <link rel="modulepreload" href="./admin-al.js">
+    <link rel="modulepreload" href="./admin-app.js">
+    <link rel="modulepreload" href="./admin-booked-periods.js">
+    <link rel="modulepreload" href="./admin-bulk-apply.js">
+    <link rel="modulepreload" href="./admin-bulk-bar.js">
+    <link rel="modulepreload" href="./admin-confirm-bar.js">
+    <link rel="modulepreload" href="./admin-day-change.js">
+    <link rel="modulepreload" href="./admin-day-pills.js">
+    <link rel="modulepreload" href="./admin-deep-link.js">
+    <link rel="modulepreload" href="./admin-feedback.js">
+    <link rel="modulepreload" href="./admin-leave-year-save.js">
+    <link rel="modulepreload" href="./admin-leave-year.js">
+    <link rel="modulepreload" href="./admin-notice.js">
+    <link rel="modulepreload" href="./admin-override-coverage.js">
+    <link rel="modulepreload" href="./admin-override-store.js">
+    <link rel="modulepreload" href="./admin-overrides.js">
+    <link rel="modulepreload" href="./admin-own-write.js">
+    <link rel="modulepreload" href="./admin-period-dates.js">
+    <link rel="modulepreload" href="./admin-period-delete.js">
+    <link rel="modulepreload" href="./admin-range-booking.js">
+    <link rel="modulepreload" href="./admin-rangepicker.js">
+    <link rel="modulepreload" href="./admin-save-receipt.js">
+    <link rel="modulepreload" href="./admin-saved-changes-render.js">
+    <link rel="modulepreload" href="./admin-saved-changes.js">
+    <link rel="modulepreload" href="./admin-shift-rules.js">
+    <link rel="modulepreload" href="./admin-shift-types.js">
+    <link rel="modulepreload" href="./admin-sick.js">
+    <link rel="modulepreload" href="./admin-time-inputs.js">
+    <link rel="modulepreload" href="./admin-tips.js">
+    <link rel="modulepreload" href="./admin-week-collect.js">
+    <link rel="modulepreload" href="./admin-week-editor.js">
+    <link rel="modulepreload" href="./admin-week-head.js">
+    <link rel="modulepreload" href="./admin-week-row-state.js">
+    <link rel="modulepreload" href="./admin-week-save-flow.js">
+    <link rel="modulepreload" href="./admin-week-swipe.js">
+    <link rel="modulepreload" href="./al-allowance-figures.js">
+    <link rel="modulepreload" href="./al-allowance-read.js">
+    <link rel="modulepreload" href="./al-allowance-state.js">
+    <link rel="modulepreload" href="./al-contract.js">
+    <link rel="modulepreload" href="./al-entitlement.js">
+    <link rel="modulepreload" href="./al-swapped-days.js">
+    <link rel="modulepreload" href="./analytics-client.js">
+    <link rel="modulepreload" href="./auth-identity.js">
+    <link rel="modulepreload" href="./auth-policy.js">
+    <link rel="modulepreload" href="./auth-state-core.js">
+    <link rel="modulepreload" href="./auth-state.js">
+    <link rel="modulepreload" href="./calendar-access-core.js">
+    <link rel="modulepreload" href="./christmas-leave.js">
+    <link rel="modulepreload" href="./claim-retry.js">
+    <link rel="modulepreload" href="./client-errors.js">
+    <link rel="modulepreload" href="./clock-input.js">
+    <link rel="modulepreload" href="./date-picker.js">
+    <link rel="modulepreload" href="./display-mode.js">
+    <link rel="modulepreload" href="./doc-dates.js">
+    <link rel="modulepreload" href="./doc-retention.js">
+    <link rel="modulepreload" href="./document-url.js">
+    <link rel="modulepreload" href="./documents-client.js">
+    <link rel="modulepreload" href="./drawer-drag.js">
+    <link rel="modulepreload" href="./error-reporter.js">
+    <link rel="modulepreload" href="./feedback-line.js">
+    <link rel="modulepreload" href="./festive.js">
+    <link rel="modulepreload" href="./fetch-timeout.js">
+    <link rel="modulepreload" href="./firebase-client.js">
+    <link rel="modulepreload" href="./function-url.js">
+    <link rel="modulepreload" href="./glossary.js">
+    <link rel="modulepreload" href="./html-utils.js">
+    <link rel="modulepreload" href="./last-error.js">
+    <link rel="modulepreload" href="./leave-year.js">
+    <link rel="modulepreload" href="./login-core.js">
+    <link rel="modulepreload" href="./login-markup.js">
+    <link rel="modulepreload" href="./login-overlay.js">
+    <link rel="modulepreload" href="./ls.js">
+    <link rel="modulepreload" href="./nav-bell.js">
+    <link rel="modulepreload" href="./nav-destinations.js">
+    <link rel="modulepreload" href="./nav-drawer-lightboxes.js">
+    <link rel="modulepreload" href="./nav-guide-fold.js">
+    <link rel="modulepreload" href="./nav-latest-doc.js">
+    <link rel="modulepreload" href="./nav-panel-markup.js">
+    <link rel="modulepreload" href="./nav-panel.js">
+    <link rel="modulepreload" href="./newsletter-recency.js">
+    <link rel="modulepreload" href="./notice-archive.js">
+    <link rel="modulepreload" href="./notice-card.js">
+    <link rel="modulepreload" href="./notice-engine.js">
+    <link rel="modulepreload" href="./notif.js">
+    <link rel="modulepreload" href="./old-address.js">
+    <link rel="modulepreload" href="./other-day.js">
+    <link rel="modulepreload" href="./overlay-fade.js">
+    <link rel="modulepreload" href="./overlay-focus.js">
+    <link rel="modulepreload" href="./overlay-history.js">
+    <link rel="modulepreload" href="./overlay.js">
+    <link rel="modulepreload" href="./override-compare.js">
+    <link rel="modulepreload" href="./override-id.js">
+    <link rel="modulepreload" href="./override-utils.js">
+    <link rel="modulepreload" href="./own-password.js">
+    <link rel="modulepreload" href="./own-writes.js">
+    <link rel="modulepreload" href="./page-session.js">
+    <link rel="modulepreload" href="./page-start.js">
+    <link rel="modulepreload" href="./password-force.js">
+    <link rel="modulepreload" href="./perf-reporter.js">
+    <link rel="modulepreload" href="./perf-stats.js">
+    <link rel="modulepreload" href="./print-guard.js">
+    <link rel="modulepreload" href="./print-notice.js">
+    <link rel="modulepreload" href="./roster-cycle-data.js">
+    <link rel="modulepreload" href="./roster-data.js">
+    <link rel="modulepreload" href="./roster-member-data.js">
+    <link rel="modulepreload" href="./roster-roles.js">
+    <link rel="modulepreload" href="./select-sheet.js">
+    <link rel="modulepreload" href="./session.js">
+    <link rel="modulepreload" href="./sheet-drag.js">
+    <link rel="modulepreload" href="./shift-words.js">
+    <link rel="modulepreload" href="./silent-sign-in.js">
+    <link rel="modulepreload" href="./slow-save.js">
+    <link rel="modulepreload" href="./status-text.js">
+    <link rel="modulepreload" href="./storage-keys.js">
+    <link rel="modulepreload" href="./storage-utils.js">
+    <link rel="modulepreload" href="./sw-register.js">
+    <link rel="modulepreload" href="./tips-lightbox.js">
+    <link rel="modulepreload" href="./two-tap.js">
+    <link rel="modulepreload" href="./unsaved-draft.js">
+    <link rel="modulepreload" href="./unsaved-work.js">
+    <link rel="modulepreload" href="./upload-commit.js">
+    <link rel="modulepreload" href="./usage-reporter.js">
+    <link rel="modulepreload" href="./usage-stats.js">
+    <link rel="modulepreload" href="./warm-connections.js">
+    <link rel="modulepreload" href="./write-gate.js">
     <!-- END GENERATED module preloads -->
     <!-- Shared styles: CSS variables, global reset, icon lightbox -->
     <!-- GENERATED stylesheets: npm run generate:copies writes every line down to the END marker, from scripts/app-pages.mjs (shared.css, the page's alsoCss, its own sheet, each as STYLESHEET_PARTS lists it). The order is the cascade. Never edit them by hand. -->
@@ -175,7 +308,7 @@
         <div class="card-header card-header--row">
             <div>
                 <!-- "Change a Shift" is the canonical wording (CLAUDE.md). -->
-                <h2><span aria-hidden="true">✏️</span> Change a Shift</h2>
+                <h2 aria-level="3"><span aria-hidden="true">✏️</span> Change a Shift</h2>
                 <span class="hint">Record what actually happened on a day — a shift change, overtime, leave or an absence</span>
             </div>
             <div class="card-header-actions">
@@ -265,7 +398,7 @@
     <div class="card" id="book-annual-leave">
         <div class="card-header card-header-toggle" id="alToggleHeader">
             <div>
-                <h2><span aria-hidden="true">🏖️</span> Record Annual Leave</h2>
+                <h2 aria-level="3"><span aria-hidden="true">🏖️</span> Record Annual Leave</h2>
                 <div class="sp-hintline"><span class="card-year-chip al-left-chip" id="alHeaderBalance" hidden><span id="alHeaderYear">—</span>: <strong id="alHeaderRemaining">—</strong> <span id="alHeaderWord">left</span></span><span class="hint">Pick a date range — Sundays and rest days never use a leave day</span></div>
             </div>
             <div class="card-header-actions">
@@ -349,7 +482,7 @@
     <div class="card" id="record-sick-days">
         <div class="card-header card-header-toggle" id="sickToggleHeader">
             <div>
-                <h2><span aria-hidden="true">🪑</span> Record Absence</h2>
+                <h2 aria-level="3"><span aria-hidden="true">🪑</span> Record Absence</h2>
                 <span class="hint">Mark the days someone isn’t at work — every colleague can see them on the calendar</span>
             </div>
             <div class="card-header-actions">
@@ -392,7 +525,7 @@
     <div class="card" id="overridesCard">
         <div class="card-header card-header-toggle" id="overridesToggleHeader">
             <div>
-                <h2><span aria-hidden="true">📋</span> Saved Changes</h2>
+                <h2 aria-level="3"><span aria-hidden="true">📋</span> Saved Changes</h2>
                 <div class="sp-hintline"><span class="card-year-chip" id="overridesCountChip"></span><span class="hint">Saved changes for the person in Change a Shift — edit or remove any row</span></div>
             </div>
             <div class="card-header-actions">

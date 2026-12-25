@@ -37,11 +37,11 @@ const {
     applyColumnScanCrossCheck,
     normaliseScanValue,
     parseStrictIsoDate,
-    isPayCutoffDay,
-    nameToEmail,
-    nameToPassword,
-    fileSignatureMatches,
 } = require('./functions/roster-parse-helpers.js');
+// A name's account, the pay cycle and an upload's signature left for homes of their own (25 Dec 2026).
+const { nameToEmail, nameToPassword } = require('./functions/auth-identity.js');
+const { isPayCutoffDay } = require('./functions/pay-cycle.js');
+const { fileSignatureMatches } = require('./functions/request-helpers.js');
 // A blank cell's own rules have one home (nothing re-exports them).
 const { isPhysicallyBlank } = require('./functions/cell-day-rules.js');
 // The account rules and the reset-request queue's rules have modules of their own; their tests stayed here.
@@ -279,14 +279,15 @@ describe('normaliseShift', () => {
     test('with no time, a cell ending in TRG is training and one starting with Assessment is an assessment day; RDW is kept', () => {
         for (const [raw, want] of [['DISP TRG', 'TRG'], ['Dispatch TRG', 'TRG'], ['PIDD TRG', 'TRG'], ['Two Words TRG', 'TRG'],
             ['RDW DISP TRG', 'TRG RDW'], ['DISP TRG RDW', 'TRG RDW'],
-            ['Assessment See AB', 'ASSESS'], ['Assessment See NS', 'ASSESS'], ['Assessments Room D123', 'ASSESS'], ['RDW Assessment See AB', 'ASSESS RDW']]) {
+            ['Assessment See AB', 'ASSESS'], ['Assessment See NS', 'ASSESS'], ['Assessments Room D123', 'ASSESS'], ['RDW Assessment See AB', 'ASSESS RDW'],
+            ['Assess See AB', 'ASSESS'], ['RDW Assess See AB', 'ASSESS RDW']]) {
             assert.equal(normaliseShift(raw), want, raw);
         }
     });
 
     test('…but never where a lone time is left in the cell, or its other words name another kind of day: the admin decides', () => {
         for (const raw of ['0600-1400 AL TRG', '0600-1400 MTG TRG', '06:00-10:00 14:00-18:00 TRG', '11:25-10:30 TRG', 'DISP 06:00 TRG', 'AL TRG', 'DISP SC TRG', 'MTG TRG', 'DISP RDW X TRG', 'Assessment AL',
-            'Assessment See AB SC', 'Assessment Team Day', 'Assessment 10:00', 'DISP TRG CANCELLED', 'See Assessment', 'DISPTRG', 'Medical', 'See AB']) {
+            'Assessment See AB SC', 'Assessment Team Day', 'Assessment 10:00', 'Assess AL', 'Assess Team Day', 'Assess Cancelled', 'Assessed', 'DISP TRG CANCELLED', 'See Assessment', 'DISPTRG', 'Medical', 'See AB']) {
             assert.match(normaliseShift(raw, { quiet: true }), /^UNKNOWN\|/, raw);
         }
     });
@@ -1916,6 +1917,19 @@ describe('applyColumnScanCrossCheck', () => {
         assert.ok(flagged.startsWith('UNKNOWN|'), 'still flagged (SICK vs AL is a real ambiguity)');
         assert.ok(flagged.includes('Absent') && !flagged.includes('SICK'), `message must say Absent, not SICK: "${flagged}"`);
         assert.ok(flagged.includes('AL'), 'and still names the other reading');
+    });
+
+    test('…and names an Other day whole, in the words the review shows it by — a time cut short reads as another time', async () => {
+        const { OTHER_FLAVOURS } = await import('../override-utils.js');
+        const { OTHER_DAY_NAMES } = require('./functions/roster-other-days.js');
+        assert.deepEqual({ ...OTHER_DAY_NAMES }, Object.fromEntries(Object.entries(OTHER_FLAVOURS).map(([k, f]) => [k, f.full])));
+        for (const [read, scanned, words] of [['ASSESS RDW 10:30-22:30', 'UNION RDW 10:30-22:30', 'Assessment RDW 10:30-22:30 or Union RDW 10:30-22:30'],
+            ['TRG', 'RDW 10:30-22:30', 'Training or RDW 10:30-22:30']]) {
+            const entries = [{ memberName: 'G. Miller', shifts: shiftsOf(['RD', read, 'RD', 'RD', '08:00-16:00', 'RD', 'RD']) }];
+            const st = applyColumnScanCrossCheck(entries, scanOf(['blank', scanned, 'blank', 'blank', '08:00-16:00', 'blank', 'blank']), HEADERS, DATES);
+            assert.equal(entries[0].shifts[DATES[1]], `UNKNOWN|${words}? (PDF unclear)`);
+            assert.deepEqual(st.choices[`G. Miller|${DATES[1]}`], [read, normaliseShift(scanned)], 'the pick still carries the values');
+        }
     });
 });
 

@@ -15,7 +15,8 @@
     justify-content: center;
     -webkit-overflow-scrolling: touch;
 }
-@media print { #loginOverlay, #pwForceOverlay { background: var(--primary-blue); overflow-y: auto; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); } }
+/* On paper the card stands on the sheet: a printed ground is ink behind dark words. */
+@media print { #loginOverlay, #pwForceOverlay { padding: 20px; } }
 #loginOverlay.visible, #pwForceOverlay.visible { display: flex; }
 
 /* The SAME card mounted INLINE — the Calendar's front door mounts the shared login card in its lock slot
@@ -128,7 +129,6 @@
     cursor: pointer; touch-action: manipulation;
 }
 @media print { .login-pw-toggle { top: 0; right: 0; height: 100%; padding: 0 12px; background: none; font-size: var(--type-small); font-weight: 700; color: var(--text-mid); border-radius: var(--radius-sm); } }
-@media (hover: hover) and (pointer: fine) { @media print { .login-pw-toggle:hover { color: var(--primary-blue); } } }
 /* The sign-in fields — styled HERE, so every page's card draws them alike: a page's own field rules
    reach only its `.container`. */
 .login-field select,
@@ -158,14 +158,16 @@
 }
 /* …and the 4px ring every field wears: without it here the card borrowed one from Admin's and Operations'
    field rules and had none on the seven other pages. */
-.login-field select:focus-visible,
-.login-field .fieldpick:focus-visible,
-.login-field input:not([type="checkbox"]):not([type="radio"]):focus-visible {
-    border-color: var(--primary-blue);
-    outline: var(--focus-outline);
-    outline-offset: 2px;
-    box-shadow: var(--focus-ring);
-    background-color: white;       /* brighten to white on focus — matches the app's fields */
+@media screen {   /* paper has no focus (shared-base.css), and this page opens with a box focused */
+    .login-field select:focus-visible,
+    .login-field .fieldpick:focus-visible,
+    .login-field input:not([type="checkbox"]):not([type="radio"]):focus-visible {
+        border-color: var(--primary-blue);
+        outline: var(--focus-outline);
+        outline-offset: 2px;
+        box-shadow: var(--focus-ring);
+        background-color: white;       /* brighten to white on focus — matches the app's fields */
+    }
 }
 /* A THUMB'S 44px on a touch screen: at 375px the two pickers and the password measured 40px, the reset link 42px
    and the set-password card's escape ~30px. AFTER the base rules, which it must outrank at equal specificity
@@ -242,10 +244,8 @@
     #loginCard:has(.login-lead) #loginSubmit:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
 }
 /* The refusal card's way out has a class of its own: sharing `.login-back` put two on Admin. */
+.login-back { font-size: var(--type-label); color: var(--text-light); text-decoration: none; }
 .login-back, .role-card-back {
-    font-size: var(--type-label);
-    color: var(--text-light);
-    text-decoration: none;
     display: inline-block;
     transition: color var(--dur-fast) var(--ease-standard);
 }
@@ -314,22 +314,9 @@ button.login-back:focus-visible { outline: var(--focus-outline); outline-offset:
 }
 @media print { .login-help { font-size: var(--type-small); color: var(--text-light); margin-top: 16px; } }
 
-/* A SHORT DESKTOP WINDOW: a laptop's window is ~600–650px tall, and Pay's
-   card (894px) put "Sign in →" under the fold. Here the card drops its logo and tightens — ~150px
-   back, the button on screen at 600px on every page; the words and their order stay. Wide AND short
-   only: a phone scrolls a tall card. e2e/auth.spec.js → "on a short laptop window…". */
+/* A SHORT DESKTOP WINDOW: a laptop's is ~600–650px tall. */
 @media (min-width: 1024px) and (max-height: 820px) {
-    @media print {
-        #loginOverlay, #pwForceOverlay { padding-top: max(14px, env(safe-area-inset-top)); }
-        #loginCard img, #pwForceContent img, .cal-lock-card img { display: none; }
-    }
-    .login-subtitle { margin-bottom: 16px; }
     .login-about { margin-bottom: 16px; }
-    @media print {
-        .login-about { padding: 10px 14px; }
-        .login-about-line { line-height: 1.4; }
-        .login-field { margin-bottom: 10px; }
-    }
     /* About is read whole, as the sign-in card is: at 80% of the window it
        scrolled inside itself at every laptop size, with "Report a bug" below its fold. */
     #iconLightboxContent { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); }

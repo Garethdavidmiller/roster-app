@@ -5,17 +5,17 @@
  * HTML, in the same `.role-card` classes (shared-login.css). Two doors that look nothing alike read as two different
  * apps, so the markup is here once and each page passes only its words.
  *
- * Every word is escaped except `extra`, which the caller builds from its own literals.
+ * Every word is escaped.
  */
 
 import { escapeHtml } from './html-utils.js';
 /**
- * @param {{ icon: string, title: string, why: string, about: readonly string[], help?: string, extra?: string }} o
+ * @param {{ icon: string, title: string, why: string, about: readonly string[], help?: string }} o
  *   icon — the masthead emoji · title, why — the reason · about — the page's "What it does" lines · help — a closing
- *   line, '' for none · extra — trusted HTML put just before the way back (a second link)
+ *   line, '' for none
  * @returns {string} the card's inner HTML
  */
-function roleCardHtml({ icon, title, why, about, help = '', extra = '' }) {
+function roleCardHtml({ icon, title, why, about, help = '' }) {
     return `<div class="role-card-icon" aria-hidden="true">${escapeHtml(icon)}</div>
         <h2 class="role-card-title">${escapeHtml(title)}</h2>
         <p class="role-card-why">${escapeHtml(why)}</p>
@@ -23,7 +23,7 @@ function roleCardHtml({ icon, title, why, about, help = '', extra = '' }) {
             <p class="field-eyebrow">What it does</p>
             ${about.map(line => `<p class="login-about-line">${escapeHtml(line)}</p>`).join('')}
         </div>
-        ${help ? `<p class="login-help">${escapeHtml(help)}</p>` : ''}${extra}
+        ${help ? `<p class="login-help">${escapeHtml(help)}</p>` : ''}
         <a href="./" class="role-card-back">← Back to calendar</a>`;
 }
 

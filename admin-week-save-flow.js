@@ -28,6 +28,7 @@ import { checkDayRules, canOverride, overrideHeadline } from './admin-shift-rule
 import { collectWeekRows, restDayRefusal } from './admin-week-collect.js';
 import { planAlWeekSave } from './admin-al-week-save.js';
 import { figuresTrust } from './admin-al-projection.js';
+import { asksReload } from './status-text.js';
 
 /**
  * The Save button's handler, over the page's handles.
@@ -128,7 +129,7 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         await executeSave(toSave, toDelete, skipped, kept);
         } catch (err) {
             console.error('[Admin] Save handler error:', err);
-            showError('Something went wrong — reload the page and try again.');
+            showError(asksReload('Something went wrong — reload the page and try again.'));
         } finally {
             // On every exit path, recomputed from the grid.
             setSaveInFlight(false);

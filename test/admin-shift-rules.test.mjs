@@ -20,8 +20,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { checkShiftRules, checkDaysInARow, canOverride, overrideHeadline, constrainingTime, effectiveEndMins, parseMinutes, checkDayRules, weekStepAllowed, weekStepTarget, linkableDate, sameWeek } from '../admin-shift-rules.js';
-import { CONFIG } from '../roster-data.js';
+import { checkShiftRules, checkDaysInARow, canOverride, overrideHeadline, constrainingTime, effectiveEndMins, parseMinutes, checkDayRules, weekStepAllowed, weekStepTarget, sameWeek } from '../admin-shift-rules.js';
+import { CONFIG, linkableDate } from '../roster-data.js';
 import { parseISODate, formatISO } from '../date-format.js';
 import { TYPES } from '../admin-shift-types.js';
 
@@ -128,6 +128,32 @@ describe('a breach that must not be missed', () => {
         assert.equal(errors.length, 1, '11h50m of rest is a breach');
         assert.match(errors[0], /only 11 hours 50 minutes’ rest after/);
         assert.match(check([{ date: '2026-06-16', value: '06:50-14:00', type: 'shift' }], { shifts: { '2026-06-15': '22:00-06:00' } }).errors[0], /only 50 minutes’ rest after/);
+    });
+
+    // TWICE A YEAR THE CLOCK IS NOT THE TIME (25 Dec 2026). Sums of clock times let 11 hours' rest through in March and a
+    // 13-hour night through in October, and refused 12 real hours in October. London's change, whatever zone the device
+    // is in, so each is asked on devices either side of it too.
+    test('the two clock-change weekends are measured in hours that really pass, and say why they differ', () => {
+        const was = process.env.TZ;
+        try {
+            for (const zone of ['Europe/London', 'America/New_York', 'Asia/Tokyo']) {
+                process.env.TZ = zone;
+                // Sat 27 Mar 2027 to 21:00, Sun 28 Mar from 09:00: 12 on the clock, 11 in bed.
+                assert.deepEqual(check([{ date: '2027-03-28', value: '09:00-17:00', type: 'rdw' }], { shifts: { '2027-03-27': '13:00-21:00' } }).errors,
+                    ['2027-03-28: only 11 hours’ rest after the 2027-03-27 shift, as the clocks go forward — there must be at least 12 hours’ rest'], zone);
+                // Sat 30 Oct to 21:00, Sun 31 Oct from 08:00: 11 on the clock, 12 really. An hour less is still short.
+                assert.deepEqual(check([{ date: '2027-10-31', value: '08:00-16:00', type: 'rdw' }], { shifts: { '2027-10-30': '13:00-21:00' } }).errors, [], zone);
+                assert.deepEqual(check([{ date: '2027-10-30', value: '13:00-21:00', type: 'shift' }], { shifts: { '2027-10-31': '07:00-15:00' } }).errors,
+                    ['2027-10-30: only 11 hours’ rest before the 2027-10-31 shift, as the clocks go back — there must be at least 12 hours’ rest'], zone);
+                // The night itself, both ways. The ends are what is measured, so a night either side of the change is as it reads.
+                assert.deepEqual(check([{ date: '2027-10-30', value: '19:00-07:00', type: 'shift' }]).errors,
+                    ['2027-10-30: shift is 13 hours long, as the clocks go back — the longest allowed is 12 hours'], zone);
+                assert.deepEqual(check([{ date: '2027-03-27', value: '19:00-08:00', type: 'shift' }]).errors, [], `${zone}: 13 on the clock, 12 worked`);
+                for (const date of ['2027-10-29', '2027-10-31', '2027-03-26', '2027-03-28', '2027-06-15']) {
+                    assert.deepEqual(check([{ date, value: '19:00-07:00', type: 'shift' }]).errors, [], `${zone} ${date}`);
+                }
+            }
+        } finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
     });
 
     test('one row breaking BOTH neighbours says both things but is marked once', () => {

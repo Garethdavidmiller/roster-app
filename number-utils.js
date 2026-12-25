@@ -49,14 +49,14 @@ export function moneyTextComplete(v) {
 }
 
 /**
- * Clean typed text: iOS smart hyphens → '-', stray curly quotes dropped, and a £ at an end, thousands commas and
- * thousands spaces stripped (parseFloat stops at the first: "3 105.40" would read as £3). What is not ONE figure keeps
- * the mark that says so, so nothing reads it. `\s` covers pasted no-break and thin spaces.
+ * Clean typed text: any dash a keyboard or a paste gives for a minus → '-' (a PDF's soft hyphen and the full-width form
+ * too), stray quotes dropped, and a £ at an end, thousands commas and spaces stripped (parseFloat stops at the first:
+ * "3 105.40" would read as £3). What is not ONE figure keeps the mark that says so, so nothing reads it.
  * @param {string|null|undefined} v
  */
 function _cleanNumericString(v) {
     const raw = String(v)
-        .replace(/[‐-―−−]/g, '-')
+        .replace(/[\u00AD\u2010-\u2015\u2212\uFE63\uFF0D]/g, '-')
         .replace(/[‘’'"“”]/g, '')
         .trim()
         .replace(/^([-+]?\s*)£|£$/, '$1')      // ONE pound sign, at an end: "£151 £86.00" is two amounts, not £15,186

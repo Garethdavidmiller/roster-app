@@ -2,8 +2,8 @@
 /**
  * roster-cell-rules.js — what a parsed roster cell MEANS as an override.
  *
- * Owns: the per-cell guards (`normaliseCellValue`), the value-to-override-type mapping (`shiftValueToOverrideType`) and
- *   the `RDW|` / `UNKNOWN|` review encodings every import module reads.
+ * Owns: the per-cell guards (`normaliseCellValue`), the value-to-override-type mapping (`shiftValueToOverrideType`),
+ *   the `RDW|` / `UNKNOWN|` review encodings every import module reads, and what a review row's key names (`cellOf`).
  * Does NOT own: the parse, the review states, the renderer, or any write.
  * Read first: `.claude/rules/roster-import.md` — the import's whole contract.
  *
@@ -18,16 +18,15 @@
 
 import { isChristmasRD } from './roster-data.js';
 import { isSunday, parseISODate } from './date-format.js';
-import { sundaySafeValue, isOtherValue, isTimeRange } from './override-utils.js';
+import { RDW_PREFIX, sundaySafeValue, isOtherValue, isTimeRange } from './override-utils.js';
 
 // ── THE TWO REVIEW-ONLY ENCODINGS ── Here, because roster-alignment.js and roster-review-states.js can both import
 // this module without a cycle.
 
-/** "This worked time is rest-day working", between the parse and the save only: Firestore stores the bare time, and the
- *  override's `type` carries the RDW-ness. */
-export const RDW_PREFIX     = 'RDW|';
+export { RDW_PREFIX } from './override-utils.js';   // declared beside its writer, `manualCellValue`
 export const isRdwEncoded   = /** @param {unknown} v */ v => typeof v === 'string' && v.startsWith(RDW_PREFIX);
-export const stripRdw       = /** @param {any} v */ v => v.slice(RDW_PREFIX.length);
+/** The value without its RDW marker; one that carries none is itself. */
+export const stripRdw       = /** @param {any} v */ v => (isRdwEncoded(v) ? v.slice(RDW_PREFIX.length) : v);
 
 /** UNKNOWN|<raw> — a value the server's `normaliseShift` could not recognise as a shift. Shown as an UNREADABLE cell so
  *  a garbled real shift isn't silently dropped; never written to Firestore (roster-review-states.js, rule 3). */
@@ -43,12 +42,15 @@ export { isTimeRange, findTimeRange } from './override-utils.js';
  *  @param {string} v @returns {string} */
 export const normRest = v => (v === 'OFF' ? 'RD' : v);
 
+/** What a review row's key, `member|YYYY-MM-DD`, names. @param {string} key @returns {{ memberName: string, date: string }} */
+export const cellOf = key => ({ memberName: key.slice(0, key.lastIndexOf('|')), date: key.slice(key.lastIndexOf('|') + 1) });
+
 /**
  * Normalise one cell value into the pair the review table compares and saves.
  *
  * THE GUARDS:
- *  · SUNDAY (CLAUDE.md): non-contracted for every grade, so AL, Absent or an Other-family day becomes RD, matches the
- *    rest-day base, and is never written. A worked Sunday TIME is untouched (it becomes RDW downstream).
+ *  · SUNDAY (CLAUDE.md): non-contracted for every grade, so AL, Absent or an Other-family day with no times becomes RD
+ *    and is never written. A worked time, an Other day's own included, stays (it becomes RDW downstream).
  *  · BASE REST DAY (owner decision): full-pay absence applies only to days the member was rostered to WORK — the
  *    overpay guard for blanket Mon–Fri "OD" markings.
  *    ANNUAL LEAVE IS NOT GUARDED HERE (owner decision): "If an original roster upload has an annual leave on a rest day
@@ -76,7 +78,7 @@ export const normRest = v => (v === 'OFF' ? 'RD' : v);
  * over Sunday: on a Sunday 25 or 26 December they are the reason.
  */
 export function normaliseCellValue(rawShift, baseShift, date) {
-    const parsedValue = isRdwEncoded(rawShift) ? stripRdw(rawShift) : rawShift;
+    const parsedValue = stripRdw(rawShift);
     const isSun       = isSunday(date);
     const sundaySafe0 = isSun ? sundaySafeValue(parsedValue) : parsedValue;
     // Whatever the weekday: Sunday's guard lets a Spare turn through (owner decision; christmas-leave.js, rule 1).
@@ -148,7 +150,7 @@ export function shiftValueToOverrideType(value, date = null) {
  * @returns {boolean}
  */
 export function isZeroLengthRange(value) {
-    const range = String(value).replace(/^RDW\|/, '');
+    /** @type {string} */ const range = stripRdw(String(value));
     if (!isTimeRange(range)) return false;
     // As minutes, so a one-digit hour on one side ("6:00-06:00") is the same clock time.
     const [from, to] = range.split('-').map(t => { const [h, m] = t.split(':'); return Number(h) * 60 + Number(m); });

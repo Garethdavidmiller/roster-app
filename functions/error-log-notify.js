@@ -26,6 +26,7 @@
  */
 
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { resolveRosterAuthConfig } = require('./account-rules');
 const { enabledAdminUids } = require('./admin-recipients');
 const { buildPushPayload } = require('./push-notices');
 const { setupWebPush, sendTargetedPush } = require('./push');
@@ -82,7 +83,8 @@ async function notifyAdminOfErrorLog({ vapidPrivate, vapidPublic, STAFF_SITE_URL
     });
     if (!claimed) return { outcome: 'claimed elsewhere' };
 
-    const uids = await enabledAdminUids(roster && roster.roles && roster.roles.master, '[errorLog]');
+    const cfg = resolveRosterAuthConfig(roster);
+    const uids = await enabledAdminUids(cfg.error ? [] : cfg.master, '[errorLog]');
     let accepted = 0;
     if (uids.length > 0) {
         setupWebPush(vapidPrivate, vapidPublic);

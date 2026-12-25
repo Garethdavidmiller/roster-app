@@ -14,7 +14,7 @@
  */
 import { CONFIG, signInMembers, getMembersForGrade } from './roster-data.js';
 import { escapeHtml } from './html-utils.js';
-import { CONTACT_EMAIL_MAX, contactEmailProblem, workEmailFrom, emailMayBeAnyDomain } from './email-utils.js';
+import { contactEmailProblem, contactEmailProblemWords, workEmailFrom, emailMayBeAnyDomain } from './email-utils.js';
 import { getAllStaffContacts, saveStaffContact, deleteStaffContact, getAllPasswordStatus, resetMemberPassword,
          getResetRequests, clearResetRequest, withClaimRetry } from './firebase-client.js';
 import { isPasswordMigrated } from './auth-identity.js';
@@ -328,14 +328,10 @@ export async function initAccountStatus() {
         saveBtn.addEventListener('click', async () => {
             const email = full(input.value);
             if (email) input.value = email;
-            // The one decision (contactEmailProblem, email-utils.js) Settings and the rules share; only the words are
-            // here.
+            // The one decision (contactEmailProblem, email-utils.js) Settings and the rules share.
             const problem = contactEmailProblem(email, m.name);
             if (problem) {
-                sayError({ 'empty': 'Enter their work email address, or select Cancel.',
-                    'too-long': `That address is too long. An email address can be up to ${CONTACT_EMAIL_MAX} characters.`,
-                    'invalid': 'That doesn’t look like an email address. Check it and save again.',
-                    'not-chiltern': `Use a Chiltern work email, ending @${CONFIG.WORK_EMAIL_DOMAIN}.` }[problem], input);
+                sayError(contactEmailProblemWords(problem, { empty: 'Enter their work email address, or select Cancel.', whose: 'a' }), input);
                 input.focus(); return;
             }
             // Held while the save is out: the row is redrawn when it lands, so a correction typed meanwhile would
@@ -449,7 +445,7 @@ export async function initAccountStatus() {
         // Null when the row's own receipt says it all.
         const outcome = resetOutcome(name, result, { lostDevice });
         if (outcome) {
-            console.warn('[Operations] resetMemberPassword partial for', name,
+            console.warn('[Operations] resetMemberPassword partial:',
                          { revoked: result?.revoked, notified: result?.notified, lostDevice: result?.lostDevice });
             report(name, outcome);   // the reset itself already succeeded
         }

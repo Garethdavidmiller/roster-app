@@ -70,15 +70,16 @@ const pushPath    = require.resolve('./functions/push.js');
  * @param {Array<{id: string, owner?: string, endpoint: string}>} subs   what pushSubscriptions holds
  * @param {(endpoint: string) => number|undefined} statusFor  HTTP status to fail an endpoint with
  * @param {(value: any) => boolean} lookupFails  an owner query that REJECTS (a transient Firestore error)
+ * @param {boolean} deleteFails  a dead record's delete REJECTS
  */
-function build(subs, statusFor = () => undefined, lookupFails = () => false) {
+function build(subs, statusFor = () => undefined, lookupFails = () => false, deleteFails = false) {
     const sent = [];
     const deleted = [];
     const queries = [];
     const docFor = (s) => ({
         id: s.id,
         data: () => ({ endpoint: s.endpoint, keys: { p256dh: 'p', auth: 'a' }, owner: s.owner }),
-        ref: { delete: async () => { deleted.push(s.id); } },
+        ref: { delete: async () => { if (deleteFails) throw new Error('no deletes today'); deleted.push(s.id); } },
     });
     const collection = (name) => {
         // THE COLLECTION IS PART OF THE QUERY TOO: a fake that answered for any name let a misspelt one pass
@@ -231,6 +232,15 @@ describe('dead-subscription cleanup keeps its 410-vs-401 distinction — in BOTH
             });
         }
     }
+
+    test('a dead record that will not delete is logged, never swallowed, and costs nobody their notice', async (t) => {
+        const said = [];
+        t.mock.method(console, 'warn', (...a) => { said.push(a.map(String).join(' ')); });
+        const { mod, sent } = build([sub('gone', 'uid_a'), sub('fine', 'uid_b')], (ep) => (ep.endsWith('/gone') ? 410 : undefined), undefined, true);
+        assert.equal(await mod.fanOutPush(PAYLOAD, '[f]'), 1);
+        assert.equal(sent.length, 1);
+        assert.deepEqual(said, ['[f] Could not remove dead subscription gone: no deletes today']);
+    });
 
     test('a VAPID key error — 401 on EVERY device — deletes nothing on a fan-out', async () => {
         // The v16.15 regression, written as the shape it actually arrives in: a rotated or mistyped

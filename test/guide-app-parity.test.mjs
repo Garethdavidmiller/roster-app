@@ -255,7 +255,7 @@ test('7. every control the Staff Guide names is still drawn under that name', ()
         'login-markup.js': ['Ask the admin to reset your password'],
         'index.html': ['Back to this month', 'As rostered', 'Pay estimate', 'Leave dates', 'Absence dates', 'Who’s on with me', 'Record leave',
             'Taken', 'Booked', 'Remaining', 'Allowance', 'Print this calendar', 'Report a bug', 'Add the roster to your home screen', 'Install'],
-        'calendar-renderer.js': ['Saved copy'],
+        'calendar-data-state.js': ['Saved copy'],
         'nav-panel-markup.js': ['Live Trains & Tube', 'Glossary', 'App Notices', 'Sign out'],
         'settings-status.js': ['things to finish'],
         'settings-email-card.js': ['Not saved'],

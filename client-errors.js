@@ -16,7 +16,8 @@ import { NAV_PAGES } from './nav-destinations.js';
  */
 export const ERROR_CAPS = Object.freeze({ memberName: 100, page: 100, message: 300, stack: 800, userAgent: 150, context: 120 });
 
-/** Origins the app's OWN dependencies load from — a crash inside those is a real failure. */
+/** Origins the app's OWN dependencies load from — a crash inside those is a real failure. Every script host in the CSP
+ *  (error-reporter.test.mjs). */
 const APP_SCRIPT_ORIGINS = ['www.gstatic.com', 'cdn.jsdelivr.net'];
 
 /**

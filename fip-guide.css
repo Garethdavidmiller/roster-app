@@ -99,17 +99,26 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 /* THE PAPER, DRAWN, as a notice draws a payslip (.payslip-peek; Satin §0.2: "draw the paper … rather than describe
    it"). It follows Rail Staff Travel's specimen: the company, the dates, the class, four numbered boxes in a row,
    and the one that is dated wears the "chosen" navy ring. The boxes go two by two wherever four would not hold a
-   written date — a CONTAINER query in em, so it follows the reader's text size as well as the width. Real borders,
-   not shadows: paper and Windows High Contrast keep them. */
-.coupon-peek { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; padding: 10px 12px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); container-type: inline-size; }
+   written date — a CONTAINER query in em, so it follows the reader's text size as well as the width. Each setting is
+   said ONCE: what paper and the screen share is here, paper's sizes and real borders in the print block below, the
+   screen's sizes and hairlines in the screen block at the end (stylesheet-ratchet.test.mjs counts one said twice). */
+.coupon-peek { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; padding: 10px 12px 12px; border-radius: 10px; container-type: inline-size; }
 .cp-row { display: flex; justify-content: space-between; gap: 8px; }
-.cp-label { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--mid); }
-.cp-company { font-size: 13px; font-weight: 700; color: var(--navy); }
-.cp-small { font-size: 11px; color: var(--mid); }
+.cp-label { font-weight: 700; letter-spacing: 0.04em; color: var(--mid); }
+.cp-company { font-weight: 700; color: var(--navy); }
+.cp-small { color: var(--mid); }
 .cp-boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 5px 0 3px; }
 @container (min-width: 21em) { .cp-boxes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.cp-box { display: flex; flex-direction: column; min-height: 3.4em; padding: 4px 6px; border-radius: 7px; background: var(--white); border: 1px solid var(--border); font-size: 11px; font-weight: 700; color: var(--navy); }
-.cp-box--dated { border: 1.5px solid var(--navy); }
+.cp-box { display: flex; flex-direction: column; min-height: 3.4em; padding: 4px 6px; border-radius: 7px; background: var(--white); font-weight: 700; color: var(--navy); }
+/* Paper: real borders, not shadows (a printer drops a shadow unless "Background graphics" is ticked), and the sizes
+   the sheet was composed at. */
+@media print {
+    .coupon-peek { background: var(--bg); border: 1px solid var(--border); }
+    .cp-label, .cp-small, .cp-box { font-size: 11px; }
+    .cp-company { font-size: 13px; }
+    .cp-box { border: 1px solid var(--border); }
+    .cp-box--dated { border: 1.5px solid var(--navy); }
+}
 .cp-num { font-weight: 400; color: var(--mid); }
 
 /* ── Steps ───────────────────────────────── */
@@ -121,21 +130,23 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
     border-bottom: 1px solid var(--border);
 }
 .steps li:last-child { border-bottom: none; }
+/* A step's number is a quiet chip, as Settings' are: a solid circle is a control (Satin §4). Paper draws the circle. */
 .steps li::before {
     content: counter(step);
     position: absolute;
-    left: 12px;
+    left: 14px;
     top: 14px;
-    width: 26px; height: 26px;
-    background: var(--navy);
-    color: white;
-    border-radius: 50%;
+    width: 22px; height: 22px;
+    background: color-mix(in oklab, var(--navy) 7%, white);
+    color: var(--navy);
+    border-radius: 7px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
 }
+@media print { .steps li::before { left: 12px; width: 26px; height: 26px; border-radius: 50%; background: var(--navy); color: white; font-size: 12px; } }
 /* Only the step's own TITLE is a block, hence the child combinator: the title is a direct child of the <li>, the body's
    emphasis sits inside the <span>, where a block would break its sentence across lines. */
 .steps li > strong { display: block; font-size: 14px; font-weight: 700; margin-bottom: 2px; }
@@ -748,13 +759,11 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     .cp-label, .cp-small, .cp-box { font-size: var(--type-small); }
     .cp-company { font-size: var(--type-body); }
     /* On screen the coupon's edges are Satin's hairlines, as every box on the page; box 1's navy ring is the mark. Paper
-       keeps the real borders above, and High Contrast gets them back (guide-shell.css, the last block). */
-    .coupon-peek, .cp-box { border: 0; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+       has real borders (the print block above), and High Contrast draws its own (guide-shell.css, the last block). */
+    .coupon-peek, .cp-box { box-shadow: inset 0 0 0 1px var(--sg-hair); }
     .coupon-peek { background: var(--sg-sunken); }
-    .cp-box--dated { border: 0; box-shadow: inset 0 0 0 1.5px var(--navy); }
+    .cp-box--dated { box-shadow: inset 0 0 0 1.5px var(--navy); }
     /* Reading text in the text colour, as the shell says. */
     .steps li span, .not-fip-desc { color: var(--text); }
-    /* A step's number is a quiet chip, as Settings' are: a solid circle is a control (Satin §4). Paper keeps the circle. */
-    .steps li::before { left: 14px; width: 22px; height: 22px; border-radius: 7px; background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); font-size: 11px; }
     .content { padding-top: var(--guide-top); }
 }

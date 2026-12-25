@@ -47,8 +47,10 @@ const webpushPath = require.resolve('web-push', { paths: [fnDir] });
 
 /** The REAL server-owned roster — the pay reminder's audience is read from it. */
 const ROSTER = require('./functions/roster-members.json');
-const { nameToEmail } = require('./functions/roster-parse-helpers.js');
+const { nameToEmail } = require('./functions/auth-identity.js');
 
+/** `FieldValue.delete()`, as the fake store reads it. */
+const GONE = Symbol('deleted');
 const SERVER_TS = { __serverTimestamp: true };
 
 /**
@@ -103,6 +105,11 @@ function makeDb(seed = {}) {
         const data = store.get(path);
         return { exists: store.has(path), id: path.split('/')[1], data: () => data, ref: refFor(path) };
     };
+    /** A `select()`ed read: only the fields asked for, as Firestore answers one. @param {ReturnType<typeof snapFor>} snap @param {string[]} fields */
+    const narrowed = (snap, fields) => {
+        const data = Object.fromEntries(Object.entries(snap.data() || {}).filter(([k]) => fields.includes(k)));
+        return { ...snap, data: () => data };
+    };
     const refFor = (/** @type {string} */ path) => ({
         path,
         get: async () => { if (docReadError) throw docReadError; return snapFor(path); },
@@ -110,7 +117,7 @@ function makeDb(seed = {}) {
         // A partial write, merged — and refused on a missing document, as the SDK's `update` is.
         update: async (/** @type {any} */ data) => {
             if (!store.has(path)) throw Object.assign(new Error('no document to update'), { code: 5 });
-            store.set(path, { ...store.get(path), ...data });
+            store.set(path, Object.fromEntries(Object.entries({ ...store.get(path), ...data }).filter(([, v]) => v !== GONE)));
         },
         delete: async () => { store.delete(path); deletes.push(path); },
     });
@@ -124,12 +131,13 @@ function makeDb(seed = {}) {
     const db = {
         collection: (/** @type {string} */ name) => ({
             doc: (/** @type {string} */ id) => refFor(`${name}/${id}`),
-            // The whole collection — what the link rotation reads every record of a kind with.
-            get: async () => {
-                const docs = [...store.keys()].filter(p => p.startsWith(`${name}/`)).map(snapFor);
+            // Every record of a kind — what the link rotation reads. NO WHOLE-RECORD READ here or below: a Huddle
+            // record carries up to 250,000 characters of converted text, and each of these wants one or two fields.
+            select: (/** @type {string[]} */ ...fields) => ({ get: async () => {
+                const docs = [...store.keys()].filter(p => p.startsWith(`${name}/`)).map(p => narrowed(snapFor(p), fields));
                 return { empty: docs.length === 0, docs };
-            },
-            // `orderBy(field, 'desc').limit(n).get()` — what getDocumentUrl uses to find the LATEST of a kind. Sorts
+            } }),
+            // `orderBy(field, 'desc').limit(n).select(…).get()` — what getDocumentUrl uses to find the LATEST of a kind. Sorts
             // on the real field, not insertion order, so a seed written out of date order still answers correctly.
             orderBy: (/** @type {string} */ field, /** @type {string} */ dir) => {
                 assert.equal(dir, 'desc', 'only the latest-first ordering is faked');
@@ -137,13 +145,11 @@ function makeDb(seed = {}) {
                     .filter(pth => pth.startsWith(`${name}/`))
                     .sort((a, b) => String((store.get(b) || {})[field])
                         .localeCompare(String((store.get(a) || {})[field])));
-                const page = (/** @type {number} */ n) => {
+                return { limit: (/** @type {number} */ n) => ({ select: (/** @type {string[]} */ ...fields) => ({ get: async () => {
                     if (latestReadError) throw latestReadError;
-                    const docs = sorted().slice(0, n).map(snapFor);
+                    const docs = sorted().slice(0, n).map(p => narrowed(snapFor(p), fields));
                     return { empty: docs.length === 0, docs };
-                };
-                return { limit: (/** @type {number} */ n) => ({ get: async () => page(n) }),
-                    get: async () => page(Infinity) };
+                } }) }) };
             },
             where: (/** @type {string} */ field, /** @type {string} */ op, /** @type {any} */ value) => ({
                 get: async () => {
@@ -213,7 +219,7 @@ function makeStorage(existingObjects = [], keys = {}) {
     let beforeList = null;
     const signed = /** @type {{path: string, action: string, expires: number}[]} */ ([]);
     let signFails = false;
-    let listFails = false, saveFails = false;
+    let listFails = false, saveFails = false, keyFails = false;
     const saved = /** @type {{path: string, bytes: number, contentType: string}[]} */ ([]);
     const deleted = /** @type {string[]} */ ([]);
     /** Custom metadata per object, KEPT (the link rotation reads and writes the download key here).
@@ -245,6 +251,7 @@ function makeStorage(existingObjects = [], keys = {}) {
             // GCS semantics: custom keys MERGE into what is there, and a null value removes one; a
             // write that names a generation or metageneration is refused (412) when it is not current.
             setMetadata: async (/** @type {any} */ opts, /** @type {any} */ pre) => {
+                if (keyFails) throw new Error('storage unavailable');
                 const g = genOf(path);
                 const guarded = !!pre && pre.ifGenerationMatch !== undefined && pre.ifMetagenerationMatch !== undefined;
                 if (pre && ((pre.ifGenerationMatch !== undefined && pre.ifGenerationMatch !== g.generation)
@@ -280,6 +287,7 @@ function makeStorage(existingObjects = [], keys = {}) {
     };
     return { bucket, objects, saved, deleted, signed, created, meta, metaWrites,
         failSigning: () => { signFails = true; }, failListing: () => { listFails = true; }, failSaving: () => { saveFails = true; },
+        failKeying: () => { keyFails = true; },
         beforeList: (/** @type {() => void} */ fn) => { beforeList = fn; } };
 }
 
@@ -291,12 +299,13 @@ function build({ seed = {}, objects = [], keys = {}, maxFileBytes = 20 * 1024 * 
     const fsFake = makeDb(seed);
     const stFake = makeStorage(objects, keys);
     const sends = /** @type {{payload: any, tag: string}[]} */ ([]);
+    /** What the next broadcasts answer: how many took it, or an Error to throw. One, when empty. @type {Array<number|Error>} */ const fanOuts = [];
     /** Every TARGETED send, with the uids it was addressed to. */
     const targeted = /** @type {{payload: any, uids: string[], tag: string}[]} */ ([]);
     const stub = (/** @type {string} */ p, /** @type {any} */ exports) => {
         require.cache[p] = /** @type {any} */ ({ id: p, filename: p, loaded: true, exports });
     };
-    stub(firePath, { getFirestore: () => fsFake.db, FieldValue: { serverTimestamp: () => SERVER_TS } });
+    stub(firePath, { getFirestore: () => fsFake.db, FieldValue: { serverTimestamp: () => SERVER_TS, delete: () => GONE } });
     // The token world. `tokenClaims === null` means verifyIdToken THROWS — an absent, expired or
     // REVOKED token are the same refusal to the handler and must stay so.
     let tokenClaims = /** @type {any} */ (null);
@@ -322,7 +331,12 @@ function build({ seed = {}, objects = [], keys = {}, maxFileBytes = 20 * 1024 * 
     stub(pushPath, {
         setupWebPush: (/** @type {{ value: () => string }} */ priv, /** @type {string} */ pub) => { keysSet = priv.value() === 'vapid-private' && pub === 'vapid-public'; },
         // Answers as the real one does (26 Nov 2026): how many subscriptions accepted — one, here.
-        fanOutPush: async (/** @type {any} */ payload, /** @type {string} */ tag) => { needsKeys(); sends.push({ payload, tag }); return 1; },
+        fanOutPush: async (/** @type {any} */ payload, /** @type {string} */ tag) => {
+            needsKeys(); sends.push({ payload, tag });
+            const next = fanOuts.shift() ?? 1;
+            if (next instanceof Error) throw next;
+            return next;
+        },
         // Recorded APART from the broadcasts. The documents are broadcasts and the pay reminder is
         // targeted (owner decision, 10 Nov 2026), so a handler on the wrong sender shows up as a
         // send in the wrong array — never as the right count in the right one.
@@ -345,13 +359,12 @@ function build({ seed = {}, objects = [], keys = {}, maxFileBytes = 20 * 1024 * 
         STAFF_SITE_URL: 'https://myb-roster.web.app',
         readRawBody: async (/** @type {any} */ req) => req._rawBody,
         nowInLondon: () => now,
-        isRetriableFirestoreError: (/** @type {any} */ e) => !!e?._retriable,
         MAX_FILE_BYTES: maxFileBytes,
         MAX_HUDDLE_HTML_CHARS: 200_000,
         ADMIN_FUNCTION_ORIGINS: ['https://myb-roster.web.app'],
         rosterMembers: ROSTER,
     });
-    return { eps, sends, targeted, setNow: (/** @type {any} */ n) => { now = n; },
+    return { eps, sends, fanOuts, targeted, setNow: (/** @type {any} */ n) => { now = n; },
         setClaims: (/** @type {any} */ c) => { tokenClaims = c; },
         setRevoked: (/** @type {boolean} */ r) => { tokenRevoked = r; }, ...fsFake, ...stFake };
 }
@@ -522,7 +535,7 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
 
     test('a definite metadata failure rolls the fresh object back and reports 500', async () => {
         const b = build();
-        b.failTransaction(Object.assign(new Error('permission denied'), { code: 'permission-denied' }));
+        b.failTransaction(Object.assign(new Error('permission denied'), { code: 7 }));
         const out = await ingest(b.eps, {});
         assert.equal(out.code, 500);
         assert.equal(b.saved.length, 1, 'the object was uploaded before the metadata failed');
@@ -537,12 +550,40 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
         assert.equal(b.store.size + b.sends.length, 0);
     });
 
-    test('a COMMIT-AMBIGUOUS failure leaves the object alone — uncertainty is not permission to delete', async () => {
+    test('a file saved whose link key would not go on is taken away again: no record will ever name it', async () => {
         const b = build();
-        b.failTransaction(Object.assign(new Error('deadline exceeded'), { code: 4, _retriable: true }));
-        const out = await ingest(b.eps, {});
-        assert.equal(out.code, 500);
-        assert.equal(b.deleted.length, 0, 'the transaction may have committed — the object must survive');
+        b.failKeying();
+        assert.equal((await ingest(b.eps, {})).code, 500);
+        assert.equal(b.saved.length, 1, 'premise: the file was saved');
+        assert.deepEqual([...b.objects], [], 'it was left in Storage until its date was pruned, three months on');
+        assert.equal(b.store.size + b.sends.length, 0);
+    });
+
+    test('the record it replaces names a file outside its own date: the record is replaced, that file is left', async () => {
+        for (const storagePath of ['circulars/2026-08-28-x.pdf', 'huddles/2026-08-29-x.pdf']) {
+            const b = build({ seed: { 'huddles/2026-08-30': { date: '2026-08-30', storagePath, fileType: 'pdf', uploadedBy: 'G. Miller' } }, objects: [storagePath] });
+            assert.equal((await ingest(b.eps, {})).code, 200);
+            assert.ok(b.objects.has(storagePath), `${storagePath} is another record's file`);
+        }
+    });
+
+    test('two runs for one date: the second takes away the file the first had just put up, and only that', async () => {
+        const b = build({ seed: { 'huddles/2026-08-30': { date: '2026-08-30', storagePath: 'huddles/2026-08-30-pa1.pdf', fileType: 'pdf', uploadedBy: 'power-automate' } },
+            objects: ['huddles/2026-08-30-pa1.pdf'] });
+        await Promise.all([ingest(b.eps, {}), ingest(b.eps, {})]);
+        assert.deepEqual([...b.objects], [b.store.get('huddles/2026-08-30').storagePath], 'the file staff open is the one left');
+    });
+
+    test('a COMMIT-AMBIGUOUS failure leaves the object alone — uncertainty is not permission to delete', async () => {
+        // Every code the Admin SDK retries a transaction on. 1 (cancelled) and 2 (unknown) were read as a definite
+        // failure, so a Huddle that had landed lost its file (25 Dec 2026).
+        for (const code of [1, 2, 4, 8, 10, 13, 14, 16, 409]) {
+            const b = build();
+            b.failTransaction(Object.assign(new Error('no answer'), { code }));
+            const out = await ingest(b.eps, {});
+            assert.equal(out.code, 500);
+            assert.equal(b.deleted.length, 0, `code ${code}: the transaction may have committed — the object must survive`);
+        }
     });
 
     test('the post-upload prune sweeps only real out-of-window dates, Firestore before Storage', async () => {
@@ -601,21 +642,23 @@ describe('ingestHuddle — a re-run of its record transaction never undoes a lin
 // record, another path or a failed read keeps the 500, the object left: uncertainty is not permission
 // to delete.
 describe('ingestHuddle — a commit that landed is finished, even when every answer after it was lost', () => {
-    const lostEverything = () => Object.assign(new Error('unavailable'), { code: 14, _retriable: true });
+    const lostEverything = (code = 14) => Object.assign(new Error('unavailable'), { code });
     const doc = (/** @type {string} */ id, /** @type {string} */ by) => ({ 'huddles/2026-08-30':
         { date: '2026-08-30', storagePath: `huddles/2026-08-30-${id}.pdf`, fileType: 'pdf', uploadedBy: by } });
 
     test('the record names this upload: 200, announced once, and the version it replaced is cleaned up', async () => {
-        const b = build({ seed: doc('man1', 'G. Miller'), objects: ['huddles/2026-08-30-man1.pdf'] });
-        b.unreachableAfterFirstAttempt(lostEverything(), { landed: true });
-        const out = await ingest(b.eps, {});
-        assert.equal(out.code, 200, JSON.stringify(out.body));
-        const live = b.store.get('huddles/2026-08-30');
-        assert.equal(live.storagePath, b.saved[0].path);
-        assert.equal(out.body.storageUrl, live.storageUrl);
-        assert.equal(b.sends.length, 1, 'the Huddle is live and nobody was told');
-        assert.deepEqual(b.deleted, ['huddles/2026-08-30-man1.pdf'], 'the version it replaced was left behind');
-        assert.ok(b.objects.has(b.saved[0].path));
+        for (const code of [14, 1, 2, 7]) {
+            const b = build({ seed: doc('man1', 'G. Miller'), objects: ['huddles/2026-08-30-man1.pdf'] });
+            b.unreachableAfterFirstAttempt(lostEverything(code), { landed: true });
+            const out = await ingest(b.eps, {});
+            assert.equal(out.code, 200, `code ${code}: ${JSON.stringify(out.body)}`);
+            const live = b.store.get('huddles/2026-08-30');
+            assert.equal(live.storagePath, b.saved[0].path);
+            assert.equal(out.body.storageUrl, live.storageUrl);
+            assert.equal(b.sends.length, 1, 'the Huddle is live and nobody was told');
+            assert.deepEqual(b.deleted, ['huddles/2026-08-30-man1.pdf'], 'the version it replaced was left behind');
+            assert.ok(b.objects.has(b.saved[0].path));
+        }
     });
 
     test('what the committing attempt saw decides the notice: a first upload is announced, the flow’s own re-send is not', async () => {
@@ -646,14 +689,17 @@ describe('ingestHuddle — a commit that landed is finished, even when every ans
     });
 
     test('the read after the failure fails too: 500 as before — the object left, nobody told', async () => {
-        const b = build();
-        b.unreachableAfterFirstAttempt(lostEverything(), { landed: true, readsFail: true });
-        const out = await ingest(b.eps, {});
-        assert.equal(out.code, 500);
-        assert.equal(b.store.get('huddles/2026-08-30')?.storagePath, b.saved[0].path, 'the commit did land');
-        assert.deepEqual(b.deleted, []);
-        assert.ok(b.objects.has(b.saved[0].path));
-        assert.equal(b.sends.length, 0, 'a read that failed was taken for an answer');
+        // 7 (refused) as well: it can be a later attempt's answer, after a commit whose own was lost.
+        for (const code of [14, 7]) {
+            const b = build();
+            b.unreachableAfterFirstAttempt(lostEverything(code), { landed: true, readsFail: true });
+            const out = await ingest(b.eps, {});
+            assert.equal(out.code, 500);
+            assert.equal(b.store.get('huddles/2026-08-30')?.storagePath, b.saved[0].path, 'the commit did land');
+            assert.deepEqual(b.deleted, [], `code ${code}`);
+            assert.ok(b.objects.has(b.saved[0].path));
+            assert.equal(b.sends.length, 0, 'a read that failed was taken for an answer');
+        }
     });
 });
 
@@ -917,6 +963,59 @@ describe('the create triggers — who notifies, and the halves of the double-pus
     });
 });
 
+// A "CREATED" EVENT CAN ARRIVE TWICE (25 Dec 2026)
+// Google delivers these events at least once, and each delivery rang every phone.
+describe('a repeated "created" event rings nobody twice', () => {
+    for (const [name, collection] of [['onHuddleCreated', 'huddles'], ['onCircularCreated', 'circulars'], ['onNewsletterCreated', 'newsletters']]) {
+        const DOC = { date: '2026-11-06', storagePath: `${collection}/2026-11-06-a.pdf`, fileType: 'pdf', uploadedBy: 'G. Miller' };
+        const event = { params: { date: DOC.date }, data: { data: () => DOC } };
+        const path = `${collection}/${DOC.date}`;
+
+        test(`${name}: delivered again, or twice at once, the document is announced once`, async () => {
+            const b = build({ seed: { [path]: DOC } });
+            await Promise.all([b.eps[name].run(event), b.eps[name].run(event)]);
+            await b.eps[name].run(event);
+            assert.equal(b.sends.length, 1);
+            assert.deepEqual({ ...b.store.get(path), announceClaim: undefined }, { ...DOC, announceClaim: undefined }, 'nothing else on the record moved');
+        });
+
+        test(`${name}: a claim whose answer was lost, or that cannot be made, still announces`, async () => {
+            const lost = build({ seed: { [path]: DOC } });
+            lost.loseCommitAnswerOnce(() => {});
+            await lost.eps[name].run(event);
+            assert.equal(lost.sends.length, 1, 'the re-run took its own claim for somebody else\'s');
+            const refused = build({ seed: { [path]: DOC } });
+            refused.failTransaction(Object.assign(new Error('unavailable'), { code: 14 }));
+            await refused.eps[name].run(event);
+            assert.equal(refused.sends.length, 1, 'silence is the failure nobody sees');
+        });
+
+        test(`${name}: an announcement that failed, or reached nobody, is made again if the event is repeated`, async () => {
+            for (const first of [new Error('no signal'), 0]) {
+                const b = build({ seed: { [path]: DOC } });
+                b.fanOuts.push(first, first);
+                await b.eps[name].run(event);
+                assert.equal(b.sends.length, 2, 'tried once more at once: a repeat may have stood aside already');
+                assert.deepEqual(b.store.get(path), DOC, 'the mark was kept for a notice nobody had');
+                await b.eps[name].run(event);
+                await b.eps[name].run(event);
+                assert.equal(b.sends.length, 3, 'once more, and no more');
+            }
+            // Two at once, and the first one's send fails: the second has stood aside, so the first tries again.
+            const both = build({ seed: { [path]: DOC } });
+            both.fanOuts.push(new Error('no signal'));
+            await Promise.all([both.eps[name].run(event), both.eps[name].run(event)]);
+            assert.equal(both.sends.length, 2, 'one failed and one told them');
+            // A delivery that could not claim holds no mark, so it takes nobody else's away.
+            const other = build({ seed: { [path]: { ...DOC, announceClaim: 'theirs' } } });
+            other.failTransaction(Object.assign(new Error('unavailable'), { code: 14 }));
+            other.fanOuts.push(0, 0);
+            await other.eps[name].run(event);
+            assert.equal(other.store.get(path).announceClaim, 'theirs');
+        });
+    }
+});
+
 // "Latest" means the latest — and a hand upload never silences the automatic one. Whether staff were told used to be
 // decided by "was a document CREATED for this date". Two real sequences break that (functions-core-1, whole-app check
 // 10 Nov 2026):
@@ -1088,7 +1187,6 @@ function buildDeviceWorld({ lookup } = {}) {
         STAFF_SITE_URL: 'https://myb-roster.web.app',
         readRawBody: async (/** @type {any} */ req) => req._rawBody,
         nowInLondon: () => ({ year: 2026, month: 10, day: 14 }),   // Sat 14 Nov 2026 — the cutoff before payday 20 Nov
-        isRetriableFirestoreError: () => false,
         MAX_FILE_BYTES: 20 * 1024 * 1024,
         MAX_HUDDLE_HTML_CHARS: 200_000,
         ADMIN_FUNCTION_ORIGINS: ['https://myb-roster.web.app'],
@@ -1711,7 +1809,9 @@ describe('rotateDocumentLinks — asked to rotate, every old link stops and the 
         assert.deepEqual({ recordsDeadLink: out.body.recordsDeadLink, recordsMended: out.body.recordsMended }, { recordsDeadLink: 1, recordsMended: 1 });
         assert.equal(w.meta.get('huddles/2026-11-12-a1.pdf')?.firebaseStorageDownloadTokens, keyIn(w.store.get('huddles/2026-11-12').storageUrl),
             'the record counted as mended does not open its file');
-        assert.match(said.find(l => l.startsWith('[rotateDocumentLinks]')) ?? '', /\(1 dead stored links mended\)/);
+        const line = said.find(l => l.startsWith('[rotateDocumentLinks]')) ?? '';
+        assert.match(line, /\(1 dead stored links mended\)/);
+        assert.ok(line.startsWith(`[rotateDocumentLinks] rotated by ${ADMIN_CLAIMS.email}:`), `which admin did it: "${line}"`);
     });
 
     test('the body may arrive unparsed — rotate: true in raw bytes is still a run', async () => {

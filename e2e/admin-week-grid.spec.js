@@ -5,7 +5,7 @@
  * What more than one admin-*.spec.js file needs is in admin-helpers.js. The tests that span pages, and the shared
  * drawer, dialogs and sheets, are in pages.spec.js.
  */
-import { test, expect, withInventedMember } from './fixtures.js';
+import { test, expect, withInventedMember, withSecondAdmin } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { seedSession, seedMember, chooseType, clickInView, isTouchProject } from './helpers.js';
 import { SUNDAY_FORBIDDEN_TYPES, isRestShift } from '../override-utils.js';
@@ -1668,8 +1668,10 @@ test('admin: a 13-hour shift, and a 9-hour rest between two, are not saved by on
     await day('2026-09-09').locator('.day-end').blur();
     await stage('2026-09-08', '14:00', '22:00');
     await page.locator('#saveBtn').click();
-    await expect(page.locator('#alConfirmBar'), 'the admin is asked about too little rest (below)').toContainText(
-        `${formatDisplay('2026-09-09')}: only 9 hours’ rest after the ${formatDisplay('2026-09-08')} shift — there must be at least 12 hours’ rest`);
+    // ONE gap, asked about ONCE, though both its days are in the save, and both are marked.
+    await expect(page.locator('#alConfirmSub'), 'the admin is asked about too little rest (below)').toHaveText(
+        `${formatDisplay('2026-09-08')}: only 9 hours’ rest before the ${formatDisplay('2026-09-09')} shift — there must be at least 12 hours’ rest`);
+    for (const d of ['2026-09-08', '2026-09-09']) await expect(day(d)).toHaveClass(/row-error/);
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), 'nothing written').toBe(0);
 });
 
@@ -1677,12 +1679,12 @@ test('admin: a 13-hour shift, and a 9-hour rest between two, are not saved by on
 // the bar are unit-tested; this is the press through the page, for the admin and for a colleague. 17 September follows
 // two saved RDWs and seven rostered days, and seven more follow it.
 /** One short-rest RDW staged on 17 September, and Save pressed. @param {import('@playwright/test').Page} page @param {string} who whose week @param {string} [by] signed in */
-async function shortRestSaved(page, who, by = who) {
+async function shortRestSaved(page, who, by) {
     await page.addInitScript((m) => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), authUser: true,
         docs: [['15', '14:00-22:00'], ['16', '14:00-23:00']].map(([d, value]) => ({ id: `r${d}`, memberName: m, date: `2026-09-${d}`, type: 'rdw', value, note: '', source: 'manual' })) }; }, who);
     await seedSession(page, by);
     await page.goto('/admin.html?date=2026-09-17');
-    if (CONFIG.ADMIN_NAMES.includes(by)) await page.locator('#fieldMember').selectOption(who);   // a colleague's own week is already open
+    if (who !== by) await page.locator('#fieldMember').selectOption(who);   // their own week is already open
     const day = page.locator('.day-row[data-date="2026-09-17"]');
     await expect(day).toBeVisible();
     await expect(page.locator('.day-row[data-date="2026-09-16"] .day-start'), 'premise: the saved RDW is drawn').toHaveValue('14:00');
@@ -1695,7 +1697,7 @@ async function shortRestSaved(page, who, by = who) {
     return { day, writes: () => page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length) };
 }
 test('admin: too little rest and 17 days in a row — the admin is asked, Cancel keeps the warning, and Override and save saves it', async ({ page }) => {
-    const { writes } = await shortRestSaved(page, 'G. Miller');
+    const { writes } = await shortRestSaved(page, 'G. Miller', 'G. Miller');
     const bar = page.locator('#alConfirmBar'), yes = page.locator('#alConfirmSaveBtn');
     await expect(bar).toHaveClass(/visible/);
     await expect(bar).toHaveAccessibleName('Override these rules for G. Miller?');
@@ -1715,10 +1717,9 @@ test('admin: too little rest and 17 days in a row — the admin is asked, Cancel
     expect(await writes()).toBeGreaterThan(0);
 });
 // ANOTHER ADMIN IS REFUSED TOO (owner, 24 Dec 2026: "I remain master admin"): theirs is every member's week, and not this.
-const otherAdmin = CONFIG.ADMIN_NAMES.find(n => n !== CONFIG.MASTER_ADMIN);
-for (const [name, who, by] of [['a colleague', 'L. Springer', 'L. Springer'], ['another admin', 'G. Miller', otherAdmin]]) test(`admin: ${name} is refused the same save, offered no override, and told who can`, async ({ page }) => {
-    test.skip(!by, 'no second admin on the list');
-    const { writes } = await shortRestSaved(page, who, by);
+for (const [name, seat] of /** @type {const} */ ([['a colleague', withInventedMember], ['another admin', withSecondAdmin]])) test(`admin: ${name} is refused the same save, offered no override, and told who can`, async ({ page }) => {
+    const by = await seat(page);
+    const { writes } = await shortRestSaved(page, seat === withSecondAdmin ? 'G. Miller' : by, by);
     await expect(page.locator('#formFeedback')).toContainText('only 8 hours’ rest after the 16 September 2026 shift');
     await expect(page.locator('#formFeedback')).toContainText(`ask ${CONFIG.MASTER_ADMIN} to save it`);
     await expect(page.locator('#alConfirmBar')).not.toHaveClass(/visible/);

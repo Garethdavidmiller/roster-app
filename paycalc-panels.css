@@ -1,5 +1,5 @@
 /* Marylebone Roster — paycalc-panels.css, part 6 of the 9 files paycalc.css is served as:
-   the decimal hours converter, the collapsible cards, the tax-year tabs, the deduction ticks, the take-home bar, the guide link, the roster suggestion card, the disabled field and the result card's "Coming up" rows.
+   the decimal hours converter, the collapsible cards, the tax-year tabs, the deduction ticks, the take-home bar, the guide link, the roster suggestion card and the disabled field.
    paycalc.css's header names all 9 and says why their order is the cascade. */
 
   /* ── DECIMAL HOURS CONVERTER ── */
@@ -60,8 +60,6 @@
 
   /* ── TAX YEAR QUICK-JUMP TABS ── */
   .ty-tabs {
-      /* Stretched across the card as on a laptop: the centring column shrank the two tabs to their words on a
-      phone, where `.ty-tab { flex: 1 }` had nothing to fill (polish review, 26 Nov 2026). */
       align-self: stretch;
       grid-row: 1;
       display: grid;
@@ -76,11 +74,9 @@
       box-shadow: inset 0 0 0 1px var(--border-light);
   }
   .ty-tab {
-      flex: 1;
-      /* A tab is a button, so it wears the button corner. */
       cursor: pointer;
       touch-action: manipulation;
-      transition: background var(--dur-med), color var(--dur-med), border-color var(--dur-med), transform var(--dur-fast) var(--ease-standard);
+      transition: background var(--dur-med), color var(--dur-med), transform var(--dur-fast) var(--ease-standard);
       font-family: inherit;
       min-height: 32px;
       margin: 0;
@@ -97,7 +93,7 @@
   }
   .ty-tab:active { transform: scale(var(--press-scale)); }
   @media (hover: hover) and (pointer: fine) {
-    .ty-tab:not(.active):hover { background: var(--bg-faint); border-color: var(--primary-blue); }
+    .ty-tab:not(.active):hover { background: var(--bg-faint); }
   }
 
   /* ── SL SKIP + OTHER ADJ FIELDS ── */
@@ -275,8 +271,6 @@
   /* The → or ✓ sits out of the flow at the row's right; the row's right padding is its 10px, the glyph (1em), 8px. */
   .roster-row > :is(.roster-cat-arrow, .roster-cat-match) { position: absolute; top: 50%; transform: translateY(-50%); }
   .roster-row:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
-  /* Hover keeps a row's verdict (desktop audit): (0,2,0) beat the tints, so pointing at "matches" or
-     "differs" turned it plain grey. A tinted row deepens its own tint; this block sits after them. */
   .roster-cat-match { font-size: var(--type-small); font-weight: 700; color: var(--row-matched-text); flex-shrink: 0; }
   /* Text on the "differs" tint: the AA text orange, not the chip FILL (that was 3.04:1). */
   .roster-row--differs .roster-row-total { color: var(--orange-text); }
@@ -328,7 +322,7 @@
   /* A day: its date (≥6em, whole), times, and chip at the right. NOTHING IS CUT (polish pass 2's review: the chip ran
      15px past the box at 1× on 320px, 192px at 2× on 375px): what does not fit wraps. Under 20em (320px, or a phone at
      1.5×) every day is two lines, the chip under the date, so the list keeps one shape. */
-  .roster-day-row { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; padding: 3px 0; border-top-color: color-mix(in oklab, var(--primary-blue) 13%, white); font-size: var(--type-small); }
+  .roster-day-row { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; padding: 3px 0; font-size: var(--type-small); }
   .roster-day-date  { min-width: 6em; flex-shrink: 0; white-space: nowrap; font-weight: 600; color: var(--text-dark); width: 76px; }
   .roster-day-shift { font-family: inherit; font-variant-numeric: tabular-nums; color: var(--text-dark); flex: 1 0 auto; white-space: nowrap; }
   .roster-day-chip  { --k: var(--border-mid); color: var(--text-mid); white-space: nowrap; flex-shrink: 0; margin-left: auto; max-width: 100%; border: 0; border-radius: 7px; padding: 1px 6px; font-size: var(--type-badge); font-weight: 700; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); }

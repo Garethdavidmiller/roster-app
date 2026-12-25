@@ -1,10 +1,8 @@
 // @ts-check
 /**
- * calendar-al-lightbox.js — Annual Leave lightbox and day-detail lightbox for index.html.
- *
- * Owns: AL stats fetch + display, day-detail content hydration.
- * Does NOT own: override cache (calendar-overrides.js), member selection (calendar-member.js), period
- * arithmetic (paycalc-periods.js).
+ * calendar-al-lightbox.js — Annual Leave lightbox and day-detail lightbox for index.html: the leave figures' read and
+ * display, and what the day panel says. Does NOT own: override cache (calendar-overrides.js), member selection
+ * (calendar-member.js), period arithmetic (paycalc-periods.js).
  *
  * The day panel is the only place a touch user reads what a day IS. Every badge, glyph and marker comes from an
  * authority elsewhere — `shiftBadgeParts` (roster-data.js), `dayMarkers` and `weekContext` (calendar-renderer.js) — so
@@ -20,6 +18,7 @@ import { getSession } from './session.js';
 import { formatISO, parseISODate } from './date-format.js';
 import { getCurrentMember, isFirstRun } from './calendar-member.js';
 import { getDisplayYear } from './calendar-state.js';
+import { SAVED_COPY_WORDS } from './calendar-data-state.js';
 import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
 import { paydayForCutoff, shiftBadgeParts, CONFIG } from './roster-data.js';
 import { countedAlDates, alPosition, entitlementNote, balanceFace, boxingDayLieuYear, boxingDayLieuIn } from './al-entitlement.js';
@@ -29,7 +28,7 @@ import { onWithOffered } from './calendar-team-onwith.js';
 import { readLeaveBalance, saveLeaveBalance, sweepRetiredLeaveKeys } from './calendar-snapshot.js';
 import { readAllowances, allowanceState, allowanceHeld, allowanceSheetLine, onAllowanceSettled, scopeKey } from './al-allowance-state.js';
 import { wireSheetDrag } from './sheet-drag.js';
-import { liftDayAboveSheet, daySheetKind } from './calendar-day-sheet.js';
+import { liftDayAboveSheet, daySheetKind, sayToday } from './calendar-day-sheet.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** Write a line, or take it off the panel when there is nothing to say. @param {HTMLElement|null} el @param {string|null|undefined} text */
@@ -53,7 +52,7 @@ function christmasDayLine(d) {
   if (day) return christmasDueLine(day);
   // Leave RECORDED on a Christmas day is not the pattern's, so it is not "due at work", only free.
   const kept = d.detailChristmasRecorded;
-  if (kept) return `${kept}: annual leave recorded here does not come off the allowance.`;
+  if (kept) return `Annual leave recorded on ${kept} doesn’t come off the allowance.`;
   const worked = asYear(d.detailBoxingYear);
   return worked ? boxingDayWorkedLine(worked) : '';
 }
@@ -77,6 +76,7 @@ function cutoffLine(payday) {
  * @param {DOMStringMap} d
  */
 function changeSaid(d) {
+  if (!d.detailNowShift) return `Would have been: ${d.detailWouldBeSaid}`;
   const now = d.detailNowSaid || d.detailShift || '';
   const said = d.detailFromChristmas === '1' ? `Changed from Christmas leave to ${now}` : `Base roster ${d.detailBase}, changed to ${now}`;
   return said.trim() + (d.detailBy ? `. ${d.detailBy}` : '');
@@ -86,7 +86,6 @@ function changeSaid(d) {
 function _markerChip(m) {
   const chip = document.createElement('span');
   chip.className = 'ddm-chip';
-  if (m.label === 'Today') chip.classList.add('sp-now');
   const ic = document.createElement('span');
   ic.className = 'ddm-icon';
   ic.setAttribute('aria-hidden', 'true');
@@ -99,8 +98,7 @@ function _markerChip(m) {
 
 /**
  * Initialise the Annual Leave lightbox and the day-detail lightbox. The two share nothing but the loss of access.
- *
- * @param {{ navigateToPaycalc?: (paydayIso: string) => void, isTeamView?: () => boolean,
+ * @param {{ navigateToPaycalc?: (paydayIso: string) => boolean, isTeamView?: () => boolean,
  *           openWhoIsOn?: (who: { name: string, iso: string }) => void }} [deps]
  *   navigateToPaycalc — the "Pay estimate" button on pay-marked days.
  *   openWhoIsOn — "Who’s on with me", on a day worked with times: Team Week View on that date's week, with the
@@ -201,12 +199,13 @@ function initLeavePanel(isTeamView) {
   /** The line under the figures, for when they are not a confirmed balance — or there are none. ITS COLOUR IS WHAT IT
    *  SAYS (Satin §3): red for figures that would not load, orange for a check that failed, and plain grey for the rest,
    *  "checking for changes…" included. Only the first has nothing on screen to read, so only it offers Try again.
-   *  @param {string|null} text */
-  function noteLine(text) {
-    if (alRetryEl) alRetryEl.hidden = !text || text !== LOAD_FAILED;
+   *  @param {string|null} text @param {'plain'|'check'|'error'} [tone] what happened, told by the caller, never read
+   *  back out of the words */
+  function noteLine(text, tone = 'plain') {
+    if (alRetryEl) alRetryEl.hidden = tone !== 'error';
     if (!alErrorEl) return;
     alErrorEl.textContent = text ?? '';
-    alErrorEl.dataset.tone = text === LOAD_FAILED ? 'error' : /couldn’t check/i.test(text ?? '') ? 'check' : 'plain';
+    alErrorEl.dataset.tone = tone;
     alErrorEl.hidden = !text;
   }
 
@@ -278,13 +277,13 @@ function initLeavePanel(isTeamView) {
    *  memoShown: boolean, sheet: number, lastChecked: boolean }|null} */
   let _drawnUnchecked = null;
 
-  /** The line under the figures for a balance drawn without a checked allowance: one expression for the draw and the
-   *  late answer, so they cannot name different figures. It names the CLERKS' figure, without a day in lieu, as Admin's
-   *  banner does (`boxingDayLieuIn`).
+  /** Write the line under the figures for a balance drawn without a checked allowance: one expression for the draw and
+   *  the late answer, so they cannot name different figures. It names the CLERKS' figure, without a day in lieu, as
+   *  Admin's banner does (`boxingDayLieuIn`), and is orange only once the check has failed, as that banner's is.
    *  @param {NonNullable<typeof _drawnUnchecked>} drawn
    *  @param {import('./al-allowance-state.js').AllowanceState} known */
-  const sheetLineFor = (drawn, known) => allowanceSheetLine({ state: drawn.lastChecked && known !== 'checking' ? 'stale' : known,
-    held: drawn.lastChecked || allowanceHeld(drawn.scope), entitlement: drawn.sheet });
+  const noteSheet = (drawn, known) => noteLine(allowanceSheetLine({ state: drawn.lastChecked && known !== 'checking' ? 'stale' : known,
+    held: drawn.lastChecked || allowanceHeld(drawn.scope), entitlement: drawn.sheet }), known === 'checking' ? 'plain' : 'check');
 
   /** The footnote while a saved copy's clerks' figure stands in: the figure AS LAST CHECKED (the plain "from the
    *  clerks' leave sheet" claims it NOW), and each Boxing Day day in lieu THIS read finds, in `entitlementNote`'s
@@ -307,7 +306,7 @@ function initLeavePanel(isTeamView) {
     if (!drawn || scopeKey(drawn.scope) !== key || !lb?.classList.contains('open')) return;
     const known = allowanceState(drawn.scope);
     if (known === 'loaded') { _drawnUnchecked = null; drawBalance({ ...drawn, figuresKnown: known }); return; }
-    noteLine(sheetLineFor(drawn, known));
+    noteSheet(drawn, known);
   });
 
   /**
@@ -438,12 +437,12 @@ function initLeavePanel(isTeamView) {
       // Memo on screen → keep it, but SAY it was not checked (CALENDAR_DATA.md 18): a balance is read to plan leave.
       if (memoShown) {
         console.warn('[AL lightbox] Refresh failed — keeping last-good stats:', e);
-        noteLine('Saved copy — couldn’t check for changes');
+        noteLine(SAVED_COPY_WORDS, 'check');
         return;
       }
       console.error('[AL lightbox] Failed:', e);
       paintPlaceholder('—');
-      noteLine(LOAD_FAILED);
+      noteLine(LOAD_FAILED, 'error');
     } finally {
       clearTimeout(_alTimer);
     }
@@ -493,7 +492,7 @@ function initLeavePanel(isTeamView) {
         : entitlementNote({ member, year, overrides, sheetLastChecked: true });
       renderALStats({ taken, booked, entitlement: sheet + lieu, breakdown, carry, christmas });
       _drawnUnchecked = { scope, member, year, overrides, memo, memoShown, sheet, lastChecked };
-      noteLine(sheetLineFor(_drawnUnchecked, figuresKnown));
+      noteSheet(_drawnUnchecked, figuresKnown);
       return;
     }
     const breakdown = entitlementNote({ member, year, overrides, sheetLastChecked: false });
@@ -514,7 +513,7 @@ function initLeavePanel(isTeamView) {
 /**
  * THE DAY PANEL (`#dayDetailLightbox`), opened on every pointer type: the hover tooltip only previews it, and touch
  * has no hover.
- * @param {{ navigateToPaycalc?: (paydayIso: string) => void, openWhoIsOn?: (who: { name: string, iso: string }) => void }} deps
+ * @param {{ navigateToPaycalc?: (paydayIso: string) => boolean, openWhoIsOn?: (who: { name: string, iso: string }) => void }} deps
  * @returns {{ open: (cell: HTMLElement) => void, close: () => void }}
  */
 function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
@@ -522,6 +521,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
   const dateEl   = /** @type {HTMLElement} */ (document.getElementById('dayDetailDate'));
   const weekEl   = /** @type {HTMLElement} */ (document.getElementById('dayDetailWeek'));
   const dayWhoEl = document.getElementById('dayDetailWho');
+  const nowEl    = document.getElementById('dayDetailNow');
   const asRostEl = /** @type {HTMLElement} */ (document.getElementById('dayDetailAsRostered'));
   const glyphEl  = /** @type {HTMLElement} */ (document.getElementById('dayDetailShiftGlyph'));
   const wordsEl  = /** @type {HTMLElement} */ (document.getElementById('dayDetailShiftWords'));
@@ -556,11 +556,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
     btn.href = /^\d{4}$/.test(year || '') ? `admin.html?${param}=${year}#${box}` : `admin.html#${box}`;
   }
 
-  /**
-   * One shift badge, built as elements.
-   * @param {string} shift
-   * @returns {HTMLElement}
-   */
+  /** One shift badge, built as elements. @param {string} shift @returns {HTMLElement} */
   function _badge(shift) {
     const { cls, emoji, word, timed } = shiftBadgeParts(shift);
     // A TIMED shift shows its time, not its kind: a time tweak is often the same kind, and "Early" under an Early card
@@ -682,22 +678,22 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
 
   /**
    * THE CHANGE: the badge the grid would have drawn for what the roster gave, struck through (index-loading.css). What
-   * the day is NOW is the card above it, with its "Changed" chip. Shown only when an override changed the day. Real
+   * the day is NOW is the card above it, with its "Changed" chip. Shown only when an override changed the day — or, on
+   * Christmas leave, which nobody changed, as what the day "would have been": not struck, and with no chip. Real
    * elements with `textContent`, never `innerHTML`: markup stashed in a `data-` attribute is an injection surface.
    * @param {DOMStringMap} d
    */
   function drawChange(d) {
-    const from = d.detailBaseShift;
-    const changed = !!(from && d.detailNowShift);
-    if (changed) {
+    const from = d.detailWouldBe ?? (d.detailNowShift && d.detailBaseShift);
+    if (from) {
       pairEl.replaceChildren(_badge(from));
       line(byEl, d.detailBy);
       // The badge is the BASE ROSTER, not the previous value — or, on 25 or 26 December where a record changed a
       // day of Christmas leave, that leave — and the caption says which (the renderer decides).
-      if (fromEl) fromEl.textContent = d.detailFromChristmas === '1' ? 'Changed from Christmas leave' : FROM_BASE;
+      if (fromEl) fromEl.textContent = d.detailWouldBe ? 'Would have been' : d.detailFromChristmas === '1' ? 'Changed from Christmas leave' : FROM_BASE;
     }
-    if (saidEl) saidEl.textContent = changed ? changeSaid(d) : '';
-    changeEl.hidden = !changed;
+    if (saidEl) saidEl.textContent = from ? changeSaid(d) : '';
+    changeEl.hidden = !from;
     // "As rostered" shows ONLY where the renderer saw a server read settle for the month. Its ABSENCE is not the
     // opposite claim: on a last-known-good month neither line renders (calendar-data-state.js).
     if (asRostEl) asRostEl.hidden = !d.detailAsRostered;
@@ -711,9 +707,10 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
   function drawMarkers(d) {
     /** @type {{icon?:string,label?:string}[]} */ let markers;
     try { markers = d.detailMarkers ? JSON.parse(d.detailMarkers) : []; } catch { markers = []; }
-    if (markers.length) extrasEl.replaceChildren(...markers.map(_markerChip));
+    const chips = sayToday(nowEl, markers);
+    if (markers.length) extrasEl.replaceChildren(...chips.map(_markerChip));
     else extrasEl.textContent = d.detailExtras || '';
-    extrasEl.hidden = !markers.length && !d.detailExtras;
+    extrasEl.hidden = markers.length ? !chips.length : !d.detailExtras;
   }
 
   /**
@@ -765,7 +762,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
     if (!dayPanel) return;
     dayPanel.dataset.kind = daySheetKind(cell);
     dayPanel.toggleAttribute('data-today', !!cell.classList?.contains('today'));
-    dayPanel.toggleAttribute('data-changed', !changeEl.hidden);
+    dayPanel.toggleAttribute('data-changed', !changeEl.hidden && !cell.dataset.detailWouldBe);
   }
 
   return { open: openDayDetail, close: () => { detailLb?.close(); } };

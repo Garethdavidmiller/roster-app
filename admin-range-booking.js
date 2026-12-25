@@ -29,7 +29,7 @@ import { rangeSundayCorrections, yearShiftWords, sundayShiftWords, bookingTally,
 import { holdFeedback, fadeFeedback } from './feedback-line.js';
 import { clearedDaysLine, withClearedDays } from './admin-own-write.js';
 import { setStatus, offerReload } from './status-text.js';
-import { unconfirmedWriteLine, saveFailureMessage, signedOutLine, SIGNED_OUT_CODE, SIGNED_OUT_LINE } from './claim-retry.js';
+import { unconfirmedWriteLine, saveFailureMessage, signedOutLine, SIGNED_OUT_CODE } from './claim-retry.js';
 import { scrollMotion } from './card-collapse.js';
 
 /** What a failed save says, by what went wrong. @param {unknown} err @returns {string} */
@@ -44,10 +44,7 @@ function rangeFailureLine(err) {
     if (e.partialCommit) return e.code === DELETE_REFUSED
         ? '⚠ Someone else has changed a day in this range, so it stopped part-way — some days are saved. The saved changes list has been refreshed; check it before trying again.'
         : '⚠ The connection dropped part-way — some days may already be saved. The saved changes list has been refreshed; check it before trying again.';
-    // The records were never read, so recordRangeOverrides refused to write against an empty cache.
-    if (e.message === 'cache/load-failed') return `⚠ ${unreadLine(true)}`;
-    if (e.message === 'auth/session-expired') return `⚠ ${SIGNED_OUT_LINE}`;
-    // The week grid's own wording: `permission-denied` is a sign-in problem, not the connection.
+    // The week grid's own wording: a refusal's own words, or `permission-denied` as a sign-in problem, not the connection.
     return '⚠ ' + saveFailureMessage(err);
 }
 
@@ -97,7 +94,6 @@ function writtenLines(receipt, planned, { sundayCount, cleared = [] }) {
 
 /**
  * Wire one date-range booking section (AL or sick).
- *
  * @param {object} cfg
  * @param {string} cfg.prefix Element-id + range-picker prefix ('al' | 'sick').
  * @param {HTMLSelectElement} cfg.memberSelect The (hidden) member dropdown for this section.
@@ -448,9 +444,8 @@ export function createRangeBookingSection(cfg) {
         // No count: the range's length is neither the days charged nor the days written.
         saveBtn.textContent = 'Saving…';
 
-        const receipt = _receipt(member, plan);
-
         try {
+            const receipt = _receipt(member, plan);
             const written = await recordRangeOverrides({
                 type: cfg.overrideType, value: cfg.overrideValue, memberName: member, dates, changedBy: cfg.getCurrentUser() ?? '',
             });

@@ -17,7 +17,8 @@ import { fetchWithTimeout, isFetchTimeout, serverRefusal, serverAnswer } from '.
 import { endpointSentence, isMarkup } from './operations-reset.js';
 import { functionUrl } from './function-url.js';
 import { reportWork } from './unsaved-work.js';
-import { offerReload } from './status-text.js';
+import { asksReload, offerReload } from './status-text.js';
+import { andList } from './al-leave-words.js';
 
 const SETUP_AUTH_URL = functionUrl('setupRosterAuth');
 
@@ -140,7 +141,7 @@ const RUN_UNKNOWN = Object.freeze({
     dropped: 'The connection dropped — account setup may still have run.',
     gateway: 'The server didn’t say whether it finished — account setup may still have run.',
     unread: 'The server’s answer couldn’t be read — account setup may still have run.',
-    next: 'Reload the page and read the check at the top of this card before you run it again.',
+    next: asksReload('Reload the page and read the check at the top of this card before you run it again.'),
 });
 
 /**
@@ -204,13 +205,10 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
         'other-member':  (names) => `${names}: the account at that address is claimed for another member, so Set up accounts will not adopt it. Check it in the Firebase console.`,
     });
 
-    /** "A, B and C". @param {string[]} names */
-    const listed = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
-
     /** @param {string[]} names */
     const resetWarning = (names) => (names.length === 1
         ? `It will reset ${names[0]}’s password to their surname and sign them out — tell them afterwards.`
-        : `It will reset the passwords of ${listed(names)} to their surnames and sign them out — tell them afterwards.`);
+        : `It will reset the passwords of ${andList(names)} to their surnames and sign them out — tell them afterwards.`);
 
     /** One line: a count, the names behind it, and each remedy on a line of its own. `cls` is the whole class list. */
     function gapLine(/** @type {string} */ cls, /** @type {string} */ lead,
@@ -283,7 +281,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                 const pressMends = namesWhere(g => !(g.why in REFUSED_BY_SETUP)).length > 0;
                 const refusals = Object.entries(REFUSED_BY_SETUP)
                     .map(([why, remedy]) => ({ names: namesWhere(g => g.why === why), remedy }))
-                    .filter(r => r.names.length).map(r => r.remedy(listed(r.names)));
+                    .filter(r => r.names.length).map(r => r.remedy(andList(r.names)));
                 gapsEl.append(gapLine('auth-gap-line',
                     setUp.length === 1 ? 'member is not set up' : 'members are not set up',
                     setUp.map(/** @param {any} g */ g => `${g.name} (${WHY_TEXT[g.why] || g.why})`),

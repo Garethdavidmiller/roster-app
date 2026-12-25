@@ -109,7 +109,8 @@ const {
 } = await import('../admin-overrides.js');
 // Test seams the app never asks, so they are imported from their own module, not the Change-a-Shift surface.
 const { setAllOverrides: _setCacheOnly } = await import('../admin-override-store.js');
-const { isOverrideCacheLoaded } = await import('../admin-override-store.js');
+const { isOverrideCacheLoaded, withManualDuplicates, landWrite } = await import('../admin-override-store.js');
+const { winningEntriesOfType } = await import('../al-entitlement.js');
 
 /**
  * Seed the page's cache — and the SERVER with the same records wherever it holds no version of its own
@@ -168,8 +169,8 @@ describe('cache-load-failure guard (Finding #2)', () => {
         const err = await setLeaveYear({ memberName: 'G. Miller', date: '2027-01-05', leaveYear: 2026, changedBy: 'G. Miller' }).catch(e => e);
         auth.currentUser = null;
         assert.match(String(err?.message), /cache\/load-failed/);
-        // The range card's cure, not a reload, which throws away what is staged in the week grid (Admin audit, 16 Dec 2026).
-        assert.equal(saveFailureMessage(err), "This person’s saved changes couldn’t be loaded, so nothing was saved — open Saved Changes and select Try again.");
+        // The range card's words and cure, not a reload, which throws away what is staged in the week grid (Admin audit, 16 Dec 2026).
+        assert.equal(saveFailureMessage(err), 'Couldn’t load this person’s saved changes — open Saved Changes and select Try again.');
     });
 
     // A READ THE SERVER DID NOT ANSWER IS NOT A LOAD (v24.48, external review). Offline, `getDocs`
@@ -181,11 +182,12 @@ describe('cache-load-failure guard (Finding #2)', () => {
         fs.cacheReads({ collection: 'overrides', times: 1, empty: true });
         await loadOverrides({ member: 'G. Miller' });
         assert.equal(hasOverrideAuthorityFor('G. Miller'), false, 'no authority to write from a cached read');
-        assert.equal(loadFailedFor('G. Miller'), true, 'the week grid shows its failed state and Retry, not an empty week');
+        assert.equal(loadFailedFor('G. Miller'), 'offline', 'the week grid shows its failed state and Retry, not an empty week');
         auth.currentUser = /** @type {any} */ ({ uid: 'admin' });
+        // Said as offline although `navigator.onLine` never said so: signal bars, and no data.
         await assert.rejects(
             recordRangeOverrides({ type: 'annual_leave', value: 'AL', memberName: 'G. Miller', dates: ['2026-06-15'], changedBy: 'G. Miller' }),
-            /cache\/load-failed/,
+            { message: 'cache/load-failed', line: 'You’re offline, so this person’s saved changes can’t be checked — reconnect, then try again.' },
         );
         auth.currentUser = null;
     });
@@ -310,11 +312,20 @@ describe('recordRangeOverrides — the page’s cache drops what the booking rep
         finally { auth.currentUser = null; }
     };
 
-    test('over an IMPORTED shift: one record for the day, the leave — the import is not left listed beside it', async () => {
-        setAllOverrides([{ id: 'import-9', memberName: 'G. Miller', date: DAY, type: 'shift', value: '09:00-17:00', source: 'roster_import' }]);
+    test('over a roster PDF’s shift: the leave outranks it, and it STANDS — deleting the leave brings that shift back', async () => {
+        // Until v31.05 the booking deleted it too, so a leave day booked by mistake and deleted showed the base
+        // pattern, a turn the member was not rostered for, until that week's PDF was uploaded again.
+        const imported = { id: 'import-9', memberName: 'G. Miller', date: DAY, type: 'shift', value: '09:00-17:00', source: 'roster_import' };
+        setAllOverrides([imported]);
+        _server.set('import-9', { ...imported });
         await book();
-        assert.equal(_server.has('import-9'), false, 'premise: the server deleted the import the leave replaced');
-        assert.deepEqual(onTheDay(), [`${FIXED} annual_leave`]);
+        assert.equal(_server.has('import-9'), true, 'the booking deleted what the roster printed');
+        assert.equal(buildMemberDateMap('G. Miller').get(DAY)?.type, 'annual_leave', 'the leave is the day');
+        // What Saved Changes and Recorded dates delete with the leave: its own copies, never the import.
+        const gone = [...withManualDuplicates([FIXED])];
+        assert.deepEqual(gone, [FIXED]);
+        await landWrite([], gone, () => {});
+        assert.deepEqual([buildMemberDateMap('G. Miller').get(DAY)?.type, buildMemberDateMap('G. Miller').get(DAY)?.value], ['shift', '09:00-17:00']);
     });
 
     test('over leave saved at an OLD id: the day is one day of leave on the page, not two', async () => {
@@ -485,13 +496,13 @@ describe('the leave-year choice — what is written', () => {
         assert.equal(batchWrites().at(-1).replacedType, 'shift');
     });
 
-    test('an imported leave day becomes the member\'s own record, and the import goes', async () => {
+    test('an imported leave day becomes the member\'s own record, over the import — and is still ONE day of leave', async () => {
         seed([leave({ id: 'import-1', source: 'roster_import' })]);
         await setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER });
-        assert.equal(_server.has('import-1'), false, 'the import it replaces is deleted');
+        assert.equal(_server.has('import-1'), true, 'the roster’s own entry stands under it');
         assert.equal(_server.get(FIXED)?.source, 'manual', 'a member may write only manual records');
-        assert.deepEqual(getAllOverrides().filter(o => o.memberName === MEMBER && o.date === DAY).map(o => o.id), [FIXED],
-            'the page went on holding the import beside it, and counted the day twice');
+        assert.deepEqual(winningEntriesOfType(getAllOverrides(), MEMBER, 'annual_leave').map(o => [o.id, o.leaveYear]), [[FIXED, 2026]],
+            'the page counted the day twice');
     });
 
     test('REFUSED when a colleague has since moved ANOTHER January day of the year — the last day is not spent twice', async () => {
@@ -502,8 +513,9 @@ describe('the leave-year choice — what is written', () => {
         seed([leave(), leave({ id: OTHER_ID, date: OTHER })]);
         _server.set(OTHER_ID, { ...leave({ date: OTHER }), leaveYear: 2026, changedBy: 'S. Manager' });   // the colleague's move landed
         delete _server.get(OTHER_ID).id;
+        // NAMED: "This day has changed" is untrue of the day pressed, and sends the reader looking at the wrong one.
         await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }),
-            (/** @type {any} */ e) => /changed since the page loaded/.test(e.line));
+            { line: 'Someone else has changed Thu 7 Jan since the page loaded, so nothing was saved. Reload the page to see the latest, then try again.' });
         assert.equal(batchWrites().length, 0, 'nothing was written');
         assert.ok(!('leaveYear' in _server.get(FIXED)), 'this day stays on its own year');
     });
@@ -517,8 +529,9 @@ describe('the leave-year choice — what is written', () => {
         _server.delete(OTHER_ID);   // the colleague's move: the import gone…
         _server.set(OTHER_FIXED, { ...leave({ date: OTHER }), leaveYear: 2026, changedBy: 'S. Manager' });   // …the day at its fixed id
         delete _server.get(OTHER_FIXED).id;
+        // NAMED: "This day has changed" is untrue of the day pressed, and sends the reader looking at the wrong one.
         await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }),
-            (/** @type {any} */ e) => /changed since the page loaded/.test(e.line));
+            { line: 'Someone else has changed Thu 7 Jan since the page loaded, so nothing was saved. Reload the page to see the latest, then try again.' });
         assert.equal(batchWrites().length, 0, 'nothing was written');
         assert.ok(!('leaveYear' in _server.get(FIXED)), 'this day stays on its own year');
     });
@@ -540,7 +553,7 @@ describe('the leave-year choice — what is written', () => {
         seed([leave()]);
         _server.set(FIXED, { ...leave(), type: 'shift', value: '07:00-15:00' });   // a manager changed it since
         await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }),
-            (/** @type {any} */ e) => /changed since the page loaded/.test(e.line));
+            (/** @type {any} */ e) => /^This day has changed since the page loaded/.test(e.line));
         assert.equal(batchWrites().length, 0, 'nothing was written');
     });
 
@@ -626,26 +639,32 @@ describe('the leave-year choice — what is written', () => {
         assert.equal(_server.get(FIXED)?.leaveYear, undefined, 'nothing was written over it');
     });
 
-    test('…nor a move whose replaced import is STILL there: the move is made only once the import has gone', async () => {
-        seed([leave({ id: 'import-1', source: 'roster_import' })]);
+    test('…nor a move whose replaced COPY is STILL there: the move is made only once the older copy has gone', async () => {
+        seed([leave({ id: 'old-random-id' })]);
         _server.set(FIXED, { ...leave(), leaveYear: 2026, changedBy: MEMBER });   // the fixed id looks moved…
         await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }),
             (/** @type {any} */ e) => /changed since the page loaded/.test(e.line));
-        assert.equal(_server.has('import-1'), true, '…but the import it replaces was never deleted');
+        assert.equal(_server.has('old-random-id'), true, '…but the copy it replaces was never deleted');
     });
 
-    test('the rest of the day is carried from the SERVER copy: a note survives the move (v25.89)', async () => {
-        // It was written as '' — dropping the note while the module promised "nothing else about it changes".
+    test('a move of an IMPORTED day whose answer was lost is known as made when pressed again: the import standing is no difference', async () => {
+        seed([leave({ id: 'import-1', source: 'roster_import' })]);
+        _server.set(FIXED, { ...leave(), leaveYear: 2026, changedBy: MEMBER });
+        await setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER });
+        assert.equal(batchWrites().length, 0, 'nothing is written twice');
+        assert.equal(buildMemberDateMap(MEMBER).get(DAY)?.leaveYear, 2026, 'and the page shows the day moved');
+    });
+
+    test('a stored note is not carried: the rules refuse any but an empty one, and would refuse the move with it', async () => {
         seed([leave({ note: 'Booked at the October review' })]);
         await setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER });
-        assert.equal(batchWrites().at(-1).note, 'Booked at the October review');
-        assert.equal(_server.get(FIXED)?.note, 'Booked at the October review');
+        assert.equal(_server.get(FIXED)?.note, '');
     });
 
     test('a year the rules would refuse, or a day outside January, is refused before anything is read', async () => {
         seed([leave()]);
-        await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2025, changedBy: MEMBER }), /leave-year\/invalid/);
-        await assert.rejects(setLeaveYear({ memberName: MEMBER, date: '2027-02-02', leaveYear: 2026, changedBy: MEMBER }), /leave-year\/invalid/);
+        await assert.rejects(setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2025, changedBy: MEMBER }), /That year can’t be chosen/);
+        await assert.rejects(setLeaveYear({ memberName: MEMBER, date: '2027-02-02', leaveYear: 2026, changedBy: MEMBER }), /That year can’t be chosen/);
         assert.equal(batchWrites().length, 0);
     });
 
@@ -690,7 +709,7 @@ describe('the leave-year choice — what is written', () => {
         assert.equal(saveFailureMessage(invalid), "That year can’t be chosen for this day, so nothing was saved.");
         mockAuth.currentUser = null;
         const signedOut = await setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }).catch(e => e);
-        assert.equal(saveFailureMessage(signedOut), "You’ve been signed out, so nothing was saved — please sign in again.");
+        assert.equal(saveFailureMessage(signedOut), 'You’ve been signed out — please sign in again.');
         assert.equal(batchWrites().length, 0, 'nothing was written');
     });
 });
@@ -901,14 +920,21 @@ describe('validateShiftRules', () => {
         assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT').errors, []);
     });
 
-    test('short rest gap to next-day shift in same batch → both entries flag an error', () => {
-        // 14:00-22:00 then 07:00-15:00 next day = 9h rest → both entries should error
+    test('one short gap between two days of the same save is ONE sentence, and marks both rows', () => {
+        // 14:00-22:00 then 07:00-15:00 next day = 9h rest. Said twice, it read as two breaks, and the override asked about two.
         const toSave = [
             { date: '2026-06-15', value: '14:00-22:00', type: 'shift' },
             { date: '2026-06-16', value: '07:00-15:00', type: 'shift' },
         ];
-        const { errors } = validateShiftRules(toSave, 'NONEXISTENT');
-        assert.equal(errors.length, 2);
+        /** @type {string[]} */ const marked = [];
+        const realGet = global.document.getElementById;
+        global.document.getElementById = (/** @type {string} */ id) => (id === 'weekGrid' ? /** @type {any} */ ({
+            querySelector: (/** @type {string} */ q) => ({ classList: { add: (/** @type {string} */ c) => marked.push(`${q} ${c}`) } }) }) : null);
+        try {
+            assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), { broken: ['rest'],
+                errors: ['15 June 2026: only 9 hours’ rest before the 16 June 2026 shift — there must be at least 12 hours’ rest'] });
+        } finally { global.document.getElementById = realGet; }
+        assert.deepEqual(marked, ['.day-row[data-date="2026-06-15"] row-error', '.day-row[data-date="2026-06-16"] row-error']);
     });
 
     // THROUGH THE SAVED RECORDS (owner, 24 Dec 2026): the run is read either side of the save, a record this save removes
@@ -1298,18 +1324,18 @@ describe('two editors saving the same day', () => {
     test('a transaction that RE-RUNS writes the whole save again — nothing from the first run counts as done', async () => {
         // A colleague deletes the cleared day too, between the read and the commit. The read is stale, so it
         // runs again; the day is now already gone (no difference) and the save must go through WHOLE —
-        // including the import under the day being saved, which the first run had queued for deletion.
+        // including the older copy of the day being saved, which the first run had queued for deletion.
         const cleared = 'm_2026-06-16_G.%20Miller';
         _server.clear();
         const mine = { id: cleared, memberName: MEMBER, date: DAY, type: 'annual_leave', value: 'AL', source: 'manual', createdAt: new Date(1) };
-        const imp = { id: 'import-17', memberName: MEMBER, date: '2026-06-17', type: 'shift', value: '06:20-14:20', source: 'roster_import', createdAt: new Date(1) };
-        _server.set(cleared, { ...mine }); _server.set('import-17', { ...imp });
-        setAllOverrides([mine, imp]);
+        const older = { id: 'older-17', memberName: MEMBER, date: '2026-06-17', type: 'shift', value: '06:20-14:20', source: 'manual', createdAt: new Date(1) };
+        _server.set(cleared, { ...mine }); _server.set('older-17', { ...older });
+        setAllOverrides([mine, older]);
         const runs = fs.txRuns;
         fs.betweenReadAndCommit = () => _apply('delete', cleared);
         await executeSave([{ memberName: MEMBER, date: '2026-06-17', type: 'rdw', value: '14:00-22:00', note: '' }], [cleared]);
         assert.equal(fs.txRuns - runs, 2, 'the stale read made it run again');
-        assert.equal(_server.has('import-17'), false, 'the re-run left the replaced import beside the new record');
+        assert.equal(_server.has('older-17'), false, 'the re-run left the replaced copy beside the new record');
         assert.equal(_server.get('m_2026-06-17_G.%20Miller')?.value, '14:00-22:00');
         // …and NOTHING FROM THE FIRST RUN COUNTS in the page either (review): a re-run that kept the first
         // run's records cached the saved day twice, which Saved Changes and the leave totals then count.
@@ -1358,13 +1384,14 @@ describe('two editors saving the same day', () => {
         assert.equal(_server.has('m_2026-06-17_G.%20Miller'), false, 'half of it was held');
     });
 
-    test('an import for the day is still replaced by a manual save, as before', async () => {
+    test('an import for the day STANDS under a manual save, which is what the day then shows', async () => {
         _server.clear();
         const imp = { id: 'import-1', memberName: MEMBER, date: DAY, type: 'shift', value: '06:20-14:20', source: 'roster_import', createdAt: new Date(1) };
         _server.set('import-1', imp);
         setAllOverrides([imp]);
         await executeSave([{ memberName: MEMBER, date: DAY, type: 'rdw', value: '14:00-22:00', note: '' }]);
-        assert.deepEqual(docsForDay().map(([id]) => id), ['m_2026-06-16_G.%20Miller']);
+        assert.deepEqual(docsForDay().map(([id]) => id).sort(), ['import-1', 'm_2026-06-16_G.%20Miller']);
+        assert.equal(buildMemberDateMap(MEMBER).get(DAY)?.value, '14:00-22:00');
     });
 });
 
@@ -1929,6 +1956,11 @@ describe('a save with no signed-in user writes nothing and says so', () => {
         assert.deepEqual(batchWrites(), []);
         assert.equal(getAllOverrides().length, 0, 'and the page does not draw the day as saved');
         assert.equal(isSaveInFlight(), false, 'the page went on refusing every other save as "still saving"');
+        // …nor may anything that THROWS while it asks: the page-wide lock is let go, and the failure said.
+        Object.defineProperty(mockAuth, 'currentUser', { get() { throw new Error('x'); }, configurable: true });
+        try { await executeSave([{ memberName: MEMBER, date: DAY, type: 'shift', value: '07:00-15:00', note: '' }]); }
+        finally { Object.defineProperty(mockAuth, 'currentUser', { value: null, writable: true, configurable: true, enumerable: true }); }
+        assert.deepEqual([errors.length, isSaveInFlight()], [2, false]);
     });
 
     test('CONTROL: signed in, the same save lands and says so — the refusal above is the missing user\'s', async () => {
@@ -1972,7 +2004,9 @@ describe('a save with no signed-in user writes nothing and says so', () => {
         mockAuth.currentUser = /** @type {any} */ ({ uid: 'gm', getIdToken: async () => {} });
         const day = [{ memberName: 'N. Unread', date: DAY, type: 'shift', value: '07:00-15:00', note: '' }];
         await executeSave(day);
-        await offline(() => executeSave(day));
+        fs.cacheReads({ collection: 'overrides', times: 1, empty: true });   // their own read, answered by no server
+        await loadOverrides({ everyone: false, member: 'N. Unread' });
+        await executeSave(day);
         assert.deepEqual(errors, ['Couldn’t load this person’s saved changes — open Saved Changes and select Try again.',
             'You’re offline, so this person’s saved changes can’t be checked — reconnect, then save.']);
         assert.deepEqual([successes, batchWrites()], [[], []]);
