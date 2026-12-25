@@ -52,7 +52,7 @@ export function readGroups(select) {
         disabled: !!o.disabled,
     });
     // A `hidden` option is one the native list never shows (Admin's "— Select member —"). A merely DISABLED one is
-    // still drawn: the calendar's first-run "— Choose your name —" relies on it.
+    // still drawn: the Calendar’s first-run placeholder relies on it.
     const shown = (/** @type {HTMLElement} */ o) => !o.hidden;
     for (const child of Array.from(select.children || [])) {
         const el = /** @type {any} */ (child);

@@ -149,7 +149,7 @@ async function readRawBody(req, res, logTag, maxBytes) {
 /**
  * Refuse where the staff list this server was released with cannot be used (`resolveRosterAuthConfig`): the admin is told
  * in words, because one covering for the owner can do nothing with a command, and the log says what puts it right.
- * @param {any} res @param {string} why its `error`
+ * @param {import('express').Response} res @param {string} why its `error`
  */
 function refuseBrokenRoster(res, why) {
     console.error(`[roster-members.json] ${why}: run npm run generate:roster-members, and release.`);
