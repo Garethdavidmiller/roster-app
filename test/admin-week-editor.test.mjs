@@ -149,13 +149,19 @@ initWeekEditor({
 // selector the module asks for. What the grid derives from the roster (the day, a rest day, a pill off) the case sets.
 const { document: rowDoc } = domFrom('');
 put('fieldMember').value = 'M. Caexample';
-const ROW_MARKUP = (() => { const week = makeEl(); buildWeekGridInto(week, '2026-12-08'); return week.children.find(c => c.dataset.date === '2026-12-08').innerHTML; })();
+// Built once, here, while nothing is recorded — and if building THROWS, the error is kept and thrown again by every case
+// that needs a row: a fault in the builder then fails those tests by name, where a throw as this file loads names none.
+const ROW_MARKUP = (() => {
+    try { const week = makeEl(); buildWeekGridInto(week, '2026-12-08'); return /** @type {string} */ (week.children.find(c => c.dataset.date === '2026-12-08').innerHTML); }
+    catch (e) { return /** @type {Error} */ (e); }
+})();
 
 /** A `.day-row` with every control the row-state module and the save collector reach for. */
 function draftRow({ date = '2026-12-08', type = '', existingId = '', prefilled = false, start = '', end = '',
                     alSwapAsk = '', baseIsRd = '', disabled = [], spareChipOn = false } = {}) {
     const r = rowDoc.createElement('div');
     r.className = 'day-row' + (prefilled ? ' prefilled-existing' : '');
+    if (typeof ROW_MARKUP !== 'string') throw ROW_MARKUP;
     r.innerHTML = ROW_MARKUP;
     Object.assign(r.dataset, { date, alSwapAsk, baseIsRd }, type && { type }, existingId && { existingId });
     const one = sel => r.querySelector(sel), all = sel => [...r.querySelectorAll(sel)];
@@ -1184,5 +1190,32 @@ describe('the rest-day Shift hint follows the row, not the pill', () => {
         const saved = draftRow({ baseIsRd: '1' });
         prefillRow(saved.r, { id: 'ov1', type: 'shift', value: '09:00-17:00' });
         assert.equal(saved.rdHint.hidden, true, 'not being changed: not hinted');
+    });
+});
+
+// THE RDW TICK ON AN OTHER DAY (OTHER_DAYS.md decision 8). Found by the break-it report (25 Dec 2026): the hand-built row
+// these cases once ran on had no tick box, so a fault here only ever THREW; on the editor's own markup nothing noticed.
+describe('the RDW tick on an Other day follows the base roster', () => {
+    const choose = (/** @type {ReturnType<typeof draftRow>} */ d, /** @type {string} */ type) => _activateRow(d.r, d.checkbox, d.pills, d.startEl, d.endEl, type);
+    test('choosing Other pre-ticks it on a base rest day, and never on a day the pattern works', () => {
+        const rest = draftRow({ baseIsRd: '1' }), work = draftRow({ baseIsRd: '' });
+        assert.deepEqual([rest.rdwCb.checked, work.rdwCb.checked], [false, false], 'premise: neither starts ticked');
+        choose(rest, 'other');
+        choose(work, 'other');
+        assert.equal(rest.rdwCb.checked, true, 'work on a rest day is RDW');
+        assert.equal(work.rdwCb.checked, false, 'a rostered day was marked as overtime');
+    });
+
+    test('deselecting the row unticks it — except the tick a rest day locks', () => {
+        const work = draftRow({ baseIsRd: '' });
+        choose(work, 'other');
+        work.rdwCb.checked = true;
+        _deactivateRow(work.r, work.checkbox, work.pills, work.startEl, work.endEl);
+        assert.equal(work.rdwCb.checked, false, 'a tick left behind would come back with the next Other');
+        const rest = draftRow({ baseIsRd: '1' });
+        choose(rest, 'other');
+        rest.rdwCb.disabled = true;   // as the grid locks it on a rest day
+        _deactivateRow(rest.r, rest.checkbox, rest.pills, rest.startEl, rest.endEl);
+        assert.equal(rest.rdwCb.checked, true, 'RDW is automatic on a rest day: its tick stays');
     });
 });
