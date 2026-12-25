@@ -11,7 +11,7 @@
  */
 
 const { onRequest } = require('firebase-functions/v2/https');
-const { nameToEmail } = require('./roster-parse-helpers');
+const { nameToEmail } = require('./auth-identity');
 const { resolveRosterAuthConfig, summariseSignIns, summarisePushDevices, summariseAccountGaps } = require('./account-rules');
 const { requireAdmin, refuseBrokenRoster } = require('./request-helpers');
 const { fieldsOf } = require('./caught');

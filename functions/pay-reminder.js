@@ -18,7 +18,7 @@
  */
 
 const { getAuth } = require('firebase-admin/auth');
-const { nameToEmail } = require('./roster-parse-helpers');
+const { nameToEmail } = require('./auth-identity');
 const { buildPushPayload } = require('./push-notices');
 const { setupWebPush, sendTargetedPush } = require('./push');
 const { isMembersOwnAccount } = require('./admin-recipients');

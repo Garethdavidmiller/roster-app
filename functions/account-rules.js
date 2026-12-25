@@ -3,12 +3,10 @@
 /**
  * functions/account-rules.js — the ACCOUNT rules: which claims an account carries, which accounts are leaver
  * orphans, who is not properly set up, and how many accounts have signed in. Pure: no Admin SDK.
- * Importers require it directly: roster-parse-helpers.js cannot re-export it without a require cycle
- * (`nameToEmail` stays there — surname-parity.test.mjs reads that file).
  * Tests: roster-parse-helpers.test.mjs (the account block), auth-endpoints.test.mjs, account-lifecycle.test.mjs.
  */
 
-const { nameToEmail } = require('./roster-parse-helpers');
+const { nameToEmail } = require('./auth-identity');
 const { claimedByAnotherMember, mustReclaim, isRosterAddress } = require('./member-identity');
 const { jsonBodyOf } = require('./request-helpers');
 

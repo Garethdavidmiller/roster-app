@@ -442,14 +442,19 @@ describe('readGridPage — every run lands in its physical cell', () => {
         assert.equal(rowsOf({ ...page, hy: [700] }), null, 'no row bands');
     });
 
-    // Above the top rule and left of the first column only. A run BELOW the bottom rule is not dropped today (it joins
-    // a last, open band), and nothing here says which is wanted — so this title no longer claims it (test audit, 22 Dec 2026).
-    test('a run above the top rule, or left of the first column, is dropped, not forced into a neighbour', () => {
+    // Below the lowest rule was one open band until 25 Dec 2026: two names printed under it came back as one row.
+    test('a run above the top rule, below the lowest or left of the first column is dropped, not forced into a neighbour', () => {
         const page = pageFrom([['G. Miller', '', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD']]);
         page.items.push({ str: 'stray', x: 5, y: 675 }, { str: 'stray', x: NAME_X, y: 900 });
-        const [row] = rowsOf(page);
-        assert.equal(row.name, 'G. Miller');
-        assert.equal(row.occupancy[0], false);
+        const under = [['A. Smexample', 640, '07:00-15:00'], ['B. Joexample', 600, 'AL']];
+        for (const [name, y, cell] of under) page.items.push({ str: name, x: NAME_X, y }, { str: cell, x: COL_X[1], y });
+        const rows = rowsOf(page);
+        assert.deepEqual(rows.map((/** @type {any} */ r) => r.name), ['G. Miller']);
+        assert.equal(rows[0].occupancy[0], false);
+        // Neither is "not on the sheet": printed there and not placed, they send the whole file to the other read.
+        const { buildCellTable } = require('./functions/roster-grid-read.js');
+        const table = buildCellTable({ available: true, dayHeaders: 1, rows, letters: 'gmiller asmexample bjoexample' }, ['G. Miller', 'A. Smexample', 'B. Joexample']);
+        assert.deepEqual([table.usable, table.unmatched], [false, ['A. Smexample', 'B. Joexample']]);
     });
 
     test(`GRID_COLUMNS is ${GRID_COLUMNS}: name plus seven days`, () => {
@@ -1124,6 +1129,23 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
         assert.deepEqual((await read([note(VX[2] + 3)])).slice(0, 2), ['RD', '10:30-14:30'], 'control: inside its own cell, it is read');
     });
 
+    // pdfjs hands over a time and the word a tab further along its line as two runs; joined with nothing between, no rule read them.
+    test('two runs apart on one line are read as two words; two that touch are one', async () => {
+        const { readGridWeek } = require('./functions/roster-grid-read.js');
+        const at = (/** @type {number} */ x, /** @type {string} */ s) => `BT /F1 9 Tf ${x} ${700 - 50 - 25} Td (${s}) Tj ET`;
+        const page = rosterPage(ROSTER.map(r => (r[0] === 'G. Miller' ? [r[0], '', '', '', '', ...r.slice(5)] : r)));
+        const { rows } = await extractRosterGeometry(buildPdf([[...page,
+            at(VX[2] + 4, '06:00-14:00'), at(VX[2] + 64, 'RDW'), at(VX[3] + 4, 'RD'), at(VX[3] + 34, 'CEA 3'),
+            at(VX[4] + 26.5, '-14:20'), at(VX[4] + 4, '06:20')]]));   // the last two touch, drawn right-hand one first
+        assert.deepEqual(rows[0].cells.slice(1, 4), ['06:00-14:00 RDW', 'RD CEA 3', '06:20-14:20']);
+        assert.deepEqual(Object.values(readGridWeek([{ memberName: 'G. Miller', cells: rows[0].cells }], DATES)[0].shifts).slice(1, 4),
+            ['RDW|06:00-14:00', 'RD', '06:20-14:20']);
+        // A space printed inside the run parts it from the next, with no width to go by.
+        const bare = pageFrom([['A. Person', '', '06:00-14:00 ', '', '', '', '', '']]);
+        bare.items.push({ str: 'RDW', x: COL_X[1] + 50, y: 675 });
+        assert.equal(rowsOf(bare)[0].cells[1], '06:00-14:00 RDW');
+    });
+
     test('a page whose every time seems to cross has a font with wrong widths: each is read where it starts', () => {
         const items = ROSTER.flatMap(([name, ...cells], r) => [{ str: name, x: NAME_X, y: 675 - 50 * r, w: 300 },
             ...cells.map((str, i) => ({ str, x: COL_X[i], y: 675 - 50 * r, w: 300 }))]);
@@ -1281,6 +1303,11 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
         assert.match(String(whole.letters), /miller.* .*miller/);
         assert.ok(torn.rows.length > 0, 'premise: page one was still read');
         assert.equal(torn.letters, '', 'nobody can be called off a sheet that was not read whole');
+        // A scanned page among text ones prints nothing to read; a blank spill page is one there is nothing on.
+        const scan = ['q 500 0 0 700 50 50 cm BI /W 1 /H 1 /CS /G /BPC 8 ID \x80 EI Q'];
+        const scanned = await extractRosterGeometry(buildPdf([rosterPage(ROSTER), scan]));
+        assert.deepEqual([scanned.rows.length > 0, scanned.letters], [true, ''], 'somebody printed only on the scan would be called off the sheet');
+        assert.match(String((await extractRosterGeometry(buildPdf([rosterPage(ROSTER), ['q Q']]))).letters), /miller/);
     });
 
     test('the adapter asks pdfjs for no WebAssembly, and no longer passes the removed eval switch (v25.91)', async () => {

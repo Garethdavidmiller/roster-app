@@ -1072,7 +1072,8 @@ roster-app/
 └── functions/
     ├── index.js ← the COMPOSITION ROOT, and `parseRosterPDF`. **Its exports ARE the deploy surface: a dropped export is a deleted function**
     ├── documents.js ← the DOCUMENT-AND-NOTIFICATION domain: `getDocumentUrl`, link rotation, create triggers, schedules
-    ├── pay-reminder.js ← WHO the pay reminder reaches; documents.js decides WHEN
+    ├── pay-reminder.js ← WHO the pay reminder reaches; documents.js sends it on the cut-off
+    ├── pay-cycle.js ← which day IS the pay cut-off
     ├── error-log-notify.js ← sends the Error Log notification, to the master admin's devices only
     ├── error-log-notice.js ← that notification's rules and words
     ├── huddle-ingest.js ← the Power Automate Huddle upload
@@ -1087,7 +1088,7 @@ roster-app/
     ├── push.js ← the web-push TRANSPORT. `sendTargetedPush` **fails closed, never falls back to everyone**
     ├── push-guards.js ← push only to a real push service; delete only a dead subscription
     ├── push-notices.js ← `buildPushPayload`, the ONE payload builder
-    ├── roster-parse-helpers.js ← roster-parse helpers, and the server's name → account derivation
+    ├── roster-parse-helpers.js ← what a roster cell reads as, and every check of the AI's rows and columns
     ├── roster-geometry.js ← where the PDF's OWN GRID says each cell is
     ├── roster-sunday-repair.js ← the Sunday-anchored repair, layer 1 against day drift
     ├── roster-sheet-grade.js ← refuses a roster sheet for another grade than the one chosen
@@ -1096,6 +1097,7 @@ roster-app/
     ├── roster-prompt.js ← how the AI reads a roster the grid cannot place
     ├── cell-day-rules.js ← what a roster cell means given WHICH DAY it is in
     ├── roster-other-days.js ← what a cell naming an Other-family day reads as
+    ├── auth-identity.js ← a member's NAME → their account's email and default password: the twin of the browser's
     ├── member-identity.js ← which member an ID token speaks for: the server twin of `isMember()`
     ├── request-helpers.js ← the request plumbing every endpoint shares
     ├── caught.js ← the fields a `catch` reads off a thrown value
@@ -1321,7 +1323,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `overlay.js` — `initCardCollapse` · `openCardNamedByHash` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf` · `trapFocus` · `watchScrollFade` · `pinCloseButton` · `lockBodyScroll` · `unlockBodyScroll` · `openNoticeIfClear` · `dismissOverlay` · `closeOnBackdropTap` · `createLightbox` · `confirmDialog` · `confirmWithOption` · `promptDialog`
 - `override-compare.js` — `sameOverrideRecord` · `keptRecord` · `sameKeptRecord` · `overrideFromSnapshot`
 - `override-id.js` — `manualOverrideId`
-- `override-utils.js` — `nextLeaveYear` · `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `OTHER_DAY_KINDS` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay` · `LEGACY_OVERRIDE_TYPES` · `CONTRACTED_WORK_TYPES` · `VOLUNTARY_WORK_TYPES` · `isContractedWorkOverride` · `contractEvidence` · `isOverrideDisplaySuppressed` · `isChristmasOrBoxingDay` · `christmasDayName` · `mergeBookedPeriods` · `tsToMillis` · `isBeforeMemberStart` · `toOverrideRecord` · `collectOverrideRecords` · `buildOverrideWrite` · `buildOverrideCacheRecord` · `nextReplacedType` · `ROSTER_IMPORT` · `isRosterImport` · `shouldReplaceOverride` · `winnersByDate` · `withOutrankedManualCopies` · `withoutOutrankedImports` · `reconcileRangeIntoCache` · `computePeriodDeleteIds` · `isTimeRange` · `findTimeRange` · `resolveEffectiveShift` · `hoursSlotTime` · `SUNDAY_FORBIDDEN_TYPES` · `isForbiddenOnSunday` · `manualCellValue` · `sundaySafeValue` · `chunkByWrites`
+- `override-utils.js` — `nextLeaveYear` · `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `OTHER_DAY_KINDS` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay` · `LEGACY_OVERRIDE_TYPES` · `CONTRACTED_WORK_TYPES` · `VOLUNTARY_WORK_TYPES` · `isContractedWorkOverride` · `contractEvidence` · `isOverrideDisplaySuppressed` · `isChristmasOrBoxingDay` · `christmasDayName` · `mergeBookedPeriods` · `tsToMillis` · `isBeforeMemberStart` · `toOverrideRecord` · `collectOverrideRecords` · `buildOverrideWrite` · `buildOverrideCacheRecord` · `nextReplacedType` · `ROSTER_IMPORT` · `isRosterImport` · `shouldReplaceOverride` · `winnersByDate` · `withOutrankedManualCopies` · `withoutOutrankedImports` · `reconcileRangeIntoCache` · `computePeriodDeleteIds` · `isTimeRange` · `findTimeRange` · `resolveEffectiveShift` · `hoursSlotTime` · `SUNDAY_FORBIDDEN_TYPES` · `isForbiddenOnSunday` · `RDW_PREFIX` · `manualCellValue` · `sundaySafeValue` · `chunkByWrites`
 - `own-password.js` — `buildPasswordClient` · `SAVE_TIMEOUT_MS` · `withTimeout` · `settleOrTimeout` · `runPasswordSave`
 - `own-writes.js` — `OWN_WRITES_WAIT_MS` · `ownWritesSent` · `recordsClearOfOwnWrites` · `ownWritesSentFor` · `watchOwnWritesWaits`
 - `page-session.js` — `reloadForIdentity` · `LEAVE_QUESTION` · `DISCARD_QUESTION` · `warnOnUnload` · `askBeforeLeavingByDrawer` · `leaveAfterAsking` · `LEAVE_ANSWERED` · `keepDraftWhenHidden` · `onReturnToPage` · `askBeforeSignOut` · `signOutAndLeave` · `reloadIfRestoredForSomeoneElse` · `rebaseRestoreGuard` · `lateReloadAllowed` · `LATE_IDENTITY_NOTICE` · `LATE_RELOAD_GAP_MS` · `SIGNED_OUT_NOTICE` · `NO_CONNECTION_NOTICE` · `SIGN_IN_AGAIN_NOTICE` · `guardNamedSession`
@@ -1396,15 +1398,15 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `print-notice.js` — `isPrintKey` · `noticeWords` · `refusePrintKey`
 - `role-card.js` — `roleCard`
 - `roster-alignment.js` — `memberOnReview` · `defaultWeekEnding` · `detectShiftedRow` · `ALIGNMENT_BLOCK_THRESHOLD` · `assessRosterAlignment` · `geometryCopy` · `driftCopy` · `stopCopy`
-- `roster-cell-rules.js` — `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `isTimeRange` · `findTimeRange` · `normRest` · `normaliseCellValue` · `shiftValueToOverrideType` · `isZeroLengthRange`
+- `roster-cell-rules.js` — `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `isTimeRange` · `findTimeRange` · `normRest` · `cellOf` · `normaliseCellValue` · `shiftValueToOverrideType` · `isZeroLengthRange`
 - `roster-cycle-data.js` — `weeklyRoster` · `bilingualRoster` · `fixedRoster` · `FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS` · `cesRoster` · `dispatcherRoster`
 - `roster-data.js` — `APP_VERSION` · `CONFIG` · `teamMembers` · `isWorkedShift` · `gradeForRole` · `projectAnnualLeaveOverage` · `weeklyRoster` · `bilingualRoster` · `fixedRoster` · `cesRoster` · `dispatcherRoster` · `FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS` · `DAY_NAMES` · `MONTH_ABB` · `MONTH_NAMES` · `TEAM_GRADES` · `hasTeamGradeLine` · `SWIPE_THRESHOLD` · `SWIPE_VELOCITY` · `computeEaster` · `getBankHolidays` · `isBankHoliday` · `isChristmasDay` · `isEasterSunday` · `getPaydaysAndCutoffs` · `paydayForCutoff` · `isPayday` · `isCutoffDate` · `getSpecialDayBadges` · `validateRosterPatterns` · `SHIFT_TIME_REGEX` · `isChristmasRD` · `isEarlyShift` · `isNightShift` · `getShiftKind` · `SHIFT_KIND_LABELS` · `getShiftClass` · `shiftBadgeParts` · `getShiftBadge` · `ROSTER_TYPES` · `resolveMemberRoster` · `getWeekNumberForDate` · `getRosterForMember` · `getBaseShift` · `getPatternShift` · `avatarInitials` · `avatarHue` · `getMembersForGrade` · `signInMembers` · `isOtherStaff`
 - `roster-entry-control.js` — `unreadableTag` · `unreadNote` · `entryControlHtml` · `redrawEntry` · `toggleEntry` · `paintUnreadableRow` · `entryClick` · `commitEntry` · `entryLeftAsRest`
 - `roster-import-save.js` — `IMPORT_CHANGED_CODE` · `UNSENT_SAVES_DETAIL` · `importReplacedType` · `refuseIfUploadedSince` · `saveRosterWrites` · `refusalLine`
 - `roster-member-data.js` — `teamMembers`
 - `roster-review-rows.js` — `reviewRow` · `guardedRowHtml`
-- `roster-review-states.js` — `CHRISTMAS_NOTE` · `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `alignmentOf` · `computeCellStates` · `guardCopy` · `swapQuestionApplies` · `guardedWriteValue` · `replacedFromState` · `heldByHand` · `guardedWrites` · `restOverRest` · `answerIsBase` · `collectRosterWrites` · `reviewOutcome` · `outcomeHtml` · `personSummary` · `carryReviewAnswers` · `pressTick` · `skipRow` · `answerSwap` · `pickReading` · `toggleEntryOpen` · `pickConflict` · `reviewAnswered` · `unsavedWork`
-- `roster-roles.js` — `dayNumber` · `roleOn` · `rolesInRange`
+- `roster-review-states.js` — `CHRISTMAS_DECIDES` · `CHRISTMAS_NOTE` · `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `alignmentOf` · `computeCellStates` · `guardCopy` · `swapQuestionApplies` · `guardedWriteValue` · `replacedFromState` · `heldByHand` · `guardedWrites` · `restOverRest` · `answerIsBase` · `collectRosterWrites` · `reviewOutcome` · `outcomeHtml` · `personSummary` · `carryReviewAnswers` · `pressTick` · `skipRow` · `answerSwap` · `pickReading` · `toggleEntryOpen` · `pickConflict` · `reviewAnswered` · `unsavedWork`
+- `roster-roles.js` — `dayNumber` · `spanDays` · `roleOn` · `rolesInRange`
 - `select-sheet.js` — `readGroups` · `countChoices` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`
 - `service-worker.js` — none
 - `session.js` — `terminalAuthEvent` · `AUTH_KEY` · `SESSION_MS` · `SESSION_VER` · `sessionReady` · `resolveSession` · `getFirebaseIdentity` · `firebaseSessionIsNamed` · `signedInAs` · `getFirebaseAuthError` · `AUTH_RESTORE_TIMEOUT_MS` · `restoreFirstAuthUser` · `primeAuth` · `ensureFirebaseSession` · `isTransientAuthError` · `ensureNamedSession` · `refreshClaimsIfStale` · `getSession` · `saveSession` · `clearSession` · `reconcileExpiredIdentity` · `renewWhenServerVouches` · `renewInstalledSession` · `releasePushForEndingHold` · `ACCESS_DECISION_BUDGET_MS`
@@ -1442,6 +1444,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/account-rules.js` — `parseSetupActionFlags` · `resolveRosterAuthConfig` · `claimsForTier` · `summariseSignIns` · `summarisePushDevices` · `computeOrphanLabels` · `summariseAccountGaps`
 - `functions/admin-recipients.js` — `enabledAdminUids` · `isMembersOwnAccount`
 - `functions/auth-endpoints.js` — `buildAuthEndpoints`
+- `functions/auth-identity.js` — `surnameCore` · `nameToEmail` · `nameToPassword`
 - `functions/caught.js` — `fieldsOf`
 - `functions/cell-day-rules.js` — `NAMES_A_STATUS` · `isRestDayWithDuty` · `DAY_LABELS` · `valuesByDayKey` · `BLANK_CELL_TOKEN` · `BLANK_READINGS` · `NOT_AVAILABLE_TOKENS` · `NOT_AVAILABLE_SUNDAY_TOKENS` · `SUNDAY` · `isBlankReading` · `isLoneDash` · `isPhysicallyBlank` · `printsNothing` · `isNotAvailable` · `isNotAvailableSunday` · `blankCellMeaning`
 - `functions/doc-link-rotation.js` — `rotateDocumentLinks` · `downloadUrl` · `pathOfDownloadUrl` · `keysOf` · `TOKEN_KEY` · `UNLINKED_MIN_AGE_MS`
@@ -1454,18 +1457,19 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/index.js` — `parseRosterPDF` · and every endpoint `buildDocumentEndpoints`, `buildAuthEndpoints` returns
 - `functions/london-clock.js` — `londonOffsetMinutes` · `londonTimestamp` · `londonIsoDate` · `isValidIsoDate` · `isoDayOfWeek` · `addDays`
 - `functions/member-identity.js` — `isRosterAddress` · `holdsRole` · `memberNameFromClaims` · `mustReclaim` · `claimedByAnotherMember` · `unlinkOtherProviders`
+- `functions/pay-cycle.js` — `isPayCutoffDay`
 - `functions/pay-reminder.js` — `PAY_REMINDER_GRADES` · `sendPayReminder`
 - `functions/push-guards.js` — `shouldDeleteSubscription` · `isAllowedPushEndpoint`
 - `functions/push-notices.js` — `NOTIFICATION_FEATURES` · `PASSWORD_RESET_BODY` · `buildPushPayload`
 - `functions/push.js` — `getWebPush` · `setupWebPush` · `sendTargetedPush` · `fanOutPush` · `releasePushForOwner` · `pushSendOptions`
 - `functions/region.js` — `REGION`
-- `functions/request-helpers.js` — `jsonBodyOf` · `readJsonBody` · `headerText` · `bearerToken` · `requireAdmin` · `readRawBody` · `refuseBrokenRoster`
+- `functions/request-helpers.js` — `jsonBodyOf` · `readJsonBody` · `headerText` · `bearerToken` · `requireAdmin` · `readRawBody` · `fileSignatureMatches` · `refuseBrokenRoster`
 - `functions/reset-request-rules.js` — `shouldRecordResetRequest` · `shouldNotifyAdmin` · `buildResetRequestNotice`
 - `functions/reset-request.js` — `buildResetRequestEndpoint`
 - `functions/roster-geometry.js` — `settledGeometry` · `GEOMETRY_WAIT_BUDGET_MS` · `GEOMETRY_WORK_BUDGET_MS` · `awaitGeometryWithin` · `GRID_COLUMNS` · `rulesFromOperatorList` · `readGridPage` · `extractRosterGeometry` · `isOnSheet` · `matchGeometryRow` · `geometryCoverage` · `applyGeometryWitness` · `_isClaim` · `_nameTokens` · `_PATH_OP`
 - `functions/roster-grid-read.js` — `buildCellTable` · `readGridWeek`
-- `functions/roster-other-days.js` — `OTHER_DAY_ALIASES` · `readOtherDayCell` · `namesOtherDay`
-- `functions/roster-parse-helpers.js` — `normaliseShift` · `readPrintedCell` · `ACROSS_DAYS` · `fileSignatureMatches` · `buildWeekDates` · `extractAIJson` · `HEADER_TO_INDEX` · `headerToDayIndex` · `mapColumnHeadersToDates` · `memberRows` · `buildSafeEntries` · `applyColumnScanCrossCheck` · `normaliseScanValue` · `reviewLabel` · `parseStrictIsoDate` · `isPayCutoffDay` · `nameToEmail` · `nameToPassword` · `surnameCore`
+- `functions/roster-other-days.js` — `OTHER_DAY_ALIASES` · `OTHER_DAY_NAMES` · `readOtherDayCell` · `namesOtherDay`
+- `functions/roster-parse-helpers.js` — `normaliseShift` · `readPrintedCell` · `ACROSS_DAYS` · `buildWeekDates` · `extractAIJson` · `HEADER_TO_INDEX` · `headerToDayIndex` · `mapColumnHeadersToDates` · `memberRows` · `buildSafeEntries` · `applyColumnScanCrossCheck` · `normaliseScanValue` · `reviewLabel` · `parseStrictIsoDate`
 - `functions/roster-prompt.js` — `buildPdfPrompt` · `SHIFT_VOCABULARY` · `repeatedMembers` · `MODEL_REQUEST` · `DECLINED_ERROR`
 - `functions/roster-sheet-grade.js` — `ROSTER_GRADES` · `wrongGradeMessage`
 - `functions/roster-sunday-repair.js` — `applySundayScanCorrections` · `settleDisputedSundays`

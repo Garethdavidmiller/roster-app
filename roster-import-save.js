@@ -46,8 +46,7 @@ import { db, collection, doc, writeBatch, runTransaction, serverTimestamp, write
 import { ROSTER_IMPORT, isRosterImport, buildOverrideWrite, nextLeaveYear, chunkByWrites, isRestShift, isContractedWorkOverride, contractEvidence } from './override-utils.js';
 import { sameOverrideRecord } from './override-compare.js';
 import { replacedTypeOnWrite, replacedTypeForSwap } from './al-swapped-days.js';
-import { shiftValueToOverrideType, isZeroLengthRange } from './roster-cell-rules.js';
-import { isRdwEncoded, stripRdw } from './roster-review-states.js';
+import { shiftValueToOverrideType, isZeroLengthRange, stripRdw } from './roster-cell-rules.js';
 import { formatWeekdayDate, parseISODate } from './date-format.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { NO_SERVER_CODES as NO_SERVER } from './claim-retry.js';
@@ -140,7 +139,7 @@ function planChunk(chunk, currentUser) {
         }
         const type = shiftValueToOverrideType(/** @type {string} */ (value), date);
         // Firestore stores the plain time; `type` carries the RDW-ness, honoured from the RDW| prefix.
-        let savedValue = isRdwEncoded(value) ? stripRdw(value) : value;
+        let savedValue = stripRdw(value);
         // A correction's canonical value is 'RD' (bilingual OFF, a Sunday AL/SICK…), or the rules refuse the whole
         // part.
         if (type === 'correction') savedValue = 'RD';

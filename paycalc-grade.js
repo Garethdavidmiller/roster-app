@@ -17,7 +17,7 @@
 
 import { GRADES } from './paycalc-calc.js';
 import { gradeForRole } from './roster-data.js';
-import { rolesInRange, dayNumber } from './roster-roles.js';
+import { rolesInRange, dayNumber, spanDays } from './roster-roles.js';
 import { listWords } from './paycalc-format.js';
 import { formatWeekdayDate, formatDayMonthYear } from './date-format.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
@@ -28,12 +28,6 @@ export const FROM_ROSTER = 'roster';
 
 /** @typedef {{ grade: string, from: number }} GradeSetting  grade: 'roster' | 'cea' | 'ces'; from: the first payslip (p.num) a chosen grade covers */
 /** @typedef {{ grade: string|null, days: number }} GradePart  grade: 'cea' | 'ces', or null for days under a role with no confirmed rates */
-
-/** Whole LOCAL calendar days from `a` to `b`, both inclusive. @param {Date} a @param {Date} b */
-function spanDays(a, b) {
-  return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())
-    - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000) + 1;
-}
 
 /**
  * The grades a payslip's days were worked under, in order, each with its days. A chosen grade covers the whole payslip

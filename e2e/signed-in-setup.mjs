@@ -24,7 +24,7 @@ export default async function provisionAccounts() {
     const require = createRequire(new URL('../functions/package.json', import.meta.url));
     const { initializeApp, getApps } = require('firebase-admin/app');
     const { getAuth } = require('firebase-admin/auth');
-    const helpers = require('./roster-parse-helpers.js');
+    const helpers = require('./auth-identity.js');
     const accountRules = require('./account-rules.js');
     const rosterMembers = require('./roster-members.json');
 
@@ -75,7 +75,7 @@ export default async function provisionAccounts() {
  */
 export async function resetPasswords(names) {
     const require = createRequire(new URL('../functions/package.json', import.meta.url));
-    const helpers = require('./roster-parse-helpers.js');
+    const helpers = require('./auth-identity.js');
     const base = `http://${EMULATOR.auth}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts`;
     const owner = { authorization: 'Bearer owner', 'content-type': 'application/json' };
     for (const name of names) {
@@ -99,7 +99,7 @@ export async function disableAccount(name) {
     const require = createRequire(new URL('../functions/package.json', import.meta.url));
     const { initializeApp, getApps } = require('firebase-admin/app');
     const { getAuth } = require('firebase-admin/auth');
-    const helpers = require('./roster-parse-helpers.js');
+    const helpers = require('./auth-identity.js');
     if (!getApps().length) initializeApp({ projectId: PROJECT });
     const user = await getAuth().getUserByEmail(helpers.nameToEmail(name));
     await getAuth().updateUser(user.uid, { disabled: true });

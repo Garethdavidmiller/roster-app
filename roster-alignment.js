@@ -15,7 +15,7 @@
 
 import { teamMembers, getBaseShift } from './roster-data.js';
 import { londonDate, parseISODate, formatISO } from './date-format.js';
-import { isRdwEncoded, stripRdw, isUnknownEncoded, normRest } from './roster-cell-rules.js';
+import { stripRdw, isUnknownEncoded, normRest } from './roster-cell-rules.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
@@ -65,7 +65,7 @@ export function detectShiftedRow(member, shifts, dates) {
         const v = shifts[date];
         if (typeof v !== 'string' || v === '' ) return null;
         if (isUnknownEncoded(v)) return null;            // already flagged — no signal
-        return normRest(isRdwEncoded(v) ? stripRdw(v) : v);
+        return normRest(stripRdw(v));
     };
     const baseAt = (/** @type {string} */ date, /** @type {number} */ offset) => {
         const d = parseISODate(date);

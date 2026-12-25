@@ -29,7 +29,7 @@ const notifyPath  = require.resolve('./functions/error-log-notify.js');
 const docsPath    = require.resolve('./functions/documents.js');
 const payPath     = require.resolve('./functions/pay-reminder.js');
 const ROSTER = require('./functions/roster-members.json');
-const { nameToEmail } = require('./functions/roster-parse-helpers.js');
+const { nameToEmail } = require('./functions/auth-identity.js');
 const { NOTICE_SCAN_LIMIT } = require('./functions/error-log-notice.js');
 
 const HOUR = 60 * 60 * 1000;

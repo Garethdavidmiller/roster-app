@@ -374,7 +374,8 @@ describe('serverRefusal', () => {
         assert.deepEqual(serverRefusal(new Error('Server responded 422: {"detail":"no"}')), { status: 422, reason: '{"detail":"no"}' });
         assert.deepEqual(serverRefusal(new Error('Server responded 400: {"error":42}')), { status: 400, reason: '{"error":42}' });
     });
-    test('a 5xx, a network failure and a timeout are not refusals — they keep their Retry', () => {
+    test('a 5xx, a 408, a network failure and a timeout are not refusals — they keep their Retry', () => {
+        assert.equal(serverRefusal(new Error('Server responded 408: {"error":"Request Timeout"}')), null, 'the platform gave up waiting; the function may still be running');
         assert.equal(serverRefusal(new Error('Server responded 500: {"error":"Reset failed"}')), null);
         assert.equal(serverRefusal(new TypeError('Failed to fetch')), null);
         assert.equal(serverRefusal(null), null);

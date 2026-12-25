@@ -8,6 +8,7 @@ paths:
   - "functions/documents.js"
   - "functions/huddle-ingest.js"
   - "functions/pay-reminder.js"
+  - "functions/pay-cycle.js"
   - "functions/auth-endpoints.js"
   - "functions/reset-request.js"
   - "functions/admin-recipients.js"

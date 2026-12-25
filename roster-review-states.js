@@ -9,9 +9,9 @@
  * Firebase-free. Read first: `.claude/rules/roster-import.md`.
  *
  * ── THE FIVE THINGS AN EDIT CAN SILENTLY BREAK ──
- *   1. THE DEFAULT IS NEVER "WRITE IT" where anything is in doubt: a drifted member's rows, and every row of a read the
- *      breaker refused, start `chosen: false`; CONFLICT and UNREADABLE start `null`. Only DIFF and REMOVE_IMPORT are
- *      pre-ticked, never on 25/26 December (owner decision; `isChristmasClosureDate`).
+ *   1. THE DEFAULT IS NEVER "WRITE IT" where anything is in doubt. A DIFF or REMOVE_IMPORT starts ticked (`chosen:
+ *      true`), but `false` for a drifted member, on a read the breaker refused and on 25/26 December (owner decision;
+ *      `isChristmasClosureDate`). Every other state starts `null`, which writes nothing.
  *   2. THE ALIGNMENT VERDICT IS TAKEN ONCE, HERE, because `chosen` is decided here. The page draws its banner from the
  *      same verdict (`alignmentOf`), never a second assessment.
  *   3. AN UNREADABLE CELL NEVER WRITES ITS SENTINEL, and every offered reading passes the same `normaliseCellValue`
@@ -27,7 +27,7 @@ import { getBaseShift } from './roster-data.js';
 import { isSunday, parseISODate } from './date-format.js';
 import { ROSTER_IMPORT, isRosterImport, shouldReplaceOverride, isContractedWorkOverride, contractEvidence, isBeforeMemberStart, isRestShift } from './override-utils.js';
 import { normaliseCellValue, RDW_PREFIX, isRdwEncoded, stripRdw, UNKNOWN_PREFIX, isUnknownEncoded, stripUnknown,
-    normRest, isTimeRange, findTimeRange } from './roster-cell-rules.js';
+    normRest, isTimeRange, findTimeRange, cellOf } from './roster-cell-rules.js';
 import { assessRosterAlignment, memberOnReview } from './roster-alignment.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
 
@@ -60,8 +60,10 @@ import { isChristmasClosureDate } from './christmas-leave.js';
  * }} CellState
  */
 
-/** Why a Christmas Day or Boxing Day row starts unticked (owner decision) — the row's note. */
-export const CHRISTMAS_NOTE = 'Not selected — the app’s Christmas leave decides 25 and 26 December.';
+/** Who decides Christmas Day and Boxing Day (owner decision), as every line about them says it, after "the". */
+export const CHRISTMAS_DECIDES = 'app’s Christmas leave decides 25 and 26 December';
+/** Why a Christmas Day or Boxing Day row starts unticked — the row's note. */
+export const CHRISTMAS_NOTE = `Not selected — the ${CHRISTMAS_DECIDES}.`;
 
 // Defined once, in roster-cell-rules.js; re-exported for the renderer and the tests.
 export { RDW_PREFIX, isRdwEncoded, stripRdw, UNKNOWN_PREFIX, isUnknownEncoded, stripUnknown };
@@ -163,7 +165,7 @@ function printedShift(read) {
     if (!read) return `${UNKNOWN_PREFIX}no value for this day in the read — check the PDF`;
     // Bare 'RDW' = the AI omitted the shift time. Saved as {type:'rdw', value:'RDW'} firestore.rules would reject it,
     // failing the WHOLE chunk, so it is an UNREADABLE row instead.
-    return read === 'RDW' ? 'UNKNOWN|RDW (no time on roster)' : read;
+    return read === 'RDW' ? `${UNKNOWN_PREFIX}RDW (no time on roster)` : read;
 }
 
 /**
@@ -353,7 +355,7 @@ export function computeCellStates(parsedResult, existingOverrides) {
                     // What the admin typed in. `chosen === 'entered'` selects it; until then it writes nothing.
                     entered: null,
                     // On the state rather than the DOM, so a re-render cannot lose a half-typed shift.
-                    draft: { type: null, from: '', to: '' } });
+                    draft: closedDraft() });
                 continue;
             }
 
@@ -366,15 +368,13 @@ export function computeCellStates(parsedResult, existingOverrides) {
 }
 
 /**
- * What a row starts on: true (approved) for a DIFF or a REMOVE_IMPORT, null for every other. A CONFLICT's null keeps
- * what is saved, exactly as 'manual' does.
- * FAIL CLOSED ON A SUSPECT ROW (rule 1): a member whose week looks a day out, or anyone at all once the breaker has
- * tripped, starts UNTICKED. So does a Christmas day.
+ * What a row starts on (rule 1), failing CLOSED on a suspect one. A CONFLICT's null keeps what is saved, as 'manual' does.
  * @param {{ state: CellState['state'], guarded: CellGuard }} day @param {boolean} christmas @param {Pick<CellState, 'drift'|'rosterBlocked'>} verdict
  */
 function startsTicked({ state, guarded }, christmas, { drift, rosterBlocked }) {
+    if (state !== 'DIFF' && state !== 'REMOVE_IMPORT') return null;
     if (drift || rosterBlocked) return false;
-    return state === 'DIFF' || state === 'REMOVE_IMPORT' ? !christmas && !isChristmasRefusal(guarded) : null;
+    return !christmas && !isChristmasRefusal(guarded);
 }
 
 /**
@@ -398,7 +398,7 @@ export function guardCopy(guard, asks = false, christmas = false, handMade = fal
     // Not "a rest day on the base roster": by pattern most of the roster is due at work on these two days, and the app
     // shows them on leave there without anything being recorded (owner decision).
     if (guard === 'rest-day' && christmas) {
-        return 'The app’s Christmas leave decides 25 and 26 December, so nothing is recorded.';
+        return `The ${CHRISTMAS_DECIDES}, so nothing is recorded.`;
     }
     if (guard === 'before-start') {
         return 'Before this person\u2019s start date, so nothing is recorded.';
@@ -510,7 +510,7 @@ export function restOverRest(value, baseShift) {
 export function answerIsBase(value, baseShift, date) {
     if (typeof value !== 'string') return false;
     if (restOverRest(value, baseShift)) return true;
-    return normRest(isRdwEncoded(value) ? stripRdw(value) : value) === normRest(baseShift)
+    return normRest(stripRdw(value)) === normRest(baseShift)
         && (isSunday(date) || !isRdwEncoded(value));
 }
 
@@ -528,7 +528,7 @@ export function answerIsBase(value, baseShift, date) {
 export function collectRosterWrites(cellStates) {
     /** @type {any[]} */ const toWrite = [];
     for (const [key, state] of cellStates) {
-        const [memberName, date] = key.split('|');
+        const { memberName, date } = cellOf(key);
         if (state.rosterBlocked) continue;
         if (state.state === 'DIFF' && state.chosen !== false) {
             toWrite.push({ memberName, date, value: state.displayShift ?? state.parsedShift, baseShift: state.baseShift, replaceId: state.savedId, replacedFrom: replacedFromState(state) });
@@ -622,7 +622,7 @@ export function outcomeHtml(o) {
     }
     if (o.christmasHeld > 0) {
         lines.push(line('ro-read', '⚠', o.christmasHeld,
-            `day${o.christmasHeld !== 1 ? 's' : ''} not selected — the app’s Christmas leave decides 25 and 26 December`));
+            `day${o.christmasHeld !== 1 ? 's' : ''} not selected — the ${CHRISTMAS_DECIDES}`));
     }
     if (!lines.length) return '';
     const hint = (o.updates > 0 || o.clears > 0)
@@ -690,7 +690,7 @@ export function carryReviewAnswers(answered, before, fresh, skipped = []) {
         if (rowText(base) !== rowText(row)) { changed.push(key); continue; }
         // The checker cannot follow a union key onto the same field of a row of the same shape.
         for (const field of ANSWER_FIELDS) if (field in was) /** @type {Record<string, unknown>} */ (row)[field] = was[field];
-        if (skippedPeople.has(key.slice(0, key.lastIndexOf('|'))) && (row.state === 'DIFF' || row.state === 'REMOVE_IMPORT')) {
+        if (skippedPeople.has(cellOf(key).memberName) && (row.state === 'DIFF' || row.state === 'REMOVE_IMPORT')) {
             row.chosen = was.preSkip ?? true;
         }
     }
@@ -700,7 +700,7 @@ export function carryReviewAnswers(answered, before, fresh, skipped = []) {
 // ── WHAT EACH REVIEW CONTROL DOES TO ITS ROW ── Rules, not painting, so they sit beside the state they change, where
 // Node can test them. The page only paints.
 
-/** What Skip, a picked reading and Skip all leave behind. @returns {EntryDraft} */
+/** The entry editor shut and empty: how an UNREADABLE row starts, and what a skip or a pick leaves. @returns {EntryDraft} */
 const closedDraft = () => ({ type: null, from: '', to: '', open: false });
 
 /**
@@ -716,9 +716,10 @@ export function pressTick(s) {
 
 /**
  * Skip all (`nowSkipped`) or Restore on one of a person's rows; returns the part of the row to repaint, or null.
+ * Restore leaves no trace of the skip: a row back on its default is not an answer (`reviewAnswered`).
  *  · DIFF / REMOVE_IMPORT: Skip all keeps the tick the row HAD (`preSkip`), and Restore hands it back: a drift-suspect
  *    row starts unticked and one the admin unticked stays so; re-ticking either is a silent save.
- *  · CONFLICT: both cancel "Use new roster"; Restore does not re-pick it (the safe direction).
+ *  · CONFLICT: Skip all cancels "Use new roster"; Restore does not re-pick it (the safe direction).
  *  · GUARDED: an ANSWERED rest day writes, so Skip all clears the answer. Restore does not re-answer.
  *  · UNREADABLE: SKIP ALL MUST SKIP THE ROW THE ADMIN WAS LEAST SURE ABOUT: the pick, the entry and its editor go.
  *    Restore does not re-pick: there is no safe default.
@@ -726,11 +727,11 @@ export function pressTick(s) {
  */
 export function skipRow(s, nowSkipped) {
     if (s.state === 'DIFF' || s.state === 'REMOVE_IMPORT') {
-        if (nowSkipped) s.preSkip = s.chosen !== false;
-        s.chosen = nowSkipped ? false : (s.preSkip ?? true);
+        if (nowSkipped) { s.preSkip = s.chosen !== false; s.chosen = false; }
+        else { s.chosen = s.preSkip ?? true; delete s.preSkip; }
         return 'tick';
     }
-    if (s.state === 'CONFLICT') { s.chosen = 'manual'; return 'conflict'; }
+    if (s.state === 'CONFLICT') { s.chosen = nowSkipped ? 'manual' : null; return 'conflict'; }
     if (s.state === 'GUARDED' && nowSkipped && s.chosen != null) { s.chosen = null; return 'guarded'; }
     if (s.state === 'UNREADABLE' && nowSkipped) { s.chosen = null; s.entered = null; s.draft = closedDraft(); return 'unreadable'; }
     return null;

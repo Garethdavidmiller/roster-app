@@ -12,6 +12,7 @@ import { periodsInTaxYear } from './paycalc-hpp-schedule.js';
 import { CONFIG as PERIOD_CONFIG } from './paycalc-periods.js';
 import { allRatesOnRecord } from './paycalc-backpay-state.js';
 import { isDataEmpty } from './paycalc-format.js';
+import { spanDays } from './roster-roles.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 
 /**
@@ -68,9 +69,7 @@ export function awardWindowDays(p, backdatedFrom, periodDays = PERIOD_CONFIG.PER
   if (!p?.start || !p?.cutoff || !backdatedFrom) return null;
   if (p.start  >= backdatedFrom) return null;   // every period but the first
   if (p.cutoff <  backdatedFrom) return 0;      // wholly before the award
-  const DAY  = 86400000;
-  const days = Math.round((p.cutoff.getTime() - backdatedFrom.getTime()) / DAY) + 1;  // inclusive
-  return Math.max(0, Math.min(periodDays, days));
+  return Math.max(0, Math.min(periodDays, spanDays(backdatedFrom, p.cutoff)));
 }
 
 /**

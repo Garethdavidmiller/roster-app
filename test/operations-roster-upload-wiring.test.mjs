@@ -143,6 +143,7 @@ const CARD = html.slice(html.indexOf('<div class="card" id="rosterUploadCard">')
 /** @type {Record<string, any>} */ const savedGlobals = {};
 /** Every read the card sent: its headers and body. @type {Array<{ url: string, headers: Record<string,string>, body: string }>} */
 let sent = [];
+/** The admin's token; undefined when this device holds no Firebase user. @type {string|undefined} */ let token = 'tok';
 /** What the next read answers. @type {() => any} */
 let answer = () => ({ ok: true, status: 200, json: async () => parseOf([]) });
 /** Downloads the card started: [url, file name]. @type {Array<[string, string]>} */
@@ -173,6 +174,10 @@ const read = async (parse) => {
     await choose({ name: 'week-25.pdf', size: 2048 });
     await tap($('#rosterParseBtn'));
 };
+/** Pick a week ending as the date picker does. @param {string} iso */
+const pickWeek = async (iso) => { $('#rosterWeekEnding').value = iso; $('#rosterWeekEnding').dispatchEvent(new (/** @type {any} */ (globalThis).Event)('change')); await settle(); };
+/** The admin comes back to the tab. */
+const backInView = () => { /** @type {any} */ (doc).visibilityState = 'visible'; doc.dispatchEvent(new (/** @type {any} */ (globalThis).Event)('visibilitychange')); };
 const rowOf = (/** @type {any} */ m, /** @type {string} */ d) => $(`.roster-change-row[data-key="${m.name}|${d}"]`);
 const sectionOf = (/** @type {any} */ m) => $(`.roster-person-section[data-member="${m.name}"]`);
 /** Every record the Save sent, flattened. */
@@ -183,7 +188,7 @@ const deletes = () => ops().filter(o => o.op === 'delete').map(o => o.id);
 beforeEach(() => {
     ({ document: doc } = domFrom(CARD));
     restoreDom = installDom(doc);
-    committed.length = 0; serverDocs.clear(); weekRecords = []; minted = 0; sent = []; downloads = []; asked = [];
+    committed.length = 0; serverDocs.clear(); weekRecords = []; minted = 0; token = 'tok'; sent = []; downloads = []; asked = [];
     commitHook = () => {};
     getDocsImpl = answerQuery;
     for (const k of ['FileReader', 'fetch', 'CSS', 'URL', 'setTimeout']) savedGlobals[k] = /** @type {any} */ (globalThis)[k];
@@ -208,7 +213,7 @@ beforeEach(() => {
         }),
     });
     $('#rosterUploadCard').style.display = 'none';   // as the page's stylesheet leaves it for a non-admin
-    card.initRosterUpload({ currentUser: 'Test Admin', parseUrl: 'https://example.invalid/parseRosterPDF', getIdToken: async () => 'tok' });
+    card.initRosterUpload({ currentUser: 'Test Admin', parseUrl: 'https://example.invalid/parseRosterPDF', getIdToken: async () => token });
     $('#rosterType').value = 'cea';
     $('#rosterWeekEnding').value = SAT;
     $('#rosterWeekEnding').dispatchEvent(new (/** @type {any} */ (globalThis).Event)('change'));
@@ -240,6 +245,57 @@ describe('Save sends exactly the ticked rows, as roster-import records', () => {
         assert.deepEqual(deletes(), []);
         assert.equal($('#rosterApplyFeedback').textContent, 'Done — 1 change applied to the roster.');
         assert.ok($('#rosterApplyFeedback').classList.contains('huddle-feedback--ok'));
+    });
+
+    // ONE SHEET A GRADE, SEVERAL IN A SITTING, all for one hand-picked week: a Save must not move it. But the page stays
+    // open for days, and a pick made before the default week moved on would send the next release a week early.
+    test('a picked week serves every sheet of a sitting, and lapses once the default week has moved on', async (t) => {
+        const week = () => $('#rosterWeekEnding').value;
+        const change = [row(A, { [TUE]: NEW_TIME })];
+        let now = Date.parse('2026-06-24T10:00:00Z');   // a Wednesday: the form offers 27 June
+        t.mock.method(Date, 'now', () => now);
+        await pickWeek(SAT);
+        for (const grade of ['cea', 'ces']) {
+            $('#rosterType').value = grade;
+            await read(parseOf(change));
+            await tap($('#rosterApplyBtn'));
+            assert.equal(week(), SAT, `the week moved once the ${grade} sheet was saved`);
+        }
+        now = Date.parse('2026-06-25T10:00:00Z');   // Thursday: it offers 4 July
+        await choose({ name: 'next.pdf', size: 2048 });
+        assert.equal(week(), '2026-07-04', 'the next file would be read under a week picked for the last ones');
+        await tap($('#rosterParseBtn'));
+        assert.deepEqual(sent.map(x => [x.headers['X-Roster-Type'], x.headers['X-Week-Ending']]), [['cea', SAT], ['ces', SAT], ['ces', '2026-07-04']]);
+        await tap($('#rosterApplyBtn'));
+        now = Date.parse('2026-07-02T10:00:00Z');   // a week later, the same page
+        backInView();
+        assert.equal(week(), '2026-07-11', 'an empty form still held the week of the last roster sent');
+    });
+
+    test('…but never under a review, nor under a file already chosen; back on an empty form it does', async (t) => {
+        const week = () => $('#rosterWeekEnding').value;
+        let now = Date.parse('2026-06-24T10:00:00Z');
+        t.mock.method(Date, 'now', () => now);
+        let moved = 0;
+        $('#rosterWeekEnding').addEventListener('date-refreshed', () => { moved++; });
+        await pickWeek(SAT);
+        await choose({ name: 'waiting.pdf', size: 2048 });
+        now = Date.parse('2026-06-25T10:00:00Z');
+        backInView();
+        assert.equal(week(), SAT, 'the week was changed under a file already chosen for it');
+        await tap($('#rosterParseBtn'));
+        assert.equal(sent.at(-1)?.headers['X-Week-Ending'], SAT, 'the file was read under another week than the one on screen');
+        await pickWeek(SAT);
+        await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
+        now = Date.parse('2026-07-02T10:00:00Z');   // the Thursday after, the review still open
+        backInView();
+        await choose({ name: 'another.pdf', size: 2048 });
+        assert.equal(week(), SAT, 'the week was changed while a review was open');
+        await tap($('#rosterApplyBtn'));
+        assert.equal(sets()[0].date, TUE);
+        assert.deepEqual([week(), moved], [SAT, 0]);
+        backInView();
+        assert.deepEqual([week(), moved], ['2026-07-11', 1], 'the form is empty, and still shows a week picked under an older default');
     });
 
     test('a saved review is closed and cannot be saved twice', async () => {
@@ -748,6 +804,7 @@ describe('a row the PDF’s own grid refused, and a read the breaker refuses', (
     test('"Upload a different file" on a review nobody has answered clears the form and reads nothing, unasked', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
         confirms.length = 0;
+        for (const _ of ['Skip all', 'Restore']) await tap(sectionOf(A).querySelector('.roster-skip-all-btn'));   // pressed and put back
         await tap($('#rosterCancelBtn'));
         assert.deepEqual(confirms, []);
         assert.equal(sent.length, 1);
@@ -846,9 +903,14 @@ describe('a Save the server refused or never confirmed', () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
         commitHook = () => { throw Object.assign(new Error('unconfirmed'), { code: UNCONFIRMED_CODE }); };
         await tap($('#rosterApplyBtn'));
+        const off = (/** @type {string} */ when) => assert.deepEqual([$('#rosterApplyBtn').disabled, $('#rosterApplyBtn').textContent], [true, 'Save changes'], when);
         assert.equal($('#rosterApplyFeedback').textContent, UNCONFIRMED_LINE + 'Reload the page', 'and the button that does it');
-        assert.equal($('#rosterApplyBtn').disabled, true);
-        assert.equal($('#rosterApplyBtn').textContent, 'Save changes');
+        off('as it is refused');
+        await tap(rowOf(A, TUE).querySelector('.roster-tick'));
+        await tap(rowOf(A, TUE).querySelector('.roster-tick'));
+        off('a tick handed back a Save the gate refuses');
+        await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
+        assert.equal($('#rosterApplyBtn').textContent, 'Save 1 change', 'a new review asks for itself');
     });
 
     test('a refused permission says the session may have expired, and the review stays with its count', async () => {
@@ -883,6 +945,14 @@ describe('Read roster sends the file with its week and type, and a failed read s
         assert.equal(sent[0].url, 'https://example.invalid/parseRosterPDF');
         assert.deepEqual(sent[0].headers, { 'Authorization': 'Bearer tok', 'Content-Type': 'text/plain', 'X-Week-Ending': SAT, 'X-Roster-Type': 'cea' });
         assert.equal(sent[0].body, 'QUJD', 'the data-URL prefix was sent with the file');
+    });
+
+    test('with nobody signed in on this device nothing is sent, and the card says why', async () => {
+        token = undefined;
+        await read(parseOf([row(A)]));
+        assert.equal(sent.length, 0, 'the PDF was sent under "Bearer undefined"');
+        assert.equal($('#rosterParseFeedback').textContent, 'Couldn’t read the roster: Your admin sign-in couldn’t be confirmed on this device. Sign out, sign back in, then try again.');
+        assert.equal($('#rosterParseBtn').disabled, false);
     });
 
     test('the form is unlocked again after the read, whatever it answered', async () => {

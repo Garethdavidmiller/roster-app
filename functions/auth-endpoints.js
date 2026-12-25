@@ -14,7 +14,7 @@
 const { onRequest } = require('firebase-functions/v2/https');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
-const { nameToEmail, nameToPassword } = require('./roster-parse-helpers');
+const { nameToEmail, nameToPassword } = require('./auth-identity');
 const { buildPushPayload } = require('./push-notices');
 const { PASSWORD_RESET_BODY } = require('./push-notices');
 const {

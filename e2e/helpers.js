@@ -247,6 +247,7 @@ export async function openRosterReview(page, parseOverride = null, opts = {}) {
     // A seeded MANUAL override on the Tuesday gives the CONFLICT row something to conflict with.
     await page.addInitScript(({ none, extra }) => {
         /** @type {any} */ (window).__E2E = /** @type {any} */ (window).__E2E || {};
+        /** @type {any} */ (window).__E2E.authUser ??= true;   // the read carries the admin's token
         /** @type {any} */ (window).__E2E.docs = (none ? [] : [{
             id: 'm1', memberName: 'G. Miller', date: '2026-08-04',
             value: '23:00-06:00', type: 'shift', source: 'manual',

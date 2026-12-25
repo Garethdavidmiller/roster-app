@@ -546,6 +546,9 @@ export const SUNDAY_FORBIDDEN_TYPES = Object.freeze(['annual_leave', 'sick', 'ot
 /** @param {string} type an override type id @returns {boolean} */
 export function isForbiddenOnSunday(type) { return SUNDAY_FORBIDDEN_TYPES.includes(type); }
 
+/** "This time is rest-day working", between a roster's parse and its save only: an override's `type` carries it instead. */
+export const RDW_PREFIX = 'RDW|';
+
 /**
  * The parsed-roster VALUE a chosen override TYPE (plus times) amounts to, so a cell the review answers by hand goes
  * through `normaliseCellValue` and every guard. `other` is deliberately NOT handled: the entry control uses
@@ -564,7 +567,7 @@ export function manualCellValue(type, from = '', to = '') {
     // The boxes are text, so nothing else rejects `29:00`. `24:00` is refused too: a midnight finish is `00:00`.
     if (!isClockTime(from) || !isClockTime(to)) return null;
     const range = `${from}-${to}`;
-    return type === 'rdw' ? `RDW|${range}` : range;
+    return type === 'rdw' ? `${RDW_PREFIX}${range}` : range;
 }
 
 /** Parsed roster VALUES that cannot stand on a Sunday, and what they become instead. The import NORMALISES rather than

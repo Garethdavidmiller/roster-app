@@ -15,7 +15,7 @@
  * ── A CARD MAY ASK BEFORE IT REPLACES ──
  * An upload for a date already filed REPLACES that document. A card with `replacing` (the Huddle's — the flow files
  * documents nobody on the page put there) reads the date first and asks; Cancel sends nothing. The read is advisory:
- * one that fails or is slow goes on without asking.
+ * one that fails or is slow goes on without asking. (The wait for the sign-in is not counted: the upload needs it too.)
  *
  * ── THE UPLOAD IS A WRITE LIKE ANY OTHER (AUTH_AND_SESSIONS 22) ──
  * It goes through `runGatedWrite` (claim-retry.js): refused while an earlier write on this page is unconfirmed, and
@@ -74,12 +74,12 @@ function hiddenByNewerLine(noun, date, newest) {
  * replaces it. The answer is the day it is FOR (`dayFor`) where a kind has one: the flow's evening Huddle, filed
  * under today, is tomorrow's.
  * @param {string} date  'YYYY-MM-DD', just uploaded
- * @param {Promise<any>|null} newestP  `cfg.newest`'s answer, or null when the card asks nothing
+ * @param {Promise<any>|null} newestP  `cfg.newest`'s answer, already bounded, or null when the card asks nothing
  * @returns {Promise<string|null>} 'YYYY-MM-DD'
  */
 async function _newerThan(date, newestP) {
   if (!newestP) return null;
-  const newest = await _within(newestP);
+  const newest = await newestP;
   const d = newest?.date;
   if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d) || d <= date) return null;
   return newest.dayFor ?? d;
@@ -158,6 +158,9 @@ export function initDocUploadCard(cfg) {
     }
   }
   _refreshDateBounds();
+  /** An upload landed: its date was for that document, or the next, days later on the same open page, is filed over it.
+   *  One picked meanwhile is for the next, and stays. @param {string} date */
+  const _dateFiled = date => { if (dateInput.value === date) _dateTouched = false; _refreshDateBounds(); };
   // The picker reads `max` as it OPENS, so refresh then too, or a tab open past midnight greys out the real today.
   dateInput.addEventListener('date-picker-opening', () => _refreshDateBounds());
 
@@ -257,8 +260,9 @@ export function initDocUploadCard(cfg) {
       notSent(`Not uploaded — the ${cfg.noun || 'document'} already filed for ${formatDayMonthYear(parseISODate(date))} is unchanged.`);
       return;
     }
-    // Is a NEWER one already filed? Asked beside the upload, so the receipt need not wait for it.
-    const newestP = cfg.newest ? sessionReady.then(() => cfg.newest?.()).catch(() => null) : null;
+    // Is a NEWER one already filed? Asked, and timed, beside the upload: the receipt waits only for what is left.
+    const { newest } = cfg;
+    const newestP = newest ? sessionReady.then(() => _within(newest())).catch(() => null) : null;
     _say('');
 
     let extraArgs = [];
@@ -290,6 +294,7 @@ export function initDocUploadCard(cfg) {
       cfg.onUploaded?.(newer ?? date);
       fileInput.value = '';
       _nameFile(null);
+      _dateFiled(date);
     } catch (err) {
       console.error(`[${cfg.logPrefix}] Upload failed:`, err);
       // "Try again" is wrong for a SUPERSEDED upload (somebody else saved this date meanwhile; the admin must choose)

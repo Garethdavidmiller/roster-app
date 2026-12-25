@@ -2369,7 +2369,7 @@ test('the module never reaches for a broadcast sender', () => {
  */
 describe('getAccountSetupGaps — the provisioning audit', () => {
     const { resolveRosterAuthConfig, claimsForTier } = require('./functions/account-rules.js');
-    const { nameToEmail } = require('./functions/roster-parse-helpers.js');
+    const { nameToEmail } = require('./functions/auth-identity.js');
     const rosterCfg = resolveRosterAuthConfig(SERVER_ROSTER);
     const SETS = {
         adminSet:    new Set(rosterCfg.admin),
@@ -2519,7 +2519,7 @@ describe('getAccountSetupGaps — the provisioning audit', () => {
  */
 describe('getSignInStats — the exact sign-in count', () => {
     const { resolveRosterAuthConfig } = require('./functions/account-rules.js');
-    const { nameToEmail } = require('./functions/roster-parse-helpers.js');
+    const { nameToEmail } = require('./functions/auth-identity.js');
     const rosterCfg = resolveRosterAuthConfig(SERVER_ROSTER);
     const masterSet = new Set(rosterCfg.master);
     const members = rosterCfg.processMembers.filter((n) => !masterSet.has(n));

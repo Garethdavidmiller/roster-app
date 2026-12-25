@@ -22,7 +22,6 @@ const {
     buildSafeEntries,
     applyColumnScanCrossCheck,
     parseStrictIsoDate,
-    fileSignatureMatches,
     headerToDayIndex,
 } = require('./roster-parse-helpers');
 const { applySundayScanCorrections, settleDisputedSundays } = require('./roster-sunday-repair');
@@ -31,7 +30,7 @@ const { buildCellTable, readGridWeek } = require('./roster-grid-read');
 const { buildPdfPrompt, MODEL_REQUEST, DECLINED_ERROR, repeatedMembers } = require('./roster-prompt');
 const { checkSheetWeek } = require('./roster-week-heading');
 const { ROSTER_GRADES, wrongGradeMessage } = require('./roster-sheet-grade');
-const { requireAdmin, headerText, readRawBody: readCappedBody } = require('./request-helpers');
+const { requireAdmin, headerText, fileSignatureMatches, readRawBody: readCappedBody } = require('./request-helpers');
 const { londonIsoDate }          = require('./london-clock');
 const { buildDocumentEndpoints } = require('./documents');
 const { buildAuthEndpoints }     = require('./auth-endpoints');
