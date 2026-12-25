@@ -38,6 +38,7 @@ const now = new Date();
 console.log(JSON.stringify({
     year: now.getFullYear(),
     nowMs: Date.now(),
+    drift: Date.now() - (performance.timeOrigin + performance.now()),
     called: Date(),
     calledType: typeof Date(),
     epoch: new Date(0).toISOString(),
@@ -58,6 +59,7 @@ test('TEST_NOW moves new Date(), Date.now() and Date() — and nothing built fro
     assert.equal(got.year, 2031);
     const target = Date.UTC(2031, 2, 4, 10);
     assert.ok(got.nowMs >= target && got.nowMs < target + 60_000, `Date.now() is TEST_NOW, still ticking: ${got.nowMs}`);
+    assert.ok(Math.abs(got.drift) < 1000, `the process's start moves with it (sw-register.js asks it when a load began): ${got.drift} ms apart`);
     assert.equal(got.calledType, 'string', 'Date() without `new` returns a string, as the real one does');
     assert.match(got.called, /^Tue Mar 04 2031 /, got.called);
     assert.match(got.iso, /^2031-03-04T10:0/);
@@ -72,7 +74,6 @@ test('TEST_NOW moves new Date(), Date.now() and Date() — and nothing built fro
 });
 
 test('without TEST_NOW it changes nothing: the real Date, the real clock', () => {
-    // performance.timeOrigin is the real wall clock in any process, shifted or not — this one included.
     const r = runShifted(undefined, 'console.log(JSON.stringify({ name: Date.name, '
         + 'drift: Math.abs(Date.now() - (performance.timeOrigin + performance.now())), called: typeof Date() }))');
     assert.equal(r.status, 0, r.err);
@@ -83,8 +84,11 @@ test('without TEST_NOW it changes nothing: the real Date, the real clock', () =>
 });
 
 test('a TEST_NOW that is not a date stops the run, rather than testing at the real date', () => {
-    const r = runShifted('next Tuesday-ish', 'console.log("ran")');
-    assert.notEqual(r.status, 0);
-    assert.doesNotMatch(r.out, /ran/);
-    assert.match(r.err, /shift-clock: TEST_NOW is not a date: next Tuesday-ish/);
+    // Empty is what a workflow hands on when the step that worked the date out left no answer.
+    for (const now of ['next Tuesday-ish', '']) {
+        const r = runShifted(now, 'console.log("ran")');
+        assert.notEqual(r.status, 0, `"${now}"`);
+        assert.doesNotMatch(r.out, /ran/);
+        assert.ok(r.err.includes(`shift-clock: TEST_NOW is not a date: ${now}`), r.err);
+    }
 });

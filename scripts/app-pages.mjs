@@ -16,9 +16,9 @@
  *
  * Not a runtime file, and nothing in the app imports it. The app has no build step, so the lists
  * that live IN the app are written out where they are, because each is the real contract in its own
- * file. Three are WRITTEN from this list by `npm run generate:copies` — the service worker's precache,
- * the analytics ids the Firestore rules allow, and the guide back-arrow allowlist; the rest — the auth
- * policy, the nav pills, the Operations report names — are hand-kept, and `page-contract-parity.test.mjs`
+ * file. Most are WRITTEN from this list by `npm run generate:copies` — the service worker's precache and its
+ * retired addresses, the analytics ids the Firestore rules allow, the guide back-arrow allowlist, and each
+ * page's own tags; the rest — the auth policy, the nav pills, the Operations report names — are hand-kept, and `page-contract-parity.test.mjs`
  * checks each against THIS list. It is not a security control either: who may open a page is
  * `auth-policy.js` and the rules.
  *

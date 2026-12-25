@@ -1527,6 +1527,7 @@ describe('the command line (main)', () => {
             [['--workbook', workbook, '--year', '2026', '--today', '14/11/2026', '--first-run', '--out', out], /--today must be YYYY-MM-DD/],
             [[...base, '--first-run', '--answers', list, '--out', out], /the answers file must hold one JSON object/],
             [['--workbook', workbook, '--year', '2026', '--first-run'], /--out is required/],
+            [[...base, '--first-run', '--anwsers', list, '--out', out], /no such option: --anwsers/],
         ])) {
             const run = cli(args);
             assert.equal(run.status, 1, `${args.join(' ')}\n${run.stderr}`);

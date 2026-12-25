@@ -107,6 +107,10 @@
  *              spreads it, never runs another lane's spec. visual-webkit.spec.js once leaked into three
  *              lanes that way. runner-parity.test.mjs compared the two until 4 Dec 2026. Not served.
  *
+ *   early-start
+ *              the tags that start page-shell.js and preload its imports, between their GENERATED markers, on every
+ *              page with a boot shim (`earlyStart`).
+ *
  *   stylesheets
  *              every app page's <link rel="stylesheet"> tags, between its GENERATED markers: shared.css,
  *              then the page's `alsoCss`, then its own `css`, each sheet as the files STYLESHEET_PARTS
