@@ -46,6 +46,21 @@
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
     <!-- Cloud Functions origin — Operations calls parseRosterPDF / setupRosterAuth (admin-only). -->
     <link rel="preconnect" href="https://europe-west2-myb-roster.cloudfunctions.net" crossorigin>
+    <!-- GENERATED stylesheets: npm run generate:copies writes every line down to the END marker, from scripts/app-pages.mjs (shared.css, the page's alsoCss, its own sheet, each as STYLESHEET_PARTS lists it). The order is the cascade. Never edit them by hand. -->
+    <link rel="stylesheet" href="./shared.css">
+    <link rel="stylesheet" href="./shared-base.css">
+    <link rel="stylesheet" href="./shared-overlays.css">
+    <link rel="stylesheet" href="./shared-header.css">
+    <link rel="stylesheet" href="./shared-nav.css">
+    <link rel="stylesheet" href="./shared-login.css">
+    <link rel="stylesheet" href="./shared-cards.css">
+    <link rel="stylesheet" href="./operations.css">
+    <link rel="stylesheet" href="./operations-roster.css">
+    <link rel="stylesheet" href="./operations-review.css">
+    <link rel="stylesheet" href="./operations-accounts.css">
+    <link rel="stylesheet" href="./operations-leave.css">
+    <link rel="stylesheet" href="./operations-reports.css">
+    <!-- END GENERATED stylesheets -->
     <!-- The Firebase SDK and this page's own modules, fetched from the moment the HTML is parsed: the SDK sits five imports
          down, so without these it does not start downloading for 1.4 to 2.4 seconds, and nothing on the page can finish
          before it. The preconnects above only warm the connection. Execution order is unchanged. Measured:
@@ -183,21 +198,6 @@
     <link rel="modulepreload" href="./warm-connections.js">
     <link rel="modulepreload" href="./write-gate.js">
     <!-- END GENERATED module preloads -->
-    <!-- GENERATED stylesheets: npm run generate:copies writes every line down to the END marker, from scripts/app-pages.mjs (shared.css, the page's alsoCss, its own sheet, each as STYLESHEET_PARTS lists it). The order is the cascade. Never edit them by hand. -->
-    <link rel="stylesheet" href="./shared.css">
-    <link rel="stylesheet" href="./shared-base.css">
-    <link rel="stylesheet" href="./shared-overlays.css">
-    <link rel="stylesheet" href="./shared-header.css">
-    <link rel="stylesheet" href="./shared-nav.css">
-    <link rel="stylesheet" href="./shared-login.css">
-    <link rel="stylesheet" href="./shared-cards.css">
-    <link rel="stylesheet" href="./operations.css">
-    <link rel="stylesheet" href="./operations-roster.css">
-    <link rel="stylesheet" href="./operations-review.css">
-    <link rel="stylesheet" href="./operations-accounts.css">
-    <link rel="stylesheet" href="./operations-leave.css">
-    <link rel="stylesheet" href="./operations-reports.css">
-    <!-- END GENERATED stylesheets -->
 </head>
 <body spellcheck="false" data-app-page="operations" class="page-waits card-page">
 

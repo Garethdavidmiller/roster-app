@@ -3049,7 +3049,8 @@ test('satin pages: the shell starts on a card page while the page\'s own script 
     await expect(page.locator('.pr-mast'), 'the printout\'s masthead is built').toHaveCount(1);
     // THE SHEET WAITS FOR THE PAGE, NOT ONLY FOR THE SHELL: with the page's own script never coming, nothing is drawn, so
     // the sheet holds — and its own 3s still ends it (perf-reporter.js → markPageDrawn; "does not move once it is shown").
-    expect(await page.evaluate(() => getComputedStyle(document.body, '::before').content), 'premise: the sheet holds while nothing is drawn').not.toBe('none');
+    // Polled: the shell can run before the stylesheet is in, and there is no sheet to read until then.
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.body, '::before').content), { message: 'premise: the sheet holds while nothing is drawn' }).not.toBe('none');
     await page.waitForFunction(() => getComputedStyle(document.body, '::before').visibility === 'hidden', null, { timeout: 5000 });
     // The masthead, not <main>: the page itself shows only when its own script has checked who is signed in (`auth-ready`).
     expect(await page.locator('body > header').first().evaluate(e => getComputedStyle(e).visibility), 'and the sheet has stepped aside after its 3s').toBe('visible');

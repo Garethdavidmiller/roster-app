@@ -623,8 +623,10 @@ function requiredGstaticModules() {
 // the module its HTML loads (or what its boot shim imports) and everything that module imports directly.
 // A walker that stopped short — a regex that missed a multi-line import, say — fails here first.
 for (const p of APP_PAGE_ENTRIES) {
-    test(`${p.file} preloads its coordinator and every module the coordinator imports directly`, () => {
+    test(`${p.file} asks for its styles first, then its coordinator and every module the coordinator imports directly`, () => {
         const html = readFileSync(join(ROOT, p.file), 'utf8');
+        // Nothing is painted until the styles are in, and behind a hundred modules they come last (generate-copies.mjs → module-preloads).
+        assert.ok(html.lastIndexOf('<link rel="stylesheet"') < html.indexOf('<link rel="modulepreload" href="https://'), `${p.file}: put the GENERATED stylesheets region above the module preloads`);
         const preloaded = new Set([...html.matchAll(/<link rel="modulepreload" href="\.\/([^"]+)"/g)].map(x => x[1]));
         const src = stripComments(readFileSync(join(ROOT, p.coordinator), 'utf8'));
         const direct = [...src.matchAll(/\bfrom\s*["']\.\/([^"']+\.js)["']/g)].map(x => x[1]);
