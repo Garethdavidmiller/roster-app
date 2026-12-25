@@ -103,7 +103,7 @@ conflict would show "AL" on both sides, so its cost is asked by the leave sheet 
 
 - A `GUARDED` row carries no tick, writes nothing, is excluded from the person's pending badge, and
   says which guard fired (`normaliseCellValue` returns `guarded`, so the reason is derived once).
-- **A rest-day ABSENCE row ASKS** (owner) — "Was it a swapped
+- **A rest-day ABSENCE row ASKS** (owner: "why can't I enter the correct shift there?") — "Was it a swapped
   working day?" with *Swapped — record it* / *Rest day — leave it*. Only "swapped" writes, and it
   writes the roster's own `SICK` stamped `replacedType` via `replacedTypeForSwap`, because
   without that stamp `isOverrideDisplaySuppressed` hides an absence on a rest-day base. Leave asks
@@ -251,8 +251,7 @@ only genuinely independent evidence, so it must never be warn-only above a fully
   naming a meeting that cannot be read cleanly goes to review, never to a plain shift. The reasoning
   is in `functions/roster-other-days.js`.
 - **A Sunday refuses a training or meeting day AS AN OTHER DAY** (owner: "You can't have training or a
-  meeting on a Sunday"). A bare Sunday training or meeting day is a GUARDED row on EVERY Sunday, under
-  its own reason (`sunday-other`): nothing is written, whatever the base, a saved record or an earlier
+  meeting on a Sunday"). One printed bare is a GUARDED row on EVERY Sunday, under its own reason (`sunday-other`): nothing is written, whatever the base, a saved record or an earlier
   import says, and the day stays as it is — never a ticked DIFF or a CONFLICT whose "use new roster"
   turns a worked day into rest. **One printed WITH TIMES is somebody working those hours on a Sunday**
   and is recorded as rest-day working at its times (`sundaySafeValue`); never turn it into `RD`, which

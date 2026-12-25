@@ -13,15 +13,15 @@
  * because a week was written onto the wrong days, or nearly was.
  */
 
-import { MONTH_ABB, getShiftBadge } from './roster-data.js';
-import { formatISO, isSunday, parseISODate } from './date-format.js';
+import { getShiftBadge } from './roster-data.js';
+import { DAY_NAMES, formatDayMonth, formatISO, isSunday, parseISODate } from './date-format.js';
 import { escapeHtml } from './html-utils.js';
 import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
 import { parseOtherValue } from './override-utils.js';
 import { overrideFromSnapshot } from './override-compare.js';
 import { shapeClockBoxInPlace, readClockBox, noteClockBoxBefore } from './clock-input.js';
 import { paintUnreadableRow, commitEntry, redrawEntry, toggleEntry, entryClick, entryLeftAsRest } from './roster-entry-control.js';
-import { isZeroLengthRange, isTimeRange } from './roster-cell-rules.js';
+import { isZeroLengthRange, isTimeRange, cellOf } from './roster-cell-rules.js';
 import { computeCellStates, RDW_PREFIX, isRdwEncoded, stripRdw, isUnknownEncoded, stripUnknown, collectRosterWrites, reviewOutcome,
     outcomeHtml, carryReviewAnswers, personSummary, alignmentOf, pressTick, skipRow, answerSwap, pickReading, toggleEntryOpen,
     pickConflict, unsavedWork, reviewAnswered } from './roster-review-states.js';
@@ -35,15 +35,13 @@ import { saveRosterWrites, refuseIfUploadedSince, IMPORT_CHANGED_CODE, refusalLi
 
 /** @typedef {import('./roster-review-states.js').CellState} CellState */
 
-const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
 /**
  * How a review row names its day: "Mon" and "2 Nov".
  * @param {string} date ISO @returns {{ dayName: string, dateStr: string }}
  */
 function dayLabel(date) {
     const d = parseISODate(date);
-    return { dayName: DAY_NAMES[d.getDay()], dateStr: `${d.getDate()} ${MONTH_ABB[d.getMonth()]}` };
+    return { dayName: DAY_NAMES[d.getDay()], dateStr: formatDayMonth(d) };
 }
 
 /**
@@ -621,7 +619,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
          * @param {string} key @param {CellState} s
          */
         const guardedInner = (key, s) => {
-            const date = key.slice(key.lastIndexOf('|') + 1);
+            const { date } = cellOf(key);
             return reviewRow({ key, s, date, ...dayLabel(date), shiftDisplay, savedShiftDisplay }).html;
         };
 

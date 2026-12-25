@@ -27,7 +27,7 @@ import { getBaseShift } from './roster-data.js';
 import { isSunday, parseISODate } from './date-format.js';
 import { ROSTER_IMPORT, isRosterImport, shouldReplaceOverride, isContractedWorkOverride, contractEvidence, isBeforeMemberStart, isRestShift } from './override-utils.js';
 import { normaliseCellValue, RDW_PREFIX, isRdwEncoded, stripRdw, UNKNOWN_PREFIX, isUnknownEncoded, stripUnknown,
-    normRest, isTimeRange, findTimeRange } from './roster-cell-rules.js';
+    normRest, isTimeRange, findTimeRange, cellOf } from './roster-cell-rules.js';
 import { assessRosterAlignment, memberOnReview } from './roster-alignment.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
 
@@ -60,8 +60,10 @@ import { isChristmasClosureDate } from './christmas-leave.js';
  * }} CellState
  */
 
-/** Why a Christmas Day or Boxing Day row starts unticked (owner decision) — the row's note. */
-export const CHRISTMAS_NOTE = 'Not selected — the app’s Christmas leave decides 25 and 26 December.';
+/** Who decides Christmas Day and Boxing Day (owner decision), as every line of the review about them says it: after "the". */
+export const CHRISTMAS_DECIDES = 'app’s Christmas leave decides 25 and 26 December';
+/** Why a Christmas Day or Boxing Day row starts unticked — the row's note. */
+export const CHRISTMAS_NOTE = `Not selected — the ${CHRISTMAS_DECIDES}.`;
 
 // Defined once, in roster-cell-rules.js; re-exported for the renderer and the tests.
 export { RDW_PREFIX, isRdwEncoded, stripRdw, UNKNOWN_PREFIX, isUnknownEncoded, stripUnknown };
@@ -163,7 +165,7 @@ function printedShift(read) {
     if (!read) return `${UNKNOWN_PREFIX}no value for this day in the read — check the PDF`;
     // Bare 'RDW' = the AI omitted the shift time. Saved as {type:'rdw', value:'RDW'} firestore.rules would reject it,
     // failing the WHOLE chunk, so it is an UNREADABLE row instead.
-    return read === 'RDW' ? 'UNKNOWN|RDW (no time on roster)' : read;
+    return read === 'RDW' ? `${UNKNOWN_PREFIX}RDW (no time on roster)` : read;
 }
 
 /**
@@ -399,7 +401,7 @@ export function guardCopy(guard, asks = false, christmas = false, handMade = fal
     // Not "a rest day on the base roster": by pattern most of the roster is due at work on these two days, and the app
     // shows them on leave there without anything being recorded (owner decision).
     if (guard === 'rest-day' && christmas) {
-        return 'The app’s Christmas leave decides 25 and 26 December, so nothing is recorded.';
+        return `The ${CHRISTMAS_DECIDES}, so nothing is recorded.`;
     }
     if (guard === 'before-start') {
         return 'Before this person\u2019s start date, so nothing is recorded.';
@@ -511,7 +513,7 @@ export function restOverRest(value, baseShift) {
 export function answerIsBase(value, baseShift, date) {
     if (typeof value !== 'string') return false;
     if (restOverRest(value, baseShift)) return true;
-    return normRest(isRdwEncoded(value) ? stripRdw(value) : value) === normRest(baseShift)
+    return normRest(stripRdw(value)) === normRest(baseShift)
         && (isSunday(date) || !isRdwEncoded(value));
 }
 
@@ -529,7 +531,7 @@ export function answerIsBase(value, baseShift, date) {
 export function collectRosterWrites(cellStates) {
     /** @type {any[]} */ const toWrite = [];
     for (const [key, state] of cellStates) {
-        const [memberName, date] = key.split('|');
+        const { memberName, date } = cellOf(key);
         if (state.rosterBlocked) continue;
         if (state.state === 'DIFF' && state.chosen !== false) {
             toWrite.push({ memberName, date, value: state.displayShift ?? state.parsedShift, baseShift: state.baseShift, replaceId: state.savedId, replacedFrom: replacedFromState(state) });
@@ -623,7 +625,7 @@ export function outcomeHtml(o) {
     }
     if (o.christmasHeld > 0) {
         lines.push(line('ro-read', '⚠', o.christmasHeld,
-            `day${o.christmasHeld !== 1 ? 's' : ''} not selected — the app’s Christmas leave decides 25 and 26 December`));
+            `day${o.christmasHeld !== 1 ? 's' : ''} not selected — the ${CHRISTMAS_DECIDES}`));
     }
     if (!lines.length) return '';
     const hint = (o.updates > 0 || o.clears > 0)
@@ -691,7 +693,7 @@ export function carryReviewAnswers(answered, before, fresh, skipped = []) {
         if (rowText(base) !== rowText(row)) { changed.push(key); continue; }
         // The checker cannot follow a union key onto the same field of a row of the same shape.
         for (const field of ANSWER_FIELDS) if (field in was) /** @type {Record<string, unknown>} */ (row)[field] = was[field];
-        if (skippedPeople.has(key.slice(0, key.lastIndexOf('|'))) && (row.state === 'DIFF' || row.state === 'REMOVE_IMPORT')) {
+        if (skippedPeople.has(cellOf(key).memberName) && (row.state === 'DIFF' || row.state === 'REMOVE_IMPORT')) {
             row.chosen = was.preSkip ?? true;
         }
     }
