@@ -353,7 +353,6 @@ function build({ seed = {}, objects = [], keys = {}, maxFileBytes = 20 * 1024 * 
         STAFF_SITE_URL: 'https://myb-roster.web.app',
         readRawBody: async (/** @type {any} */ req) => req._rawBody,
         nowInLondon: () => now,
-        isRetriableFirestoreError: (/** @type {any} */ e) => !!e?._retriable,
         MAX_FILE_BYTES: maxFileBytes,
         MAX_HUDDLE_HTML_CHARS: 200_000,
         ADMIN_FUNCTION_ORIGINS: ['https://myb-roster.web.app'],
@@ -530,7 +529,7 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
 
     test('a definite metadata failure rolls the fresh object back and reports 500', async () => {
         const b = build();
-        b.failTransaction(Object.assign(new Error('permission denied'), { code: 'permission-denied' }));
+        b.failTransaction(Object.assign(new Error('permission denied'), { code: 7 }));
         const out = await ingest(b.eps, {});
         assert.equal(out.code, 500);
         assert.equal(b.saved.length, 1, 'the object was uploaded before the metadata failed');
@@ -546,11 +545,15 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
     });
 
     test('a COMMIT-AMBIGUOUS failure leaves the object alone — uncertainty is not permission to delete', async () => {
-        const b = build();
-        b.failTransaction(Object.assign(new Error('deadline exceeded'), { code: 4, _retriable: true }));
-        const out = await ingest(b.eps, {});
-        assert.equal(out.code, 500);
-        assert.equal(b.deleted.length, 0, 'the transaction may have committed — the object must survive');
+        // Every code the Admin SDK retries a transaction on. 1 (cancelled) and 2 (unknown) were read as a definite
+        // failure, so a Huddle that had landed lost its file (25 Dec 2026).
+        for (const code of [1, 2, 4, 8, 10, 13, 14, 16]) {
+            const b = build();
+            b.failTransaction(Object.assign(new Error('no answer'), { code }));
+            const out = await ingest(b.eps, {});
+            assert.equal(out.code, 500);
+            assert.equal(b.deleted.length, 0, `code ${code}: the transaction may have committed — the object must survive`);
+        }
     });
 
     test('the post-upload prune sweeps only real out-of-window dates, Firestore before Storage', async () => {
@@ -609,21 +612,23 @@ describe('ingestHuddle — a re-run of its record transaction never undoes a lin
 // record, another path or a failed read keeps the 500, the object left: uncertainty is not permission
 // to delete.
 describe('ingestHuddle — a commit that landed is finished, even when every answer after it was lost', () => {
-    const lostEverything = () => Object.assign(new Error('unavailable'), { code: 14, _retriable: true });
+    const lostEverything = (code = 14) => Object.assign(new Error('unavailable'), { code });
     const doc = (/** @type {string} */ id, /** @type {string} */ by) => ({ 'huddles/2026-08-30':
         { date: '2026-08-30', storagePath: `huddles/2026-08-30-${id}.pdf`, fileType: 'pdf', uploadedBy: by } });
 
     test('the record names this upload: 200, announced once, and the version it replaced is cleaned up', async () => {
-        const b = build({ seed: doc('man1', 'G. Miller'), objects: ['huddles/2026-08-30-man1.pdf'] });
-        b.unreachableAfterFirstAttempt(lostEverything(), { landed: true });
-        const out = await ingest(b.eps, {});
-        assert.equal(out.code, 200, JSON.stringify(out.body));
-        const live = b.store.get('huddles/2026-08-30');
-        assert.equal(live.storagePath, b.saved[0].path);
-        assert.equal(out.body.storageUrl, live.storageUrl);
-        assert.equal(b.sends.length, 1, 'the Huddle is live and nobody was told');
-        assert.deepEqual(b.deleted, ['huddles/2026-08-30-man1.pdf'], 'the version it replaced was left behind');
-        assert.ok(b.objects.has(b.saved[0].path));
+        for (const code of [14, 1, 2, 7]) {
+            const b = build({ seed: doc('man1', 'G. Miller'), objects: ['huddles/2026-08-30-man1.pdf'] });
+            b.unreachableAfterFirstAttempt(lostEverything(code), { landed: true });
+            const out = await ingest(b.eps, {});
+            assert.equal(out.code, 200, `code ${code}: ${JSON.stringify(out.body)}`);
+            const live = b.store.get('huddles/2026-08-30');
+            assert.equal(live.storagePath, b.saved[0].path);
+            assert.equal(out.body.storageUrl, live.storageUrl);
+            assert.equal(b.sends.length, 1, 'the Huddle is live and nobody was told');
+            assert.deepEqual(b.deleted, ['huddles/2026-08-30-man1.pdf'], 'the version it replaced was left behind');
+            assert.ok(b.objects.has(b.saved[0].path));
+        }
     });
 
     test('what the committing attempt saw decides the notice: a first upload is announced, the flow’s own re-send is not', async () => {
@@ -654,14 +659,17 @@ describe('ingestHuddle — a commit that landed is finished, even when every ans
     });
 
     test('the read after the failure fails too: 500 as before — the object left, nobody told', async () => {
-        const b = build();
-        b.unreachableAfterFirstAttempt(lostEverything(), { landed: true, readsFail: true });
-        const out = await ingest(b.eps, {});
-        assert.equal(out.code, 500);
-        assert.equal(b.store.get('huddles/2026-08-30')?.storagePath, b.saved[0].path, 'the commit did land');
-        assert.deepEqual(b.deleted, []);
-        assert.ok(b.objects.has(b.saved[0].path));
-        assert.equal(b.sends.length, 0, 'a read that failed was taken for an answer');
+        // 7 (refused) as well: it can be a later attempt's answer, after a commit whose own was lost.
+        for (const code of [14, 7]) {
+            const b = build();
+            b.unreachableAfterFirstAttempt(lostEverything(code), { landed: true, readsFail: true });
+            const out = await ingest(b.eps, {});
+            assert.equal(out.code, 500);
+            assert.equal(b.store.get('huddles/2026-08-30')?.storagePath, b.saved[0].path, 'the commit did land');
+            assert.deepEqual(b.deleted, [], `code ${code}`);
+            assert.ok(b.objects.has(b.saved[0].path));
+            assert.equal(b.sends.length, 0, 'a read that failed was taken for an answer');
+        }
     });
 });
 
@@ -1108,7 +1116,6 @@ function buildDeviceWorld({ lookup } = {}) {
         STAFF_SITE_URL: 'https://myb-roster.web.app',
         readRawBody: async (/** @type {any} */ req) => req._rawBody,
         nowInLondon: () => ({ year: 2026, month: 10, day: 14 }),   // Sat 14 Nov 2026 — the cutoff before payday 20 Nov
-        isRetriableFirestoreError: () => false,
         MAX_FILE_BYTES: 20 * 1024 * 1024,
         MAX_HUDDLE_HTML_CHARS: 200_000,
         ADMIN_FUNCTION_ORIGINS: ['https://myb-roster.web.app'],

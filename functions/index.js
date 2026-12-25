@@ -74,16 +74,6 @@ const MAX_HUDDLE_HTML_CHARS = 200_000;         // converted-DOCX htmlContent cap
                                                // bypasses rules; intentionally STRICTER than the browser
                                                // cap of 250000 in firestore.rules)
 
-// Firestore write errors that can arrive AFTER the server committed — COMMIT-AMBIGUOUS. On these the just-uploaded
-// Storage object must not be deleted: that would leave a committed doc pointing at nothing. The Admin SDK raises
-// numeric gRPC codes; the strings are for safety. The browser's own list (documents-client.js) does not count `aborted`.
-const _RETRIABLE_FIRESTORE_CODES = new Set([
-    4, 10, 13, 14, 'deadline-exceeded', 'aborted', 'internal', 'unavailable',
-    'DEADLINE_EXCEEDED', 'ABORTED', 'INTERNAL', 'UNAVAILABLE',
-]);
-/** @param {any} err */
-const _isRetriableFirestoreError = (err) => _RETRIABLE_FIRESTORE_CODES.has(err && err.code);
-
 // How long after a roster upload ARRIVES the model call must be over, every attempt and the SDK's waits between them.
 // The SDK's default is ten minutes per attempt, and the PLATFORM ends this function at 120 s, so the admin would never
 // see this handler's answer. It leaves room for the geometry re-wait (GEOMETRY_WAIT_BUDGET_MS) and the reply, and is
@@ -101,7 +91,7 @@ const readRawBody = (req, res, logTag) => readCappedBody(req, res, logTag, MAX_R
 // The generated roster rides in for the pay reminder: an audience never taken from a request.
 Object.assign(exports, buildDocumentEndpoints({
     HUDDLE_SECRET, VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_URL,
-    readRawBody, isRetriableFirestoreError: _isRetriableFirestoreError,
+    readRawBody,
     // Today's London date as {year, month (0-based), day}, from the one derivation.
     nowInLondon: () => { const [year, month, day] = londonIsoDate(Date.now()).split('-').map(Number); return { year, month: month - 1, day }; },
     MAX_FILE_BYTES, MAX_HUDDLE_HTML_CHARS,

@@ -17,6 +17,14 @@ const { headerText } = require('./request-helpers');
 const { fieldsOf } = require('./caught');
 const { REGION } = require('./region');
 
+/**
+ * The codes the Admin SDK runs a transaction again on (`isRetryableTransactionError`, @google-cloud/firestore), so the
+ * ones a commit that LANDED can still end in: CANCELLED, UNKNOWN, DEADLINE_EXCEEDED, RESOURCE_EXHAUSTED, ABORTED,
+ * INTERNAL, UNAVAILABLE and UNAUTHENTICATED, with 409, its newer spelling of ABORTED. The browser's own list is
+ * documents-client.js's.
+ */
+const COMMIT_UNKNOWN_CODES = new Set([1, 2, 4, 8, 10, 13, 14, 16, 409]);
+
 /** What a Huddle upload found under its date: whether a record was there, and who wrote it.
  *  @typedef {{ existed: boolean, replacedBy: any }} Replaced */
 
@@ -121,14 +129,13 @@ function isNewArrival({ existed, replacedBy }) {
  * @param {import('firebase-functions/params').SecretParam} deps.VAPID_PRIVATE_KEY
  * @param {(req: any, res: any, logTag: string) => Promise<string|null>} deps.readRawBody  null once it has answered
  * @param {() => { year: number, month: number, day: number }} deps.nowInLondon  a 0-based month, as `Date` takes it
- * @param {(err: unknown) => boolean} deps.isRetriableFirestoreError  commit-ambiguous classifier
  * @param {number}   deps.MAX_FILE_BYTES
  * @param {number}   deps.MAX_HUDDLE_HTML_CHARS
  * @param {(collectionName: string, date: string) => Promise<boolean>} deps.isLatestOfKind
  * @param {(huddleDate: string, vapidPrivate: any) => Promise<void>} deps.sendHuddlePushNotifications
  */
 function buildIngestHuddle({
-    HUDDLE_SECRET, VAPID_PRIVATE_KEY, readRawBody, nowInLondon, isRetriableFirestoreError,
+    HUDDLE_SECRET, VAPID_PRIVATE_KEY, readRawBody, nowInLondon,
     MAX_FILE_BYTES, MAX_HUDDLE_HTML_CHARS, isLatestOfKind, sendHuddlePushNotifications,
 }) {
 
@@ -206,23 +213,20 @@ function buildIngestHuddle({
                 return before;
             });
         } catch (metaErr) {
-            if (!isRetriableFirestoreError(metaErr)) {
-                // Definite non-commit: safe to delete the just-uploaded object so it isn't orphaned.
-                await bucket.file(storagePath).delete().catch(() => {});
-                throw metaErr;
+            const { code } = fieldsOf(metaErr);
+            // A FAILED TRANSACTION MAY HAVE COMMITTED, its answer lost and every retry failing too. A 500 would leave a
+            // live Huddle unannounced: Power Automate's retry finds this flow's own record and stays silent. So READ:
+            // a record naming this request's storagePath means the commit landed.
+            const live = await huddleRef.get().then(snap => snap.data() ?? {}, () => null);   // null: unread
+            if (live?.storagePath === storagePath) {
+                console.warn(`[ingestHuddle] metadata transaction failed (${code}), but its commit had landed — carrying on`);
+                return /** @type {Replaced} */ (seenByWrite);
             }
-            // A RETRIABLE ERROR CAN FOLLOW A COMMIT THAT LANDED, its answer lost and every retry failing too. A 500
-            // would leave a live Huddle unannounced: Power Automate's retry finds this flow's own record and stays
-            // silent. So READ. A record naming this request's storagePath means the commit landed. No record, another
-            // path or a failed read is no answer: deleting the object could orphan a record that did commit (staff tap
-            // a 404), so it is LEFT and the error rethrown.
-            const live = await huddleRef.get().then(snap => snap.data(), () => null);   // null: unread
-            if (!live || live.storagePath !== storagePath) {
-                console.warn(`[ingestHuddle] metadata transaction failed (${fieldsOf(metaErr).code}) and ${live === null ? 'the record could not be read back' : 'the record does not name this upload'} — leaving new object in place (commit-ambiguous), not deleting`);
-                throw metaErr;
-            }
-            console.warn(`[ingestHuddle] metadata transaction failed (${fieldsOf(metaErr).code}), but its commit had landed — carrying on`);
-            return /** @type {Replaced} */ (seenByWrite);
+            // The object goes only when the record was read AND no commit can still be on its way: deleting one a
+            // record comes to name is a 404 for whoever taps it, where a stray file costs storage.
+            if (live && !COMMIT_UNKNOWN_CODES.has(/** @type {number} */ (code))) await bucket.file(storagePath).delete().catch(() => {});
+            else console.warn(`[ingestHuddle] metadata transaction failed (${code}) and ${live ? 'the record does not name this upload' : 'the record could not be read back'} — leaving new object in place (commit-ambiguous), not deleting`);
+            throw metaErr;
         }
     }
 

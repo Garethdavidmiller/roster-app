@@ -314,7 +314,7 @@ describe('the schedule in documents.js runs this check', () => {
         const eps = buildDocumentEndpoints({
             HUDDLE_SECRET: { value: () => 'h' }, VAPID_PRIVATE_KEY: { value: () => 'k' }, VAPID_PUBLIC_KEY: 'p',
             STAFF_SITE_URL: SITE, readRawBody: async () => '', nowInLondon: () => ({ year: 2026, month: 10, day: 13 }),
-            isRetriableFirestoreError: () => false, MAX_FILE_BYTES: 1, MAX_HUDDLE_HTML_CHARS: 1,
+            MAX_FILE_BYTES: 1, MAX_HUDDLE_HTML_CHARS: 1,
             ADMIN_FUNCTION_ORIGINS: [SITE], rosterMembers: ROSTER,
         });
         await eps.sendErrorLogNotification.run(/** @type {any} */ ({}));

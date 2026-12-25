@@ -41,7 +41,6 @@ const { buildIngestHuddle } = require('./huddle-ingest');
  * @param {string}   deps.STAFF_SITE_URL
  * @param {(req: any, res: any, logTag: string) => Promise<string|null>} deps.readRawBody
  * @param {() => { year: number, month: number, day: number }} deps.nowInLondon  TZ-independent London calendar date
- * @param {(err: unknown) => boolean} deps.isRetriableFirestoreError  commit-ambiguous classifier
  * @param {number}   deps.MAX_FILE_BYTES
  * @param {number}   deps.MAX_HUDDLE_HTML_CHARS
  * @param {string[]} deps.ADMIN_FUNCTION_ORIGINS  the CORS allowlist for the endpoints the browser calls here
@@ -49,7 +48,7 @@ const { buildIngestHuddle } = require('./huddle-ingest');
  */
 function buildDocumentEndpoints({
     HUDDLE_SECRET, VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_URL,
-    readRawBody, nowInLondon, isRetriableFirestoreError,
+    readRawBody, nowInLondon,
     MAX_FILE_BYTES, MAX_HUDDLE_HTML_CHARS, ADMIN_FUNCTION_ORIGINS, rosterMembers,
 }) {
 
@@ -79,7 +78,7 @@ function buildDocumentEndpoints({
 
     // It shares this domain's latest-of-kind question and the Huddle send, so HUDDLE_PUSH_PAUSED governs both doors.
     const ingestHuddle = buildIngestHuddle({
-        HUDDLE_SECRET, VAPID_PRIVATE_KEY, readRawBody, nowInLondon, isRetriableFirestoreError,
+        HUDDLE_SECRET, VAPID_PRIVATE_KEY, readRawBody, nowInLondon,
         MAX_FILE_BYTES, MAX_HUDDLE_HTML_CHARS, isLatestOfKind, sendHuddlePushNotifications,
     });
 
