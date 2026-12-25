@@ -2663,8 +2663,11 @@ describe('a shifted read fails closed', () => {
         const three = DRIFTABLE.slice(0, ALIGNMENT_BLOCK_THRESHOLD);
         const clean = DRIFTABLE[ALIGNMENT_BLOCK_THRESHOLD];
         const parsed = three.map(m => ({ memberName: m.name, shifts: rowFor(m, 1) }));
-        parsed.push({ memberName: clean.name, shifts: rowFor(clean, 0) });
+        // One true change in the clean week: found, and not ticked either.
+        const week = rowFor(clean, 0), day = Object.keys(week).slice(1).find(d => /^\d/.test(week[d])) ?? '';
+        parsed.push({ memberName: clean.name, shifts: { ...week, [day]: 'RD' } });
         const st = states(parsed);
+        assert.deepEqual([st.get(`${clean.name}|${day}`).state, st.get(`${clean.name}|${day}`).chosen], ['DIFF', false]);
         const cleanCells = [...st.entries()].filter(([k]) => k.startsWith(`${clean.name}|`)).map(([, v]) => v);
         assert.ok(cleanCells.length > 0);
         assert.ok(cleanCells.every(c => c.rosterBlocked), 'the clean member is blocked too');
@@ -2920,7 +2923,7 @@ describe('the roster\'s leave or absence over a HAND-RECORDED swap is shown as w
             assert.deepEqual(writes(null), [], 'unanswered: the entry is kept');
             assert.deepEqual(writes('free'), [], '"Rest day — leave it" deleted an entry somebody made by hand');
             const [w, ...rest] = writes('swapped');
-            assert.deepEqual([rest.length, w.value, w.replaceId, w.swapped], [0, 'SICK', 'm1', true]);
+            assert.deepEqual([rest.length, `${w.memberName}|${w.date}`, w.value, w.replaceId, w.swapped], [0, key, 'SICK', 'm1', true]);
             assert.equal(importReplacedType({ replacedFrom: w.replacedFrom, type: 'sick', swapped: true, baseShift: c.baseShift }), 'shift',
                 'without it the Calendar hides an absence on a rest day');
             const html = (/** @type {any} */ chosen) => guardedRowHtml({ key, s: { ...c, chosen }, dayName: 'Mon', dateStr: '1 Jan', badgeHtml: 'Absent', esc: (/** @type {string} */ v) => v });
@@ -3849,9 +3852,10 @@ describe('D6 — what each review control does to its row', () => {
     const diff = (/** @type {any} */ extra = {}) => ({ state: 'DIFF', chosen: true, rosterBlocked: false, ...extra });
 
     test('a tick flips a DIFF or REMOVE_IMPORT row, and does nothing on a refused read', () => {
-        const s = diff();
-        assert.equal(rs16.pressTick(s), false); assert.equal(s.chosen, false);
-        assert.equal(rs16.pressTick(s), true); assert.equal(s.chosen, true);
+        for (const s of [diff(), diff({ state: 'REMOVE_IMPORT' })]) {
+            assert.equal(rs16.pressTick(s), false); assert.equal(s.chosen, false);
+            assert.equal(rs16.pressTick(s), true); assert.equal(s.chosen, true);
+        }
         const blocked = diff({ rosterBlocked: true });
         assert.equal(rs16.pressTick(blocked), null);
         assert.equal(blocked.chosen, true, 'a refused read’s tick is the escape hatch the breaker closes');
