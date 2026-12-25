@@ -1131,8 +1131,7 @@ first screen.
 
 1. **Space separates groups; it never decorates.** Ask of every gap: *which two things does it keep apart?* If the answer is "nothing",
    it goes.
-2. **The table below is a ceiling.** Tighter is fine where the words still read at 1.3×; looser needs its reason in the stylesheet,
-   beside the rule.
+2. **The table below is a ceiling.** Tighter is fine where the words still read at 1.3×; looser needs its reason beside the rule.
 3. **Nothing holds room for words that are not there.** A hint under a button, a "Saved" waiting for a save: an empty slot is
    `display: none`, and its words arrive in the same place, after the press that brings them.
 4. **A control's 44px is a reach, not a height** (§7.1). A picker that stands 44px tall beside words centres them in a box nobody sees,
@@ -1141,16 +1140,16 @@ first screen.
 6. **Space adds up — measure the sum, not the parts**: a margin, a padding and an empty slot, each within the lists, still make a 42px
    band under a button. **A bar that sticks carries its own padding, so its margins give that much up** (Admin's week, 23 Dec 2026).
 7. **Over 30px inside a section is a defect until it is explained**, and so is a box whose space above and below its content differ by
-   more than 6px, or a small box padded past 18px. `e2e/satin-space.js` measures all three.
+   more than 6px, or a small box padded past 18px. `e2e/satin-space.js` measures all three, and a section break.
 
 | Between | Space |
 |---|---|
-| a section's description and the first thing under it | **12–14px**, on every card page (owner, 10 Dec 2026). Written once, in the shared Satin block (`.card-header-toggle + .card-explainer`); a box or a control counts from its edge, words from their top |
+| a section's description and the first thing under it | **12–14px**, on every card page (owner, 10 Dec 2026). Written once (`.card-header-toggle + .card-explainer`); a box or a control counts from its edge, words from their top |
 | one section and the next | a hairline, the title 12px under it |
 | lines that belong together (a heading and its facts, a fact and its act) | 2–12px |
 | a note box and the words around it | its own 10px padding on top of the gap above — which is the box, not a gap |
 
-What a dialog, a label or a card's inside takes is §0.1. Held by `e2e/satin-pages.spec.js` → "no paper with nothing on it".
+What a dialog, a label or a card's inside takes is §0.1. Held by "no paper with nothing on it" (`e2e/satin-pages.spec.js`; guides: `e2e/guides.spec.js`).
 
 ---
 

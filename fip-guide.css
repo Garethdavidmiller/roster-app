@@ -53,8 +53,9 @@ a[href^="tel:"]:not([class]) { white-space: nowrap; position: relative; }
 a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -14px 0; }
 
 /* ── Section label ───────────────────────── */
-/* Its look is guide-shell.css's — one heading on all five guides. Only the spacing is this page's. */
-.section-label { margin: 24px 0 12px; }
+/* Its look is guide-shell.css's — one heading on all five guides, and on screen the space over it. The space under it is
+   the guides' 10px; paper's is in the print block. */
+.section-label { margin: 0 0 10px; }
 /* Jump/finder links scroll to section + #country-* anchors — clearance for the sticky header +
    chip-bar. guide-chips.js refines this to the measured height; this is the pre-JS / JS-off fallback. */
 .section-label[id], details[id], div[id] { scroll-margin-top: 100px; }
@@ -87,13 +88,16 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 @media screen and (max-width: 420px) {
     .two-up { grid-template-columns: 1fr; }
 }
-/* THE "START HERE" PAIR: each half is four labelled rows, the label OVER its answer at every width. Side by side,
-   half a column left an answer about 190px. It is .detail-row's own phone recipe (below), at every width here. */
-.two-up .detail-list { padding: 0; }
-.two-up .detail-row { display: block; padding: 7px 0; }
+/* THE "START HERE" PAIR: each half is four or five labelled answers, the label OVER its answer at every width. Side by
+   side, half a column left an answer about 190px. ON SCREEN THE LABEL IS THE BREAK (owner, 25 Dec 2026: "a lot of white
+   padding"): no rule between two answers and no padding round each, only 10px from one to the next, so the card ends on
+   its own padding. With a rule and 7px either side the pair stood 1,180px on the reference phone. Paper keeps its rules. */
+.two-up .detail-list { padding: 4px 0 0; }
+.two-up .detail-row { display: block; padding: 0; border-bottom: 0; }
+.two-up .detail-row + .detail-row { margin-top: 10px; }
 .two-up .detail-key { display: block; font-size: 11px; font-weight: 700; color: var(--light); margin-bottom: 2px; }
 /* Paper keeps the size and grey the pair was composed at, when each half was a paragraph. */
-@media print { .two-up .detail-row { font-size: 12px; color: var(--mid); } }
+@media print { .two-up .detail-list { padding: 0; } .two-up .detail-row { font-size: 12px; color: var(--mid); padding: 7px 0; } .two-up .detail-row + .detail-row { margin-top: 0; } .two-up .detail-row:not(:last-child) { border-bottom: 1px solid var(--border); } }
 
 /* ── The drawn coupon ────────────────────── */
 /* THE PAPER, DRAWN, as a notice draws a payslip (.payslip-peek; Satin §0.2: "draw the paper … rather than describe
@@ -269,7 +273,9 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
     }
 }
 
-.detail-list { padding: 12px 16px; }
+/* 7px and a row's own 5px: the first and last line stand 12px inside the card (owner, 25 Dec 2026: 20px of white on a phone). */
+.detail-list { padding: 7px 16px; }
+@media print { .detail-list { padding: 12px 16px; } }
 .detail-row {
     display: flex;
     gap: 10px;
@@ -284,7 +290,7 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
    column fits, so the key becomes a small muted eyebrow (mirrors .sub-label) and the value
    takes the full row. Clean single left edge at every text size. */
 @media (max-width: 640px) {
-    .detail-row { display: block; padding: 8px 0; }
+    .detail-row { display: block; padding: 6px 0; }
     .detail-key {
         display: block;
         font-size: 11px;
@@ -709,18 +715,18 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
 
     /* Section headings start a new block but don't orphan */
     .section-label, .section-label + p { break-after: avoid; }
-    .section-label { margin-top: 16px; }
+    .section-label { margin-top: 16px; margin-bottom: 12px; }
 }
 
 /* Footer disclaimer text */
 .foot-disclaimer {
     color: var(--light);
     text-align: center;
-    margin-top: 20px;
+    margin-top: 8px;   /* under a 44px text link, which brings its own space; paper has a button over it, so its own 20px */
     line-height: 1.6;
     font-size: var(--type-small);
 }
-@media print { .foot-disclaimer { font-size: 11px; } }
+@media print { .foot-disclaimer { font-size: 11px; margin-top: 20px; } }
 
 /* ── PRINT THIS COUNTRY ──────────────────────────────────────────────────────
    The control itself; the @media print block above takes it off the paper, since

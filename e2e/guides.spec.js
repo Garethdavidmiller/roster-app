@@ -8,6 +8,7 @@ import { collectFatalErrors, isTouchProject, openGuideLink, paintedColour, paint
 import { GUIDE_PAGES, cardGuides } from '../scripts/app-pages.mjs';
 import { RAIL_MIN_WIDTH } from '../page-shell.js';
 import { hoverFaults, still } from './hover-faults.js';
+import { deadSpace } from './satin-space.js';
 
 // ── FIP GUIDE (fip-guide.html) — jump-to-open + malformed-hash safety ──────────────
 
@@ -2772,6 +2773,27 @@ test('guides: every guide starts its first line the same space below the header 
         }
     }
 });
+
+// NO PAPER WITH NOTHING ON IT, ON A GUIDE (owner, 25 Dec 2026: "There seems to be a lot of white padding on guides now", then
+// "Why didn't the style guide help you catch this?"). Two holes let it through. The app's white-space survey
+// (e2e/satin-space.js) ran over the app's pages and never these five; and it looked only INSIDE a box, where a guide's
+// sections stand on the page's own ground: each heading stood about 50px of blank page, and the survey found nothing.
+// So every guide is surveyed here, its section breaks included (16px, the hairline, the title 12px under it:
+// guide-shell.css), on the reference phone at the ordinary size and at 1.3×, with every fold open.
+for (const { file } of GUIDE_PAGES) {
+    test(`${file}: no paper with nothing on it — every box round its content, every section break a hairline and its title`, async ({ page }) => {
+        await page.setViewportSize({ width: 412, height: 915 });
+        await page.goto(`/${file}`);
+        await page.evaluate(() => { for (const fold of document.querySelectorAll('details')) fold.open = true; return document.fonts.ready; });
+        for (const k of [1, 1.3]) {
+            if (k !== 1) await scaleText(page, k);
+            const space = await deadSpace(page, { sections: 'h2' });
+            expect(space.surveyed, `×${k} premise: painted boxes were measured`).toBeGreaterThan(20);
+            expect(space.breaks, `×${k} premise: section breaks were measured`).toBeGreaterThan(3);
+            expect(space.map(f => `×${k}: ${f.kind} ${f.box} — ${f.detail}`), 'paper with nothing on it (e2e/satin-space.js says what each kind means)').toEqual([]);
+        }
+    });
+}
 
 // THE FIP GUIDE'S CONFLICT REACHES THE DRAWER, IN THE FIP GUIDE'S OWN WORDS (whole-app check, Nov 2026).
 // The index's marker list lacked the FIP guide's conflict callout, so a search for the Vilnius–Riga train,

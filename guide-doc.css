@@ -47,7 +47,7 @@ body {
 /* 760px flat content wrapper (sticky header is full-bleed above it) */
 .page {
     max-width: 760px;
-    margin: 0 auto 24px;
+    margin: 0 auto;
     padding: 18px max(16px, env(safe-area-inset-right)) 20px max(16px, env(safe-area-inset-left));
 }
 
@@ -74,7 +74,7 @@ body {
 /* ── Section headings ────────────────────────────────── */
 /* What a heading LOOKS like is guide-shell.css's, the one recipe all five guides share: on screen Satin's
    navy words under a hairline; on paper the dash, the words and a hairline after them. */
-h2 { margin: 22px 0 10px; }
+h2 { margin: 0 0 10px; }   /* the space OVER a section heading: guide-shell.css on screen, the print block on paper */
 h2:first-of-type { margin-top: 4px; }
 
 /* ── The banner's title ──────────────────────────────── */
@@ -176,7 +176,7 @@ td strong { color: var(--navy); }
     text-align: center;
     text-wrap: balance;   /* a div, out of reach of the shell's p rule */
     color: var(--light);
-    margin-top: 20px;
+    margin-top: 8px;   /* and the 8px the column over it ends on: the section break's 16px (guide-shell.css) */
     padding-top: 12px;
     border-top: 1px solid var(--border);
     font-size: var(--type-small);
@@ -199,7 +199,6 @@ code { padding: 1px 5px; font-family: inherit; font-variant-numeric: tabular-num
     .cols { grid-template-columns: minmax(0, 1fr); gap: 0; }
     .guide-header { padding: 12px 14px; margin-bottom: 16px; }
     .guide-header-icon { width: 34px; height: 34px; border-radius: 9px; }
-    h2 { margin-top: 20px; }
 }
 
 /* ── Print setup — dense two-column A4 ───────────────── */
@@ -241,10 +240,11 @@ code { padding: 1px 5px; font-family: inherit; font-variant-numeric: tabular-num
     /* …but only a COLUMN's top heading is flush, and only the first column's on a phone, where the second stacks under
        it: a heading first in a screen-only wrapper (the Staff Guide's Travel), or the second column's first on a phone,
        keeps a heading's ordinary space above it. */
-    .cols > div > .no-print > h2:first-child { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--sg-hair); }   /* and the hairline every other heading has (guide-shell.css asks `:not(:first-child)`) */
+    .cols > div > .no-print > h2:first-child { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--sg-hair); }   /* and the section break every other heading has (guide-shell.css asks `:not(:first-child)`) */
 }
+/* 8px, not 16: a column is a grid item, so the 8px its last paragraph or note ends on does not fold into the heading's
+   own margin as it does everywhere else on the page. The two make the section break's 16px. */
 @media screen and (max-width: 640px) {
     .page:first-of-type .cols > div + div > h2:first-child,
-    .cols > div + div > h2:first-child,
-    .cols > div > .no-print > h2:first-child { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--sg-hair); }
+    .cols > div + div > h2:first-child { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--sg-hair); }
 }

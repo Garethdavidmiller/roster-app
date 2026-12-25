@@ -116,13 +116,12 @@
    bare text run and every <strong> would be a column of its own. */
 
 /* ── Feature cards (Team / AL / Travel / Admin / Pay) ──── */
-.feature-row { display: grid; gap: 8px; }
+/* ON SCREEN A BUTTON AND ITS SENTENCE ARE A PAIR ON THE PAGE'S GROUND, NOT A BOX (owner, 25 Dec 2026: "a lot of white
+   padding on guides"): each sentence had a white box of its own, 10px of padding round it and 8px to the next. The drawn
+   button is the mark; 12px parts one pair from the next. Paper keeps its bordered tiles (the print block below). */
+.feature-row { display: grid; gap: 12px; }
 @media print { .feature-row { grid-template-columns: 1fr 1fr; } }
-.feature-card {
-    padding: 10px 11px;
-    background: var(--card);
-}
-@media print { .feature-card { border: 1px solid var(--border); } }
+@media print { .feature-card { border: 1px solid var(--border); background: var(--card); } }
 /* EACH LABEL IS DRAWN AS THE BUTTON IT NAMES — A PIECE OF THE CALENDAR'S NAVY BAR. The buttons are words
    on the navy bar, each under its emoji on a pale tile tinted in the button's colour, the word soft
    white. Drawn smaller than the real thing and side
@@ -140,7 +139,7 @@
     font-weight: 600;
     padding: 4px 12px 4px 4px;
     border-radius: 10px;
-    margin-bottom: 8px;
+    margin-bottom: 5px;
     white-space: nowrap;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
@@ -234,8 +233,11 @@
     .feature-desc, .badge-desc, .nav-tip, .install-steps, .marker { font-size: var(--type-label); }
     /* A paragraph after a grid keeps clear of it. Screen only: the printed sheets have no room to spare. */
     .nav-grid + p, .markers + p, .install-grid + p { margin-top: 8px; }
-    /* A grid whose tiles are SENTENCES is one column on screen (guides pass, 25 Dec 2026): paired on the reference
-       phone, the menu's Travel tile ran to ten lines of about 140px beside a four-line neighbour, and each Travel
-       link to five. The short tips above keep their pair. Two classes, so it outranks the half-column rule too. */
-    .nav-grid.nav-rows { grid-template-columns: 1fr; }
+    /* A LIST OF SENTENCES IS A LIST, NOT A STACK OF BOXES (owner, 25 Dec 2026: "a lot of white padding on guides"). Paired on
+       the reference phone, the menu's Travel tile ran to ten lines of about 140px; one white box a row then stood ten boxes
+       down the page for ten sentences. So on screen each is a line of reading text led by its emoji, on the page's ground,
+       as the Pay Calculator Guide's list is. The short tips above keep their tiles, and paper its pairs. Two classes, so
+       these outrank the half-column rule and the tile's own box (guide-shell.css). */
+    .nav-grid.nav-rows { grid-template-columns: 1fr; gap: 6px; }
+    .nav-rows .nav-tip { align-items: baseline; padding: 0; background: none; box-shadow: none; border-radius: 0; font-size: var(--type-body); color: var(--text); }
 }

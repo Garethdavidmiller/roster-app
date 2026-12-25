@@ -33,9 +33,9 @@ main {
    the page's mix of states; remove it only when the last `.rr-card--draft` / `.rr-card--conflict` card AND the
    last `.rr-unresolved` claim go (the HTML comment above the banner says the same). */
 
-/* Its look is guide-shell.css's — one heading on all five guides. Only the spacing is this page's, and it is the
-   Railcard's. */
-h2.section { margin: 22px 0 10px; }
+/* Its look is guide-shell.css's — one heading on all five guides, and on screen the space over it. The space under it
+   is this page's, and it is the Railcard's; paper's is in the print block. */
+h2.section { margin: 0 0 10px; }
 @media print { h2.section:first-of-type { margin-top: 4px; } }
 
 /* ── The quick answer ──────────────────────────────────────────────────────── */
@@ -345,12 +345,12 @@ h2.section { margin: 22px 0 10px; }
 }
 
 .rr-notes {
-    margin-top: 16px;
-    margin-bottom: 10px;   /* a card's own gap */
+    margin-top: 10px;      /* a card's own gap, over it and under it: at 16px the boxes stood 16, 10, 16 apart */
+    margin-bottom: 10px;
     background: var(--white);
     padding: 12px 14px;
 }
-@media print { .rr-notes { border-radius: 12px; margin-top: 10px; padding: 0; } }
+@media print { .rr-notes { border-radius: 12px; padding: 0; } }
 .rr-notes h3 { margin-bottom: 8px; }   /* its size and colour on screen: guide-shell.css → "ONE sub-heading" */
 .rr-notes p { margin-bottom: 8px; font-size: var(--type-body); }
 @media print { .rr-notes p { font-size: 13px; } }
@@ -363,7 +363,7 @@ h2.section { margin: 22px 0 10px; }
 @media (forced-colors: active) { .key { border: 1px solid CanvasText; } }
 
 .foot {
-    margin-top: 22px;
+    margin-top: 16px;   /* the section break's own figures (guide-shell.css) */
     padding-top: 12px;
     border-top: 1px solid var(--border);
     font-size: 12px;

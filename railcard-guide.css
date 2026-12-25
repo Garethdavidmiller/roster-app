@@ -44,9 +44,10 @@ body {
 .weekend-note strong { color: var(--green); }
 
 /* ── Section heading ─────────────────────── */
-/* Its look is guide-shell.css's — one heading on all five guides. Only the spacing is this page's. */
-.section { margin: 22px 0 10px; }
-@media print { .section:first-child { margin-top: 0; } }
+/* Its look is guide-shell.css's — one heading on all five guides, and on screen the space over it. The space under it is
+   this page's; paper keeps its own 22px over a heading. */
+.section { margin: 0 0 10px; }
+@media print { .section { margin-top: 22px; } .section:first-child { margin-top: 0; } }
 
 /* ── Railcard card ───────────────────────── */
 /* PAPER'S CARD. On screen Satin (guide-shell.css, its last block) draws
@@ -306,13 +307,13 @@ div.check {
 /* ── Footer ──────────────────────────────── */
 /* Left-aligned, as the Rangers guide's is (css-tokens.md → "Prose is left-aligned once it passes ~2 lines"). */
 .foot {
-    margin-top: 22px;
+    margin-top: 16px;   /* the section break's own figures (guide-shell.css) */
     padding-top: 12px;
     border-top: 1px solid var(--border);
     color: var(--light);
     line-height: 1.5;
 }
-@media print { .foot { font-size: 11px; } }
+@media print { .foot { font-size: 11px; margin-top: 22px; } }
 .foot strong { color: var(--mid); }
 
 /* Links, the footer's `.guide-back-link` among them: guide-shell.css. */

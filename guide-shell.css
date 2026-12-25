@@ -522,7 +522,10 @@ input, textarea, select { caret-color: var(--navy); }
     @media (max-width: 640px) { .guide-header h2 { font-size: 15px; } }
     h2::before { display: none; }
     h2::after { display: none; }
-    main h2:not(:first-child), .page h2:not(:first-child) { padding-top: 18px; border-top: 1px solid var(--sg-hair); }
+    /* ONE SECTION BREAK, ON ALL FIVE GUIDES (owner, 25 Dec 2026: "a lot of white padding on guides"): 16px over the hairline and
+       the title 12px under it (Satin §7.3). It was 20–24px over and 18px under, about 50px of blank page at every heading. Set
+       here, at a weight no page's own heading margin reaches; a page keeps the space UNDER its heading, and its paper. */
+    main h2:not(:first-child), .page h2:not(:first-child) { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--sg-hair); }
     .card { background: white; border-radius: 14px; border: 0; box-shadow: inset 0 0 0 1px var(--sg-hair); }
     .rc, .qc-group, .rr-card, .rr-no-item { --t: var(--sg-grey); border: 0; border-radius: 14px; background: color-mix(in oklab, var(--t) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 30%, white); }
     .rc > :last-child, .qc-group > :last-child, .rr-card > :last-child, .rr-no-item > :last-child, .photo-note > :last-child { margin-bottom: 0; }
@@ -547,7 +550,7 @@ input, textarea, select { caret-color: var(--navy); }
        same 18px pill, a badge wrapped under large text a rounded rectangle and not a bubble, as rangers-guide.css argues. */
     .pill { border-radius: 1em; font-size: var(--type-small); font-weight: 700; line-height: 1.3334; padding: 0 7px; }
     .sp-gdoor .btn-pdf:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
-    .feature-card, .install-card, .nav-tip, .photo-note, .photo-table, .split-half, .rc-layers { border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+    .install-card, .nav-tip, .photo-note, .photo-table, .split-half, .rc-layers { border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
     .badge-item, .marker { border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
     .myb-panel { border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 13%, white); }
     .pill-local, .pill-checked { border: 0; }
@@ -654,7 +657,7 @@ input, textarea, select { caret-color: var(--navy); }
     :is(.chip, .sp-gdoor .btn-pdf, .btn-back, .cf-popular a, .country-jump a, .btn-print-country) {
         border: 1px solid ButtonText;
     }
-    :is(.card, .rc, .qc-group, .rr-card, .rr-no-item, .gotcha--wide, .box, .weekend-note, .rc-chiltern, .quick, .rr-chiltern, .gotcha:has(> .gotcha-title), .info, .rc-correction, .rc-unsourced, .fip-unresolved, .feature-card, .install-card, .nav-tip, .photo-note, .photo-table, .split-half, .rc-layers, .badge-item, .marker, .myb-panel, .cf-nomatch, .pay-item, .source-banner, .pill, .tag, .tl-tag, .sb, .admins-only, .check-steps, .rr-notes, .coupon-peek, .cp-box) {
+    :is(.card, .rc, .qc-group, .rr-card, .rr-no-item, .gotcha--wide, .box, .weekend-note, .rc-chiltern, .quick, .rr-chiltern, .gotcha:has(> .gotcha-title), .info, .rc-correction, .rc-unsourced, .fip-unresolved, .install-card, .nav-grid:not(.nav-rows) > .nav-tip, .photo-note, .photo-table, .split-half, .rc-layers, .badge-item, .marker, .myb-panel, .cf-nomatch, .pay-item, .source-banner, .pill, .tag, .tl-tag, .sb, .admins-only, .check-steps, .rr-notes, .coupon-peek, .cp-box) {
         border: 1px solid CanvasText;
     }
 }
