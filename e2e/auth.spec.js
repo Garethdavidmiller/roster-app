@@ -209,6 +209,7 @@ async function expectSignedOutCard(page) {
     await expect(page.locator('#loginNotice')).toHaveText('You’ve been signed out on this device. Sign in again to carry on.');
     await expect(page.locator('#loginName'), 'the card is for the member whose session it was').toHaveValue('G. Miller');
     expect(await page.evaluate(() => localStorage.getItem('myb_admin_session')), 'a refused account kept its session on this device').toBeNull();
+    await expect(page.locator('#navMenuBtn'), 'the drawer went with the session, and its button stayed').toBeHidden();
 }
 
 test('B1: admin re-shows the login overlay when the named session cannot be established', async ({ page }) => {
@@ -1846,6 +1847,13 @@ test('signed out: nothing behind the sign-in card can be reached, on any page', 
                 && !e.closest('[inert], [aria-hidden="true"], #loginOverlay, .app-header, .header, #navPanel, .skip-link'))   // the menu, and the link to it, stay
             .map(e => `${e.tagName.toLowerCase()}#${e.id}.${e.className}`.slice(0, 60)));
         await expect.poll(behind, { message: `${url}: reachable behind the card` }).toEqual([]);
+        // The menu button is there only where it opens the menu: over the Links Selector's card it did nothing.
+        const menu = page.locator('#navMenuBtn');
+        if (await menu.isVisible()) {
+            await menu.click();
+            await expect(page.locator('#navPanel.open'), `${url}: the menu button opens nothing`).toBeVisible();
+            await page.keyboard.press('Escape');
+        }
         expect(await page.evaluate(() => [...document.querySelectorAll('main, [role="main"]')].filter(m => m.checkVisibility({ visibilityProperty: true })).length), `${url}: at most one main landmark`).toBeLessThanOrEqual(1);
     }
 });
