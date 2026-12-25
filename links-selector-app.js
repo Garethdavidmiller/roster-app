@@ -3,7 +3,7 @@
  * links-selector-app.js — coordinator for links-selector.html, the Links Selector.
  *
  * Choose a starting week and see the new CEA link month by month as the Calendar shows your roster (Month), as twelve
- * small months (Year), or beside the reader's own roster today (With mine). The page never opens by itself on the last
+ * small months (Year), or beside the reader's own roster (With mine). The page never opens by itself on the last
  * two (owner decision: "not as the default view"): only their button or an address asking for one (`?view=year|mine`),
  * and this device never keeps one. The rules are links-selector-core.js, the months links-selector-render.js; this file
  * wires the page.
@@ -52,12 +52,12 @@ import { lsGet, lsSet, lsAvailable } from './ls.js';
 import { christmasDueLine } from './christmas-leave.js';
 import { COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 import { CARD_TIPS } from './links-selector-tips.js';
-import { formatISO, formatDayMonth, formatDayMonthYear, formatClock, printedStamp } from './date-format.js';
+import { formatISO, formatDayMonth, formatDayMonthYear, formatClock, printedStamp, msToNewDay } from './date-format.js';
 import { proposalDisplayName } from './newlink-proposals.js';
-import { STARTS as LINK_STARTS, linkStarted, chosenProposal, startQualifier } from './newlink-config.js';
+import { STARTS, linkStarted, chosenProposal, startQualifier, refusalWords } from './newlink-config.js';
 import { buildSelectorMonth, buildSelectorTable, buildSelectorYear } from './links-selector-render.js';
 import { FIRST_MONTH, LAST_MONTH, inRange, openingMonth, stepMonth, shiftTypesInMonth, hasBlankDays, initialChoice, choiceQuery, lineOptions, startDate,
-    lineOn, ignoredWords, refusalWords, rosterDayOn, isCoverLine, dayOn, shiftTypesInYear, countedDates, MONTH_VIEW, YEAR_VIEW, MINE_VIEW, WEEK_WHY, preferenceAsk } from './links-selector-core.js';
+    lineOn, ignoredWords, rosterDayOn, mineName, isCoverLine, dayOn, shiftTypesInYear, countedDates, MONTH_VIEW, YEAR_VIEW, MINE_VIEW, WEEK_WHY, preferenceAsk } from './links-selector-core.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** New CEA Link, opened on one proposal's weeks (newlink-app.js → WEEKS_PARAM). */
@@ -69,22 +69,24 @@ const WELCOME_DELAY_MS = 1500;
 const WINNER = chosenProposal();
 
 /** Asked each time words are written, never kept: the page can be left open across the day the new link starts. */
-const startedNow = () => linkStarted(LINK_STARTS, formatISO(new Date()));
+const startedNow = () => linkStarted(STARTS, formatISO(new Date()));
 
-/** What the page is and who it is for, on the sign-in card and on the card a colleague it is not for is shown. */
-const ABOUT = Object.freeze({
-    lines: Object.freeze([
-        `The new CEA link, ${proposalDisplayName(WINNER)}, shown month by month as the Calendar shows your roster.`,
-        ...(startedNow() ? ['Choose any week to see its months.', 'The new link has started. Your own shifts are on the Calendar.']
-            : ['Choose the week you would start on.', 'Not on your roster yet: your own roster carries on as it is until the new link starts.']),
-    ]),
-});
+/** What the page is and who it is for, on the sign-in card (the one a lost session brings back too) and on the card a
+ *  colleague it is not for is shown. Read as each is drawn. */
+const ABOUT = {
+    get lines() {
+        return [`The new CEA link, ${proposalDisplayName(WINNER)}, shown month by month as the Calendar shows your roster.`,
+            ...(startedNow() ? ['Choose any week to see its months.', 'The new link has started. Your own shifts are on the Calendar.']
+                : ['Choose the week you would start on.', 'Not on your roster yet: your own roster carries on as it is until the new link starts.'])];
+    },
+    footnote: SHARED_SCREEN,
+};
 
 /** Coordinator body, invoked by links-selector-boot.js. */
 export function init() {
     registerServiceWorker();   // BEFORE the sign-in gate: a signed-out view must still take an update
     reconcileExpiredIdentity().catch(() => {});   // it logs its own failures
-    startPage({ page: 'selector', label: 'Links Selector', about: { ...ABOUT, footnote: SHARED_SCREEN }, refusalKeepsSession: true,
+    startPage({ page: 'selector', label: 'Links Selector', about: ABOUT, refusalKeepsSession: true,
         run: (member) => start(member, true),
         refuse: (_decision, { member }) => start(/** @type {string} */ (member), false) });
 }
@@ -117,7 +119,7 @@ function start(member, admitted) {
 
 /** The app's refusal card, for a signed-in colleague the page is not for. @param {string} member */
 function showNotForYou(member) {
-    const { title, why } = refusalWords({ otherStaff: rolesFor(member).otherStaff === true });
+    const { title, why } = refusalWords({ page: 'The Links Selector', does: 'It shows', otherStaff: rolesFor(member).otherStaff });
     // Whoever is refused here is refused on New CEA Link too, so About's link there goes.
     document.getElementById('selectorNewlinkLink')?.remove();
     const card = roleCard('selectorNotForYou', { icon: '🗓️', title, why, about: ABOUT.lines });
@@ -227,20 +229,21 @@ function wireDayPanel(el) {
 
 /**
  * THE PAGE HEAD'S LINE, for the view: which link this is, the day it starts, and the one thing the page could mislead
- * about: it is not on anybody's roster yet, or "your roster today" is the pattern without anything recorded. ONE LINE
+ * about: it is not on anybody's roster yet, or the reader's own is the pattern without anything recorded. ONE LINE
  * AND A BIT, every one (owner decision: a long top looks "messy", and the calendar comes first); the rest is the ?
  * panel's. "Date not final" while the day is provisional (`startQualifier`).
  * @param {Date} startDay the Sunday the new link starts
  * @param {boolean} started from `startedNow`
+ * @param {string} mine from `mineName`
  * @returns {Record<string, [string, string]>} the view → its bold lead and the rest
  */
-function notesFor(startDay, started) {
+function notesFor(startDay, started, mine) {
     const name = proposalDisplayName(WINNER);
     const about = started ? `, from ${formatDayMonthYear(startDay)}.` : `, from ${formatDayMonthYear(startDay)}${startQualifier()}. Not on your roster yet.`;
     return {
         [MONTH_VIEW]: [name, about],
         [YEAR_VIEW]: [name, about],
-        [MINE_VIEW]: ['Your roster today', `, without leave or changed shifts, beside ${name}.`],
+        [MINE_VIEW]: [mine, `, without leave or changed shifts, beside ${name}.`],
     };
 }
 
@@ -294,18 +297,21 @@ function runSelector(member, tips) {
 
     // Selected as the option is made, so the picker is never told one value and shown another.
     lineSel.replaceChildren(...lineOptions(proposal).map(o => new Option(o.label, o.value, false, o.value === String(line))));
-    const paintLine = enhanceSelect(lineSel, { title: 'Which week do you start on?', subtitle: startedNow() ? 'Any week shows its own months.' : 'Who starts on which week is decided later, so try a few.', placeholder: 'Choose a week', searchLabel: 'Search weeks', createLightbox,
+    const paintLine = enhanceSelect(lineSel, { title: 'Which week do you start on?', placeholder: 'Choose a week', searchLabel: 'Search weeks', createLightbox,
+        get subtitle() { return startedNow() ? 'Any week shows its own months.' : 'Who starts on which week is decided later, so try a few.'; },   // read as the sheet opens
         // "Week 21 · cover" holds one line; the list and the spoken name keep the whole words.
         face: (label) => ({ shown: label.replace(/ week$/, ''), spoken: label }) });
 
     const startDay = startDate();
     const note = el('selectorNote');
     const writeNote = () => {
-        const NOTES = notesFor(startDay, startedNow());
+        const NOTES = notesFor(startDay, startedNow(), mineName(myRow));
         const [lead, rest] = NOTES[view] ?? NOTES[MONTH_VIEW] ?? ['', ''];
         note.replaceChildren(Object.assign(document.createElement('strong'), { textContent: lead }), rest);
         // The ask goes once its last day is over: on a page left open too.
         el('selectorWhy').textContent = [WEEK_WHY, preferenceAsk()].filter(Boolean).join(' ');
+        const tip = document.querySelector('#selectorTipMine > span');   // About's own line for the view
+        if (tip) tip.textContent = `With mine puts ${mineName(myRow).toLowerCase()} beside the new link`;
     };
     // An address that named something this page cannot show says so — never a quiet swap.
     const linkNote = el('selectorLinkNote');
@@ -320,10 +326,10 @@ function runSelector(member, tips) {
     // ── the month ──
     /** WHAT THE VIEW SHOWS: the table's caption, the printout's title and the announcement all read it, so they cannot
      *  drift. */
-    const caption = () => view === MINE_VIEW ? `Your roster today beside ${proposalDisplayName(proposal)}` : proposalDisplayName(proposal);
+    const caption = () => view === MINE_VIEW ? `${mineName(myRow)} beside ${proposalDisplayName(proposal)}` : proposalDisplayName(proposal);
     const build = (/** @type {number} */ y, /** @type {number} */ m) => {
         if (view === MINE_VIEW && myRow) return buildSelectorTable([
-            { name: 'Your roster today', kind: 'mine', dayAt: (d) => rosterDayOn(myRow, d) },
+            { name: mineName(myRow), kind: 'mine', dayAt: (d) => rosterDayOn(myRow, d) },
             { name: proposalDisplayName(proposal), kind: 'proposal', chosen: true, dayAt: (d) => dayOn(proposal, line, d), isCover: (n) => isCoverLine(proposal, n) },
         ], line, y, m, { caption: caption(), weeksOf: proposalDisplayName(proposal) });
         if (view === YEAR_VIEW) return buildSelectorYear(proposal, line, y,
@@ -555,20 +561,17 @@ function runSelector(member, tips) {
     window.addEventListener('beforeprint', stampPrint);
     /** Redraw the shown month once nothing is in the way: NOT under an open panel (its day would be removed, leaving
      *  the keyboard on <body>), and NOT mid-swipe (its panels live in the grid a redraw replaces). Asked again until
-     *  then, or a panel open over midnight leaves yesterday ringed as today. */
+     *  then, or a panel open over midnight leaves yesterday ringed as today: ONE wait, however many returns ask for it. */
+    /** @type {ReturnType<typeof setTimeout>|undefined} */ let waiting;
     const redrawInPlace = () => {
-        if (document.body.classList.contains('lb-open') || isSwipeGestureActive()) { setTimeout(redrawInPlace, 1000); return; }
+        clearTimeout(waiting);
+        if (document.body.classList.contains('lb-open') || isSwipeGestureActive()) { waiting = setTimeout(redrawInPlace, 1000); return; }
         render({ keepDay: true });
     };
     // An installed app is reopened, not reloaded: today's ring and the Today key move with the date.
     onReturnToPage(0, redrawInPlace);
-    // …and on a page LEFT OPEN past midnight. One second past, so the date has turned; the return above covers a timer
-    // a backgrounded tab held back.
-    const armMidnight = () => {
-        const n = new Date();
-        const next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 1);
-        setTimeout(() => { redrawInPlace(); armMidnight(); }, Math.max(1000, next.getTime() - n.getTime()));
-    };
+    // …and on a page LEFT OPEN past midnight; the return above covers a timer a backgrounded tab held back.
+    const armMidnight = () => { setTimeout(() => { redrawInPlace(); armMidnight(); }, msToNewDay()); };
     armMidnight();
 
     paintLine();

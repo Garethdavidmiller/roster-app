@@ -10,12 +10,12 @@
  * every month, and nobody's records. Nothing here reads or writes Firestore.
  *
  * ── THE ROTATION ──
- * "Start on line x": in the week beginning Sunday `STARTS` you work line x; each Sunday after you move DOWN one line,
+ * "Start on line x": in the week beginning Sunday `START_DAY` you work line x; each Sunday after you move DOWN one line,
  * and after the last go back to line 1, as every rotating link turns (roster-data.js → getWeekNumberForDate). The line
- * on a date is one function of the start line and whole weeks since `STARTS`, so no two months can disagree.
+ * on a date is one function of the start line and whole weeks since `START_DAY`, so no two months can disagree.
  *
  * ── THE DAYS IT DOES NOT DRAW ──
- * Before `STARTS` the proposal has no day (owner decision: "Blank days"): `dayOn` is blank, and nothing then is
+ * Before `START_DAY` the proposal has no day (owner decision: "Blank days"): `dayOn` is blank, and nothing then is
  * counted. The month shows the reader's OWN roster on those days (links-selector-render.js), never a proposal's; a
  * reader with no roster line sees the date alone. No leave, absence or changed shift on any day (owner: "Leave out").
  * Christmas follows the Calendar's rule (christmas-leave.js): on 25 and 26 December a working day shows as
@@ -34,20 +34,16 @@ import { START_DAY, chosenProposal, PREFERENCE_TO, PREFERENCE_LAST_DAY } from '.
 import { formatWeekdayDate, parseISODate, formatISO } from './date-format.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
-/**
- * The Sunday the new link starts: newlink-config.js → START_DAY, the one setting (whether it is agreed is there too).
- */
-export const STARTS = START_DAY;
-
 /** The first and last months the page can show: the start's month, and the end of the following year. */
 export const FIRST_MONTH = Object.freeze({ year: Number(START_DAY.slice(0, 4)), month: Number(START_DAY.slice(5, 7)) - 1 });
 export const LAST_MONTH  = Object.freeze({ year: FIRST_MONTH.year + 1, month: 11 });
 
 const DAY_MS = 86_400_000;
 
-/** `STARTS` as a local-midnight Date. @returns {Date} */
+/** The Sunday the new link starts, as a local-midnight Date: newlink-config.js → `START_DAY`, the one setting. (Whether
+ *  the link HAS started is `linkStarted`'s, there: never this day alone.) @returns {Date} */
 export function startDate() {
-    const [y, m, d] = STARTS.split('-').map(Number);
+    const [y, m, d] = START_DAY.split('-').map(Number);
     return new Date(y, m - 1, d);
 }
 
@@ -97,13 +93,21 @@ export function dayOn(proposal, startLine, date) {
 }
 
 /** The member before the move onto the new link: its `rosterChanges` are released weeks ahead of the start, and would
- *  make "Your roster today" the new link beside itself.
+ *  make With mine the new link beside itself.
  *  @param {TeamMember|null|undefined} member */
 const onTodaysLink = (member) => member?.rosterChanges?.some(c => c.from >= startDate())
     ? { ...member, rosterChanges: member.rosterChanges.filter(c => c.from < startDate()) } : member;
 
+/** What With mine calls the reader's column (`rosterDayOn`): their roster today, until their own move onto the new link
+ *  comes round; from that day, the one they have left. By the member's move, not the link's start: a colleague who does
+ *  not move (a fixed pattern) is still on it. @param {TeamMember|null|undefined} member @param {Date} [now] */
+export function mineName(member, now = new Date()) {
+    const moved = member?.rosterChanges?.some(c => c.from >= startDate() && formatISO(c.from) <= formatISO(now));
+    return moved ? 'Your old roster' : 'Your roster today';
+}
+
 /**
- * The reader's OWN roster on `date`, as it is today, for With mine (owner decision: clear labelling). The base roster
+ * The reader's OWN roster on `date`, on today's link, for With mine (owner decision: clear labelling). The base roster
  * only, by the Calendar's two rules: `getBaseShift`, and Christmas leave on top (`isChristmasLeaveDay`). Nothing
  * RECORDED, which lives in Firestore behind a claim (owner: "Leave out"); nor which week of a proposal the member would
  * start on, which is decided later. The page says both.
@@ -400,21 +404,6 @@ export function ignoredWords(ignored, proposalName, line) {
     if (!view) return first;
     return first ? `${first} It shows the month, not the view the address asked for.`
         : 'The address you opened asks for a view that isn’t here for you, so this shows the month.';
-}
-
-/**
- * The refusal card's words for a signed-in colleague the page does not admit. Two answers, each true for its reader: an
- * Other Staff login has no roster line; anybody else (a bilingual contract, a Dispatcher) keeps their own link, so
- * never "yet": the page will never be for them.
- * @param {{ otherStaff: boolean }} who
- * @returns {{ title: string, why: string }}
- */
-export function refusalWords({ otherStaff }) {
-    const rota = 'the new rota';
-    if (otherStaff) return { title: 'The Links Selector is for the CEA roster',
-        why: `It shows ${rota} for colleagues on a normal CEA contract. An Other Staff login has no roster line, so there is nothing here for it.` };
-    return { title: 'The Links Selector doesn’t apply to your contract',
-        why: `It shows ${rota} for colleagues on a normal CEA contract, and yours keeps its own link.` };
 }
 
 /** The address's word for the view, and its values. No `view` is the month. */

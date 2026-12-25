@@ -141,7 +141,7 @@ function beforeStartCell(date, mine) {
     cell.dataset.blankDay = String(d);
     const was = mine ? rosterDayOn(mine, date).shift : '';
     const wasWords = was ? shiftWords(was) : '';
-    cell.setAttribute('aria-label', `${FULL_DAY_NAMES[date.getDay()]} ${d} — before the new link starts${wasWords ? ` · your roster today: ${wasWords}` : ''} — ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`);
+    cell.setAttribute('aria-label', `${FULL_DAY_NAMES[date.getDay()]} ${d} — before the new link starts${wasWords ? ` · your roster: ${wasWords}` : ''} — ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`);
     cell.setAttribute('role', 'img');
     cell.setAttribute('tabindex', '-1');
     cell.dataset.tooltip = 'Before the new link starts';
@@ -365,7 +365,7 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
         groups[groups.length - 1].push(rowHtml(row));
     }
     const body = groups.filter(g => g.length).map(g => `<tbody>${g.join('')}</tbody>`).join('');
-    // What each column adds up to, over the SAME days in every column, so "Your roster today" is never counted over a
+    // What each column adds up to, over the SAME days in every column, so the reader's own is never counted over a
     // longer month than the proposal beside it.
     const dates = countedDates(year, month);
     const from = countedFrom(dates, year, month);
