@@ -427,6 +427,7 @@
     .huddle-feedback--warn:not(:empty) { border-radius: 14px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
     .huddle-feedback--note:not(:empty) { border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     :is(.huddle-feedback--err, .huddle-feedback--warn):not(:empty):not(:has(> p))::before, :is(.huddle-feedback--err, .huddle-feedback--warn) > p:first-child::before { content: '⚠ '; content: '⚠ ' / ''; }
+    .huddle-feedback--ok:not(:empty):not(:has(> p))::before, .huddle-feedback--ok > p:first-child::before { content: '✓ '; content: '✓ ' / ''; }   /* as every other page's good news does: never the green alone */
     .acct-row:last-child { padding-bottom: 0; }
     .email-set-error:empty { display: none; }
     #alSheetResult > h3.al-sheet-heading { margin-top: 0; }

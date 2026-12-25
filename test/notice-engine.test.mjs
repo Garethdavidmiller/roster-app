@@ -125,7 +125,7 @@ describe('the card itself', () => {
     });
     test('its head: the section\'s tile, the title, then the section and the day, whose words never break', () => {
         assert.match(noticeCardHtml({ ...N, tile: 'history', badge: '📜', series: '2 of 12', section: 'History' }),
-            /<span class="sp-ptile" aria-hidden="true" data-page="history">📜<\/span><div class="lightbox-app-name">A “test”<\/div><div class="notice-date" data-section="History">Posted 23\u00a0December\u00a02026 <span class="notice-series">· 2 of 12<\/span><\/div>/);
+            /<span class="sp-ptile" aria-hidden="true" data-page="history">📜<\/span><div class="lightbox-app-name">A “test”<\/div><div class="notice-date" data-section="History">Posted 23\u00a0December\u00a02026 <span class="notice-series">· 2\u00a0of\u00a012<\/span><\/div>/);
     });
     test('a link out of the app opens a new tab that cannot reach back; one inside it does not', () => {
         assert.match(noticeCardHtml({ ...N, go: { label: 'Read', href: 'https://example.org/a?b&c' } }), /<a href="https:\/\/example\.org\/a\?b&amp;c" id="testNoticeGo" class="notice-cta" target="_blank" rel="noopener">/);

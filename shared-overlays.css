@@ -846,7 +846,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    sheet of its own — the photo is the content — and a 16px margin and the photo's own corners, as the app's panels
    keep off the screen's edge (owner, 4 Dec 2026: the margin, not edge to edge). Above the notices (`--z-notice`). */
 .photo-viewer { z-index: var(--z-notice); --lb-close-color: var(--lb-close-navy); --lb-close-hover: var(--lb-close-navy-hover); }
-.photo-viewer-content { box-sizing: border-box; cursor: default; position: relative; width: calc(100% - 32px); max-width: 960px; padding: 10px; border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-3); }
+.photo-viewer-content { box-sizing: border-box; cursor: default; position: relative; --photo-h: calc(var(--modal-max-h) - 60px); width: min(100% - 32px, 960px, var(--photo-h) * var(--photo-ratio, 9) + 20px); padding: 10px; border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-3); }
 .photo-viewer-figure { margin: 0; display: flex; flex-direction: column; gap: 0; align-items: stretch; }
 .photo-viewer-figure img {
     display: block;
@@ -856,7 +856,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     object-fit: contain;
     width: 100%;
     border-radius: 14px;
-    max-height: calc(var(--modal-max-h) - 60px);
+    max-height: var(--photo-h);
 }
 .photo-viewer-caption { line-height: 1.35; padding: 9px 6px 2px; color: var(--text-mid); font-size: var(--type-small); text-align: left; }
 .photo-viewer-caption a { text-decoration: underline; text-underline-offset: 2px; color: var(--primary-blue); font-weight: 600; }

@@ -82,3 +82,22 @@ for (const { what, url, html, at, want, size } of STATES) test(what, async ({ pa
     expect(Object.values(should).some(v => !/^(none|rgba\(0, 0, 0, 0\)|0px)$/.test(v)), 'the wanted look must be a look').toBe(true);
     expect(is).toEqual(should);
 });
+
+// NEVER THE COLOUR ALONE: good news on Operations was a green box and nothing else, where every other page's leads with ✓.
+test('Operations: an answer says what it is by its mark, in one paragraph or several', async ({ page }, info) => {
+    test.skip(info.project.name !== 'chromium', 'one engine is enough: it asks which rule wins');
+    await page.goto('/operations.html');
+    const marks = await page.evaluate(() => {
+        /** @type {Record<string, string[]>} */ const out = {};
+        for (const tone of ['ok', 'err', 'warn', 'note', 'working']) for (const html of ['Said.', '<p>Said.</p><p>More.</p>', '']) {
+            const box = document.createElement('div');
+            box.className = `huddle-feedback huddle-feedback--${tone}`;
+            box.innerHTML = html;
+            document.body.append(box);
+            const drawn = [box, ...box.children].map(e => /[✓⚠]/u.exec(getComputedStyle(e, '::before').content)?.[0] ?? '').join('');
+            (out[tone] ??= []).push(drawn);
+        }
+        return out;
+    });
+    expect(marks, 'one mark each, on the first line only, and none on an empty box').toEqual({ ok: ['✓', '✓', ''], err: ['⚠', '⚠', ''], warn: ['⚠', '⚠', ''], note: ['', '', ''], working: ['', '', ''] });
+});

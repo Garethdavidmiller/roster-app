@@ -257,10 +257,11 @@
     /* "Check against your payslip": a quiet self-check at the foot of the result card — a hairline
        above, a 16px input (the iOS focus-zoom floor), and the calm status voices for the verdict:
        never red, as a mismatch is information, not an error. */
-    .check-actual .pfx { max-width: 240px; margin-top: 6px; }
+    .check-actual .pfx { margin-top: 6px; }
+    @media (min-width: 601px) { .check-actual .pfx { max-width: 18em; } }   /* em: its own prompt fits at any text size */
     /* The field convention — the token border and focus ring every other input wears. */
     .check-actual input:not([type="checkbox"]):not([type="radio"]) {
-      width: 100%; font-size: var(--type-medium); padding: 8px 10px 8px max(26px, calc(12px + 0.85em));   /* `.pfx input`'s £ room */
+      width: 100%; min-height: 44px; font-size: var(--type-medium); padding: 8px 10px 8px max(26px, calc(12px + 0.85em));   /* `.pfx input`'s £ room */
       border: var(--field-border); border-radius: var(--radius-field);
       background-color: var(--field-bg);
       transition: border-color var(--dur-base), box-shadow var(--dur-base), background-color var(--dur-base);

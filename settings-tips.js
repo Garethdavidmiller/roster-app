@@ -82,7 +82,7 @@ export const CARD_TIPS = {
             ]},
             { heading: 'Moving it', items: [
                 { icon: '📄', html: 'The button opens the <strong>pay calculator</strong>, where you save a copy, send it to yourself and restore it on the new phone. The steps are on the card.' },
-                { icon: '⚠️', html: 'Restoring <strong>replaces</strong> what is on the device — it does not merge. You see what would be lost first, and can undo it until you close the app.' },
+                { icon: '⚠️', html: 'Restoring <strong>replaces</strong> what is on the device: the two are not added together. You see what would be lost first, and can undo it until you close the app.' },
                 { icon: '🙋', html: 'A backup belongs to the member who made it. Restoring somebody else’s is refused, because staff share devices.' },
             ]},
         ],
