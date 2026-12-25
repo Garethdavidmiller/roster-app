@@ -1011,6 +1011,7 @@ describe('the card reports what it shows on every path, and keeps it (state)', (
 
     test('the tax sentence says "as pay on that one payslip", never "in full" (C8)', () => {
         calcBackPay();
+        assert.equal(els.backPayNotice.hidden, false, 'written, and nobody can see it');
         assert.doesNotMatch(els.backPayNotice.innerHTML, /in full/);
         assert.match(els.backPayNotice.innerHTML, /taxed as pay on that one payslip, so its tax depends on your pay for the year so far\. <a class="bp-ytd-link" href="\.\/paycalc\.html\?payday=2026-08-28#payslipCard">Year to Date ›<\/a>/);
     });
@@ -1198,7 +1199,12 @@ describe('a payslip whose saved hours cannot be read is NAMED, never dropped sil
         assert.ok(out.bpAmount > 0, 'premise: the rest of the window still prices');
         assert.match(els.backPayNotice.innerHTML, /Couldn’t read 1 saved payslip \(/);
         assert.ok(els.backPayNotice.innerHTML.includes(fd(victim.payday)), 'the unreadable payslip is not named');
-        assert.match(els.backPayNotice.innerHTML, /may be too low/);
+        assert.match(els.backPayNotice.innerHTML, /may be too low.* Open that payslip on the calculator and enter the hours again/);
+        // A read the phone REFUSED: the hours are still there, so nobody is told to type them again.
+        _ls.delete(periodKey(victim.num));
+        _refuseOnce.add(periodKey(victim.num));
+        calcBackPay();
+        assert.match(els.backPayNotice.innerHTML, /Couldn’t read 1 saved payslip.* Open that payslip on the calculator to load it again, then check again\./);
     });
 });
 
@@ -1435,7 +1441,7 @@ describe('a lump that changes by pounds alone reaches the take-home', () => {
 // THE LUMP'S NON-PREMIUM SHARE (M25, M24). The rough Year to Date premium takes `awardLumpNonPremium` out of
 // Taxable Pay; its header promises that with no premium pay it equals the card's lump TO THE PENNY, because
 // both sum penny-rounded rows. And it refuses a rate pair the wrong way round rather than price it.
-const { awardLumpNonPremium } = await import('../paycalc-backpay-accrual.js');
+const { awardLumpNonPremium, accrueAwardWindow } = await import('../paycalc-backpay-accrual.js');
 describe('the lump\'s non-premium share is the card\'s lump to the penny, with no premium pay', () => {
     const args = () => ({
         window: WINDOW, auth: resolveAuthoritativeRates(TY, awardRatesFor('cea', TY.label)), backdate: _awardBackdateDate(TY),
@@ -1458,6 +1464,17 @@ describe('the lump\'s non-premium share is the card\'s lump to the penny, with n
         const a = args();
         assert.equal(awardLumpNonPremium({ ...a, auth: { oldRate: 21, newRateInput: 20, oldLondon: 270, newLondon: 280 } }), null);
         assert.equal(awardLumpNonPremium({ ...a, auth: { oldRate: 20, newRateInput: 21, oldLondon: 280, newLondon: 270 } }), null);
+        assert.ok(Number(awardLumpNonPremium({ ...a, auth: { oldRate: 20, newRateInput: 21, oldLondon: 270, newLondon: 270 } })) > 0, 'London left as it was is not the wrong way round');
+    });
+
+    test('a payslip that cannot be priced is NAMED, and one storage refused is told apart from a damaged one', () => {
+        // The two are put right differently: open it again, or enter its hours again (paycalc-unread.js → `skippedAdvice`).
+        const [refused, damaged, broken] = WINDOW, warn = console.warn; console.warn = () => {};
+        try {
+            const out = accrueAwardWindow({ window: [refused, damaged, broken], rateDiff: 1, londonDiff: 0, backdate: null, proRateFactor: () => 1,
+                read: p => (p === broken ? { data: {} } : { error: true, unread: p === refused }), effContr: () => 140, hours: () => { throw new Error('not hours'); } });
+            assert.deepEqual([out.skipped, out.unread, out.total], [[refused.payday, damaged.payday, broken.payday], 1, 0]);
+        } finally { console.warn = warn; }
     });
 });
 
@@ -1491,8 +1508,10 @@ describe('a year flagged as accepted is priced as an ESTIMATE, from figures the 
         els.bpRisePct.value = '3';
         applyBpRisePct();
         assert.equal(els.newRateInput.value, '20.60', 'premise: the % fills the blank box');
-        els.newRateInput.value = '21.10';                         // the member corrects it by hand
         els.bpRisePct.value = '4';
+        applyBpRisePct();
+        assert.equal(els.newRateInput.value, '20.80', 'a second % is not taken: the lump is still priced at the first');
+        els.newRateInput.value = '21.10';                         // the member corrects it by hand
         applyBpRisePct();
         assert.equal(els.newRateInput.value, '21.10', 'the member’s correction was overwritten');
         assert.equal(els.newLondon.value, '280.80', 'a box still holding the auto figure follows the new %');
@@ -1568,11 +1587,14 @@ describe('a tax year with no award on record locks nothing, and its lump is an e
     // With no London pair typed the rates were never looked at: both boxes full, no figure, and not a word why (24 Dec 2026).
     test('both rates typed the wrong way round and no London Allowance: said, never a silent card', () => rolledOver(() => {
         openCard({ paidIn: YEAR_PERIODS[6].num });
+        type(); calcBackPay();
+        assert.match(els.backPayRows.innerHTML, /£/, 'premise: a lump was on the card before');
         Object.assign(els.oldRate, { value: '21.49' }); Object.assign(els.newRateInput, { value: '2.20' });
         els.oldLondon.value = els.newLondon.value = '';
         assert.equal(calcBackPay().state, 'rate-order');
         assert.match(els.bpAwardScope.innerHTML, /Check the two hourly rates below/);
         assert.equal(els.backPayNotice.textContent, 'ℹ️ No figure yet: the new rate must be higher than the old one.');
+        assert.equal(els.backPayRows.innerHTML, '', 'the earlier lump’s £ stayed under "no figure yet"');
     }));
     test('…and a decided award, whose payslip is on record, still hides it', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 2, 1, 9) });

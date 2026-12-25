@@ -219,7 +219,7 @@ function makeStorage(existingObjects = [], keys = {}) {
     let beforeList = null;
     const signed = /** @type {{path: string, action: string, expires: number}[]} */ ([]);
     let signFails = false;
-    let listFails = false;
+    let listFails = false, saveFails = false;
     const saved = /** @type {{path: string, bytes: number, contentType: string}[]} */ ([]);
     const deleted = /** @type {string[]} */ ([]);
     /** Custom metadata per object, KEPT (the link rotation reads and writes the download key here).
@@ -242,6 +242,7 @@ function makeStorage(existingObjects = [], keys = {}) {
             name: path,
             metadata: { timeCreated: created.get(path) },
             save: async (/** @type {Buffer} */ buf, /** @type {any} */ opts) => {
+                if (saveFails) throw new Error('storage unavailable');
                 saved.push({ path, bytes: buf.length, contentType: opts?.contentType });
                 objects.add(path);
                 created.set(path, new Date().toISOString());
@@ -284,7 +285,7 @@ function makeStorage(existingObjects = [], keys = {}) {
         },
     };
     return { bucket, objects, saved, deleted, signed, created, meta, metaWrites,
-        failSigning: () => { signFails = true; }, failListing: () => { listFails = true; },
+        failSigning: () => { signFails = true; }, failListing: () => { listFails = true; }, failSaving: () => { saveFails = true; },
         beforeList: (/** @type {() => void} */ fn) => { beforeList = fn; } };
 }
 
@@ -535,6 +536,13 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
         assert.equal(b.saved.length, 1, 'the object was uploaded before the metadata failed');
         assert.deepEqual(b.deleted, [b.saved[0].path], 'a definite non-commit deletes its own upload');
         assert.equal(b.sends.length, 0);
+    });
+
+    test('a file Storage would not take is a 500: nobody is told of a Huddle that is not there', async () => {
+        const b = build();
+        b.failSaving();
+        assert.equal((await ingest(b.eps, {})).code, 500);
+        assert.equal(b.store.size + b.sends.length, 0);
     });
 
     test('a COMMIT-AMBIGUOUS failure leaves the object alone — uncertainty is not permission to delete', async () => {

@@ -8,7 +8,7 @@
  * stay there.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { openCardTips, collectFatalErrors, seedSession, seedMember, clickInView, seedMemberSession, isTouchProject, waitForReadsToLand, pastDoubleTap, scaleText } from './helpers.js';
+import { openCardTips, collectFatalErrors, seedSession, seedMember, chooseType, clickInView, seedMemberSession, isTouchProject, waitForReadsToLand, pastDoubleTap, scaleText } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
 import { teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
 import { fmtPeriodDate } from '../admin-period-dates.js';
@@ -699,7 +699,7 @@ test('admin: picking a leave range leaves the week grid\'s over-allowance questi
     await expect(page.locator('#alSaveBtn')).toBeEnabled();
     await expect(bar, 'the week grid\'s question is still waiting for its answer').toHaveClass(/visible/);
     // CONTROL: a change to the week itself still withdraws it — its batch is out of date.
-    await clickInView(page.locator('.day-row .pill-correction:not([disabled])').first());
+    await chooseType(page.locator('.day-row').filter({ has: page.locator('.pill-correction:not([disabled])') }).first(), 'correction');
     await expect(bar).not.toHaveClass(/visible/);
 });
 

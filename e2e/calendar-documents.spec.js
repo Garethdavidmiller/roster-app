@@ -9,7 +9,7 @@
  */
 import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter, withInventedMember } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
-import { seedMember, seedCalendarMember, seedMemberSession, clickInView, trackEndpointUse, endpointUse } from './helpers.js';
+import { seedMember, seedCalendarMember, seedMemberSession, chooseType, trackEndpointUse, endpointUse } from './helpers.js';
 import { openMenu, drawerAsDialog } from './admin-helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
@@ -341,7 +341,7 @@ test('drawer Circular on Admin: when no tab comes back, staged edits are asked a
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="shift"]:not([disabled])') }).first();
-    await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
+    await chooseType(row, 'shift');
     await row.locator('.day-start').fill('06:00');
     await row.locator('.day-end').fill('14:00');
     await page.evaluate(([stored, path]) => {
@@ -791,7 +791,7 @@ test('drawer Huddle on Admin: a PDF Huddle opens in a new tab without asking abo
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="shift"]:not([disabled])') }).first();
-    await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
+    await chooseType(row, 'shift');
     await row.locator('.day-start').fill('06:00');
     await row.locator('.day-end').fill('14:00');
     await page.evaluate((u) => { /** @type {any} */ (window).__E2E.docs = [{ id: '2026-09-25', date: '2026-09-25', storageUrl: u, fileType: 'pdf', storagePath: 'huddles/2026-09-25.pdf' }]; }, HUDDLE_PDF);

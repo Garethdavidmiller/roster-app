@@ -127,6 +127,7 @@ describe('a breach that must not be missed', () => {
             { shifts: { '2026-06-15': '14:00-22:00' } });   // 22:00 → 09:50 = 11h50m
         assert.equal(errors.length, 1, '11h50m of rest is a breach');
         assert.match(errors[0], /only 11 hours 50 minutes’ rest after/);
+        assert.match(check([{ date: '2026-06-16', value: '06:50-14:00', type: 'shift' }], { shifts: { '2026-06-15': '22:00-06:00' } }).errors[0], /only 50 minutes’ rest after/);
     });
 
     test('one row breaking BOTH neighbours says both things but is marked once', () => {
@@ -143,10 +144,11 @@ describe('a breach that must not be missed', () => {
 
 describe('a refusal that must not be raised', () => {
     // Each row is [the row saved, its neighbours, why it is legal].
-    test('the legal cases: both 12-hour boundaries, a fixed type, an exempt Other day, a rest day next door', () => {
+    test('the legal cases: the 12-hour boundaries, a fixed type, an exempt Other day, a rest day next door', () => {
         for (const [row, around, why] of /** @type {[any, any, string][]} */ ([
             [{ date: '2026-06-16', value: '10:00-18:00', type: 'shift' }, { shifts: { '2026-06-15': '14:00-22:00' } },
                 'exactly 12 hours of rest (22:00 → 10:00) — the boundary is not a breach'],
+            [{ date: '2026-06-15', value: '14:00-22:00', type: 'shift' }, { shifts: { '2026-06-16': '10:00-18:00' } }, '…and exactly 12 before the next day'],
             [{ date: '2026-06-15', value: '07:00-19:00', type: 'shift' }, {}, 'exactly 12 hours long'],
             // AL, absence, Spare and Rest Day carry 'AL', 'SICK', 'SPARE', 'RD' — not times. Checking
             // them would compare nonsense and could only ever produce a false refusal. RDW is NOT one

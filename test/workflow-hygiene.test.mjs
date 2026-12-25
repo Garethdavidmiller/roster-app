@@ -3203,6 +3203,8 @@ describe('no install script runs beside a token it could use', () => {
 
         test(`${f}: a job that can write runs no install script`, () => {
             const writers = jobs.filter(([, job]) => /^[ \t]+[\w-]+:[ \t]*write\b/m.test(ownPermissions(job) ?? top ?? ''));
+            if (f.startsWith('deploy-')) assert.deepEqual(writers.filter(([, job]) => /contents:[ \t]*write/.test(ownPermissions(job) ?? '')).map(([name]) => name), [],
+                `${f}: a deploy reads the repository; nothing it runs has a reason to change it`);
             const mixed = writers.filter(([, job]) => runsInstallScripts(job)).map(([name]) => name);
             assert.deepEqual(mixed, [],
                 `${f}: ${mixed.join(', ')} can write and run dependencies' install scripts in the same job. Off the disk is not enough: an install script can put its own program on a later step's PATH. Move whatever writes into a job of its own that installs nothing (live-health.yml's \`report\` and e2e.yml's \`visual-report\` are the pattern).`);

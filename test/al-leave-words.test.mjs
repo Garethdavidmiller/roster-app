@@ -537,6 +537,8 @@ test('the rest of the receipt: a stop after something was sent, a Save read back
     // Read back whole: it did not stop part way, whatever the Save reported.
     const whole = receipt({ stopped: 'offline', partial: true, saved: new Map([['Q. Example', ['2026-03-03']]]) });
     assert.deepEqual(whole, { lines: ['Saved 1 day for 1 person.'], tone: 'ok' });
+    const half = receipt({ plans: [planned(), planned({ name: 'S. Example' })], stopped: 'offline', partial: true, saved: new Map([['Q. Example', ['2026-03-03']]]) });
+    assert.deepEqual(half, { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.lost], tone: 'err' }, 'one person’s leave landed and the other’s did not');
     assert.equal(receipt({ saved: new Map([['Q. Example', ['2026-03-03']]]), refused: new Map([['R. Example', ['2026-03-04']]]) }).tone, 'err');
     // The days left as answered, for each person the Save reached, in a fixed order, then the record's lines.
     const reached = saveReceipt({ plans: [planned({ leftFree: ['2026-03-07', '2026-03-14'], leftFreeHeld: ['2026-03-14'], keptAbsence: ['2026-03-10'],

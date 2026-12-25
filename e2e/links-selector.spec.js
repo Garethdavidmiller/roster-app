@@ -1221,14 +1221,17 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
         await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
         await seedSession(page, ADMIN);
         await page.goto(`/links-selector.html?proposal=${CODE}&line=7`);
-        await page.locator('.calendar-day.selector-blank[data-blank-day="5"]').focus();
+        const fifth = page.locator('.calendar-day.selector-blank[data-blank-day="5"]');
+        await fifth.focus();
+        await fifth.evaluate(el => { /** @type {HTMLElement} */ (el).dataset.before = '1'; });
         await page.evaluate(() => {
             Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
             document.dispatchEvent(new Event('visibilitychange'));
             Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
             document.dispatchEvent(new Event('visibilitychange'));
         });
-        await expect(page.locator('.calendar-day.selector-blank[data-blank-day="5"]')).toBeFocused();
+        await expect(fifth, 'the month was drawn again, today with it').not.toHaveAttribute('data-before');
+        await expect(fifth).toBeFocused();
     });
 
     test('printing from the browser stamps the time it is printed, not the last redraw\'s', async ({ page }) => {

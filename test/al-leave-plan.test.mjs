@@ -1487,7 +1487,8 @@ describe('answers kept across a new check (30 Nov 2026): only for the same quest
         const before = compare(CEA, [leave(CEA, WORK)], [absentAt(WORK)]);
         const was = new Map([[WORK, 'leave']]);
         const wasKinds = questionKinds(before);
-        assert.deepEqual([...carryAnswers({ kinds: questionKinds(before), was, wasKinds }).answers], [[WORK, 'leave']], 'the same question: kept');
+        const kept = carryAnswers({ kinds: questionKinds(before), was, wasKinds });
+        assert.deepEqual([[...kept.answers], [...kept.kinds]], [[[WORK, 'leave']], [[WORK, 'absence']]], 'the same question: kept, with its kind, or the check after next would drop it');
         const nowShift = compare(CEA, [leave(CEA, WORK)], [shiftAt(WORK)]);
         assert.deepEqual([...carryAnswers({ kinds: questionKinds(nowShift), was, wasKinds }).answers], [], 'a shift since: a question never seen');
         // A shift answered, then changed to another time between checks.
@@ -1556,6 +1557,9 @@ describe('which year pays for a January day (owner, 22 Dec 2026)', () => {
         assert.deepEqual(swap.writes.map((/** @type {any} */ w) => w.kind), ['swap'], 'premise');
         assert.equal(ask(swap, stored), null);
         assert.equal(ask(planPerson({ person, records: [], confirmed: false, changedBy: ADMIN })), null);
+        // Joined with the new year: last year has no allowance to spend, and a day already charged to it is still shown.
+        const joined = (/** @type {any} */ p) => januaryDays({ plan: p, member: { ...CEA, startDate: new Date(2027, 0, 1) }, records: [], year: 2027, todayStr: '2026-12-22' });
+        assert.deepEqual([joined(chosen([])), joined(chosen([JAN]))?.moved], [null, [JAN]]);
     });
     test('a day named only on a closed slot is last year’s until it is chosen otherwise, and agrees once saved', () => {
         const slot = leave(CEA, JAN, { foundIn: 'slot-comment', countedBySheet: false, leaveYear: 2026 });
