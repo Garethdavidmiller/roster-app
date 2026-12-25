@@ -196,6 +196,14 @@ Shift", "Absent", "Year to Date").
   --prefix functions` and nothing else; a line only a browser can see is the browser lanes' work and is
   not listed. A STALE entry (its line edited away) does not wait for the schedule: `npm test` runs the
   sweep's `--check-only` (`mutation-sweep-script.test.mjs`), so re-aim the entry in the same commit.
+- **`npm run test:break -- <script.js>`** — `scripts/break-report.mjs`: every simple fault the script can
+  hold (an operator swapped, a guard forced, a call removed, a string changed), each made in a COPY of
+  the repository outside the tree, with the script's own Node tests run on it and the TESTS that failed
+  recorded. It answers what a line count cannot: which tests catch a fault no other test catches, and
+  which faults nothing catches. Run by a person, before and after reshaping tests: `--compare <the
+  earlier results>` fails on any fault the tests caught before and miss now. Minutes for one script;
+  it needs `npm ci`, and it is not in CI. A fault nothing catches is a line to READ, not yet a test to
+  write: some change nothing a person could see.
 - **At a later date** — `date-ahead.yml` runs `npm test` and `test:functions` weekly as if at the next New Year
   and three months on. Locally: `TEST_NOW=2027-01-02T10:00:00Z NODE_OPTIONS=--import=$PWD/scripts/shift-clock.mjs
   npm test` (the Node clock only; its header lists what it does not move).

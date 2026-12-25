@@ -802,6 +802,7 @@ roster-app/
 │   ├── module-coverage-parity.test.mjs ← **is there a module nobody thought about at all?**
 │   ├── mutate-script.test.mjs ← scripts/mutate.mjs
 │   ├── mutation-sweep-script.test.mjs ← scripts/mutation-sweep.mjs; a stale manifest entry fails here
+│   ├── break-report-script.test.mjs ← scripts/break-report.mjs and break-mutants.mjs, run on a made-up repository
 │   ├── owner-decisions.test.mjs ← the owner's decisions, in their words: "ask Gareth" when an edit would undo one
 │   ├── satin-guide.test.mjs ← the design guide names only what exists
 │   ├── remove-after.test.mjs ← temporary code is gone by its `@removeAfter` date
@@ -1052,6 +1053,8 @@ roster-app/
 │   ├── mutation-sweep.mjs ← `npm run test:mutation`: every manifest entry through mutate.mjs
 │   ├── mutation-manifest.mjs ← the WIRING lines that sweep breaks: money, access, naming
 │   ├── mutation-guards.mjs ← which test guards each entry, from its `// @guards <id>` line
+│   ├── break-report.mjs ← `npm run test:break -- <script>`: which TESTS catch which deliberate fault, in copies outside the tree; `--compare` judges a change to tests
+│   ├── break-mutants.mjs ← every simple fault a script can hold, and the report's sums
 │   ├── notices.mjs ← `npm run notices`: every one-time notice, and which are live
 │   ├── repo-files.mjs ← THE ONE LISTING of the repository's files, for a check that reads them all
 │   ├── changed-specs.mjs ← the browser tests a pull request changed, for computer Safari
