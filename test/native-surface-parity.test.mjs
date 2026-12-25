@@ -119,8 +119,7 @@ const strip = (/** @type {string} */ s) => (IS_PAGE.test(s) ? pageBlockComments(
 // `'https://x.invalid/**'` as an opening and dropped everything up to the next comment's close: an `alert(` and a
 // `.title =` written after such a string in a module passed contracts 7 and 1. No module holds one today; the browser
 // specs do, and select-sheet-parity.test.mjs, which carries this same reader, was blind to about 170 of their lines.
-// An opener after an ODD number of one kind of quote on its line is inside a string, and stays. Wrong only in the loud
-// direction: a comment kept by mistake is read as code. The reader is `blockCommentsOutsideStrings`, test/lib/source-scan.mjs.
+// The reader is `blockCommentsOutsideStrings`, test/lib/source-scan.mjs.
 
 /** Every style rule in a stylesheet (comments already out), as [whole, selector, body] — the INNERMOST rules, so a
  *  rule is read wherever it sits (test audit, 22 Dec 2026). The body was `[^}]*`, which let it run through an opening

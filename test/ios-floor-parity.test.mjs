@@ -32,7 +32,7 @@ const AFTER_16_4 = [
     { re: /\bstartViewTransition\s*\(/, label: 'View Transitions — Safari 18.0', eg: 'document.startViewTransition(draw)' },
     { re: /\bscrollIntoViewIfNeeded\b(?!\s*\?)/, label: 'non-standard, absent from Firefox; never in app code', eg: 'row.scrollIntoViewIfNeeded(false)' },
 ];
-/** @type {Record<string, string>} "<file>:<pattern label>" → why it is safe */
+/** @type {Record<string, { uses: number, why: string }>} "<file>:<pattern label>" → how many are safe, and why */
 const ALLOWED = {};
 
 const served = servedModules();
@@ -52,7 +52,12 @@ test('no served module calls a browser API newer than the oldest supported iPhon
             .replace(/(^|[^:'"`])\/\/.*$/gm, '$1'),
     });
     assert.deepEqual(found.map(u => `${u.file}: ${u.label}`), [], 'a call an iPhone on iOS 16.4 cannot make — feature-detect it or use an older equivalent');
-    assert.deepEqual(stale, [], 'an ALLOWED entry excuses nothing any more — delete it, or it will excuse the next call');
+    assert.deepEqual(stale, [], 'an ALLOWED entry excuses fewer than it says — correct it, or it will excuse the next call');
+});
+
+test('an exemption excuses the uses it counts and not one more, and is stale once they have gone', () => {
+    const scan = (/** @type {number} */ uses) => refusedUses({ files: ['x.js'], code: () => 'bad(1); bad(2);', refusals: [{ re: /bad\(\d/, label: 'bad' }], allow: { 'x.js:bad': { uses, why: 'a sample' } } });
+    assert.deepEqual([1, 2, 3].map(scan), [{ found: [{ file: 'x.js', label: 'bad', matches: ['bad(2'] }], stale: [] }, { found: [], stale: [] }, { found: [], stale: ['x.js:bad'] }]);
 });
 
 /** Each `content: … / "alt"` that is not straight after the same `content` without the alt. @param {string} css */
