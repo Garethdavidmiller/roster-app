@@ -220,12 +220,6 @@ body.selector-year-active .selector-marker-key { display: none; }
     .sel-totals-head strong { display: inline; color: var(--text-dark); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; }
     .sel-totals-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; justify-content: stretch; }
     .sel-total { --k: var(--border-mid); --ink: var(--text-dark); display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 6px; padding: 7px 9px 8px; border-radius: 10px; background: color-mix(in oklab, var(--k) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); font-size: var(--type-small); line-height: 1.25; }
-    .sel-total--early { --k: var(--orange); --ink: var(--orange-text); }
-    .sel-total--late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
-    .sel-total--night { --k: var(--night); --ink: var(--night); }
-    .sel-total--spare { --k: var(--purple); --ink: var(--purple); }
-    .sel-total--christmasLeave { --k: var(--al); --ink: var(--al-text); }
-    .sel-total--sunday { --k: var(--rdw); --ink: var(--rdw-text); }
     :is(.sel-total--rest, .sel-total--weekendsOff) { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
     .sel-total-ico { grid-row: 1; grid-column: 1; font-size: var(--type-label); line-height: 1; }
     .sel-total > .sp-split { display: contents; }
@@ -234,11 +228,6 @@ body.selector-year-active .selector-marker-key { display: none; }
     .yr-open { position: relative; z-index: 1; padding: 0; margin: 0; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; }
     .yr-open::after { content: '›'; color: var(--text-light); font-size: 17px; line-height: 1; }
     .yr-open::before { content: ''; position: absolute; inset: -8px -10px; }
-    .yr-day.tv-early { --k: var(--orange); }
-    .yr-day.tv-late { --k: var(--blue-sky); }
-    .yr-day.tv-night { --k: var(--night); }
-    .yr-day.tv-spare { --k: var(--purple); }
-    .yr-day.tv-al { --k: var(--al); }
     .yr-day.tv-rest { background: transparent; color: var(--text-light); box-shadow: inset 0 0 0 1px var(--border-light); }
     .yr-day.yr-today { box-shadow: 0 0 0 2px var(--accent-gold); }
     .cmp-table thead th { padding: 6px 4px; border-radius: 7px; background: none; font-size: var(--type-badge); font-weight: 700; line-height: 1.2; white-space: normal; text-wrap: balance; }
@@ -319,12 +308,6 @@ body.selector-year-active .selector-marker-key { display: none; }
     }
     .sel-total .sel-total-ico { font-size: 8.5pt; }
     .sel-total .sp-n { font-size: 11pt; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
-    .sel-total--early { --ink: var(--orange-text); }
-    .sel-total--late  { --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
-    .sel-total--night { --ink: var(--night); }
-    .sel-total--spare { --ink: var(--purple); }
-    .sel-total--christmasLeave { --ink: var(--al-text); }
-    .sel-total--sunday { --ink: var(--rdw-text); }
     .sel-total--rest, .sel-total--weekendsOff { --ink: var(--pr-navy); }
 
     /* ══ BEFORE THE LINK STARTS — the reader's own day, as quiet on paper as on screen: a small grey line under the date,
@@ -343,11 +326,6 @@ body.selector-year-active .selector-marker-key { display: none; }
         font-size: 10pt !important; font-weight: 700 !important; color: var(--pr-navy) !important; text-decoration: none !important;
     }
     .yr-grid thead th { font-size: 6.5pt !important; font-weight: 700 !important; color: var(--pr-quiet) !important; background: none !important; }
-    .yr-day.tv-early { --k: var(--orange);   --ink: var(--orange-text); }
-    .yr-day.tv-late  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
-    .yr-day.tv-night { --k: var(--night);    --ink: var(--night); }
-    .yr-day.tv-spare { --k: var(--purple);   --ink: var(--purple); }
-    .yr-day.tv-al    { --k: var(--al);       --ink: var(--al-text); }   /* Christmas leave, teal as its key */
     .yr-day.tv-rest  { background: white !important; border-color: var(--border-mid) !important; color: var(--pr-quiet) !important; font-weight: 600 !important; }
     .yr-day.yr-blank { background: white !important; border: 1px dashed var(--pr-hair) !important; color: oklch(70% 0 0) !important; font-weight: 600 !important; }
     /* Today, as the printed key promises: the month's printed today (index-loading.css → .calendar-day.today), in small. */

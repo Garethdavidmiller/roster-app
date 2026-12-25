@@ -752,15 +752,7 @@ label.field-eyebrow { display: block; }
     .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
     /* One disabled face for every card page's act: Settings had none, so "Still saving…" stood there in full navy. */
     body.card-page .btn-action:is(.btn-primary, .btn-secondary):disabled { opacity: 1; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); cursor: default; }
-    body.card-page .shift-badge.badge-early { --k: var(--orange); --ink: var(--orange-text); }
-    body.card-page .shift-badge.badge-late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
-    body.card-page .shift-badge.badge-night { --k: var(--night); --ink: var(--night); }
-    body.card-page .shift-badge.badge-spare { --k: var(--purple); --ink: var(--purple); }
-    body.card-page .shift-badge.badge-rdw { --k: var(--rdw); --ink: var(--rdw-text); }
-    body.card-page .shift-badge.badge-al { --k: var(--al); --ink: var(--al-text); }
-    body.card-page .shift-badge.badge-sick { --k: var(--absence); --ink: var(--absence-text); }
-    body.card-page .shift-badge.badge-other { --k: var(--other); --ink: var(--other-text); }
-    body.card-page .shift-badge.badge-unknown { --k: var(--text-light); --ink: var(--text-mid); border: 0; }
+    body.card-page .shift-badge.badge-unknown { border: 0; }
     /* ── A COMPUTER: the rail, and the page beside it ── */
     @media (min-width: 600px) {
         .app-header, main.container, body.card-page main.app, .app { margin-inline: auto; }

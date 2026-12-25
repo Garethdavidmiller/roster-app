@@ -540,11 +540,8 @@ body[data-app-page="newlink"] .nl-flag { display: inline-flex; align-items: cent
 .nl-weeks thead th { padding: 0 0 2px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; }
 .nl-d, .nl-swatch { --k: var(--border-mid); border: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
 .nl-d { text-align: center; border-radius: 7px; padding: 3px 2px; color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.nl-d--early { --k: var(--orange); }
-.nl-d--late { --k: var(--blue-sky); }
-.nl-d--night { --k: var(--night); }   /* none of the three has one today: newlink-render.js → dutyKind */
 .nl-d--rest { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-weight: 600; }
-.nl-d--cover { --k: var(--purple); color: var(--purple); font-weight: 700; }
+.nl-d--cover { color: var(--ink); font-weight: 700; }
 .nl-swatch.nl-d--rest { box-shadow: inset 0 0 0 1px var(--border-mid); }   /* a firmer edge than the cell's hairline, which vanishes on one small square; 26 rows of it would shout */
 @container nl-box (max-width: 22em) {
     .nl-d { font-size: var(--type-badge); padding: 3px 1px; letter-spacing: -0.01em; }

@@ -441,12 +441,7 @@
     /* A TYPE wears its own colour, as Admin's "Change a Shift" pills do: `--k` tints the pill and fills it once chosen,
        `--ink` is its words (page-identity-parity.test.mjs holds the two pages together, type by type). */
     .roster-entry-pill { --k: var(--border-mid); min-width: 52px; min-height: 40px; border: 0; border-radius: var(--radius-pill); color: var(--ink); background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    .roster-entry-pill[data-entry-type="annual_leave"] { --k: var(--al); --ink: var(--al-text); }
-    .roster-entry-pill[data-entry-type="shift"] { --k: var(--ot); --ink: var(--ot-text); }
-    .roster-entry-pill[data-entry-type="rdw"] { --k: var(--rdw); --ink: var(--rdw-text); }
-    .roster-entry-pill[data-entry-type="sick"] { --k: var(--absence); --ink: var(--absence-text); }
     .roster-entry-pill[data-entry-type="correction"] { --ink: var(--text-mid); background: white; box-shadow: inset 0 0 0 1px var(--border-mid); }   /* Rest's outline, as Admin's */
-    .roster-entry-pill[data-entry-type="other"] { --k: var(--other); --ink: var(--other-text); }
     .roster-entry-pill.is-on[data-entry-type] { background: var(--k); color: white; box-shadow: none; }
     .roster-entry-pill.is-on[data-entry-type="correction"] { background: white; box-shadow: inset 0 0 0 2px var(--primary-blue); color: var(--primary-blue); }
     .roster-entry-swap-btn { min-height: 40px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
@@ -454,14 +449,6 @@
     /* 40px drawn, 44px reached, as Admin's own pair (admin.css → `.al-swap-btn`); the rows stand 6px apart, so two reaches never meet. */
     :is(.roster-entry-pill, .roster-entry-swap-btn, .roster-entry-flavour) { position: relative; }
     :is(.roster-entry-pill, .roster-entry-swap-btn, .roster-entry-flavour)::before { content: ''; position: absolute; inset: -2px; }
-    .roster-change-row.roster-change-diff:has(.roster-to-val .badge-early) { --k: var(--orange); }
-    .roster-change-row.roster-change-diff:has(.roster-to-val .badge-late) { --k: var(--blue-sky); }
-    .roster-change-row.roster-change-diff:has(.roster-to-val .badge-night) { --k: var(--night); }
-    .roster-change-row.roster-change-diff:has(.roster-to-val .badge-spare) { --k: var(--purple); }
-    .roster-change-row.roster-change-diff:has(.roster-to-val .badge-rdw) { --k: var(--rdw); }
-    .roster-change-row.roster-change-diff:has(.roster-to-val .badge-al) { --k: var(--al); }
-    .roster-change-row.roster-change-diff:has(.roster-to-val .badge-sick) { --k: var(--absence); }
-    .roster-change-row.roster-change-diff:has(.roster-to-val .badge-other) { --k: var(--other); }
     .roster-change-row.roster-change-diff:not(.is-skipped):has(.roster-to-val .shift-badge:not(.badge-rest)) { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     .roster-change-row.roster-change-diff:not(.is-skipped):has(.roster-to-val .badge-rest) { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
     .roster-change-row .shift-badge:not(.badge-rest) { background: white; }

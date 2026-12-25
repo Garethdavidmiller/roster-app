@@ -52,15 +52,10 @@
     #bulkApplyHint { color: var(--text-mid); font-size: var(--type-small); text-align: center; margin-top: 2px; }
     .type-pill-btn { --k: var(--border-mid); border: 0; border-radius: var(--radius-pill); color: var(--ink); background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); font-weight: 700; }
     .type-pill-btn.active { background: var(--k); color: white; box-shadow: none; }
-    .pill-annual_leave { --k: var(--al); --ink: var(--al-text); }
-    .pill-shift { --k: var(--ot); --ink: var(--ot-text); }
-    .pill-rdw { --k: var(--rdw); --ink: var(--rdw-text); }
-    .pill-sick { --k: var(--absence); --ink: var(--absence-text); }
     /* REST DAY IS REST'S OUTLINE, not Early's orange: one meaning per colour. It has no fill to turn solid, so chosen is
        raised paper with a navy edge, as a chosen row is (SATIN_DESIGN_LANGUAGE.md §3.2). */
     .pill-correction { --ink: var(--text-mid); background: white; box-shadow: inset 0 0 0 1px var(--border-mid); }
     .pill-correction.active { background: white; box-shadow: inset 0 0 0 2px var(--primary-blue); color: var(--primary-blue); }
-    .pill-other { --k: var(--other); --ink: var(--other-text); }
     .week-panel, .week-carousel-panel { gap: 6px; }
     .col-day { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; }
     /* THE DAY'S TAP IS THE WHOLE OF ITS LINE, tick included (test audit, 22 Dec 2026). The label is the tick's target, and
@@ -70,14 +65,6 @@
     .day-row .col-day::before { content: ''; position: absolute; inset: -9px 0 -8px -52px; }
     .day-row.today .col-day .day-date { color: var(--text-mid); }
     .day-row.today { box-shadow: inset 0 0 0 2px var(--accent-gold); }
-    .day-row:not(.active):not(.has-override):has(.col-base .badge-early) { --k: var(--orange); }
-    .day-row:not(.active):not(.has-override):has(.col-base .badge-late) { --k: var(--blue-sky); }
-    .day-row:not(.active):not(.has-override):has(.col-base .badge-night) { --k: var(--night); }
-    .day-row:not(.active):not(.has-override):has(.col-base .badge-spare) { --k: var(--purple); }
-    .day-row:not(.active):not(.has-override):has(.col-base .badge-rdw) { --k: var(--rdw); }
-    .day-row:not(.active):not(.has-override):has(.col-base .badge-al) { --k: var(--al); }
-    .day-row:not(.active):not(.has-override):has(.col-base .badge-sick) { --k: var(--absence); }
-    .day-row:not(.active):not(.has-override):has(.col-base .badge-other) { --k: var(--other); }
     .day-row:not(.selected):not(.active):not(.has-override):has(.col-base .shift-badge:not(.badge-rest)) { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     .day-row:not(.selected):not(.active):not(.has-override):has(.col-base .badge-rest) { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
     .day-row.today:not(.selected):not(.active):not(.has-override):has(.col-base .shift-badge) { box-shadow: inset 0 0 0 2px var(--accent-gold); }
@@ -93,15 +80,9 @@
         .day-row:not(.today):not(.selected):not(.active):not(.has-override):not(.row-error):hover { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 80%, var(--primary-blue)), 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
         .day-row.today:not(.selected):not(.active):not(.has-override):not(.row-error):hover { box-shadow: inset 0 0 0 2px var(--accent-gold), 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
     }
-    .day-row[data-type="annual_leave"] { --k: var(--al); }
-    .day-row[data-type="shift"] { --k: var(--ot); }
-    .day-row[data-type="rdw"] { --k: var(--rdw); }
-    .day-row[data-type="sick"] { --k: var(--absence); }
     .day-row[data-type="correction"] { --k: var(--text-mid); }
     .day-row[data-type="correction"]:is(.active, .has-override) { background: transparent; }
     .day-row[data-type="correction"].has-override:not(.active, .today) { box-shadow: inset 0 0 0 1px var(--border-mid); }
-    .day-row[data-type="other"] { --k: var(--other); }
-    .day-row[data-type="spare_shift"] { --k: var(--purple); }
     .day-row.active .col-pills, .day-row.selected .col-pills { border-top: 1px solid color-mix(in oklab, var(--k) 18%, white); padding-top: 8px; margin-top: 2px; }
     .day-row.active .col-pills::before, .day-row.selected .col-pills::before, .day-row.active .col-time::before { color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
     body .day-row .col-base .shift-badge { --k: var(--border-mid); --ink: var(--text-mid); border-radius: 7px; padding: 5px 8px; border: 0; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); font-size: var(--type-small); font-weight: 600; }
@@ -174,14 +155,6 @@
     @media (hover: hover) and (pointer: fine) {
         .rp-nav-btn:hover:not([aria-disabled="true"]) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
     }
-    .rp-day[data-kind="early"] { --k: var(--orange); }
-    .rp-day[data-kind="late"] { --k: var(--blue-sky); }
-    .rp-day[data-kind="night"] { --k: var(--night); }
-    .rp-day[data-kind="spare"] { --k: var(--purple); }
-    .rp-day[data-kind="rdw"] { --k: var(--rdw); }
-    .rp-day[data-kind="al"] { --k: var(--al); }
-    .rp-day[data-kind="sick"] { --k: var(--absence); }
-    .rp-day[data-kind="other"] { --k: var(--other); }
     .rp-day[data-kind]:not([data-kind="rest"]):not([data-kind="unknown"]):not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today) { border-radius: 7px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     .rp-day[data-kind="rest"]:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today) { border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
     .rp-today:not(.rp-from):not(.rp-to) { color: var(--accent-gold); font-weight: 700; background: var(--sp-today-disc); }
@@ -195,23 +168,11 @@
     .overrides-month-filter.fieldpick::before { content: ''; position: absolute; inset: -6px -4px; }
     .overrides-month-filter .fieldpick-sizer { display: none; }
     body .override-cards { gap: 6px; padding-top: 0; padding-inline: 16px; }
-    .override-card[data-type="annual_leave"] { --k: var(--al); }
-    .override-card[data-type="shift"] { --k: var(--ot); }
-    .override-card[data-type="rdw"] { --k: var(--rdw); }
-    .override-card[data-type="sick"] { --k: var(--absence); }
     .override-card[data-type="correction"] { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
-    .override-card[data-type="other"] { --k: var(--other); }
-    .override-card[data-type="spare_shift"] { --k: var(--purple); }
     .override-card[data-type="annual_leave"], .override-card[data-type="shift"], .override-card[data-type="rdw"], .override-card[data-type="sick"], .override-card[data-type="other"], .override-card[data-type="spare_shift"] { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     .oc-value { color: var(--primary-blue); font-weight: 600; font-variant-numeric: tabular-nums; font-size: var(--type-small); }
     .list-type-pill { --k: var(--border-mid); --ink: var(--text-mid); border-radius: 7px; border: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); font-size: var(--type-badge); }
-    .lpill-annual_leave { --k: var(--al); --ink: var(--al-text); }
-    .lpill-shift { --k: var(--ot); --ink: var(--ot-text); }
-    .lpill-rdw { --k: var(--rdw); --ink: var(--rdw-text); }
-    .lpill-sick { --k: var(--absence); --ink: var(--absence-text); }
     .lpill-correction { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); }
-    .lpill-other { --k: var(--other); --ink: var(--other-text); }
-    .lpill-spare_shift { --k: var(--purple); --ink: var(--purple); }
     .btn-edit::before, .btn-delete::before { content: ''; position: absolute; inset: -4px; }
     .list-type-pill { text-transform: none; font-weight: 600; padding: 1px 7px; }
     .rp-day.rp-from, .rp-day.rp-to { color: var(--page-accent-ink); font-weight: 700; }

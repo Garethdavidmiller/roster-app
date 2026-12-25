@@ -124,6 +124,49 @@
    Not a tenth brand colour: amber with a dashed edge reads as "unrecognised", not another shift type. */
 .badge-unknown { background: white; color: var(--warning-amber); border: 2px dashed var(--warning-amber); }
 
+/* ══ THE KINDS OF DAY — one rule a kind (SATIN_DESIGN_LANGUAGE.md §3.2) ══
+   `--k` is the kind's colour and `--ink` its words on a tint of it. Every surface that draws a day, a type pill or a key
+   joins its kind's list here, on screen and on paper alike, and takes the two from it: what each then does with them
+   (a tile, a pill, a dot, an edge) is its own sheet's. Rest is an outline, so it has no rule. A surface with a default
+   `--k` of its own sets it in ONE class, so a kind's two always win. */
+.calendar-day.early-shift, #dayDetailContent[data-kind="early"], .ddc-badge.badge-early, :is(.tv-cell, .tv-onwith-shift, .yr-day).tv-early,
+    .legend-color.early, .tv-key-dot.tv-key-dot--early, .sel-total.sel-total--early, :is(.nl-d, .nl-swatch).nl-d--early,
+    body.card-page .shift-badge.badge-early, .day-row:not(.active):not(.has-override):has(.col-base .badge-early), .rp-day[data-kind="early"],
+    .roster-change-diff:has(.roster-to-val .badge-early) { --k: var(--orange); --ink: var(--orange-text); }
+.calendar-day.late-shift, #dayDetailContent[data-kind="late"], .ddc-badge.badge-late, :is(.tv-cell, .tv-onwith-shift, .yr-day).tv-late,
+    .legend-color.late, .tv-key-dot.tv-key-dot--late, .sel-total.sel-total--late, :is(.nl-d, .nl-swatch).nl-d--late,
+    body.card-page .shift-badge.badge-late, .day-row:not(.active):not(.has-override):has(.col-base .badge-late), .rp-day[data-kind="late"],
+    .roster-change-diff:has(.roster-to-val .badge-late) { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+.calendar-day.night-shift, #dayDetailContent[data-kind="night"], .ddc-badge.badge-night, :is(.tv-cell, .tv-onwith-shift, .yr-day).tv-night,
+    .legend-color.night, .tv-key-dot.tv-key-dot--night, .sel-total.sel-total--night, :is(.nl-d, .nl-swatch).nl-d--night,
+    body.card-page .shift-badge.badge-night, .day-row:not(.active):not(.has-override):has(.col-base .badge-night), .rp-day[data-kind="night"],
+    .roster-change-diff:has(.roster-to-val .badge-night) { --k: var(--night); --ink: var(--night); }
+.calendar-day.spare-day, #dayDetailContent[data-kind="spare"], .ddc-badge.badge-spare, :is(.tv-cell, .tv-onwith-shift, .yr-day).tv-spare,
+    .legend-color.spare, .tv-key-dot.tv-key-dot--spare, .sel-total.sel-total--spare, :is(.nl-d, .nl-swatch).nl-d--cover,
+    body.card-page .shift-badge.badge-spare, .day-row:not(.active):not(.has-override):has(.col-base .badge-spare), .rp-day[data-kind="spare"],
+    .roster-change-diff:has(.roster-to-val .badge-spare), .list-type-pill.lpill-spare_shift, :is(.day-row, .override-card)[data-type="spare_shift"] { --k: var(--purple); --ink: var(--purple); }
+.calendar-day.rdw-day, #dayDetailContent[data-kind="rdw"], .ddc-badge.badge-rdw, :is(.tv-cell, .tv-onwith-shift, .yr-day).tv-rdw, .legend-color.rdw,
+    .tv-key-dot.tv-key-dot--rdw, .sel-total.sel-total--sunday, body.card-page .shift-badge.badge-rdw,
+    .day-row:not(.active):not(.has-override):has(.col-base .badge-rdw), .rp-day[data-kind="rdw"], .roster-change-diff:has(.roster-to-val .badge-rdw),
+    .type-pill-btn.pill-rdw, .list-type-pill.lpill-rdw, :is(.day-row, .override-card)[data-type="rdw"], .roster-entry-pill[data-entry-type="rdw"] { --k: var(--rdw); --ink: var(--rdw-text); }
+.calendar-day.al-day, #dayDetailContent[data-kind="al"], .ddc-badge.badge-al, :is(.tv-cell, .tv-onwith-shift, .yr-day).tv-al, .legend-color.al,
+    .tv-key-dot.tv-key-dot--al, .sel-total.sel-total--christmasLeave, body.card-page .shift-badge.badge-al,
+    .day-row:not(.active):not(.has-override):has(.col-base .badge-al), .rp-day[data-kind="al"], .roster-change-diff:has(.roster-to-val .badge-al),
+    .type-pill-btn.pill-annual_leave, .list-type-pill.lpill-annual_leave, :is(.day-row, .override-card)[data-type="annual_leave"],
+    .roster-entry-pill[data-entry-type="annual_leave"] { --k: var(--al); --ink: var(--al-text); }
+.calendar-day.sick-day, #dayDetailContent[data-kind="sick"], .ddc-badge.badge-sick, :is(.tv-cell, .tv-onwith-shift, .yr-day).tv-sick,
+    .legend-color.sick, .tv-key-dot.tv-key-dot--absent, body.card-page .shift-badge.badge-sick,
+    .day-row:not(.active):not(.has-override):has(.col-base .badge-sick), .rp-day[data-kind="sick"],
+    .roster-change-diff:has(.roster-to-val .badge-sick), .type-pill-btn.pill-sick, .list-type-pill.lpill-sick,
+    :is(.day-row, .override-card)[data-type="sick"], .roster-entry-pill[data-entry-type="sick"] { --k: var(--absence); --ink: var(--absence-text); }
+.calendar-day.other-day, #dayDetailContent[data-kind="other"], .ddc-badge.badge-other, :is(.tv-cell, .tv-onwith-shift, .yr-day).tv-other,
+    .legend-color.other, .tv-key-dot.tv-key-dot--other, body.card-page .shift-badge.badge-other,
+    .day-row:not(.active):not(.has-override):has(.col-base .badge-other), .rp-day[data-kind="other"],
+    .roster-change-diff:has(.roster-to-val .badge-other), .type-pill-btn.pill-other, .list-type-pill.lpill-other,
+    :is(.day-row, .override-card)[data-type="other"], .roster-entry-pill[data-entry-type="other"] { --k: var(--other); --ink: var(--other-text); }
+.type-pill-btn.pill-shift, .list-type-pill.lpill-shift, :is(.day-row, .override-card)[data-type="shift"], .roster-entry-pill[data-entry-type="shift"] { --k: var(--ot); --ink: var(--ot-text); }   /* a shift typed in Admin or the roster review: no kind until it is saved */
+.calendar-day.unknown-day, #dayDetailContent[data-kind="unknown"], .ddc-badge.badge-unknown, body.card-page .shift-badge.badge-unknown { --k: var(--text-light); --ink: var(--text-mid); }
+
 /* BADGE COLOURS ON PAPER. Without "Background graphics" the fill drops and the white word vanishes; only
    `print-color-adjust: exact` stops it — set here, not trusted to each page's `*` rule.
    badge-night keeps its screen style (white bg + dark border), which reads better on black-and-white. */

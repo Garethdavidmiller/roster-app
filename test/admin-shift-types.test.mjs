@@ -102,26 +102,29 @@ test('the pill shows its short label, and carries a name only where the name say
     assert.match(typePillHtml('rdw'), /aria-label="RDW, Rest Day Working">RDW<\/button>$/);
 });
 
-// ── Every type has its colour rule in admin.css (Nov 2026) ──────────────────────────────────────
+// ── Every type has its colour rule (Nov 2026) ───────────────────────────────────────────────────
 // `typePillHtml` names each pill `.pill-<type>`, and a Saved Changes row names its badge
 // `.lpill-<type>` (admin-saved-changes-render.js). Neither is checked anywhere else: a type added to the
 // table without its rule draws as an uncoloured pill or badge, and nothing fails. Read as text, with
 // comments stripped so a selector only mentioned in a comment does not count.
-// The whole sheet, its seven files joined (STYLESHEET_PARTS, scripts/app-pages.mjs).
-const adminCss = sheetFiles('admin.css').map(f => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8')).join('\n')
+// Admin's whole sheet (STYLESHEET_PARTS, scripts/app-pages.mjs) and the one that says each kind's colour.
+const adminCss = ['shared-header.css', ...sheetFiles('admin.css')].map(f => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8')).join('\n')
     .replace(/\/\*[\s\S]*?\*\//g, '');
-/** Does admin.css hold a rule whose selector is exactly `sel` (it opens a `{` block)? @param {string} sel */
-const hasRule = (sel) => new RegExp(`(^|[\\s,}])${sel.replace(/[.]/g, '\\.')}\\s*\\{`).test(adminCss);
+/** What the rules whose selector list names the class `sel` alone (or with its own family's class) set. @param {string} sel */
+const ruleOf = (sel) => [...adminCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, list]) => new RegExp(`(^|[\\s,])(\\.(type-pill-btn|list-type-pill))?${sel.replace(/[.]/g, '\\.')}\\s*(,|$)`).test(list)).map(m => m[2]).join(' ');
+/** @param {string} sel */
+const hasRule = (sel) => ruleOf(sel) !== '';
 
-test('every pill type has its colour in admin.css, and a chosen pill is filled with it', () => {
+test('every pill type has its colour, and a chosen pill is filled with it', () => {
     const missing = PILL_TYPES.map(t => `.pill-${t}`).filter(sel => !hasRule(sel));
-    assert.deepEqual(missing, [], `admin.css has no rule for ${missing.join(', ')} — add it beside the other .pill-* colours`);
+    assert.deepEqual(missing, [], `no rule for ${missing.join(', ')} — add it to its kind in shared-header.css`);
     // One rule fills every chosen pill, from the colour (`--k`) its type's rule declares.
     assert.match(adminCss, /(^|[\s,}])\.type-pill-btn\.active\s*\{[^}]*background:\s*var\(--k\)/);
-    for (const t of PILL_TYPES.filter(t => t !== 'correction')) assert.match(adminCss, new RegExp(`(^|[\\s,}])\\.pill-${t}\\s*\\{[^}]*--k:`), `.pill-${t} names its colour`);
+    for (const t of PILL_TYPES.filter(t => t !== 'correction')) assert.match(ruleOf(`.pill-${t}`), /--k:/, `.pill-${t} names its colour`);
 });
 
-test('every type in TYPES has its .lpill-<type> rule in admin.css', () => {
+test('every type in TYPES has its .lpill-<type> rule', () => {
     const missing = Object.keys(TYPES).map(t => `.lpill-${t}`).filter(sel => !hasRule(sel));
-    assert.deepEqual(missing, [], `admin.css has no rule for ${missing.join(', ')} — add it beside the other .lpill-* colours`);
+    assert.deepEqual(missing, [], `no rule for ${missing.join(', ')} — add it to its kind in shared-header.css`);
 });

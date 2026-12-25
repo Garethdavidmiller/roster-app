@@ -142,13 +142,19 @@ test('the Year: seven days a row, today marked, a cover week\'s spare day says s
 });
 
 test('every count the totals can show has its ink on paper as on screen — a night and Christmas leave printed plain black', () => {
-    const css = readFileSync(new URL('../links-selector.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    let paper = '', screenCss = '';   // the sheet has several `@media print` blocks: gather them, and what is left
-    for (let i = 0; i < css.length;) {
-        const at = css.indexOf('@media print', i); if (at < 0) { screenCss += css.slice(i); break; }
-        let end = css.indexOf('{', at) + 1; for (let depth = 1; depth; end++) depth += css[end] === '{' ? 1 : css[end] === '}' ? -1 : 0;
-        screenCss += css.slice(i, at); paper += css.slice(css.indexOf('{', at) + 1, end - 1); i = end;
-    }
+    // A kind's ink is in shared-header.css, for screen and paper alike; the rest are the page's own.
+    const css = ['shared-header.css', 'links-selector.css'].map(f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+    /** @param {string} medium the sheet without the blocks written for this medium alone */
+    const without = (medium) => {
+        let out = '';
+        for (let i = 0; i < css.length;) {
+            const at = css.indexOf(`@media ${medium}`, i); if (at < 0) return out + css.slice(i);
+            let end = css.indexOf('{', at) + 1; for (let depth = 1; depth; end++) depth += css[end] === '{' ? 1 : css[end] === '}' ? -1 : 0;
+            out += css.slice(i, at); i = end;
+        }
+        return out;
+    };
+    const paper = without('screen'), screenCss = without('print');
     /** @param {string} sheet @param {string} key the --ink a rule for this count sets, or none */
     const ink = (sheet, key) => [...sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
         .filter(m => new RegExp(`\\.sel-total--${key}(?![\\w-])`).test(m[1])).map(m => /--ink:\s*([^;]+);/.exec(m[2])?.[1]).filter(Boolean).at(-1);
