@@ -1865,6 +1865,27 @@ describe('setupRosterAuth stamps a NEW account before creating it', () => {
     });
 });
 
+// WHO DID IT (25 Dec 2026). The roster lists more than one admin, and none of these left a line saying which: a reset
+// that worked left none at all.
+test('a run, a leaver disabled and a reset are each logged with the admin who did it — and no credential', async (t) => {
+    const said = [];
+    for (const level of ['log', 'warn', 'error']) t.mock.method(console, level, (...a) => { said.push(a.map(String).join(' ')); });
+    const leaver = { uid: 'uid_leaver', email: 'x.gone@myb-roster.local', disabled: false };
+    const { eps } = build({ existingUsers: [leaver] });
+    await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: [leaver.uid] }));
+    await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
+    await call(eps.resetMemberPassword, asAdmin({ member: MEMBER2, lostDevice: true }));
+    const by = emailFor(ADMIN);
+    for (const line of [`[setupRosterAuth] Run by ${by}: accounts, and disabling leavers`,
+        `[setupRosterAuth] Disabled + revoked leaver: ${leaver.email}, by ${by}`,
+        `[resetMemberPassword] ${MEMBER} put back on the surname default by ${by}`,
+        `[resetMemberPassword] ${MEMBER2} put back on the surname default by ${by} (lost or stolen phone)`]) {
+        assert.ok(said.includes(line), `no line reads: ${line}`);
+    }
+    // The bearer, the password itself (the surname, when it stands alone) and any push address stay out of the log.
+    for (const line of said) assert.doesNotMatch(line, /\btok\b|password[^.]*\b(spexample|haexample)\b|https:/i, line);
+});
+
 describe('setupRosterAuth previews leavers before it disables them', () => {
     const leaver = { uid: 'uid_leaver', email: 'x.gone@myb-roster.local', disabled: false };
 

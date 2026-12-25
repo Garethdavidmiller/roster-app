@@ -1748,7 +1748,9 @@ describe('rotateDocumentLinks — asked to rotate, every old link stops and the 
         assert.deepEqual({ recordsDeadLink: out.body.recordsDeadLink, recordsMended: out.body.recordsMended }, { recordsDeadLink: 1, recordsMended: 1 });
         assert.equal(w.meta.get('huddles/2026-11-12-a1.pdf')?.firebaseStorageDownloadTokens, keyIn(w.store.get('huddles/2026-11-12').storageUrl),
             'the record counted as mended does not open its file');
-        assert.match(said.find(l => l.startsWith('[rotateDocumentLinks]')) ?? '', /\(1 dead stored links mended\)/);
+        const line = said.find(l => l.startsWith('[rotateDocumentLinks]')) ?? '';
+        assert.match(line, /\(1 dead stored links mended\)/);
+        assert.ok(line.startsWith(`[rotateDocumentLinks] rotated by ${ADMIN_CLAIMS.email}:`), `which admin did it: "${line}"`);
     });
 
     test('the body may arrive unparsed — rotate: true in raw bytes is still a run', async () => {

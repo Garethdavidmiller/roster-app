@@ -136,15 +136,15 @@ const ENTRIES = [
     {
         id: 'setup-requires-admin',
         file: 'functions/auth-endpoints.js',
-        find: 'if (!(await requireAdmin(req, res))) return;\n\n        // B4: only ACTION flags',
+        find: '        if (!admin) return;\n\n        // B4: only ACTION flags',
         replace: '\n\n        // B4: only ACTION flags',
         breaks: 'anybody can run Set up accounts: re-stamp every claim, disable leavers, reset re-enabled accounts',
     },
     {
         id: 'reset-requires-admin',
         file: 'functions/auth-endpoints.js',
-        find: 'if (!(await requireAdmin(req, res))) return;   // a revoked admin',
-        replace: '// a revoked admin',
+        find: 'must not reset accounts\n        if (!admin) return;',
+        replace: 'must not reset accounts',
         breaks: 'anybody can reset any member\'s password to their surname default',
     },
     {
@@ -256,8 +256,8 @@ const ENTRIES = [
     {
         id: 'rotate-links-admin',
         file: 'functions/documents.js',
-        find: "if (!(await requireAdmin(req, res, 'rotateDocumentLinks'))) return;",
-        replace: '',
+        find: "const admin = await requireAdmin(req, res, 'rotateDocumentLinks');\n            if (!admin) return;",
+        replace: "const admin = { email: '' };",
         breaks: 'anybody can rotate the document links, breaking every copy staff have saved',
     },
     {

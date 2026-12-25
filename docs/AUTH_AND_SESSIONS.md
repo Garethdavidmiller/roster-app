@@ -287,6 +287,7 @@ the surname password" (26 Nov 2026).
   the admin ticks "Their phone is lost or stolen"**: then nothing is sent, because it would land on that phone, and every push
   record the account owns is deleted. The password is still the surname afterwards, so Operations asks the admin to have them
   sign in elsewhere promptly. Every word the Reset says is `operations-reset.js`.
+- **Which admin did it is in the Functions log**, by sign-in address: every reset, Set up accounts run, leaver disabled and link rotation.
 - **Nothing else overwrites a chosen password.** `setupRosterAuth` sets one only when it creates an account (stamping
   `resetAt` first, so a recreated account never inherits an old `passwordSetAt`) and otherwise only enables and disables —
   with two take-backs, each stamped first: an account at a roster email carrying no custom claims (registered from outside) is

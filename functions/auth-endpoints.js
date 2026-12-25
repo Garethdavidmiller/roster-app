@@ -6,6 +6,9 @@
  * A factory (documents.js's header says why). This is the ORCHESTRATION; the pure DECISIONS are in
  * account-rules.js, member-identity.js and account-lifecycle.js. index.js re-exports the handlers under the SAME
  * names (the deploy surface).
+ *
+ * WHO DID IT: a run of Set up accounts, each leaver it disables and each reset are logged with the admin's own sign-in
+ * address (`requireAdmin`'s token), so one of several admins can be told from another afterwards.
  */
 
 const { onRequest } = require('firebase-functions/v2/https');
@@ -257,8 +260,9 @@ async function releaseLeaverPush(uid, whose) {
 }
 
 /** Disable one leaver and sign them out. @param {string} uid @param {string} label @param {SetupReport} report
+ *  @param {string} by  the admin's sign-in address, for the log
  *  @returns {Promise<number>} push releases that failed (0 or 1) */
-async function disableLeaver(uid, label, report) {
+async function disableLeaver(uid, label, report, by) {
     try {
         await getAuth().updateUser(uid, { disabled: true });
         // Revoke, so a token already issued is rejected at its next refresh. Best-effort.
@@ -267,7 +271,7 @@ async function disableLeaver(uid, label, report) {
         const push = await releaseLeaverPush(uid, `for ${label}`);
         if (push.removed) console.log(`[setupRosterAuth] Removed ${push.removed} push record(s) for leaver: ${label}`);
         report.disabled.push(label);
-        console.log(`[setupRosterAuth] Disabled + revoked leaver: ${label}`);
+        console.log(`[setupRosterAuth] Disabled + revoked leaver: ${label}, by ${by}`);
         return push.failed;
     } catch (err) {
         report.failed.push(label);
@@ -282,8 +286,9 @@ async function disableLeaver(uid, label, report) {
  * request and throw away the report of what WAS provisioned — it is a partial report and `failed`.
  * @param {{ confirmOrphanRemoval: boolean, confirmUids: string[] }} flags
  * @param {Set<string>} activeEmails @param {SetupReport} report
+ * @param {string} by  the admin's sign-in address, for the log
  */
-async function sweepLeavers({ confirmOrphanRemoval, confirmUids }, activeEmails, report) {
+async function sweepLeavers({ confirmOrphanRemoval, confirmUids }, activeEmails, report, by) {
     const sweep = {
         failed: false, pushRemoved: 0, pushFailed: 0,
         /** The dry run: labels that WOULD be disabled, and their uids, aligned — sent back with the confirm. */
@@ -303,7 +308,7 @@ async function sweepLeavers({ confirmOrphanRemoval, confirmUids }, activeEmails,
                 sweep.uids.push(uid || '');
                 continue;
             }
-            sweep.pushFailed += await disableLeaver(uid, label, report);
+            sweep.pushFailed += await disableLeaver(uid, label, report, by);
         }
         // Release the leavers ALREADY disabled on every run, the preview too: a phone whose token outlives the
         // sweep can save its push record again (account-lifecycle.js, D2). Idempotent, never listed as disabled.
@@ -312,11 +317,11 @@ async function sweepLeavers({ confirmOrphanRemoval, confirmUids }, activeEmails,
             sweep.pushRemoved += push.removed;
             sweep.pushFailed += push.failed;
         }
+        console.log(`[setupRosterAuth] Removed ${sweep.pushRemoved} push record(s) of leavers already disabled`);
     } catch (err) {
         sweep.failed = true;
         console.error(`[setupRosterAuth] Leaver sweep failed (accounts above were still processed): ${fieldsOf(err).message}`);
     }
-    console.log(`[setupRosterAuth] Removed ${sweep.pushRemoved} push record(s) of leavers already disabled`);
     return sweep;
 }
 
@@ -369,7 +374,8 @@ const setupRosterAuth = onRequest(
             return;
         }
 
-        if (!(await requireAdmin(req, res))) return;
+        const admin = await requireAdmin(req, res);
+        if (!admin) return;
 
         // B4: only ACTION flags come from the body.
         const flags = parseSetupActionFlags(req.body, req.rawBody);
@@ -378,6 +384,7 @@ const setupRosterAuth = onRequest(
         // `processMembers` so a leaver sweep can never disable an admin or manager.
         const cfg = resolveRosterAuthConfig(rosterMembers);
         if (cfg.error) { refuseBrokenRoster(res, cfg.error); return; }   // with no admin on it, a run would lock the admins out
+        console.log(`[setupRosterAuth] Run by ${admin.email}: ${!flags.removeOrphans ? 'accounts only' : flags.confirmOrphanRemoval ? 'accounts, and disabling leavers' : 'accounts, and previewing leavers'}`);
         const adminMembers    = new Set(cfg.admin);
         const managerMembers  = new Set(cfg.manager);
         /** @type {SetupReport} */
@@ -404,7 +411,7 @@ const setupRosterAuth = onRequest(
             await stampClaims(account, name, email, claims, report);
         }
 
-        const sweep = flags.removeOrphans ? await sweepLeavers(flags, new Set(seenEmails.keys()), report) : null;
+        const sweep = flags.removeOrphans ? await sweepLeavers(flags, new Set(seenEmails.keys()), report, admin.email) : null;
 
         res.json({
             ...report,
@@ -432,7 +439,8 @@ const resetMemberPassword = onRequest(
     async (req, res) => {
         if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
 
-        if (!(await requireAdmin(req, res))) return;   // a revoked admin's cached token must not reset accounts
+        const admin = await requireAdmin(req, res);   // a revoked admin's cached token must not reset accounts
+        if (!admin) return;
 
         const body = readJsonBody(req);   // the member's name, in whatever shape the body arrived
         const member = typeof body.member === 'string' ? body.member.trim() : '';
@@ -489,7 +497,7 @@ const resetMemberPassword = onRequest(
                 if (passwordWriteRefused(writeErr)) try { await restoreResetAt(member, stamp); restored = true; } catch (restoreErr) {
                     console.error('[resetMemberPassword] the refused reset stays stamped for', member, fieldsOf(restoreErr).code, restoreErr);
                 }
-                console.error('[resetMemberPassword] password write failed for', member, fieldsOf(writeErr).code, { restored }, writeErr);
+                console.error('[resetMemberPassword] password write failed for', member, fieldsOf(writeErr).code, { restored, by: admin.email }, writeErr);
                 const { status, error } = unwrittenResetAnswer(member, writeErr, { restored });
                 res.status(status).json({ error });
                 return;
@@ -497,6 +505,7 @@ const resetMemberPassword = onRequest(
             // ── PAST THIS LINE THE CREDENTIAL HAS CHANGED, AND NOTHING MAY SAY OTHERWISE ──
             // "The reset failed" would have the admin retry, or tell the member their old password still works. So
             // each later stage is attempted, and REPORTED, on its own.
+            console.log(`[resetMemberPassword] ${member} put back on the surname default by ${admin.email}${lostDevice ? ' (lost or stolen phone)' : ''}`);
             let revoked = false;
             try {
                 await getAuth().revokeRefreshTokens(user.uid);

@@ -386,7 +386,8 @@ const sendErrorLogNotification = onSchedule(
         },
         async (req, res) => {
             if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
-            if (!(await requireAdmin(req, res, 'rotateDocumentLinks'))) return;
+            const admin = await requireAdmin(req, res, 'rotateDocumentLinks');
+            if (!admin) return;
             const rotate = readJsonBody(req).rotate === true;
             let report;
             try {
@@ -400,8 +401,8 @@ const sendErrorLogNotification = onSchedule(
                 res.status(503).json({ error: 'Couldn’t read the documents, so nothing was changed', changed: false });
                 return;
             }
-            // Counts only: the paths of any failures travel back in the answer, where the admin can act on them.
-            console.log(`[rotateDocumentLinks] ${rotate ? 'rotated' : 'previewed'}: ${report.files} files, `
+            // Counts, and which admin: the paths of any failures travel back in the answer, where the admin can act on them.
+            console.log(`[rotateDocumentLinks] ${rotate ? 'rotated' : 'previewed'} by ${admin.email}: ${report.files} files, `
                 + `${report.linked} linked (${report.recordsDeadLink} dead stored links), ${report.unlinkedWithKey} unlinked with a key, `
                 + `${report.unlinkedTooNew} too new to clear, ${report.held} held; `
                 + `rotated ${report.rotated} (${report.recordsMended} dead stored links mended), cleared ${report.cleared}, changed ${report.changedDuringRun}, `
