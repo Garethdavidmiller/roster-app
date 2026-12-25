@@ -236,6 +236,7 @@ Body:
   "weekEnding": "2026-04-04",
   "rosterType": "cea",
   "dates": ["2026-03-29", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-03", "2026-04-04"],
+  "sheetWeek": "match",
   "crossCheck": "complete",
   "missingMembers": [],
   "duplicateMembers": [],
@@ -256,6 +257,8 @@ Body:
 }
 ```
 
+- **`sheetWeek`** — `"match"`, or `"unread"` where the sheet's own printed week could not be read: the review then asks the
+  admin to check the PDF is for the week chosen (owner, 25 Dec 2026). Absent from an older response = nothing said.
 - **`crossCheck`** — `"complete"` (every member re-verified against the AI's second, column-by-column reading; the
   same model, PDF and call, so **not** an independent witness), `"partial"`, `"unavailable"` (no usable
   `columnScan`), or `"not-applicable"` where the grid's own cells were read. The review shows a note for the middle
@@ -273,7 +276,10 @@ Body:
   unticked and counts toward the three-member breaker; its cells are already `UNKNOWN|…` in `parsed`.
 - **A sheet for another week** — `409 { "error": "This roster is for the week ending Saturday 12 September 2026, but you chose the week ending Saturday 5 September 2026. Choose the week this roster is for and upload it again.", "sheetWeekEnding": "2026-09-12" }`,
   shown after "Couldn't read the roster:". A PDF printing two different weeks is refused with "Upload one week's
-  roster at a time." No heading read refuses nothing; the log says "the sheet's own week was not checked: …".
+  roster at a time." No heading read refuses nothing: `sheetWeek` is `"unread"`, and the log says "the sheet's own week was not
+  checked: …".
+- **A sheet for another grade** — `409 { "error": "This looks like the roster for CES, but you chose CEA / Bilingual. Change the roster type to CES, then select Read roster." }`,
+  before any AI is asked (`functions/roster-sheet-grade.js`).
 
 ### What the roster codes mean (do not weaken without testing)
 

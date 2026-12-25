@@ -30,6 +30,7 @@ const { extractRosterGeometry, applyGeometryWitness, geometryCoverage, awaitGeom
 const { buildCellTable, readGridWeek } = require('./roster-grid-read');
 const { buildPdfPrompt, MODEL_REQUEST, DECLINED_ERROR, repeatedMembers } = require('./roster-prompt');
 const { checkSheetWeek } = require('./roster-week-heading');
+const { ROSTER_GRADES, wrongGradeMessage } = require('./roster-sheet-grade');
 const { requireAdmin, headerText, readRawBody: readCappedBody } = require('./request-helpers');
 const { londonIsoDate }          = require('./london-clock');
 const { buildDocumentEndpoints } = require('./documents');
@@ -120,7 +121,7 @@ function requestProblem(weekEnding, rosterType) {
     if (!saturday) return 'X-Week-Ending is not a valid calendar date';
     // The day-date mapping depends on it.
     if (saturday.getUTCDay() !== 6) return 'X-Week-Ending must be a Saturday';
-    if (!['cea', 'ces', 'dispatcher'].includes(rosterType)) return 'X-Roster-Type must be cea, ces, or dispatcher';
+    if (!Object.hasOwn(ROSTER_GRADES, rosterType)) return 'X-Roster-Type must be cea, ces, or dispatcher';
     return null;
 }
 
@@ -327,6 +328,7 @@ async function modelRead(pdfBase64, names, dates, receivedAt) {
  *     weekEnding:  "2026-04-04",
  *     rosterType:  "cea",
  *     dates:       ["2026-03-29", ..., "2026-04-04"],   // Sun → Sat
+ *     sheetWeek:   "match" | "unread",   // whether the sheet's own printed week could be checked
  *     crossCheck, missingMembers, duplicateMembers, choices, geometry, geometryRefused,   // the review's evidence
  *     parsed: [
  *       { memberName: "A. Person", shifts: { "2026-03-29": "RD", "2026-03-30": "05:30-11:30", ... } },
@@ -395,17 +397,26 @@ exports.parseRosterPDF = onRequest(
         const cellTable = buildCellTable(geometryEarly, relevantNames);
         console.log(pathLine(cellTable, rosterType));
 
-        // ── The sheet's own week, from its printed heading (roster-week-heading.js) ──
+        // ── Is it the sheet the admin chose: whose names it prints (roster-sheet-grade.js), and its own week, from its
+        // printed heading (roster-week-heading.js) ──
         // A whole week out is the one misplacement the day-drift layers cannot see. Refused here, before the read (or
-        // below, if the wait gave up first), and always before anything is written; an unreadable heading goes on, and
-        // is logged.
-        const refusedForWeek = (/** @type {import('./roster-geometry').RosterGeometry|null|undefined} */ geo) => {
+        // below, if the wait gave up first), and always before anything is written; an unreadable heading goes on, is
+        // logged, and the review says so (`sheetWeek`).
+        /** @type {'match'|'mismatch'|'unread'} */ let sheetWeek = 'unread';
+        const refusedAsWrongSheet = (/** @type {import('./roster-geometry').RosterGeometry|null|undefined} */ geo) => {
+            const wrongGrade = wrongGradeMessage(geo, STAFF_NAMES, rosterType);
+            if (wrongGrade) {
+                console.warn(`[parseRosterPDF] REFUSED: ${wrongGrade}`);
+                res.status(409).json({ error: wrongGrade });
+                return true;
+            }
             const check = checkSheetWeek(geo, weekEnding);
+            sheetWeek = check.status;
             console[check.status === 'match' ? 'log' : 'warn'](`[parseRosterPDF] ${check.note}`);
             if (check.status === 'mismatch') res.status(409).json({ error: check.message, sheetWeekEnding: check.sheetWeek });
             return check.status === 'mismatch';
         };
-        if (refusedForWeek(geometryEarly)) return;
+        if (refusedAsWrongSheet(geometryEarly)) return;
 
         const read = cellTable.usable
             ? gridRead(cellTable.rows, dates)
@@ -424,8 +435,8 @@ exports.parseRosterPDF = onRequest(
         // `wait-timeout` object would lose the witness on a slow PDF (`settledGeometry`).
         // It runs on a grid read too, where it should refuse NOTHING: a refusal there means the halves disagree.
         const geometry = await settledGeometry(geometryEarly, geometryPromise);
-        // That early wait read no heading either.
-        if (geometry !== geometryEarly && refusedForWeek(geometry)) return;
+        // That early wait read no names and no heading either.
+        if (geometry !== geometryEarly && refusedAsWrongSheet(geometry)) return;
         const geoStats = applyGeometryWitness(safeEntries, geometry, dates, read.choices);
         read.settle(geoStats);
         logWitness(geoStats, geometry.reason);
@@ -456,6 +467,7 @@ exports.parseRosterPDF = onRequest(
             weekEnding,
             rosterType,
             dates,
+            sheetWeek,
             crossCheck: read.crossCheck,
             missingMembers,
             duplicateMembers: read.duplicateMembers,

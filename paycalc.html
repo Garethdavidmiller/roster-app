@@ -9,6 +9,8 @@
          the Pay Calculator's way through (?keep=pay); first after the CSP, so it leaves before any stylesheet
          or module loads. -->
     <script src="./mirror-gate.js"></script>
+    <!-- Reloads this page once if its own script never runs (splash-watchdog.js): a CLASSIC script, so it runs when no module can. -->
+    <script defer src="./splash-watchdog.js"></script>
     <!-- GENERATED early start: npm run generate:copies writes every line down to the END marker, from page-shell.js and its imports. What every page shares starts here, before this page's own script and Firebase (page-shell.js says why). Never edit them by hand. -->
     <script type="module" async src="./page-shell.js" fetchpriority="high"></script>
     <link rel="modulepreload" href="./card-collapse.js" fetchpriority="high">

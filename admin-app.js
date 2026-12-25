@@ -650,7 +650,12 @@ export function init() {
 
 
     function applyPermissions() {
-        if (currentIsAdmin || currentIsManager) return;
+        if (currentIsAdmin || currentIsManager) {
+            // Nobody saved to come back to (a sign-in clears the last person's pick — session.js → `saveSession`): open
+            // on themselves, never on the first name in the list or the one the last person left here.
+            if (!lsGet(SELECTED_MEMBER)) _setSelectValue(fieldMember, currentUser ?? undefined);
+            return;
+        }
 
         // Lock every member selector to their own name; the class stands the sticky member bar down (admin.css).
         document.body.classList.add('member-locked');

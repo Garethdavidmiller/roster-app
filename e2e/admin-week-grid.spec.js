@@ -1683,3 +1683,13 @@ test('admin: a time typed short is counted beside Save as it is shown — while 
     await expect(end).toHaveValue('02:40');
     await expect(line, 'the settled time is counted, not left out until the next edit').toHaveText([/18:00–02:40$/]);
 });
+
+// WHOSE WEEK ADMIN OPENS ON (owner, 25 Dec 2026). A sign-in now clears the last person's pick, so an admin signing in here has
+// nobody saved: the first name in the list stood ready to be changed.
+test('admin: with nobody saved, an admin\'s week card opens on themselves, never the first name in the list', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(() => localStorage.removeItem('myb_roster_selected_member'));
+    await page.goto('/admin.html');
+    await expect(page.locator('.day-row').first()).toBeVisible();
+    for (const id of ['fieldMember', 'alMember', 'sickMember']) await expect(page.locator(`#${id}`), id).toHaveValue('G. Miller');
+});

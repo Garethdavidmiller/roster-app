@@ -13,7 +13,9 @@
  *                 "free" leaves the leave as it is (`leftFreeHeld`); otherwise nothing
  *   differs/absence (`absenceQuestion`; owner decision): ASKED "was it leave?". "leave" writes leave over the
  *                 absence ('add-over-absence') as Admin's card does, carrying `replacedType` (a swapped shift
- *                 underneath is kept) and logged in `fromAbsence` so Undo restores the absence; "absence" writes
+ *                 underneath is kept) and logged in `fromAbsence` so Undo restores the absence. The answer says it uses
+ *                 a leave day, so it ALWAYS does (owner, 25 Dec 2026): where the absence had replaced a rest day, or
+ *                 work the member was not contracted for, 'shift' is carried instead of it. "absence" writes
  *                 nothing (`keptAbsence`); unanswered nothing
  *   differs/shift (`shiftQuestion`; owner decision): the same. "leave" writes 'add-over-shift' (`replacedType:
  *                 'shift'`, costs a day), logged in `fromShift` with the shift's value; "shift" → `keptShift`
@@ -58,7 +60,7 @@
  */
 
 import { manualOverrideId } from './override-id.js';
-import { nextReplacedType, isForbiddenOnSunday, isChristmasOrBoxingDay, chunkByWrites, winnersByDate } from './override-utils.js';
+import { nextReplacedType, isContractedWorkOverride, isForbiddenOnSunday, isChristmasOrBoxingDay, chunkByWrites, winnersByDate } from './override-utils.js';
 import { replacedTypeForSwap } from './al-swapped-days.js';
 import { nextLeaveYear, isValidLeaveYear, canChooseLeaveYear, leaveYearChoiceEnabled } from './leave-year.js';
 import { alPosition } from './al-entitlement.js';
@@ -262,7 +264,7 @@ export function planPerson({ person, records, answers = new Map(), confirmed = f
         if (joins) plan[joins].push(d.date);
         // Answered "rest day" over leave already recorded: the leave stays, costing nothing.
         if (joins === 'leftFree' && d.state === 'free-in-app') plan.leftFreeHeld.push(d.date);
-        if (write && confirmed) plan.writes.push(writeFor({ kind: write, name, date: d.date, mine, leaveYear: leaveYears.get(d.date) ?? null, changedBy }));
+        if (write && confirmed) plan.writes.push(writeFor({ kind: write, name, date: d.date, pattern: d.pattern, mine, leaveYear: leaveYears.get(d.date) ?? null, changedBy }));
     }
     for (const { date, ...a } of person.appOnly ?? []) {
         // The two guards (header). The comparison never lists such a day, so this is a layer behind it.
@@ -290,11 +292,13 @@ export function removeFor({ name, date, mine }) {
 
 /**
  * One day's write, as the Admin leave card would make it (header). Leave over an absence or a shift is an 'add' in
- * every field: `nextReplacedType` carries what the winner replaced ('shift' for a shift).
- * @param {{ kind: 'add'|'add-swapped'|'add-over-absence'|'add-over-shift'|'swap', name: string, date: string, mine: any[], leaveYear: number|null, changedBy: string }} a
+ * every field: `nextReplacedType` carries what the winner replaced ('shift' for a shift), except over an absence where
+ * that would leave the day free (header).
+ * @param {{ kind: 'add'|'add-swapped'|'add-over-absence'|'add-over-shift'|'swap', name: string, date: string, pattern?: string, mine: any[], leaveYear: number|null, changedBy: string }} a
+ *   `pattern`: the day's base shift
  * @returns {PlannedWrite}
  */
-export function writeFor({ kind, name, date, mine, leaveYear, changedBy }) {
+export function writeFor({ kind, name, date, pattern, mine, leaveYear, changedBy }) {
     const fixedId = manualOverrideId(name, date);
     const onDay = mine.filter(r => r.date === date);
     const winner = winnersByDate(onDay, name).get(date) ?? null;
@@ -305,7 +309,9 @@ export function writeFor({ kind, name, date, mine, leaveYear, changedBy }) {
         if (r.id === fixedId) continue;
         if (r === winner || (r.source ?? '') !== 'roster_import') replaces.set(r.id, r);
     }
-    const replacedType = kind === 'add' || kind === 'add-over-absence' || kind === 'add-over-shift' ? nextReplacedType(winner, LEAVE_TYPE) : replacedTypeForSwap(winner, LEAVE_TYPE);
+    const swap = kind === 'add-swapped' || kind === 'swap', carried = nextReplacedType(winner, LEAVE_TYPE);
+    const free = kind === 'add-over-absence' && isContractedWorkOverride(carried ? { type: carried } : null, pattern) === false;
+    const replacedType = swap ? replacedTypeForSwap(winner, LEAVE_TYPE) : free ? 'shift' : carried;
     const year = kind === 'swap' ? nextLeaveYear(winner, LEAVE_TYPE, date)
         : (isValidLeaveYear(date, leaveYear) ? leaveYear : nextLeaveYear(winner, LEAVE_TYPE, date));
     return { kind, date, fixedId, shown: atFixed ?? winner, replaces: [...replaces.values()],

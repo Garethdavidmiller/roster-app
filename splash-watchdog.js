@@ -1,12 +1,22 @@
 // @ts-check
-// splash-watchdog.js — CLASSIC (non-module) recovery script for index.html only.
+// splash-watchdog.js — CLASSIC (non-module) recovery script for every app page. It keeps its first name because a page
+// half of one release and half of the next, the fault it is for, asks for the file by the name the older half knows.
 //
 // Loaded as a plain `<script defer src>` (NOT `type="module"`), so it is INDEPENDENT of the app's ES-module graph. That
-// is the whole point: the only code that removes the launch splash lives inside calendar-app.js, so if the module graph
-// fails to LOAD (a failed gstatic SDK import, a stale service-worker cache, any broken module) the splash stays up
-// FOREVER. This runs regardless: one guarded auto-reload, then a manual Reload / Reset-cache panel.
+// is the whole point: if the graph fails to LOAD (a failed gstatic SDK import, a stale service-worker cache, any broken
+// module) no other code runs at all: the Calendar's splash stays up FOREVER, and any other page is drawn from its markup
+// and looks right with nothing behind it — Pay says "No entries saved" and keeps nothing typed. This runs regardless: one
+// guarded auto-reload, then a manual Reload / Reset-cache panel.
 //
-// ── IT WATCHES THE PAGE, NOT THE SPLASH ──
+// ── EVERY PAGE BUT THE CALENDAR IS JUDGED ONCE, AS IT FINISHES LOADING (owner, 25 Dec 2026) ──
+// The browser's `load` waits for every module a page names, and each has run or failed by then (Chromium and WebKit, a
+// missing file and a missing export alike). Such a page marks itself drawn as its own script runs (`.page-drawn`,
+// page-start.js), so one unmarked at `load` never will be. NO TIMER: a slow connection has not reached `load`, so it is
+// never reloaded. The usual cause is a phone that saved only part of the last release opening the page just after the
+// next, whose worker is seconds from taking over: the reload waits for it (`whenNewestInCharge`), or it would load the
+// same mixture again with the one reload spent.
+//
+// ── THE CALENDAR: IT WATCHES THE PAGE, NOT THE SPLASH ──
 // `calendar-app.js` dismisses the splash at module-execution time, while the ACCESS DECISION resolves later, so "splash
 // gone" can still be a page showing nothing at all. The question is "is anything usable on screen?": the splash gone
 // AND the Calendar rendered, or a lock card up, or the member's own stored roster, or an error banner. The boot
@@ -22,6 +32,7 @@
     // must not be reloaded and shown a false recovery panel.
     var TIMEOUT_MS = 20000;
     var RELOAD_KEY = 'myb_splash_reloaded'; // sessionStorage guard: AT MOST one auto-reload per launch (no loop)
+    var WORKER_WAIT_MS = 8000; // how long a reload waits for a new worker: one that never answers must not hold the page
 
     /**
      * Is there anything on screen the member can use or act on? `#errorBanner` and `#calendarDisplay` are in index.html
@@ -92,8 +103,16 @@
         if (document.visibilityState === 'hidden') { waiting = true; return; }
         if (hiddenInWindow) { arm(); return; }
 
-        // Try ONE reload: it picks up a freshly-deployed SW and re-runs the module load (the common mid-deploy case).
-        // Only if the flag was recorded, so it can NEVER loop; without sessionStorage (iOS private mode), the panel.
+        // The new worker has had the whole window to take over.
+        recover(splash, function (reload) { reload(); });
+    }
+
+    /**
+     * Stuck. Try ONE reload: it picks up a freshly-deployed SW and re-runs the module load (the common mid-deploy case).
+     * Only if the flag was recorded, so it can NEVER loop; without sessionStorage (iOS private mode), the panel.
+     * @param {HTMLElement|null} splash @param {(reload: () => void) => void} when  when the reload runs
+     */
+    function recover(splash, when) {
         done = true;
         document.removeEventListener('visibilitychange', onVisibility);
         var canReload = false;
@@ -103,13 +122,41 @@
                 canReload = true;
             }
         } catch (_e) { /* sessionStorage unavailable: the loop cannot be guarded, so no reload */ }
-        if (canReload) { location.reload(); return; }
+        if (canReload) { when(function () { location.reload(); }); return; }
 
         showRecovery(splash);
     }
 
-    document.addEventListener('visibilitychange', onVisibility);
-    arm();
+    /**
+     * Run `go` once the newest release's worker answers for this page: at once where no worker does, or where there is
+     * nothing newer. @param {() => void} go
+     */
+    function whenNewestInCharge(go) {
+        var gone = false;
+        var once = function () { if (!gone) { gone = true; go(); } };
+        var sw = navigator.serviceWorker;
+        if (!sw || !sw.controller) { once(); return; }
+        setTimeout(once, WORKER_WAIT_MS);
+        sw.addEventListener('controllerchange', once);
+        sw.getRegistration().then(function (reg) {
+            if (!reg) { once(); return undefined; }
+            // Settles once a newer worker, if there is one, has begun to install; offline it rejects.
+            return reg.update().then(function () {
+                if (!reg.installing && !reg.waiting && !(reg.active && reg.active.state === 'activating')) once();
+            });
+        }).catch(once);
+    }
+
+    // `page-waits`: every app page but the Calendar (shared-cards.css → THE LOADING SHEET).
+    if (document.body.classList.contains('page-waits')) {
+        window.addEventListener('load', function () {
+            if (document.documentElement.classList.contains('page-drawn')) standDown();
+            else recover(null, whenNewestInCharge);
+        });
+    } else {
+        document.addEventListener('visibilitychange', onVisibility);
+        arm();
+    }
 
     /**
      * Replace the splash with a self-contained recovery panel, or BUILD one where the splash has already gone. Inline
@@ -121,7 +168,8 @@
         if (!splash || !document.body.contains(splash)) {
             splash = document.createElement('div');
             splash.id = 'splash';
-            splash.style.cssText = 'position:fixed;inset:0;z-index:9999';
+            // Shown at once: the loading sheet holds a page's own parts hidden for three seconds (shared-cards.css).
+            splash.style.cssText = 'position:fixed;inset:0;z-index:9999;visibility:visible;animation:none';
             document.body.appendChild(splash);
         }
         while (splash.firstChild) splash.removeChild(splash.firstChild);
@@ -144,9 +192,10 @@
 
         var sub = document.createElement('div');
         sub.id = 'splashRecoveryText';
-        // Neutral wording: the cause could be a slow network OR a stale cache, and a first install has no cache.
-        sub.textContent = 'The app took too long to start. Try reloading.';
-        sub.style.cssText = 'font:14px/1.4 system-ui,-apple-system,sans-serif;color:#fff;opacity:.8;text-align:center;max-width:280px;margin-bottom:22px';
+        // Neutral wording: the cause could be a slow network OR a stale cache, and a first install has no cache. And a
+        // word about what they had saved: neither button touches it, and "start fresh" on Pay reads as if one might.
+        sub.textContent = 'Some of the app didn’t load. Everything you’ve saved is safe. Try reloading.';
+        sub.style.cssText = 'font:14px/1.4 system-ui,-apple-system,sans-serif;color:#fff;opacity:.8;text-align:center;text-wrap:balance;max-width:280px;margin-bottom:22px';
 
         var reloadBtn = document.createElement('button');
         reloadBtn.type = 'button';

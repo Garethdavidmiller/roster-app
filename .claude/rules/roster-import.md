@@ -205,7 +205,10 @@ and only layer 4 can see it.
    grid read gave up, once it settles (as `settledGeometry` re-asks for the witness, below), and
    either way before anything is written. **It never guesses**: no heading read (no text layer, a
    layout without one, a date that is not a Saturday) fails open and is logged, as the geometry
-   witness does (owner, 10 Nov 2026).
+   witness does (owner, 10 Nov 2026), and **the review says to check the week** (`sheetWeek`; 25 Dec 2026).
+
+**A wrong GRADE is refused there too**, by whose names the file prints (`functions/roster-sheet-grade.js`; owner,
+25 Dec 2026): the AI is told to match the closest.
 
 **THE FIRST THREE "LAYERS" ARE NOT THREE WITNESSES.** Layers 1 and 2 both come from ONE model call
 looking at ONE PDF — so when it visually collapses the blank Sunday cell and repeats that positional

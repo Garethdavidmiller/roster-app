@@ -382,7 +382,7 @@ leavers' past leave is skipped; 6 **a hand-edited file is refused** by its seal;
 review's preference is decided with Phase 3. It has its own card on Operations.
 
 **Asked, per day, never silently** (29–30 Nov 2026): sheet leave over an absence or a timed shift; app-only leave over a
-swapped day. **Neither question is asked of a record newer than the sheet.** **RDW, an Other day or a Spare turn is never
+swapped day. **"Yes, leave" always uses a leave day** (25 Dec 2026). **Neither question is asked of a record newer than the sheet.** **RDW, an Other day or a Spare turn is never
 overwritten by an upload** — that would remove evidence of pay. **It does not:** change an allowance outside the stored
 figures, write the override's `note`, add a new `source` value, write for leavers or managers, or guess a name, a date or a
 year.
@@ -431,12 +431,11 @@ its question (`swapDecisionDates`).
 
 ## The Calendar's offline cache survives a sign-out (owner, 16 Dec 2026)
 
-A sign-out deletes the session and the member's own stored copy (`clearSession`, `session.js`), and nothing else: the
-Firestore cache (`persistentLocalCache`, `firebase-client.js`) and the record of months read whole (`myb_cal_whole_months`)
-stay. **The protection for the next person at the device is the access gate** (`CALENDAR_DATA.md` 3 — no read, the device's
-cache included, before Calendar access), not a wipe. **NOT done:** clearing the Firestore cache on sign-out — the station PCs
-have a Windows login each (above), so a lent personal phone is the only shared case, and a wipe would cost every returning
-member their offline first paint. **Reopen:** a shared login or profile, or a second reader of that cache that does not go
+A sign-out deletes the session and the member's own stored copy (`clearSession`, `session.js`), and somebody else's sign-in
+forgets whose calendar was open (`saveSession`; owner, 25 Dec 2026). The Firestore cache (`persistentLocalCache`)
+and the record of months read whole (`myb_cal_whole_months`) stay. **The protection for the next person at the device is the access gate** (`CALENDAR_DATA.md` 3 — no read, the device's
+cache included, before Calendar access), not a wipe. **NOT done:** clearing the Firestore cache on sign-out: a
+lent phone is the only shared case, and a wipe costs all their offline first paint. **Reopen:** a shared login or profile, or a second reader of that cache that does not go
 through the gate. A device with no whole-month record draws "Couldn't check" offline until its first whole read.
 
 ## The Trains page retired (owner, 20 Dec 2026)

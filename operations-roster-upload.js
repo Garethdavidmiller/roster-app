@@ -27,7 +27,6 @@ import { computeCellStates, RDW_PREFIX, isRdwEncoded, stripRdw, isUnknownEncoded
     pickConflict, unsavedWork, reviewAnswered } from './roster-review-states.js';
 import { reviewRow } from './roster-review-rows.js';
 import { formatDisplay } from './admin-period-dates.js';
-import { setStatus } from './status-text.js';
 import { confirmDialog } from './overlay.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE, UNCONFIRMED_LINE, signedOutLine } from './claim-retry.js';
 import { driftCopy, stopCopy, geometryCopy, defaultWeekEnding, memberOnReview } from './roster-alignment.js';
@@ -659,42 +658,40 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 + `<span class="rdp-file">${esc(pdfFile.name)}</span></button>`);
         }
 
-        // ── Cross-check confidence note ──
-        // The server's column cross-check FAILS OPEN when the AI omits columnScan, and the reduced confidence must
-        // not be invisible. Only when the field is present: an older Function sends none. 'not-applicable': the grid
-        // placed every day, so there is nothing to double-check.
+        // ── What the admin must check by eye ── one amber line each, above the list. The server sends a field only once
+        // its deployed copy knows it, so one it did not send says nothing.
+        /** @param {string} html */
+        const warn = (html) => {
+            const note = document.createElement('div');
+            note.className = 'roster-crosscheck-note note-box note-box--amber';
+            note.setAttribute('role', 'status');
+            note.innerHTML = `<span aria-hidden="true">⚠</span> ${html}`;
+            changeList.appendChild(note);
+        };
+        // THE SHEET'S OWN WEEK COULD NOT BE READ (functions/roster-week-heading.js; owner, 25 Dec 2026). Every date below
+        // comes from the week chosen on the form, and a whole week out looks right on every row.
+        if (parsedResult.sheetWeek === 'unread') warn(`The week printed on this roster couldn’t be read. Check the PDF is for the week ending ${formatDisplay(weekEnding)}.`);
+        // The server's column cross-check FAILS OPEN when the AI omits columnScan, and the reduced confidence must not be
+        // invisible. 'not-applicable': the grid placed every day, so there is nothing to double-check.
+        // NEVER NAME THE MECHANISM: the column check is not independent (the same model, PDF and call; it agrees with the
+        // row read precisely when the row read is wrong). Say what the ADMIN must do.
         if (parsedResult.crossCheck && parsedResult.crossCheck !== 'complete' && parsedResult.crossCheck !== 'not-applicable') {
-            const ccNote = document.createElement('div');
-            ccNote.className = 'roster-crosscheck-note note-box note-box--amber';
-            ccNote.setAttribute('role', 'status');
-            // NEVER NAME THE MECHANISM: the column check is not independent (the same model, PDF and call; it agrees
-            // with the row read precisely when the row read is wrong). Say what the ADMIN must do.
-            setStatus(ccNote, parsedResult.crossCheck === 'unavailable'
-                ? '⚠ These days couldn’t be double-checked automatically — compare each one with the PDF before saving, or read the roster again.'
-                : '⚠ Some days couldn’t be double-checked automatically — compare those days with the PDF before saving.');
-            changeList.appendChild(ccNote);
+            warn(parsedResult.crossCheck === 'unavailable'
+                ? 'These days couldn’t be double-checked automatically — compare each one with the PDF before saving, or read the roster again.'
+                : 'Some days couldn’t be double-checked automatically — compare those days with the PDF before saving.');
         }
         // ── Missing-member note ──
         // Every member of this roster type the server found no row for: a dropped row is invisible in the list below.
-        // Advisory; it could be a genuine absence. An older Function sends no field.
+        // Advisory; it could be a genuine absence.
         if (Array.isArray(parsedResult.missingMembers) && parsedResult.missingMembers.length) {
-            const mmNote = document.createElement('div');
-            mmNote.className = 'roster-crosscheck-note note-box note-box--amber';
-            mmNote.setAttribute('role', 'status');
             const names = parsedResult.missingMembers.map(/** @param {string} n */ n => esc(n)).join(', ');
-            mmNote.innerHTML = `<span aria-hidden="true">⚠</span> <strong>Not found in this read:</strong> ${names}. If they should be on this roster, check the PDF — the read may have skipped a row — or read the roster again.`;
-            changeList.appendChild(mmNote);
+            warn(`<strong>Not found in this read:</strong> ${names}. If they should be on this roster, check the PDF — the read may have skipped a row — or read the roster again.`);
         }
         // ── A member the read listed more than once ──
         // The server keeps ONE row per name, the first that is not empty (a Dispatch sheet prints an empty
-        // placeholder row above the real one), and names each member it skipped a row for. No field from an older
-        // Function is read as none.
+        // placeholder row above the real one), and names each member it skipped a row for.
         for (const name of Array.isArray(parsedResult.duplicateMembers) ? parsedResult.duplicateMembers : []) {
-            const dupNote = document.createElement('div');
-            dupNote.className = 'roster-crosscheck-note note-box note-box--amber';
-            dupNote.setAttribute('role', 'status');
-            dupNote.innerHTML = `<span aria-hidden="true">⚠</span> ${esc(name)} appeared more than once in the read; the first row that was not empty was used. Check it against the PDF.`;
-            changeList.appendChild(dupNote);
+            warn(`${esc(name)} appeared more than once in the read; the first row that was not empty was used. Check it against the PDF.`);
         }
         // ── THE CIRCUIT BREAKER ──
         // Several same-direction drifts are a parser failure (roster-alignment.js). The verdict is the one the states

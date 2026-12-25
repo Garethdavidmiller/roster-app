@@ -600,6 +600,16 @@ describe('the review says what the read could not vouch for', () => {
         assert.deepEqual(notes(), [], 'a grid-placed read needs no cross-check note');
     });
 
+    // Owner, 25 Dec 2026: a week the sheet does not say was only in the server's log, and a whole week out looks right on every row.
+    test('a sheet whose own week could not be read says to check it, naming the week chosen; one that matched says nothing', async () => {
+        await read(parseOf([row(A, { [TUE]: NEW_TIME })], { sheetWeek: 'unread' }));
+        assert.deepEqual(notes(), [`⚠ The week printed on this roster couldn’t be read. Check the PDF is for the week ending ${formatDisplay(SAT)}.`]);
+        await read(parseOf([row(A)], { sheetWeek: 'unread' }));
+        assert.equal(notes().length, 1, 'and when nothing changed');
+        await read(parseOf([row(A, { [TUE]: NEW_TIME })], { sheetWeek: 'match' }));
+        assert.deepEqual(notes(), []);
+    });
+
     test('members the read did not find are named, escaped; an empty list says nothing', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })], { missingMembers: ['Pat <b>Example</b>', 'Sam Sample'] }));
         assert.deepEqual(notes(), ['⚠ Not found in this read: Pat <b>Example</b>, Sam Sample. If they should be on this roster, check the PDF — the read may have skipped a row — or read the roster again.']);

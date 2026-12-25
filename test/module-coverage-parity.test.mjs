@@ -71,7 +71,6 @@ const UNNAMED_BY_DESIGN = {
     'settings-boot.js':   'boot shim, no branches; page-contract-parity asserts it exists',
     // These were named by sw-asset-check's preload table until the preloads became generated
     // (scripts/generate-copies.mjs reads them from scripts/app-pages.mjs, which names no file).
-    'paycalc-boot.js':    'boot shim, no branches; page-contract-parity asserts it exists',
     'links-selector-boot.js':     'boot shim, no branches; page-contract-parity asserts it exists',
 
     'role-card.js': 'driven through the card it draws by e2e/links-selector.spec.js ("an Other Staff login is told the page is for the CEA roster, and offered no way to New CEA Link")',
