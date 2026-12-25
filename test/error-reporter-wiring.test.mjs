@@ -207,13 +207,12 @@ describe('a slow save while online is written as a DIAGNOSTIC that says how much
         done({ id: 901, ms: 81_800, hiddenMs: 74_000 });
         done({ id: 902, ms: 8_100, hiddenMs: 0, ownWrites: { ms: 8_004, outcome: 'ran out', count: 1 } });
         done({ id: 903, ms: 12_000, hiddenMs: null, ownWrites: { ms: 40, outcome: 'drained', count: 3, overlapped: true } });
-        const token = ' · sign-in token not measured', tail = ' · installed app: no';
+        const token = ' · sign-in token not measured';
         assert.deepEqual(writes.map(w => w.message), [
-            `Slow save (diagnostic): the save took 81.8s to be confirmed — a save while the phone said it was online · in the background for 74.0s${token}${tail}`,
-            `Slow save (diagnostic): the save took 8.1s to be confirmed — a save while the phone said it was online · on screen throughout${token} · own-saves wait 8.0s, ran out${tail}`,
-            `Slow save (diagnostic): the save took 12.0s to be confirmed — a save while the phone said it was online · background time not measured${token} · own-saves wait 0.0s, drained (3 waits), another save overlapped — the wait may be that save’s${tail}`,
+            `Slow save (diagnostic): the save took 81.8s to be confirmed — a save while the phone said it was online · in the background for 74.0s${token}`,
+            `Slow save (diagnostic): the save took 8.1s to be confirmed — a save while the phone said it was online · on screen throughout${token} · own-saves wait 8.0s, ran out`,
+            `Slow save (diagnostic): the save took 12.0s to be confirmed — a save while the phone said it was online · background time not measured${token} · own-saves wait 0.0s, drained (3 waits), may be an overlapping save’s`,
         ]);
-        assert.ok(writes.every(w => w.message.length <= 300), 'every line fits the 300 characters the record keeps');
     });
 
     test('a fresh page load has its own three: the test above spent them, and this one is still written', () => {
@@ -228,13 +227,24 @@ describe('a slow save while online is written as a DIAGNOSTIC that says how much
     test('an offline save is not written at all, and a fourth online one is dropped', () => {
         slowSave({ id: 911, onlineWhenSlow: false });
         assert.deepEqual(writes, [], 'offline, a slow save is expected: no diagnostic');
-        for (const id of [912, 913, 914, 915]) slowSave({ id, ms: id * 1_000 });   // each its own length, or the per-message dedup would drop it, not the ceiling
-        assert.equal(writes.length, 3, 'three a page load, and the offline one spent none of them');
+        slowSave({ id: 912, ms: 912_000 }); slowSave({ id: 912, ms: 912_000 });   // the same line twice: dropped, and it spends nothing (31.04 check)
+        for (const id of [913, 914, 915]) slowSave({ id, ms: id * 1_000 });   // each its own length, or the per-message dedup would drop it, not the ceiling
+        assert.equal(writes.length, 3, 'three a page load, and neither the offline one nor the repeat spent any of them');
     });
 
     test('a save that failed, and a batched one, say so', () => {
         slowSave({ id: 921, ok: false, batched: true });
         assert.match(writes[0].message, /took 9\.0s to fail — a batched save while/);
+    });
+
+    // Its last words were cut off at 300 characters (31.04 check).
+    test('the longest line it can write is kept whole', async (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+        currentUser = { getIdToken: async () => { t.mock.timers.setTime(1_999_900); throw new Error('x'); } };
+        listeners['myb-slow-save']({ detail: { phase: 'slow', id: 941 } });
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+        slowSave({ id: 941, ms: 999_900, batched: true, hiddenMs: 999_900, ownWrites: { ms: 999_900, outcome: 'ran out, a record still queued', count: 99, overlapped: true } });
+        assert.match(writes[0].message, /FAILED after 999\.9s · own-saves wait 999\.9s, ran out, a record still queued \(99 waits\), may be an overlapping save’s$/);
     });
 
     test('the sign-in token is timed PER SAVE, in each of its four outcomes', async (t) => {
@@ -244,7 +254,7 @@ describe('a slow save while online is written as a DIAGNOSTIC that says how much
         currentUser = { getIdToken: () => new Promise((res, rej) => { asked.push({ resolve: () => res('t'), reject: () => rej(new Error('x')) }); }) };
         const slow = (/** @type {number} */ id) => listeners['myb-slow-save']({ detail: { phase: 'slow', id } });
         const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
-        const token = () => /sign-in token ([^·]*?) ·/.exec(writes.at(-1).message)?.[1];
+        const token = () => /sign-in token ([^·]*)$/.exec(writes.at(-1).message)?.[1];
         slow(931); slow(932); slow(933);
         t.mock.timers.setTime(1_002_500); asked[1].resolve(); await settle();
         t.mock.timers.setTime(1_004_000); asked[0].reject(); await settle();

@@ -558,7 +558,7 @@ export function perfVerdict(overall, kind = 'pages') {
     if (overall.pctQuick >= 80 && overall.pctSlow < 10) return { tone: 'good', text: text.good };
     if (overall.quick > overall.ok && overall.quick * 2 >= overall.total) return { tone: 'ok', text: text.ok };
     if (overall.quick > overall.ok) return { tone: 'ok', text: text.mixed };
-    return { tone: 'ok', text: overall.pctSlow ? text.momentSlow : text.moment };
+    return { tone: 'ok', text: overall.slow ? text.momentSlow : text.moment };
 }
 
 /** A login-to-usable span older than this is an abandoned marker and is ignored. */
