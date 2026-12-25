@@ -145,7 +145,9 @@ describe('fillFromRoster — the period on screen when the fetch returns is the 
         // Numerically, because the box SHOWS two digits (polish round 2) — see the block below.
         assert.equal(Number(_els.otM.value), Number(A) % 60);
         assert.equal(_autosaves, 1);
-        assert.ok(localStorage.getItem(snapKey(Number(A))), 'the fill is marked as calendar-sourced');
+        // The figures filled, row by row, or a reload finds nothing that matches and the gold is lost.
+        const snap = JSON.parse(String(localStorage.getItem(snapKey(Number(A)))));
+        assert.deepEqual([snap.otH, snap.otM], [5, Number(A) % 60], 'the fill is marked as calendar-sourced');
     });
 });
 

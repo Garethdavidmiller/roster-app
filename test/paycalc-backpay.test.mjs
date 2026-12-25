@@ -1535,6 +1535,21 @@ describe('a year flagged as accepted is priced as an ESTIMATE, from figures the 
         assert.equal(els.bpEstimateNote.style.display, 'none');
     });
 
+    test('…and still refreshes its own figure after another tab saves the same year’s card', () => flagged(() => {
+        Object.assign(els.oldRate, { value: '20.00' }); Object.assign(els.newRateInput, { value: '' });
+        els.bpRisePct.value = '3';
+        cardEvent('input', true);
+        applyBpRisePct();                                         // saves the card, 20.60 in it
+        const saved = JSON.parse(String(_ls.get(bpKey(TY))));
+        assert.equal(saved.newR, '20.60', 'premise');
+        _ls.set(bpKey(TY), JSON.stringify({ ...saved, inc: '1' }));   // the lump ticked in the other tab
+        runCalcBackPay();
+        assert.equal(els.bpIncludeTick.checked, true, 'premise: the other tab’s card was taken up');
+        els.bpRisePct.value = '4';
+        applyBpRisePct();
+        assert.equal(els.newRateInput.value, '20.80');
+    }));
+
     test('"Pay rise %" fills a blank New box, and never overwrites one the member corrected', () => flagged(() => {
         Object.assign(els.oldRate, { value: '20.00' }); Object.assign(els.newRateInput, { value: '' });
         Object.assign(els.oldLondon, { value: '270.00' }); Object.assign(els.newLondon, { value: '' });
