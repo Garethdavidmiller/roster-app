@@ -107,11 +107,10 @@
             -webkit-tap-highlight-color: transparent;
             position: relative;
         }
-        /* The light-surface ring (v25.21; gold was ~1.5:1 on the white panel and vanishes on a gold end). */
+        /* The light-surface ring: gold is ~1.5:1 on the white panel, and vanishes on a gold end. */
         .rp-day:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 50%; }
         .rp-filler { cursor: default; pointer-events: none; min-height: 44px; }
-        /* The chosen range wears the PAGE's colour, as the date picker's chosen day does (v25.21 — the
-           ends were navy and the run between them `--blue-light`): a pale tint for the days inside, the
+        /* The chosen range wears the PAGE's colour, as the date picker's chosen day does: a pale tint for the days inside, the
            full colour on the two ends, and fainter tints of it while a range is still being drawn. */
         /* The ends are TRUE CIRCLES, the date picker's idiom (shared.css, `.dp-inweek.dp-sel`): a
            `closest-side` disc drawn on the cell, never `border-radius: 50%` on a cell wider than it is
@@ -177,18 +176,12 @@
                         color var(--dur-fast) var(--ease-standard),
                         border-color var(--dur-fast) var(--ease-standard);
         }
-        .al-year-chip:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         @media (hover: hover) and (pointer: fine) {
             .al-year-chip:not(.is-active):hover { border-color: var(--primary-blue); color: var(--text-dark); }
         }
 
-        /* A LEDGER, NOT A STACK OF CARDS (v23.10, owner review). This list is READ-ONLY, one line
-           per booking — where the day grid and Saved Changes beside it are EDITORS, and cards suit
-           an editor. As card-per-row it measured 58px a booking for one 13px line of text (the row
-           was sized by its 44px delete target, not its content), with a hairline border around each
-           of fifteen. Now each MONTH is one bordered box and the bookings inside it are divided
-           rows: the same tap target, ~46px a row, one border per month. The horizontal padding
-           matches the neighbours (12px) so the text column lines up with theirs. */
+        /* One row a booking, as Saved Changes' rows beside it: white with its own hairline, 6px apart, under its month's
+           quiet label. */
         .al-period-month {
             border: 0;
             border-radius: 0;
@@ -260,7 +253,7 @@
             white-space: nowrap;
             font-variant-numeric: tabular-nums;
         }
-        /* CHRISTMAS LEAVE (v25.37; re-laid v25.38) — on record but never counted. Its pill is the same
+        /* CHRISTMAS LEAVE — on record but never counted. Its pill is the same
            day count in the same column as every other row's, HOLLOW: leave on record, nothing
            taken. Those rows end in a 44px delete control 8px after the pill, and this
            row has nothing to delete, so the margin keeps the pills one column. */
@@ -303,7 +296,6 @@
             transition: color var(--dur-fast) var(--ease-standard),
                         background var(--dur-fast) var(--ease-standard);
         }
-        .btn-period-delete:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         .btn-period-delete.confirming {
             width: auto;
             padding: 0 12px;
@@ -333,8 +325,7 @@
         /* What the headline leaves out, under it. */
         .preview-also { display: block; margin-top: 4px; }
 
-        /* No fill, so no side padding (polish pass): the 12px only makes sense inside the tinted
-           box, and without one it left the hint the only line on the card indented off its edge. */
+        /* No fill, so no side padding: the hint stays on the card's one left edge. */
         .al-preview.empty { color: var(--text-light); }
 
         /* WHICH YEAR'S ALLOWANCE — a panel on the AL card, drawn by admin-leave-year.js.

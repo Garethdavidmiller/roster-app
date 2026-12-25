@@ -33,7 +33,7 @@ import { getSession } from './session.js';
 export const TRAVEL_SHEET_OPEN_ID = 'travel-sheet';
 
 /** The sheet's markup: static, no data. */
-export const TRAVEL_SHEET_HTML = `
+const TRAVEL_SHEET_HTML = `
     <div id="travelSheet" class="lb-overlay lb-sheet" role="dialog" aria-labelledby="travelSheetTitle" aria-modal="true">
         <div id="travelSheetContent" class="lb-content">
             <button id="travelSheetClose" class="lb-close" type="button" aria-label="Close">✕</button>
@@ -51,7 +51,7 @@ export const TRAVEL_SHEET_HTML = `
  * @param {{ icon: string, label: string, sub: string, url: string, openId: string }} site
  * @returns {HTMLLIElement}
  */
-export function travelRow(site) {
+function travelRow(site) {
     const span = (/** @type {string} */ cls, /** @type {string} */ text = '') => {
         const s = document.createElement('span');
         s.className = cls;

@@ -550,8 +550,9 @@ describe('computePeriodDeleteIds', () => {
     const sunCorrection = { id: 'c21', memberName: M, date: '2026-06-21', type: 'correction', value: 'RD' };
     const params = { type: 'annual_leave', memberName: M, start: '2026-06-15', end: '2026-06-21' };
 
-    it('non-overlap: deletes the leave days AND the Sunday correction', () => {
-        const ids = computePeriodDeleteIds([...range1AL, sunCorrection], params);
+    it('non-overlap: deletes the leave days AND the Sunday correction, never a weekday rest day', () => {
+        // The booking wrote the Sunday's rest day. One on the Thursday was recorded by somebody, and stays.
+        const ids = computePeriodDeleteIds([...range1AL, sunCorrection, { ...sunCorrection, id: 'c18', date: '2026-06-18' }], params);
         assert.deepEqual(new Set(ids), new Set(['a15', 'a16', 'a20', 'c21']));
     });
 

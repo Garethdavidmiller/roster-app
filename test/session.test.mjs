@@ -2106,7 +2106,8 @@ describe('renewInstalledSession — the wiring', () => {
         assert.equal(renewInstalledSession(sess, own, { installed: true }), true);
         const after = JSON.parse(store.get(AUTH_KEY));
         assert.ok(after.expiry > Date.now() + SESSION_MS - 5_000, 'the expiry is a full lifetime from now');
-        assert.equal(after.createdAt, createdAt, 'the start moved: a reset after the sign-in would look older than the session');
+        assert.deepEqual(after, { ...sess, expiry: after.expiry }, 'nothing else may change: a session that lost its name is a sign-out, and one whose start moved would outlive a reset');
+        assert.equal(after.createdAt, createdAt);
     });
 
     test('a session saved before createdAt existed has its start WRITTEN, not left to move with the expiry', () => {

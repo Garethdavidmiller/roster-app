@@ -603,6 +603,7 @@ test('admin: a day unticked by its own pill leaves the bulk bar\'s count, and Ap
     await deskAdmin(page, isTouchProject(info) ? { width: 393, height: 851 } : { width: 1366, height: 768 });
     const tue = page.locator('.day-row[data-date="2026-07-14"]');
     await clickInView(tue.locator('.day-cb'));
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     await clickInView(page.locator('#bulkTypePills .pill-rdw'));
     await expect(page.locator('#bulkSelCount')).toHaveText('1 day selected');
     await expect(page.locator('#bulkApplyBtn'), 'premise: a ticked day and a type').toBeEnabled();

@@ -462,7 +462,6 @@ button.nav-panel-link--notices {
     font-size: var(--type-label);
     font-weight: 600;
 }
-.notices-item-more:focus-visible { outline-offset: 2px; outline: var(--focus-outline); }
 
 @media print {
     .nav-panel, .nav-panel-overlay, .btn-burger { display: none !important; }

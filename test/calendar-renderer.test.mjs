@@ -696,35 +696,34 @@ describe('buildCalendarContainer — transition-month week label', () => {
 describe('createDayCell', () => {
     const JAN_1 = new Date(2026, 0, 1);
 
-    // [shift, isWorked, rdwTime, what the cell must draw, what it must not, label].
-    for (const [shift, worked, rdwTime, has, hasNot, label] of /** @type {Array<[string, boolean, string|undefined, string[], string[], string]>} */ ([
-        ['RD', false, undefined, ['badge-rest'], ['shift-time'], 'RD shift → rest badge, no shift-time div'],
-        ['AL', false, undefined, ['badge-al'], [], 'AL shift → AL badge'],
-        ['SICK', false, undefined, ['badge-sick'], [], 'SICK shift → absence badge'],
-        ['RDW', true, '09:00-17:00', ['badge-rdw', '09:00-'], [], 'RDW → RDW badge and rdwTime in output'],
-        ['06:00-14:00', true, undefined, ['shift-time', '06:00-'], [], 'worked shift → shift-time div present'],
+    // [shift, rdwTime, what the cell must draw, what it must not, label].
+    for (const [shift, rdwTime, has, hasNot, label] of /** @type {Array<[string, string|undefined, string[], string[], string]>} */ ([
+        ['RD', undefined, ['badge-rest'], ['shift-time'], 'RD shift → rest badge, no shift-time div'],
+        ['AL', undefined, ['badge-al'], [], 'AL shift → AL badge'],
+        ['SICK', undefined, ['badge-sick'], [], 'SICK shift → absence badge'],
+        ['RDW', '09:00-17:00', ['badge-rdw', '09:00-'], [], 'RDW → RDW badge and rdwTime in output'],
+        ['06:00-14:00', undefined, ['shift-time', '06:00-'], [], 'worked shift → shift-time div present'],
         // A rostered-day training: shift is the training value, the hours slot shows the BASE shift time passed via the
         // rdwTime side-channel (same mechanism as RDW).
-        ['TRG', true, '06:00-14:00', ['badge-other', '>Train<', '06:00-'], [], 'training → 🏷️ badge with the flavour word, side-channel time in the hours slot'],
-        ['TRG RDW', true, 'RDW', ['badge-other', '<div class="shift-time">RDW</div>'], [], 'training rest-day → hours slot reads RDW'],
-        ['IND', true, '09:00-16:00', ['badge-other', '>Ind<'], ['badge-early'], 'training always gets its own badge (no early/late misfire)'],
+        ['TRG', '06:00-14:00', ['badge-other', '>Train<', '06:00-'], [], 'training → 🏷️ badge with the flavour word, side-channel time in the hours slot'],
+        ['TRG RDW', 'RDW', ['badge-other', '<div class="shift-time">RDW</div>'], [], 'training rest-day → hours slot reads RDW'],
+        ['IND', '09:00-16:00', ['badge-other', '>Ind<'], ['badge-early'], 'training always gets its own badge (no early/late misfire)'],
         // Spare-week training: no base time to show → side-channel empty → badge only.
-        ['TRG', true, '', [], ['shift-time'], 'training never leaks its raw value into the hours slot'],
-        ['RDW', true, '09:00-17:00', ['badge-rdw'], ['badge-early'], 'RDW always gets its own badge'],
+        ['TRG', '', [], ['shift-time'], 'training never leaks its raw value into the hours slot'],
+        ['RDW', '09:00-17:00', ['badge-rdw'], ['badge-early'], 'RDW always gets its own badge'],
         // Audit, 24 Dec 2026: a value nobody can read was drawn as a confident Late, its only clue (the value) hidden.
-        ['07:00-1500', true, undefined, ['badge-unknown', '07:00-'], ['badge-late'], 'a value the app cannot read stays Unknown, and on show'],
-        ['RD', false, undefined, ['<div class="day-number">1</div>'], [], 'day number is rendered inside day-number div'],
+        ['07:00-1500', undefined, ['badge-unknown', '07:00-'], ['badge-late'], 'a value the app cannot read stays Unknown, and on show'],
+        ['RD', undefined, ['<div class="day-number">1</div>'], [], 'day number is rendered inside day-number div'],
     ])) {
         test(label, () => {
-            const html = rdwTime === undefined ? createDayCell(JAN_1, shift, worked)
-                : createDayCell(JAN_1, shift, worked, rdwTime);
+            const html = createDayCell(JAN_1, shift, rdwTime);
             for (const s of has) assert.ok(html.includes(s), `draws ${s}`);
             for (const s of hasNot) assert.ok(!html.includes(s), `does not draw ${s}`);
         });
     }
 
     test('a stored value is written as words, never as markup', () => {
-        const html = createDayCell(JAN_1, '<img src=x onerror=1>', true);
+        const html = createDayCell(JAN_1, '<img src=x onerror=1>');
         assert.ok(!html.includes('<img'), `an unreadable old value became an element: ${html}`);
         assert.ok(html.includes('&lt;img'), 'premise: it is still shown');
     });
@@ -841,7 +840,7 @@ describe('buildCalendarContainer — shift classes', () => {
         }
     });
 
-    // @guards calendar-sunday-suppression
+    // @guards day-shown-sunday
     test('a record the grid must not draw keeps the base class: an absence on a Sunday or a rest day, anything before the start date', () => {
         // Sun 4 Jan 2026 over an Early turn (`_realIsSunday` says so); Fri 2 Jan over a rest day.
         _mockGetBaseShift = (/** @type {any} */ _m, /** @type {Date} */ d) => (d.getDate() === 4 ? '06:00-14:00' : 'RD');
@@ -1453,18 +1452,18 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
 describe('cellFace — the day\'s face says what its badge and time say', () => {
     const NONE = /** @type {{icon:string,label:string}[]} */ ([]);
     test('a timed day: its kind\'s word, start and finish beneath, and its emoji in the corner', () => {
-        assert.deepEqual(cellFace({ shift: '06:20-14:20', isWorkedDay: true, markers: NONE, rest: false }),
+        assert.deepEqual(cellFace({ shift: '06:20-14:20', markers: NONE }),
             { words: [['sf-kind', 'Early'], ['sf-start', '06:20'], ['sf-end', '14:20']], corner: '', glyph: '☀️' });
     });
     test('a value the app cannot read stays on show, broken after its first hyphen', () => {
-        assert.deepEqual(cellFace({ shift: '07:00-1500', isWorkedDay: true, markers: NONE, rest: false }).words,
+        assert.deepEqual(cellFace({ shift: '07:00-1500', markers: NONE }).words,
             [['sf-raw', '07:00-'], ['sf-raw', '1500']]);
     });
     test('a rest day: its word, and no emoji in the corner', () => {
-        assert.deepEqual(cellFace({ shift: 'RD', isWorkedDay: false, markers: NONE, rest: true }), { words: [['sf-word', 'Rest']], corner: '', glyph: '' });
+        assert.deepEqual(cellFace({ shift: 'RD', markers: NONE }), { words: [['sf-word', 'Rest']], corner: '', glyph: '' });
     });
     test('the corner says what the day is or pays, in place of the emoji — never Today, nor Christmas Day\'s own marks', () => {
-        const at = (/** @type {{icon:string,label:string}[]} */ markers) => cellFace({ shift: 'AL', isWorkedDay: false, markers, rest: false });
+        const at = (/** @type {{icon:string,label:string}[]} */ markers) => cellFace({ shift: 'AL', markers });
         assert.deepEqual(at([{ icon: '💷', label: 'Payday' }]), { words: [['sf-word', 'AL']], corner: '💷', glyph: '' });
         assert.deepEqual(at([{ icon: '📍', label: 'Today' }]).corner, '', 'today is ringed, not marked');
         assert.equal(at([{ icon: '🎄', label: 'Christmas Day' }, { icon: '⭐', label: 'Bank holiday' }]).corner, '', 'the tree says both');
@@ -1543,7 +1542,7 @@ describe('buildCalendarContainer — every day is drawn with its face', () => {
     });
 
     test('an RDW day keeps its one word: "RDW" is never drawn twice', () => {
-        assert.deepEqual(cellFace({ shift: 'RDW', isWorkedDay: true, rdwTime: 'RDW', markers: [], rest: false }).words, [['sf-word', 'RDW']]);
+        assert.deepEqual(cellFace({ shift: 'RDW', rdwTime: 'RDW', markers: [] }).words, [['sf-word', 'RDW']]);
     });
 });
 

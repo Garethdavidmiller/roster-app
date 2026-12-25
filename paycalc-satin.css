@@ -192,7 +192,6 @@
     .stepper-val { font-size: var(--type-button); }
     #disclaimerToggleLabel { text-decoration: underline; text-underline-offset: 2px; } #disclaimerToggle { text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; vertical-align: middle; }
     .save-row .clear-btn { margin-left: auto; white-space: nowrap; }
-    .pbl-item strong { font-weight: 700; }
     body[data-app-page="paycalc"] .pfx--readonly input:not([type="checkbox"]):not([type="radio"]), input[readonly]#hourlyRate, body[data-app-page="paycalc"] input:not([type="checkbox"]):not([type="radio"]):disabled { background: var(--surface-sunken); }
     .actuals-status:empty { min-height: 0; margin: 0; }
     body[data-app-page="paycalc"] .actuals-textarea { border: 0; border-radius: var(--radius-field); box-shadow: inset 0 0 0 1px var(--border-control); background: white; }
@@ -230,14 +229,12 @@
     #payTransferCard .pt-paste-label { display: block; margin: 12px 0 4px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
     #payTransferCard .pt-inventory { margin: 4px 0 8px; }
     .lightbox-privacy { border-top-color: var(--border-light); color: var(--text-mid); font-size: var(--type-small); text-align: left; }
-    .content-card .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); display: inline-grid; place-items: center; flex: none; width: max(28px, 1.75em); height: max(28px, 1.75em); margin: -6px 8px -6px 0; border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
     :is(.card-header-toggle, .card-header--row):has(h2 > span[aria-hidden="true"]) :is(.sp-hintline, :not(.sp-hintline) > .hint, .sp-chip-up .sp-hintline > .hint) { padding-left: calc(max(28px, 2.042em) + 8px); } .card-header-toggle:not(.sp-chip-up) .sp-hintline > .card-year-chip { max-width: 100%; white-space: normal; }   /* a description starts at its title's words; the tile grows with the title: 1.75em of its 14px is 2.042em of this 12px */
-    #payslipCard:has(.ytd-status-chip:not(:empty):not(.ytd-status-chip--live):not(.ytd-status-chip--plain)) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    #payslipCard:has(.ytd-status-chip:not(:empty):not(.ytd-status-chip--live):not(.ytd-status-chip--plain)) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); --fill: 16%; --edge: 46%; }
     /* Your Settings' tile: checked for this payslip's tax year, or still to check (paintSettingsForYear). */
-    #settingsCard[data-checked="yes"] .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    #settingsCard[data-checked="no"] .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    #payslipCard:has(.ytd-status-chip--live) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    body[data-app-page="paycalc"] .content-card .card-header h2:has(> span[aria-hidden="true"]) { display: flex; align-items: center; column-gap: 0; }
+    #settingsCard[data-checked="yes"] .card-header h2 > span[aria-hidden="true"] { --k: var(--green); --fill: 16%; --edge: 46%; }
+    #settingsCard[data-checked="no"] .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); --fill: 16%; --edge: 46%; }
+    #payslipCard:has(.ytd-status-chip--live) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); --fill: 16%; --edge: 46%; }
     #payslipCardBody > .field:has(.field-pair) { margin: 0; padding: 12px 12px 10px; border-radius: 14px 14px 0 0; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px 1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
     #payslipCardBody > #ytdSrcField { margin: 0 0 12px; padding: 2px 12px 12px; border-radius: 0 0 14px 14px; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px -1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
     /* The well is green only where the pair is used FOR TAX (the note's own live state) — "✓ for the premium" greens the chip, not the well. */

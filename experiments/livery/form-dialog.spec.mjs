@@ -1,7 +1,7 @@
 // THE FORM DIALOG RECIPE, RENDERED (SATIN_DESIGN_LANGUAGE.md §0.3 A). A form of several fields has no helper in
 // overlay.js, so the guide builds one from the shared dialog parts — `.dialog-lb-content`, `.dialog-title`,
 // `label.field-eyebrow` over `.dialog-input`, `.dialog-actions` — opened by `createLightbox`. This injects exactly that
-// markup into the Calendar (`satinpage`) and Admin (`satinadmin`), Satin on, phone and computer, and holds it to what
+// markup into the Calendar and Admin, phone and computer, and holds it to what
 // the guide promises: the dialog width, its 18/700 title, the one label 4px over its field, two 44px acts at the
 // pop-up's size, focus on the first field when it opens and back on the opener when it closes.
 //
@@ -42,7 +42,6 @@ const HTML = `<div id="exampleOverlay" class="lb-overlay" role="dialog" aria-mod
 for (const desk of [false, true]) for (const where of ['calendar', 'admin']) {
     test(`form dialog — ${where}, ${desk ? 'computer' : 'phone'}`, async ({ page }) => {
         await page.setViewportSize(desk ? { width: 1366, height: 900 } : { width: 390, height: 844 });
-        await page.addInitScript(() => localStorage.setItem('1'));
         if (where === 'calendar') {
             await seedCalendarMember(page, CONFIG.ADMIN_NAMES[0]); await suppressCalendarNotices(page); await page.goto('/');
         } else {

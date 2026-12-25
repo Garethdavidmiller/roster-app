@@ -24,7 +24,7 @@ import { getSession } from './session.js';
 import { TEAM_VIEW } from './storage-keys.js';
 import { initTeamView } from './calendar-team-view.js';
 import { wireCalendarDrawer, rewireCalendarDrawer } from './calendar-drawer.js';
-import { _pushOverlayState, _clearOverlayHistory, createLightbox, confirmDialog } from './overlay.js';
+import { _pushOverlayState, _clearOverlayHistory, whenHistorySettled, createLightbox, confirmDialog } from './overlay.js';
 import { printOrExplain, explainNoPrint } from './print-guard.js';
 import { initCalendarAbout, initTeamTips } from './calendar-about.js';
 import { initCalendarNotices, readNoticeAgain } from './calendar-notices.js';
@@ -49,7 +49,7 @@ import { updateNavButtonState, pulseToday, announceMonthChange, adminDateFor, pa
 import { showStaleMemberBanner, showFirstRunPrompt } from './calendar-member-messages.js';
 import { initSwipeHint, dismissSwipeHint } from './calendar-swipe-hint.js';
 import { createFirstGrant } from './calendar-first-grant.js';
-import { getDisplayMonth, getDisplayYear, setDisplayMonth, setDisplayYear, changeDisplay, persistViewedMonth, watchLocalDate } from './calendar-state.js';
+import { getDisplayMonth, getDisplayYear, getLinkedDate, setDisplayMonth, setDisplayYear, changeDisplay, persistViewedMonth, watchLocalDate } from './calendar-state.js';
 import { initSwipeHandler, isSwipeCooldown, isSwipeGestureActive, abandonPendingGesture } from './calendar-swipe.js';
 import { createRedrawScheduler } from './calendar-redraw.js';
 import { initCalendarLightboxes } from './calendar-al-lightbox.js';
@@ -122,8 +122,11 @@ const teamView = initTeamView({
     ownName: () => (getAccessType() === 'named' ? getSession()?.name : null),
     renderCalendar,
     getDisplayedMonth: () => ({ month: getDisplayMonth(), year: getDisplayYear() }),
+    openOn: getLinkedDate(),
     onMonthRead: _repaintAfterMonthRead,   // a read Team View starts may land after it has been left
-    _pushOverlayState,
+    // Its entry waits for a Back still on its way, which would otherwise land beneath it: Team View would stand on the
+    // page's own entry, and the next Month would leave the Calendar.
+    _pushOverlayState: (/** @type {() => void} */ close) => whenHistorySettled(() => { if (teamView.isTeamViewMode()) _pushOverlayState(close); }),
     _clearOverlayHistory,
 });
 

@@ -214,7 +214,7 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
         removeBtn.addEventListener('click', async () => {
             let removeUnknown = false;
             const pressedFromKeys = document.activeElement === removeBtn;
-            if (!await confirmDialog({ title: 'Remove your work email?', message: 'Only you and the admin can see it. You can save it again at any time.',
+            if (!await confirmDialog({ title: 'Remove your work email?', message: 'Only you and the admins can see it. You can save it again at any time.',
                 confirmLabel: 'Remove', danger: true })) return;
             removeBtn.disabled = true;
             const typedSince = watchTyping(emailInput);   // a replacement typed meanwhile is kept; an emptied box is nothing new

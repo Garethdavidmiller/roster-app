@@ -19,7 +19,7 @@
  *   4. RDW-PARITY IS PART OF "COVERED", AND OF "MATCH": stored `shift 14:30-22:00` and incoming `RDW|14:30-22:00` are
  *      equal on the bare time, so without the type check the overtime reclassification is silently dropped (and a
  *      weekday RDW at the base hours is a change). Sundays excluded on purpose.
- *   5. A PREVIOUS IMPORT AND A MANUAL ENTRY ARE DIFFERENT THINGS (`isManual`): REMOVE_IMPORT DELETES a stale import
+ *   5. A PREVIOUS IMPORT AND A MANUAL ENTRY ARE DIFFERENT THINGS (`heldByHand`): REMOVE_IMPORT DELETES a stale import
  *      that now matches the base, rather than writing a base-matching override that would mask a later base change.
  */
 
@@ -43,8 +43,8 @@ import { isChristmasClosureDate } from './christmas-leave.js';
  *             rdw?: boolean, swap?: 'yes'|'no' }} EntryDraft
  */
 /**
- * One review row — `computeCellStates`'s answer for a member's day. The `manual*` fields are the day's saved record,
- * null when it holds none. `date` is carried by an UNREADABLE row (for its entry control) and a before-start one.
+ * One review row — `computeCellStates`'s answer for a member's day. The `saved*` fields are the day's record, whoever wrote
+ * it (`heldByHand` says which), null when it holds none. `date` is carried by an UNREADABLE row (for its entry control) and a before-start one.
  * `chosen` is the row's answer: true or false (DIFF, REMOVE_IMPORT), 'manual' or 'pdf' (CONFLICT), a reading's index or
  * 'entered' (UNREADABLE), 'swapped' or 'free' (a GUARDED rest-day absence), null while unanswered. `preSkip`: the tick
  * a person's Skip all took away, so it can be handed back.
@@ -52,8 +52,8 @@ import { isChristmasClosureDate } from './christmas-leave.js';
  *   state: 'MATCH'|'GUARDED'|'DIFF'|'CONFLICT'|'COVERED'|'REMOVE_IMPORT'|'UNREADABLE',
  *   guarded?: CellGuard|'before-start', date?: string, christmas: boolean,
  *   parsedShift: string, displayShift?: string, baseShift: string,
- *   manualValue: string|null, manualId: string|null, manualType: string|null, manualReplacedType: string|null,
- *   manualSource: string|null, manualLeaveYear: number|null, otherRecordIds: string[], isManual?: boolean,
+ *   savedValue: string|null, savedId: string|null, savedType: string|null, savedReplacedType: string|null,
+ *   savedSource: string|null, savedLeaveYear: number|null, otherRecordIds: string[],
  *   chosen: boolean|number|'manual'|'pdf'|'entered'|'swapped'|'free'|null, preSkip?: boolean,
  *   options?: CellReading[]|null, entered?: CellReading|null, draft?: EntryDraft,
  *   drift: import('./roster-alignment.js').Drift|null, rosterBlocked: boolean,
@@ -135,9 +135,9 @@ function savedRecords(existingOverrides) {
  * leave year: see `replacedFromState`.
  * @param {SavedRecord|undefined} existing
  */
-const savedFields = existing => /** @type {Pick<CellState, 'manualValue'|'manualId'|'manualType'|'manualReplacedType'|'manualSource'|'manualLeaveYear'>} */ ({
-    manualValue: existing?.value ?? null, manualId: existing?.id ?? null, manualType: existing?.type ?? null,
-    manualReplacedType: existing?.replacedType ?? null, manualSource: existing?.source ?? null, manualLeaveYear: existing?.leaveYear ?? null,
+const savedFields = existing => /** @type {Pick<CellState, 'savedValue'|'savedId'|'savedType'|'savedReplacedType'|'savedSource'|'savedLeaveYear'>} */ ({
+    savedValue: existing?.value ?? null, savedId: existing?.id ?? null, savedType: existing?.type ?? null,
+    savedReplacedType: existing?.replacedType ?? null, savedSource: existing?.source ?? null, savedLeaveYear: existing?.leaveYear ?? null,
 });
 
 /**
@@ -223,7 +223,9 @@ function offeredReadings(candidates, baseShift, date) {
  * @returns {CellState['state']}
  */
 function stateOverImport({ existing, printed, normParsed, guarded, christmas, rdwMatches, matchesBase }) {
-    if (existing && normRest(existing.value) === normParsed && rdwMatches) return 'COVERED';
+    // An absence the guard made a rest day is still a question, over an earlier upload's rest day too (last branch).
+    const asks = isLeaveOnRest(guarded, printed) && !christmas;
+    if (existing && normRest(existing.value) === normParsed && rdwMatches && !asks) return 'COVERED';
     // A genuine change, or a stale import to replace: approving deletes it (replaceId) and writes the new value.
     if (!matchesBase) return 'DIFF';
     // PDF now matches the base roster.
@@ -239,7 +241,7 @@ function stateOverImport({ existing, printed, normParsed, guarded, christmas, rd
     //    "Back to normal" row, unticked as every row on those two days starts.
     if (isLeaveOnRest(guarded, printed)) {
         if (normRest(existing.value) === printed) return 'COVERED';
-        if (!christmas) return 'GUARDED';
+        if (asks) return 'GUARDED';
     }
     return 'REMOVE_IMPORT';
 }
@@ -345,9 +347,6 @@ export function computeCellStates(parsedResult, existingOverrides) {
             if (isUnknownEncoded(parsedShift)) {
                 states.set(key, { ...always, state: 'UNREADABLE', parsedShift, chosen: null,
                     date,   // for the in-place entry's Sunday guard
-                    // A pick replaces whatever is stored, so the row shows a hand-recorded entry, as a CONFLICT row
-                    // would.
-                    isManual: !!existing && existing.source !== 'roster_import',
                     // Readings for a cell the server's cross-check flagged; absent otherwise, and the row is then
                     // skip-only.
                     options: offeredReadings(parsedResult.choices?.[key], baseShift, date),
@@ -459,16 +458,16 @@ export function guardedWriteValue(s) {
  * @returns {{type?: string|null, replacedType?: string|null, leaveYear?: number, source?: string}|null}
  */
 export function replacedFromState(s) {
-    if (!s?.manualId) return null;
-    return { type: s.manualType, replacedType: s.manualReplacedType,
-             ...(Number.isInteger(s.manualLeaveYear) ? { leaveYear: /** @type {number} */ (s.manualLeaveYear) } : {}),
-             ...(s.manualSource === 'roster_import' ? { source: 'roster_import' } : {}) };
+    if (!s?.savedId) return null;
+    return { type: s.savedType, replacedType: s.savedReplacedType,
+             ...(Number.isInteger(s.savedLeaveYear) ? { leaveYear: /** @type {number} */ (s.savedLeaveYear) } : {}),
+             ...(s.savedSource === 'roster_import' ? { source: 'roster_import' } : {}) };
 }
 
 /** Does this row's day hold a record somebody made by hand, rather than an earlier upload's?
  *  @param {CellState} s @returns {boolean} */
 export function heldByHand(s) {
-    return !!s.manualId && s.manualSource !== 'roster_import';
+    return !!s.savedId && s.savedSource !== 'roster_import';
 }
 
 /**
@@ -482,10 +481,10 @@ export function guardedWrites(s, memberName, date) {
     // The question's own gate, so a row can write only what it asked about, and never on a read the breaker refused.
     if (!swapQuestionApplies(s)) return [];
     if (s.chosen === 'swapped') return [{ memberName, date, value: s.parsedShift, baseShift: s.baseShift, swapped: true,
-        replaceId: s.manualId ?? undefined,
+        replaceId: s.savedId ?? undefined,
         replacedFrom: replacedFromState(s) }];
-    if (s.manualId && s.chosen === 'free' && !heldByHand(s)) {
-        return [{ memberName, date, value: null, baseShift: s.baseShift, replaceId: s.manualId, deleteOnly: true }];
+    if (s.savedId && s.chosen === 'free' && !heldByHand(s)) {
+        return [{ memberName, date, value: null, baseShift: s.baseShift, replaceId: s.savedId, deleteOnly: true }];
     }
     return [];
 }
@@ -532,15 +531,15 @@ export function collectRosterWrites(cellStates) {
         const [memberName, date] = key.split('|');
         if (state.rosterBlocked) continue;
         if (state.state === 'DIFF' && state.chosen !== false) {
-            toWrite.push({ memberName, date, value: state.displayShift ?? state.parsedShift, baseShift: state.baseShift, replaceId: state.manualId, replacedFrom: replacedFromState(state) });
+            toWrite.push({ memberName, date, value: state.displayShift ?? state.parsedShift, baseShift: state.baseShift, replaceId: state.savedId, replacedFrom: replacedFromState(state) });
         }
         if (state.state === 'REMOVE_IMPORT' && state.chosen !== false) {
-            toWrite.push({ memberName, date, value: null, baseShift: state.baseShift, replaceId: state.manualId, deleteOnly: true });
+            toWrite.push({ memberName, date, value: null, baseShift: state.baseShift, replaceId: state.savedId, deleteOnly: true });
         }
         // An answer equal to the base clears what the day held, if anything, and writes nothing in its place.
         const clearsInstead = (/** @type {string} */ value) => answerIsBase(value, state.baseShift, date);
-        const clear = () => (state.manualId
-            ? [{ memberName, date, value: null, baseShift: state.baseShift, replaceId: state.manualId, deleteOnly: true }] : []);
+        const clear = () => (state.savedId
+            ? [{ memberName, date, value: null, baseShift: state.baseShift, replaceId: state.savedId, deleteOnly: true }] : []);
         // Only an UNREADABLE row holds a reading's index or 'entered' today; the state test is kept so a future state
         // reusing either value cannot write here.
         const answer = state.state !== 'UNREADABLE' ? null
@@ -550,13 +549,13 @@ export function collectRosterWrites(cellStates) {
             toWrite.push(...clear());
         } else if (answer) {
             // `swapped`: an absence on a base rest day, answered "Swapped" in the entry control.
-            toWrite.push({ memberName, date, value: answer.display, baseShift: state.baseShift, replaceId: state.manualId, swapped: !!answer.swapped, replacedFrom: replacedFromState(state) });
+            toWrite.push({ memberName, date, value: answer.display, baseShift: state.baseShift, replaceId: state.savedId, swapped: !!answer.swapped, replacedFrom: replacedFromState(state) });
         }
         toWrite.push(...guardedWrites(state, memberName, date));
         if (state.state === 'CONFLICT' && state.chosen === 'pdf') {
             const value = state.displayShift ?? state.parsedShift;
             if (clearsInstead(value)) toWrite.push(...clear());
-            else toWrite.push({ memberName, date, value, baseShift: state.baseShift, replaceId: state.manualId, replacedFrom: replacedFromState(state) });
+            else toWrite.push({ memberName, date, value, baseShift: state.baseShift, replaceId: state.savedId, replacedFrom: replacedFromState(state) });
         }
     }
     for (const w of toWrite) w.alsoDelete = cellStates.get(`${w.memberName}|${w.date}`)?.otherRecordIds ?? [];
@@ -612,8 +611,8 @@ export function outcomeHtml(o) {
     if (o.conflictsTotal > 0) {
         const kept = o.conflictsTotal - o.conflictsSwitched;
         const detail = o.conflictsSwitched > 0
-            ? `${o.conflictsSwitched} switched to the new roster, ${kept} kept as you saved`
-            : `${o.conflictsTotal !== 1 ? 'each' : 'it'} stays as you saved it unless you change it below`;
+            ? `${o.conflictsSwitched} switched to the new roster, ${kept} kept as saved`
+            : `${o.conflictsTotal !== 1 ? 'each' : 'it'} stays as saved unless you change it below`;
         lines.push(line('ro-choice', '?', o.conflictsTotal, `${o.conflictsTotal !== 1 ? 'days need' : 'day needs'} your choice — ${detail}`));
     }
     if (o.unreadable > 0) lines.push(line('ro-read', '⚠', o.unreadable, `day${o.unreadable !== 1 ? 's' : ''} couldn’t be read — nothing is saved for ${o.unreadable !== 1 ? 'them' : 'it'} unless you enter ${o.unreadable !== 1 ? 'them' : 'it'} below`));
@@ -656,18 +655,6 @@ export function personSummary(memberName, dates, cellStates) {
         return s?.state === 'GUARDED' && swapQuestionApplies(s);
     });
     return { changedDates, pendingCount, canWrite };
-}
-
-/**
- * The action tag's STYLE on an UNREADABLE row: `act-choice` once something WILL be written (owner-approved).
- * PRESENTATION ONLY: it reads `chosen`, never decides it.
- * @param {CellState|null|undefined} s an UNREADABLE cell state
- * @returns {'act-read'|'act-choice'}
- */
-export function unreadableTagClass(s) {
-    const picked  = typeof s?.chosen === 'number' && !!s.options?.[s.chosen];
-    const entered = s?.chosen === 'entered' && !!s.entered;
-    return picked || entered ? 'act-choice' : 'act-read';
 }
 
 /** The fields a review row's CONTROLS write: the admin's answers. A fresh read recomputes every other. */

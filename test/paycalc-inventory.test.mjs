@@ -28,7 +28,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import {
     classifyPayKey, inventoryOf, keysWithFigures, inventoryLines, inventorySummary, damagedEntries, describePayKey,
-    isSavedPeriodShape,
+    isSavedPeriodShape, isAppsOwn,
 } from '../paycalc-inventory.js';
 
 const P = 'myb_pc_gmiller_';
@@ -77,6 +77,12 @@ describe('the classifier knows every key the app builds', () => {
             if (classifyPayKey(example).kind === 'unknown') unknown.push(`${example} (built in ${file})`);
         }
         assert.deepEqual(unknown, [], 'these keys the app writes are not classified — add them to KEY_KINDS');
+    });
+
+    test('every key the app builds is judged: the member’s, or only the app’s own', () => {
+        const own = [...builtKeyTails().keys()].map(concrete).filter(tail => isAppsOwn(tail, '{}x')).sort();
+        assert.deepEqual([...new Set(own)], ['grade_from', 'grade_kept', 'grade_note', 'hpp_est_2026_27', 'setup', 'setup_2026_27',
+            'setup_years_migrated', 'snap_16', 'ytd_src_2026_27'], 'a new key: would losing it lose something a member entered?');
     });
 
     test('every per-tax-year key builder yields a readable tax year', () => {

@@ -135,7 +135,7 @@ test('calendar: choosing another name moves neither month arrow, and the name ke
         /** @type {{ name: string, shown: string, arrows: string, height: number, width: number }[]} */
         const out = [];
         for (const o of [...sel.options]) {
-            if (!o.value) continue;               // skip the "— Choose your name —" placeholder
+            if (!o.value) continue;               // skip the first-run placeholder
             sel.value = o.value;
             sel.dispatchEvent(new Event('change', { bubbles: true }));
             await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));

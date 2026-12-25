@@ -67,8 +67,34 @@ test('a month after the start: every day the proposal\'s own, with its week and 
         assert.equal(cell.getAttribute('data-detail-week'), `Week ${want.line}`);
         assert.equal(cell.getAttribute('data-detail-who'), 'Balanced V6');
     });
+    const boxes = [.../** @type {any} */ (month.querySelector('.calendar-grid')).children].slice(7);   // under the weekday names
+    assert.deepEqual([boxes.indexOf(days[0]), boxes.length], [1, 35], '1 February stands under Monday, in whole weeks');
     assert.equal(month.getAttribute('data-selector-month'), '2027-02', 'the address\'s spelling of the month');
     assert.match(/** @type {string} */ (month.querySelector('.sel-totals-head')?.textContent), /^February in total · starting on Week 3$/);
+});
+
+test('December 2027 in all three views, written out by hand from the two rosters: a Sunday, Christmas leave, a cover week', () => {
+    const XMAS = 'Annual Leave (Christmas, not counted)', today = new Date(2026, 10, 27);
+    // [your roster today on a week 1 main line, the new link from week 4]
+    const said = /** @type {Record<number, [string, string]>} */ ({ 12: ['Spare day', 'Late shift 14:30-22:30, overtime'], 19: ['Late shift 13:00-21:00, overtime', 'Late shift 15:15-23:25, overtime'],
+        24: ['Early shift 06:20-14:20', 'Late shift 15:45-23:55'], 25: [XMAS, XMAS], 26: ['Rest day', 'Rest day'], 27: ['Rest day', 'Spare, a cover week'] });
+    const me = /** @type {any} */ ({ name: 'Q. Example', role: 'CEA', rosterType: 'main', currentWeek: 1 });
+    const table = buildSelectorTable([{ name: 'Mine', kind: 'mine', dayAt: (d) => rosterDayOn(me, d) },
+        { name: 'New', kind: 'proposal', chosen: true, dayAt: (d) => dayOn(v6, 4, d), isCover: (n) => isCoverLine(v6, n) }], 4, 2027, 11, { today, caption: 'x', weeksOf: 'New' });
+    const rows = [...table.querySelectorAll('tbody:not(.cmp-totals) tr:not(.cmp-week)')];
+    const year = [...buildSelectorYear(v6, 4, 2027, { today }).querySelectorAll('.yr-month')][11];
+    const month = [...buildSelectorMonth(v6, 'New', 4, 2027, 11, { today }).querySelectorAll('.calendar-day[role="button"]')];
+    for (const [d, [mine, link]] of Object.entries(said)) {
+        const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(2027, 11, +d).getDay()];
+        assert.deepEqual([...rows[+d - 1].querySelectorAll('td')].map(c => c.getAttribute('aria-label')), [`Mine: ${mine}`, `New: ${link}`], `${d} December, With mine`);
+        assert.equal(year.querySelectorAll('.yr-day')[+d - 1].getAttribute('aria-label'), `${weekday} ${d}: ${link}`, `${d} December, the Year`);
+    }
+    assert.match(table.querySelector('.cmp-foot')?.textContent ?? '', /^Sunday shifts are overtime\. Spare is a cover week: /);
+    // what the day panel is handed: the time, the Sunday, the Christmas leave, the cover week and the markers
+    const panel = (/** @type {number} */ d) => ['shift-time', 'sunday', 'christmas', 'cover'].map(k => month[d - 1].getAttribute(`data-detail-${k}`));
+    assert.deepEqual([12, 24, 25, 26, 27].map(panel), [['14:30-22:30', 'overtime', null, null], ['15:45-23:55', null, null, null],
+        [null, null, 'Christmas Day', null], [null, null, null, null], [null, null, null, 'week']]);
+    assert.match(month[24].getAttribute('data-detail-markers') ?? '', /Christmas Day/);
 });
 
 test('every word put on the page is escaped: a proposal named with markup draws as text', () => {
@@ -133,6 +159,10 @@ test('a tap opens a day of the new link and nothing else: not a weekday\'s name,
 test('the Year: seven days a row, today marked, a cover week\'s spare day says so, and the days before the start blank', () => {
     const year = buildSelectorYear(v6, 1, 2027, { today: new Date(2027, 2, 10), firstMonth: 0, lastMonth: 11 });
     for (const row of year.querySelectorAll('.yr-grid tbody tr')) assert.equal(row.children.length, 7);
+    [...year.querySelectorAll('.yr-month')].forEach((box, m) => {
+        const cells = [...box.querySelectorAll('tbody td')], days = cells.filter(c => c.classList.contains('yr-day'));
+        assert.deepEqual([cells.indexOf(days[0]), days.length], [new Date(2027, m, 1).getDay(), new Date(2027, m + 1, 0).getDate()], `month ${m + 1}: its 1st under its weekday, and every day`);
+    });
     assert.equal(year.querySelectorAll('.yr-day.yr-today').length, 1);
     assert.equal(year.querySelectorAll('.yr-day.yr-blank').length, 16);
     const spare = year.querySelector('.yr-day.tv-spare');
@@ -142,13 +172,19 @@ test('the Year: seven days a row, today marked, a cover week\'s spare day says s
 });
 
 test('every count the totals can show has its ink on paper as on screen — a night and Christmas leave printed plain black', () => {
-    const css = readFileSync(new URL('../links-selector.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    let paper = '', screenCss = '';   // the sheet has several `@media print` blocks: gather them, and what is left
-    for (let i = 0; i < css.length;) {
-        const at = css.indexOf('@media print', i); if (at < 0) { screenCss += css.slice(i); break; }
-        let end = css.indexOf('{', at) + 1; for (let depth = 1; depth; end++) depth += css[end] === '{' ? 1 : css[end] === '}' ? -1 : 0;
-        screenCss += css.slice(i, at); paper += css.slice(css.indexOf('{', at) + 1, end - 1); i = end;
-    }
+    // A kind's ink is in shared-header.css, for screen and paper alike; the rest are the page's own.
+    const css = ['shared-header.css', 'links-selector.css'].map(f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+    /** @param {string} medium the sheet without the blocks written for this medium alone */
+    const without = (medium) => {
+        let out = '';
+        for (let i = 0; i < css.length;) {
+            const at = css.indexOf(`@media ${medium}`, i); if (at < 0) return out + css.slice(i);
+            let end = css.indexOf('{', at) + 1; for (let depth = 1; depth; end++) depth += css[end] === '{' ? 1 : css[end] === '}' ? -1 : 0;
+            out += css.slice(i, at); i = end;
+        }
+        return out;
+    };
+    const paper = without('screen'), screenCss = without('print');
     /** @param {string} sheet @param {string} key the --ink a rule for this count sets, or none */
     const ink = (sheet, key) => [...sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
         .filter(m => new RegExp(`\\.sel-total--${key}(?![\\w-])`).test(m[1])).map(m => /--ink:\s*([^;]+);/.exec(m[2])?.[1]).filter(Boolean).at(-1);

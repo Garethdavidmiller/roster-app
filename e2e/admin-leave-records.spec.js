@@ -8,7 +8,7 @@
  * stay there.
  */
 import { test, expect } from './fixtures.js';
-import { isTouchProject, seedSession, seedMember, clickInView, seedMemberSession, pastDoubleTap, waitForReadsToLand } from './helpers.js';
+import { isTouchProject, seedSession, seedMember, chooseType, clickInView, seedMemberSession, pastDoubleTap, waitForReadsToLand } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
 import { getBaseShift, getPatternShift, CONFIG, isBankHoliday } from '../roster-data.js';
 import { parseISODate, formatISO } from '../date-format.js';
@@ -1134,7 +1134,7 @@ test('admin: a refresh of the clerks’ figures that fails keeps the last known 
     const weekDay = dates.find(d => timedOn(m, parseISODate(d)));
     expect(weekDay, 'premise: a working day in the week on screen').toBeTruthy();
     const row = page.locator(`.week-panel .day-row[data-date="${weekDay}"]`);
-    await clickInView(row.locator('.type-pill-btn[data-type="annual_leave"]'));
+    await chooseType(row, 'annual_leave');
     await clickInView(page.locator('#saveBtn'));
     await expect(page.locator('#alConfirmBar')).toHaveClass(/visible/);
     await expect(page.locator('#alConfirmSub')).toHaveText('By the allowance when last checked: 1 day used of 30 allowed in 2026. The sheet may have changed since.');

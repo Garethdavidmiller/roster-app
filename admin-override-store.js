@@ -370,8 +370,8 @@ export function asShown(ids) {
  * Firestore re-runs the function when a read document changes, so a late colleague's edit meets the comparison.
  *
  * ITS OWN WRITE IS NOT A COLLEAGUE'S: Firestore also re-runs after a commit whose ANSWER was lost, which may have
- * landed. A REWRITE would then meet its own record and say "nothing was saved": `alreadyDone(latest, attempt)`
- * recognises it (`done`). On attempt 1 nothing of this call can have landed.
+ * landed. A REWRITE would then meet its own record and say "nothing was saved": `alreadyDone(latest)`
+ * recognises it (`done`).
  *
  * GONE ON THE FIRST ATTEMPT CAN BE A COLLEAGUE'S DELETE: an id in `mustExistFirst` gone at the first read is refused;
  * later, gone may be our own lost-answer delete. The leave sheet's removal needs it (al-leave-save.js): logging a
@@ -393,7 +393,7 @@ export function asShown(ids) {
  *   server data (or null). Called again on every re-run
  * @param {{ mustExist?: Iterable<string>, mustBeAbsent?: Iterable<string>, mustExistFirst?: Iterable<string>,
  *           line?: string|((dates: string[]) => string),
- *           alreadyDone?: ((latest: Map<string, any>, attempt: number) => boolean)|null,
+ *           alreadyDone?: ((latest: Map<string, any>) => boolean)|null,
  *           record?: { ref: DocRef, landed: (now: DocData|null) => boolean }|null }} [opts]
  *   `line` may be a function of the changed DATES
  * @returns {Promise<{ done: boolean, latest: Map<string, any> }>} `done`: nothing needed writing; `latest`: the
@@ -433,7 +433,7 @@ export async function commitIfUnchanged(items, write, { mustExist = [], mustBeAb
                 : now === null ? required.has(id) || (attempt === 1 && requiredFirst.has(id)) : !sameOverrideRecord(was, now);
         });
         if (changed.length) {
-            if (alreadyDone?.(latest, attempt)) { done = true; return; }
+            if (alreadyDone?.(latest)) { done = true; return; }
             const dates = [...new Set(changed.map(id => expected.get(id)?.date ?? latest.get(id)?.date).filter(Boolean))].sort();
             const text = typeof line === 'function' ? line(dates) : line;
             throw Object.assign(new Error(text), { code: DELETE_REFUSED, line: text, dates });
@@ -469,17 +469,14 @@ export async function deleteIfUnchanged(items) {
  * recorder, so the check knows each document from the save itself and recognises its own records after a lost answer.
  * @param {(w: DayWriter) => void} write
  * @param {{ shownFor: (memberName: string, date: string) => any, removed?: Iterable<string|{id: string}>,
- *           line: string|((dates: string[]) => string), holdOffline?: boolean, lostAnswerOnly?: boolean,
- *           mustExistFirst?: Iterable<string> }} opts
+ *           line: string|((dates: string[]) => string), holdOffline?: boolean, mustExistFirst?: Iterable<string> }} opts
  *   `shownFor`: the record the page showed for a day this save writes, or null; `removed`: the days it removes, as
  *   `commitIfUnchanged` takes them; `holdOffline: false` for a save that removes any: with no server it is refused,
- *   never held unchecked; `lostAnswerOnly`: recognise its own write on a RE-RUN only, so an identical record found on
- *   the first attempt is somebody else's, and refused (the leave sheet's Save, whose admin may have booked the same
- *   day by hand — al-leave-save.js); `mustExistFirst`: as `commitIfUnchanged`
+ *   never held unchecked; `mustExistFirst`: as `commitIfUnchanged`
  * @returns {Promise<{ checked: boolean, done: boolean }>} `checked` false: held unchecked, offline; `done`: the
  *   server already held exactly this save, so nothing was written
  */
-export async function commitChecked(write, { shownFor, removed = [], line, holdOffline = true, lostAnswerOnly = false, mustExistFirst = [] }) {
+export async function commitChecked(write, { shownFor, removed = [], line, holdOffline = true, mustExistFirst = [] }) {
     if (!holdOffline || globalThis.navigator?.onLine !== false) {
         /** @type {Map<string, any>} */ const sets = new Map();
         /** @type {Set<string>} */ const deletes = new Set();
@@ -497,8 +494,7 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
         // leave-sheet Save id or none (`uploadId`) — another writer's mark makes it somebody else's — and every
         // deleted copy gone. Never true of an empty save, whose empty `every` would call a refusal done.
         const stamp = new Date();
-        const alreadyDone = (/** @type {Map<string, any>} */ latest, /** @type {number} */ attempt) => sets.size > 0
-            && (!lostAnswerOnly || attempt > 1)
+        const alreadyDone = (/** @type {Map<string, any>} */ latest) => sets.size > 0
             && [...sets].every(([id, data]) => sameOverrideRecord({ ...data, createdAt: stamp }, latest.get(id))
                 && (data.uploadId ?? null) === (latest.get(id)?.uploadId ?? null))
             && [...deletes].every(id => latest.get(id) == null);

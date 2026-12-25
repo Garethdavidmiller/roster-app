@@ -424,7 +424,7 @@ test('a missing admin claim points at the runbook, never at the console, and sen
     await drain();
     const text = els.authSetupResult.textContent;
     assert.ok(els.authSetupResult.classList.contains('visible'), 'the result is display: none until marked visible');
-    assert.match(text, /The Firebase console cannot restore it: follow “Restoring a lost admin claim” in RECOVERY_RUNBOOK\.md/);
+    assert.match(text, /Sign out, sign back in and try again\. If it still says this, tell G\. Miller: the way back is “Restoring a lost admin claim” in RECOVERY_RUNBOOK\.md/);
     assert.doesNotMatch(text, /Set the admin claim in the Firebase console/);
     assert.deepEqual(_setupSent, [], 'the call would only be refused');
     const runbook = readFileSync(new URL('./docs/RECOVERY_RUNBOOK.md', REPO_ROOT_URL), 'utf8');

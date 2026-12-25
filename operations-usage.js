@@ -179,7 +179,7 @@ function _appendPeopleSection(content, chip) {
     const note = document.createElement('p');
     note.className = 'usage-note';
     // Close in length to the sentence that replaces it, so the section does not change height
-    // (e2e/operations.spec.js, "holds its place").
+    // (e2e/operations-reports.spec.js, "holds its place").
     note.textContent = 'Each person counted once, however many devices they use.';
     // Its own small block, so a missing pair removes only itself.
     const notif = document.createElement('div');
@@ -206,7 +206,7 @@ function _appendPeopleSection(content, chip) {
         fill(boxes[0], s.active7);
         fill(boxes[1], s.active30);
         fill(boxes[2], s.neverSignedIn);
-        // "staff accounts": the server's roster minus the admin.
+        // "staff accounts": the server's roster minus the master admin.
         note.textContent = `Each person counted once, however many devices — of ${s.total} staff accounts.`;
         const { notifDevices, notifApple } = s;
         if (typeof notifDevices === 'number' && typeof notifApple === 'number'

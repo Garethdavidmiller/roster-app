@@ -5,7 +5,7 @@
 // They depend ONLY on the DOM and the imports below, never coordinator state, so they are unit-testable against a fake
 // `document`. The event WIRING is paycalc-hours-inputs.js and the coordinator's.
 
-import { parseSmartFloat, parseSmartFloatOrNull, moneyTextReads, moneyTextComplete } from './number-utils.js';
+import { parseSmartFloat, parseSmartFloatOrNull, parseAmountOrNull, moneyTextReads, moneyTextComplete } from './number-utils.js';
 import { clampMinute, decimalToHM } from './paycalc-format.js';
 import { taxCodeNotRecognised } from './paycalc-breakdown.js';
 import { setStatus } from './status-text.js';
@@ -243,6 +243,8 @@ export const MONEY_BOXES = Object.freeze(['pensionAmt', 'otherAdj', 'actualNetIn
 
 /** What an unreadable money box says under it, in the hours boxes' style. */
 export const MONEY_UNREADABLE = '⚠ Type an amount in pounds and pence, for example 1,234.56';
+/** …and one that reads, but for its minus. */
+export const MONEY_NO_MINUS = '⚠ Type the amount without a minus sign';
 
 /** What a money box carries from the moment it is LEFT until it is typed in again. */
 export const MONEY_LEFT_ATTR = 'data-money-left';
@@ -301,7 +303,8 @@ export function paintMoneyWarning(id) {
     input.setAttribute('aria-describedby', [...named, wid].join(' '));
   }
   if (show === warn.classList.contains('show')) return;
-  if (show) setStatus(warn, MONEY_UNREADABLE);
+  const minus = parseSmartFloatOrNull(input.value) != null && parseAmountOrNull(input.value) == null;
+  if (show) setStatus(warn, minus ? MONEY_NO_MINUS : MONEY_UNREADABLE);
   else warn.textContent = '';
   _paintFault(input, warn, show);
 }

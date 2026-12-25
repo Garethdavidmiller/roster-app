@@ -220,7 +220,6 @@
       transition: background var(--dur-med), border-color var(--dur-med), color var(--dur-med);
     }
     @media print { .adj-sign-btn { height: 44px; border-radius: var(--radius-sm); } }
-    .adj-sign-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     .field-hint { font-size: var(--type-small); color: var(--text-light); margin-top: 5px; }
     /* A hint that LEADS its field, above the label (#slEveryPayslip): with no space below, one placed first
        read as the end of the field above. 10px under it and the field gap over it start its own block. */
@@ -302,7 +301,6 @@
     .setup-restore-link, .setup-settings-link {
       text-decoration: underline; text-underline-offset: 2px;
     }
-    .setup-restore-link:focus-visible, .setup-settings-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     /* THE REFUSAL CARD (paycalc-role-card.js writes its words) is shared.css's `.role-card`, as Admin's is. */
     /* A BROWSER THAT WILL NOT SAVE (`body.storage-blocked`, from ls.js's `lsAvailable()`): "Saved automatically
        as you type" gives way to the truth in `.check-near` amber, and the Restore line goes too. */
@@ -360,7 +358,6 @@
         position: relative;
     }
     .disclaimer-toggle::before { content: ''; position: absolute; inset: -14px -4px; }   /* words in a line, a thumb's reach */
-    .disclaimer-toggle:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     .disclaimer-extra { display: none; }
     .disclaimer-extra.open { display: inline; }
     /* The HPP card's "Expecting a pay rise?" cross-link always lands on a line of its own after the

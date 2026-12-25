@@ -19,6 +19,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { Readable } from 'node:stream';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -230,6 +231,23 @@ describe('request-helpers: one body reader and one bearer parser for every endpo
         for (const h of ['Bearer tok', 'bearer tok', 'BEARER   tok  ']) assert.equal(H.bearerToken(req(h)), 'tok', h);
         for (const h of [undefined, '', 'Bearer ']) assert.equal(H.bearerToken(req(h)), '', JSON.stringify(h));
         assert.equal(H.bearerToken(undefined), '');
+    });
+
+    // The size cap that keeps an oversized upload from being decoded in a 512 MiB copy, whichever way its bytes arrive.
+    test('an upload is read whole up to the cap, and refused one byte past it — handed over at once, or in pieces', async () => {
+        const read = async (/** @type {string} */ text, /** @type {boolean} */ pieces, /** @type {Error|undefined} */ broken = undefined) => {
+            const req = /** @type {any} */ (pieces ? Readable.from([text.slice(0, 3), text.slice(3)].map(t => Buffer.from(t))) : { rawBody: Buffer.from(text) });
+            if (broken) queueMicrotask(() => req.destroy(broken));
+            /** @type {number|undefined} */ let status;
+            const res = { status(/** @type {number} */ n) { status = n; return this; }, json() {} };
+            return [await H.readRawBody(req, /** @type {any} */ (res), 'test', 8), status];
+        };
+        for (const pieces of [false, true]) {
+            assert.deepEqual(await read(' 123456\n', pieces), ['123456', undefined], `eight bytes, pieces: ${pieces}`);
+            assert.deepEqual(await read('123456789', pieces), [null, 413], `nine bytes, pieces: ${pieces}`);
+        }
+        const { error } = console; console.error = () => {};
+        try { assert.deepEqual(await read('12345678', true, new Error('cut off')), [null, 400]); } finally { console.error = error; }
     });
 });
 

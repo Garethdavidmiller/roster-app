@@ -42,7 +42,7 @@ import { markFault } from './status-text.js';
 
 /**
  * "This device has seen the server say `<member>` has their own password": spares members who have moved on a read
- * every open. Any read that says otherwise deletes it.
+ * every open. A sign-in deletes it, because a reset ends in one.
  */
 const PW_OWN_KNOWN_PREFIX = 'myb_pw_own_known_';
 
@@ -386,8 +386,8 @@ export async function initPasswordForce(member, { ready } = {}) {
     }
 
     const migrated = isPasswordMigrated(status);
-    // What the server said, kept for the next open — and forgotten the moment it says otherwise.
-    if (migrated) lsSet(knownKey, '1'); else lsDel(knownKey);
+    // What the server said, kept for the next open. Only a sign-in forgets it (above), so nothing is held here when it says no.
+    if (migrated) lsSet(knownKey, '1');
     if (!shouldForcePasswordSet({
         flagOn:     CONFIG.FORCE_PASSWORD_SET,
         occasion:   afterSignIn ? 'sign-in' : 'open',

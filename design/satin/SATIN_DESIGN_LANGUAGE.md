@@ -466,8 +466,8 @@ your calendar is a gold tint (§6.7).
 
 ### 3.2 The kinds of day
 
-One `--k` (the kind's colour) and one `--ink` (its colour as text on its own tint), used by every surface that draws a day —
-the month's cell, Team's chip, the day sheet's tile, Admin's base-shift chip, the type pills, Saved Changes' chips.
+One `--k` (the kind's colour) and one `--ink` (its words on its own tint), written **once**, for screen and paper,
+in `shared-header.css` → "THE KINDS OF DAY". A surface that draws a day joins its kind's list there, never restating the pair.
 
 | Kind | `--k` | `--ink` |
 |---|---|---|

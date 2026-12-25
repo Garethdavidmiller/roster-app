@@ -9,7 +9,7 @@ import { christmasDayName } from './override-utils.js';
 import { fmtPeriodDate, keepWholeHtml } from './admin-period-dates.js';
 import { getAllOverrides } from './admin-overrides.js';
 import { createRangeBookingSection } from './admin-range-booking.js';
-import { projectAlBooking, bookingOverage, lieuGoesWords, yearShiftWords, alsoNote, rangeSkippedDays, bookingTally, replacedWords } from './admin-al-projection.js';
+import { projectAlBooking, bookingOverage, figuresTrust, lieuGoesWords, yearShiftWords, alsoNote, rangeSkippedDays, bookingTally, replacedWords } from './admin-al-projection.js';
 import { spareShiftNote, spareDaysOf, spareWeekDaysOf } from './admin-al-spare-note.js';
 import { SPARE_WEEK_MAX_DAYS } from './al-entitlement.js';
 
@@ -93,10 +93,7 @@ export function initALSection({
      */
     function overageFor({ member, memberObj, projection }) {
         return bookingOverage({
-            member: memberObj, memberName: member, overrides: getAllOverrides(), projection,
-            // Only 'loaded' is trusted: 'stale' warns too, naming the last known figure.
-            figuresUnchecked: !!allowance && allowance.state() !== 'loaded',
-            figuresLastChecked: !!allowance?.held?.(),
+            member: memberObj, memberName: member, overrides: getAllOverrides(), projection, ...figuresTrust(allowance),
         });
     }
 

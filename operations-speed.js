@@ -423,7 +423,7 @@ const recordLine = (samples) => {
     p.className = 'usage-note' + (full >= 0.75 ? ' speed-note--warn' : '');
     p.textContent = full >= 1
         ? 'This month’s speed record is full, so these figures have stopped changing. They start again next month.'
-        : `This month’s speed record is ${full < 0.01 ? 'under 1%' : `${Math.floor(full * 100)}%`} full. Each release adds to it, and once it is full these figures stop changing until next month.`;
+        : `This month’s speed record is ${Math.floor(full * 100)}% full. Each release adds to it, and once it is full these figures stop changing until next month.`;
     return p;
 };
 

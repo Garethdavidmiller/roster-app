@@ -12,8 +12,9 @@
  *   - the Pay page passes the payslips it can show: the member is admitted when any EMPLOYED day of them, or today,
  *     falls under a grade with rates;
  *   - the Calendar's notices pass nothing, so only TODAY counts: they invite a member to work on the payslip being
- * earned. Today is in both, so a member the Calendar sends to the page is one the page admits (paycalc.md invariant
- * 13). The page may admit somebody the Calendar does not invite; it never refuses somebody it sent.
+ *     earned.
+ * Today is in both, so a member the Calendar sends to the page is one the page admits (paycalc.md invariant 13). The
+ * page may admit somebody the Calendar does not invite; it never refuses somebody it sent.
  *
  * Its own module because the Calendar must ask this without loading the Pay Calculator's module graph. Pure: no DOM, no
  * storage. It asks the page policy (auth-policy.js), which every roster page loads already.

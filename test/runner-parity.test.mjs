@@ -121,6 +121,14 @@ describe('no lane lets the service worker past the routes by accident', () => {
     });
 });
 
+// ── THE EVERYDAY LANES CANNOT REACH THE INTERNET (25 Dec 2026) ─────
+// Two throwaway specs importing `@playwright/test`, not ./fixtures.js, had no Firebase stub: they loaded the real SDK, and
+// their pages could try to sign in to the real project. The base and its WebKit twin now send all but this machine nowhere.
+test('the base config sends everything but this machine to a port nobody listens on, and no lane that spreads it undoes that', () => {
+    assert.match(baseSrc, /^\s*proxy: \{ server: 'http:\/\/127\.0\.0\.1:9', bypass: '127\.0\.0\.1,localhost' \},$/m);
+    assert.deepEqual(configs.filter(({ src }) => /\.\.\.base\b/.test(src) && /^\s*proxy\s*:/m.test(src)).map(c => c.file), []);
+});
+
 // ── A SECOND TAB OF THE APP IS OPENED THROUGH `appTab` (review of v27.14, 27 Nov 2026) ──────────────
 // The `page` fixture puts the suite's routes (the Firebase stand-in above all) on the test's own page, and
 // a bare `newPage()` has none: that tab loads the real SDK, which needs the network. Two Pay tests passed

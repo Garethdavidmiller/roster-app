@@ -476,16 +476,20 @@ export async function clickInView(locator) {
     // test budget and the assertions the test exists for never run. That is what took the link-designer-grid
     // test from flaky (v21.45) to failing (v21.46) on WebKit, a different engine each run.
     //
-    // Five seconds is far beyond a click that is going to succeed, so a real regression — a chip
-    // genuinely covered by an overlay — still fails here rather than passing quietly, just quickly.
-    // What the fallback CANNOT see is hit-testing: an element that is present and wired but visually
-    // obscured will be clicked anyway. That is an accepted trade for this helper specifically, whose
-    // call sites assert on what an edit DOES (totals move, cells repaint, a day saves) and never on
-    // whether a control is reachable. Do not reach for it in a test whose subject IS reachability.
-    //
-    // AND EXACTLY ONE CLICK: a timed-out `click()` can already have clicked (CI WebKit, 18 Dec 2026), and a
-    // second, in-page click undoes a TOGGLE. `clickOnce` falls back only when no click reached the page.
+    // Five seconds is far beyond a click that is going to succeed. The fallback clicks EXACTLY ONCE (a timed-out
+    // `click()` can already have clicked) and never a control something covers: click-once.js.
     await clickOnce(locator);
+}
+
+/**
+ * Choose one day's type in Change a Shift, as a person does: an untouched day shows its types only once it is ticked.
+ * @param {import('@playwright/test').Locator} row the `.day-row` @param {string} type
+ */
+export async function chooseType(row, type) {
+    const pill = row.locator(`.type-pill-btn[data-type="${type}"]`);
+    await expect(pill).toBeAttached();
+    if (!(await pill.isVisible())) await clickInView(row.locator('.day-cb'));
+    await clickInView(pill);
 }
 
 /**

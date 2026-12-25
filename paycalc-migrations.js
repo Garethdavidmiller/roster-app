@@ -93,7 +93,7 @@ function _rebuildSK() {
     SK.code    = `${p}code`;
     SK.sl      = `${p}sl`;      // undergraduate plan: 'none'|'plan1'|'plan2'|'plan4'|'plan5'
     SK.pgLoan  = `${p}pg_loan`; // separate Postgraduate Loan flag ('1' | absent) — repayable ALONGSIDE a plan
-    SK.slPaidOff = `${p}sl_paid_off`; // loan fully repaid: p.num of the FIRST payslip with no deduction ('' = still repaying). Once-ever fact → member-level, not per-tax-year
+    SK.slPaidOff = `${p}sl_paid_off`; // the loans' stop: p.num of the FIRST payslip with no deduction ('' = still deducted). Not "repaid": a loan moved to direct debit stops too. Member-level, not per-tax-year
     // RETIRED, still declared: a member-level default nothing reads — each payslip keeps its own figure, else
     // takes its period default.
     SK.pension = `${p}pension`;

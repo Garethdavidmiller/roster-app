@@ -226,7 +226,7 @@ describe('RDW is "Rest Day Working" everywhere a colleague reads it', () => {
         assert.equal(TYPES.rdw.label, 'Rest Day Working', 'Admin\'s name for the type (Saved Changes, receipts)');
         assert.equal(shiftWords('RDW'), 'Rest Day Working',
             'the Calendar day panel and Team Week View (shift-words.js)');
-        assert.match(shiftWords('TRG RDW'), / — Rest Day Working$/, 'an Other day worked on a rest day');
+        for (const said of [shiftWords('TRG RDW'), shiftWords('TRG', true)]) assert.match(said, / — Rest Day Working$/, 'an Other day worked on a rest day, marked or by the roster');
         assert.match(read('./paycalc.html'), /<div class="h-title"><span aria-hidden="true">💼<\/span> Rest Day Working<\/div>/,
             'the Pay Calculator row where the hours are typed');
         // The Pay Calculator's ? panel has no glossary row of its own now: the app's one glossary

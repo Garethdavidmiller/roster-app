@@ -240,7 +240,7 @@ test.describe('install notice — on an iPhone', () => {
     // THROUGH THE OLD ADDRESS (owner, 23 Dec 2026). “We’ve moved” had become people's way in, so an arrival from it is asked
     // again though the notice was answered long ago, and told what is still there: before they delete the old app, because
     // on an iPhone that deletes the figures in it. At the smallest iPhone, where a notice that scrolls hides its last line.
-    test('a member who came in through the old address is asked again, told their pay figures are still there — and it fits an iPhone SE', async ({ page }, info) => {
+    test('a member who came in through the old address is asked again, asked about the pay figures left there — and it fits an iPhone SE', async ({ page }, info) => {
         test.skip(!isTouchProject(info), 'it is offered only on a touch screen');
         const errors = collectFatalErrors(page);
         await page.setViewportSize({ width: 375, height: 667 });
@@ -252,7 +252,7 @@ test.describe('install notice — on an iPhone', () => {
         const notice = page.locator('#installNoticeLb');
         await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
         await expect(notice).toContainText('You came in through the old address');
-        await expect(notice).toContainText('Your Pay Calculator figures haven’t moved. Before you delete the old app');
+        await expect(notice).toContainText('Are your Pay Calculator figures still at the old address? Open it');
         await expect(notice).toContainText('Add to Home Screen');
         await expect(notice, 'the general lines stand down').not.toContainText(/works better from your home screen|in Safari first|stay behind/);
         expect(new URL(page.url()).search, 'no bookmark or home-screen copy carries it').toBe('');

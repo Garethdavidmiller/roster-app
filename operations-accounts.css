@@ -306,8 +306,6 @@
    two run headings. */
 
 .error-stack-details summary {
-    /* 24px tall at least: the tap-target floor (pages.spec.js), which a line of small text alone misses */
-    cursor: pointer;
     -webkit-user-select: none;
     user-select: none;
 }
@@ -374,5 +372,4 @@
     flex: 0 0 auto;
     margin-left: auto;
 }
-.btn-rr-clear:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .btn-rr-clear:disabled { opacity: 0.5; cursor: default; }

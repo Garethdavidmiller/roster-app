@@ -90,7 +90,6 @@ function fitToPhone(dlBtn, fileInput, show) {
     }
     if (old) {
         say('ptStepsTitle', 'Moving to the new app');
-        say('ptStepFrom', 'Here');
         say('ptStepHow', ios ? 'choose Save to Files' : 'keep the file');
         say('ptStepWhere', 'In the new app');
     }
@@ -306,7 +305,7 @@ export function initTransferCard() {
             saveStatus('Copied. On the phone, Home Screen app or web address you are moving to, look under “Restore a backup”, '
                  + 'select “Copied it as text instead?” and paste it there. Then copy something else — this is your pay data in readable text, and some devices keep what you copy.', 'ok');
         } catch {
-            saveStatus("Couldn’t copy — use Download backup instead.", 'warn');
+            saveStatus(`Couldn’t copy — use ${saveLabel} instead.`, 'warn');
         }
     });
 
@@ -423,10 +422,10 @@ export function initTransferCard() {
         // 'part-restored' — and anything else a read-back did not prove restored.
         if (!outcome.restored) {
             return "This device’s storage stopped part-way and couldn’t put everything back, so some of your pay data "
-                + 'here may now be new and some from before. Keep your backup file. Free up some space on the phone, then '
+                + 'here may now be new and some from before. Keep your backup file. Free up some space on this device, then '
                 + `${again}. If that fails too, contact the admin.`;
         }
-        return "This device’s storage refused the change, so nothing was changed. Free up some space on the phone, then "
+        return "This device’s storage refused the change, so nothing was changed. Free up some space on this device, then "
             + `${again}.`;
     }
 

@@ -8,8 +8,8 @@
  * ── EVERY PART IS CHECKED, ADDITIONS INCLUDED ── The uploader writes MANUAL records at fixed ids, so a plain add
  * would silently replace a manager's later save. Every part commits through `commitChecked`
  * (admin-override-store.js): one transaction that refuses, naming the days, unless each day holds what the check
- * read and each fixed id nothing unseen. It recognises its own write after a lost answer only on a RE-RUN
- * (`lostAnswerOnly`) and only by the Save's id: a record like it without that id is the admin's own later booking.
+ * read and each fixed id nothing unseen. After a lost answer it knows its own write by the Save's id: a record like it
+ * without that id is the admin's own later booking.
  * The store loads with a check that can be saved, never with the page (`preloadSaveStore`;
  * e2e/operations-al-save.spec.js); if it cannot load, the Save says it never started (`STORE_UNLOADED`).
  *
@@ -216,7 +216,7 @@ function checkedPart(part, uploadId) {
             // The rows a removal deletes (header), not the copies an add replaces: those may go by any hand, as the
             // add lands over the day either way.
             mustExistFirst: part.filter(w => w.kind === 'remove').flatMap(w => w.replaces.map(r => r.id)),
-            line: REFUSED_LINE, holdOffline: false, lostAnswerOnly: true,
+            line: REFUSED_LINE, holdOffline: false,
         },
     };
 }

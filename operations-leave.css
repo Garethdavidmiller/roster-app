@@ -17,7 +17,7 @@
 /* The Pay Calculator's paste box (.pt-paste), as a second way in — but capped at seven lines: a pasted
    leave file is machine text nobody reads, and at a third of the screen it buried the card's answer.
    Set in Inter, as the Pay Calculator's box now is too: every control this page styles is (pages.spec.js,
-   "every control Admin and Operations style is set in Inter"), and a system monospace is Consolas on
+   "every control on every page and guide is set in Inter"), and a system monospace is Consolas on
    the station PC — a second face beside the card's own. */
 .al-sheet-paste {
     display: block; width: 100%; box-sizing: border-box; margin-bottom: 12px; padding: 8px 12px;

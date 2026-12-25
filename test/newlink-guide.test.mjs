@@ -132,7 +132,6 @@ test('the new shift times are the ones today\'s rota has not', () => {
     const timed = (/** @type {Record<string, Record<string, string>>} */ p) => [...new Set(Object.values(p).flatMap(w => Object.values(w)).filter(s => /^\d\d:\d\d-/.test(s)))].sort();
     assert.deepEqual([...TODAY_TIMES], timed(TC.p), 'today\'s times, as they stood at the vote');
     const fresh = newShiftTimes(chosenProposal(), TODAY_TIMES);
-    assert.deepEqual(fresh.map(t => t.time), timed(chosenProposal().patterns).filter(t => !TODAY_TIMES.includes(t)));
+    assert.deepEqual(fresh, timed(chosenProposal().patterns).filter(t => !TODAY_TIMES.includes(t)));
     assert.match(plain(COSTS.join(' ')), new RegExp(`New shift times to learn: ${fresh.length} on ${GUIDE_FOR}`), 'as the pack counts them');
-    for (const t of fresh) assert.ok(t.days.length > 0);
 });

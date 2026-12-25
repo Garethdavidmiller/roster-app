@@ -154,8 +154,8 @@ cases where the later save simply stands.
 - **The week grid does not see an import that arrives after its row was drawn**: an import record has its own id, so a
   change staged on that day is saved over it without a warning — except a rest day whose rest-day warning was accepted
   first, which `planAlWeekSave` (`admin-al-week-save.js`) names.
-- **Two imports of the same week at the same time** do not see each other (import records take random ids). Only the
-  admin imports, so it is two tabs of one person.
+- **Two imports of the same week saved within the same few seconds** do not see each other (import records take random
+  ids), so each day is held twice. An earlier one is seen as Save is pressed (`refuseIfUploadedSince`), online.
 - **Duplicates from before the fixed ids** clear only when that day is next saved or deleted from Admin; an import is never
   treated as a duplicate. On the capped All-staff list an old day may not be loaded, so select the member first. None has
   been counted. The cache keeps a manual change over an import, and otherwise the newest (`shouldReplaceOverride`,
@@ -315,13 +315,6 @@ A backup is filed under the name it was made with, so after a rename it is refus
 (`NOT_ON_ROSTER`, `paycalc-transfer.js`). **Workaround:** OPERATIONS_REFERENCE → "Changing a member's roster name". **Decision:** a
 former-name record is not built (owner, 10 Nov 2026: renames are rare).
 
-### From April 2027: the payslip the app suggests for a lump sum is saved as if chosen (whole-app review, 23 Dec 2026)
-
-While a year's pay rise is undecided, the first change on the back-pay card also saves the suggested
-"paid in" payslip (`paycalc-backpay.js`, the save of `backPayPeriod`). Months later the card can say the
-lump "was taxed" on a payslip nobody confirmed. It cannot happen before 2027/28 begins. **Fix by then:**
-save the payslip only when the member has changed the selector.
-
 ### Past 2030, a payday or cut-off near New Year could be missed
 
 `getPaydaysAndCutoffs(year)` (`roster-data.js`) files an entry under the unshifted payday's year, but a paired cut-off (or a
@@ -339,21 +332,21 @@ only where a week has SHAPE. On a flat line a one-day slip moves two cells, neve
 by eye are the ones it cannot speak for.
 
 - **What still covers them:** the PDF's own grid — where it places everyone, each day is read from its own cell once the header is read
-  Sunday to Saturday (`readGridPage`, `functions/roster-geometry.js`); on the AI's read of the PDF the geometry witness still refuses a
-  claim in an empty cell. When `geometry.status` is `unavailable` these members have no independent check, and the review says so
+  Sunday to Saturday (`readGridPage`, `functions/roster-geometry.js`); on the AI's read of the PDF a day that
+  differs from its cell is a question (`holdToCells`). When `geometry.status` is `unavailable` these members have no independent check, and the review says so
   (`geometryCopy`).
 - **Decision:** recorded, not fixed — a fix needs a second pattern-independent witness or a weaker threshold, and the latter would trade
   silence for false refusals on the rotating links. Revisit if a flat-line member is ever the one a misread week lands on.
 
-### On an AI read, a rest day for an empty weekday is believed — and a printed RD is never checked
+### On an AI read, a member the grid could not place has nothing to check a rest day against
 
 A blank cell is an ANSWER on Sunday (uncontracted) and a QUESTION Monday to Saturday, where unworked days are always stated explicitly
-(`buildSafeEntries`; the contract is `.claude/rules/roster-import.md`). **On the AI's read of the PDF** (whenever the grid cannot place
-every member; where it can, neither fault below can happen — `functions/roster-grid-read.js`):
+(`buildSafeEntries`; the contract is `.claude/rules/roster-import.md`). **On the AI's read of the PDF, for a member the grid could not
+place, or a sheet whose day header it could not read** (anybody else is held to their own cells — `holdToCells`):
 
-- **An `RD` written for an empty weekday imports as a rest day**: the safety rests on the model obeying the prompt, and the geometry
-  witness cannot refute it. **Who notices:** the admin, on the review table.
-- **A printed duty read as `RD` in an OCCUPIED cell is not checked.**
+- **An `RD` written for an empty weekday imports as a rest day**: the safety rests on the model obeying the prompt. **Who notices:**
+  the admin, on the review table.
+- **A printed duty read as `RD` is not checked.**
 - **Do not rebuild the cross-check on the column scan.** The scan uses `blank`, `OFF` and `-` interchangeably, so a scan `blank` is no
   evidence of an empty cell (`applyColumnScanCrossCheck`'s header, `functions/roster-parse-helpers.js`).
 
@@ -364,8 +357,8 @@ in place. If that proves tiresome, skipping a member blank Mon–Sat on a SECOND
 ### On the PDF path the Sunday scan outvotes the row read and the column scan
 
 `applySundayScanCorrections` (`functions/roster-sunday-repair.js`) treats a row as slid when only the Sunday scan reads Sunday empty. A
-single wrong Sunday-scan reading can therefore misplace a week, and the geometry witness, where it can read the grid, refuses most of
-those. **Decision:** recorded, not changed — a lazily copied column scan agrees with a drifted row, and on that row the Sunday scan is the
+single wrong Sunday-scan reading can therefore misplace a week, and is caught only where the grid placed the member
+(`holdToCells`). **Decision:** recorded, not changed — a lazily copied column scan agrees with a drifted row, and on that row the Sunday scan is the
 only read that saw the empty cell. A grid read has no scan.
 
 ### The sheet's own week is checked only where its heading can be read

@@ -25,7 +25,7 @@ import { formatDisplay, retryButtonHtml } from './admin-period-dates.js';
 import { formatDayMonth, formatISO, isSunday, parseISODate } from './date-format.js';
 import { isChristmasLeaveDay, resolveDayShift, boxingDayWorkedLine } from './christmas-leave.js';
 import { TYPES, PILL_TYPES, typePillHtml } from './admin-shift-types.js';
-import { weekStepAllowed, weekSunday } from './admin-shift-rules.js';
+import { weekStepAllowed, weekSunday, LIMIT_WORDS } from './admin-shift-rules.js';
 import { restrictDayPills } from './admin-day-pills.js';
 import { hasOverrideAuthorityFor, loadFailedFor, loadOverrides } from './admin-override-store.js';
 // Appearance rules, in admin-week-row-state.js.
@@ -253,7 +253,7 @@ function rowHtml(day, isToday, badgeHTML) {
                 <span class="time-sep">–</span>
                 ${timeBox('day-end', 'End')}
                 <span class="time-note">No time needed</span>
-                <span class="time-hint">24-hour clock · up to 12 hours</span>
+                <span class="time-hint">24-hour clock · up to ${LIMIT_WORDS.shift}</span>
                 <span class="time-error-msg" id="${timeErrId}" role="alert">That isn’t a time — use 00:00 to 23:59, e.g. 07:00</span>
             </div>
             <div class="col-rd-hint" hidden>${xmasDue ? `The station is closed on ${xmasDay} — use <strong>RDW</strong> if this day was worked`

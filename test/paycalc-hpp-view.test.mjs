@@ -56,6 +56,7 @@ describe('every situation the premium card can be in: what it says, and the one 
             const r = hppFigureFor(/** @type {any} */ (ty));
             const v = premiumView(r, { isLead: true, viewedTy: taxYearForPeriod(p), viewedP: p, now });
             assert.equal(v.tile.figure, s.figure);
+            if (!r.hasActual) assert.equal(v.amounts[r.choice], !/£/.test(s.figure) ? '' : r.choice === 'exact' ? s.figure : `≈ ${s.figure}`, 'the £ beside the source in use');
             assert.equal(v.tile.green, s.green, 'green is a figure the member can rely on');
             assert.equal(v.tile.title, s.title ?? `${ty?.label} premium`);
             assert.match(text(v.tile.basis), s.says);

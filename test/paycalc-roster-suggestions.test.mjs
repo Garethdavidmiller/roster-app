@@ -937,6 +937,7 @@ describe('getRosterSuggestion — a whole payslip adds every day of a category, 
     assert.equal(listed[0], '2026-04-05 sun', 'the payslip\'s first day');
     assert.equal(listed[listed.length - 1], '2026-05-02 sat', 'the cut-off day');
     assert.equal(listed.length, 11, 'one line a day: 2 Sundays, 4 Saturdays, 2 rest days worked, 2 overtime, 1 bank holiday');
+    assert.deepEqual(s.days.filter((/** @type {any} */ d) => d.type === 'ot').map((/** @type {any} */ d) => d.shift), ['+1h 30m', '+2h 15m'], 'what each ran over by');
   });
 
   test('a Sunday worked as a rest day is the Sunday row alone — nothing in Rest Day Working', () => {

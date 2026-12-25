@@ -262,12 +262,12 @@ export function settledRateFor(p, ty = taxYearForPeriod(p)) {
 
 /**
  * The grade an award's backdated months were worked under (paycalc-grade.js → windowGrade) — not the payslip on
- * screen's: a member promoted after an award was paid is owed it at the grade they held while they earned it. With no
- * payslip in the window (the ones calcBackPay accrues) yet, the payslip on screen decides.
+ * screen's: a member promoted after an award was paid is owed it at the grade they held while they earned it. Only with
+ * no payslip in the window (the ones calcBackPay accrues) yet does the payslip on screen decide.
  *
  * A window that SPANS a change of grade is priced at the grade held at its end, and logged: no member's dates produce
  * one today, and paycalc-grade-wiring.test.mjs fails the commit that would.
- * null when neither was worked under a grade with rates: the card refuses (invariant 13).
+ * null when they were worked under a role with no rates: the card refuses (invariant 13).
  * @param {TaxYear} awardTy
  * @returns {string|null} 'cea' | 'ces' | null
  */
@@ -278,7 +278,7 @@ export function awardGrade(awardTy) {
       .flatMap(/** @param {Period|null|undefined} p */ p => gradeDaysFor(p));
     const { grade, mixed } = windowGrade(parts);
     if (mixed) console.warn('[PayCalc] back pay: the ' + awardTy.label + ' award window spans a change of grade — priced at the later one');
-    if (grade) return grade;
+    if (grade || parts.length) return grade;
   }
   const onScreen = periodByNum(currentPeriodNum() || todaysPeriodNum());
   return gradeDaysFor(onScreen).find(x => x.grade)?.grade ?? null;

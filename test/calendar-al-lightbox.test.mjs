@@ -336,10 +336,13 @@ describe('on a colleague\'s calendar the panel shows the colleague\'s leave, nev
 describe('a year with no allowance says why, and ‹ stops at the member\'s first year', () => {
     const JOINER = Object.freeze({ ...PERSON, startDate: new Date(THIS_YEAR, 2, 2) });
 
-    test('a joiner\'s ‹ stops at the year they started — the year before has no allowance to show', async () => {
-        shown = JOINER;
+    test('a joiner\'s ‹ reaches the year they started and stops there — the year before has no allowance to show', async () => {
+        shown = JOINER; displayYear = THIS_YEAR + 1;
         openLeavePanel();
         await answer();
+        byId('alLbPrevYear').fire('click');
+        await answer();
+        assert.equal(byId('alLbYear').textContent, String(THIS_YEAR), 'their first year');
         assert.equal(byId('alLbPrevYear').getAttribute('aria-disabled'), 'true', '‹ steps back into a year before the start date');
         assert.notEqual(byId('alLbPrevYear').disabled, true, '`disabled` drops a focused ‹ to <body> inside the modal');
         byId('alLbPrevYear').fire('click');
@@ -1040,9 +1043,11 @@ describe('panels audit: the panels’ remaining guards (G4–G8)', () => {
         assert.ok(closes.includes('dayDetailLightbox'), 'the day panel stayed open over the lock card');
     });
 
-    test('G5 — › stops at the calendar’s last year', async () => {
-        displayYear = CONFIG.MAX_YEAR;
+    test('G5 — › reaches the calendar’s last year and stops there', async () => {
+        displayYear = CONFIG.MAX_YEAR - 1;
         openLeavePanel();
+        await answer([]);
+        byId('alLbNextYear').fire('click');
         await answer([]);
         assert.equal(byId('alLbNextYear').getAttribute('aria-disabled'), 'true');
         byId('alLbNextYear').fire('click');

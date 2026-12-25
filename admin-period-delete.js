@@ -28,6 +28,7 @@
 
 import { periodDelete } from './admin-booked-periods.js';
 import { planAlDelete } from './admin-al-week-save.js';
+import { figuresTrust } from './admin-al-projection.js';
 import { withClearedDays } from './admin-own-write.js';
 import { DELETE_ANYWAY } from './admin-confirm-bar.js';
 import { deleteFailureLine } from './admin-override-store.js';
@@ -43,7 +44,7 @@ import { scrollMotion } from './card-collapse.js';
  *   members: any[],
  *   isRestGap: (iso: string, memberObj: any) => boolean,
  *   isRead: (memberName: string) => boolean,
- *   figuresState: () => string, figuresHeld: () => boolean,
+ *   allowance: { state: () => string, held: () => boolean },
  *   showConfirm: (q: { msg: string, sub: string, yes?: string, resume: () => void, owner: 'al'|'sick',
  *                 recheck: () => ({ headline: string, detail: string }|null) }) => void,
  *   sessionReady: Promise<any>,
@@ -54,7 +55,7 @@ import { scrollMotion } from './card-collapse.js';
  *   syncWeek: (rows: any[]) => string[],
  *   showToast: (msg: string) => void,
  * }} deps
- *   `figuresState`, `figuresHeld` — what the page knows of the clerks' allowances; `commit` — the checked transaction, with its claim retry and slow-save notice; `afterDelete` — redraws the Saved
+ *   `allowance` — what the page knows of the clerks' allowances; `commit` — the checked transaction, with its claim retry and slow-save notice; `afterDelete` — redraws the Saved
  *     Changes table and every view of leave and absence; `syncWeek` — admin-own-write.js, answering the staged days
  *     it cleared.
  * @returns {(type: string, memberName: string, start: string, end: string, feedbackEl: HTMLElement|null,
@@ -75,9 +76,9 @@ export function createPeriodDelete(deps) {
         const said = ask.atPress?.said ?? fresh?.said ?? '';
         // The button's idle state is admin-booked-periods.js's to restore.
         if (!shown.length) return;
-        // On the figures held NOW, so the same question is the bar's re-check. Only 'loaded' is trusted.
+        // On the figures held NOW, so the same question is the bar's re-check.
         const overageNow = () => planAlDelete({ rows: shown, members: deps.members, overrides: deps.getOverrides(), isRead: deps.isRead,
-            figuresUnchecked: deps.figuresState() !== 'loaded', figuresLastChecked: deps.figuresHeld() });
+            ...figuresTrust(deps.allowance) });
         const overage = ask.atPress || !ask.resume ? null : overageNow();
         if (overage && ask.resume) {
             const resume = ask.resume, atPress = { shown, said };

@@ -120,7 +120,6 @@
       text-decoration: underline; text-underline-offset: 2px;
       cursor: pointer; touch-action: manipulation;
     }
-    .banner-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     /* The invisible hit area the other small text controls have (above), ~15px drawn. It reaches 5px
        up — the opt-in tick sits 6px above, and a tap meant for it must not open the card — and 9px
        down, over the note line, which takes no tap. Coarse pointers only. */
@@ -179,7 +178,7 @@
     margin-bottom: 12px;
   }
 
-  /* ── THE ? PANELS ── the shared Tips panel (#tipsLightbox, shared.css → "Tips lightbox content"), raised
+  /* ── THE ? PANELS ── the shared Tips panel (#tipsLightbox, shared-cards.css → "Tips lightbox content"), raised
      for this page as the sheet it replaced was; nothing of its look is restated here. */
   #tipsLightbox { z-index: var(--z-notice); }
 
@@ -193,6 +192,5 @@
         margin: 12px 0 0;
         width: 100%;
     }
-    .show-more-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     .hours-extra { display: none; }
     .hours-extra.open { display: block; }

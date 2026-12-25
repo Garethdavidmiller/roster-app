@@ -117,7 +117,8 @@ describe('fetchWithTimeout', () => {
             ['setupRosterAuth', 'operations-account-setup.js'], ['rotateDocumentLinks', 'operations-doc-links.js']]) {
             const src = read(file);
             const url = new RegExp(`const (\\w+)\\s*= functionUrl\\('${name}'\\)`).exec(src)?.[1];
-            const waits = new RegExp(`etch\\w*\\(${url}, \\{[\\s\\S]*?\\n\\s*\\}, ([\\w.]+)\\)`).exec(src)?.[1] ?? '';
+            const [, call, waits = ''] = new RegExp(`(\\w*etch\\w*)\\(${url}, \\{[\\s\\S]*?\\n\\s*\\}, ([\\w.]+)\\)`).exec(src) ?? [];
+            assert.notEqual(call, 'fetch', `${name}: the browser's own fetch ignores a third argument, so this call would wait for ever`);
             const ms = Number((/^[A-Z]/.test(waits) ? new RegExp(`const ${waits} = ([\\d_]+)`).exec(src)?.[1] ?? '' : waits).replace(/_/g, ''));
             const ceiling = Number(new RegExp(`\\b${name} = onRequest\\((?:(?!= on[RS])[\\s\\S])*?timeoutSeconds: (\\d+)`).exec(server)?.[1]);
             assert.ok(ms > 0 && ceiling > 0, `premise: ${name}'s two limits are read (${waits}, ${ceiling})`);

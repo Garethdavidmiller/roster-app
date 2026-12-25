@@ -17,7 +17,7 @@
  */
 
 import { formatISO } from './date-format.js';
-import { parseSmartFloatOrNull } from './number-utils.js';
+import { parseAmountOrNull } from './number-utils.js';
 import { RATE_125, RATE_150, RATE_300, taxYearForPeriod, getThresholds, payslipGross, pricePayslip, takeHomeInputs } from './paycalc-calc.js';
 import { lsGetChecked } from './ls.js';
 import { unreadNow } from './paycalc-store.js';
@@ -83,7 +83,7 @@ function _storedAnswers(ty) {
 }
 
 /** What a box holds: null when it is blank or cannot be read, never 0. @param {string} id */
-const _typed = id => parseSmartFloatOrNull(/** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value);
+const _typed = id => parseAmountOrNull(/** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value);
 
 /** A payslip's payday in words, by its number; '' for none. @param {number} pNum */
 const _paidOn = pNum => { const p = pNum ? periodByNum(pNum) : null; return p ? fdShort(p.payday) : ''; };
@@ -261,7 +261,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     document.getElementById('pensionWarn')?.classList.toggle('show', pension > grossWithBp && pension > 0);
     // PRICED by the one pipeline the year so far also uses. Nothing below re-prices.
     const {
-      sacGross, ni, slUnder, slPost, sl, afterPension: _shownAfterPension, net,
+      sacGross, ni, slUnder, slPost, sl, net,
       tax, usingCumulative, refund: taxRefund, code: taxCodeUsed, recognised: taxCodeKnown,
       payLimited: taxPayLimited, ytdMisfit: taxYtdMisfit, taxStandalone,
     } = pricePayslip(pricing);
@@ -287,7 +287,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     renderActualCheck({ inHand: payslipMayBeInHand(_curP), net, taxCode: taxCodeUsed, recognised: taxCodeKnown,
       deducted: Math.min(pension, Math.max(0, grossWithBp)), ytdFrom: usingCumulative ? ytdFrom : '',
       premiumMissing: _premiumMissing(_hppTy, _hppForPeriod, _hppRes), ytdHelpsNext: ytdHelpsNextPayslip(_curP, _ty, taxCodeUsed),
-      estimate: { gross: _shownAfterPension, pension, tax, ni, net } });
+      estimate: { gross: sacGross, pension, tax, ni, net } });
 
     const _chipsEl = document.getElementById('provChips');
     if (_chipsEl) {
@@ -301,7 +301,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
 
     /** @type {HTMLElement} */ (document.getElementById('summary')).innerHTML = buildSummaryRows({
       _bpThisPeriod, _hppForPeriod, gross, grossWithBp, _bpIsEstimate: _bp.isEstimate, _hppIsEstimate: _hppRes.isEstimate,
-      pension, sacGross: _shownAfterPension, usingCumulative, tax, ni, slLines, net, taxRefund,
+      pension, sacGross, usingCumulative, tax, ni, slLines, net, taxRefund,
       taxCode: taxCodeUsed, taxCodeRecognised: taxCodeKnown, taxPayLimited, taxYtdMisfit, ytdFrom,
       // Gated on what computeTax DID, never on the boxes.
       ytdPayoffLine: ytdPayoff({ usingCumulative, refund: taxRefund, payLimited: taxPayLimited, tax, taxStandalone }),

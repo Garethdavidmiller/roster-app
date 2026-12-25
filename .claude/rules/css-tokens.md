@@ -139,6 +139,10 @@ app page, cards open; the drawer's guide search is its one exemption, by name. *
 it on an iPhone, by engine:** WebKit draws no `box-shadow` on a `<select>` that keeps the platform's
 face; there the OUTLINE is the indicator. No page draws one today, and the sweep could not meet it: it runs on a fine pointer.
 
+**A button, link or fold needs no ring of its own**: `shared-base.css` → "THE FOCUS RING" draws `--focus-outline` on every
+`a`, `button`, `summary`, `[role="button"]` and `[tabindex="0"]`, at no weight. Write a `:focus-visible` rule only for a
+different one (gold, light, inset), or for a control that takes its outline off.
+
 **Never leave a Tab stop with no indicator.** `outline: none` in a focus rule is legitimate only when a
 `box-shadow` ring replaces it, or the element genuinely is not tabbable (`#hourlyRate` carries
 `tabindex="-1"`). A `readOnly` input is still reachable — only `disabled` is not — so it needs its ring.

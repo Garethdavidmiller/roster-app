@@ -8,8 +8,8 @@
  */
 import { test, expect } from '../../e2e/fixtures.js';
 import { prep } from '../../e2e/visual-harness.js';
-/** The page has drawn: its key element visible, fonts loaded, two frames
- *  painted. Not `networkidle`: with Satin on, the page keeps a quiet request open and never reaches it. */
+/** The page has drawn: its key element visible, fonts loaded, two frames painted. Not `networkidle`: the page keeps a
+ *  quiet request open and never reaches it. */
 async function settle(page, ready) {
     await expect(page.locator(ready).first()).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
@@ -35,7 +35,7 @@ async function recordPrints(page) {
 /** A page with no @page rule of its own prints at the browser's DEFAULT margins (Chrome's "Default": 0.4in, ~10mm). */
 const DEFAULT_MARGINS = { top: '10mm', right: '10mm', bottom: '10mm', left: '10mm' };
 async function save(page, name, { margin } = {}) {
-    // What a real print does first (Chromium and Firefox; Safari's AirPrint does not — print-satin.js does not need it).
+    // What a real print does first (Chromium and Firefox; Safari's AirPrint does not, and print-masthead.js does not need it).
     await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -50,7 +50,7 @@ async function save(page, name, { margin } = {}) {
 /** Calendar / Pay: open About from the header logo and press its Print button — the staff route. */
 async function printViaAbout(page) {
     // The drawer's brand opens About on every page (nav-panel.js); the Calendar's header logo also does.
-    // (Satin on a wide screen stands the drawer as a rail, its brand already shown and the burger hidden.)
+    // (A wide screen stands the drawer as a rail, its brand already shown and the burger hidden.)
     if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
     await page.locator('#navPanelBrand').click({ timeout: 10_000 });
     await expect(page.locator('#lightboxPrintBtn')).toBeVisible();

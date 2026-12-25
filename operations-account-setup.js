@@ -9,6 +9,7 @@
  * The request carries a Firebase ID token with the admin claim, never a hardcoded secret.
  */
 
+import { CONFIG } from './roster-data.js';
 import { escapeHtml } from './html-utils.js';
 import { auth, getAccountSetupGaps } from './firebase-client.js';
 import { sessionReady, getFirebaseAuthError, restoreFirstAuthUser } from './session.js';
@@ -345,7 +346,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
             // There is NO unauthenticated bootstrap path: without the claim this call is refused (403), and the
             // Firebase console CANNOT set one — RECOVERY_RUNBOOK.md → "Restoring a lost admin claim". Say so plainly.
             if (!tokenResult.claims.admin) {
-                resultEl.innerHTML = '<p class="auth-result-info"><span aria-hidden="true">⚠️</span> Your account is missing the admin claim, which this setup requires — the server will reject this call. The Firebase console cannot restore it: follow “Restoring a lost admin claim” in RECOVERY_RUNBOOK.md, then sign out and back in.</p>';
+                resultEl.innerHTML = `<p class="auth-result-info"><span aria-hidden="true">⚠️</span> Your sign-in on this device doesn’t have admin access, so nothing was sent. Sign out, sign back in and try again. If it still says this, tell ${CONFIG.MASTER_ADMIN}: the way back is “Restoring a lost admin claim” in RECOVERY_RUNBOOK.md.</p>`;
                 resultEl.classList.add('visible');
                 return;   // or the fetch below 403s and the catch overwrites this guidance
             }

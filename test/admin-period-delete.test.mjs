@@ -73,7 +73,7 @@ const isRead = (/** @type {string} */ name) => name === WHO;
 function build({ sessionReady = Promise.resolve(), signedIn = () => true, cleared = () => /** @type {string[]} */ ([]) } = {}) {
     return createPeriodDelete({
         getOverrides: () => overrides, members, isRestGap: (iso, m) => m?.name === WHO && restDays.includes(iso), isRead,
-        figuresState: () => _figures, figuresHeld: () => _figures === 'stale',
+        allowance: { state: () => _figures, held: () => _figures === 'stale' },
         showConfirm: (q) => { confirms.push(q); },
         sessionReady, signedIn,
         commit: (shown) => { commits.push(shown); order.push('commit'); return commit(shown); },

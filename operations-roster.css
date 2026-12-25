@@ -141,7 +141,6 @@
     transition: background var(--dur-med), color var(--dur-med), border-color var(--dur-med);
 }
 .roster-entry-pill:disabled { opacity: .38; cursor: not-allowed; }
-.roster-entry-pill:focus-visible, .roster-entry-swap-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .roster-entry-times { display: flex; align-items: center; gap: 8px; }
 .roster-entry-time {
     /* >=16px, or iOS zooms the page the moment this is focused — the rule the e2e scans for. */
@@ -179,7 +178,6 @@
     color: var(--other-text);
     font-weight: 700;
 }
-.roster-entry-flavour:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .roster-entry-rdw {
     display: flex; align-items: center; gap: 8px;
     font-size: var(--type-small); color: var(--text-mid);
@@ -219,7 +217,6 @@
     background: white;
     box-shadow: inset 0 0 0 1px var(--border-light);
 }
-.roster-download-pdf:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
 /* THE CIRCUIT BREAKER. Louder than the per-row warning on purpose — it is not a caution
    about one row, it is a refusal of the whole read, and the two must not be mistaken for each
@@ -302,7 +299,6 @@
     cursor: pointer; transition: background var(--dur-med), border-color var(--dur-med);
 }
 .roster-tick.off { color: transparent; border-color: var(--border-mid); background: white; }
-.roster-tick:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
 /* Per-row action tag: Update · Back to normal · Your choice · Not saved */
 .roster-act { flex: 0 0 auto; white-space: nowrap; padding: 0 7px; line-height: var(--ops-pill-lh); border: 0; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700; }

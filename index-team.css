@@ -128,7 +128,6 @@
         /* A small text button: the same invisible vertical expander "Back to this week" uses. */
         .tv-onwith-hide::before { content: ''; position: absolute; inset: -4px; }
         .tv-onwith-hide:active { opacity: 0.75; }
-        .tv-onwith-hide:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         .tv-onwith-note { margin: 6px 0 0; font-size: var(--type-label); }
         .tv-onwith-note .tv-retry { margin-inline: 0; }   /* the card's Try again keeps the note's left edge */
         .tv-onwith-role { margin: 0; display: flex; align-items: baseline; gap: 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; margin-bottom: 2px; }
@@ -202,10 +201,6 @@
             .grade-tab:not(.active):hover { color: var(--primary-blue); }
         }
         .grade-tab:active { opacity: 0.75; transform: scale(var(--press-scale)); }
-        .grade-tab:focus-visible {
-            outline: var(--focus-outline);
-            outline-offset: 2px;
-        }
         .team-week-row { padding: 2px 4px 4px; display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 0 6px; margin-bottom: 4px; }
         /* THE BAR IS A CLUSTER, NOT A FULL-WIDTH ROW. At 1280px the arrows sat 400px from the label
            they move, while the month view keeps Prev · name · Next as one centred group. Both rows
@@ -291,10 +286,6 @@
         .tv-week-nav:active {
             transform: scale(var(--press-scale));
             opacity: 0.8;
-        }
-        .tv-week-nav:focus-visible {
-            outline: var(--focus-outline);
-            outline-offset: 2px;
         }
         /* A TAB STOP, BECAUSE IT SCROLLS: on a phone this panel scrolls sideways with nothing focusable
            inside (WCAG 2.1.1; axe scrollable-region-focusable). tabindex="0" on the tabpanel, as the ARIA

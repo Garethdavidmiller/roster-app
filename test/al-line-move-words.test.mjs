@@ -26,7 +26,8 @@ test('a person: the holiday, the allowance either side, and the pills', () => {
     assert.equal(allowanceWords(move({ add: [{}], years: [{ year: 2026, before: 1, after: 1 }, { year: 2027, before: 14, after: 12 }, { year: 2028, before: null, after: null }] })),
         '2026: 1 day left, no change · 2027: 12 days left, was 14', 'a year with no known allowance is not guessed');
     assert.equal(allowanceWords(move({ years: [{ year: 2027, before: 14, after: 12 }] })), '2027: 12 days left', 'nothing to do, so nothing to compare with');
-    assert.equal(allowanceWords(move({ add: [{}], years: [{ year: 2027, before: 1, after: -2 }] })), '2027: 2 days over allowance, was 1', 'over, never a minus');
+    assert.equal(allowanceWords(move({ add: [{}], years: [{ year: 2026, before: 1, after: 0 }, { year: 2027, before: 1, after: -2 }] })),
+        '2026: 0 days left, was 1 · 2027: 2 days over allowance, was 1', 'over, never a minus; the last day used is not over');
     assert.equal(allowanceWords(move({ back: ['a'], years: [{ year: 2027, before: -2, after: -1 }] })), '2027: 1 day over allowance, was 2 over allowance');
     assert.equal(tileDates(['2027-02-10', '2027-02-11'], false), 'Wed 10 Feb and Thu 11 Feb');
     assert.equal(tileDates(['2027-02-10'], true), 'Wed 10 February 2027');
@@ -50,6 +51,7 @@ test('the button says what it will do, and the receipts what was done', () => {
     assert.equal(savedWords(NAME, record(['2027-02-10'], [])), 'Saved for Z. Invented: 1 day added.');
     assert.equal(keptWords(record(['2027-02-10'], ['2027-02-12']), new Date(2026, 11, 22)), 'Tue 22 December 2026, by A. Clerkson: 1 day added and 1 day given back.');
     assert.match(undoAsk(record(['2027-02-10'], ['2027-02-12'])), /1 day of leave taken off and 1 day put back\. A day changed since is left alone\.$/);
+    assert.match(undoAsk(record([], ['2027-02-12'])), /goes back to how it was before: 1 day put back\./, 'a day given back is a change to undo');
     assert.match(undoAsk(record(['2027-02-10'], [], { left: ['x', 'y'] })), /left alone\. The card asks again about the 2 days left as they are\.$/);
     assert.deepEqual(undoneWords({ undone: [`${NAME}|2027-02-10`], restored: [], kept: [`${NAME}|2027-02-12`] }, NAME),
         ['Undone for Z. Invented: 1 day of leave taken off.', 'Left alone, because it has changed since: Fri 12 February 2027.']);

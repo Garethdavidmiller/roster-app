@@ -39,12 +39,13 @@ export function moneyTextReads(v) {
 const _GROUPS_ON_THE_WAY = /^[-+]?\d{1,3}(,\d{3})*,\d{0,2}$/;
 
 /**
- * Is a money box's text a FINISHED figure: blank (cleared on purpose), or read whole? What a box is held to once LEFT:
- * ".", "-" or "1,234,56" is no figure once the member has moved on. PURE.
+ * Is a money box's text a FINISHED amount: blank (cleared on purpose), or read whole? What a box is held to once LEFT:
+ * ".", "-", "1,234,56" or "-151.86" is no amount once the member has moved on. The adjustment, the one signed box, moves
+ * its minus to the ± button as it is typed. PURE.
  * @param {string|null|undefined} v @returns {boolean}
  */
 export function moneyTextComplete(v) {
-    return String(v ?? '').trim() === '' || parseSmartFloatOrNull(v) != null;
+    return String(v ?? '').trim() === '' || parseAmountOrNull(v) != null;
 }
 
 /**
@@ -90,4 +91,14 @@ export function parseSmartFloatOrNull(v) {
     if (v === null || v === undefined || String(v).trim() === '') return null;
     const s = _cleanNumericString(v);
     return _WHOLE_NUMBER.test(s) ? parseFloat(s) : null;
+}
+
+/**
+ * What a box that takes an AMOUNT holds: null for a negative, as for text that is no figure. A deduction copied with its
+ * minus ("-151.86") read as £0 is a payslip priced with no pension, and nothing saying so.
+ * @param {string|null|undefined} v @returns {number|null}
+ */
+export function parseAmountOrNull(v) {
+    const n = parseSmartFloatOrNull(v);
+    return n == null || n < 0 ? null : n + 0;   // + 0: "-0" is 0, never "-0.00"
 }

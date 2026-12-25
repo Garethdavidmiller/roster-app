@@ -1,4 +1,4 @@
-// THE CROSS-PAGE AUDIT — the REAL app with the Satin switch on, every designed page and its main pop-ups, measured
+// THE CROSS-PAGE AUDIT — the REAL app, every page and its main pop-ups, measured
 // against the design language (SATIN_DESIGN_LANGUAGE.md §2, §4.2, §5, §7, §8). Written 8 Dec 2026, when the owner
 // asked whether any of the Satin work was incomplete ("Do both"): the per-page checks had each passed, but nobody had
 // walked every page side by side since the Links Selector and New CEA Link joined.
@@ -34,7 +34,6 @@ const WEIGHTS = ['400', '600', '700'];
 
 /** @param {import('@playwright/test').Page} page */
 const switchOn = page => page.addInitScript(() => {
-    localStorage.setItem('1');
     localStorage.setItem('myb_links_selector_welcome_seen', '1');
     localStorage.setItem('myb_notif_prompt_done', '1');
 });
@@ -148,8 +147,8 @@ const SURFACES = [
     ['settings', async page => { await seedMemberSession(page, 'G. Miller'); await switchOn(page); await page.goto('/settings.html'); }],
     ['selector-month', async page => { await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(page, ADMIN); await switchOn(page);
         await page.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await page.locator('.month-year').waitFor(); }],
-    ['selector-compare', async page => { await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(page, ADMIN); await switchOn(page);
-        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await page.locator('#selectorViewCompare').click(); }],
+    ['selector-mine', async page => { await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(page, ADMIN); await switchOn(page);
+        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await page.locator('#selectorViewMine').click(); }],
     ['newlink', async page => { await seedMemberSession(page, 'G. Miller'); await switchOn(page); await page.goto('/newlink.html');
         await page.locator('#nlWeeksCard').first().waitFor(); }],
     ['guide', async page => { await switchOn(page); await page.goto('/railcard-guide.html?from=admin.html'); }],

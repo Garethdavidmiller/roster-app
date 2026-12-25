@@ -417,7 +417,7 @@ describe('on a real page', () => {
     function page(html, opts = {}) {
         const document = draw(html);
         const select = document.getElementById('who');
-        const refresh = mod.enhanceSelect(select, { createLightbox: fakeLightbox, ...opts });
+        const refresh = mod.enhanceSelect(select, { title: 'Whose roster?', createLightbox: fakeLightbox, ...opts });
         const trigger = document.getElementById('whoTrigger');
         const row = (/** @type {string} */ value) => document.querySelector(`.picker-opt[data-value="${value}"]`);
         return { document, select, trigger, refresh, row,
@@ -425,7 +425,7 @@ describe('on a real page', () => {
             /** Open the sheet, tap the row holding `value`, and let the close land. */
             pick: async (/** @type {string} */ value) => { trigger.click(); row(value).click(); land(); await microtasks(); } };
     }
-    const WHO = `<form id="f"><select id="who" class="satin-field wide" data-sheet-title="Whose roster?">
+    const WHO = `<form id="f"><select id="who" class="satin-field wide">
         <option value="a">A. Haexample</option><option value="b">G. Miller</option></select></form>`;
     const withAttr = (/** @type {string} */ attr) => WHO.replace('<select id="who"', `<select id="who" ${attr}`);
 
@@ -563,6 +563,7 @@ describe('on a real page', () => {
         const s = sheetOf(document);
         const type = (/** @type {string} */ text) => { s.box.value = text; s.box.dispatchEvent(new Event('input', { bubbles: true })); };
         assert.deepEqual([s.search.hidden, s.overlay.classList.contains('picker-sheet-overlay--search'), s.names().length], [false, true, 16], 'sixteen names and no search box');
+        assert.equal(s.overlay.querySelector('.picker-head span').getAttribute('role'), 'status', 'the list shortens and a screen reader is told nothing');
         type('dispatch');
         assert.deepEqual([s.names(), sheetOf(document).count, s.empty()], [['Member D'], '1 of 16 options', null]);
         type('zz');

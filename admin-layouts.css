@@ -111,22 +111,14 @@
         .unsaved-banner-btns { width: 100%; display: flex; gap: 8px; }
         .unsaved-discard-btn { background: var(--on-navy-raised); color: white; padding: 10px 16px; font-family: inherit; cursor: pointer; }
         .unsaved-keep-btn { background: white; color: var(--primary-blue); order: 2; padding: 10px 16px; font-family: inherit; cursor: pointer; }
-        /* THE BANNER COVERS THE HEADER WHOLE, OR NOT AT ALL (5 Dec 2026). It is shorter than the chrome it lies
-           over, so the logo tile's foot showed under it on a desktop: a sliced control reads as a rendering fault
-           at the moment the page asks about losing work. Its height is its words', so no figure can match it;
-           instead, while it is up, what it would slice steps back. `visibility` keeps every box where it is
-           (nothing moves), and takes the covered controls out of the Tab order too. (The Staff member bar it also
-           stepped back went at Satin 2.9: the picker is in the week heading.) `[style*="flex"]` is the shown state admin-app.js sets and
-           reads. Answered, the banner hides first and focus returns after, so a control is back before it is
-           focused again. */
+        /* THE BANNER COVERS THE HEADER WHOLE, OR NOT AT ALL. It is shorter than the chrome it lies over, and a sliced
+           control reads as a rendering fault at the moment the page asks about losing work. So while it is up, what it
+           would slice steps back: `visibility` moves nothing, and takes the covered controls out of the Tab order.
+           `[style*="flex"]` is the shown state admin-app.js sets and reads. Answered, the banner hides first and focus
+           returns after, so a control is back before it is focused again. */
         body:has(#unsavedBanner[style*="flex"]) .app-header { visibility: hidden; }
         .unsaved-discard-btn:focus-visible,
         .unsaved-keep-btn:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
-
-        /* Login overlay CSS in shared.css */
-
-        /* ---- Lightbox — admin.html additions ----
-           Base overlay, content card, close button, and .lightbox-badge are in shared.css. */
 
         /* ---- Save hint (shown when button is disabled) ---- */
         .save-hint {
@@ -169,13 +161,6 @@
                 align-items: start;
             }
 
-            /* (The bars' band padding is at the foot of this file, after their base rules.) */
-
-            /* Saved Changes now lives inside .col-side (moved there in admin.html v16.72) so it
-               stacks under Absence in the sticky right column and fills the right-column void,
-               rather than stacking under Change a Shift in the left column. No grid placement
-               needed here any more — it's a flex child of col-side. */
-
             /* Explicit column assignment — prevents auto-placement mis-ordering. Row 1: the header held it
                until it left the grid, and an empty first row would still draw its 14px row gap. */
             .col-main { grid-column: 1; grid-row: 1; }
@@ -184,9 +169,7 @@
                 grid-row: 1;
                 --side-foot: 20px;
                 position: sticky;
-                /* 36px from the top. The Staff member card that stood above it went at Satin 2.9, whose page head
-                stands the column level with the main one (shared-cards.css); these are the figures its measured
-                height, 0 since then, left (Admin drawing audit, 16 Dec 2026). */
+                /* 36px from the top: the page's head stands the column level with the main one (shared-cards.css). */
                 top: 36px;
                 max-height: calc(100vh - 56px);
                 max-height: calc(100dvh - 36px - var(--side-foot));
@@ -207,18 +190,15 @@
                `--side-foot`: the room under it — 20px, or the Unsaved bar's while that is up. */
             body:has(#stagedBar:not([hidden])) .col-side { --side-foot: calc(var(--staged-bar-h) + 12px); }
             /* Every card keeps its height, so the column scrolls instead of squashing them: a `.card` is
-               `overflow: hidden`, so its flex minimum is 0 — the Record button was cut off at 1366×768
-               (desktop audit, Nov 2026). As the Calendar's AL panel (index.css, `#alLightboxContent > *`). */
+               `overflow: hidden`, so its flex minimum is 0 and its Record button would be cut off. As the Calendar's
+               AL panel (`#alLightboxContent > *`). */
             .col-side > * { flex-shrink: 0; }
-            /* …AND ITS TOP FADES ONCE IT HAS SCROLLED (laptop audit, Dec 2026). Scrolled inside itself, the
-               column cut its top card square under the Staff member bar, which read as a rendering fault, not
-               as "there is more above". `is-scrolled` is the class the foot's fade already rides on
-               (`watchScrollFade`, overlay-panel-scroll.js), so the top fades only while there is something
-               above it, and the foot keeps its own (shared.css → "A SCROLLING PANEL SAYS SO"). A mask, as
-               there, so it stays on the column's edge as the cards move under it. The scroll padding keeps a
-               control scrolled into view clear of both fades, and a Record button's margin keeps it off the
-               window's own edge, where the column runs below it before the page has scrolled
-               (admin-range-booking.js → revealInSideColumn). */
+            /* …AND ITS TOP FADES ONCE IT HAS SCROLLED, so a card cut square at the top says "there is more above".
+               `is-scrolled` is the class the foot's fade already rides on (`watchScrollFade`, overlay-panel-scroll.js),
+               and the foot keeps its own (shared-overlays.css → "A SCROLLING PANEL SAYS SO"). A mask, as there, so it stays on
+               the column's edge as the cards move under it. The scroll padding keeps a control scrolled into view
+               clear of both fades, and a Record button's margin keeps it off the window's own edge, where the column
+               runs below it before the page has scrolled (admin-range-booking.js → revealInSideColumn). */
             .col-side .btn-save { scroll-margin-bottom: 16px; }
             .col-side.is-scrolled {
                 -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px);
@@ -250,17 +230,11 @@
             /* A4, stated (an outside review, 11 Dec 2026): with no size here the browser picks, and on a US-locale build it picks
                Letter — fip-guide.css measured it. The station's printers hold A4. */
             @page { size: A4 portrait; }
-            /* Admin is an interactive self-service page (Change a Shift, Record Annual
-               Leave / Absence, Saved Changes) — nothing here is meaningful on paper, and
-               the printable roster lives on the Calendar. Reset the navy body to white,
-               hide every interactive surface, and show one clear branded notice in its
-               place (matches operations.css / settings.css). To print your shifts, use
-               the Calendar page. (v18.71 — was a full week-grid print layout.) */
+            /* Admin is worked, not read: nothing here is meaningful on paper, and the printable roster is the Calendar's. So it
+               prints one note in its place, as Operations and Settings do. */
             html, body { background: white !important; }
-            /* #unsavedBanner / #stagedBar / #saveToast / #alConfirmBar are body-level siblings of .container
-               (fixed-position action bars shown when edits are pending), so .container's hide
-               below does NOT reach them — list them explicitly or they print over the notice
-               (regression fix: the pre-v18.71 print CSS hid all three). */
+            /* These bars are body-level siblings of .container, so its hide below does NOT reach them: listed here, or they
+               print over the note. */
             .container,
             .app-header,
             #unsavedBanner,

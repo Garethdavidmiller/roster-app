@@ -21,6 +21,7 @@
 import { teamMembers } from './roster-data.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
 import { planAlDelete } from './admin-al-week-save.js';
+import { figuresTrust } from './admin-al-projection.js';
 import { TYPES } from './admin-shift-types.js';
 import { DELETE_ANYWAY } from './admin-confirm-bar.js';
 import { savedChangeCardHtml, unreadListHtml, emptyListHtml, listCountText, monthLabel } from './admin-saved-changes-render.js';
@@ -247,9 +248,9 @@ function _refocusAfterDelete(pos) {
 }
 
 /** The over-allowance question a delete of `rows` (as shown) owes, or null (header). On the figures held NOW, so it is
- *  also the bar's re-check. Only 'loaded' is trusted. @param {any[]} rows */
+ *  also the bar's re-check. @param {any[]} rows */
 const _deleteOverage = (rows) => planAlDelete({ rows, members: teamMembers, overrides: getAllOverrides(), isRead: hasOverrideAuthorityFor,
-    figuresUnchecked: allowanceFiguresState() !== 'loaded', figuresLastChecked: allowanceFiguresHeld() });
+    ...figuresTrust({ state: allowanceFiguresState, held: allowanceFiguresHeld }) });
 
 /** @param {MouseEvent} e */
 async function _handleDelete(e) {

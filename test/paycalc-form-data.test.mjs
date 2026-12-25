@@ -207,8 +207,8 @@ describe('the no-special-rate-hours tick', () => {
 
     test('hours typed SUPERSEDE the tick: it is never stored beside them', () => {
         writeFormData({ ...emptyPeriodData(), noSpecialHours: true });
-        _els.rdwH.value = '8';
-        assert.equal(readFormData().noSpecialHours, false, 'a payslip cannot say "no special-rate hours" and hold 8 RDW');
+        _els.rdwH.value = '1';
+        assert.equal(readFormData().noSpecialHours, false, 'a payslip cannot say "no special-rate hours" and hold one hour');
         _els.rdwH.value = ''; _els.rdwM.value = '30';
         assert.equal(readFormData().noSpecialHours, false, 'minutes alone are hours too');
         _els.rdwM.value = '0';

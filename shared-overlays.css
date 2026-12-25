@@ -352,7 +352,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     cursor: pointer;
     padding: 6px;
 }
-.pwf-escape:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 /* MUST out-specify the `display: block` above. The HTML `hidden` attribute works through a
    UA `display: none`, which any author display rule silently beats — so without this the escape hatch
    shows from the moment the overlay opens, and the "mandatory" overlay can be dismissed on sight. */
@@ -386,7 +385,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    `text-decoration: inherit` is load-bearing: a decoration does not PROPAGATE into an atomic inline. */
 .login-reset-clause { display: inline-block; text-decoration: inherit; }
 .login-reset-request[hidden] { display: none; }
-.login-reset-request:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .login-reset-request:disabled { opacity: 0.6; cursor: default; }
 /* Two credential failures in a row: the member is not mistyping, they are locked out. The link does
    not MOVE or change wording — only its weight — because a control that relocates at the moment of
@@ -453,7 +451,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     grid-template-columns: auto;
 }
 .fieldpick:disabled { opacity: 0.55; cursor: default; }
-.fieldpick:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 /* `display: grid` out-specifies the UA `[hidden]` rule, so without this `enhanceSelect`'s
    `btn.hidden = select.hidden` — the guard against a retired value holder growing a live picker —
    hid nothing. `!important` so a page's own trigger styling cannot reopen it (select-sheet-parity 13). */
@@ -586,10 +583,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 }
 .date-trigger::after { content: "📅"; font-size: var(--type-button); line-height: 1; flex: 0 0 auto; }
 .date-trigger--empty { color: var(--text-light); }
-.date-trigger:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: 2px;
-}
 
 /* The calendar's card (`.lb-content` is structure only); on a phone a sheet (`.lb-sheet`, above). */
 .dp-content {
@@ -620,8 +613,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     font-weight: 600;
     border-radius: 50%;
 }
-/* Navy circles on the white panel (shared-cards.css), so the navy ring sits OUTSIDE them: inside it was navy on navy. */
-.dp-nav-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .dp-month { font-weight: 700; color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
 .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 8px; }
 .dp-dow { height: 28px; display: flex; align-items: center; justify-content: center; font-size: var(--type-badge); font-weight: 600; color: var(--text-light); }
@@ -712,7 +703,8 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    A page's one-line answer at the top to "is anything outstanding here?" — Settings' summary and
    Operations' "Needs attention" strip, which grew apart: one a green band, the other bare text on the
    navy. One shell, one line, two tones set by `data-tone` (the JS sets one value, so it cannot leave two
-   tones on): `all-set` green, `todo` amber; with no tone, a neutral band (still checking). Each page keeps
+   tones on): `all-set` green, `todo` orange; with neither, the sunken grey: still checking, or a check that failed
+   (nothing was learnt, so nothing is coloured as a finding; owner). Each page keeps
    what goes UNDER the line — Settings its to-do links, Operations its card pills.
    `display: flex` out-specifies the UA's `[hidden] { display: none }`, so the companion below keeps a
    hidden strip hidden (page-visibility-parity.test.mjs). */
@@ -720,34 +712,21 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 .status-strip {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    margin: 0 0 14px;
-    padding: 11px 14px;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--border-light);
-    background: var(--bg-faint);
-    font-size: var(--type-small);
+    gap: 4px;
+    margin: 12px 16px 4px;   /* 12px under the page's head, as every section's first words stand */
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--border-light);
     line-height: 1.45;
 }
-.status-strip-line { margin: 0; font-size: inherit; font-weight: 700; color: var(--text-dark); }
-/* Settings' card-header chips ("✓ Saved", "Not saved") are coloured by the SAME declarations as the
-   strip, never a copy, so the strip and a chip cannot say one thing in two colours: `ok` is "all set"
-   green; `action` and `blocked` are "to finish" amber; `error`, `unknown` and `n/a` stay neutral —
-   nothing was learnt, so nothing is coloured as a finding. */
-.status-strip[data-tone="all-set"],
-.card-year-chip[data-tone="ok"] {
-    border-color: var(--success-green-border);
-}
-.status-strip[data-tone="all-set"] .status-strip-line,
-.card-year-chip[data-tone="ok"] { color: var(--success-text); }
-.status-strip[data-tone="todo"],
-.card-year-chip[data-tone="action"],
-.card-year-chip[data-tone="blocked"] {
-    border-color: var(--gold-wash-border);
-}
-.status-strip[data-tone="todo"] .status-strip-line,
-.card-year-chip[data-tone="action"],
-.card-year-chip[data-tone="blocked"] { color: var(--warning-amber); }
+/* A section's 14px: larger, it out-sizes every section under it (owner). */
+.status-strip-line { margin: 0; font-size: var(--type-body); font-weight: 700; color: var(--text-dark); }
+.status-strip[data-tone="todo"] { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+.status-strip[data-tone="todo"] .status-strip-line { color: var(--orange-text); }
+/* ALL SET IS ONE SLIM LINE (owner): with nothing to list it is a band, 7px above and below. */
+.status-strip[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
+.status-strip[data-tone="all-set"] .status-strip-line { color: var(--success-text); font-size: var(--type-label); line-height: 1.4; }
 
 /* ONE EDGE AND ONE ✕ for the panels that open over a page — notices, About, App Notices, coming-soon and the
    leave panel. One rule, so they cannot drift; a panel joins this list. Their white ground, and the ✕'s

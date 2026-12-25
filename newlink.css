@@ -8,18 +8,7 @@
    row a reader can press ends in a ›.
    ========================================================================= */
 
-body {
-    font-family: var(--font-sans);
-    font-size: var(--type-body);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    min-height: 100vh;
-    min-height: 100dvh;
-    /* The page gutter, with the safe-area insets, is shared.css's: the same on every card page. */
-    overflow-x: hidden; overflow-x: clip;
-    overscroll-behavior: none;
-    color: var(--text-dark);
-}
+body { font-size: var(--type-body); color: var(--text-dark); }
 
 .app { max-width: var(--sub-page-max-width); }   /* the sub-pages' one column (shared.css) */
 @media print { .app { margin: 0 auto; padding: 0 !important; } }
@@ -166,7 +155,6 @@ body {
 .nl-back-row { margin: 16px 0 0; }
 .nl-back { padding: 8px 14px; cursor: pointer; touch-action: manipulation; transition: transform var(--dur-fast) var(--ease-standard); display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin: 14px 0 0; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
 .nl-back:active { transform: scale(var(--press-scale)); }
-.nl-back:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
 /* ── The weeks ────────────────────────────────────────────────────────────────────────────────── */
 /* A PROPOSAL, NEVER A ROSTER (newlink-render.js → rule 2): a dashed frame and a flag above it, week numbers and no dates —
@@ -540,11 +528,8 @@ body[data-app-page="newlink"] .nl-flag { display: inline-flex; align-items: cent
 .nl-weeks thead th { padding: 0 0 2px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; }
 .nl-d, .nl-swatch { --k: var(--border-mid); border: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
 .nl-d { text-align: center; border-radius: 7px; padding: 3px 2px; color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.nl-d--early { --k: var(--orange); }
-.nl-d--late { --k: var(--blue-sky); }
-.nl-d--night { --k: var(--night); }   /* none of the three has one today: newlink-render.js → dutyKind */
 .nl-d--rest { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-weight: 600; }
-.nl-d--cover { --k: var(--purple); color: var(--purple); font-weight: 700; }
+.nl-d--cover { color: var(--ink); font-weight: 700; }
 .nl-swatch.nl-d--rest { box-shadow: inset 0 0 0 1px var(--border-mid); }   /* a firmer edge than the cell's hairline, which vanishes on one small square; 26 rows of it would shout */
 @container nl-box (max-width: 22em) {
     .nl-d { font-size: var(--type-badge); padding: 3px 1px; letter-spacing: -0.01em; }
@@ -557,7 +542,6 @@ body[data-app-page="newlink"] .nl-flag { display: inline-flex; align-items: cent
     .pdf-viewer-close::before, .pdf-viewer-zoom-btn::before { content: ''; position: absolute; inset: -4px; }
     .pdf-viewer-status, .pdf-viewer-foot { color: var(--text-mid); }
     .pdf-viewer-foot a { color: var(--primary-blue); font-weight: 600; }
-    .pdf-viewer-close:focus-visible, .pdf-viewer-zoom-btn:focus-visible, .pdf-viewer-retry:focus-visible, .pdf-viewer-foot a:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     .pdf-viewer-pages:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
     .nl-gists li:last-child { padding-bottom: 0; }
     .nl-tab::after { content: ''; position: absolute; inset: -7px -2px; }

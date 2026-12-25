@@ -211,6 +211,10 @@ describe('the sweep, on a scratch manifest whose verdicts are known', () => {
         const none = sweep('--manifest', fine, '--only', 'imaginary');
         assert.equal(none.status, 1);
         assert.match(none.stderr, /--only names no such entry: imaginary/);
+        // An unset shell variable: `--only "$ids"` swept everything.
+        const empty = sweep('--manifest', fine, '--only', '');
+        assert.equal(empty.status, 2, empty.stdout);
+        assert.match(empty.stderr, /--only needs a value/);
     });
 });
 

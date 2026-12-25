@@ -74,13 +74,13 @@ export default [
         files: ['*.js'],
         ignores: ['paycalc-calc.js', 'paycalc-app.js'],
         rules: { 'no-restricted-imports': ['error', { paths: [{ name: './paycalc-calc.js',
-            importNames: ['computeTax', 'computeNI', 'computeSL', 'takeHomePay'],
+            importNames: ['computeTax', 'computeNI', 'computeSL'],
             message: 'Price a payslip through pricePayslip (paycalc-calc.js), never by its steps.' }] }] },
     },
     {
         files: ['paycalc-app.js'],
         rules: { 'no-restricted-imports': ['error', { paths: [{ name: './paycalc-calc.js',
-            importNames: ['pricePayslip', 'computeTax', 'computeNI', 'computeSL', 'takeHomePay'],
+            importNames: ['pricePayslip', 'computeTax', 'computeNI', 'computeSL'],
             message: 'The coordinator prices nothing: the page is priced by paycalc-price-and-paint.js\'s one pass.' }] }] },
     },
     // mammoth is not an ES module import: huddle.js injects the CDN <script> (SRI-pinned) when a

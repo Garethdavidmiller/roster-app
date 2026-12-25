@@ -412,6 +412,36 @@ describe('enableNotifications', () => {
         assert.equal(await run, 'on');
         assert.equal(_saveCalls, 1);
     });
+    test('a second tap while the browser is still asking waits on the first: one question, one save', async () => {
+        const { newSub } = setupEnv({ permission: 'default' });
+        let asked = 0; /** @type {(v: any) => void} */ let answer = () => {};
+        /** @type {any} */ (globalThis.Notification).requestPermission = () => { asked++; return new Promise(r => { answer = r; }); };
+        const bell = enableNotifications(), card = enableNotifications({ beforeSubscribe: async () => {} });
+        assert.equal(asked, 1, 'the second tap asked the browser again');
+        answer('granted');
+        assert.deepEqual(await Promise.all([bell, card]), ['on', 'on']);
+        assert.deepEqual(_saved, [newSub.endpoint]);
+        const later = enableNotifications();
+        assert.equal(asked, 2, 'once it is answered, the next tap asks afresh');
+        answer('default');
+        assert.equal(await later, 'off-default');
+    });
+    test('each tap is told once when the question is still unanswered after fifteen seconds — never once it is answered', async (t) => {
+        setupEnv({ permission: 'default' });
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        /** @type {(v: any) => void} */ let answer = () => {}; let told = 0;
+        const N = /** @type {any} */ (globalThis.Notification); N.requestPermission = () => new Promise(r => { answer = r; });
+        const first = enableNotifications({ stillAsking: () => { told++; } });
+        t.mock.timers.tick(14_999); assert.equal(told, 0);
+        t.mock.timers.tick(1); assert.equal(told, 1);
+        const second = enableNotifications({ stillAsking: () => { told += 10; } });
+        t.mock.timers.tick(15_000); assert.equal(told, 11);
+        const third = enableNotifications({ stillAsking: () => { told += 100; } });
+        N.permission = 'granted';   // answered: what is slow now is the subscribe, which has its own limits
+        t.mock.timers.tick(15_000); assert.equal(told, 11);
+        answer('granted');
+        assert.deepEqual(await Promise.all([first, second, third]), ['on', 'on', 'on']);
+    });
     test('a refused prompt never reaches beforeSubscribe; a rejecting one does not stop the subscribe', async () => {
         setupEnv({ permission: 'default', requestResult: 'denied' });
         let waited = 0;

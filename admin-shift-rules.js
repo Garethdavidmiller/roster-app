@@ -8,10 +8,10 @@
  * being rostered a duty they should not work. What comes back is the sentences, the dates that failed, so the caller
  * marks exactly those rows (re-deriving them is how message and highlight disagree), and WHICH rules broke.
  *
- * ── TWO OF THE THREE THE ADMIN MAY OVERRIDE ──
+ * ── TWO OF THE THREE THE MASTER ADMIN MAY OVERRIDE ──
  * Too little rest, and too many days in a row, may be saved by the master admin (`CONFIG.MASTER_ADMIN`) after reading
- * the warning; everybody else is refused, other admins included (owner decision). The longest shift is refused to everybody. Who is asking is
- * admin-week-save-flow.js's; `canOverride` here says only which rules allow it.
+ * the warning; everybody else is refused, other admins included (owner decision). The longest shift is refused to
+ * everybody. Who is asking is admin-week-save-flow.js's; `canOverride` here says only which rules allow it.
  *
  * ── DAYS IN A ROW (`checkDaysInARow`) ──
  * A day at work is a shift, RDW or an Other day (`isWorkedShift`). A Spare day not yet given a shift is NOT counted:
@@ -29,7 +29,8 @@
  *   · TIMED → its own times
  *   · untimed RDW → exempt: a rest day with an event on it, hours unknowable
  *   · untimed base → the BASE shift, because the member attends during it
- * A naive `split('-')` on `TRG 09:00-17:00` gives NaN and silently skips every check on that day.
+ * The day being SAVED is read the same way as the day next door (`constrainingTime`), or which of the two was saved last
+ * would decide the answer. A naive `split('-')` on `TRG 09:00-17:00` gives NaN and silently skips every check on that day.
  *
  * ── AND THE DAYS THAT REFUSE A CHANGE (`checkDayRules`) ──
  *   · a day before the member's start date: the Calendar, its legend and Team Week never show a change there
@@ -57,9 +58,11 @@ const MAX_SHIFT_MINS = 12 * 60;
 const MIN_REST_MINS = 12 * 60;
 /** The most days at work in a row (owner decision). */
 const MAX_DAYS_IN_A_ROW = 13;
+/** The limits in words, for every screen that states one, so a changed limit cannot leave a sentence behind. */
+export const LIMIT_WORDS = Object.freeze({ shift: hoursWords(MAX_SHIFT_MINS), rest: restWords(MIN_REST_MINS), run: `${MAX_DAYS_IN_A_ROW} days in a row` });
 
 /** @typedef {'length'|'rest'|'run'} ShiftRule */
-/** May the admin save past these broken rules? Never past the longest shift. @param {ShiftRule[]} broken @returns {boolean} */
+/** May the master admin save past these broken rules? Never past the longest shift. @param {ShiftRule[]} broken @returns {boolean} */
 export const canOverride = (broken) => broken.length > 0 && !broken.includes('length');
 
 /** @param {string} timeStr @returns {number} */
@@ -105,6 +108,12 @@ function hoursWords(mins) {
     return [h || !m ? unit(h, 'hour') : '', m ? unit(m, 'minute') : ''].filter(Boolean).join(' ');
 }
 
+/** "1 hour’s rest", "12 hours’ rest". @param {number} mins @returns {string} */
+function restWords(mins) {
+    const w = hoursWords(mins);
+    return `${w}${w.endsWith('s') ? '’' : '’s'} rest`;
+}
+
 /**
  * The refusal for too little rest. A gap below nothing is an OVERLAP, and exactly nothing is back to back
  * (22:00–06:00, then 06:00–14:00); each is said as what happens, not as "-1h rest".
@@ -113,14 +122,13 @@ function hoursWords(mins) {
  * @returns {string}
  */
 function restGapLine(day, gap, side, other) {
-    const rest = (/** @type {number} */ mins) => { const w = hoursWords(mins); return `${w}${w.endsWith('s') ? '’' : '’s'} rest`; };   // "1 hour’s", "12 hours’"
-    const rule = `there must be at least ${rest(MIN_REST_MINS)} between shifts`;
+    const rule = `there must be at least ${LIMIT_WORDS.rest} between shifts`;
     // After the day before, this shift STARTS against its end; before the day after, it ENDS against its start.
     const [mine, theirs, past] = side === 'after' ? ['starts', 'ends', 'before'] : ['ends', 'starts', 'after'];
     if (gap < 0)   return `${day}: ${mine} ${past} the ${other} shift ${theirs} — ${rule}`;
     if (gap === 0) return `${day}: ${mine} as the ${other} shift ${theirs} — ${rule}`;
     // The rule's unit in full here too (owner decision), for a reader new to it.
-    return `${day}: only ${rest(gap)} ${side} the ${other} shift — there must be at least ${rest(MIN_REST_MINS)}`;
+    return `${day}: only ${restWords(gap)} ${side} the ${other} shift — there must be at least ${LIMIT_WORDS.rest}`;
 }
 
 /**
@@ -149,13 +157,8 @@ export function checkShiftRules({ toSave, isFixedType, resolveShift, baseShiftFo
     toSave.forEach(entry => {
         const { date, value, type } = entry;
         if (isFixedType(type)) return;
-        let checkValue = value;
-        if (type === 'other') {
-            const t = parseOtherValue(value);
-            if (!t || !t.time) return;               // nothing to check
-            checkValue = t.time;
-        }
-        if (!checkValue || !checkValue.includes('-')) return;
+        const checkValue = constrainingTime(value, () => baseShiftFor(date));
+        if (!checkValue) return;                     // nothing to check
 
         const [startStr, endStr] = checkValue.split('-');
         const startMins = parseMinutes(startStr);
@@ -163,7 +166,7 @@ export function checkShiftRules({ toSave, isFixedType, resolveShift, baseShiftFo
 
         const duration = endMins - startMins;
         if (duration > MAX_SHIFT_MINS) {
-            fail('length', date, `${formatDate(date)}: shift is ${hoursWords(duration)} long — the longest allowed is ${hoursWords(MAX_SHIFT_MINS)}`);
+            fail('length', date, `${formatDate(date)}: shift is ${hoursWords(duration)} long — the longest allowed is ${LIMIT_WORDS.shift}`);
             return;                                   // an over-long shift is the finding; stop here
         }
 
