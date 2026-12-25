@@ -109,7 +109,7 @@ export function initGuideSearch({ guides }) {
         if (!g) return null;                        // a page the drawer doesn't list (guide-index-parity contract 2)
         const li = document.createElement('li');
         const a  = document.createElement('a');
-        a.className = 'nav-panel-link nav-panel-link--guide nav-gs-result';
+        a.className = 'nav-panel-link nav-panel-link--guide';
         a.href = `${g.url}#${r.id}`;
         a.dataset.openId = g.openId;
 

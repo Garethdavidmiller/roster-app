@@ -101,7 +101,7 @@ test('satin pages: the menu\'s "You are here" never covers the page\'s name — 
     await row.locator('span:not(.sp-ico)').evaluate(n => { n.textContent = 'New CEA Link and its proposals'; });
     const { nameRight, wordsLeft, rowRight } = await row.evaluate(r => {
         const name = /** @type {HTMLElement} */ (r.querySelector('span:not(.sp-ico)'));
-        const words = getComputedStyle(r, '::before');
+        const words = getComputedStyle(r, '::after');
         const rr = r.getBoundingClientRect();
         return { nameRight: name.getBoundingClientRect().right, wordsLeft: rr.right - parseFloat(getComputedStyle(r).paddingRight) - parseFloat(words.width), rowRight: rr.right };
     });
@@ -854,7 +854,7 @@ test('satin pages: a guide wears it, and its back link and PDF button keep their
     onPhone(info);
     await page.goto('/railcard-guide.html?from=admin.html');
     await expect(page.locator('.sp-gdoor h1')).toHaveText('Railcard Guide');
-    await expect(page.locator('.sp-gdoor .sp-gq')).toHaveText('Which railcard gives what discount');
+    await expect(page.locator('.sp-gdoor .sp-gq')).toHaveText('The discount each card gives');
     // guide-back.js ran after the move: the arrow names, and goes to, the page it came from.
     await expect(page.locator('.page-header .btn-back')).toHaveAttribute('aria-label', 'Back to Admin');
     await expect(page.locator('.sp-gdoor #savePdfBtn')).toHaveAttribute('aria-label', 'PDF — save or print this guide');

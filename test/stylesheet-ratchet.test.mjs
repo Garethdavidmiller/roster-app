@@ -66,7 +66,7 @@ const CAPS = {
     'shared-base.css':     500,   // the reset, the app-drawn controls and OS surfaces, December's background (temporary), utilities
     'shared-overlays.css': 950,   // lightbox base, bottom sheets, dialog, About, pickers, date picker, notices
     'shared-header.css':   200,   // the sub-pages' header and the shift-type badges
-    'shared-nav.css':      700,   // the nav drawer, and the Travel sheet its Travel row opens
+    'shared-nav.css':      550,   // the nav drawer, and the Travel sheet its Travel row opens
     'shared-login.css':    450,   // the sign-in card and the boot placeholder
     'shared-cards.css':    1150,  // the card components: header system, buttons, Tips, notes; then Satin's shared layer
     // Admin: split in seven (4 Dec 2026); its Satin rules open admin.css (2.9).

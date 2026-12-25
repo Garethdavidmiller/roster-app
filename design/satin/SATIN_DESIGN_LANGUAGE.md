@@ -655,6 +655,10 @@ included, and is never repeated in the corner. The day sheet lists every marker.
 | **32px** | a row's icon in a list — the menu's Latest rows, Tips' lessons, About's links, a pack file, a navy action's tile (the leave sheet's Record leave, Leave dates), New CEA Link's row to the Links Selector |
 | **28px** | a section's tile, on a page whose sections show a status (§3.4 rule 7) |
 
+**The menu keeps ONE left edge and ONE column of names**, drawer and rail alike (25 Dec 2026): the app's icon, every tile, heading and
+field on the edge; every name `--nav-col` in; a row's fill passes both by 8px and moves neither. A row's quiet line is one line, about 30
+characters. Sign out is a quiet navy button, never red (`e2e/nav-drawer-look.spec.js`).
+
 **Today's date** is a navy disc behind the gold figure, sized to the figure it holds: 11px in a month's cell (3px a side, so a
 two-digit today clears the corner's emoji on a 360px phone), 13px in Admin's day row. A marker, not a control — so not a circle
 size above.

@@ -519,7 +519,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     font-weight: 400;
 }
 .picker-search-input::placeholder { color: var(--text-light); }
-/* The OS clear button, suppressed exactly as `.nav-gs-input` does — `type="search"` is kept for
+/* The OS clear button, suppressed: `type="search"` is kept for
    the iOS keyboard's Search key, not for the widget the engine draws with it. */
 .picker-search-input::-webkit-search-cancel-button,
 .picker-search-input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }

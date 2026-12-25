@@ -1824,7 +1824,7 @@ function staffGuideLine(attr) {
 test('staff guide: the menu\'s Reference line names everything Reference holds, in its order', async () => {
     const markup = readFileSync(new URL('../nav-panel-markup.js', import.meta.url), 'utf8');
     // Every button row but Travel's (its own zone, above Reference), whatever attributes follow its class.
-    const extras = [...markup.matchAll(/<li><button type="button" class="nav-panel-link (?!nav-panel-link--travel)[^"]*"[^>]*><span aria-hidden="true">([^<]+)<\/span><span class="nav-link-text"><span class="nav-link-title">([^<]+)</g)]
+    const extras = [...markup.matchAll(/<li><button type="button" class="nav-panel-link (?!nav-panel-link--travel)[^"]*"[^>]*><span aria-hidden="true">([^<]+)<\/span>\$\{words\('([^']+)'/g)]
         .map(m => `${m[1]} ${m[2]}`);
     expect(extras, 'premise: the menu adds the Glossary and App Notices after the guides').toEqual(['📖 Glossary', '📣 App Notices']);
     expect(markup, 'premise: Reference has its search box').toContain('id="navGuideSearchInput"');

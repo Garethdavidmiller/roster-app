@@ -905,6 +905,7 @@ roster-app/
 │   ├── calendar-swipe-redraw.spec.js ← the swipe, redraws, and focus across a rebuilt grid
 │   ├── calendar-notices.spec.js ← the install strip and one-time notices, in order
 │   ├── calendar-drawer-guides.spec.js ← the drawer, guide links and search, the bug report
+│   ├── nav-drawer-look.spec.js ← the menu's one left edge, one column of names, and its row while a document opens
 │   ├── nav-drawer-swipe.spec.js ← the drawer slid closed by a finger
 │   ├── calendar-member-picker.spec.js ← the name picker, and iPhone focus and touch
 │   ├── picker-sheets.spec.js ← the month picker, dropdowns and date picker as phone sheets

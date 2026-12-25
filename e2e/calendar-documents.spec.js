@@ -491,9 +491,9 @@ test('documents: the ☰ menu dates each latest document, and leaves out a date 
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/admin.html');   // a page that does not ask
     await openMenu(page);   // on a computer Satin's menu is the rail, always open
-    await expect(page.locator('#navPanel a.nav-panel-link[href="./#huddle"] .nav-doc-date')).toHaveText('for Sat 28 Nov');
-    await expect(newsletterRow(page).locator('.nav-doc-date')).toHaveText('Mon 2 Nov');
-    await expect(page.locator('#navPanel .nav-panel-link--circular .nav-doc-date'), 'never heard: no date').toBeHidden();
+    await expect(page.locator('#navPanel a.nav-panel-link[href="./#huddle"] [data-doc-date]')).toHaveText('for Sat 28 Nov');
+    await expect(newsletterRow(page).locator('[data-doc-date]')).toHaveText('Mon 2 Nov');
+    await expect(page.locator('#navPanel .nav-panel-link--circular [data-doc-date]'), 'never heard: no date').toBeHidden();
     await expect(page.locator('#navPanel .nav-panel-link--circular')).toHaveText(/^\S+\s*Weekly Retail Circular$/);
 });
 
@@ -512,7 +512,7 @@ for (const [arrived, by, expected] of /** @type {const} */ ([
         await seedMemberSession(page, 'G. Miller');
         await page.goto('/');
         await openMenu(page);   // on a computer Satin's menu is the rail, always open
-        await expect(page.locator('#navPanel a.nav-panel-link[href="./#huddle"] .nav-doc-date')).toHaveText(expected);
+        await expect(page.locator('#navPanel a.nav-panel-link[href="./#huddle"] [data-doc-date]')).toHaveText(expected);
     });
 }
 

@@ -43,7 +43,7 @@ test('calendar: the name sheet offers a filter, and picking a filtered row still
         .toBeGreaterThan(16);
 
     await page.locator('#teamMemberSelectTrigger').click();
-    const box = page.locator('.picker-search-input');
+    const box = page.locator('.picker-sheet .picker-search-input');
     await expect(box).toBeVisible();
 
     // It opens as a BROWSABLE LIST. A keyboard rising over the list the sheet just opened is worse
@@ -326,7 +326,7 @@ for (const [label, size] of /** @type {const} */ ([['wider than a phone', { widt
         await page.goto('/');
         await expect(page.locator('#teamMemberSelectTrigger')).toBeVisible();
         await page.locator('#teamMemberSelectTrigger').click();
-        const box = page.locator('.picker-search-input');
+        const box = page.locator('.picker-sheet .picker-search-input');
         await expect(box).toBeVisible();
         const panel = page.locator('.picker-sheet');
         const before = await settledBox(panel);

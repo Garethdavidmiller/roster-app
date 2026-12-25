@@ -97,16 +97,18 @@ export const NAV_TRAVEL_SITES = Object.freeze([
  * Guide).
  *
  * EVERY GUIDE CARRIES ONE LINE SAYING WHAT IT ANSWERS (`sub`), in the reader's words: a bare title names a subject you
- * must ALREADY KNOW to pick, and search cannot rescue it (CLAUDE.md → "Plain English that TEACHES").
+ * must ALREADY KNOW to pick, and search cannot rescue it (CLAUDE.md → "Plain English that TEACHES"). ONE LINE as drawn:
+ * about 30 characters, or a guide takes two on a computer, where the menu's text is larger, and the list loses its last
+ * rows. The guide's own head says the same words (guide-door-parity.test.mjs).
  * @type {ReadonlyArray<{ icon: string, label: string, sub: string, url: string, openId: string }>}
  */
 export const NAV_GUIDES = Object.freeze([
-    // "Recording", never "Booking": the app records leave already agreed; it books nothing.
-    { icon: '📘', label: 'Staff & Admin Guide',  sub: 'Using the app, and recording leave and absence', url: './staff-guide.html',    openId: 'guide-staff'    },
-    { icon: '💷', label: 'Pay Calculator Guide', sub: 'Estimating your take-home, and your payslip lines', url: './paycalc-guide.html',  openId: 'guide-paycalc'  },
-    { icon: '🎫', label: 'Railcard Guide',       sub: 'Which railcard gives what discount',    url: './railcard-guide.html', openId: 'guide-railcard' },
-    { icon: '🗺️', label: 'Rangers & Rovers Guide', sub: 'Checking area tickets at Marylebone', url: './rangers-guide.html',  openId: 'guide-rangers'  },
-    { icon: '🇪🇺', label: 'FIP Travel Guide',     sub: 'Free and discounted travel in Europe',  url: './fip-guide.html',      openId: 'guide-fip'      },
+    // Never "booking" leave: the app records leave already agreed; it books nothing.
+    { icon: '📘', label: 'Staff & Admin Guide',  sub: 'The app, leave and absence', url: './staff-guide.html',    openId: 'guide-staff'    },
+    { icon: '💷', label: 'Pay Calculator Guide', sub: 'Take-home pay and payslips', url: './paycalc-guide.html',  openId: 'guide-paycalc'  },
+    { icon: '🎫', label: 'Railcard Guide',       sub: 'The discount each card gives', url: './railcard-guide.html', openId: 'guide-railcard' },
+    { icon: '🗺️', label: 'Rangers & Rovers Guide', sub: 'Checking area tickets', url: './rangers-guide.html',  openId: 'guide-rangers'  },
+    { icon: '🇪🇺', label: 'FIP Travel Guide',     sub: 'Free or cheaper rail in Europe', url: './fip-guide.html',      openId: 'guide-fip'      },
 ].map(g => Object.freeze(g)));
 
 /**

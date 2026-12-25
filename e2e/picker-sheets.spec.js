@@ -356,10 +356,10 @@ test('picker sheet: filtering a long list leaves the sheet, and its search box, 
     await openAt(page, pickerNamed('a dropdown list'), PHONE);
     const at = () => page.evaluate(() => ({
         sheet: Math.round(/** @type {Element} */ (document.querySelector('.picker-sheet')).getBoundingClientRect().top),
-        box: Math.round(/** @type {Element} */ (document.querySelector('.picker-search-input')).getBoundingClientRect().top),
+        box: Math.round(/** @type {Element} */ (document.querySelector('.picker-sheet .picker-search-input')).getBoundingClientRect().top),
     }));
     const before = await at();
-    await page.locator('.picker-search-input').fill('zzz');
+    await page.locator('.picker-sheet .picker-search-input').fill('zzz');
     await expect(page.locator('.picker-empty')).toBeVisible();
     expect(await at(), 'the sheet or its box moved as the list shrank').toEqual(before);
 });
