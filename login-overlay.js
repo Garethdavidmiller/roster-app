@@ -187,9 +187,9 @@ const hasKeyboard = () => !!window.matchMedia && window.matchMedia('(pointer: fi
  *   local session saved. Typically the page's in-place start.
  * @param {HTMLElement|null} [opts.host]  Mount INLINE inside this element (module header).
  * @param {{ label: string, hint?: string, lead?: boolean, onSelect: () => void }|null} [opts.alternative]  Replaces
- *   the "← Back to calendar" link with a button, and Escape goes there too. Ignored while a sign-in is in flight. `lead`: the notice asks for
- *   THIS button, not a password, so it stands under the notice and takes the focus (the password box would raise a
- *   phone's keyboard over it), and the link stays.
+ *   the "← Back to calendar" link with a button, and Escape goes there too. Ignored while a sign-in is in flight.
+ *   `lead`: the notice asks for THIS button, not a password, so it stands under the notice and takes the focus (the
+ *   password box would raise a phone's keyboard over it), and the link stays.
  * @param {boolean} [opts.showBackLink]  false hides the "← Back to calendar" link: on the Calendar's own front door
  *   it would only reload the card. Default true.
  * @param {string} [opts.notice]  One line saying why the card is up, when it is not obvious — an expired session,
