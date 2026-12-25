@@ -273,14 +273,16 @@ test('paycalc: switching to a payslip whose read fails is the same: said, no est
     const sept = 'myb_pc_gmiller_p56';
     await openOctober(page, { [KEY]: JSON.stringify(SAVED), [sept]: JSON.stringify({ satH: 4, satM: 0 }) }, []);
     await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
-    await page.evaluate((k) => {   // the next read of September's payslip fails
+    // The next read of September's payslip fails, and the press is made in the same turn: with a turn between them, a
+    // reading of the year so far could take the one refusal first (seen once on a busy machine, 25 Dec 2026).
+    await page.evaluate((k) => {
         const get = Storage.prototype.getItem;
         Storage.prototype.getItem = function (key) {
             if (key === k) { Storage.prototype.getItem = get; throw new DOMException('busy', 'UnknownError'); }
             return get.call(this, key);
         };
+        document.getElementById('prevBtn')?.click();
     }, sept);
-    await page.locator('#prevBtn').click();
     await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
     await expect(page.locator('#netDisplay')).toHaveText('£–');
     await expect(page.locator('#satH')).toHaveValue('');
