@@ -3,7 +3,7 @@
 //
 // Loaded with `node --import ./scripts/shift-clock.mjs`, it moves `new Date()`, `Date.now()` and `Date()` (called
 // without `new`, which returns a string) to the moment in TEST_NOW (an ISO date), and leaves every Date built from an
-// explicit value alone. Without TEST_NOW it does nothing; a TEST_NOW that is not a date throws at load.
+// explicit value alone. Without TEST_NOW it does nothing; a TEST_NOW that is not a date, an empty one included, throws at load.
 //
 // What it is for (owner, 29 Nov 2026): finding the tests and code that break when the date moves on, before it
 // does. On 29 Nov 2026 a sweep with it found a test that would have failed from 1 January 2027 and another from 2028.
@@ -21,8 +21,9 @@
 //     shifted. Compare with `Object.prototype.toString.call(x) === '[object Date]'` where that matters.
 //   · `process.hrtime`, `performance.now()` and timers: they measure intervals, which do not move.
 
-const target = process.env.TEST_NOW ? Date.parse(process.env.TEST_NOW) : NaN;
-if (process.env.TEST_NOW && Number.isNaN(target)) throw new Error(`shift-clock: TEST_NOW is not a date: ${process.env.TEST_NOW}`);
+// Set but empty is refused too: a workflow step that lost its value would run every test at today's date, and pass.
+const target = Date.parse(process.env.TEST_NOW ?? '');
+if (process.env.TEST_NOW !== undefined && Number.isNaN(target)) throw new Error(`shift-clock: TEST_NOW is not a date: ${process.env.TEST_NOW}`);
 if (!Number.isNaN(target)) {
     const RealDate = Date;
     const delta = target - RealDate.now();

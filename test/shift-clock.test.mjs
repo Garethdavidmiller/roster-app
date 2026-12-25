@@ -83,8 +83,11 @@ test('without TEST_NOW it changes nothing: the real Date, the real clock', () =>
 });
 
 test('a TEST_NOW that is not a date stops the run, rather than testing at the real date', () => {
-    const r = runShifted('next Tuesday-ish', 'console.log("ran")');
-    assert.notEqual(r.status, 0);
-    assert.doesNotMatch(r.out, /ran/);
-    assert.match(r.err, /shift-clock: TEST_NOW is not a date: next Tuesday-ish/);
+    // Empty is what a workflow hands on when the step that worked the date out left no answer.
+    for (const now of ['next Tuesday-ish', '']) {
+        const r = runShifted(now, 'console.log("ran")');
+        assert.notEqual(r.status, 0, `"${now}"`);
+        assert.doesNotMatch(r.out, /ran/);
+        assert.ok(r.err.includes(`shift-clock: TEST_NOW is not a date: ${now}`), r.err);
+    }
 });
