@@ -9,6 +9,7 @@ import { isRestShift, OTHER_FLAVOURS, isOtherValue, parseOtherValue } from './ot
 export { nextLeaveYear } from './leave-year.js';      // beside its sibling `nextReplacedType`: what a rewrite carries
 export {
     isRestShift, OTHER_FLAVOURS, OTHER_RDW_DEFAULT_MINS, OTHER_DAY_KINDS, isOtherValue, parseOtherValue, composeOtherValue, resolveOtherPay,
+    CLOCK_RANGE,
 } from './other-day.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
@@ -411,8 +412,8 @@ export function reconcileRangeIntoCache(cache, records, startStr, endStr, opts =
     return displayChanged;
 }
 
-/** Shift a "YYYY-MM-DD" by ±N days (UTC-safe). @param {string} dateStr @param {number} deltaDays */
-function _shiftISODate(dateStr, deltaDays) {
+/** A "YYYY-MM-DD" moved by ±N days (UTC-safe). @param {string} dateStr @param {number} deltaDays @returns {string} */
+export function shiftISODate(dateStr, deltaDays) {
     const [y, m, d] = dateStr.split('-').map(Number);
     return new Date(Date.UTC(y, m - 1, d + deltaDays)).toISOString().slice(0, 10);
 }
@@ -446,11 +447,11 @@ export function computePeriodDeleteIds(allOverrides, { type, memberName, start, 
     // ACCEPTED TRADE-OFF: docs carry no booking identity, so this can FALSE-KEEP a stale RD. The opposite error
     // resurrects a WORKED shift inside someone's leave.
     const _spansSunday = (/** @type {string} */ sundayISO) =>
-        [-2, -1, 1, 2].some(off => remainingLeaveDates.has(_shiftISODate(sundayISO, off)));
+        [-2, -1, 1, 2].some(off => remainingLeaveDates.has(shiftISODate(sundayISO, off)));
     /** The first Sunday stepping `dir` from `from`, if only rest days lie between. @param {string} from @param {number} dir */
     const edgeSunday = (from, dir) => {
-        let d = _shiftISODate(from, dir);
-        for (let i = 0; i < 6 && !isSunday(d); i++, d = _shiftISODate(d, dir)) if (!isRestGap(d)) return null;
+        let d = shiftISODate(from, dir);
+        for (let i = 0; i < 6 && !isSunday(d); i++, d = shiftISODate(d, dir)) if (!isRestGap(d)) return null;
         return isSunday(d) ? d : null;
     };
     const edges = new Set([edgeSunday(end, 1), edgeSunday(start, -1)].filter(Boolean));
@@ -465,8 +466,8 @@ export function computePeriodDeleteIds(allOverrides, { type, memberName, start, 
 }
 
 /** A worked time range, `HH:MM-HH:MM`, a one-digit hour accepted (deliberately looser than roster-data's
- *  `SHIFT_TIME_REGEX`). The ONE spelling of the test: the roster import and Change a Shift ask these, never a regex of
- *  their own. */
+ *  `SHIFT_TIME_REGEX`). The ONE spelling of the test: the roster import, Change a Shift and the leave sheet's words ask
+ *  these, never a regex of their own. The bounded range a RECORD may hold is `CLOCK_RANGE` (other-day.js). */
 const TIME_RANGE = String.raw`\d{1,2}:\d{2}-\d{1,2}:\d{2}`;
 const TIME_RANGE_RE = new RegExp(`^${TIME_RANGE}$`);
 const TIME_RANGE_ANYWHERE = new RegExp(TIME_RANGE);

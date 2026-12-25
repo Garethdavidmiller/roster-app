@@ -18,10 +18,10 @@
  */
 
 import { getBaseShift, isChristmasRD } from './roster-data.js';
-import { isSunday, parseISODate, formatISO } from './date-format.js';
+import { isSunday, parseISODate } from './date-format.js';
 import { getALEntitlement, dispatcherBaseAL, allowanceRole, gradeAllowance } from './al-contract.js';
 import { storedAllowance } from './al-allowance-figures.js';
-import { isRestShift, isContractedWorkOverride, contractEvidence, isBeforeMemberStart, winnersByDate } from './override-utils.js';
+import { isRestShift, isContractedWorkOverride, contractEvidence, isBeforeMemberStart, shiftISODate, winnersByDate } from './override-utils.js';
 import { leaveYearOf, offeredJanuaries } from './leave-year.js';
 import { isChristmasClosureDate, boxingDayLieuDays, boxingDayForAllowance, allowanceYearsOf } from './christmas-leave.js';
 import { roleOn } from './roster-roles.js';
@@ -221,9 +221,8 @@ export function rosteredSpareDay(member, date) {
  * @param {string} date @returns {string[]}
  */
 export function spareWeekDays(date) {
-    const d = parseISODate(date);
-    const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
-    return Array.from({ length: 6 }, (_, i) => formatISO(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)));
+    const monday = -((parseISODate(date).getDay() + 6) % 7);
+    return Array.from({ length: 6 }, (_, i) => shiftISODate(date, monday + i));
 }
 
 /**

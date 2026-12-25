@@ -20,15 +20,14 @@
  * a year old, by the server's clock. Nothing here quotes a name into the console.
  */
 
-import { db, collection, query, where, getDocs, doc, writeBatch, serverTimestamp, writeWithClaimRetry, trustedNow, COLLECTIONS } from './firebase-client.js';
-import { buildOverrideWrite } from './override-utils.js';
+import { db, collection, query, where, getDocs, doc, serverTimestamp, writeWithClaimRetry, COLLECTIONS } from './firebase-client.js';
+import { buildOverrideWrite, shiftISODate } from './override-utils.js';
 import { dayKey, removeFor, writeFor } from './al-leave-plan.js';
 import { planUndo } from './al-leave-log.js';
-import { CACHED_READ, STORE_UNLOADED, mayHaveLanded } from './al-leave-save.js';
+import { adminStore, clearBefore, mayHaveLanded, refuseCached } from './al-leave-save.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { NO_SERVER_CODES } from './claim-retry.js';
 import { APP_VERSION } from './roster-data.js';
-import { formatISO } from './date-format.js';
 
 /** @typedef {import('./al-line-move.js').LineMove} LineMove */
 /** @typedef {import('./al-leave-plan.js').PlannedWrite} PlannedWrite */
@@ -44,11 +43,6 @@ import { formatISO } from './date-format.js';
 
 /** Records of moves older than this are cleared (header). */
 const KEEP_DAYS = 365;
-
-/** Admin's checked commit, loaded when it is first needed. */
-const adminStore = () => import('./admin-override-store.js').catch((/** @type {unknown} */ err) => {
-    throw Object.assign(new Error('the checked commit could not be loaded'), { code: STORE_UNLOADED, cause: err });
-});
 
 /**
  * The writes that put one person right, and the record that undoes them. Pure.
@@ -76,7 +70,7 @@ export function planMove({ move, records, changedBy }) {
  */
 export async function readMoveRecords(since) {
     const snap = await getDocs(query(collection(db, COLLECTIONS.leaveMoves), where('moveFrom', '>=', since)));
-    if (snap?.metadata?.fromCache) throw Object.assign(new Error('read served from the offline cache'), { code: CACHED_READ });
+    refuseCached(snap);
     /** @type {any[]} */ const out = [];
     snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => out.push({ ...d.data(), id: d.id }));
     const at = (/** @type {MoveRecord} */ r) => r.savedAt?.toMillis?.() ?? 0;
@@ -123,7 +117,7 @@ export async function saveMove(a) {
         tx.set(ref, { ...record, savedAt: serverTimestamp() });
     }, { mustBeAbsent, mustExistFirst: [...writes, ...leaves].filter(w => !w.fields).flatMap(w => w.replaces.map(r => r.id)),
         record: { ref, landed: now => now !== null } }));
-    if (sent.ok) void clearOldRecords();
+    if (sent.ok) void clearBefore(COLLECTIONS.leaveMoves, 'moveFrom', today => shiftISODate(today, -KEEP_DAYS), '[leave move] old records were not cleared:');
     return sent;
 }
 
@@ -148,27 +142,4 @@ export async function undoMove({ record, records, undoneBy }) {
     }, { mustBeAbsent: checksFor(plan.restore).mustBeAbsent, mustExistFirst: plan.remove.map(r => r.id),
         record: { ref, landed: now => !!now && 'undoneAt' in now } }));
     return { ...sent, ...said };
-}
-
-/** Clear the records of moves over a year old (header). Housekeeping: a failure is tried again next time. */
-async function clearOldRecords() {
-    try {
-        const now = await trustedNow();
-        if (now === null) return;
-        const day = new Date(now);
-        const before = formatISO(new Date(day.getFullYear(), day.getMonth(), day.getDate() - KEEP_DAYS));
-        const snap = await getDocs(query(collection(db, COLLECTIONS.leaveMoves), where('moveFrom', '<', before)));
-        if (snap?.metadata?.fromCache) return;
-        /** @type {string[]} */ const ids = [];
-        snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => ids.push(d.id));
-        if (!ids.length) return;
-        // A batch commits once, even a commit that failed: each attempt builds its own.
-        await writeWithClaimRetry(() => {
-            const batch = writeBatch(db);
-            for (const id of ids.slice(0, 450)) batch.delete(doc(db, COLLECTIONS.leaveMoves, id));
-            return batch.commit();
-        });
-    } catch (err) {
-        console.error('[leave move] old records were not cleared:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? 'unknown');
-    }
 }

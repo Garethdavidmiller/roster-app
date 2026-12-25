@@ -32,7 +32,8 @@ import { manualOverrideId } from './override-id.js';
 import { isRosterImport, tsToMillis } from './override-utils.js';
 import { isValidLeaveYear } from './leave-year.js';
 import { TIMED_SHIFT } from './al-leave-compare.js';
-import { allowanceEntry } from './al-allowance-figures.js';
+import { ABSENT } from './al-swapped-days.js';
+import { allowanceEntry, LEAVE_SHEET } from './al-allowance-figures.js';
 import { dayKey, parseDayKey, writableDate, saveParts, oldestSaveableYear, LEAVE_TYPE as LEAVE, SHIFT_TYPE as SHIFT } from './al-leave-plan.js';
 
 /** @typedef {import('./al-leave-plan.js').PlannedWrite} PlannedWrite */
@@ -45,9 +46,6 @@ export const LOG_MAX_DAYS = 4000;
 export const LOG_MAX_ALLOWANCES = 400;
 /** The comparison states where the app holds the sheet's day as leave: the days a log calls in line. */
 export const HELD_STATES = Object.freeze(['match', 'carried', 'other-year', 'free-in-app', 'spare-week']);
-
-/** An absence's override type — a data value; staff copy says "absence" (CLAUDE.md). */
-const ABSENCE = 'sick';
 
 /**
  * @typedef {{ year: number, fileDigest: string, workbookSha256: string, clerksLastSaved: string,
@@ -216,7 +214,7 @@ export function landedAllowances({ plans, allowanceRows, savedBy, attempted }) {
         const a = p.allowance;
         if (!a || !attempted?.has(p.name)) return false;
         const row = (allowanceRows || []).find(r => r?.memberName === p.name && r?.year === a.year);
-        return !!row && row.allowance === a.next && row.fileDigest === a.fileDigest && row.setBy === savedBy && row.source === 'leave_sheet';
+        return !!row && row.allowance === a.next && row.fileDigest === a.fileDigest && row.setBy === savedBy && row.source === LEAVE_SHEET;
     }).map(p => p.name);
 }
 
@@ -362,9 +360,9 @@ function undoAdded(undoing, day) {
     if (r.type === LEAVE && r.memberName === name && r.date === date && isManual(r) && r.changedBy === log.savedBy && markedBy(r, log.id)) {
         // `shown` is the leave row, which the checked commit requires to be there still, unchanged.
         if (fromAbsence.has(key)) {
-            const replacedType = absenceOver.get(key) ?? (r.replacedType && r.replacedType !== ABSENCE ? r.replacedType : null);
-            if (standsUnder(x => x.type === ABSENCE && (x.replacedType ?? null) === replacedType)) return ['uncover', { row: r, as: 'absence' }];
-            return ['reabsence', putBack('reabsence', day, r, undoneBy, { type: ABSENCE, value: 'SICK', replacedType, leaveYear: null })];
+            const replacedType = absenceOver.get(key) ?? (r.replacedType && r.replacedType !== ABSENT.type ? r.replacedType : null);
+            if (standsUnder(x => x.type === ABSENT.type && (x.replacedType ?? null) === replacedType)) return ['uncover', { row: r, as: 'absence' }];
+            return ['reabsence', putBack('reabsence', day, r, undoneBy, { ...ABSENT, replacedType, leaveYear: null })];
         }
         if (shift !== undefined && standsUnder(x => x.type === SHIFT && x.value === shift)) return ['uncover', { row: r, as: 'shift' }];
         if (shift !== undefined) return ['reshift', putBack('reshift', day, r, undoneBy, { type: SHIFT, value: shift, replacedType: null, leaveYear: null })];
@@ -374,7 +372,7 @@ function undoAdded(undoing, day) {
     const rewritten = isManual(r) && r.changedBy === undoneBy && savedAt > 0 && tsToMillis(r.createdAt) > savedAt
         && onDay.every(x => x === r || !writtenSince(undoing, x));
     if (rewritten && shift !== undefined && r.type === SHIFT && r.value === shift) return ['alreadyShift', key];
-    if (rewritten && fromAbsence.has(key) && r.type === ABSENCE) return ['alreadyAbsent', key];
+    if (rewritten && fromAbsence.has(key) && r.type === ABSENT.type) return ['alreadyAbsent', key];
     return ['kept', key];
 }
 

@@ -60,7 +60,7 @@ import { overrideFromSnapshot } from './override-compare.js';
 import { formatISO, londonDate } from './date-format.js';
 import { saveParts, dayKey } from './al-leave-plan.js';
 import { planUndo, uploadLogYears, oldestKeptLogYear } from './al-leave-log.js';
-import { allowanceDocId, parseAllowanceEntry, undoAllowanceStep } from './al-allowance-figures.js';
+import { allowanceDocId, LEAVE_SHEET, parseAllowanceEntry, undoAllowanceStep } from './al-allowance-figures.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE, NO_SERVER_CODES as NO_SERVER } from './claim-retry.js';
 
@@ -71,8 +71,8 @@ export const CACHED_READ = 'offline';
 /** What a refused part says; the card names the person and the days itself. */
 const REFUSED_LINE = 'A day changed after the check, so nothing was written for this person.';
 
-/** @param {{ metadata?: { fromCache?: boolean } }|null|undefined} snap  a Firestore snapshot @returns {void} */
-function refuseCached(snap) {
+/** Throw `CACHED_READ` for a snapshot this device answered itself. @param {{ metadata?: { fromCache?: boolean } }|null|undefined} snap @returns {void} */
+export function refuseCached(snap) {
     if (snap?.metadata?.fromCache) throw Object.assign(new Error('read served from the offline cache'), { code: CACHED_READ });
 }
 
@@ -135,6 +135,10 @@ const NO_UPLOAD_ID = 'leave-sheet/no-upload-id';
 /** What a refused allowance throws inside its transaction: the figure changed after the check. */
 const ALLOWANCE_REFUSED = 'leave-sheet/allowance-changed';
 
+/** A stored allowance, as the rules require one. @param {string} memberName @param {number} year @param {number} allowance
+ *  @param {{ fileDigest: string, setBy: string }} by */
+const allowanceDoc = (memberName, year, allowance, by) => ({ memberName, year, allowance, source: LEAVE_SHEET, setAt: serverTimestamp(), ...by });
+
 /**
  * Set one person's allowance in one transaction, refused (`ALLOWANCE_REFUSED`, nothing written) unless the document
  * still holds `old` (null: nothing). On a re-run, a document already holding this figure, from this file, by this
@@ -153,13 +157,12 @@ async function setAllowanceChecked(name, a) {
         if (a.old === null ? now !== null : now?.allowance !== a.old) {
             throw Object.assign(new Error('the allowance changed after the check'), { code: ALLOWANCE_REFUSED });
         }
-        tx.set(ref, { memberName: name, year: a.year, allowance: a.next, source: 'leave_sheet', fileDigest: a.fileDigest,
-            setAt: serverTimestamp(), setBy: a.setBy });
+        tx.set(ref, allowanceDoc(name, a.year, a.next, { fileDigest: a.fileDigest, setBy: a.setBy }));
     });
 }
 
-/** Admin's checked commit, loaded on demand (header). */
-const adminStore = () => import('./admin-override-store.js').catch((/** @type {unknown} */ err) => {
+/** Admin's checked commit, loaded on demand (header). Rejects with `STORE_UNLOADED`. */
+export const adminStore = () => import('./admin-override-store.js').catch((/** @type {unknown} */ err) => {
     throw Object.assign(new Error('the checked commit could not be loaded'), { code: STORE_UNLOADED, cause: err });
 });
 
@@ -308,34 +311,37 @@ export async function writeUploadLog(id, fields) {
 }
 
 /**
- * Delete every upload log no saveable sheet's check still reads (al-leave-log.js → `oldestKeptLogYear`), by the server's
- * clock. Housekeeping: a failure is tried again on the next Save, and a read from the cache deletes nothing.
+ * Clear a collection's documents whose `field` is before a day of London's, by the server's clock. Housekeeping: a
+ * failure is tried again on the next Save, and a read from the cache deletes nothing.
+ * @param {string} name the collection @param {string} field
+ * @param {(today: string) => string|number} before what is kept, from today's date on @param {string} failed leads the console's line
  * @returns {Promise<number>} how many were deleted
  */
-export async function pruneUploadLogs() {
+export async function clearBefore(name, field, before, failed) {
     try {
         const now = await trustedNow();
         if (now === null) return 0;
-        const keepFrom = oldestKeptLogYear(formatISO(londonDate(now)));
-        const snap = await getDocs(query(collection(db, COLLECTIONS.alUploads), where('year', '<', keepFrom)));
+        const snap = await getDocs(query(collection(db, name), where(field, '<', before(formatISO(londonDate(now))))));
         if (snap?.metadata?.fromCache) return 0;
         /** @type {string[]} */ const ids = [];
         snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => ids.push(d.id));
-        for (let i = 0; i < ids.length; i += 450) {
-            const these = ids.slice(i, i + 450);
+        for (const these of chunkByWrites(ids, () => 1)) {
             // A batch commits once, even a commit that failed: each attempt builds its own.
             await writeWithClaimRetry(() => {
                 const batch = writeBatch(db);
-                for (const id of these) batch.delete(doc(db, COLLECTIONS.alUploads, id));
+                for (const id of these) batch.delete(doc(db, name, id));
                 return batch.commit();
             });
         }
         return ids.length;
     } catch (err) {
-        console.error('[AL sheet] old upload logs were not deleted:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? 'unknown');
+        console.error(failed, /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? 'unknown');
         return 0;
     }
 }
+
+/** Clear every upload log no saveable sheet's check still reads. @returns {Promise<number>} how many were deleted */
+export const pruneUploadLogs = () => clearBefore(COLLECTIONS.alUploads, 'year', oldestKeptLogYear, '[AL sheet] old upload logs were not deleted:');
 
 /**
  * An Undo's sender: items go person by person, in checked parts. A part refused because a day changed keeps that day
@@ -475,8 +481,7 @@ async function putAllowancesBack(log, undoneBy) {
             if (verdict !== 'put-back') return verdict;
             if (entry.old === null) tx.delete(ref);
             // The log does not say which file the old figure came from, so the restored one names none.
-            else tx.set(ref, { memberName: entry.name, year: entry.year, allowance: entry.old, source: 'leave_sheet', fileDigest: '',
-                setAt: serverTimestamp(), setBy: undoneBy });
+            else tx.set(ref, allowanceDoc(entry.name, entry.year, entry.old, { fileDigest: '', setBy: undoneBy }));
             return verdict;
         })), { batched: true, held: false });
         if (step === 'kept') kept.push({ name: entry.name, year: entry.year });

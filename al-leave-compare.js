@@ -65,7 +65,7 @@
 
 import { getBaseShift, isOtherStaff } from './roster-data.js';
 import { parseISODate, isSunday, sundayOf } from './date-format.js';
-import { isBeforeMemberStart, isOverrideDisplaySuppressed, isChristmasOrBoxingDay, isRosterImport, tsToMillis, winnersByDate } from './override-utils.js';
+import { CLOCK_RANGE, isBeforeMemberStart, isOverrideDisplaySuppressed, isChristmasOrBoxingDay, isRosterImport, tsToMillis, winnersByDate } from './override-utils.js';
 import { consumesEntitlement, costsWithoutSpareCap, alPosition, entitlementFor, entitlementNote, countedAlDates, boxingDayLieuIn } from './al-entitlement.js';
 import { allowanceRole, gradeAllowance } from './al-contract.js';
 import { storedAllowance, ALLOWANCE_YEARS, ALLOWANCE_MAX } from './al-allowance-figures.js';
@@ -88,10 +88,10 @@ export const REMOVAL_VERDICTS = Object.freeze(['newer', 'other-year', 'no-totals
 /** Work recorded on a day: never overwritten by an upload, because it is pay evidence. */
 const WORK_TYPES = new Set(['rdw', 'other', 'spare_shift']);
 /**
- * A timed shift's value, the only shift a Save may write leave over (header). Bounded exactly as firestore.rules'
- * overrides create rule, so a legacy "25:00-26:00", whose put-back an Undo would be refused, is never asked about.
+ * A timed shift's value, the only shift a Save may write leave over (header): one the rules would take back, so a
+ * legacy "25:00-26:00", whose put-back an Undo would be refused, is never asked about.
  */
-export const TIMED_SHIFT = /^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]$/;
+export const TIMED_SHIFT = new RegExp(`^${CLOCK_RANGE}$`);
 
 /**
  * Can the app record leave for this person in this year? `null` when it can; otherwise why not

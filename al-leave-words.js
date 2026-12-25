@@ -21,7 +21,7 @@
  */
 import { formatWeekdayDate, formatDayMonthYear, NO_DATE, parseISODate } from './date-format.js';
 import { londonDayOf, paidByYearBefore } from './al-leave-file.js';
-import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
+import { isTimeRange, parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 import { USE_A_LEAVE_DAY } from './admin-week-collect.js';
 
 /** "Tue 24 February 2026": always with the year, because the sheet runs into the next. @param {string} iso */
@@ -51,22 +51,23 @@ export function sheetWords(foundIn, kind) {
     }
 }
 
+/** "06:00–14:00" for a worked time range, '' for anything else. @param {string|null|undefined} v */
+const rangeWords = v => (isTimeRange(v) ? String(v).replace('-', '–') : '');
+
 /** A pattern shift in words: 'a rest day', '06:00–14:00', or the code as it stands. @param {string} shift */
 export function patternWords(shift) {
     if (shift === 'RD' || shift === 'OFF') return 'a rest day';
     if (shift === 'SPARE') return 'a Spare day';
-    const m = /^(\d\d:\d\d)-(\d\d:\d\d)$/.exec(shift ?? '');
-    if (m) return `${m[1]}–${m[2]}`;
+    const range = rangeWords(shift);
+    if (range) return range;
     // An Other day is the word the Calendar shows, never its code ("TRG" means nothing to most readers).
     const other = parseOtherValue(shift ?? '');
     if (other) {
-        const t = other.time ? /^(\d\d:\d\d)-(\d\d:\d\d)$/.exec(other.time) : null;
-        return `${OTHER_FLAVOURS[other.flavour].full}${other.rdw ? ' (Rest Day Working)' : ''}${t ? ` ${t[1]}–${t[2]}` : ''}`;
+        const t = rangeWords(other.time);
+        return `${OTHER_FLAVOURS[other.flavour].full}${other.rdw ? ' (Rest Day Working)' : ''}${t ? ` ${t}` : ''}`;
     }
     return String(shift ?? '');
 }
-
-const RANGE = /^(\d{1,2}:\d\d)-(\d{1,2}:\d\d)$/;
 
 /**
  * What the Calendar draws on a day, in words: the pattern when no record is shown there, otherwise the drawn shift,
@@ -83,11 +84,11 @@ export function drawnWords(day) {
     if (d.shift === 'AL') return 'annual leave';
     if (d.shift === 'SICK') return 'an absence';
     if (d.shift === 'RDW') {
-        const t = RANGE.exec(d.rdwTime ?? '');
-        return `Rest Day Working (RDW)${t ? `, ${t[1]}–${t[2]}` : ''}`;
+        const t = rangeWords(d.rdwTime);
+        return `Rest Day Working (RDW)${t ? `, ${t}` : ''}`;
     }
-    const m = RANGE.exec(d.shift ?? '');
-    return m ? `a shift, ${m[1]}–${m[2]}` : 'a change of shift';
+    const t = rangeWords(d.shift);
+    return t ? `a shift, ${t}` : 'a change of shift';
 }
 
 /**
