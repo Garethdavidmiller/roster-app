@@ -112,13 +112,13 @@ const OPTS = { taxCode: '1257L', plan: 'none', pgLoan: false, now: NOW };
 /** One payslip priced by calculate()'s own pipeline (pricePayslip — the real function, no third copy
  *  of the deduction sequence), so the totals assert the WIRING: which gross, pension, plan and skip
  *  computeYearSoFar hands it. `lump` is a gross bp/HPP lump folded into gross BEFORE pension/tax/NI/SL
- *  — exactly as calculate() does. `sacGross` is the unrounded pay after pension; `net` and
- *  `afterPension` are the result card's rows, to the penny. */
+ *  — exactly as calculate() does. `sacGross` and `net` are the result card's rows, to the penny; `exactPay` is the pay
+ *  after the pension with its fractions of a penny left in, which nothing on the page shows. */
 function mirror({ oHrs = 0, sHrs = 0, pension = PENSION, plan = 'none', slSkip = false, lump = 0, london = LONDON }) {
     const g = computeGross({ rate: RATE, effContr: CONTR, satHrs: 0, bhHrs: 0, bhOtHrs: 0,
         oHrs, rHrs: 0, sHrs, bHrs: 0, peerDays: 0, london, otherAdj: 0 });
     const r = pricePayslip({ gross: g.gross + lump, pension, taxCode: '1257L', thresholds: T25, plan, pgLoan: false, slSkip });
-    return { sacGross: r.sacGross, afterPension: r.afterPension, tax: r.tax, ni: r.ni, sl: r.sl, net: r.net, pension };
+    return { sacGross: r.sacGross, exactPay: g.gross + lump - pension, tax: r.tax, ni: r.ni, sl: r.sl, net: r.net, pension };
 }
 
 function reset() {
@@ -391,7 +391,7 @@ describe('computeYearSoFar', () => {
     });
 
     // ── THE YEAR IS THE SUM OF THE FIGURES A MEMBER READS (review, 16 Nov 2026) ───────────────────
-    // The result card rounds each payslip as it shows it (`takeHomePay`): pay after pension to the
+    // The result card rounds each payslip as it shows it (`pricePayslip`): pay after pension to the
     // penny, the take-home that less the deductions. This block summed the UNROUNDED figures, so a
     // year could come a penny or two away from the payslips a member adds up by hand.
     test('each payslip is rounded as the result card shows it, so the year is the sum of the shown figures', () => {
@@ -401,10 +401,10 @@ describe('computeYearSoFar', () => {
         const y = computeYearSoFar(TY, OPTS);
         assert.equal(y.entered, 3);
         const mirrored = [mirror({ oHrs: 3 + 1 / 60 }), mirror({ sHrs: 2 + 1 / 60 }), mirror({ oHrs: 1 + 1 / 60 })];
-        const net = mirrored.reduce((s, m) => s + m.net, 0), taxable = mirrored.reduce((s, m) => s + m.afterPension, 0);
+        const net = mirrored.reduce((s, m) => s + m.net, 0), taxable = mirrored.reduce((s, m) => s + m.sacGross, 0);
         assert.equal(Math.round(y.net * 100), Math.round(net * 100), `the year £${y.net} — the payslips shown add to £${net.toFixed(2)}`);
         assert.equal(Math.round(y.taxable * 100), Math.round(taxable * 100));
-        const unrounded = mirrored.reduce((s, m) => s + (m.sacGross - m.tax - m.ni - m.sl), 0);
+        const unrounded = mirrored.reduce((s, m) => s + (m.exactPay - m.tax - m.ni - m.sl), 0);
         assert.notEqual(Math.round(unrounded * 100), Math.round(net * 100), 'premise: summing unrounded figures lands on another penny');
     });
 
@@ -559,7 +559,7 @@ describe('the year so far is the sum of the take-homes the result card shows, pa
             const at = `${ty.label} ${grade} ${code} ${loan.plan}${loan.pgLoan ? '+PGL' : ''}${stop ? ' stopped' : ''}${optOut ? ' opted out' : ''}${lump ? ' lump' : ''}`;
             assert.equal(y.entered, 3, at);
             assert.equal(pennies(y.net), pennies(slips.reduce((s, r) => s + r.net, 0)), `take-home, ${at}`);
-            assert.equal(pennies(y.taxable), pennies(slips.reduce((s, r) => s + r.afterPension, 0)), `pay after pension, ${at}`);
+            assert.equal(pennies(y.taxable), pennies(slips.reduce((s, r) => s + r.sacGross, 0)), `pay after pension, ${at}`);
             assert.equal(pennies(y.tax), pennies(slips.reduce((s, r) => s + r.tax, 0)), `tax, ${at}`);
             assert.equal(pennies(y.ni), pennies(slips.reduce((s, r) => s + r.ni, 0)), `NI, ${at}`);
             assert.equal(pennies(y.sl), pennies(slips.reduce((s, r) => s + r.sl, 0)), `loans, ${at}`);

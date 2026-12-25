@@ -227,6 +227,7 @@ describe('constants', () => {
     }
   });
 
+  // @guards ni-four-weekly-limits
   test('NI limits are HMRC\'s own four-weekly ones, £967 and £3,867, in every year', () => {
     // HMRC's rule is the annual figure ÷ 52 × 4, rounded UP to the pound: £12,570 → £966.92 → £967, and
     // £50,270 → £3,866.92 → £3,867. Its published 4-weekly table prints both. Four of the weekly limits (£242 and
@@ -637,7 +638,7 @@ describe('takeHomeInputs — what the payslip on screen is priced on, and the pr
   // THE ROWS A MEMBER ADDS UP COME TO THE FIGURE UNDER THEM. Nothing was
   // rounded until shown, so "£3,178.66 − £442.20 − £176.85" sat over a take-home of £2,559.60 — on a
   // quarter of ordinary payslips. NI and tax are now whole pennies by their statutory rules, and the
-  // take-home is the shown rows subtracted (`takeHomePay`, inside pricePayslip).
+  // take-home is the shown rows subtracted (inside pricePayslip).
   test('the summary\'s rows add up to the take-home, to the penny, across a year of shapes', () => {
     const pounds = (/** @type {string} */ s) => Number(s.replace(/[£,−]/g, ''));
     let checked = 0;
@@ -646,15 +647,28 @@ describe('takeHomeInputs — what the payslip on screen is priced on, and the pr
         rHrs: 0, sHrs: (ot % 37) / 60, bHrs: 0, peerDays: 0, otherAdj: 0, london: 286.10 });
       const pension = 151.86;
       // calculate()'s own two calls: the rows it shows, and the take-home under them.
-      const { afterPension, net, tax, ni, sl } = priceLine({ gross, pensionBox: pension, plan: 'plan2' });
+      const { sacGross, net, tax, ni, sl } = priceLine({ gross, pensionBox: pension, plan: 'plan2' });
       const at = `rate ${rate}, overtime ${ot}m, Saturday ${sat}m`;
       // In whole pennies, absolute (strict equality tells −0 from 0, which is no difference here).
-      assert.equal(Math.abs(Math.round((pounds(fmt(gross)) - pounds(fmt(pension)) - pounds(fmt(afterPension))) * 100)), 0, `total − pension, ${at}`);
-      assert.equal(Math.abs(Math.round((pounds(fmt(afterPension)) - pounds(fmt(tax)) - pounds(fmt(ni)) - pounds(fmt(sl)) - pounds(fmt(net))) * 100)), 0,
+      assert.equal(Math.abs(Math.round((pounds(fmt(gross)) - pounds(fmt(pension)) - pounds(fmt(sacGross))) * 100)), 0, `total − pension, ${at}`);
+      assert.equal(Math.abs(Math.round((pounds(fmt(sacGross)) - pounds(fmt(tax)) - pounds(fmt(ni)) - pounds(fmt(sl)) - pounds(fmt(net))) * 100)), 0,
         `pay after pension − deductions, ${at}`);
       checked++;
     }
     assert.ok(checked > 600, `premise: a broad grid (${checked})`);
+  });
+
+  // PENCE BEFORE POUNDS. Payroll works on the Taxable Pay it prints; the engine worked on the fraction of a penny behind
+  // it, which HMRC's rounding down to the pound turned into real money on about 1 payslip in 500. Both by hand.
+  // @guards price-on-printed-taxable-pay
+  test('tax and loans are worked on Taxable Pay to the penny, as printed', () => {
+    // £4,251.8575 (£4,251.86) less £151.86 is £4,100.00. On 0T: £2,900 × 20% + £1,200 × 40% = £580 + £480 = £1,060.00.
+    // From the £4,099.9975 behind it, a pound less at 40%: £1,059.60.
+    const onZeroT = priceLine({ gross: 4251.8575, pensionBox: 151.86, taxCode: '0T' });
+    assert.deepEqual([onZeroT.sacGross, onZeroT.tax], [4100, 1060]);
+    // £2,721.0875 (£2,721.09) less £151.86 is £2,569.23: £500.00 over Plan 1's £2,069.23, and 9% of it is £45, not £44.
+    const onPlan1 = priceLine({ gross: 2721.0875, pensionBox: 151.86, plan: 'plan1' });
+    assert.deepEqual([onPlan1.sacGross, onPlan1.sl], [2569.23, 45]);
   });
 
   // The Year to Date figures reach the tax through the same pricing: takeHomeInputs decides WHETHER
@@ -1993,7 +2007,7 @@ describe('payslip integration (non-cumulative estimates against real payslips)',
   //   net = Taxable Pay − Tax − NI − Student Loan.
   // It calls no app code. It locks the fixture's internal consistency, which every per-field
   // assertion above leans on, and states the identity the take-home follows (the code's own,
-  // `takeHomePay`, is pinned through pricePayslip's `net` elsewhere). Tolerance covers minor payslip
+  // `pricePayslip`'s `net`, is pinned elsewhere). Tolerance covers minor payslip
   // rounding (largest observed drift ~28p). (v17.24.)
   const withNet = Object.entries(PAYSLIP_ACTUALS).map(([date, v]) => ({ date, ...v }));
   for (const p of withNet) {

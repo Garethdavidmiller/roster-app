@@ -114,6 +114,16 @@ describe('the pass prices what is on the form, for the payslip on screen and the
         }
     });
 
+    // Payroll taxes the Taxable Pay it prints. 2h 30m of overtime is £67.15625, so this payslip's pay after the pension is
+    // £3,209.99625: £3,210.00 on the page. On 0T that is £2,900 at 20% and £310 at 40%, £704.00; the fraction of a penny
+    // left in took a whole pound off the taxable pay, and 40p off the tax.
+    test('the tax is worked on the Taxable Pay the page shows, not on the fraction of a penny behind it', () => {
+        const row = (/** @type {string} */ key) => doc.querySelector(`#summary [data-row="${key}"] .val`)?.textContent;
+        show(9); type({ otH: '2', otM: '30', taxCode: '0T' });
+        assert.equal(calculate(), true);
+        assert.deepEqual([row('sum-after-pension'), row('sum-tax')], ['£3,210.00', '−£704.00']);
+    });
+
     test('somebody who started on the Monday halfway through the payslip is priced on half of it', () => {
         const joiner = { ...teamMembers[0], name: 'I. Nvented', role: 'CEA', startDate: new Date(2026, 10, 30), rosterChanges: undefined };
         teamMembers.push(/** @type {any} */ (joiner)); _who = { name: joiner.name };

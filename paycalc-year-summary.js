@@ -47,7 +47,7 @@ import { isDataEmpty } from './paycalc-format.js';
  *   missing — paydays of PAID payslips with no saved hours;
  *   unpriced — payslips worked under a role with no rates, which are in none of the counts above.
  *
- * Each payslip's money is ROUNDED AS THE RESULT CARD SHOWS IT (`takeHomePay`), so the year is the sum of the figures a
+ * Each payslip's money is ROUNDED AS THE RESULT CARD SHOWS IT (`pricePayslip`), so the year is the sum of the figures a
  * member reads payslip by payslip.
  */
 export function computeYearSoFar(ty, opts) {
@@ -101,7 +101,7 @@ export function computeYearSoFar(ty, opts) {
     const netFor = (/** @type {number} */ grossBeforePension) => {
       const r = pricePayslip({ gross: grossBeforePension, pension, taxCode: opts.taxCode, thresholds: T,
         plan: opts.plan, pgLoan: opts.pgLoan, slSkip: !!d.slSkip, slPaidOff: paidOff });
-      return { sacGross: r.afterPension, pTax: r.tax, pNi: r.ni, pSl: r.sl, pNet: r.net };
+      return { sacGross: r.sacGross, pTax: r.tax, pNi: r.ni, pSl: r.sl, pNet: r.net };
     };
     // Lumps fold into gross BEFORE pension/tax/NI/SL, as calculate() does.
     const base = netFor(g.gross);

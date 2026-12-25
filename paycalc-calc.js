@@ -223,7 +223,7 @@ export const HPP_FRACTION = 4 / 52;
 export const HPP_PERCENT = `${(HPP_FRACTION * 100).toFixed(2)}%`;
 
 // ── TO THE PENNY, WHERE EACH FIGURE IS WORKED OUT ── Payroll rounds each deduction by a statutory rule, so the engine
-// does too, and the take-home is the shown rows' difference (`takeHomePay`): rounding only at display lets them differ
+// does too, and the take-home is the shown rows' difference (`pricePayslip`): rounding only at display lets them differ
 // by a penny. Each helper first clears floating-point dust (58 × 0.08 is 58.000000000000004).
 const _clean = (/** @type {number} */ x) => Math.round(x * 1e9) / 1e9;
 /**
@@ -248,17 +248,6 @@ const shownPennies = x => Number(x.toFixed(2));
  * @param {number} x
  */
 const floorPounds = x => Math.floor(_clean(x) + 1e-9);
-
-/**
- * The summary's arithmetic: pay after the pension as its row shows it, less the deductions as shown, so the rows always
- * add up. Tax and NI arrive in pennies and a student loan in pounds, all worked on the unrounded pay.
- * @param {{ gross: number, pension: number, tax: number, ni: number, sl: number }} d
- * @returns {{ afterPension: number, net: number }}
- */
-export function takeHomePay({ gross, pension, tax, ni, sl }) {
-  const afterPension = Math.max(0, shownPennies(shownPennies(gross) - shownPennies(pension)));
-  return { afterPension, net: shownPennies(afterPension - tax - ni - sl) };
-}
 
 /**
  * Apply progressive tax bands to a taxable amount.
@@ -679,6 +668,10 @@ export const loanThreshold = t => Math.floor(t * 100) / 100;
  * income tax, then the take-home as the rows show it. The ONE pricing pipeline: `calculate()` and `computeYearSoFar`
  * both call it, so the year so far cannot disagree with its payslips.
  *
+ * TAXABLE PAY IS WHOLE PENNIES BEFORE ANYTHING IS WORKED ON IT: a payslip prints and pays it so, and a fraction of a
+ * penny left in crosses the pound under HMRC's rounding down (up to 45p of tax, or £1 of a loan). Every figure here is
+ * a row as shown, so the rows always add up to the take-home.
+ *
  * It decides NOTHING about its inputs; the caller does (for the payslip on screen, `takeHomeInputs`). NI and loans come
  * BEFORE tax because the cumulative tax is bounded by what they leave (`otherDeductions`).
  * @param {object} i
@@ -693,14 +686,13 @@ export const loanThreshold = t => Math.floor(t * 100) / 100;
  * @param {{ ytdPay?: number|null, ytdTax?: number|null, periodN?: number|null }} [i.taxOptions] -
  *   handed to computeTax as they are
  * @returns {ReturnType<typeof computeTax> & { sacGross: number, ni: number, slUnder: number,
- *   slPost: number, sl: number, afterPension: number, net: number, taxStandalone: number }}
- *   sacGross — the UNROUNDED pay after pension the deductions are worked out on; afterPension and net — the summary's
- *   rows, to the penny.
+ *   slPost: number, sl: number, net: number, taxStandalone: number }}
+ *   sacGross — Taxable Pay: total pay less the pension, each to the penny as its row shows it.
  *   taxStandalone — the Income Tax THIS PAYSLIP ALONE would take, with no Year to Date figures. It moves no figure, and
  *   it IS `tax` whenever the cumulative method did not run.
  */
 export function pricePayslip({ gross, pension, taxCode, thresholds, plan, pgLoan, slSkip = false, slPaidOff = false, taxOptions = {} }) {
-  const sacGross = Math.max(0, gross - pension);
+  const sacGross = Math.max(0, shownPennies(shownPennies(gross) - shownPennies(pension)));
   const ni       = computeNI(sacGross, thresholds.ni);
   const slUnder  = slPaidOff ? 0 : computeSL(sacGross, plan, thresholds.sl, slSkip);
   const slPost   = (pgLoan && !slPaidOff) ? computeSL(sacGross, 'postgrad', thresholds.sl, slSkip) : 0;
@@ -709,8 +701,8 @@ export function pricePayslip({ gross, pension, taxCode, thresholds, plan, pgLoan
   const taxStandalone = taxed.usingCumulative
     ? computeTax(sacGross, taxCode, thresholds, { periodN: taxOptions.periodN ?? null, otherDeductions: ni + sl }).tax
     : taxed.tax;
-  const { afterPension, net } = takeHomePay({ gross, pension, tax: taxed.tax, ni, sl });
-  return { ...taxed, sacGross, ni, slUnder, slPost, sl, afterPension, net, taxStandalone };
+  const net = shownPennies(sacGross - taxed.tax - ni - sl);
+  return { ...taxed, sacGross, ni, slUnder, slPost, sl, net, taxStandalone };
 }
 
 /**

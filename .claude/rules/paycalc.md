@@ -78,7 +78,8 @@ section.
 - **National Insurance's four-weekly limits are the ANNUAL figures ÷ 52 × 4, rounded UP to the pound**
   (£967 and £3,867), never four of the weekly ones (`niLimit`).
 - **National Insurance is rounded to the penny band by band; income tax is rounded DOWN to the
-  penny**; the take-home is the summary's rows subtracted as shown (`takeHomePay`), so they add up.
+  penny**; both, and the loans, are worked on Taxable Pay TO THE PENNY, as printed. The take-home is the
+  summary's rows subtracted as shown (`pricePayslip`), so they add up.
 - **Plan 5 is not repayable in 2025/26**; one undergraduate plan and a Postgraduate Loan can apply
   together, summed.
 - **`readTaxCode` is the ONE reader of a tax code** — W1, M1, X and a payslip's printed variants;

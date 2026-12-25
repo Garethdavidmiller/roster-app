@@ -173,7 +173,7 @@ describe('the promoted member\'s whole year: every payslip at its own grade, thr
                     oHrs: h.otHrs, rHrs: h.rdwHrs, sHrs: h.sunHrs, bHrs: h.boxHrs,
                     peerDays: 0, london: getLondonAllowanceForPeriod(p, TY), otherAdj: 0,
                 });
-                // Each payslip as the result card shows it (takeHomePay): to the penny, then summed.
+                // Each payslip as the result card shows it (pricePayslip): to the penny, then summed.
                 const pennies = (/** @type {number} */ x) => Number(x.toFixed(2));
                 return s + Math.max(0, pennies(pennies(g.gross) - pennies(savedPeriodPension(p, HOURS, 1))));
             }, 0);

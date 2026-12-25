@@ -259,7 +259,10 @@ This is how each works.
   rounds down, 6 or more rounds up), then the bands are added. **Its limits for four weeks are the annual figures ÷ 52 × 4,
   rounded UP to the whole pound: £12,570 gives £967 and £50,270 gives £3,867** (HMRC, NICs guidance for software developers,
   5.2 and its 4-weekly table). Four of the weekly limits, £968 and £3,868, is 8p too little on an ordinary payslip.
-- **Income tax is rounded DOWN to the penny** (HMRC's tax-table routines). The rules and their sources are in `paycalc-calc.js`, beside `takeHomePay`.
+- **Income tax is rounded DOWN to the penny** (HMRC's tax-table routines). The rules and their sources are in
+  `paycalc-calc.js`.
+- **Tax, National Insurance and loans are worked on Taxable Pay TO THE PENNY**, total pay less the pension as the rows show
+  them (`pricePayslip`): a payslip prints and pays whole pennies, and a fraction left in crossed a pound on about 1 in 500.
 - **Plan 5** is NOT repayable in 2025/26 (repayments begin 6 Apr 2026) — absent from `SL_BY_YEAR['2025/26']`, so `computeSL`
   returns 0 there and the UI disables it for that year.
 - **One undergraduate plan + a Postgraduate Loan can apply together** — a plan `<select>` (None/1/2/4/5) plus a separate
@@ -541,7 +544,7 @@ to be checked against the same payslip, because with the wrong code the figures 
 **"This tax year so far":** `#ytdYearSoFar` (a standalone `.pc-side` child) sums the year's ENTERED payslips —
 `computeYearSoFar(ty, opts)` in **`paycalc-year-summary.js`** (its header says what it re-runs and why) re-runs the same engine
 headlessly per paid payslip, non-cumulative, honouring the per-period `slSkip` and the stopped-deductions cutover, each payslip
-rounded as the result card shows it (`takeHomePay`), plus a projection deliberately labelled rough. A ticked lump (back pay, the
+rounded as the result card shows it (`pricePayslip`), plus a projection deliberately labelled rough. A ticked lump (back pay, the
 Holiday Pay Premium) joins the projection ONCE at its own net — a lump on a payslip still to be paid, or paid with no hours saved
 yet, too (owner, 16 Dec 2026), priced on its saved hours or else its contracted pay — and is never in the per-payslip average it
 extrapolates. Rendered by `renderYearCard` (`paycalc-year-card.js`) after every `calculate()`; one quiet line names the gaps;

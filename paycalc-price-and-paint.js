@@ -261,7 +261,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     document.getElementById('pensionWarn')?.classList.toggle('show', pension > grossWithBp && pension > 0);
     // PRICED by the one pipeline the year so far also uses. Nothing below re-prices.
     const {
-      sacGross, ni, slUnder, slPost, sl, afterPension: _shownAfterPension, net,
+      sacGross, ni, slUnder, slPost, sl, net,
       tax, usingCumulative, refund: taxRefund, code: taxCodeUsed, recognised: taxCodeKnown,
       payLimited: taxPayLimited, ytdMisfit: taxYtdMisfit, taxStandalone,
     } = pricePayslip(pricing);
@@ -287,7 +287,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     renderActualCheck({ inHand: payslipMayBeInHand(_curP), net, taxCode: taxCodeUsed, recognised: taxCodeKnown,
       deducted: Math.min(pension, Math.max(0, grossWithBp)), ytdFrom: usingCumulative ? ytdFrom : '',
       premiumMissing: _premiumMissing(_hppTy, _hppForPeriod, _hppRes), ytdHelpsNext: ytdHelpsNextPayslip(_curP, _ty, taxCodeUsed),
-      estimate: { gross: _shownAfterPension, pension, tax, ni, net } });
+      estimate: { gross: sacGross, pension, tax, ni, net } });
 
     const _chipsEl = document.getElementById('provChips');
     if (_chipsEl) {
@@ -301,7 +301,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
 
     /** @type {HTMLElement} */ (document.getElementById('summary')).innerHTML = buildSummaryRows({
       _bpThisPeriod, _hppForPeriod, gross, grossWithBp, _bpIsEstimate: _bp.isEstimate, _hppIsEstimate: _hppRes.isEstimate,
-      pension, sacGross: _shownAfterPension, usingCumulative, tax, ni, slLines, net, taxRefund,
+      pension, sacGross, usingCumulative, tax, ni, slLines, net, taxRefund,
       taxCode: taxCodeUsed, taxCodeRecognised: taxCodeKnown, taxPayLimited, taxYtdMisfit, ytdFrom,
       // Gated on what computeTax DID, never on the boxes.
       ytdPayoffLine: ytdPayoff({ usingCumulative, refund: taxRefund, payLimited: taxPayLimited, tax, taxStandalone }),

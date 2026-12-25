@@ -528,9 +528,23 @@ const ENTRIES = [
     {
         id: 'price-pension-before-tax',
         file: 'paycalc-calc.js',
-        find: 'const sacGross = Math.max(0, gross - pension);',
-        replace: 'const sacGross = Math.max(0, gross);',
+        find: 'const sacGross = Math.max(0, shownPennies(shownPennies(gross) - shownPennies(pension)));',
+        replace: 'const sacGross = Math.max(0, shownPennies(gross));',
         breaks: 'tax and NI are worked out before the salary-sacrifice pension, so the take-home is too low',
+    },
+    {
+        id: 'price-on-printed-taxable-pay',
+        file: 'paycalc-calc.js',
+        find: 'const sacGross = Math.max(0, shownPennies(shownPennies(gross) - shownPennies(pension)));',
+        replace: 'const sacGross = Math.max(0, gross - pension);',
+        breaks: 'tax and loans are worked on a fraction of a penny no payslip prints, up to £1 out on some payslips',
+    },
+    {
+        id: 'ni-four-weekly-limits',
+        file: 'paycalc-calc.js',
+        find: 'Math.ceil(annual / P_YR)',
+        replace: 'Math.round(annual / 52) * 4',
+        breaks: 'National Insurance starts £1 of pay late, 8p short on every ordinary payslip',
     },
     {
         id: 'price-postgrad-stops',
