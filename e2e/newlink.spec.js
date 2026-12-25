@@ -444,13 +444,14 @@ test.describe('new link', () => {
     /**
      * Console errors — a CSP refusal (eval, a worker, the fetch) is logged there, not thrown. The page's own Firebase reads
      * are left out: with no emulator behind them they answer 404 here (the member's password status), nothing to do with
-     * the viewer. @param {import('@playwright/test').Page} page
+     * the viewer; and so is Safari saying it could not warm up a connection, as nothing here may leave this machine
+     * (playwright.config.mjs). @param {import('@playwright/test').Page} page
      */
     function consoleErrors(page) {
         /** @type {string[]} */ const errs = [];
         page.on('console', m => {
             const where = m.location()?.url ?? '';
-            if (m.type() === 'error' && !/\.googleapis\.com\//.test(where)) errs.push(`${m.text()} — ${where}`);
+            if (m.type() === 'error' && !/\.googleapis\.com\//.test(where) && !/^Failed to preconnect/.test(m.text())) errs.push(`${m.text()} — ${where}`);
         });
         return errs;
     }

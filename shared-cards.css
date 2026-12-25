@@ -857,7 +857,7 @@ label.field-eyebrow { display: block; }
         main > .pc-work, main > .pc-side { grid-row: 2; }
         main > .guide-footer-link { grid-row: 3; }
         main > .disclaimer { grid-row: 4; }
-        body[data-app-page="settings"] .settings-summary { align-items: center; padding-block: 4px; }
+        body[data-app-page="settings"] .settings-summary { align-items: center; }
         body.auth-ready main.container > .col-side { margin-top: 0; }
     }
     @media (min-width: 1200px) {
