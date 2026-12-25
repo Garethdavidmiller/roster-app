@@ -25,8 +25,11 @@
  * cannot load a browser module; error-log-notice.test.mjs holds the two equal. */
 const DIAGNOSTIC_PREFIX = 'Slow save (diagnostic)';
 
-/** Rule 1. */
-const NOTICE_GAP_MS = 60 * 60 * 1000;
+/**
+ * Rule 1's hour, counted in checks: one runs every fifteen minutes, so it is the FOURTH after an attempt. The attempt is
+ * stamped a second or so after its own check began, so a full hour here made that fourth check wait for the fifth.
+ */
+const NOTICE_GAP_MS = 55 * 60 * 1000;
 
 /** How many new entries one notice covers. The check reads one more, which PROVES "more than". */
 const NOTICE_SCAN_LIMIT = 100;
@@ -88,4 +91,4 @@ function noticeWords({ errors, slowSaves, more }) {
     return { headline: `Error Log — ${total} new`, body: `${parts.join(' and ')}. ${open}` };
 }
 
-module.exports = { DIAGNOSTIC_PREFIX, NOTICE_GAP_MS, NOTICE_SCAN_LIMIT, isSlowSave, noticeDue, summariseNewEntries, noticeWords };
+module.exports = { DIAGNOSTIC_PREFIX, NOTICE_SCAN_LIMIT, isSlowSave, noticeDue, summariseNewEntries, noticeWords };

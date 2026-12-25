@@ -1446,7 +1446,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/doc-link-rotation.js` — `rotateDocumentLinks` · `downloadUrl` · `pathOfDownloadUrl` · `keysOf` · `TOKEN_KEY` · `UNLINKED_MIN_AGE_MS`
 - `functions/doc-url-core.js` — `DOC_KINDS` · `kindFromBody` · `SIGNED_URL_TTL_MS` · `mayReceiveDocumentUrl` · `resolveKind` · `signedUrlExpiry` · `isSignablePathForKind`
 - `functions/documents.js` — `buildDocumentEndpoints`
-- `functions/error-log-notice.js` — `DIAGNOSTIC_PREFIX` · `NOTICE_GAP_MS` · `NOTICE_SCAN_LIMIT` · `isSlowSave` · `noticeDue` · `summariseNewEntries` · `noticeWords`
+- `functions/error-log-notice.js` — `DIAGNOSTIC_PREFIX` · `NOTICE_SCAN_LIMIT` · `isSlowSave` · `noticeDue` · `summariseNewEntries` · `noticeWords`
 - `functions/error-log-notify.js` — `notifyAdminOfErrorLog`
 - `functions/huddle-ingest.js` — `buildIngestHuddle`
 - `functions/huddle-retention.js` — `pruneOldHuddles` · `sweepHuddleOrphans` · `huddleCutoffISO` · `HUDDLE_ORPHAN_MIN_AGE_MS`

@@ -19,7 +19,7 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const require = createRequire(REPO_ROOT_URL);
 const {
-    DIAGNOSTIC_PREFIX, NOTICE_GAP_MS, NOTICE_SCAN_LIMIT, isSlowSave, noticeDue, summariseNewEntries, noticeWords,
+    DIAGNOSTIC_PREFIX, NOTICE_SCAN_LIMIT, isSlowSave, noticeDue, summariseNewEntries, noticeWords,
 } = require('./functions/error-log-notice.js');
 const { NOTIFICATION_FEATURES, buildPushPayload } = require('./functions/push-notices.js');
 
@@ -34,17 +34,15 @@ const SLOW = 'Slow save (diagnostic): the save took 8.1s to be confirmed — a s
 describe('rule 1 — at most one an hour, counted from the last ATTEMPT', () => {
     const line = { announcedThroughMs: NOW - 5 * HOUR };
 
-    test('the gap is an hour: the promise the owner was given', () => {
-        assert.equal(NOTICE_GAP_MS, HOUR);
-    });
-
-    test('a notice attempted within the hour waits, whether or not it reached a device', () => {
-        assert.equal(noticeDue({ ...line, lastAttemptMs: NOW - HOUR + 1 }, NOW), 'wait');
-        assert.equal(noticeDue({ ...line, lastAttemptMs: NOW - 1 }, NOW), 'wait');
-    });
-
-    test('an hour after the attempt, it looks again', () => {
-        assert.equal(noticeDue({ ...line, lastAttemptMs: NOW - HOUR }, NOW), 'look');
+    // The check runs every fifteen minutes and its attempt is stamped by the server a moment later, so an exact hour
+    // made the fourth check read 59m 59s and wait: a notice every 75 minutes, not every 60 (25 Dec 2026).
+    test('the fourth quarter-hourly check after an attempt looks again, and the three before it wait', () => {
+        const stamped = NOW + 1_200;
+        for (const [check, answer] of /** @type {[number, string][]} */ ([[1, 'wait'], [2, 'wait'], [3, 'wait'], [4, 'look']])) {
+            for (const late of [0, 400, 60_000]) {
+                assert.equal(noticeDue({ ...line, lastAttemptMs: stamped }, NOW + check * HOUR / 4 + late), answer, `check ${check}, ${late} ms late`);
+            }
+        }
     });
 
     test('never attempted: it looks', () => {
