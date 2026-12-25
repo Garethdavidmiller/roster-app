@@ -251,7 +251,7 @@ describe('the background fill treats an hours box and its minutes box as ONE fig
         _els.bhOtH.value = '8'; _els.bhOtH.classList.add('roster-suggested');   // restored gold from the snapshot
         const moved = { bhH: 8, bhM: 0, bhOtH: 0, bhOtM: 0 };
         _applyRosterSuggestion(moved, false, { clearZeros: true });
-        assert.equal(_els.bhH.value, 8, 'the new box fills');
+        assert.equal(_els.bhH.value, '8', 'the new box fills');
         assert.equal(_els.bhOtH.value, '', 'the old box kept the same 8 hours — counted twice');
         assert.equal(_els.bhOtH.classList.contains('roster-suggested'), false);
     });
@@ -274,10 +274,10 @@ describe('the background fill treats an hours box and its minutes box as ONE fig
     test('a pair the member never typed is still filled, and a gold pair is still refreshed', () => {
         gold();
         _applyRosterSuggestion(CAL);
-        assert.equal(_els.rdwH.value, 7);
+        assert.equal(_els.rdwH.value, '7');
         assert.equal(_els.rdwM.value, '30');
         _applyRosterSuggestion({ rdwH: 6, rdwM: 15 });
-        assert.equal(_els.rdwH.value, 6, 'a calendar-filled pair follows the calendar');
+        assert.equal(_els.rdwH.value, '6', 'a calendar-filled pair follows the calendar');
         assert.equal(_els.rdwM.value, '15');
     });
 });
