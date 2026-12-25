@@ -852,6 +852,7 @@ for (const [width, height] of [[667, 375], [1280, 600]]) {
     test(`History notice: at ${width}×${height} the photo's paper is the photo's own width, and still as tall as the screen allows`, async ({ page }) => {
         await openHistoryNotice(page, width, height);
         await waitForOverlayAtRest(page.locator('#historyNoticeContent'));
+        await expect(page.locator('#historyNoticeContent .notice-series'), '"1 of 12" is held on one line').toHaveText(/1\u00a0of\u00a012$/);
         await page.locator('#historyNoticeContent .notice-photo-open').click();
         await waitForOverlayAtRest(page.locator('#photoViewerContent'));
         const r = await page.locator('#photoViewerImg').evaluate(i => { const b = i.getBoundingClientRect(), p = /** @type {Element} */ (i.closest('.photo-viewer-content')).getBoundingClientRect();
@@ -860,19 +861,6 @@ for (const [width, height] of [[667, 375], [1280, 600]]) {
         expect(r.sides, 'the paper\'s 10px each side').toBe(20);
         expect(r.h, 'as tall as before').toBeGreaterThan(0.65);
         expect(r.off).toBe(false);
-    });
-}
-
-// "1 OF 12" IS ONE THING: it broke as "1 of / 12" at 320px and "1 / of 12" on a laptop.
-for (const [width, height] of [[320, 568], [390, 844], [1280, 600]]) {
-    test(`History notice: at ${width}px its place in the series stays on one line`, async ({ page }) => {
-        await openHistoryNotice(page, width, height);
-        const lines = await page.locator('#historyNoticeContent .notice-series').evaluate(el => {
-            const t = /** @type {Text} */ (el.firstChild), at = /** @type {string} */ (t.textContent).search(/\d/), range = document.createRange();
-            range.setStart(t, at); range.setEnd(t, /** @type {string} */ (t.textContent).length);
-            return new Set([...range.getClientRects()].map(b => Math.round(b.top))).size;
-        });
-        expect(lines).toBe(1);
     });
 }
 

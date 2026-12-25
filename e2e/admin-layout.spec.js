@@ -789,6 +789,8 @@ test('admin: the staff member picker is the week\'s next Tab stop — in its lin
         await page.keyboard.press('Tab');
         await expect(page.locator(`#${id}`), `the arrows and the date, then the name: #${id}`).toBeFocused();
     }
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.picker-sheet .picker-search-input'), 'its title is a question, so the box is named by what it holds').toHaveAttribute('aria-label', 'Search names');
 });
 
 // THE STAFF PICKER SHOWS KEYBOARD FOCUS AGAINST WHAT IS BEHIND IT (Nov 2026). Below 1024px the member bar was navy,

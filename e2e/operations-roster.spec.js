@@ -629,7 +629,7 @@ test('operations: a refused roster read shows the server\'s own reason', async (
 
 // The review's "Week ending …" heading sat flush under "Read roster", reading as the button's caption (polish,
 // 29 Nov 2026): the review is a step of its own, so it starts a step down.
-test('operations: the roster review starts a clear step under the Read roster button', async ({ page }) => {
+test('operations: the roster review starts a clear step under the Read roster button, now a quiet one', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 900 });
     await seedSession(page, 'G. Miller');
     await openRosterReview(page);
@@ -637,13 +637,7 @@ test('operations: the roster review starts a clear step under the Read roster bu
         /** @type {HTMLElement} */ (document.getElementById('rosterReviewLabel')).getBoundingClientRect().top
         - /** @type {HTMLElement} */ (document.getElementById('rosterParseBtn')).getBoundingClientRect().bottom));
     expect(gap, 'the gap between Read roster and the review heading').toBeGreaterThanOrEqual(14);
-});
-
-// ONE NAVY ACT (design review, Dec 2026): with the review on screen the next step is its Save, so the button that read
-// the file steps back. "Booked leave" always did; the leave sheet's half is in operations-al-save.spec.js.
-test('operations: with the review on screen, Read roster is a quiet button', async ({ page }) => {
-    await seedSession(page, 'G. Miller');
-    await openRosterReview(page);
+    // One navy act: the next step is the review's Save, so the button that read the file steps back.
     const read = page.locator('#rosterParseBtn');
     await expect.poll(() => wearsQuietTint(read)).toBe(true);
     await page.locator('#rosterReviewSection').evaluate(el => el.classList.remove('visible'));
