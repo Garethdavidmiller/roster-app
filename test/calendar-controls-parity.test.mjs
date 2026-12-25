@@ -25,9 +25,8 @@
 // And, beyond the control rows, the scales css-tokens.md states, each found off them in index.css by
 // the whole-app review (10 Nov 2026) — this is the stylesheet's only static test, so they live here:
 //   7. every transition takes its times and curves from the motion tokens;
-//   8. every overlay panel wears a dialog's or a glass sheet's corner, never the card's — and nothing
-//      that is not a panel wears a dialog's;
-//   9. Team View's arrows wear the month view's button corner;
+//   8. every overlay panel wears a glass sheet's corner, never the card's;
+//   9. Team View's arrows are the month view's: their corner, fill, colour and weight;
 //  10. no literal z-index reaches the overlay bands — those are the --z-* scale;
 //  11. every screen breakpoint that restates the body's padding keeps the safe-area insets;
 //  12. the Huddle's pinned column is the viewer's own white;
