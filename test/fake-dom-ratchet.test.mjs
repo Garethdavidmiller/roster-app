@@ -36,7 +36,7 @@ test('the cap is the true count — lower it when fakes are removed', () => {
     assert.equal(total, CAP, `the hand-built selector fakes are down to ${total}: set CAP to ${total} in this file`);
 });
 
-// THE STAND-IN ITSELF answers as a browser does where linkedom leaves a gap (fake-dom.mjs's three behaviours): a
+// THE STAND-IN ITSELF answers as a browser does where linkedom leaves a gap (fake-dom.mjs's four behaviours): a
 // stand-in that answers wrongly is the hand-built fake again, only harder to see.
 test('test/fake-dom.mjs: a select reads and sets as a browser\'s, focus moves, and Option builds in the page', async () => {
     const { domFrom, installDom } = await import('./fake-dom.mjs');
@@ -60,6 +60,20 @@ test('test/fake-dom.mjs: a select reads and sets as a browser\'s, focus moves, a
     assert.equal(document.activeElement?.id, 'i');
     /** @type {HTMLElement} */ (document.getElementById('d')).focus();
     assert.equal(document.activeElement?.id, 'i', 'a disabled control takes no focus');
+    s.innerHTML = '<option value="x" selected>X</option><option value="y" selected>Y</option>';
+    assert.deepEqual([s.value, s.selectedIndex], ['y', 1], 'two marked: the last');
+    const i = /** @type {HTMLInputElement} */ (document.getElementById('i'));
+    i.value = 'typed';
+    assert.deepEqual([i.value, i.getAttribute('value'), document.querySelector('[value="typed"]')], ['typed', null, null], 'typed text is no attribute');
+    // WHAT A BROWSER WILL NOT FOCUS KEEPS THE FOCUS WHERE IT WAS, and a blur gives it back to the body.
+    const page = domFrom('<button id="on"></button><div id="plain"></div><div id="roving" tabindex="-1"></div><button id="hid" hidden></button><section inert><button id="inert"></button></section>'
+        + '<div style="display:none"><a id="undrawn" href="#"></a></div><a id="noHref"></a><fieldset disabled><input id="off"></fieldset><details><summary id="sum"></summary><button id="folded"></button></details>').document;
+    const focused = (/** @type {string} */ id) => { const on = /** @type {HTMLElement} */ (page.getElementById('on')); on.focus(); /** @type {HTMLElement} */ (page.getElementById(id)).focus(); return page.activeElement?.id; };
+    assert.deepEqual(['plain', 'hid', 'inert', 'undrawn', 'noHref', 'off', 'folded', 'roving', 'sum'].map(focused), [...Array(7).fill('on'), 'roving', 'sum']);
+    page.createElement('button').focus();
+    assert.equal(page.activeElement?.id, 'sum', 'nor one that is not in the page');
+    /** @type {HTMLElement} */ (page.activeElement).blur();
+    assert.equal(page.activeElement === page.body, true);
     const restore = installDom(document);
     try {
         const o = new /** @type {any} */ (globalThis).Option('Text', 'v', true);
