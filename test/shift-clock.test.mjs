@@ -71,15 +71,18 @@ test('TEST_NOW moves new Date(), Date.now() and Date() — and nothing built fro
     assert.equal(got.protoShared, true, 'Date.prototype is the prototype of what new Date() builds');
 });
 
-test('without TEST_NOW it changes nothing: the real Date, the real clock', () => {
-    // performance.timeOrigin is the real wall clock in any process, shifted or not — this one included.
-    const r = runShifted(undefined, 'console.log(JSON.stringify({ name: Date.name, '
-        + 'drift: Math.abs(Date.now() - (performance.timeOrigin + performance.now())), called: typeof Date() }))');
-    assert.equal(r.status, 0, r.err);
-    const got = JSON.parse(r.out);
-    assert.equal(got.name, 'Date', 'the global is the engine\'s own Date');
-    assert.ok(got.drift < 1000, `Date.now() is the real clock (${got.drift} ms off)`);
-    assert.equal(got.called, 'string');
+test('without TEST_NOW it changes nothing; with it, the time the process started moves too', () => {
+    const drift = 'console.log(JSON.stringify({ name: Date.name, '
+        + 'drift: Math.abs(Date.now() - (performance.timeOrigin + performance.now())), called: typeof Date() }))';
+    // sw-register.js asks whether a saved time is near this load's start: one moved and not the other is months out.
+    for (const testNow of [undefined, '2031-03-04T10:00:00Z']) {
+        const r = runShifted(testNow, drift);
+        assert.equal(r.status, 0, r.err);
+        const got = JSON.parse(r.out);
+        if (!testNow) assert.equal(got.name, 'Date', 'the global is the engine\'s own Date');
+        assert.ok(got.drift < 1000, `Date.now() and the start of the process agree (${got.drift} ms off)`);
+        assert.equal(got.called, 'string');
+    }
 });
 
 test('a TEST_NOW that is not a date stops the run, rather than testing at the real date', () => {

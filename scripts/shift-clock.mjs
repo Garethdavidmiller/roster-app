@@ -2,8 +2,8 @@
 // shift-clock.mjs — runs a Node process as if it were a later date, still ticking.
 //
 // Loaded with `node --import ./scripts/shift-clock.mjs`, it moves `new Date()`, `Date.now()` and `Date()` (called
-// without `new`, which returns a string) to the moment in TEST_NOW (an ISO date), and leaves every Date built from an
-// explicit value alone. Without TEST_NOW it does nothing; a TEST_NOW that is not a date throws at load. For `npm test`,
+// without `new`, which returns a string) to the moment in TEST_NOW (an ISO date), `performance.timeOrigin` by as much,
+// and leaves every Date built from an explicit value alone. Without TEST_NOW it does nothing; a TEST_NOW that is not a date throws at load. For `npm test`,
 // give NODE_OPTIONS the whole path ($PWD/scripts/…): the tests start Node in other folders, where `./` finds nothing.
 //
 // What it is for (owner, 29 Nov 2026): finding the tests and code that break when the date moves on, before it
@@ -41,4 +41,7 @@ if (!Number.isNaN(target)) {
     globalThis.Date = /** @type {DateConstructor} */ (/** @type {unknown} */ (new Proxy(ShiftedDate, {
         apply: () => new RealDate(RealDate.now() + delta).toString(),
     })));
+    // When the process started, as a wall-clock time: left behind, a page would seem to have loaded months before now.
+    const started = performance.timeOrigin + delta;
+    Object.defineProperty(performance, 'timeOrigin', { configurable: true, get: () => started });
 }
