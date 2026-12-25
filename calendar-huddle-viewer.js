@@ -16,7 +16,7 @@
  * Full rationale: UPLOADS_REFERENCE.md → "Huddle notification tap behaviour".
  */
 
-// DOMPurify is self-hosted at ./purify.es.mjs (v3.5.1) and loaded LAZILY: only a DOCX-converted Huddle needs its
+// DOMPurify is self-hosted at ./purify.es.mjs (v3.5.2) and loaded LAZILY: only a DOCX-converted Huddle needs its
 // ~45 KB. To upgrade: npm pack dompurify@<new>, extract package/dist/purify.es.mjs, replace the file, RE-ADD the
 // `// @ts-nocheck` first line (tsc follows this dynamic import despite the jsconfig exclude), and update the version
 // here (dependency-pin-parity.test.mjs checks it).

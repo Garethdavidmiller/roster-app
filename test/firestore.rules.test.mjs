@@ -1454,10 +1454,6 @@ describe('alAllowances (a year\'s leave allowance from the clerks\' sheet)', () 
     const NAME = 'D. Example';
     const FIG = (over = {}) => ({ memberName: NAME, year: 2026, allowance: 24, source: 'leave_sheet',
         fileDigest: 'sha256:' + 'c3'.repeat(32), setAt: serverTimestamp(), setBy: ADMIN, ...over });
-    /** @param {Promise<any>} pr @param {string} what */
-    async function refused(pr, what) {
-        try { await assertFails(pr); } catch (e) { throw new Error(`${what}: ${e instanceof Error ? e.message : e}`, { cause: e }); }
-    }
 
     test('the admin sets, changes and removes a figure; every named member reads it; nobody else does either', async () => {
         const id = `2026_${NAME}`;
@@ -1466,12 +1462,12 @@ describe('alAllowances (a year\'s leave allowance from the clerks\' sheet)', () 
         for (const db of [namedDb(NAME), namedDb('E. Colleague', 'uid_col'), managerDb('F. Manager'), allowanceAdminDb()]) {
             assert.equal((await assertSucceeds(getDoc(doc(db, 'alAllowances', id)))).data()?.allowance, 25);
         }
-        for (const db of [anonDb(), staffDb(), anonymousSessionDb(), viewerDb()]) await refused(getDoc(doc(db, 'alAllowances', id)), 'an unnamed read');
+        for (const db of [anonDb(), staffDb(), anonymousSessionDb(), viewerDb()]) await mustRefuse(getDoc(doc(db, 'alAllowances', id)), 'an unnamed read');
         // Each writer stamps their OWN name (test audit, Dec 2026). Both used to send the member's, so the manager
         // was refused for a `setBy` that was not theirs — and with the write opened to managers this test passed.
         for (const [self, db] of /** @type {Array<[string, any]>} */ ([[NAME, namedDb(NAME)], ['F. Manager', managerDb('F. Manager')]])) {
-            await refused(setDoc(doc(db, 'alAllowances', id), FIG({ setBy: self })), `a write by ${self}, who is not the admin`);
-            await refused(deleteDoc(doc(db, 'alAllowances', id)), `a delete by ${self}, who is not the admin`);
+            await mustRefuse(setDoc(doc(db, 'alAllowances', id), FIG({ setBy: self })), `a write by ${self}, who is not the admin`);
+            await mustRefuse(deleteDoc(doc(db, 'alAllowances', id)), `a delete by ${self}, who is not the admin`);
         }
         await assertSucceeds(deleteDoc(doc(allowanceAdminDb(), 'alAllowances', id)));
     });
@@ -1479,9 +1475,9 @@ describe('alAllowances (a year\'s leave allowance from the clerks\' sheet)', () 
     test('every field is checked, and the id is the year and the name', async () => {
         const db = allowanceAdminDb();
         const at = (/** @type {any} */ over, /** @type {string} */ id = `2026_${NAME}`) => setDoc(doc(db, 'alAllowances', id), FIG(over));
-        await refused(at({}, `2027_${NAME}`), 'an id naming another year');
-        await refused(at({}, '2026_E. Somebody'), 'an id naming another member');
-        for (const memberName of ['Xy', 'x'.repeat(61)]) await refused(at({ memberName }, `2026_${memberName}`), `a name of ${memberName.length} characters`);
+        await mustRefuse(at({}, `2027_${NAME}`), 'an id naming another year');
+        await mustRefuse(at({}, '2026_E. Somebody'), 'an id naming another member');
+        for (const memberName of ['Xy', 'x'.repeat(61)]) await mustRefuse(at({ memberName }, `2026_${memberName}`), `a name of ${memberName.length} characters`);
         for (const [over, what] of /** @type {const} */ ([
             [{ allowance: -1 }, 'a negative allowance'], [{ allowance: 61 }, 'an allowance past 60'], [{ allowance: 24.5 }, 'a fraction'],
             [{ allowance: '24' }, 'a string allowance'], [{ year: 2019 }, 'a year before 2020'], [{ year: 2101 }, 'a year after 2100'],
@@ -1490,16 +1486,16 @@ describe('alAllowances (a year\'s leave allowance from the clerks\' sheet)', () 
             [{ fileDigest: 'x'.repeat(101) }, 'a digest past 100'], [{ extra: 1 }, 'a field not in the shape'],
         ])) {
             const id = over.year ? `${over.year}_${NAME}` : `2026_${NAME}`;
-            await refused(at(over, id), what);
+            await mustRefuse(at(over, id), what);
         }
         // The bounds themselves are taken, or a refusal above could be of every write.
         for (const over of [{ allowance: 0 }, { allowance: 60 }, { year: 2020 }, { year: 2100 }]) {
             await assertSucceeds(at(over, `${over.year ?? 2026}_${NAME}`));
         }
         // An admin token that is no member identity cannot name itself, so it cannot write either.
-        await refused(setDoc(doc(adminDb(), 'alAllowances', `2026_${NAME}`), FIG()), 'an admin with no bound name');
+        await mustRefuse(setDoc(doc(adminDb(), 'alAllowances', `2026_${NAME}`), FIG()), 'an admin with no bound name');
         // …not even as null, which memberName() returns for that token (null == null, without `is string`).
-        await refused(setDoc(doc(adminDb(), 'alAllowances', `2026_${NAME}`), FIG({ setBy: null })), 'an admin with no bound name, setBy null');
+        await mustRefuse(setDoc(doc(adminDb(), 'alAllowances', `2026_${NAME}`), FIG({ setBy: null })), 'an admin with no bound name, setBy null');
     });
 });
 
@@ -1514,10 +1510,6 @@ describe('leaveMoves (leave put right when a line changes)', () => {
         removedReplaced: [`${WHO}|2027-02-12|shift`], removedYears: [`${WHO}|2027-01-20|2026`] });
     const UNDO = () => ({ undoneAt: serverTimestamp(), undoneBy: ADMIN, undone: LOG().added, restored: LOG().removed });
     /** @param {any} db */ const fresh = db => doc(collection(db, 'leaveMoves'));
-    /** @param {Promise<any>} pr @param {string} what */
-    async function refused(pr, what) {
-        try { await assertFails(pr); } catch (e) { throw new Error(`${what}: ${e instanceof Error ? e.message : e}`, { cause: e }); }
-    }
     async function written(more = {}) {
         const ref = fresh(movingAdminDb());
         await assertSucceeds(setDoc(ref, { ...LOG(), ...more }));
@@ -1535,7 +1527,7 @@ describe('leaveMoves (leave put right when a line changes)', () => {
         }));
         await assertSucceeds(getDocs(collection(db, 'leaveMoves')));
         await assertSucceeds(updateDoc(ref, UNDO()));
-        await refused(updateDoc(ref, UNDO()), 'a second undo');
+        await mustRefuse(updateDoc(ref, UNDO()), 'a second undo');
         await assertSucceeds(deleteDoc(ref));
     });
 
@@ -1544,11 +1536,11 @@ describe('leaveMoves (leave put right when a line changes)', () => {
         const others = [['a manager', managerDb('E. Sample'), 'E. Sample'], ['the colleague named', namedDb(WHO), WHO],
             ['a leftover PIN session', viewerDb(), ADMIN], ['a session with no claim', staffDb(), ADMIN], ['no session', anonDb(), ADMIN]];
         for (const [who, db, name] of others) {
-            await refused(setDoc(fresh(db), { ...LOG(), savedBy: name }), `${who} created one`);
-            await refused(getDoc(doc(db, 'leaveMoves', id)), `${who} read one`);
-            await refused(getDocs(collection(db, 'leaveMoves')), `${who} listed them`);
-            await refused(updateDoc(doc(db, 'leaveMoves', id), { ...UNDO(), undoneBy: name }), `${who} undid one`);
-            await refused(deleteDoc(doc(db, 'leaveMoves', id)), `${who} deleted one`);
+            await mustRefuse(setDoc(fresh(db), { ...LOG(), savedBy: name }), `${who} created one`);
+            await mustRefuse(getDoc(doc(db, 'leaveMoves', id)), `${who} read one`);
+            await mustRefuse(getDocs(collection(db, 'leaveMoves')), `${who} listed them`);
+            await mustRefuse(updateDoc(doc(db, 'leaveMoves', id), { ...UNDO(), undoneBy: name }), `${who} undid one`);
+            await mustRefuse(deleteDoc(doc(db, 'leaveMoves', id)), `${who} deleted one`);
         }
     });
 
@@ -1557,7 +1549,7 @@ describe('leaveMoves (leave put right when a line changes)', () => {
         for (const field of Object.keys(LOG())) {
             const log = LOG();
             delete log[field];
-            await refused(setDoc(fresh(db), log), `one without ${field}`);
+            await mustRefuse(setDoc(fresh(db), log), `one without ${field}`);
         }
         const many = n => Array.from({ length: n }, (_, i) => `${WHO}|day${i}`);
         for (const [what, more] of Object.entries({
@@ -1572,7 +1564,7 @@ describe('leaveMoves (leave put right when a line changes)', () => {
             // One entry, not in a list: a string has a size too, so only the type check refuses it.
             'a string for the days returned': { removed: 'xyz' }, 'a string for what they replaced': { removedReplaced: 'x' },
             'a string for their years': { removedYears: 'x' },
-        })) await refused(setDoc(fresh(db), { ...LOG(), ...more }), what);
+        })) await mustRefuse(setDoc(fresh(db), { ...LOG(), ...more }), what);
         // Only added, or only returned, is a whole confirmation too; and the caps themselves are allowed.
         await written({ removed: [], removedReplaced: [], removedYears: [] });
         await written({ added: [] });
@@ -1583,8 +1575,8 @@ describe('leaveMoves (leave put right when a line changes)', () => {
         await written({ left: [] });
         await assertSucceeds(updateDoc(await written({ ...none, left: many(200) }), { ...UNDO(), undone: [], restored: [] }));
         for (const [what, more] of Object.entries({ 'nothing at all, left included': { ...none, left: [] }, 'too many left': { left: many(201) },
-            'a string for the days left': { ...none, left: 'xy' } })) await refused(setDoc(fresh(db), { ...LOG(), ...more }), what);
-        await refused(setDoc(fresh(adminDb()), { ...LOG(), savedBy: null }), 'an admin token with no bound name');
+            'a string for the days left': { ...none, left: 'xy' } })) await mustRefuse(setDoc(fresh(db), { ...LOG(), ...more }), what);
+        await mustRefuse(setDoc(fresh(adminDb()), { ...LOG(), savedBy: null }), 'an admin token with no bound name');
     });
 
     test('an undo touches only its own four fields, claims no more than was done, and is the undoer’s own', async () => {
@@ -1593,8 +1585,8 @@ describe('leaveMoves (leave put right when a line changes)', () => {
             'a changed day list': { added: [] }, 'more undone than added': { undone: ['a', 'b'] }, 'more put back than returned': { restored: ['a', 'b', 'c'] },
             'somebody else’s name': { undoneBy: WHO }, 'the device’s own clock': { undoneAt: Timestamp.now() },
             'a string for the days undone': { undone: 'x' }, 'a string for the days put back': { restored: 'x' },
-        })) await refused(updateDoc(ref, { ...UNDO(), ...more }), what);
-        await refused(updateDoc(doc(adminDb(), 'leaveMoves', ref.id), { ...UNDO(), undoneBy: null }), 'an undo by nobody, from an admin token with no bound name');
+        })) await mustRefuse(updateDoc(ref, { ...UNDO(), ...more }), what);
+        await mustRefuse(updateDoc(doc(adminDb(), 'leaveMoves', ref.id), { ...UNDO(), undoneBy: null }), 'an undo by nobody, from an admin token with no bound name');
         await assertSucceeds(updateDoc(ref, { ...UNDO(), undone: [], restored: [] }));
     });
 });
@@ -1620,11 +1612,6 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         added: ['B. Example|2026-03-03'],
     });
     const UNDO = () => ({ undoneAt: serverTimestamp(), undoneBy: ADMIN, undone: ['B. Example|2026-03-03'] });
-    /** `assertFails`, naming the case that got through — it takes no message of its own.
-     *  @param {Promise<any>} pr @param {string} what */
-    async function refused(pr, what) {
-        try { await assertFails(pr); } catch (e) { throw new Error(`${what}: ${e instanceof Error ? e.message : e}`, { cause: e }); }
-    }
     /** A log the admin has written, for the tests that act on one. */
     async function writtenLog() {
         const ref = doc(collection(loggingAdminDb(), 'alUploads'));
@@ -1653,11 +1640,11 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
             ['no session', anonDb(), ADMIN],
         ];
         for (const [who, db, name] of others) {
-            await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), savedBy: name }), `${who} created a log`);
-            await refused(getDoc(doc(db, 'alUploads', id)), `${who} read a log`);
-            await refused(getDocs(collection(db, 'alUploads')), `${who} listed the logs`);
-            await refused(updateDoc(doc(db, 'alUploads', id), { ...UNDO(), undoneBy: name }), `${who} undid a log`);
-            await refused(deleteDoc(doc(db, 'alUploads', id)), `${who} deleted a log`);
+            await mustRefuse(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), savedBy: name }), `${who} created a log`);
+            await mustRefuse(getDoc(doc(db, 'alUploads', id)), `${who} read a log`);
+            await mustRefuse(getDocs(collection(db, 'alUploads')), `${who} listed the logs`);
+            await mustRefuse(updateDoc(doc(db, 'alUploads', id), { ...UNDO(), undoneBy: name }), `${who} undid a log`);
+            await mustRefuse(deleteDoc(doc(db, 'alUploads', id)), `${who} deleted a log`);
         }
     });
 
@@ -1665,7 +1652,7 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         await assertFails(setDoc(doc(collection(loggingAdminDb(), 'alUploads')), { ...LOG(), savedBy: 'B. Example' }));
         // The admin claim on a token with no bound name: memberName() is null, so no name will do.
         await assertFails(setDoc(doc(collection(adminDb(), 'alUploads')), LOG()));
-        await refused(setDoc(doc(collection(adminDb(), 'alUploads')), { ...LOG(), savedBy: null }),
+        await mustRefuse(setDoc(doc(collection(adminDb(), 'alUploads')), { ...LOG(), savedBy: null }),
             'a log saying nobody made it, from an admin token with no bound name');
     });
 
@@ -1678,7 +1665,7 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         for (const field of Object.keys(LOG())) {
             const log = LOG();
             delete log[field];
-            await refused(setDoc(doc(collection(db, 'alUploads')), log), `a log without ${field} was accepted`);
+            await mustRefuse(setDoc(doc(collection(db, 'alUploads')), log), `a log without ${field} was accepted`);
         }
         await assertFails(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), note: '' }));
         // An undo's fields are the undo's: a log cannot be born undone.
@@ -1713,7 +1700,7 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
             { startedAt: Timestamp.fromMillis(Date.now() + 2 * 60 * 60_000) },
         ];
         for (const change of bad) {
-            await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), ...change }),
+            await mustRefuse(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), ...change }),
                 `${JSON.stringify(change).slice(0, 80)} was accepted`);
         }
         // Guard the guard: the bounds themselves, and the other answers the file may give.
@@ -1732,7 +1719,7 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), writesMarked: true }));
         await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), LOG()));
         for (const writesMarked of [false, 'true', 1, null, ['true']]) {
-            await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), writesMarked }),
+            await mustRefuse(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), writesMarked }),
                 `writesMarked ${JSON.stringify(writesMarked)} was accepted`);
         }
     });
@@ -1744,9 +1731,9 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed: ['C. Specimen|2026-08-03'] }));
         await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed: [] }));
         await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed: entries(4000) }));
-        await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed: entries(4001) }), 'removed past the cap');
+        await mustRefuse(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed: entries(4001) }), 'removed past the cap');
         for (const removed of ['C. Specimen|2026-08-03', null, 3, { a: 1 }]) {
-            await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed }), `removed ${JSON.stringify(removed)} was accepted`);
+            await mustRefuse(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed }), `removed ${JSON.stringify(removed)} was accepted`);
         }
     });
 
@@ -1757,13 +1744,13 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         const added = ['C. Specimen|2026-08-03', 'C. Specimen|2026-08-04'];
         await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromAbsence: ['C. Specimen|2026-08-03|correction'] }));
         await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromAbsence: [] }));
-        await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromAbsence: [...added, 'C. Specimen|2026-08-05'] }), 'fromAbsence past added');
+        await mustRefuse(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromAbsence: [...added, 'C. Specimen|2026-08-05'] }), 'fromAbsence past added');
         for (const fromAbsence of ['C. Specimen|2026-08-03', null, 3, { a: 1 }]) {
-            await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromAbsence }), `fromAbsence ${JSON.stringify(fromAbsence)} was accepted`);
+            await mustRefuse(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromAbsence }), `fromAbsence ${JSON.stringify(fromAbsence)} was accepted`);
         }
         const ref = doc(collection(db, 'alUploads'));
         await assertSucceeds(setDoc(ref, { ...LOG(), added }));
-        await refused(updateDoc(ref, { ...UNDO(), fromAbsence: [] }), 'an undo that wrote fromAbsence');
+        await mustRefuse(updateDoc(ref, { ...UNDO(), fromAbsence: [] }), 'an undo that wrote fromAbsence');
     });
 
     // owner, 29 Nov 2026: leave recorded over a swapped or changed day can be removed, one day at a time; the log keeps
@@ -1773,14 +1760,14 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         const removed = ['C. Specimen|2026-08-03', 'C. Specimen|2026-08-04'];
         await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed, removedReplaced: ['C. Specimen|2026-08-03|shift'] }));
         await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed, removedReplaced: [] }));
-        await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed, removedReplaced: [...removed, 'C. Specimen|2026-08-05'] }), 'removedReplaced past removed');
-        await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removedReplaced: [] }), 'removedReplaced on a log with no removed');
+        await mustRefuse(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed, removedReplaced: [...removed, 'C. Specimen|2026-08-05'] }), 'removedReplaced past removed');
+        await mustRefuse(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removedReplaced: [] }), 'removedReplaced on a log with no removed');
         for (const removedReplaced of ['C. Specimen|2026-08-03|shift', null, 3, { a: 1 }]) {
-            await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed, removedReplaced }), `removedReplaced ${JSON.stringify(removedReplaced)} was accepted`);
+            await mustRefuse(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed, removedReplaced }), `removedReplaced ${JSON.stringify(removedReplaced)} was accepted`);
         }
         const ref = doc(collection(db, 'alUploads'));
         await assertSucceeds(setDoc(ref, { ...LOG(), removed }));
-        await refused(updateDoc(ref, { ...UNDO(), removedReplaced: [] }), 'an undo that wrote removedReplaced');
+        await mustRefuse(updateDoc(ref, { ...UNDO(), removedReplaced: [] }), 'an undo that wrote removedReplaced');
     });
 
     // owner, 30 Nov 2026: the Save will set allowances from the sheet; the log keeps each old and new
@@ -1789,13 +1776,13 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         const db = loggingAdminDb();
         await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), allowances: ['B. Example|2026||24', 'C. Specimen|2026|22|24'] }));
         await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), allowances: [] }));
-        await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), allowances: entries(401) }), 'allowances past 400');
+        await mustRefuse(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), allowances: entries(401) }), 'allowances past 400');
         for (const allowances of ['B. Example|2026||24', null, 3, { a: 1 }]) {
-            await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), allowances }), `allowances ${JSON.stringify(allowances)} was accepted`);
+            await mustRefuse(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), allowances }), `allowances ${JSON.stringify(allowances)} was accepted`);
         }
         const ref = doc(collection(db, 'alUploads'));
         await assertSucceeds(setDoc(ref, LOG()));
-        await refused(updateDoc(ref, { ...UNDO(), allowances: [] }), 'an undo that wrote allowances');
+        await mustRefuse(updateDoc(ref, { ...UNDO(), allowances: [] }), 'an undo that wrote allowances');
     });
 
     // owner, 29 Nov 2026: a sheet leave day the app holds as a SHIFT can be answered "leave"; the log keeps the shift so
@@ -1805,30 +1792,30 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         const added = ['C. Specimen|2026-08-03', 'C. Specimen|2026-08-04'];
         await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromShift: ['C. Specimen|2026-08-03|06:20-14:20'] }));
         await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromShift: [] }));
-        await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromShift: [...added, 'C. Specimen|2026-08-05|06:20-14:20'] }), 'fromShift past added');
+        await mustRefuse(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromShift: [...added, 'C. Specimen|2026-08-05|06:20-14:20'] }), 'fromShift past added');
         for (const fromShift of ['C. Specimen|2026-08-03|06:20-14:20', null, 3, { a: 1 }]) {
-            await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromShift }), `fromShift ${JSON.stringify(fromShift)} was accepted`);
+            await mustRefuse(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromShift }), `fromShift ${JSON.stringify(fromShift)} was accepted`);
         }
         const ref = doc(collection(db, 'alUploads'));
         await assertSucceeds(setDoc(ref, { ...LOG(), added }));
-        await refused(updateDoc(ref, { ...UNDO(), fromShift: [] }), 'an undo that wrote fromShift');
+        await mustRefuse(updateDoc(ref, { ...UNDO(), fromShift: [] }), 'an undo that wrote fromShift');
     });
 
     test('restored: only by the undo, a list, never more than the Save removed — and never on a log that removed nothing', async () => {
         const db = loggingAdminDb();
         const ref = doc(collection(db, 'alUploads'));
         await assertSucceeds(setDoc(ref, { ...LOG(), removed: ['C. Specimen|2026-08-03', 'C. Specimen|2026-08-04'] }));
-        await refused(updateDoc(ref, { ...UNDO(), restored: entries(3) }), 'restoring more than was removed');
-        await refused(updateDoc(ref, { ...UNDO(), restored: 'x' }), 'a restored list that is a string, however short');
-        await refused(updateDoc(ref, { ...UNDO(), removed: [] }), 'an undo that rewrote what was removed');
+        await mustRefuse(updateDoc(ref, { ...UNDO(), restored: entries(3) }), 'restoring more than was removed');
+        await mustRefuse(updateDoc(ref, { ...UNDO(), restored: 'x' }), 'a restored list that is a string, however short');
+        await mustRefuse(updateDoc(ref, { ...UNDO(), removed: [] }), 'an undo that rewrote what was removed');
         await assertSucceeds(updateDoc(ref, { ...UNDO(), restored: ['C. Specimen|2026-08-03'] }));
-        await refused(updateDoc(ref, { ...UNDO(), restored: [] }), 'a second undo');
+        await mustRefuse(updateDoc(ref, { ...UNDO(), restored: [] }), 'a second undo');
         // A log with no `removed` cannot gain a `restored`; its undo still goes without one.
         const plain = await writtenLog();
-        await refused(updateDoc(doc(db, 'alUploads', plain), { ...UNDO(), restored: [] }), 'restored on a log that removed nothing');
+        await mustRefuse(updateDoc(doc(db, 'alUploads', plain), { ...UNDO(), restored: [] }), 'restored on a log that removed nothing');
         await assertSucceeds(updateDoc(doc(db, 'alUploads', plain), UNDO()));
         // A log may not be born with what an undo restored.
-        await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed: [], restored: [] }), 'a log born restored');
+        await mustRefuse(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed: [], restored: [] }), 'a log born restored');
     });
 
     test('an undo cannot add writesMarked to a log written without it', async () => {
@@ -1856,24 +1843,24 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         const db = loggingAdminDb();
         const id = await writtenLog();
         const ref = doc(db, 'alUploads', id);
-        await refused(updateDoc(ref, { ...UNDO(), undoneAt: Timestamp.now() }), 'an undo at the device\'s clock');
-        await refused(updateDoc(ref, { ...UNDO(), undoneBy: 'B. Example' }), 'an undo naming somebody else');
-        await refused(updateDoc(doc(adminDb(), 'alUploads', id), UNDO()), 'an undo by an admin with no bound name');
-        await refused(updateDoc(doc(adminDb(), 'alUploads', id), { ...UNDO(), undoneBy: null }),
+        await mustRefuse(updateDoc(ref, { ...UNDO(), undoneAt: Timestamp.now() }), 'an undo at the device\'s clock');
+        await mustRefuse(updateDoc(ref, { ...UNDO(), undoneBy: 'B. Example' }), 'an undo naming somebody else');
+        await mustRefuse(updateDoc(doc(adminDb(), 'alUploads', id), UNDO()), 'an undo by an admin with no bound name');
+        await mustRefuse(updateDoc(doc(adminDb(), 'alUploads', id), { ...UNDO(), undoneBy: null }),
             'an undo saying nobody made it, from an admin token with no bound name');
-        await refused(updateDoc(ref, { undoneAt: serverTimestamp(), undoneBy: ADMIN }), 'an undo with no list of what it removed');
-        await refused(updateDoc(ref, { ...UNDO(), undone: entries(2) }), 'an undo removing more than the Save added');
-        await refused(updateDoc(ref, { ...UNDO(), inLine: ['B. Example|2026-03-02'] }), 'an undo that rewrote what was in line');
-        await refused(updateDoc(ref, { added: [] }), 'a rewrite with no undo at all');
+        await mustRefuse(updateDoc(ref, { undoneAt: serverTimestamp(), undoneBy: ADMIN }), 'an undo with no list of what it removed');
+        await mustRefuse(updateDoc(ref, { ...UNDO(), undone: entries(2) }), 'an undo removing more than the Save added');
+        await mustRefuse(updateDoc(ref, { ...UNDO(), inLine: ['B. Example|2026-03-02'] }), 'an undo that rewrote what was in line');
+        await mustRefuse(updateDoc(ref, { added: [] }), 'a rewrite with no undo at all');
         await assertSucceeds(updateDoc(ref, UNDO()));
-        await refused(updateDoc(ref, { ...UNDO(), undone: [] }), 'a second undo');
+        await mustRefuse(updateDoc(ref, { ...UNDO(), undone: [] }), 'a second undo');
         const after = (await getDoc(ref)).data();
         assert.deepEqual(after?.undone, ['B. Example|2026-03-03']);
         assert.deepEqual(after?.inLine, LOG().inLine, 'what the Save brought into line is still on the log');
         // What an undo removed is a list too: one entry as a string has a size, and would fit here.
         const wide = doc(collection(db, 'alUploads'));
         await assertSucceeds(setDoc(wide, { ...LOG(), inLine: entries(40), added: entries(40) }));
-        await refused(updateDoc(wide, { ...UNDO(), undone: 'B. Example|2026-03-03' }), 'an undo whose list is a string');
+        await mustRefuse(updateDoc(wide, { ...UNDO(), undone: 'B. Example|2026-03-03' }), 'an undo whose list is a string');
     });
 
     test('a create sent again is refused, so the Save writes its log in a transaction that reads first', async () => {

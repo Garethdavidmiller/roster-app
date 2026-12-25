@@ -44,7 +44,9 @@
  *              discovers modules in a waterfall, one level at a time. Measured on 25 Dec 2026, a first visit
  *              with nothing kept: at a phone's 120 ms a page is usable 0.3 to 0.6 s sooner (Settings 1.09 s to
  *              0.67 s at 30 Mbps), and still 0.6 s sooner on a 1.6 Mbps line. They were hand-kept lists of
- *              up to ninety lines, on four pages, until the generator wrote them.
+ *              up to ninety lines, on four pages, until the generator wrote them. THEY STAND BELOW THE
+ *              STYLESHEETS on every page (sw-asset-check.test.mjs): nothing is painted before the styles are
+ *              in, and asked for after a hundred modules they came at 3.7 s, not 1.6 s, at 1.6 Mbps.
  *
  *   sdk-version
  *              every `firebasejs/<version>/` URL firebase-client.js imports, and `FIREBASE_SDK_VERSION` in

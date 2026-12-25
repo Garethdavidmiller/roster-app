@@ -483,7 +483,7 @@ roster-app/
 ├── guide-shell.css ← every guide page's shared chrome
 ├── guide-doc.css ← the two document-style guides' shared styles
 ├── staff-guide.css / paycalc-guide.css / fip-guide.css ← each guide's own CSS
-├── purify.es.mjs ← self-hosted DOMPurify v3.5.1; how to upgrade: scripts/generate-sri.mjs
+├── purify.es.mjs ← self-hosted DOMPurify v3.5.2; how to upgrade: scripts/generate-sri.mjs
 ├── pdfjs/ ← vendored PDF.js, in a folder named for its version; an upgrade is a NEW folder (steps: dependency-pin-parity.test.mjs)
 ├── service-worker.js ← the one service worker for all pages
 ├── manifest.json ← the PWA manifest

@@ -39,6 +39,23 @@
     <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
 
+    <!-- Shared styles: CSS variables, global reset, icon lightbox -->
+    <!-- GENERATED stylesheets: npm run generate:copies writes every line down to the END marker, from scripts/app-pages.mjs (shared.css, the page's alsoCss, its own sheet, each as STYLESHEET_PARTS lists it). The order is the cascade. Never edit them by hand. -->
+    <link rel="stylesheet" href="./shared.css">
+    <link rel="stylesheet" href="./shared-base.css">
+    <link rel="stylesheet" href="./shared-overlays.css">
+    <link rel="stylesheet" href="./shared-header.css">
+    <link rel="stylesheet" href="./shared-nav.css">
+    <link rel="stylesheet" href="./shared-login.css">
+    <link rel="stylesheet" href="./shared-cards.css">
+    <link rel="stylesheet" href="./index.css">
+    <link rel="stylesheet" href="./index-layouts.css">
+    <link rel="stylesheet" href="./index-team.css">
+    <link rel="stylesheet" href="./index-print.css">
+    <link rel="stylesheet" href="./index-panels.css">
+    <link rel="stylesheet" href="./index-viewers.css">
+    <link rel="stylesheet" href="./index-loading.css">
+    <!-- END GENERATED stylesheets -->
     <!-- Module preload: module scripts are deferred, and without these hints the browser finds them in a WATERFALL (parse a
          file, then fetch its imports), so the Firebase SDK, the largest and the furthest away, would start last. This
          changes when a file is fetched, never the order it runs in. -->
@@ -188,23 +205,6 @@
     <!-- Preload the self-hosted Inter typeface so it's ready before first paint (crossorigin is required even same-origin for fonts) -->
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 
-    <!-- Shared styles: CSS variables, global reset, icon lightbox -->
-    <!-- GENERATED stylesheets: npm run generate:copies writes every line down to the END marker, from scripts/app-pages.mjs (shared.css, the page's alsoCss, its own sheet, each as STYLESHEET_PARTS lists it). The order is the cascade. Never edit them by hand. -->
-    <link rel="stylesheet" href="./shared.css">
-    <link rel="stylesheet" href="./shared-base.css">
-    <link rel="stylesheet" href="./shared-overlays.css">
-    <link rel="stylesheet" href="./shared-header.css">
-    <link rel="stylesheet" href="./shared-nav.css">
-    <link rel="stylesheet" href="./shared-login.css">
-    <link rel="stylesheet" href="./shared-cards.css">
-    <link rel="stylesheet" href="./index.css">
-    <link rel="stylesheet" href="./index-layouts.css">
-    <link rel="stylesheet" href="./index-team.css">
-    <link rel="stylesheet" href="./index-print.css">
-    <link rel="stylesheet" href="./index-panels.css">
-    <link rel="stylesheet" href="./index-viewers.css">
-    <link rel="stylesheet" href="./index-loading.css">
-    <!-- END GENERATED stylesheets -->
 
 </head>
 <body spellcheck="false" data-app-page="calendar" class="roster-page">
