@@ -244,7 +244,7 @@ function _render() {
     try {
         const el = _noticeEl();
         if (!el) return;
-        const text = _waiting > 0 ? slowSaveText(_batchedWaiting > 0, _unheldWaiting === 0) : '';
+        const text = _waiting > 0 ? slowSaveText(_batchedWaiting > 0, [..._heldAsks].every(held => held())) : '';
         if (el.textContent !== text) el.textContent = text;   // an unchanged line is not re-announced
         el.style.cssText = _waiting > 0 || _inFlight === 0 ? '' : _UNSEEN;
         el.hidden = _waiting === 0 && _inFlight === 0;
@@ -270,25 +270,29 @@ export function writesInFlight() { return _inFlight + backgroundWritesInFlight()
 
 /** Waiting writes that are part of a batched save. */
 let _batchedWaiting = 0;
-/** Waiting writes not held on the device (transactions). */
-let _unheldWaiting = 0;
+/** Each waiting write's own answer to "is it held on the device?". ASKED AT EACH DRAW: a save that could not reach the
+ *  server as a transaction is then held as a batch (`commitChecked`, admin-override-store.js). @type {Set<() => boolean>} */
+const _heldAsks = new Set();
+
+/** Draw the notice again, for a waiting write whose answer has just changed. */
+export function redrawSlowSaveNotice() { _render(); }
 
 /**
  * Raise the notice for one more waiting write. The line stays up until the LAST of them settles.
- * @param {boolean} batched @param {boolean} held
+ * @param {boolean} batched @param {() => boolean} held
  */
 function _show(batched, held) {
     _waiting++;
     if (batched) _batchedWaiting++;
-    if (!held) _unheldWaiting++;
+    _heldAsks.add(held);
     _render();
 }
 
-/** Lower the notice for one settled write. @param {boolean} batched @param {boolean} held */
+/** Lower the notice for one settled write. @param {boolean} batched @param {() => boolean} held */
 function _hide(batched, held) {
     _waiting = Math.max(0, _waiting - 1);
     if (batched) _batchedWaiting = Math.max(0, _batchedWaiting - 1);
-    if (!held) _unheldWaiting = Math.max(0, _unheldWaiting - 1);
+    _heldAsks.delete(held);
     _render();
 }
 
@@ -297,9 +301,9 @@ function _hide(batched, held) {
  * and failure exactly as before.
  * @template T
  * @param {Promise<T>} promise
- * @param {{ batched?: boolean, held?: boolean }} [opts] `batched: true` when this write is one of several batches
+ * @param {{ batched?: boolean, held?: boolean|(() => boolean) }} [opts] `batched: true` when this write is one of several batches
  *   committed in sequence (SLOW_SAVE_TEXT_BATCHED); `held: false` when it is a TRANSACTION, never held on the device
- *   (SLOW_SAVE_TEXT_UNHELD).
+ *   (SLOW_SAVE_TEXT_UNHELD); a function when that can change while it waits (`redrawSlowSaveNotice`).
  * @returns {Promise<T>}
  */
 export function withSlowSaveNotice(promise, { batched = false, held = true } = {}) {
@@ -326,6 +330,7 @@ export function withSlowSaveNotice(promise, { batched = false, held = true } = {
     const ms = typeof seam === 'number' && seam > 0 ? seam : SLOW_SAVE_MS;
     const started = Date.now();
     const id = ++_saveSeq;   // pairs this save's 'slow' with its 'done' when two overlap
+    const heldNow = () => (typeof held === 'function' ? held() : held);
     let onlineWhenSlow = true;
     /** @type {boolean} */ let ok = true;
     promise.then(() => { ok = true; }, () => { ok = false; });
@@ -333,13 +338,13 @@ export function withSlowSaveNotice(promise, { batched = false, held = true } = {
         ms,
         onSlow: () => {
             onlineWhenSlow = !_offline();
-            _show(batched, held);
+            _show(batched, heldNow);
             // While it still is slow, a listener can measure why: error-reporter.js times a sign-in token here, to
             // tell auth from transport.
             try { globalThis.dispatchEvent?.(new CustomEvent(SLOW_SAVE_EVENT, { detail: { phase: 'slow', id, batched } })); } catch { /* diagnostic only */ }
         },
         onDone: () => {
-            _hide(batched, held);
+            _hide(batched, heldNow);
             try {
                 globalThis.dispatchEvent?.(new CustomEvent(SLOW_SAVE_EVENT, {
                     detail: { phase: 'done', id, ms: Date.now() - started, hiddenMs: hidden.stop(), ownWrites: ownWritesSummary(), onlineWhenSlow, batched, ok },

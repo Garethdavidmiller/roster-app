@@ -92,7 +92,7 @@ const _overridesReady = new Promise(res => { _resolveOverridesReady = res; });
 /** Resolves when the initial override load has settled (success or failure). @returns {Promise<void>} */
 export function whenOverridesReady() { return _overridesReady; }
 
-// SUCCESS, separate from the settled promise: a failed first read leaves the cache EMPTY, so the write paths ALSO ask
+// SUCCESS is apart from the settled promise: a failed first read leaves the cache EMPTY, so the write paths ALSO ask
 // this and REFUSE. A COVERAGE RECORD, NOT A FLAG, because the load is staged: "the load succeeded" and "we know this
 // member" are different questions (admin-override-coverage.js).
 /** @type {import('./admin-override-coverage.js').Coverage} */
@@ -473,14 +473,15 @@ export async function deleteIfUnchanged(items) {
  * recorder, so the check knows each document from the save itself and recognises its own records after a lost answer.
  * @param {(w: DayWriter) => void} write
  * @param {{ shownFor: (memberName: string, date: string) => any, removed?: Iterable<string|{id: string}>,
- *           line: string|((dates: string[]) => string), holdOffline?: boolean, mustExistFirst?: Iterable<string> }} opts
+ *           line: string|((dates: string[]) => string), holdOffline?: boolean, mustExistFirst?: Iterable<string>,
+ *           onHeld?: () => void }} opts
  *   `shownFor`: the record the page showed for a day this save writes, or null; `removed`: the days it removes, as
  *   `commitIfUnchanged` takes them; `holdOffline: false` for a save that removes any: with no server it is refused,
- *   never held unchecked; `mustExistFirst`: as `commitIfUnchanged`
+ *   never held unchecked; `mustExistFirst`: as `commitIfUnchanged`; `onHeld`: told as the save is held on this device
  * @returns {Promise<{ checked: boolean, done: boolean }>} `checked` false: held unchecked, offline; `done`: the
  *   server already held exactly this save, so nothing was written
  */
-export async function commitChecked(write, { shownFor, removed = [], line, holdOffline = true, mustExistFirst = [] }) {
+export async function commitChecked(write, { shownFor, removed = [], line, holdOffline = true, mustExistFirst = [], onHeld }) {
     if (!holdOffline || globalThis.navigator?.onLine !== false) {
         /** @type {Map<string, any>} */ const sets = new Map();
         /** @type {Set<string>} */ const deletes = new Set();
@@ -518,6 +519,7 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
     if (deletes > 0 && sets === 0) {
         throw Object.assign(new Error('a save that only removes is never held offline'), { code: 'unavailable' });
     }
+    onHeld?.();
     await batch.commit();
     return { checked: false, done: false };
 }

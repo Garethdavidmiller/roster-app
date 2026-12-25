@@ -514,9 +514,8 @@ export function updateSaveBtn() {
     if (!weekGrid || !saveBtn) return;
     const rows       = /** @type {HTMLElement[]} */ ([...weekGrid.querySelectorAll('.day-row')]);
     rows.forEach(_syncOverwriteBadge); updateBulkSelCount();
-    const saveCount  = rows.filter(r => r.dataset.type && !r.classList.contains('prefilled-existing')).length;
-    const delCount   = rows.filter(r => !r.dataset.type && r.dataset.existingId).length;
-    const total = saveCount + delCount;
+    const staged     = rows.filter(isStagedRow), total = staged.length;
+    const saveCount  = staged.filter(r => r.dataset.type).length, delCount = total - saveCount;   // a staged row with no type is a removal
     saveBtn.disabled = total === 0 || _saveInFlight;
     // The unsaved banner's "Discard and continue" too: a landing save would reset the NEW view's rows.
     for (const id of ['stagedSaveBtn', 'stagedDiscardBtn', 'unsavedDiscardBtn']) { const b = /** @type {HTMLButtonElement|null} */ (document.getElementById(id)); if (b) b.disabled = _saveInFlight; }

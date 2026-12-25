@@ -55,9 +55,9 @@ import { scrollMotion } from './card-collapse.js';
  *   syncWeek: (rows: any[]) => string[],
  *   showToast: (msg: string) => void,
  * }} deps
- *   `allowance` — what the page knows of the clerks' allowances; `commit` — the checked transaction, with its claim retry and slow-save notice; `landDelete` — `landWrite` (admin-override-store.js),
- *     which draws again after a load still running; `afterDelete` — redraws the Saved Changes table and every view of leave and absence; `syncWeek` — admin-own-write.js, answering the staged days
- *     it cleared.
+ *   `allowance` — what the page knows of the clerks' allowances; `commit` — the checked transaction, with its claim retry
+ *     and slow-save notice; `landDelete` — `landWrite` (admin-override-store.js), given what to draw; `afterDelete` —
+ *     redraws Saved Changes and every view of leave and absence; `syncWeek` — admin-own-write.js.
  * @returns {(type: string, memberName: string, start: string, end: string, feedbackEl: HTMLElement|null,
  *            btn: HTMLButtonElement, listedCount?: number,
  *            ask?: { resume?: (atPress: any) => void, atPress?: { shown: any[], said: string } }) => Promise<void|'asked'>}

@@ -2,13 +2,12 @@
 /**
  * admin-shift-types.js — the shift-type table the Change-a-Shift surface is built from.
  *
- * ── WHY IT IS ITS OWN MODULE ──
- * The week editor, the Saved Changes list, the save receipt and admin-app.js's bulk bar all read `TYPES` and
- * `PILL_TYPES`. Kept in admin-overrides.js, each would import the coordinator back: a cycle, which
- * `import-graph.test.mjs` refuses. So: pure data, no DOM, and one import, a leaf.
+ * Its own module, pure data and a leaf, because the week editor, the Saved Changes list, the save receipt and the bulk
+ * bar all read it: in admin-overrides.js, each would import the coordinator back, a cycle (`import-graph.test.mjs`).
  *
  * **`PILL_TYPES` is the ONE declaration of which pills exist and in what order.** Both pill rows (each day of the
- * week grid, and the bulk bar) are generated from it, and neither may restate the list.
+ * week grid, and the bulk bar, which leaves `other` out: admin-app.js says why) are generated from it, and neither may
+ * restate the list.
  */
 
 import { OTHER_FLAVOURS, parseOtherValue } from './override-utils.js';

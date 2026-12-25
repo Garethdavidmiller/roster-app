@@ -19,7 +19,7 @@ import { replacedTypeOnWrite, rangeWriteDates } from './al-swapped-days.js';
 import { rangeSundayCorrections } from './admin-al-projection.js';
 import { checkShiftRules, checkDaysInARow } from './admin-shift-rules.js';
 import { buildSaveReceipt } from './admin-save-receipt.js';
-import { withSlowSaveNotice } from './slow-save.js';
+import { withSlowSaveNotice, redrawSlowSaveNotice } from './slow-save.js';
 import { drawnRecords, drawnDays, sendingEntries } from './admin-week-row-state.js';
 import { formatDisplay, namedDays, addDays } from './admin-period-dates.js';
 import { initOwnWrite, syncWeekAfterOwnWrite } from './admin-own-write.js';
@@ -116,8 +116,7 @@ export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = 
  * correction). Still loading is not failed.
  * @param {string[]} members every member the save touches
  * @param {{ act?: string }} [o] what to do again once connected (`unreadLine`)
- * @returns {Promise<(Error & { line: string })|null>} null: go ahead. Else why not, already worded: `saveFailureMessage`
- *   shows a refusal's `line` as it is
+ * @returns {Promise<(Error & { line: string })|null>} null: go ahead. Else why not, worded (`saveFailureMessage` shows it)
  */
 export async function writeBlock(members, { act } = {}) {
     await sessionReady;
@@ -128,6 +127,15 @@ export async function writeBlock(members, { act } = {}) {
     const who = unread();
     if (who !== undefined) return refused('cache/load-failed', unreadLine(loadFailedFor(who) || 'error', { act }));
     return auth.currentUser ? null : refused('auth/session-expired', SIGNED_OUT_LINE);
+}
+
+/** One commit of days, with the claim retry and the slow-save line, which says it is held on this device once
+ *  `commitChecked` has held it (`onHeld`). @template T @param {(onHeld: () => void) => Promise<T>} commit re-runnable
+ *  @param {{ batched?: boolean }} [opts] @returns {Promise<T>} */
+function commitDays(commit, { batched = false } = {}) {
+    let held = false;
+    const onHeld = () => { held = true; redrawSlowSaveNotice(); };
+    return withSlowSaveNotice(writeWithClaimRetry(() => { held = false; return commit(onHeld); }), { batched, held: () => held });
 }
 
 /** A save refused because a day it touches has changed. ONE commit, so nothing in it was saved. Exported for the week
@@ -186,7 +194,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
         const deleteIds = withManualDuplicates(toDelete);   // or a deleted day's older duplicate resurfaces
         // A re-runnable thunk, so a stale-claim `permission-denied` can be retried: a WriteBatch cannot be committed
         // twice.
-        const { docs: newDocs, dropped } = await withSlowSaveNotice(writeWithClaimRetry(async () => {
+        const { docs: newDocs, dropped } = await commitDays(async (onHeld) => {
             /** @type {any[]} */
             let docs = [];
             /** @type {Set<string>} */
@@ -216,9 +224,9 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
             // EVERY DAY IT TOUCHES must still be what its row showed (else what the page has), checked in ONE
             // transaction. Offline, a save that only writes is held unchecked; a removal waits.
             await commitChecked(fill, { shownFor: (m, d) => (m === memberName && shownDays.has(d) ? shownDays.get(d) : buildMemberDateMap(m).get(d)), line: refusedLine,
-                removed: [...removedRows.map((r, i) => r ?? toDelete[i]), ...deleteIds], holdOffline: !deleteIds.size });
+                removed: [...removedRows.map((r, i) => r ?? toDelete[i]), ...deleteIds], holdOffline: !deleteIds.size, onHeld });
             return { docs, dropped };
-        }), { held: !deleteIds.size && globalThis.navigator?.onLine === false });
+        });
 
         // A RECEIPT, NOT A COUNT: a bulk apply on the wrong days produces a perfectly plausible count.
         const receipt = buildSaveReceipt({
@@ -347,7 +355,7 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
     for (const slice of chunks) {
         let res;
         try {
-            res = await withSlowSaveNotice(writeWithClaimRetry(async () => {
+            res = await commitDays(async (onHeld) => {
                 /** @type {any[]} */
                 let docs = [];
                 let delIds = new Set();
@@ -367,9 +375,9 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
                     docs.push(buildOverrideCacheRecord(fixedId, fields, stamp));
                 }); };
                 // Each day must still hold what this page had for it — checked online, held offline.
-                await commitChecked(fill, { shownFor: (_m, d) => ovByDate.get(d), line: refusedLine });
+                await commitChecked(fill, { shownFor: (_m, d) => ovByDate.get(d), line: refusedLine, onHeld });
                 return { docs, delIds };
-            }), { batched: chunks.length > 1, held: globalThis.navigator?.onLine === false });
+            }, { batched: chunks.length > 1 });
         } catch (err) {
             // A chunk failed AFTER earlier ones committed: resync so Saved Changes is truthful, and tag the error so
             // the caller can say part may have saved. A first-chunk SIGNED_OUT may still land; the write gate

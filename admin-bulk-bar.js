@@ -33,7 +33,7 @@ let _deps = {
 };
 
 /** What a press of Apply did or refused, said BESIDE the bar: at the card's foot it would sit under the Unsaved bar.
- *  '' clears, and so does the next change to the bar. `staged` is neutral, never the green tick: nothing is saved yet. */
+ *  '' clears, and so does the next change to the bar. `note` is neutral, never the green tick: nothing is saved yet. */
 const _bulkSay = (/** @type {string} */ msg, /** @type {'error'|'note'} */ tone = 'error') => { const el = document.getElementById('bulkFeedback');
     if (el) { el.className = msg ? `feedback ${tone}` : 'feedback'; setStatus(el, msg ? (tone === 'error' ? '⚠ ' : '') + msg : ''); } };
 

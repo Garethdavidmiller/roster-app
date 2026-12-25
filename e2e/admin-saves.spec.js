@@ -330,6 +330,12 @@ test('admin: a slow save says "Waiting for signal" only when the browser reports
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || [])
         .filter((/** @type {any} */ w) => /^Slow save/.test(w.data?.message ?? '')).length),
         'an offline-when-slow save must not be logged as a diagnostic').toBe(0);
+    // SIGNAL BARS AND NO DATA (25 Dec 2026): the check never reached the server, so the save is held after all, and the
+    // line says that, not "keep this page open", whatever the browser says of the connection.
+    await chooseType(page.locator('.week-panel .day-row[data-date="2027-01-13"]'), 'sick');
+    await page.evaluate(() => { Object.assign(/** @type {any} */ (window).__E2E, { txErrorCode: 'unavailable', holdCommits: true }); });
+    await clickInView(page.locator('#saveBtn'));
+    await expect(notice).toContainText('It is held on this device', { timeout: 5000 });
 });
 
 // ── A CHANGE MADE WHILE A SAVE IS SENDING IS REFUSED, NOT TAKEN AND THROWN AWAY (Nov 2026) ─────────

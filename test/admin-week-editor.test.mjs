@@ -372,6 +372,9 @@ describe('a member whose saved changes have not arrived', () => {
         assert.match(g.innerHTML, /role="alert"/, 'a stopped load is an alert, not a status');
         assert.match(g.innerHTML, /Try again/);
         assert.equal(byId.get('bulkBar').style.display, 'none', 'a stopped load has no week to act on, so no panel');
+        // Offline by the READ's own answer (`loadFailedFor`), as the list says it, never by the browser's word for it.
+        _failed = /** @type {any} */ ('offline');
+        assert.match(renderFor(MEMBER).innerHTML, /You’re offline — this person’s saved changes can’t be checked until you reconnect\./);
     });
 
     test('its Retry reads THAT member, never "everybody" again (whole-app check, Nov 2026)', () => {
