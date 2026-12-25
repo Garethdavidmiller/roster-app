@@ -62,13 +62,13 @@ export function showStaleMemberBanner(staleName, fallbackName, inTeamView = fals
 const FIRST_RUN_WORDS = {
     signedOut: {
         heading: 'Choose your name to see your shifts',
-        body:    'Pick your name from the list above, and your roster will appear.',
-        spoken:  'Choose your name from the list above to see your shifts.',
+        body:    'Pick your name, and your roster will appear.',
+        spoken:  'Choose your name from the list to see your shifts.',
     },
     noRosterOfItsOwn: {
         heading: 'Choose whose roster to see',
-        body:    'Your sign-in has no roster of its own. Pick a colleague from the list above to see their shifts.',
-        spoken:  'Choose a colleague from the list above to see their shifts.',
+        body:    'Your sign-in has no roster of its own. Pick a colleague to see their shifts.',
+        spoken:  'Choose a colleague from the list to see their shifts.',
     },
 };
 

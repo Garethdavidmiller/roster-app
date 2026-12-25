@@ -19,7 +19,7 @@ import { workedTimes } from './team-overlap.js';
 import { shiftWords, shiftExplanation, splitShiftLine, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
 import { getCurrentMember } from './calendar-member.js';
 import { rosterOverridesCache } from './calendar-overrides.js';
-import { monthKey, knowledgeOf, decideDisplay, SAVED_COPY_WORDS } from './calendar-data-state.js';
+import { monthKey, knowledgeOf, decideDisplay, withheldWords, SAVED_COPY_WORDS } from './calendar-data-state.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
@@ -283,18 +283,9 @@ function buildGridPlaceholder(display, onRetry, month, year) {
     panel.className = `calendar-pending${failed ? ' calendar-pending--failed' : ''}`;
     // A wait must not interrupt; a failure should be spoken when it happens.
     panel.setAttribute('role', failed ? 'alert' : 'status');
-    // NEVER "YOUR": this panel stands over a colleague's calendar as often as the reader's own. And the failure
-    // says WHY the month is held back.
     const card = document.createElement('div');
     card.className = 'cp-card';
-    card.innerHTML = failed
-        ? '<div class="calendar-pending-emoji" aria-hidden="true">⚠️</div>'
-          + '<h2>Couldn’t check this month</h2>'
-          + '<p>Annual leave, absences and shift changes couldn’t be loaded, so this month isn’t '
-          + 'shown: without them it could show the wrong shifts. If it keeps happening, check the signal, or tell the admin.</p>'
-        : '<div class="calendar-pending-emoji" aria-hidden="true">⏳</div>'
-          + '<h2>Checking this month</h2>'
-          + '<p>Loading annual leave, absences and shift changes.</p>';
+    card.innerHTML = withheldWords(display, 'month');
     if (failed && onRetry) {
         const btn = document.createElement('button');
         btn.type = 'button';

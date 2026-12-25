@@ -166,9 +166,8 @@
         .tv-empty {
             text-align: center;
             padding: 24px 10px;
-            color: var(--text-light);
+            color: var(--text-mid);
             font-size: var(--type-label);
-            font-style: italic;
         }
         .grade-tab {
             /* A TAB IS A BUTTON (owner, 10 Nov 2026; css-tokens.md → Corners): a pill reads as a tag. */
@@ -199,14 +198,9 @@
             .grade-tab:not(.active):hover { color: var(--primary-blue); }
         }
         .grade-tab:active { opacity: 0.75; transform: scale(var(--press-scale)); }
-        .team-week-row { padding: 2px 4px 4px; display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 0 6px; margin-bottom: 4px; }
-        /* THE BAR IS A CLUSTER, NOT A FULL-WIDTH ROW. At 1280px the arrows sat 400px from the label
-           they move, while the month view keeps Prev · name · Next as one centred group. Both rows
-           take the same cap, so the ↩ and the ? stay in line with the arrows beneath them; a gutter on
-           both sides reads as deliberate. AFTER both base rules on purpose, so it wins on order. */
-        @media (min-width: 768px) {
-            .grade-tabs-row, .team-week-row { width: 100%; max-width: 720px; margin-left: auto; margin-right: auto; }
-        }
+        /* ITS ARROWS STAND WHERE THE MONTH'S DO, at the sheet's two edges, at every width, so the hand stays put from one view to the
+           other (25 Dec 2026; a 720px cap held them in from a tablet up, from when the month's were a centred group). */
+        .team-week-row { padding: 2px 2px 4px; display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 0 6px; margin-bottom: 4px; }
         .team-week-center { display: contents; }   /* the date and the status line are the row's own items (index-loading.css) */
         .team-week-text {
             /* A real <button> — it opens the week jump — reset to read as the week's label, as

@@ -146,3 +146,16 @@ for (const [file, url] of [['index.html', '/'], ['admin.html', '/admin.html'], [
         }
     });
 }
+
+// A DAY IS NEVER SHORTER THAN ITS WORDS (the Calendar's audit, 25 Dec 2026): a wide screen's days keep a shape, which cut the finish time.
+test('calendar: on a wide screen a day grows with larger text, and cuts no time', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-09T09:00:00Z'));
+    await seedCalendarMember(page);
+    for (const [width, height] of [[1024, 768], [1280, 800]]) for (const k of [1.3, 1.5, 2]) {
+        await page.setViewportSize({ width, height }); await page.goto('/');
+        await expect(page.locator('.calendar-day .sf-end').first()).toBeVisible();
+        await scaleText(page, k);
+        const cut = await page.locator('.calendar-day:not(.other-month) .sf-end').evaluateAll(es => es.filter(e => e.getBoundingClientRect().bottom > /** @type {Element} */ (e.closest('.calendar-day')).getBoundingClientRect().bottom).length);
+        expect(cut, `${width}×${height} at ${k}× text: finish times past the foot of their day`).toBe(0);
+    }
+});

@@ -135,26 +135,11 @@
            nobody has chosen a roster to show: a new visitor, or a signed-in login with no roster
            row of its own (Other Staff, a hidden manager; `isFirstRun`), instead of the default
            member's roster. Replaced by the real calendar as soon as a name is selected. */
-        .first-run-prompt {
-            text-align: center;
-            margin: 0 0 8px;   /* the sheet's own width and rhythm */
-            padding: 40px 24px;
-            background: var(--surface);
-            border-radius: var(--radius-panel);
-        }
-        @media print { .first-run-prompt { max-width: 420px; margin: 28px auto; } }
-        .first-run-prompt .first-run-emoji { font-size: 40px; margin-bottom: 6px; }
-        .first-run-prompt h2 {
-            font-size: var(--type-large);
-            color: var(--text-dark);
-            margin: 0 0 8px;
-        }
-        .first-run-prompt p {
-            font-size: var(--type-body);
-            color: var(--text-mid);
-            line-height: 1.4;
-            margin: 0;
-        }
+        .first-run-prompt { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 12px 14px; padding: 16px 16px 12px; background: var(--surface); border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
+        @media print { .first-run-prompt { max-width: 420px; margin: 28px auto; border-radius: 14px; } }
+        .first-run-emoji { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 10px; font-size: var(--type-xl); background: color-mix(in oklab, var(--accent-gold) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-gold) 46%, white); }
+        .first-run-prompt h2 { margin: 0; color: var(--primary-blue); font-size: var(--type-title); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; }
+        .first-run-prompt p { grid-column: 1 / -1; margin: 0; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
 
         /* ---- Withheld month grid ---------------------------------------------------------------
            In place of the grid while this month's leave, absences and shift changes are unknown, or their read
@@ -187,9 +172,8 @@
         .tv-retry:active { transform: scale(var(--press-scale)); }
         @media (hover: hover) and (pointer: fine) { .tv-retry:hover { background: var(--primary-blue-dark); } }
 
-        /* Team view's equivalent — a row inside the week table, so the grade tabs and week
-           navigation stay usable and somebody can move to a week that IS known. */
-        .tv-pending { line-height: 1.5; }
+        /* "Who's on with me"'s own Try again. Team View's week wears the month's card, in a row of its table, so the grade tabs
+           and week navigation stay usable and somebody can move to a week that IS known. */
         .tv-retry { margin-top: 10px; display: block; margin-inline: auto; font-weight: 700; }
         @media print { .calendar-pending-retry, .tv-retry { display: none; } }   /* a sheet cannot be tapped: the words stay, as the stale note's do */
 
@@ -300,15 +284,15 @@
     .sp-brand { display: flex; flex-direction: column; min-width: 0; }
     .controls { display: none; align-items: stretch; gap: 0; padding: 14px 16px 6px; }
     #swipeHint { background: var(--surface); color: var(--text-light); font-size: var(--type-badge); text-align: center; order: 1; padding: 0 16px 8px; }
-    .calendar-container { padding: 14px 12px; }
-    .legend { border-top: 1px solid var(--border-light); border-radius: 0 0 var(--radius-panel) var(--radius-panel); padding: 10px 14px 12px; }
+    .calendar-container { padding: 14px 12px 6px; }
+    .legend { border-top: 1px solid var(--border-light); border-radius: 0 0 var(--radius-panel) var(--radius-panel); padding: 7px 10px 8px; }   /* 667px of phone holds five weeks, the key and the bar */
     #navRow { display: flex; align-items: center; gap: 10px; width: 100%; }
     .controls .fieldpick .fieldpick-face { text-align: left; line-height: 1.2; }
     .controls .fieldpick .fieldpick-face::after { content: ''; display: inline-block; width: 0.8em; height: 0.8em; margin-left: 7px; vertical-align: 0.05em; background: var(--caret-chevron) no-repeat center / contain; }
     .calendar-header { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 6px; border-bottom: 0; margin: 0 0 10px; padding: 0; }
     .month-year { font-size: var(--type-title); letter-spacing: -0.02em; line-height: 1.15; }
     .calendar-header button#prevMonth, .calendar-header button#nextMonth, .calendar-header > button.sp-ghost[data-slot="prev"], .calendar-header > button.sp-ghost[data-slot="next"] { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); box-shadow: none; font-size: var(--type-title); font-weight: 600; line-height: 1; }
-    .calendar-day { --k: var(--border-mid); --ink: var(--text-dark); position: relative; display: block; container-type: inline-size; min-height: 70px; padding: 0; overflow: hidden; text-align: center; background: color-mix(in oklab, var(--k) 16%, white); border: 1px solid color-mix(in oklab, var(--k) 46%, white); border-radius: 10px; box-shadow: none; transform: none; }
+    .calendar-day { --k: var(--border-mid); --ink: var(--text-dark); position: relative; display: block; container-type: inline-size; min-height: 70px; padding: 0; overflow: clip; text-align: center; background: color-mix(in oklab, var(--k) 16%, white); border: 1px solid color-mix(in oklab, var(--k) 46%, white); border-radius: 10px; box-shadow: none; transform: none; }
     .calendar-day.rest-day { background: transparent; border-color: var(--border-mid); --ink: var(--text-light); }
     .calendar-day.other-month { opacity: 1; background: none; border-color: transparent; }
     .calendar-day.other-month .day-number { color: var(--text-light); font-weight: 400; }
@@ -339,7 +323,12 @@
     html:has(> body) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
     body.roster-page .sp-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: grid; align-items: start; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); background: var(--primary-blue); border-top: 1px solid var(--on-navy-hairline); box-shadow: var(--shadow-up); }
     body.roster-page .sp-bar button { --k: var(--blue-sky); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; align-self: start; gap: 5px; height: auto; min-height: 56px; padding: 4px 0 2px; border: 0; border-radius: var(--radius-button); background: none; box-shadow: none; color: var(--on-navy-muted); font-size: var(--type-badge); font-weight: 600; letter-spacing: 0; }
-    body:has(.first-run-prompt) .controls { display: flex; flex-direction: column; margin-bottom: 8px; border-radius: var(--radius-panel); background: var(--surface); }
+    /* NOBODY CHOSEN YET: the sign-in door's sheet. The question, then the field that answers it (`order`: the picker's markup
+       comes first), and any strip a sheet of its own beneath. */
+    body:has(.first-run-prompt) .controls { display: flex; flex-direction: column; order: 1; margin-bottom: 8px; padding: 0 16px 16px; border-radius: 0 0 var(--radius-panel) var(--radius-panel); background: var(--surface); }
+    body:has(.first-run-prompt) .controls .fieldpick { grid-template-columns: minmax(0, 1fr); justify-content: stretch; justify-items: stretch; width: 100% !important; height: auto; min-height: 44px; padding: 8px 12px; border: var(--field-border); border-radius: var(--radius-field); background-color: var(--field-bg); color: var(--text-dark); font-size: var(--type-medium); font-weight: 400; letter-spacing: 0; }
+    body:has(.first-run-prompt) .controls .fieldpick .fieldpick-face { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+    @media (min-width: 600px) { body:has(.first-run-prompt) :is(#calendarDisplay, .controls, .top-prompt) { width: 100%; max-width: 440px; margin-inline: auto; } }
     body:has(.first-run-prompt) .controls .control-group:has(#prevMonth), body:has(.first-run-prompt) .controls .control-group:has(#nextMonth), body:has(.first-run-prompt) .controls .controls-row + .controls-row { display: none; }
     body[data-app-page="calendar"] .calendar-container { border-radius: var(--radius-panel) var(--radius-panel) 0 0; background: var(--surface); }
     /* THE CARD ENDS ON ITS CURVE WHEN THE KEY HAS GONE (drawing audit D8): only the legend carried the sheet's bottom
@@ -400,7 +389,7 @@
     .calendar-header > .sync-chip.sync-chip-error::before { content: ''; position: absolute; inset: 0 -4px -20px; }
     .top-prompt-steps strong { color: var(--primary-blue); }
     .top-prompt-later, .top-prompt-action { flex: 1 1 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; }
-    .top-prompt:has(> .top-prompt-dismiss) .top-prompt-text { flex: 1 1 calc(100% - 52px); }
+    .top-prompt:has(> .top-prompt-dismiss) .top-prompt-text { flex: 1 1 calc(100% - 52px); align-self: center; }
     .top-prompt-dismiss::before { content: ''; position: absolute; inset: -4px; }
     /* A strip shown above the month joins it under a hairline. Asked by the HIDE path (`display: none` or `hidden`), so a
        strip shown any way joins. */
@@ -408,8 +397,7 @@
         .top-prompt:not([hidden]):not([style*="none"]) ~ #calendarDisplay .calendar-container { border-radius: 0; border-top: 1px solid var(--border-light); padding-top: 12px; }
         .top-prompt:not([hidden]):not([style*="none"]) ~ #calendarDisplay .team-view-container { border-radius: 0 0 var(--radius-panel) var(--radius-panel); border-top: 1px solid var(--border-light); }
     }
-    /* …but with nobody chosen yet nothing is joined: the name, the strip and the prompt are three cards, 8px apart. */
-    body:has(.first-run-prompt) .top-prompt { margin-bottom: 8px; border-radius: var(--radius-panel); }
+    body:has(.first-run-prompt) .top-prompt { order: 2; margin-bottom: 8px; border-radius: var(--radius-panel); }
     .error-banner.visible { margin: 0 0 8px; padding: 10px 14px; border-radius: 14px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
     body.roster-page .sp-bar button:focus-visible { outline: var(--focus-outline-light); outline-offset: -2px; }
     #splash { gap: 0; padding-bottom: 6vh; }
@@ -458,6 +446,12 @@
     @media (max-width: 359px) {
         .cp-ghost { gap: 3px; }
     }
+    /* Team View's week, empty: a name's bar and seven cells to a line, and the card at its top, where a short screen shows it. */
+    .tv-ghost { grid-template-columns: 88px repeat(7, minmax(0, 1fr)); gap: 2px; }
+    .tv-ghost > .cp-d { min-height: 19px; border-radius: 7px; }
+    .tv-ghost > .tv-ghost-name { align-self: center; width: 62px; height: 6px; margin-left: 8px; border-radius: 3px; background: color-mix(in oklab, var(--primary-blue) 8%, var(--surface)); }
+    .tv-pending { padding: 0; }
+    .tv-pending .cp-card { align-self: start; margin-top: 40px; }
     .calendar-pending > * { grid-area: 1 / 1; }
     .cp-card { z-index: 1; place-self: center; margin: 18px 0 0; width: min(300px, calc(100% - 40px)); box-sizing: border-box; padding: 18px 20px; display: grid; justify-items: center; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--border-light), 0 10px 30px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
     .calendar-pending:not(:has(> .cp-ghost)) .cp-card { margin: 24px 0; }
@@ -553,6 +547,7 @@
     #alLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
     .al-lb-icon { align-self: center; margin: 0; width: 40px; height: 40px; display: grid; place-items: center; font-size: var(--type-title); background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); border-radius: 10px; }
     .al-lb-yearbtn::before { content: ''; position: absolute; inset: -4px; }
+    .al-lb-yearbtn:not([aria-disabled="true"]) { background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 26%, white); }   /* on leave's tint a breath of navy was a smudge: a thing on a tint is white */
     @media (hover: hover) and (pointer: fine) { .al-lb-yearbtn:hover:not([aria-disabled="true"]), .tv-week-nav:hover { background: color-mix(in oklab, var(--primary-blue) 14%, white); color: var(--primary-blue); } }
     .al-lb-stat + .al-lb-stat { border-left: 1px solid color-mix(in oklab, var(--al) 26%, white); }
     #alLbRemaining { color: var(--al-text); }

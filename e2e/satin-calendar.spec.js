@@ -504,3 +504,99 @@ for (const [state, setup] of /** @type {const} */ ([['checking', { docsDelayMs: 
     });
 }
 
+// ── THE CALENDAR'S AUDIT (owner, 25 Dec 2026: "Have we perfected the Satin 1.1 design on it"). Each is one relation, measured. ──
+
+/** Open the Calendar at a size, a fixed day in October 2026, every notice and strip answered.
+ *  @param {import('@playwright/test').Page} page @param {number} width @param {number} height @param {object} [e2e] */
+async function calendarAt(page, width, height, e2e = {}) {
+    await page.setViewportSize({ width, height });
+    await page.clock.setFixedTime(new Date('2026-10-14T09:00:00Z'));
+    await seedCalendarMember(page);
+    await page.addInitScript(x => {
+        const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, x);
+        for (const k of ['myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done']) localStorage.setItem(k, '1');
+    }, e2e);
+    await page.goto('/');
+}
+
+for (const [state, setup, role] of /** @type {const} */ ([['checking', { docsDelayMs: 60_000 }, 'status'], ['could not check', { failGetDocs: true }, 'alert']])) {
+    test(`satin: a Team week ${state} wears the month's card, over a line for everybody in the grade`, async ({ page }) => {
+        await calendarAt(page, 390, 844, setup);
+        const look = (/** @type {string} */ card) => page.locator(card).evaluate(c => [c, ...c.children].map(e => { const s = getComputedStyle(e); return [e.tagName, s.fontSize, s.fontWeight, s.fontStyle, s.color, s.backgroundColor, s.borderRadius].join(' '); }));
+        await expect(page.locator('.calendar-pending .cp-card')).toBeVisible();
+        const month = await look('.calendar-pending .cp-card');
+        await page.locator('#teamViewBtn').click();
+        const week = page.locator('.tv-pending .calendar-pending');
+        await expect(week).toHaveAttribute('role', role);
+        await expect(week.locator('h2')).toHaveText(state === 'checking' ? 'Checking this week' : 'Couldn’t check this week');
+        expect(await look('.tv-pending .cp-card'), 'the week\'s card is drawn its own way').toEqual(month);
+        const people = teamMembers.filter(m => !m.hidden && m.role === 'CEA').length;
+        await expect(week.locator('.tv-ghost[aria-hidden="true"] > .cp-d'), 'a line of seven for each').toHaveCount(people * 7);
+        expect(await week.locator('.tv-ghost').evaluate(g => g.textContent), 'nothing in it can be read').toBe('');
+        expect((await week.locator('.cp-card').boundingBox())?.y ?? 999, 'the message is in view without a scroll').toBeLessThan(420);
+    });
+}
+
+test('satin: the week\'s arrows stand where the month\'s do, from a phone to a monitor', async ({ page }) => {
+    await calendarAt(page, 390, 844);
+    for (const width of [390, 768, 1280, 1920]) {
+        await page.setViewportSize({ width, height: 844 });
+        await expect(page.locator('#prevMonth')).toBeVisible();
+        const x = async (/** @type {string} */ sel) => Math.round((await page.locator(sel).boundingBox())?.x ?? -1);
+        const month = [await x('#prevMonth'), await x('#nextMonth')];
+        await page.locator('#teamViewBtn').click();
+        await expect(page.locator('#tvPrevWeek')).toBeVisible();
+        expect([await x('#tvPrevWeek'), await x('#tvNextWeek')], `at ${width}px`).toEqual(month);
+        const right = async (/** @type {string} */ sel) => { const b = await page.locator(sel).boundingBox(); return (b?.x ?? 0) + (b?.width ?? 0); };
+        expect(Math.abs(await right('#teamHelpBtn') - await right('#tvNextWeek')), `at ${width}px the ? stands over the arrow`).toBeLessThanOrEqual(2);
+        await page.locator('#teamViewBtn').click();
+    }
+});
+
+test('satin: the key keeps the marks under the kinds of day, and an ordinary month\'s is on a short phone\'s screen', async ({ page }, info) => {
+    onPhone(info);
+    await calendarAt(page, 375, 667);
+    await expect(page.locator('.legend')).toBeVisible();
+    const rows = await page.locator('.legend').evaluate(l => [...l.querySelectorAll('.legend-item')].filter(e => e.getClientRects().length)
+        .map(e => ({ word: (e.textContent ?? '').trim(), top: Math.round(e.getBoundingClientRect().top), foot: e.getBoundingClientRect().bottom, kind: !!e.querySelector('.legend-color:not(.today)') })));
+    const marks = rows.filter(r => !r.kind);
+    expect(marks.length, 'premise: today, the bank holiday, the cut-off and payday').toBe(4);
+    expect(Math.max(...rows.filter(r => r.kind).map(r => r.foot)), 'a mark shares a line with a kind of day').toBeLessThanOrEqual(Math.min(...marks.map(r => r.top)));
+    const bar = (await page.locator('.sp-bar').boundingBox())?.y ?? 0;
+    expect(Math.max(...rows.map(r => r.foot)), 'the key is under the bar').toBeLessThanOrEqual(bar);
+});
+
+test('satin: with nobody chosen, the question and the field that answers it are one sheet', async ({ page }) => {
+    await withOtherStaff(page, 'Q. Example');
+    await seedMemberSession(page, 'Q. Example');
+    await page.addInitScript(() => localStorage.removeItem('myb_roster_selected_member'));
+    for (const [width, height] of [[390, 844], [1280, 800]]) {
+        await page.setViewportSize({ width, height });
+        await page.goto('/');
+        const ask = page.locator('.first-run-prompt'), field = page.locator('.controls .fieldpick');
+        await expect(ask).toBeVisible();
+        const [a, c, f] = await Promise.all([ask.boundingBox(), page.locator('#calendarControls').boundingBox(), field.boundingBox()]);
+        expect([Math.round(c?.x ?? 0), Math.round(c?.width ?? 0)], `${width}px: the two parts are one width`).toEqual([Math.round(a?.x ?? 1), Math.round(a?.width ?? 1)]);
+        expect(Math.abs((c?.y ?? 0) - ((a?.y ?? 0) + (a?.height ?? 0))), `${width}px: the field's part follows the question's, with nothing between`).toBeLessThan(1);
+        expect(f?.height ?? 0, 'a field a thumb can press').toBeGreaterThanOrEqual(44);
+        expect(f?.width ?? 0, 'the field runs the sheet\'s width').toBeGreaterThan((a?.width ?? 0) - 40);
+        if (width === 1280) expect(a?.width, 'a form\'s width on a computer, as the sign-in is').toBeLessThanOrEqual(440);
+    }
+});
+
+test('satin: About\'s Print row is a name with its hint close under it, beside one centred tile', async ({ page }) => {
+    await calendarAt(page, 390, 844);
+    await page.locator('.title-icon').first().click();
+    await expect(page.locator('#lightboxPrintHint')).toBeVisible();
+    await waitForOverlayAtRest(page.locator('#iconLightboxContent'));
+    const m = await page.locator('#iconLightboxContent').evaluate(p => {
+        const at = (/** @type {string} */ s) => /** @type {Element} */ (p.querySelector(s)).getBoundingClientRect();
+        // The words' own boxes: the hint's holds the room under it.
+        const words = (/** @type {Node|null|undefined} */ n) => { const r = document.createRange(); r.selectNodeContents(/** @type {Node} */ (n)); return r.getBoundingClientRect(); };
+        const n = words(p.querySelector('#lightboxPrintBtn')?.lastChild), h = words(p.querySelector('#lightboxPrintHint')), t = at('#lightboxPrintBtn > span'), icon = at('.lightbox-bug-link > span');
+        return { gap: h.top - n.bottom, middle: Math.abs((t.top + t.bottom) / 2 - (n.top + h.bottom) / 2), edge: t.left - icon.left };
+    });
+    expect(m.gap, 'the hint stands off its name').toBeLessThanOrEqual(3);
+    expect(m.middle, 'the tile is not centred on the pair').toBeLessThanOrEqual(3);
+    expect(m.edge, 'the rows\' tiles share an edge').toBe(0);
+});

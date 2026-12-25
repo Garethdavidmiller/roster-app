@@ -18,7 +18,7 @@
 
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { noteKnowledge, noteCheckFailed, forget, knowledgeOf, worstKnowledge, decideDisplay, showsRoster }
+import { noteKnowledge, noteCheckFailed, forget, knowledgeOf, worstKnowledge, decideDisplay, showsRoster, withheldWords }
     from '../calendar-data-state.js';
 
 const JAN = '2026-0', FEB = '2026-1', MAR = '2026-2';
@@ -203,4 +203,12 @@ describe('showsRoster — is an actual roster on screen?', () => {
         });
         assert.deepEqual(answers, [false, true, true, false]);
     });
+});
+
+// Team View's was a line of grey italics (the Calendar's audit, 25 Dec 2026).
+test('withheldWords — the month\'s and the week\'s are one card: a wait, or what could not be loaded and why that withholds it', () => {
+    for (const what of /** @type {const} */ (['month', 'week'])) {
+        assert.match(withheldWords('loading', what), new RegExp(`<h2>Checking this ${what}</h2>`));
+        assert.match(withheldWords('unavailable', what), new RegExp(`Couldn’t check this ${what}.*so this ${what} isn’t shown`));
+    }
 });
