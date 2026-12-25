@@ -89,7 +89,9 @@
      one sentence, the good-news green where the premium reads a Taxable Pay that is there. */
   #payslipCardBody > .sec-hd.first { margin: 0 0 8px; }   /* 12–14px under the card's description on every width, the type audit's one gap (a 2px top read 16 on a phone) */
   .ytd-premium-part > .sec-hd { margin-top: 4px; }
-  .ytd-premium-line { margin: 0 0 12px; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-wrap: pretty; }
+  /* It ends the card, so the card's foot is its gap (12px more made 28 over the next hairline); the January hint, when shown, keeps its distance. */
+  .ytd-premium-line { margin: 0; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-wrap: pretty; }
+  .ytd-premium-part + .field-hint { margin-top: 12px; }
   .ytd-premium-note--used { color: var(--success-text); font-weight: 600; }
   .ytd-premium-part[hidden] { display: none; }
 }

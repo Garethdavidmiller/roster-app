@@ -8,7 +8,7 @@
 //   python3 -I experiments/livery/sizes-sheet.py <phase>      → one contact sheet per state, and faults.txt
 // Zoom is a narrower window drawn larger (1280×800 at 125% is 1024×640): the layout's half of it, not Windows'.
 import { test, appTab } from '../../e2e/fixtures.js';
-import { STATES } from './states-list.mjs';
+import { STATES } from '../../e2e/satin-states.js';
 import { ITEMS } from './coverage-items.mjs';
 import { anonymise } from './anonymise.mjs';
 import { fit } from './sizes-fit.mjs';

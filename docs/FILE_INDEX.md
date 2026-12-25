@@ -943,6 +943,7 @@ roster-app/
 │   ├── paycalc-same-pounds.spec.js ← THE SAME-£ GUARD: every £ against `fixtures/paycalc-same-pounds.json`, re-recorded only for a reviewed figure change (its header)
 │   ├── mirror-gate.spec.js ← the Pages mirror sends every device to moved.html
 │   ├── satin-pages.spec.js ← Satin on every other page, the menu, pop-ups, sign-in and guides
+│   ├── satin-states.spec.js ← every state of every page: no paper with nothing on it, at normal and larger text
 │   ├── pages.spec.js ← tests that SPAN pages; the `@a11y` `KNOWN_SMALL` baseline only shrinks
 │   ├── harness.spec.js ← the browser suite's own tools: what counts as an error, the knobs, a second tab, London time
 │   ├── every-page.spec.js ← the release gate's iPhone check: every page, guide and old address opens
@@ -1013,6 +1014,7 @@ roster-app/
 │   ├── satin-density.spec.js ← the space a screen spends on the 412px reference phone
 │   ├── satin-lone.js ← finds a line holding one lone word
 │   ├── satin-space.js ← finds paper with nothing on it
+│   ├── satin-states.js ← `STATES`: every state of every page (a section open, a pop-up, an answer, an error) in ONE list, one opener each
 │   ├── satin-residue.js ← finds what a Satin screen still draws the old way
 │   ├── satin-type.js ← the type census of a page
 │   ├── pdf-sheets.js ← what the print suites read off a PDF

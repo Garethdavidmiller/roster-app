@@ -4,7 +4,7 @@ Scripts that open the real app with test data, photograph every page and pop-up,
 is served, and nothing here fails a build. **What each one reads, when to run it and how**: the table in
 [`SATIN_DESIGN_LANGUAGE.md`](../../design/satin/SATIN_DESIGN_LANGUAGE.md) §10, and each script's own header.
 
-- A new page state joins `states-list.mjs`; a new control or pop-up joins `coverage-items.mjs` (the guide's §0.4).
+- A new page state joins `e2e/satin-states.js`, where `e2e/satin-states.spec.js` holds it to "no paper with nothing on it"; a new control or pop-up joins `coverage-items.mjs` (the guide's §0.4).
 - `out/`, where they write, is gitignored: the pictures show colleagues' names beside their shifts. `anonymise.mjs` hides
   them in a picture that has to leave this machine.
 

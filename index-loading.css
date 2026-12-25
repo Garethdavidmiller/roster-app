@@ -339,7 +339,7 @@
     html:has(> body) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
     body.roster-page .sp-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: grid; align-items: start; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); background: var(--primary-blue); border-top: 1px solid var(--on-navy-hairline); box-shadow: var(--shadow-up); }
     body.roster-page .sp-bar button { --k: var(--blue-sky); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; align-self: start; gap: 5px; height: auto; min-height: 56px; padding: 4px 0 2px; border: 0; border-radius: var(--radius-button); background: none; box-shadow: none; color: var(--on-navy-muted); font-size: var(--type-badge); font-weight: 600; letter-spacing: 0; }
-    body:has(.first-run-prompt) .controls { display: flex; flex-direction: column; margin-bottom: 8px; border-radius: var(--radius-panel); background: var(--surface); }
+    body:has(.first-run-prompt) .controls { display: flex; flex-direction: column; margin-bottom: 8px; padding-block: 10px; border-radius: var(--radius-panel); background: var(--surface); }
     body:has(.first-run-prompt) .controls .control-group:has(#prevMonth), body:has(.first-run-prompt) .controls .control-group:has(#nextMonth), body:has(.first-run-prompt) .controls .controls-row + .controls-row { display: none; }
     body[data-app-page="calendar"] .calendar-container { border-radius: var(--radius-panel) var(--radius-panel) 0 0; background: var(--surface); }
     /* THE CARD ENDS ON ITS CURVE WHEN THE KEY HAS GONE (drawing audit D8): only the legend carried the sheet's bottom

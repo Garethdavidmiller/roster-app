@@ -165,6 +165,9 @@
 .pt-name { white-space: nowrap; }
 #ptRestorePart .pt-actions { margin-bottom: 4px; }
 .pt-paste-fold summary { min-height: 44px; font-size: var(--type-small); font-weight: 600; color: var(--primary-blue); }
+/* SHUT, IT ENDS THE CARD: the summary's 44px is a reach, not a height (Satin 7.3), so the 14px of it under the words
+   gives way to the card's foot. Together they were 31px of nothing over the next hairline. */
+.pt-paste-fold:not([open]):has(+ .pt-status:empty) { margin-bottom: -12px; }
 #ptSaveStatus + .btn-action { margin-top: 10px; }   /* "I’ve got my copy", at the old address after a download */
 
 /* ── A ROLE THIS CALCULATOR HAS NO CONFIRMED RATES FOR ────────────────────────────────────────

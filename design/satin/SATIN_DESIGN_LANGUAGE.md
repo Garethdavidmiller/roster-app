@@ -83,7 +83,7 @@ owns the live tokens). Tokens are in `:root` in [`shared.css`](../../shared.css)
 | **A pop-up's act** | `.dialog-btn` | `--type-body` **14px** / 600 |
 | A figure that is the point | the figure's own class, `tabular-nums` | 24–30px / 700 (`--type-xl` 24) |
 
-Three weights exist: 400, 600, 700. The full scale is §5.
+The full scale, and its three weights, is §5.
 
 **Spacing** — the card rhythm: `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24. **§7.3 is the one home of
 how space is spent**; these are the values you type most:
@@ -93,7 +93,7 @@ how space is spent**; these are the values you type most:
 | A pop-up's edge and its content | 20px top, 18px sides and foot | `.dialog-lb-content` (the shared Satin block) |
 | A sheet's sides (phone), its handle spanning the same | 20px | `--sheet-pad-x` |
 | The parts of a dialog, and one field and the next | 12px — wrap each label and field in one `<div>` | `.dialog-lb-content { gap: 12px }` (`shared-overlays.css`) |
-| **A label and its field** | **4px** | `label.field-eyebrow` (`shared-cards.css`). Operations' own labels are 6px, a known drift: copy §0.3 A, not that page |
+| **A label and its field** | **4px** | `label.field-eyebrow` (`shared-cards.css`) |
 | The last field (or the message) and the acts | 28px: the gap's 12 and the acts' 16 | `.dialog-actions` |
 | A section's inside | 3px top, 16px sides, 12px foot | `.card-collapsible-body`; one that never folds is 4/16/18, on its `.card-body` |
 | Circles in a row / pills in rows | 8px / 12px | §7.1 |
@@ -115,9 +115,9 @@ how space is spent**; these are the values you type most:
 | Pay's own, and money that is yours | `--green` / `--success-text` |
 | Error, destroys / warning / good news | `--error-red` (`--error-bg`, `--error-text`) / `--orange-text` ink with ⚠ / `--success-text` on a green quiet tint |
 
-**Corners and elevation** — the corners are §4.2's list, and a value not in it is a bug. Shadows: `--shadow-1` a chosen
+**Corners and elevation** — the corners are §4.2's list. Shadows: `--shadow-1` a chosen
 segment or chip, `--shadow-2` a card or sticky bar, `--shadow-3` a pop-up, `--shadow-up` a bar fixed to the foot,
-`--shadow-stuck` a bar stuck at the top (§6.10). Edges are `box-shadow: inset 0 0 0 1px …`, not `border` (§3.3).
+`--shadow-stuck` a bar stuck at the top (§6.10).
 
 **Focus** — `--focus-outline` (navy) on paper and every white pop-up, `--focus-outline-light` on navy, `--focus-ring`
 round a field. A surface you recolour takes its ring with it (§6).
@@ -152,7 +152,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 | A note or banner | something to know | `.note-box` (+ `--gold`, `--amber`, `--error`) (`shared-cards.css`) | [`settings.html`](../../settings.html) → `#passwordNudge` |
 | A message after an edit, and the toast | "Saved", a failure | on Admin, **`createFeedback`** ([`admin-feedback.js`](../../admin-feedback.js)) and `#saveToast`; elsewhere a `role="status"` line under the act | Admin's Change a Shift |
 | A one-time notice | tell staff once | a row in the list (the `/new-notice` skill); its card is `notice-card.js`'s. One idea, one act; where it asks for something on paper, draw the paper and mark the line (`.payslip-peek`) rather than describe it | [`calendar-notice-list.js`](../../calendar-notice-list.js) |
-| The way back to now | a view that can move away from today | on the heading's quiet line, **under the date it changes**: "● This week", or away "📍 Back to this week" — 28px, `--type-label` 600, navy, no box, 44px reached. **Never a pill floating over the page**: the gold one tried on 21 Dec 2026 covered the key and the "Swipe table" hint, and was the loudest thing on the screen (owner) | Admin's `#thisWeekBtn`, Pay's `#todayPeriodBtn`, the Calendar's `.back-now` ([`index-loading.css`](../../index-loading.css)) |
+| The way back to now | a view that can move away from today | on the heading's quiet line, **under the date it changes**: "● This week", or away "📍 Back to this week" — 28px, `--type-label` 600, navy, no box, 44px reached. **Never a pill floating over the page** (§12) | Admin's `#thisWeekBtn`, Pay's `#todayPeriodBtn`, the Calendar's `.back-now` ([`index-loading.css`](../../index-loading.css)) |
 | A list of other websites | links that leave the app | a sheet of 48px rows, each a tinted tile, the name 15/600 with a quiet ↗, a 12px line under it, `target="_blank"` and "(opens another website)" read out; a choice closes the sheet | the Travel sheet, [`travel-sheet.js`](../../travel-sheet.js) |
 | The page head, menu, About | every page | the page's own `.sp-page-head` markup; [`page-shell.js`](../../page-shell.js), which starts itself from `<body data-app-page="…">`; `initNavPanel` ([`nav-panel.js`](../../nav-panel.js)); `initAboutLightbox` ([`about-lightbox.js`](../../about-lightbox.js)) | any card page |
 
@@ -166,7 +166,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 | Pay's `.field` wrapper | Pay's own layout | a `<div>` per field in the dialog's gap |
 | A hand-written lightbox lifecycle | three deliberate exceptions only (`createLightbox`'s JSDoc) | `createLightbox()` |
 | A native `<select>` popup, a `title` tooltip, `alert` / `confirm` / `prompt` | CLAUDE.md forbids each | `enhanceSelect`, words on the page, `confirmDialog` / `promptDialog` |
-| The Christmas and New Year notices' look | an owner exception (§6.1) | the ordinary notice |
+| An occasion notice's look | an owner exception (§6.1) | the ordinary notice |
 
 ### 0.3 How do I put the pieces together?
 
@@ -301,7 +301,7 @@ A change is done when **all** of these hold, and not before:
    site or call a live Cloud Function.
 2. **Open everything you added** — the dialog, the dropdown *expanded*, the date picker, the sheet — and photograph it, on
    the page **as it was before your change and after it**.
-   - Each new **page state** joins `STATES` in [`states-list.mjs`](../../experiments/livery/states-list.mjs).
+   - Each new **page state** joins `STATES` in [`e2e/satin-states.js`](../../e2e/satin-states.js), which §10's blocking walk reads.
    - Each new **control or pop-up** joins `ITEMS` in [`coverage-items.mjs`](../../experiments/livery/coverage-items.mjs): an
      entry is `[name, what opens it, opener]`, for example `['settings-confirm', 'Settings: Remove your work email? (its
      confirm)', async p => { await settings(p); … }]`. The helpers it imports from `openers.mjs` (`calendar`, `admin`,
@@ -321,7 +321,7 @@ A change is done when **all** of these hold, and not before:
    $LIVERY form-dialog.spec.mjs
    ```
 3. **Compare it with its nearest existing example, at the same scale** — your panel in the sheet beside its group, your
-   numbers in the table beside theirs. The images are gitignored because they show colleagues' names, so regenerate them.
+   numbers in the table beside theirs. The images are gitignored (§10), so regenerate them.
 
    | You built | Compare with (`coverage.spec.mjs` item) | Must match |
    |---|---|---|
@@ -352,8 +352,9 @@ A change is done when **all** of these hold, and not before:
      one-line figures.
 
    Two scripts find these for you, and `states.spec.mjs` with `REF=1` prints both for every state: `e2e/satin-space.js`
-   (paper with NOTHING on it) and `e2e/satin-lone.js` (space spent on something that did not need it — `loneSurvey`,
-   `loneActs`, `repeatedTitles`, `wrappedLabels`). `e2e/satin-density.spec.js` holds the budgets:
+   (paper with NOTHING on it; it **fails the build**, §10) and `e2e/satin-lone.js` (space spent on something
+   that did not need it — `loneSurvey`, `loneActs`, `repeatedTitles`, `wrappedLabels`: a survey). `e2e/satin-density.spec.js`
+   holds the budgets:
 
    | Page, on the reference phone | Budget (a test) |
    |---|---|
@@ -394,11 +395,10 @@ A change is done when **all** of these hold, and not before:
    §3–§7, and a test.
 5. **Never a page-specific override** to make one screen look like the shared part: fix the shared part, or use it.
 
-**Worked check — "Edit overtime availability".** A form of several fields → §0.2 → §0.3 A's markup, in the page's HTML. The
-title is `.dialog-title`, with no quiet line; each label is `label.field-eyebrow` 4px over its field, fields 12px apart in one
-`<div>` each, 28px down to the acts; a day choice is a `<select>` with `enhanceSelect`, a date `initDatePickers`; Save is the
-one navy act on the right, Cancel the quiet tint, no ✕, nothing red; focus opens on the dropdown's trigger and returns to the
-opener; errors per §0.3 A. Its reference is `form-dialog.spec.mjs`. No new CSS but the error line.
+**Worked check — "Edit overtime availability".** Step 1: a form of several fields is the form dialog (§0.2). Step 2: it differs
+only in its words, so it is §0.3 A's markup as it stands, in the page's HTML — a day choice a `<select>` with `enhanceSelect`, a date
+`initDatePickers`, Save the one navy act, Cancel, no ✕ — and steps 3 to 5 never arise. Its reference is `form-dialog.spec.mjs`. No new
+CSS but the error line.
 
 ---
 
@@ -508,8 +508,7 @@ the month's cell; the leave sheet's year card. A pop-up's `.dialog-input` takes 
 | 13% | the **edge** of a 4% or 5% box |
 
 **A segmented control** is `--surface-sunken` with the `--border-light` edge, the chosen segment white with `--shadow-1`.
-**Good news writes in `--success-text`**, never the lighter `--success-green`. **A guide's words are the app's**: `--text`,
-`--mid` and `--light` point at the app's text colours. **A page tile sits in the page's head, never in the masthead** (owner,
+**Good news writes in `--success-text`**, never the lighter `--success-green`. **A page tile sits in the page's head, never in the masthead** (owner,
 10 Dec 2026): the masthead is the same on every page — the menu (or back), the app's icon and its name — and where you are is
 the menu's current row.
 
@@ -571,14 +570,15 @@ meaning that is shown in grey, never by choosing something to brighten.**
 5. **Look at it in grey, then at arm's length.** With the colour gone it still says everything (rule 6), and from a distance the
    first thing seen is the one the screen is for.
 
-**How much is enough.** The share of the first screen that is tinted, measured on the reference phone (`REF=1`, `COLOUR`; 23 Dec 2026).
-It is a comparison, not a target: a screen well under its kind is a reason to do step 1 again.
+**How much is enough.** The share of the first screen that is tinted, measured on the reference phone (`REF=1`, `COLOUR`; 25 Dec 2026).
+It is a comparison, not a target: a screen well under its kind is a reason to do step 1 again. **A pop-up's share counts the dimmed page
+behind it** (the leave sheet reads 51%; the sheet itself is 10), so compare a pop-up only with itself.
 
 | Kind of screen | Tinted | Measured |
 |---|---|---|
-| Made of days: the month, a week, a leave sheet | 27–61% | the month 61, the leave sheet 51, Admin's week 27–30, Team 30, the roster review 27 |
+| Made of days: the month, a week | 24–30% | the month 24, Admin's week 27–30, Team 28, the roster review 28 |
 | Figures and settings | 12–22% | the pay estimate 16, its breakdown 22, Settings open 13 |
-| Reading, and folded sections | 2–6% | Operations folded 2, open 5, the Staff Guide 5 |
+| Reading, and folded sections | 2–6% | Operations folded 2, open 5.5, the Staff Guide 5 |
 
 **Tints that look alike.** Six pairs are near enough to be one colour as a tint, for everybody: **Late, a shift change and Settings'
 indigo**; **Other's green and good news**; **AL's teal and good news**; **Early's orange, a warning and gold**. To a colour-blind
@@ -691,8 +691,7 @@ reason; `e2e/satin-pages.spec.js` → "the type audit" reads what every card pag
 - **Nothing inside a section is bigger than the section's title.** Held by `e2e/satin-pages.spec.js` → "every card page opens the
   same way".
 - **A card page has three title sizes, and no others: 18, 14, 13** (owner, 22 Dec 2026). What the page is about, a section, a heading
-  inside one. The first was 20 for a day, and the owner called the page headers too big: at 20 a page's name out-sized the app's own in
-  the masthead. The second was 15 on a phone for the same day; the owner put it back to 14. A guide is a document, so its sections stay at 18: its cards' own names, inside them, are 15.
+  inside one. At 20 a page's name out-sized the app's own in the masthead, and 15 for a section lasted a day: the owner put both back. A guide is a document, so its sections stay at 18: its cards' own names, inside them, are 15.
 - **Titles** carry `letter-spacing: -0.02em` (a section's title, -0.01em). Sentence case everywhere; **shift badge codes keep
   their capitals** (owner).
 - **One reading rhythm: words that run to a second line run at 1.4** (owner, 10 Dec 2026) — a section's opening line, a hint, a
@@ -774,7 +773,7 @@ It lives in the shared Satin block, and a pop-up has no rules of its own: that i
 | **A list to choose from** | 48px rows under inset hairlines; the group label carries a **count pill** ("CEA 25"); the one you have is **a white card with a navy edge at 3:1, its name bold, its navy ✓**; the search is the app's field with a magnifier. Names stay plain: no coloured initials (§12) |
 | **A month to choose from** | headed like the month: the title between the 36px quiet arrow circles; today the navy disc with gold digits; the chosen week a white band with a navy edge across its row, a chosen day ringed in a 2px navy line — a line, never a navy fill; today inside the chosen week keeps its gold ring |
 | **Acts** | 44px, 12px corners, **14px / 600** — a size under a page's 15: navy for the act, a quiet navy tint for "Cancel"/"Not now", red for a destroying act; full width, stacked, in a notice |
-| **Sides** | a sheet 20px either side, its handle spanning the same (`--sheet-pad-x`); a centred pop-up 18. On a computer every pop-up takes one of the set widths: `--modal-standard` (400), `--modal-wide` (460), or the day sheet's 360 by decision |
+| **Sides** | §0.1's: a sheet 20px, a centred pop-up 18. On a computer every pop-up takes one of the set widths: `--modal-standard` (400), `--modal-wide` (460), or the day sheet's 360 by decision |
 | **"More below"** | the fade reaches the panel's edge (with an 18px foot it is moved down by 18px) |
 
 **The pop-ups that are more than a list or a question:**
@@ -826,7 +825,7 @@ measures them all together:
 | **An act in the head** | beside the name, 36px with a 44px reach, centred on the name's line: it never moves the name |
 | **Signed out** | the head waits: the sign-in door has a head of its own that names the page (§6.1) |
 | **An open section** | its title **14px / 700**; its header 12px above and 9px below, 5px under the title row; its datum a pill **beside its title** wherever every title on the page still fits on one line (`chipsBesideTitles`), else on the hint's line. Where the title leads with a tile, every line of the hint starts at the title's WORDS, never under the tile |
-| **A folded section** | **a row of one white list** (owner, 22 Dec 2026): its tile, its name, its state as a pill, a bare chevron, and **its line under the name** (owner, 22 Dec 2026: "Folded sections shouldn't hide their descriptions"; a first version did, and the list no longer said what anything was for). The pill leads the line, on every section of the page, where one would not fit beside its name. Folded sections together share 14px corners and a hairline between, under their group's quiet label. Only its **?** waits for it to open |
+| **A folded section** | **a row of one white list** (owner, 22 Dec 2026): its tile, its name, its state as a pill, a bare chevron, and **its line under the name** (owner: "Folded sections shouldn't hide their descriptions"). The pill leads the line, on every section of the page, where one would not fit beside its name. Folded sections together share 14px corners and a hairline between, under their group's quiet label. Only its **?** waits for it to open |
 | **Inside a section** | headings **13px**; the ? and open/close **28px helper keys**, which overhang the title row rather than set its height |
 
 **Settings' own parts.** The answer at the top is a tile in its meaning's tint (orange to finish, green all set) with each thing to
@@ -845,7 +844,7 @@ week does not jump when the script folds it.
 ### 6.3 The guides: the same values, through their own names
 
 The guides load no app stylesheet, so Satin reaches them at the end of `guide-shell.css` (screen only — their
-paper is recoloured, never re-spaced, §6.12): their palette names (`--amber-bg`, `--green-bg`, `--info-bg` …) point at Satin's
+paper is recoloured, never re-spaced, §6.12): their palette names (`--amber-bg`, `--green-bg`, `--info-bg`, `--text` …) point at Satin's
 meanings and mixes, so all of them change together. The recipe — masthead, head, chips, headings, cards and their tints — is
 `.claude/rules/guide-pages.md` → "Unified guide shell". The glossary is the shared Tips panel (§6.1).
 
@@ -902,8 +901,7 @@ the sheet; and by `e2e/newlink.spec.js` → "the weeks" and "the days of the wee
 
 ### 6.6 Trains (retired)
 
-The Trains page retired on 20 Dec 2026 (`docs/DECISIONS.md` → "The Trains page retired"); its number is kept so the sections after
-it keep theirs.
+The Trains page retired on 20 Dec 2026 (`docs/DECISIONS.md` → "The Trains page retired"). The number stays.
 
 ### 6.7 Pay is a card page
 
@@ -1039,7 +1037,7 @@ any other, so each is photographed doing its job (`states.spec.mjs` with `-g stu
 
 ### 6.11 Retired
 
-The Link Designer's own parts. The page left the app on 23 December 2026 (`docs/DECISIONS.md`); the number is kept so 6.12's does not move.
+The Link Designer's own parts. The page left the app on 23 Dec 2026 (`docs/DECISIONS.md`). The number stays.
 
 ### 6.12 Paper — every printout one family
 
@@ -1140,16 +1138,18 @@ first screen.
 6. **Space adds up — measure the sum, not the parts**: a margin, a padding and an empty slot, each within the lists, still make a 42px
    band under a button. **A bar that sticks carries its own padding, so its margins give that much up** (Admin's week, 23 Dec 2026).
 7. **Over 30px inside a section is a defect until it is explained**, and so is a box whose space above and below its content differ by
-   more than 6px, or a small box padded past 18px. `e2e/satin-space.js` measures all three, and a section break.
+   more than 6px, a small box padded past 18px, or a section break looser than the table's. `e2e/satin-space.js` measures all four from
+   the words themselves, so beside a hairline it allows the loosest figure below and 6px for the lines' leading: 24px over, 18 under.
 
 | Between | Space |
 |---|---|
 | a section's description and the first thing under it | **12–14px**, on every card page (owner, 10 Dec 2026). Written once (`.card-header-toggle + .card-explainer`); a box or a control counts from its edge, words from their top |
-| one section and the next | a hairline, the title 12px under it |
+| one section and the next | a hairline: **12px** over it (a guide's section 16; a section that never folds 18, §0.1) and the title **12px** under it |
 | lines that belong together (a heading and its facts, a fact and its act) | 2–12px |
 | a note box and the words around it | its own 10px padding on top of the gap above — which is the box, not a gap |
 
-What a dialog, a label or a card's inside takes is §0.1. Held by "no paper with nothing on it" (`e2e/satin-pages.spec.js`; guides: `e2e/guides.spec.js`).
+What a dialog, a label or a card's inside takes is §0.1. Held by `e2e/satin-states.spec.js` → "no paper with nothing on it": every state in
+`STATES`, on the reference phone at 1× and 1.3× text. The guides': `e2e/guides.spec.js` → "no paper with nothing on it".
 
 ---
 
@@ -1165,13 +1165,13 @@ What a dialog, a label or a card's inside takes is §0.1. Held by "no paper with
   name line runs the sheet's full width; `stackNameLines` (`calendar-month-head.js`) compares the parts' widths with the line's on every
   draw and resize, and only where they cannot fit do the weeks stand under the name, centred, without the "·".
 - **Columns of names grow in `em`**, not px, and hold a name on ONE line. **Team's is the exception** (owner, 9 Dec 2026): 88px with 12px
-  names on one line, a longer one ending in "…", so three days fit beside it on a phone; from 768px every name stands whole. An
-  accessibility audit wrapped them without asking and the owner put them back (23 Dec 2026). **"Who's on with me" is the other way
+  names on one line, a longer one ending in "…", so three days fit beside it on a phone; from 768px every name stands whole (§12: ask
+  before changing it). **"Who's on with me" is the other way
   round** (owner, 16 Dec 2026; `index-team.css` → `.tv-onwith-name`): its job is to name them, so a long name takes a second line.
 - **A bar of words and buttons wraps when it runs out of room** (Admin's Unsaved bar: the words keep an `8em` floor, so at the normal size it
   is one line, and at large text the buttons drop beneath the words).
-- **Check 320px, 375px, ×1.3 text and a 667px-tall screen** before calling anything done — and **2× text**, Android's largest, through
-  `a11y.spec.mjs`.
+- **Which screen answers which question**: 375 × 667 whether it FITS (the design width, the shortest phone), 320px the narrowest, and
+  **412 × 915 what it SPENDS** (§0.4 step 5); ×1.3 text on each, and **2× text**, Android's largest, through `a11y.spec.mjs`.
 
 ### Larger screens
 
@@ -1242,14 +1242,16 @@ The staff copy rules are `.claude/rules/staff-copy.md`. What a DESIGN change add
 
 ## 10. The checks — run them, don't eyeball
 
-**What fails the build.** These run in CI, in Chromium and in iPhone WebKit; a change is not done while one is red.
+**What fails the build.** These run in CI on every push, the browser ones in Chromium and in iPhone WebKit; a change is not done while one is red.
 
 | Test | Holds |
 |---|---|
 | `e2e/satin-pages.spec.js`, `e2e/satin-calendar.spec.js` | the design on the real app. The ones to know: "the type audit" (sizes, weights), "every card page opens the same way", "one look" (one pill, one ?, no box sitting on a line), "no paper with nothing on it", "the colour register", "every focus ring stands out from its surface", "every pop-up on the Calendar and Pay", "nothing on a Satin page is still drawn today's way" (the residue reader) |
+| `e2e/satin-states.spec.js` | "no paper with nothing on it" on **every state of every page**, at 1× and 1.3× text (§7.3) |
 | `e2e/satin-density.spec.js` | the page heads' height budgets (§0.4 step 5) |
 | `e2e/iphone-audit.spec.js` | every page at three iPhone widths, some on their side: no sideways scroll, no words cut without an ellipsis, no target under 24px, no field under 16px, no sheet or its close off the screen |
 | `test/satin-guide.test.mjs` | this guide: every file, token, class, test and section it names exists |
+| the tests named beside their rules | a press (§7.1) · paper (§6.12) · emails (§6.13) · Pay at 2× text and High Contrast (§6.7) · computers (§8) · the owner's decisions (§12) |
 
 **What surveys, and fails nothing.** Each opens the real app with test data, prints what it found, and photographs what it opened into
 `experiments/livery/out/` (**gitignored, because the pictures show colleagues' names**). Read the output: a finding is fixed, or written here as a decision.
@@ -1298,8 +1300,8 @@ For a whole new screen. A new control on an existing screen needs only §0.
    holds nothing a reader needs.
 9. **Put nothing inside an element a script writes words into.** `textContent` deletes whatever is there: a section's datum chips are the hint's
    neighbours in one line element (`.sp-hintline`), never its children.
-10. **Add it to the checks**: its states to `states-list.mjs`, its pop-ups to the pop-up test's loop, its head to the card pages' tests, a budget to
-    `e2e/satin-density.spec.js`. Then §0.4, whole.
+10. **Add it to the checks**: its states to `STATES` (`e2e/satin-states.js`), its pop-ups to the pop-up test's loop, its head to the card pages'
+    tests, a budget to `e2e/satin-density.spec.js`. Then §0.4, whole.
 11. **Set it beside its neighbour.** Anything that differs is either in this guide as that page's own, or a fault.
 12. **Write** any new rule here in the same commit, with "(owner, date)" where it is the owner's.
 

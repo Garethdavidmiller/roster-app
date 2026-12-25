@@ -73,7 +73,11 @@ test('paycalc: the Settings deep link lands on the backup card OPEN', async ({ p
     const card = page.locator('#payTransferCard');
     await expect(card, 'the backup card must be visible before its landing position means anything').toBeVisible();
     const vh = page.viewportSize().height;
-    await expect.poll(() => topOf(card), { message: `where the card landed, of ${vh}px` }).toBeLessThan(vh / 3);
+    // …or as high as the page lets it. This is the page's LAST card, and with nothing saved the page ends about a third
+    // of a screen under its top (283px once its foot lost 12px of white space, 25 Dec 2026): no scroll left is a landing,
+    // and the drift this test is for had 605px of it. 0 stands for "the page's end is reached".
+    const landed = async () => (await page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY)) < 1 ? 0 : topOf(card);
+    await expect.poll(landed, { message: `where the card landed, of ${vh}px (0: the page's end is reached)` }).toBeLessThan(vh / 3);
 });
 
 // The Year to Date card's deep link (v24.86)

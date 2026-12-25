@@ -112,6 +112,11 @@ test('every test the guide says holds a rule exists, by the words it quotes', ()
     assert.deepEqual(dead, [], 'the guide says these tests hold a rule, and no test has that title');
 });
 
+test('§7.3 quotes the limits beside a hairline that the white-space tool enforces', () => {
+    const [, over, under] = /const OVER = (\d+), UNDER = (\d+);/.exec(read('e2e/satin-space.js')) ?? [];
+    assert.ok(over && sectionText('7.3').includes(`${over}px over, ${under} under`), `§7.3 must say "${over}px over, ${under} under": e2e/satin-space.js enforces those`);
+});
+
 test('every section cited exists — inside the guide, and from the code that cites it', () => {
     const dead = deadReferences(guide).map(d => `${GUIDE}: ${d}`);
     let cited = 0;

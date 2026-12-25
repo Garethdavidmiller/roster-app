@@ -2,7 +2,7 @@
 
 # Operations Reference — the regular jobs
 
-*Last updated: December 2026 — v31.00 · Updated every 0.10 version*
+*Last updated: December 2026 — v31.10 · Updated every 0.10 version*
 
 What the person running the app does most weeks and whenever people change: the steps and facts, for the owner and for
 an editor. What changed at which version is in git, not here. Three companions hold what is needed less often:
@@ -67,7 +67,7 @@ what step 3 has DEPLOYED.
 ## An admin joins or steps down
 
 **Two lists in `roster-data.js`:** `ADMIN_NAMES` is every admin. `MASTER_ADMIN` is one of them, who alone may save
-past the rest and days-in-a-row rules, gets the Error Log notice, and is never counted.
+past the rest and days-in-a-row rules and October's 13-hour night, gets the Error Log notice, and is never counted.
 - **Joining:** first check that Account status says **✓ Own** for them, or the admin's login opens with a surname. Then add the
   name, `npm run generate:copies`, bump and merge; once Deploy Firebase Functions is green, press **Set up accounts**. They sign
   out and in.

@@ -44,7 +44,7 @@ body.mirror-moved-page {
 .mm-go:focus-visible { outline: var(--focus-outline); outline-offset: 3px; }
 .mm-go-arrow { font-size: 18px; line-height: 1; }
 
-.mm-steps-head { margin: 28px 0 0; padding-top: 20px; border-top: 1px solid var(--border-light); color: var(--text-dark); font-size: var(--type-body); font-weight: 700; }
+.mm-steps-head { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--border-light); color: var(--text-dark); font-size: var(--type-body); font-weight: 700; }
 .mm-steps { margin: 10px 0 0; padding: 0; list-style: none; counter-reset: mm; display: grid; gap: 10px; }
 .mm-step { counter-increment: mm; display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 12px; align-items: baseline; }
 .mm-step::before {
