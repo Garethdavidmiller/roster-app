@@ -500,12 +500,42 @@ describe('periodDelete — what a row\'s ✕ deletes, and the line that says so'
             assert.equal(r.said, '✓ Deleted 1 day of Annual Leave for Q. Example, and an earlier entry for Tue 13 Oct');
         });
 
-        it('only what the deleted record outranks: a newer record and a roster import stay', () => {
+        it('only what the deleted record outranks: a roster import stays, and an absence that is not what the day shows is none', () => {
             const newerShift = { ...olderLeave, id: 'newShift', type: 'shift', value: '06:00-14:00', createdAt: stamp('2026-09-03T09:00:00Z') };
             const imported = { ...olderLeave, id: 'imported', type: 'shift', value: '06:00-14:00', source: 'roster_import' };
-            const r = absenceList([newerAbsence, newerShift, imported]);
+            const r = absenceList([newerAbsence, imported]);
             assert.deepEqual(r.ids, ['newAbsence']);
             assert.equal(r.said, '✓ Deleted 1 absence day for Q. Example', 'nothing more taken, nothing more said');
+            assert.deepEqual(absenceList([newerAbsence, newerShift, imported]).ids, []);
+        });
+    });
+
+    // A ROSTER PDF'S ENTRY STANDS UNDER A HAND CHANGE (25 Dec 2026), so a day can hold a record that is not what it shows.
+    // Read by type alone, a ✕ counted a dead one: the second check of that change, before it shipped.
+    describe('a roster PDF\'s entry under a hand change is not what the day holds', () => {
+        const booked = { seconds: 1_790_000_000 }, SAT = '2026-10-17', SUN = '2026-10-18', MON = '2026-10-19', WED = '2026-10-21', THU = '2026-10-22', FRI = '2026-10-23';
+        const of = (/** @type {string} */ id, /** @type {string} */ date, /** @type {string} */ type, /** @type {string} */ value, more = {}) =>
+            ({ id, memberName: Q.name, date, type, value, source: 'manual', createdAt: booked, ...more });
+        const pdf = { source: 'roster_import', createdAt: { seconds: 1_780_000_000 } };
+
+        it('leave the PDF printed under a hand-made shift does not keep the Sunday beside it at rest', () => {
+            const r = ask([of('p', SAT, 'annual_leave', 'AL', pdf), of('hand', SAT, 'shift', '08:00-16:00', { createdAt: { seconds: 1_785_000_000 } }),
+                of('sun', SUN, 'correction', 'RD'), of('mon', MON, 'annual_leave', 'AL')], MON, MON, 1);
+            assert.deepEqual([...r.ids].sort(), ['mon', 'sun']);
+            assert.match(r.said, /Sun 18 Oct, set as a rest day for this leave, is back on the roster\.$/);
+        });
+
+        it('a rest day the PDF printed under hand-made Sunday work is neither taken nor said to be back', () => {
+            const r = ask([of('p', SUN, 'correction', 'RD', pdf), of('work', SUN, 'rdw', '09:00-17:00'),
+                of('sat', SAT, 'annual_leave', 'AL'), of('mon', MON, 'annual_leave', 'AL')], SAT, MON, 2);
+            assert.deepEqual([r.ids.sort(), r.said], [['mon', 'sat'], '✓ Deleted 2 days of Annual Leave for Q. Example']);
+        });
+
+        it('leave the PDF printed under a hand-made rest day is not one more day, and stays; under hand-made LEAVE it goes too', () => {
+            const week = [of('w', WED, 'annual_leave', 'AL', pdf), of('p', THU, 'annual_leave', 'AL', pdf), of('f', FRI, 'annual_leave', 'AL', pdf)];
+            const r = ask([...week, of('rest', THU, 'correction', 'RD')], WED, FRI, 2);
+            assert.deepEqual([r.ids.sort(), r.said], [['f', 'w'], '✓ Deleted 2 days of Annual Leave for Q. Example']);
+            assert.deepEqual(ask([...week, of('own', THU, 'annual_leave', 'AL')], WED, FRI, 3).ids.sort(), ['f', 'own', 'p', 'w']);
         });
     });
 

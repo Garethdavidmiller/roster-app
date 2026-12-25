@@ -69,10 +69,9 @@ function hiddenByNewerLine(noun, date, newest) {
 }
 
 /**
- * Is a NEWER one already filed? Asked now, and timed, beside the upload, so its receipt waits only for what is left of
- * the three seconds, and takes an answer already in hand however long that took.
- * @param {(() => Promise<any>)|undefined} newest  the card's read; one that asks nothing has none
- * @returns {() => Promise<any>} its answer, or null for none in time
+ * Is a NEWER one already filed? Asked now, beside the upload, so its receipt waits only for what is left of the three
+ * seconds, and takes an answer already in hand however long that took; null for none.
+ * @param {(() => Promise<any>)|undefined} newest  the card's read, if it has one @returns {() => Promise<any>}
  */
 function _askNewest(newest) {
   if (!newest) return async () => null;
@@ -86,13 +85,13 @@ function _askNewest(newest) {
  * date it is FILED under, the order staff are shown documents in; the same day is not newer, because that upload
  * replaces it. The answer is the day it is FOR (`dayFor`) where a kind has one: the flow's evening Huddle, filed
  * under today, is tomorrow's.
- * @param {string} date  'YYYY-MM-DD', just uploaded @param {any} newest  `_askNewest`'s answer
+ * @param {string} date  'YYYY-MM-DD', just uploaded @param {{ date?: unknown, dayFor?: string }|null} newest  `_askNewest`'s answer
  * @returns {string|null} 'YYYY-MM-DD'
  */
 function _newerThan(date, newest) {
   const d = newest?.date;
   if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d) || d <= date) return null;
-  return newest.dayFor ?? d;
+  return newest?.dayFor ?? d;
 }
 
 /** @param {File} f */

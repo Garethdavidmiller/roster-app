@@ -749,7 +749,8 @@ describe('8. a bulk delete larger than one batch', () => {
         try { await bulkDelete(many(450)); } finally { _refuseDelete = null; }
         const said = el('listFeedback').textContent;
         assert.deepEqual(_removed, [many(200)]);
-        assert.match(said, /Deleted 200 of 450 before it stopped — the rest are still listed\. Someone else has changed one of them since your list loaded\./);
+        assert.match(said, /Deleted 200 of 450 before it stopped — the rest are still listed\. Someone else has changed one of them since your list loaded\. Reload the page to see the latest\.Reload the page$/,
+            'the words, then the button that does it');
         assert.doesNotMatch(said, /nothing was deleted/, 'it claimed nothing was deleted after 200 were');
     });
 

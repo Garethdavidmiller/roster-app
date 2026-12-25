@@ -57,8 +57,8 @@ export async function setLeaveYear({ memberName, date, leaveYear, changedBy }) {
     // days could each see the last day free and take the year over. Checked in the same transaction, the second save
     // is refused.
     const january = `${date.slice(0, 4)}-01-`;
-    // EACH SIBLING'S FIXED ID TOO: a move of an IMPORTED day deletes the import and writes at the fixed id, and a
-    // record gone is no difference to the check.
+    // EACH SIBLING'S FIXED ID TOO: a move of an IMPORTED day is written there, beside the import, which itself does not
+    // change.
     const siblings = [...buildMemberDateMap(memberName).values()]
         .filter(o => o && o.type === 'annual_leave' && String(o.date).startsWith(january) && o.date !== date && o.id)
         .flatMap(o => [o.id, manualOverrideId(memberName, o.date)]);

@@ -500,6 +500,19 @@ describe('a tick, Skip all and a conflict choice reach the Save', () => {
         assert.deepEqual(sets().map(r => r.date), [TUE]);
     });
 
+    test('a hand change that is kept: the earlier upload under it is cleared, counted, and left alone by Skip all', async () => {
+        weekRecords = [manual('hand-1', A, WED), manual('imp-1', A, WED, { source: 'roster_import', value: '03:00-09:00' })];
+        await read(parseOf([row(A, { [WED]: NEW_TIME })]));
+        assert.equal($('#rosterApplyBtn').textContent, 'Save 1 change');
+        assert.match($('#rosterOutcome').textContent, /1 old entry will be cleared/);
+        const skip = sectionOf(A).querySelector('.roster-skip-all-btn');
+        await tap(skip);
+        assert.equal($('#rosterApplyBtn').textContent, 'Nothing to save');
+        await tap(skip);
+        await tap($('#rosterApplyBtn'));
+        assert.deepEqual([deletes(), sets()], [['imp-1'], []]);
+    });
+
     test('an earlier upload now back to the base day is removed, and nothing written in its place', async () => {
         weekRecords = [manual('imp-1', A, TUE, { source: 'roster_import', value: NEW_TIME })];
         await read(parseOf([row(A)]));

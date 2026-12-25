@@ -428,6 +428,8 @@ export function shiftISODate(dateStr, deltaDays) {
  * …BUT ONLY A CORRECTION THAT BOOKING WROTE: `recordRangeOverrides` commits leave and corrections in one batch, so
  * their `createdAt`s are one instant; an edge correction with another stamp (a manager's own Rest Day) is kept.
  * INTERIOR Sundays go with the period.
+ * EACH DAY IS ASKED FOR WHAT IT SHOWS (`winnersByDate`): a roster PDF's entry under a hand change is no leave, nor a
+ * Sunday's rest day. What shows takes any other record of its kind on that day with it.
  * @param {Array<{id:string,memberName:string,date:string,type:string,value:string,createdAt?:any}>} allOverrides
  * @param {{type:string, memberName:string, start:string, end:string,
  *          isRestGap?: (dateStr: string) => boolean}} range  type is 'annual_leave' | 'sick'; start/end
@@ -436,13 +438,11 @@ export function shiftISODate(dateStr, deltaDays) {
  */
 export function computePeriodDeleteIds(allOverrides, { type, memberName, start, end, isRestGap = () => false }) {
     const inRange = (/** @type {{ memberName: string, date: string }} */ o) => o.memberName === memberName && o.date >= start && o.date <= end;
-    const leaveIds = new Set(allOverrides.filter(o => inRange(o) && o.type === type).map(o => o.id));
+    const shown = winnersByDate(allOverrides, memberName);
+    const leaveIds = new Set(allOverrides.filter(o => inRange(o) && o.type === type && shown.get(o.date)?.type === type).map(o => o.id));
     // Dates of AL/sick overrides (either type) that SURVIVE this delete.
     const remainingLeaveDates = new Set(
-        allOverrides
-            .filter(o => o.memberName === memberName &&
-                (o.type === 'annual_leave' || o.type === 'sick') && !leaveIds.has(o.id))
-            .map(o => o.date)
+        [...shown.values()].filter(o => (o.type === 'annual_leave' || o.type === 'sick') && !leaveIds.has(o.id)).map(o => o.date)
     );
     // ACCEPTED TRADE-OFF: docs carry no booking identity, so this can FALSE-KEEP a stale RD. The opposite error
     // resurrects a WORKED shift inside someone's leave.
@@ -460,7 +460,7 @@ export function computePeriodDeleteIds(allOverrides, { type, memberName, start, 
     const correctionIds = allOverrides
         .filter(o => o.memberName === memberName && (inRange(o) || sameBooking(o)) &&
             o.type === 'correction' && o.value === 'RD' && isSunday(o.date) &&
-            !_spansSunday(o.date))
+            shown.get(o.date)?.type === 'correction' && !_spansSunday(o.date))
         .map(o => o.id);
     return [...leaveIds, ...correctionIds];
 }

@@ -47,13 +47,13 @@ import { isChristmasClosureDate } from './christmas-leave.js';
  * it (`heldByHand` says which), null when it holds none. `date` is carried by an UNREADABLE row (for its entry control) and a before-start one.
  * `chosen` is the row's answer: true or false (DIFF, REMOVE_IMPORT), 'manual' or 'pdf' (CONFLICT), a reading's index or
  * 'entered' (UNREADABLE), 'swapped' or 'free' (a GUARDED rest-day absence), null while unanswered. `preSkip`: the tick
- * a person's Skip all took away, so it can be handed back.
+ * a person's Skip all took away, so it can be handed back; `skipped`: the person is skipped. `outdatedIds`: see `outdatedUnder`.
  * @typedef {{
  *   state: 'MATCH'|'GUARDED'|'DIFF'|'CONFLICT'|'COVERED'|'REMOVE_IMPORT'|'UNREADABLE',
  *   guarded?: CellGuard|'before-start', date?: string, christmas: boolean,
  *   parsedShift: string, displayShift?: string, baseShift: string,
  *   savedValue: string|null, savedId: string|null, savedType: string|null, savedReplacedType: string|null,
- *   savedSource: string|null, savedLeaveYear: number|null, otherRecordIds: string[],
+ *   savedSource: string|null, savedLeaveYear: number|null, otherRecordIds: string[], outdatedIds?: string[], skipped?: boolean,
  *   chosen: boolean|number|'manual'|'pdf'|'entered'|'swapped'|'free'|null, preSkip?: boolean,
  *   options?: CellReading[]|null, entered?: CellReading|null, draft?: EntryDraft,
  *   drift: import('./roster-alignment.js').Drift|null, rosterBlocked: boolean,
@@ -130,6 +130,17 @@ function savedRecords(existingOverrides) {
         /** @param {string} key @returns {string[]} */
         others: key => existingOverrides.filter(o => `${o.memberName}|${o.date}` === key && o.id !== shown.get(key)?.id).map(o => o.id),
     };
+}
+
+/**
+ * THE LATER UPLOAD WINS UNDER A HAND CHANGE TOO: the earlier uploads' entries under one that is kept, where this roster
+ * prints something else. Left there, one would show as the roster's own once the change was deleted, so the Save clears it.
+ * @param {SavedRecord[]} ofDay @param {string|undefined} printed `displayShift` @param {string} date @returns {string[]}
+ */
+function outdatedUnder(ofDay, printed = '', date) {
+    const rdw = isRdwEncoded(printed), now = normRest(stripRdw(printed));
+    return ofDay.filter(o => isRosterImport(o) && (normRest(o.value) !== now
+        || (!isSunday(date) && isTimeRange(now) && (o.type === 'rdw') !== rdw))).map(o => o.id);
 }
 
 /**
@@ -360,7 +371,10 @@ export function computeCellStates(parsedResult, existingOverrides) {
             }
 
             const day = readDayState(parsedShift, baseShift, date, christmas, existing);
-            states.set(key, { ...always, ...day, parsedShift, chosen: startsTicked(day, christmas, verdict) });
+            const keepsHand = !!existing && !isRosterImport(existing) && (day.state === 'CONFLICT' || day.state === 'COVERED')
+                && !christmas && !verdict.drift && !verdict.rosterBlocked;   // never on a read in doubt, nor on days it does not decide
+            const outdated = keepsHand ? outdatedUnder(existingOverrides.filter(o => `${o.memberName}|${o.date}` === key), day.displayShift, date) : [];
+            states.set(key, { ...always, ...day, parsedShift, chosen: startsTicked(day, christmas, verdict), ...(outdated.length ? { outdatedIds: outdated } : {}) });
         }
     }
 
@@ -521,7 +535,8 @@ export function answerIsBase(value, baseShift, date) {
  * answer equal to the base roster only clears what the day held (`answerIsBase`). GUARDED writes `guardedWrites`.
  * THE HARD GATE comes first: a breaker-refused cell writes nothing whatever `chosen` says. Unreachable from today's UI
  * (no browser test sees it go); it guards a future renderer, "select all" or Skip-all path.
- * Every write takes the day's OTHER records with it (`alsoDelete`): an older manual duplicate would outrank the write.
+ * Every write takes the day's OTHER records with it (`alsoDelete`): an older manual duplicate would outrank the write. A
+ * hand change that is KEPT loses only the outdated uploads under it (`outdatedUnder`).
  * @param {Map<string, CellState>} cellStates `computeCellStates` output, keyed "memberName|date"
  * @returns {Array<{memberName: string, date: string, value: string|null, baseShift: string, replaceId?: string, alsoDelete: string[], deleteOnly?: boolean, swapped?: boolean, replacedFrom?: any}>}
  */
@@ -556,9 +571,12 @@ export function collectRosterWrites(cellStates) {
             const value = state.displayShift ?? state.parsedShift;
             if (clearsInstead(value)) toWrite.push(...clear());
             else toWrite.push({ memberName, date, value, baseShift: state.baseShift, replaceId: state.savedId, replacedFrom: replacedFromState(state) });
+        } else if (state.outdatedIds && !state.skipped) {
+            const [replaceId, ...alsoDelete] = state.outdatedIds;
+            toWrite.push({ memberName, date, value: null, baseShift: state.baseShift, replaceId, alsoDelete, deleteOnly: true });
         }
     }
-    for (const w of toWrite) w.alsoDelete = cellStates.get(`${w.memberName}|${w.date}`)?.otherRecordIds ?? [];
+    for (const w of toWrite) w.alsoDelete ??= cellStates.get(`${w.memberName}|${w.date}`)?.otherRecordIds ?? [];
     return toWrite;
 }
 
@@ -735,6 +753,11 @@ export function skipRow(s, nowSkipped) {
     if (s.state === 'GUARDED' && nowSkipped && s.chosen != null) { s.chosen = null; return 'guarded'; }
     if (s.state === 'UNREADABLE' && nowSkipped) { s.chosen = null; s.entered = null; s.draft = closedDraft(); return 'unreadable'; }
     return null;
+}
+
+/** Skip all or Restore, on EVERY day of theirs, drawn or not. @param {Map<string, CellState>} states @param {string} memberName @param {boolean} nowSkipped */
+export function skipPerson(states, memberName, nowSkipped) {
+    for (const [key, s] of states) if (cellOf(key).memberName === memberName) s.skipped = nowSkipped;
 }
 
 /** The rest-day question answered — only on a row that ASKS it (`swapQuestionApplies`).

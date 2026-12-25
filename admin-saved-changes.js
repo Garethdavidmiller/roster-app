@@ -58,7 +58,7 @@ const _olderWhere = (picked, older) => {
 const _newestFirst = (a, b) => (b.date || '').localeCompare(a.date || '')
     || (a.memberName || '').localeCompare(b.memberName || '') || String(a.id).localeCompare(String(b.id));
 /** Why a bulk delete stopped part done: a later chunk found a changed row. */
-const PART_REFUSED = asksReload('someone else has changed one of them since your list loaded. Reload the page to see the latest.');
+const PART_REFUSED = asksReload('Someone else has changed one of them since your list loaded. Reload the page to see the latest.');
 let _currentIsAdmin   = false;
 let _currentIsManager = false;
 /** @type {(msg: string) => void} */          let _showError      = () => {};
