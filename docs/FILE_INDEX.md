@@ -1193,7 +1193,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-initial-fetch.js` — `initInitialFetch`
 - `calendar-keyboard.js` — `initCalendarTooltip` · `initCalendarKeyboard` · `initCalendarShortcuts`
 - `calendar-legend.js` — `legendVisibility` · `onDispatcherRosterIn` · `legendShown` · `createLegend`
-- `calendar-lock-cards.js` — `initLockCards` · `hideLockPanel` · `signInInFlight` · `afterSignInSettles` · `dismissSignInForm` · `showSignInPanel` · `SIGN_IN_UNAVAILABLE_LINE` · `NO_CONNECTION_RETRY_MS` · `showNoConnectionPanel` · `showMemberPanel`
+- `calendar-lock-cards.js` — `initLockCards` · `signInInFlight` · `afterSignInSettles` · `dismissSignInForm` · `showSignInPanel` · `SIGN_IN_UNAVAILABLE_LINE` · `NO_CONNECTION_RETRY_MS` · `showNoConnectionPanel` · `showMemberPanel`
 - `calendar-lock-slot.js` — `mountLockCard` · `unmountLockCard` · `snapshotInSlot` · `lockCardId` · `armSkeleton` · `showBootSkeleton` · `setWorkspaceHidden`
 - `calendar-member-messages.js` — `staleMemberLine` · `showStaleMemberBanner` · `showFirstRunPrompt`
 - `calendar-member.js` — `takeStaleMemberName` · `getDefaultMemberIndex` · `isFirstRun` · `getSelectedMemberIndex` · `rebaseSelectionOnSignIn` · `_resetSelectionFallbackForTest` · `saveSelectedMember` · `populateTeamMemberDropdown` · `getCurrentMember` · `validateTeamMembers`

@@ -23,10 +23,10 @@ import { auth, onAuthStateChanged, currentUserAfterBoot } from './firebase-clien
 import { getSession, reconcileExpiredIdentity, ensureNamedSession, ACCESS_DECISION_BUDGET_MS } from './session.js';
 import { decideAccess, heldLockReason, noAnswerKind } from './calendar-access-core.js';
 import { getAuthSnapshot } from './auth-state.js';
-import { lockCardId, armSkeleton, showBootSkeleton, setWorkspaceHidden } from './calendar-lock-slot.js';
+import { lockCardId, armSkeleton, showBootSkeleton, setWorkspaceHidden, unmountLockCard } from './calendar-lock-slot.js';
 // The cards DRAW; this file DECIDES. `initLockCards` below hands them this file's own functions, which they could not
 // import back without a cycle.
-import { initLockCards, hideLockPanel, showSignInPanel, showNoConnectionPanel,
+import { initLockCards, showSignInPanel, showNoConnectionPanel,
          showMemberPanel, dismissSignInForm, signInInFlight, afterSignInSettles } from './calendar-lock-cards.js';
 import { hasCalendarAccess, setCalendarAccess } from './calendar-access-state.js';
 
@@ -146,7 +146,7 @@ function grant() {
     _accessEpoch++;   // a wait decided before this grant is stale from here
     document.body.classList.remove('calendar-locked');
     document.body.classList.add('calendar-unlocked');
-    hideLockPanel();
+    unmountLockCard();
     dismissSignInForm();   // the come-back card's full-screen form is not in the slot
     setWorkspaceHidden(false);
     // ── THE ONE WRITE ──
@@ -328,7 +328,7 @@ export async function initCalendarAccess({ onGranted, onEveryGrant = null, paint
     document.body.classList.add('calendar-locked');
 
     // Say something if the decision is slow. Every path out disarms it: `grant()` and the cards call
-    // `hideLockPanel()`, which owns the timer.
+    // `unmountLockCard()`, which owns the timer.
     armSkeleton(SKELETON_AFTER_MS);
     // The member's own roster instead of a skeleton, when this device holds one. Mounting it disarms the timer.
     if (paintBeforeDecision) {
