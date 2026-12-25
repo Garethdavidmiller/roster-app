@@ -4,9 +4,7 @@
    internals, Clear's confirming state and the About lightbox. (The refusal card is shared.css's `.role-card`.)
    paycalc.css's header names all 9 and says why their order is the cascade. */
 
-    /* ── HOURS ROWS — discrete rounded cards (match the admin "Change a Shift"
-       day-cards + roster-upload review rows: flat --surface fill, hairline border,
-       12px radius, gapped stack; no divider lines, no shadow) ── */
+    /* ── HOURS ROWS — each a tile in its rate's colour (paycalc-satin.css), as Admin's days are in their shift's ── */
     .hours-row { justify-content: space-between; }
     @media print { .hours-row { gap: 12px; } }
     /* NARROW FOR ITS TEXT, A ROW PUTS ITS BOXES UNDER ITS WORDS (29 Nov 2026): at 320px, or 412px at 1.3x, the words were a
@@ -27,9 +25,8 @@
     /* "Shows as X on your payslip" on its own quieter line: it serves another moment (reconciling a
        payslip later, not choosing a row now), and inline it made every explainer a sentence longer. */
     .h-payslip { display: block; margin-top: 2px; color: var(--text-light); }
-    @media print { .h-payslip { color: var(--text-light); } }
 
-    /* Rate badges — pill-shaped, colour-coded to match the roster's shift system */
+    /* Rate badges — their colours are paycalc-satin.css's, and paper's paycalc-paper.css's */
     .rate-badge {
       white-space: nowrap; flex-shrink: 0;
       display: inline-flex; align-items: center;
@@ -93,8 +90,7 @@
         font-weight: 700;
         font-size: var(--type-button);
     }
-    /* Inside the button: the stepper clips (`overflow: hidden`), and a ring drawn outside lost three
-       of its four sides — the inset ring .bd-btn and .roster-row wear for the same reason. */
+    /* Inside the button, as .bd-btn's and .roster-row's are. */
     .stepper button:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
     .stepper-val {
       -webkit-user-select: none;
@@ -234,7 +230,6 @@
     /* "This tax year so far": a STANDALONE quiet card after the result — inside the shut Year to Date
        card its fill-the-year control went unseen. An output summary on the card surface, at a calmer
        register than the result beside it. */
-    @media print { .ytd-yearso { margin: 0 0 12px; margin-bottom: 0 !important; } }
     .yearso-head { margin-bottom: 6px; }
     .yearso-row {
       display: flex; justify-content: space-between; gap: 8px; padding: 3px 0;
@@ -354,7 +349,7 @@
         font-weight: 600;
         position: relative;
     }
-    .disclaimer-toggle::before { content: ''; position: absolute; inset: -14px -4px; }   /* words in a line, a thumb's reach */
+    .disclaimer-toggle::before { content: ''; position: absolute; inset: -14px -6px; }   /* words in a line, a thumb's reach */
     .disclaimer-extra { display: none; }
     .disclaimer-extra.open { display: inline; }
     /* The HPP card's "Expecting a pay rise?" cross-link always lands on a line of its own after the
@@ -363,8 +358,7 @@
     #hppBackPayLink { display: block; margin: 6px 0 0; text-align: left; }
 
     .hpp-result { margin-bottom: 12px; border: 0; border-radius: 14px; padding: 14px 16px; text-align: left; }
-    /* A card's PRIMARY figure is a white chip with a hairline and a soft lift — the HPP current-year estimate
-       and the back-pay lump (#backPayTotal); the prior-year copy stays recessed grey, a settled reference. */
+    /* A card's PRIMARY figure is the green tile, money that is yours (Satin §6.7): the HPP estimate and the back-pay lump. */
     #hppCardBody > .hpp-result,
     #backPayTotal { padding: 16px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--green) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white); }
     .hpp-amount { font-weight: 700;
@@ -380,17 +374,15 @@
       border-top: 1px solid var(--border-light); padding-top: 10px;
     }
     /* The back-pay notice's second paragraph — the actionable "missing hours" fact, set apart from
-       the tax warning. `display: block` + margin rather than a second element, so the notice keeps
-       its single gold rule down the left. */
+       the tax warning, inside the one notice. */
     .bp-notice-sep { display: block; margin-top: 7px; }
 
-    /* The estimate banner, while the award year's rates are unconfirmed — the gold boxed-notice
-       family of .settings-notice, .joiner-notice and #resultRateNotice. */
+    /* The estimate banner, while the award year's rates are unconfirmed — drawn as .settings-notice and .joiner-notice are
+       (paycalc-satin.css). */
     .backpay-estimate-note { margin-bottom: 14px; }
-    /* The amount-source choice ROWS, back pay's and HPP's alike: each option a bordered, tappable
-       card, the checked one navy-bordered, faint-filled and bold — part of the design, not bare
-       radios floating in space ("looks undesigned"). Real radios, for accessibility; :has() styles. */
-    .bp-mode-toggle, .hpp-mode-toggle { flex-direction: column; display: grid; gap: 0; margin-top: 6px; border-radius: var(--radius-button); background: white; overflow: hidden; box-shadow: inset 0 0 0 1px var(--border-light); }
+    /* The amount-source choice ROWS, back pay's and HPP's alike: one white list, a hairline between rows, the chosen row a
+       breath of navy with its words navy (paycalc-satin.css). Real radios, for accessibility; :has() styles. */
+    .bp-mode-toggle, .hpp-mode-toggle { display: grid; gap: 0; margin-top: 6px; border-radius: var(--radius-button); background: white; overflow: hidden; box-shadow: inset 0 0 0 1px var(--border-light); }
     .bp-mode-opt, .hpp-mode-opt {
         display: flex;
         align-items: center;
@@ -398,10 +390,7 @@
         cursor: pointer;
         font-size: var(--type-medium);
         color: var(--text-dark);
-        /* A soft resting box, so the navy-outlined choice carries the emphasis; 2px in both states,
-        so choosing never reflows. */
-        transition: border-color var(--dur-fast) var(--ease-standard),
-                  background-color var(--dur-fast) var(--ease-standard),
+        transition: background-color var(--dur-fast) var(--ease-standard),
                   box-shadow var(--dur-fast) var(--ease-standard);
         min-height: 44px;
         margin: 0;
@@ -418,10 +407,7 @@
     @media (max-width: 359px) {
       .bp-mode-opt, .hpp-mode-opt { font-size: var(--type-body); }
     }
-    @media (hover: hover) and (pointer: fine) {
-      .bp-mode-opt:has(input:checked):hover, .hpp-mode-opt:has(input:checked):hover { border-color: var(--primary-blue); }
-    }
-    /* The ring is on the ROW (above); the box's own is suppressed. */
+    /* The ring is on the ROW (paycalc-satin.css); the box's own is suppressed. */
     .bp-mode-opt input[type="radio"]:focus-visible, .hpp-mode-opt input[type="radio"]:focus-visible { outline: none; box-shadow: none; }
     /* Manual entry is disabled while the paid-in payslip is still in the future — there is no printed
        figure to copy until it exists. calcBackPay owns the state. Only the RADIO is faded (an inactive

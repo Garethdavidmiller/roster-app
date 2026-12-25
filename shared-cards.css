@@ -10,9 +10,9 @@
 /* The header shares the CARD's surface, with a hairline beneath it: a grey band made every card read
    as a form from an older app, and the title now carries the hierarchy the band stood in for. */
 @media print { .card-header { border-bottom: 1px solid var(--border-light); gap: 3px; } }
-/* Card titles are `h2` on every app page, and only h2 is styled: when this selector accepted h3 too,
-   one page's cards all became h3, looked right, and its outline ran h1 → h3 unseen (axe's heading-order
-   rule is best-practice, not WCAG A/AA, so the a11y gate never saw it). A stray h3 now looks wrong. */
+/* Card titles are `<h2 aria-level="3">` on every app page (under the page's own h2), and only h2 is styled: when
+   this selector accepted h3 too, one page's cards all became h3, looked right, and its outline ran h1 → h3 unseen
+   (axe's heading-order rule is best-practice, not WCAG A/AA). A stray h3 now looks wrong. */
 /* 14px (--type-body), so a title out-ranks its card's 13px rows. NOT 15px (tried, measured at 360–390px):
    it tipped "🏖️ Holiday Pay Premium (HPP)" onto two lines at 375px, and it may not be shortened (paycalc.md
    invariant 16). The slight negative tracking is bolder Inter's; `text-wrap: balance` evens a wrap.
@@ -39,7 +39,7 @@
     gap: 0.25em;
 }
 /* `pretty`: a wrapped hint no longer ends on one word alone. */
-.card-header .hint { display: block; text-wrap: var(--wrap-prose); }
+.card-header .hint { display: block; overflow-wrap: anywhere; text-wrap: var(--wrap-prose); }
 @media print { .card-header .hint { font-size: var(--type-small); color: var(--text-light); } }
 /* A "☰ → Daily Huddle" path told to staff is one token, not three words: without this the wrap
    could land between the burger glyph and the arrow, leaving a line starting "→ Daily Huddle" that
@@ -113,9 +113,9 @@
 @media print { .card-header-toggle { display: flex; align-items: flex-start; } }
 /* THE TITLE BLOCK MAY SHRINK, AND ITS HINT BREAK. A flex item's minimum is its MIN-CONTENT, so one
    unbreakable token in the hint (a saved work email at 320px) pinned the block and pushed the
-   `flex-shrink: 0` actions past the card's edge, where `overflow: hidden` deleted the chevron. The wrap
-   shrinks the min-content and keeps the address readable; `min-width: 0` (below) covers the h2. */
-.card-header .hint { overflow-wrap: anywhere; }
+   `flex-shrink: 0` actions past the card's edge, where `overflow: hidden` deleted the chevron. The hint's
+   `overflow-wrap: anywhere` (above) shrinks the min-content and keeps the address readable; `min-width: 0`
+   (below) covers the h2. */
 
 /* The title block takes what the actions cluster leaves, and may shrink (`min-width: 0` covers the h2).
    On screen every card page draws its header as Satin's grid (the Satin block, below), so this flex row
@@ -195,7 +195,7 @@
    with a class of its own (`.contact-label`); every other label is a flex item, where it changes nothing. */
 label.field-eyebrow { display: block; }
 
-/* ── AND A TAP TARGET round the 6×15px glyph, not a bigger glyph (the title column has no pixels to spare).
+/* A 44px TAP TARGET round the 28px circle, not a bigger circle (the title column has no pixels to spare).
    `inset` is SYMMETRIC because the open arrow rotates 180deg, and this with it. */
 .collapse-chevron::after {
     content: '';
@@ -204,7 +204,7 @@ label.field-eyebrow { display: block; }
 }
 .collapse-chevron:focus-visible {
     outline: var(--focus-outline);
-    outline-offset: 6px;   /* round the arrow's tap area, not its 6×15 glyph: a 12×22 ring beside a full-width header was missed */
+    outline-offset: 6px;   /* clear of its 28px circle: a ring hugging it, beside a full-width header, was missed */
 }
 
 /* ── A PAGE'S OWN FIELD, on the two pages that style fields by element (Admin and Operations) ──
@@ -446,7 +446,7 @@ label.field-eyebrow { display: block; }
     .dp-quick-btn::after { content: ''; position: absolute; inset: -4px -2px; }
     .dp-quick-now::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--accent-gold); vertical-align: 1px; }
     .dp-quick-btn:disabled { color: var(--text-light); background: var(--surface-sunken); }
-    #monthJumpCard { padding: 18px 16px max(16px, env(safe-area-inset-bottom)); }
+    #monthJumpCard { --sheet-pad-x: 20px; padding: 18px var(--sheet-pad-x) max(16px, env(safe-area-inset-bottom)); }
     #monthJumpCard > h2 { margin: 2px 0 14px; }
     .month-jump-selects { gap: 8px; }
     body .month-jump-selects select { min-height: 48px; border: 0; border-radius: 10px; background-color: white; box-shadow: inset 0 0 0 1px var(--border-control); color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; text-align: left; padding-left: 14px; }
@@ -504,7 +504,7 @@ label.field-eyebrow { display: block; }
     #iconLightboxContent > .lightbox-print-wrap ~ .lightbox-bug-link:first-of-type, #iconLightboxContent > .lightbox-badge + .lightbox-bug-link { margin-top: 10px; }
     #navNoticesContent > .nav-cs-title { display: flex; align-items: center; gap: 12px; padding-inline: 0 48px; margin-bottom: 10px; }
     #navNoticesContent, #navComingSoonContent { width: min(var(--modal-standard), var(--modal-cap)); }
-    .nav-notices-intro { margin: 0 0 12px; margin-bottom: 10px; line-height: 1.4; }
+    .nav-notices-intro { margin: 0 0 10px; line-height: 1.4; }
     .nav-notices-empty { color: var(--text-mid); font-size: var(--type-label); text-align: left; padding: 4px 0 0; }
     .notices-item-section { color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; text-transform: none; }
     .notices-item-section--pay { color: var(--success-text); }
@@ -605,7 +605,7 @@ label.field-eyebrow { display: block; }
     }
     #huddleViewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); justify-content: flex-end; padding-top: max(24px, calc(env(safe-area-inset-top) + 12px)); }
     body #huddleViewerHeader { display: grid; grid-template-columns: 40px minmax(0, 1fr) 36px; column-gap: 12px; row-gap: 2px; align-items: center; background: var(--surface); color: var(--primary-blue); border-bottom: 1px solid var(--border-light); border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding-top: 16px; padding-bottom: 12px; }
-    body #huddleViewerBody { background: var(--surface); flex: 0 1 auto; }
+    body #huddleViewerBody { flex: 0 1 auto; padding-top: 6px; padding-inline: max(18px, env(safe-area-inset-left)) max(18px, env(safe-area-inset-right)); background: var(--surface); color: var(--text-dark); }
     #huddleViewerBody:has(.huddle-open-prompt) { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
     #huddleViewerHeader > .sp-ptile { grid-row: 1 / span 2; }
     #huddleViewerTitle { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
@@ -613,7 +613,6 @@ label.field-eyebrow { display: block; }
     #huddleViewerClose { grid-column: 3; grid-row: 1 / span 2; position: relative; top: auto; right: auto; }
     #huddleViewerClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     #huddleViewerClose::before, #docViewerClose::before { content: ''; position: absolute; inset: -4px; }
-    body #huddleViewerBody { padding-top: 6px; padding-inline: max(18px, env(safe-area-inset-left)) max(18px, env(safe-area-inset-right)); color: var(--text-dark); }
     #huddleViewerBody h1 { font-size: var(--type-large); color: var(--primary-blue); letter-spacing: -0.02em; line-height: 1.3; margin: 12px 0 4px; text-wrap: balance; }
     #huddleViewerBody h2, #huddleViewerBody h3 { font-size: var(--type-medium); color: var(--primary-blue); margin: 16px 0 4px; padding-top: 14px; border-top: 1px solid var(--border-light); line-height: 1.3; }
     #huddleViewerBody p { margin: 0.35em 0; }
@@ -655,7 +654,6 @@ label.field-eyebrow { display: block; }
     .notice-actions .btn-action.btn-primary, .notice-actions .btn-action.btn-secondary, body.card-page .notice-actions .btn-action.btn-primary, body.card-page .notice-actions .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; font-size: var(--type-body); font-weight: 600; }
     .notice-actions .btn-action.btn-primary, body.card-page .notice-actions .btn-action.btn-primary { background: var(--primary-blue); color: white; }
     #iconLightboxContent > .lb-close, #alLightboxContent > .lb-close { grid-area: auto; }
-    #monthJumpCard { --sheet-pad-x: 20px; padding-inline: 20px; }
     @media (min-width: 601px) {
         #monthJumpCard { width: min(var(--modal-standard), var(--modal-cap)); }
     }
@@ -682,7 +680,7 @@ label.field-eyebrow { display: block; }
         .dialog-input, body .month-jump-selects select { border: 1px solid CanvasText; }
     }
     /* ── THE MENU: the drawer, and the rail beside the page on a computer ── */
-    .nav-panel-head { padding: max(18px, env(safe-area-inset-top)) 16px 14px; border-bottom: 1px solid var(--border-light); }
+    .nav-panel-head { padding: max(15px, env(safe-area-inset-top)) 16px 11px; border-bottom: 1px solid var(--border-light); }
     .nav-panel-pill .sp-ico { flex: none; width: 36px; height: 36px; display: grid; place-items: center; font-size: var(--type-large); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     .nav-panel-pill--calendar { --k: var(--accent-gold); }
     .nav-panel-pill--admin { --k: var(--primary-blue); }
@@ -704,8 +702,6 @@ label.field-eyebrow { display: block; }
     .nav-panel-pill .sp-ico, .nav-panel-link > span:first-child { border-radius: 10px; }
     .nav-panel-close, .nav-panel-bell { width: 36px; height: 36px; min-width: 0; min-height: 0; position: relative; }
     .nav-panel-close::before, .nav-panel-bell::before { content: ''; position: absolute; inset: -4px; }
-    .nav-panel-head { padding-top: max(15px, env(safe-area-inset-top)); padding-bottom: 11px; }
-    .nav-gs-input { caret-color: var(--primary-blue); }
     .nav-gs-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); box-shadow: var(--focus-ring); background-color: white; }
     .nav-gs-flag--draft { color: var(--text-mid); }
     .nav-gs-result { min-height: 44px; align-items: center; }
@@ -715,19 +711,19 @@ label.field-eyebrow { display: block; }
     .nav-panel-pill:focus-visible, .nav-panel-link:focus-visible, .nav-panel-brand:focus-visible, .nav-panel-close:focus-visible, body:is(.card-page, .roster-page) .nav-panel-bell:focus-visible, .nav-panel-signout:focus-visible, .nav-panel-guides-toggle:focus-visible { outline: var(--focus-outline); }
     /* ── THE CARD PAGES' RECIPE: the masthead, the page head, the cards and their controls ── */
     body.card-page { background: var(--primary-blue); padding: max(3px, env(safe-area-inset-top)) max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); }
-    body:not([data-app-page="calendar"]) .btn-burger::after { content: ''; width: 17px; height: 2px; border-radius: 2px; background: white; box-shadow: 0 -5.5px 0 white, 0 5.5px 0 white; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
     .app-icon { width: 34px; height: 34px; border: 0; box-sizing: content-box; padding: 5px; border-radius: 15px; box-shadow: none; outline: 1px solid var(--on-navy-hairline); outline-offset: -5px; filter: drop-shadow(0 2px 4px color-mix(in srgb, black 35%, transparent)); margin: -5px 0; }
+    /* The name stays beside the ☰ at every width, never centred, as on the Calendar (device audit, 20 Dec 2026). */
     .sp-w1 { color: white; }
-    .sp-w2 { color: var(--on-navy-muted); font-weight: 600; margin-left: 0; }
+    .sp-w2 { color: var(--on-navy-muted); font-weight: 600; }
+    .sp-w1, .sp-w2 { display: inline-block; white-space: nowrap; }
     main.container { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 4px; box-shadow: var(--shadow-3); gap: 0; }
     .col-main, .col-side { gap: 0; }
     .card { background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; border-top: 1px solid var(--border-light); }
-    .card-header, .card-header-toggle { background: none; border-bottom: 0; padding: 16px 16px 6px; }
+    .card-header { padding: 16px 16px 6px; background: none; border-bottom: 0; }
     .card-header h2 { font-size: var(--type-body); letter-spacing: -0.01em; line-height: 1.25; color: var(--primary-blue); }
-    .card-header .hint { color: var(--text-mid); margin-top: 2px; }
+    .card-header .hint { margin-top: 2px; color: var(--text-mid); font-size: var(--type-small); }
     .card-body { padding: 4px 16px 18px; }
     body.card-page .card-year-chip { background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 40%, white); border: 0; color: var(--al-text); }
-    body:not([data-app-page="calendar"]) .btn-burger { width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 0; color: transparent; flex: none; display: grid; place-items: center; background: var(--on-navy-raised); box-shadow: inset 0 0 0 1px var(--on-navy-hairline); position: relative; }
     .card-header-toggle > .card-header-actions { display: contents; }
     .card-header-toggle > div:first-child { grid-column: 1; grid-row: 1; }
     .card-header-toggle .card-year-chip { grid-column: 1; grid-row: 2; justify-self: start; padding: 0 7px; line-height: max(18px, 1.25em); font-size: var(--type-small); font-weight: 700; }
@@ -735,14 +731,9 @@ label.field-eyebrow { display: block; }
         .app-header { gap: 8px; padding-inline: 12px; }
         .app-header h1 { font-size: var(--type-medium); }
     }
-    /* THE NAME STAYS BESIDE THE MENU AT EVERY WIDTH (device audit, 20 Dec 2026). shared-header.css centred it on the
-       header from 1024px, a rule from before Satin; the Satin Calendar keeps it beside ☰ on a tablet (v29.39), so an iPad
-       Pro or a landscape iPad showed it beside ☰ on the Calendar and in the middle on every other page. That rule is
-       gone; where the rail stands the masthead is not drawn at all. */
-    .sp-w1, .sp-w2 { display: inline-block; white-space: nowrap; }
     .card:has(.card-collapsible-body.open) .card-year-chip:not(.errorlog-count-chip) { display: none; }
     .btn-card-tips, .collapse-chevron { position: relative; }
-    .btn-card-tips::before, .collapse-chevron::before { content: ''; position: absolute; inset: -8px; }
+    .btn-card-tips::before { content: ''; position: absolute; inset: -8px; }
     .card-header-toggle .collapse-chevron { margin: 0; grid-column: 4; grid-row: 1; margin-left: 16px; }
     .card-header-toggle > div:first-child, #change-shift .card-header--row > div:first-child { display: contents !important; }
     .card-header-toggle h2, #change-shift .card-header--row h2 { grid-column: 1; grid-row: 1; margin: 0; }
@@ -751,14 +742,12 @@ label.field-eyebrow { display: block; }
     .sp-hintline > .hint { display: inline; }
     .sp-hintline > .card-year-chip { vertical-align: 1px; margin: 0 6px 0 0; display: inline-block; }
     .sp-hintline > .card-year-chip[hidden], .sp-hintline > .card-year-chip:empty { display: none; }
-    .card-header .hint { font-size: var(--type-small); }
     body.card-page .card-year-chip strong { font-weight: inherit; }
     body.card-page .sp-page-head + * { border-top: 0 !important; }
     body.card-page:has(:is(#loginOverlay, #pwForceOverlay).visible, .role-card:not(.hidden)) .sp-page-head { display: none; }
-    .card-header-toggle, #change-shift .card-header--row { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 16px; align-items: center; padding: 14px 16px 14px; row-gap: 5px; padding-top: 12px; padding-bottom: 9px; }
+    .card-header-toggle, #change-shift .card-header--row { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; row-gap: 5px; padding: 12px 16px 9px; }
     .card-header-toggle .btn-card-tips, .card-header-toggle .collapse-chevron, #change-shift .card-header--row .btn-card-tips { margin-block: -5px; }
     .card-header .hint, .card-header-toggle .sp-hintline { line-height: 1.4; }
-    .card-header-toggle { grid-template-columns: minmax(0, 1fr) auto auto auto; column-gap: 0; }
     .card-header-toggle .btn-card-tips { grid-column: 3; grid-row: 1; margin-left: 12px; }
     .card-header-toggle:not(.sp-chip-up) .card-year-chip { vertical-align: middle; margin-block: -2px; }
     .card-header-toggle.sp-chip-up .sp-hintline { display: contents; }
@@ -788,7 +777,7 @@ label.field-eyebrow { display: block; }
     .sp-page-head > .sp-door-title { grid-column: 2; align-self: start; margin: 0; font-size: var(--type-large); letter-spacing: -0.02em; line-height: max(22px, 1.22em); }
     .sp-page-head > .sp-door-line { grid-column: 2; align-self: start; font-weight: 600; text-wrap: wrap; }
     .save-hint:empty, .settings-save-feedback:empty { display: none; }
-    .collapse-chevron::before { content: ''; position: static; inset: auto; width: 7px; height: 7px; border-right: 2px solid var(--primary-blue); border-bottom: 2px solid var(--primary-blue); border-radius: 1px; transform: translateY(-2px) rotate(45deg); }
+    .collapse-chevron::before { content: ''; width: 7px; height: 7px; border-right: 2px solid var(--primary-blue); border-bottom: 2px solid var(--primary-blue); border-radius: 1px; transform: translateY(-2px) rotate(45deg); }
     body[data-app-page="settings"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) .sp-hintline, body[data-app-page="operations"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) .sp-hintline, body[data-app-page="operations"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) :not(.sp-hintline) > .hint { padding-left: calc(max(28px, 2em) + 8px); }
     body[data-app-page="settings"] .card-header-toggle.sp-chip-up:has(h2 > span[aria-hidden="true"]) .sp-hintline > .hint, body[data-app-page="operations"] .card-header-toggle.sp-chip-up:has(h2 > span[aria-hidden="true"]) .sp-hintline > .hint { padding-left: calc(max(28px, 2em) + 8px); }
     /* A SECTION LEADS WITH ITS STATUS where a page's sections have one (§3.4 rule 7): a 28px tile, a breath of navy until the page
@@ -1012,18 +1001,15 @@ label.field-eyebrow { display: block; }
        has it already; an act that also moves in (`--press-scale`) keeps that. Opacity, so it shows on paper, navy and a tint
        alike and moves nothing. Safari draws `:active` only on a page that listens for a touch: page-shell.js.
        Held by e2e/press.spec.js. ── */
-    body:is(.card-page, .roster-page) :where(button, a[href], summary, [role="button"], [role="option"], [role="gridcell"][tabindex], .calendar-day, .month-year):not(:disabled, [aria-disabled="true"], .other-month):active { opacity: 0.72; }
+    body:is(.card-page, .roster-page) :where(button, a[href], summary, [role="button"], [role="gridcell"][tabindex], .calendar-day, .month-year):not(:disabled, [aria-disabled="true"], .other-month):active { opacity: 0.72; }
     /* …AND THE WORDS THAT ACT TINT AS WELL. On an iPhone's engine a button set in a line of words (`inline-block`) takes the
        rule above and does not draw the fade: `:active` true, the rule matched, the opacity still 1 (e2e/press.spec.js on
        WebKit, 22 Dec 2026: "Add them" on Pay). A tint of its own ink it does draw. */
     :is(.net-ytd-btn, .banner-link, .bp-ytd-link, .actuals-import-link, .top-prompt-dismiss, .top-prompt-later):active:not(:disabled) { background-color: color-mix(in oklab, currentColor 14%, transparent); }
     :is(.net-ytd-btn, .banner-link, .bp-ytd-link, .actuals-import-link):active:not(:disabled) { border-radius: 7px; }   /* the words alone: the strip's ✕ and "Not now" keep their own shape */
-    /* ── WINDOWS HIGH CONTRAST on the card pages (audit, 22 Dec 2026): the ☰'s three bars are a background and its shadows, so the
-       theme left Admin, Settings, Pay, Operations, and New CEA Link a blank circle; a Save was a loose word.
+    /* ── WINDOWS HIGH CONTRAST on the card pages (audit, 22 Dec 2026): the theme drops a Save's fill, and left a loose word.
        After every resting rule above. Admin's, Settings' and each other page's own acts: at the end of their own rules. ── */
     @media (forced-colors: active) {
-        body:not([data-app-page="calendar"]) .btn-burger { border: 1px solid ButtonText; }
-        body:not([data-app-page="calendar"]) .btn-burger::after { forced-color-adjust: none; background: ButtonText; box-shadow: 0 -5.5px 0 ButtonText, 0 5.5px 0 ButtonText; }
         body.card-page :is(.btn-save, .btn-action.btn-primary, .btn-action.btn-secondary) { border: 1px solid ButtonText; }
     }
     /* ── THE EMOJI on Windows (windows-emoji.js → emojiOnWindows) ── */
@@ -1047,18 +1033,15 @@ label.field-eyebrow { display: block; }
 }
 
 /* The page head (page-shell.js → `.sp-door-head`, and the sign-in card's lead line) is screen furniture: printed,
-   it pushed a filled pay estimate onto a third sheet. Paper keeps each page's own printed heading (10 Dec 2026). It sat
-   in shared-base.css, marked to move with the shared layer, until 2.10; scoped since as the lead line's screen rule is
-   (every page that draws either wears a Satin class). */
+   it pushed a filled pay estimate onto a third sheet. Paper keeps each page's own printed heading (10 Dec 2026). */
 @media print { .sp-door-head, .sp-door-lead { display: none !important; } }
 
 /* THE MASTHEAD every Satin printout opens with, and the paper's tokens. Once, here,
  * in a sheet every app page loads (it was a copy in each of four sheets until Admin, Settings and Operations printed with it too).
  *
  * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
- * experiments/print/ holds the capture spec that drew every sheet before and after). OUTSIDE the sheet's `@media screen`. Every rule is `@media print` and scoped to a Satin body
- * class, which every app page carries. It changes HOW a
- * printout looks, never WHAT prints: each page's own print stylesheet still decides what is hidden, the breaks and the
+ * experiments/print/ holds the capture spec that drew every sheet before and after). OUTSIDE the sheet's `@media
+ * screen`: every rule is `@media print`. It changes HOW a printout looks, never WHAT prints: each page's own print stylesheet still decides what is hidden, the breaks and the
  * paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
  */
 @media print {
@@ -1067,6 +1050,7 @@ label.field-eyebrow { display: block; }
         --pr-navy: var(--primary-blue, oklch(23.3% 0.068 251.2deg));
         --pr-ink: var(--text-dark, oklch(32.1% 0 0));
         --pr-quiet: var(--text-mid, oklch(45% 0 0));
+        --pr-faint: oklch(70% 0 0);         /* a day with nothing on it: Team week's rest, the Year before the link starts */
         --pr-hair: oklch(86% 0 0);          /* a hairline that survives a station laser printer: border-light's 93% did not */
         --pr-gold: var(--accent-gold, oklch(84.7% 0.1734 92.3deg));
         --pr-green: var(--green, oklch(48.5% 0.145 144.2deg));
@@ -1103,8 +1087,7 @@ label.field-eyebrow { display: block; }
  *
  * SATIN ON PAPER, THE REST OF IT (owner, 11 Dec 2026: "design the rest of the printouts in highly designed, highly polished
  * cohesive satin design"). The three are interactive pages and print no content by decision (v18.71: "nothing here is
- * meaningful on paper"): each prints a note saying so, its words in the page's `.print-notice`. Today's design set them as
- * one centred paragraph on a blank sheet; here the sheet opens with the masthead every Satin printout has, and the note is
+ * meaningful on paper"): each prints a note saying so, its words in the page's `.print-notice`. The sheet opens with the masthead every Satin printout has, and the note is
  * a card — the page's tile, what the page is, and what to do instead (Admin: the Calendar prints your shifts). It changes
  * how the note looks, never what prints.
  */

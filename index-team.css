@@ -60,9 +60,9 @@
            rolls back past, so without this the line shows anyway (measured — page-visibility's trap). */
         .tv-scroll-hint[hidden] { display: none; }
         /* THE "ON WITH" CARD (owner, 27 Nov 2026: "Who's on with me?"; redesigned 28 Nov) — above the week
-           grid, opened from the day panel's "Who’s on with me" (calendar-team-view.js → buildOnWithCard). A
-           RECESSED block on the Team View card, the sunken surface, so it reads as part of this view and not
-           a second card. By role, a section per grade tab; one line a colleague. */
+           grid, opened from the day panel's "Who’s on with me" (calendar-team-view.js → buildOnWithCard). On the Team
+           View card's own paper over a hairline, so it reads as part of this view and not a second card. By role, a
+           section per grade tab; one line a colleague. */
         .tv-onwith {
             text-align: left;
             color: var(--text-dark);
@@ -109,9 +109,8 @@
             font-family: inherit;
             font-weight: 600;
             cursor: pointer;
-            text-underline-offset: 3px;
             touch-action: manipulation;
-            transition: text-decoration-color var(--dur-med), background var(--dur-med);
+            transition: background var(--dur-med);
             width: 36px;
             height: 36px;
             margin: 0;
@@ -125,7 +124,7 @@
             font-size: 0;
             color: var(--primary-blue);
         }
-        /* A small text button: the same invisible vertical expander "Back to this week" uses. */
+        /* A 36px ✕ (index-loading.css draws the mark) with a 44px reach. */
         .tv-onwith-hide::before { content: ''; position: absolute; inset: -4px; }
         .tv-onwith-hide:active { opacity: 0.75; }
         .tv-onwith-note { margin: 6px 0 0; font-size: var(--type-label); }
@@ -152,7 +151,7 @@
         .tv-onwith-row[data-lines="2"] .tv-onwith-name { grid-row: span 2; }
         .tv-onwith-row[data-lines="3"] .tv-onwith-name { grid-row: span 3; }
         .tv-onwith-name { overflow-wrap: break-word; color: var(--text-dark); font-weight: 600; }
-        /* The grid's own cell: its tint class (`.tv-late`…), its 11px and its padding, given a corner. */
+        /* The grid's own cell, its kind's tint class (`.tv-late`…) and all; its size and corner are index-loading.css's. */
         .tv-onwith-shift {
             text-align: center;
             white-space: nowrap;
@@ -189,9 +188,8 @@
             position: relative;
             z-index: 1;
         }
-        /* Invisible VERTICAL hit-area expander: the pill is ~28px tall but a primary
-           touch control needs a 44px tap target. Expand only top/bottom (inset: -8px 0)
-           so adjacent tabs (only 6px apart) never get overlapping, ambiguous hit regions. */
+        /* Invisible VERTICAL hit-area expander: a 30px tab, a 44px tap target. Top and bottom alone, so tabs 2px
+           apart never get overlapping, ambiguous hit regions. */
         .grade-tab::before {
             content: '';
             position: absolute;
@@ -209,14 +207,7 @@
         @media (min-width: 768px) {
             .grade-tabs-row, .team-week-row { width: 100%; max-width: 720px; margin-left: auto; margin-right: auto; }
         }
-        .team-week-center {
-            flex-direction: column;         /* the date, then the status line — always two lines */
-            align-items: center;
-            gap: 1px;
-            flex: 1;
-            min-width: 0;
-            display: contents;
-        }
+        .team-week-center { display: contents; }   /* the date and the status line are the row's own items (index-loading.css) */
         .team-week-text {
             /* A real <button> — it opens the week jump — reset to read as the week's label, as
             `.week-nav-label` on Admin is (the same control and the same reset). */
@@ -231,9 +222,7 @@
             font-weight: 700;
             color: var(--primary-blue);
             text-align: center;
-            /* The arrows' height exactly (13px text, line-height 1, 6px padding, 2px border each side), in the
-            LABEL's em so both scale together under OS text scaling while the 16px of padding and border does
-            not. A centred flex line box, so a wrapped label grows downward. */
+            /* The arrows' 36px at least. A centred flex line box, so a wrapped label grows downward. */
             display: flex;
             align-items: center;
             min-height: 36px;
@@ -395,8 +384,8 @@
         @media (min-width: 768px) { .team-table th.tv-name-col { max-width: none; } }   /* a tablet has room for every name in full */
         /* The corner cell sticks both ways, above both bands (its `top` and `left` come from
            the two rules above, its white from Satin). */
-        .team-table thead th.tv-name-col { position: sticky; color: var(--text-light); text-align: left; z-index: 4; }
-        @media print { .team-table thead th.tv-name-col { z-index: 4; text-align: left !important; vertical-align: bottom; } }
+        .team-table thead th.tv-name-col { text-align: left; z-index: 4; }
+        @media print { .team-table thead th.tv-name-col { text-align: left !important; vertical-align: bottom; } }
         /* EVERY NAME ON ONE LINE, a long one ending in "…" on a phone. THE OWNER'S DECISION, taken twice (9 Dec 2026: "Looks terrible
            on team view squished onto two lines"; put back 23 Dec 2026 after an accessibility audit had wrapped them without asking).
            ASK THEM before changing it, whatever an audit says: test/owner-decisions.test.mjs. A screen reader reads the whole name. */

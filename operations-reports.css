@@ -112,14 +112,12 @@
    measured), and the floor holds it for one digit and the dash. Only a rare "100%" is wider — sizing
    for it would take 15px from the sentence on a 320px phone. */
 .speed-verdict-num {
-    flex-direction: column;
-    align-items: center;
     font-size: var(--type-xl);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1;
-    flex: none;
     display: grid;
+    align-items: center;
     justify-items: center;
     min-width: 64px;
     color: var(--ink-k);

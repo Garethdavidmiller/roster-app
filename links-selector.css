@@ -87,8 +87,7 @@ body.selector-compare-active .selector-pay-key { display: none; }
 .yr-months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; }
 @media print { .yr-months { gap: 14px 12px; } }
 @media (min-width: 600px) { .yr-months { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 1024px) { .yr-months { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media print { .yr-months { gap: 18px 20px; } } }
+@media (min-width: 1024px) { .yr-months { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .yr-month { min-width: 0; }
 .yr-name { font-size: var(--type-body); margin: 0 0 2px; }
 .yr-open { border: 0; border-radius: var(--radius-xs); background: none; font: inherit; cursor: pointer; text-underline-offset: 3px; }
@@ -325,7 +324,7 @@ body.selector-year-active .selector-marker-key { display: none; }
     }
     .yr-grid thead th { font-size: 6.5pt !important; font-weight: 700 !important; color: var(--pr-quiet) !important; background: none !important; }
     .yr-day.tv-rest  { background: white !important; border-color: var(--border-mid) !important; color: var(--pr-quiet) !important; font-weight: 600 !important; }
-    .yr-day.yr-blank { background: white !important; border: 1px dashed var(--pr-hair) !important; color: oklch(70% 0 0) !important; font-weight: 600 !important; }
+    .yr-day.yr-blank { background: white !important; border: 1px dashed var(--pr-hair) !important; color: var(--pr-faint) !important; font-weight: 600 !important; }
     /* Today, as the printed key promises: the month's printed today (index-loading.css → .calendar-day.today), in small. */
     .yr-day.yr-today { border: 1.5pt solid var(--pr-gold) !important; }
 

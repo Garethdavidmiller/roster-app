@@ -83,7 +83,7 @@
     resize: none; field-sizing: content; min-height: 6lh; max-height: 40vh; overflow: auto;
     /* The app's field, not the browser's bare box. */
     padding: 10px 12px; color: var(--text-dark); }
-  .actuals-status { font-size: var(--type-small); min-height: 18px; margin: 6px 0; color: var(--text-mid); }   /* on navy: was dark grey */
+  .actuals-status { font-size: var(--type-small); min-height: 18px; margin: 6px 0; color: var(--text-mid); }
 
 /* ── Back up your pay data ── deliberately plain, a safety net most staff open once: .btn-action and
    .card-explainer give it the app's focus rings and press feedback. */
@@ -188,10 +188,6 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
   #stickyTotal, #ytdYearSoFar, #ytdJanHppHint, #pensionWarn) { display: none !important; }
 
 /* ── Fill-the-year receipt — lives in the year-so-far block; its act is the quiet line's words (Satin, below) ── */
-/* Repeated from shared.css rather than relied on across files: the rule below re-declares
-   `display`, and the companion that defeats it is worth having where a reader checking THAT rule
-   can see it. page-visibility-parity.test.mjs asks for it here for the same reason. */
-.btn-action[hidden] { display: none !important; }
 .yearso-receipt {
     margin-top: 8px;
     padding: 8px 10px;
@@ -203,8 +199,6 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
 .yearso-receipt div + div { margin-top: 4px; }
 
 /* ── Estimate-vs-payslip comparison ───────────────────────────────────────────────────────── */
-/* 24px tall at least — WCAG 2.2's tap-target floor, which pages.spec.js enforces on a phone; at
-   12px type and this padding it drew 23px. */
 .check-more-btn {
     font-family: var(--font-sans);
     cursor: pointer;

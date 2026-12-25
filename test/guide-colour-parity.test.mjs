@@ -36,6 +36,11 @@ test('guide-shell brand mirrors match the documented Chiltern brand hex', () => 
         'guide-shell --navy must mirror the brand navy (#001e3c)');
     assert.equal(tokenValue(shell, '--gold'), '#f5c800',
         'guide-shell --gold must mirror the brand gold (#f5c800)');
+    // ...and the whites it lays on the navy are the app's own, under the app's names.
+    const shared = readFileSync(new URL('./shared.css', REPO_ROOT_URL), 'utf8');
+    const whites = [...new Set(shell.match(/--on-navy-[\w-]+(?=\s*:)/g))];
+    assert.ok(whites.length >= 5, `premise: the shell declares its on-navy whites (${whites.join(', ')})`);
+    for (const w of whites) assert.equal(tokenValue(shell, w), tokenValue(shared, w), `guide-shell ${w} must be shared.css's`);
 });
 
 // THE PLACEHOLDER READS ON THE FIELD IT SITS IN (bug and regression check, 13 Nov 2026). v23.51 measured

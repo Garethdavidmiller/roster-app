@@ -173,11 +173,10 @@
             cursor: pointer;
             font-variant-numeric: tabular-nums;
             transition: background var(--dur-fast) var(--ease-standard),
-                        color var(--dur-fast) var(--ease-standard),
-                        border-color var(--dur-fast) var(--ease-standard);
+                        color var(--dur-fast) var(--ease-standard);
         }
         @media (hover: hover) and (pointer: fine) {
-            .al-year-chip:not(.is-active):hover { border-color: var(--primary-blue); color: var(--text-dark); }
+            .al-year-chip:not(.is-active):hover { color: var(--text-dark); }
         }
 
         /* One row a booking, as Saved Changes' rows beside it: white with its own hairline, 6px apart, under its month's
@@ -253,13 +252,9 @@
             white-space: nowrap;
             font-variant-numeric: tabular-nums;
         }
-        /* CHRISTMAS LEAVE — on record but never counted. Its pill is the same
-           day count in the same column as every other row's, HOLLOW: leave on record, nothing
-           taken. Those rows end in a 44px delete control 8px after the pill, and this
-           row has nothing to delete, so the margin keeps the pills one column. */
-        /* …unless the row DOES have something to delete: a leave record stored on a Christmas day
-           (6 Nov 2026 review) gives it the same ✕ as its neighbours, which then holds the column. */
-        .al-period-free:not(:last-child) { margin-right: 0; }
+        /* CHRISTMAS LEAVE — on record but never counted. Its pill is the same day count in the same column as every other
+           row's, HOLLOW: leave on record, nothing taken. A row with nothing to delete keeps the ✕'s room (admin.css), so
+           the pills stay one column; one with a record stored on a Christmas day has the ✕ itself. */
         /* What makes a row different, said under its dates rather than in place of its count: the
            Christmas row's "🎄 Not counted". A quiet second line, so the dates keep the
            left edge and the one-line look every other row has. */
@@ -270,7 +265,7 @@
             margin-top: 1px;
             font-size: var(--type-small);
         }
-        /* A 44px SQUARE, not a text link. The glyph is named by `aria-label` (the dates it would
+        /* A 36px circle with a 44px reach (admin.css), not a text link. The glyph is named by `aria-label` (the dates it would
            delete), so nothing is lost by dropping the word — fifteen buttons all announcing
            "Delete" told a screen-reader user nothing about which row they were on. */
         .btn-period-delete {

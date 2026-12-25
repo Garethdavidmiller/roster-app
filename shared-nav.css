@@ -9,9 +9,14 @@
    the drawer's structure, its motion and the rest it stands on.
    ═══════════════════════════════════════════════════════════════ */
 
-/* The burger: its circle and three bars are the Satin block's (shared-cards.css). */
+/* The burger: a raised disc on the navy, its three bars drawn (one bar and two shadows) so no font can move them. */
 .btn-burger {
     border: none;
+    width: 40px; height: 40px; padding: 0;
+    border-radius: 50%;
+    background: var(--on-navy-raised);
+    box-shadow: inset 0 0 0 1px var(--on-navy-hairline);
+    font-size: 0; color: transparent;   /* its ☰ is for a browser with no stylesheet */
     cursor: pointer;
     line-height: 1;
     touch-action: manipulation;
@@ -23,6 +28,13 @@
 }
 /* A 44px TAP AREA round its 40px disc (owner). */
 .btn-burger::before { content: ''; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+
+.btn-burger::after { content: ''; width: 17px; height: 2px; border-radius: 2px; background: white; box-shadow: 0 -5.5px 0 white, 0 5.5px 0 white; }
+/* Windows High Contrast paints every fill Canvas and drops every shadow, which left a blank circle: the bars opt out, in ButtonText. */
+@media (forced-colors: active) {
+    .btn-burger { border: 1px solid ButtonText; }
+    .btn-burger::after { forced-color-adjust: none; background: ButtonText; box-shadow: 0 -5.5px 0 ButtonText, 0 5.5px 0 ButtonText; }
+}
 
 .btn-burger:active { opacity: 0.5; }
 .btn-burger:focus-visible {
@@ -190,7 +202,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 
 /* Page navigation pills */
 /* ONE PILL PER ROW, FULL WIDTH — arithmetic, not taste (the measurements are nav-panel.js's header).
-   A 260px drawer leaves 228px: two columns wrap Calendar's and Settings' labels, content-width packing
+   A 288px drawer leaves 256px: two columns wrap Calendar's and Settings' labels, content-width packing
    cannot pair Calendar with anything, and the pill count changes with permissions, so every packing
    rule leaves an orphan at some count. Full-width rows are tidy at every count, give a gloved thumb
    the whole width, keep each destination in one place, and share the left edge of the rows below. */
@@ -200,12 +212,10 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     gap: 2px;
 }
 
-/* Base pill — the default is a raised chip. The coloured variants below override
-   it; this base only shows for a variant-less pill (a safety fallback). */
+/* A page's row: its emoji on a tile in the page's colour (shared-cards.css), then its name. */
 .nav-panel-pill {
-    /* `flex`: each pill is its own full-width row. Left-aligned, not centred — a centred label floats
-    in 228px of nothing, and left alignment puts every pill's text on the SAME x as the rows
-    underneath, so the whole drawer reads down one edge. */
+    /* `flex`: each pill is its own full-width row. Left-aligned, not centred: every pill's text stands on the SAME x as
+    the rows underneath, so the whole drawer reads down one edge. */
     display: flex;
     align-items: center;
     text-decoration: none;
@@ -552,8 +562,7 @@ button.nav-panel-link--notices {
 }
 
 /* TWO LINES, then an ellipsis: at 320px the name has ~55px beside the bell and Sign out. Two 13px lines at 1.25
-   (33px) fit the 44px row. `break-all`, not only `overflow-wrap: anywhere`, which (measured on the longest
-   roster name) wrapped at the space and wasted a line. A name that fits one line is untouched. */
+   (33px) fit the 44px row. A name that fits one line is untouched. */
 .nav-panel-member {
     font-size: var(--type-label);
     line-height: 1.25;

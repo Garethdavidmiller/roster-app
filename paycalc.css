@@ -52,9 +52,9 @@
     }
 
     /* ── PERIOD SELECTOR (controls card) ── */
-    .period-controls { flex-direction: column; container: pc-period / inline-size; display: grid; column-gap: 8px; row-gap: 0; align-items: center; margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); grid-template-columns: 44px minmax(0, 1fr) 44px; }
+    .period-controls { container: pc-period / inline-size; display: grid; column-gap: 8px; row-gap: 0; align-items: center; margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); grid-template-columns: 44px minmax(0, 1fr) 44px; }
 
-    /* Period selector: full-width select on top, Prev/Next pair below.
+    /* Period selector: the payslip between its two arrows (paycalc-satin.css places them).
        `.fieldpick` is select-sheet.js's trigger button — a class cannot inherit an element or id
        selector, so every rule the control relies on has to name it too. */
     #periodSelect, #periodSelectTrigger {
@@ -71,7 +71,7 @@
     }
     #periodSelect:focus-visible,
     #periodSelectTrigger:focus-visible { border-color: var(--primary-blue); outline: var(--focus-outline); outline-offset: 2px; box-shadow: var(--focus-ring); background-color: white; }
-    .period-nav { gap: 8px; width: 100%; display: contents; }
+    .period-nav { display: contents; }
     .nav-pill {
       flex: 1;
       font-family: inherit; font-weight: 700;
@@ -91,7 +91,7 @@
     /* A deep link to a payslip the calculator does not carry — a STATUS line in the navy info voice
        of .rate-step-note, never an error colour: nothing is wrong. */
     .period-link-note { width: 100%; margin: 8px 0 0; grid-row: 5; }   /* drawn by shared.css's .note-box */
-    .period-meta   { flex-direction: column; width: 100%; grid-row: 6; margin: 14px 0 0; padding: 12px 14px 0; border-top: 0; background: white; border-radius: 14px 14px 0 0; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light), inset 0 1px 0 var(--border-light); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: center; }
+    .period-meta   { width: 100%; grid-row: 6; margin: 14px 0 0; padding: 12px 14px 0; border-top: 0; background: white; border-radius: 14px 14px 0 0; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light), inset 0 1px 0 var(--border-light); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: center; }
     .pm-sub        { justify-content: space-between; align-items: center; gap: 6px; color: var(--text-mid); font-size: var(--type-label); }
     .pm-sub-text   { color: var(--text-mid); flex: 1; min-width: 0; }
     .period-badge { white-space: nowrap; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border: 0; border-radius: var(--radius-pill); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 1.5; }
@@ -117,7 +117,7 @@
     .save-status { transition: color var(--dur-slower); color: var(--text-mid); font-weight: 600; line-height: 1.4; }
     /* tabindex="-1": a Retry that hides under keyboard focus hands it here (paycalc-save-line.js rule 4) */
     .save-status:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-    /* Retry beside a "not saved" line: the clear button's link look, pushed
+    /* Retry beside a "not saved" line: an underlined link, as Clear all entries is, pushed
        against the status so the two read as one message, with Clear all entries still at the far end. */
     .save-retry {
         font-size: var(--type-small);
@@ -150,8 +150,8 @@
        drawn 13–16px tall they fail the tap-target ratchet (e2e/pages.spec.js). It grows vertically and only
        a little sideways, never reaching a neighbour, and the layout does not move. Coarse pointers only. */
     @media (pointer: coarse) {
-      .clear-btn, .save-retry, .disclaimer-toggle, .actuals-import-link, .roster-view-link, .guide-footer-link a { position: relative; }
-      .clear-btn::after, .save-retry::after, .disclaimer-toggle::after, .actuals-import-link::after, .roster-view-link::after, .guide-footer-link a::after {
+      .clear-btn, .save-retry, .actuals-import-link, .guide-footer-link a { position: relative; }
+      .clear-btn::after, .save-retry::after, .actuals-import-link::after, .guide-footer-link a::after {
         content: ''; position: absolute; inset: -10px -6px;
       }
     }

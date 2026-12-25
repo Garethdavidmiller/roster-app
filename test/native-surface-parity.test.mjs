@@ -325,9 +325,14 @@ test('every forced-colours block uses the theme\'s colours, and shared.css rings
     const shared = blocks(strip(read('shared-base.css'))).join('\n');
     const ring = /([^{}]+)\{[^{}]*outline:\s*2px\s+solid\s+Highlight\b[^{}]*\}/.exec(shared);
     assert.ok(ring, 'shared.css must ring a chosen control in Highlight under forced colours');
-    for (const state of ['aria-pressed="true"', 'aria-selected="true"', 'aria-checked="true"', 'aria-current="true"', 'aria-current="page"']) {
-        assert.ok(ring[1].includes(state), `the chosen-control ring must cover [${state}]`);
-    }
+    // The states the pages and scripts really set, read from them: one nothing sets is dead weight in the rule, and one
+    // that starts to be set must join it.
+    const source = [...HTML, ...JS].map(f => strip(read(f))).join('\n');
+    const states = ['pressed', 'selected', 'checked', 'current'].filter(state => new RegExp(`aria-?${state}\\b`, 'i').test(source))
+        .flatMap(state => state === 'current' ? ['aria-current="true"', 'aria-current="page"'] : [`aria-${state}="true"`]);
+    assert.ok(states.length >= 4, `premise: the states in use were found (${states.join(', ')})`);
+    for (const state of states) assert.ok(ring[1].includes(state), `the chosen-control ring must cover [${state}]`);
+    assert.deepEqual([...ring[1].matchAll(/\[(aria-[^\]]+)\]/g)].map(m => m[1]).filter(s => !states.includes(s)), [], 'a state nothing sets');
     // Only pressable things — a day row marked `.active` is not a choice.
     assert.match(ring[1], /:is\(button,\s*a,\s*\[role="button"\]/, 'the ring is for things a reader can press');
 
@@ -336,7 +341,7 @@ test('every forced-colours block uses the theme\'s colours, and shared.css rings
     // in the theme's colours, covering the same states. That it paints is e2e/forced-colors.spec.js's to prove.
     const focus = /([^{}]*:focus-visible[^{}]*)\{[^{}]*outline:[^;}]*\bHighlight\b[^{}]*\}/.exec(shared);
     assert.ok(focus, 'under forced colours a chosen control that takes keyboard focus must still show it — the chosen ring hides the fallback');
-    for (const state of ['aria-pressed="true"', 'aria-selected="true"', 'aria-checked="true"', 'aria-current="true"', 'aria-current="page"']) {
+    for (const state of states) {
         assert.ok(focus[1].includes(state), `the focus rule for a chosen control must cover [${state}], as the ring does`);
     }
 

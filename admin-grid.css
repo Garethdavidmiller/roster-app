@@ -253,9 +253,6 @@
             transition: background var(--dur-fast) var(--ease-standard);
         }
 
-        /* Today's row — the day's name in navy, and a background tint. */
-        .day-row.today .col-day .day-name { color: var(--primary-blue); font-weight: 700; }
-
         /* TODAY IS NOT SAID IN COLOUR ALONE: the word, for a screen reader; the ring and the navy disc are its look. */
         .day-today-tag {
             background: none;
@@ -277,7 +274,7 @@
         }
 
         /* Row with a validation error (e.g. time not filled) — highlighted red */
-        .day-row.row-error { background: var(--error-bg) !important; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--error-red) 60%, white) !important; border-left-color: var(--error-red) !important; }
+        .day-row.row-error { background: var(--error-bg) !important; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--error-red) 60%, white) !important; }
 
         .week-empty {
             text-align: center;
@@ -349,7 +346,7 @@
             bottom: 0;
             left: 0;
             right: 0;
-            z-index: 7600; /* above saveToast (7500), below lightboxes (8000) */
+            z-index: var(--z-question);
             box-sizing: border-box;
             display: flex;
             font-size: var(--type-label);
