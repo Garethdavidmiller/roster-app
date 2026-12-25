@@ -89,6 +89,28 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 @media screen and (max-width: 420px) {
     .two-up { grid-template-columns: 1fr; }
 }
+/* THE "START HERE" PAIR: each half is four labelled rows, the label OVER its answer at every width. Side by side,
+   half a column left an answer about 190px. It is .detail-row's own phone recipe (below), at every width here. */
+.two-up .detail-list { padding: 0; }
+.two-up .detail-row { display: block; padding: 7px 0; }
+.two-up .detail-key { display: block; font-size: 11px; font-weight: 700; color: var(--light); margin-bottom: 2px; }
+
+/* ── The drawn coupon ────────────────────── */
+/* THE PAPER, DRAWN, as a notice draws a payslip (.payslip-peek; Satin §0.2: "draw the paper … rather than describe
+   it"). It follows Rail Staff Travel's specimen: the company, the dates, the class, four numbered boxes in a row,
+   and the one that is dated wears the "chosen" navy ring. The boxes go two by two wherever four would not hold a
+   written date — a CONTAINER query in em, so it follows the reader's text size as well as the width. Real borders,
+   not shadows: paper and Windows High Contrast keep them. */
+.coupon-peek { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; padding: 10px 12px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); container-type: inline-size; }
+.cp-row { display: flex; justify-content: space-between; gap: 8px; }
+.cp-label { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--mid); }
+.cp-company { font-size: 13px; font-weight: 700; color: var(--navy); }
+.cp-small { font-size: 11px; color: var(--mid); }
+.cp-boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 5px 0 3px; }
+@container (min-width: 21em) { .cp-boxes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cp-box { display: flex; flex-direction: column; min-height: 3.4em; padding: 4px 6px; border-radius: 7px; background: var(--white); border: 1px solid var(--border); font-size: 11px; font-weight: 700; color: var(--navy); }
+.cp-box--dated { border: 1.5px solid var(--navy); }
+.cp-num { font-weight: 400; color: var(--mid); }
 
 /* ── Steps ───────────────────────────────── */
 .steps { list-style: none; counter-reset: step; }
@@ -118,6 +140,9 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
    emphasis sits inside the <span>, where a block would break its sentence across lines. */
 .steps li > strong { display: block; font-size: 14px; font-weight: 700; margin-bottom: 2px; }
 .steps li span { font-size: 13px; }
+/* A step with several things to say says them in short parts, each on a line of its own 6px below the last:
+   step 2 was one paragraph of seventeen lines on the reference phone (guides pass, 25 Dec 2026). */
+.steps li span.step-part { display: block; margin-top: 6px; font-size: inherit; }
 @media print { .steps li span { color: var(--mid); } }
 .steps li span strong { color: var(--text); }
 /* A LONG ADDRESS BREAKS RATHER THAN WIDENS THE PAGE under Android's largest text ("rail@ffestiniogtravel.com"). An emphasised
@@ -324,6 +349,9 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
    carrying NO entitlement colour: on this page green/amber/red mean what your travel benefit is,
    and reusing them for how well-checked a claim is would make "we verified this" look like "you
    travel free". Evidence status is secondary by design — it supports the content, never competes. */
+/* A box's second paragraph, and its source note, each start 6px below the words before them: a pair of line breaks
+   left a blank line there, 31px of nothing at 1.3× text (the space survey, 25 Dec 2026). */
+.box > .box-more, .box > .src-note { display: block; margin-top: 6px; }
 .src-note {
     display: block;
     font-size: 12px;
@@ -420,7 +448,8 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
 /* "Not part of FIP" countries (e.g. Sweden, Finland) are de-emphasised via a muted name colour +
    the ✗ NO tag — NOT an opacity wash. Opacity dimming can't meet WCAG AA contrast, and
    the ✗ tag already carries the "not available" signal, so the content stays fully readable. */
-.not-fip-header { display: flex; justify-content: space-between; align-items: center; }
+/* The tag drops under the name rather than squeezing it: at 320px under large text the flag and the name parted. */
+.not-fip-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
 .not-fip-name   { font-size: 15px; font-weight: 600; color: var(--mid); }
 .not-fip-desc   { font-size: 13px; margin-top: 6px; margin-bottom: 0; }
 @media print { .not-fip-desc { color: var(--mid); } }
@@ -714,6 +743,8 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
 @media screen {
     body { font-size: var(--type-body); }
     .two-up .card p, .section-intro { font-size: var(--type-body); color: var(--text); }
+    .cp-label, .cp-small, .cp-box { font-size: var(--type-small); }
+    .cp-company { font-size: var(--type-body); }
     /* Reading text in the text colour, as the shell says. */
     .steps li span, .not-fip-desc { color: var(--text); }
     /* A step's number is a quiet chip, as Settings' are: a solid circle is a control (Satin §4). Paper keeps the circle. */

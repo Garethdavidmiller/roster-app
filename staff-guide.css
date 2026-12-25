@@ -235,4 +235,8 @@
     .feature-desc, .badge-desc, .nav-tip, .install-steps, .marker { font-size: var(--type-label); }
     /* A paragraph after a grid keeps clear of it. Screen only: the printed sheets have no room to spare. */
     .nav-grid + p, .markers + p, .install-grid + p { margin-top: 8px; }
+    /* A grid whose tiles are SENTENCES is one column on screen (guides pass, 25 Dec 2026): paired on the reference
+       phone, the menu's Travel tile ran to ten lines of about 140px beside a four-line neighbour, and each Travel
+       link to five. The short tips above keep their pair. Two classes, so it outranks the half-column rule too. */
+    .nav-grid.nav-rows { grid-template-columns: 1fr; }
 }

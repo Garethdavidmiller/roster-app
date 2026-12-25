@@ -1612,9 +1612,15 @@ test('fip: the operators Rail Staff Travel names as outside FIP are on their cou
             'Salzburger Lokalbahn', 'Pinzgauer Lokalbahn', 'Zillertalbahn', 'Achenseebahn', 'Montafonerbahn', 'not complete'],
         'country-fr': ['OUIGO', 'Train Classique', 'TGV OUIGO Spain', 'ZOU', 'Transdev', 'Corsica'],
         'country-no': ['Flåmsbana', 'Ofoten Line', 'Fløibanen', 'Vy’s buses', 'Vy Tåg Sverige', 'SJ Sverige'],
-        'country-cz': ['RegioJet', 'Leo Express', 'GW Train Regio', 'Desná Railway (Arriva Morava)', 'JHMD', 'not complete'],
+        'country-cz': ['RegioJet', 'Leo Express', 'GW Train Regio', 'Desná Railway (Arriva Morava)', 'Die Länderbahn', 'JHMD', 'not complete'],
         'country-sk': ['RegioJet', 'LEO Express', 'Čiernohronská', 'not complete'],
         'country-dk': ['Øresundståg', 'DSB’s buses', 'Lokaltog A/S', 'Midtjyske Jernbaner A/S', 'Nordjyske Jernbaner A/S'],
+        // Five more pages publish a list, read 25 Dec 2026. Germany's table runs to dozens: the box gives three and says so.
+        'country-nl': ['Hoekse Lijn', 'Arriva Netherlands', 'Breng', 'Connexxion', 'Keolis Nederland', 'Qbuzz', 'Abellio Rail NRW', 'not a complete list'],
+        'country-de': ['European Sleeper', 'Leo Express', 'Flixtrain', 'Abellio', 'National Express', 'not a complete list'],
+        'country-es': ['Avlo', 'Ouigo España', 'Iryo', 'RENFE’s buses', 'Ferrocarril de Sóller', 'SFM', 'FGV', 'FGC', 'Madrid, Barcelona, Bilbao, Palma, Seville and Valencia'],
+        'country-pt': ['Fertagus', 'Lisbon, Porto and Mirandela', 'Lisbon and Barreiro'],
+        'country-ro': ['Regio Călători', 'Transferoviar Călători (TFC)', 'Via Terra', 'not complete'],
     };
     // AN OPERATOR THE PAGE DOES NOT NAME IS NEVER IN THE RED BOX (owner, 16 Dec 2026). Denmark's card named
     // GoCollective, which RST's Denmark page does not. Removing the warning would loosen it on an absence, so it is

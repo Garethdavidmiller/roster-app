@@ -581,6 +581,11 @@ input, textarea, select { caret-color: var(--navy); }
         .source-banner { margin-left: max(16px, env(safe-area-inset-left), calc((100% - 728px) / 2)); margin-right: max(16px, env(safe-area-inset-right), calc((100% - 728px) / 2)); }
     }
     .rc-lbl, .rc-layer-lbl, .gotcha-tag, .admins-only, .sb, thead th { font-size: 11px; }
+    /* A step's number is a quiet chip on every guide, as Settings' are: a solid circle is a control (Satin §4). The
+       Railcard and Rangers check steps kept the navy circle on screen while the other three guides' steps had the chip
+       (guides pass, 25 Dec 2026). Paper keeps the circle. Two classes, because each page's own
+       `.check-num` loads after this file. */
+    .check-item > .check-num { width: 22px; height: 22px; min-width: 22px; margin-top: 0; border-radius: 7px; background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); }
     strong, b { font-weight: 700; }
     @media (prefers-reduced-motion: reduce) {
         body *, body *::before, body *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
