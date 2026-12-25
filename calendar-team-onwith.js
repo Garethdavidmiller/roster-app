@@ -49,10 +49,7 @@ export function dayOf(iso, by = 0) {
     return d;
 }
 
-/**
- * "Friday 27 November": the card's date.
- * @param {Date} d @returns {string}
- */
+/** "Friday 27 November": the card's date. @param {Date} d @returns {string} */
 export const cardDate = (d) => `${DAY_NAMES_FULL[d.getDay()]} ${d.getDate()} ${MONTH_NAMES[d.getMonth()]}`;
 
 /**
@@ -105,10 +102,7 @@ export function colleaguesOf(shown, date) {
         .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/**
- * The member's own role first, then the rest in the grade tabs' order.
- * @param {string} own @returns {string[]}
- */
+/** The member's own role first, then the rest in the grade tabs' order. @param {string} own @returns {string[]} */
 export function rolesInOrder(own) {
     return TEAM_GRADES.includes(own) ? [own, ...TEAM_GRADES.filter(g => g !== own)] : [...TEAM_GRADES];
 }

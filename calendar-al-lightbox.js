@@ -1,10 +1,8 @@
 // @ts-check
 /**
- * calendar-al-lightbox.js — Annual Leave lightbox and day-detail lightbox for index.html.
- *
- * Owns: AL stats fetch + display, day-detail content hydration.
- * Does NOT own: override cache (calendar-overrides.js), member selection (calendar-member.js), period
- * arithmetic (paycalc-periods.js).
+ * calendar-al-lightbox.js — Annual Leave lightbox and day-detail lightbox for index.html: the leave figures' read and
+ * display, and what the day panel says. Does NOT own: override cache (calendar-overrides.js), member selection
+ * (calendar-member.js), period arithmetic (paycalc-periods.js).
  *
  * The day panel is the only place a touch user reads what a day IS. Every badge, glyph and marker comes from an
  * authority elsewhere — `shiftBadgeParts` (roster-data.js), `dayMarkers` and `weekContext` (calendar-renderer.js) — so
@@ -100,7 +98,6 @@ function _markerChip(m) {
 
 /**
  * Initialise the Annual Leave lightbox and the day-detail lightbox. The two share nothing but the loss of access.
- *
  * @param {{ navigateToPaycalc?: (paydayIso: string) => boolean, isTeamView?: () => boolean,
  *           openWhoIsOn?: (who: { name: string, iso: string }) => void }} [deps]
  *   navigateToPaycalc — the "Pay estimate" button on pay-marked days.
@@ -559,11 +556,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
     btn.href = /^\d{4}$/.test(year || '') ? `admin.html?${param}=${year}#${box}` : `admin.html#${box}`;
   }
 
-  /**
-   * One shift badge, built as elements.
-   * @param {string} shift
-   * @returns {HTMLElement}
-   */
+  /** One shift badge, built as elements. @param {string} shift @returns {HTMLElement} */
   function _badge(shift) {
     const { cls, emoji, word, timed } = shiftBadgeParts(shift);
     // A TIMED shift shows its time, not its kind: a time tweak is often the same kind, and "Early" under an Early card

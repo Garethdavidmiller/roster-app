@@ -20,9 +20,7 @@ const _monthArrows = {};
 /** @param {'prevMonth'|'nextMonth'} id */
 const monthArrow = id => (_monthArrows[id] ||= document.getElementById(id));   // ||=: a miss before the page is built is asked again
 
-/**
- * Initialise the desktop hover tooltip (one floating #calTooltip). No-op on touch/pointer-coarse devices.
- */
+/** Initialise the desktop hover tooltip (one floating #calTooltip). No-op on touch/pointer-coarse devices. */
 export function initCalendarTooltip() {
   if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   const tip = document.createElement('div');

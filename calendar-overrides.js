@@ -204,10 +204,7 @@ const _monthOwner = new Map();
 
 /** @typedef {{ grant: number, seq: number }} ReadTicket */
 
-/**
- * Take a ticket at the moment a read is issued.
- * @returns {ReadTicket}
- */
+/** Take a ticket at the moment a read is issued. @returns {ReadTicket} */
 export function issueReadTicket() { return { grant: grantNumber(), seq: ++_readSeq }; }
 
 /**
@@ -487,9 +484,7 @@ export async function ensureOverridesCached(year, month, renderFn) {
     _repaintWaiters(waiters);
 }
 
-/**
- * Call every waiter of a settled month read; one that throws must not stop the rest. @param {Set<Function>} waiters
- */
+/** Call every waiter of a settled month read; one that throws must not stop the rest. @param {Set<Function>} waiters */
 function _repaintWaiters(waiters) {
     for (const fn of waiters) {
         try { fn(); } catch (e) { console.error('[Calendar] repaint after a month read failed', e); }
