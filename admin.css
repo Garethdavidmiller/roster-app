@@ -93,7 +93,7 @@
     body .sp-sub .fieldpick { width: auto; border: 0; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
     .sp-sub .fieldpick-sizer { display: none; }
     .sp-sub .fieldpick-face { text-align: left; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
-    .sp-sub #thisWeekBtn { grid-column: auto; grid-row: auto; justify-self: auto; padding: 0; color: var(--text-mid); height: 28px; min-height: 0; line-height: 1.3; }
+    .sp-sub #thisWeekBtn { grid-column: auto; grid-row: auto; justify-self: auto; padding: 0; height: 28px; min-height: 0; line-height: 1.3; }
     .week-nav:has(.is-current-week) .sp-sub #thisWeekBtn { color: var(--text-mid); }
     .week-nav:has(.is-current-week) .sp-sub #thisWeekBtn::after { content: ''; order: -1; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-gold); }
     .week-nav:not(:has(.is-current-week)) .sp-sub #thisWeekBtn { color: var(--primary-blue); }
@@ -164,17 +164,16 @@
     .al-booked-box .collapse-chevron { flex: none; }
     .al-booked-box:not(:has(> .al-booked-body.open)) .collapse-chevron:not(:hover) { background: none; }   /* folded: a bare arrow, as every folded row's */
     .btn-show-all-overrides::before { content: ''; position: absolute; inset: -6px 0; }
-    body .overrides-month-filter.fieldpick { height: 32px; margin-left: auto; padding: 0 16px 0 2px; position: relative; border: 0; box-shadow: none; background-color: transparent; background-position: right 0 center; background-size: 0.62em auto; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; width: fit-content; min-width: 0; max-width: none; flex: 0 0 auto; }
+    body .overrides-month-filter.fieldpick { height: 32px; margin-left: auto; padding: 0 16px 0 2px; position: relative; border: 0; box-shadow: none; background-color: transparent; background-position: right 0 center; background-size: 0.62em auto; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; width: fit-content; min-width: 0; max-width: none; flex: 0 0 auto; align-content: center; }   /* centred when a thumb's 44px makes the box taller */
     .overrides-month-filter.fieldpick::before { content: ''; position: absolute; inset: -6px -4px; }
     .overrides-month-filter .fieldpick-sizer { display: none; }
     body .override-cards { gap: 6px; padding-top: 0; padding-inline: 16px; }
     .override-card[data-type="correction"] { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
     .override-card[data-type="annual_leave"], .override-card[data-type="shift"], .override-card[data-type="rdw"], .override-card[data-type="sick"], .override-card[data-type="other"], .override-card[data-type="spare_shift"] { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     .oc-value { color: var(--primary-blue); font-weight: 600; font-variant-numeric: tabular-nums; font-size: var(--type-small); }
-    .list-type-pill { --k: var(--border-mid); --ink: var(--text-mid); border-radius: 7px; border: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); font-size: var(--type-badge); }
+    .list-type-pill { --k: var(--border-mid); --ink: var(--text-mid); display: inline-block; padding: 1px 7px; border-radius: 7px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); font-size: var(--type-badge); font-weight: 600; letter-spacing: 0.3px; white-space: nowrap; }
     .lpill-correction { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); }
     .btn-edit::before, .btn-delete::before { content: ''; position: absolute; inset: -4px; }
-    .list-type-pill { text-transform: none; font-weight: 600; padding: 1px 7px; }
     .rp-day.rp-from, .rp-day.rp-to { color: var(--page-accent-ink); font-weight: 700; }
     .type-pill-btn { min-width: 52px; }
     #prevWeekBtn, #nextWeekBtn, .rp-nav-btn { font-weight: 600; }

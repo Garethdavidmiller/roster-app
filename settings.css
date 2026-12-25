@@ -74,8 +74,6 @@ body { font-size: var(--type-body); color: var(--text-dark); }
 /* One button at a time, on a line of its own. */
 #notifEnableBtn, #notifDisableBtn { display: block; }
 #notifEnableBtn[hidden], #notifDisableBtn[hidden] { display: none; }
-/* No margin of its own: the button under it brings its 12px, and with nothing under it the card's padding ends it. */
-#notifStatusMsg { font-size: var(--type-label); color: var(--text-mid); }
 /* Shown and hidden by its `hidden` attribute (notif-card.js), as the two buttons are. */
 #notifDeniedMsg {
     font-size: var(--type-small);
@@ -386,7 +384,7 @@ body { font-size: var(--type-body); color: var(--text-dark); }
     /* ON A COMPUTER THE THINGS TO FINISH ARE PILLS TO TAP, in a row after their count: in one line of navy words
        neither the count nor a target stood out. */
     @media (min-width: 1024px) {
-      .settings-summary[data-tone="todo"] { align-items: center; gap: 8px 16px; padding: 10px 12px 10px 16px; }
+      .settings-summary[data-tone="todo"] { gap: 8px 16px; padding: 10px 12px 10px 16px; }
       .settings-summary[data-tone="todo"] .settings-summary-items { margin: 0; gap: 8px; }
       .settings-summary-items li + li { border: 0; }
       body[data-app-page="settings"] .settings-summary-items a {
