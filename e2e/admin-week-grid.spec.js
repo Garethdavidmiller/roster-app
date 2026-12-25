@@ -28,7 +28,10 @@ test('admin: an untouched day row answers the mouse, and today keeps its gold ri
     test.skip(isTouchProject(info), 'hover is a fine pointer\'s');
     await page.clock.setFixedTime(new Date('2026-12-16T09:00:00Z'));
     await page.setViewportSize({ width: 1280, height: 900 });
+    // An invented colleague whose week has rest days beside the worked ones, not whoever Admin opens on.
+    const colleague = await withInventedMember(page, { name: 'S. Siexample', currentWeek: 7 });
     await seedSession(page, 'G. Miller');
+    await page.addInitScript(n => localStorage.setItem('myb_roster_selected_member', n), colleague);
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     await page.mouse.move(0, 0);
