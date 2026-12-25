@@ -116,6 +116,12 @@ test('every listed admin and manager holds their tier at their own address, and 
     for (const email of ['someone@example.com', `${nameToEmail('G. Miller')}.example.com`, `x@y@myb-roster.local`, '@myb-roster.local', '', undefined, 42]) {
         assert.equal(holdsRole(/** @type {any} */ ({ admin: true, name: 'Anything', email }), 'admin'), false, `a hand-set admin at ${email}`);
     }
+    // A `member` that is there must name this address's own: `atRosterAddress()` in firestore.rules refuses every other
+    // value, and this copy took an empty or malformed one for "naming nobody" (25 Dec 2026).
+    for (const member of ['', ' ', 42, true, {}, [], 'S. Siexample']) {
+        assert.equal(holdsRole(/** @type {any} */ ({ admin: true, email: nameToEmail('G. Miller'), member }), 'admin'), false, `member: ${JSON.stringify(member)}`);
+    }
+    for (const member of [null, undefined]) assert.equal(holdsRole({ admin: true, email: nameToEmail('G. Miller'), member }, 'admin'), true, 'the rules read null as absent too');
     assert.equal(holdsRole({ admin: true, email: nameToEmail('G. Miller').toUpperCase() }, 'admin'), true, 'an address differing only in case is still the roster\'s');
     assert.equal(holdsRole(null, 'admin'), false);
 });

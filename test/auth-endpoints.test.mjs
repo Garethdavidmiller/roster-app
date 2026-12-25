@@ -215,6 +215,8 @@ function makeDb(seed = {}) {
  * @param {boolean} o.vapidFail      the push keys will not load: `setupWebPush` throws
  * @param {boolean} o.pushHangs      the push service never answers — the case the reset request's
  *                                  10-second limit exists for
+ * @param {boolean} o.pushTimesOut   the push service never answers, and the send gives up at its own `timeoutMs`,
+ *                                  accepted by nobody, as the real transport's does
  * @param {object}  o.seed           starting Firestore contents, by collection
  * @param {object}  o.authFail       force one Auth call to throw, e.g. { setCustomUserClaims: 'boom' };
  *                                  `getUserByEmail` and `createUser` take the ONE address that fails
@@ -242,6 +244,7 @@ function build({
     pushAccepts = 1,
     pushFail = null,
     pushHangs = false,
+    pushTimesOut = false,
     pushDeferred = false,
     claimTxFail = null,
     recordTxFail = null,
@@ -424,6 +427,7 @@ function build({
             // branch is unreachable from a fake that can only succeed.
             if (pushFail) throw new Error(pushFail);
             if (pushHangs) return new Promise(() => {});
+            if (pushTimesOut) return new Promise((resolve) => { setTimeout(() => resolve(0), opts.timeoutMs); });
             if (pushDeferred) return new Promise((resolve) => { held.push(resolve); });
             // The REAL sendTargetedPush returns how many subscriptions accepted the message, and
             // the reset endpoint acts on that number. A fake returning undefined would make every
@@ -695,13 +699,23 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
             'the cleared request came back as a row holding only notifiedAt');
     });
 
-    test('the admin push is bounded well inside the endpoint\'s 10-second answer budget', async () => {
-        // With the transport's default 10 s per send and the lookups in front of it, a stalled push
-        // service always outlasted the budget — the case in which the work above outlives the answer.
-        const { eps, sends } = build();
-        await call(eps.requestPasswordReset, reqFor(MEMBER));
-        const t = sends[0].opts && sends[0].opts.timeoutMs;
-        assert.ok(Number.isFinite(t) && t > 0 && t <= 5_000, `the admin push went out bounded by ${t} ms`);
+    test('a push service that stalls on BOTH tries is given up inside the 10-second budget, its claim released', async () => {
+        // One try fitted the budget at 5 s each and the second did not, so the release ran after the answer had gone.
+        mock.timers.enable({ apis: ['setTimeout'] });
+        try {
+            const { eps, sends, db } = build({ pushTimesOut: true });
+            let out = null;
+            call(eps.requestPasswordReset, reqFor(MEMBER)).then(o => { out = o; });
+            let seconds = 0;
+            for (; seconds < 20 && !out; seconds++) {
+                for (let i = 0; i < 50 && !out; i++) await new Promise(r => setImmediate(r));
+                if (!out) mock.timers.tick(1_000);
+            }
+            assert.equal(sends.length, 2, 'fixture check: it was tried twice');
+            assert.equal(out?.code, 200);
+            assert.ok(seconds < 10, `answered after ${seconds} s, by the budget running out`);
+            assert.ok(!('notifyClaimedAt' in db._dump('resetRequests')[MEMBER]), 'the claim still holds the queue');
+        } finally { mock.timers.reset(); }
     });
 });
 

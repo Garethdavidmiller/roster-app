@@ -87,8 +87,9 @@ async function sendToRecords(docs, payload, sendOptions, logTag) {
             accepted += 1;
         } catch (err) {
             if (shouldDeleteSubscription(fieldsOf(err).statusCode)) {
-                await docSnap.ref.delete();
-                console.log(`${logTag} Removed dead subscription ${docSnap.id}`);
+                await docSnap.ref.delete().then(
+                    () => console.log(`${logTag} Removed dead subscription ${docSnap.id}`),
+                    (e) => console.warn(`${logTag} Could not remove dead subscription ${docSnap.id}: ${fieldsOf(e).message}`));
             } else {
                 console.warn(`${logTag} Failed for ${docSnap.id}: HTTP ${fieldsOf(err).statusCode} — ${fieldsOf(err).message}`);
             }

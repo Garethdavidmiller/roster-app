@@ -74,9 +74,9 @@ function accounts(edit) {
 
 /**
  * A fresh world: the record, the log, the accounts and a recording transport.
- * @param {{ state?: any, entries?: any[], accepted?: (uids: string[]) => number, edit?: (name: string, user: any) => any }} [o]
+ * @param {{ state?: any, entries?: any[], accepted?: (uids: string[]) => number, edit?: (name: string, user: any) => any, roster?: any }} [o]
  */
-function world({ state = null, entries = [], accepted = (uids) => uids.length, edit } = {}) {
+function world({ state = null, entries = [], accepted = (uids) => uids.length, edit, roster = ROSTER } = {}) {
     const w = {
         now: T0,
         state: state && { ...state },
@@ -145,7 +145,7 @@ function world({ state = null, entries = [], accepted = (uids) => uids.length, e
     delete require.cache[notifyPath];
     const { notifyAdminOfErrorLog } = require('./functions/error-log-notify.js');
     const check = () => notifyAdminOfErrorLog({ vapidPrivate: { value: () => 'k' }, vapidPublic: 'p', STAFF_SITE_URL: SITE,
-        roster: ROSTER, now: () => w.now });
+        roster, now: () => w.now });
     return Object.assign(w, { check });
 }
 
@@ -203,6 +203,12 @@ describe('who is told: the admin, and nobody else', () => {
     test('a DISABLED admin account is not told', async () => {
         const w = seeded({ entries: [entry(T0 - 10_000, 'boom')],
             edit: (name, user) => (name === 'G. Miller' ? { ...user, disabled: true } : user) });
+        assert.equal((await w.check()).outcome, 'unreached');
+        assert.equal(w.sends.length, 0);
+    });
+
+    test('a server roster naming no master admin tells nobody — never every admin', async () => {
+        const w = seeded({ entries: [entry(T0 - 10_000, 'boom')], roster: { ...ROSTER, roles: { ...ROSTER.roles, master: undefined } } });
         assert.equal((await w.check()).outcome, 'unreached');
         assert.equal(w.sends.length, 0);
     });
