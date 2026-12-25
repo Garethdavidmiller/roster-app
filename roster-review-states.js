@@ -9,9 +9,9 @@
  * Firebase-free. Read first: `.claude/rules/roster-import.md`.
  *
  * ── THE FIVE THINGS AN EDIT CAN SILENTLY BREAK ──
- *   1. THE DEFAULT IS NEVER "WRITE IT" where anything is in doubt. Only DIFF and REMOVE_IMPORT start ticked
- *      (`chosen: true`), and `false` for a drifted member, on every row of a read the breaker refused and on 25/26
- *      December (owner decision; `isChristmasClosureDate`); every other state starts `null`, which writes nothing.
+ *   1. THE DEFAULT IS NEVER "WRITE IT" where anything is in doubt. A DIFF or REMOVE_IMPORT starts ticked (`chosen:
+ *      true`), but `false` for a drifted member, on a read the breaker refused and on 25/26 December (owner decision;
+ *      `isChristmasClosureDate`). Every other state starts `null`, which writes nothing.
  *   2. THE ALIGNMENT VERDICT IS TAKEN ONCE, HERE, because `chosen` is decided here. The page draws its banner from the
  *      same verdict (`alignmentOf`), never a second assessment.
  *   3. AN UNREADABLE CELL NEVER WRITES ITS SENTINEL, and every offered reading passes the same `normaliseCellValue`
@@ -60,7 +60,7 @@ import { isChristmasClosureDate } from './christmas-leave.js';
  * }} CellState
  */
 
-/** Who decides Christmas Day and Boxing Day (owner decision), as every line of the review about them says it: after "the". */
+/** Who decides Christmas Day and Boxing Day (owner decision), as every line about them says it, after "the". */
 export const CHRISTMAS_DECIDES = 'app’s Christmas leave decides 25 and 26 December';
 /** Why a Christmas Day or Boxing Day row starts unticked — the row's note. */
 export const CHRISTMAS_NOTE = `Not selected — the ${CHRISTMAS_DECIDES}.`;
@@ -368,10 +368,7 @@ export function computeCellStates(parsedResult, existingOverrides) {
 }
 
 /**
- * What a row starts on (rule 1): a DIFF or a REMOVE_IMPORT ticked or not, every other state null. A CONFLICT's null
- * keeps what is saved, exactly as 'manual' does.
- * FAIL CLOSED ON A SUSPECT ROW: a member whose week looks a day out, or anyone at all once the breaker has tripped,
- * starts UNTICKED. So does a Christmas day.
+ * What a row starts on (rule 1), failing CLOSED on a suspect one. A CONFLICT's null keeps what is saved, as 'manual' does.
  * @param {{ state: CellState['state'], guarded: CellGuard }} day @param {boolean} christmas @param {Pick<CellState, 'drift'|'rosterBlocked'>} verdict
  */
 function startsTicked({ state, guarded }, christmas, { drift, rosterBlocked }) {
@@ -703,8 +700,7 @@ export function carryReviewAnswers(answered, before, fresh, skipped = []) {
 // ── WHAT EACH REVIEW CONTROL DOES TO ITS ROW ── Rules, not painting, so they sit beside the state they change, where
 // Node can test them. The page only paints.
 
-/** The entry editor shut and empty: how an UNREADABLE row starts, and what Skip, a picked reading and Skip all leave.
- *  @returns {EntryDraft} */
+/** The entry editor shut and empty: how an UNREADABLE row starts, and what a skip or a pick leaves. @returns {EntryDraft} */
 const closedDraft = () => ({ type: null, from: '', to: '', open: false });
 
 /**

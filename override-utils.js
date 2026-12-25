@@ -546,8 +546,7 @@ export const SUNDAY_FORBIDDEN_TYPES = Object.freeze(['annual_leave', 'sick', 'ot
 /** @param {string} type an override type id @returns {boolean} */
 export function isForbiddenOnSunday(type) { return SUNDAY_FORBIDDEN_TYPES.includes(type); }
 
-/** "This worked time is rest-day working", in a roster cell's value, between the parse and the save only: Firestore stores
- *  the bare time, and the override's `type` carries the RDW-ness. Read through roster-cell-rules.js. */
+/** "This time is rest-day working", between a roster's parse and its save only: an override's `type` carries it instead. */
 export const RDW_PREFIX = 'RDW|';
 
 /**

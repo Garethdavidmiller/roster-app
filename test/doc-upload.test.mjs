@@ -501,6 +501,13 @@ describe('the upload date is London’s day, whatever the device’s clock is se
             await pick(els, pdf('this-week.pdf'));
             await els.btn.fire('click');
             assert.deepEqual(filedUnder, ['2026-06-04', '2026-06-11'], 'the next document replaced the one just uploaded');
+            // Picked while an upload is still out, a date is for the document after it.
+            await pick(els, pdf('another.pdf'));
+            const sending = els.btn.fire('click');
+            els.date.value = '2026-06-05';
+            await els.date.fire('change');
+            await sending;
+            assert.equal(els.date.value, '2026-06-05', 'the date picked for the next document was taken back');
         });
     });
 

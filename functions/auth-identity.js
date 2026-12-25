@@ -2,30 +2,22 @@
 
 /**
  * functions/auth-identity.js — the account a member's NAME has: its email and its default password. The server's twin of
- * the browser's auth-identity.js, which CommonJS cannot import; the third copy of the email is `memberEmailFor` in
- * firestore.rules. Requires nothing. surname-parity.test.mjs holds the copies equal: a drift locks members out.
+ * the browser's auth-identity.js, which CommonJS cannot import, held equal by surname-parity.test.mjs. Requires nothing.
  */
 
-/** The SURNAME half of an account identity — every word after the first, lower-cased, letters a–z only. The server's
- * ONE copy; the browser's is `normaliseSurname` (auth-identity.js), held equal by surname-parity.test.mjs.
- *  @param {string} fullName @returns {string} */
+/** The SURNAME half of an account identity: every word after the first, lower-cased, letters a–z only. The server's ONE
+ *  copy (`normaliseSurname` in the browser). @param {string} fullName @returns {string} */
 function surnameCore(fullName) { return fullName.split(' ').slice(1).join('').toLowerCase().replace(/[^a-z]/g, ''); }
 
-/**
- * The Firebase Auth email for a teamMembers name. Must stay in sync with nameToEmail() in auth-identity.js AND
- * `memberEmailFor` in firestore.rules — a mismatch with the rules copy locks that member out.
- * @param {string} fullName - e.g. "G. Miller" → "g.miller@myb-roster.local"
- */
+/** The Firebase Auth email for a teamMembers name ("G. Miller" → "g.miller@myb-roster.local"). `memberEmailFor` in
+ *  firestore.rules is a third copy: a mismatch with it locks that member out. @param {string} fullName */
 function nameToEmail(fullName) {
     const initial = fullName.split(' ')[0].replace(/[^a-zA-Z]/g, '').toLowerCase();
     return `${initial}.${surnameCore(fullName)}@myb-roster.local`;
 }
 
-/**
- * The default Firebase Auth password for a teamMembers name. Firebase requires 6 characters, so a short surname is
- * padded by repeating itself.
- * @param {string} fullName - e.g. "G. Miller" → "miller", "N. Tuck" → "tucktu"
- */
+/** The default password for a teamMembers name. Firebase requires 6 characters, so a short surname is padded by repeating
+ *  itself ("N. Tuck" → "tucktu"). @param {string} fullName */
 function nameToPassword(fullName) {
     const surname = surnameCore(fullName);
     // An empty surname cannot be padded: a clear error rather than '' sent to Firebase.

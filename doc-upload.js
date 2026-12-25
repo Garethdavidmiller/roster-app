@@ -15,8 +15,7 @@
  * ── A CARD MAY ASK BEFORE IT REPLACES ──
  * An upload for a date already filed REPLACES that document. A card with `replacing` (the Huddle's — the flow files
  * documents nobody on the page put there) reads the date first and asks; Cancel sends nothing. The read is advisory:
- * one that fails or is slow goes on without asking. The page's sign-in is waited for first and NOT counted as slow: the
- * upload needs it too, so counting it would drop the question and save no time.
+ * one that fails or is slow goes on without asking. (The wait for the sign-in is not counted: the upload needs it too.)
  *
  * ── THE UPLOAD IS A WRITE LIKE ANY OTHER (AUTH_AND_SESSIONS 22) ──
  * It goes through `runGatedWrite` (claim-retry.js): refused while an earlier write on this page is unconfirmed, and
@@ -140,8 +139,6 @@ export function initDocUploadCard(cfg) {
   // Default and max are recomputed on every submit, NOT frozen at page-init. A tab left open overnight would
   // otherwise upload an untouched date under YESTERDAY, OVERWRITING that day's document, or refuse a correctly typed
   // today. "Touched" is a listener, not a value comparison, which would misread somebody who re-picked the same date.
-  // An upload that lands ends it: kept, the date would file the next document, days later on the same open page, over
-  // the one just uploaded.
   let _dateTouched = false;
   ['input', 'change'].forEach(ev => dateInput.addEventListener(ev, () => { _dateTouched = true; }));
   // LONDON's day, not the device's: a laptop on UTC between midnight and 01:00 in summer would read yesterday.
@@ -161,6 +158,9 @@ export function initDocUploadCard(cfg) {
     }
   }
   _refreshDateBounds();
+  /** An upload landed: its date was for that document, or the next, days later on the same open page, is filed over it.
+   *  One picked meanwhile is for the next, and stays. @param {string} date */
+  const _dateFiled = date => { if (dateInput.value === date) _dateTouched = false; _refreshDateBounds(); };
   // The picker reads `max` as it OPENS, so refresh then too, or a tab open past midnight greys out the real today.
   dateInput.addEventListener('date-picker-opening', () => _refreshDateBounds());
 
@@ -260,8 +260,7 @@ export function initDocUploadCard(cfg) {
       notSent(`Not uploaded — the ${cfg.noun || 'document'} already filed for ${formatDayMonthYear(parseISODate(date))} is unchanged.`);
       return;
     }
-    // Is a NEWER one already filed? Asked beside the upload, its time counted from here and not from the upload's end, so
-    // the receipt waits only for what is left of it.
+    // Is a NEWER one already filed? Asked, and timed, beside the upload: the receipt waits only for what is left.
     const { newest } = cfg;
     const newestP = newest ? sessionReady.then(() => _within(newest())).catch(() => null) : null;
     _say('');
@@ -295,8 +294,7 @@ export function initDocUploadCard(cfg) {
       cfg.onUploaded?.(newer ?? date);
       fileInput.value = '';
       _nameFile(null);
-      _dateTouched = false;
-      _refreshDateBounds();
+      _dateFiled(date);
     } catch (err) {
       console.error(`[${cfg.logPrefix}] Upload failed:`, err);
       // "Try again" is wrong for a SUPERSEDED upload (somebody else saved this date meanwhile; the admin must choose)

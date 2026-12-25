@@ -146,13 +146,9 @@ async function readRawBody(req, res, logTag, maxBytes) {
     }
 }
 
-/**
- * Do an upload's leading bytes match the type its filename claims? Keeps a mislabelled or spoofed file from reaching
- * Storage or the AI parser. PDF starts "%PDF-"; DOCX is a ZIP, "PK\x03\x04".
- * @param {Buffer} buf - decoded file bytes
- * @param {'pdf'|'docx'} fileType - the type claimed by the extension
- * @returns {boolean} true when the signature matches the claimed type
- */
+/** Do an upload's leading bytes match the type its filename claims ("%PDF-"; DOCX is a ZIP, "PK\x03\x04")? Keeps a
+ *  mislabelled or spoofed file from reaching Storage or the AI.
+ *  @param {Buffer} buf the decoded file @param {'pdf'|'docx'} fileType @returns {boolean} */
 function fileSignatureMatches(buf, fileType) {
     if (!buf || buf.length < 4) return false;
     if (fileType === 'pdf') {

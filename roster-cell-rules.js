@@ -42,17 +42,15 @@ export { isTimeRange, findTimeRange } from './override-utils.js';
  *  @param {string} v @returns {string} */
 export const normRest = v => (v === 'OFF' ? 'RD' : v);
 
-/** What a review row's key, `member|YYYY-MM-DD`, names: the date is its tail.
- *  @param {string} key @returns {{ memberName: string, date: string }} */
+/** What a review row's key, `member|YYYY-MM-DD`, names. @param {string} key @returns {{ memberName: string, date: string }} */
 export const cellOf = key => ({ memberName: key.slice(0, key.lastIndexOf('|')), date: key.slice(key.lastIndexOf('|') + 1) });
 
 /**
  * Normalise one cell value into the pair the review table compares and saves.
  *
  * THE GUARDS:
- *  · SUNDAY (CLAUDE.md): non-contracted for every grade, so AL, Absent or an Other-family day with no times becomes RD,
- *    matches the rest-day base, and is never written. An Other day WITH times is somebody working those hours, and keeps
- *    them as a worked Sunday (`sundaySafeValue`); a worked Sunday TIME is untouched. Both become RDW downstream.
+ *  · SUNDAY (CLAUDE.md): non-contracted for every grade, so AL, Absent or an Other-family day with no times becomes RD
+ *    and is never written. A worked time, an Other day's own included, stays (it becomes RDW downstream).
  *  · BASE REST DAY (owner decision): full-pay absence applies only to days the member was rostered to WORK — the
  *    overpay guard for blanket Mon–Fri "OD" markings.
  *    ANNUAL LEAVE IS NOT GUARDED HERE (owner decision): "If an original roster upload has an annual leave on a rest day

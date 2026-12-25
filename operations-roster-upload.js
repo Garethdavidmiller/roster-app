@@ -253,9 +253,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     // refreshOutcome, which would hand Save back mid-save, and a roster import mints new ids, so a second press
     // writes a second copy of every row (slow-save.js's rule 2).
     let _saving = false;
-    // An earlier write on this page is unconfirmed, so the gate refuses this Save too until a reload: the button stays
-    // off whatever is pressed on the review. A new read may ask again, and is told again.
-    let _saveRefused = false;
+    let _saveRefused = false;   // an earlier write is unconfirmed: the gate refuses this review's Save until a reload
     let _readWeek = '';   // the week ending a read in flight was SENT with
     const lockForSave = (/** @type {boolean} */ on) => {
         _saving = on; changeList.inert = on; cancelBtn.disabled = on; fileInput.disabled = on;
@@ -270,12 +268,10 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         return _cellStates && reviewSection.classList.contains('visible') && unsavedWork(_cellStates) ? 'editing' : null;
     };
 
-    // The week the form offers first: from Thursday, the following week (owner decision — roster-alignment.js has the
-    // rule). ASKED AGAIN while nobody has picked one, as the picker opens and as Read roster is pressed: set once at
-    // load, a page opened on a Wednesday and used on Thursday sends that release with the week before's date, and a
-    // scanned PDF lands seven days early. A READ ONCE SENT HOLDS ITS WEEK until another file is chosen: a retry sends
-    // the SAME file, so it must send the same week, even across midnight on a Wednesday. A SAVE ENDS BOTH: the week was
-    // that roster's, and kept it would send the next one, days later on the same open page, a week early.
+    // The week the form offers first: from Thursday, the following week (owner decision; `defaultWeekEnding`). ASKED
+    // AGAIN while nobody has picked one, as the picker opens and as Read roster is pressed, or a page opened on a
+    // Wednesday sends Thursday's release a week early. A READ ONCE SENT HOLDS ITS WEEK until another file is chosen: a
+    // retry sends the SAME file. A SAVE ENDS BOTH: the week was that roster's, and the next may be days later.
     let _weekTouched = false;
     let _weekSent = false;
     const _refreshDefaultWeek = () => {
@@ -510,6 +506,11 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 + (refused ? ` ${refused} with a start time equal to its finish ${refused === 1 ? 'was' : 'were'} not written.` : '');
             applyFeedback.className   = 'huddle-feedback huddle-feedback--ok';
 
+            // The week was this roster's. One picked since it was read is for the next, and stays.
+            if (weekEndingEl.value === _parsedResult.weekEnding) _weekTouched = false;
+            _weekSent = false;
+            _refreshDefaultWeek();   // at once, so the form shows the week the next roster would be sent with
+
             // So it cannot be applied twice.
             reviewSection.classList.remove('visible');
             _parsedResult = null;
@@ -517,8 +518,6 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             fileInput.value = '';
             fileNameEl.classList.remove('visible');
             parseBtn.disabled = true;
-            _weekTouched = _weekSent = false;
-            _refreshDefaultWeek();   // at once, so the form shows the week the next roster would be sent with
 
         } catch (err) {
             console.error('[RosterUpload] Apply failed:', err);

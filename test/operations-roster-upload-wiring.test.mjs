@@ -259,8 +259,13 @@ describe('Save sends exactly the ticked rows, as roster-import records', () => {
         const next = defaultWeekEnding(Date.now());
         assert.notEqual(next, SAT, 'premise');
         assert.equal(week(), next, 'the form still shows the week of the roster just saved');
-        await read(parseOf([row(A)]));
+        await read(parseOf([row(A, { [TUE]: NEW_TIME })], { weekEnding: next }));
         assert.deepEqual(sent.map(x => x.headers['X-Week-Ending']), [SAT, SAT, next]);
+        // Picked while this one is still on screen, a week is for the roster after it.
+        $('#rosterWeekEnding').value = '2026-06-27';
+        $('#rosterWeekEnding').dispatchEvent(new (/** @type {any} */ (globalThis).Event)('change'));
+        await tap($('#rosterApplyBtn'));
+        assert.equal(week(), '2026-06-27', 'the week picked for the next roster was taken back');
     });
 
     test('a saved review is closed and cannot be saved twice', async () => {

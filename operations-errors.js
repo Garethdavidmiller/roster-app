@@ -258,8 +258,7 @@ async function initErrorLog(opts = {}) {
             allBtn.type = 'button';
             allBtn.className = 'btn-action btn-secondary error-resolve-all-btn';
             allBtn.textContent = `✓ Resolve all shown (${unresolvedShown.length})`;
-            // From its press to its answer, and after one nobody knows, the button is this handler's alone: a row's
-            // own Resolve landing meanwhile must not hand it back, or a second press re-stamps every entry.
+            // Sending, or ended with an outcome nobody knows: a row's own Resolve must not hand the button back.
             let held = false;
             _syncResolveAllBtn = () => {
                 _setCountChip();

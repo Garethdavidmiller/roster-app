@@ -245,11 +245,10 @@ const inWeekOrder = (/** @type {Array<number|undefined>} */ days) => days.every(
 
 /** @typedef {{ s: string, x: number, y: number, end: number, to: number }} PlacedRun  `end`: where it stops, in x; NaN with no width */
 
-/** The gap, in points, that is a printed space between two runs of one line: under a space at any size a roster prints. */
+/** The gap between two runs of one line, in points, that is a printed space: under a space at any size a roster prints. */
 const SPACE_GAP = 1.5;
-
-/** One printed line's runs, left to right, as its text. A line may arrive as several runs: "06:20" and "-14:20" touch and
- * are one time; "06:00-14:00" and "RDW" stand apart, and run together no rule reads them. @param {PlacedRun[]} runs */
+/** One line's runs as its text: "06:20" and "-14:20" touch and are one time; "06:00-14:00" and "RDW" stand apart, and run
+ * together no rule reads them. @param {PlacedRun[]} runs */
 const lineText = (runs) => runs.sort((p, q) => p.x - q.x)
     .map((run, i) => (i && run.x - runs[i - 1].end > SPACE_GAP ? ' ' : '') + run.s).join('').replace(/\s+/g, ' ').trim();
 
@@ -286,8 +285,7 @@ function readGridPage({ items, vx, hy }) {
     if (!Array.isArray(vx) || vx.length !== GRID_COLUMNS) return null;
     if (!Array.isArray(hy) || hy.length < 2) return null;
 
-    // Top to bottom (PDF y grows upwards). A member's row is the band BETWEEN two rules: text above the top one or below
-    // the lowest is in no row, and a member printed there is not placed, so the caller falls back.
+    // Top to bottom (PDF y grows upwards). A member's row is the band BETWEEN two rules: text outside them is in no row.
     const rows = [...hy].sort((p, q) => q - p);
     /** Each run in the cell it starts in; `to` the last day it prints into. @type {Map<number, { name: string[], cells: PlacedRun[][] }>} */
     const byRow = new Map();
@@ -338,8 +336,7 @@ function readGridPage({ items, vx, hy }) {
  * Read the roster PDF's grid. NEVER THROWS — a failure is `available: false` or fewer pages, so the import proceeds
  * without it. Also gathers the `Week Ending:` headings from every page with text (roster-week-heading.js), and counts
  * the day headers; `pagesMisordered` are the pages refused for their day order (section 2). `letters` is every letter
- * printed, a page to a word, for `isOnSheet` — none at all where any page's text went unread, a scanned page's (a
- * picture and no text) included.
+ * printed, a page to a word, for `isOnSheet` — none at all where any page went unread, a scanned one included.
  * @param {Buffer|Uint8Array} pdfBytes
  * @param {{ loadPdfjs?: () => Promise<any>, workBudgetMs?: number, now?: () => number }} [deps]  injectable for tests
  * @returns {Promise<RosterGeometry>}
@@ -433,13 +430,9 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
     return result;
 }
 
-/**
- * Is one of the pages that print no text a SCAN — a picture nobody read — rather than a blank one? One that cannot be
- * asked counts as one. Asked only where the other pages printed `letters`, which would call somebody off the sheet:
- * reading a scan's drawing means decoding it.
- * @param {any[]} textless pdfjs pages @param {string|undefined} letters @param {Record<string, number>} OPS
- * @param {() => boolean} outOfTime @returns {Promise<boolean>}
- */
+/** Is one of the pages printing no text a SCAN — a picture nobody read — not a blank one? One that cannot be asked counts.
+ *  Asked only where the other pages printed `letters`: reading a scan's drawing means decoding it.
+ *  @param {any[]} textless pdfjs pages @param {string|undefined} letters @param {Record<string, number>} OPS @param {() => boolean} outOfTime */
 async function scannedAmong(textless, letters, OPS, outOfTime) {
     if (!letters?.trim()) return false;
     const pictures = new Set(Object.keys(OPS).filter(name => /^paint\w*Image/.test(name)).map(name => OPS[name]));
