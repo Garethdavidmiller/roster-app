@@ -27,6 +27,7 @@ import { _syncAlSwap } from './admin-week-row-state.js';
 import { checkDayRules, canOverride, overrideHeadline } from './admin-shift-rules.js';
 import { collectWeekRows, restDayRefusal } from './admin-week-collect.js';
 import { planAlWeekSave } from './admin-al-week-save.js';
+import { figuresTrust } from './admin-al-projection.js';
 
 /**
  * The Save button's handler, over the page's handles.
@@ -41,7 +42,7 @@ import { planAlWeekSave } from './admin-al-week-save.js';
  * @returns {() => Promise<void>}
  */
 export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeedback, askOverAllowance, mayOverride, askOverride }) {
-    /** @param {string[]} read the rule sentences the admin has read and overridden @returns {Promise<void>} */
+    /** @param {string[]} read the rule sentences the master admin has read and overridden @returns {Promise<void>} */
     const save = async (read) => {
         try {
         hideFeedback();
@@ -93,8 +94,7 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
             member: /** @type {import('./roster-data.js').TeamMember} */ (teamMembers.find(m => m.name === memberName)),
             memberName, toSave: asked, toDelete,
             ovByDate: buildMemberDateMap(memberName), swapAnswers, overrides: getAllOverrides(),
-            figuresUnchecked: allowanceFiguresState() !== 'loaded',   // 'stale' included: a refresh that failed is not a check
-            figuresLastChecked: allowanceFiguresHeld(),
+            ...figuresTrust({ state: allowanceFiguresState, held: allowanceFiguresHeld }),
         });
         const alPlan = planNow();
         // Ordinarily the collector has already refused; this is reached when its input was stale. The rest-day

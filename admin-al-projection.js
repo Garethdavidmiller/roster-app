@@ -348,6 +348,16 @@ export function overridesAfterSave(overrides, { memberName, writes = [], deleteI
 }
 
 /**
+ * The clerks' figures as every over-allowance check here is told of them: only 'loaded' is trusted, and 'stale' is a
+ * refresh that failed, not a check. The one reading of what the page knows, for every card that asks.
+ * @param {{ state: () => string, held?: () => boolean }|null|undefined} allowance the page's (admin-app.js); without
+ *   it they are taken as known
+ * @returns {{ figuresUnchecked: boolean, figuresLastChecked: boolean }} as `projectAlOverage`
+ */
+export const figuresTrust = (allowance) => ({ figuresUnchecked: !!allowance && allowance.state() !== 'loaded',
+    figuresLastChecked: !!allowance?.held?.() });
+
+/**
  * Would this save put the member over entitlement in any year it touches? Per calendar YEAR; returns the FIRST
  * overage, or null.
  *

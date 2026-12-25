@@ -1510,6 +1510,7 @@ describe('answers kept across a new check (30 Nov 2026): only for the same quest
 });
 
 describe('which year pays for a January day (owner, 22 Dec 2026)', () => {
+    /** @type {any} */ const CEA = { name: 'A. Example', role: 'CEA', rosterType: 'main', currentWeek: 3 };   // due in on Boxing Day 2026
     const JAN = find(CEA, '2027-01-04', timed), JAN2 = find(CEA, plus(JAN, 1), timed), MARCH = find(CEA, '2027-03-01', timed);
     const compare27 = (/** @type {any[]} */ days, /** @type {any[]} */ records = []) => comparePerson({ person: sheetPerson(CEA), days, member: CEA, records,
         year: 2027, todayStr: '2026-12-22', firstDate: '2027-01-01', lastDate: '2027-12-31', clerksLastSaved: '2026-12-22T10:00:00Z' });
@@ -1539,6 +1540,11 @@ describe('which year pays for a January day (owner, 22 Dec 2026)', () => {
         const one = leaving(1);
         assert.equal(ask(chosen([], one), one)?.open, true);
         assert.deepEqual([ask(chosen([JAN], one), one)?.left, ask(chosen([JAN], one), one)?.open], [0, false]);
+    });
+    test('…but with none left, the day in lieu for a worked Boxing Day pays for one more, and only one', () => {
+        const worked = [...leaving(0), rec(CEA, '2026-12-26', 'shift', '13:30-21:00')];
+        assert.deepEqual([ask(chosen([], worked), worked)?.left, ask(chosen([], worked), worked)?.open], [0, true]);
+        assert.deepEqual([ask(chosen([JAN], worked), worked)?.left, ask(chosen([JAN], worked), worked)?.open], [0, false]);
     });
     test('nothing is asked with no January day to add: none on the sheet, or every one already in the app', () => {
         assert.equal(ask(plan(compare27([leave(CEA, MARCH)]), [])), null);

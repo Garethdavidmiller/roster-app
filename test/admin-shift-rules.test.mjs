@@ -102,10 +102,19 @@ describe('a breach that must not be missed', () => {
         assert.match(errors[0], /rest after/);
     });
 
-    test('an untimed Other day on a working day constrains by its BASE shift', () => {
-        const { errors } = check([{ date: '2026-06-16', value: '02:00-10:00', type: 'shift' }],
-            { shifts: { '2026-06-15': 'TRG' }, base: { '2026-06-15': '14:00-22:00' } });
-        assert.equal(errors.length, 1, 'the member attends during their rostered hours');
+    test('an untimed Other day on a working day is its BASE shift, whichever of the two days is saved last', () => {
+        const LATE = '14:00-22:00', EARLY = '06:00-14:00';   // 22:00 to 06:00: 8 hours
+        for (const [why, save, shifts, base, says] of /** @type {[string, any, any, any, RegExp]} */ ([
+            ['the day next door is Training', { date: '2026-06-16', value: EARLY, type: 'shift' }, { '2026-06-15': 'TRG' }, { '2026-06-15': LATE }, /^2026-06-16: only 8 hours’ rest after the 2026-06-15/],
+            ['Training is the day saved', { date: '2026-06-16', value: 'TRG', type: 'other' }, { '2026-06-15': LATE }, { '2026-06-16': EARLY }, /^2026-06-16: only 8 hours’ rest after the 2026-06-15/],
+            ['…or the evening before', { date: '2026-06-15', value: 'TRG', type: 'other' }, { '2026-06-16': EARLY }, { '2026-06-15': LATE }, /^2026-06-15: only 8 hours’ rest before the 2026-06-16/],
+        ])) {
+            const { errors, broken } = check([save], { shifts, base });
+            assert.deepEqual([errors.length, broken], [1, ['rest']], why);
+            assert.match(errors[0], says, why);
+        }
+        assert.deepEqual(check([{ date: '2026-06-16', value: 'TRG RDW', type: 'other' }], { shifts: { '2026-06-15': LATE }, base: { '2026-06-16': EARLY } }).errors, [],
+            'an untimed RDW day has no known hours');
     });
 
     test('a gap JUST under 12 hours is refused — the check is not approximately 12', () => {

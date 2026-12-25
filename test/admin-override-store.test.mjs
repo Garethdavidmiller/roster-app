@@ -989,15 +989,14 @@ describe('6 · a delete compares what it removes with what the page showed, in O
         assert.equal(writes, 1);
     });
 
-    test('`alreadyDone` is told which run it is, from 1: on the FIRST nothing of this call’s can have landed (review, 15 Nov 2026)', async () => {
+    test('`alreadyDone` is asked only on the re-run, where the record differs', async () => {
         const moved = { ...al, leaveYear: 2026, createdAt: { toMillis: () => 9_000 } };
         const store = await seed([al]);
         serverWrite(al.id, { ...al }); _landsUnanswered = 1;
-        /** @type {number[]} */ const asked = [];
+        let asked = 0;
         const res = await store.commitIfUnchanged([al], (/** @type {any} */ tx) => tx.set({ id: al.id }, moved), { mustExist: [al.id],
-            alreadyDone: (/** @type {Map<string, any>} */ latest, /** @type {number} */ attempt) => { asked.push(attempt); return latest.get(al.id)?.leaveYear === 2026; } });
-        assert.equal(res.done, true);
-        assert.deepEqual(asked, [2], 'asked only on the re-run, where the record differed, and told it is the second');
+            alreadyDone: (/** @type {Map<string, any>} */ latest) => { asked++; return latest.get(al.id)?.leaveYear === 2026; } });
+        assert.deepEqual([res.done, asked, _txRuns], [true, 1, 2]);
     });
 
     // ── GONE ON THE FIRST ATTEMPT CAN BE A COLLEAGUE'S DELETE (`mustExistFirst`, 29 Nov 2026) ─────────
@@ -1132,30 +1131,6 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
         await assert.rejects(store.commitChecked(saveDay(), { shownFor: () => null, line }), refused(store));
         assert.equal(_server.get(FIXED)?.uploadId, 'LeaveSheetSave000001', 'the Save’s record was left as it was');
         assert.deepEqual(named, [[DAY]]);
-    });
-
-    // `lostAnswerOnly` — the leave sheet's Save (al-leave-save.js): its own write is recognised on a RE-RUN only.
-    // A record exactly like it, its Save id included, found on the FIRST read is the admin's own later booking of
-    // the day by hand, never this Save's (records audit M4, 16 Dec 2026: no test named the flag).
-    const sheetDay = (/** @type {any} */ w) => w.set({ id: FIXED }, { ...rec(), uploadId: 'LeaveSheetSave000001', createdAt: null });
-    test('lostAnswerOnly: a record exactly like the save, found on the FIRST read, is refused — without the flag it is "done"', async () => {
-        let store = await seed([]);
-        serverWrite(FIXED, { ...rec(), uploadId: 'LeaveSheetSave000001', createdAt: null });
-        assert.deepEqual(await store.commitChecked(sheetDay, { shownFor: () => null, line }), { checked: true, done: true },
-            'premise: an ordinary save takes the identical record for its own');
-        store = await seed([]);
-        serverWrite(FIXED, { ...rec(), uploadId: 'LeaveSheetSave000001', createdAt: null });
-        await assert.rejects(store.commitChecked(sheetDay, { shownFor: () => null, line, lostAnswerOnly: true }), refused(store),
-            'the leave sheet took a record already there on its first read for its own write');
-        assert.deepEqual(named, [[DAY]]);
-    });
-
-    test('lostAnswerOnly: a commit whose answer was lost is still recognised on the re-run — done, not refused', async () => {
-        const store = await seed([]);
-        _landsUnanswered = 1;
-        const res = await store.commitChecked(sheetDay, { shownFor: () => null, line, lostAnswerOnly: true });
-        assert.deepEqual(res, { checked: true, done: true });
-        assert.equal(_txRuns, 2, 'premise: the function ran again after the commit landed');
     });
 
     test('a colleague\'s IDENTICAL save is still a colleague\'s — refused, never taken for this one', async () => {

@@ -142,15 +142,20 @@ test('every line to every line: afterwards no holiday has a hole, no leave sits 
 
 test('a January day added inside a holiday paid from last year is paid from last year too', () => {
     const from = new Date(2027, 0, 17);
-    let seen = 0;
+    let seen = 0, newYear = 0;
     for (let was = 1; was <= WEEKS; was++) for (let now = 1; now <= WEEKS; now++) {
         const m = mover(was, now, from), o = withoutMove(m, m.rosterChanges[0]);
         const booked = days('2027-01-18', 6).filter(d => works(o, d));
         const last = run(m, booked.map(d => leave(d, { leaveYear: 2026 }))), own = run(m, booked.map(d => leave(d)));
         for (const a of last.add) { assert.equal(a.leaveYear, 2026); seen++; }
         for (const a of own.add) assert.equal(a.leaveYear, null);
+        // Over New Year, 2 January added beside a booked 31 December: December's year is not January's.
+        const m2 = mover(was, now, new Date(2026, 11, 27)), o2 = withoutMove(m2, m2.rosterChanges[0]);
+        const over = lineMoveFor({ member: m2, change: m2.rosterChanges[0], todayStr: '2026-12-20', records: days('2026-12-28', 13).filter(d => works(o2, d)).map(d => leave(d)) });
+        for (const a of over.add) assert.equal(a.leaveYear, null, `${was}→${now} ${a.date}`);
+        if (over.add.some(a => a.date === '2027-01-02') && works(o2, '2026-12-31')) newYear++;
     }
-    assert.ok(seen, 'premise: some day is added');
+    assert.ok(seen && newYear, 'premise: some day is added, and one of them just after New Year');
 });
 
 test('a holiday that ends just before the move still names the rest day after the start day that now works, and never a day gone', () => {
