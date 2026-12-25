@@ -10,20 +10,15 @@
  */
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { fakeSession } from './lib/fake-session.mjs';
 
 /** What the mocks were asked, in order. @type {string[]} */
 const calls = [];
-let sessionName = /** @type {string|null} */ ('G. Miller');
 let stepDue = true;
-/** Does confirming the member's Firebase session fail? */ let ensureFails = false;
 /** What the step's `ready` settled to. @type {any} */ let ready = null;
 /** @type {() => Promise<boolean>} */ let runStep = async () => true;
 
-mock.module('../session.js', { namedExports: {
-    getSession: () => (sessionName ? { name: sessionName } : null),
-    ensureNamedSession: async (/** @type {string} */ n) => { calls.push(`ensure ${n}`); if (ensureFails) throw new Error('offline'); return true; },
-    refreshClaimsIfStale: (/** @type {any} */ epoch) => { calls.push(`claims ${epoch}`); },
-} });
+const who = fakeSession(mock, { log: calls, name: 'G. Miller' });
 mock.module('../password-force.js', { namedExports: {
     passwordStepMayBeDue: (/** @type {string} */ n) => { calls.push(`due? ${n}`); return stepDue; },
     initPasswordForce: async (/** @type {string} */ n, /** @type {any} */ o) => {
@@ -37,19 +32,19 @@ mock.module('../password-force.js', { namedExports: {
 const { CONFIG } = await import('../roster-data.js');
 const { createFirstGrant } = await import('../calendar-first-grant.js');
 
-beforeEach(() => { calls.length = 0; sessionName = 'G. Miller'; stepDue = true; ensureFails = false; ready = null; runStep = async () => true; });
+beforeEach(() => { who.reset(); stepDue = true; ready = null; runStep = async () => true; });
 
 describe('createFirstGrant', () => {
     test('a member signed in by name: the claim sweep, then the step, and the notices wait for its answer', async () => {
         const g = createFirstGrant({ accessType: () => 'named' });
         g.onFirstGrant();
         assert.equal(await g.passwordForceSettled, true);
-        assert.deepEqual(calls, [`claims ${CONFIG.CLAIM_EPOCH}`, 'due? G. Miller', 'ensure G. Miller', 'step G. Miller']);
+        assert.deepEqual(calls, [`refreshClaimsIfStale:${CONFIG.CLAIM_EPOCH}`, 'due? G. Miller', 'ensureNamedSession:G. Miller', 'step G. Miller']);
         assert.equal(ready, true);
     });
 
     test('a named session that cannot be confirmed: the step is still asked, and told so, never thrown at', async () => {
-        ensureFails = true;
+        who.answer('ensureNamedSession', () => { throw new Error('offline'); });
         const g = createFirstGrant({ accessType: () => 'named' });
         g.onFirstGrant();
         assert.equal(await g.passwordForceSettled, true);
@@ -71,7 +66,7 @@ describe('createFirstGrant', () => {
         const g = createFirstGrant({ accessType: () => 'named' });
         g.onFirstGrant();
         assert.equal(await g.passwordForceSettled, false);
-        assert.deepEqual(calls, [`claims ${CONFIG.CLAIM_EPOCH}`, 'due? G. Miller']);
+        assert.deepEqual(calls, [`refreshClaimsIfStale:${CONFIG.CLAIM_EPOCH}`, 'due? G. Miller']);
     });
 
     test('a step that throws fails OPEN: the promise resolves false, never rejects', async () => {

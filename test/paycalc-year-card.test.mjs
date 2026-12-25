@@ -25,24 +25,13 @@
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { mock } from 'node:test';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 // IN-MEMORY localStorage
 // The real `ls.js`, `paycalc-migrations.js` and `computeYearSoFar` all run against this, so a saved
 // payslip in a test is stored and read back through the app's own namespacing.
-const _store = new Map();
-/** Keys whose READ throws, as a refusing storage does — one case refuses the premium's tick. */
-const _refuseRead = new Set();
-global.localStorage = /** @type {any} */ ({
-    getItem: (/** @type {string} */ k) => {
-        if (_refuseRead.has(k)) throw new Error('SecurityError (test)');
-        return _store.has(k) ? _store.get(k) : null;
-    },
-    setItem: (/** @type {string} */ k, /** @type {any} */ v) => _store.set(k, String(v)),
-    removeItem: (/** @type {string} */ k) => _store.delete(k),
-    key: (/** @type {number} */ i) => [...
-        _store.keys()][i] ?? null,
-    get length() { return _store.size; },
-});
+// `_refuseRead` holds keys whose READ throws, as a refusing storage does — one case refuses the premium's tick.
+const { store: _store, refuse: { read: _refuseRead } } = installMemoryStorage();
 
 // THE FAKE DOM
 // Only three ids are reached for: the block itself, the tax-code field the render reads, and the

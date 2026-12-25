@@ -557,6 +557,8 @@ roster-app/
 ├── test/ ← the Node unit suites. Run one from the repo root: `node [flags] scripts/run-tests.mjs test/<file>`; each names its own lane (`// @lane`) and reaches the repo through `REPO_ROOT_URL`
 │   ├── lib/source-scan.mjs ← the shared loop of the "never in the source" parity tests; a helper
 │   ├── lib/roster-rows.mjs ← the roster rows the pay tests sign in as, chosen by shape, never by name; a helper
+│   ├── lib/fake-session.mjs ← ONE pretend sign-in (`fakeSession`, every call kept in order) and one empty database (`quietFirebase`) for the unit suites: the real module's own export names, strict where there is no answer; a helper
+│   ├── lib/fake-firestore.mjs ← the ONE pretend Firestore the unit tests share: it records every read and write, and refuses a call the test did not ask for; a helper
 │   ├── e2e-firebase-stub.test.mjs ← the browser suites' Firebase stub answers as the SDK does
 │   ├── nav-gates.test.mjs ← the pills drawn against the pages `requirePage` admits, for every roster name
 │   ├── notice-archive.test.mjs ← the archive's rules, and what App Notices reads back
@@ -602,6 +604,7 @@ roster-app/
 │   ├── typed-since.test.mjs ← a correction typed mid-write is kept
 │   ├── fake-dom.mjs ← THE stand-in DOM for unit tests, drawn from the page's own markup; a helper
 │   ├── fake-dom-ratchet.test.mjs ← the hand-built DOM fakes left, capped; the cap only falls
+│   ├── stand-in-ratchet.test.mjs ← the test files still writing their own pretend database or sign-in, capped; the cap only falls
 │   ├── admin-day-change.test.mjs ← a staged day's before → after
 │   ├── admin-save-receipt.test.mjs ← a receipt that omits something, or is out of order
 │   ├── christmas-leave.test.mjs ← the rules on the real roster; only al-entitlement.js calls `getALEntitlement`
@@ -802,6 +805,7 @@ roster-app/
 │   ├── module-coverage-parity.test.mjs ← **is there a module nobody thought about at all?**
 │   ├── mutate-script.test.mjs ← scripts/mutate.mjs
 │   ├── mutation-sweep-script.test.mjs ← scripts/mutation-sweep.mjs; a stale manifest entry fails here
+│   ├── break-report-script.test.mjs ← scripts/break-report.mjs and break-mutants.mjs, run on a made-up repository
 │   ├── owner-decisions.test.mjs ← the owner's decisions, in their words: "ask Gareth" when an edit would undo one
 │   ├── satin-guide.test.mjs ← the design guide names only what exists
 │   ├── remove-after.test.mjs ← temporary code is gone by its `@removeAfter` date
@@ -1011,6 +1015,7 @@ roster-app/
 │   ├── satin-type.js ← the type census of a page
 │   ├── pdf-sheets.js ← what the print suites read off a PDF
 │   ├── notice-flags.js ← every notice the seeders mark done, in ONE list
+│   ├── screens.js ← `SCREENS`: every screen a member can be on (the pages, Team View, the guides) in ONE list, with what shows each has drawn; `showScreen` opens one
 │   ├── fixtures/ ← recorded figures: paycalc-same-pounds.json
 │   └── fixtures.js ← hermetic Firebase for every spec, with CONFIG overrides
 ├── playwright.config.mjs ← the smoke suite's config; `npm run generate:copies` writes its `testIgnore`
@@ -1052,6 +1057,8 @@ roster-app/
 │   ├── mutation-sweep.mjs ← `npm run test:mutation`: every manifest entry through mutate.mjs
 │   ├── mutation-manifest.mjs ← the WIRING lines that sweep breaks: money, access, naming
 │   ├── mutation-guards.mjs ← which test guards each entry, from its `// @guards <id>` line
+│   ├── break-report.mjs ← `npm run test:break -- <script>`: which TESTS catch which deliberate fault, in copies outside the tree; `--compare` judges a change to tests
+│   ├── break-mutants.mjs ← every simple fault a script can hold, and the report's sums
 │   ├── notices.mjs ← `npm run notices`: every one-time notice, and which are live
 │   ├── repo-files.mjs ← THE ONE LISTING of the repository's files, for a check that reads them all
 │   ├── changed-specs.mjs ← the browser tests a pull request changed, for computer Safari

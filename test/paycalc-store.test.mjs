@@ -13,13 +13,9 @@
  */
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-const store = new Map();
-globalThis.localStorage = /** @type {any} */ ({
-    getItem: (/** @type {string} */ k) => (store.has(k) ? store.get(k) : null),
-    setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
-    removeItem: (/** @type {string} */ k) => { store.delete(k); },
-});
+const { store } = installMemoryStorage();
 /** @type {string[]} */
 const warned = [];
 console.warn = (/** @type {any[]} */ ...a) => { warned.push(a.join(' ')); };

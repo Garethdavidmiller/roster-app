@@ -11,12 +11,12 @@ import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { fakeSession } from './lib/fake-session.mjs';
 
 // Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const { store } = installMemoryStorage();
-let _session = null;
 
 const FAKE_MEMBERS = [
     { name: 'A. Smith', currentWeek: 1, role: 'CEA',        rosterType: 'main' },
@@ -32,16 +32,7 @@ const FAKE_MEMBERS = [
 const { teamMembers: LIVE_MEMBERS, CONFIG: REAL_CONFIG, isOtherStaff, fixedRoster } = await import('../roster-data.js?real');
 const { getALEntitlement: realGetALEntitlement } = await import('../al-contract.js?real');
 
-mock.module('../session.js', {
-    namedExports: {
-        getSession:     () => _session,
-        AUTH_KEY:       'myb_auth',
-        sessionReady:   Promise.resolve(true),
-        resolveSession: () => {},
-        saveSession:    () => {},
-        clearSession:   () => {},
-    },
-});
+const who = fakeSession(mock);
 const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
 mock.module('../roster-data.js', {
     namedExports: { ..._realRosterData,
@@ -64,7 +55,7 @@ const MEMBER_KEY = 'myb_roster_selected_member';
 
 beforeEach(() => {
     store.clear();
-    _session = null;
+    who.signOut();
     takeStaleMemberName();               // clear any stale name left by the previous test
     _resetSelectionFallbackForTest();   // clear the in-memory selection backstop between tests
 });
@@ -118,13 +109,13 @@ describe('getSelectedMemberIndex', () => {
     });
 
     test('auto-selects the session member when no saved name is stored, and persists the choice', () => {
-        _session = { name: 'B. Jones' };
+        who.signInAs('B. Jones');
         assert.equal(getSelectedMemberIndex(), 1);
         assert.equal(store.get(MEMBER_KEY), 'B. Jones');
     });
 
     test('session member that is hidden is not auto-selected (falls back to default)', () => {
-        _session = { name: 'C. Brown' };   // hidden
+        who.signInAs('C. Brown');   // hidden
         assert.equal(getSelectedMemberIndex(), 0);
     });
 
@@ -132,7 +123,7 @@ describe('getSelectedMemberIndex', () => {
     // admin's roster and leave drawn for a member whose saved pick has left the roster.
     test('a saved pick that has LEFT the roster, with a member signed in: their own calendar, not the default', () => {
         store.set(MEMBER_KEY, 'Z. Leaver');
-        _session = { name: 'B. Jones' };
+        who.signInAs('B. Jones');
         assert.equal(getCurrentMember().name, 'B. Jones', 'the default member was drawn for a signed-in member');
         assert.equal(takeStaleMemberName(), 'Z. Leaver', 'the banner still says the saved name left');
         assert.equal(store.get(MEMBER_KEY), 'B. Jones', 'and the next load opens on them');
@@ -173,7 +164,7 @@ describe('isFirstRun', () => {
     });
 
     test('false when a signed-in session is present', () => {
-        _session = { name: 'B. Jones' };
+        who.signInAs('B. Jones');
         assert.equal(isFirstRun(), false);
     });
 
@@ -182,7 +173,7 @@ describe('isFirstRun', () => {
     // pressed Back: the page came back from the back/forward cache and drew that colleague's calendar under a picker
     // still reading "Choose a name". Only a pick on THIS page ends it.
     test('a key written under a first-run page (Admin, another tab) does not end the prompt', () => {
-        _session = { name: 'C. Brown' };                     // signed in, no visible row of their own
+        who.signInAs('C. Brown');                     // signed in, no visible row of their own
         const pickerShows = buildPicker();
         assert.equal(pickerShows(), 'Choose a name', 'premise: the prompt and its placeholder');
         store.set(MEMBER_KEY, 'B. Jones');                   // Admin follows whoever it is editing
@@ -200,7 +191,7 @@ describe('isFirstRun', () => {
         store.set(MEMBER_KEY, 'B. Jones');                   // another tab picks somebody
         assert.equal(isFirstRun(), true, 'another tab\'s pick ended this page\'s prompt');
         store.delete(MEMBER_KEY);
-        _session = { name: 'B. Jones' };                     // a sign-in on the lock card, granted in place
+        who.signInAs('B. Jones');                     // a sign-in on the lock card, granted in place
         rebaseSelectionOnSignIn();
         assert.equal(isFirstRun(), false, 'the member who signed in was left on the prompt');
         assert.equal(getCurrentMember().name, 'B. Jones', 'their own calendar, as the reload would have drawn');
@@ -254,7 +245,7 @@ describe('the selection a live page draws', () => {
     });
 
     test('the signed-in member chosen at start-up is held the same way', () => {
-        _session = { name: 'B. Jones' };
+        who.signInAs('B. Jones');
         assert.equal(getSelectedMemberIndex(), 1);
         store.set(MEMBER_KEY, 'A. Smith');
         assert.equal(getCurrentMember().name, 'B. Jones');
@@ -293,26 +284,26 @@ describe('a signed-in login with no visible roster row', () => {
     const HIDDEN = { name: 'C. Brown' };   // hidden: true in the fixture
 
     test('gets the first-run prompt, and asking whom to draw does not end it', () => {
-        _session = HIDDEN;
+        who.session = HIDDEN;
         assert.equal(isFirstRun(), true, 'a login with no roster was shown the default member');
         assert.equal(getSelectedMemberIndex(), 0, 'premise: the index callers fall back to');
         assert.equal(isFirstRun(), true, 'asking which member to draw held the default as a choice');
     });
 
     test('…and still does when the saved name is its own hidden row: a row nobody can pick is no pick', () => {
-        _session = HIDDEN;
+        who.session = HIDDEN;
         store.set(MEMBER_KEY, 'C. Brown');   // saved before the row was hidden
         assert.equal(isFirstRun(), true, 'the default member was drawn for a login with no roster');
     });
 
     test('the picker leads with the placeholder and selects nobody', () => {
-        _session = HIDDEN;
+        who.session = HIDDEN;
         const pickerShows = buildPicker();
         assert.equal(pickerShows(), 'Choose a name', 'a login with no name in the list is asked for A name');
     });
 
     test('a pick ends the prompt, and the next load opens on it', () => {
-        _session = HIDDEN;
+        who.session = HIDDEN;
         saveSelectedMember(1);
         assert.equal(isFirstRun(), false);
         assert.equal(getCurrentMember().name, 'B. Jones');
@@ -320,7 +311,7 @@ describe('a signed-in login with no visible roster row', () => {
     });
 
     test('a saved pick of a visible member still opens on it', () => {
-        _session = HIDDEN;
+        who.session = HIDDEN;
         store.set(MEMBER_KEY, 'B. Jones');
         assert.equal(isFirstRun(), false);
         assert.equal(getCurrentMember().name, 'B. Jones');
@@ -333,7 +324,7 @@ describe('a signed-in login with no visible roster row', () => {
     test('loaded with a removed member saved: the picker and the grid agree, before and after the key is cleared', async () => {
         store.set(MEMBER_KEY, 'Z. Nobody');
         const page = await import('../calendar-member.js?loaded-with-a-removed-member-and-a-hidden-login');
-        _session = HIDDEN;
+        who.session = HIDDEN;
         assert.equal(page.isFirstRun(), true, 'before the stale key is cleared');
         const pickerShows = buildPicker(page.populateTeamMemberDropdown);
         assert.equal(pickerShows(), 'Choose a name', 'the picker selected the default member');
@@ -369,7 +360,7 @@ describe('a sign-in on the lock card, granted in place', () => {
 
     test('a member who signs in is shown their OWN calendar, not the default held for nobody', async () => {
         const page = await lockedPageAfterLoad('member');
-        _session = { name: 'B. Jones' };
+        who.signInAs('B. Jones');
         page.rebaseSelectionOnSignIn();
         assert.equal(page.isFirstRun(), false);
         assert.equal(page.getCurrentMember().name, 'B. Jones', 'the default member was drawn for the member who signed in');
@@ -379,7 +370,7 @@ describe('a sign-in on the lock card, granted in place', () => {
 
     test('a login with no visible roster row gets the prompt, as the reload would have given it', async () => {
         const page = await lockedPageAfterLoad('hidden-login');
-        _session = { name: 'C. Brown' };   // hidden: true in the fixture
+        who.signInAs('C. Brown');   // hidden: true in the fixture
         page.rebaseSelectionOnSignIn();
         assert.equal(page.isFirstRun(), true, 'an admin\'s roster was drawn for a login with none of its own');
     });
@@ -390,7 +381,7 @@ describe('a sign-in on the lock card, granted in place', () => {
         const page = await import('../calendar-member.js?in-place-after-another');
         assert.equal(page.getCurrentMember().name, 'A. Smith', 'premise: the locked page held it');
         store.delete(MEMBER_KEY);                                // what `saveSession` does for somebody not held here
-        _session = { name: 'B. Jones' };
+        who.signInAs('B. Jones');
         page.rebaseSelectionOnSignIn();
         assert.equal(page.getCurrentMember().name, 'B. Jones', 'the next person opened on the last person’s month');
         assert.equal(page.isFirstRun(), false);
@@ -398,12 +389,12 @@ describe('a sign-in on the lock card, granted in place', () => {
 
     test('without the rebase the default stands — the hook is what does it', async () => {
         const page = await lockedPageAfterLoad('no-rebase');
-        _session = { name: 'B. Jones' };
+        who.signInAs('B. Jones');
         assert.equal(page.getCurrentMember().name, 'A. Smith', 'premise: the held default outlives the sign-in on its own');
     });
 
     test('the SAME person coming back keeps the calendar they had picked', async () => {
-        _session = { name: 'A. Smith' };                         // held here, asked only to confirm the password
+        who.signInAs('A. Smith');                         // held here, asked only to confirm the password
         store.set(MEMBER_KEY, 'B. Jones');                       // the colleague they were reading, still saved
         const page = await import('../calendar-member.js?in-place-same-person');
         assert.equal(page.getCurrentMember().name, 'B. Jones', 'premise');

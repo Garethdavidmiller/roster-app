@@ -23,6 +23,7 @@
  */
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { fakeSession, quietFirebase } from './lib/fake-session.mjs';
 
 const state = { al: false, alBusy: false, move: false, moveBusy: false, roster: false, writes: 0, docLinks: false, upload: false, admitted: true };
 /** What each seam was handed. @type {Record<string, any[]>} */
@@ -31,7 +32,7 @@ const record = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) =>
 const noop = () => {};
 const chips = { uploaded: noop, accounts: record('chipsAccounts'), refresh: () => { (seen.chipsRefresh ||= []).push([]); return Promise.resolve(); } };
 
-mock.module('../firebase-client.js', { namedExports: { auth: {}, getLatestHuddle: noop, getLatestCircular: noop, getLatestNewsletter: noop, db: {}, collection: noop, getDocs: noop, COLLECTIONS: {} } });
+quietFirebase(mock);
 mock.module('../operations-errors.js', { namedExports: { initErrorLog: record('initErrorLog') } });
 mock.module('../operations-attention.js', { namedExports: {
     createAttentionStrip: () => ({ report: record('stripReport'), withdraw: record('stripWithdraw') }),
@@ -57,9 +58,7 @@ mock.module('../operations-account-setup.js', { namedExports: {
 mock.module('../date-picker.js', { namedExports: { initDatePickers: noop } });
 mock.module('../select-sheet.js', { namedExports: { initSelectSheets: noop } });
 mock.module('../nav-panel.js', { namedExports: { initNavPanel: record('initNavPanel') } });
-mock.module('../session.js', { namedExports: {
-    getSession: () => ({ name: 'An Admin' }), sessionReady: Promise.resolve(true), getFirebaseAuthError: () => null,
-    reconcileExpiredIdentity: () => Promise.resolve() } });
+fakeSession(mock, { name: 'An Admin' });
 mock.module('../page-session.js', { namedExports: {
     signOutAndLeave: noop,
     askBeforeSignOut: (/** @type {() => boolean} */ isDirty) => { record('askBeforeSignOut')(isDirty); return noop; },

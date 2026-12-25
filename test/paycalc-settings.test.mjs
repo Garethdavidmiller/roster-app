@@ -17,6 +17,7 @@
  */
 import { test, describe, before, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { fakeSession, quietFirebase } from './lib/fake-session.mjs';
 
 const _ls = new Map();
 /** Keys whose write the fake storage REFUSES (the write throws or is dropped): `lsSetVerified` answers false. */
@@ -24,30 +25,12 @@ const _refuse = new Set();
 /** Keys whose NEXT checked read storage refuses, once (`lsGetChecked` answers `ok: false`, as ls.js's does
  *  under a transient SecurityError) — the read after it works. */
 const _refuseReadOnce = new Set();
-let _session = null;
 /** The roster the module under test reads. Mutable so a case can BE a joiner: `getLoggedMember`
  *  finds the session name in here, and everything pro-rate hangs off what it finds. */
 const _members = /** @type {any[]} */ ([]);
 
-mock.module('../firebase-client.js', {
-    namedExports: {
-        auth: {}, authReady: Promise.resolve(), onAuthStateChanged: () => () => {},
-        signInWithEmailAndPassword: async () => {}, createUserWithEmailAndPassword: async () => {},
-        signInAnonymously: async () => {}, signOut: async () => {}, db: null,
-        collection: () => {}, query: () => {}, where: () => {},
-        getDocs: async () => ({ forEach: () => {}, docs: [] }),
-        COLLECTIONS: { overrides: 'overrides', clientErrors: 'clientErrors' },
-        nameToEmail: n => n + '@test', normaliseSurname: n => n,
-    },
-});
-mock.module('../session.js', {
-    namedExports: {
-        AUTH_KEY: 'myb_admin_session', SESSION_MS: 1,
-        getSession: () => _session, saveSession: () => {}, clearSession: async () => {},
-        ensureFirebaseSession: async () => {}, sessionReady: Promise.resolve(),
-        resolveSession: () => {},
-    },
-});
+quietFirebase(mock);
+const who = fakeSession(mock);
 mock.module('../ls.js', {
     namedExports: {
         lsGet: k => _ls.has(k) ? _ls.get(k) : null,
@@ -437,9 +420,9 @@ describe('gradeForRole — the role → pay-grade map every figure hangs off', (
 function beMember(/** @type {any} */ fields) {
     _members.length = 0;
     _members.push({ name: 'Z. Joiner', role: 'CEA', ...fields });
-    _session = /** @type {any} */ ({ name: 'Z. Joiner' });
+    who.signInAs('Z. Joiner');
 }
-function beNobody() { _members.length = 0; _session = null; }
+function beNobody() { _members.length = 0; who.signOut(); }
 
 /** The real 2026/27 tax year, so the post-award rates and the current pension step apply. */
 const TY_2627 = () => PERIOD_CONFIG.TAX_YEARS.find(/** @param {any} t */ t => t.label === '2026/27');

@@ -95,6 +95,7 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { domFrom } from './fake-dom.mjs';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 // THE FAKE FIRESTORE: every read parks until the sequence answers it
 
@@ -134,12 +135,7 @@ function issue(kind, args) {
 // read WHOLE (`WHOLE_MONTHS`), and that record decides whether an answer the cache gave may be drawn as
 // the labelled saved copy — without it that path would never run here. Emptied with everything else
 // at the start of each sequence.
-const storage = new Map();
-globalThis.localStorage = /** @type {any} */ ({
-    getItem: (/** @type {string} */ k) => (storage.has(k) ? storage.get(k) : null),
-    setItem: (/** @type {string} */ k, /** @type {any} */ v) => { storage.set(k, String(v)); },
-    removeItem: (/** @type {string} */ k) => { storage.delete(k); },
-});
+const { store: storage } = installMemoryStorage();
 
 mock.module('../firebase-client.js', {
     namedExports: {

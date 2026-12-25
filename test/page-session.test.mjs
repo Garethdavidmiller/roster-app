@@ -15,8 +15,10 @@ import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { domFrom } from './fake-dom.mjs';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 import { overlayHtml } from '../login-markup.js';
 import { localName } from './lib/source-scan.mjs';
+import { fakeSession } from './lib/fake-session.mjs';
 
 // Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -65,8 +67,7 @@ function optionOf(args, key) {
 }
 
 /** Everything the module did, in order. @type {string[]} */
-let log = [];
-/** @type {{ name?: string }|null} */ let session = { name: 'A. Member' };
+const log = [];
 let decision = 'allow';
 /** What the auth store last settled on (auth-state.js). @type {{ status: string, error?: string|null }} */ let authSnap = { status: 'degraded', error: 'auth/network-request-failed' };
 /** @type {{ uid: string }|null} */ let currentUser = { uid: 'u1' };
@@ -78,13 +79,8 @@ mock.module('../firebase-client.js', { namedExports: {
     auth: { get currentUser() { return currentUser; } },
     onAuthStateChanged: (/** @type {any} */ _a, /** @type {any} */ cb) => { log.push('authWatch'); authCb = cb; return () => log.push('authUnwatch'); },
 } });
-mock.module('../session.js', { namedExports: {
-    AUTH_KEY: 'myb_admin_session',
-    getSession: () => session,
-    clearSession: () => { log.push('clearSession'); session = null; },
-    // Recorded into the same log, so its ORDER against the clear is what is asserted (audit A1).
-    releasePushForEndingHold: async () => { log.push('releasePush'); },
-} });
+// The push release is recorded into the same log, so its ORDER against the clear is what is asserted (audit A1).
+const who = fakeSession(mock, { log, name: 'A. Member' });
 mock.module('../auth-policy.js', { namedExports: { requirePage: (/** @type {any} */ _s, /** @type {string} */ page) => { log.push(`requirePage:${page}`); return { decision }; } } });
 mock.module('../auth-state.js', { namedExports: { getAuthSnapshot: () => authSnap } });
 mock.module('../claim-retry.js', { namedExports: { watchIdentityLoss: (/** @type {any} */ a) => { log.push('watch'); watchArgs = a; return () => {}; } } });
@@ -140,15 +136,8 @@ const setVisibility = (/** @type {'hidden'|'visible'} */ state) => {
     /** @type {any} */ (global.document).visibilityState = state;
     fireDoc('visibilitychange');
 };
-/** localStorage for the kept drafts (ls.js reads the global). @type {Map<string,string>} */
-const ls = new Map();
-global.localStorage = /** @type {any} */ ({
-    getItem: (/** @type {string} */ k) => ls.get(k) ?? null,
-    setItem: (/** @type {string} */ k, /** @type {string} */ v) => { ls.set(k, String(v)); },
-    removeItem: (/** @type {string} */ k) => { ls.delete(k); },
-    get length() { return ls.size; },
-    key: (/** @type {number} */ i) => [...ls.keys()][i] ?? null,
-});
+/** localStorage for the kept drafts (ls.js reads the global). */
+const { store: ls } = installMemoryStorage();
 
 const ps = await import('../page-session.js');
 
@@ -159,7 +148,7 @@ const settle = async () => {
     for (let i = 0; i < 100 && !log.some(e => e.startsWith('login:')); i++) await new Promise(r => setTimeout(r, 20));
 };
 
-beforeEach(() => { loginBreaks = false; lastLoginOpts = null; ss.clear(); ls.clear(); docListeners = {}; /** @type {any} */ (global.document).visibilityState = 'visible'; authCb = null; inFlight = 0; lastConfirm = ''; lastAsked = null; log = []; session = { name: 'A. Member' }; decision = 'allow'; currentUser = { uid: 'u1' }; confirmAnswer = true; watchArgs = null; });
+beforeEach(() => { loginBreaks = false; lastLoginOpts = null; ss.clear(); ls.clear(); docListeners = {}; /** @type {any} */ (global.document).visibilityState = 'visible'; authCb = null; inFlight = 0; lastConfirm = ''; lastAsked = null; who.reset(); decision = 'allow'; currentUser = { uid: 'u1' }; confirmAnswer = true; watchArgs = null; });
 
 describe('guardNamedSession', () => {
     // @guards relogin-releases-push
@@ -167,7 +156,7 @@ describe('guardNamedSession', () => {
         decision = 'login';
         await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: Promise.resolve() });
         await settle();   // the default sign-in is loaded on demand
-        assert.deepEqual(log, ['requirePage:links', 'releasePush', 'clearSession', 'resetNavPanel', 'historySettled', 'login:Link Designer'],
+        assert.deepEqual(log, ['requirePage:links', 'releasePushForEndingHold', 'clearSession', 'resetNavPanel', 'historySettled', 'login:Link Designer'],
             'this device\'s push record goes first, as at every other end of a hold (audit A1); and the card waits for the drawer\'s history step, because it pushes an entry of its own');
     });
 
@@ -182,13 +171,13 @@ describe('guardNamedSession', () => {
         assert.equal(watchArgs.stillLost(), false, 'the account is still here: nothing is lost');
         currentUser = null;
         assert.equal(watchArgs.stillLost(), true, 'no Firebase user, and the page still belongs to this member');
-        session = { name: 'Someone Else' };
+        who.signInAs('Someone Else');
         assert.equal(watchArgs.stillLost(), false, 'a different member signed in here — not this page\'s loss');
-        session = { name: 'A. Member' };
-        log = [];
+        who.signInAs('A. Member');
+        log.length = 0;
         watchArgs.onLost();
         await settle();
-        assert.deepEqual(log, ['releasePush', 'clearSession', 'resetNavPanel', 'historySettled', 'login:Settings'],
+        assert.deepEqual(log, ['releasePushForEndingHold', 'clearSession', 'resetNavPanel', 'historySettled', 'login:Settings'],
             'an identity lost mid-visit releases this device\'s push record too (audit A1)');
     });
 
@@ -198,7 +187,7 @@ describe('guardNamedSession', () => {
         await settle();
         assert.deepEqual(log, ['requirePage:settings', 'authWatch', 'login:Settings'],
             'no clearSession, no resetNavPanel — a slow network is not a sign-out');
-        assert.deepEqual(session, { name: 'A. Member' }, 'the 60-day session survives the stall');
+        assert.deepEqual(who.session, { name: 'A. Member' }, 'the 60-day session survives the stall');
     });
 
     // NO ANSWER IS NOT A SIGN-OUT (owner, 12 Dec 2026, on a train: the page "dropped out to the sign in screen"). The
@@ -212,12 +201,12 @@ describe('guardNamedSession', () => {
         assert.match(ps.NO_CONNECTION_NOTICE, /still signed in/);
         assert.equal(lastLoginOpts?.alternative?.label, 'Try again', 'no way to try again from the card');
         assert.equal(lastLoginOpts?.alternative?.lead, true, 'the button the notice names is at the foot of the card');
-        log = [];
+        log.length = 0;
         fire('online');
         assert.deepEqual(log, ['reload'], 'the connection came back and the page did not try again');
         assert.equal(ps.lateReloadAllowed(Date.now()), 'reload', 'the online reload used up the late identity\'s allowance');
         ss.clear();   // the two-minute stamp out of the way, so only the listener's own removal can stop a second reload
-        log = [];
+        log.length = 0;
         fire('online');
         assert.deepEqual(log, [], 'one try per card, not one per online event');
     });
@@ -229,14 +218,14 @@ describe('guardNamedSession', () => {
         listeners = {};
         await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: false });
         await settle();
-        log = [];
+        log.length = 0;
         fire('online');
         assert.deepEqual(log, ['reload'], 'premise: the first return of the signal reloads');
         listeners = {};   // the page the reload opened: nothing of the old one is left listening
         await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: false });
         await settle();
         assert.equal((listeners.online ?? []).length, 1, 'premise: the new page listens for the signal too');
-        log = [];
+        log.length = 0;
         fire('online');
         assert.deepEqual(log, [], 'a second reload inside two minutes: a signal that keeps dropping would loop the page');
     });
@@ -271,7 +260,7 @@ describe('guardNamedSession', () => {
             await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: false });
             await settle();
             set();
-            try { log = []; fire('online'); assert.deepEqual(log, [], `${what} was thrown away by a reload`); }
+            try { log.length = 0; fire('online'); assert.deepEqual(log, [], `${what} was thrown away by a reload`); }
             finally { unset(); }
         }
     });
@@ -288,7 +277,7 @@ describe('guardNamedSession', () => {
         } finally { authSnap = was; }
         assert.equal(lastLoginOpts?.notice, ps.SIGN_IN_AGAIN_NOTICE);
         assert.equal(lastLoginOpts?.alternative, null, 'Try again, which only sends the refused request once more');
-        assert.deepEqual(session, { name: 'A. Member' }, 'not a sign-out');
+        assert.deepEqual(who.session, { name: 'A. Member' }, 'not a sign-out');
     });
 
     test('a REFUSAL still says nothing of the connection: that card is the plain sign-in', async () => {
@@ -302,7 +291,7 @@ describe('guardNamedSession', () => {
         decision = 'pending';
         await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: false });
         await settle();
-        log = [];
+        log.length = 0;
         authCb(null);
         authCb({ isAnonymous: true, email: null });
         authCb({ isAnonymous: false, email: 'someone.else@example.test' });
@@ -318,13 +307,13 @@ describe('guardNamedSession', () => {
         const me = { isAnonymous: false, email: nameToEmail('A. Member') };
         await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: false });
         await settle();
-        log = [];
+        log.length = 0;
         authCb(me);
         assert.deepEqual(log, ['authUnwatch', 'reload'], 'the first landing reloads');
         // The same tab, loaded again seconds later into the same stall, with the same late landing.
         await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: false });
         await settle();
-        log = [];
+        log.length = 0;
         authCb(me);
         for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 20));   // a card drawn again arrives by a dynamic import
         assert.deepEqual(log, ['authUnwatch'], 'no second reload inside the window — the overlay stays as it is, and can sign them in');
@@ -357,13 +346,13 @@ describe('guardNamedSession', () => {
             const { nameToEmail } = await import('../auth-identity.js');
             await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: false });
             await settle();
-            log = [];
+            log.length = 0;
             authCb({ isAnonymous: false, email: nameToEmail('A. Member') });
             await settle();
             assert.deepEqual(log, ['authUnwatch', 'dismissLogin', 'login:Link Designer'], 'no reload: the card is drawn again');
             assert.equal(lastLoginOpts.notice, ps.LATE_IDENTITY_NOTICE);
             assert.equal(lastLoginOpts.alternative?.label, 'Try again');
-            log = [];
+            log.length = 0;
             lastLoginOpts.alternative.onSelect();
             assert.deepEqual(log, ['reload'], 'Try again is the colleague\'s own reload');
         } finally { global.sessionStorage = real; }
@@ -379,7 +368,7 @@ describe('guardNamedSession', () => {
             const { nameToEmail } = await import('../auth-identity.js');
             await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: false });
             await settle();
-            log = [];
+            log.length = 0;
             authCb({ isAnonymous: false, email: nameToEmail('A. Member') });
             await settle();
             assert.deepEqual(log, ['authUnwatch']);
@@ -398,7 +387,7 @@ describe('guardNamedSession', () => {
             const { nameToEmail } = await import('../auth-identity.js');
             await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: false });
             await settle();
-            log = [];
+            log.length = 0;
             lastLoginOpts = null;
             authCb({ isAnonymous: false, email: nameToEmail('A. Member') });
             await settle();
@@ -469,7 +458,7 @@ describe('guardNamedSession', () => {
             await ps.guardNamedSession({ page: 'settings', pageLabel: 'Settings', member: 'A. Member', established: false });
             await settle();
             assert.equal(lastLoginOpts?.presetName, 'A. Member', 'the card is for the member');
-            log = [];
+            log.length = 0;
             authCb({ isAnonymous: false, email: nameToEmail('A. Member') });
             await settle();
             assert.deepEqual(log, ['authUnwatch', 'dismissLogin', 'login:Settings']);
@@ -499,7 +488,7 @@ describe('guardNamedSession', () => {
         await fresh.guardNamedSession({ page: 'admin', pageLabel: 'Admin', member: 'A. Member', established: false });
         await settle();
         assert.equal(ask(), true, 'premise: closing the tab still asks');
-        log = [];
+        log.length = 0;
         lastLoginOpts.onSuccess();
         assert.deepEqual(log, ['reload']);
         assert.equal(ask(), false, 'the reload into their own page can be stopped');
@@ -560,7 +549,7 @@ describe('signing out', () => {
     test('the session is cleared BEFORE leaving, and leaving never adds a history entry', () => {
         ps.signOutAndLeave({ to: './' });
         assert.deepEqual(log, ['clearSession', 'replace:./']);
-        log = []; session = { name: 'A. Member' };
+        log.length = 0; who.signInAs('A. Member');
         ps.signOutAndLeave();
         assert.deepEqual(log, ['clearSession', 'reload'], 'no destination: this page shows its own sign-in');
     });
@@ -590,7 +579,7 @@ describe('back/forward cache', () => {
         fire('pageshow', { persisted: true });
         assert.deepEqual(log, [], 'same member: the restored page is theirs');
         fire('pageshow', { persisted: false });
-        session = null;
+        who.signOut();
         fire('pageshow', { persisted: false });
         assert.deepEqual(log, [], 'an ordinary load is not a restore');
         fire('pageshow', { persisted: true });
@@ -603,10 +592,10 @@ describe('back/forward cache', () => {
         // through. A fresh copy of the module, built for A HERE: this test used to inherit the guard
         // the test above installed, and failed when run on its own (test audit, 7 Nov 2026).
         const fresh = await import('../page-session.js?other-tab');
-        listeners = {}; log = [];
-        session = { name: 'A. Member' };
+        listeners = {}; log.length = 0;
+        who.signInAs('A. Member');
         fresh.reloadIfRestoredForSomeoneElse();
-        session = { name: 'B. Member' };
+        who.signInAs('B. Member');
         fire('pagehide');
         fire('pageshow', { persisted: true });
         assert.deepEqual(log, ['reload'], 'the page was built for A; B must not be shown it');
@@ -618,12 +607,12 @@ describe('back/forward cache', () => {
         // pagehide sees that the page was SHOWING somebody. A fresh copy of the module, because the
         // guard installs once per page and this scenario starts from a signed-out load.
         const fresh = await import('../page-session.js?in-place');
-        listeners = {}; log = [];
-        session = null;
+        listeners = {}; log.length = 0;
+        who.signOut();
         fresh.reloadIfRestoredForSomeoneElse();
-        session = { name: 'A. Member' };     // the in-place sign-in
+        who.signInAs('A. Member');     // the in-place sign-in
         fire('pagehide');
-        session = null;                      // signed out on another page or tab
+        who.signOut();                      // signed out on another page or tab
         fire('pageshow', { persisted: true });
         assert.deepEqual(log, ['reload']);
     });
@@ -633,19 +622,19 @@ describe('back/forward cache', () => {
         // left, and come back to with the same member still signed in. Unrebased it reloads (the
         // first half proves the premise); rebased it is that member's page and comes straight back.
         const unrebased = await import('../page-session.js?not-rebased');
-        listeners = {}; log = [];
-        session = null;
+        listeners = {}; log.length = 0;
+        who.signOut();
         unrebased.reloadIfRestoredForSomeoneElse();
-        session = { name: 'A. Member' };
+        who.signInAs('A. Member');
         fire('pagehide');
         fire('pageshow', { persisted: true });
         assert.deepEqual(log, ['reload'], 'the premise: without it, the page loaded for nobody is reloaded');
 
         const rebased = await import('../page-session.js?rebased');
-        listeners = {}; log = [];
-        session = null;
+        listeners = {}; log.length = 0;
+        who.signOut();
         rebased.reloadIfRestoredForSomeoneElse();
-        session = { name: 'A. Member' };     // the in-place sign-in…
+        who.signInAs('A. Member');     // the in-place sign-in…
         rebased.rebaseRestoreGuard();        // …and the page rebuilt for them
         fire('pagehide');
         fire('pageshow', { persisted: true });
@@ -656,13 +645,13 @@ describe('back/forward cache', () => {
         // Rebasing must only ever narrow the reloads to the member the page was rebuilt for.
         for (const [later, why] of /** @type {const} */ ([[null, 'signed out since'], ['B. Member', 'a colleague signed in since']])) {
             const fresh = await import(`../page-session.js?rebased-${later ?? 'nobody'}`);
-            listeners = {}; log = [];
-            session = null;
+            listeners = {}; log.length = 0;
+            who.signOut();
             fresh.reloadIfRestoredForSomeoneElse();
-            session = { name: 'A. Member' };
+            who.signInAs('A. Member');
             fresh.rebaseRestoreGuard();
             fire('pagehide');
-            session = later === null ? null : { name: later };
+            who.signInAs(later);
             fire('pageshow', { persisted: true });
             assert.deepEqual(log, ['reload'], why);
         }
@@ -670,23 +659,23 @@ describe('back/forward cache', () => {
 
     test('rebasing before the guard is installed does nothing', async () => {
         const fresh = await import('../page-session.js?rebase-first');
-        listeners = {}; log = [];
-        session = { name: 'A. Member' };
+        listeners = {}; log.length = 0;
+        who.signInAs('A. Member');
         fresh.rebaseRestoreGuard();
         assert.deepEqual(listeners, {}, 'installs nothing of its own');
-        session = null;
+        who.signOut();
         fresh.reloadIfRestoredForSomeoneElse();   // the guard, installed for nobody, ignores the earlier call
-        session = { name: 'A. Member' };
+        who.signInAs('A. Member');
         fire('pagehide');
         fire('pageshow', { persisted: true });
         assert.deepEqual(log, ['reload']);
     });
 
     test('another TAB signing out, or in as somebody else, reloads this one — a renewal does not', () => {
-        listeners = {}; log = [];
+        listeners = {}; log.length = 0;
         const stored = (/** @type {string|null} */ n) => n === null ? null : JSON.stringify({ name: n, ver: 3, expiry: 1 });
         const change = (/** @type {string|null} */ from, /** @type {string|null} */ to, key = 'myb_admin_session') => {
-            session = to === null ? null : { name: to };
+            who.signInAs(to);
             fire('storage', { key, oldValue: stored(from), newValue: stored(to) });
         };
         // The guard installed above (module state) already listens; a fresh copy proves it alone.
@@ -704,10 +693,10 @@ describe('back/forward cache', () => {
             assert.deepEqual(log, [], 'an unrelated key is ignored');
             change('A. Member', null);
             assert.deepEqual(log, ['reload'], 'signed out in another tab: this tab must not keep their data');
-            log = [];
+            log.length = 0;
             change('A. Member', 'B. Member');
             assert.deepEqual(log, ['reload'], 'a colleague signed in elsewhere: this tab would write on their token');
-            log = [];
+            log.length = 0;
             change(null, 'B. Member');
             assert.deepEqual(log, ['reload'], 'a signed-out tab follows a sign-in elsewhere');
         });
@@ -724,19 +713,19 @@ describe('back/forward cache', () => {
         fresh.reloadIfRestoredForSomeoneElse();
         const ask = () => { const e = { prevented: false, returnValue: undefined, preventDefault() { this.prevented = true; } }; fire('beforeunload', e); return e.prevented; };
         assert.equal(ask(), true, 'the premise: unsaved work is asked about');
-        session = null;
+        who.signOut();
         fire('storage', { key: 'myb_admin_session', oldValue: JSON.stringify({ name: 'A. Member', ver: 3, expiry: 1 }), newValue: null });
         assert.deepEqual(log, ['reload']);
         assert.equal(ask(), false, 'the reload goes through');
-        log = [];
+        log.length = 0;
         fire('pagehide');
         assert.deepEqual(log, ['keep'], 'not a discard: the member gets their work back when they sign in again');
 
         const restored = await import('../page-session.js?identity-restore');
-        listeners = {}; log = []; session = { name: 'A. Member' };
+        listeners = {}; log.length = 0; who.signInAs('A. Member');
         restored.warnOnUnload(() => true);
         restored.reloadIfRestoredForSomeoneElse();
-        session = { name: 'B. Member' };
+        who.signInAs('B. Member');
         fire('pageshow', { persisted: true });
         assert.deepEqual(log, ['reload']);
         assert.equal(ask(), false, 'a page restored for somebody else reloads unasked too');
@@ -787,7 +776,7 @@ describe('leaving by a drawer or About-panel link (askBeforeLeavingByDrawer)', (
         await answered();
         assert.deepEqual(log, ['confirm'], 'Cancel: the page and its work stay');
         assert.deepEqual({ ...lastAsked }, { ...fresh.LEAVE_QUESTION }, 'the one leave question');
-        log = []; confirmAnswer = true;
+        log.length = 0; confirmAnswer = true;
         tapOn({ href: './staff-guide.html?from=admin.html' });
         await answered();
         assert.deepEqual(log, ['confirm', 'follow:./staff-guide.html?from=admin.html'], 'Leave: the link itself is followed — once, and its own click is not asked about again');
@@ -859,7 +848,7 @@ describe('leaving by one control (leaveAfterAsking) — the Operations header lo
         assert.deepEqual(log, ['confirm'], 'Cancel: the page and its work stay');
         assert.deepEqual({ ...lastAsked }, { ...fresh.LEAVE_QUESTION }, 'the drawer\'s own question');
         assert.equal(ask(), true, 'still unsaved, still asked about');
-        log = []; confirmAnswer = true;
+        log.length = 0; confirmAnswer = true;
         await fresh.leaveAfterAsking(() => true, () => log.push('go'));
         assert.deepEqual(log, ['confirm', 'go']);
         assert.equal(ask(), false, 'answered: the unload warning stands aside, as it does for the drawer');
@@ -894,7 +883,7 @@ describe('leaving by one control (leaveAfterAsking) — the Operations header lo
         assert.equal(ask(), false, 'an ordinary load is no restore');
         fire('pageshow', { persisted: true });
         assert.equal(ask(), true, 'restored with its work, and closing it asked nothing');
-        log = [];
+        log.length = 0;
         fire('pagehide');
         assert.deepEqual(log, ['keep'], 'restored with its work, and hiding it deleted the copy');
         // sw-register.js sends it by name (it may not import this module), so the two spellings are one.
@@ -957,7 +946,7 @@ describe('keepDraftWhenHidden — the trigger for unsaved-draft.js', () => {
         listeners = {};
         signedOut.keepDraftWhenHidden(() => true, slot);
         signedOut.signOutAndLeave({ to: './' });
-        log = [];
+        log.length = 0;
         fire('pagehide');
         assert.deepEqual(log, ['forget']);
 
@@ -968,7 +957,7 @@ describe('keepDraftWhenHidden — the trigger for unsaved-draft.js', () => {
         /** @type {any} */ const link = { target: '', classList: { contains: () => false }, getAttribute: () => './', closest: (/** @type {string} */ s) => (s === 'a[href]' ? link : s === '.nav-panel' ? {} : null), click() {} };
         fireDoc('click', { target: { closest: (/** @type {string} */ s) => link.closest(s) }, preventDefault() {}, stopPropagation() {} });
         await new Promise(r => setTimeout(r, 0));
-        log = [];
+        log.length = 0;
         fire('pagehide');
         assert.deepEqual(log, ['forget'], '"Leave" answered: the draft must not offer the work back');
     });

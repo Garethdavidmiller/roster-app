@@ -22,7 +22,7 @@ import { readFileSync } from 'node:fs';
 import { allowanceSource, countedAlDates, alPosition, consumesEntitlement, dispatcherBreakdown, winningEntriesOfType, leaveYearChoices, entitlementFor, entitlementNote, isWorkingDate, balanceFace, lowersAllowance, spareUnderneath } from '../al-entitlement.js';
 import { teamMembers, getBaseShift, getBankHolidays, CONFIG } from '../roster-data.js';
 import { parseISODate, formatISO, isSunday } from '../date-format.js';
-import { getALEntitlement, dispatcherBaseAL, dispatcherLieuDays, allowanceRole } from '../al-contract.js';
+import { getALEntitlement, dispatcherBaseAL, dispatcherLieuDays, allowanceRole, gradeAllowance } from '../al-contract.js';
 import { allowanceForBoxingDay, boxingDayLieuDays, isChristmasLeaveDay } from '../christmas-leave.js';
 import { setAllowanceFigures } from '../al-allowance-figures.js';
 import { isRestShift, nextReplacedType, nextLeaveYear, buildOverrideCacheRecord } from '../override-utils.js';
@@ -389,6 +389,17 @@ describe('a role with no entitlement on record', () => {
         assert.equal(getALEntitlement(undefined, 2026, []), null);
     });
 
+    // The allowance caption and the leave sheet's comparison read the grade's figure DIRECTLY (al-entitlement.js,
+    // al-leave-compare.js), past getALEntitlement's refusal, so it has to refuse for itself (break-it report, 25 Dec 2026).
+    test('the grade\u2019s own figure refuses the same way, read on its own', () => {
+        for (const role of ['Management', 'Other', '', undefined]) {
+            assert.equal(gradeAllowance(mk(/** @type {any} */ (role)), 2026), null, `role ${JSON.stringify(role)} has no figure of its own`);
+        }
+        assert.equal(gradeAllowance(null, 2026), null);
+        assert.equal(allowanceRole(null, 2026), undefined, 'nobody holds no grade');
+        assert.equal(gradeAllowance(mk('CEA'), 2026), 32, 'CONTROL: a real grade');
+    });
+
     // The three real grades' own figures (32, 34, 22) are pinned in roster-data.test.mjs; the controls here are the
     // CONTROL lines beside each refusal.
     test('proRatedAL still wins for a real grade, and does NOT rescue an unknown one', () => {
@@ -398,6 +409,10 @@ describe('a role with no entitlement on record', () => {
         assert.equal(getALEntitlement(mk('Management', { proRatedAL: { 2026: 19 } }), 2026, []), null);
         assert.equal(getALEntitlement(mk('Other', { proRatedAL: { 2026: 19 } }), 2026, []), null);
         assert.equal(getALEntitlement(mk('CES', { proRatedAL: { 2026: 20 } }), 2026, []), 20, 'CONTROL: a real grade');
+        // A pro-rated 0 is a figure, and `0 || 32` is 32 (break-it report, 25 Dec 2026).
+        assert.equal(getALEntitlement(mk('CEA', { proRatedAL: { 2026: 0 } }), 2026, []), 0, 'a joiner pro-rated to nothing is not handed the full year');
+        assert.equal(getALEntitlement(mk('Dispatcher', { proRatedAL: { 2026: 0 }, lieuDays: { 2026: 1 } }), 2026, []), 1,
+            'and a Dispatcher\u2019s day in lieu sits on that 0, not on 22');
     });
 
     describe('alPosition propagates the refusal instead of doing arithmetic on it', () => {
@@ -799,6 +814,10 @@ describe('the January days the Admin card offers to move', () => {
         const [g] = leaveYearChoices({ overrides: ovs, member: P, todayStr: NOV });
         assert.equal(g.positions[2026].remaining, 0, 'premise: 2026 is exactly full');
         assert.equal(g.prevOpen, true, 'the move spends Boxing Day 2026’s day in lieu, so 2026 stays at 0');
+        // ONE day is tried, however many the January holds (break-it report, 25 Dec 2026): tried together, two would
+        // take 2026 under and close a move that is open.
+        const alsoBooked = rec(costing('2027-01-04', 2)[1], 'annual_leave', 'AL');
+        assert.equal(leaveYearChoices({ overrides: [...ovs, alsoBooked], member: P, todayStr: NOV })[0].prevOpen, true);
         // …which is what the move gives, read as every surface reads it.
         const moved = ovs.map(o => (o === jan ? { ...o, leaveYear: 2026 } : o));
         assert.deepEqual(alPosition({ overrides: moved, member: P, year: 2026, todayStr: NOV }).remaining, 0);
@@ -1289,6 +1308,29 @@ describe('a Spare week costs at most four days of leave', () => {
         assert.equal(countedAlDates({ overrides: ovs, member: mover, year: 2027 }).size, 6);
     });
 
+    // THE MIRROR CASE, which nothing held (break-it report, 25 Dec 2026): the cap asked of a day that is not Spare
+    // itself counted the four Spare days before it, so the worked days after them came free.
+    test('…and worked days LATER in a week that began Spare each cost a day too: the four are spent, the cap is not theirs', () => {
+        const [mon, tue, wed, thu, fri, sat] = WEEK;
+        let leaver = null;
+        for (let w = 2; w <= CONFIG.MAIN_ROSTER_WEEKS && !leaver; w++) {
+            const m = { ...M, name: 'Mid Week Leaver', rosterChanges: [{ from: parseISODate(fri), rosterType: 'main', currentWeek: w }] };
+            const shifts = WEEK.map(d => getBaseShift(m, parseISODate(d)));
+            if (shifts.slice(0, 4).every(v => v === 'SPARE') && shifts.slice(4).every(v => !isRestShift(v) && v !== 'SPARE')) leaver = m;
+        }
+        assert.ok(leaver, 'premise: a Spare week left on the Friday for a line at work that Friday and Saturday');
+        const ovs = WEEK.map(d => ({ ...al(d), memberName: leaver.name }));
+        const map = new Map(ovs.map(o => [o.date, o]));
+        assert.deepEqual([mon, tue, wed, thu, fri, sat].map(d => consumesEntitlement(leaver, d, map)), [true, true, true, true, true, true]);
+        assert.equal(countedAlDates({ overrides: ovs, member: leaver, year: 2027 }).size, 6);
+    });
+
+    test('with no records at all the base roster answers, never a throw: the map is optional', () => {
+        assert.equal(consumesEntitlement(M, WEEK[2]), true, 'a Spare day midweek, asked with nothing recorded');
+        assert.equal(spareUnderneath(M, WEEK[0], null), true);
+        assert.equal(lowersAllowance(M, WEEK[0], null), false);
+    });
+
     describe('a Spare week over New Year (review, 22 Nov 2026)', () => {
         const NY = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];
         /** @type {any} */ let ny = null;
@@ -1365,6 +1407,11 @@ describe('allowanceSource — where a year\u2019s allowance comes from, answered
             assert.equal(allowanceSource(mk(), 2026), 'sheet');
             assert.equal(allowanceSource(mk({ proRatedAL: { 2026: 19 } }), 2026), 'sheet', 'a sheet figure replaces a joining year\u2019s too');
             assert.equal(allowanceSource(mk(), 2027), 'contract', 'a figure for one year is not every year\u2019s');
+        });
+        // The rules and the sheet's reader both accept 0, and `0 || 32` is 32 (break-it report, 25 Dec 2026).
+        withSheet(0, () => {
+            assert.equal(getALEntitlement(mk(), 2026), 0, 'a stored 0 is the clerks\u2019 figure: the grade\u2019s 32 never stands in for it');
+            assert.equal(allowanceSource(mk(), 2026), 'sheet');
         });
     });
 

@@ -21,6 +21,7 @@
  */
 import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 /** A node the render wires: its listeners are kept, so a test can press it. @param {string} sel */
 function fakeNode(sel) {
@@ -53,14 +54,7 @@ const display = {
     contains: () => false,
     querySelector(/** @type {string} */ sel) { if (!nodes.has(sel)) nodes.set(sel, fakeNode(sel)); return nodes.get(sel); },
 };
-const store = new Map();
-globalThis.localStorage = /** @type {any} */ ({
-    getItem: (/** @type {string} */ k) => (store.has(k) ? store.get(k) : null),
-    setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
-    removeItem: (/** @type {string} */ k) => { store.delete(k); },
-    key: (/** @type {number} */ i) => [...store.keys()][i] ?? null,
-    get length() { return store.size; },
-});
+const { store } = installMemoryStorage();
 const bodyClasses = new Set();
 globalThis.document = /** @type {any} */ ({
     getElementById: (/** @type {string} */ id) => (id === 'calendarDisplay' ? display : null),

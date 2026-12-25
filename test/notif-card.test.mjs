@@ -16,11 +16,13 @@
  *   · and it must still hear `myb:notif-changed`, which is how the drawer's bell tells it.
  *
  * notif.js is stubbed (it imports the Firebase SDK, unloadable in Node) by a stand-in that keeps the
- * one property under test: enable and disable ANNOUNCE, as the real `_announce` does. The DOM is a
- * small fake that records what the card paints.
+ * one property under test: enable and disable ANNOUNCE, as the real `_announce` does. The page is
+ * settings.html's own body, in a real DOM (test/fake-dom.mjs), so the card paints the markup it ships with.
  */
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { domFrom, installDom } from './fake-dom.mjs';
 
 // ── notif.js, as the card sees it ────────────────────────────────────────────────────────────────
 const env = {
@@ -56,57 +58,30 @@ mock.module('../notif.js', { namedExports: {
 } });
 mock.module('../overlay.js', { namedExports: { initCardCollapse: () => ({ setOpen() {} }) } });
 
-// ── A small DOM that records what the card paints ───────────────────────────────────────────────
-/** @type {Record<string, any>} */ let els;
-/** @type {Record<string, Function[]>} */ let docListeners;
-/** @type {Record<string, Function[]>} */ let winListeners;
+// ── The page: settings.html's own body, with a Home Screen name no page ships ───────────────────
+const PAGE = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../settings.html', import.meta.url), 'utf8'))?.[1] ?? '';
+/** The page's elements by id, looked up as each is asked for: one the card removed, or a test did, is null. @type {Record<string, any>} */
+const els = new Proxy({}, { get: (_, id) => globalThis.document.getElementById(String(id)) });
 /** @type {Function[]} */ let permListeners;
+/** @type {() => void} */ let restoreDom = () => {};
+/** Tell the page something happened to it, as the browser does. */
+const tell = (/** @type {any} */ target, /** @type {string} */ type, props = {}) => target.dispatchEvent(Object.assign(new Event(type), props));
 
-function el(/** @type {string} */ id, /** @type {Partial<any>} */ props = {}) {
-    /** @type {Record<string, Function[]>} */ const on = {};
-    const e = {
-        id, hidden: false, disabled: false, textContent: '', style: { display: '' }, className: '',
-        addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { (on[t] ??= []).push(fn); },
-        replaceChildren: (/** @type {any[]} */ ...nodes) => { e.children = nodes; e.textContent = nodes.map(n => (typeof n === 'string' ? n : n.textContent)).join(''); },
-        focus: () => { globalThis.document.activeElement = e; },
-        click: () => Promise.all((on.click ?? []).map(fn => fn())),
-        ...props,
-    };
-    return e;
-}
-
-function installDom() {
-    docListeners = {}; winListeners = {}; permListeners = [];
-    els = {
-        notifStatusMsg: el('notifStatusMsg'), notifEnableBtn: el('notifEnableBtn', { hidden: true }), notifDisableBtn: el('notifDisableBtn', { hidden: true }),
-        notifDeniedMsg: el('notifDeniedMsg', { hidden: true }), notifHintPay: el('notifHintPay', { hidden: true }),
-        notifKinds: el('notifKinds'), notifKindsLead: el('notifKindsLead', { textContent: 'You’ll get:' }),
-        notifKindPay: el('notifKindPay', { hidden: true, textContent: 'Pay reminder ·' }),
-        notifKindResetRequests: el('notifKindResetRequests', { hidden: true, textContent: 'Reset requests ·' }),
-        notifKindErrorLog: el('notifKindErrorLog', { hidden: true, textContent: 'Error Log' }),
-    };
-    const kinds = [el('k1', { textContent: 'Daily Huddle ·' }), el('k2', { textContent: 'Weekly Retail Circular ·' }),
-        el('k3', { textContent: 'Marylebone Newsletter ·' }), els.notifKindPay, el('k5', { textContent: 'Password reset ·' }),
-        els.notifKindResetRequests, els.notifKindErrorLog];
-    const body = el('body');
-    globalThis.document = /** @type {any} */ ({
-        visibilityState: 'visible', body, activeElement: body,
-        getElementById: (/** @type {string} */ id) => els[id] ?? null,
-        querySelectorAll: (/** @type {string} */ sel) => (sel === '#notifKinds .notif-kind' ? kinds : []),
-        querySelector: (/** @type {string} */ sel) => (sel === 'meta[name="apple-mobile-web-app-title"]' ? { getAttribute: () => 'Home Label' } : null),
-        createElement: () => el(''),
-        addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { (docListeners[t] ??= []).push(fn); },
-        dispatchEvent: (/** @type {Event} */ ev) => { for (const fn of docListeners[ev.type] ?? []) fn(ev); return true; },
-    });
-    globalThis.window = /** @type {any} */ ({
-        addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { (winListeners[t] ??= []).push(fn); },
-    });
+/** A fresh page, and the kinds its card lists, in the order it lists them. */
+function drawPage() {
+    restoreDom();
+    permListeners = [];
+    const { document, window } = domFrom(PAGE);
+    restoreDom = installDom(document, window);
+    document.head.insertAdjacentHTML('beforeend', '<meta name="apple-mobile-web-app-title" content="Home Label">');
+    /** @type {any} */ (document).visibilityState = 'visible';
+    globalThis.window = window;
     Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: {
         userAgent: 'Mozilla/5.0 (Linux; Android 13; Pixel 5)',
         permissions: { query: async () => ({ addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { if (t === 'change') permListeners.push(fn); } }) },
     } });
     globalThis.Notification = /** @type {any} */ ({ permission: 'default' });
-    return kinds;
+    return /** @type {any[]} */ ([...document.querySelectorAll('#notifKinds .notif-kind')]);
 }
 
 /** Let every pending promise run. On `setImmediate`, which the ask-limit tests leave real while they hold
@@ -130,7 +105,7 @@ const shown = (/** @type {any} */ b) => b.hidden === false;
 beforeEach(() => {
     Object.assign(env, { supported: true, ios: false, standalone: false, offByChoice: false, state: 'off-default',
         peeks: 0, gets: 0, enables: 0, subscribes: 0, disables: 0, enableHold: null, stillAsking: undefined, enableFails: null, disableFails: false, peekHolds: [] });
-    kinds = installDom();
+    kinds = drawPage();
 });
 
 describe('Enable and Disable, through the real card — and it hears myb:notif-changed', () => {
@@ -190,17 +165,17 @@ describe('Enable and Disable, through the real card — and it hears myb:notif-c
         assert.equal(els.notifDeniedMsg.textContent,
             'On Android: tap the icon at the left of the address bar (a padlock or two sliders) → Site settings → Notifications → Allow. Then come back to this page — it updates by itself.');
         assert.ok(!shown(els.notifEnableBtn) && !shown(els.notifDisableBtn), 'a blocked device is offered no button');
-        installDom();
+        drawPage();
         /** @type {any} */ (globalThis.navigator).userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
         await openCard();
-        const [lead, route, tail] = els.notifDeniedMsg.children;
-        assert.match(lead, /^In Chrome: /);
+        const [lead, route, tail] = els.notifDeniedMsg.childNodes;
+        assert.match(lead.textContent, /^In Chrome: /);
         assert.deepEqual([route.className, route.textContent], ['nav-path', 'Site settings → Notifications → Allow']);
-        assert.match(tail, /^\. In another browser, /);
+        assert.match(tail.textContent, /^\. In another browser, /);
     });
     test('markup missing: the card reports that it could not check, rather than saying nothing', async () => {
         // Silence here froze the Settings summary on "Checking your settings…" (the card's own comment).
-        delete els.notifDeniedMsg;
+        els.notifDeniedMsg.remove();
         await openCard();
         assert.deepEqual(reports, [['error', 'Couldn’t check', undefined]]);
     });
@@ -214,11 +189,11 @@ describe('it re-reads when the answer may have changed outside the page', () => 
         env.state = 'off-default';     // allowed again in the phone's settings — not yet subscribed
         const before = env.peeks;
         globalThis.document.visibilityState = 'hidden';
-        for (const fn of docListeners.visibilitychange ?? []) fn();
+        tell(document, 'visibilitychange');
         await settle();
         assert.equal(env.peeks, before, 'nothing to read while hidden');
         globalThis.document.visibilityState = 'visible';
-        for (const fn of docListeners.visibilitychange ?? []) fn();
+        tell(document, 'visibilitychange');
         await settle();
         assert.deepEqual(lastReport(), ['action', 'Off', undefined]);
         assert.ok(shown(els.notifEnableBtn), 'Enable is offered without leaving the page');
@@ -227,11 +202,11 @@ describe('it re-reads when the answer may have changed outside the page', () => 
     test('restored from the back/forward cache repaints; an ordinary pageshow does not read again', async () => {
         await openCard();
         const before = env.peeks;
-        for (const fn of winListeners.pageshow ?? []) fn({ persisted: false });
+        tell(window, 'pageshow', { persisted: false });
         await settle();
         assert.equal(env.peeks, before);
         env.state = 'on';
-        for (const fn of winListeners.pageshow ?? []) fn({ persisted: true });
+        tell(window, 'pageshow', { persisted: true });
         await settle();
         assert.deepEqual(lastReport(), ['ok', '✓ On', undefined]);
     });
@@ -250,7 +225,7 @@ describe('it re-reads when the answer may have changed outside the page', () => 
     });
     test('a Permissions API that refuses the question — by throwing or by rejecting — costs the card nothing', async () => {
         for (const query of [() => { throw new TypeError('not a permission name'); }, () => Promise.reject(new TypeError('not a permission name'))]) {
-            installDom();
+            drawPage();
             /** @type {any} */ (globalThis.navigator).permissions = { query };
             await openCard();
             assert.deepEqual(lastReport(), ['action', 'Off', undefined]);
@@ -265,7 +240,7 @@ describe('it re-reads when the answer may have changed outside the page', () => 
         await openCard({ sessionReady: Promise.resolve(false) });
         assert.deepEqual(reports, [], 'premise: the first read has not answered');
         env.state = 'on';
-        for (const fn of docListeners.visibilitychange ?? []) fn();
+        tell(document, 'visibilitychange');
         await settle();
         assert.deepEqual(lastReport(), ['ok', '✓ On', undefined], 'premise: the newer read is painted');
         release();
@@ -278,7 +253,7 @@ describe('the session', () => {
     test('Settings re-registers the device ONCE, when the session is ready', async () => {
         await openCard();
         assert.equal(env.gets, 1, 'getNotifState re-saves the record when its owner is missing');
-        for (const fn of docListeners.visibilitychange ?? []) fn();
+        tell(document, 'visibilitychange');
         await settle();
         assert.equal(env.gets, 1, 'every later read is a peek');
     });
@@ -337,7 +312,7 @@ describe('a re-read that lands while Enable is in flight does not repaint the bu
         await settle();
         env.state = 'off-default';
         const before = env.peeks;
-        for (const fn of docListeners.visibilitychange ?? []) fn();
+        tell(document, 'visibilitychange');
         await settle();
         assert.ok(env.peeks > before, 'premise: the card did read');
         assert.equal(els.notifEnableBtn.textContent, 'Turning on…');
@@ -364,8 +339,8 @@ describe('after Turn on or Turn off, focus goes to the button the card now shows
     });
     test('a member who has moved focus on keeps their place', async () => {
         await openCard();
-        const elsewhere = el('elsewhere');
-        document.activeElement = elsewhere;
+        const elsewhere = document.body.appendChild(document.createElement('button'));
+        elsewhere.focus();
         await els.notifEnableBtn.click();
         await settle();
         assert.equal(document.activeElement, elsewhere);
@@ -381,7 +356,7 @@ describe('what the card lists', () => {
     test('the pay reminder is listed, in the subtitle and in the list, only to a member who is sent it', async () => {
         await openCard();
         assert.deepEqual([els.notifHintPay.hidden, els.notifKindPay.hidden], [true, true], 'listed to a member who is never sent it');
-        kinds = installDom();
+        kinds = drawPage();
         await openCard({ payReminders: true });
         assert.deepEqual([els.notifHintPay.hidden, els.notifKindPay.hidden], [false, false]);
         assert.deepEqual(kinds.filter(k => !k.hidden).map(k => k.textContent).slice(-2), ['Pay reminder ·', 'Password reset']);
@@ -389,10 +364,10 @@ describe('what the card lists', () => {
     test('the admin-only kinds are listed to the admin alone, and the list still ends on a kind', async () => {
         await openCard();
         assert.deepEqual([els.notifKindResetRequests.hidden, els.notifKindErrorLog.hidden], [true, true], 'listed to a member who is never sent them');
-        kinds = installDom();
+        kinds = drawPage();
         await openCard({ adminNotices: true });
         assert.deepEqual([els.notifKindResetRequests.hidden, els.notifKindErrorLog.hidden], [false, true], 'another admin: the Error Log is the master admin’s');
-        kinds = installDom();
+        kinds = drawPage();
         await openCard({ adminNotices: true, errorLogNotices: true });
         assert.deepEqual([els.notifKindResetRequests.hidden, els.notifKindErrorLog.hidden], [false, false]);
         assert.deepEqual(kinds.filter(k => !k.hidden).map(k => k.textContent).slice(-3), ['Password reset ·', 'Reset requests ·', 'Error Log']);

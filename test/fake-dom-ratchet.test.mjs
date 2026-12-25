@@ -19,7 +19,7 @@ const TEST_DIR = new URL('./', import.meta.url);
 /** A selector compared by hand: `sel === '#x'`, `s === '.y'`, `q === 'input[…]'`. */
 const HAND_FAKE = /\b(?:sel|selector|s|q|query)\s*===\s*['"`][#.[a-zA-Z]/g;
 /** The count on 12 Dec 2026, after page-session.test.mjs moved to the real card (10 → 3). Lower it as fakes go. */
-const CAP = 90;   // 91 → 90 (24 Dec 2026): the unread row's tag is tested in the real DOM. 92 → 91 (24 Dec 2026): the slow document read’s second, repeated test went. 93 → 92 (24 Dec 2026): the month heading’s test reads the sheet. 99 → 93 (23 Dec 2026): the Link Designer's tests went with its page. 100 → 99 (22 Dec 2026): the pulse's test looks for a rule by name no longer. 103 → 100 (22 Dec 2026): the header badge's test went with the badge. 104 → 103 (21 Dec 2026): print-notice.test.mjs draws each page's note in a real DOM. 105 → 104 (19 Dec 2026): paycalc-hpp.test.mjs reads the card's real id map (HPP_BLOCKS). 107 → 105 (18 Dec 2026): 107 → 105 (18 Dec 2026): login-overlay.test.mjs mounts the real sign-in card; doc-upload.test.mjs's `[data-uploading]` fake went with the attribute (`docUploadInFlight`)
+const CAP = 80;   // 90 → 80 (25 Dec 2026): the Notifications card, the leave and day panels and the week grid's row states are drawn in a real DOM. 91 → 90 (24 Dec 2026): the unread row's tag is tested in the real DOM. 92 → 91 (24 Dec 2026): the slow document read’s second, repeated test went. 93 → 92 (24 Dec 2026): the month heading’s test reads the sheet. 99 → 93 (23 Dec 2026): the Link Designer's tests went with its page. 100 → 99 (22 Dec 2026): the pulse's test looks for a rule by name no longer. 103 → 100 (22 Dec 2026): the header badge's test went with the badge. 104 → 103 (21 Dec 2026): print-notice.test.mjs draws each page's note in a real DOM. 105 → 104 (19 Dec 2026): paycalc-hpp.test.mjs reads the card's real id map (HPP_BLOCKS). 107 → 105 (18 Dec 2026): 107 → 105 (18 Dec 2026): login-overlay.test.mjs mounts the real sign-in card; doc-upload.test.mjs's `[data-uploading]` fake went with the attribute (`docUploadInFlight`)
 
 const counts = readdirSync(TEST_DIR).filter(f => f.endsWith('.test.mjs') && f !== 'fake-dom-ratchet.test.mjs')
     .map(f => [f, (readFileSync(new URL(f, TEST_DIR), 'utf8').match(HAND_FAKE) ?? []).length])
@@ -36,7 +36,7 @@ test('the cap is the true count — lower it when fakes are removed', () => {
     assert.equal(total, CAP, `the hand-built selector fakes are down to ${total}: set CAP to ${total} in this file`);
 });
 
-// THE STAND-IN ITSELF answers as a browser does where linkedom leaves a gap (fake-dom.mjs's three behaviours): a
+// THE STAND-IN ITSELF answers as a browser does where linkedom leaves a gap (fake-dom.mjs's four behaviours): a
 // stand-in that answers wrongly is the hand-built fake again, only harder to see.
 test('test/fake-dom.mjs: a select reads and sets as a browser\'s, focus moves, and Option builds in the page', async () => {
     const { domFrom, installDom } = await import('./fake-dom.mjs');
@@ -65,4 +65,47 @@ test('test/fake-dom.mjs: a select reads and sets as a browser\'s, focus moves, a
         const o = new /** @type {any} */ (globalThis).Option('Text', 'v', true);
         assert.deepEqual([o.ownerDocument === document, o.value, o.textContent, o.hasAttribute('selected')], [true, 'v', 'Text', true]);
     } finally { restore(); }
+});
+
+test('test/fake-dom.mjs: a tick box reads as the markup ticked it, then as it was set; a radio unticks the others of its name', async () => {
+    const { domFrom } = await import('./fake-dom.mjs');
+    const { document } = domFrom('<input id="on" type="checkbox" checked><input id="off" type="checkbox">'
+        + '<form><input id="a" type="radio" name="how" checked><input id="b" type="radio" name="how"><input id="c" type="radio" name="other" checked></form>'
+        + '<input id="outside" type="radio" name="how" checked>');
+    const box = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
+    const ticked = () => [...document.querySelectorAll('input:checked')].map(i => i.id);
+    assert.deepEqual([box('on').checked, box('off').checked], [true, false], 'a box the page\'s markup ticks read as unticked (linkedom alone: undefined)');
+    box('on').checked = false;
+    box('off').checked = true;
+    assert.deepEqual([box('on').checked, box('off').checked], [false, true]);
+    assert.deepEqual(ticked(), ['off', 'a', 'c', 'outside'], 'and `:checked`, which the app finds its ticked boxes by, agrees with the property');
+    box('b').checked = true;
+    assert.deepEqual(ticked(), ['off', 'b', 'c', 'outside'], 'the other radio of that name in the form gave way; another name and another form did not');
+    box('b').checked = false;
+    assert.deepEqual(ticked(), ['off', 'c', 'outside'], 'unticking one chooses no other');
+});
+
+test('test/fake-dom.mjs: a failed comparison of two elements fails at once and names both; anything else is Node\'s own', async () => {
+    const { domFrom } = await import('./fake-dom.mjs');
+    // PREMISE, asked first and of a plain string: without the wrap the comparison below would not fail, it would hang.
+    for (const name of ['equal', 'strictEqual', 'notEqual', 'notStrictEqual']) {
+        assert.ok(/** @type {any} */ (assert)[name].name === 'sameElement', `assert.${name} is no longer wrapped by test/fake-dom.mjs: a failed comparison of two elements would hang`);
+    }
+    const { document } = domFrom('<button id="save" class="btn primary"></button><p></p>');
+    const save = document.getElementById('save'), p = document.querySelector('p');
+    assert.equal(save, document.querySelector('.primary'));
+    assert.notEqual(save, p);
+    assert.throws(() => assert.equal(document.body, save, 'the focus fell to the page'),
+        { name: 'AssertionError', operator: 'sameElement', message: 'the focus fell to the page — got <body>, wanted <button#save.btn.primary>', actual: '<body>', expected: '<button#save.btn.primary>' });
+    assert.throws(() => assert.strictEqual(p, null), { message: 'got <p>, wanted null' });
+    assert.throws(() => assert.equal(undefined, save), { message: 'got undefined, wanted <button#save.btn.primary>' });
+    assert.throws(() => assert.notEqual(save, save, 'the focus stayed'), { message: 'the focus stayed — both are <button#save.btn.primary>' });
+    assert.throws(() => assert.notStrictEqual(document, document), { message: 'both are #document' });
+    const mine = new RangeError('the caller\'s own');
+    assert.throws(() => assert.equal(save, p, /** @type {any} */ (mine)), mine, 'an Error given as the message is the one thrown, as Node does');
+    // Not an element on either side: Node's own comparison, and its own words.
+    assert.throws(() => assert.equal(1, 2), { generatedMessage: true, operator: 'strictEqual' });
+    assert.throws(() => assert.equal('a', 'b', 'mine'), { generatedMessage: false, message: /^mine/ });
+    assert.equal(NaN, NaN);
+    assert.throws(() => assert.notEqual('a', 'a'), { operator: 'notStrictEqual' });
 });

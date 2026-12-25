@@ -13,7 +13,7 @@ import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { getBankHolidays, isBankHoliday, isChristmasDay, isEasterSunday, getPaydaysAndCutoffs, isPayday, isCutoffDate, isWorkedShift, projectAnnualLeaveOverage, validateRosterPatterns, isChristmasRD, isEarlyShift, isNightShift, getShiftKind, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, teamMembers, hasTeamGradeLine, computeEaster, avatarInitials, avatarHue, getSpecialDayBadges, CONFIG, fixedRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS, weeklyRoster, bilingualRoster, cesRoster, dispatcherRoster, getMembersForGrade, signInMembers, isOtherStaff } from '../roster-data.js';
+import { getBankHolidays, isBankHoliday, isChristmasDay, isEasterSunday, getPaydaysAndCutoffs, paydayForCutoff, isPayday, isCutoffDate, isWorkedShift, projectAnnualLeaveOverage, validateRosterPatterns, isChristmasRD, isEarlyShift, isNightShift, SHIFT_TIME_REGEX, getShiftKind, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, teamMembers, hasTeamGradeLine, computeEaster, avatarInitials, avatarHue, getSpecialDayBadges, CONFIG, fixedRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS, weeklyRoster, bilingualRoster, cesRoster, dispatcherRoster, getMembersForGrade, signInMembers, isOtherStaff } from '../roster-data.js';
 import { formatISO } from '../date-format.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
 // The grade on a day lives beside the data it reads, in a module of its own (roster-data.js is at its size cap).
@@ -112,6 +112,23 @@ test('getPaydaysAndCutoffs: every navigable year keeps its cut-offs and paydays 
         assert.equal(cutoffs.length, paydays.length, `${y}: a cut-off for each payday`);
         assert.ok(paydays.every(p => p.getFullYear() === y) && cutoffs.every(c => c.getFullYear() === y), String(y));
     }
+});
+
+// THE PAIRING HAD NO TEST OF ITS OWN (break-it report, 25 Dec 2026). The two suites that draw it replace it with a
+// stand-in, and the browser test works its expected payday out with this same function, so a fault here gave both
+// sides the same wrong answer: answering null for every cut-off, or the payday of a different one, passed everything.
+test('paydayForCutoff: each cut-off answers its own payday, and a day that is no cut-off answers null', () => {
+    assert.equal(paydayForCutoff('2026-02-07'), '2026-02-13', 'Saturday 7 February 2026 is paid on Friday 13 February');
+    assert.equal(paydayForCutoff('2026-03-07'), '2026-03-13', 'and the next one on the next');
+    for (let y = CONFIG.MIN_YEAR; y <= CONFIG.MAX_YEAR; y++) {
+        const { paydays, cutoffs } = getPaydaysAndCutoffs(y);
+        cutoffs.forEach((/** @type {Date} */ cutoff, /** @type {number} */ i) => {
+            assert.equal(paydayForCutoff(formatISO(cutoff)), formatISO(paydays[i]), `the cut-off of ${formatISO(cutoff)}`);
+            assert.ok(paydays[i] > cutoff && +paydays[i] - +cutoff <= 7 * 86400000, `${formatISO(cutoff)}: paid within the week after`);
+        });
+    }
+    for (const notOne of ['2026-02-06', '2026-02-08', '2026-02-13', '2026-02-14'])
+        assert.equal(paydayForCutoff(notOne), null, `${notOne} is not a cut-off`);
 });
 
 test('getPaydaysAndCutoffs: the first split is payday 6 Jan 2034 — beyond MAX_YEAR, and pinned', () => {
@@ -367,6 +384,11 @@ test('isEarlyShift / isNightShift: each side of the threshold', () => {
     assert.equal(isEarlyShift('11:00-19:00'), false, '11:00-19:00 is not an early shift (starts at threshold)');
     assert.ok(isNightShift('21:00-05:00'), '21:00-05:00 is a night shift');
     assert.equal(isNightShift('14:00-22:00'), false, '14:00-22:00 is not a night shift');
+    // A value that is not a time is neither (break-it report, 25 Dec 2026): answering true for every one of them passed.
+    for (const notATime of ['RD', 'SPARE', 'AL', '', 'TRG 06:00-14:00']) {
+        assert.equal(isEarlyShift(notATime), false, `"${notATime}" is not an early shift`);
+        assert.equal(isNightShift(notATime), false, `"${notATime}" is not a night shift`);
+    }
 });
 
 test('getShiftClass: an early, night and late shift each return their class', () => {
@@ -535,6 +557,34 @@ test('getShiftBadge showTime: a worked shift shows its TIME instead of Early/Lat
     assert.match(getShiftBadge('22:00-06:00', { showTime: true }), /aria-label="Night shift, 22:00 to 06:00"/);
 });
 
+// THE WHOLE BADGE, CHARACTER FOR CHARACTER (break-it report, 25 Dec 2026). Every check above looks for a piece of it,
+// so a stray character after the badge, drawn on every day of every page, passed them all.
+test('getShiftBadge: the markup is exactly an icon and a label inside one badge, and nothing after it', () => {
+    assert.equal(getShiftBadge('RD'), '<span class="shift-badge badge-rest"><span aria-hidden="true">🏠</span><span>Rest</span></span>');
+    assert.equal(getShiftBadge('06:20-14:20'), '<span class="shift-badge badge-early"><span aria-hidden="true">☀️</span><span>Early</span></span>');
+    assert.equal(getShiftBadge('06:20-14:20', { showTime: true }),
+        '<span class="shift-badge badge-early" aria-label="Early shift, 06:20 to 14:20"><span aria-hidden="true">☀️</span><span>06:20-14:20</span></span>');
+});
+
+// WHAT COUNTS AS A SHIFT TIME had no test of its own (break-it report, 25 Dec 2026): the pattern with its start or its
+// end left open, or refusing an hour written with one digit, passed this file and the twenty-five others asked.
+test('SHIFT_TIME_REGEX: a start and an end on the clock, the whole value and nothing round it', () => {
+    for (const [value, want, why] of /** @type {[string, boolean, string][]} */ ([
+        ['06:00-14:00', true, 'the usual form'],
+        ['6:00-14:00', true, 'an hour may be one digit at the start'],
+        ['06:00-4:00', true, 'and at the end'],
+        ['23:59-00:00', true, 'the last minute of the day, to midnight'],
+        ['24:00-08:00', false, 'there is no hour 24'],
+        ['06:60-14:00', false, 'nor minute 60'],
+        ['x06:00-14:00', false, 'nothing before it'],
+        ['06:00-14:00x', false, 'nothing after it'],
+        ['TRG 06:00-14:00', false, 'an Other day with times is not a time'],
+        ['06:00-14:00 RDW', false, 'nor one with the RDW marker'],
+        ['06:00', false, 'one time is not a shift'],
+        ['', false, 'nor is nothing'],
+    ])) assert.equal(SHIFT_TIME_REGEX.test(value), want, `"${value}": ${why}`);
+});
+
 test('getShiftBadge showTime: a value with no time is untouched — its word IS the information', () => {
     for (const v of ['RD', 'OFF', 'SPARE', 'AL', 'SICK', 'RDW', 'TRG', 'IND 08:00-16:00', 'nonsense']) {
         assert.equal(getShiftBadge(v, { showTime: true }), getShiftBadge(v),
@@ -658,6 +708,43 @@ test('getWeekNumberForDate: each rotating cycle is counted from its OWN referenc
     const sameDay = Object.fromEntries(placed.map(([rosterType]) =>
         [rosterType, getWeekNumberForDate(d(2026, 2, 15), inventedRow({ rosterType, currentWeek: 1 }))]));
     assert.deepEqual(sameDay, { main: 2, bilingual: 1, ces: 1, dispatcher: 3 });
+});
+
+// YEARS OUT, AND THROUGH THE CLOCK CHANGES (break-it report, 25 Dec 2026). Every case above is within weeks of a
+// reference Sunday, where a day counted a fraction short still rounds to the right week: a day taken as 1,001
+// seconds to the thousand passed this whole file, and put every week from the summer of 2027 one out. And this lane
+// runs in UTC, which has no clock change, so the hour a London summer takes off the count was met only by the one CI
+// lane that happens to run west of UTC. Both zones here, whatever zone the run is in.
+test('getWeekNumberForDate: the rotation holds its place to the end of the navigable years, in a London summer and winter', () => {
+    const was = process.env.TZ;
+    // Each reference Sunday's calendar date, read in the zone the module built it in: the zone changes below.
+    const placed = ['main', 'bilingual', 'ces', 'dispatcher'].map(rosterType => {
+        const ref = CONFIG[`${rosterType.toUpperCase()}_ROSTER_REFERENCE_DATE`];
+        return { rosterType, y: ref.getFullYear(), m: ref.getMonth(), day: ref.getDate(), length: CONFIG[`${rosterType.toUpperCase()}_ROSTER_WEEKS`] };
+    });
+    try {
+        for (const zone of [was, 'Europe/London']) {
+            if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone;
+            for (const { rosterType, y, m, day, length } of placed) {
+                const row = inventedRow({ rosterType, currentWeek: 1 });
+                const winter = new Date(y, m, day, 12).getTimezoneOffset();
+                // Every Sunday and every Saturday from the reference to the last day anybody can open.
+                let weeks = 0, summer = 0;
+                for (let n = 0; ; n++) {
+                    const sunday = new Date(y, m, day + 7 * n, 12);
+                    if (sunday.getFullYear() > CONFIG.MAX_YEAR) break;
+                    const saturday = new Date(y, m, day + 7 * n + 6, 12);
+                    const want = (n % length) + 1;
+                    assert.equal(getWeekNumberForDate(sunday, row), want, `${rosterType}, ${zone}: Sunday ${formatISO(sunday)}, ${n} weeks on`);
+                    assert.equal(getWeekNumberForDate(saturday, row), want, `${rosterType}, ${zone}: Saturday ${formatISO(saturday)}, the same week`);
+                    weeks++;
+                    if (sunday.getTimezoneOffset() !== winter) summer++;
+                }
+                assert.ok(weeks > 4 * 52, `premise: ${rosterType} is followed for years (${weeks} weeks)`);
+                if (zone === 'Europe/London') assert.ok(summer > 100, `premise: ${summer} of those Sundays are on the other side of a clock change`);
+            }
+        }
+    } finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
 });
 
 // …and a member's DAY follows it: the lookup every page reads (`getBaseShift`), on the Monday after each reference
@@ -1030,6 +1117,7 @@ test('avatarInitials: null, empty, two-word, one-word and hyphenated names', () 
         // 'C. Sample-Example' → parts = ['C.','Sample-Example'], first='C', last='S'
         ['C. Sample-Example', 'CS', 'hyphenated surname uses first letter of last token'],
         ['g. miller', 'GM', 'the result is always upper case'],
+        ['123 456', '?', 'a name with no letters is "?" too'],
     ]) assert.equal(avatarInitials(name), initials, title);
 });
 

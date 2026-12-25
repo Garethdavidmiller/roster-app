@@ -19,9 +19,10 @@
  *   … import the module under test AFTER install, if it reads `document` at load …
  *   restore();
  */
+import assert, { AssertionError } from 'node:assert/strict';
 import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // vendored: runs with nothing installed
 
-// ── THREE BROWSER BEHAVIOURS LINKEDOM LEAVES OUT, which a form's code relies on ──────────────────────────────────
+// ── FOUR BROWSER BEHAVIOURS LINKEDOM LEAVES OUT, which a form's code relies on ───────────────────────────────────
 // Filled in once, on linkedom's own prototypes, so every document this file draws has them:
 //   1. a `<select>`'s value can be SET (choosing the first option with that value, or none), and READ as a browser
 //      reads it: the first option when none is marked, '' once set to a value it lacks — linkedom has a getter only,
@@ -29,6 +30,11 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
 //      linkedom leaves `undefined`;
 //   2. `focus()` moves `document.activeElement`, and does nothing on a disabled control — linkedom only fires the event;
 //   3. `new Option(text, value, defaultSelected, selected)` — made in the installed document (`installDom`).
+//   4. a tick box or radio READS `checked`: ticked in the page's markup it is ticked, set it is what was set, and
+//      choosing a radio unticks the others of its name — linkedom has no `checked` at all, so a box the markup ticks
+//      read `undefined` (found 25 Dec 2026, once tests ran on the page's own rows). One difference from a browser,
+//      on purpose: the tick is KEPT in the `checked` attribute, because that is where linkedom's `:checked` looks,
+//      and the app finds its ticked boxes by that selector.
 {
     const { document: probe } = parseHTML('<!doctype html><html><body></body></html>');
     const proto = (/** @type {string} */ tag) => Object.getPrototypeOf(probe.createElement(tag));
@@ -68,6 +74,18 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
             this._fakeDomNone = options[Number(i)] ? null : options.map(o => o.value).join('\n');
         },
     });
+    Object.defineProperty(proto('input'), 'checked', {
+        configurable: true,
+        get() { return this.hasAttribute('checked'); },
+        set(v) {
+            this.toggleAttribute('checked', !!v);
+            const name = this.getAttribute('name');
+            if (!v || !name || this.getAttribute('type') !== 'radio') return;
+            for (const other of (this.closest('form') ?? this.ownerDocument).querySelectorAll('input[type="radio"]')) {
+                if (other !== this && other.getAttribute('name') === name) other.removeAttribute('checked');
+            }
+        },
+    });
     const elementProto = Object.getPrototypeOf(Object.getPrototypeOf(proto('button')));   // HTMLElement
     const linkedomFocus = elementProto.focus;
     elementProto.focus = function focus() {
@@ -80,6 +98,33 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
         get() { const a = this._fakeDomActive; return a?.isConnected ? a : this.body; },
         set(v) { this._fakeDomActive = v; },
     });
+}
+
+// ── A FAILED COMPARISON OF TWO ELEMENTS FAILS AT ONCE, AND SAYS WHICH TWO ───────────────────────────────────────
+// `assert.equal(document.activeElement, button)` is how a test asks where the focus is. When it FAILS, Node prints
+// both operands in full to show how they differ: every getter, a thousand levels deep. An element leads to its
+// document, the document to its window, and the window to everything, so the printing never ends: measured on a
+// three-element page (25 Dec 2026), the test did not fail — it hung, and ate memory until the system killed it. A broken
+// rule then shows as a suite that never finishes and names no test. So the four identity comparisons are wrapped
+// ONCE, here, for every file that draws a page: handed an element they decide exactly as before (`Object.is`) and a
+// failure names the two — `got <body>, wanted <button#save>`, operator `sameElement`. Handed anything else they are
+// Node's own, untouched.
+// A DEEP comparison is not wrapped (none is handed an element today): compare ids, or `a === b`, in an array.
+{
+    const isNode = (/** @type {any} */ v) => v !== null && typeof v === 'object' && typeof v.nodeType === 'number' && 'ownerDocument' in v;
+    const named = (/** @type {any} */ v) => !isNode(v) ? String(v) : v.nodeType !== 1 ? String(v.nodeName)
+        : `<${v.localName}${v.id ? `#${v.id}` : ''}${String(v.getAttribute('class') ?? '').split(/\s+/).filter(Boolean).map(c => `.${c}`).join('')}>`;
+    const strict = /** @type {Record<string, Function>} */ (/** @type {unknown} */ (assert));
+    for (const [name, wantSame] of /** @type {[string, boolean][]} */ ([['equal', true], ['strictEqual', true], ['notEqual', false], ['notStrictEqual', false]])) {
+        const nodes = strict[name];
+        strict[name] = function sameElement(/** @type {unknown} */ actual, /** @type {unknown} */ expected, /** @type {unknown[]} */ ...rest) {
+            if (!isNode(actual) && !isNode(expected)) return nodes.call(this, actual, expected, ...rest);
+            if (Object.is(actual, expected) === wantSame) return undefined;
+            if (rest[0] instanceof Error) throw rest[0];
+            const said = wantSame ? `got ${named(actual)}, wanted ${named(expected)}` : `both are ${named(actual)}`;
+            throw new AssertionError({ message: rest[0] ? `${rest[0]} — ${said}` : said, actual: named(actual), expected: named(expected), operator: 'sameElement', stackStartFn: sameElement });
+        };
+    }
 }
 
 /**

@@ -9,7 +9,7 @@ import { fmt } from '../paycalc-format.js';
 import {
   P_YR, TAX_YEARS, GRADES, HPP_FRACTION, AWARD_RATES, awardRatesFor, getRateForPeriod, capHours,
   awardFromForYear, isPreAwardPeriod,
-  calcBandedTax, getTaxYearForOffset, getThresholds, getLondonAllowanceForPeriod,
+  calcBandedTax, getTaxYearForOffset, taxYearForPeriod, pNumAt, getThresholds, getLondonAllowanceForPeriod,
   TAX_BY_YEAR, NI_BY_YEAR, SL_BY_YEAR, SCOTTISH_TAX_BY_YEAR,
   computeGross, computeTax, computeNI, computeSL, calcProRateFactor, getPensionForPeriod, PENSION_STEPS,
   readTaxCode, pricePayslip, takeHomeInputs, periodInTaxYear, payslipGross,
@@ -116,6 +116,13 @@ describe('constants', () => {
     // £151.86 from the 28 Aug 2026 payslip — the award moved the pension too (a proportion of
     // pensionable pay). PENSION_STEPS holds the per-era history; this is only the current default.
     assert.equal(GRADES.cea.pension, 151.86);
+  });
+
+  // Found by the break-it report (25 Dec 2026): Settings reads CES's own default (`getPensionDefault`, before a
+  // payslip is chosen) and nothing pinned it, so the OLDER era's figure there passed every test.
+  test('GRADES.ces takes the same current pension default as CEA: the two grades share one table', () => {
+    assert.equal(GRADES.ces.pension, PENSION_STEPS[0].amount);
+    assert.equal(GRADES.ces.pension, GRADES.cea.pension);
   });
 
   test('TAX_YEARS holds 2025/26 to 2027/28, in order', () => {
@@ -282,6 +289,13 @@ describe('getTaxYearForOffset', () => {
     const last = TAX_YEARS[TAX_YEARS.length - 1];
     assert.equal(getTaxYearForOffset(last.last + 1).label, last.label);
     assert.equal(getTaxYearForOffset(99).label, last.label);
+  });
+
+  // The page asks before a payslip is chosen (`taxYearForPeriod(viewedPeriod())`): the first year, never a throw.
+  test('taxYearForPeriod: a payslip is priced by its own year, and no payslip at all answers the first', () => {
+    assert.equal(taxYearForPeriod({ num: pNumAt(2) }).label, '2026/27');
+    assert.equal(taxYearForPeriod(null), TAX_YEARS[0]);
+    assert.equal(taxYearForPeriod(undefined), TAX_YEARS[0]);
   });
 });
 
@@ -867,7 +881,8 @@ describe('computeTax', () => {
     for (const c of ['1257L', 'S1257L', 'C1257L', '1182M', 'BR', 'SBR', 'CBR', 'D0', 'SD1', 'SD3', 'NT', '0T', 'C0T', 'K500', 'SK500', '1257LW1', '1257LX'])
       assert.equal(computeTax(2000, c, T25).recognised, true, `${c} is one the engine prices`);
     const asDefault = computeTax(2000, '1257L', T25).tax;
-    for (const c of ['OT', 'DO', '1182', '1182LCUM', 'D2', 'SNT', 'K', 'L']) {
+    // The last four hold a real code INSIDE them: none is read as that code (break-it report, 25 Dec 2026).
+    for (const c of ['OT', 'DO', '1182', '1182LCUM', 'D2', 'SNT', 'K', 'L', 'XK500', 'X1000L', 'K500L', '1257CL']) {
       const r = computeTax(2000, c, T25);
       assert.equal(r.recognised, false, `${c} is not a code the engine knows`);
       assert.equal(r.code, c, `${c} is reported as typed — it is what the member must correct`);

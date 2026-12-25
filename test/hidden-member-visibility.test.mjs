@@ -26,6 +26,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { publicNames, servedModules, blockCommentsOut } from './lib/source-scan.mjs';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -38,14 +39,7 @@ const read = f => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8');
 // chrome that guards on a missing element, so a document answering `null` to every other id lets
 // the render run untouched.
 const _display = { innerHTML: '', setAttribute() {}, querySelector: () => null, contains: () => false };
-const _lsStore = new Map();
-globalThis.localStorage = {
-    getItem: k => (_lsStore.has(k) ? _lsStore.get(k) : null),
-    setItem: (k, v) => _lsStore.set(k, String(v)),
-    removeItem: k => _lsStore.delete(k),
-    key: i => [..._lsStore.keys()][i],
-    get length() { return _lsStore.size; },
-};
+installMemoryStorage();
 globalThis.document = {
     getElementById: id => (id === 'calendarDisplay' ? _display : null),
     querySelector: () => null,
