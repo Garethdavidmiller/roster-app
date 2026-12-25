@@ -483,6 +483,11 @@ describe('sheet leave over an absence: asked "was it leave?" (owner, 29 Nov 2026
             const carried = nextReplacedType(absent, 'annual_leave');
             const costs = consumesEntitlement(CEA, date, new Map([[date, { type: 'annual_leave', value: 'AL', replacedType: carried }]]));
             assert.equal(p.writes[0].fields?.replacedType, costs ? carried : 'shift', what);
+            // …and the log's Undo puts back the absence it wrote over, not one that had replaced a shift.
+            const read = [{ id: p.writes[0].fixedId, ...p.writes[0].fields, uploadId: UP, createdAt: { seconds: 900 } }], recordsByName = new Map([[CEA.name, read]]);
+            const lists = logLists({ after: [compare(CEA, [leave(CEA, date)], read)], plans: [p], recordsByName, savedBy: ADMIN, uploadId: UP });
+            const [back] = planUndo({ log: /** @type {any} */ ({ id: UP, savedBy: ADMIN, added: lists.added, fromAbsence: lists.fromAbsence }), recordsByName }).reabsence;
+            assert.deepEqual([back.fields?.type, back.fields?.replacedType], ['sick', under === 'sick' ? null : under], what);
             if (!costs) wouldBeFree.push(`${pat(CEA, date) === 'RD' ? 'rest' : 'work'} ${under}`);
         }
         assert.ok(asked > Object.keys(TYPES).length, `premise: ${asked} of them are asked about`);
@@ -1363,6 +1368,11 @@ describe('what an Undo may take back', () => {
         assert.deepEqual(u.reabsence.map(w => w.fields), [absence(WORK, null), absence(REST, 'shift')],
             'the leave’s own “sick” is the absence itself and goes; a shift underneath is kept');
         assert.deepEqual([u.kept, u.gone, u.alreadyAbsent], [[], [], []]);
+        // One a roster upload wrote still stands under the leave: taking the leave back is the whole of it. A different one is not it.
+        const under = (/** @type {object} */ over = {}) => planUndo({ log, undoneBy: 'B. Undoer', recordsByName: new Map([[CEA.name, [records[2],
+            rec(CEA, REST, 'sick', 'SICK', { id: 'upload', source: 'roster_import', replacedType: 'shift', ...over })]]]) });
+        assert.deepEqual([under().uncover, under().reabsence], [[{ row: records[2], as: 'absence' }], []]);
+        assert.deepEqual([under({ replacedType: undefined }).uncover, under({ source: 'manual' }).uncover], [[], []]);
     });
 
     test('…a day changed since is kept, one gone is gone, and a log with no fromAbsence takes every day back exactly as before', () => {
@@ -1443,7 +1453,7 @@ describe('what an Undo may take back', () => {
         const under = (/** @type {object} */ over = {}) => rec(CEA, WORK, 'shift', '06:20-14:20', { id: 'upload-shift', source: 'roster_import', ...over });
         const undo = (/** @type {any} */ below) => {
             const u = planUndo({ log, recordsByName: new Map([[CEA.name, [own(WORK, { replacedType: 'shift' }), below]]]), undoneBy: 'B. Undoer' });
-            return [u.uncover.map(r => r.id), u.reshift.map(w => w.fields?.value), u.remove];
+            return [u.uncover.map(x => x.row.id), u.reshift.map(w => w.fields?.value), u.remove];
         };
         assert.deepEqual(undo(under()), [[manualOverrideId(CEA.name, WORK)], [], []]);
         // Another shift under it is not what the leave replaced: that was a hand-made one, so it is written back.

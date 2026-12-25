@@ -15,8 +15,8 @@
  *                 absence ('add-over-absence') as Admin's card does, carrying `replacedType` (a swapped shift
  *                 underneath is kept) and logged in `fromAbsence` so Undo restores the absence. The answer says it uses
  *                 a leave day, so it ALWAYS does (owner, 25 Dec 2026): where the absence had replaced a rest day, or
- *                 work the member was not contracted for, 'shift' is carried instead of it. "absence" writes
- *                 nothing (`keptAbsence`); unanswered nothing
+ *                 work the member was not contracted for, 'shift' is carried instead of it, and the log keeps what the
+ *                 absence had. "absence" writes nothing (`keptAbsence`); unanswered nothing
  *   differs/shift (`shiftQuestion`; owner decision): the same. "leave" writes 'add-over-shift' (`replacedType:
  *                 'shift'`, costs a day), logged in `fromShift` with the shift's value; "shift" → `keptShift`
  *                 Not asked: a roster shift in a week not yet worked, a record newer than the sheet (`newerRecord`),
@@ -121,11 +121,13 @@ export const removableDate = date => writableDate(date) && !isChristmasOrBoxingD
  * @typedef {{ kind: 'add'|'add-swapped'|'add-over-absence'|'add-over-shift'|'swap'|'remove'|'reabsence'|'reshift', date: string, fixedId: string, shown: any|null,
  *             replaces: any[], fields: { memberName: string, date: string, type: string, value: string,
  *             note: string, source: string, changedBy: string, replacedType: string|null, leaveYear: number|null
- *             }|null, replacedFrom?: string|null, shiftValue?: string|null }} PlannedWrite
+ *             }|null, replacedFrom?: string|null, shiftValue?: string|null, absenceReplaced?: string|null }} PlannedWrite
  *   `shown`: the record the check loaded at the fixed id, or else whatever won the day, or null: what the checked
  *   commit requires the day still to hold; `replaces`: the rows deleted with it; `fields`: the record written, null
  *   for a 'remove'. `replacedFrom`, on a 'remove' only: the winning leave row's `replacedType`, or null (logged in
- *   `removedReplaced`). `shiftValue`, on an 'add-over-shift' only: the shift it replaces (logged in `fromShift`)
+ *   `removedReplaced`). `shiftValue`, on an 'add-over-shift' only: the shift it replaces (logged in `fromShift`).
+ *   `absenceReplaced`, on an 'add-over-absence' that carries 'shift' INSTEAD of what the absence had replaced: that, for
+ *   the Undo (logged in `fromAbsence`)
  * @typedef {{ name: string, confirmed: boolean, writes: PlannedWrite[], leftFree: string[], leftFreeHeld: string[], keptAbsence: string[],
  *             unanswered: string[], removedSince: string[], questions: string[], removing: string[],
  *             removingReplaced: string[], keptReplaced: string[], keptShift: string[], changedSince: string[],
@@ -317,7 +319,8 @@ export function writeFor({ kind, name, date, pattern, mine, leaveYear, changedBy
     return { kind, date, fixedId, shown: atFixed ?? winner, replaces: [...replaces.values()],
         fields: { memberName: name, date, type: LEAVE_TYPE, value: 'AL', note: '', source: 'manual', changedBy,
             replacedType: replacedType ?? null, leaveYear: year ?? null },
-        ...(kind === 'add-over-shift' ? { shiftValue: winner?.type === SHIFT_TYPE ? String(winner.value ?? '') : null } : {}) };
+        ...(kind === 'add-over-shift' ? { shiftValue: winner?.type === SHIFT_TYPE ? String(winner.value ?? '') : null } : {}),
+        ...(free ? { absenceReplaced: carried } : {}) };
 }
 
 /** How many Firestore writes one planned day costs: its record, and a delete per record it replaces.

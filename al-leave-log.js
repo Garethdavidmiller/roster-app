@@ -56,7 +56,8 @@ const ABSENCE = 'sick';
  *             removedReplaced?: string[], removedYears?: string[], fromShift?: string[], allowances?: string[], undoneAt?: any, undoneBy?: string, undone?: string[],
  *             restored?: string[], id?: string }} UploadLog
   *   `removed`: the days this Save took out; `restored`: what its Undo put back;
-  *   `fromAbsence`: the days of `added` it wrote over an absence;
+  *   `fromAbsence`: the days of `added` it wrote over an absence, with "|<type>" where that absence had replaced
+  *   something its leave does not carry (al-leave-plan.js → `absenceReplaced`);
   *   `removedReplaced`: the days of `removed` whose leave was recorded over a swapped or changed day, each
   *   "Name|YYYY-MM-DD|<the type it replaced>";
   *   `fromShift`: the days of `added` it wrote over a shift, each "Name|YYYY-MM-DD|<the shift's value>";
@@ -180,25 +181,18 @@ export function logLists({ after, plans, recordsByName, savedBy, uploadId, exclu
             if (w.kind === 'remove' && w.replacedFrom && removed.has(key)) removedReplaced.add(`${key}|${w.replacedFrom}`);
         }
     }
-    // Only of `added`, as the rules require.
-    const fromAbsence = new Set();
-    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ['add-over-absence'], exclude, attempted, unconfirmed })) {
-        for (const date of dates) fromAbsence.add(dayKey(name, date));
-    }
-    // And the same, with the shift's value from the write that replaced it.
-    const fromShift = new Set();
-    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ['add-over-shift'], exclude, attempted, unconfirmed })) {
-        const plan = plans.find(p => p.name === name);
-        for (const date of dates) {
-            const value = plan?.writes.find(w => w.kind === 'add-over-shift' && w.date === date)?.shiftValue;
-            // Always a timed value: only a timed shift is asked about.
-            if (value) fromShift.add(`${dayKey(name, date)}|${value}`);
-        }
-    }
+    /** The landed days of one kind, each with its write: only of `added`, as the rules require. @param {PlannedWrite['kind']} kind */
+    const landedOver = kind => [...landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: [kind], exclude, attempted, unconfirmed })]
+        .flatMap(([name, dates]) => dates.map(date => ({ key: dayKey(name, date),
+            write: plans.find(p => p.name === name)?.writes.find(w => w.kind === kind && w.date === date) })));
+    // One entry a day, so the list is never longer than `added`.
+    const fromAbsence = landedOver('add-over-absence').map(({ key, write }) => (write?.absenceReplaced ? `${key}|${write.absenceReplaced}` : key));
+    // Always a timed value: only a timed shift is asked about.
+    const fromShift = landedOver('add-over-shift').flatMap(({ key, write }) => (write?.shiftValue ? [`${key}|${write.shiftValue}`] : []));
     const allowances = landedAllowances({ plans, allowanceRows, savedBy, attempted })
         .map(name => allowanceEntry(name, /** @type {AllowanceWrite} */ (plans.find(p => p.name === name)?.allowance)));
-    return { inLine: [...inLine].sort(), added: [...added].sort(), removed: [...removed].sort(), fromAbsence: [...fromAbsence].sort(),
-        removedReplaced: [...removedReplaced].sort(), fromShift: [...fromShift].sort(), allowances: allowances.sort() };
+    return { inLine: [...inLine].sort(), added: [...added].sort(), removed: [...removed].sort(), fromAbsence: fromAbsence.sort(),
+        removedReplaced: [...removedReplaced].sort(), fromShift: fromShift.sort(), allowances: allowances.sort() };
 }
 
 /**
@@ -300,15 +294,19 @@ function entriesOf(list, value) {
     return out;
 }
 
+/** An override type, as a log's entry names one. */
+const TYPE_ENTRY = /^[a-z_]+$/;
+
 /** One log, read for its Undo. @param {UploadLog} log @param {string} undoneBy */
 function readForUndo(log, undoneBy) {
+    const absenceOver = entriesOf(log.fromAbsence, TYPE_ENTRY);
     return {
         log, undoneBy,
         savedAt: logBegan(log),
-        fromAbsence: new Set(Array.isArray(log.fromAbsence) ? log.fromAbsence : []),
+        absenceOver, fromAbsence: new Set([...(Array.isArray(log.fromAbsence) ? log.fromAbsence : []), ...absenceOver.keys()]),
         // A shift is bounded as firestore.rules bounds its value: one the rules would refuse is no entry, so its day is
         // deleted, not sent to a refusal.
-        shiftOf: entriesOf(log.fromShift, TIMED_SHIFT), replacedOf: entriesOf(log.removedReplaced, /^[a-z_]+$/),
+        shiftOf: entriesOf(log.fromShift, TIMED_SHIFT), replacedOf: entriesOf(log.removedReplaced, TYPE_ENTRY),
         // The year each returned day was paid from, where the log keeps one per day (`leaveMoves`: one person's days
         // can span two sheets' years); otherwise the log's own `year` stands.
         yearOf: entriesOf(log.removedYears, /^\d{4}$/),
@@ -346,15 +344,20 @@ function undoRemoved(undoing, day) {
 /** A day the Save ADDED: taken back, put back under the absence or shift it replaced, already so, gone, or kept.
  *  @param {Undoing} undoing @param {UndoDay} day @returns {[string, any]} which list, and what joins it */
 function undoAdded(undoing, day) {
-    const { log, undoneBy, savedAt, fromAbsence, shiftOf } = undoing, { key, name, date, fixedId, onDay } = day;
+    const { log, undoneBy, savedAt, fromAbsence, absenceOver, shiftOf } = undoing, { key, name, date, fixedId, onDay } = day;
     const r = onDay.find(x => x?.id === fixedId), shift = shiftOf.get(key);
+    // What a roster upload wrote still stands under the leave: a hand-made copy over it would be asked about at the next
+    // upload, so taking the leave back is the whole of it.
+    const standsUnder = (/** @type {(x: any) => boolean} */ same) => onDay.some(x => isRosterImport(x) && same(x));
     if (!r) return ['gone', key];
     if (r.type === LEAVE && r.memberName === name && r.date === date && isManual(r) && r.changedBy === log.savedBy && markedBy(r, log.id)) {
         // `shown` is the leave row, which the checked commit requires to be there still, unchanged.
-        if (fromAbsence.has(key)) return ['reabsence', putBack('reabsence', day, r, undoneBy,
-            { type: ABSENCE, value: 'SICK', replacedType: r.replacedType && r.replacedType !== ABSENCE ? r.replacedType : null, leaveYear: null })];
-        // Still standing under the leave: a hand-made copy over it would be asked about at the next upload.
-        if (shift !== undefined && onDay.some(x => isRosterImport(x) && x.type === SHIFT && x.value === shift)) return ['uncover', r];
+        if (fromAbsence.has(key)) {
+            const replacedType = absenceOver.get(key) ?? (r.replacedType && r.replacedType !== ABSENCE ? r.replacedType : null);
+            if (standsUnder(x => x.type === ABSENCE && (x.replacedType ?? null) === replacedType)) return ['uncover', { row: r, as: 'absence' }];
+            return ['reabsence', putBack('reabsence', day, r, undoneBy, { type: ABSENCE, value: 'SICK', replacedType, leaveYear: null })];
+        }
+        if (shift !== undefined && standsUnder(x => x.type === SHIFT && x.value === shift)) return ['uncover', { row: r, as: 'shift' }];
         if (shift !== undefined) return ['reshift', putBack('reshift', day, r, undoneBy, { type: SHIFT, value: shift, replacedType: null, leaveYear: null })];
         return ['remove', r];
     }
@@ -368,7 +371,8 @@ function undoAdded(undoing, day) {
 
 /**
  * What an Undo of `log` may take back: each day the Save ADDED whose record is still its own (fixed id, AL, by the
- * log's author, carrying the log's id). Rewritten since → `kept`; gone → `gone`. A pre-mark log takes NOTHING back.
+ * log's author, carrying the log's id). Rewritten since → `kept`; gone → `gone`. A pre-mark log's days carry no id, so
+ * every one is `kept`; it lists none removed (removals came after the mark).
  * A 'swap' is never undone: the rules stamp every write afresh, so a "restored" record would be a new one claiming
  * to be the old.
  * AND IT PUTS BACK WHAT THE SAVE REMOVED (owner decision), each day nobody has written since, as Admin's leave card
@@ -382,16 +386,18 @@ function undoAdded(undoing, day) {
  * marked plain leave with nothing since is `already`.
  * LEAVE WRITTEN OVER AN ABSENCE GOES BACK TO THE ABSENCE (owner decision): a `fromAbsence` day still the Save's own
  * is REWRITTEN at its fixed id as Admin's absence card writes one — by whoever undoes it, NO mark (the rules take
- * `uploadId` on AL alone), keeping the leave's `replacedType` so a swapped shift underneath survives. With no mark, a
- * repeat press knows its own rewrite by SHAPE (`alreadyAbsent`); somebody else's absence there is kept.
+ * `uploadId` on AL alone), with the type the absence itself had replaced: the entry's own, else the leave's, so a swapped
+ * shift underneath survives. (A v31.04 log has no entry's own, so there an absence over a rest day comes back as over a
+ * shift.) With no mark, a repeat press knows its own rewrite by SHAPE (`alreadyAbsent`); somebody else's absence there is
+ * kept.
  * LEAVE WRITTEN OVER A SHIFT GOES BACK TO THE SHIFT (owner decision), the same way, from `fromShift`, with no
- * `replacedType` (`alreadyShift` on a repeat press). A ROSTER UPLOAD'S SHIFT STILL STANDS UNDER THE LEAVE, so taking
- * the leave back is what shows it again (`uncover`); one from a Save before v31.05, which deleted the upload's record,
- * comes back as a manual one. An entry that is not a timed shift is as none (the day is deleted).
+ * `replacedType` (`alreadyShift` on a repeat press). An entry that is not a timed shift is as none (the day is deleted).
+ * WHAT A ROSTER UPLOAD WROTE STILL STANDS UNDER THE LEAVE, so taking the leave back is what shows its shift or absence
+ * again (`uncover`); one from a Save before v31.05, which deleted the upload's record, comes back as a manual one.
  * @param {{ log: UploadLog, recordsByName: Map<string, any[]>, undoneBy?: string }} a
- * @returns {{ remove: any[], uncover: any[], kept: string[], gone: string[], restore: PlannedWrite[], already: string[],
+ * @returns {{ remove: any[], uncover: Array<{ row: any, as: 'absence'|'shift' }>, kept: string[], gone: string[], restore: PlannedWrite[], already: string[],
  *             reabsence: PlannedWrite[], alreadyAbsent: string[], reshift: PlannedWrite[], alreadyShift: string[] }}
- *   `remove` and `uncover`: the rows to delete, as read (an uncovered day shows the upload's shift); `restore`: the removed days to write back; `reabsence` and `reshift`: the
+ *   `remove` and `uncover`: the rows to delete, as read (an uncovered day shows what the upload wrote, `as`); `restore`: the removed days to write back; `reabsence` and `reshift`: the
  *   added days to rewrite as what they replaced; each `already…`: those an earlier press of this Undo did
  */
 export function planUndo({ log, recordsByName, undoneBy = '' }) {
