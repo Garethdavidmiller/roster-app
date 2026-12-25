@@ -45,21 +45,19 @@
     var back = document.querySelector('.btn-back');
     if (!back) return;
 
-    var from = '';
+    // TWO `from`s ARE POSSIBLE: a bookmark made from the menu names its page, and "We've moved" adds its own mark after
+    // it (mirror-gate.js). Each is read for what it says.
+    /** @type {string[]} */
+    var froms;
     try {
-        from = new URLSearchParams(window.location.search).get('from') || '';
+        froms = new URLSearchParams(window.location.search).getAll('from');
     } catch (_e) {
         return;   // no URLSearchParams — keep the authored hrefs
     }
 
-    var dest = Object.prototype.hasOwnProperty.call(DESTINATIONS, from) ? DESTINATIONS[from] : null;
+    var named = froms.filter(function (f) { return Object.prototype.hasOwnProperty.call(DESTINATIONS, f); })[0];
+    var dest = named ? DESTINATIONS[named] : null;
     var footer = document.querySelector('.guide-back-link');
-
-    // An old bookmark of a guide, sent on by "We've moved" (old-address.js): its mark goes on to the app page, which
-    // reads it, as a guide loads no module that could.
-    if (from === 'old' || from === 'old-pay') {
-        [back, footer].forEach(function (a) { if (a) a.setAttribute('href', a.getAttribute('href') + '?from=' + from); });
-    }
 
     if (dest) {
         back.setAttribute('href', dest.href);
@@ -69,8 +67,13 @@
             footer.textContent = '← ' + dest.label;
         }
     }
+
+    // An old bookmark of a guide, sent on by "We've moved" (old-address.js): its mark goes on to the app page, which
+    // reads it, as a guide loads no module that could.
+    var old = froms.filter(function (f) { return f === 'old' || f === 'old-pay'; })[0];
+    if (old) [back, footer].forEach(function (a) { if (a) a.setAttribute('href', a.getAttribute('href') + '?from=' + old); });
     // The named page, or the page's own authored href.
-    var backHref = dest ? dest.href : back.getAttribute('href');
+    var backHref = back.getAttribute('href');
     if (!backHref) return;
 
     /** A page's path with any trailing `index.html` dropped: `/` and `/index.html` are one page. @param {string} p */

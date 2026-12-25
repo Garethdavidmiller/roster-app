@@ -109,6 +109,11 @@ test('an old bookmark of a guide: the mark goes on to the page its ‹ and its f
         assert.deepEqual([g.back.attrs['aria-label'], g.footer?.textContent], ['Back to calendar', '← Back to calendar']);
         assert.equal(g.back.click(), false, 'there is no page to step back to');
     }
+    // A guide bookmarked after the menu opened it names its page as well, and "We've moved" adds the mark after that
+    // (mirror-gate.test.mjs): the mark goes on, and the ‹ still goes to the page named.
+    const menu = run({ url: `${ORIGIN}/railcard-guide.html?from=admin.html&from=old-pay`, backHref: './', footerHref: './' });
+    assert.deepEqual([menu.back.attrs.href, menu.back.attrs['aria-label'], menu.footer?.attrs.href, menu.footer?.textContent],
+        ['./admin.html?from=old-pay', 'Back to Admin', './admin.html?from=old-pay', '← Back to Admin']);
 });
 
 test('the href stands where stepping back is not certain', () => {
