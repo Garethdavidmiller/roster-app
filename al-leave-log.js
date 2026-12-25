@@ -86,6 +86,15 @@ export function logBegan(l) {
 }
 
 /**
+ * When a Save now begins: this device's clock, but after everything the check read of earlier Saves and after the last
+ * one from this page. A slow clock would order it under them (`logBegan`): the wrong Save's Undo offered, its own days
+ * unprotected. NOT `trustedNow`, the sign-in token's issue time, which is one instant for every Save made under a token.
+ * @param {UploadLog[]} logs @param {number} [last] milliseconds @param {number} [now] @returns {Date}
+ */
+export const saveStart = (logs, last = 0, now = Date.now()) =>
+    new Date(Math.max(now, last + 1, ...logs.flatMap(l => [tsToMillis(l?.savedAt) + 1, tsToMillis(l?.undoneAt) + 1])));
+
+/**
  * What earlier logs (this year's and last year's) say about a new file:
  *   · `older`: a copy older than the newest one logged for its year is refused. The same copy again is allowed, so
  *     a Save stopped half way is finished by uploading it again.

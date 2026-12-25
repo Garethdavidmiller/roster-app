@@ -54,8 +54,10 @@ test('operations annual leave sheet: the Save adds a confirmed person’s missin
     const oldLog = (/** @type {string} */ id, /** @type {number} */ year) => ({ id, year, fileDigest: `sha256:${'a'.repeat(64)}`,
         workbookSha256: 'a'.repeat(64), clerksLastSaved: '2000-01-03T09:00:00Z', lastSavedByClerk: true,
         savedAt: Date.now() - 400 * 86_400_000, savedBy: 'G. Miller', appVersion: 'e2e', inLine: [], added: [] });
+    // Last year's was logged by a server ten minutes ahead of this device: a Save now still begins after it.
+    const ahead = Date.now() + 600_000;
     await openAlSheet(page, fx.records, { writesLand: true, docsByQuery: { overrides: fx.records,
-        alUploads: [oldLog('log-too-old', thisYear - 3), oldLog('log-year-before-last', thisYear - 2), oldLog('log-last-year', thisYear - 1)] } });
+        alUploads: [oldLog('log-too-old', thisYear - 3), oldLog('log-year-before-last', thisYear - 2), { ...oldLog('log-last-year', thisYear - 1), savedAt: ahead }] } });
     await chooseLeaveFile(page, fx.text);
     await page.locator('#alSheetCheckBtn').click();
     const save = page.locator('#alSheetSaveBtn');
@@ -105,6 +107,7 @@ test('operations annual leave sheet: the Save adds a confirmed person’s missin
     // so: that mark, not a date, is how its Undo knows a day is still the Save's (al-leave-log.js).
     const logId = String(logs[0].path).slice('alUploads/'.length);
     expect(logs[0].data.writesMarked, 'the log says its Save marked every record').toBe(true);
+    expect(new Date(logs[0].data.startedAt).getTime(), 'after every Save already logged, whatever this device’s clock says').toBeGreaterThan(ahead);
     for (const w of writes) expect(w.data.uploadId, `${w.data.date} carries the id of the Save’s log`).toBe(logId);
     // The fresh check: A's two days are in line, nothing is left to save, and the Save can be undone.
     await expect(page.locator('#alSheetSaveBtn'), 'the same file again has nothing to save').toHaveCount(0);
@@ -248,8 +251,6 @@ test('operations annual leave sheet: the Save removes leave the sheet lacks, log
     const logs = await writtenTo(page, 'alUploads');
     expect(logs).toHaveLength(1);
     expect(logs[0].data).toMatchObject({ added: [`${fx.A.name}|${fx.dates.missing}`], removed: [`${fx.A.name}|${fx.dates.appOnly}`] });
-    // When the Save began goes on the log, so one written late still dates "since the Save" from it (al-leave-log.js).
-    expect(logs[0].data.startedAt, 'the log says when the Save began').toBeTruthy();
     // The fresh check: the day is gone from the app, and the last Save names both halves.
     await expect(a.locator('.al-sheet-day--app-only')).toHaveCount(0);
     await expect(page.locator('.al-sheet-last')).toContainText('by G. Miller, adding 1 day of leave and removing 1 day.');

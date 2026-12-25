@@ -63,7 +63,7 @@
  */
 import { planPerson, saveTotals, recordsAfter, saveRefusal, parseDayKey, isAbsenceQuestion, isShiftQuestion,
     isReplacedQuestion, questionKinds, carryAnswers, januaryDays, withinLastYear, ANSWERS_BY_KIND, WRITING_ANSWERS } from './al-leave-plan.js';
-import { judgeUploads, logLists, logFields, landedWrites, changedDays, logCounts, landedAllowances } from './al-leave-log.js';
+import { judgeUploads, logLists, logFields, landedWrites, changedDays, logCounts, landedAllowances, saveStart } from './al-leave-log.js';
 import { readAllowanceRows } from './al-allowance-read.js';
 import { withStoredAllowance } from './al-allowance-figures.js';
 import { saveLeavePlans, readMemberRecords, newUploadLogId, writeUploadLog, pruneUploadLogs, undoUpload, preloadSaveStore,
@@ -91,7 +91,7 @@ import { unconfirmedWriteLine } from './claim-retry.js';
  *   `landedWrites`); a person whose allowance it tried is in it too, with no days (`landedAllowances`)
  * @typedef {import('./al-leave-plan.js').PersonPlan} PersonPlan
  * @typedef {{ file: import('./al-leave-file.js').LeaveFile, people: Map<string, any>, todayStr: string, me: string|null, hooks: CardHooks,
- *             judged: ReturnType<typeof judgeUploads>|null, refusal: null|'no-name'|'logs'|'old-year'|'age-unknown'|'too-old'|'older-copy',
+ *             logs: any[], judged: ReturnType<typeof judgeUploads>|null, refusal: null|'no-name'|'logs'|'old-year'|'age-unknown'|'too-old'|'older-copy',
  *             plans: () => PersonPlan[] }} ReviewCtx
  *   What one review's Save, record and Undo work from; `plans` gives the confirmed people's as they stand
  */
@@ -108,6 +108,8 @@ const emptyMemory = () => ({ answers: new Map(), kinds: new Map(), ticks: new Ma
 /** The visit's answers, the kind of question each was given for, and each tick with what its box said (header). */
 let _memory = emptyMemory();
 let _seq = 0;
+/** When this page's last Save began (`saveStart`). */
+let _lastStart = 0;
 
 export const alSaveWorking = () => _working;
 /** Sheet states with nothing left to add, so none of their January days is chosen here (`januaryFold`). */
@@ -288,7 +290,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     _memory = { answers, kinds, ticks, years };
     const plans = () => [...confirmed].map(n => planOf(n, true)).filter(p => p.writes.length || p.allowance);
     /** @type {ReviewCtx} */
-    const ctx = { file, people, todayStr, me, hooks, judged, refusal, plans };
+    const ctx = { file, people, todayStr, me, hooks, logs: logs ?? [], judged, refusal, plans };
 
     /**
      * One day's question under its row; every answer redraws the person's box and the Save button.
@@ -548,7 +550,8 @@ async function runSave(ctx) {
         // Before anything is sent: every record of this Save carries it (al-leave-log.js).
         const id = newUploadLogId();
         // A log written late, from a later check, still says when the Save began.
-        const startedAt = new Date();
+        const startedAt = saveStart(ctx.logs, _lastStart);
+        _lastStart = startedAt.getTime();
         const { days: total, allowances: setting } = saveTotals(chosen);
         hooks.say([savingWords(0, total, setting)], 'working');
         /** @type {Awaited<ReturnType<typeof saveLeavePlans>>} */ let out;

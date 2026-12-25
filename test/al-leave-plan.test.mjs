@@ -24,7 +24,7 @@ import { ANSWERS, ABSENCE_ANSWERS, SHIFT_ANSWERS, isShiftQuestion, REPLACED_ANSW
     writeFor, writesFor, saveTotals, recordsAfter, saveRefusal, oldestSaveableYear,
     questionKinds, carryAnswers, ANSWERS_BY_KIND, WRITING_ANSWERS, removableDate, saveParts, januaryDays, withinLastYear } from '../al-leave-plan.js';
 import { LOG_MAX_DAYS, LOG_MAX_ALLOWANCES, HELD_STATES, judgeUploads, logLists, logFields, planUndo, landedWrites, changedDays, logCounts,
-    logBegan, uploadLogYears, oldestKeptLogYear } from '../al-leave-log.js';
+    logBegan, saveStart, uploadLogYears, oldestKeptLogYear } from '../al-leave-log.js';
 import { receiptWords, savedCounts } from '../al-leave-words.js';
 import { comparePerson, DAY_STATES } from '../al-leave-compare.js';
 import { getBaseShift, isBankHoliday } from '../roster-data.js';
@@ -988,6 +988,16 @@ describe('what the logs already written say about a new file', () => {
             assert.equal(logBegan({ startedAt: at(2000), savedAt: at(1300) }), 1_300_000, 'a start after the stamp changes nothing');
             assert.equal(logBegan({ savedAt: at(1300) }), 1_300_000);
             assert.equal(logBegan({ startedAt: at(1000) }), 0, 'no stamp, no time');
+        });
+
+        test('saveStart: this device’s clock, unless that puts the Save before one already logged, undone or made from this page', () => {
+            const start = (/** @type {any[]} */ logs, last = 0) => saveStart(logs, last, 900_000).getTime();
+            assert.equal(start([]), 900_000);
+            assert.equal(start([{ ...A, savedAt: at(800) }]), 900_000, 'a clock that is right is used as it is');
+            const slow = start([A, B]);
+            assert.ok(slow > 1_300_000 && start([A, { ...B, undoneAt: at(1400) }]) > 1_400_000 && start([A, B], slow) > slow);
+            // So the Save made last is offered, on a device whose clock is behind.
+            assert.equal(judge([A, B, log({ id: 'C', startedAt: { seconds: slow / 1000 }, savedAt: at(1500), added: ['Y. Example|2026-04-08'], inLine: ['Y. Example|2026-04-08'] })]).undoable?.id, 'C');
         });
 
         test('logCounts counts each list once, and changedDays is their sum', () => {
