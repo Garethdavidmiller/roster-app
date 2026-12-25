@@ -846,6 +846,22 @@ test('the member\'s own stored copy keeps its "Checking for changes…" label on
 // ── WHAT CHANGES PRINTS AS THE SCREEN DRAWS IT (22 Dec 2026) ─────────────────────────────────────
 // The guide's rows were first written for the screen alone, so on paper each change printed as a loose bullet: its label, two
 // figures and an arrow run together. Held through the cascade under print media: a row, its figures at the right, its card tinted.
+// THE UNREAD MONTH AND WEEK, the same rule: nothing on a sheet can be pressed, but a page with no shifts on it says why.
+test('a month or a week that couldn’t be read prints why, without its Try again @print', async ({ page }) => {
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { (/** @type {any} */ (window).__E2E ??= {}).failGetDocs = true; });
+    await page.goto('/');
+    for (const [words, retry] of [['.calendar-pending--failed', '.calendar-pending-retry'], ['.tv-empty', '.tv-retry']]) {
+        if (retry === '.tv-retry') await page.locator('#teamViewBtn').click();
+        await expect(page.locator(retry), 'premise: it offers one on screen').toBeVisible();
+        await page.emulateMedia({ media: 'print' });
+        await expect(page.locator(retry)).toBeHidden();
+        await expect(page.locator(words).first()).toBeVisible();
+        await expect(page.locator(words).first()).toContainText('Couldn’t check this');
+        await page.emulateMedia({ media: 'screen' });
+    }
+});
+
 test('New CEA Link: what changes prints as rows, a cost told from a gain with background graphics off @print', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.goto('/newlink.html');

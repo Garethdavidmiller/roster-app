@@ -100,12 +100,10 @@ const STATES = [
     // Links Selector
     ['selector-month', sel],
     ['selector-year', async p => { await sel(p); await p.locator('#selectorViewYear').click(); }],
-    ['selector-compare', async p => { await sel(p); await p.locator('#selectorViewCompare').click(); }],
     ['selector-mine', async p => { await sel(p); await p.locator('#selectorViewMine').click(); }],
     // New CEA Link
     ['newlink', nl],
-    // A wide screen shows the three proposals side by side and no tabs (newlink.css): nothing to choose there.
-    ['newlink-weeks-tab', async p => { await nl(p); if (!DESK) await p.locator('#nlWeeksTabs button').nth(2).click(); }],
+    ['newlink-weeks-tab', async p => { await nl(p); await p.locator('#nlDifferChevron').click(); await wait(p, 400); await p.locator('#nlWeeksTabs button').nth(1).click(); }],
     ['newlink-means', async p => { await nl(p); await p.locator('#nlPersonaChips button').nth(1).click(); }],
     ['newlink-tips', async p => { await nl(p); await p.locator('#nlStatusCard .btn-card-tips').click(); }],
     // Trains

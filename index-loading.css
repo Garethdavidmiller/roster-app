@@ -187,8 +187,6 @@
             cursor: pointer;
             transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
         }
-        @media print { .calendar-pending-retry,
-        .tv-retry { margin-top: 14px; } }
         .calendar-pending-retry:active,
         .tv-retry:active { transform: scale(var(--press-scale)); }
         @media (hover: hover) and (pointer: fine) { .tv-retry:hover { background: var(--primary-blue-dark); } }
@@ -199,6 +197,7 @@
            navigation stay usable and somebody can move to a week that IS known. */
         .tv-pending { line-height: 1.5; }
         .tv-retry { margin-top: 10px; display: block; margin-inline: auto; }
+        @media print { .calendar-pending-retry, .tv-retry { display: none; } }   /* a sheet cannot be tapped: the words stay, as the stale note's do */
 
         /* ── The lock slot's cards — the PANEL is shared.css's (`#loginCard`'s recipe); these are its DELTAS.
            Shown INSTEAD of the calendar workspace, never over it, and a card in the PAGE, not a fixed overlay,

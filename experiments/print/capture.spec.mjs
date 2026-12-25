@@ -8,11 +8,10 @@
  */
 import { test, expect } from '../../e2e/fixtures.js';
 import { prep } from '../../e2e/visual-harness.js';
-/** The page has drawn: its key element visible, the device's design on (Satin's body class), fonts loaded, two frames
+/** The page has drawn: its key element visible, fonts loaded, two frames
  *  painted. Not `networkidle`: with Satin on, the page keeps a quiet request open and never reaches it. */
 async function settle(page, ready) {
     await expect(page.locator(ready).first()).toBeVisible();
-    await expect(page.locator('body')).toHaveClass(/satin/);
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(600);
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));

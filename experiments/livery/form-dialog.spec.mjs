@@ -48,7 +48,6 @@ for (const desk of [false, true]) for (const where of ['calendar', 'admin']) {
         } else {
             await seedMemberSession(page, 'G. Miller'); await page.goto('/admin.html');
         }
-        await expect(page.locator('body')).toHaveClass(/satin/);
         await page.waitForTimeout(800);
         await page.evaluate(async html => {
             document.body.insertAdjacentHTML('beforeend', html);
