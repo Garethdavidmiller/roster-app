@@ -9,7 +9,7 @@ import { TAX_YEARS, calcProRateFactor } from './paycalc-calc.js';
 import { teamMembers } from './roster-data.js';
 import { lsGet, lsSet, lsDel, lsMove, lsSetVerified, lsDelVerified, lsGetChecked, lsKeysChecked } from './ls.js';
 import { paySetVerified, payDelVerified } from './paycalc-store.js';
-import { classifyPayKey, isSavedPeriodShape } from './paycalc-inventory.js';
+import { classifyPayKey, isSavedPeriodShape, SETUP_YEARS_MARKED } from './paycalc-inventory.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 
 // ── STORAGE KEYS ── Prefix myb_pc_ (formerly cea_, renamed by _migrateCeaKeys).
@@ -133,8 +133,11 @@ export function setPaycalcNamespace(/** @type {string=} */ memberName) {
  */
 export function markNotLegacy() {
   const setup = lsGetChecked(SK.setup);
-  if (setup.ok && !setup.value) paySetVerified(`${pcPrefix()}setup_years_migrated`, '1');
+  if (setup.ok && !setup.value) paySetVerified(setupYearsKey(), '1');
 }
+
+/** The mark that this member's tax years have been stamped "checked" once (`loadSettings`). @returns {string} */
+export function setupYearsKey() { return `${pcPrefix()}${SETUP_YEARS_MARKED}`; }
 
 /** @param {number} pNum @returns {string} */
 export function periodKey(pNum)   { return `${pcPrefix()}p${pNum}`; }
@@ -230,18 +233,22 @@ export function writePayslipActuals(map) {
 /** Delete the active member's payslip actuals. @returns {boolean} true only when a read afterwards finds nothing */
 export function clearPayslipActuals() { return payDelVerified(payslipActualsKey()); }
 
+// The migrations' own flags (`_settleFlag`: '1', or a list of leftovers to tidy).
+/** The `cea_` rename is done. */
+const CEA_DONE_KEY = 'myb_pc_cea_migrated';
+/** The v8.82 pension patch is done. */
+const PENSION_PATCH_KEY = 'myb_pc_pension_v882_migrated';
+/** The ownership question is answered. */
+const NS_DONE_KEY = 'myb_pc_ns_migrated';
+/** The pending "mine", while its copy is unfinished: `{ by: <slug>, keys: [<legacy keys still to finish>] }`. */
+const NS_CLAIM_KEY = 'myb_pc_ns_claim';
+
 /**
  * Device-level `myb_pc_*` keys that must NOT be namespaced: migration guards and "seen" flags. Everything else
  * under the prefix is member data. Never carried by a backup either (paycalc-transfer.js): importing
  * `ns_migrated` onto a fresh device would suppress an ownership prompt it needs.
  */
-const _ACTIVE_DEVICE_KEYS = [
-    'myb_pc_cea_migrated',
-    'myb_pc_pension_v882_migrated',
-    'myb_pc_hpp_notice_2526_5_shown',   // the Holiday Pay Premium notice, run 5
-    'myb_pc_ns_migrated',
-    'myb_pc_ns_claim',                // who answered "mine" while their copy is unfinished (NS_CLAIM_KEY)
-];
+const _ACTIVE_DEVICE_KEYS = [CEA_DONE_KEY, PENSION_PATCH_KEY, NOTICE_HPP_KEY, NS_DONE_KEY, NS_CLAIM_KEY];
 
 /**
  * Device keys the app NO LONGER WRITES but which still sit on devices.
@@ -313,9 +320,9 @@ function _tidyLeftovers(flagKey, mayRemove) {
 function _migrateCeaKeys({ getPeriods }) {
     // A flag that cannot be READ is not an absent flag: re-running the copy would restore a value the member has
     // since deleted. Do nothing this load.
-    const done = lsGetChecked('myb_pc_cea_migrated');
+    const done = lsGetChecked(CEA_DONE_KEY);
     if (!done.ok) return;
-    if (done.value) { _tidyLeftovers('myb_pc_cea_migrated', k => k.startsWith('cea_')); return; }
+    if (done.value) { _tidyLeftovers(CEA_DONE_KEY, k => k.startsWith('cea_')); return; }
 
     // Every failed copy is counted and withholds the flag: `lsSet` swallows a storage error, so a bare
     // `lsSet; lsDel` would destroy the only copy. `lsMove` deletes only after reading the destination back.
@@ -349,7 +356,7 @@ function _migrateCeaKeys({ getPeriods }) {
     migrate('cea_ytd_pay', SK.ytdPay);
     migrate('cea_ytd_tax', SK.ytdTax);
     migrate('cea_grade',   SK.grade);
-    migrate('cea_pension_v882_migrated', 'myb_pc_pension_v882_migrated');
+    migrate('cea_pension_v882_migrated', PENSION_PATCH_KEY);
 
     // Per-period keys: cea_p{N} → myb_pc_p{N}
     getPeriods().forEach((/** @type {Period} */ p) => migrate(`cea_p${p.num}`, periodKey(p.num)));
@@ -365,28 +372,23 @@ function _migrateCeaKeys({ getPeriods }) {
     });
 
     // Done only if every value arrived: a device that could not write retries next load, its data intact.
-    if (_failed === 0) _settleFlag('myb_pc_cea_migrated', _leftovers);
+    if (_failed === 0) _settleFlag(CEA_DONE_KEY, _leftovers);
     else console.warn(`[paycalc] CEA key migration deferred — ${_failed} value(s) could not be stored; nothing was deleted`);
 }
 
 // ── PER-MEMBER NAMESPACE MIGRATION ── Device-level, one-shot. Legacy unnamespaced data must NOT be silently
 // assigned to whoever loads first: on a shared device it could be another member's. runMigrations only ACTIVATES
 // the namespace; the member answers through resolveLegacyMigration ('mine' → move it in; 'fresh' → discard).
-// myb_pc_ns_migrated is set once every value has REACHED the namespace, so the prompt appears at most once.
+// NS_DONE_KEY is set once every value has REACHED the namespace, so the prompt appears at most once.
 //
 // THE CLAIM COMES FIRST. A "mine" whose copy failed part-way must not read like an unanswered question, or the
 // next member's "mine" copies the first member's tax code (invariant 3). So "mine" records WHO answered and the
 // keys claimed in NS_CLAIM_KEY, verified, before changing anything. While a claim stands nobody is asked and
 // nothing moves for anybody else; the claimant's later loads finish the copy. It is cleared only once
-// myb_pc_ns_migrated reads back. A claimant who never returns leaves the data unoffered: the safe direction.
+// NS_DONE_KEY reads back. A claimant who never returns leaves the data unoffered: the safe direction.
 //
 // "COULD NOT READ" IS NEVER "ABSENT": every read that decides a write, delete or flag is checked
 // (lsGetChecked / lsKeysChecked). On any uncertainty both values are left and nothing advances.
-
-/** Device key: the pending "mine" — `{ by: <slug>, keys: [<legacy keys still to finish>] }`. */
-const NS_CLAIM_KEY = 'myb_pc_ns_claim';
-/** Device key: the ownership question is answered (`_settleFlag` — '1', or leftovers to tidy). */
-const NS_DONE_KEY = 'myb_pc_ns_migrated';
 
 /**
  * A genuinely unnamespaced legacy pay key. Another member's namespaced data is NOT legacy, so it is never
@@ -619,7 +621,7 @@ export function runMigrations({ getPeriods, getLoggedMember, getPensionDefault }
     // £147.36; custom values untouched.
     // Part B — joining period: a midnight ANCHOR_DATE once pro-rated 13/28, not 14/28, so the auto-saved £71.86,
     // £68.42 and £77.39 become £73.68 — fingerprint values no one would type.
-    const _v882Marker = lsGetChecked('myb_pc_pension_v882_migrated');
+    const _v882Marker = lsGetChecked(PENSION_PATCH_KEY);
     if (_v882Marker.ok && !_v882Marker.value) {
         const _pensionCutover = new Date(2026, 4, 8);
         const _member = getLoggedMember();
@@ -639,6 +641,7 @@ export function runMigrations({ getPeriods, getLoggedMember, getPensionDefault }
             if (!raw) return;
             try {
                 const d = JSON.parse(raw);
+                if (!isSavedPeriodShape(d)) return;   // a stored `null` or list holds no pension to correct
                 let changed = false;
                 if (p.payday >= _pensionCutover && d.pension === 154.77) {
                     d.pension = 147.36;
@@ -661,7 +664,7 @@ export function runMigrations({ getPeriods, getLoggedMember, getPensionDefault }
                 console.warn('[paycalc-migrations] pension patch failed for period', p.num, e);
             }
         });
-        if (_v882Complete) lsSet('myb_pc_pension_v882_migrated', '1');
+        if (_v882Complete) lsSet(PENSION_PATCH_KEY, '1');
     }
 
     // Per-member namespacing runs LAST, after the legacy data is normalised. It only ACTIVATES the namespace:

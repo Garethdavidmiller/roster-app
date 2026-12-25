@@ -11,6 +11,15 @@ import { taxCodeNotRecognised } from './paycalc-breakdown.js';
 import { setStatus } from './status-text.js';
 
 /** @param {string} id */
+export const $ = id => document.getElementById(id);
+/** Write an element's text, where the page has it. @param {string} id @param {string} text */
+export const setText = (id, text) => { const el = $(id); if (el) el.textContent = text; };
+/** Name a figure by its ROLE and year (`data-row`; paycalc-breakdown.js's header). @param {Element|null} el @param {string} key */
+export const markRow = (el, key) => { if (typeof el?.setAttribute === 'function') el.setAttribute('data-row', key); };
+/** A field a member types or picks in. @param {Element|null} el @returns {boolean} */
+export const isFormField = el => !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+
+/** @param {string} id */
 export function numVal(id) {
     // parseSmartFloat strips the smart minus and curly quotes an iOS keyboard inserts.
     return parseSmartFloat(/** @type {HTMLInputElement} */ (document.getElementById(id))?.value ?? '');
@@ -249,6 +258,12 @@ export const MONEY_NO_MINUS = '⚠ Type the amount without a minus sign';
 /** What a money box carries from the moment it is LEFT until it is typed in again. */
 export const MONEY_LEFT_ATTR = 'data-money-left';
 
+/** Mark a box whose figure the device did not keep, with the line `paintMoneyWarning` says under it until the box is
+ *  typed in again; null once it is kept. @param {HTMLInputElement} input @param {string|null} line */
+export function markMoneyNotKept(input, line) {
+  if (line) input.dataset.notKept = line; else delete input.dataset?.notKept;
+}
+
 /**
  * Is this money box's text unreadable IN ITS STATE? While it is typed in, the shapes on the way to a figure read; once
  * left, only a finished figure or a blank does, so a "." left in a box is said under it, never taken as "no figure"
@@ -259,12 +274,6 @@ function moneyBoxUnread(input) {
   // A box nobody is typing in counts as left though no `change` fired: a figure restored on load.
   const left = input.getAttribute(MONEY_LEFT_ATTR) === '1' || input.ownerDocument?.activeElement !== input;
   return left ? !moneyTextComplete(input.value) : !moneyTextReads(input.value);
-}
-
-/** Mark a box whose figure the device did not keep, with the line `paintMoneyWarning` says under it until the box is
- *  typed in again; null once it is kept. @param {HTMLInputElement} input @param {string|null} line */
-export function markMoneyNotKept(input, line) {
-  if (line) input.dataset.notKept = line; else delete input.dataset?.notKept;
 }
 
 /**
@@ -327,7 +336,7 @@ export function paintMoneyWarning(id) {
  */
 export function commitFocusedField() {
   const f = /** @type {HTMLElement|null} */ (document.activeElement);
-  if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) f.blur();
+  if (isFormField(f)) /** @type {HTMLElement} */ (f).blur();
 }
 
 /**

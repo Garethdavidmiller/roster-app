@@ -173,9 +173,6 @@ describe('periodRate — the rate a payslip was PAID at', () => {
         assert.deepEqual(periodRate(TY('2025/26'), P(44)), { rate: awardRatesFor('cea', '2025/26').rate, preAward: false });
         assert.deepEqual(periodRate(TY('2026/27'), P(55)), { rate: awardRatesFor('cea', '2026/27').rate, preAward: false });
     });
-    test('no payslip named → the settled rate', () => {
-        assert.deepEqual(periodRate(TY('2026/27')), { rate: settledRate('cea', TY('2026/27')), preAward: false });
-    });
     test('the Settings summary says "pre-rise" beside the rate of a payslip paid before the award, and only there', async () => {
         // The collapsed card is the one place the rate is on screen without opening Settings. Without
         // the two words, a pre-award payslip shows the lower rate beside the year, as though that were

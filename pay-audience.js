@@ -11,8 +11,8 @@
  * ONE FUNCTION, TWO SPANS, AND WHY THEY DIFFER. `payCalculatorPrices(member, { periods, today })`:
  *   - the Pay page passes the payslips it can show: the member is admitted when any EMPLOYED day of them, or today,
  *     falls under a grade with rates;
- *   - the Calendar's notices pass nothing, so only TODAY counts: they invite a member to work on the payslip being
- *     earned.
+ *   - the Calendar's install notice passes nothing, so only TODAY counts: it invites a member to work on the payslip
+ *     being earned. Its premium notice passes the tax year it is about, whose payslips the page shows.
  * Today is in both, so a member the Calendar sends to the page is one the page admits (paycalc.md invariant 13). The
  * page may admit somebody the Calendar does not invite; it never refuses somebody it sent.
  *

@@ -12,7 +12,7 @@
 
 import { hmPair, numVal } from './paycalc-inputs.js';
 import { parseAmountOrNull } from './number-utils.js';
-import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
+import { minutesFieldText, moneyFieldText, HM_PAIRS } from './paycalc-format.js';
 import { isSavedPeriodShape } from './paycalc-inventory.js';
 
 // isDataEmpty, which reads this schema's fields, is in paycalc-format.js (no imports, so it loads in Node).
@@ -193,7 +193,7 @@ export function writeFormData(d, { only } = {}) {
         _rawAdj ? Math.abs(_rawAdj).toFixed(2) : '';
     // Only a saved value: the caller applies the period's default when it is null. `!= null` keeps a pension of 0.
     const pa = /** @type {HTMLInputElement|null} */ (document.getElementById('pensionAmt'));
-    if (pa && d.pension != null && want('pension')) pa.value = d.pension;
+    if (pa && d.pension != null && want('pension')) pa.value = moneyFieldText(d.pension);
     const an = /** @type {HTMLInputElement|null} */ (document.getElementById('actualNetInput'));
     if (an && want('actualNet')) an.value = d.actualNet != null ? d.actualNet : '';
     const _actuals = [['actualGrossInput', d.actualGross, 'actualGross'], ['actualTaxInput', d.actualTax, 'actualTax'],

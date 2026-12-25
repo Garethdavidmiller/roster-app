@@ -276,8 +276,12 @@ describe('pension — the field behind three of the four defects', () => {
             'null means "caller applies the period default" — write must not blank it first');
 
         writeFormData({ ...emptyPeriodData(), pension: 0 });
-        assert.equal(_els.pensionAmt.value, '0',
-            'a stored 0 is a real opt-out and must be restored (as the DOMString the platform coerces it to)');
+        assert.equal(_els.pensionAmt.value, '0.00', 'a stored 0 is a real opt-out and must be restored');
+        // Two decimals, as every other paint of the box — but never a figure other than the stored one.
+        for (const [stored, shown] of [[151.9, '151.90'], [151.86, '151.86'], ['140', '140.00'], [151.905, '151.905']]) {
+            writeFormData({ ...emptyPeriodData(), pension: stored });
+            assert.equal(_els.pensionAmt.value, shown);
+        }
     });
 
     // A LOCKED BOX IS NOBODY'S FIGURE (17 Nov 2026). Inside an opt-out spell the box is disabled and

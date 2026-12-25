@@ -192,7 +192,6 @@ export function initTransferCard() {
             allControls.forEach(b => { if (b) b.disabled = true; });
             return;
         }
-        allControls.forEach(b => { if (b) b.disabled = false; });
         const keys = ownKeys();
         // NOTHING ANYBODY ENTERED: the app's own marks are not figures (`restoreChanges`), and offering to save them put
         // two buttons and a list above the one thing a new phone is here for.
@@ -208,7 +207,7 @@ export function initTransferCard() {
         // ITEMISE, don't total: a payslip count hides the pension timeline, back pay and Year to Date figures. "On this
         // device", not "Saved on this device", which under SAVE A COPY reads as "already backed up".
         summaryEl.textContent = 'On this device:';
-        paintInventory(inventoryLines(inventoryOf(keysWithFigures(keys, pcPrefix(), lsGet), pcPrefix())));
+        paintInventory(inventoryLines(inventoryOf(keysWithFigures(keys, pcPrefix(), k => all[k]), pcPrefix())));
     }
 
     /**
@@ -471,7 +470,7 @@ export function initTransferCard() {
     refreshSummary();
 
     // THE LIST SAYS WHAT IS HERE NOW: read again each time the card opens, by whatever route, and while it is open
-    // after any entry elsewhere on the page, once that entry's own handler has saved it.
+    // once entries elsewhere on the page pause. It reads every figure, so never once a keystroke.
     const bodyEl = document.getElementById('payTransferBody');
     const isOpen = () => !!bodyEl?.classList.contains('open');
     if (bodyEl && typeof MutationObserver === 'function') {
@@ -482,10 +481,12 @@ export function initTransferCard() {
             wasOpen = open;
         }).observe(bodyEl, { attributes: true, attributeFilter: ['class'] });
     }
+    let settled = 0;
     /** @param {Event} e */
     const afterEntryElsewhere = (e) => {
         if (!isOpen() || (e.target instanceof Node && card.contains(e.target))) return;
-        setTimeout(refreshSummary, 0);
+        clearTimeout(settled);
+        settled = window.setTimeout(refreshSummary, 400);
     };
     document.addEventListener('input', afterEntryElsewhere);
     document.addEventListener('change', afterEntryElsewhere);

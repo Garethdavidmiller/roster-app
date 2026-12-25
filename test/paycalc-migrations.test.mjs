@@ -1283,6 +1283,10 @@ describe('the v8.88 pension patch: a payslip that will not parse keeps the marke
         assert.equal(JSON.parse(/** @type {string} */ (global.localStorage.getItem('myb_pc_p61'))).pension, 147.36, 'premise: the readable payslip is corrected');
         assert.equal(global.localStorage.getItem('myb_pc_pension_v882_migrated'), null, 'the marker was stamped over a payslip it could not read');
         assert.equal(global.localStorage.getItem('myb_pc_p60'), '{not json', 'the damaged payslip was rewritten');
+        // A stored `null` holds no figure to correct, so it is no reason to scan every payslip again on every load.
+        global.localStorage = makeLocalStorage({ myb_pc_cea_migrated: '1', myb_pc_ns_migrated: '1', myb_pc_p60: 'null', myb_pc_p61: '{"pension":154.77}' });
+        setPaycalcNamespace(undefined); runMigrations(d);
+        assert.equal(global.localStorage.getItem('myb_pc_pension_v882_migrated'), '1');
     });
 });
 

@@ -129,9 +129,7 @@ export const snapKey = pNum => `${pcPrefix()}snap_${pNum}`;
  */
 function _saveRosterSnap(pNum, s) {
   const ids = HM_PAIRS.flatMap(({ hId, mId }) => [hId, mId]);
-  try {
-    paySet(snapKey(pNum), JSON.stringify(Object.fromEntries(ids.map(id => [id, s[id]]))));
-  } catch { /* storage refused: the hours are saved apart; only their calendar mark is lost */ }
+  paySet(snapKey(pNum), JSON.stringify(Object.fromEntries(ids.map(id => [id, s[id]]))));   // not kept, only the calendar mark is lost
 }
 
 /**
@@ -144,7 +142,7 @@ function _mergeRosterSnap(pNum, pairs) {
     const snap = JSON.parse(lsGet(snapKey(pNum)) || '{}');
     for (const { hId, mId, hVal, mVal } of pairs) { snap[hId] = hVal ?? ''; snap[mId] = mVal ?? ''; }
     paySet(snapKey(pNum), JSON.stringify(snap));
-  } catch { /* storage refused or a corrupt snapshot: only the calendar mark is lost */ }
+  } catch { /* a corrupt snapshot: only the calendar mark is lost */ }
 }
 
 /**
@@ -162,7 +160,7 @@ export function recordCalendarFigures(pNum) {
     const gold = [hId, mId].some(id => document.getElementById(id)?.classList.contains('roster-suggested'));
     if (gold) { snap[hId] = data[hId] ?? 0; snap[mId] = data[mId] ?? 0; }
   }
-  try { paySet(snapKey(pNum), JSON.stringify(snap)); } catch { /* storage refused: only the calendar mark is lost */ }
+  paySet(snapKey(pNum), JSON.stringify(snap));
 }
 
 /** Mark as the calendar's every field whose value still matches the last snapshot. Called straight after

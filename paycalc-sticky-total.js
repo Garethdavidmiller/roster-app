@@ -20,7 +20,7 @@
  *   · With the keyboard up, the VISUAL viewport decides whether the bar shows, not the observer.
  */
 
-import { wireIosTap } from './paycalc-inputs.js';
+import { wireIosTap, isFormField } from './paycalc-inputs.js';
 import { scrollMotion } from './card-collapse.js';
 
 /** The figure counts as on screen from this far below the top edge — one number for the observer's rootMargin and
@@ -102,7 +102,7 @@ export function initPaycalcStickyTotal() {
     // iOS scrolls a focused field to just above the keyboard, where the pinned bar now sits, so move the page by the
     // difference. ONCE per field per focus: a member who scrolls it back under the bar on purpose is not fought.
     const f = document.activeElement;
-    if (!show || !visual || !f || f === _clearedFor || !/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return;
+    if (!show || !visual || !f || f === _clearedFor || !isFormField(f)) return;
     const dy = scrollToClearBar({ field: f.getBoundingClientRect(), visual, barHeight: stickyBar.offsetHeight });
     if (dy > 0) { _clearedFor = f; window.scrollBy(0, dy); }
   };
@@ -139,7 +139,7 @@ export function initPaycalcStickyTotal() {
     };
 
     document.addEventListener('focusin', e => {
-      _inputFocused = /^(INPUT|TEXTAREA|SELECT)$/.test(/** @type {Element} */ (e.target).tagName);
+      _inputFocused = isFormField(/** @type {Element} */ (e.target));
       // Field to field with the keyboard already up may fire no viewport event, so look at it now.
       if (_keyboardUp) _applySoon();
     });

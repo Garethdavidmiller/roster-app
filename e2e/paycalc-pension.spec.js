@@ -289,7 +289,7 @@ test('paycalc: a pension typed on a payslip survives edits inside an opt-out spe
 
     // She corrects the date: the spell starts two payslips later, and her own figure is back.
     await page.locator('#pensionOptOutFrom').selectOption(later);
-    await expect(page.locator('#pensionAmt'), 'her £140, not the scheme figure').toHaveValue('140');
+    await expect(page.locator('#pensionAmt'), 'her £140, not the scheme figure').toHaveValue('140.00');
     await expect(page.locator('#pensionAmt')).toBeEnabled();
     expect(errors, 'Uncaught JS exceptions keeping the pension figure').toHaveLength(0);
 });

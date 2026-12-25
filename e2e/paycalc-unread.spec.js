@@ -415,7 +415,7 @@ test('paycalc: Save settings over a payslip that could not be read leaves its pe
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_setup_2026_27')), 'nor is the year marked checked').toBeNull();
 
     await page.locator('#saveRetryBtn').click();
-    await expect(page.locator('#pensionAmt')).toHaveValue('200');
+    await expect(page.locator('#pensionAmt')).toHaveValue('200.00');
     expect(await page.locator('#settingsBody').evaluate((el) => /** @type {HTMLElement} */ (el).inert)).toBe(false);
     await page.locator('#saveSettingsBtn').click();
     await expect(page.locator('#settingsSaveFeedback')).toHaveText('✓ Settings saved');

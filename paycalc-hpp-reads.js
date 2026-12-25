@@ -34,7 +34,7 @@ import { isDataEmpty } from './paycalc-format.js';
 export function resolveHppForPeriod(actualRaw, estRaw) {
   const actual = parseSmartFloatOrNull(actualRaw);
   if (actual != null) return { amount: Math.max(0, actual), isEstimate: false, hasActual: true };
-  const est = Math.max(0, parseFloat(String(estRaw ?? '')) || 0);
+  const est = Math.max(0, parseSmartFloatOrNull(estRaw) ?? 0);
   return { amount: est, isEstimate: est > 0, hasActual: false };
 }
 

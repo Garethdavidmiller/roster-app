@@ -12,7 +12,7 @@
 
 import { GRADES, taxYearForPeriod, calcProRateFactor, getPensionForPeriod, getRateForPeriod, isPreAwardPeriod, awardRatesFor, awardFromForYear, lastPNumOf } from './paycalc-calc.js';
 import { CONFIG, getPeriods, currentPeriodNum, periodByNum, viewedPeriod, todaysPeriodNum, taxYearBegun, visiblePeriods, appendPayslipOptions, offerRecordedPayslip } from './paycalc-periods.js';
-import { SK, periodKey, ytdPayKey, ytdTaxKey, pcPrefix, markNotLegacy, readSavedPeriod, parseSavedPeriod, taxYearSlug } from './paycalc-migrations.js';
+import { SK, periodKey, ytdPayKey, ytdTaxKey, pcPrefix, markNotLegacy, setupYearsKey, readSavedPeriod, parseSavedPeriod, taxYearSlug } from './paycalc-migrations.js';
 import { byDays, gradeSplitLine, windowGrade } from './paycalc-grade.js';
 import { awardWindow } from './paycalc-backpay-accrual.js';
 import {
@@ -316,14 +316,10 @@ export function awardGrade(awardTy) {
  * shows it to the penny, but calculate() uses this figure. A payslip with a day under a role that has no rates has NO
  * rate (null) — never CEA's in its place (invariant 13).
  * @param {TaxYear} ty - the period's tax year
- * @param {Period|null|undefined} [p] - omitted → the settled rate of a chosen grade, else CEA's
+ * @param {Period} p
  * @returns {{ rate: number|null, preAward: boolean }}
  */
 export function periodRate(ty, p) {
-  if (!p) {
-    const g = getGradeSetting().grade;
-    return { rate: settledRate(GRADES[g] ? g : 'cea', ty), preAward: false };
-  }
   const parts = gradeDaysFor(p);
   const rate  = byDays(parts, g => getRateForPeriod(p, g, ty.label, settledRate(g, ty)));
   const preAward = rate != null && parts.some(x => !!x.grade && isPreAwardPeriod(p, x.grade, ty.label));
@@ -333,7 +329,7 @@ export function periodRate(ty, p) {
 /**
  * The Settings card's collapsed summary: "✓ 2026/27 — £21.49/hr", with "· pre-rise" on a payslip paid before its
  * year's award — or no rate, for a payslip that cannot be priced. The ONE writer of it.
- * @param {TaxYear} ty @param {Period|null|undefined} [p] @returns {string}
+ * @param {TaxYear} ty @param {Period} p @returns {string}
  */
 export function settingsSummary(ty, p) {
   const { rate, preAward } = periodRate(ty, p);
@@ -345,11 +341,11 @@ export function settingsSummary(ty, p) {
  * Show the period's rate (`periodRate`) in the hourly rate field, to the penny, with its label and the plain-English
  * line under it. Display only.
  * @param {TaxYear} ty  - the period's tax year
- * @param {Period|null|undefined} [p] - omitted → settled rate only
+ * @param {Period} p
  */
 export function updateRateForPeriod(ty, p) {
   const { rate, preAward } = periodRate(ty, p);
-  const parts    = p ? gradeDaysFor(p) : [];
+  const parts    = gradeDaysFor(p);
   const field    = /** @type {HTMLInputElement} */ (document.getElementById('hourlyRate'));
   field.value = rate == null ? '–' : rate.toFixed(2);
   // FIXED BY GRADE, so always read-only.
@@ -357,7 +353,7 @@ export function updateRateForPeriod(ty, p) {
   // Before the year's pay rise, for a grade whose earlier rate is not on record (CES 2025/26): priced at the later
   // rate, the only figure there is, and never labelled as though that were what it paid (invariant 1).
   const from      = awardFromForYear(ty.label);
-  const preUnknown = !preAward && !!p && !!from && p.payday < from
+  const preUnknown = !preAward && !!from && p.payday < from
     && parts.some(x => !!x.grade && awardRatesFor(x.grade, ty.label)?.pre == null);
   // "current rate" only where it IS the member's rate today: today's tax year once its rise has been paid, or a year
   // with no rise on record.
@@ -376,9 +372,7 @@ export function updateRateForPeriod(ty, p) {
         : !from && !ty.rateUnconfirmed && rate != null
           ? `There’s no pay rise on record for ${ty.label} yet, so this uses the rate you’re on now. It updates automatically once a rise reaches your payslip.`
           : '';
-    const split = p
-      ? gradeSplitLine({ parts, rateOf: g => getRateForPeriod(p, g, ty.label, settledRate(g, ty)), start: p.start, today: new Date() })
-      : '';
+    const split = gradeSplitLine({ parts, rateOf: g => getRateForPeriod(p, g, ty.label, settledRate(g, ty)), start: p.start, today: new Date() });
     note.textContent = rate == null ? unpricedLineFor(p) : [step, split].filter(Boolean).join(' ');
     note.hidden = !note.textContent;
   }
@@ -583,7 +577,7 @@ export function confirmSettings(calculate, { unread = null, foldOnSaved = false 
  */
 export function paintSettingsHint(ty, p) {
   const hintEl = document.getElementById('settingsHint');
-  if (!hintEl || !ty || !yearNeedsNoCheck(ty)) return;
+  if (!hintEl || !ty || !p || !yearNeedsNoCheck(ty)) return;
   const checked = !!lsGet(settingsKey(ty));   // the ✓ is the member's own check. No tax code: it wrapped at 390px
   setStatus(hintEl, settingsSummary(ty, p).slice(checked ? 0 : 2));
   markSettingsChecked(checked ? 'yes' : '');
@@ -787,7 +781,7 @@ export function loadSettings({ again = false } = {}) {
     // years already begun as confirmed. ONCE, and only for them: a year ADDED LATER must get its "New tax year" banner
     // (rates change every April). CHECKED: a refused read is not "no flag"; nothing is marked, and the next load asks
     // again.
-    const migratedKey = `${pcPrefix()}setup_years_migrated`;
+    const migratedKey = setupYearsKey();
     const migrated = lsGetChecked(migratedKey);   // a conversion: past the write gate, as the opt-out's above
     const years = CONFIG.TAX_YEARS.map(ty => lsGetChecked(settingsKey(ty)));
     if (migrated.ok && !migrated.value && years.every(r => r.ok)) {
