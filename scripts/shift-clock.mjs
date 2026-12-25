@@ -19,7 +19,8 @@
 //   · a Date made outside this module's `Date` — `structuredClone(date)`, `fs.statSync(…).mtime`, a Date from a
 //     native addon or another realm — is the engine's real Date, so it FAILS `instanceof Date` while the clock is
 //     shifted. Compare with `Object.prototype.toString.call(x) === '[object Date]'` where that matters.
-//   · `process.hrtime`, `performance.now()` and timers: they measure intervals, which do not move.
+//   · `process.hrtime`, `performance.now()` and timers: they measure intervals, which do not move. (`performance.timeOrigin`
+//     is a moment, and does.)
 
 // Set but empty is refused too: a workflow step that lost its value would run every test at today's date, and pass.
 const target = Date.parse(process.env.TEST_NOW ?? '');
@@ -36,6 +37,8 @@ if (!Number.isNaN(target)) {
         }
         static now() { return RealDate.now() + delta; }
     }
+    // The process's start as a wall-clock moment, so `performance.timeOrigin + performance.now()` is still "now".
+    Object.defineProperty(performance, 'timeOrigin', { value: performance.timeOrigin + delta, configurable: true });
     // A class cannot be CALLED, but `Date()` must be callable: it returns the current moment as a string. The Proxy
     // answers that call, and passes `new`, the statics, `prototype` and `instanceof` through to the class.
     globalThis.Date = /** @type {DateConstructor} */ (/** @type {unknown} */ (new Proxy(ShiftedDate, {
