@@ -183,6 +183,13 @@ const ENTRIES = [
         breaks: 'a member who loses admin or manager keeps using it until their token renews',
     },
     {
+        id: 'setup-enable-after-claims',
+        file: 'functions/auth-endpoints.js',
+        find: 'stays disabled — run Set up accounts again)`\n            : `${name} (claim-failed: ${why})`);\n        console.error(`[setupRosterAuth] Failed to set claim for ${name}: ${why}`);\n        return;',
+        replace: 'stays disabled — run Set up accounts again)`\n            : `${name} (claim-failed: ${why})`);\n        console.error(`[setupRosterAuth] Failed to set claim for ${name}: ${why}`);',
+        breaks: 'a returning name\'s account is usable at the previous holder\'s tier, an admin\'s say, because its own claims did not land',
+    },
+    {
         id: 'reset-on-roster-only',
         file: 'functions/auth-endpoints.js',
         find: 'if (!cfg.processMembers.includes(member)) {',

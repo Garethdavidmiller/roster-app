@@ -379,6 +379,7 @@ function build({
         updateUser: async (uid, patch) => {
             authOps.push({ op: 'updateUser', uid, patch });
             if (onPasswordWrite && patch && 'password' in patch) await onPasswordWrite(db);
+            if (authFail.enable && patch && patch.disabled === false) throw new Error(authFail.enable);
             // `updateUserCode` gives the failure an Auth code, as the SDK's errors carry one.
             if (authFail.updateUser) throw Object.assign(new Error(authFail.updateUser), authFail.updateUserCode ? { code: authFail.updateUserCode } : {});
             return { uid, ...patch };
@@ -1574,7 +1575,7 @@ describe('setupRosterAuth stamps `member`, and takes back an account it never st
 // them — the derived email is the same account. Set up accounts used to re-enable it as it stood, so
 // whoever knew the leaver's password signed in as the member on the roster today. Now it is put back
 // on the surname default, signed out and stamped exactly as an admin reset is, its old push records
-// go, and only then is it enabled — and the admin is told, by name.
+// go, it is given its own claims, and only then is it enabled — and the admin is told, by name.
 describe('setupRosterAuth never re-enables an account on its old password', () => {
     const disabledAccount = (name) => ({ uid: uidFor(name), email: emailFor(name), displayName: name, disabled: true,
         customClaims: { name, member: name }, providerData: [{ providerId: 'password' }, { providerId: 'google.com' }] });
@@ -1598,8 +1599,10 @@ describe('setupRosterAuth never re-enables an account on its old password', () =
         const iEnable = at((o) => o.op === 'updateUser' && o.patch && o.patch.disabled === false);
         const iClaims = at((o) => o.op === 'setCustomUserClaims');
         assert.ok(iRevoke > iReset, 'every old session is revoked');
-        assert.ok(iEnable > iRevoke, 'enabled only once its credential and sessions are dealt with');
-        assert.ok(iClaims > iEnable, 'and claimed after that');
+        assert.ok(iClaims > iRevoke, 'claimed once its credential and sessions are dealt with');
+        // It carries the claims it was disabled with: enabled first, a stamp that then failed left it usable at the
+        // previous holder's tier until a later run (25 Dec 2026).
+        assert.ok(iEnable > iClaims, 'and enabled only after that');
         const stamp = stamps.find((s) => s.member === MEMBER);
         assert.ok(stamp && stamp.at <= authOps.indexOf(reset), 'resetAt is stamped first — the previous holder\'s devices must type a password');
         assert.deepEqual(released, [uidFor(MEMBER)], 'the previous holder\'s phones stop receiving this member\'s notices');
@@ -1618,6 +1621,25 @@ describe('setupRosterAuth never re-enables an account on its old password', () =
             assert.ok(out.body.failed.some((f) => f.startsWith(`${MEMBER} (re-enable-failed`)), out.body.failed.join(' | '));
         });
     }
+
+    // @guards setup-enable-after-claims
+    test('a claim write that fails leaves it DISABLED — never usable at the tier its last holder had', async () => {
+        const admin = { ...disabledAccount(MEMBER), customClaims: { name: MEMBER, member: MEMBER, admin: true } };
+        const { eps, authOps } = build({ existingUsers: [admin], authFail: { setCustomUserClaims: 'unavailable' } });
+        const out = await call(eps.setupRosterAuth, asAdmin({}));
+        const ops = authOps.filter((o) => o.uid === uidFor(MEMBER));
+        assert.ok(ops.some((o) => o.op === 'setCustomUserClaims'), 'premise: the stamp was tried');
+        assert.ok(!ops.some((o) => o.op === 'updateUser' && o.patch.disabled === false), 'enabled while it still says admin');
+        assert.deepEqual(out.body.reclaimed, [], 'not reported as handed back');
+        assert.ok(out.body.failed.some((f) => f.startsWith(`${MEMBER} (re-enable-failed`) && /so it stays disabled/.test(f)), out.body.failed.join(' | '));
+    });
+
+    test('an enable that fails is reported, and the name is not told it was handed back', async () => {
+        const { eps } = build({ existingUsers: [disabledAccount(MEMBER)], authFail: { enable: 'unavailable' } });
+        const out = await call(eps.setupRosterAuth, asAdmin({}));
+        assert.deepEqual(out.body.reclaimed, []);
+        assert.ok(out.body.failed.includes(`${MEMBER} (re-enable-failed: unavailable)`), out.body.failed.join(' | '));
+    });
 
     // A RELEASE THAT FAILS HOLDS THE ENABLE (review D4, Nov 2026). It used to be best-effort: the account
     // was enabled anyway, and an enabled roster member is never in `disabledLeaverUids`, so no later run

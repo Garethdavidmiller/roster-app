@@ -63,7 +63,8 @@ const rosterMembers = require('./roster-members.json');
  *  signed out.
  *  @typedef {{ created: string[], skipped: string[], reclaimed: string[], disabled: string[], failed: string[], demoted: string[] }} SetupReport */
 /** An account ready for its claims. `previousClaims`: what the new stamp may take away — null for one just made or reset.
- *  @typedef {{ uid: string, justCreated: boolean, previousClaims: Record<string, any>|null|undefined }} OpenAccount */
+ *  `heldDisabled`: still disabled, to be enabled once its claims are on (`stampClaims`).
+ *  @typedef {{ uid: string, justCreated: boolean, previousClaims: Record<string, any>|null|undefined, heldDisabled?: boolean }} OpenAccount */
 
 /**
  * One roster name's sign-in address and default password, or why it has none: `failed` for the report, `log` for
@@ -137,19 +138,18 @@ async function takeOnExisting(name, email, password, report, found) {
             console.warn(`[setupRosterAuth] Reclaimed an account with no server claims: ${email}`);
         } else if (existing.disabled) {
             doing = 're-enable';
-            // A DISABLED ACCOUNT IS NEVER HANDED BACK AS IT WAS: it is a leaver's, still on the password they
-            // chose, and whoever joins under the same initial and surname derives the same email. So it is reset
-            // as an admin reset is — stamp, surname default, sessions revoked, the previous holder's push records
-            // released — and ONLY THEN enabled. A failure leaves it disabled for the next run.
+            // A DISABLED ACCOUNT IS NEVER HANDED BACK AS IT WAS: it is a leaver's, still on the password and the
+            // TIER they had, and whoever joins under the same initial and surname derives the same email. So it is
+            // reset as an admin reset is — stamp, surname default, sessions revoked, the previous holder's push
+            // records released — then given its own claims, and ONLY THEN enabled (`stampClaims`). A failure leaves
+            // it disabled for the next run.
             // The release is NOT best-effort: nothing would retry it for an enabled member, and the previous
             // holder's phones would go on receiving this member's notices.
             await putBackOnDefault(existing, name, password);
             const n = await releasePushForOwner(uid).catch((pushErr) => { throw new Error(
                 `the previous holder's notification records could not be removed (${pushErr.message}), so it stays disabled — run Set up accounts again`); });
             if (n) console.log(`[setupRosterAuth] Removed ${n} push record(s) left on a re-enabled account: ${email}`);
-            await getAuth().updateUser(uid, { disabled: false });
-            report.reclaimed.push(name);
-            console.warn(`[setupRosterAuth] Re-enabled a disabled account on the default password, signed out: ${email}`);
+            return { uid, justCreated: false, previousClaims: null, heldDisabled: true };
         } else {
             report.skipped.push(name);
             return { uid, justCreated: false, previousClaims: existing.customClaims };
@@ -201,13 +201,12 @@ async function openAccount(name, email, password, report) {
 }
 
 /**
- * Put a member's tier on their account, and sign them out everywhere if it takes a higher one away.
+ * Put a member's tier on their account, enable one held disabled for it, and sign them out everywhere if it takes a
+ * higher tier away.
  * @param {OpenAccount} account @param {string} name @param {string} email
  * @param {Record<string, any>} claims  from claimsForTier @param {SetupReport} report
  */
-async function stampClaims({ uid, justCreated, previousClaims }, name, email, claims, report) {
-    /** @type {string[]} */
-    let lost = [];
+async function stampClaims({ uid, justCreated, previousClaims, heldDisabled }, name, email, claims, report) {
     try {
         // A just-created account left claimless is one the NEXT run takes back (`mustReclaim`: password reset and
         // sign-out), so its first stamp gets one immediate retry.
@@ -217,12 +216,25 @@ async function stampClaims({ uid, justCreated, previousClaims }, name, email, cl
         });
         const tier = (claims.admin ? 'admin+name' : claims.manager ? 'manager+name' : 'name');
         console.log(`[setupRosterAuth] Set ${tier} claim: ${email}`);
-        lost = elevatedClaimsLost(previousClaims, claims);   // only once the new claims are on
     } catch (claimErr) {
-        report.failed.push(`${name} (claim-failed: ${fieldsOf(claimErr).message})`);
-        console.error(`[setupRosterAuth] Failed to set claim for ${name}: ${fieldsOf(claimErr).message}`);
+        const why = fieldsOf(claimErr).message;
+        report.failed.push(heldDisabled
+            ? `${name} (re-enable-failed: its permissions could not be set (${why}), so it stays disabled — run Set up accounts again)`
+            : `${name} (claim-failed: ${why})`);
+        console.error(`[setupRosterAuth] Failed to set claim for ${name}: ${why}`);
+        return;
+    }
+    // Enabled any earlier, a stamp that failed would leave the account usable at the previous holder's tier.
+    if (heldDisabled) try {
+        await getAuth().updateUser(uid, { disabled: false });
+        report.reclaimed.push(name);
+        console.warn(`[setupRosterAuth] Re-enabled a disabled account on the default password, signed out: ${email}`);
+    } catch (enableErr) {
+        report.failed.push(`${name} (re-enable-failed: ${fieldsOf(enableErr).message})`);
+        console.error(`[setupRosterAuth] re-enable-failed for ${name}: ${fieldsOf(enableErr).message}`);
     }
     // A TIER TAKEN AWAY STOPS AT ONCE (account-lifecycle.js, D3).
+    const lost = elevatedClaimsLost(previousClaims, claims);
     if (lost.length) try {
         await getAuth().revokeRefreshTokens(uid);
         report.demoted.push(name);

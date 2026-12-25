@@ -291,7 +291,7 @@ the surname password" (26 Nov 2026).
   `resetAt` first, so a recreated account never inherits an old `passwordSetAt`) and otherwise only enables and disables —
   with two take-backs, each stamped first: an account at a roster email carrying no custom claims (registered from outside) is
   reset, renamed, enabled and signed out (`mustReclaim`, `functions/member-identity.js`); and a disabled leaver's account is
-  reset before it is re-enabled, so a returning name never inherits an old password.
+  reset, then given its own claims, before it is re-enabled, so a returning name never inherits an old password or tier.
 - **It is a one-way door.** Members have chosen passwords, so a hosting revert to code that derives the surname would lock
   them out: the passwords are forward-fix only. The fallback is to reset a migrated member back to the surname; the reset is
   on the server so that it survives a hosting revert.
