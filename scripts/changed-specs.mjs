@@ -16,7 +16,8 @@
  * MAX_TESTS, which the job says out loud instead of running for an hour.
  *
  *     node scripts/changed-specs.mjs [base]    prints one `file:line` (or `file`) a line; base is HEAD^1 unless said, which on
- *                                              a pull request's merge commit is the branch it merges into
+ *                                              a pull request's merge commit is the branch it merges into. A push has no
+ *                                              merge commit, so e2e.yml names where the branch left main
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
