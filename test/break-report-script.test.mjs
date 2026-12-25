@@ -11,7 +11,7 @@
  */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -181,5 +181,25 @@ describe('the report, run from the command line on a made-up repository', { skip
         const unknown = run('again', '--help');
         assert.equal(unknown.status, 2);
         assert.match(unknown.stderr, /unknown argument --help/);
+    });
+
+    test('a working copy whose installed packages are a LINK is copied all the same, and its tests still find them', () => {
+        // The case that stopped every "after" run of the first real proof: git lists a linked node_modules as a file.
+        const repo = join(box, 'linked'), git = (/** @type {string[]} */ ...a) => spawnSync('git', a, { cwd: repo, encoding: 'utf8' });
+        mkdirSync(join(repo, 'test'), { recursive: true });
+        mkdirSync(join(box, 'packages/two'), { recursive: true });
+        writeFileSync(join(box, 'packages/two/index.js'), 'module.exports = 2;\n');
+        writeFileSync(join(box, 'packages/two/package.json'), '{ "name": "two", "main": "index.js" }\n');
+        symlinkSync(join(box, 'packages'), join(repo, 'node_modules'), 'dir');
+        writeFileSync(join(repo, '.gitignore'), 'node_modules/\n');
+        writeFileSync(join(repo, 'rule.js'), 'export const adult = (age) => age >= 16;\n');
+        writeFileSync(join(repo, 'test/rule.test.mjs'), 'import { test } from \'node:test\';\nimport assert from \'node:assert/strict\';\nimport two from \'two\';\n'
+            + 'import { adult } from \'../rule.js\';\ntest(\'sixteen is an adult\', () => assert.equal(adult(8 * two), true));\n');
+        assert.equal(git('init', '-q').status, 0, 'git is needed for this one: it is what lists the link as a file');
+        assert.match(git('ls-files', '--others', '--exclude-standard').stdout, /^node_modules$/m, 'PREMISE: the link is listed as a file');
+        const r = spawnSync(process.execPath, [SCRIPT, 'rule.js', '--root', repo, '--jobs', '1', '--out', join(box, 'linked-out')],
+            { encoding: 'utf8', env: { ...process.env, TMPDIR: join(box, 'tmp') } });
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.match(r.stdout, /faults made \d+ · caught by its own tests [1-9]/, 'and the test, which needs the linked package, ran in the copy');
     });
 });

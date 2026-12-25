@@ -42,7 +42,7 @@
 
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -148,9 +148,14 @@ function runFile(dir, file, reporter, limitMs) {
     });
 }
 
-/** A copy of the repository's files in `dest`, with the installed packages linked in. @param {string} dest */
+/**
+ * A copy of the repository's files in `dest`, with the installed packages linked in. Only a real file is copied: a second
+ * working copy keeps `node_modules` as a LINK to the first one's, which git lists as a file (the ignore rule names a
+ * folder) and which cannot be copied as one. The loop below links the packages in either way. @param {string} dest
+ */
 function copyTree(dest) {
     for (const f of repoFiles(ROOT, { untracked: true })) {
+        if (!lstatSync(join(ROOT, f)).isFile()) continue;
         const to = join(dest, f);
         mkdirSync(dirname(to), { recursive: true });
         copyFileSync(join(ROOT, f), to);
