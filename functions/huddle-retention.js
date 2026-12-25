@@ -47,6 +47,15 @@ function huddleCutoffISO({ year, month, day }, months = HUDDLE_RETENTION_MONTHS)
 }
 
 /**
+ * Is this a file of `date`'s own Huddle? A record's `storagePath` is asked before its object is deleted, so a corrupted
+ * one can never reach another date's file, or another folder's.
+ * @param {string} date  a validated YYYY-MM-DD @param {unknown} path @returns {path is string}
+ */
+function isFileOfDate(date, path) {
+    return typeof path === 'string' && path.startsWith(`huddles/${date}`);
+}
+
+/**
  * Delete Huddle docs, and their Storage objects, older than HUDDLE_RETENTION_MONTHS. Firestore first, then Storage: a
  * partial failure then leaves an orphaned object (invisible to staff), never a doc pointing at a deleted file. What it
  * may delete, and why only that: this file's header.
@@ -75,7 +84,6 @@ async function pruneOldHuddles(excludeDate, { db, bucket, nowInLondon }) {
             console.warn(`[pruneOldHuddles] Skipping ${docSnap.id}: its date field ${JSON.stringify(data.date)} is not its id (not swept)`);
             return;
         }
-        const prefix   = `huddles/${docSnap.id}`;
         const selected = data.storagePath ?? null;   // the version this sweep chose
         // If the doc delete fails or stands down, nothing in Storage is touched.
         let removed;
@@ -95,9 +103,8 @@ async function pruneOldHuddles(excludeDate, { db, bucket, nowInLondon }) {
             console.log(`[pruneOldHuddles] ${docSnap.id} changed since the query — left alone`);
             return;
         }
-        // THE VERSION SELECTED, BY NAME, and only under this date's own prefix, so a corrupted `storagePath` can never
-        // reach another date's file.
-        if (typeof selected === 'string' && selected.startsWith(prefix)) {
+        // THE VERSION SELECTED, BY NAME, and only one of this date's own.
+        if (isFileOfDate(docSnap.id, selected)) {
             await bucket.file(selected).delete().catch((/** @type {unknown} */ e) =>
                 console.warn(`[pruneOldHuddles] Storage delete ${selected} failed (orphaned):`, fieldsOf(e).message));
         }
@@ -131,4 +138,4 @@ async function sweepHuddleOrphans(bucket, db, date, nowMs) {
     }));
 }
 
-module.exports = { pruneOldHuddles, sweepHuddleOrphans, huddleCutoffISO, HUDDLE_ORPHAN_MIN_AGE_MS };
+module.exports = { pruneOldHuddles, isFileOfDate, sweepHuddleOrphans, huddleCutoffISO, HUDDLE_ORPHAN_MIN_AGE_MS };

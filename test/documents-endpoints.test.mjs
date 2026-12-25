@@ -108,6 +108,11 @@ function makeDb(seed = {}) {
         const data = store.get(path);
         return { exists: store.has(path), id: path.split('/')[1], data: () => data, ref: refFor(path) };
     };
+    /** A `select()`ed read: only the fields asked for, as Firestore answers one. @param {ReturnType<typeof snapFor>} snap @param {string[]} fields */
+    const narrowed = (snap, fields) => {
+        const data = Object.fromEntries(Object.entries(snap.data() || {}).filter(([k]) => fields.includes(k)));
+        return { ...snap, data: () => data };
+    };
     const refFor = (/** @type {string} */ path) => ({
         path,
         get: async () => { if (docReadError) throw docReadError; return snapFor(path); },
@@ -129,12 +134,13 @@ function makeDb(seed = {}) {
     const db = {
         collection: (/** @type {string} */ name) => ({
             doc: (/** @type {string} */ id) => refFor(`${name}/${id}`),
-            // The whole collection — what the link rotation reads every record of a kind with.
-            get: async () => {
-                const docs = [...store.keys()].filter(p => p.startsWith(`${name}/`)).map(snapFor);
+            // Every record of a kind — what the link rotation reads. NO WHOLE-RECORD READ here or below: a Huddle
+            // record carries up to 250,000 characters of converted text, and each of these wants one or two fields.
+            select: (/** @type {string[]} */ ...fields) => ({ get: async () => {
+                const docs = [...store.keys()].filter(p => p.startsWith(`${name}/`)).map(p => narrowed(snapFor(p), fields));
                 return { empty: docs.length === 0, docs };
-            },
-            // `orderBy(field, 'desc').limit(n).get()` — what getDocumentUrl uses to find the LATEST
+            } }),
+            // `orderBy(field, 'desc').limit(n).select(…).get()` — what getDocumentUrl uses to find the LATEST
             // of a kind. Sorts on the real field rather than on insertion order, so a seed written
             // out of date order still answers correctly; that is the whole point of the query.
             orderBy: (/** @type {string} */ field, /** @type {string} */ dir) => {
@@ -143,13 +149,11 @@ function makeDb(seed = {}) {
                     .filter(pth => pth.startsWith(`${name}/`))
                     .sort((a, b) => String((store.get(b) || {})[field])
                         .localeCompare(String((store.get(a) || {})[field])));
-                const page = (/** @type {number} */ n) => {
+                return { limit: (/** @type {number} */ n) => ({ select: (/** @type {string[]} */ ...fields) => ({ get: async () => {
                     if (latestReadError) throw latestReadError;
-                    const docs = sorted().slice(0, n).map(snapFor);
+                    const docs = sorted().slice(0, n).map(p => narrowed(snapFor(p), fields));
                     return { empty: docs.length === 0, docs };
-                };
-                return { limit: (/** @type {number} */ n) => ({ get: async () => page(n) }),
-                    get: async () => page(Infinity) };
+                } }) }) };
             },
             where: (/** @type {string} */ field, /** @type {string} */ op, /** @type {any} */ value) => ({
                 get: async () => {
@@ -219,7 +223,7 @@ function makeStorage(existingObjects = [], keys = {}) {
     let beforeList = null;
     const signed = /** @type {{path: string, action: string, expires: number}[]} */ ([]);
     let signFails = false;
-    let listFails = false, saveFails = false;
+    let listFails = false, saveFails = false, keyFails = false;
     const saved = /** @type {{path: string, bytes: number, contentType: string}[]} */ ([]);
     const deleted = /** @type {string[]} */ ([]);
     /** Custom metadata per object, KEPT (the link rotation reads and writes the download key here).
@@ -251,6 +255,7 @@ function makeStorage(existingObjects = [], keys = {}) {
             // GCS semantics: custom keys MERGE into what is there, and a null value removes one; a
             // write that names a generation or metageneration is refused (412) when it is not current.
             setMetadata: async (/** @type {any} */ opts, /** @type {any} */ pre) => {
+                if (keyFails) throw new Error('storage unavailable');
                 const g = genOf(path);
                 const guarded = !!pre && pre.ifGenerationMatch !== undefined && pre.ifMetagenerationMatch !== undefined;
                 if (pre && ((pre.ifGenerationMatch !== undefined && pre.ifGenerationMatch !== g.generation)
@@ -286,6 +291,7 @@ function makeStorage(existingObjects = [], keys = {}) {
     };
     return { bucket, objects, saved, deleted, signed, created, meta, metaWrites,
         failSigning: () => { signFails = true; }, failListing: () => { listFails = true; }, failSaving: () => { saveFails = true; },
+        failKeying: () => { keyFails = true; },
         beforeList: (/** @type {() => void} */ fn) => { beforeList = fn; } };
 }
 
@@ -542,6 +548,30 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
         b.failSaving();
         assert.equal((await ingest(b.eps, {})).code, 500);
         assert.equal(b.store.size + b.sends.length, 0);
+    });
+
+    test('a file saved whose link key would not go on is taken away again: no record will ever name it', async () => {
+        const b = build();
+        b.failKeying();
+        assert.equal((await ingest(b.eps, {})).code, 500);
+        assert.equal(b.saved.length, 1, 'premise: the file was saved');
+        assert.deepEqual([...b.objects], [], 'it was left in Storage until its date was pruned, three months on');
+        assert.equal(b.store.size + b.sends.length, 0);
+    });
+
+    test('the record it replaces names a file outside its own date: the record is replaced, that file is left', async () => {
+        for (const storagePath of ['circulars/2026-08-28-x.pdf', 'huddles/2026-08-29-x.pdf']) {
+            const b = build({ seed: { 'huddles/2026-08-30': { date: '2026-08-30', storagePath, fileType: 'pdf', uploadedBy: 'G. Miller' } }, objects: [storagePath] });
+            assert.equal((await ingest(b.eps, {})).code, 200);
+            assert.ok(b.objects.has(storagePath), `${storagePath} is another record's file`);
+        }
+    });
+
+    test('two runs for one date: the second takes away the file the first had just put up, and only that', async () => {
+        const b = build({ seed: { 'huddles/2026-08-30': { date: '2026-08-30', storagePath: 'huddles/2026-08-30-pa1.pdf', fileType: 'pdf', uploadedBy: 'power-automate' } },
+            objects: ['huddles/2026-08-30-pa1.pdf'] });
+        await Promise.all([ingest(b.eps, {}), ingest(b.eps, {})]);
+        assert.deepEqual([...b.objects], [b.store.get('huddles/2026-08-30').storagePath], 'the file staff open is the one left');
     });
 
     test('a COMMIT-AMBIGUOUS failure leaves the object alone — uncertainty is not permission to delete', async () => {
@@ -938,6 +968,35 @@ describe('the create triggers — who notifies, and the halves of the double-pus
         assert.equal(b.sends[1].payload.title, '🗞️ Latest Marylebone Newsletter');
         assert.equal(b.sends[1].payload.tag, 'newsletter');
     });
+});
+
+// ── A "CREATED" EVENT CAN ARRIVE TWICE (25 Dec 2026) ────────────────────────────────────────────
+// Google delivers these events at least once, and each delivery rang every phone.
+describe('a repeated "created" event rings nobody twice', () => {
+    for (const [name, collection] of [['onHuddleCreated', 'huddles'], ['onCircularCreated', 'circulars'], ['onNewsletterCreated', 'newsletters']]) {
+        const DOC = { date: '2026-11-06', storagePath: `${collection}/2026-11-06-a.pdf`, fileType: 'pdf', uploadedBy: 'G. Miller' };
+        const event = { params: { date: DOC.date }, data: { data: () => DOC } };
+        const path = `${collection}/${DOC.date}`;
+
+        test(`${name}: delivered again, or twice at once, the document is announced once`, async () => {
+            const b = build({ seed: { [path]: DOC } });
+            await Promise.all([b.eps[name].run(event), b.eps[name].run(event)]);
+            await b.eps[name].run(event);
+            assert.equal(b.sends.length, 1);
+            assert.deepEqual({ ...b.store.get(path), announceClaim: undefined }, { ...DOC, announceClaim: undefined }, 'nothing else on the record moved');
+        });
+
+        test(`${name}: a claim whose answer was lost, or that cannot be made, still announces`, async () => {
+            const lost = build({ seed: { [path]: DOC } });
+            lost.loseCommitAnswerOnce(() => {});
+            await lost.eps[name].run(event);
+            assert.equal(lost.sends.length, 1, 'the re-run took its own claim for somebody else\'s');
+            const refused = build({ seed: { [path]: DOC } });
+            refused.failTransaction(Object.assign(new Error('unavailable'), { code: 14 }));
+            await refused.eps[name].run(event);
+            assert.equal(refused.sends.length, 1, 'silence is the failure nobody sees');
+        });
+    }
 });
 
 // ── "Latest" means the latest — and a hand upload never silences the automatic one ──────────────

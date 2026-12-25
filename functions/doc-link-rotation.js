@@ -177,7 +177,7 @@ async function readRecords(db, collections, bucketName) {
     let withoutLink = 0;
     let unreadable = 0;
     for (const name of collections) {
-        const snap = await db.collection(name).get();
+        const snap = await db.collection(name).select('storageUrl').get();   // never a Huddle's converted text
         for (const doc of snap.docs) {
             const url = (doc.data() || {}).storageUrl;
             if (typeof url !== 'string' || !url) { withoutLink++; continue; }

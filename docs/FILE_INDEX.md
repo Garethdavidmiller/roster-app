@@ -1448,8 +1448,8 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/documents.js` — `buildDocumentEndpoints`
 - `functions/error-log-notice.js` — `DIAGNOSTIC_PREFIX` · `NOTICE_SCAN_LIMIT` · `isSlowSave` · `noticeDue` · `summariseNewEntries` · `noticeWords`
 - `functions/error-log-notify.js` — `notifyAdminOfErrorLog`
-- `functions/huddle-ingest.js` — `buildIngestHuddle`
-- `functions/huddle-retention.js` — `pruneOldHuddles` · `sweepHuddleOrphans` · `huddleCutoffISO` · `HUDDLE_ORPHAN_MIN_AGE_MS`
+- `functions/huddle-ingest.js` — `buildIngestHuddle` · `FLOW_UPLOADER`
+- `functions/huddle-retention.js` — `pruneOldHuddles` · `isFileOfDate` · `sweepHuddleOrphans` · `huddleCutoffISO` · `HUDDLE_ORPHAN_MIN_AGE_MS`
 - `functions/index.js` — `parseRosterPDF` · and every endpoint `buildDocumentEndpoints`, `buildAuthEndpoints` returns
 - `functions/london-clock.js` — `londonOffsetMinutes` · `londonTimestamp` · `londonIsoDate` · `isValidIsoDate` · `isoDayOfWeek` · `addDays`
 - `functions/member-identity.js` — `holdsRole` · `memberNameFromClaims` · `mustReclaim` · `claimedByAnotherMember` · `unlinkOtherProviders`

@@ -116,6 +116,9 @@ fileType     "pdf" | "docx" — the short form on both paths: browser writes are
 uploadedAt   Firestore server timestamp — the rules require `== request.time` of a client write
 uploadedBy   Member name string (manual upload) or "power-automate" (Cloud Function ingest)
 htmlContent  Converted HTML string — present when a DOCX was uploaded/ingested; absent for PDFs. At most 250 KB (the rules cap it)
+announceClaim Optional — a random id the create trigger leaves when it announces a hand upload, so the same "created"
+             event delivered twice rings phones once (`claimAnnouncement`, functions/documents.js). Written by the server
+             alone (the rules refuse it from a browser), read by nothing else, and gone when the date is uploaded again
 ```
 Reads: a bound member identity (`isMember()` — AUTH_AND_SESSIONS.md invariant 19) or `admin`. The client also refuses the read at source while the Calendar is locked (CALENDAR_DATA.md 15; Huddle notification tap behaviour in UPLOADS_REFERENCE.md).
 Writes: require auth + admin claim. Cloud Function writes via Admin SDK (bypasses rules).
@@ -434,6 +437,7 @@ storagePath  Firebase Storage object path, e.g. "circulars/2026-06-25-lv9kab12.p
 fileType     "pdf" | "docx" (no inline HTML conversion — a PDF opens directly, a Word doc opens via Microsoft's Office Online viewer (`officeViewerUrl`, storage-utils.js) so it renders with images instead of downloading; rule-constrained to [pdf,docx])
 uploadedAt   Firestore server timestamp — the rules require `== request.time`; the retention sweep (`pruneOldDocs`) trusts it as its clock
 uploadedBy   Member name string
+announceClaim As for huddles: the create trigger's mark that this document has been announced
 ```
 Read: a bound member identity (`isMember()` — AUTH_AND_SESSIONS.md invariant 19) or `admin` (matches the Huddle model). Write: admin only (Storage rules also enforce PDF-or-DOCX, ≤20 MB).
 Written by: `uploadCircular(date, file, uploadedBy)` in `firebase-client.js`, called from `operations-doc-uploads.js` (the card's settings for `doc-upload.js`).

@@ -30,7 +30,7 @@ const { notifyAdminOfErrorLog } = require('./error-log-notify');
 const { fieldsOf } = require('./caught');
 const { REGION } = require('./region');
 const { rotateDocumentLinks: rotateLinks } = require('./doc-link-rotation');
-const { buildIngestHuddle } = require('./huddle-ingest');
+const { buildIngestHuddle, FLOW_UPLOADER } = require('./huddle-ingest');
 
 /**
  * Build the document-domain endpoints. Called once from index.js with the shared infra.
@@ -66,13 +66,63 @@ function buildDocumentEndpoints({
      */
     async function isLatestOfKind(collectionName, date) {
         try {
-            const snap = await getFirestore().collection(collectionName).orderBy('date', 'desc').limit(1).get();
+            const snap = await getFirestore().collection(collectionName).orderBy('date', 'desc').limit(1).select('date').get();
             if (snap.empty) return true;
             const newest = (snap.docs[0].data() || {}).date;
             return !(typeof newest === 'string' && newest > date);
         } catch (err) {
             console.warn(`[${collectionName}] could not read the latest document — announcing ${date} anyway:`, fieldsOf(err).message);
             return true;
+        }
+    }
+
+    /**
+     * Is this delivery of a "created" event the one that announces the document? Events are delivered AT LEAST once, so
+     * the same one can arrive twice, and each would ring every phone. The first leaves `announceClaim` on the record, a
+     * value of its own: Firestore runs a transaction again after a commit whose answer was lost, and that attempt must
+     * know its own claim from another delivery's. A record that is gone, or cannot be claimed, answers true, for
+     * `isLatestOfKind`'s reason.
+     * @param {string} collectionName @param {string} date @returns {Promise<boolean>}
+     */
+    async function claimAnnouncement(collectionName, date) {
+        const ref  = getFirestore().collection(collectionName).doc(date);
+        const mine = crypto.randomUUID();
+        try {
+            return await getFirestore().runTransaction(async tx => {
+                const snap = await tx.get(ref);
+                if (!snap.exists) return true;
+                const holder = (snap.data() || {}).announceClaim;
+                if (holder) return holder === mine;
+                tx.update(ref, { announceClaim: mine });
+                return true;
+            });
+        } catch (err) {
+            console.warn(`[${collectionName}] could not claim the notice for ${date} — announcing it anyway:`, fieldsOf(err).message);
+            return true;
+        }
+    }
+
+    /**
+     * What every create trigger does: announce the document, once, if it is the latest of its kind. A push that fails
+     * is logged, never thrown.
+     * @param {string} collectionName @param {string} date
+     * @param {string} label  the trigger's name, for the log
+     * @param {() => Promise<void>} send
+     */
+    async function announceCreated(collectionName, date, label, send) {
+        if (!(await isLatestOfKind(collectionName, date))) {
+            console.log(`[${label}] ${date} is older than the latest of its kind — not announced as "Latest"`);
+            return;
+        }
+        if (!(await claimAnnouncement(collectionName, date))) {
+            console.log(`[${label}] ${date} was already announced — this event is a repeat`);
+            return;
+        }
+        console.log(`[${label}] ${date} — fanning out push`);
+        try {
+            await send();
+        } catch (err) {
+            console.warn(`[${label}] Push fan-out error:`, fieldsOf(err).message);
         }
     }
 
@@ -104,21 +154,12 @@ const onHuddleCreated = onDocumentCreated(
         const uploadedBy = snap.data().uploadedBy || '';
 
         // ingestHuddle notifies for its own uploads, so without this guard all staff are notified twice.
-        if (uploadedBy === 'power-automate') {
+        if (uploadedBy === FLOW_UPLOADER) {
             console.log(`[onHuddleCreated] Skipping — Power Automate upload already notified via ingestHuddle`);
             return;
         }
-
-        if (!(await isLatestOfKind('huddles', date))) {
-            console.log(`[onHuddleCreated] ${date} is older than the latest Huddle — not announced as "Latest"`);
-            return;
-        }
-        console.log(`[onHuddleCreated] Manual upload by "${uploadedBy}" for ${date} — fanning out push`);
-        try {
-            await sendHuddlePushNotifications(date, VAPID_PRIVATE_KEY);
-        } catch (err) {
-            console.warn('[onHuddleCreated] Push fan-out error:', fieldsOf(err).message);
-        }
+        console.log(`[onHuddleCreated] Manual upload by "${uploadedBy}" for ${date}`);
+        await announceCreated('huddles', date, 'onHuddleCreated', () => sendHuddlePushNotifications(date, VAPID_PRIVATE_KEY));
     }
 );
 
@@ -151,37 +192,15 @@ function logAccepted(what, accepted) {
 
 const onCircularCreated = onDocumentCreated(
     { document: 'circulars/{date}', secrets: [VAPID_PRIVATE_KEY], region: REGION },
-    async event => {
-        const date = event.params.date;
-        if (!(await isLatestOfKind('circulars', date))) {
-            console.log(`[onCircularCreated] ${date} is older than the latest Circular — not announced as "Latest"`);
-            return;
-        }
-        console.log(`[onCircularCreated] ${date} — fanning out push`);
-        try {
-            // No "this week's": a document's words never say WHEN (`sendHuddlePushNotifications` says why).
-            await sendDocPushNotifications('circular', 'The latest retail update. Tap to read it.', VAPID_PRIVATE_KEY);
-        } catch (err) {
-            console.warn('[onCircularCreated] Push fan-out error:', fieldsOf(err).message);
-        }
-    }
+    // No "this week's": a document's words never say WHEN (`sendHuddlePushNotifications` says why).
+    event => announceCreated('circulars', event.params.date, 'onCircularCreated',
+        () => sendDocPushNotifications('circular', 'The latest retail update. Tap to read it.', VAPID_PRIVATE_KEY))
 );
 
 const onNewsletterCreated = onDocumentCreated(
     { document: 'newsletters/{date}', secrets: [VAPID_PRIVATE_KEY], region: REGION },
-    async event => {
-        const date = event.params.date;
-        if (!(await isLatestOfKind('newsletters', date))) {
-            console.log(`[onNewsletterCreated] ${date} is older than the latest Newsletter — not announced as "Latest"`);
-            return;
-        }
-        console.log(`[onNewsletterCreated] ${date} — fanning out push`);
-        try {
-            await sendDocPushNotifications('newsletter', 'News from around Marylebone. Tap to read it.', VAPID_PRIVATE_KEY);
-        } catch (err) {
-            console.warn('[onNewsletterCreated] Push fan-out error:', fieldsOf(err).message);
-        }
-    }
+    event => announceCreated('newsletters', event.params.date, 'onNewsletterCreated',
+        () => sendDocPushNotifications('newsletter', 'News from around Marylebone. Tap to read it.', VAPID_PRIVATE_KEY))
 );
 
 
@@ -325,7 +344,7 @@ const sendErrorLogNotification = onSchedule(
             let snap;
             try {
                 snap = await getFirestore().collection(kind.collection)
-                    .orderBy('date', 'desc').limit(1).get();
+                    .orderBy('date', 'desc').limit(1).select('storagePath', 'fileType').get();
             } catch (err) {
                 console.error(`[getDocumentUrl] ${kind.kind} lookup failed:`, err);
                 res.status(503).json({ error: 'Could not look up the document' });
