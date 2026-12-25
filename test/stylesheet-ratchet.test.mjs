@@ -38,6 +38,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
 import { REPO_ROOT_URL, readRepoFile, countLines, LARGE_THRESHOLD, stylesheets } from '../scripts/ratchet-rules.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026). How a sheet is
@@ -133,4 +134,54 @@ describe('an already-large stylesheet may not get larger', () => {
     test('every capped sheet exists', () => {
         for (const f of Object.keys(CAPS)) assert.ok(lines(f) > 0, `${f} is capped but missing or empty`);
     });
+});
+
+/**
+ * SETTINGS SAID TWICE. Where a page's sheets set one property of one selector in two rules, in the same @media, the
+ * later quietly wins and the first misleads the next edit. ⚠️ THIS MAY ONLY GO DOWN: change the first rule, or give a
+ * page's difference to the page that has it. What is left is a family and one member's difference, or a state.
+ */
+const SAID_TWICE = 57;
+
+/** A sheet's rules outside paper: the at-rules round each (`@media screen` left out), its selectors, its properties. @param {string} css */
+function screenRules(css) {
+    /** @type {{ at: string, selectors: string[], props: string[] }[]} */ const out = [];
+    /** @type {string[]} */ const open = [];
+    for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*)([{}])/g)) {
+        if (m[2] === '}') {
+            const rule = open.pop() ?? '';
+            if (rule.startsWith('@') || open.some(a => /print|keyframes/.test(a))) continue;
+            out.push({ at: open.filter(a => a !== '@media screen').join(' '),
+                selectors: rule.split(/,(?![^()]*(?:\([^()]*\)[^()]*)*\))/).map(x => x.trim().replace(/^body(?:\[data-app-page="\w+"\]|\.[\w-]+)* /, '')),
+                props: [...m[1].matchAll(/(?:^|;)\s*([\w-]+)\s*:/g)].map(p => p[1]) });
+        } else open.push((m[1].split(';').pop() ?? '').trim().replace(/\s+/g, ' '));
+    }
+    return out;
+}
+
+/** Every setting a later rule says again, page by page. @param {string[][]} pages each page's sheets, as text, in order */
+function saidTwice(pages) {
+    /** @type {Set<string>} */ const again = new Set();
+    for (const sheets of pages) {
+        /** @type {Map<string, object>} */ const said = new Map();
+        for (const rule of sheets.flatMap(screenRules)) for (const sel of rule.selectors) for (const prop of rule.props) {
+            const key = `${rule.at} ${sel} { ${prop} }`.trim(), first = said.get(key);
+            if (sel !== ':root' && first && first !== rule) again.add(key);
+            said.set(key, rule);
+        }
+    }
+    return again;
+}
+
+test('a setting is said once: fewer are said twice, never more', () => {
+    const pages = readdirSync(REPO_ROOT_URL).filter(f => f.endsWith('.html')).map(f =>
+        [...readRepoFile(f, REPO_ROOT_URL).matchAll(/<link rel="stylesheet" href="\.?\/?([\w-]+\.css)/g)].map(m => readRepoFile(m[1], REPO_ROOT_URL)));
+    const again = [...saidTwice(pages)];
+    assert.ok(again.length <= SAID_TWICE, `${again.length} settings are said twice, over ${SAID_TWICE}. The new one is among:\n  ${again.sort().join('\n  ')}`);
+    assert.ok(again.length > SAID_TWICE - 5, `only ${again.length} are said twice: lower SAID_TWICE to it`);
+    // Guard the guard: across sheets and inside one; never paper, another width, or the page's own words for a shared selector missed.
+    const n = (/** @type {string[]} */ ...sheets) => saidTwice([sheets]).size;
+    assert.equal(n('.a, .b:is(.c, .d) { color: red }', '@media screen { body.card-page .a { color: blue } }'), 1);
+    assert.equal(n('.b:is(.c, .d), .a { color: red } .b:is(.c, .d) { color: blue; margin: 0 }'), 1);
+    assert.equal(n('.a { color: red } @media print { .a { color: blue } } @media (max-width: 9px) { .a { color: blue } }'), 0);
 });
