@@ -54,8 +54,8 @@
     /* ── PERIOD SELECTOR (controls card) ── */
     .period-controls { container: pc-period / inline-size; display: grid; column-gap: 8px; row-gap: 0; align-items: center; margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); grid-template-columns: 44px minmax(0, 1fr) 44px; }
 
-    /* The payslip picker (select-sheet.js's trigger button), between its two arrows. */
-    #periodSelectTrigger {
+    /* The payslip picker (select-sheet.js's trigger button) between its two arrows, and the select it stands for until then. */
+    #periodSelect, #periodSelectTrigger {
       grid-area: 3 / 2; place-self: center; position: relative; display: inline-flex; align-items: center;
       width: auto; max-width: 100%; height: auto; min-height: 0; padding: 2px 20px 2px 6px;
       border: 0; border-radius: var(--radius-button); box-shadow: none;
