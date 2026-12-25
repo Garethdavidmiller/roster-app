@@ -375,9 +375,11 @@ html.festive .nav-panel-head { background-color: transparent; }
 @supports (hanging-punctuation: first) { :root { --wrap-prose: wrap; } }
 
 /* Balance headings and avoid orphan lines in prose; ignored where unsupported. :where() keeps the
-   heading rule at specificity 0, so any component's own `text-wrap` wins. */
+   heading rule at specificity 0, so any component's own `text-wrap` wins. The prose rule sits on the BODY, which hands it
+   down: on `p` alone it missed every sentence written in a span, a label or a div, and 58 of them ended a line on one word
+   (24 Dec 2026). On `p` as well, for a paragraph inside something balanced. */
 :where(h1, h2, h3, h4, h5, h6) { text-wrap: balance; }
-p { text-wrap: var(--wrap-prose); }
+body, p { text-wrap: var(--wrap-prose); }
 
 /* THE FOCUS RING of every button, link and fold: a component writes a focus rule only to draw it differently.
    Its weight is (0,1,0), NOT zero — the `:focus-visible` sits outside the `:where()` — so a component's
@@ -414,6 +416,17 @@ p { text-wrap: var(--wrap-prose); }
     clip-path: inset(50%) !important;
     white-space: nowrap !important;
 }
+/* A FIELD AT FAULT, one look on every page: the error's edge and tint on the box itself, so the eye finds the box the words
+   are about. The attribute is the hook because a screen reader needs it anyway (`markFault`, status-text.js; Admin's times;
+   Pay's money boxes): a page marks the box and gets both. `!important`: every page's own field rule is more specific.
+   Focused, it keeps the ring every field wears. */
+:is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .fieldpick)[aria-invalid="true"] {
+    border-color: var(--error-red) !important;
+    background-color: var(--error-bg) !important;
+    box-shadow: inset 0 0 0 1px var(--error-red) !important;
+}
+:is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .fieldpick)[aria-invalid="true"]:focus-visible { box-shadow: inset 0 0 0 1px var(--error-red), var(--focus-ring) !important; }
+
 /* A HIDDEN USERNAME IS STILL A FIELD: the password manager's `autocomplete="username"` field on the sign-in
    card, the forced password overlay and Settings. The iPhone keyboard's ‹ › step through it whatever its
    tabindex, and under 16px it zooms the page, so it wears the field size (e2e/pages.spec.js). */

@@ -33,7 +33,7 @@ export const CARD_TIPS = {
             // The three documents need a sign-in (owner decision; calendar-doc-access.js).
             { icon: '📋', html: 'Upload the day’s Huddle briefing. Staff open it from ☰ → <strong>Daily Huddle</strong> on the Calendar, once they have signed in.' },
             { icon: '📅', html: 'Set the date to the day the Huddle is <strong>for</strong> — tomorrow’s, for one sent the evening before.' },
-            { icon: '📄', html: '<strong>PDF</strong> — opens in the browser. <strong>Word (.docx)</strong> — shown inside the app; one too large to convert, or uploaded while the converter could not be reached, opens in Microsoft’s Word viewer instead.' },
+            { icon: '📄', html: '<strong>PDF</strong> — opens in the browser. <strong>Word (.docx)</strong> — shown inside the app; one too large to convert, or uploaded while the converter couldn’t be reached, opens in Microsoft’s Word viewer instead.' },
             // functions/documents.js: a hand upload notifies on CREATE only, and only when its date is the latest.
             { icon: '🔄', html: 'Uploading a new file for the same date replaces the previous one, and does not notify staff again. When a Huddle is already there, the card asks before replacing it. The first upload for a date notifies staff only if it is the newest; an older date is filed quietly.' },
             { icon: '🤖', html: 'The Huddle email uploads automatically each day, under the date it arrives — so one that arrives after midday is the next day’s plan, filed under today. Use this card if you need to upload it manually.' },
@@ -93,7 +93,7 @@ export const CARD_TIPS = {
         title: 'Document links',
         sections: [{ items: [
             { icon: '🔗', html: 'Each Huddle, Circular and Newsletter file has a <strong>permanent link</strong>. Whoever has a copy can open the file without signing in — from their browser history, a forwarded message, or Microsoft’s Word viewer.' },
-            { icon: '👀', html: '<strong>Check the links</strong> only counts. Nothing changes until you press <strong>Replace the links</strong> and confirm.' },
+            { icon: '👀', html: '<strong>Check the links</strong> only counts. Nothing changes until you select <strong>Replace the links</strong> and confirm.' },
             { icon: '🔄', html: '<strong>Replace the links</strong> gives every file a new link, and old copies stop working straight away. Staff notice nothing: the app opens documents with short-lived links of its own.' },
             { icon: '🚨', html: 'Use it if a document link has been shared somewhere it shouldn’t be. Running it again is always safe.' },
         ]}],
@@ -110,7 +110,7 @@ export const CARD_TIPS = {
                 { icon: '💬', html: '<strong>To mention</strong> — a day the card never changes: a rest day right next to a holiday that is now a shift, or a day with something else recorded on it. Tell the person.' },
             ]},
             { heading: 'Putting it right', items: [
-                { icon: '👤', html: 'One person at a time: open them, read the days, then press the button that says what it will do. If anything changed since the check, nothing is saved and the card says which day.' },
+                { icon: '👤', html: 'One person at a time: open them, read the days, then select the button that says what it will do. If anything changed since the check, nothing is saved and the card says which day.' },
                 { icon: '↺', html: '<strong>Undo</strong> puts that person’s leave back as it was. A day somebody has changed since is left alone.' },
                 { icon: '📒', html: 'The clerks keep their own sheet. <strong>Copy the list</strong> gives you each day to write in or take off, for everybody you have put right.' },
             ]},
@@ -121,7 +121,7 @@ export const CARD_TIPS = {
         sections: [
             { heading: 'What it does', items: [
                 { icon: '📒', html: 'The clerks keep everybody’s annual leave in a workbook of their own. This card sets that sheet beside what the app holds, <strong>person by person and day by day</strong>, and shows each place they differ, and why.' },
-                { icon: '🔒', html: 'Nothing is kept on this device, and <strong>Clear the check</strong> takes it off the screen. Nothing is saved until you <strong>confirm a person</strong> and press <strong>Save</strong>.' },
+                { icon: '🔒', html: 'Nothing is kept on this device, and <strong>Clear the check</strong> takes it off the screen. Nothing is saved until you <strong>confirm a person</strong> and select <strong>Save</strong>.' },
             ]},
             { heading: 'Getting a leave file', items: [
                 { icon: '🧾', html: 'The app can’t read the workbook itself. Upload it in a Claude session and ask for a <strong>leave file</strong>. Where the sheet is unclear — a misspelt name, a date with no year — the session asks you rather than guessing.' },

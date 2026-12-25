@@ -1668,7 +1668,7 @@ describe('a tax year with no award on record locks nothing, and its lump is an e
         els.oldLondon.value = els.newLondon.value = '';
         assert.equal(calcBackPay().state, 'rate-order');
         assert.match(els.bpAwardScope.innerHTML, /Check the two hourly rates below/);
-        assert.equal(els.backPayNotice.textContent, 'ℹ️ No figure yet: the new rate must be higher than the old one.');
+        assert.equal(els.backPayNotice.textContent, '⚠️ No figure yet: the new rate must be higher than the old one.');
         assert.equal(els.backPayRows.innerHTML, '', 'the earlier lump’s £ stayed under "no figure yet"');
     }));
     test('…and a decided award, whose payslip is on record, still hides it', (t) => {

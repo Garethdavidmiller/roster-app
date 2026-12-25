@@ -13,7 +13,7 @@
  * download, so it goes through Microsoft's Office Online viewer (officeViewerUrl).
  */
 import { createLightbox, registerPopInterceptor } from './overlay.js';
-import { savedCopyNote, takeCarriedTap, carryTapAcrossUnload, consumeHashEntry } from './doc-viewer-common.js';
+import { savedCopyNote, signInButton, takeCarriedTap, carryTapAcrossUnload, consumeHashEntry } from './doc-viewer-common.js';
 import { getLatestCircular, getLatestNewsletter, isSafeStorageUrl, resolveDocumentOpenUrl, fetchSignedDocumentUrl } from './firebase-client.js';
 import { recordOpen } from './usage-reporter.js';
 import { startDocTiming, NO_DOC_TIMING } from './perf-reporter.js';
@@ -124,9 +124,6 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     let _waitingSeq = -1;
     /** A tap the sign-in's reload carried, while it waits on the decision — see "A CARRIED TAP" below. @type {string|null} */
     let _carried = null;
-    /** @param {{ label: string }} d */
-    const lockedText = (d) => `Sign in to read the ${d.label}.`;
-
     const lb = createLightbox({
         overlay, content, closeBtn,
         // OPENED OVER THE HUDDLE VIEWER, IT IS DRAWN OVER IT. The Huddle viewer is in a higher band (`--z-notice`) and
@@ -161,7 +158,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         if (!open && _viewing) {
             _openSeq++;
             _timing.cancel();
-            showMessage(lockedText(DOCS[_viewing]), 'doc-viewer-empty');
+            showLocked(DOCS[_viewing]);
             _pendingKey = _viewing;   // …and the sign-in it asks for finishes the open, as for a locked tap
             _viewing = null;
             return;
@@ -183,6 +180,11 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         statusEl.className = cls;
         statusEl.textContent = text;
     }
+    /** What unlocks it, and the way there. @param {{ label: string }} d */
+    function showLocked(d) {
+        showMessage(`Sign in to read the ${d.label}.`, 'doc-viewer-empty');
+        bodyEl.appendChild(signInButton('doc-open-btn', () => lb.close()));
+    }
 
     /** @param {string} key 'circular' | 'newsletter' @param {{ fromLoad?: boolean }} [opts] fromLoad — time it from the
      *  start of the load, the wait a reader who opened the app from a notification had */
@@ -201,7 +203,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         // LOCKED: no read is attempted, not even from the cache, which the rules cannot see.
         if (!docAccess.has()) {
             _pendingKey = key; _pendingFromLoad = fromLoad;
-            if (_decided) showMessage(lockedText(d), 'doc-viewer-empty');
+            if (_decided) showLocked(d);
             else { _waitingSeq = seq; showMessage('Loading…', 'doc-viewer-loading'); }
             lb.open();
             return;
@@ -277,11 +279,11 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
             console.warn(`[DocViewer] ${key} fetch failed:`, err);
             timing.failed();
             // A RETRY CONTROL, not just text: "try again" with nothing to press is a dead end.
-            showMessage('Couldn’t load this document.', 'doc-viewer-empty');
+            showMessage(`Couldn’t load the ${d.label}.`, 'doc-viewer-empty');
             const againBtn = document.createElement('button');
             againBtn.type = 'button';
             againBtn.className = 'doc-open-btn';
-            againBtn.textContent = '↻ Try again';
+            againBtn.textContent = 'Try again';
             // FOCUS TO THE PANEL FIRST: the retry removes this button, and focus on a removed node falls to the page.
             // The panel (`tabindex="-1"`, createLightbox) keeps it in the dialog until the result takes it.
             againBtn.addEventListener('click', () => { content?.focus({ preventScroll: true }); openDoc(key); });
@@ -321,7 +323,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         if (_carried && _pendingKey === _carried && !docAccess.has()) _pendingKey = null;   // not a sign-in's reload
         _carried = null;
         const d = _pendingKey ? DOCS[_pendingKey] : null;
-        if (d && !docAccess.has() && _waitingSeq === _openSeq) showMessage(lockedText(d), 'doc-viewer-empty');
+        if (d && !docAccess.has() && _waitingSeq === _openSeq) showLocked(d);
     });
     const held = _takeHeldDoc();
     if (!handleColdHash() && held) {

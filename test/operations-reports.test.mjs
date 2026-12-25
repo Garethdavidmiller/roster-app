@@ -93,9 +93,9 @@ test('monthLabel: the month and year, the month alone, and anything else as it c
 test('"Try again" pressed from the keyboard moves the focus to the card before the button disables itself', () => {
     const content = fakeEl('div');
     let retried = 0;
-    cardLoadError(content, 'Couldn’t load usage — check your connection.', () => { retried++; });
+    cardLoadError(content, 'Couldn’t load the usage figures — check your connection.', () => { retried++; });
     const [msg, btn] = content.children;
-    assert.equal(msg.textContent, 'Couldn’t load usage — check your connection.');
+    assert.equal(msg.textContent, 'Couldn’t load the usage figures — check your connection.');
     // The error's colour is the stylesheet's `.card-load-error` (operations-accounts.css), never an inline style.
     assert.match(msg.className, /\bcard-load-error\b/);
     assert.deepEqual(msg.style, {}, 'no inline style: the class carries the colour');
@@ -110,7 +110,7 @@ test('"Try again" pressed from the keyboard moves the focus to the card before t
 
 test('"Try again" tapped with the focus elsewhere moves nobody\'s focus', () => {
     const content = fakeEl('div');
-    cardLoadError(content, 'Couldn’t load app speed — check your connection.', () => {});
+    cardLoadError(content, 'Couldn’t load the app’s speed — check your connection.', () => {});
     const elsewhere = fakeEl('input');
     elsewhere.focus();
     content.children[1].click();

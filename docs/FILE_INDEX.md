@@ -1126,9 +1126,9 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-app.js` — `init`
 - `admin-booked-periods.js` — `periodDelete` · `splitAtYearEnd` · `bookedYears` · `pickBookedYear` · `createBookedPeriods`
 - `admin-boot.js` — none
-- `admin-bulk-apply.js` — `bulkApplyWaitingFor` · `bulkSkippedLine`
+- `admin-bulk-apply.js` — `bulkApplyWaitingFor` · `bulkAppliedLine`
 - `admin-bulk-bar.js` — `updateBulkSelCount` · `bulkWorkOnScreen` · `resetBulkPills` · `initBulkBar`
-- `admin-confirm-bar.js` — `createConfirmBar`
+- `admin-confirm-bar.js` — `DELETE_ANYWAY` · `createConfirmBar`
 - `admin-day-change.js` — `shownValue` · `nowShows` · `stagedDayChanges` · `previewChanges` · `stagedCountWords` · `gridPreviewHtml`
 - `admin-day-pills.js` — `restrictDayPills`
 - `admin-deep-link.js` — `NESTED_DEEP_LINKS` · `resolveDeepLink` · `CARD_SCROLL_IN_FLIGHT_MS` · `createDeepLinkLanding`
@@ -1138,7 +1138,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-notice.js` — `LEAVE_NOTICE` · `showLeaveNotice`
 - `admin-override-coverage.js` — `emptyCoverage` · `withMember` · `withAll` · `hasAuthorityFor` · `coversEveryone` · `replaceMemberSlice` · `mergeCappedRead` · `unreadLine`
 - `admin-override-store.js` — `allowanceFiguresState` · `allowanceFiguresHeld` · `whenAllowanceFigures` · `onAllowanceFiguresSettled` · `initOverrideStore` · `whenOverridesReady` · `isOverrideCacheLoaded` · `hasOverrideAuthorityFor` · `OVERRIDES_QUERY_CAP` · `getAllOverrides` · `mergeWritten` · `coversAllStaff` · `loadFailedFor` · `isTruncated` · `setAllOverrides` · `idsReplacedBy` · `withManualDuplicates` · `deleteChunks` · `removeFromCache` · `whenLoadSettled` · `loadOverrides` · `CHANGED_ELSEWHERE_LINE` · `UNCHECKED_DELETE_LINE` · `staleDeleteVerdict` · `DELETE_REFUSED` · `deleteFailureLine` · `asShown` · `commitIfUnchanged` · `deleteIfUnchanged` · `commitChecked` · `LEAVE_YEAR_CHANGED_LINE` · `ensureMemberLoaded`
-- `admin-overrides.js` — `PILL_TYPES` · `renderTable` · `resetTableMemberFilter` · `renderWeekGrid` · `updateWeekNavLabel` · `updateSaveBtn` · `resetBulkPills` · `_hasStagedEdits` · `setSaveInFlight` · `isSaveInFlight` · `sendingDays` · `NOT_ON_ROSTER_LINE` · `getAllOverrides` · `removeFromCache` · `whenOverridesReady` · `hasOverrideAuthorityFor` · `loadOverrides` · `ensureMemberLoaded` · `buildMemberDateMap` · `isWorkingDate` · `initOverrides` · `writeBlock` · `refusedLine` · `executeSave` · `getEffectiveShift` · `validateShiftRules` · `recordRangeOverrides` · `formatDisplay`
+- `admin-overrides.js` — `PILL_TYPES` · `renderTable` · `resetTableMemberFilter` · `renderWeekGrid` · `updateWeekNavLabel` · `updateSaveBtn` · `resetBulkPills` · `_hasStagedEdits` · `setSaveInFlight` · `isSaveInFlight` · `sendingDays` · `getAllOverrides` · `removeFromCache` · `whenOverridesReady` · `hasOverrideAuthorityFor` · `loadOverrides` · `ensureMemberLoaded` · `buildMemberDateMap` · `isWorkingDate` · `initOverrides` · `writeBlock` · `refusedLine` · `executeSave` · `getEffectiveShift` · `validateShiftRules` · `recordRangeOverrides` · `formatDisplay`
 - `admin-own-write.js` — `initOwnWrite` · `ownWriteRowAction` · `syncWeekAfterOwnWrite` · `clearedDaysLine` · `withClearedDays`
 - `admin-period-dates.js` — `addDays` · `isRestGap` · `fmtPeriodDate` · `fmtPeriodRange` · `formatDisplay` · `namedDays` · `keepWholeParts` · `keepWholeHtml` · `tuckStops` · `retryButtonHtml` · `receiptListNode`
 - `admin-period-delete.js` — `createPeriodDelete`
@@ -1228,7 +1228,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `doc-dates.js` — `DOC_DATE_KEYS` · `recordDocDate` · `noteUploaded` · `HUDDLE_NEXT_DAY_FROM_HOUR` · `HUDDLE_FLOW_UPLOADER` · `huddleForDate` · `huddleReplaceQuestion` · `docDate` · `HUDDLE_FORM_KEY` · `recordHuddleForm` · `huddleOpensAsFile` · `docDateLabel` · `checkLatest`
 - `doc-retention.js` — `pruneOldDocs`
 - `doc-upload.js` — `MAX_UPLOAD_MB` · `docUploadInFlight` · `isPdfFile` · `initDocUploadCard`
-- `doc-viewer-common.js` — `savedCopyNote` · `takeCarriedTap` · `carryTapAcrossUnload` · `consumeHashEntry`
+- `doc-viewer-common.js` — `savedCopyNote` · `signInButton` · `takeCarriedTap` · `carryTapAcrossUnload` · `consumeHashEntry`
 - `document-url.js` — `DOCUMENT_URL_ENDPOINT` · `DOCUMENT_URL_TIMEOUT_MS` · `requestSignedDocumentUrl`
 - `documents-client.js` — `assertFileSignature` · `buildDocumentClient`
 - `drawer-drag.js` — `DRAWER_SLOP_PX` · `drawerGesture` · `drawerDragOutcome` · `wireDrawerDrag`
@@ -1404,7 +1404,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `roster-review-rows.js` — `reviewRow` · `guardedRowHtml`
 - `roster-review-states.js` — `CHRISTMAS_NOTE` · `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `alignmentOf` · `computeCellStates` · `guardCopy` · `swapQuestionApplies` · `guardedWriteValue` · `replacedFromState` · `heldByHand` · `guardedWrites` · `restOverRest` · `answerIsBase` · `collectRosterWrites` · `reviewOutcome` · `outcomeHtml` · `personSummary` · `carryReviewAnswers` · `pressTick` · `skipRow` · `answerSwap` · `pickReading` · `toggleEntryOpen` · `pickConflict` · `reviewAnswered` · `unsavedWork`
 - `roster-roles.js` — `dayNumber` · `roleOn` · `rolesInRange`
-- `select-sheet.js` — `readGroups` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`
+- `select-sheet.js` — `readGroups` · `countChoices` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`
 - `service-worker.js` — none
 - `session.js` — `terminalAuthEvent` · `AUTH_KEY` · `SESSION_MS` · `SESSION_VER` · `sessionReady` · `resolveSession` · `getFirebaseIdentity` · `firebaseSessionIsNamed` · `signedInAs` · `getFirebaseAuthError` · `AUTH_RESTORE_TIMEOUT_MS` · `restoreFirstAuthUser` · `primeAuth` · `ensureFirebaseSession` · `isTransientAuthError` · `ensureNamedSession` · `refreshClaimsIfStale` · `getSession` · `saveSession` · `clearSession` · `reconcileExpiredIdentity` · `renewWhenServerVouches` · `renewInstalledSession` · `releasePushForEndingHold` · `ACCESS_DECISION_BUDGET_MS`
 - `settings-app.js` — `init`
@@ -1419,7 +1419,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `silent-sign-in.js` — `AUTH_RESTORE_TIMEOUT_MS` · `noDefaultKey` · `RESET_RECHECK_MS` · `planSilentAttempt` · `afterRecheck` · `remembersRefusal` · `SIGN_IN_CLOCK_SKEW_MS` · `sessionStartMs` · `RENEW_STEP_MS` · `renewedExpiry`
 - `slow-save.js` — `SLOW_SAVE_MS` · `SLOW_SAVE_TEXT` · `SLOW_SAVE_TEXT_BATCHED` · `SLOW_SAVE_TEXT_ONLINE` · `SLOW_SAVE_TEXT_BATCHED_ONLINE` · `SLOW_SAVE_TEXT_UNHELD` · `SLOW_SAVE_TEXT_UNHELD_ONLINE` · `slowSaveText` · `SLOW_SAVE_EVENT` · `watchSlowCommit` · `trackHiddenTime` · `trackOwnWritesWaits` · `writesInFlight` · `withSlowSaveNotice`
 - `splash-watchdog.js` — none
-- `status-text.js` — `STATUS_GLYPHS` · `splitStatusGlyph` · `setStatus` · `speakAfterMount` · `markFault`
+- `status-text.js` — `STATUS_GLYPHS` · `splitStatusGlyph` · `setStatus` · `offerReload` · `speakAfterMount` · `markFault`
 - `storage-keys.js` — `SELECTED_MEMBER` · `TEAM_VIEW` · `CALENDAR_SNAPSHOT` · `NOTIF_PROMPT_DONE` · `PW_FORCE_PENDING_PREFIX` · `SW_UPDATE_RELOAD` · `SELECTOR_CHOICE` · `SELECTOR_WELCOME_SEEN` · `OLD_PAY_SAVED`
 - `storage-utils.js` — `isSafeStorageUrl` · `isDocxUpload` · `officeViewerUrl` · `SIGNED_URL_MARGIN_MS` · `resolveDocumentOpenUrl` · `sixMonthCutoffISO` · `legacyDocPath` · `versionedDocPath` · `uploadMimeType`
 - `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `loadStartEpoch` · `updateCausedLoad` · `registerServiceWorker`

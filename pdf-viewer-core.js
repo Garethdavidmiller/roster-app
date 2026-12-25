@@ -134,7 +134,7 @@ export function classifyFailure({ online = true, status, timedOut = false, netwo
 export const FAILURE_TEXT = Object.freeze({
     connection: 'This file needs a connection. Check your signal, then try again.',
     gone: 'This file isn’t available at the moment. It may have just been updated. Reload the page in a minute to see the current files.',
-    broken: 'This file could not be shown. Try again, and tell the admin if it keeps happening.',
+    broken: 'This file couldn’t be shown. Try again, and tell the admin if it keeps happening.',
 });
 
 /**
@@ -179,7 +179,7 @@ export function unsupportedText({ outside }) {
 }
 
 /** What a page says in its own box when the file opened but that page could not be drawn. */
-export const PAGE_FAILURE_TEXT = 'This page could not be shown.';
+export const PAGE_FAILURE_TEXT = 'This page couldn’t be shown.';
 
 /** "Page 3 of 8" — each page's name to a screen reader. @param {number} n @param {number} total */
 export const pageLabel = (n, total) => `Page ${n} of ${total}`;

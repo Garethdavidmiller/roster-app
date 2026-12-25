@@ -214,7 +214,7 @@ export function initLineMoveCard() {
 
     /** @param {Mover} p @returns {HTMLElement} */
     function person(p) {
-        const block = el('details', 'al-sheet-person'), head = el('summary', 'al-sheet-person-head'), body = el('div', 'al-sheet-person-body');
+        const block = el('details', 'al-sheet-person fold'), head = el('summary', 'al-sheet-person-head'), body = el('div', 'al-sheet-person-body');
         const top = el('span', 'al-sheet-person-top'), figures = el('span', 'al-sheet-figures'), pills = el('span', 'al-sheet-chips');
         top.append(el('span', 'al-sheet-name', p.member.name));
         head.append(top, figures, pills);
@@ -284,7 +284,7 @@ export function initLineMoveCard() {
 
     /** @param {string} title @param {Mover[]} list @param {boolean} [open] */
     function group(title, list, open = false) {
-        const g = /** @type {HTMLDetailsElement} */ (el('details', 'al-sheet-group')), head = el('summary', 'al-sheet-group-head'), inside = el('div', 'al-sheet-people');
+        const g = /** @type {HTMLDetailsElement} */ (el('details', 'al-sheet-group fold')), head = el('summary', 'al-sheet-group-head'), inside = el('div', 'al-sheet-people');
         head.append(el('h3', 'al-sheet-heading', title), el('span', 'al-sheet-count', String(list.length)));
         inside.append(...list.map(person));
         g.open = open;

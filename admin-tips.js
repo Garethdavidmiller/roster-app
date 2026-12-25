@@ -17,7 +17,7 @@ export const CARD_TIPS = {
         title: 'Change a Shift',
         sections: [
             { heading: 'One shift', items: [
-                { icon: '1️⃣', html: 'Select a <strong>staff member</strong> and <strong>week</strong> at the top.', adminOnly: true },
+                { icon: '1️⃣', html: 'Choose a <strong>name</strong> and a <strong>week</strong> at the top.', adminOnly: true },
                 { icon: '1️⃣', html: 'Select the <strong>week</strong> at the top, using the arrows or the date picker.', staffOnly: true },
                 // THE WORDS DESCRIBE WHAT THE SCREEN DRAWS (owner decision): a reader compares them with the row.
                 { icon: '2️⃣', html: 'Tick a day, then choose its type (a day with a saved change shows its types already). The row takes the colour of what it will become — teal for leave, and so on — to show it is ready to save; select <strong>Save changes</strong> when you have finished.' },
@@ -59,7 +59,7 @@ export const CARD_TIPS = {
         sections: [
             { items: [
                 // Owner decision: the range skips every rest day and asks nothing; leave on one is Change a Shift's.
-                { icon: '🏖️', html: 'Choose the <strong>staff member at the top of the page</strong>, then a date range. Sundays never use a leave day. A <strong>rest day</strong> in the range is skipped: nothing is recorded there. If the member swapped a working day onto a rest day and is on leave on it, record that day in <strong>Change a Shift</strong>.', adminOnly: true },
+                { icon: '🏖️', html: 'Choose the <strong>name at the top of the page</strong>, then a date range. Sundays never use a leave day. A <strong>rest day</strong> in the range is skipped: nothing is recorded there. If the member swapped a working day onto a rest day and is on leave on it, record that day in <strong>Change a Shift</strong>.', adminOnly: true },
                 { icon: '🏖️', html: 'Select a date range. Sundays never use a leave day. A <strong>rest day</strong> in the range is skipped: nothing is recorded there. If you swapped a working day onto a rest day and are on leave on it, record that day in <strong>Change a Shift</strong>.', staffOnly: true },
                 // The preview is a COUNT and a span: never invite a check of what is not on screen.
                 { icon: '👀', html: 'Before you save you are told <strong>how many days of leave</strong> the range uses and the dates it spans. Sundays and rest days are never in that count, and each rest day skipped is named. Check the number against what you meant to book.' },
@@ -107,7 +107,7 @@ export const CARD_TIPS = {
         title: 'Saved Changes',
         sections: [
             { heading: 'Viewing', items: [
-                { icon: '🔍', html: 'The list follows the <strong>member selected at the top of the page</strong>. Select <strong>All staff</strong> above the table for everyone’s changes, and <strong>This member only</strong> to come back.', adminOnly: true },
+                { icon: '🔍', html: 'The list follows the <strong>name chosen at the top of the page</strong>. Select <strong>All staff</strong> above the table for everyone’s changes, and <strong>This member only</strong> to come back.', adminOnly: true },
                 { icon: '🔍', html: 'This list shows your own saved changes only.', staffOnly: true },
                 { icon: '📅', html: 'The <strong>month filter</strong> narrows it to one month. It starts on this month.', adminOnly: true },
                 // Staff default to All months on purpose (admin-saved-changes.js).

@@ -336,7 +336,7 @@ export const SIGNED_OUT_NOTICE = 'You’ve been signed out on this device. Sign 
  * The page's identity got NO ANSWER: a dropped signal is not a sign-out, and the session is kept (owner decision). It
  * promises only what the page does.
  */
-export const NO_CONNECTION_NOTICE = 'Can’t connect right now. You’re still signed in, so there’s no need to sign in again: press Try again when you have a signal.';
+export const NO_CONNECTION_NOTICE = 'Can’t connect right now. You’re still signed in, so there’s no need to sign in again: select Try again when you have a signal.';
 /**
  * The sign-in could not be confirmed though the connection is there (`heldLockReason`): "no signal" would be untrue,
  * and each Try again would extend a rate limit.

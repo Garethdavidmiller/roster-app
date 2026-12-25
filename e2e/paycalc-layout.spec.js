@@ -1194,8 +1194,12 @@ test('paycalc: a saved or failed line under a button is the same box as Admin\'s
     await openReturning(page, { width: 375, height: 812 });
     const looks = await page.evaluate(() => ['settings-save-feedback is-ok', 'settings-save-feedback is-warn', 'pt-status pt-status--ok', 'pt-status pt-status--warn', 'feedback success', 'feedback error'].map(c => {
         const p = document.createElement('p'); p.className = c; p.textContent = 'Saved'; document.body.append(p);
-        const s = getComputedStyle(p); const out = { radius: s.borderRadius, edge: s.boxShadow }; p.remove(); return out;
+        const s = getComputedStyle(p); const out = { radius: s.borderRadius, edge: s.boxShadow, mark: getComputedStyle(p, '::before').content }; p.remove(); return out;
     }));
+    // Never by colour alone: Admin's and Settings' words lead with their own mark, and Pay's is drawn here.
+    const marks = looks.map(l => l.mark.slice(0, 2));
+    for (const l of looks) delete (/** @type {any} */ (l)).mark;
+    expect(marks).toEqual(['no', 'no', '"✓', '"⚠', 'no', 'no']);
     const [ok, warn, ptOk, ptWarn, success, error] = looks;
     expect(success.radius, 'premise: the shared box').toBe('10px');
     expect(success.edge).toContain('inset');

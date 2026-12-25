@@ -276,7 +276,7 @@ describe('guardNamedSession', () => {
         }
     });
 
-    // SIGN-IN AUDIT, 21 Dec 2026: a rate limit, with full signal, read "press Try again when you have a signal", and each
+    // SIGN-IN AUDIT, 21 Dec 2026: a rate limit, with full signal, read "select Try again when you have a signal", and each
     // press sent another request that only extended it.
     test('unconfirmed for a reason that is not the connection: the session is kept, and the card asks for the password', async () => {
         decision = 'pending';

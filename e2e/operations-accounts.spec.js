@@ -443,7 +443,7 @@ test('operations account status: an Other Staff row takes an email on any domain
     await expect(other.locator('.email-set-form input')).toHaveAttribute('placeholder', 'name@theircompany.co.uk');
     await other.locator('.email-set-form input').fill('q.example');
     await other.locator('.email-set-save').click();
-    await expect(other.locator('.email-set-error'), 'never completed to a Chiltern address').toHaveText('Please enter a valid email address');
+    await expect(other.locator('.email-set-error'), 'never completed to a Chiltern address').toHaveText('⚠ That doesn’t look like an email address. Check it and save again.');
     await other.locator('.email-set-form input').fill('q.example@agency.example.co.uk');
     await other.locator('.email-set-save').click();
     await expect(page.locator('.acct-row', { hasText: NAME })).toContainText('q.example@agency.example.co.uk');
@@ -465,7 +465,7 @@ test('operations account status: the email box is held while its save is out, an
     const input = row.locator('.email-set-form input');
     await input.fill('a..b');
     await row.locator('.email-set-save').click();
-    await expect(row.locator('.email-set-error')).toHaveText('Please enter a valid email address');
+    await expect(row.locator('.email-set-error')).toHaveText('⚠ That doesn’t look like an email address. Check it and save again.');
     await context.setOffline(true);
     await input.fill('a.b');
     await row.locator('.email-set-save').click();
@@ -653,7 +653,7 @@ test('operations account status: deleting the @ from a saved email is refused, n
     await expect(input).toHaveValue('a.haexamplechilternrailways.co.uk');
     await row.locator('.email-set-save').click();
     await expect(input, 'the domain is not added a second time').toHaveValue('a.haexamplechilternrailways.co.uk');
-    await expect(row.locator('.email-set-error')).toHaveText('Please enter a valid email address');
+    await expect(row.locator('.email-set-error')).toHaveText('⚠ That doesn’t look like an email address. Check it and save again.');
     await expect(row.locator('.email-set-form'), 'nothing was saved').toHaveCount(1);
 });
 
@@ -957,8 +957,8 @@ test('operations reset requests: a Clear that fails AFTER the list was redrawn r
 // (A reset that landed in full — "Reset ✓" on the row — is the lost-phone test's first press, below.)
 for (const [label, o, says, button] of /** @type {Array<[string, any, string[], string|null]>} */ ([
     ['a refused reset names the server\'s reason and offers no Try again',
-        { status: 404, answer: { error: 'No Firebase account for "B. Toexample" — run Set up accounts first' } },
-        ['The reset was refused', 'run Set up accounts first'], 'Reset'],
+        { status: 404, answer: { error: 'There’s no sign-in account for B. Toexample yet. Run Set up accounts first.' } },
+        ['The reset was refused', 'Run Set up accounts first'], 'Reset'],
     ['a refusal that is an HTML page is not shown as the reason',
         { status: 404, body: '<!DOCTYPE html><html lang=en><title>Error 404 (Not Found)!!1</title><p><b>404.</b> That’s an error.' },
         ['The reset was refused', 'Nothing was reset'], null],
@@ -1293,7 +1293,7 @@ test('operations: account gaps reach the card BY NAME and the strip by group', a
     await expect(gaps).toContainText('B. Khexample');
     // Each line names the button that fixes it — the grouping is BY REMEDY, so a group that does
     // not state its remedy has thrown away the reason for grouping that way.
-    await expect(gaps).toContainText('Press Set up accounts below');
+    await expect(gaps).toContainText('Select Set up accounts below');
     await expect(gaps).toContainText('Tick the leavers box below');
 });
 
@@ -1333,7 +1333,7 @@ test('operations: a return to the tab asks the account audit again', async ({ pa
 
 // WHAT PRESSING WILL DO, SAID BEFORE IT IS PRESSED (sign-in audit E6, 13 Nov 2026). Set up accounts takes back an account
 // with no permissions at all and re-enables a disabled one, each on the surname default with every device signed out —
-// and both were listed with "Press Set up accounts below." alone. The card, its ? panel and the reset queue's ? panel
+// and both were listed with "Select Set up accounts below." alone. The card, its ? panel and the reset queue's ? panel
 // now say it; the names are operations-account-setup.test.mjs's to pin, this proves the real page shows them.
 test('operations: the account gaps name who Set up accounts will reset, before it is pressed', async ({ page }) => {
     await seedSession(page);
@@ -1348,7 +1348,7 @@ test('operations: the account gaps name who Set up accounts will reset, before i
     const gaps = page.locator('#authSetupGaps');
     await expect(gaps).toContainText('S. Siexample (no permissions)');
     await expect(gaps).toContainText('B. Khexample (account disabled)');
-    await expect(gaps.locator('.auth-gap-fix')).toHaveText(['Press Set up accounts below.',
+    await expect(gaps.locator('.auth-gap-fix')).toHaveText(['Select Set up accounts below.',
         'It will reset the passwords of S. Siexample and B. Khexample to their surnames and sign them out — tell them afterwards.']);
     await expect(page.locator('#authSetupBody .auth-desc')).toContainText('resets two kinds of account to the surname default and signs them out');
 
@@ -1501,6 +1501,35 @@ test('operations: confirming the leaver disable keeps the first run\'s report', 
     ]);
 });
 
+// THE WORDS THAT SAY TO RELOAD BRING THE BUTTON THAT DOES IT (design review, Dec 2026): an installed app has none of its
+// own. Both ways this card says it: the run itself, and the leavers' Confirm.
+test('operations: an account setup whose connection drops offers the reload its words ask for', async ({ page }) => {
+    await seedSession(page);
+    await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
+    await page.route(GAPS_URL, route => route.fulfill({
+        status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ setUp: [], leavers: ['B. Khexample'] }),
+    }));
+    let calls = 0;
+    await page.route('**/setupRosterAuth', route => route.request().method() === 'POST' && ++calls === 2
+        ? route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+            body: JSON.stringify({ skipped: ['G. Miller'], orphanDryRun: true, orphansToDisable: ['B. Khexample'], orphanUids: ['uid_bk'] }) })
+        : route.abort('failed'));
+    await page.goto('/operations.html');
+    await page.locator('#authSetupToggleHeader').click();
+    await page.locator('#authSetupOrphans').check();
+    const result = page.locator('#authSetupResult'), reload = result.getByRole('button', { name: 'Reload the page' });
+    await page.locator('#authSetupBtn').click();
+    await expect(result).toContainText('account setup may still have run');
+    await expect(reload).toBeVisible();
+    await page.locator('#authSetupBtn').click();
+    await expect(confirmLeavers(page), 'premise: the second run answers').toBeVisible();
+    await expect(reload).toHaveCount(0);
+    await confirmLeavers(page).click();
+    await expect(result).toContainText('account setup may still have run');
+    await expect(reload).toBeVisible();
+});
+
 // A TIER TAKEN AWAY, AND A DISABLED LEAVER'S NOTIFICATIONS, ARE REPORTED (sign-in audit D3 and D2, 13 Nov 2026). The
 // server signs a member out of every device when a run takes admin, manager or link designer from them (`demoted`),
 // and a confirmed sweep switches off the notifications of leavers disabled on an earlier run
@@ -1538,7 +1567,7 @@ test('operations: Set up accounts names who lost access, and counts a disabled l
     await page.locator('#authSetupBtn').click();
     await expect(result).toContainText('Already existed');
     await expect(result).not.toContainText('Notifications switched off');
-    await expect(result).toContainText('A leaver’s notifications could not be switched off. Run Set up accounts again');
+    await expect(result).toContainText('A leaver’s notifications couldn’t be switched off. Run Set up accounts again');
 });
 
 // ── THE DESKTOP AUDIT (Nov 2026) ─────────────────────────────────────────────────────────────────

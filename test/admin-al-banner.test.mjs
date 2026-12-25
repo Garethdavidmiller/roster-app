@@ -34,7 +34,7 @@ function fakePage() {
     /** @type {Map<string, any>} */ const els = new Map();
     for (const id of ids) {
         /** @type {Set<string>} */ const classes = new Set();
-        els.set(id, { id, hidden: true, textContent: '', className: '',
+        els.set(id, { id, hidden: true, textContent: '', className: '', dataset: /** @type {Record<string, string>} */ ({}),
             classList: { toggle: (/** @type {string} */ c, /** @type {boolean} */ on) => { if (on) classes.add(c); else classes.delete(c); },
                 has: (/** @type {string} */ c) => classes.has(c) } });
     }
@@ -188,6 +188,7 @@ describe('a read member: the figures are alPosition\'s, for the year on screen',
         unchecked.update();
         assert.equal(unchecked.els.get('alBannerUnchecked').textContent, 'An invented line about the sheet.');
         assert.equal(unchecked.els.get('alBannerUnchecked').hidden, false);
+        assert.equal(unchecked.els.get('alBannerUnchecked').dataset.tone, 'check', 'a check that failed is orange');
         assert.equal(unchecked.calls.sheetLine.length, 1);
         assert.equal(unchecked.calls.sheetLine[0].state, 'unchecked');
         assert.equal(unchecked.calls.sheetLine[0].held, false, 'and whether the page holds figures from an earlier read…');

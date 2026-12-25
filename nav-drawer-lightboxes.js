@@ -155,6 +155,7 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
     const noticesClose    = document.getElementById('navNoticesClose');
     const noticesList     = document.getElementById('navNoticesList');
     const noticesEmpty    = document.getElementById('navNoticesEmpty');
+    const noticesIntro    = document.getElementById('navNoticesIntro');
 
     function _openNotices() {
         if (!noticesLightbox) return;
@@ -206,6 +207,8 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
             });
         }
         if (noticesList)  noticesList.hidden  = notices.length === 0;
+        // The intro is about a list; with none, the line below it says the same thing once.
+        if (noticesIntro) noticesIntro.hidden = notices.length === 0;
         if (noticesEmpty) noticesEmpty.hidden = notices.length > 0;
         noticesLb.open();
     }

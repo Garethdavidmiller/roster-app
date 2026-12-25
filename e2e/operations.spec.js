@@ -334,7 +334,7 @@ test('operations offline: an empty reset queue from the cache says it could not 
     const queue = page.locator('#resetRequestsContent');
     await expect(queue).toContainText('Couldn’t load the password reset requests — check your connection.');
     await expect(queue, 'a cache that never heard of a request is not "nothing outstanding"').not.toContainText('No outstanding requests');
-    await expect(queue.locator('.card-retry-btn'), 'the card offers its retry (the card itself stays collapsed)').toHaveText('↻ Try again');
+    await expect(queue.locator('.card-retry-btn'), 'the card offers its retry (the card itself stays collapsed)').toHaveText('Try again');
     await expect(page.locator('#resetRequestsCountChip')).toHaveText('');
     // …and the strip says so too (owner, 10 Nov 2026): the card stays closed, so a strip with no
     // reset item read exactly like "nothing outstanding".
@@ -413,9 +413,9 @@ test('operations offline: App speed, Usage and the Error Log refuse a cached ans
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await expect(page.locator('#pageSpeedContent')).toContainText('Couldn’t load app speed — check your connection.');
-    await expect(page.locator('#usageContent')).toContainText('Couldn’t load usage — check your connection.');
-    await expect(page.locator('#errorLogContent')).toContainText('Couldn’t load error log — check your connection.');
+    await expect(page.locator('#pageSpeedContent')).toContainText('Couldn’t load the app’s speed — check your connection.');
+    await expect(page.locator('#usageContent')).toContainText('Couldn’t load the usage figures — check your connection.');
+    await expect(page.locator('#errorLogContent')).toContainText('Couldn’t load the error log — check your connection.');
     await expect(page.locator('#errorLogCountChip')).toHaveText('');
     await expect(page.locator('#attentionStrip a[href="#error-log"]')).toHaveCount(0);
     await expectNothingForTheErrorLog(page, pageErrors);

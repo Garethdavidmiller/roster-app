@@ -399,7 +399,7 @@ describe('when we cannot SEE, we write nothing and undo nothing', () => {
             getDocThrows: ({ reconciling }) => reconciling,
         });
         await assert.rejects(() => h.client.uploadCircular('2026-09-01', fakeFile(PDF_BYTES), 'G. Miller'),
-            /Could not confirm/);
+            /Couldn’t confirm/);
         assert.deepEqual(h.deleted, [], 'the new object is left in place');
         assert.equal(h.objects.size, 1, 'so it survives as an orphan, which is the cheap outcome');
     });

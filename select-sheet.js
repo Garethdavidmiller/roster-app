@@ -70,6 +70,14 @@ export function readGroups(select) {
 }
 
 /**
+ * How many of the THINGS a list holds. "No — still deducted" and "Choose a payslip" have no value: they are not payslips.
+ * @param {SheetGroup[]} groups @returns {number}
+ */
+export function countChoices(groups) {
+    return groups.reduce((n, g) => n + g.options.filter(o => o.value !== '').length, 0);
+}
+
+/**
  * The label the trigger shows: the selected option's text, or a placeholder when the select is empty. Never the raw
  * value, which is an id.
  * @param {HTMLSelectElement} select
@@ -263,8 +271,9 @@ function ensureSheet() {
  * A CALLER'S OWN FACE (the Pay Calculator's payslip): `face` turns the chosen option's words into what the closed
  * control SHOWS and what it is CALLED after its title. Only the face: the list, the search and the sizer keep the
  * option's own words, so the control's width does not change. `drawName` draws each row's name in the sheet.
+ * `things` says what the list counts (`['person', 'people']`): "45 people", where "45 options" told nobody anything.
  * @param {HTMLSelectElement|null} select
- * @param {{ title?: string, subtitle?: string, placeholder?: string, searchLabel?: string,
+ * @param {{ title?: string, subtitle?: string, things?: [string, string], placeholder?: string, searchLabel?: string,
  *           face?: (label: string) => { shown: string, spoken: string },
  *           drawName?: (name: HTMLElement) => void,
  *           focusOnPick?: (value: string) => (HTMLElement|null|undefined),
@@ -314,7 +323,9 @@ export function enhanceSelect(select, opts = {}) {
         // Re-measured on every paint: many of these lists are built or rebuilt after boot.
         sizer.textContent = widestOptionLabel(select, opts.placeholder);
         // A title that is a question already ends its sentence, and "?." is read out; any other takes a full stop.
-        btn.setAttribute('aria-label', `${title}${/[.?!:]$/.test(title) ? ' ' : '. '}${own ? own.spoken : label}`);
+        // Nothing chosen yet, and the placeholder says the title's own words: said once.
+        const said = own ? own.spoken : label;
+        btn.setAttribute('aria-label', said === title ? title : `${title}${/[.?!:]$/.test(title) ? ' ' : '. '}${said}`);
         btn.disabled = select.disabled || select.options.length === 0;
         // Present exactly when the select is.
         btn.hidden = select.hidden;
@@ -343,6 +354,7 @@ export function enhanceSelect(select, opts = {}) {
         openOptionSheet({
             title,
             subtitle: opts.subtitle,
+            things: opts.things,
             searchLabel: opts.searchLabel,
             groups: readGroups(select),
             current: select.value,
@@ -376,7 +388,7 @@ export function enhanceSelect(select, opts = {}) {
  * `focusOnPick` returns the field to type into next, focused INSIDE THE TAP: iOS raises its keyboard only for a focus
  * inside the gesture, and `onPick` is long after it. It runs AFTER `close()` begins, which synchronously returns focus
  * to the opener. A throwing callback costs the focus, never the pick.
- * @param {{ title: string, groups: SheetGroup[], current?: string, subtitle?: string,
+ * @param {{ title: string, groups: SheetGroup[], current?: string, subtitle?: string, things?: [string, string],
  *           searchLabel?: string, drawName?: (name: HTMLElement) => void,
  *           onPick: (value: string) => void, onPreview?: (value: string) => void,
  *           focusOnPick?: (value: string) => (HTMLElement|null|undefined),
@@ -390,18 +402,19 @@ export function openOptionSheet(opts) {
     sheet.overlay.setAttribute('aria-label', title);
     sheet.title.textContent = title;
     const groups = opts.groups || [];
-    const count = groups.reduce((n, g) => n + g.options.length, 0);
-    const searchable = shouldOfferSearch(count);
+    const searchable = shouldOfferSearch(groups.reduce((n, g) => n + g.options.length, 0));
+    const [one, many] = opts.things ?? ['option', 'options'];
+    const count = countChoices(groups);
+    const counted = `${count} ${count === 1 ? one : many}`;
 
     /** The current row as last painted. @type {any} */
     let currentRow = null;
     /** Paint the list for a query: on open and on every keystroke. */
     const paint = (/** @type {string} */ query) => {
         const shown = filterGroups(groups, query);
-        const showing = shown.reduce((n, g) => n + g.options.length, 0);
         sheet.sub.textContent = query.trim()
-            ? `${showing} of ${count}`
-            : (opts.subtitle || (count === 1 ? '1 option' : `${count} options`));
+            ? `${countChoices(shown)} of ${counted}`
+            : (opts.subtitle || counted);
         sheet.list.textContent = '';
         currentRow = null;
         for (const g of shown) {
@@ -422,7 +435,7 @@ export function openOptionSheet(opts) {
             }
             sheet.list.appendChild(wrap);
         }
-        if (!showing) {
+        if (!shown.some(g => g.options.length)) {
             const empty = document.createElement('p');
             empty.className = 'picker-empty';
             // DIFFERENT FACTS, so different sentences: a member searching a full roster must not be told it is empty.
@@ -485,7 +498,7 @@ function centreRow(panel, row) {
  * Enhance several selects by id. Missing ids are skipped, so one call site can serve several pages. Each id is looked
  * up ONCE: a select built later is skipped in silence, so enhance that one where it is built (Operations'
  * `#acctGradeFilter`). Returns each id's `refresh()`. `face` and `drawName` are enhanceSelect's.
- * @param {Array<{ id: string, title: string, placeholder?: string, searchLabel?: string,
+ * @param {Array<{ id: string, title: string, subtitle?: string, things?: [string, string], placeholder?: string, searchLabel?: string,
  *                 face?: (label: string) => { shown: string, spoken: string } }>} specs
  * @param {{ createLightbox?: (opts: any) => { open: () => void, close: () => (Promise<void>|void) },
  *           drawName?: (name: HTMLElement) => void }} [opts]
@@ -496,7 +509,7 @@ export function initSelectSheets(specs, opts = {}) {
     const refreshers = {};
     for (const spec of specs) {
         const el = /** @type {HTMLSelectElement|null} */ (document.getElementById(spec.id));
-        refreshers[spec.id] = enhanceSelect(el, { title: spec.title, placeholder: spec.placeholder, searchLabel: spec.searchLabel,
+        refreshers[spec.id] = enhanceSelect(el, { title: spec.title, subtitle: spec.subtitle, things: spec.things, placeholder: spec.placeholder, searchLabel: spec.searchLabel,
             face: spec.face, drawName: opts.drawName });
     }
     return refreshers;

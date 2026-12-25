@@ -261,6 +261,18 @@ test('14. the month heading\'s mark is the app\'s chevron, and no generated cont
     assert.ok(mark.length >= 1, 'premise: the heading draws a mark');
     assert.ok(mark.some(r => (declared(r.body, 'background') || '').includes('var(--caret-chevron)')),
         'the heading\'s mark is --caret-chevron, the mark every picker wears');
+    // THE THREE HEADINGS THAT OPEN A JUMP draw it alike (design review, Dec 2026: three sizes, two strengths and two gaps
+    // until each was seen beside the others). The month's is a background, so its size is the third value.
+    const size = (/** @type {string} */ sheet, /** @type {string} */ sel) => {
+        const css = readFileSync(new URL(`./${sheet}`, REPO_ROOT_URL), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        const body = css.slice(css.indexOf(`${sel}::after {`)).split('}')[0];
+        return { mark: body.match(/width: ([\d.]+em)/)?.[1] ?? body.match(/center \/ ([\d.]+em)/)?.[1],
+            gap: body.match(/margin-left: (\w+)/)?.[1] ?? body.match(/padding-left: calc\([\d.]+em \+ (\w+)\)/)?.[1], ink: body.match(/opacity: ([\d.]+)/)?.[1] };
+    };
+    const month = size('index-viewers.css', '.month-year');
+    assert.deepEqual(month, { mark: '0.7em', gap: '5px', ink: '0.6' }, 'premise: the month’s mark was read');
+    assert.deepEqual(size('index-team.css', '.team-week-text'), month, 'Team View’s week');
+    assert.deepEqual(size('admin.css', '.week-nav-label'), month, 'Admin’s week');
     const glyphs = NESTED.filter(r => /content\s*:[^;]*[▾▼▿⌄⏷]/.test(r.body)).map(r => r.selector);
     assert.deepEqual(glyphs, [], 'a picker mark drawn as a character takes whatever font the device has');
 });

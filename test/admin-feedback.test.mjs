@@ -52,6 +52,15 @@ test('a success fades after 7 seconds and clearing it takes the week card\'s que
     assert.equal(hides(), 1);
 });
 
+test('a save that had nothing to write is said without the tick or the green, which mean something was saved', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { fb, line, toast } = page();
+    fb.showSuccess('Nothing to record for A. Member', ['25 December 2026: nothing to record'], { nothing: true });
+    assert.equal(line.className, 'feedback note');
+    assert.match(line.textContent, /^Nothing to record for A\. Member/);
+    assert.equal(toast.textContent, 'Nothing to record for A. Member', 'nor in the toast');
+});
+
 // Shell audit, 16 Dec 2026: clearing the line changed only its class, and the words and any receipt stayed — while the
 // over-allowance bar reads the line's text to decide whether it is somewhere to send the keyboard.
 test('clearing the line clears its words and its receipt, not only the class that shows them', (t) => {
@@ -69,7 +78,7 @@ test('a receipt never times out: its fold is a control', (t) => {
     const { fb, line } = page();
     fb.showSuccess('Saved 2 days', ['Mon 1 Dec: AL', 'Tue 2 Dec: AL']);
     assert.equal(line.children.at(-1).tagName, 'details');
-    assert.equal(line.children.at(-1).children[0].textContent, 'Show the 2 days');
+    assert.equal(line.children.at(-1).children[0].textContent, 'What changed, day by day');
     t.mock.timers.tick(60_000);
     assert.equal(line.className, 'feedback success');
 });

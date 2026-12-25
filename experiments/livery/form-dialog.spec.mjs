@@ -79,7 +79,7 @@ for (const desk of [false, true]) for (const where of ['calendar', 'admin']) {
             const field = /** @type {Element} */ (document.getElementById('exampleNote'));
             const acts = [...document.querySelectorAll('#exampleContent .dialog-btn')];
             return {
-                width: Math.round(px(panel).width), modalWide: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--modal-wide')),
+                width: Math.round(px(panel).width), modalWide: parseFloat(getComputedStyle(panel).getPropertyValue('--modal-wide')),
                 title: `${title.fontSize}/${title.fontWeight}`, labelWeight: getComputedStyle(label).fontWeight,
                 labelSize: getComputedStyle(label).fontSize, typeLabel: getComputedStyle(label).getPropertyValue('--type-label').trim(),   // the label's own: a computer's type step redefines the scale below :root
                 labelGap: Math.round(px(field).top - px(label).bottom),

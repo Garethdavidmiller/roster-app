@@ -203,7 +203,7 @@
                              was text the name did not hold (axe, label-content-name-mismatch). Kept on one line
                              where it fits by admin-week-head.js. -->
                         <div class="sp-sub"><select id="fieldMember" aria-label="Staff member">
-                            <option value="" disabled hidden>— Select member —</option>
+                            <option value="" disabled hidden>Choose a name</option>
                         </select><button type="button" class="week-nav-btn week-nav-today" id="thisWeekBtn" aria-label="Back to this week"><span aria-hidden="true">📍</span><span class="week-today-word"></span></button></div>
                     </div>
                 </div>
@@ -240,13 +240,13 @@
                      as Save changes is (owner, Nov 2026) — `updateBulkSelCount`, admin-bulk-bar.js. -->
                 <button type="button" class="btn-bulk-apply" id="bulkApplyBtn" disabled><span class="bulk-step-num bulk-step-num--on-navy" aria-hidden="true">3</span><span id="bulkApplyLabel">Apply to ticked days</span></button>
                 <!-- What a PRESS refused, said HERE: the card's foot is far below the button, under the Unsaved bar. -->
-                <div class="feedback" id="bulkFeedback" role="status" aria-live="polite"></div>
+                <div class="feedback" id="bulkFeedback" role="status" aria-live="polite" tabindex="-1"></div>
                 <p class="save-hint" id="bulkApplyHint">Tick at least one day and choose a type</p>
             </div>
 
             <!-- 7-day week grid -->
             <div class="week-grid" id="weekGrid">
-                <div class="week-empty">Select a staff member and date above to load the week.</div>
+                <div class="week-empty">Choose a name and a week above to see their days.</div>
             </div>
 
             <!-- Change preview — calm "what you're about to save" line; populated by updateSaveBtn() -->
@@ -302,16 +302,17 @@
                     <div class="al-banner-stat" role="group" aria-labelledby="alBannerLblEntitlement">
                         <span class="stat-val" id="alBannerEntitlement">—</span>
                         <span class="stat-lbl" id="alBannerLblEntitlement">Allowance</span>
-                        <span class="stat-breakdown" id="alBannerBreakdown" hidden></span>
-                        <span class="stat-breakdown" id="alBannerUnchecked" hidden></span>
                     </div>
                 </div>
+                <!-- Under all four, not in the last one's column, which held them to a word or two a line. -->
+                <span class="stat-breakdown" id="alBannerBreakdown" hidden></span>
+                <span class="stat-breakdown" id="alBannerUnchecked" hidden></span>
                 <span class="al-banner-warning-msg" id="alBannerWarn" hidden>Annual Leave allowance used up</span>
             </div>
             <div class="al-form">
                 <!-- alMember holds the card's member, hidden: the top bar picks it (admin-app.js keeps the two in step) -->
                 <select id="alMember" hidden>
-                    <option value="">— Select member —</option>
+                    <option value="">Choose a name</option>
                 </select>
                 <div id="alRangePicker"></div>
                 <input type="date" id="alFrom" hidden>
@@ -364,7 +365,7 @@
             </div>
             <div class="al-form">
                 <select id="sickMember" hidden>
-                    <option value="">— Select member —</option>
+                    <option value="">Choose a name</option>
                 </select>
                 <div id="sickRangePicker"></div>
                 <input type="date" id="sickFrom" hidden>
@@ -392,7 +393,7 @@
         <div class="card-header card-header-toggle" id="overridesToggleHeader">
             <div>
                 <h2><span aria-hidden="true">📋</span> Saved Changes</h2>
-                <div class="sp-hintline"><span class="card-year-chip" id="overridesCountChip"></span><span class="hint">Saved changes for the member in Change a Shift — edit or remove any row</span></div>
+                <div class="sp-hintline"><span class="card-year-chip" id="overridesCountChip"></span><span class="hint">Saved changes for the person in Change a Shift — edit or remove any row</span></div>
             </div>
             <div class="card-header-actions">
                 <button type="button" class="btn-card-tips" data-card="saved-changes" aria-label="Tips for Saved Changes">?</button>

@@ -21,7 +21,7 @@ import { getSession, clearSession, sessionReady, reconcileExpiredIdentity } from
 import { navGatesFor } from './auth-policy.js';
 import { deleteIfUnchanged, allowanceFiguresState, allowanceFiguresHeld, whenAllowanceFigures, onAllowanceFiguresSettled } from './admin-override-store.js';
 import { allowanceSheetLine } from './al-allowance-state.js';
-import { PILL_TYPES, getAllOverrides, buildMemberDateMap, removeFromCache, initOverrides, loadOverrides, renderWeekGrid, updateWeekNavLabel, renderTable, executeSave, formatDisplay, resetBulkPills, updateSaveBtn, resetTableMemberFilter, _hasStagedEdits, isSaveInFlight, hasOverrideAuthorityFor, ensureMemberLoaded, sendingDays, NOT_ON_ROSTER_LINE } from './admin-overrides.js';
+import { PILL_TYPES, getAllOverrides, buildMemberDateMap, removeFromCache, initOverrides, loadOverrides, renderWeekGrid, updateWeekNavLabel, renderTable, executeSave, formatDisplay, resetBulkPills, updateSaveBtn, resetTableMemberFilter, _hasStagedEdits, isSaveInFlight, hasOverrideAuthorityFor, ensureMemberLoaded, sendingDays } from './admin-overrides.js';
 import { readWeekDraft, applyWeekDraft, unsavedWeekDraft, keptWeekDraft } from './admin-week-row-state.js';
 import { typePillHtml } from './admin-shift-types.js';
 import { syncWeekAfterOwnWrite } from './admin-own-write.js';
@@ -499,7 +499,7 @@ export function init() {
             // A hidden member is not in the dropdown; going on would edit whoever IS selected.
             if (!_setSelectValue(fieldMember, memberName)) {
                 // The staff list is in the code, so only the master admin can put a member back on it; no other admin.
-                showError(`${memberName} isn’t in the staff list (hidden or left) — can’t edit their entry here. Delete it from Saved Changes, or ${currentUser === CONFIG.MASTER_ADMIN ? 'put the member back on the staff list first' : `ask ${CONFIG.MASTER_ADMIN} to put the member back on the staff list`}.`);
+                showError(`${memberName} isn’t on the roster any more, so this change can’t be edited here. Delete it in Saved Changes, or ${currentUser === CONFIG.MASTER_ADMIN ? 'put them back on the roster first' : `ask ${CONFIG.MASTER_ADMIN} to put them back on the roster`}.`);
                 return;
             }
             fieldDate.value   = date;
@@ -563,7 +563,7 @@ export function init() {
     });
 
     /** The over-allowance bar as one card asks it (admin-confirm-bar.js → `show`). @param {'al'|'sick'|'saved'} owner
-     *  @returns {(q: { msg: string, sub: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void} */
+     *  @returns {(q: { msg: string, sub: string, yes?: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void} */
     const askAs = (owner) => (q) => _confirmBar.show({ ...q, owner });
     /** A range card's success is the bottom toast ONLY (owner decision): Change a Shift's line would replace its
      *  receipt, and its fade take the week's question down. */
@@ -577,8 +577,8 @@ export function init() {
     // value holders, and a second picker would move what the SAVE reads under another person's name
     // (select-sheet-parity refuses a hidden id).
     initSelectSheets([
-        { id: 'fieldMember',          title: 'Which member are you working on?', searchLabel: 'Search staff' },
-        { id: 'overridesMonthFilter', title: 'Show which month?' },
+        { id: 'fieldMember',          title: 'Whose week are you changing?', things: ['person', 'people'], searchLabel: 'Search names' },
+        { id: 'overridesMonthFilter', title: 'Show which month?', subtitle: 'The list below shows only that month.' },
     ], { createLightbox });
 
     _refreshAlPreview = initALSection({
@@ -667,9 +667,9 @@ export function init() {
             alMember.selectedIndex = -1;
             sickMember.selectedIndex = -1;
             fieldMember.disabled = alMember.disabled = sickMember.disabled = true;
-            // In the week grid's own words (`renderWeekGrid`).
+            // Said once, in the week grid (NOT_ON_ROSTER_LINE, admin-week-editor.js); each card here only says it is not for this account.
             document.querySelectorAll('#alToggleHeader .hint, #sickToggleHeader .hint, #overridesToggleHeader .hint')
-                .forEach(el => { el.textContent = NOT_ON_ROSTER_LINE; });
+                .forEach(el => { el.textContent = 'Not available for this account'; });
             console.warn(`[Admin] Signed-in member "${currentUser}" is not a selectable roster member (hidden/leaver) — booking selectors blocked.`);
             return;
         }

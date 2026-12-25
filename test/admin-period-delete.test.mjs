@@ -163,7 +163,7 @@ describe('a period delete', () => {
         commit = async () => { throw new Error('network'); };
         const fb = fakeEl();
         await del('annual_leave', WHO, '2026-11-02', '2026-11-03', fb, btn, 2, { resume: () => {} });
-        assert.equal(fb.textContent, '⚠ Could not delete — check your connection and try again.');
+        assert.equal(fb.textContent, '⚠ Couldn’t delete — check your connection and try again.');
         assert.doesNotMatch(fb.textContent, /save/i);
         assert.equal(fb.className, 'feedback error');
         assert.deepEqual(order, ['commit'], 'nothing is redrawn as deleted');
@@ -185,7 +185,7 @@ describe('a period delete', () => {
         assert.equal(r, 'asked');
         assert.deepEqual(commits, []);
         assert.equal(confirms.length, 1);
-        assert.equal(confirms[0].msg, 'This leaves 2027 one over');
+        assert.deepEqual([confirms[0].msg, confirms[0].yes], ['This leaves 2027 one over', 'Delete anyway']);
         assert.equal(confirms[0].owner, 'sick', 'the Absence list\'s question is the Absence card\'s');
         assert.equal(btn.focused, 1, 'the ✕ holds focus, for the bar\'s Cancel to return to');
         assert.deepEqual(_planned[0].rows.map((/** @type {any} */ o) => o.id), ['abs-1'], 'the planner is asked about the rows shown');

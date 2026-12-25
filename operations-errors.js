@@ -135,7 +135,7 @@ function reportLine(e) {
 
 /** Everything else, folded: each report, and the stack. @param {Group} g */
 function rowDetails(g) {
-    const details = make('details', 'error-stack-details');
+    const details = make('details', 'error-stack-details fold');
     details.append(make('summary', '', g.count > 1 ? `Details · ${g.count} reports` : 'Details'));
     const list = make('ul', 'error-reports');
     for (const e of g.entries.slice(0, 10)) list.append(make('li', '', reportLine(e)));
@@ -437,7 +437,7 @@ async function initErrorLog(opts = {}) {
         const _chip = document.getElementById('errorLogCountChip');
         if (_chip) _chip.textContent = '';
         opts.onWithdraw?.();   // …and the strip with it
-        cardLoadError(content, 'Couldn’t load error log — check your connection.', () => initErrorLog(opts));
+        cardLoadError(content, 'Couldn’t load the error log — check your connection.', () => initErrorLog(opts));
     } finally {
         if (!superseded()) content.removeAttribute('aria-busy');
     }

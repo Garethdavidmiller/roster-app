@@ -99,7 +99,7 @@ test('a reset whose admin sign-in could not be renewed was never sent: Retry, an
         ledger.setSaid(NAME, { reset: 'retry' });
         const btn = /** @type {any} */ ({ textContent: '', disabled: true, setAttribute() {} });
         paintReset(btn, NAME, ledger);
-        assert.ok(note?.message.endsWith(`then press ${btn.textContent}.`), `names the row's button, "${btn.textContent}"`);
+        assert.ok(note?.message.endsWith(`then select ${btn.textContent}.`), `names the row's button, "${btn.textContent}"`);
     } finally { globalThis.fetch = realFetch; }
 });
 

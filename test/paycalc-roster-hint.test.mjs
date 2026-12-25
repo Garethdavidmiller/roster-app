@@ -464,7 +464,7 @@ describe('the fill receipt says what happened, and nothing it cannot do', () => 
         assert.deepEqual([_els.sunH.value, _els.sunM.value], ['8', '55'], 'a suggestion nothing had saved is still written');
         assert.equal(JSON.parse(String(localStorage.getItem(snapKey(Number(A))))).bhH, 7, 'a kept figure\'s snapshot moved');
         assert.equal(_els.rosterHintText.textContent, '✓ Filled Sunday Working from your usual pattern only — recorded shift '
-            + 'changes could not be loaded (check signal) · kept what you had for Rostered Saturday + Bank Holiday Rostered');
+            + 'changes couldn’t be loaded (check your connection) · kept what you had for Rostered Saturday + Bank Holiday Rostered');
         const again = fillFromRoster(autosave);                                  // CONTROL: the changes load, and Replace replaces
         _resolveFetch('loaded');
         await again;
@@ -767,7 +767,7 @@ describe('the card and the fill ask about the payslip on screen, not the last on
         _resolveFetch('base-only');                    // this payslip's own fetch: no signal
         await run;
         assert.equal(_els.bhH.value, '7', "7h of bank holiday was cleared on the strength of another payslip's recorded changes");
-        assert.match(_els.rosterHintText.textContent, /could not be loaded/,
+        assert.match(_els.rosterHintText.textContent, /couldn’t be loaded/,
             'the receipt told the member this payslip has no special-rate shifts — a fact nobody established');
     });
 
@@ -1046,6 +1046,21 @@ describe('the Fill button names what a tap would do to the member\'s own figures
         _store.set(periodKey(Number(A)), JSON.stringify({ satH: 16, satM: 50 }));
         updateRosterHint();
         assert.equal(_els.fillFromRosterBtn.textContent, 'Replace with calendar values');
+    });
+
+    // One loud act a card, and only while it has something to do (design review, 24 Dec 2026).
+    test('the button is quiet once every row carries its ✓, and loud while one differs or is not saved', () => {
+        const quiet = () => /--settled/.test(_els.fillFromRosterBtn.className);
+        card(); gold();
+        _suggestion = () => ({ days: [], satH: 16, satM: 50, satCount: 2 });
+        updateRosterHint();
+        assert.equal(quiet(), false, 'figures suggested and not saved: filling them is still the act');
+        _store.set(periodKey(Number(A)), JSON.stringify({ satH: 16, satM: 50 }));
+        updateRosterHint();
+        assert.equal(quiet(), true, 'everything matches, and the button is still the loudest thing on the card');
+        _els.satH.value = '12';
+        updateRosterHint();
+        assert.equal(quiet(), false, 'a figure that differs has something to replace');
     });
 
     test('a typed figure reads "Replace with calendar values"', () => {

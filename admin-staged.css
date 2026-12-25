@@ -185,11 +185,7 @@
            ordinary case, and a list that opens itself would push the week grid down the screen after every
            save — the receipt is for checking, not for reading every time. */
         .save-receipt { margin-top: 6px; }
-        .save-receipt > summary {
-            font-size: var(--type-small);
-            font-weight: 600;
-            padding: 2px 0;
-        }
+        .save-receipt > summary { min-height: 44px; margin-bottom: -8px; font-size: var(--type-small); font-weight: 600; }   /* a thumb's height; the box's own padding closes under it */
         .save-receipt ul {
             margin: 4px 0 0;
             padding-left: 18px;

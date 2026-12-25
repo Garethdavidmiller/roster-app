@@ -16,18 +16,27 @@
  */
 export function watchScrollFade(panel) {
     if (!panel) return () => {};
+    let foot = 0;   // the panel's bottom padding: blank, so a panel with only that below its fold has no more to say
     const sync = () => {
-        const more = panel.scrollHeight - panel.clientHeight - panel.scrollTop > 2;
+        const more = panel.scrollHeight - panel.clientHeight - panel.scrollTop > Math.max(2, foot);
         panel.classList.toggle('has-more', more);
         // A pinned ✕ then takes its disc, so words passing beneath do not show through the glyph (shared.css).
         panel.classList.toggle('is-scrolled', panel.scrollTop > 0);
     };
+    /** Tell the fade how deep the panel's foot is. Measured: each panel has its own padding, and a phone's sheet another. */
+    const measure = () => {
+        if (typeof getComputedStyle === 'function') {
+            foot = parseFloat(getComputedStyle(panel).paddingBottom) || 0;
+            panel.style?.setProperty?.('--panel-foot', `${foot}px`);
+        }
+        sync();
+    };
     // The `resize` listener is on `window`, so it outlives the panel unless removed, and for a dialog built on the fly
     // it kept a detached node alive. One AbortController per open retires every listener together.
     const ac = new AbortController();
-    requestAnimationFrame(() => requestAnimationFrame(sync));
+    requestAnimationFrame(() => requestAnimationFrame(measure));
     panel.addEventListener('scroll', sync, { passive: true, signal: ac.signal });
-    window.addEventListener('resize', sync, { passive: true, signal: ac.signal });
+    window.addEventListener('resize', measure, { passive: true, signal: ac.signal });
     // THE PANEL CAN CHANGE SIZE WITH NOTHING SCROLLED OR RESIZED: the picker sheet's search filters its own list. The
     // content observer is the one that matters: a MutationObserver runs as a microtask and `sync` forces the layout it
     // reads, while ResizeObserver rides the rendering loop, which headless WebKit throttles. The box observer stays for

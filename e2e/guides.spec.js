@@ -1468,10 +1468,10 @@ test('fip: the booking table stacks with labelled cells on a phone', async ({ pa
 
 // The three chip-bar guides centre a 760px column but the chip bar is full-bleed, so the chips used
 // to start at the window edge (x=12 at 1280) while the text started at x=276.
-test('guides: from 800px the section chips start where the content column\'s text does', async ({ page }) => {
+test('guides: the section chips start where the content column\'s text does, on a phone and a computer', async ({ page }) => {
     for (const { file, column } of GUIDE_PAGES) {
         const guide = file.replace(/\.html$/, '');
-        for (const width of [1280, 800]) {
+        for (const width of [1280, 800, 390]) {   // the phone's bar stood 4px left of its text until Dec 2026
             await page.setViewportSize({ width, height: 900 });
             await page.goto(`/${guide}.html`);
             const m = await page.evaluate((sel) => {
@@ -1486,11 +1486,6 @@ test('guides: from 800px the section chips start where the content column\'s tex
                 .toBeLessThanOrEqual(1);
         }
     }
-    // Below the breakpoint nothing moved: the bar keeps its 12px phone gutter.
-    await page.setViewportSize({ width: 390, height: 900 });
-    await page.goto('/fip-guide.html');
-    expect(await page.locator('.chip-bar .chip').first().evaluate(el => Math.round(el.getBoundingClientRect().left)))
-        .toBe(12);
 });
 
 // …and the header above them (desktop audit, Nov 2026). Its ← and ⤓ PDF sat at the window's edges —
@@ -2568,7 +2563,7 @@ test('guides: on a phone the chip bar takes each side\'s own safe-area inset', a
             await page.goto(`/${guide}`);
             const pad = await page.locator('.chip-bar').evaluate(el => [getComputedStyle(el).paddingLeft, getComputedStyle(el).paddingRight]);
             expect(pad, `${guide}, a ${left || right}px inset on the ${left ? 'left' : 'right'}`)
-                .toEqual([`${Math.max(12, left)}px`, `${Math.max(12, right)}px`]);
+                .toEqual([`${Math.max(16, left)}px`, `${Math.max(16, right)}px`]);
         }
     }
 });

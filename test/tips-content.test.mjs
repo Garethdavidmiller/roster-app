@@ -181,7 +181,7 @@ describe('operations — the reset queue quotes the sign-in link as it reads', (
 // Three lines told the admin something the app does not do. The Huddle header said staff open "today's"
 // — the ☰ link opens the newest Huddle by its date, whichever day that is. The ? panel said a Word Huddle
 // is "displayed inside the app" — one whose converted page is over the cap, or uploaded while the
-// converter could not be reached, has no page to show, and opens in Microsoft's Word viewer. And an old
+// converter couldn’t be reached, has no page to show, and opens in Microsoft's Word viewer. And an old
 // Newsletter's sign-out line sent the admin to "the Calendar with #newsletter on the end of its address":
 // a developer's words, for a link that opens the NEWEST issue, not the one just filed. The reset queue's
 // panel title also wore an emoji, the only Operations panel title that did.
@@ -220,7 +220,7 @@ describe('operations — the document cards promise only what the app does', () 
         const word = tips['daily-huddle'].sections.flatMap((/** @type {any} */ s) => s.items)
             .map((/** @type {any} */ i) => i.html).find((/** @type {string} */ h) => /\.docx/.test(h)) ?? '';
         assert.match(word, /too large to convert/);
-        assert.match(word, /converter could not be reached/);
+        assert.match(word, /converter couldn’t be reached/);
         assert.match(word, /Word viewer/);
     });
 

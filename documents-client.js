@@ -69,7 +69,7 @@ export async function assertFileSignature(file, expectedType) {
 /** What an upload that did not simply succeed is thrown as; the card words each code (doc-upload.js). */
 const supersededError = () => Object.assign(new Error('A newer upload for this date was saved by someone else.'), { code: 'upload/superseded' });
 /** @param {unknown} [cause] */
-const unconfirmedError = (cause) => Object.assign(new Error('Could not confirm the upload saved.'), { code: 'upload/unconfirmed', cause });
+const unconfirmedError = (cause) => Object.assign(new Error('Couldn’t confirm the upload saved.'), { code: 'upload/unconfirmed', cause });
 
 /**
  * The lazily imported Storage SDK's handles.

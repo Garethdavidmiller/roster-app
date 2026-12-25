@@ -419,6 +419,7 @@ describe('paintTaxCodeWarning — an unrecognised tax code said under the box it
         get textContent() { return this._text + this.children.map(c => c.textContent).join(''); }
         set textContent(v) { this._text = String(v); this.children = []; }
         setAttribute(k, v) { this._attrs[k] = String(v); }
+        removeAttribute(k) { delete this._attrs[k]; }
         getAttribute(k) { return this._attrs[k] ?? null; }
         appendChild(c) { c.parentElement = this; this.children.push(c); return c; }
         append(c) { this.appendChild(c); }
@@ -453,6 +454,8 @@ describe('paintTaxCodeWarning — an unrecognised tax code said under the box it
         assert.match(w.textContent, /zero, not the letter O/, 'the commonest slip is named');
         assert.equal(w.children[0].getAttribute('aria-hidden'), 'true', 'the ⚠ is kept out of the announcement');
         assert.equal(f.input.getAttribute('aria-describedby'), 'taxCodeWarn', 'a screen reader hears it on the box');
+        assert.equal(f.input.getAttribute('aria-invalid'), 'true', 'the box itself is marked, which draws its red edge');
+        assert.equal(w.classList.contains('is-fault'), true, 'the line is the error’s ink, not a caution’s');
     });
 
     test('held back while the box has focus — every code is briefly unrecognised as it is typed', () => {
@@ -537,6 +540,7 @@ describe('an hours box whose text cannot be read', () => {
         get textContent() { return this._text + this.children.map(c => c.textContent).join(''); }
         set textContent(v) { this._text = String(v); this.children = []; this.writes++; }
         setAttribute(k, v) { this._attrs[k] = String(v); }
+        removeAttribute(k) { delete this._attrs[k]; }
         getAttribute(k) { return this._attrs[k] ?? null; }
         appendChild(c) { c.parentElement = this; this.children.push(c); if (c.id) rowNodes[c.id] = c; return c; }
         append(c) { this.appendChild(c); }
@@ -571,6 +575,7 @@ describe('an hours box whose text cannot be read', () => {
         assert.equal(HOURS_UNREADABLE, '⚠ Hours need a number like 7, 7.5 or 7:30');
         assert.equal(w.children[0].getAttribute('aria-hidden'), 'true');
         assert.equal(r.input.getAttribute('aria-describedby'), 'satWarn satHUnreadable', 'the cap warning the box already names is kept');
+        assert.equal(r.input.getAttribute('aria-invalid'), 'true', 'the box itself is marked, which draws its red edge');
     });
     test('the minutes box says it in the minutes’ own words', () => {
         const r = hoursRow('3O');
@@ -587,6 +592,7 @@ describe('an hours box whose text cannot be read', () => {
         paintHoursWarning('satH');
         assert.equal(r.warn().classList.contains('show'), false);
         assert.equal(r.warn().textContent, '');
+        assert.ok(!r.input.getAttribute('aria-invalid'), 'the box is still marked at fault once it reads');
     });
     test('a box that reads builds nothing', () => {
         const r = hoursRow('7.5');

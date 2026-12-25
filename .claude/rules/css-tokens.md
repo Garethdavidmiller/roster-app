@@ -203,8 +203,8 @@ names (12px offers both `--radius-button` and `--radius`). Where a corner drifte
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--modal-standard` | 340px | a form or a list to read — the date picker, About, one-time notices |
-| `--modal-wide` | 380px | confirm/prompt dialogs and Tips, whose prose needs the measure |
+| `--modal-standard` | 340px, 400 beside the rail | a form or a list to read — the date picker, About, one-time notices |
+| `--modal-wide` | 380px, 460 beside the rail | confirm/prompt dialogs and Tips, whose prose needs the measure |
 | `--modal-cap` | 90vw | the single viewport cap |
 
 Always `width: min(var(--modal-*), var(--modal-cap))`. **Pick a size; do not invent another width**

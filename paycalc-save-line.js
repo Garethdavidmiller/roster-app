@@ -85,8 +85,8 @@ function unsavedWords(n, entriesSaved, counted) {
       ? '✓ Entries saved, except 1 figure from your calendar — select its row under “From your calendar” to save it'
       : `✓ Entries saved, except ${figures} from your calendar — select any of their rows under “From your calendar” to save them all`;
   }
-  return `${figures} from your calendar ${one ? 'is' : 'are'} ${counted ? 'counted but not saved' : 'on this payslip but not saved'}`
-    + ` — Fill from calendar, or type, to save ${one ? 'it' : 'them'}`;
+  return `${figures} from your calendar ${one ? 'is' : 'are'} ${counted ? 'counted but not saved' : 'on this payslip but not saved'} yet.`
+    + ` Select Fill from calendar to save ${one ? 'it' : 'them'}, or type your own.`;
 }
 
 /**

@@ -133,7 +133,7 @@ async function startViewer(opts) {
 /** @type {any[][]} */ let windowOpenArgs;
 /** The "📄 Open Huddle" button — one element the viewer re-wires on each draw; its LAST listener is the one on screen. */
 /** @type {any} */ let openFileBtn;
-/** "↻ Try again", one element in the same way. @type {any} */ let retryBtn;
+/** "Try again", one element in the same way. @type {any} */ let retryBtn;
 
 function el() {
     const classes = new Set();

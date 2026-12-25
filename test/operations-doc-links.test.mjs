@@ -278,7 +278,7 @@ describe('describeResult — "Done." only for what was done', () => {
         const r = describeResult(report({ rotate: true, rotated: 2, failed: [{ path: 'huddles/a.pdf', step: 'contract' }] }));
         assert.ok(r);
         assert.equal(r.ok, false);
-        assert.equal(r.lines.at(-1), '1 file couldn’t be changed, and its old link still works. Press Replace the links again — it’s safe to run again.');
+        assert.equal(r.lines.at(-1), '1 file couldn’t be changed, and its old link still works. Select Replace the links again — it’s safe to run again.');
     });
 
     test('a run that changed nothing and failed does not begin "Done."', () => {
@@ -335,7 +335,7 @@ describe('describeResult — "Done." only for what was done', () => {
 });
 
 describe('runFailure — "nothing was changed" only where the endpoint said so', () => {
-    const UNKNOWN = /^It isn’t known whether it finished\. Press Replace the links again to make sure — running it twice is safe\.$/;
+    const UNKNOWN = /^It isn’t known whether it finished\. Select Replace the links again to make sure — running it twice is safe\.$/;
 
     test('the endpoint’s own 503 says nothing changed; the platform’s 503 proves nothing', () => {
         assert.equal(runFailure(answered(503, JSON.stringify({ error: 'Couldn’t read the documents, so nothing was changed', changed: false }))),

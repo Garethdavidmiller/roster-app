@@ -1115,3 +1115,19 @@ export function mountNotices(page, file) {
         for (const n of [(await load(module))[list]].flat()) mountNoticeCard(n.words.length ? n : { ...n, ...installNoticeFor(n, { how: 'ios', pay: true, old: null }) });
     }, file);
 }
+
+/**
+ * Does this button wear the QUIET act's tint (7% navy), as computed on the page it is on?
+ * @param {import('@playwright/test').Locator} button
+ */
+export async function wearsQuietTint(button) {
+    await button.page().mouse.move(0, 0);   // just pressed, it is still hovered
+    return button.evaluate(el => {
+        const want = document.createElement('i');
+        want.style.backgroundColor = 'color-mix(in oklab, var(--primary-blue) 7%, white)';
+        document.body.append(want);
+        const same = getComputedStyle(el).backgroundColor === getComputedStyle(want).backgroundColor;
+        want.remove();
+        return same;
+    });
+}

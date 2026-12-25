@@ -342,7 +342,7 @@ test('admin: a Saved Changes row is one row — controls side by side, under 64p
     await expect(card.locator('.oc-member')).toBeHidden();
     // …and returns for All staff, where it is what tells the rows apart.
     await page.locator('#showAllOverridesBtn').click();
-    await expect(page.locator('#showAllOverridesBtn')).toHaveText('This member only');
+    await expect(page.locator('#showAllOverridesBtn')).toHaveText('This person only');
     await expect(page.locator('.override-card').first().locator('.oc-member')).toBeVisible();
 });
 
@@ -590,7 +590,10 @@ test('admin: Apply is greyed out until a day is ticked AND a type is chosen, and
     expect(staged).toEqual({ '2026-07-12': '', '2026-07-13': 'annual_leave', '2026-07-14': 'annual_leave',
         '2026-07-15': 'annual_leave', '2026-07-16': 'annual_leave', '2026-07-17': 'annual_leave', '2026-07-18': '' });
     await expect(page.locator('#saveBtn')).toBeEnabled();
-    await expect(apply, 'the days are still ticked and the type still chosen').toBeEnabled();
+    // Its work done, Apply steps back and Save changes is the one navy act; the next change to the bar lights it again.
+    await expect(apply, 'two navy acts, and the finished one the nearer').toBeDisabled();
+    await clickInView(page.locator('.day-row[data-date="2026-07-18"] .day-cb'));
+    await expect(apply, 'another day ticked: there is something to apply').toBeEnabled();
 });
 
 // A row's own pill can untick it — pressing the chosen type again takes the row back to nothing — and the
@@ -786,6 +789,8 @@ test('admin: the staff member picker is the week\'s next Tab stop — in its lin
         await page.keyboard.press('Tab');
         await expect(page.locator(`#${id}`), `the arrows and the date, then the name: #${id}`).toBeFocused();
     }
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.picker-sheet .picker-search-input'), 'its title is a question, so the box is named by what it holds').toHaveAttribute('aria-label', 'Search names');
 });
 
 // THE STAFF PICKER SHOWS KEYBOARD FOCUS AGAINST WHAT IS BEHIND IT (Nov 2026). Below 1024px the member bar was navy,

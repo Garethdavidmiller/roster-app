@@ -846,6 +846,22 @@ test('the member\'s own stored copy keeps its "Checking for changes…" label on
 // ── WHAT CHANGES PRINTS AS THE SCREEN DRAWS IT (22 Dec 2026) ─────────────────────────────────────
 // The guide's rows were first written for the screen alone, so on paper each change printed as a loose bullet: its label, two
 // figures and an arrow run together. Held through the cascade under print media: a row, its figures at the right, its card tinted.
+// THE UNREAD MONTH AND WEEK, the same rule: nothing on a sheet can be pressed, but a page with no shifts on it says why.
+test('a month or a week that couldn’t be read prints why, without its Try again @print', async ({ page }) => {
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { (/** @type {any} */ (window).__E2E ??= {}).failGetDocs = true; });
+    await page.goto('/');
+    for (const [words, retry] of [['.calendar-pending--failed', '.calendar-pending-retry'], ['.tv-empty', '.tv-retry']]) {
+        if (retry === '.tv-retry') await page.locator('#teamViewBtn').click();
+        await expect(page.locator(retry), 'premise: it offers one on screen').toBeVisible();
+        await page.emulateMedia({ media: 'print' });
+        await expect(page.locator(retry)).toBeHidden();
+        await expect(page.locator(words).first()).toBeVisible();
+        await expect(page.locator(words).first()).toContainText('Couldn’t check this');
+        await page.emulateMedia({ media: 'screen' });
+    }
+});
+
 test('New CEA Link: what changes prints as rows, a cost told from a gain with background graphics off @print', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.goto('/newlink.html');
@@ -1163,7 +1179,7 @@ test('Rangers guide: every ticket\'s card is whole on one sheet, the first of th
     const cards = await page.locator('.rr-card').evaluateAll(cs => cs.map(c => [c.querySelector('.rr-name')?.textContent?.trim() ?? 'no name',
         (c.lastElementChild?.textContent ?? '').trim().split(/\s+/).slice(-5).join(' ')]));
     expect(cards.length).toBeGreaterThan(6);
-    const flat = (/** @type {string} */ s) => s.replace(/\s+/g, '');
+    const flat = (/** @type {string} */ s) => s.replace(/\s+/g, '').replace(/[ʼ’]/g, '\'');   // the PDF's reader hands ’ back as ʼ
     for (const [name, end] of cards) expect(sheets.some(s => flat(s).includes(flat(name)) && flat(s).includes(flat(end))), `${name}, whole`).toBe(true);
 });
 

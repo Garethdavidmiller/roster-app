@@ -98,6 +98,7 @@
     .stepper-val { min-width: 2ch; border: 0; background: none; color: var(--primary-blue); font-weight: 700; text-align: center; }
     .show-more-btn, .bd-btn { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
     .val-warn { background: none; border: 0; padding: 4px 0 0; color: var(--orange-text); font-size: var(--type-small); font-weight: 600; }
+    .val-warn.is-fault { color: var(--error-text); }   /* the box could not be used; the rest only ask for a check */
     .pc-side { border-top: 1px solid var(--border-light); padding: 14px 16px 2px; }
     .result-card { margin: 0; padding: 0; border: 0; border-radius: 0; overflow: visible; background: none; box-shadow: none; color: var(--text-dark); }
     @media (max-width: 1023px) {
@@ -139,6 +140,7 @@
     .result-card > .bd-btn { margin: 4px 0 14px; width: 100%; }
  #bdRows .bd-row { padding-inline: 0; }   /* the ledger's one left edge (polish pass 1) */
     .bp-active-banner, .hpp-active-banner { margin: 10px 0 0; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); color: var(--success-text); }
+    .bd-body.open { padding-bottom: 14px; }   /* its last box stood 2px off the next section's line */
     .bd-body.open .payslip-note { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 5%, white); color: var(--text-dark); }
     .bd-body.open #absenceCaveat { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     .check-actual { margin: 12px 0 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; }
@@ -188,7 +190,6 @@
     .adj-sign-btn::before { content: ''; position: absolute; inset: -4px; }
     .stepper { gap: 8px; overflow: visible; }
     .stepper-val { font-size: var(--type-button); }
-    .disclosure-arrow { font-size: var(--type-badge); }
     #disclaimerToggleLabel { text-decoration: underline; text-underline-offset: 2px; } #disclaimerToggle { text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; vertical-align: middle; }
     .save-row .clear-btn { margin-left: auto; white-space: nowrap; }
     body[data-app-page="paycalc"] .pfx--readonly input:not([type="checkbox"]):not([type="radio"]), input[readonly]#hourlyRate, body[data-app-page="paycalc"] input:not([type="checkbox"]):not([type="radio"]):disabled { background: var(--surface-sunken); }
@@ -272,9 +273,9 @@
        lost to Satin's resting rule. The quiet acts' 7% navy to 12%; the navy acts to the darker navy; a white
        row to the sunken ground. A chosen source row keeps its look. */
     @media (hover: hover) and (pointer: fine) {
-        :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .fill-roster-btn--settled, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         .adj-sign-btn.negative:hover { background: color-mix(in oklab, var(--error-red) 14%, white); }
-        .fill-roster-btn:hover:not(:disabled) { background: var(--primary-blue-dark); }
+        .fill-roster-btn:not(.fill-roster-btn--settled):hover:not(:disabled) { background: var(--primary-blue-dark); }
         #prevBtn:hover:not(:disabled), #nextBtn:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
         :is(.hpp-mode-opt, .bp-mode-opt):not(:has(input:checked)):not(:has(input:disabled)):hover { background: var(--surface-sunken); }
         :is(.guide-footer-link a, .roster-view-link):hover { background: var(--surface-sunken); }

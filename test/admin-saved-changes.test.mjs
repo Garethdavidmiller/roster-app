@@ -92,6 +92,9 @@ function makeEl(/** @type {string} */ id) {
             }
             return [];
         },
+        /** Select all sits in its label, which goes when nothing is listed. */
+        _label: { hidden: false },
+        closest() { return this._label; },   // asked for its label alone
         /** setStatus reaches for this to build its nodes. */
         ownerDocument: null,
         /** Where focus goes after a delete is part of what a control does (block 17's "Save anyway" moves it). */
@@ -112,7 +115,7 @@ const row = (/** @type {string} */ id) => ({ dataset: { id } });
 
 /** A detached node, enough for `setStatus`'s span and for the month-filter's `<option>`s. */
 const detached = (/** @type {string} */ text = '') => ({
-    value: '', textContent: text, selected: false, setAttribute() {}, dataset: {},   // as every element has: a saved-change card carries its kind
+    value: '', textContent: text, selected: false, setAttribute() {}, addEventListener() {}, dataset: {},   // as every element has: a saved-change card carries its kind
 });
 const fakeDocument = {
     getElementById: (/** @type {string} */ id) => _els[id] ?? null,
@@ -601,7 +604,7 @@ describe('5. claiming a completeness the cache does not have', () => {
         await fire('overridesMonthFilter', 'change');
 
         assert.equal(el('listCount').textContent, '5 saved changes (all staff)');
-        assert.equal(el('showAllOverridesBtn').textContent, 'This member only');
+        assert.equal(el('showAllOverridesBtn').textContent, 'This person only');
     });
 
     test('after the all-staff read failed, ONE tap on "All staff" asks again — never a dead first tap (4 Dec 2026)', async () => {
@@ -623,7 +626,7 @@ describe('5. claiming a completeness the cache does not have', () => {
         _rows = [...MINE, ...THEIRS]; _coversAll = true; // this time the read lands
         renderTable();
         assert.equal(el('listCount').textContent, '5 saved changes (all staff)');
-        await fire('showAllOverridesBtn', 'click');      // and ONE tap on "This member only" goes back
+        await fire('showAllOverridesBtn', 'click');      // and ONE tap on "This person only" goes back
         assert.equal(el('listCount').textContent, '2 saved changes');
         assert.equal(el('showAllOverridesBtn').textContent, 'All staff');
     });
@@ -855,7 +858,7 @@ describe('9. an empty list for a member whose records were never read says so', 
         assert.match(el('overrideTableBody').innerHTML, /Couldn’t load saved changes\./);
         assert.equal(el('listCount').textContent, 'Error');
         const target = domFrom(el('overrideTableBody').innerHTML).document.querySelector('.card-retry-btn');
-        assert.match(el('overrideTableBody').innerHTML, /<button type="button" class="btn-action btn-secondary card-retry-btn" data-retry-member>↻ Try again<\/button>/,
+        assert.match(el('overrideTableBody').innerHTML, /<button type="button" class="btn-action btn-secondary card-retry-btn" data-retry-member>Try again<\/button>/,
             'a real button, as the Operations cards draw it: Enter and Space click it');
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });
         assert.deepEqual(_loads, [{ everyone: false, member: 'S. Siexample' }]);
@@ -873,7 +876,7 @@ describe('9. an empty list for a member whose records were never read says so', 
         renderTable();                                 // which fails too
         assert.deepEqual(_loads, [{ everyone: true }, { everyone: true }]);
         assert.doesNotMatch(el('overrideTableBody').innerHTML, /No recorded changes/);
-        assert.match(el('overrideTableBody').innerHTML, /↻ Try again/);
+        assert.match(el('overrideTableBody').innerHTML, /Try again/);
     });
 
     test('a member who HAS been read and has nothing still gets the empty sentence', () => {
@@ -948,6 +951,7 @@ describe('11. the toolbar starts again with every render', () => {
         assert.match(el('overrideTableBody').innerHTML, /No recorded changes yet/, 'premise: the delete emptied the list');
         assert.equal(el('bulkDeleteBtn').style.display, 'none');
         assert.equal(el('selectAllOverrides').checked, false);
+        assert.equal(/** @type {any} */ (el('selectAllOverrides'))._label.hidden, true, 'nothing listed, so nothing to select');
     });
 
     test('a re-render with rows left takes "Select all" out of its dash state', () => {
@@ -957,6 +961,7 @@ describe('11. the toolbar starts again with every render', () => {
         el('selectAllOverrides').indeterminate = true;   // one of two ticked…
         renderTable();                                     // …and the rows were rebuilt
         assert.equal(el('selectAllOverrides').indeterminate, false);
+        assert.equal(/** @type {any} */ (el('selectAllOverrides'))._label.hidden, false);
     });
 });
 
@@ -982,7 +987,7 @@ describe('12. a refused delete is not blamed on the connection', () => {
         _rows = [change('G. Miller', '2026-09-01')];
         _commit = async () => { throw REFUSED(); };
         await rowDelete('G. Miller-2026-09-01');
-        assert.match(el('listFeedback').textContent, /Could not delete — you may have been signed out/);
+        assert.match(el('listFeedback').textContent, /Couldn’t delete — you may have been signed out/);
         assert.doesNotMatch(el('listFeedback').textContent, /connection/);
     });
 
@@ -1143,7 +1148,7 @@ describe('17. a delete that would leave somebody over their allowance raises the
     const worked = { id: 'bx', memberName: 'Q. Example', date: '2026-12-26', type: 'rdw', value: '06:00-14:00', source: 'manual' };
     const OVER = { headline: 'Q. Example will be 1 day over their 2027 annual leave allowance', detail: '33 days used of 32 allowed in 2027' };
 
-    test('the ✕ asks the planner about the row as SHOWN, raises its bar, and deletes nothing until "Save anyway"', async () => {
+    test('the ✕ asks the planner about the row as SHOWN, raises its bar, and deletes nothing until "Delete anyway"', async () => {
         _rows = [worked];
         _overage = OVER;
         await rowDelete('bx');
@@ -1151,8 +1156,8 @@ describe('17. a delete that would leave somebody over their allowance raises the
         assert.deepEqual(_planned.map(p => p.rows), [[worked]], 'the planner was asked about the row as shown');
         assert.equal(_planned[0].overrides, _rows, 'against every record the page holds');
         assert.ok(_planned[0].members.some((/** @type {any} */ m) => m.name) && typeof _planned[0].isRead === 'function');
-        assert.deepEqual(_bars.map(b => [b.msg, b.sub]), [[OVER.headline, OVER.detail]]);
-        await _bars[0].resume();   // "Save anyway"
+        assert.deepEqual(_bars.map(b => [b.msg, b.sub, b.yes]), [[OVER.headline, OVER.detail, 'Delete anyway']]);
+        await _bars[0].resume();   // "Delete anyway"
         assert.deepEqual(_deleted, ['bx'], 'the answer deletes it, without asking again');
         assert.equal(_bars.length, 1);
         assert.match(el('listFeedback').textContent, /^✓ Deleted: Q\. Example — 2026-12-26/);

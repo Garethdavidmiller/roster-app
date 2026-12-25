@@ -125,7 +125,7 @@ async function initUsageCard() {
 
     } catch (e) {
         console.error('[Usage]', e);
-        cardLoadError(content, 'Couldn’t load usage — check your connection.', initUsageCard);
+        cardLoadError(content, 'Couldn’t load the usage figures — check your connection.', initUsageCard);
     } finally {
         content.removeAttribute('aria-busy');
     }

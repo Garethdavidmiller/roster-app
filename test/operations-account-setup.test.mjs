@@ -250,7 +250,7 @@ describe('and the gaps themselves reach both the card and the strip', () => {
         assert.ok(!/no-account/.test(gaps.textContent), 'the code is for the wire, not for a person');
         // The grouping is by remedy; a group that does not state its remedy has thrown away the
         // only thing that made the grouping worth doing.
-        assert.match(gaps.textContent, /Press Set up accounts below/);
+        assert.match(gaps.textContent, /Select Set up accounts below/);
         assert.match(gaps.textContent, /Tick the leavers box below/);
     });
 
@@ -270,7 +270,7 @@ describe('and the gaps themselves reach both the card and the strip', () => {
 
 // ── WHAT PRESSING WILL DO, SAID BEFORE IT IS PRESSED (sign-in audit E6, Nov 2026) ───────────────────────────────────
 // Set up accounts TAKES BACK an account with no permissions at all and RE-ENABLES a disabled one, each on the surname
-// default with every device signed out. Both were listed with "Press Set up accounts below." and nothing more, so the
+// default with every device signed out. Both were listed with "Select Set up accounts below." and nothing more, so the
 // admin learned from the result that colleagues had been put back on their surname. A wrong tier is only re-stamped.
 describe('the members Set up accounts will reset are named, before it is pressed', () => {
     /** The remedy lines of the set-up line, in order. @param {any} gaps */
@@ -285,7 +285,7 @@ describe('the members Set up accounts will reset are named, before it is pressed
         ], leavers: [] });
         assert.match(gaps.textContent, /S\. Siexample \(no permissions\)/);
         assert.match(gaps.textContent, /B\. Khexample \(account disabled\)/);
-        assert.deepEqual(remedies(gaps), ['Press Set up accounts below.',
+        assert.deepEqual(remedies(gaps), ['Select Set up accounts below.',
             'It will reset the passwords of S. Siexample and B. Khexample to their surnames and sign them out — tell them afterwards.']);
         assert.deepEqual(reported, [{ setUp: 3, leavers: 0 }], 'the strip counts every gap, reset or not');
     });
@@ -302,14 +302,14 @@ describe('the members Set up accounts will reset are named, before it is pressed
 
     test('a wrong tier, or no account at all, warns of no reset — neither is put back on a surname by the press', async () => {
         const { gaps } = await wire({ setUp: [{ name: 'B. Toexample', why: 'no-account' }, { name: 'S. Siexample', why: 'claims' }], leavers: [] });
-        assert.deepEqual(remedies(gaps), ['Press Set up accounts below.']);
+        assert.deepEqual(remedies(gaps), ['Select Set up accounts below.']);
         assert.match(gaps.textContent, /S\. Siexample \(wrong permissions\)/, 'an older server sends this for no permissions too, and it still reads');
     });
 
     test('a reason this page does not know is shown as the server sent it, and warns of nothing', async () => {
         const { gaps } = await wire({ setUp: [{ name: 'B. Toexample', why: 'something-new' }], leavers: [] });
         assert.match(gaps.textContent, /B\. Toexample \(something-new\)/);
-        assert.deepEqual(remedies(gaps), ['Press Set up accounts below.']);
+        assert.deepEqual(remedies(gaps), ['Select Set up accounts below.']);
     });
 });
 
@@ -338,7 +338,7 @@ describe('the gap Set up accounts cannot mend says so, with its own remedy', () 
     test('beside a gap the press DOES mend, the press is offered first', async () => {
         const { gaps } = await wire({ setUp: [{ name: 'B. Toexample', why: 'no-account' }, { name: 'S. Siexample', why: 'other-member' }], leavers: [] });
         const r = remedies(gaps);
-        assert.equal(r[0], 'Press Set up accounts below.');
+        assert.equal(r[0], 'Select Set up accounts below.');
         assert.match(r[1], /^S\. Siexample: the account at that address is claimed for another member/);
     });
 });
@@ -400,7 +400,7 @@ describe('the leaver confirm is tied to the preview the admin read', () => {
             { created: [], skipped: [], disabled: ['X. Gone'], confirmSkipped: ['u2'], notPreviewed: ['Z. New'] }]);
         assert.match(text, /🚫 Disabled leavers \(1\): X\. Gone/);
         assert.match(text, /⏭️ Not disabled — no longer found as a leaver since the preview \(1\): Y\. Gone/);
-        assert.match(text, /⚠️ Not disabled — not in the preview you confirmed \(1\): Z\. New — press Set up accounts again with the leavers box ticked to preview them\./);
+        assert.match(text, /⚠️ Not disabled — not in the preview you confirmed \(1\): Z\. New — select Set up accounts again with the leavers box ticked to preview them\./);
     });
 
     test('a preview from an older server (no uids) confirms with an EMPTY list — never "everyone it finds"', async () => {
@@ -437,7 +437,7 @@ describe('the retry', () => {
         const retry = gaps.find((/** @type {any} */ e) => String(e.className).split(/\s+/).includes('card-retry-btn'));
         assert.ok(retry, 'a check that cannot be re-run leaves the admin with a dead line of text');
         // The page's other cards' way back, word and look alike (operations-reports.js `cardLoadError`).
-        assert.equal(retry.textContent, '↻ Try again');
+        assert.equal(retry.textContent, 'Try again');
         assert.equal(retry.className, 'btn-action btn-secondary card-retry-btn');
         assert.equal(_calls, 1);
         _next = CLEAN;
@@ -656,7 +656,7 @@ describe('a run tells the page, and a failed one says why in words', () => {
         await els.authSetupBtn.fire('click');
         await drain();
         const text = els.authSetupResult.textContent;
-        assert.match(text, /Your admin sign-in could not be confirmed on this device\. Sign out, sign back in, then try again\./);
+        assert.match(text, /Your admin sign-in couldn’t be confirmed on this device\. Sign out, sign back in, then try again\./);
         assert.doesNotMatch(text, /Firebase/);
         assert.deepEqual(_setupSent, []);
     });
@@ -669,9 +669,9 @@ describe('a run tells the page, and a failed one says why in words', () => {
 // connection" for every failure, a lost admin claim's 403 and a 500 included.
 describe('a run nobody knows the end of says it may have run, in words', () => {
     for (const [what, reply, lead] of /** @type {Array<[string, any, RegExp]>} */ ([
-        ['Chrome’s dropped connection', new TypeError('Failed to fetch'), /^❌ The connection dropped — account setup may still have run\./],
-        ['Safari’s dropped connection', new TypeError('Load failed'), /^❌ The connection dropped — account setup may still have run\./],
-        ['a 200 whose body cannot be read', new SyntaxError('Unexpected end of JSON input'), /^❌ The server’s answer couldn’t be read — account setup may still have run\./],
+        ['Chrome’s dropped connection', new TypeError('Failed to fetch'), /^⚠️ The connection dropped — account setup may still have run\./],
+        ['Safari’s dropped connection', new TypeError('Load failed'), /^⚠️ The connection dropped — account setup may still have run\./],
+        ['a 200 whose body cannot be read', new SyntaxError('Unexpected end of JSON input'), /^⚠️ The server’s answer couldn’t be read — account setup may still have run\./],
     ])) {
         test(`${what}: may still have run, and what to read before running it again`, async () => {
             const w = await wire(CLEAN);
@@ -695,7 +695,7 @@ describe('a run nobody knows the end of says it may have run, in words', () => {
         await confirm.fire('click'); await drain();
         const text = els.authSetupResult.textContent;
         // Its next step is to LOOK, alone: "press Confirm to try again" beside it said the opposite (18 Dec 2026).
-        assert.match(text, /❌ The connection dropped — account setup may still have run\. Reload the page and read the check at the top of this card before you run it again\.<\/p>$/);
+        assert.match(text, /<span aria-hidden="true">⚠️<\/span> The connection dropped — account setup may still have run\. Reload the page and read the check at the top of this card before you run it again\.<\/p>$/);
         assert.doesNotMatch(text, /Load failed|\.\s*—|Confirm to try again/);
         assert.equal(confirm.disabled, false);
         assert.equal(confirm.textContent, 'Confirm — disable 1 leaver');
@@ -736,7 +736,7 @@ test('a confirm that fails asks Account status for nothing', async () => {
     await confirmButton().fire('click'); await drain();
     assert.equal(runs.length, 1);
     // Answered, so nothing ran: pressing again is the next step.
-    assert.match(els.authSetupResult.textContent, /❌ Couldn’t set up the accounts: x\. Press Confirm to try again\.<\/p>$/);
+    assert.match(els.authSetupResult.textContent, /<span aria-hidden="true">⚠️<\/span> Couldn’t set up the accounts: x\. Select Confirm to try again\.<\/p>$/);
 });
 
 describe('a check that could not answer says why, and blames the connection only when it was', () => {
@@ -747,7 +747,7 @@ describe('a check that could not answer says why, and blames the connection only
         ['a 500 with no sentence', new Error('Server responded 500: <html>Internal error</html>'), 'Couldn’t check the accounts: the server answered 500. Try again in a few minutes.'],
         ['a dropped connection', new TypeError('Failed to fetch'), 'Couldn’t check the accounts — check your connection.'],
         // No Firebase user here at all (18 Dec 2026): it said "check your connection".
-        ['no admin sign-in on this device', null, 'Couldn’t check the accounts — your admin sign-in could not be confirmed on this device. Sign out, sign back in, then try again.'],
+        ['no admin sign-in on this device', null, 'Couldn’t check the accounts — your admin sign-in couldn’t be confirmed on this device. Sign out, sign back in, then try again.'],
     ])) {
         test(what, async () => {
             if (!err) _signedIn = false;

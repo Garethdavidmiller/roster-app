@@ -447,7 +447,7 @@ test('admin: All 7 → Absent → Apply stages only the working days, and names 
         .map(r => [/** @type {HTMLElement} */ (r).dataset.date, /** @type {HTMLElement} */ (r).dataset.type || ''])));
     expect(staged).toEqual({ '2027-01-10': '', '2027-01-11': 'sick', '2027-01-12': 'sick', '2027-01-13': '',
         '2027-01-14': '', '2027-01-15': 'sick', '2027-01-16': 'sick' });
-    await expect(page.locator('#bulkFeedback')).toContainText('Set 4 days — Sunday skipped (not a contracted day); '
+    await expect(page.locator('#bulkFeedback')).toContainText('4 days set below, not saved yet. Sunday skipped (not a contracted day). '
         + '13 January 2027 and 14 January 2027 skipped: rest days on the base roster, so nothing is recorded.');
     // STAGED, NOT SAVED (whole-app check, Nov 2026): never the save's own toast, which covered the Unsaved bar.
     expect(await page.locator('#saveToast').getAttribute('class') ?? '', 'read at once: a toast fades by itself').not.toMatch(/\bvisible\b/);
@@ -568,7 +568,7 @@ test('admin: Boxing Day takes no Other day — the chips say why, and Save refus
         r.querySelector('.other-flavour-btn[data-flavour="TRG"]')?.classList.add('active');
     });
     await page.locator('#saveBtn').click();
-    await expect(page.locator('#formFeedback')).toContainText('26 December 2026: an Other day cannot be recorded on Boxing Day');
+    await expect(page.locator('#formFeedback')).toContainText('26 December 2026: an Other day can’t be recorded on Boxing Day');
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), 'nothing written').toBe(0);
 });
 
@@ -641,7 +641,7 @@ test('admin: a Spare turn can be recorded on a Sunday, never on Christmas Day or
         r.querySelector('.other-flavour-btn[data-flavour="TRG"]')?.classList.add('active');
     });
     await page.locator('#saveBtn').click();
-    await expect(page.locator('#formFeedback')).toContainText('25 December 2026: an Other day cannot be recorded on Christmas Day');
+    await expect(page.locator('#formFeedback')).toContainText('25 December 2026: an Other day can’t be recorded on Christmas Day');
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), 'nothing written').toBe(0);
 });
 
@@ -706,7 +706,7 @@ test('admin: a day before the start date takes no change — the pills say why, 
     await page.locator('#bulkSelMonFri').click();
     await page.locator('#bulkTypePills .pill-correction').click();
     await page.locator('#bulkApplyBtn').click();
-    await expect(page.locator('#bulkFeedback')).toContainText('Set 3 days — 1 June 2026 and 2 June 2026 skipped: before the start date, so nothing is recorded.');
+    await expect(page.locator('#bulkFeedback')).toContainText('3 days set below, not saved yet. 1 June 2026 and 2 June 2026 skipped: before the start date, so nothing is recorded.');
     await expect(mon).not.toHaveAttribute('data-type', /./);
 
     await mon.evaluate((r) => { /** @type {HTMLElement} */ (r).dataset.type = 'correction'; });   // reaching Save another way
@@ -1067,6 +1067,24 @@ test('admin: the Other submenu\'s chips and tick clear the 24px tap floor on tou
     for (const [label, h] of heights) expect(h, `"${label}" is ${h}px tall`).toBeGreaterThanOrEqual(24);
 });
 
+// The sticky week bar starts at the "?" button's foot and covered the lower part of its tap area (design review, Dec 2026).
+test('admin: Change a Shift\'s "?" answers a full 44px finger, the week bar below it notwithstanding', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile-chrome', 'a thumb, not a mouse');
+    await seedSession(page);
+    for (const [width, height] of [[375, 667], [820, 1180], [1180, 820]]) {
+        await page.setViewportSize({ width, height });
+        await page.goto('/admin.html');
+        await page.waitForSelector('.day-row', { timeout: 10000 });
+        const reach = await page.locator('#change-shift .btn-card-tips').evaluate((b) => {
+            const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+            const hits = (/** @type {(d: number) => Element | null} */ at) => Array.from({ length: 81 }, (_, i) => i - 40).filter(d => at(d) === b).length;
+            return { tall: hits(d => document.elementFromPoint(x, y + d)), wide: hits(d => document.elementFromPoint(x + d, y)) };
+        });
+        expect(reach.tall, `${width}px wide: tall`).toBeGreaterThanOrEqual(43);
+        expect(reach.wide, `${width}px wide: wide`).toBeGreaterThanOrEqual(43);
+    }
+});
+
 // OTHER'S CHOICES OPEN WHERE THEY CAN BE SEEN (device audit, Dec 2026). They open below a row's time boxes, so on a
 // phone, on a lower row, the flavour chips — the decision the Other pill has just asked for — opened under the
 // Unsaved bar, which that same pick had raised, and nothing brought them up. The premise is read in the same task
@@ -1093,6 +1111,59 @@ test('admin: picking Other on a low row on a phone brings its choices into view,
         return { onScreen: chips.top >= 0, clearOfBar: chips.bottom <= bar.top };
     });
     await expect.poll(where, { message: 'the chips are brought on screen, clear of the Unsaved bar' }).toEqual({ onScreen: true, clearOfBar: true });
+});
+
+// A TIME THAT CANNOT BE READ SAYS SO WHERE IT CAN BE SEEN (design review, Dec 2026): the message opens below the box, and
+// on a small phone that was under the Unsaved bar — a red box, and the reason hidden until Save was pressed.
+for (const [width, height] of [[320, 568], [375, 667], [667, 375]]) {
+    test(`admin: at ${width}×${height} "That isn’t a time" is brought clear of the Unsaved bar and the week’s own`, async ({ page }, info) => {
+        test.skip(!isTouchProject(info), 'a phone');
+        await page.setViewportSize({ width, height });
+        await seedSession(page);
+        await page.goto('/admin.html');
+        const row = page.locator('.week-panel .day-row').last();
+        await row.locator('.day-cb').check();
+        await row.locator('.pill-shift').click();
+        const start = row.locator('.day-start'), msg = row.locator('.time-error-msg');
+        // The box just above the bar, as working down the week leaves it.
+        await start.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().bottom - (/** @type {HTMLElement} */ (document.getElementById('stagedBar')).getBoundingClientRect().top - 8)));
+        await start.fill('25:00');
+        await start.press('Tab');
+        await expect(msg).toBeVisible();
+        const seen = () => msg.evaluate(el => {
+            const m = el.getBoundingClientRect(), bar = /** @type {HTMLElement} */ (document.getElementById('stagedBar')).getBoundingClientRect(), head = /** @type {HTMLElement} */ (document.querySelector('.selectors')).getBoundingClientRect();
+            return { clearOfBar: m.bottom <= bar.top, belowTheWeek: m.top >= head.bottom };
+        });
+        expect((await seen()).clearOfBar, 'premise: where it opens, the bar covers it').toBe(false);
+        await expect.poll(seen).toEqual({ clearOfBar: true, belowTheWeek: true });
+        await expect(row.locator('.day-end'), 'and the box the reader moved to keeps the focus').toBeFocused();
+    });
+}
+
+// …AND WHEN THE BOX IS LEFT BEFORE THE BAR HAS BEEN MEASURED (v31.03; seen once in WebKit on a slow machine): the bar's height
+// reaches the scroll padding at a frame's layout. Here the bar rises and the box is left in ONE task, the wait run at once.
+test('admin: "That isn’t a time" clears the Unsaved bar even when the box is left before a frame has measured the bar', async ({ page }, info) => {
+    test.skip(!isTouchProject(info), 'a phone');
+    await page.setViewportSize({ width: 375, height: 667 });
+    await seedSession(page);
+    await page.goto('/admin.html');
+    const row = page.locator('.week-panel .day-row').last();
+    await row.locator('.day-cb').check();
+    await expect(page.locator('#stagedBar'), 'premise: nothing is staged yet, so the bar is down and unmeasured').toBeHidden();
+    const opened = await row.evaluate(r => {
+        const start = /** @type {HTMLInputElement} */ (r.querySelector('.day-start')), bar = /** @type {HTMLElement} */ (document.getElementById('stagedBar')), real = window.setTimeout;
+        window.setTimeout = /** @type {any} */ ((/** @type {Function} */ fn, /** @type {number} */ ms, /** @type {any[]} */ ...a) => ms === 300 ? (fn(...a), 0) : real(/** @type {any} */ (fn), ms, ...a));
+        try {
+            /** @type {HTMLElement} */ (r.querySelector('.pill-shift')).click();   // the bar rises…
+            window.scrollBy(0, start.getBoundingClientRect().bottom - (bar.getBoundingClientRect().top - 8));
+            start.value = '25:00';
+            start.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));     // …and the box is left, in the same task
+        } finally { window.setTimeout = real; }
+        return { msgBottom: /** @type {HTMLElement} */ (r.querySelector('.time-error-msg')).getBoundingClientRect().bottom, barTop: bar.getBoundingClientRect().top, measured: getComputedStyle(document.documentElement).getPropertyValue('--staged-bar-h').trim() };
+    });
+    expect(opened.measured, 'premise: the bar is up but its height has not reached the page yet').toBe('0px');
+    expect(opened.msgBottom, 'premise: where it opens, the bar covers it').toBeGreaterThan(opened.barTop);
+    await expect.poll(() => row.locator('.time-error-msg').evaluate(el => el.getBoundingClientRect().bottom <= /** @type {HTMLElement} */ (document.getElementById('stagedBar')).getBoundingClientRect().top)).toBe(true);
 });
 
 // THE BULK BAR NEVER LEAVES ONE TYPE PILL ALONE ON A LINE (device audit, Dec 2026). At 375 and 390px they wrapped four

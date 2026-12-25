@@ -39,6 +39,7 @@ import { fmtPeriodDate } from './admin-period-dates.js';
 import { formatISO } from './date-format.js';
 import { saveFailureMessage } from './claim-retry.js';
 import { withClearedDays } from './admin-own-write.js';
+import { offerReload, setStatus } from './status-text.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** A remaining figure as a reader says it: "3 days left", "2 over". @param {number} n */
@@ -62,7 +63,7 @@ export function leaveYearPanelHtml(groups, { busyDate = null, unchecked = false 
         const note = !g.prevOpen
             // Never "these days stay on 2027's": the panel also lists days already moved.
             ? `<p class="ly-note">${g.prev} has no days left, so no more days can be moved to ${g.prev}.</p>`
-            : unchecked ? `<p class="ly-note">The allowance figures could not be checked yet, so no more days can be moved to ${g.prev} for now.</p>`
+            : unchecked ? `<p class="ly-note">The allowance figures couldn’t be checked yet, so no more days can be moved to ${g.prev} for now.</p>`
             // Open at "0 days left" (header): without a word it reads as a fault.
             : prevLeft < 1 ? `<p class="ly-note">${g.prev} shows no days left, but its day in lieu for working Boxing Day can cover one more January day moved back to ${g.prev}.</p>`
             : '';
@@ -121,8 +122,9 @@ export function initLeaveYearPanel(given) {
 
     /** @param {string} text @param {'success'|'error'|''} kind */
     function say(text, kind) {
-        deps.feedback.textContent = text;
+        setStatus(deps.feedback, (kind === 'success' ? '✓ ' : kind === 'error' ? '⚠ ' : '') + text);
         deps.feedback.className = `feedback${kind ? ' ' + kind : ''}`;
+        offerReload(deps.feedback);
     }
 
     /** Are the clerks' figures known this visit (header)? */
@@ -181,7 +183,7 @@ export function initLeaveYearPanel(given) {
                 busyDate = null;
                 say(`${whose() ? `${whose()}${fmtPeriodDate(date)}: ` : ''}${figuresKnown()
                     ? `Not moved — ${leaveYear} has no days left.`
-                    : `Not moved — the allowance figures could not be checked. Try again in a moment.`}`, 'error');
+                    : `Not moved — the allowance figures couldn’t be checked. Try again in a moment.`}`, 'error');
                 refresh();
                 return;
             }

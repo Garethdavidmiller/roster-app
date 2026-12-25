@@ -589,7 +589,7 @@ export function buildYtdSourceSelect(ty) {
     .filter((/** @type {Period} */ p) => ytdSourceOffered(p, ty))
     .reverse();
   // Short: a longer placeholder truncates at 390px.
-  _populatePeriodSelect(sel, paid, { placeholder: '— choose a payslip —' });
+  _populatePeriodSelect(sel, paid, { placeholder: 'Choose a payslip' });
 }
 
 /**
@@ -602,7 +602,7 @@ export function buildBackPayPeriodSelect(minPNum = 0, maxPNum = Infinity) {
   const sel = document.getElementById('backPayPeriod');
   if (!sel) return;
   const periods = visiblePeriods().filter((/** @type {Period} */ p) => p.num >= minPNum && p.num <= maxPNum);
-  _populatePeriodSelect(sel, periods, { placeholder: '— select when the lump sum will land —' });
+  _populatePeriodSelect(sel, periods, { placeholder: 'Choose the payslip it lands on' });
 }
 
 // ── TAX YEAR TABS ── The coordinator's `onPeriodChange` is passed in: importing it would be a cycle.

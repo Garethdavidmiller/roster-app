@@ -146,7 +146,7 @@
     /* AT 400% ZOOM THE WEEK'S HEAD LETS GO (WCAG 1.4.10): a 256px window held it, the Save bar and 96px of the page. */
     @media (max-height: 340px) { body:not(.member-locked) .selectors { position: static; } html:has(> body:not(.member-locked)) { scroll-padding-top: 0; } }
     body .week-nav-label { z-index: 1; overflow: visible; }
-    #change-shift.card { overflow: clip; }
+    #change-shift.card { overflow: visible; }   /* `.card`'s hidden would stop the week's head sticking; clip cut the "?"'s tap area */
     .al-banner-icon { display: none; }
     #book-annual-leave { --page-accent: var(--al); --page-accent-ink: white; }
     #record-sick-days { --page-accent: var(--absence); --page-accent-ink: white; }
@@ -179,6 +179,7 @@
     #prevWeekBtn, #nextWeekBtn, .rp-nav-btn { font-weight: 600; }
     #change-shift .card-header--row > .card-header-actions { display: contents; }
     #change-shift .card-header--row .btn-card-tips { grid-column: 3; grid-row: 1; }
+    #change-shift .card-header--row .btn-card-tips::before { inset: -16px -8px 0; }   /* 44px, all above: the sticky week bar starts at the button's foot and covered the rest */
     .al-booked-header { min-height: 44px; padding-block: 2px; }
     .col-rd-hint strong { color: var(--rdw-text); }
     .al-swap-q { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
@@ -213,9 +214,9 @@
     .bulk-sel-count:not(:empty) { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px var(--border-light); border: 0; color: var(--primary-blue); border-radius: var(--radius-pill); padding: 1px 9px; font-size: var(--type-small); font-weight: 600; }
     .day-row.has-override:not(.active):not(.prefilled-existing) { background: white; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--error-red) 45%, white); }
     .other-rdw-warn::before { content: '⚠ '; content: '⚠ ' / ''; }
-    .al-preview.ready { background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 34%, white); color: var(--al-text); }
+    .al-preview.ready { background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 34%, white); color: var(--text-dark); }
     .al-preview.ready strong { color: var(--primary-blue); }
-    .sick-preview.ready { background: color-mix(in oklab, var(--absence) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--absence) 34%, white); color: var(--absence-text); }
+    .sick-preview.ready { background: color-mix(in oklab, var(--absence) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--absence) 34%, white); color: var(--text-dark); }
     .al-preview.error { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
     .al-banner-warning-msg:not([hidden]) { padding: 1px 9px; border-radius: var(--radius-pill); background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-small); font-weight: 600; display: table; margin: 8px auto 0; }
     .sp-hintline > .al-left-chip.balance-low { color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
@@ -236,8 +237,8 @@
     .al-banner.al-banner-low .stat-remaining .stat-val { color: var(--orange-text); }
     .al-banner.al-banner-warning .stat-remaining .stat-val { color: var(--error-text); }
     .al-banner .stat-lbl { font-size: var(--type-small); font-weight: 600; line-height: 1.25; color: var(--text-mid); white-space: nowrap; letter-spacing: -0.005em; text-align: center; }
-    /* WRAPS, as the Calendar's twin does, or the card cuts the banner. Quieter by size and colour, never a fade. */
-    .al-banner .stat-breakdown:not([hidden]) { display: block; margin-top: 2px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; text-align: center; white-space: normal; }
+    /* Under the figures, the banner's full width. Quieter by size and colour, never a fade. */
+    .al-banner .stat-breakdown:not([hidden]) { display: block; margin: 6px 6px 0; text-wrap: balance; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; text-align: center; white-space: normal; }
     body #stagedBar { flex-wrap: wrap; row-gap: 8px; }
     #change-shift .card-header--row { padding-bottom: 2px; }
     .rp-grid:not(.rp-adj-panel) { margin-bottom: 0; }
@@ -266,6 +267,7 @@
     .week-nav.sp-measuring .sp-sub .fieldpick-face { white-space: nowrap; }
     /* `hidden` still hides: a rule above that gives one of these a display would show it while the code believes it
        hidden, so each takes its [hidden] companion, one step more specific than the rule it answers. */
+    #alBannerUnchecked[data-tone="check"] { color: var(--orange-text); }
     .al-banner[hidden], .al-banner .stat-breakdown[hidden], .al-banner-warning-msg[hidden] { display: none; }
 }
 
@@ -460,11 +462,11 @@
         /* The affordance that the week label opens a picker: the CHEVRON every picker trigger wears,
            as Team View's identical week label does (`--caret-chevron`, shared.css). */
         .week-nav-label::after {
-            opacity: 1;
-            width: 0.62em;
-            height: 0.62em;
-            margin-left: 6px;
-            vertical-align: 0.02em;
+            opacity: 0.6;
+            width: 0.7em;
+            height: 0.7em;
+            margin-left: 5px;
+            vertical-align: -0.02em;
             content: '';
             display: inline-block;
             background-image: var(--caret-chevron);

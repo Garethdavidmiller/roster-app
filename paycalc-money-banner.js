@@ -20,6 +20,7 @@
 
 import { fmt, estimated } from './paycalc-format.js';
 import { openCard, scrollMotion } from './card-collapse.js';
+import { setStatus } from './status-text.js';
 import { TAX_YEARS } from './paycalc-calc.js';
 import { hppIncKey } from './paycalc-migrations.js';
 import { paySet, payDel } from './paycalc-store.js';
@@ -107,7 +108,7 @@ export function paintBanner({ rootId, textId, tickId, noteId, available, include
         return;
     }
     const text = document.getElementById(textId);
-    if (text) text.textContent = copy.text;
+    setStatus(text, copy.text);   // its leading mark is shown, not read out
     const tick = /** @type {HTMLInputElement|null} */ (document.getElementById(tickId));
     if (tick) {
         tick.checked = included;

@@ -13,7 +13,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { createConfirmBar } from '../admin-confirm-bar.js';
+import { DELETE_ANYWAY, createConfirmBar } from '../admin-confirm-bar.js';
 
 /** An element with the parts the bar touches, and a way to press it. */
 function fakeEl(/** @type {string} */ name) {
@@ -22,6 +22,7 @@ function fakeEl(/** @type {string} */ name) {
     return /** @type {any} */ ({
         name, textContent: '', disabled: false, isConnected: true, focused: 0,
         classList: { add: (/** @type {string} */ c) => classes.add(c), remove: (/** @type {string} */ c) => classes.delete(c),
+                     toggle: (/** @type {string} */ c, /** @type {boolean} */ on) => { on ? classes.add(c) : classes.delete(c); },
                      contains: (/** @type {string} */ c) => classes.has(c) },
         addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { if (t === 'click') clicks.push(fn); },
         focus() { this.focused++; page.active = this; },
@@ -115,6 +116,16 @@ describe('a card may hide only its own question', () => {
 });
 
 describe('Save anyway', () => {
+    it('a question about removing says Delete anyway, in the red of every act that removes; the next question does not inherit it', () => {
+        const t = setUp();
+        const red = () => t.els.anyway.classList.contains('al-confirm-yes--delete');
+        t.bar.show({ msg: 'This leaves 2027 one over', sub: '', yes: DELETE_ANYWAY, resume: () => {} });
+        assert.deepEqual([t.els.anyway.textContent, red()], ['Delete anyway', true]);
+        t.bar.hide();
+        t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } });
+        assert.deepEqual([t.els.anyway.textContent, red()], ['Save anyway', false]);
+    });
+
     it('writes the week grid\'s held batch WITH the days its plan left alone, so the receipt names them', async () => {
         const t = setUp();
         const toSave = [{ date: '2026-11-02' }], toDelete = ['x'];
@@ -270,7 +281,8 @@ describe('a question asked on figures the page had not got is asked again when t
         t.bar.recheck();
         assert.equal(t.els.msg.textContent, 'Checked again: this is now within the allowance',
             'the figures arriving and the records changing (owner, 16 Dec 2026) both ask again, so the words claim neither');
-        assert.equal(t.els.sub.textContent, 'Select Save anyway to go ahead, or Cancel.');
+        // Nothing is left to do "anyway": the button and the line under it both drop the word.
+        assert.deepEqual([t.els.sub.textContent, t.els.anyway.textContent], ['Select Save to go ahead, or Cancel.', 'Save']);
         assert.ok(visible(t.els), 'the bar stays: nothing is saved that was not pressed for');
         assert.equal(t.saved.length, 0);
         await t.els.anyway.press();

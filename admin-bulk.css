@@ -41,7 +41,7 @@
             flex-shrink: 0;
         }
 
-        .bulk-select-group { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); gap: 2px; padding: 3px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 10px; overflow: visible; flex-wrap: wrap; }
+        .bulk-select-group { flex: 1 1 240px; max-width: 420px; display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); gap: 2px; padding: 3px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 10px; overflow: visible; }
 
         .bulk-sel-count {
             font-size: var(--type-badge);
@@ -146,6 +146,6 @@
         #bulkApplyLabel { min-width: 0; text-wrap: balance; }
 
         @media (hover: hover) and (pointer: fine) { .btn-bulk-apply:hover:not(:disabled) { background: var(--primary-blue-dark); } }
-        #bulkFeedback { margin-top: 8px; }   /* what Apply refused, said under it (admin.html) */
+        #bulkFeedback { margin-top: 8px; white-space: pre-line; }   /* what Apply refused, said under it (admin.html) */
         /* Greyed out until it can act, in Save changes' own disabled look (shared.css `.btn-save:disabled`). */
         .btn-bulk-apply:disabled { cursor: not-allowed; }

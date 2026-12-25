@@ -187,7 +187,7 @@ const unsavedRows = (page) => page.evaluate(() => [...new Set([...document.query
 const goldRows = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(() => [...new Set([...document.querySelectorAll('#hoursCard input.roster-suggested')]
     .filter(el => /** @type {HTMLInputElement} */ (el).value !== '').map(el => el.id.replace(/[HM]$/, '')))].sort());
 /** The save line's count, as it says it. @param {number} n */
-const countSaid = (n) => new RegExp(`^${n} figures? from your calendar (is|are) counted but not saved — Fill from calendar, or type, to save (it|them)$`);
+const countSaid = (n) => new RegExp(`^${n} figures? from your calendar (is|are) counted but not saved yet\\. Select Fill from calendar to save (it|them), or type your own\\.$`);
 
 test('paycalc: on view every calendar figure is gold and dashed, counted on the save line, and "Suggested, not saved"', async ({ page }) => {
     const errors = collectFatalErrors(page);
@@ -224,6 +224,7 @@ test('paycalc: Fill — saved and gold says nothing unsaved, and the receipt\'s 
     const before = await page.locator('#netDisplay').textContent();
     await page.locator('#fillFromRosterBtn').click();
     await expect(page.locator('#rdwH')).toHaveValue('8');
+    await expect(page.locator('#fillFromRosterBtn'), 'every row matches: the act is done, so its button goes quiet').toHaveClass(/fill-roster-btn--settled/);
     const after = await page.locator('#netDisplay').textContent();
     expect(after, 'premise: the fill moved the take-home').not.toBe(before);
     await expect(page.locator('#rosterHintText')).toContainText(`· Take\u2011home ${before} → ${after}`);

@@ -89,7 +89,7 @@ function headHtml(n) {
             + `<div class="notice-date">Posted ${posted}</div></div><div class="notice-ornament" aria-hidden="true">${ORNAMENTS[n.look]}</div>`;
     }
     return `<div class="notice-head"><span class="sp-ptile" aria-hidden="true" data-page="${n.tile}">${n.badge}</span>${title}`
-        + `<div class="notice-date" data-section="${attr(section)}">Posted ${whole(posted)}${n.series ? ` <span class="notice-series">· ${n.series}</span>` : ''}</div></div>`;
+        + `<div class="notice-date" data-section="${attr(section)}">Posted ${whole(posted)}${n.series ? ` <span class="notice-series">· ${whole(n.series)}</span>` : ''}</div></div>`;
 }
 
 /** The card's HTML: everything inside its overlay. @param {Notice} n @returns {string} */

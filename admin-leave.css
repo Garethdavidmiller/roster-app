@@ -319,9 +319,11 @@
             font-size: var(--type-label);
             line-height: 1.4;
             border: 0;
-            font-weight: 600;
             margin-bottom: 10px;
         }
+        .al-preview.error { font-weight: 600; }
+        /* What the headline leaves out, under it. */
+        .preview-also { display: block; margin-top: 4px; }
 
         /* No fill, so no side padding: the hint stays on the card's one left edge. */
         .al-preview.empty { color: var(--text-light); }

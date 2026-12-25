@@ -333,8 +333,6 @@
 /* A reporting card that could not load says so in the error's words colour (operations-reports.js → cardLoadError):
    a class, not an inline style, so the colour is the stylesheet's and the CSP's `style-src` never meets it. */
 .card-load-error { color: var(--error-text); }
-/* Per-card "Try again" button — retries just this monitoring card, not a whole-page reload. */
-.card-retry-btn { margin-top: 10px; }
 
 /* ── Password Reset Requests ─────────────────────────────────────────────
    Deliberately reuses the Error Log row vocabulary (same type sizes, same faint timestamp) so the

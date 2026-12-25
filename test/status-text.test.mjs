@@ -27,7 +27,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { splitStatusGlyph, setStatus, STATUS_GLYPHS, speakAfterMount, markFault } from '../status-text.js';
+import { splitStatusGlyph, setStatus, STATUS_GLYPHS, speakAfterMount, markFault, offerReload } from '../status-text.js';
 
 /** The smallest DOM these functions touch: createElement, createTextNode, appendChild, textContent. */
 function makeEl() {
@@ -37,6 +37,8 @@ function makeEl() {
         set textContent(v) { this.childNodes = v === '' ? [] : [{ textContent: String(v), attrs: {} }]; },
         appendChild(n) { this.childNodes.push(n); return n; },
         attrs: {},
+        _on: {},
+        addEventListener(t, fn) { this._on[t] = fn; },
         setAttribute(k, v) { this.attrs[k] = v; },
         getAttribute(k) { return this.attrs[k]; },
         ownerDocument: {
@@ -216,5 +218,26 @@ describe('markFault — the box a refusal is about says so itself', () => {
         assert.deepEqual(a.at, { 'aria-describedby': 'err', 'aria-invalid': 'true' });
         markFault([a, b], 'err');
         assert.deepEqual([a.at, b.at], [{}, { 'aria-describedby': 'hint' }]);
+    });
+});
+
+describe('offerReload — words that say "Reload the page" carry the button that does it', () => {
+    test('the button is added after the words, and does the reload; any other words are left as they are', () => {
+        const el = makeEl();
+        setStatus(el, '⚠ Someone else has changed Mon 5 Oct. Reload the page to see the latest, then try again.');
+        let reloads = 0;
+        offerReload(/** @type {any} */ (el), () => { reloads++; });
+        const btn = el.childNodes.at(-1);
+        assert.deepEqual([btn.type, btn.textContent], ['button', 'Reload the page']);
+        btn._on.click();
+        assert.equal(reloads, 1);
+        for (const said of ['⚠ Couldn’t save — check your connection.', '']) {
+            const other = makeEl();
+            setStatus(other, said);
+            const before = other.childNodes.length;
+            offerReload(/** @type {any} */ (other), () => {});
+            assert.equal(other.childNodes.length, before, said || 'an empty line');
+        }
+        assert.doesNotThrow(() => offerReload(null));
     });
 });
