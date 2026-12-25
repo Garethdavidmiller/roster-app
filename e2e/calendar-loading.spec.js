@@ -211,10 +211,9 @@ test('calendar: the sync chip\'s outcomes are really heard, once each, and a lat
     await expect(chip).toBeEnabled();
     await expect(chip, 'nothing else had it: the limit gives the keyboard back').toBeFocused();
     await page.locator('#navMenuBtn').click();
-    await expect(page.locator('#navPanel')).toHaveClass(/open/);
-    await page.clock.runFor(1000);
+    // Polled, never `runFor`: the menu takes the keyboard on a timer, and slides in on the browser's own clock.
     const inMenu = () => page.evaluate(() => !!document.activeElement?.closest('#navPanel'));
-    expect(await inMenu(), 'premise: the keyboard is in the menu').toBe(true);
+    await expect.poll(inMenu, { message: 'premise: the keyboard is in the menu' }).toBe(true);
     await goOffline();
     await page.clock.runFor(200);
     await expect.poll(() => page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; return e.docReads === e.docReadsSettled; })).toBe(true);
@@ -222,7 +221,7 @@ test('calendar: the sync chip\'s outcomes are really heard, once each, and a lat
 
     // …and asked again with a signal, it works, and says so.
     await page.keyboard.press('Escape');
-    await page.clock.runFor(1000);
+    await expect(page.locator('#navPanel')).not.toHaveClass(/open/);
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.failGetDocs = false; });
     await chip.click();
     await expect(page.locator('.sync-chip')).toHaveCount(0);
