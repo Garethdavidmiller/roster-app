@@ -33,11 +33,14 @@ export const TAX_BY_YEAR = {
   '2027/28': { pa: 12570/P_YR, b: 50270/P_YR, h: 125140/P_YR, r20:0.20, r40:0.40, r45:0.45 },
 };
 
-// NI thresholds: HMRC specifies them weekly, so 4-weekly = weekly × 4. Annual ÷ 13 would overstate NI.
+/** A National Insurance limit for a four-weekly payslip, by HMRC's rule: the ANNUAL figure ÷ 52 × 4, rounded UP to the
+ *  whole pound. Never four of the weekly limits, which is £1 more and which no payslip uses. HMRC, "NICs guidance for
+ *  software developers", 5.2 and its table of earnings limits (£967 and £3,867). @param {number} annual */
+const niLimit = annual => Math.ceil(annual / P_YR);
 export const NI_BY_YEAR = {
-  '2025/26': { pt: 242 * 4, uel: 967 * 4, r8:0.08, r2:0.02 },
-  '2026/27': { pt: 242 * 4, uel: 967 * 4, r8:0.08, r2:0.02 }, // confirmed unchanged
-  '2027/28': { pt: 242 * 4, uel: 967 * 4, r8:0.08, r2:0.02 }, // the same Annex A
+  '2025/26': { pt: niLimit(12570), uel: niLimit(50270), r8:0.08, r2:0.02 },
+  '2026/27': { pt: niLimit(12570), uel: niLimit(50270), r8:0.08, r2:0.02 }, // confirmed unchanged
+  '2027/28': { pt: niLimit(12570), uel: niLimit(50270), r8:0.08, r2:0.02 }, // the same Annex A
 };
 
 // ── A STAND-IN ── A figure not published yet is LAST YEAR'S, marked `standsIn` with its year, and the estimate says so
@@ -220,7 +223,7 @@ export const HPP_FRACTION = 4 / 52;
 export const HPP_PERCENT = `${(HPP_FRACTION * 100).toFixed(2)}%`;
 
 // ── TO THE PENNY, WHERE EACH FIGURE IS WORKED OUT ── Payroll rounds each deduction by a statutory rule, so the engine
-// does too, and the take-home is the shown rows' difference (`takeHomePay`): rounding only at display lets them differ
+// does too, and the take-home is the shown rows' difference (`pricePayslip`): rounding only at display lets them differ
 // by a penny. Each helper first clears floating-point dust (58 × 0.08 is 58.000000000000004).
 const _clean = (/** @type {number} */ x) => Math.round(x * 1e9) / 1e9;
 /**
@@ -245,17 +248,6 @@ const shownPennies = x => Number(x.toFixed(2));
  * @param {number} x
  */
 const floorPounds = x => Math.floor(_clean(x) + 1e-9);
-
-/**
- * The summary's arithmetic: pay after the pension as its row shows it, less the deductions as shown, so the rows always
- * add up. Tax and NI arrive in pennies and a student loan in pounds, all worked on the unrounded pay.
- * @param {{ gross: number, pension: number, tax: number, ni: number, sl: number }} d
- * @returns {{ afterPension: number, net: number }}
- */
-export function takeHomePay({ gross, pension, tax, ni, sl }) {
-  const afterPension = Math.max(0, shownPennies(shownPennies(gross) - shownPennies(pension)));
-  return { afterPension, net: shownPennies(afterPension - tax - ni - sl) };
-}
 
 /**
  * Apply progressive tax bands to a taxable amount.
@@ -457,8 +449,28 @@ export function computeGross(i) {
 }
 
 /**
- * The on-screen payslip's gross from its boxes. A JOINER'S share scales London and contracted hours; bank holiday and
- * Boxing Day hours count only in a payslip holding those days, as a save can restore figures into hidden rows.
+ * The hours a payslip COUNTS, from its boxes or its saved entries: bank holiday and Boxing Day hours only in a payslip
+ * holding those days, as a save can restore figures into hidden rows. The ONE gate, for the gross, the Holiday Pay
+ * Premium and back pay alike.
+ * @param {import('./paycalc-periods.js').Period} p
+ * @param {(hId: string, mId: string) => number} hours one row's hours, by its two field ids
+ * @param {{ hasBankHoliday: (p: any) => boolean, hasBoxingDay: (p: any) => boolean }} days
+ */
+export function countedHours(p, hours, { hasBankHoliday, hasBoxingDay }) {
+  const hasBh = hasBankHoliday(p);
+  return {
+    satHrs:  hours('satH', 'satM'),
+    bhHrs:   hasBh ? hours('bhH', 'bhM') : 0,
+    bhOtHrs: hasBh ? hours('bhOtH', 'bhOtM') : 0,
+    otHrs:   hours('otH', 'otM'),
+    rdwHrs:  hours('rdwH', 'rdwM'),
+    sunHrs:  hours('sunH', 'sunM'),
+    boxHrs:  hasBoxingDay(p) ? hours('boxH', 'boxM') : 0,
+  };
+}
+
+/**
+ * A payslip's gross from its hours. A JOINER'S share scales London and contracted hours.
  * @param {any} p @param {TaxYear} ty its TAX_YEARS row
  * @param {{ rate: number, peerDays: number, otherAdj: number, hours: (hId: string, mId: string) => number,
  *   hasBankHoliday: (p: any) => boolean, hasBoxingDay: (p: any) => boolean, getProRateFactor: (p: any) => number,
@@ -467,14 +479,7 @@ export function computeGross(i) {
  */
 export function payslipGross(p, ty, { rate, peerDays, otherAdj, hours, hasBankHoliday, hasBoxingDay, getProRateFactor, getEffectiveContr }) {
   const london  = getLondonAllowanceForPeriod(p, ty) * getProRateFactor(p);
-  const satHrs  = hours('satH',  'satM');
-  const hasBh   = hasBankHoliday(p);
-  const bhHrs   = hasBh ? hours('bhH',   'bhM')   : 0;
-  const bhOtHrs = hasBh ? hours('bhOtH', 'bhOtM') : 0;
-  const oHrs    = hours('otH',   'otM');
-  const rHrs    = hours('rdwH',  'rdwM');
-  const sHrs    = hours('sunH',  'sunM');
-  const bHrs    = hasBoxingDay(p)   ? hours('boxH',  'boxM')   : 0;
+  const { satHrs, bhHrs, bhOtHrs, otHrs: oHrs, rdwHrs: rHrs, sunHrs: sHrs, boxHrs: bHrs } = countedHours(p, hours, { hasBankHoliday, hasBoxingDay });
   const effContr = getEffectiveContr(p);
   return { london, effContr, satHrs, bhHrs, bhOtHrs, oHrs, rHrs, sHrs, bHrs,
     ...computeGross({ effContr, rate, satHrs, bhHrs, bhOtHrs, oHrs, rHrs, sHrs, bHrs, peerDays, otherAdj, london }) };
@@ -558,14 +563,16 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
 
   function taxOnAmount(/** @type {number} */ amount, /** @type {number|null} */ scale) {
     if (baseCode === 'NT') return 0;
-    // The flat-rate codes are taxed on pay to the penny, unfloored; not yet checked: VAL-PAY-009.
-    if (baseCode === 'BR' || baseCode === 'SBR') return amount * (isScottish ? SCOT.bands[1].rate : TAX.r20);
+    // The flat-rate codes: the whole of the pay, floored to the pound like every other code's (HMRC, PAYE tax table
+    // routines, 5.4 and 6.4).
+    const wholePay = floorPounds(amount);
+    if (baseCode === 'BR' || baseCode === 'SBR') return wholePay * (isScottish ? SCOT.bands[1].rate : TAX.r20);
     // SD0 = Scottish INTERMEDIATE (bands[2]); SD1 = Scottish HIGHER (bands[3]). rUK D0 = higher, D1 = additional.
-    if (baseCode === 'D0' || baseCode === 'SD0') return amount * (isScottish ? SCOT.bands[2].rate : TAX.r40);
-    if (baseCode === 'D1' || baseCode === 'SD1') return amount * (isScottish ? SCOT.bands[3].rate : TAX.r45);
+    if (baseCode === 'D0' || baseCode === 'SD0') return wholePay * (isScottish ? SCOT.bands[2].rate : TAX.r40);
+    if (baseCode === 'D1' || baseCode === 'SD1') return wholePay * (isScottish ? SCOT.bands[3].rate : TAX.r45);
     // SD2 = Scottish ADVANCED (bands[4]); SD3 = Scottish TOP (bands[5]): there is no rUK D2 or D3.
-    if (baseCode === 'SD2') return amount * SCOT.bands[4].rate;
-    if (baseCode === 'SD3') return amount * SCOT.bands[5].rate;
+    if (baseCode === 'SD2') return wholePay * SCOT.bands[4].rate;
+    if (baseCode === 'SD3') return wholePay * SCOT.bands[5].rate;
     const pa = resolvePA(scale != null);
     const scaledPa = pa * (scale || 1);
     // HMRC floors taxable income to the whole pound before applying rates (verified against real payslips).
@@ -647,10 +654,10 @@ export function computeSL(sacGross, plan, slByYear, skip = false) {
   if (skip || plan === 'none' || !slByYear) return 0;
   const slPlan = (/** @type {Record<string, any>} */ (slByYear))[plan];
   if (!slPlan) return 0;   // not repayable this year (e.g. Plan 5 in 2025/26)
-  // HMRC method: earnings less the period threshold (annual ÷ 13, floored to the PENNY), the rate on the FULL excess
+  // HMRC method ("Collection of student loans", 3): earnings less the period threshold (annual ÷ 13, floored to the
+  // PENNY; National Insurance's limits are worked another way, `niLimit`), the rate on the FULL excess
   // (pence included), then the DEDUCTION rounded DOWN to a whole pound.
   // ⚠️ Do NOT add a whole-pound floor on the excess: a real Plan 1 payslip then comes out £1 short.
-  // Annual ÷ 13 is not yet checked against HMRC's weekly × 4 for the four-weekly threshold: VAL-PAY-008.
   return floorPounds(Math.max(0, sacGross - loanThreshold(slPlan.t)) * slPlan.r);
 }
 
@@ -662,6 +669,10 @@ export const loanThreshold = t => Math.floor(t * 100) / 100;
  * Price ONE payslip from its gross: pension off the top (salary sacrifice), NI and student loans on what is left, then
  * income tax, then the take-home as the rows show it. The ONE pricing pipeline: `calculate()` and `computeYearSoFar`
  * both call it, so the year so far cannot disagree with its payslips.
+ *
+ * TAXABLE PAY IS WHOLE PENNIES BEFORE ANYTHING IS WORKED ON IT: a payslip prints and pays it so, and a fraction of a
+ * penny left in crosses the pound under HMRC's rounding down (up to 45p of tax, or £1 of a loan). Every figure here is
+ * a row as shown, so the rows always add up to the take-home.
  *
  * It decides NOTHING about its inputs; the caller does (for the payslip on screen, `takeHomeInputs`). NI and loans come
  * BEFORE tax because the cumulative tax is bounded by what they leave (`otherDeductions`).
@@ -677,14 +688,13 @@ export const loanThreshold = t => Math.floor(t * 100) / 100;
  * @param {{ ytdPay?: number|null, ytdTax?: number|null, periodN?: number|null }} [i.taxOptions] -
  *   handed to computeTax as they are
  * @returns {ReturnType<typeof computeTax> & { sacGross: number, ni: number, slUnder: number,
- *   slPost: number, sl: number, afterPension: number, net: number, taxStandalone: number }}
- *   sacGross — the UNROUNDED pay after pension the deductions are worked out on; afterPension and net — the summary's
- *   rows, to the penny.
+ *   slPost: number, sl: number, net: number, taxStandalone: number }}
+ *   sacGross — Taxable Pay: total pay less the pension, each to the penny as its row shows it.
  *   taxStandalone — the Income Tax THIS PAYSLIP ALONE would take, with no Year to Date figures. It moves no figure, and
  *   it IS `tax` whenever the cumulative method did not run.
  */
 export function pricePayslip({ gross, pension, taxCode, thresholds, plan, pgLoan, slSkip = false, slPaidOff = false, taxOptions = {} }) {
-  const sacGross = Math.max(0, gross - pension);
+  const sacGross = Math.max(0, shownPennies(shownPennies(gross) - shownPennies(pension)));
   const ni       = computeNI(sacGross, thresholds.ni);
   const slUnder  = slPaidOff ? 0 : computeSL(sacGross, plan, thresholds.sl, slSkip);
   const slPost   = (pgLoan && !slPaidOff) ? computeSL(sacGross, 'postgrad', thresholds.sl, slSkip) : 0;
@@ -693,8 +703,8 @@ export function pricePayslip({ gross, pension, taxCode, thresholds, plan, pgLoan
   const taxStandalone = taxed.usingCumulative
     ? computeTax(sacGross, taxCode, thresholds, { periodN: taxOptions.periodN ?? null, otherDeductions: ni + sl }).tax
     : taxed.tax;
-  const { afterPension, net } = takeHomePay({ gross, pension, tax: taxed.tax, ni, sl });
-  return { ...taxed, sacGross, ni, slUnder, slPost, sl, afterPension, net, taxStandalone };
+  const net = shownPennies(sacGross - taxed.tax - ni - sl);
+  return { ...taxed, sacGross, ni, slUnder, slPost, sl, net, taxStandalone };
 }
 
 /**
@@ -705,8 +715,8 @@ export function pricePayslip({ gross, pension, taxCode, thresholds, plan, pgLoan
  * 2. THE HOLIDAY PAY PREMIUM joins only once ticked. `premium.amount` is already THIS payslip's figure. A banner may
  *    say "Includes" only about the two sums returned here (`bpThisPeriod`, `hppForPeriod`), never sums merely
  *    available.
- * 3. A BLANK OR UNREADABLE PENSION BOX ("." mid-edit) is THIS payslip's default, never £0; a typed 0 is a genuine
- *    opt-out. A typed figure is floored at 0: a pasted negative would inflate the take-home.
+ * 3. A BLANK OR UNREADABLE PENSION BOX ("." mid-edit, or one typed with a minus) is THIS payslip's default, never £0; a
+ *    typed 0 is a genuine opt-out. Floored at 0 here too: a negative would inflate the take-home.
  * 4. THE STUDENT-LOAN STOP: deductions end from ONE payslip onward while earlier ones keep theirs (setting the plan to
  *    None would strip those too); both loans stop together. The select's choice WHEN IT HOLDS ONE, else what is STORED:
  *    a stop naming a payslip the list no longer offers selects nothing there and must stay in force. But a CHOSEN "No —

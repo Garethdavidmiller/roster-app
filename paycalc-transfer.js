@@ -10,7 +10,7 @@
  */
 
 import { DEVICE_KEYS, memberSlug, PAY_DATA_GENERATION, keyOwnerSlug } from './paycalc-migrations.js';
-import { inventoryOf, inventoryLines, keysWithFigures, damagedEntries, classifyPayKey, describePayKey, KEY_KINDS } from './paycalc-inventory.js';
+import { inventoryOf, inventoryLines, keysWithFigures, damagedEntries, classifyPayKey, describePayKey, isAppsOwn, isRewritten, KEY_KINDS } from './paycalc-inventory.js';
 import { teamMembers } from './roster-data.js';
 import { formatISO } from './date-format.js';
 import { periodByNum, payslipPeriodNum } from './paycalc-periods.js';
@@ -298,44 +298,38 @@ export function rekeyEntries(entries, fromSlug, toSlug) {
     return out;
 }
 
-/** Entries the app keeps for itself, the premium it works out (`keepYearFigure`) among them: losing one loses nothing typed. */
-const HOUSEKEEPING = /^(setup.*|snap_\d+|ytd_src_.*|hpp_est_.*|grade_(from|kept|note))$/;
-
-/** Is this only the app's own mark? A premium's choice is, until it is not the default or holds a typed figure.
- *  @param {string} tail @param {string} value */
-function isHousekeeping(tail, value) {
-    if (!tail.startsWith('hpp_mode_')) return HOUSEKEEPING.test(tail);
-    try { const s = JSON.parse(value); return !s.exact && (s.mode ?? 'hours') === 'hours'; } catch { return false; }
-}
-
 /**
- * What replacing `here` with `arriving` would do, as a member would say it: the entries they would LOSE, and those that
- * would CHANGE to the copy's. Two inventories side by side made them find the missing payslip themselves.
+ * What replacing `here` with `arriving` would do, as a member would say it: what they would LOSE, and what would CHANGE
+ * to the copy's. Two inventories side by side made them find the missing payslip themselves.
+ * ONE ANSWER A NAME: several entries read as "Your settings", so it is lost only when the copy holds nothing of it —
+ * never "the copy doesn’t have it" over a copy that does, nor "changes to" over a payslip the copy has empty.
  * @param {Record<string,string>} here @param {Record<string,string>} arriving both under `prefix`
  * @param {string} prefix `pcPrefix()`
- * @returns {{ same: boolean, empty: boolean, lost: string[], changed: string[] }} `same`: every entry already matches;
+ * @returns {{ same: boolean, empty: boolean, lost: string[], changed: string[] }} `same`: every entry already matches,
+ *   but for what the page writes again by itself: the copy just restored, chosen twice, must not cost the way back from it;
  *   `empty`: nothing here that anybody entered. Payslips newest first, then the rest in the card's own order
  */
 export function restoreChanges(here, arriving, prefix) {
     const tailOf = (/** @type {string} */ k) => k.slice(prefix.length);
-    const mine = keysWithFigures(Object.keys(here), prefix, k => here[k]).filter(k => !isHousekeeping(tailOf(k), here[k]));
-    const has = (/** @type {string} */ k) => Object.prototype.hasOwnProperty.call(arriving, k);
-    const rank = (/** @type {string} */ k) => KEY_KINDS.findIndex(kind => kind.id === classifyPayKey(tailOf(k)).kind);
+    const entered = (/** @type {Record<string,string>} */ data) =>
+        keysWithFigures(Object.keys(data), prefix, k => data[k]).filter(k => !isAppsOwn(tailOf(k), data[k]));
+    const rank = (/** @type {string} */ k) => (KEY_KINDS.findIndex(kind => kind.id === classifyPayKey(tailOf(k)).kind) + 1) || Infinity;
     const periodOf = (/** @type {string} */ k) => classifyPayKey(tailOf(k)).period ?? 0;
-    const names = (/** @type {string[]} */ keys) => [...new Set(keys
-        .sort((a, b) => rank(a) - rank(b) || periodOf(b) - periodOf(a))
-        .map(k => { const n = nameOfEntry(k, prefix).replace(/^the /, ''); return n.charAt(0).toUpperCase() + n.slice(1); }))];
+    const nameOf = (/** @type {string} */ k) => { const n = nameOfEntry(k, prefix).replace(/^the /, ''); return n.charAt(0).toUpperCase() + n.slice(1); };
+    const mine = entered(here), theirs = new Set(entered(arriving).map(nameOf));
+    const differ = [...new Set(mine.filter(k => here[k] !== arriving[k])
+        .sort((a, b) => rank(a) - rank(b) || periodOf(b) - periodOf(a)).map(nameOf))];
     const all = new Set([...Object.keys(here), ...Object.keys(arriving)]);
     return {
-        same: [...all].every(k => here[k] === arriving[k]),
+        same: [...all].every(k => here[k] === arriving[k] || isRewritten(tailOf(k))),
         empty: !mine.length,
-        lost: names(mine.filter(k => !has(k))),
-        changed: names(mine.filter(k => has(k) && arriving[k] !== here[k])),
+        lost: differ.filter(n => !theirs.has(n)),
+        changed: differ.filter(n => theirs.has(n)),
     };
 }
 
 /** "saved on 3 October 2026", or '' for a copy whose date cannot be read. @param {unknown} exportedAt */
-export function savedOn(exportedAt) {
+function savedOn(exportedAt) {
     const d = new Date(typeof exportedAt === 'string' ? exportedAt : NaN);
     return Number.isNaN(d.getTime()) ? '' : `saved on ${fdLong(d)}`;
 }

@@ -220,7 +220,7 @@ export function hasBankHoliday(/** @type {{ start: Date, cutoff: Date }} */ p) {
 }
 
 // Rows shown or hidden by the period's content.
-export const CONDITIONAL_ROWS = [
+const CONDITIONAL_ROWS = [
   {
     condition: hasBankHoliday,
     rows:   ['bhRow', 'bhOtRow'],

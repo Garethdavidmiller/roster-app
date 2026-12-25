@@ -11,7 +11,7 @@
  */
 
 import { hmPair, numVal } from './paycalc-inputs.js';
-import { parseSmartFloatOrNull } from './number-utils.js';
+import { parseAmountOrNull } from './number-utils.js';
 import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
 import { isSavedPeriodShape } from './paycalc-inventory.js';
 
@@ -64,7 +64,7 @@ export function syncNoSpecialTick() {
  */
 export function pensionToStore(raw, periodDefaultPension) {
     if (String(raw ?? '').trim() === '') return null;
-    const v = parseSmartFloatOrNull(raw);
+    const v = parseAmountOrNull(raw);
     if (v != null && periodDefaultPension != null && Math.abs(v - periodDefaultPension) < 0.005) return null;
     return v;
 }
@@ -84,7 +84,7 @@ export function readOtherAdj(adjNegative) {
  * @param {string} id @returns {number|null} */
 function _readActual(id) {
     const _el = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
-    return (_el && _el.value.trim() !== '') ? parseSmartFloatOrNull(_el.value) : null;
+    return (_el && _el.value.trim() !== '') ? parseAmountOrNull(_el.value) : null;
 }
 
 /**
