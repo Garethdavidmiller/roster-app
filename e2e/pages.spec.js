@@ -498,8 +498,8 @@ for (const [width, height] of [[1280, 593], [1366, 650]]) {
 test('a long panel keeps its ✕ in reach as it scrolls, and pinning it moves nothing at rest', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await seedMember(page, 'G. Miller');
-    // Short enough that About scrolls inside itself: it fits 560px, so 420 (measured, 15 Dec 2026).
-    await page.setViewportSize({ width: 375, height: 420 });
+    // Short enough that About scrolls inside itself: it fits 560px and nearly 420, so 360 (measured, 25 Dec 2026).
+    await page.setViewportSize({ width: 375, height: 360 });
     await page.goto('/');
     await waitForPageSettled(page);
     await page.locator('.title-icon').first().click();
