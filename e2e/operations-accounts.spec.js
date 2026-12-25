@@ -1501,6 +1501,35 @@ test('operations: confirming the leaver disable keeps the first run\'s report', 
     ]);
 });
 
+// THE WORDS THAT SAY TO RELOAD BRING THE BUTTON THAT DOES IT (design review, Dec 2026): an installed app has none of its
+// own. Both ways this card says it: the run itself, and the leavers' Confirm.
+test('operations: an account setup whose connection drops offers the reload its words ask for', async ({ page }) => {
+    await seedSession(page);
+    await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
+    await page.route(GAPS_URL, route => route.fulfill({
+        status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ setUp: [], leavers: ['B. Khexample'] }),
+    }));
+    let calls = 0;
+    await page.route('**/setupRosterAuth', route => route.request().method() === 'POST' && ++calls === 2
+        ? route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+            body: JSON.stringify({ skipped: ['G. Miller'], orphanDryRun: true, orphansToDisable: ['B. Khexample'], orphanUids: ['uid_bk'] }) })
+        : route.abort('failed'));
+    await page.goto('/operations.html');
+    await page.locator('#authSetupToggleHeader').click();
+    await page.locator('#authSetupOrphans').check();
+    const result = page.locator('#authSetupResult'), reload = result.getByRole('button', { name: 'Reload the page' });
+    await page.locator('#authSetupBtn').click();
+    await expect(result).toContainText('account setup may still have run');
+    await expect(reload).toBeVisible();
+    await page.locator('#authSetupBtn').click();
+    await expect(confirmLeavers(page), 'premise: the second run answers').toBeVisible();
+    await expect(reload).toHaveCount(0);
+    await confirmLeavers(page).click();
+    await expect(result).toContainText('account setup may still have run');
+    await expect(reload).toBeVisible();
+});
+
 // A TIER TAKEN AWAY, AND A DISABLED LEAVER'S NOTIFICATIONS, ARE REPORTED (sign-in audit D3 and D2, 13 Nov 2026). The
 // server signs a member out of every device when a run takes admin, manager or link designer from them (`demoted`),
 // and a confirmed sweep switches off the notifications of leavers disabled on an earlier run

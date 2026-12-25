@@ -80,7 +80,7 @@ for (const [width, k] of [[320, 1], [412, 1], [412, 1.3], [1366, 1]]) {
                      room: i.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight), needs: cx.measureText(i.placeholder).width };
         });
         expect(r.tall).toBeGreaterThanOrEqual(44);
-        expect(Math.abs(r.tall - r.like), 'level with an hours box').toBeLessThanOrEqual(1);
+        expect(Math.abs(r.tall - r.like), 'level with an hours box').toBeLessThanOrEqual(2);   // Safari draws the 1.5px edge whole
         expect(r.room, 'room for the whole prompt').toBeGreaterThanOrEqual(r.needs);
     });
 }

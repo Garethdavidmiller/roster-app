@@ -122,7 +122,7 @@ const STATES = [
     ['pay-backpay', async p => { await pay(p); await openSection(p, 'backPayCard'); }],
     ['pay-transfer', async p => { await pay(p); await openSection(p, 'payTransferCard'); }],
     ['ops', ops],
-    ['ops-tips', async p => { await ops(p); await p.locator('.btn-card-tips[data-card="daily-huddle"]').click(); }],
+    ['ops-tips', async p => { await ops(p); await p.locator('#huddleChevron').click(); await p.locator('.btn-card-tips[data-card="daily-huddle"]').click(); }],
     ['ops-date-picker', async p => { await ops(p); await p.evaluate(() => import('./date-picker.js').then(m => m.openDatePicker(/** @type {HTMLInputElement} */ (document.getElementById('huddleDate'))))); }],
     ['team-week-picker', async p => { await cal(p); await p.locator('#teamViewBtn').click(); await p.waitForSelector('.team-table'); await p.locator('#tvWeekJump').click(); }],
     ['admin-unsaved-dialog', async p => { await adm(p); await tick(p, '12'); await row(p, '12').locator('.pill-annual_leave').click(); await wait(p, 150);

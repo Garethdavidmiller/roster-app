@@ -1269,6 +1269,7 @@ test('operations annual leave sheet: an Undo that cannot load what it writes wit
     await page.locator('.al-sheet-undo').click();
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
     await expect(page.locator('#alSheetFeedback')).toContainText(SAVE_WORDS.undoNotStarted);
+    await expect(page.locator('#alSheetFeedback').getByRole('button', { name: 'Reload the page' }), 'an installed app has no reload of its own').toBeVisible();
     expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || []), 'nothing was taken back').toEqual([]);
     // Nothing was sent, so nothing is checked again: the Undo's own read of the one person it names, and no more.
     expect(await reads(), 'no fresh check after an Undo that sent nothing').toBe(before + 1);
