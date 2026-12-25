@@ -74,6 +74,14 @@ import { CHECKOUT } from './server-identity.mjs';
  *  imports and spreads one of ours would resolve a relative path against ITS own folder. */
 export const SERVER_IDENTITY_SETUP = fileURLToPath(new URL('./server-identity.mjs', import.meta.url));
 
+/**
+ * EVERY MEMBER OF STAFF IS IN LONDON, so every lane's browser is (`timezoneId`, in each config's `use`), and the test
+ * process with it: a date a spec works out in Node must be the page's date. CI's runners are on UTC, where a day got wrong
+ * in British Summer Time cannot show. A spec about another zone says so with `test.use({ timezoneId })`.
+ */
+export const timezoneId = 'Europe/London';
+process.env.TZ = timezoneId;
+
 /** How many ports above the base a derived port may land. Keeps the whole range well inside the
  *  unprivileged space and far from the Firebase emulator ports (4000, 5000, 8080, 9099, 9199). */
 export const SPREAD = 120;
