@@ -26,6 +26,7 @@ import { formatDayMonthYear, londonDate, formatISO, parseISODate } from './date-
 import { sessionReady } from './session.js';
 import { isDocxUpload } from './storage-utils.js';
 import { runGatedWrite, unconfirmedWriteLine } from './claim-retry.js';
+import { offerReload } from './status-text.js';
 
 /**
  * THE document upload cap, in MB — edit it here only. `npm run generate:copies` writes it into storage.rules and
@@ -160,10 +161,11 @@ export function initDocUploadCard(cfg) {
   // The picker reads `max` as it OPENS, so refresh then too, or a tab open past midnight greys out the real today.
   dateInput.addEventListener('date-picker-opening', () => _refreshDateBounds());
 
-  /** Say something under the button, or clear it. @param {string} words @param {'err'|'ok'} [tone] */
+  /** Say something under the button, or clear it. @param {string} words @param {'err'|'ok'|'warn'} [tone] */
   const _say = (words, tone) => {
     feedback.textContent = words;
     feedback.className = tone ? `huddle-feedback huddle-feedback--${tone}` : 'huddle-feedback';
+    offerReload(feedback);
   };
 
   /** Name the picked file beside the picker, or put its name away. @param {string|null} name */
@@ -281,9 +283,8 @@ export function initDocUploadCard(cfg) {
       await runGatedWrite(() => cfg.uploadFn(date, file, cfg.currentUser || '', ...extraArgs));
       const shown = formatDayMonthYear(parseISODate(date));
       const newer = await _newerThan(date, newestP);
-      _say(newer && cfg.noun
-        ? hiddenByNewerLine(cfg.noun, shown, formatDayMonthYear(parseISODate(newer)))
-        : cfg.successMsg(shown, date), 'ok');
+      if (newer && cfg.noun) _say(hiddenByNewerLine(cfg.noun, shown, formatDayMonthYear(parseISODate(newer))), 'warn');
+      else _say(cfg.successMsg(shown, date), 'ok');
       // THE NEWEST THE PAGE NOW KNOWS, not merely what was filed: a back-dated upload must not hand the Newsletter's
       // ☰ button its own old date, which would hide it.
       cfg.onUploaded?.(newer ?? date);
@@ -298,9 +299,9 @@ export function initDocUploadCard(cfg) {
       const _e = /** @type {any} */ (err);
       _say(unconfirmedWriteLine(_e, 'this upload', (typeof cfg.whereToCheck === 'function' ? cfg.whereToCheck(date) : cfg.whereToCheck) || 'whether it saved')
         ?? (_e?.code === 'upload/superseded'
-          ? 'Someone else saved a newer file for this date. Reload to see it, then upload again only if yours should replace it.'
+          ? 'Someone else saved a newer file for this date. Reload the page to see it, then upload again only if yours should replace it.'
           : _e?.code === 'upload/unconfirmed'
-            ? 'Couldn’t confirm it was saved — the connection dropped. Reload to see whether it’s there, and upload again if it isn’t.'
+            ? 'Couldn’t confirm it was saved — the connection dropped. Reload the page to see whether it’s there, and upload again if it isn’t.'
             : _e?.message === 'SIGNATURE_MISMATCH' ? sigMismatchMsg : 'Upload failed — please try again'), 'err');
       uploadBtn.disabled = false;
     } finally {

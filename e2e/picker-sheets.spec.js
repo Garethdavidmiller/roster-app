@@ -15,7 +15,7 @@
  * sheet's lift and orientation, the leave sheet's links and ✕ — stays in calendar-day-detail and calendar-leave-panel.
  */
 import { test, expect, appTab } from './fixtures.js';
-import { seedCalendarMember, seedSession } from './helpers.js';
+import { atRest, seedCalendarMember, seedSession } from './helpers.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 
 const PHONE = { width: 375, height: 812 };
@@ -362,6 +362,52 @@ test('picker sheet: filtering a long list leaves the sheet, and its search box, 
     await page.locator('.picker-search-input').fill('zzz');
     await expect(page.locator('.picker-empty')).toBeVisible();
     expect(await at(), 'the sheet or its box moved as the list shrank').toEqual(before);
+});
+
+// NOR ON A PHONE HELD SIDEWAYS, where each is a centred dialog (design review, Dec 2026): seven of these were masked, and the
+// page's bottom bar showed through the panel's foot. Read as painted: the panel's last rows are its own colour.
+for (const p of PICKERS) {
+    test(`short screen: ${p.name} fades into itself, and the page never shows through its foot`, async ({ page }) => {
+        await openAt(page, p, { width: 667, height: 150 });
+        await expect(page.locator(p.panel), 'premise: there is more below').toHaveClass(/\bhas-more\b/);
+        await atRest(page);
+        // Read as well as painted: one drawn as wide as an icon column passes wherever no words cross the foot.
+        const w = await page.locator(p.panel).evaluate(el => { const c = getComputedStyle(el); return { fade: parseFloat(getComputedStyle(el, '::after').width), inner: el.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) }; });
+        expect(w.fade, 'the fade spans the panel’s content').toBeGreaterThanOrEqual(w.inner - 1);
+        const box = /** @type {NonNullable<Awaited<ReturnType<import('@playwright/test').Locator['boundingBox']>>>} */ (await page.locator(p.panel).boundingBox());
+        const shot = await page.screenshot({ clip: { x: box.x + 40, y: box.y + box.height - 4, width: box.width - 80, height: 3 } });
+        const off = await page.evaluate(async ({ png, panel }) => {
+            const bytes = Uint8Array.from(atob(png), c => c.charCodeAt(0));
+            const img = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+            const cx = /** @type {CanvasRenderingContext2D} */ (Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d', { willReadFrequently: true }));
+            cx.fillStyle = getComputedStyle(/** @type {Element} */ (document.querySelector(panel))).backgroundColor;
+            cx.fillRect(0, 0, 1, 1);
+            const ground = [...cx.getImageData(0, 0, 1, 1).data];
+            cx.drawImage(img, 0, 0);
+            const d = cx.getImageData(0, 0, img.width, img.height).data;
+            let worst = 0;
+            for (let i = 0; i < d.length; i += 4) worst = Math.max(worst, ...[0, 1, 2].map(c => Math.abs(d[i + c] - ground[c])));
+            return worst;
+        }, { png: shot.toString('base64'), panel: p.panel });
+        expect(off, 'the furthest a pixel of the foot is from the panel’s own colour, of 255 (masked: over 200)').toBeLessThanOrEqual(40);
+    });
+}
+
+// …AND ONLY WORDS ARE "MORE": a panel whose last few hidden pixels are its own blank foot greyed its last button for nothing.
+test('short screen: a panel with only its blank foot below the fold is not faded', async ({ page }) => {
+    const p = pickerNamed('the leave panel');
+    await openAt(page, p, { width: 667, height: 700 });
+    const panel = page.locator(p.panel);
+    const tall = await panel.evaluate(el => el.scrollHeight), foot = await panel.evaluate(el => parseFloat(getComputedStyle(el).paddingBottom));
+    expect(foot, 'premise: a foot deeper than the watcher’s 2px').toBeGreaterThan(12);
+    const to = async (/** @type {number} */ px) => {
+        await panel.evaluate((el, h) => { el.style.maxHeight = `${h}px`; }, px);
+        await page.evaluate(() => { window.dispatchEvent(new Event('resize')); });
+    };
+    await to(tall - foot + 4);
+    await expect(panel).not.toHaveClass(/\bhas-more\b/);
+    await to(tall - foot - 20);
+    await expect(panel, 'the last button is cut: that is more').toHaveClass(/\bhas-more\b/);
 });
 
 // MORE BELOW FADES INTO THE SHEET, NOT THROUGH IT: the shared mask makes a panel's last 32px transparent, which on a

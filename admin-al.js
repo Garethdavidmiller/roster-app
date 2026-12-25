@@ -155,7 +155,7 @@ export function initALSection({
         // phone.
         const noteText  = spareShiftNote(spareDays.length, dates.length, spareCharged,
                 { days: spareCounted.length, weeks: spareWeek.weeks, held: spareCounted.filter(d => held.has(d)).length });
-        const spareNote = noteText ? `<br>${esc(noteText)}` : '';
+        const spareNote = noteText ? `<span class="preview-also">${esc(noteText)}</span>` : '';
         return `🏖️ <strong>${label}</strong> of Annual Leave for <span class="keep-whole">${esc(member)}</span>: ${rangeStr}${restNote}${spareNote}`;
     }
 

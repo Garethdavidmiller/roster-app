@@ -853,7 +853,7 @@ describe('computeCellStates — review state machine', () => {
             assert.equal(st(WED).state, 'DIFF', 'the start day itself is reviewed as any other day');
             const writes = collectRosterWrites(states);
             assert.deepEqual(writes.map(w => w.date), [WED], 'only the start day is written');
-            assert.equal(guardCopy('before-start'), 'Before this member’s start date, so nothing is recorded.');
+            assert.equal(guardCopy('before-start'), 'Before this person’s start date, so nothing is recorded.');
         } finally {
             teamMembers.splice(teamMembers.indexOf(starter), 1);
         }
@@ -1619,13 +1619,13 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
         const html = outcomeHtml({ ...zero, updates: 1, clears: 2, conflictsTotal: 2, conflictsSwitched: 1, unreadable: 1, heldBack: 3, anySuspect: true });
         for (const words of ['<strong>1</strong> day will be updated', '<strong>2</strong> old entries will be cleared',
             '<strong>2</strong> days need your choice — 1 switched to the new roster, 1 kept as saved',
-            '<strong>1</strong> cell couldn’t be read — nothing saved',
+            '<strong>1</strong> day couldn’t be read — nothing is saved for it unless you enter it below',
             '<strong>3</strong> days held back — the week may be a day out', 'Ticked rows will save',
             'Rows flagged as possibly a day out start unticked']) {
             assert.ok(html.includes(words), `missing: ${words}`);
         }
         // An h3, straight under the card's h2: an h4 skipped a level (axe heading-order; drawing audit B8).
-        assert.match(html, /^<h3 class="ro-h">When you tap “Save changes”<\/h3>/);
+        assert.match(html, /^<h3 class="ro-h">When you save<\/h3>/);
         assert.ok(!outcomeHtml({ ...zero, unreadable: 2 }).includes('Ticked rows will save'), 'no hint when nothing saves');
         assert.match(outcomeHtml(reviewOutcome(states([{ state: 'DIFF', chosen: true, parsedShift: '07:00-15:00' }]))),
             /<strong>1<\/strong> day will be updated.*Ticked rows will save/, 'through the counts, one day alone included');
@@ -2120,7 +2120,7 @@ describe('shiftDisplay', () => {
         // Upper case, as the server sends what it could not read (`normaliseShift` upper-cases it).
         const html = shiftDisplay('UNKNOWN|<B>7A</B>');
         assert.match(html, /review-shift-unreadable/);
-        assert.match(html, /couldn’t read/);
+        assert.match(html, /isn’t a shift the app knows/);
         assert.ok(!html.includes('<B>'), 'raw PDF text must be escaped, never injected as markup');
         assert.match(html, /&lt;B&gt;7A&lt;\/B&gt;/);
     });
@@ -2133,11 +2133,11 @@ describe('shiftDisplay', () => {
         const { blankCellMeaning } = require('./functions/cell-day-rules.js');
         const quiet = (/** @type {() => any} */ fn) => { const w = console.warn; console.warn = () => {}; try { return fn(); } finally { console.warn = w; } };
         const unread = quiet(() => normaliseShift('see cem <i>x</i>'));
-        assert.match(shiftDisplay(unread), /couldn’t read “SEE CEM &lt;I&gt;X&lt;\/I&gt;”/, 'what the PDF said is still quoted, escaped');
+        assert.match(shiftDisplay(unread), /Read as “SEE CEM &lt;I&gt;X&lt;\/I&gt;”, which isn’t a shift the app knows/, 'what the PDF said is still quoted, escaped');
         for (const sentence of [blankCellMeaning(1, 'Monday'), 'UNKNOWN|06:00-14:00 was read here, but this cell is empty on the PDF — the row may be a day out',
             'UNKNOWN|Rest day or 10:00-18:00? (PDF unclear)']) {
             const html = shiftDisplay(sentence);
-            assert.doesNotMatch(html, /couldn’t read/, `the import's words were dressed as the PDF's: ${html}`);
+            assert.doesNotMatch(html, /isn’t a shift the app knows/, `the import's words were dressed as the PDF's: ${html}`);
             assert.ok(html.includes(sentence.slice('UNKNOWN|'.length)), 'and they are shown whole');
         }
     });
@@ -3000,7 +3000,7 @@ describe('a roster read that fails in transit says what happened', () => {
         assert.match(statusFailureLine(504), /^The server stopped the read because it took too long\. Try again/);
         assert.match(statusFailureLine(408), /took too long/);
         assert.match(statusFailureLine(413), /too large/);
-        assert.match(statusFailureLine(500), /^The server could not finish the read \(error 500\)/);
+        assert.match(statusFailureLine(500), /^The server couldn’t finish the read \(error 500\)/);
         assert.match(statusFailureLine(503), /\(error 503\)/);
         assert.match(statusFailureLine(429), /^The server refused the read \(error 429\)/);
         for (const s of [400, 413, 429, 500, 502, 503, 504]) assert.doesNotMatch(statusFailureLine(s), /support/i, String(s));

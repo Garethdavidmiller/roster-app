@@ -81,7 +81,7 @@ function fakeEl(id, tag = 'div') {
 const els = new Map();
 const byId = (/** @type {string} */ id) => { if (!els.has(id)) els.set(id, fakeEl(id)); return els.get(id); };
 // The could-not-load line keeps its markup's words: the panel reads them once, as it starts.
-byId('alLbError').textContent = 'Couldn’t load — check your connection';
+byId('alLbError').textContent = 'Couldn’t load the leave figures — check your connection';
 // …and so does the day panel's change caption.
 byId('dayDetailChangeFrom').textContent = CAPTION_BASE;
 const statsEl = fakeEl(null);

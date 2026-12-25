@@ -212,27 +212,16 @@ async function expectSignedOutCard(page) {
     await expect(page.locator('#navMenuBtn'), 'the drawer went with the session, and its button stayed').toBeHidden();
 }
 
-test('B1: admin re-shows the login overlay when the named session cannot be established', async ({ page }) => {
-    await armEnforcementWithFailingSignIn(page);
-    await page.goto('/admin.html');
-    // A valid local session was seeded, yet the overlay must appear because the member's OWN
-    // Firebase session could not be confirmed (the silent claim-less-session case B1 closes).
-    await expectSignedOutCard(page);
-});
-
-test('B1: settings re-shows the login overlay when the named session cannot be established', async ({ page }) => {
-    await armEnforcementWithFailingSignIn(page);
-    await page.goto('/settings.html');
-    await expectSignedOutCard(page);
-});
-
-test('B1: operations clears the session and shows the in-place login on a failed named session', async ({ page }) => {
-    await armEnforcementWithFailingSignIn(page);
-    await page.goto('/operations.html');
-    // B1 re-auth now shows the in-place login (clears the session, no redirect to admin).
-    await expectSignedOutCard(page);
-    await expect(page).toHaveURL(/operations\.html$/);
-});
+// A valid local session was seeded, yet the sign-in must appear, because the member's OWN Firebase session could not be
+// confirmed (the silent claim-less-session case B1 closes): in place, the session cleared, never a redirect.
+for (const path of ['/admin.html', '/settings.html', '/operations.html']) {
+    test(`B1: ${path} shows the sign-in in place when the named session cannot be established`, async ({ page }) => {
+        await armEnforcementWithFailingSignIn(page);
+        await page.goto(path);
+        await expectSignedOutCard(page);
+        await expect(page).toHaveURL(new RegExp(`${path.replace('.', '\\.')}$`));
+    });
+}
 
 /**
  * The page's own silent sign-in has been ANSWERED, and what the page does about it is done. A page draws itself before
@@ -251,9 +240,7 @@ async function silentSignInSettled(page) {
 test('B1: paycalc stays SOFT — the calculator still renders, no redirect', async ({ page }) => {
     await armEnforcementWithFailingSignIn(page);
     // "Whose figures are these?" (paycalc-migrations.js) is already answered here, so it cannot cover the calculator.
-    await page.addInitScript(() => {
-        localStorage.setItem('myb_pc_ns_migrated', '1');
-    });
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); });
     await page.goto('/paycalc.html');
     await silentSignInSettled(page);
     await expect(page).toHaveURL(/paycalc\.html$/);                       // NOT redirected away
@@ -263,35 +250,23 @@ test('B1: paycalc stays SOFT — the calculator still renders, no redirect', asy
 });
 
 // HAPPY PATH — the sign-in SUCCEEDS: the page behaves normally, and nobody is asked to sign in again or sent elsewhere.
-
-test('B1 + sign-in OK: admin loads normally, no forced re-login', async ({ page }) => {
-    // no __E2E.failSignIn → sign-in resolves → named
-    await seedSession(page, 'G. Miller');
-    await page.goto('/admin.html');
-    await expect(page.locator('#fieldMemberTrigger')).toBeVisible();
-    await silentSignInSettled(page);
-    await expect(page.locator('#loginOverlay')).toHaveCount(0);
-    expect(await storedName(page)).toBe('G. Miller');
-});
-
-test('B1 + sign-in OK: operations loads (not redirected)', async ({ page }) => {
-    await seedSession(page, 'G. Miller');
-    await page.goto('/operations.html');
-    await expect(page.locator('#huddleUploadCard')).toBeVisible();
-    await silentSignInSettled(page);
-    await expect(page).toHaveURL(/operations\.html$/);
-    await expect(page.locator('#loginOverlay')).toHaveCount(0);
-    expect(await storedName(page)).toBe('G. Miller');
-});
+for (const [path, landmark] of [['/admin.html', '#fieldMemberTrigger'], ['/operations.html', '#huddleUploadCard']]) {
+    test(`B1 + sign-in OK: ${path} loads normally, with no forced re-login and no redirect`, async ({ page }) => {
+        await seedSession(page, 'G. Miller');   // no __E2E.failSignIn → sign-in resolves → named
+        await page.goto(path);
+        await expect(page.locator(landmark)).toBeVisible();
+        await silentSignInSettled(page);
+        await expect(page).toHaveURL(new RegExp(`${path.replace('.', '\\.')}$`));
+        await expect(page.locator('#loginOverlay')).toHaveCount(0);
+        expect(await storedName(page)).toBe('G. Miller');
+    });
+}
 
 // ── IN-PLACE SIGN-IN — Phase 9 (the INPLACE_LOGIN flag was retired at v24.32; this is the only path) ──
-// Every coordinator that starts through page-start.js initialises the page
-// IN PLACE after a confirmed sign-in instead of window.location.reload(). The discriminator is a
-// `window.__noReload` marker set AFTER load but BEFORE the click: a reload wipes window, so if the
-// marker survives the sign-in the page did NOT reload. We also assert the overlay was torn down and
+// Every coordinator that starts through page-start.js initialises the page IN PLACE after a confirmed sign-in instead of
+// window.location.reload(). The discriminator is a `window.__noReload` marker set AFTER load but BEFORE the click: a reload
+// wipes window, so if the marker survives the sign-in the page did NOT reload. We also assert the overlay was torn down,
 // a signed-in surface rendered, and the URL never changed.
-
-
 test('in-place sign-in: operations initialises without a reload', async ({ page }) => {
     await page.goto('/operations.html');           // not signed in → overlay
     await page.evaluate(() => { window.__noReload = 1; });   // a reload would wipe this

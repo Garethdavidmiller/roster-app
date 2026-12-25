@@ -15,7 +15,7 @@
  * The clock is frozen on 19 Dec 2026, the day after the 18 Dec payslip paid, so that payslip is in hand.
  */
 import { test, expect } from './fixtures.js';
-import { collectFatalErrors, seedSession, isTouchProject } from './helpers.js';
+import { collectFatalErrors, scaleText, seedSession, isTouchProject } from './helpers.js';
 import { openInvented, variedPayslips, summaryPounds } from './paycalc-helpers.js';
 
 /** The 18 Dec 2026 payslip, in hand, its figure drawn — for a returning member, whose settings are confirmed, so the
@@ -65,6 +65,25 @@ test('paycalc: the payslip check sits under the take-home tile and its share bar
     })).toBe(true);
     expect(errors).toHaveLength(0);
 });
+
+// IT IS A FIELD LIKE THE OTHERS (design review, Dec 2026): it stood 38px tall where every field on the page is 44, and at
+// 1.3 times text its own prompt was cut, "Take-home on the p".
+for (const [width, k] of [[320, 1], [412, 1], [412, 1.3], [1366, 1]]) {
+    test(`paycalc: at ${width}px and ${k}× text the payslip check is as tall as the other fields and shows its whole prompt`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openInHand(page);
+        if (k > 1) await scaleText(page, k);
+        const r = await page.locator('#actualNetInput').evaluate(el => {
+            const i = /** @type {HTMLInputElement} */ (el), c = getComputedStyle(i), cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d'));
+            cx.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
+            return { tall: i.getBoundingClientRect().height, like: /** @type {Element} */ (document.getElementById('satH')).getBoundingClientRect().height,
+                     room: i.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight), needs: cx.measureText(i.placeholder).width };
+        });
+        expect(r.tall).toBeGreaterThanOrEqual(44);
+        expect(Math.abs(r.tall - r.like), 'level with an hours box').toBeLessThanOrEqual(2);   // Safari draws the 1.5px edge whole
+        expect(r.room, 'room for the whole prompt').toBeGreaterThanOrEqual(r.needs);
+    });
+}
 
 for (const size of [{ width: 1366, height: 768 }, { width: 1440, height: 900 }]) {
     test(`paycalc desktop ${size.width}: with the check showing, the take-home tile's top is level with the payslip band`, async ({ page }, info) => {

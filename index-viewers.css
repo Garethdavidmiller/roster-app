@@ -200,11 +200,11 @@
         }
         /* The mark is every picker's chevron: "▾" is not in Inter, so each device drew its own. U+2060 has no
            width and allows no break before it, so the mark never drops alone onto the next line; the padding
-           is its footprint (0.54em, the glyph's was 0.40em), the image hanging 0.12em past it where the SVG is empty. */
+           is its footprint: the mark and the gap Team View's and Admin's week headings give theirs. */
         .month-year::after {
             content: '\2060';
-            padding-left: 0.54em;
-            background: var(--caret-chevron) right -0.12em center / 0.62em no-repeat;
+            padding-left: calc(0.7em + 5px);
+            background: var(--caret-chevron) right center / 0.7em no-repeat;
             opacity: 0.6;
         }
         @media (hover: hover) and (pointer: fine) {

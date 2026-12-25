@@ -58,7 +58,7 @@ describe('unwrittenResetAnswer — the admin is told what is TRUE, in every bran
     test('a missing account answers the 404 it always did', () => {
         const a = unwrittenResetAnswer(M, { code: 'auth/user-not-found' }, { restored: true });
         assert.equal(a.status, 404);
-        assert.equal(a.error, 'No Firebase account for "A. Member" — run Set up accounts first. Nothing was changed.');
+        assert.equal(a.error, 'There’s no sign-in account for A. Member yet. Run Set up accounts first. Nothing was changed.');
     });
 
     test('refused, but the stamp could not be put back: NEVER "nothing was changed"', () => {

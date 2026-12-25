@@ -846,6 +846,24 @@ test('History notice: a tap on its photo shows it whole over the notice — Esca
     expect(errors).toHaveLength(0);
 });
 
+// A photo held by its HEIGHT (design review, Dec 2026): the paper stayed 960px wide, so on a phone on its side and on a short
+// laptop the photo stood between two white bars with its credit a third of the screen away.
+for (const [width, height] of [[667, 375], [1280, 600]]) {
+    test(`History notice: at ${width}×${height} the photo's paper is the photo's own width, and still as tall as the screen allows`, async ({ page }) => {
+        await openHistoryNotice(page, width, height);
+        await waitForOverlayAtRest(page.locator('#historyNoticeContent'));
+        await expect(page.locator('#historyNoticeContent .notice-series'), '"1 of 12" is held on one line').toHaveText(/1\u00a0of\u00a012$/);
+        await page.locator('#historyNoticeContent .notice-photo-open').click();
+        await waitForOverlayAtRest(page.locator('#photoViewerContent'));
+        const r = await page.locator('#photoViewerImg').evaluate(i => { const b = i.getBoundingClientRect(), p = /** @type {Element} */ (i.closest('.photo-viewer-content')).getBoundingClientRect();
+            return { ratio: b.width / b.height, sides: Math.round(p.width - b.width), h: b.height / innerHeight, off: p.top < 0 || p.bottom > innerHeight }; });
+        expect(Math.abs(r.ratio - 4 / 3), 'the box is the photo\'s own shape: no bars inside it').toBeLessThan(0.02);
+        expect(r.sides, 'the paper\'s 10px each side').toBe(20);
+        expect(r.h, 'as tall as before').toBeGreaterThan(0.65);
+        expect(r.off).toBe(false);
+    });
+}
+
 // ── "Read in full": App Notices shows a notice again (owner, 4 Dec 2026) ──
 // Which records offer it and the gate it opens through are calendar-notices.test.mjs's and notice-archive.test.mjs.
 // What only a browser shows: the card says so, the drawer goes before the notice opens (no step of the drawer's left
@@ -934,6 +952,7 @@ test('App Notices with nothing on this device says where notices appear, not tha
     await page.locator('.nav-panel-link--notices').first().click();
     const empty = page.locator('#navNoticesEmpty');
     await expect(empty).toBeVisible();
-    await expect(empty).toHaveText('Notices shown on this device appear here.');
+    await expect(empty).toHaveText('Nothing here yet. When the app shows you a notice on this phone or computer, it stays here for six months.');
+    await expect(page.locator('#navNoticesIntro'), 'the intro says the same for a list, so it goes with the list').toBeHidden();
     await expect(empty).not.toContainText('No notices');
 });

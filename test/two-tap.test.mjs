@@ -157,9 +157,9 @@ describe('twoTap — the first tap arms, and only a considered second one confir
         advance(100);
         assert.equal(region.textContent, 'Confirm delete Tue 8 Dec. Select again to confirm.');
         disarmConfirm(b, '✕');
-        twoTap(button('Remove', d), 'Remove?', 'Remove', 'Remove? Press again to remove the email for A. Example');
+        twoTap(button('Remove', d), 'Remove?', 'Remove', 'Remove? Select again to remove the email for A. Example');
         advance(100);
-        assert.equal(region.textContent, 'Remove? Press again to remove the email for A. Example', 'a name that already says how is not told twice');
+        assert.equal(region.textContent, 'Remove? Select again to remove the email for A. Example', 'a name that already says how is not told twice');
         assert.equal(d.added.length, 1, 'one region a page');
     });
 

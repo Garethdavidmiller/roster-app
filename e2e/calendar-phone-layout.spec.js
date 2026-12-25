@@ -667,14 +667,17 @@ for (const [width, k, held] of [[320, 1, false], [320, 1.5, false], [320, 1.75, 
 // "…" where they did not fit: 17 of 45 beside a day-prefixed night shift at 320px, 32 of 45 at 360px under 1.3× text. A
 // name that does not fit now takes a second line (index-team.css → .tv-onwith-name). Every name's drawn words are held
 // inside its own box; a night turn that starts the evening before puts the day's prefix on the chips beside them.
-for (const [width, k] of [[320, 1], [360, 1.3]]) {
-    test(`calendar: "Who’s on with me" names every colleague whole at ${width}px under ${k}× text`, async ({ page }) => {
+// AND NO SURNAME SPLITS INSIDE A WORD (design review, 24 Dec 2026): "F. Mohame / d" at 320px, "Atrakimavicien / e" at 412px under
+// 1.3× text. A box narrow for its text puts the hours under the name (index-loading.css, 23em).
+for (const [width, k, value] of /** @type {Array<[number, number, string]>} */ ([[320, 1, '22:00-07:00'], [320, 1, '14:00-22:30'],
+    [360, 1.3, '22:00-07:00'], [412, 1.3, '22:00-07:00'], [320, 2, '22:00-07:00'], [412, 2, '22:00-07:00'], [320, 2, '14:00-22:30']])) {
+    test(`calendar: "Who’s on with me" names every colleague whole at ${width}px under ${k}× text (${value})`, async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
         await page.setViewportSize({ width, height: 800 });
-        await page.addInitScript(() => {
+        await page.addInitScript((v) => {
             const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-            w.__E2E.docs = [{ id: 'ow1', memberName: 'G. Miller', date: '2026-09-16', type: 'shift', value: '22:00-07:00', note: '' }];
-        });
+            w.__E2E.docs = [{ id: 'ow1', memberName: 'G. Miller', date: '2026-09-16', type: 'shift', value: v, note: '' }];
+        }, value);
         await page.goto('/');
         await page.locator('.calendar-day[data-detail-iso="2026-09-16"]').click();
         await page.locator('#dayDetailTeamBtn').click();
@@ -688,10 +691,27 @@ for (const [width, k] of [[320, 1], [360, 1.3]]) {
                 return [...range.getClientRects()].some(r => r.right > box.right + 0.5 || r.left < box.left - 0.5)
                     || getComputedStyle(el).textOverflow === 'ellipsis';
             }).length;
-            return { names: names.length, cut };
+            const split = names.filter(el => {
+                const text = /** @type {Text} */ (el.firstChild);
+                return [...text.data.matchAll(/[^\s-]+/g)].some(m => {
+                    const word = document.createRange(); word.setStart(text, m.index); word.setEnd(text, m.index + m[0].length);
+                    return new Set([...word.getClientRects()].map(r => Math.round(r.top))).size > 1;
+                });
+            }).length;
+            const edge = card.getBoundingClientRect().right;
+            const over = [...card.querySelectorAll('.tv-onwith-shift, .tv-onwith-when')].filter(el => el.getBoundingClientRect().right > edge + 0.5).length;
+            // The stretch's drawn words (its last text: "together " before it is only read out) against its own track.
+            const spilt = [...card.querySelectorAll('.tv-onwith-when')].filter(el => {
+                const words = document.createRange(); words.selectNodeContents(/** @type {Node} */ (el.lastChild));
+                return words.getBoundingClientRect().right > el.getBoundingClientRect().right + 1;
+            }).length;
+            return { names: names.length, cut, split, over, spilt };
         });
         expect(got.names, 'premise: the card lists colleagues').toBeGreaterThan(3);
         expect(got.cut, 'a colleague\'s name is cut or ends in "…"').toBe(0);
+        expect(got.split, 'a name breaks inside a word').toBe(0);
+        expect(got.over, 'a shift or its hours run off the card').toBe(0);
+        expect(got.spilt, 'the hours together outgrow their column').toBe(0);
     });
 }
 

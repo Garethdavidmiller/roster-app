@@ -11,6 +11,7 @@
 
 import { lsGet, lsGetChecked } from './ls.js';
 import { parseSmartFloatOrNull } from './number-utils.js';
+import { setStatus } from './status-text.js';
 import { paySet } from './paycalc-store.js';
 import { ytdSrcKey } from './paycalc-migrations.js';
 import { taxYearForPeriod } from './paycalc-calc.js';
@@ -77,7 +78,7 @@ export function updateYtdNote(ty, p, src, inUse, taxCode, misfit = false, premiu
   if (chip) {
     chip.classList.toggle('ytd-status-chip--live', s.chipTone === 'good');
     chip.classList.toggle('ytd-status-chip--plain', s.chipTone === 'plain');
-    chip.textContent = s.chip;
+    setStatus(chip, s.chip);   // its leading mark is shown, not read out
   }
   const part = document.getElementById('ytdPremiumPart'), line = document.getElementById('ytdPremiumNote');
   // The link beside the sentence opens the premium card at THIS year's block (paycalc-money-banner.js).

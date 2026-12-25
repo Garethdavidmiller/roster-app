@@ -1105,7 +1105,7 @@
       <div class="field field--gap" id="backPayPeriodWrap" style="display:none">
         <label for="backPayPeriod">Which payslip carries this lump sum?</label>
         <select id="backPayPeriod">
-          <option value="">— select when the lump sum will land —</option>
+          <option value="">Choose the payslip it lands on</option>
         </select>
         <div class="field-hint">Pick the payslip the lump sum will land on — that payslip then shows how the lump sum is taxed.</div>
         <!-- Holds the choice; the VISIBLE tick is the one in the paid-in payslip's banner (#bpBannerTick), which sets this
@@ -1175,7 +1175,7 @@
       <!-- Shown when the London Allowance pair is inverted (likely swapped boxes) and the rate pair
            is not: the lump is then priced without its London part, and nothing else says so. An
            inverted RATE pair is said by the story and the notice (calcBackPay's 'rate-order'). -->
-      <div class="field-hint" id="bpOrderWarn" style="display:none" role="status">The new London Allowance should be higher than the old one — check the two boxes aren’t swapped. Until then, the London Allowance part is left out of the lump sum.</div>
+      <div class="field-hint" id="bpOrderWarn" style="display:none" role="status"><span aria-hidden="true">⚠️</span> The new London Allowance should be higher than the old one — check the two boxes aren’t swapped. Until then, the London Allowance part is left out of the lump sum.</div>
       </div><!-- /bpComputeFields -->
       <!-- Per-period breakdown — collapsible, secondary to the total -->
       <button type="button" class="bd-btn" id="bpBreakdownBtn" style="display:none" aria-expanded="false" aria-controls="backPayRows">
@@ -1286,13 +1286,13 @@
       <!-- A part of its own, because this half is destructive: "replaces" sits directly under its title. -->
       <div id="ptRestorePart">
         <div class="sec-hd" id="ptRestoreTitle">Restore a backup</div>
-        <p class="card-explainer" id="ptRestoreWhy">Restoring <strong>replaces</strong> what is on this device — it does not merge. You see what would change first.</p>
+        <p class="card-explainer" id="ptRestoreWhy">Restoring <strong>replaces</strong> what is on this device: the two are not added together. You see what would change first.</p>
         <p class="card-explainer" id="ptRestoreNew" hidden>There are no pay figures on this device yet. Have a copy from your old phone? Choose it here — its name starts <strong class="pt-name">myb-pay-backup</strong>.</p>
         <div class="pt-actions">
           <button type="button" class="btn-action btn-secondary" id="ptRestore">Restore from a file</button>
         </div>
         <input type="file" id="ptFile" accept="application/json,text/plain,.json,.txt" hidden>
-        <details class="pt-paste-fold" id="ptPasteFold">
+        <details class="pt-paste-fold fold" id="ptPasteFold">
           <summary>Copied it as text instead?</summary>
           <label class="pt-paste-label" for="ptPaste">Paste the copied backup</label>
           <textarea id="ptPaste" class="pt-paste" rows="3" spellcheck="false" autocomplete="off" placeholder="Paste here…"></textarea>
@@ -1314,8 +1314,8 @@
   <!-- ABOUT THESE FIGURES: where they are kept, then how far to trust them. "In this browser on this device", not "on
        this device only": on an iPhone, Safari and the Home Screen app each keep their own copy. -->
   <div class="disclaimer">
-    <p class="disclaimer-privacy">🔒 Your pay data is saved in this browser on this device. The app never sends it to a server.</p>
-    <p class="disclaimer-text">⚠️ Estimate only — not financial or tax advice.<span class="disclaimer-extra" id="disclaimerExtra"> Tax is estimated by dividing your tax-free allowance equally across all 13 pay periods. If you enter Year to Date totals from your payslip, the app works out the next payslip’s tax the way payroll does — adding up the whole year so far — usually closer to your real payslip, especially later in the year. Actual figures may still vary slightly due to employer rounding or payroll corrections. London Allowance is included automatically.</span> <button type="button" class="disclaimer-toggle" id="disclaimerToggle" aria-expanded="false" aria-controls="disclaimerExtra"><span id="disclaimerToggleLabel">More</span> <span class="disclosure-arrow" aria-hidden="true">▾</span></button></p>
+    <p class="disclaimer-privacy"><span aria-hidden="true">🔒</span> Your pay data is saved in this browser on this device. The app never sends it to a server.</p>
+    <p class="disclaimer-text"><span aria-hidden="true">⚠</span> Estimate only — not financial or tax advice.<span class="disclaimer-extra" id="disclaimerExtra"> Tax is estimated by dividing your tax-free allowance equally across all 13 pay periods. If you enter Year to Date totals from your payslip, the app works out the next payslip’s tax the way payroll does — adding up the whole year so far — usually closer to your real payslip, especially later in the year. Actual figures may still vary slightly due to employer rounding or payroll corrections. London Allowance is included automatically.</span> <button type="button" class="disclaimer-toggle" id="disclaimerToggle" aria-expanded="false" aria-controls="disclaimerExtra"><span id="disclaimerToggleLabel">More</span> <span class="disclosure-arrow" aria-hidden="true">▾</span></button></p>
   </div>
 
 

@@ -600,7 +600,7 @@ test('operations usage: a failed sign-in-stats call leaves the rest of the card 
     await expect(page.locator('#usageContent .usage-stats')).toHaveCount(1);
     await expect(page.locator('#usageContent')).toContainText('Page popularity');
     // And no "Couldn't load usage" retry state — the card itself did not fail.
-    await expect(page.locator('#usageContent')).not.toContainText('Couldn’t load usage');
+    await expect(page.locator('#usageContent')).not.toContainText('Couldn’t load the usage figures');
 });
 
 // A reply missing a figure (the Functions and the page deploy in parallel) is a failed call — the
@@ -772,7 +772,7 @@ test('operations: Usage and App Speed recover through their own Try again, and a
     await page.addInitScript(() => { /** @type {any} */ (window).__failReports = true; });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    for (const [card, words] of [['usage', 'Couldn’t load usage'], ['pageSpeed', 'Couldn’t load app speed']]) {
+    for (const [card, words] of [['usage', 'Couldn’t load the usage figures'], ['pageSpeed', 'Couldn’t load the app’s speed']]) {
         const id = `#${card}Content`;
         await page.evaluate((c) => {                                   // opened as the admin opens it, by its header
             const b = document.getElementById(`${c}Body`);

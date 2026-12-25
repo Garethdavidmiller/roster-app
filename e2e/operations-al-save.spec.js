@@ -2,7 +2,7 @@
  * operations-al-save.spec.js — Operations: the Annual Leave sheet card's Save and Undo.
  */
 import { test, expect } from './fixtures.js';
-import { collectFatalErrors } from './helpers.js';
+import { collectFatalErrors, wearsQuietTint } from './helpers.js';
 import { alSheetFixture, findDay, isTimed } from './al-sheet-fixture.js';
 import { manualOverrideId } from '../override-id.js';
 import { dayLabel, CARD_WORDS, checkedWords, SAVE_WORDS, questionWords, confirmWords, saveButtonWords, receiptWords,
@@ -60,6 +60,7 @@ test('operations annual leave sheet: the Save adds a confirmed person’s missin
     await page.locator('#alSheetCheckBtn').click();
     const save = page.locator('#alSheetSaveBtn');
     await expect(save, 'nothing is saved for a person nobody confirmed').toHaveText(SAVE_WORDS.confirmFirst);
+    await expect.poll(() => wearsQuietTint(page.locator('#alSheetCheckBtn')), 'the check has answered, so the Save is the card’s one navy act').toBe(true);
     await expect(save).toBeDisabled();
     const a = personRow(page, fx.A.name);
     await a.locator('.al-sheet-person-head').click();
@@ -1268,6 +1269,7 @@ test('operations annual leave sheet: an Undo that cannot load what it writes wit
     await page.locator('.al-sheet-undo').click();
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
     await expect(page.locator('#alSheetFeedback')).toContainText(SAVE_WORDS.undoNotStarted);
+    await expect(page.locator('#alSheetFeedback').getByRole('button', { name: 'Reload the page' }), 'an installed app has no reload of its own').toBeVisible();
     expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || []), 'nothing was taken back').toEqual([]);
     // Nothing was sent, so nothing is checked again: the Undo's own read of the one person it names, and no more.
     expect(await reads(), 'no fresh check after an Undo that sent nothing').toBe(before + 1);
@@ -1443,7 +1445,7 @@ test('operations annual leave sheet: an Undo keeps, and names, an allowance some
     await page.locator('.al-sheet-undo').click();
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
     await expect(feedback).toContainText(`${fx.B.name}’s ${fx.year} allowance was kept, because it has changed since.`);
-    await expect(feedback).toHaveClass(/huddle-feedback--err/);
+    await expect(feedback, 'part done, not a failure').toHaveClass(/huddle-feedback--warn/);
     expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || [])).not.toContain(`alAllowances/${fx.year}_${fx.B.name}`);
 });
 

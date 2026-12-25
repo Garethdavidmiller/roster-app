@@ -44,9 +44,9 @@
  *      token set — is a reasonable thing to want one day and is NOT what this guard is for; it
  *      would be a design change to shipped CSS, not a check.
  *
- * ── AND THE JS HALF, WHICH HAS EXACTLY ONE EXEMPTION ────────────────────────────────────────────
+ * ── AND THE JS HALF, WHICH HAS TWO EXEMPTIONS, EACH NAMED ───────────────────────────────────────
  *
- * `splash-watchdog.js` writes `#001e3c` and `#f5c800` into inline styles, and must. It is a CLASSIC
+ * `splash-watchdog.js` writes `#001e3c` into inline styles, and must (as does the service worker's offline page). It is a CLASSIC
  * script whose entire purpose is to run when the module graph or the stylesheet did NOT load, so a
  * `var(--navy)` there would resolve to nothing on the one launch it exists for. It is named below
  * with that reason rather than pattern-exempted, so a SECOND file claiming the same licence has to
@@ -82,11 +82,14 @@ const MODULES = readdirSync('.')
     .filter(f => !f.includes('.test.') && f !== 'purify.es.mjs' && f !== 'eslint.config.js' && !f.startsWith('playwright.'))
     .sort();
 
-/** The ONE module allowed to write a colour, with the reason it cannot read a token. */
+/** The modules allowed to write a colour, each with the reason it cannot read a token. */
 const JS_EXEMPT = new Map([
     ['splash-watchdog.js',
         'a CLASSIC script that runs when the module graph or the stylesheet did not load — a '
         + 'var(--token) would resolve to nothing on the exact launch it exists to rescue'],
+    ['service-worker.js',
+        'the page it synthesises when nothing at all is cached and nothing can be fetched: there is no '
+        + 'stylesheet to load, so it types the splash\'s navy, as the recovery panel does'],
 ]);
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/g;

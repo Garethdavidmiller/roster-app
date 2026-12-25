@@ -202,7 +202,7 @@ describe('reading refuses by name, never by default', () => {
             assert.deepEqual(read.ok ? [] : read.refusals, [{ code: 'bad-day', name: 'A. Example', date: '2026-03-03' }], foundIn);
         }
         // The refusal table is read the same way: a code it does not have gets the plain default.
-        for (const code of ['constructor', 'toString', '__proto__']) assert.equal(describeRefusal({ code }), 'The file could not be read.', code);
+        for (const code of ['constructor', 'toString', '__proto__']) assert.equal(describeRefusal({ code }), 'The file couldn’t be read.', code);
     });
 
     test('a sealed file the validator did not foresee is refused, never thrown — and nothing of the fault is kept', async () => {

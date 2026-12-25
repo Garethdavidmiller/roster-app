@@ -528,19 +528,19 @@ test('admin: the first read of saved changes waits for the silent sign-in, and t
     await page.waitForFunction(() => document.body.classList.contains('auth-ready'));
     await expect.poll(() => page.evaluate(() => (/** @type {any} */ (window).__E2E.signIns || []).length),
         { message: 'premise: the silent sign-in is out' }).toBeGreaterThan(0);
-    await expect(page.locator('#weekGrid')).toContainText("Loading this member’s saved changes");
+    await expect(page.locator('#weekGrid')).toContainText("Loading this person’s saved changes");
     expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.docReads || 0), 'no read before the session is there').toBe(0);
 });
 
 // …AND WHILE THAT FIRST READ IS OUT, THE WEEK SAYS SO. It showed the page's static "Select a staff member
 // and date above to load the week" — over a member bar and a week label already showing both.
-test('admin: while the first read is out, the week says it is loading, not "select a staff member"', async ({ page }) => {
+test('admin: while the first read is out, the week says it is loading, not "choose a name"', async ({ page }) => {
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true, docsHeld: true }; });
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__E2E.docReads || 0), { message: 'premise: the read is out' }).toBeGreaterThan(0);
-    await expect(page.locator('#weekGrid')).toContainText('Loading this member’s saved changes');
-    await expect(page.locator('#weekGrid')).not.toContainText('Select a staff member');
+    await expect(page.locator('#weekGrid')).toContainText('Loading this person’s saved changes');
+    await expect(page.locator('#weekGrid')).not.toContainText('Choose a name');
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });
     await page.waitForSelector('.day-row', { timeout: 10000 });
 });
@@ -601,7 +601,7 @@ test('admin: switching member fetches THAT member, and their week is not drawn a
         await expect.poll(async () => page.evaluate(() => (window.__E2E?.whereCalls || [])
             .filter(w => w[0] === 'memberName').map(w => w[2])),
         { message: 'selecting a member must fetch that member' }).toContain(other);
-        await expect(page.locator('#weekGrid'), 'unread: the week says so').toContainText('Loading this member’s saved changes');
+        await expect(page.locator('#weekGrid'), 'unread: the week says so').toContainText('Loading this person’s saved changes');
         await expect(page.locator('#weekGrid .day-row'), 'and is not drawn as seven days with nothing recorded').toHaveCount(0);
         // And the grid comes back: the loading state is a moment, not a dead end.
         await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });
@@ -1145,7 +1145,7 @@ test('admin: a leave-year move of a day with a staged edit clears that edit and 
     await chooseType(wednesday, 'sick');
     await page.locator('#alToggleHeader').click();
     await clickInView(page.locator('#alLeaveYear .leaveyear-opt[data-date="2027-01-05"][data-year="2026"]'));
-    await expect(page.locator('#alLeaveYearFeedback')).toHaveText('Saved — Tue 5 Jan now comes out of 2026’s allowance. '
+    await expect(page.locator('#alLeaveYearFeedback')).toHaveText('✓ Saved — Tue 5 Jan now comes out of 2026’s allowance. '
         + 'Your unsaved change to Tue 5 Jan in Change a Shift was cleared, because that day has just changed. Set it again if you still want it.');
     await expect(tuesday.locator('.type-pill-btn[data-type="annual_leave"]'), 'Tuesday shows the moved leave').toHaveAttribute('aria-pressed', 'true');
     await expect(wednesday.locator('.type-pill-btn[data-type="sick"]')).toHaveAttribute('aria-pressed', 'true');
@@ -1176,7 +1176,7 @@ test('admin: "All staff" fetches everyone rather than listing whoever happened t
 
         await expect.poll(wholeReads, { message: 'turning on All staff must read everyone’s saved changes' }).toBeGreaterThan(0);
         await expect(showAll, 'and the toggle flips so it can be turned back off')
-            .toHaveText('This member only');
+            .toHaveText('This person only');
     });
 
 // WHO A WRITE CAN BE FOR — the coordinator's own guards (shell audit, 16 Dec 2026). Each line below was deleted or
@@ -1191,7 +1191,8 @@ test('admin: a signed-in LEAVER gets every member select cleared and disabled, s
         await expect(page.locator(`#${id}`), `#${id} was left on a colleague`).toHaveValue('');
         await expect(page.locator(`#${id}`)).toBeDisabled();
     }
-    await expect(page.locator('#alToggleHeader .hint')).toHaveText('Your account is no longer on the roster — please contact the admin.');
+    await expect(page.locator('#weekGrid')).toHaveText('Your account is no longer on the roster — please contact the admin.');
+    await expect(page.locator('#alToggleHeader .hint')).toHaveText('Not available for this account');
 });
 
 test('admin: a member who is neither admin nor manager is locked to their own name, and the bulk bar offers no Other', async ({ page }) => {
@@ -1225,7 +1226,7 @@ test('admin: ✏️ on a hidden member\'s Saved Changes row refuses, and the wee
     await page.locator('#showAllOverridesBtn').click();
     await waitForReadsToLand(page, 'the All staff read never landed');
     await clickInView(page.locator(`.btn-edit[data-member="${leaver}"]`).first());
-    await expect(page.locator('#formFeedback')).toContainText(`${leaver} isn’t in the staff list (hidden or left)`);
-    await expect(page.locator('#formFeedback')).toContainText(by === CONFIG.MASTER_ADMIN ? 'or put the member back' : `or ask ${CONFIG.MASTER_ADMIN} to put the member back`);
+    await expect(page.locator('#formFeedback')).toContainText(`${leaver} isn’t on the roster any more`);
+    await expect(page.locator('#formFeedback')).toContainText(by === CONFIG.MASTER_ADMIN ? 'or put them back on the roster first' : `or ask ${CONFIG.MASTER_ADMIN} to put them back on the roster`);
     await expect(page.locator('#fieldMember'), 'the ✏️ went on to edit whoever was selected').toHaveValue('G. Miller');
 });

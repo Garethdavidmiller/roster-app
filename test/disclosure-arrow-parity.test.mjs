@@ -18,9 +18,10 @@
  *  2. Every `.disclosure-arrow` in markup (HTML, or HTML built in a script) is the ▾ and is `aria-hidden`:
  *     the button's words and its `aria-expanded` already say everything, and "black down-pointing small
  *     triangle" read out after them says nothing.
- *  3. shared.css turns it over from `aria-expanded="true"`, and stands its motion down for reduced motion.
- *  4. A fold that is a `<details>` hides the browser's own triangle and draws the same ▾ on its `<summary>`: no glyph is
- *     in the source to find, so 1 cannot see one. Move Your Pay Data's and the save receipt's drew the browser's.
+ *  3. shared-cards.css DRAWS it (the ▾ is not in Inter, so each phone drew its own triangle), turns it over from
+ *     `aria-expanded="true"`, and stands its motion down for reduced motion.
+ *  4. Every `<details>` an app page builds wears `.fold`, which draws the same mark: the platform's triangle, a turned
+ *     "›" and a typed "▾" were three more drawings of it (December 2026). The guides keep their own `.chevron`, drawn alike.
  */
 
 import { test } from 'node:test';
@@ -75,26 +76,30 @@ test('2. every .disclosure-arrow is the ▾, hidden from a screen reader', () =>
 test('3. shared-cards.css turns the arrow over by aria-expanded, and keeps still for reduced motion', () => {
     const css = read('shared-cards.css').replace(/\s+/g, ' ');   // shared.css's card components (STYLESHEET_PARTS)
     assert.match(css, /\[aria-expanded="true"\] > \.disclosure-arrow \{ transform: rotate\(180deg\); \}/);
-    assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.disclosure-arrow \{ transition: none; \} \}/);
+    assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.disclosure-arrow \{ transition: none; \}/);
+    assert.match(css, /\.disclosure-arrow \{[^}]*font-size: 0;/, 'the ▾ itself is not shown');
+    assert.match(css, /:where\(\.disclosure-arrow, \.fold > summary\)::before \{ content: '';[^}]*currentColor;[^}]*rotate\(45deg\);/, 'one drawing for both');
     // …and no script turns it by hand: the glyph is constant, the state is the attribute.
     for (const f of SERVED.filter(x => x.endsWith('.js'))) {
         assert.doesNotMatch(read(f), /disclosure-arrow[^\n]*textContent\s*=/, `${f} writes a disclosure arrow's glyph`);
     }
 });
 
-test('4. every <details> of the app hides the browser\'s triangle and draws the ▾', () => {
-    const app = SERVED.filter(f => !/guide/.test(f)), css = app.filter(f => f.endsWith('.css')).map(f => withoutComments(f, read(f))).join('\n');
-    const folds = new Set(app.filter(f => !f.endsWith('.css')).flatMap(f => [...withoutComments(f, read(f))
-        .matchAll(/<details\b[^>]*?\bclass="([\w-]+)|\('details', '([\w-]+)|details\.className = '([\w-]+)/g)].map(m => m[1] ?? m[2] ?? m[3])));
-    assert.ok(folds.has('pt-paste-fold') && folds.has('save-receipt') && folds.size >= 6, `premise: the app's folds are found (${[...folds]})`);
-    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
-    /** @param {string} fold @param {RegExp} pseudo @param {RegExp} sets — a rule for the fold's `> summary`, or for its summary's own `-head` class */
-    const has = (fold, pseudo, sets) => rules.some(([, sel, body]) => sets.test(body) && pseudo.test(sel)
-        && new RegExp(`\\.${fold}(-head\\b|(?![\\w-])[^{]*summary)`).test(sel));
-    for (const fold of folds) {
-        assert.ok(has(fold, /::-webkit-details-marker/, /display:\s*none/), `.${fold} shows the browser's own triangle`);
-        assert.ok(has(fold, /::(before|after)/, /content:\s*'▾'/), `.${fold} draws no ▾ of its own (shared-cards.css → the folds of words)`);
-        assert.ok(has(fold, /\[open\].*::(before|after)/s, /transform:\s*rotate\(180deg\)/), `.${fold}'s ▾ does not turn over when it opens`);
+test('4. every <details> of an app page is a .fold, and nothing else draws its mark', () => {
+    let seen = 0;
+    const bare = [];
+    for (const f of SERVED.filter(x => !x.endsWith('.css') && !/-guide\.(html|js)$/.test(x))) {
+        const text = withoutComments(f, read(f));
+        for (const m of [...text.matchAll(/<details\b[^>]*>/g), ...text.matchAll(/(?:el|make)\('details'[^)]*\)/g),
+            ...text.matchAll(/createElement\('details'\);\s*\S+\.className = '[^']*'/g)]) {
+            seen++;
+            if (!/\bfold\b/.test(m[0])) bare.push(`${f}: ${m[0]}`);
+        }
     }
-    assert.doesNotMatch(css, /list-style:\s*revert/, 'a summary given its native marker back');
+    assert.ok(seen >= 8, `premise: the pages' folds are found (saw ${seen})`);
+    assert.deepEqual(bare, []);
+    for (const f of SERVED.filter(x => x.endsWith('.css'))) {
+        assert.doesNotMatch(withoutComments(f, read(f)), /content:\s*'▾'/, `${f} types an arrow`);
+        assert.doesNotMatch(withoutComments(f, read(f)), /list-style:\s*revert/, `${f} keeps the platform's triangle`);
+    }
 });

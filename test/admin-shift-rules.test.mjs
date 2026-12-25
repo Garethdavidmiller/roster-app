@@ -214,9 +214,9 @@ describe('checkDayRules — before the start date, and an Other day on Christmas
             { date: '2026-12-26', type: 'other' }, { date: '2031-12-26', type: 'other' }, { date: '2026-12-25', type: 'other' },
             { date: '2026-12-26', type: 'rdw' }, { date: '2026-12-24', type: 'other' }] });
         assert.deepEqual(failedDates, ['2026-12-26', '2031-12-26', '2026-12-25']);
-        assert.deepEqual(errors, ['2026-12-26: an Other day cannot be recorded on Boxing Day',
-                                  '2031-12-26: an Other day cannot be recorded on Boxing Day',
-                                  '2026-12-25: an Other day cannot be recorded on Christmas Day']);
+        assert.deepEqual(errors, ['2026-12-26: an Other day can’t be recorded on Boxing Day',
+                                  '2031-12-26: an Other day can’t be recorded on Boxing Day',
+                                  '2026-12-25: an Other day can’t be recorded on Christmas Day']);
     });
 
     test('a Spare turn on Christmas Day or Boxing Day is refused, in any year (owner, 19 Nov 2026)', () => {

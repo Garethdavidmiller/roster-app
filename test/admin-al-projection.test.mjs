@@ -962,8 +962,8 @@ describe('booking a Spare week charges at most four days', () => {
 describe('alsoNote and sundayShiftWords — the days beside a range preview\'s headline', () => {
     test('one clause per part, after the range, and nothing when there is nothing to add', () => {
         assert.equal(alsoNote(['1 rest day not counted', sundayShiftWords(1)]),
-            '. Also: 1 rest day not counted; 1 Sunday shift set as a rest day (Sundays aren’t contracted)');
-        assert.equal(alsoNote(['', '2 already booked']), '. Also: 2 already booked', 'an empty part is not a clause');
+            '. <span class="preview-also">Also: 1 rest day not counted; <br>1 Sunday shift set as a rest day (Sundays aren’t contracted)</span>');
+        assert.equal(alsoNote(['', '2 already booked']), '. <span class="preview-also">Also: 2 already booked</span>', 'an empty part is not a clause');
         assert.doesNotMatch(alsoNote(['2 already booked']), /<em>/, 'upright: the longest sentence on the card is not set in italics');
         assert.equal(alsoNote([]), '');
         assert.equal(alsoNote(['']), '');

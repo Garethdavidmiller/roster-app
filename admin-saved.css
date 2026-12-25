@@ -107,6 +107,7 @@
         @media (prefers-reduced-motion: reduce) {
             .skeleton-row { animation: none; background: var(--surface-sunken); }
         }
+        .override-selectall[hidden] { display: none; }
         .override-selectall { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 
         /* Small tag shown on overrides written by the weekly PDF upload */
@@ -167,7 +168,3 @@
         @media (prefers-reduced-motion: reduce) {
             .btn-delete.confirming { animation: none; }
         }
-
-        /* A failed read's ↻ Try again (`retryButtonHtml`), in Saved Changes and the week grid: the Operations
-           reporting cards' button, with their space above it. */
-        .card-retry-btn { margin-top: 10px; }

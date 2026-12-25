@@ -156,7 +156,7 @@
 }
 .feature-label--travel { --k: oklch(48.0% 0.175 272.0deg); }                       /* = --indigo */
 .feature-label--al    { --k: oklch(52.0% 0.098 182.5deg); }                        /* = --al */
-.feature-label--admin { --k: oklch(84.5% 0 0); }                                   /* = --border-mid */
+.feature-label--admin { --k: var(--navy); }
 .feature-label--pay   { --k: oklch(48.5% 0.145 144.2deg); }                        /* = --green */
 .feature-desc { color: var(--mid); line-height: 1.45; }
 @media print { .feature-desc { font-size: 11px; display: inline; } }

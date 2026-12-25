@@ -28,6 +28,10 @@ import { confirmDialog, confirmWithOption, createLightbox } from './overlay.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { createRowLedger, buildAccountRow, paintReset, paintRemove, say, sayEmail } from './operations-account-row.js';
 import { reportWork } from './unsaved-work.js';
+import { setStatus, markFault } from './status-text.js';
+
+/** How many email forms this page has opened, for their error lines' ids. */
+let _emailForms = 0;
 
 /**
  * Draw Account status, joining getAllStaffContacts + getAllPasswordStatus (both admin-only). A failed load offers Try
@@ -310,8 +314,12 @@ export async function initAccountStatus() {
 
         const errorEl = document.createElement('span');
         errorEl.className = 'email-set-error';
+        errorEl.id = `emailSetError${++_emailForms}`;   // one per form: a hidden one keeps its own
         // `role="alert"` alone: an `aria-live="polite"` beside it would contradict it.
         errorEl.setAttribute('role', 'alert');
+
+        /** @param {string} msg @param {HTMLElement|null} [at]  the box, where it is what is wrong */
+        const sayError = (msg, at = null) => { setStatus(errorEl, msg && `⚠ ${msg}`); markFault([input], errorEl.id, at); };
 
         form.append(input, saveBtn, errorEl);
         emailLine.after(form);
@@ -324,14 +332,15 @@ export async function initAccountStatus() {
             // here.
             const problem = contactEmailProblem(email, m.name);
             if (problem) {
-                errorEl.textContent = problem === 'not-chiltern' ? `Use a Chiltern work email (@${CONFIG.WORK_EMAIL_DOMAIN})`
-                    : problem === 'too-long' ? `Too long — an email address can be up to ${CONTACT_EMAIL_MAX} characters`
-                    : 'Please enter a valid email address';
+                sayError({ 'empty': 'Enter their work email address, or select Cancel.',
+                    'too-long': `That address is too long. An email address can be up to ${CONTACT_EMAIL_MAX} characters.`,
+                    'invalid': 'That doesn’t look like an email address. Check it and save again.',
+                    'not-chiltern': `Use a Chiltern work email, ending @${CONFIG.WORK_EMAIL_DOMAIN}.` }[problem], input);
                 input.focus(); return;
             }
             // Held while the save is out: the row is redrawn when it lands, so a correction typed meanwhile would
             // vanish.
-            saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; errorEl.textContent = ''; input.readOnly = true;
+            saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; sayError(''); input.readOnly = true;
             // A save cannot be called back, so the row's Cancel is held.
             form.dataset.state = 'saving';
             const heldBtn = emailBtnOf(m.name);
@@ -350,7 +359,7 @@ export async function initAccountStatus() {
                 console.error('[AccountStatus] email save failed', e);
                 // An UNKNOWN outcome keeps Save off: the gate would refuse a second (AUTH_AND_SESSIONS 21/22).
                 const unknown = isUnknownOutcome(e);
-                errorEl.textContent = writeFailureLine(e, { failed: 'Couldn’t save', what: 'this save', whereToCheck: 'this list' });
+                sayError(writeFailureLine(e, { failed: 'Couldn’t save', what: 'this save', whereToCheck: 'this list' }));
                 saveBtn.disabled = unknown; saveBtn.textContent = 'Save'; input.readOnly = false;
                 form.dataset.state = unknown ? 'unconfirmed' : 'failed';
                 if (parked.get(m.name) === form) sayParked();
@@ -371,7 +380,7 @@ export async function initAccountStatus() {
 
     async function removeEmail(/** @type {any} */ m, /** @type {HTMLButtonElement} */ removeBtn) {
         // Two taps rather than a dialog, which keeps the inline row flow; a double tap is not a yes.
-        if (!twoTap(removeBtn, 'Remove?', 'Remove', `Remove? Press again to remove the email for ${m.name}`)) return;
+        if (!twoTap(removeBtn, 'Remove?', 'Remove', `Remove? Select again to remove the email for ${m.name}`)) return;
         // Disarmed as the delete starts, or leaving it would put "Remove" back over "Removing…".
         disarmConfirm(removeBtn, 'Remove');
         // What the last removal said is superseded.
@@ -487,7 +496,7 @@ export async function initAccountStatus() {
         content.appendChild(filterRow);
         // Enhanced HERE, not in the page's `initSelectSheets` call: this select does not exist at boot, so an id
         // there would be skipped silently for ever.
-        enhanceSelect(filterSelect, { title: 'Filter by grade', createLightbox });
+        enhanceSelect(filterSelect, { title: 'Show which grade?', subtitle: 'The list below shows only that grade.', createLightbox });
 
         summaryEl = document.createElement('div');
         summaryEl.className = 'acct-summary';

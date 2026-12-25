@@ -27,12 +27,11 @@ import { TYPES, PILL_TYPES, rowValueText } from './admin-shift-types.js';
 import { unreadLine } from './admin-override-coverage.js';
 import { initSavedChanges, renderTable, resetTableMemberFilter } from './admin-saved-changes.js';
 import { initWeekEditor, renderWeekGrid, buildWeekGridInto, updateWeekNavLabel, updateSaveBtn,
-         resetStagedRows, _hasStagedEdits, setSaveInFlight, isSaveInFlight, sendingDays, NOT_ON_ROSTER_LINE } from './admin-week-editor.js';
+         resetStagedRows, _hasStagedEdits, setSaveInFlight, isSaveInFlight, sendingDays } from './admin-week-editor.js';
 import { resetBulkPills, bulkWorkOnScreen } from './admin-bulk-bar.js';
 import { stagedDayChanges } from './admin-day-change.js';
 export { PILL_TYPES, renderTable, resetTableMemberFilter,
-         renderWeekGrid, updateWeekNavLabel, updateSaveBtn, resetBulkPills, _hasStagedEdits, setSaveInFlight, isSaveInFlight, sendingDays,
-         NOT_ON_ROSTER_LINE };
+         renderWeekGrid, updateWeekNavLabel, updateSaveBtn, resetBulkPills, _hasStagedEdits, setSaveInFlight, isSaveInFlight, sendingDays };
 // All but `isOverrideCacheLoaded`, a test seam nothing in the app asks.
 import { initOverrideStore, getAllOverrides, removeFromCache, mergeWritten,
          whenOverridesReady, whenLoadSettled, hasOverrideAuthorityFor,
@@ -41,7 +40,7 @@ export { getAllOverrides, removeFromCache, whenOverridesReady, hasOverrideAuthor
          loadOverrides, ensureMemberLoaded };
 
 let _currentUser      = '';
-/** @type {(msg: string, lines?: string[]) => void} */
+/** @type {(msg: string, lines?: string[], opts?: { nothing?: boolean }) => void} */
 let _showSuccess      = () => {};
 /** @type {(msg: string) => void} */
 let _showError        = () => {};
@@ -70,12 +69,13 @@ export { isWorkingDate } from './al-entitlement.js';
  * @param {string} opts.currentUser written to changedBy on saves
  * @param {boolean} opts.currentIsAdmin
  * @param {boolean} [opts.currentIsManager] full access, like admin
- * @param {(msg: string, lines?: string[]) => void} opts.showSuccess `lines` is the per-day save receipt
+ * @param {(msg: string, lines?: string[], opts?: { nothing?: boolean }) => void} opts.showSuccess `lines` is the per-day
+ *   save receipt; `nothing`: it wrote nothing
  * @param {(msg: string) => void} opts.showError
  * @param {() => void} opts.onAfterSave called after any write; redraws the AL and absence views
  * @param {() => void} opts.markChanged marks the week grid as having unsaved changes
  * @param {(e: MouseEvent) => void} opts.onEditRow admin-app.js's handleEdit
- * @param {(q: { msg: string, sub: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void}
+ * @param {(q: { msg: string, sub: string, yes?: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void}
  *   [opts.showALConfirm] the over-allowance bar, which a Saved Changes delete raises when it lowers an allowance
  */
 export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = false, showSuccess, showError,
@@ -161,7 +161,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
     if (!total && skipped.length) {
         const only = buildSaveReceipt({ toSave: [], removed: [], memberName: memberName ?? '',
             formatDate: formatDisplay, skipped, keptLeave, describe: () => '' });   // nothing written, so never called
-        _showSuccess(only.summary, only.lines);
+        _showSuccess(only.summary, only.lines, { nothing: true });
         resetStagedRows();
         // AND RE-RENDER: `resetStagedRows` does not put back what a PREFILLED row showed, and a blank row would say
         // the day's record had gone.

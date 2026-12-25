@@ -45,6 +45,10 @@ export function initNoticePhotoViewer() {
         if (!shown) return;
         img.src = shown.currentSrc || shown.src;
         img.alt = shown.alt;
+        // Its shape, so the paper is as wide as the photo on a wide, short screen: a photo held by its height stood
+        // between two white bars, its credit far off to the left (shared-overlays.css).
+        const ratio = shown.naturalWidth / shown.naturalHeight;
+        if (ratio > 0) content.style.setProperty('--photo-ratio', ratio.toFixed(4));
         overlay.setAttribute('aria-label', `Photo: ${shown.alt}`);
         const credit = figure?.querySelector('.notice-photo-credit');
         caption.replaceChildren(...(credit ? Array.from(credit.childNodes, n => n.cloneNode(true)) : []));

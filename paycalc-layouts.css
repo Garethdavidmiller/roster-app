@@ -37,6 +37,7 @@
       /* Field hints ran to 90ch, over the ~64–72ch ceiling: 64ch, operations' `.card .hint`
          convention. `ch` suits these — each sits under its own field, sharing no edge with a band. */
       .field-hint, .roster-card-note { max-width: 64ch; }
+      .hours-row .h-sub { max-width: 72ch; }   /* only a very wide screen reaches it */
 
       /* Grid on <main>: .pc-work spans the TWO wide work columns (~660px, so forms wrap far less —
          the real scroll-reduction lever) beside the col-3 sidebar. Three columns, not two, keep the

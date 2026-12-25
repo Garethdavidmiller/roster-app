@@ -101,6 +101,7 @@ export function createAlBanner({ doc, getMemberName, memberFor, getShiftDate, ge
             const clerks = entitlement - boxingDayLieuIn(member, yearStr, getOverrides());
             const line = allowance.sheetLine({ state: allowance.state(), held: allowance.held(), entitlement: clerks });
             figuresEl.textContent = line ?? '';
+            figuresEl.dataset.tone = allowance.state() === 'checking' ? 'plain' : 'check';   // orange only once the check has failed
             figuresEl.hidden = line === null;
         }
 

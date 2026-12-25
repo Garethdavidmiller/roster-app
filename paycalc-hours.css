@@ -158,7 +158,7 @@
     .field > label .note { text-transform: none; letter-spacing: 0; color: var(--text-light); margin-left: 4px; }
     @media print { .field > label .note { font-weight: 400; font-size: var(--type-micro); } }
     .field input:not([type="checkbox"]):not([type="radio"]), .field select, .field .fieldpick {
-      width: 100%; padding: 9px 14px;
+      width: 100%; min-height: 44px; padding: 9px 14px;
       border: var(--field-border); border-radius: var(--radius-field);
       font-family: inherit; font-size: var(--type-medium); font-weight: 400;   /* what is typed reads at the weight every page's fields use */
       color: var(--text-dark); background-color: var(--field-bg);
@@ -224,6 +224,7 @@
     /* A hint that LEADS its field, above the label (#slEveryPayslip): with no space below, one placed first
        read as the end of the field above. 10px under it and the field gap over it start its own block. */
     .field-hint.field-hint-lead { margin: 0 0 10px; }
+    #gradeFromField { margin-top: 14px; }   /* the question clears the line above it that names the grades */
     /* No one-word last lines in the calculator's teaching prose (measured at 390px: "payslip" alone
        under the Year to Date header, "it." closing a back-pay hint). `pretty` rebalances only the
        final lines; the words, and every collapsed header's teaching (invariant 16), are untouched. */
@@ -255,10 +256,11 @@
     /* "Check against your payslip": a quiet self-check at the foot of the result card — a hairline
        above, a 16px input (the iOS focus-zoom floor), and the calm status voices for the verdict:
        never red, as a mismatch is information, not an error. */
-    .check-actual .pfx { max-width: 240px; margin-top: 6px; }
+    .check-actual .pfx { margin-top: 6px; }
+    @media (min-width: 601px) { .check-actual .pfx { max-width: 18em; } }   /* em: its own prompt fits at any text size */
     /* The field convention — the token border and focus ring every other input wears. */
     .check-actual input:not([type="checkbox"]):not([type="radio"]) {
-      width: 100%; font-size: var(--type-medium); padding: 8px 10px 8px max(26px, calc(12px + 0.85em));   /* `.pfx input`'s £ room */
+      width: 100%; min-height: 44px; font-size: var(--type-medium); padding: 8px 10px 8px max(26px, calc(12px + 0.85em));   /* `.pfx input`'s £ room */
       border: var(--field-border); border-radius: var(--radius-field);
       background-color: var(--field-bg);
       transition: border-color var(--dur-base), box-shadow var(--dur-base), background-color var(--dur-base);
@@ -353,7 +355,9 @@
         color: var(--primary-blue);
         font-size: var(--type-label);
         font-weight: 600;
+        position: relative;
     }
+    .disclaimer-toggle::before { content: ''; position: absolute; inset: -14px -4px; }   /* words in a line, a thumb's reach */
     .disclaimer-extra { display: none; }
     .disclaimer-extra.open { display: inline; }
     /* The HPP card's "Expecting a pay rise?" cross-link always lands on a line of its own after the

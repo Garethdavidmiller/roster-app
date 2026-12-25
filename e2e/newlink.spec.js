@@ -913,7 +913,7 @@ test.describe('new link', () => {
             // drawn, and its box says so, with a way to try it again.
             const first = page.locator('#pdfViewerSheet .pdf-viewer-page').first();
             const notice = first.locator('.pdf-viewer-page-failed');
-            await expect(notice).toContainText('This page could not be shown.', { timeout: 20_000 });
+            await expect(notice).toContainText('This page couldn’t be shown.', { timeout: 20_000 });
             await expect(page.locator('#pdfViewerSheet .pdf-viewer-page')).toHaveCount(file.pages);
             await expect(page.locator('#pdfViewerStatus')).toHaveText('');
             await expect(first.locator('canvas')).toHaveCount(0);

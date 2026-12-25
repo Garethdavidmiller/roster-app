@@ -11,13 +11,13 @@
  */
 
 import { receiptListNode } from './admin-period-dates.js';
-import { setStatus } from './status-text.js';
+import { setStatus, offerReload } from './status-text.js';
 import { scrollMotion } from './card-collapse.js';
 
 /**
  * @param {{ doc: Document, line: HTMLElement, onHide: () => void }} deps
  *   line — #formFeedback; onHide — what else clearing the line clears (the week card's over-allowance question)
- * @returns {{ showSuccess: (msg: string, lines?: string[]) => void, showToast: (msg: string) => void,
+ * @returns {{ showSuccess: (msg: string, lines?: string[], how?: { nothing?: boolean }) => void, showToast: (msg: string) => void,
  *   showError: (msg: string) => void, hideFeedback: () => void, holdLine: () => void }}
  */
 export function createFeedback({ doc, line, onHide }) {
@@ -27,16 +27,19 @@ export function createFeedback({ doc, line, onHide }) {
      * @param {string} msg
      * @param {string[]} [lines] one per changed DAY, as an expandable receipt. DOM nodes, never markup: the lines
      *   carry member-entered text.
+     * @param {{ nothing?: boolean }} [how] `nothing`: the save had nothing to write, so it is said without the tick or
+     *   the green, which mean something was saved
      */
-    function showSuccess(msg, lines) {
+    function showSuccess(msg, lines, { nothing = false } = {}) {
         clearTimeout(_feedbackTimer);
-        line.className = 'feedback success';
-        setStatus(line, '✓ ' + msg);
+        const said = nothing ? msg : '✓ ' + msg;
+        line.className = `feedback ${nothing ? 'note' : 'success'}`;
+        setStatus(line, said);
         if (lines?.length) {
             const details = doc.createElement('details');
-            details.className = 'save-receipt';
+            details.className = 'save-receipt fold';
             const summary = doc.createElement('summary');
-            summary.textContent = `Show the ${lines.length === 1 ? 'day' : lines.length + ' days'}`;
+            summary.textContent = 'What changed, day by day';   // true folded and open
             details.appendChild(summary);
             details.appendChild(receiptListNode(doc, lines));
             line.appendChild(details);
@@ -44,7 +47,7 @@ export function createFeedback({ doc, line, onHide }) {
         // A receipt does not time out (header).
         if (!lines?.length) _feedbackTimer = setTimeout(hideFeedback, 7000);
 
-        showToast('✓ ' + msg);
+        showToast(said);
     }
 
     /**
@@ -65,6 +68,7 @@ export function createFeedback({ doc, line, onHide }) {
         clearTimeout(_feedbackTimer);
         line.className = 'feedback error';
         setStatus(line, '⚠ ' + msg);
+        offerReload(line);
         line.scrollIntoView({ behavior: scrollMotion(), block: 'nearest' });
     }
 

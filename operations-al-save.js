@@ -80,9 +80,9 @@ import { unconfirmedWriteLine } from './claim-retry.js';
 /**
  * What the card lends the review: its status line, a lock on every control while a Save or Undo runs, a fresh check
  * of the file on screen (given the records already read again, when there are), and London's day now.
- * @typedef {{ say: (lines: string[], tone: 'ok'|'err'|'working', action?: HTMLElement|null) => void,
+ * @typedef {{ say: (lines: string[], tone: 'ok'|'warn'|'note'|'err'|'working', action?: HTMLElement|null) => void,
  *             lock: (on: boolean) => void,
- *             recheck: (o: { receipt: string[], tone: 'ok'|'err', records?: Map<string, any[]>|null }) => Promise<void>,
+ *             recheck: (o: { receipt: string[], tone: 'ok'|'warn'|'note'|'err', records?: Map<string, any[]>|null }) => Promise<void>,
  *             today: () => string }} CardHooks
  * @typedef {{ digest: string, id: string, plans: any[], me: string, exclude: Map<string, string[]>, attempted: Map<string, string[]>,
  *             unconfirmed: Map<string, string[]>, startedAt: Date }} PendingLog
@@ -322,7 +322,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
      */
     const januaryFold = p => {
         if (!p.days.some(d => d.kind === 'leave' && d.date.startsWith(`${file.year}-01-`) && !JANUARY_SETTLED.includes(d.state))) return null;
-        const fold = /** @type {HTMLDetailsElement} */ (el('details', 'al-sheet-more al-sheet-january'));
+        const fold = /** @type {HTMLDetailsElement} */ (el('details', 'al-sheet-more al-sheet-january fold'));
         const head = el('summary'), how = el('p', 'al-sheet-note'), group = el('div', 'al-sheet-answer al-sheet-january-days'), left = el('p', 'al-sheet-note');
         group.setAttribute('role', 'group');
         fold.append(head, how, group, left);
@@ -538,7 +538,7 @@ async function runSave(ctx) {
     }
     /** @type {Map<string, any[]>|null} */ let reread = null;
     /** @type {string[]} */ let receipt;
-    let tone = /** @type {'ok'|'err'} */ ('err');
+    let tone = /** @type {'ok'|'warn'|'err'} */ ('err');
     let sentNothing = false;
     try {
         // Before anything is sent: every record of this Save carries it (al-leave-log.js).
@@ -653,7 +653,7 @@ async function runUndo({ me, hooks }, log) {
     hooks.lock(true);
     hooks.say([SAVE_WORDS.undoing], 'working');
     /** @type {string[]} */ let receipt = [];
-    let tone = /** @type {'ok'|'err'} */ ('ok');
+    let tone = /** @type {'ok'|'warn'|'note'|'err'} */ ('ok');
     let sentNothing = false;
     try {
         const keys = [...(Array.isArray(log.added) ? log.added : []), ...(Array.isArray(log.removed) ? log.removed : [])];
@@ -674,9 +674,10 @@ async function runUndo({ me, hooks }, log) {
             // Undone already, from another tab or by another admin: it wrote nothing, so the receipt claims nothing.
             const wrote = res.removed.length + res.restored.length + res.reabsent.length + res.reshifted.length + res.kept.length + res.gone.length
                 + res.allowancesBack.length + res.allowancesKept.length;
-            receipt = res.logged === 'already' && !wrote ? [SAVE_WORDS.undoAlreadyDone]
+            const already = res.logged === 'already' && !wrote;
+            tone = already ? 'note' : res.kept.length + res.allowancesKept.length ? 'warn' : 'ok';
+            receipt = already ? [SAVE_WORDS.undoAlreadyDone]
                 : undoneWords({ ...res, did: added && removed ? 'both' : removed ? 'removed' : added ? 'added' : 'allowances' });
-            if (res.kept.length || res.allowancesKept.length) tone = 'err';
         }
     } catch (err) {
         const code = /** @type {{ code?: string }|null|undefined} */ (err)?.code;

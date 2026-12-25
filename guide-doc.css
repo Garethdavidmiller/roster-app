@@ -232,6 +232,9 @@ code { padding: 1px 5px; font-family: inherit; font-variant-numeric: tabular-num
 @media screen {
     p, .steps li { font-size: var(--type-body); color: var(--text); }
     .info, table, code { font-size: var(--type-label); }
+    /* A step's number is a quiet chip, as Settings' are: a solid circle is a control (Satin §4). Paper keeps the circle. */
+    .steps li { padding-left: 32px; min-height: 22px; }
+    .steps li::before { top: 0; width: 22px; height: 22px; border-radius: 7px; background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); font-size: 11px; }
     /* The first line sits --guide-top under the chips, as on every guide. */
     .page:first-of-type { padding-top: var(--guide-top); }
     .page:first-of-type .cols > div > h2:first-child { margin-top: 0; }

@@ -269,16 +269,9 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     cursor: pointer;
     touch-action: manipulation;
 }
-/* The chevron marks Reference as collapsible; the button keeps its full tap target. */
-.nav-panel-guides-arrow {
-    font-size: var(--type-body);
-    transition: transform var(--dur-base) var(--ease-standard);
-    line-height: 1;
-    color: var(--text-light);
-}
-/* KEYED ON `aria-expanded`, NEVER ON AN `.open` CLASS: a second copy of the state once left the arrow
-   inverted for good (nav-panel.js's header has the account). One source of truth cannot drift. */
-.nav-panel-guides-toggle[aria-expanded="true"] .nav-panel-guides-arrow { transform: rotate(180deg); }
+/* The arrow is the app's one, `.disclosure-arrow` (shared-cards.css): turned by `aria-expanded`, NEVER by an `.open` class,
+   a second copy of the state that once left it inverted for good (nav-panel.js's header has the account). */
+.nav-panel-guides-toggle > .disclosure-arrow { color: var(--text-mid); }
 
 /* OPEN, the rows ARE the count. Folded it comes back, or "Reference ▾" alone reads as a section that failed to draw.
    Hidden here, not left out of the markup, so the count has one home (nav-panel-markup.js). */
@@ -474,8 +467,7 @@ button.nav-panel-link--notices {
     .nav-panel, .nav-panel-overlay, .btn-burger { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-    /* The Reference arrow still turns over to say the section is open — it just does not swing there. */
-    .nav-panel, .nav-panel-overlay, .nav-panel-guides-arrow { transition: none; }
+    .nav-panel, .nav-panel-overlay { transition: none; }
 }
 
 /* Nav panel footer — member name + bell + sign-out; only rendered when a session exists */

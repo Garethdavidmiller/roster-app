@@ -822,7 +822,10 @@ describe('cal-docs-16 · the dialog is named for its document, and its outcome i
         assert.equal(glyph._attrs['aria-hidden'], 'true', 'the emoji would be read out as part of the dialog\'s name');
         assert.equal(words, 'Marylebone Newsletter');
         assert.match(_els.docViewerStatus.textContent, /Sign in to read the Marylebone Newsletter/);
-        assert.deepEqual(_els.docViewerBody._children, [_els.docViewerStatus], 'a message outside the status line is not spoken');
+        const [line, signIn, ...rest] = _els.docViewerBody._children;
+        assert.equal(line, _els.docViewerStatus, 'a message outside the status line is not spoken');
+        assert.equal(signIn.textContent, 'Sign in', 'and the way there is a button under it');
+        assert.equal(rest.length, 0);
         gate.set(true);
         await flush();
         assert.equal(_els.docViewerStatus.textContent, 'No Marylebone Newsletter has been uploaded yet.');
@@ -966,7 +969,7 @@ describe('the guards no test held (calendar audit T3–T5)', () => {
         _lbClose();                                   // closed, to reach the sign-in form
         _els.docViewerStatus.textContent = '';
         decide(); await flush();
-        assert.equal(bodyText(), '', 'the decision wrote into a viewer that was not waiting on it');
+        assert.equal(_els.docViewerStatus.textContent, '', 'the decision wrote into a viewer that was not waiting on it');
     });
 
     test('T5 · an open made WITH access drops a tap the lock was holding: it is not carried by the next unload', async () => {

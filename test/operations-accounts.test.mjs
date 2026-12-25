@@ -61,6 +61,7 @@ function el(tag = 'div') {
         getAttribute(/** @type {string} */ k) { return this.attrs[k] ?? null; },
         addEventListener(/** @type {string} */ ev, /** @type {Function} */ fn) { (this.listeners[ev] ||= []).push(fn); },
         fire(/** @type {string} */ ev) { return Promise.all((this.listeners[ev] || []).map(fn => fn({}))); },
+        get ownerDocument() { return globalThis.document; },
         focus() {}, select() {},
         /** @param {string} sel */
         querySelectorAll(sel) {
@@ -81,6 +82,7 @@ function el(tag = 'div') {
 globalThis.document = /** @type {any} */ ({
     getElementById: (/** @type {string} */ id) => byId[id] ?? null,
     createElement: (/** @type {string} */ tag) => el(tag),
+    createTextNode: (/** @type {string} */ t) => t,
     activeElement: null, body: null,
 });
 
@@ -416,7 +418,7 @@ describe('an email form whose save failed', () => {
         const back = rowOf().querySelector('.email-set-form');
         assert.ok(back, 'opening another editor threw the failed form away');
         assert.equal(back.querySelector('input').value, 'new.address@chilternrailways.co.uk');
-        assert.match(back.querySelector('.email-set-error').textContent, /^Couldn’t save/);
+        assert.match(back.querySelector('.email-set-error').textContent, /^⚠ Couldn’t save/);
         assert.equal(note().hidden, true);
     });
 
@@ -446,7 +448,7 @@ describe('an email form whose save failed', () => {
         await chooseGrade('');
         const back = rowOf().querySelector('.email-set-form');
         assert.ok(back, 'the form whose outcome is unknown was thrown away');
-        assert.match(back.querySelector('.email-set-error').textContent, /^You were signed out before this save was confirmed/);
+        assert.match(back.querySelector('.email-set-error').textContent, /^⚠ You were signed out before this save was confirmed/);
         assert.equal(back.querySelector('.email-set-save').disabled, true, 'a second save of an unknown one would be refused');
         await rowOf(signInMembers().find(m => m.name !== WHO)?.name).querySelector('.email-set-btn').fire('click');
         assert.ok(back.isConnected, 'opening another editor closed it');
@@ -531,7 +533,7 @@ describe('one row, drawn from the ledger alone (operations-account-row.js)', () 
         assert.equal(row.querySelector('.btn-acct-reset').textContent, 'Reset ✓');
         assert.equal(row.querySelector('.email-set-btn--remove').disabled, true);
         assert.equal(row.querySelector('.email-set-error').textContent, 'Couldn’t remove — x');
-        assert.equal(row.querySelector('.btn-acct-reset').getAttribute('aria-label'), 'Reset done for A. Test — press to reset their password again');
+        assert.equal(row.querySelector('.btn-acct-reset').getAttribute('aria-label'), 'Reset done for A. Test — select to reset their password again');
         ledger.setSaid('A. Test', { reset: undefined, removeError: undefined, removeUnknown: undefined });
         row = draw(ledger);
         assert.equal(row.querySelector('.btn-acct-reset').textContent, 'Reset');

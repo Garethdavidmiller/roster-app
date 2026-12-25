@@ -418,8 +418,8 @@ test('the counted lines, singular and plural', () => {
     assert.equal(overallWords(0, 1), 'The one person compared agrees with the app.');
     assert.equal(overallWords(0, 0), 'Nobody on the sheet could be compared with the app.');
     assert.match(oldWords(14), /more than 14 days old/);
-    assert.equal(unplacedWords(1), '1 Sunday tag on the sheet could not be tied to anybody the app holds.');
-    assert.equal(unplacedWords(2), '2 Sunday tags on the sheet could not be tied to anybody the app holds.');
+    assert.equal(unplacedWords(1), '1 Sunday tag on the sheet couldn’t be tied to anybody the app holds.');
+    assert.equal(unplacedWords(2), '2 Sunday tags on the sheet couldn’t be tied to anybody the app holds.');
     // Which year's allowance, named — "costs nothing" said otherwise of a day charged to next year.
     assert.equal(appOnlyWords(2026), 'Costs a day of 2026’s allowance in the app');
     assert.equal(appOnlyWords(2027), 'Costs a day of 2027’s allowance in the app');
@@ -538,8 +538,8 @@ test('the rest of the receipt: a stop after something was sent, a Save read back
     const whole = receipt({ stopped: 'offline', partial: true, saved: new Map([['Q. Example', ['2026-03-03']]]) });
     assert.deepEqual(whole, { lines: ['Saved 1 day for 1 person.'], tone: 'ok' });
     const half = receipt({ plans: [planned(), planned({ name: 'S. Example' })], stopped: 'offline', partial: true, saved: new Map([['Q. Example', ['2026-03-03']]]) });
-    assert.deepEqual(half, { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.lost], tone: 'err' }, 'one person’s leave landed and the other’s did not');
-    assert.equal(receipt({ saved: new Map([['Q. Example', ['2026-03-03']]]), refused: new Map([['R. Example', ['2026-03-04']]]) }).tone, 'err');
+    assert.deepEqual(half, { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.lost], tone: 'warn' }, 'one person’s leave landed and the other’s did not');
+    assert.equal(receipt({ saved: new Map([['Q. Example', ['2026-03-03']]]), refused: new Map([['R. Example', ['2026-03-04']]]) }).tone, 'warn', 'some saved, some not: a check, not a failure');
     // The days left as answered, for each person the Save reached, in a fixed order, then the record's lines.
     const reached = saveReceipt({ plans: [planned({ leftFree: ['2026-03-07', '2026-03-14'], leftFreeHeld: ['2026-03-14'], keptAbsence: ['2026-03-10'],
         keptShift: ['2026-03-11'], keptReplaced: ['2026-03-12'] }), planned({ name: 'S. Example', leftFree: ['2026-03-21'] })],
@@ -562,11 +562,11 @@ test('WHAT STOPS A SAVE IS SAID UNLESS THE READ AFTER IT SHOWS IT WHOLE: every d
     // Not read back: what the Save saw confirmed is not the server's word, so the stop is still said — and as a
     // connection LOST, since something was sent.
     assert.deepEqual(receipt({ stopped: 'offline', readBack: false, saved: landed }),
-        { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.lost], tone: 'err' });
+        { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.lost], tone: 'warn' });
     // Read back with one of two days landed: it did stop part way.
     const two = planned({ writes: [{ kind: 'add', date: DAY1 }, { kind: 'add', date: DAY2 }] });
     assert.deepEqual(receipt({ plans: [two], stopped: 'failed', partial: true, saved: landed }),
-        { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.failed], tone: 'err' });
+        { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.failed], tone: 'warn' });
     // Read back with nothing landed: "Nothing was saved" is the server's word now, not a guess.
     assert.deepEqual(receipt({ stopped: 'failed', partial: true }).lines, ['Nothing was saved.', SAVE_WORDS.failed]);
     // A person refused is finished with: read back, the refusal is the whole story and no stop follows it.
@@ -580,12 +580,12 @@ test('WHAT STOPS A SAVE IS SAID UNLESS THE READ AFTER IT SHOWS IT WHOLE: every d
     const allowance = { year: 2026, old: null, next: 30, app: 32, reason: 'other', lieu: 0, fileDigest: 'x', setBy: 'A. Clerkson' };
     const withFigure = planned({ allowance });
     assert.deepEqual(receipt({ plans: [withFigure], stopped: 'offline', partial: true, saved: landed }),
-        { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.lost], tone: 'err' }, 'the figure is not said to be set');
+        { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.lost], tone: 'warn' }, 'the figure is not said to be set');
     assert.deepEqual(receipt({ plans: [withFigure], stopped: 'offline', partial: true, saved: landed, setNames: ['Q. Example'] }),
         { lines: ['Saved 1 day for 1 person.', 'Set Q. Example’s 2026 allowance to 30, the sheet’s figure (the app had 32).'], tone: 'ok' });
     // Refused, it is settled too — and a refusal alone is never a calm receipt.
     assert.deepEqual(receipt({ plans: [withFigure], stopped: 'offline', partial: true, saved: landed, allowancesRefused: ['Q. Example'] }),
-        { lines: ['Saved 1 day for 1 person.', 'Q. Example’s allowance wasn’t set: it changed after the check. Look at it again below.'], tone: 'err' });
+        { lines: ['Saved 1 day for 1 person.', 'Q. Example’s allowance wasn’t set: it changed after the check. Look at it again below.'], tone: 'warn' });
 });
 
 test('the counts are each PERSON’S own: a removal is counted for the person whose plan removes that day', () => {
@@ -708,7 +708,7 @@ test('the lines a Save or an Undo ends on when it could not finish each say what
     assert.match(SAVE_WORDS.undoNotStarted, /nothing was taken back/);
     // An Undo that could not read the records sent nothing either, and its button is still on screen.
     for (const line of [SAVE_WORDS.undoOffline, SAVE_WORDS.undoUnread]) {
-        assert.match(line, /nothing was taken back\. .*[Pp]ress Undo again/);
+        assert.match(line, /nothing was taken back\. .*[Ss]elect Undo again/);
         assert.doesNotMatch(line, /part way/);
     }
     assert.match(SAVE_WORDS.undoOffline, /^You’re offline/);
@@ -717,7 +717,7 @@ test('the lines a Save or an Undo ends on when it could not finish each say what
     // Recorded, but the logs could not be read back: the Undo comes with the next check.
     assert.match(SAVE_WORDS.recordedUndoLater, /^This Save is recorded\. .*check again with a connection/);
     // An Undo cut short is finished by pressing it again, and nothing it took back comes back.
-    assert.match(SAVE_WORDS.undoStopped, /Press Undo again to finish it/);
+    assert.match(SAVE_WORDS.undoStopped, /Select Undo again to finish it/);
     assert.doesNotMatch(SAVE_WORDS.undoStopped, /Nothing about it was recorded/);
 });
 

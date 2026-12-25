@@ -308,6 +308,9 @@
     #attentionStrip { margin-bottom: 12px; }   /* its look is the shared status strip (shared-overlays.css) */
     .huddle-upload-btn, body[data-app-page="operations"] .btn-action.btn-primary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; opacity: 1; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
     .huddle-file-label, .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
+    /* Once its answer is on screen, the button that read the file steps back, so the one navy act is the next step
+       (as Booked leave's "Check again" does). */
+    #rosterUploadCard:has(#rosterReviewSection.visible) #rosterParseBtn:not(:disabled), #alSheetCard:has(#alSheetResult:not([hidden])) #alSheetCheckBtn:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
     .huddle-row .huddle-file-label { font-size: var(--type-body); flex: 1 1 auto; justify-content: flex-start; gap: 6px; min-height: 44px; padding: 0 6px; background: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); color: var(--primary-blue); }
     .huddle-file-label:has(+ .visually-hidden-file:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
     /* A CHOSEN FILE IS A ROW: the 📄 tile, the name, and "Choose again to change it" under it. The hint is the markup's
@@ -367,8 +370,8 @@
     .error-chip--context, .error-chip--diagnostic { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); }
     .error-chip--resolved, .error-chip--update { background: color-mix(in oklab, var(--green) 12%, white); box-shadow: none; color: var(--success-text); }
     .error-stack-details { margin: 0; padding-left: 48px; }
-    .error-stack-details > summary { position: relative; display: inline-flex; align-items: center; min-height: 28px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }   /* its ▾ is shared-cards.css's */
-    .error-stack-details > summary::before { content: ''; position: absolute; inset: -8px -6px; }
+    .error-stack-details > summary { position: relative; display: inline-flex; min-height: 28px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
+    .error-stack-details > summary::after { content: ''; position: absolute; inset: -8px -6px; }
     .error-reports { margin: 6px 0 0; padding: 0; list-style: none; color: var(--text-mid); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
     .error-reports li { padding: 6px 0; }
     .error-reports li + li { border-top: 1px solid var(--border-light); }
@@ -414,7 +417,10 @@
     .al-sheet-names > .al-sheet-whole { padding: 2px 7px; line-height: var(--ops-pill-lh); border-radius: 7px; background: var(--surface-sunken); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; }
     .huddle-feedback--ok:not(:empty) { border-radius: 14px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
     .huddle-feedback--err:not(:empty) { border-radius: 14px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
-    .huddle-feedback--err:not(:empty):not(:has(> p))::before, .huddle-feedback--err > p:first-child::before { content: '⚠ '; content: '⚠ ' / ''; }
+    .huddle-feedback--warn:not(:empty) { border-radius: 14px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+    .huddle-feedback--note:not(:empty) { border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    :is(.huddle-feedback--err, .huddle-feedback--warn):not(:empty):not(:has(> p))::before, :is(.huddle-feedback--err, .huddle-feedback--warn) > p:first-child::before { content: '⚠ '; content: '⚠ ' / ''; }
+    .huddle-feedback--ok:not(:empty):not(:has(> p))::before, .huddle-feedback--ok > p:first-child::before { content: '✓ '; content: '✓ ' / ''; }   /* as every other page's good news does: never the green alone */
     .acct-row:last-child { padding-bottom: 0; }
     .email-set-error:empty { display: none; }
     #alSheetResult > h3.al-sheet-heading { margin-top: 0; }
@@ -464,7 +470,7 @@
     body .card-year-chip.errorlog-count-chip { color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
     .roster-outcome[hidden] { display: none; }
     .roster-outcome .ro-h { margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
-    .roster-outcome .ro-line { --k: var(--green); --ink-k: var(--success-text); display: grid; grid-template-columns: 1.4em minmax(0, 1fr); column-gap: 8px; align-items: baseline; margin: 0; padding: 9px 12px; border-radius: 10px; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
+    .roster-outcome .ro-line { --k: var(--primary-blue); --ink-k: var(--primary-blue); display: grid; grid-template-columns: 1.4em minmax(0, 1fr); column-gap: 8px; align-items: baseline; margin: 0; padding: 9px 12px; border-radius: 10px; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
     .roster-outcome .ro-line.ro-choice, .roster-outcome .ro-line.ro-read { --k: var(--orange); --ink-k: var(--orange-text); }
     .roster-outcome .ro-k { color: var(--ink-k); font-weight: 700; text-align: center; }
     .roster-outcome .ro-hint { margin: 2px 0 0; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
@@ -551,6 +557,14 @@
     .acct-row .btn-acct-reset { grid-column: 2; grid-row: 2; }
     .acct-row .email-set-btn { grid-column: 3; grid-row: 2; }
     .acct-row .email-set-btn--remove { grid-column: 4; }
+    /* A LONG ADDRESS TAKES THE ROW'S WIDTH, its buttons under it, rather than breaking inside the domain beside them; and so does any
+       address where the card is narrow for its text (a 320px phone, or larger text on any). */
+    .acct-row--long-email .acct-email { grid-column: 1 / -1; }
+    .acct-row--long-email :is(.btn-acct-reset, .email-set-btn) { grid-row: 3; }
+    @container acct-list (max-width: 22em) {
+        .acct-row:has(.email-set-btn--remove) .acct-email { grid-column: 1 / -1; }
+        .acct-row:has(.email-set-btn--remove) :is(.btn-acct-reset, .email-set-btn) { grid-row: 3; }
+    }
     .acct-row .email-set-form, .acct-row .email-set-error { grid-column: 1 / -1; }
     /* ONE LINE PER MEMBER FOR A MOUSE, WHERE THE CARD HOLDS IT: stacked, ~50 rows ran to 4,600px at a desk. The card, not the
        window: beside the rail at 1280px it is only 456px wide. The head is ONE width on every row, so each email starts at the same x; an
@@ -578,6 +592,7 @@
     @media (hover: hover) and (pointer: fine) {
         :is(.huddle-upload-btn, .btn-action.btn-primary, .email-set-save, .roster-cancel-btn--primary):hover:not(:disabled) { background: var(--primary-blue-dark); }
         :is(.huddle-file-label, .btn-action.btn-secondary, .btn-acct-reset, .email-set-btn:not(.email-set-btn--remove), .btn-rr-clear, .roster-cancel-btn:not(.roster-cancel-btn--primary)):hover:not(:disabled), .roster-skip-all-btn:not([aria-pressed="true"]):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        #rosterUploadCard:has(#rosterReviewSection.visible) #rosterParseBtn:hover:not(:disabled), #alSheetCard:has(#alSheetResult:not([hidden])) #alSheetCheckBtn:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         .email-set-btn--remove:hover:not(:disabled) { background: color-mix(in oklab, var(--error-red) 12%, white); }
         :is(.huddle-row .huddle-file-label, .huddle-row .date-trigger, #rosterUploadForm > .huddle-row > .fieldpick, .rr-row .btn-rr-clear, .error-actions .btn-action.btn-secondary, .roster-download-pdf):hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 4%, white); }
         .speed-toggle-btn:not(.speed-toggle-btn--on):hover { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); color: var(--primary-blue); }

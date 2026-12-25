@@ -131,7 +131,7 @@ export const tuckStops = html => html.replace(/(<span class="keep-whole">[^<]*)<
  * @returns {string}
  */
 export function retryButtonHtml(attrs) {
-    return `<button type="button" class="btn-action btn-secondary card-retry-btn" ${attrs}>↻ Try again</button>`;
+    return `<button type="button" class="btn-action btn-secondary card-retry-btn" ${attrs}>Try again</button>`;
 }
 
 /**

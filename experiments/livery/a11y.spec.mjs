@@ -102,8 +102,7 @@ const STATES = [
     ['selector-mine', async p => { await sel(p); await p.locator('#selectorViewMine').click(); }],
     // New CEA Link
     ['newlink', nl],
-    // A wide screen shows the three proposals side by side and no tabs (newlink.css): nothing to choose there.
-    ['newlink-weeks-tab', async p => { await nl(p); if (!DESK) await p.locator('#nlWeeksTabs button').nth(2).click(); }],
+    ['newlink-weeks-tab', async p => { await nl(p); await p.locator('#nlDifferChevron').click(); await wait(p, 400); await p.locator('#nlWeeksTabs button').nth(1).click(); }],
     ['newlink-means', async p => { await nl(p); await p.locator('#nlPersonaChips button').nth(1).click(); }],
     ['newlink-tips', async p => { await nl(p); await p.locator('#nlStatusCard .btn-card-tips').click(); }],
     // Trains
@@ -122,7 +121,7 @@ const STATES = [
     ['pay-backpay', async p => { await pay(p); await openSection(p, 'backPayCard'); }],
     ['pay-transfer', async p => { await pay(p); await openSection(p, 'payTransferCard'); }],
     ['ops', ops],
-    ['ops-tips', async p => { await ops(p); await p.locator('.btn-card-tips[data-card="daily-huddle"]').click(); }],
+    ['ops-tips', async p => { await ops(p); await p.locator('#huddleChevron').click(); await p.locator('.btn-card-tips[data-card="daily-huddle"]').click(); }],
     ['ops-date-picker', async p => { await ops(p); await p.evaluate(() => import('./date-picker.js').then(m => m.openDatePicker(/** @type {HTMLInputElement} */ (document.getElementById('huddleDate'))))); }],
     ['team-week-picker', async p => { await cal(p); await p.locator('#teamViewBtn').click(); await p.waitForSelector('.team-table'); await p.locator('#tvWeekJump').click(); }],
     ['admin-unsaved-dialog', async p => { await adm(p); await tick(p, '12'); await row(p, '12').locator('.pill-annual_leave').click(); await wait(p, 150);

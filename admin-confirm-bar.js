@@ -41,19 +41,23 @@
  * KEYBOARD WITH IT"). A range card, or a delete, moves focus itself after its own work.
  */
 
+/** The button on a question about removing records. */
+export const DELETE_ANYWAY = 'Delete anyway';
+
 /** @typedef {'week'|'al'|'sick'|'saved'} BarOwner */
 /** @typedef {{ toSave: any[], toDelete: any[], skipped?: string[], kept?: string[] }} HeldBatch */
 /** @typedef {() => ({ headline: string, detail: string }|null)} Recheck  the asker's check, run again */
 /**
  * One question. The week grid hands its held save (`batch`), or for an override its whole save to run again (`resume`);
- * any other card names itself (`owner`) and hands what "Save anyway" runs (`resume`). `yes`: the button's words; `onCancel`: what a
- * Cancel then says.
+ * any other card names itself (`owner`) and hands what "Save anyway" runs (`resume`). `yes`: the button's words, or
+ * `DELETE_ANYWAY` for a question about removing (red, as every act that removes); `onCancel`: what a Cancel then says.
  * @typedef {{ msg: string, sub: string, yes?: string, onCancel?: () => void, recheck?: Recheck|null } & ({ batch: HeldBatch, owner?: 'week', resume?: undefined }
  *   | { batch?: undefined, owner: BarOwner, resume: () => unknown })} BarQuestion
  */
-/** What the bar says when the booking now fits. "Go ahead", not "record it": a delete asks this bar too. */
+/** What the bar says when the booking now fits. There is nothing left to do "anyway", so the button drops the word too:
+ *  Save, or Delete. */
 const RECHECK_FITS = Object.freeze({ msg: 'Checked again: this is now within the allowance',
-    sub: 'Select Save anyway to go ahead, or Cancel.' });
+    sub: (/** @type {string} */ act) => `Select ${act} to go ahead, or Cancel.` });
 
 /**
  * Build the bar's controller and wire its two buttons.
@@ -83,6 +87,7 @@ export function createConfirmBar(deps) {
     /** @type {HTMLElement|null} */ let opener = null;
     /** @type {Recheck|null} */ let again = null;
     /** @type {(() => void)|null} */ let declined = null;
+    let act = '';
 
     /** Ask. @param {BarQuestion} q */
     function show({ msg, sub, yes = 'Save anyway', batch: held, resume: onAnyway, owner: asker = 'week', recheck: check = null, onCancel }) {
@@ -94,7 +99,8 @@ export function createConfirmBar(deps) {
         resume = onAnyway ?? null;
         msgEl.textContent = msg;
         subEl.textContent = sub;
-        saveAnywayBtn.textContent = yes;
+        act = saveAnywayBtn.textContent = yes;
+        saveAnywayBtn.classList.toggle('al-confirm-yes--delete', yes === DELETE_ANYWAY);
         saveAnywayBtn.disabled = false;
         // The control that asked, which Cancel goes back to.
         const asked = deps.activeElement();
@@ -170,8 +176,10 @@ export function createConfirmBar(deps) {
         if (!again) return;
         let q;
         try { q = again(); } catch (err) { console.error('[Admin] re-check failed:', err); return; }
+        const fits = act.replace(/ anyway$/, '');
+        saveAnywayBtn.textContent = q ? act : fits;
         msgEl.textContent = q ? q.headline : RECHECK_FITS.msg;
-        subEl.textContent = q ? q.detail : RECHECK_FITS.sub;
+        subEl.textContent = q ? q.detail : RECHECK_FITS.sub(fits);
     }
 
     return { show, hide, owner: () => owner, recheck };

@@ -749,7 +749,7 @@ function _calcBackPay() {
   // No usable hourly-rate pair: the London arrears alone must not pose as the lump (invariant 1). The story says what to
   // do; the notice says only why no figure shows.
   const londonAlone = 'the London Allowance part alone would leave out most of your lump sum';
-  if (bothRates) return _noLump(pass, 'rate-order', `ℹ️ No figure yet: the new rate must be higher than the old one${rates.hasLondon ? `, and ${londonAlone}` : ''}.`);
+  if (bothRates) return _noLump(pass, 'rate-order', `⚠️ No figure yet: the new rate must be higher than the old one${rates.hasLondon ? `, and ${londonAlone}` : ''}.`);
   return rates.hasLondon ? _noLump(pass, 'needs-rate', `ℹ️ No figure yet: ${londonAlone}.`) : _noLump(pass, 'rates-unknown');
 }
 

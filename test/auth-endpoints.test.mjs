@@ -1135,7 +1135,7 @@ describe('resetMemberPassword refuses BEFORE it writes', () => {
         const { eps, authOps, stamps, sends } = build({ adminResolves: false });
         const out = await call(eps.resetMemberPassword, asAdmin({ member: ADMIN }));
         assert.equal(out.code, 404);
-        assert.match(String(out.body && out.body.error), /No Firebase account for "G\. Miller"[\s\S]*Set up accounts/);
+        assert.match(String(out.body && out.body.error), /no sign-in account for G\. Miller yet[\s\S]*Set up accounts/);
         assert.deepEqual(authOps.filter((o) => AUTH_MUTATIONS.includes(o.op)), []);
         assert.deepEqual(stamps, [], 'a reset that found no account was stamped all the same');
         assert.deepEqual(sends, []);
@@ -2818,7 +2818,7 @@ describe('resetMemberPassword when the password write throws', () => {
         const { eps, db } = build({ seed: withOldStamp, ...refused('auth/user-not-found') });
         const out = await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
         assert.equal(out.code, 404);
-        assert.match(out.body.error, /No Firebase account[\s\S]*Nothing was changed\./);
+        assert.match(out.body.error, /no sign-in account[\s\S]*Nothing was changed\./);
         assert.equal(db._dump('passwordStatus')[MEMBER].resetAt, OLD);
     });
 

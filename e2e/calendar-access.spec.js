@@ -342,6 +342,10 @@ test('locked: a Circular deep link says what to do, and issues NO read', async (
     // means the answer is no. (The viewers keep no time limit of their own since calendar audit 1-1, 18 Dec 2026.)
     await expect(page.locator('#docViewerBody')).toContainText('Sign in to read the Weekly Retail Circular', { timeout: 3000 });
     expect(await docReads(page), 'a locked Calendar read the Circular').toBe(0);
+    // THE WAY THERE IS A BUTTON (design review, 24 Dec 2026): the viewer covers the sign-in card, and only its ✕ reached it.
+    await page.locator('#docViewer').getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.locator('#docViewer')).toBeHidden();
+    expect(await page.evaluate(() => !!document.activeElement?.closest('#calendarLock')), 'focus is on the sign-in card').toBe(true);
     // (Finishing the held link is the sign-in's job now: the next test. Until 23 Nov 2026 the staff
     // PIN finished it here too.)
 });
@@ -355,6 +359,9 @@ test('locked: a COLD Daily Huddle link says what to do, as the Circular\'s does,
     await expect(page.locator('#huddleViewerBody')).toContainText('Sign in to read the Daily Huddle', { timeout: 3000 });
     await expect(page.locator('#huddleViewer')).toHaveClass(/open/);
     expect(await docReads(page), 'a locked Calendar read the Huddle').toBe(0);
+    await page.locator('#huddleViewer').getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.locator('#huddleViewer')).toBeHidden();
+    expect(await page.evaluate(() => !!document.activeElement?.closest('#calendarLock')), 'focus is on the sign-in card').toBe(true);
 });
 // NO ANSWER IS NOT A REFUSAL, FOR A DOCUMENT TAP EITHER (calendar audit 1-1, 18 Dec 2026). Under the no-connection card
 // a cold deep link is not told to sign in — the card says no sign-in is needed — nor given up: the grant the connection's
@@ -864,7 +871,7 @@ test('a MIGRATED member whose identity is gone is offered their own sign-in', as
     // The name trigger above already proves the right grade's list was populated; this pins that
     // the grade control itself holds a value rather than the placeholder.
     await expect(page.locator('#loginGrade')).not.toHaveValue('');
-    await expect(page.locator('#loginGradeTrigger')).toHaveAttribute('aria-label', /Select your grade\. \S/);
+    await expect(page.locator('#loginGradeTrigger')).toHaveAttribute('aria-label', /Choose your grade\. \S/);
     await expect(page.locator('#loginPassword')).toBeFocused();
 });
 
@@ -891,7 +898,8 @@ test('a preset name NO grade lists falls through to the ordinary form — a conv
     await expect(page.locator('#loginGrade')).toHaveValue('CES', { timeout: 5_000 });   // the ordinary restore ran
     await expect(page.locator('#loginName')).toHaveValue('');                            // and nobody was picked
     await expect(page.locator('#loginName')).toBeEnabled();
-    await expect(page.locator('#loginNameTrigger')).toContainText(/select your name/i);
+    await expect(page.locator('#loginNameTrigger .fieldpick-face')).toHaveText('Choose your name');
+    await expect(page.locator('#loginNameTrigger'), 'the title and the placeholder are the same words: said once').toHaveAccessibleName('Choose your name');
 });
 
 // ── The page says something while it decides (v20.80) ───────────────────────────────────────────

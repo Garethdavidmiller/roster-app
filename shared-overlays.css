@@ -77,20 +77,22 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    A panel caps at `--modal-max-h` and scrolls, and a heading clipped exactly on the edge reads as a
    rendering fault, not as "there is more".
 
-   A mask rather than an overlaid gradient: on a scroll container the mask is applied to the border
-   box, so it stays pinned at the bottom edge instead of scrolling away with the content. `has-more`
-   is toggled by overlay.js, so a panel that fits is never faded. The drawer's body and Admin's side column too.
+   A list INSIDE a surface fades out by a mask: on a scroll container it is applied to the border box, so it stays at
+   the bottom edge instead of scrolling away. `has-more` is toggled by overlay-panel-scroll.js, so a panel that fits is
+   never faded. The seasonal cards (a photograph for a ground), the drawer's body and Admin's side column wear it.
    Never over a FOCUS RING: a mask clips all outside the border box, and the App Notices list is a Tab stop. */
-.lb-content.has-more,
+.notice-lb-content--christmas.has-more, .notice-lb-content--newyear.has-more,
 .nav-panel-body.has-more, .col-side.has-more, .nav-notices-list.has-more:not(:focus-visible) {
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
             mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
 }
-/* …but an OPAQUE panel fades into its OWN ground, or the page shows through its foot. `:where`: a phone's sheet wins. */
-.lb-content.has-more:where(#tipsLightboxContent, .dialog-lb-content, .picker-sheet) { -webkit-mask-image: none; mask-image: none; }
-.lb-content.has-more:where(#tipsLightboxContent, .dialog-lb-content, .picker-sheet)::after {
-    content: ""; display: block; position: sticky; bottom: 0; height: 32px; margin-top: -32px; pointer-events: none;
-    align-self: stretch; background: linear-gradient(to bottom, transparent, var(--fade-ground, white));
+/* …but a PANEL fades into its OWN ground: masked, the page and its bottom bar showed through its foot on any short screen.
+   `--panel-foot` is its bottom padding, measured: a sticky box stops at the padding, and words scroll on through it. */
+.lb-content.has-more:not(.notice-lb-content--christmas, .notice-lb-content--newyear)::after {
+    content: ""; display: block; flex: none; align-self: stretch; grid-column: 1 / -1; pointer-events: none;   /* a centred column drew it 0px wide, a grid as wide as its icons */
+    --fade: max(32px, calc(8px + var(--panel-foot, 0px)));
+    position: sticky; bottom: calc(-1 * var(--panel-foot, 0px)); height: var(--fade); margin-top: calc(-1 * var(--fade));
+    background: linear-gradient(to bottom, transparent, var(--surface));
 }
 /* The panel receives a `tabindex="-1"` so createLightbox can move focus into the dialog on open
    (WAI-ARIA) without landing a keyboard-focus ring on the ✕ (see overlay.js). It is never a Tab
@@ -204,14 +206,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     .lb-sheet .picker-top > .lb-close { top: 23px; }
     .lb-sheet .picker-head { padding-top: 6px; }
     .lb-sheet .dp-title { margin-top: 6px; }
-    /* "More below" fades into the sheet's own ground, not to transparent: the mask above would show the page
-       through the bottom edge of a sheet that stands on it (a long list, measured at 320px). */
-    .lb-sheet .lb-content.has-more { -webkit-mask-image: none; mask-image: none; }
-    .lb-sheet .lb-content.has-more::after {
-        content: ""; display: block; position: sticky; bottom: 0; height: 32px; margin-top: -32px; pointer-events: none;
-        align-self: stretch;   /* a centred flex column (the Calendar's day and leave panels) drew it 0px wide */
-        background: linear-gradient(to bottom, transparent, var(--sheet-ground));
-    }
     /* A list with a search box keeps one height while it filters, so the box never slides towards the keyboard. */
     .lb-sheet.picker-sheet-overlay--search .picker-sheet { height: 85vh; height: 85svh; }
 }
@@ -255,7 +249,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 .dialog-input {
     font-size: var(--type-medium);   /* >=16px — never trip iOS focus-zoom on a focusable field */
     padding: 10px 12px;
-    width: 100%;
+    width: 100%; min-height: 44px;
     transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
     border: 0;
     border-radius: var(--radius-field);
@@ -831,7 +825,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    sheet of its own — the photo is the content — and a 16px margin and the photo's own corners, as the app's panels
    keep off the screen's edge (owner, 4 Dec 2026: the margin, not edge to edge). Above the notices (`--z-notice`). */
 .photo-viewer { z-index: var(--z-notice); --lb-close-color: var(--lb-close-navy); --lb-close-hover: var(--lb-close-navy-hover); }
-.photo-viewer-content { box-sizing: border-box; cursor: default; position: relative; width: calc(100% - 32px); max-width: 960px; padding: 10px; border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-3); }
+.photo-viewer-content { box-sizing: border-box; cursor: default; position: relative; --photo-h: calc(var(--modal-max-h) - 60px); width: min(100% - 32px, 960px, var(--photo-h) * var(--photo-ratio, 9) + 20px); padding: 10px; border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-3); }
 .photo-viewer-figure { margin: 0; display: flex; flex-direction: column; gap: 0; align-items: stretch; }
 .photo-viewer-figure img {
     display: block;
@@ -841,7 +835,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     object-fit: contain;
     width: 100%;
     border-radius: 14px;
-    max-height: calc(var(--modal-max-h) - 60px);
+    max-height: var(--photo-h);
 }
 .photo-viewer-caption { line-height: 1.35; padding: 9px 6px 2px; color: var(--text-mid); font-size: var(--type-small); text-align: left; }
 .photo-viewer-caption a { text-decoration: underline; text-underline-offset: 2px; color: var(--primary-blue); font-weight: 600; }

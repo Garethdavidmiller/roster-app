@@ -189,7 +189,7 @@ describe('a caller\'s own face and row names reach the control', () => {
         const named = { htmlFor: 'who' }, wrapping = { htmlFor: '' };
         Object.assign(select, { children: [option], options: [option], value: 'a', selectedIndex: 0, labels: [named, wrapping], hidden: false, tabIndex: 0, id: 'who' });
         body.appendChild(select);
-        mod.enhanceSelect(select, { title: 'Whose?', createLightbox: fakeLightbox });
+        const repaint = mod.enhanceSelect(select, { title: 'Whose?', createLightbox: fakeLightbox });
         const trigger = body.children.find((/** @type {any} */ c) => c.id === 'whoTrigger');
         assert.equal(trigger.children[0].textContent, 'A. Haexample');
         assert.equal(trigger.getAttribute('aria-label'), 'Whose? A. Haexample');
@@ -203,6 +203,8 @@ describe('a caller\'s own face and row names reach the control', () => {
         body.appendChild(select2);
         mod.enhanceSelect(select2, { title: 'Member', createLightbox: fakeLightbox });
         assert.equal(body.children.find((/** @type {any} */ c) => c.id === 'who2Trigger').getAttribute('aria-label'), 'Member. A. Haexample');
+        option.textContent = 'Whose?'; repaint();
+        assert.equal(trigger.getAttribute('aria-label'), 'Whose?', 'a placeholder in the title’s own words is said once');
     });
 });
 
@@ -563,9 +565,9 @@ describe('on a real page', () => {
         assert.deepEqual([s.search.hidden, s.overlay.classList.contains('picker-sheet-overlay--search'), s.names().length], [false, true, 16], 'sixteen names and no search box');
         assert.equal(s.overlay.querySelector('.picker-head span').getAttribute('role'), 'status', 'the list shortens and a screen reader is told nothing');
         type('dispatch');
-        assert.deepEqual([s.names(), sheetOf(document).count, s.empty()], [['Member D'], '1 of 16', null]);
+        assert.deepEqual([s.names(), sheetOf(document).count, s.empty()], [['Member D'], '1 of 16 options', null]);
         type('zz');
-        assert.deepEqual([s.names(), sheetOf(document).count, s.empty()], [[], '0 of 16', 'No match for “zz”.'], 'a search that matched nobody must not read as an empty roster');
+        assert.deepEqual([s.names(), sheetOf(document).count, s.empty()], [[], '0 of 16 options', 'No match for “zz”.'], 'a search that matched nobody must not read as an empty roster');
         // The same sheet serves every control: the next one opens on its own list, unfiltered.
         openSheet({ title: 'Whose roster?', groups: roster });
         assert.deepEqual([s.box.value, s.names().length, sheetOf(document).count], ['', 16, '16 options'], 'the last search was still in the box');

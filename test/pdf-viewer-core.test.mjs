@@ -178,9 +178,9 @@ describe('failures', () => {
     });
 
     test('a page that could not be drawn says so in the file\'s own words, and its button is the one that tries again', () => {
-        // The same voice as the file's failure ("This file could not be shown"); what to do is the button beside it.
-        assert.equal(PAGE_FAILURE_TEXT, 'This page could not be shown.');
-        assert.match(FAILURE_TEXT.broken, /^This file could not be shown\./, 'the two failures say it the same way');
+        // The same voice as the file's failure ("This file couldn’t be shown"); what to do is the button beside it.
+        assert.equal(PAGE_FAILURE_TEXT, 'This page couldn’t be shown.');
+        assert.match(FAILURE_TEXT.broken, /^This file couldn’t be shown\./, 'the two failures say it the same way');
     });
 });
 

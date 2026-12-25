@@ -160,7 +160,7 @@ export function initPaycalcLightboxes() {
       // Success is what storage READS BACK, never the count pasted in: a refused write must never say "Imported" and
       // reload, taking the pasted text with the page.
       if (!writePayslipActuals(parsed)) {
-        setActualsStatus('These figures could not be saved on this device. Your text is still in the box, so you can try again.');
+        setActualsStatus('These figures couldn’t be saved on this device. Your text is still in the box, so you can try again.');
         return;
       }
       const n = keys.length;
@@ -170,7 +170,7 @@ export function initPaycalcLightboxes() {
 
     document.getElementById('actualsClear')?.addEventListener('click', () => {
       if (!clearPayslipActuals()) {
-        setActualsStatus('The stored figures could not be removed from this device. Please try again.');
+        setActualsStatus('The stored figures couldn’t be removed from this device. Try again.');
         return;
       }
       setActualsStatus('Cleared. Reloading…');

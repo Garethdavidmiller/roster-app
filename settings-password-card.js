@@ -195,7 +195,7 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
         // Nothing retries the stamp, so without it the app still believes the surname is in use and the next sign-in
         // may ask for a new password again. The password itself HAS changed.
         res?.stamp?.then((/** @type {boolean} */ ok) => { if (!ok && feedback?.textContent === done)
-            setFeedback('✓ Password updated — use it next time you sign in. The app couldn’t record the change, so it may ask you to choose a password again.', 'ok'); });
+            setFeedback(`${done} The app couldn’t record the change, so it may ask you to choose a password again.`, 'ok'); });
         curEl.value = newEl.value = confEl.value = '';
         // Re-mask, or the NEXT password typed here, possibly by someone else on a shared device, appears in the
         // clear.

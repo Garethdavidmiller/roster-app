@@ -2,7 +2,7 @@
  * operations-roster.spec.js — Operations: the weekly roster upload — the read, the review, and its Save.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { seedSession, openRosterReview, ROSTER_REVIEW_DATES, ROSTER_REVIEW_PARSE } from './helpers.js';
+import { seedSession, openRosterReview, ROSTER_REVIEW_DATES, ROSTER_REVIEW_PARSE, wearsQuietTint } from './helpers.js';
 import { teamMembers, getBaseShift } from '../roster-data.js';
 
 /** Every record a Save wrote, as [member, date, type, value], in date order: a right value on the wrong person, day or
@@ -629,7 +629,7 @@ test('operations: a refused roster read shows the server\'s own reason', async (
 
 // The review's "Week ending …" heading sat flush under "Read roster", reading as the button's caption (polish,
 // 29 Nov 2026): the review is a step of its own, so it starts a step down.
-test('operations: the roster review starts a clear step under the Read roster button', async ({ page }) => {
+test('operations: the roster review starts a clear step under the Read roster button, now a quiet one', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 900 });
     await seedSession(page, 'G. Miller');
     await openRosterReview(page);
@@ -637,6 +637,11 @@ test('operations: the roster review starts a clear step under the Read roster bu
         /** @type {HTMLElement} */ (document.getElementById('rosterReviewLabel')).getBoundingClientRect().top
         - /** @type {HTMLElement} */ (document.getElementById('rosterParseBtn')).getBoundingClientRect().bottom));
     expect(gap, 'the gap between Read roster and the review heading').toBeGreaterThanOrEqual(14);
+    // One navy act: the next step is the review's Save, so the button that read the file steps back.
+    const read = page.locator('#rosterParseBtn');
+    await expect.poll(() => wearsQuietTint(read)).toBe(true);
+    await page.locator('#rosterReviewSection').evaluate(el => el.classList.remove('visible'));
+    await expect.poll(() => wearsQuietTint(read), 'and loud again with none').toBe(false);
 });
 
 // Skip means "write nothing", so it must never wear the colour that means "this will be saved".
@@ -1262,7 +1267,7 @@ test('operations: an absence entered on a rest day and answered "Rest day" is an
         crossCheck: 'complete', missingMembers: [], choices: {}, geometry: { status: 'complete' },
         parsed: [{ memberName: 'G. Miller', shifts }] }, { noSavedEntries: true });
     const outcome = page.locator('#rosterOutcome');
-    await expect(outcome).toContainText('1 cell couldn’t be read');
+    await expect(outcome).toContainText('1 day couldn’t be read');
     const row = page.locator('.roster-change-row', { hasText: 'SEE CEM' });
     await row.locator('.roster-choice-btn--enter').click();
     await row.locator('.roster-entry-pill', { hasText: /^Absent$/ }).click();

@@ -174,7 +174,7 @@ export function buildOnWithCard({ onWith, effectiveDay, cellDisplay, monthKey, t
     // ITS OWN TRY AGAIN: the card can need a month the grid does not (a Saturday ending a month, a Sunday the 1st),
     // so the grid's may not be on screen.
     if (display === 'unavailable') {
-        return { html: shell('', '<p class="tv-onwith-note" role="alert">Couldn’t check who is on — shift changes couldn’t be loaded.'
+        return { html: shell('', '<p class="tv-onwith-note" role="alert"><span aria-hidden="true">⚠️</span> Couldn’t check who is on — shift changes couldn’t be loaded.'
             + '<button type="button" class="tv-retry" id="tvOnWithRetry">Try again</button></p>'), months, dates };
     }
     if (display === 'loading') {

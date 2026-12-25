@@ -51,7 +51,7 @@ export function restDayRefusal(dateText) {
 function sundayRefusal(type, flavour) {
     if (type === 'annual_leave') return 'annual leave cannot be recorded on a Sunday';
     if (type === 'sick') return 'absence cannot be recorded on a Sunday';
-    if (type === 'other' && flavour !== 'SPARE') return 'an Other day cannot be recorded on a Sunday';
+    if (type === 'other' && flavour !== 'SPARE') return 'an Other day can’t be recorded on a Sunday';
     return '';
 }
 

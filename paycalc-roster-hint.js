@@ -193,6 +193,9 @@ export function _restoreRosterSuggested(pNum) {
 /** One row of the bar: a category the calendar has hours for.
  *  @typedef {{ cat: string, icon: string, h: number, m: number, count: number, fromOv: unknown, label: string }} HintRow */
 
+/** The class of a row whose saved figure is the calendar's. */
+const MATCHED = ' roster-row--matched';
+
 /** Render the roster hint bar for the currently selected period. */
 export function updateRosterHint() {
   const card = document.getElementById('rosterHintBar');
@@ -207,11 +210,12 @@ export function updateRosterHint() {
 
   const state = getOverridesFetchState(p);
   showStateBadge(state);
+  // The one derivation the boxes' dashed edge and the save line's count use too, so the three never disagree.
+  const unsaved = unsavedCalendarCats(p.num);
+  const drawn = hintRows(s).map(r => ({ r, look: rowLook(r, estimateHours(s, r.cat), unsaved) }));
   const rows = document.getElementById('rosterRows');
   if (rows) {
-    // The one derivation the boxes' dashed edge and the save line's count use too, so the three never disagree.
-    const unsaved = unsavedCalendarCats(p.num);
-    redrawRows(rows, hintRows(s).map(r => rowHtml(r, estimateHours(s, r.cat), unsaved)).join('')
+    redrawRows(rows, drawn.map(({ r, look }) => rowHtml(r, look)).join('')
       || (s.none ? '<p class="roster-none-note">Your calendar has no Saturday, Sunday or bank holiday shifts on this payslip.</p>' : ''));
   }
   const hintTextEl = document.getElementById('rosterHintText');
@@ -221,7 +225,7 @@ export function updateRosterHint() {
       : 'Your usual shift pattern only — the changes recorded on your calendar haven’t loaded yet. Special-rate hours only; check against what you actually worked.';
     // "Contracted hours are already in basic pay" is the card's own opening line, so it is not said here.
   }
-  updateFillButton(p.num, s, state === 'loaded');
+  updateFillButton(p.num, s, state === 'loaded', drawn.length > 0 && drawn.every(({ look }) => look.state === MATCHED));
 
   const daysToggle = document.getElementById('rosterDaysToggle');
   if (daysToggle) daysToggle.style.display = s.days.length ? '' : 'none';
@@ -303,17 +307,16 @@ function rowLook(r, estimateH, unsaved) {
     state: ' roster-row--unsaved', total: calendar, meta: `${days}<span class="roster-row-unsaved">Suggested, not saved</span>${estimate}`,
     mark: arrow, action: 'select to save the figures from your calendar',
   };
-  return { state: ' roster-row--matched', total: calendar, meta: days + estimate,
+  return { state: MATCHED, total: calendar, meta: days + estimate,
     mark: '<span class="roster-cat-match" aria-hidden="true">✓</span>', action: 'matches your calendar' };
 }
 
 /**
  * THE ROW'S NAME IS WHAT IT SHOWS, then what pressing it does (WCAG 2.5.3 Label in Name): the name comes from the
  * row's own text, and `action` adds what only the ✓ or → said, visually hidden.
- * @param {HintRow} r @param {number} estimateH @param {ReadonlySet<string>} unsaved
+ * @param {HintRow} r @param {ReturnType<typeof rowLook>} look
  */
-function rowHtml(r, estimateH, unsaved) {
-  const { state, total, meta, mark, action } = rowLook(r, estimateH, unsaved);
+function rowHtml(r, { state, total, meta, mark, action }) {
   return `<button class="roster-row${state}" type="button" data-cat="${r.cat}">` +
     `<span class="roster-row-icon" aria-hidden="true">${r.icon}</span>` +
     `<span class="roster-row-label">${r.label}</span>` +
@@ -343,8 +346,9 @@ function redrawRows(rows, body) {
  * leaves a stale 7h), and while the recorded changes have NOT loaded: zero is then the absence of an answer, and the
  * tap retries the fetch.
  * @param {number} pNum @param {RosterSuggestion} s @param {boolean} loaded the recorded changes are in `s`
+ * @param {boolean} matched every row already carries its ✓: the button goes quiet, for there is nothing left to bring in
  */
-function updateFillButton(pNum, s, loaded) {
+function updateFillButton(pNum, s, loaded, matched) {
   const fillBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('fillFromRosterBtn'));
   if (!fillBtn) return;
   const byId = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (s));   // a figure by its field id
@@ -356,6 +360,7 @@ function updateFillButton(pNum, s, loaded) {
   // …and disabled while a tap's own fetch is in flight, whatever refresh runs meanwhile: the in-flight guard would
   // swallow the next tap without a word.
   fillBtn.disabled = nothing || _fillInFlight;
+  fillBtn.className = `fill-roster-btn${loaded && matched && !clearable ? ' fill-roster-btn--settled' : ''}`;
   // "Replace" promises to replace the MEMBER'S figures, never the gold boxes the refresh only shows.
   fillBtn.textContent = nothing ? 'Nothing to fill this payslip'
     : _hasMembersOwn(pNum, cats) ? 'Replace with calendar values' : 'Fill from calendar';

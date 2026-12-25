@@ -345,7 +345,7 @@ function _repaintAfterFirstLoad() { redraw.repaint('first-load'); _markReadyIfGr
 
 const _teamMemberSelect = /** @type {HTMLSelectElement} */ (document.getElementById('teamMemberSelect'));
 // The app's OWN sheet, not the OS dropdown; the select stays the value holder.
-enhanceSelect(_teamMemberSelect, { title: 'Whose roster are you reading?', placeholder: 'Choose your name', searchLabel: 'Search names', createLightbox });
+enhanceSelect(_teamMemberSelect, { title: 'Whose roster are you reading?', placeholder: 'Choose your name', things: ['person', 'people'], searchLabel: 'Search names', createLightbox });
 // `?.`: at MODULE SCOPE, before the init try/catch, so a throw here would leave the splash up. The change applies now
 // or, mid-swipe, once the gesture ends — never dropped, or the picker would name one member over another's roster.
 _teamMemberSelect?.addEventListener('change', () => { redraw.nameChanged(); });

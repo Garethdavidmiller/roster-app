@@ -587,6 +587,22 @@ test('paycalc: "Which payslip?" names the payslip title as the thing to choose �
     await expect(page.locator('.picker-sheet .picker-head b'), 'its sheet asks the same question').toHaveText('Which payslip?');
 });
 
+// Design review, Dec 2026: "3 grades" counted "From the roster", and "Choose a payslip" was counted as a payslip.
+test('paycalc: the line under a picker\'s title counts payslips only, and says when to leave the grade alone', async ({ page }) => {
+    await openOn19Dec(page);
+    const sheet = page.locator('.picker-sheet'), line = sheet.locator('.picker-head span');
+    await page.locator('#payslipCardChevron').click();
+    await page.locator('#ytdSrcSelectTrigger').click();
+    await expect(sheet.locator('.picker-opt').first(), 'premise: the list starts with a row that is no payslip').toContainText('Choose a payslip');
+    const payslips = await sheet.locator('.picker-opt').filter({ hasText: /^●? ?Paid / }).count();
+    expect(payslips).toBeGreaterThan(1);
+    await expect(line).toHaveText(`${payslips} payslips`);
+    await sheet.locator('.lb-close').click();
+    await page.locator('#settingsChevron').click();
+    await page.locator('#gradeSelectTrigger').click();
+    await expect(line).toHaveText('Leave it on “From the roster” unless your grade there is wrong.');
+});
+
 // ── A JOINER'S FIRST PAYSLIP PAYS THEIR SHARE OF IT, ON THE PAGE ─────────────────────────────────
 // paycalc-calc.test.mjs prices a joiner through `payslipGross` with the factor handed in, and checks by
 // pattern that calculate() hands over the page's own lookups. Neither runs the real one: the factor

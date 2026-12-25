@@ -78,6 +78,22 @@ export function setStatus(el, text) {
 }
 
 /**
+ * A message that tells the reader to reload carries the button that does it: an installed app has no reload control of
+ * its own. Call it after the words, in the task that wrote them; any other message is left as it is.
+ * @param {Element|null|undefined} el  the message's own box
+ * @param {() => void} [reload]
+ */
+export function offerReload(el, reload = () => window.location.reload()) {
+    if (!el || !/\breload the page\b/i.test(el.textContent ?? '')) return;
+    const btn = el.ownerDocument.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-action btn-secondary card-retry-btn';
+    btn.textContent = 'Reload the page';
+    btn.addEventListener('click', () => reload());
+    el.appendChild(btn);
+}
+
+/**
  * Write into a live region put on the page in THIS task, once the browser has drawn it empty: the next frame, where the
  * accessibility tree is brought up to date, then a task (see the header). Skipped when the region has left the page by
  * then: whatever replaced it says its own words. Without `requestAnimationFrame` (a Node test), a task alone.
@@ -93,8 +109,9 @@ export function speakAfterMount(region, write) {
 
 /**
  * WHICH BOX A REFUSAL IS ABOUT (WCAG 3.3.1). A message is spoken once, as it arrives, so a reader who comes back to the
- * box would hear only its label. So the box at fault says so itself, with `aria-invalid` and the message read with it,
- * and every other box of the form is cleared. Its own help line (`aria-describedby`) is kept, after the message.
+ * box would hear only its label. So the box at fault says so itself, with `aria-invalid` (which shared-base.css draws as
+ * the error's edge) and the message read with it, and every other box of the form is cleared. Its own help line
+ * (`aria-describedby`) is kept, after the message.
  * @param {Array<Element|null|undefined>} boxes  every box of the form @param {string} messageId  the message's id
  * @param {Element|null} [at]  the box at fault; none clears them all
  */
@@ -102,7 +119,13 @@ export function markFault(boxes, messageId, at = null) {
     for (const box of boxes) {
         if (!box) continue;
         const help = (box.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(id => id && id !== messageId);
-        if (box === at) { box.setAttribute('aria-invalid', 'true'); help.unshift(messageId); }
+        if (box === at) {
+            box.setAttribute('aria-invalid', 'true');
+            help.unshift(messageId);
+            // The mark answers what was typed when it was made: a correction takes it off, and the next check decides.
+            // `input` only: `change` also fires on leaving a box nobody has corrected.
+            box.addEventListener?.('input', () => box.removeAttribute('aria-invalid'), { once: true });
+        }
         else box.removeAttribute('aria-invalid');
         if (help.length) box.setAttribute('aria-describedby', help.join(' ')); else box.removeAttribute('aria-describedby');
     }

@@ -121,9 +121,9 @@ export function mergeCappedRead(docs, fresh, members) {
     return [...fresh, ...kept];
 }
 
-/** A failed read's way back: Saved Changes' ↻ Try again, never a reload, which throws away what is staged in the week
+/** A failed read's way back: Saved Changes' Try again, never a reload, which throws away what is staged in the week
  *  grid. */
-const RETRY_LINE = 'Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again.';
+const RETRY_LINE = 'Couldn’t load this person’s saved changes — open Saved Changes and select Try again.';
 
 /**
  * Why nothing can be saved, or said, about a member whose records have not been read: offline, a failed read, or one
@@ -134,7 +134,7 @@ const RETRY_LINE = 'Couldn’t load this member’s saved changes — open Saved
  * @returns {string}
  */
 export function unreadLine(failed, { act = 'try again', preview = false } = {}) {
-    if (globalThis.navigator?.onLine === false) return `You’re offline, so this member’s saved changes can’t be checked — reconnect, then ${act}.`;
+    if (globalThis.navigator?.onLine === false) return `You’re offline, so this person’s saved changes can’t be checked — reconnect, then ${act}.`;
     if (failed) return RETRY_LINE;
-    return preview ? 'Loading this member’s saved changes…' : 'Still loading this member’s saved changes — try again in a moment.';
+    return preview ? 'Loading this person’s saved changes…' : 'Still loading this person’s saved changes — try again in a moment.';
 }

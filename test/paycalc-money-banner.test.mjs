@@ -25,6 +25,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { domFrom } from './fake-dom.mjs';
 import { readFileSync } from 'node:fs';
 import { backPayBannerCopy, hppBannerCopy, paintBanner, wireBannerTicks } from '../paycalc-money-banner.js';
 import { hppIncKey } from '../paycalc-migrations.js';
@@ -74,6 +75,7 @@ describe('understating — telling a member their opt-in did not take', () => {
             paintBanner({ ...ids, available: true, included, copy });
             const said = els[ids.textId].textContent;
             assert.equal(els[ids.tickId].checked, included, 'the tick follows `included`, not availability');
+            assert.equal(els[ids.textId].firstElementChild.getAttribute('aria-hidden'), 'true', 'the sentence’s mark is read aloud before it');
             assert.equal(/✓ Includes/.test(said), els[ids.tickId].checked,
                 `the words and the tick disagree: "${said}" with checked=${els[ids.tickId].checked}`);
         }
@@ -293,6 +295,7 @@ function fakeDom() {
         for (const id of Object.values(ids)) {
             els[id] = { id, textContent: '', checked: false, style: {}, dataset: {} };
         }
+        els[ids.textId] = domFrom('<p></p>').document.querySelector('p');   // a real element: its mark is a span of its own
     }
     globalThis.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els[id] ?? null });
     return els;

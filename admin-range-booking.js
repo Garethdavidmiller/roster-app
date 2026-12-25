@@ -28,7 +28,7 @@ import { buildSaveReceipt } from './admin-save-receipt.js';
 import { rangeSundayCorrections, yearShiftWords, sundayShiftWords, bookingTally, replacedWords } from './admin-al-projection.js';
 import { holdFeedback, fadeFeedback } from './feedback-line.js';
 import { clearedDaysLine, withClearedDays } from './admin-own-write.js';
-import { setStatus } from './status-text.js';
+import { setStatus, offerReload } from './status-text.js';
 import { unconfirmedWriteLine, saveFailureMessage, signedOutLine, SIGNED_OUT_CODE, SIGNED_OUT_LINE } from './claim-retry.js';
 import { scrollMotion } from './card-collapse.js';
 
@@ -178,7 +178,7 @@ export function createRangeBookingSection(cfg) {
     function _say(kind, text) {
         holdFeedback(feedbackEl);
         feedbackEl.className = kind ? `feedback ${kind}` : 'feedback';
-        if (text !== undefined) setStatus(feedbackEl, text);
+        if (text !== undefined) { setStatus(feedbackEl, text); offerReload(feedbackEl); }
     }
 
     function _setEmpty(/** @type {string} */ msg) {
@@ -218,7 +218,7 @@ export function createRangeBookingSection(cfg) {
         const member = cfg.memberSelect.value;
         const dates  = getDates();
 
-        if (!member)                         { _setEmpty('Select a staff member in Change a Shift.'); return; }
+        if (!member)                         { _setEmpty('Choose a name in Change a Shift first.'); return; }
         if (!fromInput.value || !toInput.value) { _setEmpty('Select a date range to see a preview.'); return; }
         if (dates === null)                  { _setError('The end date must be on or after the start date.'); return; }
 

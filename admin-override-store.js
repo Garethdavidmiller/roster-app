@@ -342,7 +342,7 @@ export const DELETE_REFUSED = 'overrides/delete-refused';
  *   · anything else — "<what> — " and the fix; a refusal of access is a sign-in, not a poor signal.
  * The ⚠ is part of the line (status-text.js keeps it from screen readers).
  * @param {any} err
- * @param {string} what the lead of the last branch: 'Could not delete', 'Couldn’t delete those changes'
+ * @param {string} what the lead of the last branch: 'Couldn’t delete', 'Couldn’t delete those changes'
  * @returns {string}
  */
 export function deleteFailureLine(err, what) {
