@@ -1254,7 +1254,7 @@ test('team view: the On-with card whose own month could not be read offers its o
     await day.click();
     await page.locator('#dayDetailTeamBtn').click();
     const card = page.locator('#tvOnWith');
-    await expect(card.getByRole('alert')).toContainText('Couldn’t check who is on');
+    await expect(card.getByRole('alert')).toContainText('⚠️ Couldn’t check who is on');
     await expect(page.locator('.team-table .tv-cell').first(), 'premise: the week itself was read, so the grid is drawn').toBeVisible();
     await expect(page.locator('#tvRetry'), 'premise: the grid offers no Try again of its own').toHaveCount(0);
 

@@ -39,7 +39,7 @@ import { fmtPeriodDate } from './admin-period-dates.js';
 import { formatISO } from './date-format.js';
 import { saveFailureMessage } from './claim-retry.js';
 import { withClearedDays } from './admin-own-write.js';
-import { offerReload } from './status-text.js';
+import { offerReload, setStatus } from './status-text.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** A remaining figure as a reader says it: "3 days left", "2 over". @param {number} n */
@@ -122,7 +122,7 @@ export function initLeaveYearPanel(given) {
 
     /** @param {string} text @param {'success'|'error'|''} kind */
     function say(text, kind) {
-        deps.feedback.textContent = text;
+        setStatus(deps.feedback, (kind === 'success' ? '✓ ' : kind === 'error' ? '⚠ ' : '') + text);
         deps.feedback.className = `feedback${kind ? ' ' + kind : ''}`;
         offerReload(deps.feedback);
     }

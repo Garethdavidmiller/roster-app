@@ -10,6 +10,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { domFrom } from './fake-dom.mjs';
 import { leaveYearPanelHtml, leftWords, initLeaveYearPanel } from '../admin-leave-year.js';
 
 /** One January group as `leaveYearChoices` returns it. */
@@ -102,7 +103,7 @@ describe('the wiring, with a stand-in page', () => {
     }
     const MEMBER = { name: 'G. Miller', role: 'CEA', rosterType: 'main', currentWeek: 3 };
     const deps = (/** @type {any} */ over = {}) => ({
-        root: fakeEl(), body: fakeEl(), feedback: fakeEl(),
+        root: fakeEl(), body: fakeEl(), feedback: domFrom('<div id="f"></div>').document.getElementById('f'),
         getMember: () => MEMBER, hasAuthority: () => true,
         getOverrides: () => [{ memberName: 'G. Miller', date: '2027-01-05', type: 'annual_leave', value: 'AL' }],
         todayStr: () => '2026-11-03',
@@ -180,7 +181,7 @@ describe('the wiring, with a stand-in page', () => {
             assert.equal(told, 1, 'the page was not told the leave on record changed');
             fail = true;
             await tap();
-            assert.equal(d.feedback.textContent, 'failed', 'premise: the second save failed');
+            assert.equal(d.feedback.textContent, '⚠ failed', 'premise: the second save failed');
             assert.equal(told, 1, 'a failed save changed nothing, so there is nothing to redraw');
         });
     });
@@ -191,7 +192,7 @@ describe('the wiring, with a stand-in page', () => {
             initLeaveYearPanel(d).refresh();
             await d.body.listeners[0]({ target: { closest: () =>
                 ({ disabled: false, dataset: { date: '2027-01-05', year: '2026' }, getAttribute: () => 'false' }) } });
-            assert.equal(d.feedback.textContent, 'Saved — Tue 5 Jan now comes out of 2026’s allowance. '
+            assert.equal(d.feedback.textContent, '✓ Saved — Tue 5 Jan now comes out of 2026’s allowance. '
                 + 'Your unsaved change to Tue 5 Jan in Change a Shift was cleared, because that day has just changed. Set it again if you still want it.');
             assert.equal(d.feedback.className, 'feedback success');
         });
@@ -220,18 +221,18 @@ describe('the wiring, with a stand-in page', () => {
             assert.match(button(d.body.innerHTML, '2027-01-05', 2026), / disabled/);
             land(); await saving;
             assert.doesNotMatch(button(d.body.innerHTML, '2027-01-05', 2026), / disabled/, 'B\'s panel freed once A\'s save lands');
-            assert.equal(d.feedback.textContent, 'Saved — A. Person’s Tue 5 Jan now comes out of 2026’s allowance.');
+            assert.equal(d.feedback.textContent, '✓ Saved — A. Person’s Tue 5 Jan now comes out of 2026’s allowance.');
             // …and a refusal, the same: it is about A's day.
             shown = A; panel.refresh();
             saving = tap();
             shown = B; panel.refresh();
             refuse(); await saving;
-            assert.equal(d.feedback.textContent, 'A. Person’s Tue 5 Jan: failed');
+            assert.equal(d.feedback.textContent, '⚠ A. Person’s Tue 5 Jan: failed');
             // CONTROL: on the member's own panel the line is as it always was.
             shown = A; panel.refresh();
             saving = tap();
             land(); await saving;
-            assert.equal(d.feedback.textContent, 'Saved — Tue 5 Jan now comes out of 2026’s allowance.');
+            assert.equal(d.feedback.textContent, '✓ Saved — Tue 5 Jan now comes out of 2026’s allowance.');
         });
     });
 
@@ -252,7 +253,7 @@ describe('the wiring, with a stand-in page', () => {
             assert.equal(d.root.hidden, false);
             await d.body.listeners[0]({ target: { closest: () =>
                 ({ disabled: false, dataset: { date: '2027-01-05', year: '2026' }, getAttribute: () => 'false' }) } });
-            assert.equal(d.feedback.textContent, 'This day has changed since the page loaded, so nothing was saved.');
+            assert.equal(d.feedback.textContent, '⚠ This day has changed since the page loaded, so nothing was saved.');
             assert.equal(d.body.innerHTML, '', 'nothing is listed now');
             assert.equal(d.root.hidden, false, 'the refusal is still on screen');
             panel.refresh();   // a later redraw for the same member keeps it
@@ -289,7 +290,7 @@ describe('the wiring, with a stand-in page', () => {
             await tap('2027-01-06');   // pressed while the first is out (a button the page had not yet redrawn)
             land(); await first;
             assert.deepEqual(saved.map(a => a.date), ['2027-01-05']);
-            assert.match(d.feedback.textContent, /^Saved/);
+            assert.match(d.feedback.textContent, /^✓ Saved/);
             shown = { ...MEMBER, name: 'B. Person' };
             panel.refresh();
             assert.equal(d.feedback.textContent, '', 'the last member\'s line is not left under the next member\'s panel');
@@ -314,7 +315,7 @@ describe('the wiring, with a stand-in page', () => {
             await d.body.listeners[0]({ target: { closest: () =>
                 ({ disabled: false, dataset: { date: '2027-01-05', year: '2026' }, getAttribute: () => 'false' }) } });
             assert.deepEqual(saved, []);
-            assert.equal(d.feedback.textContent, 'Not moved — 2026 has no days left.');
+            assert.equal(d.feedback.textContent, '⚠ Not moved — 2026 has no days left.');
         });
     });
 

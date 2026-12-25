@@ -1145,7 +1145,7 @@ test('admin: a leave-year move of a day with a staged edit clears that edit and 
     await clickInView(wednesday.locator('.type-pill-btn[data-type="sick"]'));
     await page.locator('#alToggleHeader').click();
     await clickInView(page.locator('#alLeaveYear .leaveyear-opt[data-date="2027-01-05"][data-year="2026"]'));
-    await expect(page.locator('#alLeaveYearFeedback')).toHaveText('Saved — Tue 5 Jan now comes out of 2026’s allowance. '
+    await expect(page.locator('#alLeaveYearFeedback')).toHaveText('✓ Saved — Tue 5 Jan now comes out of 2026’s allowance. '
         + 'Your unsaved change to Tue 5 Jan in Change a Shift was cleared, because that day has just changed. Set it again if you still want it.');
     await expect(tuesday.locator('.type-pill-btn[data-type="annual_leave"]'), 'Tuesday shows the moved leave').toHaveAttribute('aria-pressed', 'true');
     await expect(wednesday.locator('.type-pill-btn[data-type="sick"]')).toHaveAttribute('aria-pressed', 'true');
