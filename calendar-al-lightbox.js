@@ -138,6 +138,7 @@ function initLeavePanel(isTeamView) {
   const carryEl     = document.getElementById('alLbCarry');
   const xmasLineEl  = document.getElementById('alLbChristmas');
   const alErrorEl   = document.getElementById('alLbError');
+  const alRetryEl   = document.getElementById('alLbRetry');
 
   const prevYearBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('alLbPrevYear'));
   const nextYearBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('alLbNextYear'));
@@ -176,6 +177,12 @@ function initLeavePanel(isTeamView) {
   }
   prevYearBtn?.addEventListener('click', () => stepALYear(-1));
   nextYearBtn?.addEventListener('click', () => stepALYear(1));
+  // The press hides the button, so the panel holds focus meanwhile, and a second failure hands it back.
+  alRetryEl?.addEventListener('click', async () => {
+    alPanel?.focus({ preventScroll: true });
+    await loadALStats();
+    if (!alRetryEl.hidden && document.activeElement === alPanel) alRetryEl.focus();
+  });
 
   // Last-known-good stats memo, per member+year. getDocs is SERVER-first, so without it every open sits on '…' for a
   // full round trip: draw the last good result at once, then refresh (stale-while-revalidate).
@@ -191,11 +198,15 @@ function initLeavePanel(isTeamView) {
   // failing while the panel is open is spoken.
   const LOAD_FAILED = alErrorEl?.textContent ?? '';
   alErrorEl?.setAttribute('role', 'status');
-  /** The line under the figures, for when they are not a confirmed balance — or there are none.
+  /** The line under the figures, for when they are not a confirmed balance — or there are none. ITS COLOUR IS WHAT IT
+   *  SAYS (Satin §3): red for figures that would not load, orange for a check that failed, and plain grey for the rest,
+   *  "checking for changes…" included. Only the first has nothing on screen to read, so only it offers Try again.
    *  @param {string|null} text */
   function noteLine(text) {
+    if (alRetryEl) alRetryEl.hidden = !text || text !== LOAD_FAILED;
     if (!alErrorEl) return;
     alErrorEl.textContent = text ?? '';
+    alErrorEl.dataset.tone = text === LOAD_FAILED ? 'error' : /couldn’t check/i.test(text ?? '') ? 'check' : 'plain';
     alErrorEl.hidden = !text;
   }
 

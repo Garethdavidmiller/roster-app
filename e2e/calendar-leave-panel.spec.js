@@ -266,7 +266,43 @@ test('calendar: the leave panel refuses a balance served from the offline cache'
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsFromCache = true; });
     await page.locator('#alBtn').click();
     await expect(page.locator('#alLbError')).toBeVisible();
+    await expect(page.locator('#alLbError'), 'figures that would not load are red').toHaveAttribute('data-tone', 'error');
     await expect(page.locator('#alLbTaken')).toHaveText('—');
+    // …and the way on is on the panel: still failing, the press hands focus back; once the server answers, it draws.
+    const again = page.locator('#alLbRetry');
+    await again.focus();
+    await again.press('Enter');
+    await expect(again).toBeFocused();
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsFromCache = false; });
+    await again.click();
+    await expect(page.locator('#alLbTaken')).toHaveText('1');
+    await expect(again).toBeHidden();
+    await expect(page.locator('#alLbError')).toBeHidden();
+});
+
+// THE LINE'S COLOUR IS WHAT IT SAYS (Satin §3): a check still running read as a failure while every line wore red.
+test('calendar: the leave panel’s line is grey while it checks, orange once a check has failed', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    await seedSavedBalance(page);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.docsHeld = true; e.docsFromCache = true; });
+    await page.locator('#alBtn').click();
+    const line = page.locator('#alLbError');
+    const drawn = () => line.evaluate((el) => {
+        const probe = el.parentElement.appendChild(document.createElement('i'));
+        const as = (/** @type {string} */ v) => { probe.style.color = v; return getComputedStyle(probe).color; };
+        const names = { grey: as('var(--text-mid)'), orange: as('var(--orange-text)'), red: as('var(--error-text)') };
+        probe.remove();
+        return Object.entries(names).find(([, v]) => v === getComputedStyle(el).color)?.[0] ?? getComputedStyle(el).color;
+    });
+    await expect(line).toHaveText('Saved copy — checking for changes…');
+    expect(await drawn()).toBe('grey');
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });
+    await expect(line).toHaveText('Saved copy — couldn’t check for changes');
+    expect(await drawn()).toBe('orange');
+    await expect(page.locator('#alLbRetry'), 'there are figures to read').toBeHidden();
 });
 
 // …AND A BALANCE THIS DEVICE SAVED EARLIER IS LABELLED AS ONE until a read confirms it (10 Nov 2026,

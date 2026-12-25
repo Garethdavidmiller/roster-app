@@ -469,9 +469,12 @@
         .al-lb-error {
             margin-top: 8px;
             font-size: var(--type-small);
-            color: var(--error-text);
+            color: var(--text-mid);
             text-align: left;
         }
+        .al-lb-error[data-tone="check"] { color: var(--orange-text); }
+        .al-lb-error[data-tone="error"] { color: var(--error-text); }
+        #alLbRetry { margin-top: 8px; }
         .al-lb-carry[hidden] { display: none !important; }
 
 /* THE SEASONAL CARDS — the two notices with a look of their own (owner, 5 Dec 2026: "traditional seasonal, classy,

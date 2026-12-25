@@ -723,7 +723,7 @@ export function init() {
     /** @type {Record<string, () => void>} */
     const _sheets = initSelectSheets([
         { id: 'periodSelect',      title: 'Which payslip?', things: ['payslip', 'payslips'], searchLabel: 'Search payslips', face: periodFace },
-        { id: 'gradeSelect',       title: 'Your grade', things: ['grade', 'grades'] },
+        { id: 'gradeSelect',       title: 'Your grade', subtitle: 'Leave it on “From the roster” unless your grade there is wrong.' },
         { id: 'gradeFrom',         title: 'Use this grade from which payslip?', things: ['payslip', 'payslips'], searchLabel: 'Search payslips' },
         { id: 'studentLoan',       title: 'Student loan plan', subtitle: 'Only if your payslip shows a student loan deduction.' },
         { id: 'pensionOptOutFrom', title: 'Not in the scheme from which payslip?', things: ['payslip', 'payslips'], searchLabel: 'Search payslips' },

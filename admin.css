@@ -165,7 +165,7 @@
     /* AT 400% ZOOM THE WEEK'S HEAD LETS GO (WCAG 1.4.10): a 256px window held it, the Save bar and 96px of the page. */
     @media (max-height: 340px) { body:not(.member-locked) .selectors { position: static; } html:has(> body:not(.member-locked)) { scroll-padding-top: 0; } }
     body .week-nav-label { z-index: 1; overflow: visible; }
-    #change-shift.card { overflow: clip; }
+    #change-shift.card { overflow: visible; }   /* `.card`'s hidden would stop the week's head sticking; clip cut the "?"'s tap area */
     .al-banner-icon { display: none; }
     #book-annual-leave { --page-accent: var(--al); --page-accent-ink: white; }
     #record-sick-days { --page-accent: var(--absence); --page-accent-ink: white; }
@@ -219,6 +219,7 @@
     #prevWeekBtn, #nextWeekBtn, .rp-nav-btn { font-weight: 600; }
     #change-shift .card-header--row > .card-header-actions { display: contents; }
     #change-shift .card-header--row .btn-card-tips { grid-column: 3; grid-row: 1; }
+    #change-shift .card-header--row .btn-card-tips::before { inset: -16px -8px 0; }   /* 44px, all above: the sticky week bar starts at the button's foot and covered the rest */
     .al-booked-header { min-height: 44px; padding-block: 2px; }
     .col-rd-hint strong { color: var(--rdw-text); }
     .al-swap-q { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
@@ -306,6 +307,7 @@
     .week-nav.sp-measuring .sp-sub .fieldpick-face { white-space: nowrap; }
     /* `hidden` still hides: a rule above that gives one of these a display would show it while the code believes it
        hidden, so each takes its [hidden] companion, one step more specific than the rule it answers. */
+    #alBannerUnchecked[data-tone="check"] { color: var(--orange-text); }
     .al-banner[hidden], .al-banner .stat-breakdown[hidden], .al-banner-warning-msg[hidden] { display: none; }
 }
 

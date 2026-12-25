@@ -20,7 +20,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readGroups, triggerLabel, widestOptionLabel,
+import { readGroups, countChoices, triggerLabel, widestOptionLabel,
          shouldOfferSearch, optionMatches, filterGroups, searchLabelFor } from '../select-sheet.js';
 
 /** A fake `<select>`; `children` is what readGroups walks, `options`/`selectedIndex` what the face reads. */
@@ -242,6 +242,14 @@ describe('filtering a long sheet — hiding a row that matches is the expensive 
 // The failure this replaces is one no automated check can raise: `Search ${title}` produced
 // "Search choose a staff member", which HAS a name, satisfies every accessibility rule, and is not
 // English. Only a person reading it aloud finds that — so the rule is written down here instead.
+describe('the line under the title counts what it names', () => {
+    test('a row with no value is not one of them: "Choose a payslip" is not a payslip', () => {
+        const row = (/** @type {string} */ value) => ({ value, label: value || 'No — still deducted', meta: '', disabled: false });
+        assert.equal(countChoices([{ label: '', options: [row('')] }, { label: '2026/27', options: [row('60'), row('0')] }]), 2);
+        assert.equal(countChoices([]), 0);
+    });
+});
+
 describe('the search box is named in English', () => {
     test('an instruction title loses its verb and keeps its noun', () => {
         assert.equal(searchLabelFor('Choose a staff member'), 'Search staff member');

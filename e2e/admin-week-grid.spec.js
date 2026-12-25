@@ -1064,6 +1064,24 @@ test('admin: the Other submenu\'s chips and tick clear the 24px tap floor on tou
     for (const [label, h] of heights) expect(h, `"${label}" is ${h}px tall`).toBeGreaterThanOrEqual(24);
 });
 
+// The sticky week bar starts at the "?" button's foot and covered the lower part of its tap area (design review, Dec 2026).
+test('admin: Change a Shift\'s "?" answers a full 44px finger, the week bar below it notwithstanding', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile-chrome', 'a thumb, not a mouse');
+    await seedSession(page);
+    for (const [width, height] of [[375, 667], [820, 1180], [1180, 820]]) {
+        await page.setViewportSize({ width, height });
+        await page.goto('/admin.html');
+        await page.waitForSelector('.day-row', { timeout: 10000 });
+        const reach = await page.locator('#change-shift .btn-card-tips').evaluate((b) => {
+            const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+            const hits = (/** @type {(d: number) => Element | null} */ at) => Array.from({ length: 81 }, (_, i) => i - 40).filter(d => at(d) === b).length;
+            return { tall: hits(d => document.elementFromPoint(x, y + d)), wide: hits(d => document.elementFromPoint(x + d, y)) };
+        });
+        expect(reach.tall, `${width}px wide: tall`).toBeGreaterThanOrEqual(43);
+        expect(reach.wide, `${width}px wide: wide`).toBeGreaterThanOrEqual(43);
+    }
+});
+
 // OTHER'S CHOICES OPEN WHERE THEY CAN BE SEEN (device audit, Dec 2026). They open below a row's time boxes, so on a
 // phone, on a lower row, the flavour chips — the decision the Other pill has just asked for — opened under the
 // Unsaved bar, which that same pick had raised, and nothing brought them up. The premise is read in the same task

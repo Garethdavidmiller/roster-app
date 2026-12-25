@@ -70,6 +70,14 @@ export function readGroups(select) {
 }
 
 /**
+ * How many of the THINGS a list holds. "No — still deducted" and "Choose a payslip" have no value: they are not payslips.
+ * @param {SheetGroup[]} groups @returns {number}
+ */
+export function countChoices(groups) {
+    return groups.reduce((n, g) => n + g.options.filter(o => o.value !== '').length, 0);
+}
+
+/**
  * The label the trigger shows: the selected option's text, or a placeholder when the select is empty. Never the raw
  * value, which is an id.
  * @param {HTMLSelectElement} select
@@ -392,9 +400,9 @@ export function openOptionSheet(opts) {
     sheet.overlay.setAttribute('aria-label', title);
     sheet.title.textContent = title;
     const groups = opts.groups || [];
-    const count = groups.reduce((n, g) => n + g.options.length, 0);
-    const searchable = shouldOfferSearch(count);
+    const searchable = shouldOfferSearch(groups.reduce((n, g) => n + g.options.length, 0));
     const [one, many] = opts.things ?? ['option', 'options'];
+    const count = countChoices(groups);
     const counted = `${count} ${count === 1 ? one : many}`;
 
     /** The current row as last painted. @type {any} */
@@ -402,9 +410,8 @@ export function openOptionSheet(opts) {
     /** Paint the list for a query: on open and on every keystroke. */
     const paint = (/** @type {string} */ query) => {
         const shown = filterGroups(groups, query);
-        const showing = shown.reduce((n, g) => n + g.options.length, 0);
         sheet.sub.textContent = query.trim()
-            ? `${showing} of ${counted}`
+            ? `${countChoices(shown)} of ${counted}`
             : (opts.subtitle || counted);
         sheet.list.textContent = '';
         currentRow = null;
@@ -426,7 +433,7 @@ export function openOptionSheet(opts) {
             }
             sheet.list.appendChild(wrap);
         }
-        if (!showing) {
+        if (!shown.some(g => g.options.length)) {
             const empty = document.createElement('p');
             empty.className = 'picker-empty';
             // DIFFERENT FACTS, so different sentences: a member searching a full roster must not be told it is empty.
