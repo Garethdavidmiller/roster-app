@@ -14,7 +14,9 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { DOC_STAMPS } from '../scripts/doc-stamps.mjs';
@@ -32,6 +34,36 @@ const code = src
     .split('\n')
     .filter(l => !/^\s*#/.test(l) && !/^\s*\/\//.test(l))
     .join('\n');
+
+// A CLEAN MERGE RUNS NO pre-commit (25 Dec 2026): git asks `pre-merge-commit` instead, and with none a merge was
+// recorded with nothing checked, the leave-file check included, which CI is too late for. A real merge, in a scratch
+// repository, with a stand-in for pre-commit that says it was asked and answers as told.
+test('a merge git completes by itself runs the pre-commit checks, and a refusal stops it', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'merge-hook-'));
+    try {
+        const git = (/** @type {string[]} */ ...args) => {
+            const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args],
+                // Not the repository this suite may itself be run from, by a hook or a rebase.
+                { cwd: dir, encoding: 'utf8', env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))) });
+            return { status: r.status, out: r.stdout + r.stderr };
+        };
+        git('init', '-q', '-b', 'main');
+        const commit = (/** @type {string} */ file) => { writeFileSync(join(dir, file), file); git('add', file); return git('commit', '-q', '-m', file); };
+        commit('base'); git('checkout', '-q', '-b', 'side'); commit('side'); git('checkout', '-q', 'main'); commit('main');
+        mkdirSync(join(dir, 'hooks'));
+        copyFileSync(join(ROOT, 'githooks/pre-merge-commit'), join(dir, 'hooks/pre-merge-commit'));   // keeps its executable bit
+        writeFileSync(join(dir, 'hooks/pre-commit'), 'echo "CHECKED"; [ ! -e refuse ]\n');
+        git('config', 'core.hooksPath', 'hooks');
+        const merges = () => git('log', '--merges', '--oneline').out.trim().split('\n').filter(Boolean).length;
+        writeFileSync(join(dir, 'refuse'), '');
+        const refused = git('merge', '--no-edit', 'side');
+        assert.match(refused.out, /CHECKED/);
+        assert.ok(refused.status !== 0 && merges() === 0, refused.out);
+        git('merge', '--abort'); rmSync(join(dir, 'refuse'));
+        assert.equal(git('merge', '--no-edit', 'side').status, 0);
+        assert.equal(merges(), 1, 'CONTROL: a merge that passes is recorded');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+});
 
 // ── THE HOOK RUNS THE REPOSITORY'S OWN CODE OVER THE COMMIT, AS STAGED (18 Dec 2026) ─────────────────
 //

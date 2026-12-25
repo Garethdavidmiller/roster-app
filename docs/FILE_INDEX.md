@@ -551,7 +551,8 @@ roster-app/
 ├── .github/ ← `workflows/` (each header says what it gates), `actions/` and the PR template
 ├── .claude/ ← session tooling, never served
 ├── githooks/
-│   └── pre-commit ← the enforced hook: CLAUDE.md → "Same-commit rule"
+│   ├── pre-commit ← the enforced hook: CLAUDE.md → "Same-commit rule"
+│   └── pre-merge-commit ← the same checks, for a merge git completes by itself
 ├── robots.txt ← ALLOWS crawling on purpose, so `noindex` is seen. **Do not change it to Disallow**
 ├── .nojekyll ← makes a branch-built Pages site skip Jekyll
 ├── test/ ← the Node unit suites. Run one from the repo root: `node [flags] scripts/run-tests.mjs test/<file>`; each names its own lane (`// @lane`) and reaches the repo through `REPO_ROOT_URL`
