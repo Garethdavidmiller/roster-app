@@ -26,7 +26,7 @@ import { formatDayMonthYear, londonDate, formatISO, parseISODate } from './date-
 import { sessionReady } from './session.js';
 import { isDocxUpload } from './storage-utils.js';
 import { runGatedWrite, unconfirmedWriteLine } from './claim-retry.js';
-import { offerReload } from './status-text.js';
+import { asksReload, offerReload } from './status-text.js';
 
 /**
  * THE document upload cap, in MB — edit it here only. `npm run generate:copies` writes it into storage.rules and
@@ -299,9 +299,9 @@ export function initDocUploadCard(cfg) {
       const _e = /** @type {any} */ (err);
       _say(unconfirmedWriteLine(_e, 'this upload', (typeof cfg.whereToCheck === 'function' ? cfg.whereToCheck(date) : cfg.whereToCheck) || 'whether it saved')
         ?? (_e?.code === 'upload/superseded'
-          ? 'Someone else saved a newer file for this date. Reload the page to see it, then upload again only if yours should replace it.'
+          ? asksReload('Someone else saved a newer file for this date. Reload the page to see it, then upload again only if yours should replace it.')
           : _e?.code === 'upload/unconfirmed'
-            ? 'Couldn’t confirm it was saved — the connection dropped. Reload the page to see whether it’s there, and upload again if it isn’t.'
+            ? asksReload('Couldn’t confirm it was saved — the connection dropped. Reload the page to see whether it’s there, and upload again if it isn’t.')
             : _e?.message === 'SIGNATURE_MISMATCH' ? sigMismatchMsg : 'Upload failed — please try again'), 'err');
       uploadBtn.disabled = false;
     } finally {

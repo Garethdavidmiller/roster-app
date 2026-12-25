@@ -17,7 +17,7 @@ import { fetchWithTimeout, isFetchTimeout, serverRefusal, serverAnswer } from '.
 import { endpointSentence, isMarkup } from './operations-reset.js';
 import { functionUrl } from './function-url.js';
 import { reportWork } from './unsaved-work.js';
-import { offerReload } from './status-text.js';
+import { asksReload, offerReload } from './status-text.js';
 
 const SETUP_AUTH_URL = functionUrl('setupRosterAuth');
 
@@ -140,7 +140,7 @@ const RUN_UNKNOWN = Object.freeze({
     dropped: 'The connection dropped — account setup may still have run.',
     gateway: 'The server didn’t say whether it finished — account setup may still have run.',
     unread: 'The server’s answer couldn’t be read — account setup may still have run.',
-    next: 'Reload the page and read the check at the top of this card before you run it again.',
+    next: asksReload('Reload the page and read the check at the top of this card before you run it again.'),
 });
 
 /**

@@ -551,7 +551,8 @@ describe('what the admin is told', () => {
     });
 
     test('a FIRST part refused writes nothing, and its own line — naming the day — is what is shown', async () => {
-        const line = 'Someone else has changed Mon 5 Oct since the page loaded, so nothing was saved. Reload the page to see the latest, then try again.';
+        const { asksReload } = await import('../status-text.js');   // as `refusedLine` says it (admin-overrides.js, mocked here)
+        const line = asksReload('Someone else has changed Mon 5 Oct since the page loaded, so nothing was saved. Reload the page to see the latest, then try again.');
         const fb = await failWith(Object.assign(new Error(line), { code: 'overrides/delete-refused', line }));
         assert.equal(fb.textContent, `⚠ ${line}Reload the page`, 'the advice, then the button that does it');
     });

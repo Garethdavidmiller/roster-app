@@ -29,7 +29,7 @@ import { savedChangeCardHtml, unreadListHtml, emptyListHtml, listCountText, mont
 import { getAllOverrides, removeFromCache, isTruncated, coversAllStaff, OVERRIDES_QUERY_CAP, loadOverrides, withManualDuplicates,
          asShown, deleteIfUnchanged, deleteChunks, staleDeleteVerdict, DELETE_REFUSED, deleteFailureLine, hasOverrideAuthorityFor, loadFailedFor,
          allowanceFiguresState, allowanceFiguresHeld } from './admin-override-store.js';
-import { setStatus, offerReload } from './status-text.js';
+import { asksReload, setStatus, offerReload } from './status-text.js';
 import { unconfirmedWriteLine, failureAdvice, SIGNED_OUT_LINE } from './claim-retry.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { withClearedDays } from './admin-own-write.js';
@@ -58,7 +58,7 @@ const _olderWhere = (picked, older) => {
 const _newestFirst = (a, b) => (b.date || '').localeCompare(a.date || '')
     || (a.memberName || '').localeCompare(b.memberName || '') || String(a.id).localeCompare(String(b.id));
 /** Why a bulk delete stopped part done: a later chunk found a changed row. */
-const PART_REFUSED = 'someone else has changed one of them since your list loaded. Reload the page to see the latest.';
+const PART_REFUSED = asksReload('someone else has changed one of them since your list loaded. Reload the page to see the latest.');
 let _currentIsAdmin   = false;
 let _currentIsManager = false;
 /** @type {(msg: string) => void} */          let _showError      = () => {};

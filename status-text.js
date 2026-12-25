@@ -77,14 +77,25 @@ export function setStatus(el, text) {
     el.appendChild(el.ownerDocument.createTextNode(' ' + rest));
 }
 
+/** Every message whose next step IS a reload, as each said of itself. @type {Set<string>} */
+const _reloadLines = new Set();
 /**
- * A message that tells the reader to reload carries the button that does it: an installed app has no reload control of
- * its own. Call it after the words, in the task that wrote them; any other message is left as it is.
+ * Say of a message, where it is written, that its next step is a reload, so `offerReload` gives it the button. One that
+ * names a reload only as a last resort does not: the button would be its only one, and a reload throws away what is on
+ * screen.
+ * @param {string} line @returns {string} the same words
+ */
+export function asksReload(line) { _reloadLines.add(line); return line; }
+
+/**
+ * A message that tells the reader to reload (`asksReload`) carries the button that does it: an installed app has no
+ * reload control of its own. Call it after the words, in the task that wrote them; any other message is left as it is.
  * @param {Element|null|undefined} el  the message's own box
  * @param {() => void} [reload]
  */
 export function offerReload(el, reload = () => window.location.reload()) {
-    if (!el || !/\breload the page\b/i.test(el.textContent ?? '')) return;
+    const said = el?.textContent ?? '';
+    if (!el || ![..._reloadLines].some(line => said.includes(line))) return;
     const btn = el.ownerDocument.createElement('button');
     btn.type = 'button';
     btn.className = 'btn-action btn-secondary card-retry-btn';
@@ -107,6 +118,10 @@ export function speakAfterMount(region, write) {
     else later();
 }
 
+/** ONE function, so a box marked again and again (a picker's button, where `input` never fires) holds one listener.
+ *  @param {Event} e */
+const unmark = e => { /** @type {Element} */ (e.currentTarget).removeAttribute('aria-invalid'); };
+
 /**
  * WHICH BOX A REFUSAL IS ABOUT (WCAG 3.3.1). A message is spoken once, as it arrives, so a reader who comes back to the
  * box would hear only its label. So the box at fault says so itself, with `aria-invalid` (which shared-base.css draws as
@@ -124,7 +139,7 @@ export function markFault(boxes, messageId, at = null) {
             help.unshift(messageId);
             // The mark answers what was typed when it was made: a correction takes it off, and the next check decides.
             // `input` only: `change` also fires on leaving a box nobody has corrected.
-            box.addEventListener?.('input', () => box.removeAttribute('aria-invalid'), { once: true });
+            box.addEventListener?.('input', unmark, { once: true });
         }
         else box.removeAttribute('aria-invalid');
         if (help.length) box.setAttribute('aria-describedby', help.join(' ')); else box.removeAttribute('aria-describedby');
