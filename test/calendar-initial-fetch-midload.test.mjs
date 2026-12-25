@@ -19,7 +19,6 @@ mock.module('../calendar-overrides.js', { namedExports: {
     setInitialFetchInProgress() {},
     addFetchedMonths() {}, releaseFirstLoadMonths() {}, oweRecheck() {},
     releaseStaleMonths: () => [],
-    monthKey: (/** @type {number} */ y, /** @type {number} */ m) => `${y}-${String(m + 1).padStart(2, '0')}`,
     fetchOverridesForRange: () => new Promise(() => {}),   // never answers: the load stays in progress
     fetchOverridesForRangeFromCache: () => new Promise(() => {}),
     issueReadTicket: () => ({ grant: 0, seq: 0 }),
@@ -49,20 +48,20 @@ const { initInitialFetch } = await import('../calendar-initial-fetch.js');
 
 test('back in view mid-load: a Calendar that holds access repaints, a locked one draws nothing', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });   // the load never settles
-    let calendar = 0, team = 0, teamView = false;
-    initInitialFetch({ isTeamViewMode: () => teamView, renderCalendar: () => { calendar++; }, renderTeamView: () => { team++; } });
+    let drawn = 0, teamView = false;
+    initInitialFetch({ isTeamViewMode: () => teamView, draw: () => { drawn++; } });
     const back = () => { for (const fn of listeners.visibilitychange ?? []) fn(); };
 
     back();
-    assert.equal(calendar, 1, 'with access, the mid-load return repaints so the calendar is not blank');
+    assert.equal(drawn, 1, 'with access, the mid-load return repaints so the calendar is not blank');
 
     hasAccess = false;
     back();
     teamView = true;
     back();
-    assert.deepEqual([calendar, team], [1, 0], 'a Calendar locked mid-load was redrawn behind its card');
+    assert.equal(drawn, 1, 'a Calendar locked mid-load was redrawn behind its card');
 
     hasAccess = true;
     back();
-    assert.equal(team, 1, 'and Team View repaints once access is back');
+    assert.equal(drawn, 2, 'and Team View repaints once access is back');
 });

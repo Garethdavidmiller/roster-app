@@ -36,6 +36,7 @@
 
 import { lsGet, lsSet, lsDel, lsKeys } from './ls.js';
 import { CALENDAR_SNAPSHOT } from './storage-keys.js';
+import { monthKey } from './calendar-data-state.js';
 
 /** Bumped when the stored shape changes; an older copy is discarded, never migrated. */
 const SNAPSHOT_VERSION = 1;
@@ -62,11 +63,6 @@ const RETIRED_LEAVE_PREFIX = 'myb_al_stats_';
  * @typedef {{ savedAt: number, stats: LeaveStats }} SnapshotLeave
  * @typedef {{ v: number, member: string, months: Record<string, SnapshotMonth>, leave?: Record<string, SnapshotLeave> }} Snapshot
  */
-
-/** The same key `calendar-overrides.js` uses. */
-function monthKeyOf(/** @type {number} */ year, /** @type {number} */ month) {
-    return `${year}-${String(month + 1).padStart(2, '0')}`;
-}
 
 /** Whether a `YYYY-MM` key lies inside the kept window around `now`. */
 export function inWindow(/** @type {string} */ key, /** @type {number} */ now) {
@@ -190,7 +186,7 @@ export function sweepRetiredLeaveKeys() {
  */
 export function snapshotMonth(memberName, year, month, now = Date.now()) {
     const s = readSnapshot(memberName, now);
-    const m = s?.months[monthKeyOf(year, month)];
+    const m = s?.months[monthKey(year, month)];
     return m ? new Map(Object.entries(m.days)) : null;
 }
 

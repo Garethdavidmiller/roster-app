@@ -14,7 +14,7 @@ import { getShiftKind } from './roster-data.js';
 import { formatISO } from './date-format.js';
 import { reconcileRangeIntoCache, collectOverrideRecords, isOtherValue } from './override-utils.js';
 import { dayShown } from './christmas-leave.js';
-import { noteKnowledge, noteCheckFailed, knowledgeOf, forget as forgetKnowledge } from './calendar-data-state.js';
+import { monthKey, noteKnowledge, noteCheckFailed, knowledgeOf, forget as forgetKnowledge } from './calendar-data-state.js';
 import { hasCalendarAccess, grantNumber, setCalendarAccess, onCalendarAccess } from './calendar-access-state.js';
 import { lsGet, lsSet } from './ls.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
@@ -88,16 +88,20 @@ const _recheckOwed = new Set();
 // clear it, or the legend serves a stale type set (an AL cell with no AL item).
 const shiftTypesMonthCache = new Map();
 
-// Keeps ensureOverridesCached() from a competing fetch while the initial 3-month load is in flight.
+// THE FIRST LOAD'S HOLD: while it is out, its own months start no read of their own, because its retry is the sync chip.
+// ANY OTHER MONTH READS FOR ITSELF: held too, it said "Checking this month" for a read that was never going to answer it.
 export let _initialFetchInProgress = false;
+/** @type {Set<string>} */
+let _firstLoadMonths = new Set();
 
-/** @param {boolean} v */
-export function setInitialFetchInProgress(v) { _initialFetchInProgress = v; }
+/** @param {boolean} v @param {string[]} [months] the month keys it holds */
+export function setInitialFetchInProgress(v, months = []) { _initialFetchInProgress = v; _firstLoadMonths = new Set(months); }
 
-/**
- * Pre-claim months as fetched before awaiting: the initial 3-month fetch's guard against redundant reads.
- * @param {string[]} keys
- */
+/** Is this one of the first load's months, and the load still out? Then no other read of it starts, and no Try again is
+ *  drawn that could not start one. @param {number} year @param {number} month 0-indexed */
+export function firstLoadHolds(year, month) { return _initialFetchInProgress && _firstLoadMonths.has(monthKey(year, month)); }
+
+/** Pre-claim months as fetched before awaiting: the first load's guard against redundant reads. @param {string[]} keys */
 export function addFetchedMonths(keys) { const now = Date.now(); keys.forEach(k => { fetchedMonths.add(k); _settledAt.set(k, now); }); }
 
 /**
@@ -181,15 +185,6 @@ const _monthWaiters = new Map();
 
 // Team View never writes the cache itself: it uses the shared month fetch, so there is ONE authoritative reconciler
 // per month (CALENDAR_DATA.md 6).
-
-/**
- * @param {number} year
- * @param {number} month - 0-indexed
- * @returns {string}
- */
-export function monthKey(year, month) {
-    return `${year}-${String(month + 1).padStart(2, '0')}`;
-}
 
 // ── WHO OWNS A MONTH'S CACHE ENTRY (CALENDAR_DATA.md 5) ──
 // `reconcileRangeIntoCache` is AUTHORITATIVE for its range: right for one read, wrong for two that settle out of

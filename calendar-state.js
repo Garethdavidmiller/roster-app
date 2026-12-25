@@ -10,7 +10,8 @@
  * `watchLocalDate` hands it).
  */
 
-import { CONFIG } from './roster-data.js';
+import { CONFIG, linkableDate } from './roster-data.js';
+import { msToNewDay } from './date-format.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
 
 // Only this module reads or writes these, so they are not in storage-keys.js. The month is 0-indexed; the time is
@@ -47,11 +48,14 @@ let _linkedDate = null;
     // too (`getLinkedDate`). Honoured ONCE: taken off the address, so a reload opens where the member has navigated
     // since.
     const loc = /** @type {any} */ (globalThis).location;
-    const asked = /^(\d{4})-(\d{2})-(\d{2})$/.exec(loc ? new URLSearchParams(loc.search).get('date') ?? '' : '');
+    const asked = loc ? new URLSearchParams(loc.search).get('date') : null;
     if (asked) {
-        const y = Number(asked[1]), m = Number(asked[2]) - 1;
         try { const u = new URL(loc.href); u.searchParams.delete('date'); history.replaceState(history.state, '', u); } catch { /* address left as it is */ }
-        if (y >= CONFIG.MIN_YEAR && y <= CONFIG.MAX_YEAR && m >= 0 && m <= 11) { _month = m; _year = y; _linkedDate = new Date(y, m, Number(asked[3])); return; }
+        if (linkableDate(asked)) {
+            const [y, m, d] = asked.split('-').map(Number);
+            _month = m - 1; _year = y; _linkedDate = new Date(y, m - 1, d);
+            return;
+        }
     }
     // No stored time (an older install), or a time AHEAD of the clock, is not trusted: today is the safe answer.
     const age = Date.now() - parseInt(lsGet(VIEWED_AT) ?? '', 10);
@@ -140,13 +144,10 @@ export function watchLocalDate(onChange, env = {}) {
         lastDate = date;
         try { onChange({ was, now: date, away }); } catch (e) { console.error('[Calendar] date-change repaint failed', e); }
     };
-    // Re-armed from every check: a backgrounded tab's timer is throttled or frozen. One second past midnight, so
-    // the date has turned.
+    // Re-armed from every check: a backgrounded tab's timer is throttled or frozen.
     const arm = () => {
         clearTimer(timer);
-        const n = now();
-        const next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 1);
-        timer = setTimer(() => { check(); arm(); }, Math.max(1000, next.getTime() - n.getTime()));
+        timer = setTimer(() => { check(); arm(); }, msToNewDay(now()));
     };
     const onVisibility = () => {
         if (doc.visibilityState === 'hidden') { hiddenAt ??= now().getTime(); return; }

@@ -18,8 +18,8 @@ import { workedTimes } from './team-overlap.js';
 // Shared with Team Week View and the Links Selector, so a day reads the same on every surface.
 import { shiftWords, shiftExplanation, splitShiftLine, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
 import { getCurrentMember } from './calendar-member.js';
-import { rosterOverridesCache, monthKey } from './calendar-overrides.js';
-import { knowledgeOf, decideDisplay } from './calendar-data-state.js';
+import { rosterOverridesCache } from './calendar-overrides.js';
+import { monthKey, knowledgeOf, decideDisplay, SAVED_COPY_WORDS } from './calendar-data-state.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
@@ -407,9 +407,8 @@ function monthWeeks(member, firstDay, lastDay) {
     const { weekPrefix, cycleLength } = getRosterForMember(member, firstDay);
     // A rosterChanges move mid-month puts the two ends on DIFFERENT rosters, so a "Weeks X–Y" range would mix two
     // numbering schemes: the label is dropped for that month. Every day cell is still resolved per date.
-    const first = member ? resolveMemberRoster(member, firstDay) : null;
-    const last  = member ? resolveMemberRoster(member, lastDay)  : null;
-    const changes = !!first && !!last && (first.rosterType !== last.rosterType || first.currentWeek !== last.currentWeek);
+    const first = resolveMemberRoster(member, firstDay), last = resolveMemberRoster(member, lastDay);
+    const changes = first.rosterType !== last.rosterType || first.currentWeek !== last.currentWeek;
     return { first: getWeekNumberForDate(firstDay, member), last: getWeekNumberForDate(lastDay, member), prefix: changes ? '' : weekPrefix, cycleLength };
 }
 
@@ -432,7 +431,7 @@ function staleNote(onRetry) {
     note.className = 'calendar-stale-note';
     const words = document.createElement('span');
     words.setAttribute('role', 'status');
-    words.textContent = 'Saved copy — couldn’t check for changes';
+    words.textContent = SAVED_COPY_WORDS;
     note.appendChild(words);
     if (onRetry) {
         const btn = document.createElement('button');

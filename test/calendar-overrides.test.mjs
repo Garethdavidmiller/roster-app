@@ -109,7 +109,7 @@ mock.module('../roster-data.js', {
 const {
     rosterOverridesCache, _initialFetchInProgress,
     setInitialFetchInProgress, addFetchedMonths, clearFetchedMonth,
-    monthKey, _monthSlices, fetchOverridesForRange, fetchOverridesForRangeFromCache,
+    _monthSlices, fetchOverridesForRange, fetchOverridesForRangeFromCache,
     ensureOverridesCached, getShiftTypesInMonth, releaseStaleMonths, oweRecheck, SERVED_FROM_CACHE,
     READ_SUPERSEDED, issueReadTicket, answerStillWanted, setOverrideAccessLostHandler,
     releaseFirstLoadMonths, monthAnsweredAt,
@@ -118,7 +118,7 @@ const {
 // open and shut it the way the access layer does.
 const { setCalendarAccess } = await import('../calendar-access-state.js');
 // The REAL knowledge module — this suite is where a read's outcome becomes a claim about a month.
-const { knowledgeOf, noteKnowledge, decideDisplay, forget: forgetKnowledge } = await import('../calendar-data-state.js');
+const { monthKey, knowledgeOf, noteKnowledge, decideDisplay, forget: forgetKnowledge } = await import('../calendar-data-state.js');
 
 // Open the Calendar access gate for this whole file. Every read here refuses to run
 // without it — that is the point of the gate, and this suite is about what the reads DO once they
@@ -1366,7 +1366,8 @@ describe('the initial fetch after a grant', async () => {
 
     beforeEach(() => {
         _savedDoc = /** @type {any} */ (globalThis).document;
-        /** @type {any} */ (globalThis).document = { getElementById: () => null, querySelector: () => null, addEventListener: () => {}, body: null };
+        /** @type {any} */ (globalThis).document = { getElementById: () => null, querySelector: () => null, addEventListener: () => {}, body: null,
+            createElement: () => ({ setAttribute() {} }) };
         mock.timers.enable({ apis: ['setTimeout'] });
         rosterOverridesCache.clear();
         forgetKnowledge();
@@ -1387,7 +1388,7 @@ describe('the initial fetch after a grant', async () => {
     test('ONE cache read, unscoped — every member\'s cached rows are loaded, not one member\'s', async () => {
         holdWhole(thisMonth);
         setCalendarAccess(true);
-        const { cacheSettled } = initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, authReady: Promise.resolve() });
+        const { cacheSettled } = initInitialFetch({ isTeamViewMode: () => false, draw: () => {}, authReady: Promise.resolve() });
         assert.equal(await cacheSettled, true);
         await _tick(10);
         assert.equal(_cacheQueries.length, 1, 'a boot made more than one cache read — a scoped read and its re-read are back');
@@ -1448,7 +1449,7 @@ describe('losing access through the first load\'s chip forgets what the old gran
         _mockCacheDocs = [AL(`${thisMonth}-10`)];   // the device holds this month: phase 1 paints it
         holdWhole(thisMonth);
         setCalendarAccess(true);
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, authReady: Promise.resolve(),
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {}, authReady: Promise.resolve(),
             onAccessLost: () => setCalendarAccess(false) });
         await _tick(30);
         assert.equal(knowledgeOf(thisMonth), 'cached', 'premise: the first load painted the saved copy');
@@ -1510,7 +1511,7 @@ describe('the first load\'s failure chip and a month that then loads by itself',
             createElement: (/** @type {string} */ tag) => ({ tag, type: '', className: '', textContent: '', disabled: false, onclick: null,
                 isConnected: false, setAttribute() {}, remove() { this.isConnected = false; }, focus() {} }),
             addEventListener: (/** @type {string} */ type, /** @type {Function} */ fn) => { (listeners[type] ||= []).push(fn); },
-            hidden: false, body: {},
+            hidden: false, body: { appendChild() {} },
         };
         /** @type {any} */ (globalThis).MutationObserver = class {
             /** @param {Function} cb */ constructor(cb) { this.cb = cb; }
@@ -1534,7 +1535,7 @@ describe('the first load\'s failure chip and a month that then loads by itself',
     });
 
     test('the first load fails once, the failure render\'s own read of the month works: no chip above it', async () => {
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar, authReady: Promise.resolve() });
+        initInitialFetch({ isTeamViewMode: () => false, draw: renderCalendar, authReady: Promise.resolve() });
         renderCalendar();                     // the boot's own first render
         await _tick(30);
         _releases.shift()?.(OFFLINE());       // the three-month read fails — a blip
@@ -1558,7 +1559,7 @@ describe('the first load\'s failure chip and a month that then loads by itself',
         _getDocsFromCacheFlag = true;         // no signal: the server reads are answered by the cache
         holdWhole(monthKey(y, m));            // …from a month this device read whole on an earlier open
         try {
-            initInitialFetch({ isTeamViewMode: () => false, renderCalendar, authReady: Promise.resolve() });
+            initInitialFetch({ isTeamViewMode: () => false, draw: renderCalendar, authReady: Promise.resolve() });
             renderCalendar();
             await _tick(30);
             while (_releases.length) { _releases.shift()?.(); await _tick(30); }   // every read the boot makes, answered by the cache

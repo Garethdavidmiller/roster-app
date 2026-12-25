@@ -7,7 +7,7 @@
  * the swipe move it; the address and this device keep the choice; and a day opens its panel. The rules themselves —
  * which line a date falls on, Christmas, a choice that names nothing — are links-selector-core.test.mjs.
  */
-import { test, expect, appTab, withOtherStaff } from './fixtures.js';
+import { test, expect, appTab, withOtherStaff, withRosterRows } from './fixtures.js';
 import { agreeStartDay, collectFatalErrors, seedSession, scaleText } from './helpers.js';
 import { CONFIG, teamMembers, getBaseShift } from '../roster-data.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
@@ -935,6 +935,33 @@ test.describe('links selector', () => {
         await page.locator('#selectorNoteBox .btn-card-tips').click();
         await expect(page.locator('#tipsLightbox')).toContainText('The new link has started.');
         await expect(page.locator('#tipsLightbox')).not.toContainText(/roster yet|decided later|until the new link starts/);
+    });
+
+    // With mine still draws the link the colleague has just left, which is what it compares; it went on calling it
+    // "Your roster today", in the column, the caption, the note and the printout. On a page LEFT OPEN across the start.
+    test('A colleague moved onto the new link: With mine names the roster they left, from that day, on a page left open too', async ({ page }) => {
+        await agreeStartDay(page);
+        await withRosterRows(page, [`{ name: 'Q. Example', currentWeek: 1, rosterType: 'main', role: 'CEA',
+            rosterChanges: [{ from: new Date(2027, 0, 17), rosterType: 'bilingual', currentWeek: 1 }] }`]);
+        await seedSession(page, 'Q. Example');
+        await page.clock.install({ time: new Date(2027, 0, 16, 23, 58) });
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=5&view=mine`);
+        const col = page.locator('.cmp-table thead th.cmp-mine'), sub = page.locator('.picker-sheet');
+        const named = async (/** @type {string} */ mine, /** @type {string} */ asked) => {
+            await expect(col).toHaveText(mine);
+            await expect(page.locator('.cmp-table caption')).toHaveText(`${mine} beside ${NAME}: January 2027`);
+            await expect(page.locator('#selectorNote')).toHaveText(`${mine}, without leave or changed shifts, beside ${NAME}.`);
+            await expect(page.locator('#selectorPrintChoice')).toContainText(`${mine} beside ${NAME}`);
+            await expect(page.locator('#selectorTipMine')).toHaveText(`With mine puts ${mine.toLowerCase()} beside the new link`);
+            await page.locator('#selectorLineTrigger').click();
+            await page.clock.runFor(1000);
+            await expect(sub).toContainText(asked);
+            await page.keyboard.press('Escape');
+            await page.clock.runFor(1000);
+        };
+        await named('Your roster today', 'Who starts on which week is decided later, so try a few.');
+        await page.clock.runFor('03:00');
+        await named('Your old roster', 'Any week shows its own months.');
     });
 
     test('Beside your roster, the key names only what the table draws — never a spare day from before the link starts', async ({ page }) => {

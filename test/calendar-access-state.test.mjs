@@ -61,11 +61,11 @@ function _snap() { return { size: 0, empty: true, forEach: () => {}, docs: [] };
 const { hasCalendarAccess, grantNumber, setCalendarAccess, onCalendarAccess } = await import('../calendar-access-state.js');
 const {
     hasOverrideAccess, setOverrideAccessLostHandler, ensureOverridesCached,
-    clearFetchedMonth, monthKey, issueReadTicket, answerStillWanted,
+    clearFetchedMonth, issueReadTicket, answerStillWanted,
 } = await import('../calendar-overrides.js');
 const { hasDocumentAccess, onDocumentAccess, documentAccess, _clearDocumentSubscribersForTests }
     = await import('../calendar-doc-access.js');
-const { knowledgeOf, forget } = await import('../calendar-data-state.js');
+const { monthKey, knowledgeOf, forget } = await import('../calendar-data-state.js');
 
 // Read AT IMPORT, before any test and before any reset can run: the value a real page gets, because
 // nothing in the app resets the state. Every reader the app has is sampled, since each is a separate

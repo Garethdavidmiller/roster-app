@@ -18,6 +18,7 @@
  * outrank body hits; ties keep index order, the guides' own editorial order.
  *
  * Pure — no DOM, no imports. Tests: guide-search.test.mjs, guide-index-parity.test.mjs.
+ */
 
 /** Minimum characters for a token: one-letter fragments match half the corpus. */
 const MIN_TOKEN_LEN = 2;

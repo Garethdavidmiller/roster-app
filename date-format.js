@@ -153,6 +153,10 @@ export function sundayOf(dateStr) {
     return formatISO(d);
 }
 
+/** Milliseconds to the next local day, for a page left open past midnight: one second into it, so the date has turned.
+ *  @param {Date} [now] */
+export const msToNewDay = (now = new Date()) => Math.max(1000, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1).getTime() - now.getTime());
+
 /** By calendar day only. @param {Date} date1 @param {Date} date2 */
 export function isSameDay(date1, date2) {
     return date1.getDate()     === date2.getDate()  &&

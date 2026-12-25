@@ -11,6 +11,7 @@
  * An entry's comment holds what its words rest on: the owner's decisions, and the sources of a historical fact.
  */
 
+import { NOTICE_HPP_KEY } from './storage-keys.js';
 /** @typedef {import('./notice-card.js').Notice} Notice */
 
 /** @type {readonly Notice[]} */
@@ -133,11 +134,11 @@ export const CALENDAR_NOTICES = Object.freeze([
     // ── Check a rough Holiday Pay Premium estimate (owner) ──
     // The short form of the Pay page's own, for whoever is paid the 2025/26 premium; its link opens the premium
     // card there. Its words are the Pay page's exactly: which payslip, which line, and the box of the same name.
-    // @removeAfter 2027-06-23 the Calendar's premium notice (hpp_2526, posted 25 Dec 2026), 180 days on — /new-notice's retire checklist
+    // @removeAfter 2027-06-23 the Calendar's premium notice (hpp_2526_2, posted 25 Dec 2026), 180 days on — /new-notice's retire checklist
     {
         id: 'premiumNotice', badge: '💷', tile: 'pay',
         doneKey: 'myb_notice_premium_2526_3_done', starts: new Date(2026, 11, 25), lastDay: '15 Jan 2027',
-        theirs: 'premium', alsoAnswers: 'myb_pc_hpp_notice_2526_5_shown',   // the Pay page's own NOTICE_HPP_KEY, held equal by the test
+        theirs: 'premium', alsoAnswers: NOTICE_HPP_KEY,   // the Pay page's own ask
         title: 'Get your premium estimate right',
         words: [
             'Your Holiday Pay Premium for 2025/26 is paid on <strong>15&nbsp;January&nbsp;2027</strong>. If you’ve made a rough estimate, it’s too high until last January’s premium is taken out: by about £8 for every £100 of that premium.',

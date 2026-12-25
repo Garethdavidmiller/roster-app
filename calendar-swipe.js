@@ -13,11 +13,11 @@
  * - translate3d, not translateX, for reliable GPU compositing on iOS Safari.
  */
 
-import { MONTH_NAMES, SWIPE_THRESHOLD } from './roster-data.js';
-import { monthAtBoundary } from './calendar-month-nav.js';
+import { SWIPE_THRESHOLD } from './roster-data.js';
+import { monthAtBoundary, monthPageTitle } from './calendar-month-nav.js';
 import { getDisplayMonth, getDisplayYear, persistViewedMonth, addMonths } from './calendar-state.js';
 import { buildCalendarContainer, getSwipeDirection } from './calendar-renderer.js';
-import { ensureOverridesCached, _initialFetchInProgress } from './calendar-overrides.js';
+import { ensureOverridesCached, firstLoadHolds } from './calendar-overrides.js';
 
 let _swipeCooldown = false;
 // Pointerdown until the gesture RESOLVES. Broader than _swipeCooldown, which turns on only once horizontal INTENT
@@ -55,7 +55,7 @@ export function abandonPendingGesture() { return _abandonPending(); }
  *   openDayDetail: ((cell: Element) => void) | null,
  *   onRetryMonth?: (year: number, month: number) => void,
  *   announceMonthChange?: () => void,
- *   firstLoadRunning?: () => boolean,
+ *   heldByFirstLoad?: (year: number, month: number) => boolean,
  *   months?: {
  *     buildPanel: (delta: number) => HTMLElement,
  *     canNavigate: (direction: 'prev'|'next') => boolean,
@@ -66,14 +66,14 @@ export function abandonPendingGesture() { return _abandonPending(); }
  *   months: ANOTHER PAGE'S MONTHS, for a page that draws a calendar of its own (the Links Selector, owner decision:
  *   "exactly like the main calendar with swiping"). Given, nothing of the Calendar's is touched: no display month
  *   moved, no month read started, no "last month viewed" overwritten.
- *   firstLoadRunning: whether the first three-month read is still out. A seam for the unit test; the page passes
+ *   heldByFirstLoad: whether a month is one the first load is still reading. A seam for the unit test; the page passes
  *   nothing.
  *   renderCalendar: the repaint for a month read that lands after the swipe. It must repaint whichever surface is
  *   live, and is passed straight through so it dedupes with the page's own wait on the same month.
  *   onRetryMonth: needed here too, because the INCOMING panel becomes the live view after a swipe: without it a
  *   failed month would show nothing to press.
  */
-export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, updateLegend, updateNavButtonState, openDayDetail, onRetryMonth, announceMonthChange, firstLoadRunning = () => _initialFetchInProgress, months }) {
+export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, updateLegend, updateNavButtonState, openDayDetail, onRetryMonth, announceMonthChange, heldByFirstLoad = firstLoadHolds, months }) {
     const calendarDisplay = document.getElementById('calendarDisplay');
     if (!calendarDisplay) return;
 
@@ -111,9 +111,9 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
     function buildAdjacentPanel(/** @type {number} */ monthDelta) {
         if (months) return months.buildPanel(monthDelta);
         const { month: m, year: y } = addMonths(getDisplayMonth(), getDisplayYear(), monthDelta);
-        // As renderCalendar while the first 3-month read is running: no Try again (it would start no read) and no
+        // As renderCalendar on a month the first load is still reading: no Try again (it would start no read) and no
         // "couldn't check" (not yet true).
-        const checking = firstLoadRunning();
+        const checking = heldByFirstLoad(y, m);
         return buildCalendarContainer(m, y, {
             onDayDetail: openDayDetail ?? undefined,
             onRetryMonth: checking ? undefined : onRetryMonth,
@@ -280,7 +280,7 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
             const discardPanel  = direction === 'left' ? prevPanel : nextPanel;
 
             changeMonth(direction === 'left' ? 1 : -1);
-            document.title = months ? months.title() : `${MONTH_NAMES[getDisplayMonth()]} ${getDisplayYear()} — Marylebone Roster`;
+            document.title = months ? months.title() : monthPageTitle();
             updateLegend();
             updateNavButtonState?.();   // a year boundary may have been reached or left
             announceMonthChange?.();
@@ -317,9 +317,8 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
                 // persists, does not run.
                 persistViewedMonth();
                 // No member or mode guard: the read is every member's, and the dep repaints whichever surface is
-                // live. NOT WHILE THE FIRST THREE-MONTH READ IS OUT, as renderCalendar: a competing read could race
-                // it into a blank redraw. The first load's repaint reads the month on screen once it settles.
-                if (!firstLoadRunning()) ensureOverridesCached(getDisplayYear(), getDisplayMonth(), renderCalendar);
+                // live. Not a month the first load is still reading, as renderCalendar: its own answer draws it.
+                if (!heldByFirstLoad(getDisplayYear(), getDisplayMonth())) ensureOverridesCached(getDisplayYear(), getDisplayMonth(), renderCalendar);
             }
 
             const safetyTimer = setTimeout(restoreIncoming, TRANSITION_DURATION_MS + 50);

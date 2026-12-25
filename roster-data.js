@@ -133,7 +133,7 @@ const DAY_KEYS    = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 // These live in `date-format.js`, beside the composers that spell with them.
 export { DAY_NAMES, MONTH_ABB, MONTH_NAMES } from './date-format.js';
-import { formatISO } from './date-format.js';
+import { formatISO, parseISODate } from './date-format.js';
 export const TEAM_GRADES = ['CEA', 'CES', 'Dispatcher'];
 
 /**
@@ -150,6 +150,14 @@ export function hasTeamGradeLine(member) {
 // Swipe thresholds, shared by the Calendar and Admin.
 export const SWIPE_THRESHOLD = 75;   // Minimum px to count as an intentional swipe
 export const SWIPE_VELOCITY  = 0.4;  // px/ms — fast flick commits even below distance threshold
+
+/** A `?date=` the Calendar or Admin may open on: a REAL day inside the configured years. 30 February empties Admin's
+ *  date field, and names a day in March on the Calendar. @param {string|null} s @returns {boolean} */
+export function linkableDate(s) {
+    if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s) || formatISO(parseISODate(s)) !== s) return false;
+    const y = Number(s.slice(0, 4));
+    return y >= CONFIG.MIN_YEAR && y <= CONFIG.MAX_YEAR;
+}
 
 // ── CALENDAR DATE HELPERS ── Computed per year on first use and cached.
 

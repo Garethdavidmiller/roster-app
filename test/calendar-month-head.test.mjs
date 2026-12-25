@@ -23,7 +23,7 @@ import { localName } from './lib/source-scan.mjs';
 
 // The renderer's two neighbours that reach Firebase: the heading is built from the renderer's own pure builder, which
 // reads neither, so each is a stand-in that is never called.
-mock.module('../calendar-overrides.js', { namedExports: { rosterOverridesCache: new Map(), monthKey: () => '' } });
+mock.module('../calendar-overrides.js', { namedExports: { rosterOverridesCache: new Map() } });
 mock.module('../calendar-member.js', { namedExports: { getCurrentMember: () => null } });
 const { createCalendarHeader, buildRenderErrorPanel } = await import('../calendar-renderer.js');
 const { placeMonthControls, initMonthHeads } = await import('../calendar-month-head.js');

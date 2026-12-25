@@ -22,15 +22,14 @@
  */
 
 import { SHARED_SCREEN } from './login-core.js';
-import { teamMembers, isOtherStaff } from './roster-data.js';
-import { formatISO } from './date-format.js';
+import { formatISO, msToNewDay } from './date-format.js';
 import { lsGet, lsSet } from './ls.js';
 import { roleCard } from './role-card.js';
 import { initNavPanel } from './nav-panel.js';
 import { sessionReady, reconcileExpiredIdentity } from './session.js';
 import { signOutAndLeave, onReturnToPage } from './page-session.js';
 import { startPage } from './page-start.js';
-import { navGatesFor } from './auth-policy.js';
+import { navGatesFor, rolesFor } from './auth-policy.js';
 import { initCardCollapse } from './overlay.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
@@ -42,7 +41,7 @@ import { isPlainClick } from './pdf-viewer-core.js';
 import { PROPOSALS } from './newlink-proposals.js';
 import { COLUMNS, DIFFERS, DIFFER_RULE, PERSONAS as ALL_PERSONAS, NOTES, PACK } from './newlink-data.js';
 import { CHANGES, TODAY_TIMES, guidePersonas, newShiftTimes } from './newlink-guide.js';
-import { STARTS, TIMETABLE_STARTS, PACK_BASE, FILM, FOR_WHOM, chosenProposal, pageLine, linkStarted } from './newlink-config.js';
+import { STARTS, TIMETABLE_STARTS, PACK_BASE, FILM, FOR_WHOM, chosenProposal, pageLine, linkStarted, refusalWords } from './newlink-config.js';
 import { renderStatus, renderList, renderChanges, renderDiffers, renderWeeks, renderPersonas, renderPersonaChips,
     renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, renderFilmParts, designName, glanceFile, personaStatus, weeksStatus, weeksTitle,
     renderDays, renderSheetNote, FOR_ALL_THREE } from './newlink-render.js';
@@ -123,12 +122,8 @@ function start(member, admitted) {
     // The status speaks of TODAY, and iOS keeps an installed app resident for days, so it is drawn again whenever
     // the page comes back…
     onReturnToPage(0, drawStatus);
-    // …and on a page LEFT OPEN past midnight: one second past, so the date has turned; re-aimed each night.
-    const armMidnight = () => {
-        const n = new Date();
-        const next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 1);
-        setTimeout(() => { drawStatus(); armMidnight(); }, Math.max(1000, next.getTime() - n.getTime()));
-    };
+    // …and on a page LEFT OPEN past midnight.
+    const armMidnight = () => { setTimeout(() => { drawStatus(); armMidnight(); }, msToNewDay()); };
     armMidnight();
 }
 
@@ -138,19 +133,14 @@ function start(member, admitted) {
  * @param {string} member the signed-in name
  */
 function showNotForYou(member) {
-    // The reason fits the reader: an Other Staff login has no contract to speak of.
-    const row = teamMembers.find(m => m.name === member);
-    const other = !!row && isOtherStaff(row);
+    const other = rolesFor(member).otherStaff;
     // The page's head stays, although the card hides it: the sheet's top padding is set by whether the head is
     // there.
     const main = el('newlinkMain');
     const head = main?.querySelector(':scope > .sp-page-head');
     main?.replaceChildren(...(head ? [head] : []), roleCard('nlNotForYou', {
         icon: '🔁',
-        title: other ? 'The new link is for the CEA roster' : 'The new link doesn’t apply to your contract',
-        why: other
-            ? 'It is the new rota for colleagues on a normal CEA contract. An Other Staff login has no roster line, so there is nothing here for it.'
-            : 'It is the new rota for colleagues on a normal CEA contract, and yours keeps its own link.',
+        ...refusalWords({ page: 'The new link', does: 'It is', otherStaff: other }),
         about: ABOUT.lines,
         help: other ? 'The Calendar and Settings work as normal.' : 'Your own roster carries on as it is.',
     }));
