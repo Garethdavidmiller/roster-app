@@ -356,7 +356,7 @@ describe('getShiftTypesInMonth', () => {
         _getBaseShiftFn = () => '06:00-14:00';
         for (const [name, type, value, key] of [
             ['ALTest', 'annual_leave', 'AL', 'AL'], ['SpareTest', 'spare_shift', 'SPARE', 'SPARE'],
-            ['RdwTest', 'rdw', 'RDW', 'RDW'], ['SickWeekday', 'sick', 'SICK', 'SICK'],
+            ['RdwTest', 'rdw', 'RDW', 'RDW'], ['SickWeekday', 'sick', 'SICK', 'SICK'], ['TrainingTest', 'other', 'TRG', 'OTHER'],
         ]) {
             rosterOverridesCache.set(`${name}|2025-01-02`, { type, value, source: 'manual' });
             assert.equal(getShiftTypesInMonth({ name }, 2025, 0).has(key), true, `${type} did not light ${key}`);
