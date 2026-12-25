@@ -76,6 +76,11 @@
 .disclosure-arrow { display: inline-block; transition: transform var(--dur-base) var(--ease-standard); }
 [aria-expanded="true"] > .disclosure-arrow { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .disclosure-arrow { transition: none; } }
+/* …and on a fold of words that is a `<summary>`, in place of the browser's own triangle. */
+:is(.save-receipt, .pt-paste-fold, .error-stack-details) > summary { list-style: none; cursor: pointer; }
+:is(.save-receipt, .pt-paste-fold, .error-stack-details) > summary::-webkit-details-marker { display: none; }
+:is(.save-receipt, .pt-paste-fold, .error-stack-details) > summary::after { content: '▾'; content: '▾' / ''; display: inline-block; margin-left: 0.35em; }
+:is(.save-receipt, .pt-paste-fold, .error-stack-details)[open] > summary::after { transform: rotate(180deg); }
 
 /* ── THE RECEIPT under a pressed button, one box on every page; each page keeps its element and spacing. A page
    clears a line by emptying it, so the tint is `:not(:empty)` or an empty coloured box is left behind. */

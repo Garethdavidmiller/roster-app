@@ -204,11 +204,9 @@
            save — the receipt is for checking, not for reading every time. */
         .save-receipt { margin-top: 6px; }
         .save-receipt > summary {
-            cursor: pointer;
             font-size: var(--type-small);
             font-weight: 600;
             padding: 2px 0;
-            list-style: revert;                     /* keep the platform disclosure triangle */
         }
         .save-receipt ul {
             margin: 4px 0 0;

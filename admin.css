@@ -298,11 +298,6 @@
         /* Column wrappers — flex-column stacks at mobile, grid items at desktop; the container's gap. */
         .col-main, .col-side { display: flex; flex-direction: column; }
 
-        /* Small ? button inside each card heading */
-        /* .btn-card-tips, tips lightbox, .card-header/.card-body,
-           .card-collapsible-*, .collapse-chevron, .btn-action/.btn-primary/.btn-secondary
-           — all consolidated into shared.css */
-
         /* ---- Cards ---- */
         .card {
             overflow: hidden;

@@ -286,8 +286,7 @@
     line-height: 1;
     font-size: var(--type-badge);
 }
-/* "This page does not report that milestone" — see the dash in dualRows. Centred in the track it
-   replaces so the column still scans as a column. */
+/* The dash of a page that does not report this moment, centred in the bar's place so the column still scans. */
 .speed-bar-none {
     text-align: center;
     color: var(--text-light);
@@ -368,14 +367,8 @@
     .error-chip--context, .error-chip--diagnostic { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); }
     .error-chip--resolved, .error-chip--update { background: color-mix(in oklab, var(--green) 12%, white); box-shadow: none; color: var(--success-text); }
     .error-stack-details { margin: 0; padding-left: 48px; }
-    .error-stack-details > summary { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; list-style: none; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
-    .error-stack-details > summary::-webkit-details-marker { display: none; }
-    .error-stack-details > summary::before { content: '›'; content: '›' / ''; display: inline-block; width: 10px; font-size: var(--type-large); line-height: 1; transition: transform var(--dur-med) var(--ease-standard); }
-    .error-stack-details[open] > summary::before { transform: rotate(90deg); }
-    .error-stack-details > summary::after { content: ''; position: absolute; inset: -8px -6px; }
-    @media (prefers-reduced-motion: reduce) {
-        .error-stack-details > summary::before { transition: none; }
-    }
+    .error-stack-details > summary { position: relative; display: inline-flex; align-items: center; min-height: 28px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }   /* its ▾ is shared-cards.css's */
+    .error-stack-details > summary::before { content: ''; position: absolute; inset: -8px -6px; }
     .error-reports { margin: 6px 0 0; padding: 0; list-style: none; color: var(--text-mid); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
     .error-reports li { padding: 6px 0; }
     .error-reports li + li { border-top: 1px solid var(--border-light); }
@@ -491,7 +484,7 @@
     .speed-note:last-child, .usage-note:last-child { margin-bottom: 0; }
     /* The finding in a counting line — "12 opens were left before they were usable" — in the body's ink, as a
        panel's figure is: the note around it explains, the count is what was found. */
-    .speed-note--left strong { color: var(--text-dark); font-weight: 700; }
+    .speed-note--left strong { color: var(--text-dark); }
     .speed-legend-sub { color: var(--text-mid); font-weight: 400; }
     .speed-verdict { --k: var(--text-mid); --ink-k: var(--text-mid); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 14px; margin: 0; padding: 12px 14px 30px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 38%, white); }
     .speed-verdict--good { --k: var(--green); --ink-k: var(--success-text); }

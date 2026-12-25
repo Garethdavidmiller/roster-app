@@ -9,10 +9,10 @@
  * larger text's. Operations' leave dates, which need records, are asked in operations-line-move.spec.js.
  * Admin is asked on a set week, one with a pay cut-off in it, whose ✂️ was once drawn over the time beside it.
  */
-import { test, expect } from './fixtures.js';
-import { crowdedText, isTouchProject, mountNotices, openRosterReview, scaleText, seedCalendarMember, seedSession, stubUsageReads, waitForPageSettled, atRest } from './helpers.js';
+import { test, expect, withInventedMember } from './fixtures.js';
+import { crowdedText, isTouchProject, mountNotices, openRosterReview, scaleText, seedCalendarMember, seedMemberSession, seedSession, stubUsageReads, waitForPageSettled, atRest } from './helpers.js';
 import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
-import { CONFIG, isCutoffDate } from '../roster-data.js';
+import { CONFIG, isCutoffDate, teamMembers } from '../roster-data.js';
 import { sundayOf } from '../date-format.js';
 
 test('premise: the set week holds a pay cut-off', () => {
@@ -84,6 +84,48 @@ test('larger text: signing in, the roster upload\'s review, and the Links Select
     await page.goto('/links-selector.html?line=2&view=mine');
     await expect(page.locator('.cmp-table')).toBeVisible();
     await readable(page, 'With mine');
+});
+
+// Two states a page reaches only with something in it. The month that could not be checked drew its card over the
+// month's own name and arrows, and cut "Try again" off its foot, so the one way on was the part a reader could not see.
+test('larger text: a month that could not be checked keeps its Try again, clear of the month\'s arrows', async ({ page }) => {
+    await seedCalendarMember(page);
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { failGetDocs: true }); });
+    await page.goto('/');
+    const retry = page.locator('.calendar-pending-retry');
+    await expect(retry).toBeVisible();
+    await readable(page, 'the month that could not be checked');
+    const box = async (/** @type {string} */ sel) => /** @type {{ x: number, y: number, width: number, height: number }} */ (await page.locator(sel).boundingBox());
+    const [head, card, button, sheet] = [await box('.calendar-header'), await box('.cp-card'), await box('.calendar-pending-retry'), await box('.calendar-container')];
+    expect(card.y, 'the card starts under the month\'s name and arrows').toBeGreaterThanOrEqual(head.y + head.height);
+    expect(button.y + button.height, 'and Try again is inside the Calendar\'s card, not cut by it').toBeLessThanOrEqual(sheet.y + sheet.height);
+});
+
+test('larger text: the Calendar of a colleague with a name as long as the roster\'s longest', async ({ page }) => {
+    const name = await withInventedMember(page, { name: 'W. Exampleham-Sampleton' });
+    expect(Math.max(...teamMembers.map(m => m.name.length)), 'premise: no colleague\'s name is longer').toBeLessThanOrEqual(name.length);
+    await seedCalendarMember(page, name);
+    await page.goto('/');
+    await expect(page.locator('.sp-sub .fieldpick-face')).toHaveText(name);
+    await readable(page, 'a long name');
+});
+
+test('larger text: Saved Changes with changes in it — a date never prints over its ✎ and ✕', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
+    await seedMemberSession(page);
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [
+        { id: 's1', memberName: 'G. Miller', date: '2026-12-26', type: 'rdw', value: '14:45-22:00', note: '' },
+        { id: 's2', memberName: 'G. Miller', date: '2026-12-16', type: 'annual_leave', value: 'AL', note: '', source: 'roster_import' }] }); });
+    await page.goto('/admin.html');
+    await page.locator('#overridesChevron').click();
+    await expect(page.locator('.override-card')).toHaveCount(2);
+    await readable(page, 'Saved Changes', '#overridesCard');
+    const over = await page.locator('.override-card').evaluateAll(cards => cards.flatMap(c => {
+        const range = document.createRange(); range.selectNodeContents(/** @type {Element} */ (c.querySelector('.oc-date')));
+        const words = [...range.getClientRects()], edit = /** @type {Element} */ (c.querySelector('.btn-edit')).getBoundingClientRect();
+        return words.filter(r => r.right > edit.left + 1 && r.bottom > edit.top + 1 && r.top < edit.bottom - 1).map(r => `${c.getAttribute('data-type')}: ${Math.round(r.right)} over ${Math.round(edit.left)}`);
+    }));
+    expect(over, 'the date\'s words end before the ✎').toEqual([]);
 });
 
 for (const [file, url] of [['index.html', '/'], ['admin.html', '/admin.html'], ['paycalc.html', '/paycalc.html']]) {
