@@ -1,26 +1,17 @@
 /**
- * print.spec.js — PAPER IS A SEPARATE PRODUCT SURFACE, AND NOTHING WAS CHECKING IT.
+ * print.spec.js — PAPER IS A SEPARATE PRODUCT SURFACE.
  *
- * Every other e2e spec here asks what the app looks like on a screen. None of them can see the
- * print stylesheet at all, and the defects this suite pins were all of the same shape: the page
- * renders perfectly, no assertion fails, no axe rule fires, and the SHEET is wrong. Five shipped
- * that way and were found only by rendering PDFs and reading them back (external review + the
- * v23.20 audit):
+ * No other e2e spec can see the print stylesheet, and the defects this suite pins were all of one
+ * shape: the page renders perfectly, no assertion fails, no axe rule fires, and the SHEET is wrong.
+ * Five shipped that way (external review + the v23.20 audit) — a pay estimate whose "Your Settings"
+ * heading stood over nothing, surfaces composed for US Letter, a guide printing its back link, a
+ * 24-page reference that printed 8 pages on an engine that skips `beforeprint`, a Daily Huddle that
+ * stopped at row 30 of 40 — and four of them were SILENT LOSSES: the sheet looks finished.
  *
- *   · a pay estimate whose "Your Settings" heading stood over nothing
- *   · five surfaces composed for US Letter in a UK railway app
- *   · a guide printing a "← Back to calendar" website link
- *   · a 24-page reference that printed 8 pages on an engine that skips `beforeprint`
- *   · a Daily Huddle that stopped at row 30 of 40 with nothing saying so
- *
- * Four of those five are SILENT LOSSES — the sheet looks finished. That is the argument for
- * checking paper mechanically rather than trusting somebody to print one occasionally.
- *
- * WHAT IS ASSERTED, AND WHY IN THIS FORM. Page GEOMETRY is read from the generated PDF's own
- * MediaBox, because that is the one thing only a real print run knows. Everything else is measured
- * on the live DOM under `emulateMedia({ media: 'print' })`, which is both faster and more precise
- * about the CAUSE — a height of 0 names the rule that did it, where a missing word in extracted PDF
- * text could be a dozen things. No pdf-parsing dependency is added for that reason.
+ * WHAT IS ASSERTED. Page GEOMETRY is read from the generated PDF's own MediaBox, the one thing only
+ * a real print run knows. Everything else is measured on the live DOM under
+ * `emulateMedia({ media: 'print' })`, which is faster and more precise about the CAUSE — a height of
+ * 0 names the rule that did it. No pdf-parsing dependency is added for that reason.
  *
  * CHROMIUM ONLY, deliberately and narrowly: `page.pdf()` exists in no other engine, so the two
  * geometry tests skip elsewhere. The print-media DOM tests run everywhere, which matters — WebKit
@@ -50,10 +41,9 @@ async function inPrint(page, fn) {
 // ── PAPER SIZE ──────────────────────────────────────────────────────────────────────────────────
 // Without an `@page size` the browser picks its own default, and on a Chromium built for US locales
 // that is LETTER — 216×279mm, six wider and eighteen shorter than A4. Every page break is then
-// computed against a page that is not the sheet in the tray. Four of the five guides had no
-// `@page` at all until v23.20, and the failure is invisible from the screen; and Trains (retired since) and the three
-// pages that print a note stated none either until a later review (Letter, on the reviewer's). The Calendar's month,
-// Team View's landscape and Pay's sheets are held by their own tests below.
+// computed against a page that is not the sheet in the tray, and the failure is invisible from the
+// screen: four of the five guides had no `@page` at all until v23.20. The Calendar's month, Team
+// View's landscape and Pay's sheets are held by their own tests below.
 test.describe('every printable document states A4', () => {
     for (const file of [...GUIDE_PAGES.map(p => p.file), 'admin.html', 'settings.html', 'operations.html', 'newlink.html']) {
         test(`${file} prints A4 portrait @print`, async ({ page, browserName }) => {
@@ -68,7 +58,7 @@ test.describe('every printable document states A4', () => {
 });
 
 // (A printed month on one sheet is "satin paper: a month opens with the masthead" below, on August 2026 — six rows, the
-// tallest a month gets and the first to spill. A July twin, five rows, stood here until the test audit, 21 Dec 2026.)
+// tallest a month gets and the first to spill.)
 
 // ── THE ROSTER'S ORIENTATION FOLLOWS THE VIEW ───────────────────────────────────────────────────
 // Landscape used to be installed by the About lightbox's Print button, so Ctrl+P, File → Print, the
@@ -106,7 +96,6 @@ test('Team View owns its paper, and gives it back @print', async ({ page, browse
 // `.collapsible-body` rests at `max-height: 0`, and the print block lifted that for the breakdown
 // only — so a collapsed Settings card printed its heading and then nothing, over a take-home figure
 // with no grade, rate, tax code or pension to check it against later.
-//
 // The collapsed state is what the app itself produces: `paycalc-settings.js` opens the card only
 // for first-time users and closes it 2.5s after a save. This test therefore closes it explicitly,
 // because a freshly seeded browser is a first-time user and would pass while every established
@@ -426,10 +415,9 @@ test('the FIP print button prints the countries on screen, not all of them @prin
         .toHaveAttribute('aria-label', new RegExp(`the ${shown} cards? shown, with what to carry and the key rules`));
 
     // …and a SIGHTED reader is told too (v23.31). The accessible name above is announced on focus;
-    // a traveller filtering to one country never focuses the button before pressing it, so until
-    // now nothing on screen said the ⤓ PDF would follow the filter — which is the entire point of
-    // the behaviour this test pins. The cue lives on the finder's own count line, and it names the
-    // control as drawn and where it is: since v29.24 a bare ⤓ in the door at the top (guides audit,
+    // a traveller filtering to one country never focuses the button before pressing it, so nothing
+    // on screen said the ⤓ would follow the filter. The cue lives on the finder's own count line, and
+    // names the control as drawn and where it is: a bare ⤓ in the door at the top (guides audit,
     // 16 Dec 2026 — it said "the PDF", a word on no button any more).
     await expect(page.locator('#countryCount')).toContainText('the ⤓ button at the top saves these, with what to carry and the key rules');
 
@@ -641,27 +629,19 @@ for (const [url, ready] of /** @type {Array<[string, string]>} */ ([
 }
 
 // ── A NAME IS NEVER ELLIPSISED ON PAPER (v23.71) ────────────────────────────────────────────────
-//
-// THE MEASUREMENT THAT MISSED THIS IS THE POINT. The v23.20 print review checked the team table by
-// reading each name cell's box and recorded "no cell over its box, no ellipsis in either
-// orientation". That was a reasonable test and it returned the wrong answer: with `overflow: hidden`
-// and `text-overflow: ellipsis`, a cell reports `scrollWidth === clientWidth` while the compositor
-// is drawing an ellipsis. Measured here before the fix — 157 === 157 on the very cell that printed
-// "R. Forrester-Black…". The rasterised sheet in `print-visual.spec.js` disagreed on sight.
-//
-// So this asserts the RULE rather than the geometry, because the geometry is what lied. On screen
-// the ellipsis is correct — the column is narrow so seven day columns fit a phone, and a member can
-// widen, scroll or tap. On paper none of that exists, and a truncated colleague is unrecoverable.
-//
-// It lives here, in the BLOCKING lane, deliberately: `print-visual.spec.js` found this and pins it
-// beautifully, but that lane is report-only by design, so a rule protected there alone is protected
-// by something that cannot fail a build.
-//
-// SATIN'S PAPER (the Calendar's only design since 2.11) sets each name on ONE line (`white-space: nowrap` in
-// index-loading.css's paper rules) and lets the column take the longest, where the previous design wrapped. So
-// "no nowrap" is no longer the rule; the rule is still that nothing clips. Each name is asserted three ways: no
-// ellipsis, nothing hiding overflow, and the ink itself — a Range's box, which an ellipsis cannot fool the way
-// scrollWidth did — inside its cell.
+// THE MEASUREMENT THAT MISSED THIS IS THE POINT. The v23.20 print review read each name cell's box and
+// recorded "no ellipsis in either orientation" — wrongly: with `overflow: hidden` and `text-overflow:
+// ellipsis`, a cell reports `scrollWidth === clientWidth` while the compositor is drawing an ellipsis
+// (157 === 157 on the very cell that printed "R. Forrester-Black…").
+// So this asserts the RULE rather than the geometry. On screen the ellipsis is correct — the column is
+// narrow so seven day columns fit a phone, and a member can widen, scroll or tap. On paper none of that
+// exists, and a truncated colleague is unrecoverable.
+// It lives here, in the BLOCKING lane, deliberately: `print-visual.spec.js` found this and pins it, but
+// that lane is report-only by design, so a rule protected there alone cannot fail a build.
+// SATIN'S PAPER sets each name on ONE line (`white-space: nowrap` in index-loading.css's paper rules) and
+// lets the column take the longest. So "no nowrap" is not the rule; the rule is that nothing clips. Each
+// name is asserted three ways: no ellipsis, nothing hiding overflow, and the ink itself — a Range's box,
+// which an ellipsis cannot fool the way scrollWidth did — inside its cell.
 test('no team-view name is truncated on paper @print', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
@@ -879,11 +859,10 @@ test('New CEA Link: what changes prints as rows, a cost told from a gain with ba
 });
 
 // ── THE PAGE'S NAME IS ON THE SHEET (whole-app review, 10 Nov 2026) ─────────────────────────────
-// The header's title and badge were white, for the navy canvas, and print gives the page a white body: on Trains and New
-// CEA Link both printed white on white, so the sheet was headed by a lone logo. Since their moves to Satin only (2.3, 2.4)
-// the header does not print, and Satin's paper masthead names the page in navy on white instead (print-masthead.js →
-// startPrintMasthead; SATIN_DESIGN_LANGUAGE.md §6.12). The Pay Calculator prints its own header and is not one of these. (Trains
-// was the second case until its page was retired, 20 Dec 2026.)
+// The header's title and badge were white, for the navy canvas, and print gives the page a white body: on New CEA
+// Link (and Trains, since retired) both printed white on white, so the sheet was headed by a lone logo. The header
+// no longer prints, and Satin's paper masthead names the page in navy on white instead (print-masthead.js →
+// startPrintMasthead; SATIN_DESIGN_LANGUAGE.md §6.12). The Pay Calculator prints its own header: not one of these.
 for (const [pg, ready, name] of [['newlink', '#nlStatus .nl-counts', 'New CEA Link']]) {
     test(`${pg}: Satin's paper masthead names the page, not white on white @print`, async ({ page }) => {
         await seedSession(page, 'G. Miller');
@@ -910,7 +889,6 @@ for (const [pg, ready, name] of [['newlink', '#nlStatus .nl-counts', 'New CEA Li
 // ── PRINT THIS COUNTRY (v24.06) ─────────────────────────────────────────────────────────────────
 // The print review of 7 Sep 2026, item 1: "Most readers want France, not the book." The guide is 25 sheets and a
 // traveller checking one coupon before a trip needs one card.
-//
 // These assert the OUTCOME — how many sheets, carrying which country — by counting pages in the
 // real PDF, not by checking which classes are on which element. The first cut of the CSS was a
 // list of the block types to suppress and it passed every structural check while printing SIX
@@ -1215,11 +1193,10 @@ test('a FIP search prints its cards and the key rules, not the book @print', asy
 });
 
 // ══ SATIN ON PAPER (owner, 11 Dec 2026: the print prototype approved — SATIN_DESIGN_LANGUAGE.md §6.12) ════════════════
-// Every page is Satin only since the Calendar's move, so nothing here switches Satin on. What is
-// held: every Satin printout opens with the ONE masthead and its page's own printed header steps aside for it; the sheets
-// still fit the paper they were measured on (a month one A4 sheet, Team week one landscape sheet, the fullest pay estimate
-// two sheets where it printed four); the pay ledger keeps each total with what it sums; and a control paper cannot press
-// does not print. experiments/print/capture.spec.mjs draws every sheet as a PDF for review.
+// Held: every Satin printout opens with the ONE masthead and its page's own printed header steps aside for it; the
+// sheets still fit the paper they were measured on (a month one A4 sheet, Team week one landscape sheet, the fullest
+// pay estimate two sheets where it printed four); the pay ledger keeps each total with what it sums; and a control
+// paper cannot press does not print. experiments/print/capture.spec.mjs draws every sheet as a PDF for review.
 /** The masthead as printed: shown, and its four parts' words. @param {import('@playwright/test').Page} page */
 const readMast = (page) => inPrint(page, () => {
     const m = document.querySelector('.pr-mast');
@@ -1250,8 +1227,7 @@ test('satin paper: a month opens with the masthead — the member, the roster we
 // A Team View one row longer than its sheet printed page 2 as a solid navy block — with Chrome's "Background graphics"
 // unticked too, because the Calendar's print block makes every element `print-color-adjust: exact`, the navy `html`
 // canvas included (the print audit of 18 Nov 2026). Two halves: the canvas is white on paper (shared.css), and the CEA
-// week — the grade with the most rows — fits one landscape sheet (the Team View print rows). Folded in here from a
-// pre-Satin twin (docs-notifs-6).
+// week — the grade with the most rows — fits one landscape sheet (the Team View print rows).
 test('satin paper: Team week is one landscape sheet headed by its week and grade @print', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
     await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
@@ -1328,8 +1304,7 @@ test('satin paper: the fullest pay estimate is a ledger on two sheets — earnin
 // THE STAFF GUIDE IS TWO SHEETS: ONE STAFF, ONE ADMIN (polish round 2). It is two pages by design and printed as FOUR,
 // each guide overrunning its sheet into a mostly empty second one. The print rules in staff-guide.css take back the air
 // without changing a type size or removing a word. The margin is small (about 4px, v25.82), so adding a line will print
-// a third sheet and fail HERE — intended: a third sheet, or finding the space, should be a decision. (It was asserted
-// twice, before and after Satin, until every page was Satin only — docs-notifs-6.)
+// a third sheet and fail HERE — intended: a third sheet, or finding the space, should be a decision.
 test('satin paper: the Staff & Admin Guide still prints on two sheets, its banner navy on white @print', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
     await page.goto('/staff-guide.html');
@@ -1340,10 +1315,9 @@ test('satin paper: the Staff & Admin Guide still prints on two sheets, its banne
 });
 
 // ══ THE REST OF THE PAPER (owner, 11 Dec 2026: "design the rest of the printouts … in Satin") ═══════════════════════════
-// Admin, Settings and Operations print a NOTE, not themselves (v18.71), its words in the page's `.print-notice`. Held: in
-// Satin the note prints under the masthead, as a card on one sheet with nothing of the page around it (Satin only, on all
-// three, since Admin's move, 2.9); Ctrl+P / ⌘P opens them as a dialog instead of a preview (print-notice.js); and the Links
-// Selector's masthead reads its line correctly.
+// Admin, Settings and Operations print a NOTE, not themselves (v18.71), its words in the page's `.print-notice`. Held:
+// the note prints under the masthead, as a card on one sheet with nothing of the page around it; Ctrl+P / ⌘P opens
+// them as a dialog instead of a preview (print-notice.js); and the Links Selector's masthead reads its line correctly.
 for (const [file, name] of /** @type {const} */ ([['admin.html', 'Admin'], ['settings.html', 'Settings'], ['operations.html', 'Operations']])) {
     test(`satin paper: ${name} prints its note under the masthead — one sheet, none of the page @print`, async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
@@ -1411,8 +1385,6 @@ async function sheetWords(pdf) {
     }
     return sheets;
 }
-// ONE RUN EACH: the page has one design since the move to Satin only (v29.19) — the fixture serves it Satin whatever the
-// old switch says — so a second run "in today's design" printed the same page again.
 for (const [view, title] of /** @type {const} */ ([['Mine', 'Your roster today beside']])) {
     test(`the Links Selector's With mine prints from the first sheet, February 2027 @print`, async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');

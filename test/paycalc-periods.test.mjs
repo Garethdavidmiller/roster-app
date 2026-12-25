@@ -139,9 +139,7 @@ function makeFakeSel(currentPNum) {
              dispatchEvent(/** @type {any} */ e) { this.events.push(e.type); return true; } };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // paycalc-periods.js — getPeriods
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('getPeriods', () => {
     test('returns LAST_OFFSET − FIRST_OFFSET + 1 periods', () => {
@@ -200,9 +198,7 @@ describe('getPeriods', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // paycalc-periods.js — periodLinkMissNote, periodPaidInMonth, payslipPeriodNum
-// ─────────────────────────────────────────────────────────────────────────────
 // A deep link to a payday the calculator does not carry opened the
 // current payslip and said nothing, so its figures read as the ones the member had asked for.
 describe('periodLinkMissNote', () => {
@@ -306,9 +302,7 @@ describe('payslipPeriodNum', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // paycalc-periods.js — member visibility clamp (new starters see "from this year onwards")
-// ─────────────────────────────────────────────────────────────────────────────
 describe('computeEarliestVisiblePNum', () => {
     const FLOOR = 48 + PC_CONFIG.FIRST_OFFSET; // 37 — first supported period (2025/26)
     const FIRST_2627 = 50;                      // 48 + 2 — first period of 2026/27
@@ -345,9 +339,7 @@ describe('setEarliestVisiblePeriod / visiblePeriods / isTaxYearVisible', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // paycalc-periods.js — hasBoxingDay
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('hasBoxingDay', () => {
     for (const [title, period, want] of /** @type {[string, number[], boolean][]} */ ([
@@ -365,9 +357,7 @@ describe('hasBoxingDay', () => {
     }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // paycalc-periods.js — hasBankHoliday
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('hasBankHoliday', () => {
     // [title, bank holidays by year, period (start y/m/d, cutoff y/m/d), expected]
@@ -394,9 +384,7 @@ describe('hasBankHoliday', () => {
     }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // paycalc-periods.js — updateBhRows
-// ─────────────────────────────────────────────────────────────────────────────
 // computeGross trusts its inputs: "BH and Boxing Day hours must already be zeroed by the caller for
 // periods without those days" (paycalc-calc.js). This is that caller. Hours typed on a payslip with a
 // bank holiday stay in the boxes when the member moves to one without — and a row that is only HIDDEN
@@ -436,9 +424,7 @@ describe('updateBhRows — bank holiday hours do not stay behind in a hidden row
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // paycalc-periods.js — _setSelectPeriod
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('_setSelectPeriod', () => {
     /** A select over these values that records what it dispatches. @param {string[]} values */
@@ -467,9 +453,7 @@ describe('_setSelectPeriod', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // paycalc-periods.js — appendPayslipOptions: every payslip list names a payslip one way
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('appendPayslipOptions', () => {
     /** @param {string} tag */
@@ -512,9 +496,7 @@ describe('appendPayslipOptions', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // paycalc-periods.js — prevPeriod / nextPeriod
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('prevPeriod / nextPeriod', () => {
     beforeEach(reset);
@@ -555,9 +537,7 @@ describe('prevPeriod / nextPeriod', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // paycalc-periods.js — the tax-year tabs keep your place
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('taxYearTabTarget — a tax-year tab keeps your place', () => {
     beforeEach(reset);
@@ -671,9 +651,7 @@ describe('taxYearTabTarget — a tax-year tab keeps your place', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // paycalc-settings.js — settingsKey
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('settingsKey', () => {
     test('replaces "/" with "_" in the tax year label', () => {
@@ -682,9 +660,7 @@ describe('settingsKey', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // paycalc-settings.js — getEffectiveContr
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('getEffectiveContr', () => {
     beforeEach(reset);
@@ -716,9 +692,7 @@ describe('getEffectiveContr', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // paycalc-settings.js — getProRateFactor
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('getProRateFactor', () => {
     beforeEach(reset);

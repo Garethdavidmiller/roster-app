@@ -1,16 +1,15 @@
 // @ts-check
 /**
- * satin-pages.spec.js — the new design (Satin) on the rest of the pages that were designed (owner, 7 Dec 2026: "make
- * the rest of the currently designed work live"): Admin, Settings and the Links Selector, the menu,
- * pop-ups and sign-in screens every page shares (page-shell.js), and the guides (their own markup since v29.24). The Calendar's own
- * tests are satin-calendar.spec.js.
+ * satin-pages.spec.js — Satin on the pages beyond the Calendar (owner, 7 Dec 2026: "make the rest of the currently
+ * designed work live"): Admin, Settings and the Links Selector, the menu, pop-ups and sign-in screens every page shares
+ * (page-shell.js), and the guides. The Calendar's own tests are satin-calendar.spec.js.
  *
- * What it must never do, first:
- *   · A page's own controls are MOVED, never replaced — so each one still does what it did: Admin's Today, the
- *     Selector's views and arrows, a guide's back link and PDF button with their own labels.
+ * What it must never do:
+ *   · A page's own controls are MOVED, never replaced — each still does what it did: Admin's Today, the Selector's
+ *     views and arrows, a guide's back link and PDF button with their own labels.
  *   · The SIGN-IN screen wears it too, before anybody is signed in.
- *   · A COMPUTER wears it too (owner, 9 Dec 2026), with a layout of its own: the menu stands down the left as a RAIL —
- *     shown, announced as the page's navigation and never hidden from a screen reader — and the burger gives way to it.
+ *   · A COMPUTER wears it too (owner, 9 Dec 2026), with its own layout: the menu stands down the left as a RAIL —
+ *     shown, announced as the page's navigation, never hidden from a screen reader — and the burger gives way to it.
  *     The tests that measure the PHONE's layout still run on the phone project only.
  */
 import { test, expect, appTab, withOtherStaff, withInventedMember } from './fixtures.js';
@@ -65,7 +64,6 @@ test('satin pages: a computer wears it, with the menu as a rail beside the page 
     await expect(rail).not.toHaveAttribute('aria-modal', /.*/);
     await expect(page.locator('#navMenuBtn')).toBeHidden();
     await expect(page.locator('#navPanelOverlay')).toBeHidden();
-    // Beside the page, not over it: the sheet starts to the right of the rail.
     const r = await rail.boundingBox(), sheet = await page.locator('main.container').boundingBox();
     expect(sheet && r && sheet.x >= r.x + r.width, 'the sheet stands clear of the rail').toBe(true);
     // The page's head spans the sheet, first — on a computer's two columns it fell to the bottom (Admin) or column one.
@@ -82,7 +80,6 @@ test('satin pages: a computer wears it, with the menu as a rail beside the page 
     await page.keyboard.press('Escape');
     await expect(page.locator('#iconLightbox')).toBeHidden();
     await expect(rail).not.toHaveAttribute('aria-hidden', /.*/);
-    // Its links go where they say, in one click.
     await rail.locator('a.nav-panel-pill', { hasText: 'Settings' }).click();
     await expect(page).toHaveURL(/settings\.html/);
     await expect(page.locator('#navPanel')).toHaveAttribute('role', 'navigation');
@@ -91,7 +88,7 @@ test('satin pages: a computer wears it, with the menu as a rail beside the page 
 });
 
 // THE LAPTOP AUDIT (owner, 10 Dec 2026: "a thorough laptop/desktop usability and visual audit"). Four faults the short
-// laptop showed, each measured where it was found: design/satin/shared/desk.css said why each rule is as it is (in git history; its rules end shared-cards.css since 2.10).
+// laptop showed, each measured where it was found; their rules end shared-cards.css.
 test('satin pages: the menu\'s "You are here" never covers the page\'s name — a longer name wraps beside it', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'the rail is a computer\'s; the phone\'s drawer is the same row');
     // Owner's photo, 10 Dec 2026: "New CEA LinkYou are here" on a Windows computer. In Chromium the name cleared the
@@ -288,8 +285,7 @@ test('satin pages: on a short laptop the month, its key and its dock all fit —
 });
 
 // A SIX-WEEK MONTH ON THE SHORT LAPTOP (found measuring the big-screen month, 10 Dec 2026): the test above asks only
-// December, five weeks; January 2027 has six, and its key ran 28px under the dock (shared-cards.css, Satin's block; was design/satin/shared/desk.css → …AND A
-// SIX-WEEK MONTH THERE).
+// December, five weeks; January 2027 has six, and its key ran 28px under the dock (shared-cards.css, Satin's block).
 for (const width of [1280, 1366]) test(`satin pages: on a short laptop (${width}px) a six-week month's key is above the dock too, every day's words inside it`, async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s month');
     await page.setViewportSize({ width, height: 650 });
@@ -306,8 +302,8 @@ for (const width of [1280, 1366]) test(`satin pages: on a short laptop (${width}
 });
 
 // THE MONTH TAKES THE ROOM A TALL WINDOW GIVES IT (owner, 10 Dec 2026: "On desktop it could fill the page a little
-// better"; shared-cards.css, Satin's block; was design/satin/shared/desk.css). As wide as a six-week month can be with its key and dock on one screen, between
-// today's 1040px and 1320px; on the biggest screens the times a step larger.
+// better"; shared-cards.css, Satin's block). As wide as a six-week month can be with its key and dock on one screen,
+// between today's 1040px and 1320px; on the biggest screens the times a step larger.
 test('satin pages: on a big screen the month grows with the window, and a six-week month still stands whole on one screen', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s month');
     await page.clock.setFixedTime(new Date(2027, 0, 10, 9, 0));   // January 2027: six weeks, the tallest month
@@ -349,7 +345,7 @@ const monthFit = page => page.evaluate(() => {
     };
 });
 
-// ADMIN'S UNSAVED BAR STANDS UNDER THE PAGE, NOT OVER THE RAIL (the Satin review, 13 Dec 2026; shared-cards.css, Satin's block; was design/satin/shared/desk.css).
+// ADMIN'S UNSAVED BAR STANDS UNDER THE PAGE, NOT OVER THE RAIL (the Satin review, 13 Dec 2026; shared-cards.css).
 // Fixed to the window's whole width and above the rail, it covered the rail's foot — the signed-in name and Sign out —
 // for as long as a change was waiting.
 test('satin pages: on a computer, Admin\'s Unsaved bar leaves the rail\'s Sign out uncovered', async ({ page }, info) => {
@@ -391,7 +387,7 @@ test('satin pages: on a short computer screen the rail fades at its foot while t
 });
 
 // A WORD HUDDLE ON A COMPUTER READS AS ONE COLUMN (the owner, 13 Dec 2026: "the word file huddle on pc looks slightly
-// odd"; shared-cards.css, Satin's block; was design/satin/shared/overlays.css). Full width, the head kept today's centred band while the plan took a phone's
+// odd"; shared-cards.css, Satin's block). Full width, the head kept today's centred band while the plan took a phone's
 // 18px, the prose stopped at 68ch while a table ran the whole window, and the table's frame lost its left side
 // behind the job column.
 test('satin pages: on a computer a Word Huddle is one centred column — title, prose and table share its edges', async ({ page }, info) => {
@@ -440,8 +436,7 @@ test('satin pages: the 26 weeks\' key is a row across the card on a computer, so
     expect(m.gridFromTop, 'the first grid starts within 240px of the card\'s top (309px as a list)').toBeLessThanOrEqual(240);
 });
 
-// SETTINGS IN TWO EQUAL COLUMNS (owner, 10 Dec 2026, option A; settings.css, settings-app.js → yourDataUnderAccount):
-// equal halves, Your data under Your account.
+// SETTINGS IN TWO EQUAL COLUMNS, Your data under Your account (owner, 10 Dec 2026, option A; settings.css).
 test('satin pages: Settings in two equal columns on a computer, Your data under Your account', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s columns');
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -501,11 +496,10 @@ test('satin pages: Settings keeps Your data in the right column while Work Email
         .toBeLessThan(Math.abs((ends.main + ends.yourData) - (ends.side - ends.yourData)));
 });
 
-// NOTHING MOVES ONCE A CARD PAGE IS SHOWN (the speed audit, 10 Dec 2026; SATIN_DESIGN_LANGUAGE.md §6.8). Satin dresses a
-// card page early, but on a first visit the page's own script waits behind the Firebase download: the loading sheet
-// lifted over bare headings and the page filled in later, everything under the first section moving down at once
-// (New CEA Link 0.81, Pay 0.23). The sheet now waits until the page has drawn (perf-reporter.js → markPageDrawn, set by
-// page-start.js, and markPageReady once a page's content is drawn). A slow firebase-client.js plays the first visit.
+// NOTHING MOVES ONCE A CARD PAGE IS SHOWN (the speed audit, 10 Dec 2026; SATIN_DESIGN_LANGUAGE.md §6.8). On a first
+// visit the page's own script waits behind the Firebase download: the loading sheet lifted over bare headings and the
+// page filled in later, everything under the first section moving down at once (New CEA Link 0.81, Pay 0.23). The
+// sheet now waits until the page has drawn (markPageDrawn, perf-reporter.js). A slow firebase-client.js plays it.
 for (const [url, title] of [['/newlink.html', 'New CEA Link'], ['/paycalc.html', 'Pay']]) {
     test(`satin pages: ${title} does not move once it is shown, even when its own script arrives late`, async ({ page }, info) => {
         await withInventedMember(page, { name: 'C. Frexample-Chexample', currentWeek: 8 });
@@ -579,9 +573,8 @@ const steady = async (page, read = () => page.evaluate(() => (document.querySele
         { message: 'the page never held still', intervals: [100, 200, 300], timeout: 15_000 }).toBe(true);
 };
 
-// ── FOUND WHEN SATIN BECAME THE DEFAULT (10 Dec 2026): the whole phone suite run once with Satin on, and every failure
-// sorted into today's design measured (most) and a real fault in Satin (these). Each is pinned here, where it was found;
-// every page is Satin only now, so the rest of the suite sees Satin too (fixtures.js).
+// FOUND WHEN SATIN BECAME THE DEFAULT (10 Dec 2026): the whole phone suite run once with Satin on. These are the real
+// faults in Satin it showed, each pinned where it was found.
 
 test('satin pages: signed out, the sign-in card\'s first field takes the focus once the sheet lifts', async ({ page }) => {
     // The card asked for focus while Satin's sheet still held the page at visibility:hidden, and a hidden control takes
@@ -729,7 +722,6 @@ test('satin pages: a computer narrowed under the rail\'s width gets the drawer b
     await expect(panel).toHaveAttribute('role', 'navigation');
     await expect(panel).not.toHaveAttribute('aria-hidden', /.*/);
     await expect(panel).toBeVisible();
-    // And narrowed again, a closed drawer.
     await page.setViewportSize({ width: 1024, height: 768 });
     await expect(panel).toHaveAttribute('aria-hidden', 'true');
     await expect(panel).toBeHidden();
@@ -781,7 +773,6 @@ test('satin pages: the Links Selector wears it — Start and the views in the ba
     await expect(page.locator('.month-year')).toHaveText('February 2027');
     await page.locator('#prevMonth').click();
     await expect(page.locator('.month-year')).toHaveText('January 2027');
-    // A view in the bar still changes the view.
     await page.locator('#selectorViewYear').click();
     await expect(page.locator('#selectorViewYear')).toHaveAttribute('aria-pressed', 'true');
     expect(errors).toEqual([]);
@@ -811,12 +802,10 @@ test('satin pages: on a computer the Links Selector\'s controls share the week p
     const views = page.getByRole('group', { name: 'View' });
     await expect(views.getByRole('button')).toHaveCount(3);
     await expect(views.locator('#selectorStartBtn')).toHaveCount(0);
-    // It still does what it did: With mine is chosen, and the table is drawn.
     await views.getByRole('button', { name: /^With mine/ }).click();
     await expect(page.locator('#selectorViewMine')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.cmp-table')).toBeVisible();
     await info.attach('selector-row-1366.png', { body: await page.screenshot(), contentType: 'image/png' });
-    // Narrowed to a phone, the bar floats again; widened, it is back in the page.
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(bar).not.toHaveClass(/sp-selbar--inpage/);
     expect(await where()).toMatchObject({ inBody: true, position: 'fixed' });
@@ -1031,7 +1020,7 @@ test('satin pages: With mine at larger text keeps every name and every time insi
 // THE OWNER'S WORDS FOR THE SELECTOR IN SATIN (8 Dec 2026: "Make all three word changes"): the bar's "With mine",
 // speaking a name that STARTS with what it shows (WCAG 2.5.3); "You start on" over the week; and the ? panel naming the
 // arrows Satin draws, not "← Prev and Next →", which it does not. The panel and About's Tips name the view as the bar
-// shows it. ("Compare" went with the vote.)
+// shows it.
 test('satin pages: the Links Selector speaks the owner\'s shorter words, and each still names what it shows', async ({ page }, info) => {
     onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
@@ -1045,7 +1034,6 @@ test('satin pages: the Links Selector speaks the owner\'s shorter words, and eac
         await expect(b.locator('span:not(.btn-ico)')).toHaveText(shown);
         await expect(b).toHaveAccessibleName(name);
         expect(name.startsWith(shown), `${id}: the name starts with the words shown`).toBe(true);
-        // One line: the words are no taller than one line of their own type.
         const lines = await b.locator('span:not(.btn-ico)').evaluate(s => Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight)));
         expect(lines, `${shown} keeps to one line`).toBe(1);
     }
@@ -1066,7 +1054,7 @@ test('satin pages: the Links Selector speaks the owner\'s shorter words, and eac
 });
 
 // NEW CEA LINK (owner, 8 Dec 2026: "Do your suggestions"): a card page in Admin's recipe, with what only it has
-// (newlink.css, Satin's part; SATIN_DESIGN_LANGUAGE.md §6.5). Satin only since 2.3: its tile is in the page's head, the
+// (newlink.css, Satin's part; SATIN_DESIGN_LANGUAGE.md §6.5). Its tile is in the page's head, the
 // way to the Links Selector leads with THAT page's tile on every draw, a chosen tile is raised paper (never the page's
 // solid teal), the costs are a warning's orange, and the grid's label is no warning at all.
 test('satin pages: New CEA Link — the card page with its own tiles, choices and grid', async ({ page }, info) => {
@@ -1283,7 +1271,6 @@ test('satin pages: every masthead is 56px with the 40px menu circle — each pag
     expect(found.filter(f => / out \d+: .*menu none$/.test(f)).length, 'the signed-out Admin offers no menu').toBeGreaterThan(0);
 });
 
-// (Trains was the second page here until it was retired, 20 Dec 2026.)
 test('satin pages: Pay\'s sign-in names the page, and the page\'s own head waits until you are in', async ({ page }, info) => {
     onPhone(info);
     await page.goto('/paycalc.html');
@@ -1596,7 +1583,7 @@ test('satin pages: Pay — the payslip\'s facts are one card with the calendar a
 // THE TYPE AUDIT (owner, 10 Dec 2026: "Make sure all the fonts are audited across satin to spot issues like the last
 // one", and "Shouldn't gaps under section headings be consistent?"). Every card page with every section open, read by
 // e2e/satin-type.js: no word under the scale's 11px, three weights and no fourth, and under every section's description
-// the one gap (shared-cards.css, Satin's block; was design/satin/shared/cards.css → ONE GAP) — they were 13px on Admin to 33px on New CEA Link.
+// the one gap (shared-cards.css, Satin's block) — they were 13px on Admin to 33px on New CEA Link.
 test('satin pages: the type audit — every card page: nothing under 11px, every size on §5\'s scale, three weights, one gap under every section\'s words', async ({ page }, info) => {
     onPhone(info);
     test.setTimeout(90_000);
@@ -1702,10 +1689,8 @@ test('satin pages: the colour register — Settings\' tiles are their status', a
     const [tr, , tb] = rgb(todo), [dr, dg, db] = rgb(done);
     expect(tr, `a to-do tile is warm (${todo})`).toBeGreaterThan(tb + 10);
     expect(dg, `a done tile is green (${done})`).toBeGreaterThan(Math.max(dr, db));
-    // (Trains' changes, which led with their status tile, went with the Trains page, 20 Dec 2026.)
 });
 
-// The Links Selector is Satin only since v29.19 (plan 2.2): it has no today's design left to keep the date alone.
 test('satin pages: the colour register — before the new link starts, the Selector shows your days, dashed', async ({ page }, info) => {
     onPhone(info);
     await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
@@ -1735,8 +1720,8 @@ test('satin pages: the colour register — New CEA Link\'s choices wear the kind
 });
 
 // PAY IN SATIN (owner, 9 Dec 2026: "Do all your recommendations based on a highly designed cohesive version of satin.
-// Remember some colour"). A card page, Admin's recipe; paycalc-satin.css is what only Pay has (the page's own
-// since 2.8). What must hold: the payslip's arrows still change the payslip, its title drops the number the chip beside it
+// Remember some colour"). A card page, Admin's recipe; paycalc-satin.css is what only Pay has. What must hold: the
+// payslip's arrows still change the payslip, its title drops the number the chip beside it
 // already shows (the options keep their whole words), and the money that is yours is GREEN.
 test('satin pages: Pay — the card page: the payslip between its arrows, and the take-home green', async ({ page }, info) => {
     onPhone(info);   // the phone's layout; a computer's has tests of its own
@@ -1744,7 +1729,6 @@ test('satin pages: Pay — the card page: the payslip between its arrows, and th
     await page.clock.setFixedTime(new Date('2026-11-07T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
-    // Satin only since 2.8: the half that read today's page with the switch off went with it.
     await page.goto('/paycalc.html');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     // The payslip's title: no "· P36" on the face; the option, which the list and a screen reader read, keeps it.
@@ -1758,7 +1742,7 @@ test('satin pages: Pay — the card page: the payslip between its arrows, and th
     expect(await page.locator('.period-controls > .sp-sub').evaluate(e => getComputedStyle(e, '::after').content),
         'today\'s payslip says so beneath it').toBe('"This pay period"');
     // …and in the list, where it picks one payslip out of thirteen, the ● is the gold dot: one row's, hidden from a screen
-    // reader, the words still the option's (the page hands it to the sheet since 2.8: select-sheet.js → drawName).
+    // reader, the words still the option's (the page hands it to the sheet: select-sheet.js → drawName).
     await page.locator('#periodSelectTrigger').click();
     const dots = page.locator('.picker-opt .picker-opt-name > .sp-now-dot');
     await expect(dots).toHaveCount(1);
@@ -1775,7 +1759,6 @@ test('satin pages: Pay — the card page: the payslip between its arrows, and th
     const sunFill = await fill(page.locator('#badge-sun'));
     expect(sunFill, 'premise: the Sunday rate has a tint at all').not.toBe('none');
     expect(await fill(sunday), 'a calendar Sunday wears the Sunday rate\'s tint').toBe(sunFill);
-    // Earlier and Later still page through the payslips.
     const before = await face.textContent();
     await page.locator('#prevBtn').click();
     await expect(face).not.toHaveText(before ?? '');
@@ -1867,8 +1850,8 @@ test('satin pages: Pay — each rate a tile in its chip\'s colour, its words the
 
 // THE COMPACT SEGMENT (owner, 10 Dec 2026: "Do the year buttons need to be this padded? There are a few examples of
 // this around the app"). A choice of one-line words is Team's grade switch: a 32px segment with a 44px reach, so the
-// track reads as a line and the finger's target is unchanged. Pay's tax years were 50px of track, Trains' days 52 (the page
-// since retired) and New CEA Link's proposals 58. The icon-over-word choices (the Selector's bar) keep their height.
+// track reads as a line and the finger's target is unchanged. Pay's tax years were 50px of track and New CEA Link's
+// proposals 58. The icon-over-word choices (the Selector's bar) keep their height.
 test('satin pages: a one-line choice is the compact segment — 32px to see, 44px to touch', async ({ page }, info) => {
     onPhone(info);
     await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
@@ -1916,8 +1899,7 @@ test('satin pages: every card page opens on its name — Pay, Settings, New CEA 
 
 // PAY WEARS THE OTHER PAGES' RECIPES (owner, 9 Dec 2026: "satin pay needs a deep comparison to the rest of the satin
 // pages to ensure it looks well designed and has cohesion"). Each shared role is read off the page that already wears
-// it and compared with Pay's: a group's label (Settings'). A role Pay restyles on its own fails here, by name. (The quiet
-// act and the field were read off Trains' Show more and lookup, and went with that page, 20 Dec 2026.)
+// it and compared with Pay's: a group's label (Settings'). A role Pay restyles on its own fails here, by name.
 test('satin pages: Pay\'s group label is the one Settings wears', async ({ page }, info) => {
     onPhone(info);
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
@@ -1950,9 +1932,8 @@ test('satin pages: Pay\'s group label is the one Settings wears', async ({ page 
     expect(pay.label, 'a group of Pay\'s rows is labelled as Settings\' groups are').toEqual(await look(page.locator('h2.group-label').first(), LABEL));
 });
 
-// ONE FIELD LABEL (the coverage review, 10 Dec 2026). A field's name was 13px on Pay, 12px over Trains' lookup (the page
-// since retired) and Settings' work email, 12/400 over Operations' paste box, in three greys. Read with the page's own
-// words as it ships.
+// ONE FIELD LABEL (the coverage review, 10 Dec 2026). A field's name was 13px on Pay, 12px over Settings' work email,
+// 12/400 over Operations' paste box, in three greys. Read with the page's own words as it ships.
 test('satin pages: a field\'s name is one label on every card page — Pay, Settings and Operations', async ({ page }, info) => {
     onPhone(info);
     await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
@@ -2313,7 +2294,7 @@ test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre, 
 // passed every value check: every margin was on the guide's list, and the fault was what they added up to. So this reads
 // the screen as a reader does (e2e/satin-space.js): every painted box's space round its content, and every band inside
 // it with nothing drawn across it. The states are the ones where today's faults were found: a change being made on
-// Admin, Pay before its first save, the menu (and an answer on Trains, until that page was retired, 20 Dec 2026).
+// Admin, Pay before its first save, the menu.
 test('satin pages: no paper with nothing on it — every box round its content, no empty band over 30px', async ({ page }, info) => {
     onPhone(info);
     test.setTimeout(120_000);
@@ -2364,7 +2345,7 @@ test('satin pages: no paper with nothing on it — every box round its content, 
 // designed. Cohesive. Consistent and polished."). A card page, Admin's recipe: the faults the screenshots found, each
 // held — the groups' labels were white on the paper, the masthead kept today's Ops pill, the sign-in named the Calendar,
 // the strip's things to do were today's raised pills, and the roster's review said "decide this" in cream, brown, green
-// and grey. Off, the page is today's and no Satin module loads.
+// and grey.
 // A CHOSEN FILE IS A ROW (owner, 10 Dec 2026: "the file pickers in operations have never been styled by the app"). The phone's
 // own file chooser is the OS's; the app draws the button and, once a file is chosen, a list row — a 32px tile, the name,
 // a quiet line — where there was a bare grey line. The name is the only text the live line holds, and what is read aloud:
@@ -2398,7 +2379,6 @@ test('satin pages: Operations wears it — its head, tile, labels and strip; its
         w.__E2E = Object.assign(w.__E2E || {}, { docsByPath: { resetRequests: [
             { id: 'S. Siexample', memberName: 'S. Siexample', requestedAt: Date.now() - 3600e3, count: 2, provisioned: true }] } });
     });
-    // Satin only since 2.5: the half that read today's page with the switch off went with it.
     await page.goto('/operations.html');
     await expect(page.locator('#huddleUploadCard')).toBeVisible();
     const head = page.locator('main > .sp-page-head');
@@ -2417,7 +2397,6 @@ test('satin pages: Operations wears it — its head, tile, labels and strip; its
     await expect(item).toHaveCSS('box-shadow', 'none');
     expect(await item.evaluate(a => getComputedStyle(a, '::after').content)).toBe('"›"');
     expect((await item.boundingBox())?.height ?? 0, 'a row reaches 44').toBeGreaterThanOrEqual(44);
-    // A control still does what it did: a folded section opens.
     await page.locator('#circularUploadToggleHeader').click();
     await expect(page.locator('#circularUploadBody')).toHaveClass(/open/);
     expect(errors).toEqual([]);
@@ -2521,9 +2500,8 @@ test('satin pages: nothing on a Satin page is still drawn today\'s way', async (
 // WHAT THE SWEEP FOUND (owner, 11 Dec 2026: "whatever is left in the old design"). The whole browser suite was run in
 // Satin and every test's last screen read by e2e/satin-residue.js; these are the states it found still drawn today's
 // way, which no page shows on a plain load — a failed read's Try again, a tone of note, a locked or opted-out field, the
-// roster review's kinds of Other, the FIP finder's answers (and a train one timetable lacks, on the Trains page, retired
-// since). Each is put on its own page as that page's code draws it, and the same reading must find nothing left of
-// today's on it.
+// roster review's kinds of Other, the FIP finder's answers. Each is put on its own page as that page's code draws it,
+// and the same reading must find nothing left of today's on it.
 test('satin pages: the states the sweep found — notes, second acts, locked fields, the kinds of Other — wear Satin', async ({ page }, info) => {
     onPhone(info);
     await seedCalendarMember(page, ADMIN); await suppressCalendarNotices(page); await seedSession(page, ADMIN);
@@ -2790,8 +2768,8 @@ test('satin pages: each page shows its tile once — in its head, not the masthe
 // A FOLDED OPERATIONS SECTION SAYS WHERE IT STANDS (owner, 10 Dec 2026: "Only do A and B"): the three documents show the
 // latest date THIS load read from the server (operations-status-chips.js), the Huddle green when it is for today. Its
 // description stays under its name (owner, 22 Dec 2026: "Folded sections shouldn't hide their descriptions"; every page's
-// rows are held by "a folded section keeps its line"). The page's head is "The admin's tools." alone, and Admin's Change a Shift no
-// longer repeats the head's sentence.
+// rows are held by "a folded section keeps its line"). The page's head is "The admin's tools." alone, and Admin's
+// Change a Shift no longer repeats the head's sentence.
 test('satin pages: a folded Operations row says where it stands and what it is for; nothing repeats the head', async ({ page }, info) => {
     onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
@@ -2926,7 +2904,7 @@ test('satin pages: the all-clear band is one slim line', async ({ page }, info) 
     expect(band.height, 'Settings\' "You\'re all set" is the same slim band').toBeLessThanOrEqual(36);
 });
 
-// ── THE PICKER PASS (owner, 10 Dec 2026: "Plain names, and include the date picker") ────────────────────────────────
+// THE PICKER PASS (owner, 10 Dec 2026: "Plain names, and include the date picker").
 // What you chose is RAISED PAPER in every Satin list — the row a white card with a navy ✓ disc, the week a white band,
 // a day a white disc ringed in navy — never the breath of navy that read as grey (Satin's rest-day colour). The search is
 // the app's field. The date picker offers the day or week most people want, one tap away, in Satin only.
@@ -3145,7 +3123,7 @@ test('satin pages: Pay\'s share bar gives each part its own colour, never gold, 
     expect(g, 'the take-home is green').toBeGreaterThan(Math.max(r, b));
 });
 
-// ── NOTHING MOVES ONCE IT IS DRAWN (the speed audit, 10 Dec 2026) ─────────────────────────────────────────────
+// NOTHING MOVES ONCE IT IS DRAWN (the speed audit, 10 Dec 2026).
 // Measured on a phone-speed CPU (4×): the Satin Calendar's month and header jumped 0.34–0.52 as Satin re-dressed a month
 // the page had already painted, and Admin's week jumped 0.55 (both designs) when its many-days panel appeared above it.
 // "Poor" is 0.25. The two causes: the shell waited a frame (page-shell.js → watch), and the panel was hidden while
@@ -3295,8 +3273,8 @@ test('satin pages: the Error Log draws one row a fault — the page\'s tile, the
 
 // THE REPORTS SAY WHERE THEY STAND, FOLDED (v28.81; owner, 11 Dec 2026: "None of the cards in operations have been
 // redesigned in satin"). Usage and App Speed already read at page start, so their folded rows carry a chip as the
-// uploads' do: the people active in the last 30 days (Usage audit, 19 Dec 2026 — this month's member-devices until the
-// exact count landed), and this month's "Usable" quick share, green when its verdict is good.
+// uploads' do: the people active in the last 30 days (Usage audit, 19 Dec 2026), and this month's "Usable" quick share,
+// green when its verdict is good.
 test('satin pages: Usage says how many people are active on its folded row', async ({ page }) => {
     await stubUsageReads(page);
     await seedSession(page, ADMIN);
@@ -3323,8 +3301,6 @@ test('satin pages: an App Speed month with no Usable timings leaves its chip bla
     await expect(page.locator('#pageSpeedStatusChip')).toHaveText('');
     await expect(page.locator('#pageSpeedStatusChip')).toBeHidden();
 });
-
-// Today's design kept the reports' folded rows with no chip; it went from Operations at its move to Satin only (2.5).
 
 // PRINT'S HINT IS THE ROW'S SECOND LINE (owner, 11 Dec 2026, from a phone: "Why the white space between print calendar and the
 // lighter words below it?"): it sat under the whole row, a tile's height below its title. Now it sits straight under the
@@ -3366,8 +3342,8 @@ for (const [url, ready] of /** @type {const} */ ([['/index.html', '.calendar-day
     });
 }
 
-// ── THE REVIEW OF 11 DEC 2026 (owner: "some of the pay cards such as year to date have not been redesigned in satin … Fix
-// any of those issues from a review that should be done") ────────────────────────────────────────────────────────────
+// THE REVIEW OF 11 DEC 2026 (owner: "some of the pay cards such as year to date have not been redesigned in satin … Fix
+// any of those issues from a review that should be done").
 test('satin pages: every Pay section leads with its tile, Year to Date\'s in its status — the third card page so', async ({ page }) => {
     await withInventedMember(page, { name: 'C. Frexample-Chexample', currentWeek: 8 });
     await page.setViewportSize({ width: 393, height: 851 });
@@ -3462,7 +3438,7 @@ test('satin pages: on a computer the month\'s arrows and the menu answer the poi
     expect(faults, `under a mouse:\n  ${faults.join('\n  ')}`).toEqual([]);
 });
 
-// ── SETTINGS' SECTIONS INSIDE (owner, 11 Dec 2026: "Turn the prototypes into reality") ───────────────────────────────
+// SETTINGS' SECTIONS INSIDE (owner, 11 Dec 2026: "Turn the prototypes into reality").
 test('satin pages: Settings draws its insides as Satin does — a note tile, one email field, the password on one tile, a chip a notification', async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 851 });
     await seedMemberSession(page, 'G. Miller');
@@ -3569,7 +3545,7 @@ test('satin pages: a short window makes the rail\'s rows denser for a mouse, and
     expect(heights[1], 'a thumb\'s row keeps its size').toBeGreaterThanOrEqual(40);
 });
 
-// ── SATIN 1.1 (owner, 22 Dec 2026): folded sections as one list, two-line help, quiet arrows, three title sizes ──────
+// SATIN 1.1 (owner, 22 Dec 2026): folded sections as one list, two-line help, quiet arrows, three title sizes.
 /** The card pages with folding sections, each at its state after the first visit. @param {import('@playwright/test').Page} page */
 const seedCardPages = async page => {
     await seedSession(page, 'G. Miller');

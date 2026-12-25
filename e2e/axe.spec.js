@@ -1,13 +1,9 @@
 // axe.spec.js — automated accessibility gate.
-//
-// Runs the axe-core engine against ONE representative, fully-rendered state of every page
-// (the review's recommendation: scan a real state, not the pre-load blank page). It is a
-// FLOOR — axe catches the machine-checkable ~third of WCAG issues (labels, names, contrast,
-// ARIA, duplicate ids), not everything — so it complements, never replaces, a manual
-// screen-reader pass. NOT part of `npm test`; run with `npm run test:a11y`.
-//
-// When a violation is a conscious, documented trade-off rather than a bug, waive it by id in
-// GLOBAL_WAIVERS (with a reason) rather than weakening the scan.
+// Runs axe-core against ONE representative, fully-rendered state of every page (a real state, not the
+// pre-load blank page). It is a FLOOR: axe catches the machine-checkable ~third of WCAG issues (labels,
+// names, contrast, ARIA, duplicate ids), so it complements, never replaces, a manual screen-reader pass.
+// NOT part of `npm test`; run with `npm run test:a11y`. A conscious, documented trade-off is waived by id
+// in GLOBAL_WAIVERS (with a reason), never by weakening the scan.
 
 // test/expect come from fixtures.js (NOT @playwright/test) so the hermetic Firebase stub is
 // installed — otherwise the SDK-dependent pages never render and the scan can't reach them.
@@ -22,13 +18,11 @@ import { SAVE_WORDS } from '../al-leave-words.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { CALENDAR_NOTICES } from '../calendar-notice-list.js';
 
-// ── Calendar access ─────────────────────────────────────────────────────────────────────────────
-// The Calendar opens only for a signed-in member (the staff PIN, which opened it too from v20.12, was
-// retired on 23 Nov 2026), so a spec that simply loads index.html gets the sign-in card and none of
-// the roster. Every scan here but the gate's own is about what a page shows once it is open, so each
-// page starts signed in as a member with no calendar picked (`seedCalendarMember`). A test that seeds
-// another session after it wins; a scan of the FRONT DOOR undoes it (`signedOut`, below). The gate's
-// behaviour is calendar-access.spec.js.
+// ── Calendar access ──
+// The Calendar opens only for a signed-in member, so a spec that simply loads index.html gets the sign-in
+// card and none of the roster. So each page starts signed in as a member with no calendar picked
+// (`seedCalendarMember`). A test that seeds another session after it wins; a scan of the FRONT DOOR
+// undoes it (`signedOut`, below). The gate's behaviour is calendar-access.spec.js.
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
 /** Undo the default member for a scan of the front door: no session, no identity. Register it after the
@@ -38,16 +32,12 @@ const signedOut = (page) => page.addInitScript(() => {
     window.__E2E = Object.assign(window.__E2E || {}, { authUser: false });
 });
 
-// ── A one-time notice is suppressed by default, and scanned deliberately instead ────────────────
-// A notice opens on the Calendar 1,500ms after load, on a fade transition, and every scan of `/`
-// therefore raced it: under full-suite load axe sometimes caught the overlay PART-WAY THROUGH its
-// fade and reported four SERIOUS colour-contrast failures against a background that only exists for
-// a few hundred milliseconds. The card is clean once settled — verified, and asserted below.
-//
-// The suppression now lives in the SEEDERS (`seedMember`/`seedSession`/`seedMemberSession` all set
-// the done-flags), so this file no longer needs its own beforeEach; the deliberate scan below
-// re-enables one notice and waits for it. If a later notice appears on another page, suppress it
-// in that page's seeder the same way.
+// ── A one-time notice is suppressed by default, and scanned deliberately instead ──
+// A notice opens on the Calendar 1,500ms after load, on a fade, and every scan of `/` raced it: under
+// load axe sometimes caught the overlay PART-WAY THROUGH its fade and reported four SERIOUS contrast
+// failures against a background that exists for a few hundred milliseconds. The suppression lives in the
+// SEEDERS (they set the done-flags); the deliberate scan below re-enables one notice and waits for it.
+// If a later notice appears on another page, suppress it in that page's seeder the same way.
 
 
 // WCAG 2.0 to 2.2, levels A and AA — the standard staff-facing target. 2.2's one machine rule is `target-size`: every
@@ -65,41 +55,29 @@ const GLOBAL_WAIVERS = [];
  *   for this page only; `include`: selectors to scan alone, in place of the whole page
  */
 async function scan(page, { pageWaivers = [], exclude = [], include = [] } = {}) {
-    // ── NEVER SCAN THROUGH THE SPLASH (v21.35) ──────────────────────────────────────────────────
-    //
-    // The Calendar's splash is a full-screen navy panel with white text over whatever is underneath,
-    // REMOVED from the DOM a frame after the first render (it was written to fade; the fade never ran
-    // and went, 8 Nov 2026). A scan that lands before the removal measures `#splash-title` against the
-    // card behind it and reports a SERIOUS colour-contrast violation for a frame nobody reads. There is
-    // no defect to fix in the app.
-    //
-    // It surfaced on WebKit in CI, where the runner is slow enough for the scan to land first. Locally
-    // it never reproduced, which is exactly why the wait belongs HERE rather than in the one test that
-    // happened to catch it: seven scans load `/`, all seven have the same race, and the other six pass
-    // only because whatever they wait for outlasts the splash.
-    //
+    // ── NEVER SCAN THROUGH THE SPLASH (v21.35) ──
+    // The Calendar's splash is a full-screen navy panel with white text, REMOVED from the DOM a frame
+    // after the first render. A scan that lands first measures `#splash-title` against the card behind it
+    // and reports a SERIOUS contrast violation for a frame nobody reads; there is no defect in the app.
+    // It surfaced on WebKit in CI, where the runner is slow, and never locally — which is why the wait
+    // belongs HERE rather than in the one test that caught it: every scan of `/` has the same race.
     // Waiting for DETACHMENT — the one state that means it has gone.
     await page.locator('#splash').waitFor({ state: 'detached', timeout: 15_000 }).catch(() => {
         // Pages other than the Calendar have no splash, and `detached` resolves immediately for an
         // element that never existed. A timeout here means one genuinely never came down — let the
         // scan run and report whatever it finds rather than failing with a harness error.
     });
-    // ── NOR THROUGH A TRANSITION (v25.16) — the same race, one control at a time ────────────────
-    //
-    // A scan that follows a click lands inside whatever that click set fading. v25.16 made chosen
-    // controls a dark fill under white text, and a control's text can arrive before its fill does,
-    // so for a tenth of a second the new white words sit on the old pale ground. WebKit in CI scanned
-    // exactly that frame on Link Designer's only-what-differs filter and reported the button the settled page
-    // gives 8.2:1 — while Chromium, faster, scanned the settled page. Nobody reads that frame; the
+    // ── NOR THROUGH A TRANSITION (v25.16) — the same race, one control at a time ──
+    // A scan that follows a click lands inside whatever that click set fading. A chosen control is a dark
+    // fill under white text, and its text can arrive before its fill, so for a tenth of a second the new
+    // white words sit on the old pale ground; WebKit in CI scanned exactly that frame. Nobody reads it: the
     // scan's job is the page a reader is left with. CSS TRANSITIONS only, never every animation: an
     // infinite one (a spinner) would never finish, and a bounded wait would still be a wait on it.
     // …AND A LIGHTBOX'S FADE HAS TO HAVE STARTED BEFORE IT CAN BE WAITED FOR (24 Nov 2026). `createLightbox`
     // shows an overlay at opacity 0 (`.visible`) and starts its fade on the NEXT frame (`.open`, overlay.js),
     // so a test that waits for something inside it to be "visible" — opacity 0 counts — can reach this line
     // before that frame has run: no transition exists yet, the wait below passes at once, and axe measures
-    // a panel part-way up from transparent. WebKit in CI did exactly that to the About panel on the paused
-    // Overtime page (the badge and the update line "failed" contrast, twice in one job, on code that had
-    // passed an hour before); a requestAnimationFrame slowed in a probe reproduced the same race. So every
+    // a panel part-way up from transparent (WebKit in CI did exactly that to an About panel). So every
     // overlay that is up must be OPEN first; then its fade is a CSS transition the next step waits out. A
     // closing overlay (`.visible` without `.open`) never satisfies it, so the wait is bounded and runs on.
     await page.waitForFunction(() => [...document.querySelectorAll('.lb-overlay.visible')]
@@ -134,29 +112,18 @@ function report(violations) {
 /**
  * Every element in the roster review sitting under a fractional `opacity`, as `selector @value`.
  *
- * ── WHY THIS EXISTS BESIDE AN AXE SCAN, AND NOT INSTEAD OF ONE (v24.01) ─────────────────────────
+ * WHY THIS EXISTS BESIDE AN AXE SCAN, AND NOT INSTEAD OF ONE (v24.01). Four opacity dims were removed from
+ * this table because each halved the contrast of the shift badges underneath; a fifth, `.section-skipped`,
+ * was missed because **axe reports nothing for it**: with every row at `opacity: .35` and plainly washed
+ * out, the scan returned zero violations AND zero `incomplete`. A state the gate cannot see is a state
+ * with no gate, so the mechanism is checked directly. This does not replace the scan: axe catches a bad
+ * colour pair at full opacity, and this catches a fade axe will not.
  *
- * The v24.00 pass removed four opacity dims from this table because each of them halved the
- * contrast of the shift badges underneath. It missed a fifth — `.section-skipped`, the whole-member
- * flip — and the reason is the one worth keeping: **axe reports nothing for it.** Measured directly,
- * with every row at `opacity: .35` and plainly washed out in a screenshot, the scan came back with
- * zero violations AND zero `incomplete`, with and without the `pointer-events: none` that state also
- * sets. Whatever axe is doing there, it is not a witness for this, and a state the gate cannot see
- * is a state with no gate — the same lesson this table taught in the first place.
- *
- * So the mechanism is checked directly. This does not replace the scan: axe catches contrast this
- * cannot (a bad colour pair at full opacity), and this catches a fade axe will not. The pairing is
- * the point.
- *
- * TWO exemptions, and both are the same WCAG 1.4.3 case — an INACTIVE user-interface component,
- * which the contrast rule does not cover. A natively `disabled` control is the textbook instance
- * (`.btn-save:disabled` fades app-wide, in `shared.css`), so it is exempted by that PROPERTY rather
- * than by name — no selector here to go stale when another disabled control appears. The second is
- * `.roster-blocked .roster-tick`, which is not natively disabled but whose clicks are returned early
- * at the delegate; it is named because nothing about the element says so.
- *
- * A row the reader can re-select is NOT inactive and gets neither exemption. That is the whole line
- * this contract draws.
+ * TWO exemptions, both the WCAG 1.4.3 case of an INACTIVE user-interface component. A natively `disabled`
+ * control (`.btn-save:disabled` fades app-wide, in `shared.css`) is exempted by that PROPERTY rather than
+ * by name, so no selector goes stale when another disabled control appears. `.roster-blocked .roster-tick`
+ * is not natively disabled but its clicks are returned early at the delegate; it is named because nothing
+ * about the element says so. A row the reader can re-select is NOT inactive and gets neither exemption.
  * @param {import('@playwright/test').Page} page
  */
 async function faded(page) {
@@ -182,11 +149,10 @@ async function faded(page) {
  * The WCAG contrast of each matched text against the opaque panel it is drawn on, composited the way the browser paints
  * it: the panel's fill, then every tinted ancestor between the panel and the text.
  *
- * ── WHY, BESIDE THE SCAN (desktop audit, Nov 2026) ─────────────────────────────────────────────
- *
- * App Notices once sat on a navy sheet with a top-lit gradient, which axe cannot see through (`incomplete`, neither a
- * pass nor a violation): its section labels measured 3.5:1 at the lit top while the scan stayed silent. Under Satin the
- * panel is paper (`--surface`, shared-cards.css), but the measurement stays, because what it refuses is still real:
+* WHY, BESIDE THE SCAN (desktop audit, Nov 2026). App Notices once sat on a navy sheet with a top-lit
+ * gradient, which axe cannot see through (`incomplete`, neither a pass nor a violation): its section labels
+ * measured 3.5:1 while the scan stayed silent. The panel is now paper (`--surface`, shared-cards.css), but
+ * the measurement stays, because what it refuses is still real:
  *   · a panel that is not opaque has nothing fixed to measure against — the page behind decides — and says so as a
  *     0:1 entry (a panel with its fill taken away passed the scan alone, mutation-checked);
  *   · a panel that wears a GRADIENT (the two seasonal notices) is measured against every colour in it, and the worst
@@ -265,14 +231,12 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         }
     });
 
-    // The LOCKED Calendar (v20.12). The one state a visitor with no session ever sees,
-    // and it would be invisible to every other scan in this file — they all establish access first.
-    // It is also the app's front door for anyone who has never used it, which is exactly the
-    // audience least able to work around an accessibility fault.
+    // The LOCKED Calendar (v20.12): the one state a visitor with no session ever sees, invisible to every
+    // other scan in this file (they all establish access first). It is also the app's front door for anyone
+    // who has never used it — the audience least able to work around an accessibility fault.
     test('calendar — the front door: the sign-in card, inline (v23.19)', async ({ page }) => {
-        // The first thing a browser holding nothing sees. The same form as the five sub-pages'
-        // modal, but mounted in the page with no dialog role, so the drawer and the page around it
-        // are in the tree beside it — a different scan from the modal's.
+        // The first thing a browser holding nothing sees. The same form as the five sub-pages' modal, but
+        // mounted in the page with no dialog role, so the drawer and the page are in the tree beside it.
         await signedOut(page);
         await page.goto('/');
         await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
@@ -281,9 +245,8 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     });
 
     test('calendar — the MEMBER sign-in card (v20.79)', async ({ page }) => {
-        // The other card a locked Calendar can show: a member whose Firebase identity is gone gets
-        // their own sign-in. Different markup (no field, one button, a live message region), so the
-        // front door's scan above says nothing about it.
+        // The other card a locked Calendar can show: a member whose Firebase identity is gone gets their
+        // own sign-in. Different markup (no field, one button, a live message region) from the front door's.
         await seedSession(page, 'G. Miller');
         await page.addInitScript(() => {
             window.__E2E = Object.assign(window.__E2E || {}, { authUser: false, failSignIn: true });
@@ -296,23 +259,19 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     });
 
     // ── Forced transient/interactive states the settled-page scans above can never reach.
-    // Added v17.57 after a state-sweep review: the active Rest Day pill was a REAL shipped AA
-    // failure (white on bright --orange, 2.15:1 — invisible to a one-settled-state gate). The
-    // sync-chip "failures" the same sweep reported turned out to be FALSE positives (measured
-    // against the navy page header; the chip actually sits inside the white calendar card) —
-    // the chip test below now guards both states against the real composited background.
+    // The active Rest Day pill was a REAL shipped AA failure (white on bright --orange, 2.15:1), invisible
+    // to a one-settled-state gate. The chip test below guards both sync-chip states against the real
+    // composited background (the chip sits inside the white calendar card, not on the navy header).
 
-    // THE REAL CHIPS, PUT THERE BY THE REAL SYNC (test audit, 7 Nov 2026 — UI-23). This scan used to
-    // build its own two buttons, copying the markup and the words of calendar-initial-fetch.js — so a
-    // change to the real chip (a class, a colour, the words, where it is attached) was invisible here:
-    // the scan kept passing on its copy. Each state is now reached the way a member reaches it, over a
-    // grid painted from the device's cache (the one place the chip is shown at all — index.css hides
-    // it while the grid's own panel speaks): a server read that has not answered yet puts up
-    // "Updating shifts…" at 800ms, and one that fails puts up "Couldn't update — try again".
+    // THE REAL CHIPS, PUT THERE BY THE REAL SYNC (test audit, 7 Nov 2026 — UI-23). A scan of hand-built
+    // copies kept passing whatever the real chip became. Each state is reached the way a member reaches
+    // it, over a grid painted from the device's cache (the one place the chip is shown — index.css hides
+    // it while the grid's own panel speaks): a server read not yet answered puts up "Updating shifts…" at
+    // 800ms, and one that fails puts up "Couldn't update — try again".
     // Know what each one measures: the "updating" chip is a DISABLED button, and WCAG exempts an
     // inactive control, so axe skips its colours — that case scans the page around a live sync. The
     // failure chip is the one whose own contrast is checked (mutation-checked: an unreadable chip
-    // written by the real code fails it; the old hand-built copy passed the same mutation).
+    // written by the real code fails it).
     for (const [name, server, chip] of /** @type {Array<[string, Record<string, any>, string]>} */ ([
         ['updating', { docsDelayMs: 30_000 }, '.sync-chip:not(.sync-chip-error)'],
         ['could not update', { failGetDocs: true }, '.sync-chip.sync-chip-error'],
@@ -359,12 +318,11 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    // ── TWO STATES NO SCAN REACHED, AND WHERE LABEL IN NAME FAILED (72-hour review, 6 Nov 2026) ───
-    // axe 4.14 checks WCAG 2.5.3 Label in Name, and #1678 fixed every state this file scanned. The
-    // Team view was never opened here, and its week bar said "Previous week" under "← Prev" and its
-    // toggle "Switch back to monthly calendar" under "Month"; an ARMED delete was never scanned, and
-    // the bulk one said "Confirm delete selected changes" under "Delete 2?". Each is a word a voice
-    // user says that the name did not contain.
+    // ── TWO STATES NO SCAN REACHED, AND WHERE LABEL IN NAME FAILED (72-hour review, 6 Nov 2026) ──
+    // axe 4.14 checks WCAG 2.5.3 Label in Name. The Team view was never opened here, and its week bar said
+    // "Previous week" under "← Prev" and its toggle "Switch back to monthly calendar" under "Month"; an
+    // ARMED delete was never scanned, and the bulk one said "Confirm delete selected changes" under
+    // "Delete 2?". Each is a word a voice user says that the name did not contain.
 
     test('calendar — Team view: the week bar and the Month toggle', async ({ page }) => {
         await seedMember(page);
@@ -440,11 +398,10 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         });
         await page.goto('/paycalc.html');
         await expect(page.locator('#settingsCard')).toBeVisible();
-        // SETTLED, not slept (test audit, 7 Nov 2026 — this was 500ms). The figure is on screen once
-        // the opening period has been calculated, and the roster-assist bar, gold fields and its
-        // badge are drawn when the background read of recorded changes answers — so the scan waits
-        // for that read to stop being 'checking' (the module the page itself imports, read from the
-        // page). Scanning before it would leave out the parts of the card that read draws.
+        // SETTLED, not slept (test audit, 7 Nov 2026). The figure is on screen once the opening period has
+        // been calculated, and the roster-assist bar, gold fields and its badge are drawn when the background
+        // read of recorded changes answers — so the scan waits for that read to stop being 'checking' (the
+        // module the page itself imports). Scanning before it would leave out the parts that read draws.
         await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
         await expect.poll(() => page.evaluate(async () =>
             (await import('./paycalc-roster-suggestions.js')).getOverridesFetchState()),
@@ -560,14 +517,12 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     });
 
     // THE ANNUAL LEAVE SHEET'S ANSWER (14 Nov 2026). The card is empty until a file is checked, so the
-    // every-card scan above reads only its controls. Its answer — coloured chips, folds within folds, day
-    // rows with a coloured edge — exists only after a check, the reason the roster review went unscanned
-    // for years (below), so it is driven here: a file checked, a person's days open, their agreeing days
-    // unfolded, and the fold of the people who agree opened too (its head is a heading inside a
-    // <summary>). The file and its people are al-sheet-fixture.js's. Then the Save's own states (Phase
-    // 2b): a rest day answered and the person confirmed — the "after" figures and an enabled Save — and
-    // the Save done, its receipt and the last Save with its Undo. The stub lands what the Save writes, so
-    // the fresh check after it draws them.
+    // every-card scan above reads only its controls. Its answer (coloured chips, folds within folds, day
+    // rows with a coloured edge) exists only after a check, so it is driven here: a file checked, a
+    // person's days open, and the fold of the people who agree opened too (its head is a heading inside a
+    // <summary>). The file and its people are al-sheet-fixture.js's. Then the Save's own states: a rest
+    // day answered and the person confirmed, and the Save done, with its receipt and Undo. The stub lands
+    // what the Save writes, so the fresh check after it draws them.
     test('operations — the annual leave sheet, checked and saved (admin, signed in)', async ({ page }) => {
         const fx = await alSheetFixture();
         await page.addInitScript((rows) => {
@@ -602,19 +557,15 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(saved.length, report(saved)).toBe(0);
     });
 
-    // ── THE ROSTER REVIEW TABLE (v24.00) ────────────────────────────────────────────────────────
-    //
-    // Every other scan in this file loads a page and reads what it finds. This one has to DRIVE the
-    // upload — sign in, expand the card, stub the parse, click Read roster — and that is exactly why
-    // it did not exist: the review is the one staff-facing surface the gate could not reach from a
-    // standing start, and an unreachable surface looks identical to a clean one. When it was finally
-    // scanned by hand it had 8 colour-contrast failures, in a component shipped years earlier.
-    //
-    // Scanned in FOUR states, not one, because the defect was in the state changes rather than in
-    // the component: the badges are all above AA, and every failure came from an ancestor `opacity`
-    // that halved them. Each state below owned one of those dims (`.roster-from-val`, `.cv-dim`,
-    // `.is-skipped`, `.roster-blocked`), so a scan of the default state alone would have re-passed
-    // while a row one tap away was still at 1.76:1. See operations.css → the dims note.
+    // ── THE ROSTER REVIEW TABLE (v24.00) ──
+    // This scan has to DRIVE the upload (sign in, expand the card, stub the parse, click Read roster),
+    // which is why it did not exist: an unreachable surface looks identical to a clean one. Scanned by
+    // hand at last, it had 8 colour-contrast failures, in a component shipped years earlier.
+    // FOUR states, not one, because the defect was in the state changes: the badges are all above AA, and
+    // every failure came from an ancestor `opacity` that halved them. Each state below owned one of those
+    // dims (`.roster-from-val`, `.cv-dim`, `.is-skipped`, `.roster-blocked`), so a scan of the default
+    // state alone would have re-passed while a row one tap away was still at 1.76:1 (operations.css → the
+    // dims note).
     test('operations — the roster review table, and the states that dim it', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.addInitScript(() => {
@@ -643,10 +594,9 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
             .toEqual([]);
     });
 
-    // The REFUSED read — the circuit breaker's own state, where the whole list recedes because none
-    // of it will be saved. Reached through the real breaker (three geometry refusals is
-    // ALIGNMENT_BLOCK_THRESHOLD), not by adding the class, because the class is only half of it: the
-    // rows also come back unticked, and it is the combination that renders.
+    // The REFUSED read — the circuit breaker's own state, where the whole list recedes because none of it
+    // will be saved. Reached through the real breaker (three geometry refusals is ALIGNMENT_BLOCK_THRESHOLD),
+    // not by adding the class: the rows also come back unticked, and it is the combination that renders.
     test('operations — the roster review, read refused', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         // Two INVENTED colleagues on the main line beside the admin's own row, so no real name stands beside shifts.
@@ -710,9 +660,8 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    // The new link (v25.06, an admin preview; the December link until v25.10). Scanned in the state with the most structure: every way of
-    // working open at once — seven tiles and six figure tables — then the record of the
-    // other two.
+    // The new link (an admin preview). Scanned in the state with the most structure: every way of working
+    // open at once — seven tiles and six figure tables — then the record of the other two.
     test('newlink (admin, signed in) — Everything open, then the other two proposals', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
@@ -824,10 +773,8 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    // ── Open-overlay states (H2, v17.75) — the settled-page scans above never OPEN these
-    // surfaces. A11Y_BASELINE.md's promotion path calls for scanning more rendered states
-    // ("an open lightbox, an error state") per page; each of these is a full interactive
-    // surface (focus trap, buttons, headings) a one-settled-state gate can't reach.
+    // ── Open-overlay states (H2, v17.75): the settled-page scans above never OPEN these surfaces, and
+    // each is a full interactive surface (focus trap, buttons, headings) a one-settled-state gate can't reach.
 
     test('login overlay (forced, signed out)', async ({ page }) => {
         // settings.html shows the shared in-place sign-in overlay when no session exists — the
@@ -851,16 +798,14 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    // App Notices OVER A LIGHT PAGE (desktop audit, Nov 2026). The archive panel was see-through —
-    // white 8% over the backdrop — so its small section labels and dates were measured against
-    // whatever page lay behind it: over the Calendar's dark grid they passed, over Admin's off-white
-    // cards TRAINS read 3.0:1, PAY 3.36:1 and a date 4.43:1. It is opaque now (Satin's paper). Admin,
-    // because it is the light page; one entry per section colour the archive draws (nav-destinations.js
-    // → SECTION_MODS) and the neutral one, because each is its own small coloured label. The panel is
-    // tall enough at 1366×900 to show all eight unscrolled.
+    // App Notices OVER A LIGHT PAGE (desktop audit, Nov 2026). The archive panel was see-through, so its
+    // small section labels and dates were measured against whatever page lay behind it: over the Calendar's
+    // dark grid they passed, over Admin's off-white cards TRAINS read 3.0:1, PAY 3.36:1 and a date 4.43:1.
+    // It is opaque now. Admin, because it is the light page; one entry per section colour the archive draws
+    // (nav-destinations.js → SECTION_MODS) and the neutral one, because each is its own small coloured
+    // label. The panel is tall enough at 1366×900 to show all eight unscrolled.
     // TWO HALVES. The scan rates the colours it can see; `contrastOnPanel` measures the labels, dates and
-    // bodies against the panel itself, and refuses a panel that is not opaque — a
-    // panel with its fill taken away passed the scan alone (mutation-checked).
+    // bodies against the panel itself, and refuses a panel that is not opaque (the reason is at its JSDoc).
     test('App Notices open over a light page (admin)', async ({ page }) => {
         await page.setViewportSize({ width: 1366, height: 900 });
         await seedSession(page);
@@ -882,11 +827,9 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(measured.length, 'a section label, a date and a body for each of the eight notices').toBe(24);
     });
 
-    // …and EMPTY, its one line (Nov 2026). "Notices you've read on this device appear here." was white
-    // 50% on the old navy sheet: 4.59:1 where it sat, a pass by a hair. Under Satin it is `--text-mid` on
-    // the paper panel. Measured with a margin rather than at the floor, so a hair's pass fails. Over the
-    // light page and over the Calendar: the panel is opaque, so the page behind must not matter —
-    // `contrastOnPanel` refuses a see-through panel.
+    // …and EMPTY, its one line (Nov 2026): `--text-mid` on the paper panel, once a pass by a hair (4.59:1).
+    // Measured with a margin rather than at the floor, so a hair's pass fails. Over the light page and over
+    // the Calendar: the panel is opaque, so the page behind must not matter.
     for (const where of /** @type {const} */ (['admin', 'calendar'])) {
         test(`App Notices, empty, reads clear of AA on the panel (${where})`, async ({ page }) => {
             await page.setViewportSize({ width: 1366, height: 900 });
@@ -908,7 +851,6 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     }
 
     // ── EVERY PAGE'S ABOUT BADGE, NOT JUST THE CALENDAR'S (v25.12) ─────────────────────────────────
-    //
     // The Calendar's About panel (the next test) has its page badge HIDDEN outside Team Week
     // View — so the badge every other page shows in that panel had never been scanned, and two of
     // them were unreadable: brand gold on its own pale tint (Admin, 1.49:1) and bright orange on its
@@ -948,20 +890,16 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     }
 
     // ── EVERY STATE OF THE UPDATE PILL, NOT WHICHEVER ONE THE ENGINE HAPPENS TO PRODUCE (v23.95) ──
-    //
     // `#lightboxUpdateStatus` has three states and one scan of the panel only ever saw one of them.
     // Which one is decided by whether `navigator.serviceWorker.getRegistration()` resolves, and
     // with service workers blocked the two engines disagree: Chromium resolves to null and shows
     // "Up to date", WebKit rejects and shows "Couldn't check for an update". So the error state
     // was scanned by exactly one lane, and when it finally was, it turned out to be BLACK TEXT ON
     // THE DARK GLASS PANEL at 2.15:1 — unreadable precisely when something has gone wrong.
-    //
-    // It is also the Calendar's About scan: the panel is scanned whole in every state, so the one-state scan that stood
-    // beside it said nothing this does not (test audit, 21 Dec 2026).
-    //
-    // A state a test can only reach by luck is a state nothing covers. Force every one, from the app's own table
-    // (about-lightbox.js → UPDATE_STATUS) and through its own writer, so a state added, reworded or reclassed is
-    // scanned as it ships.
+    // It is also the Calendar's About scan: the panel is scanned whole in every state.
+    // A state a test can only reach by luck is a state nothing covers. Force every one, from the app's
+    // own table (about-lightbox.js → UPDATE_STATUS) and through its own writer, so a state added, reworded
+    // or reclassed is scanned as it ships.
     test('About lightbox — every update status is readable on the panel', async ({ page }) => {
         await seedMember(page);
         await page.goto('/');
@@ -983,16 +921,14 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     });
 
     test('the install notice open (calendar) — the state the other scans used to sample by accident', async ({ page }, info) => {
-        // A notice is the app's only overlay that opens on a TIMER rather than on a tap, which is
-        // what made it a race for everything else and why it is scanned here as a member meets it, over
-        // the month. Every other notice's card is the next test's; this one's words are written when it
-        // opens (install-notice.js), so only its real opening draws them. Three consequences:
+        // A notice is the app's only overlay that opens on a TIMER rather than on a tap, which is what made
+        // it a race for everything else and why it is scanned here as a member meets it, over the month.
+        // This one's words are written when it opens (install-notice.js), so only its real opening draws them:
         //   · Its audience is `'members'`, so this needs a NAMED identity (a session AND a restored
         //     Firebase user) — the file's default, re-seeded here with the calendar picked.
         //   · It is offered only on a touch screen, so the desktop project has nothing to open.
         //   · It runs 90 days from its 22 Oct 2026 posting, so the clock is pinned inside that life.
         //     It goes with the notice.
-        //
         // The re-enable is registered AFTER the seeders, which set the same key themselves: init
         // scripts run in registration order and last write wins. Putting it first is how this test
         // silently reverts to scanning a notice that never opens.
@@ -1003,17 +939,15 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         await expect(page.locator('#installNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        // The fade is waited out by scan() itself, which lets running CSS transitions finish before it
-        // measures — a 600ms sleep here stood in for that (test audit, 7 Nov 2026).
+        // The fade is waited out by scan() itself, which lets running CSS transitions finish before it measures.
         const v = await scan(page, { exclude: ['.other-month'] });
         expect(v.length, report(v)).toBe(0);
     });
 
-    // EVERY NOTICE'S CARD, FROM THE LIST ITSELF (24 Dec 2026). Four notices were each scanned here under a title about
-    // "its badge on the glass", which the cards lost with Satin; the other fourteen, the two seasonal cards among them,
-    // were scanned by nothing. And axe never rated a card's posting date, nor one word on a seasonal card: it calls text over
-    // a gradient, or partly overlapped, "incomplete", which is not a violation. So each entry of CALENDAR_NOTICES is drawn
-    // by the app's own card, opened and scanned, and its words measured. A notice added to the list is held from that day.
+    // EVERY NOTICE'S CARD, FROM THE LIST ITSELF (24 Dec 2026). Only four notices were scanned here, and axe
+    // never rated a card's posting date, nor one word on a seasonal card: it calls text over a gradient, or
+    // partly overlapped, "incomplete", which is not a violation. So each entry of CALENDAR_NOTICES is drawn
+    // by the app's own card, opened and scanned, and its words measured. A notice added is held from that day.
     test('every one-time notice\'s card: scanned, and its words readable on it (calendar)', async ({ page }) => {
         test.slow();   // a scan for each of the list's cards
         await seedMemberSession(page);

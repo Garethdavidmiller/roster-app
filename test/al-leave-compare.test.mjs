@@ -137,7 +137,6 @@ function compare(m, days, records = [], o = {}) {
 /** @param {any} res @param {string} date */
 const stateOf = (res, date) => res.days.find((/** @type {any} */ d) => d.date === date)?.state;
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 test('the state lists agree with each other: NEEDS_A_LOOK is part of DAY_STATES, and agreement is not in it', () => {
     for (const s of NEEDS_A_LOOK) assert.ok(DAY_STATES.includes(s), s);

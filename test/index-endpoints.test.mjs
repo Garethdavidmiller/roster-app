@@ -3,35 +3,25 @@
  * index-endpoints.test.mjs — the handler that stayed in `functions/index.js`, EXECUTED.
  * Run with: npm run test:functions   (needs firebase-admin/firebase-functions from functions/node_modules)
  *
- * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
+ * WHY THIS EXISTS. A repo-wide mutation sweep found the two endpoints the v20.55 domain split left in the composition
+ * root — `parseRosterPDF` and the staff PIN's `unlockCalendarViewer` — to be the only handlers with NO executing
+ * test. `parseRosterPDF`'s admin check reduced to `if (false)` survived both `npm test` and `npm run test:functions`:
+ * every holder of a valid ID token for this project — every signed-in member — could then POST any PDF, spend the
+ * ANTHROPIC_API_KEY on it, and read the model's account of it back.
+ * The PIN exchange's own blocks went with it in the PIN's server release (Nov 2026; DECISIONS.md → "The staff PIN
+ * retired"). The lesson stays: a rule can be exemplary and the handler still not CALL it, in the right order, and act
+ * on the answer — which only running the handler shows.
  *
- * A repo-wide mutation sweep found the two endpoints the v20.55 domain split deliberately left in
- * the composition root — `parseRosterPDF` and the staff PIN's `unlockCalendarViewer` — to be the
- * only handlers in the estate with NO executing test at all. The one that matters here survived both
- * `npm test` and `npm run test:functions`:
+ * HOW. `functions/index.js` is not a factory: it is the composition root, and its handlers are defined at load. So
+ * the fakes go into `require.cache` BEFORE it is required, and `getAuth`/`getFirestore` resolve a per-test world
+ * through a mutable binding — the module is loaded once and every test swaps the world underneath it. Everything
+ * between the HTTP boundary and the SDK is real code: the CORS wrapper, the auth ladder, the request reader, the
+ * model call and the answer.
+ * Every fake RECORDS. "Refused with 403" and "spent the API key and then returned 403" are the same status line, and
+ * only the recording tells them apart.
  *
- *   · `parseRosterPDF`'s admin check reduced to `if (false)`. Every holder of a valid ID token for
- *     this project — every signed-in member — could then POST any PDF, spend the ANTHROPIC_API_KEY
- *     on it, and read the model's account of it back.
- *
- * The PIN exchange's own blocks (its fail-closed throttle, its two ceilings, the claim it minted)
- * went with it in the PIN's server release (Nov 2026; DECISIONS.md → "The staff PIN retired"). The
- * lesson they taught stays: a rule can be exemplary and the handler still not CALL it, in the right
- * order, and act on the answer — which only running the handler shows.
- *
- * ── HOW ─────────────────────────────────────────────────────────────────────────────────────────
- *
- * `functions/index.js` is not a factory: it is the composition root, and its handlers are defined
- * at load. So the fakes go into `require.cache` BEFORE it is required, and `getAuth`/`getFirestore`
- * resolve a per-test world through a mutable binding — the module is loaded once and every test
- * swaps the world underneath it. Everything between the HTTP boundary and the SDK is real code:
- * the CORS wrapper, the auth ladder, the request reader, the model call and the answer.
- *
- * Every fake RECORDS. "Refused with 403" and "spent the API key and then returned 403" are the same
- * status line, and only the recording tells them apart.
- *
- * ORGANISED BY WHAT A WRONG ANSWER COSTS, not one block per function. One block is wiring rather than
- * this handler's: the origins every browser-called endpoint of index.js grants (CORS).
+ * ORGANISED BY WHAT A WRONG ANSWER COSTS, not one block per function. One block is wiring rather than this handler's:
+ * the origins every browser-called endpoint of index.js grants (CORS).
  */
 
 import { test, describe, before, after } from 'node:test';
@@ -85,15 +75,13 @@ stub(require.resolve('firebase-admin/firestore', { paths: [fnDir] }), {
     FieldValue: { serverTimestamp: () => ({ toMillis: () => Date.now() }), increment: (n) => ({ inc: n }) },
     Timestamp:   { fromMillis: (ms) => ({ toMillis: () => ms }) },
 });
-// The one runtime dependency `parseRosterPDF` lazy-requires. Faking it is not merely about avoiding
-// a network call: an unstubbed SDK would REFUSE the request for want of a real key, so the
-// refusal tests below would pass on the wrong 4xx and the positive control could not exist at all.
-//
-// THE REAL SDK IS KEPT TOO (v25.35), loaded before the fake takes its place in the cache. The fake
-// answers in the shape this code EXPECTS the SDK to hand back, so it can never see the SDK change
-// underneath it: a release that sent another API version, altered the request or read a reply
-// differently would leave every fake-backed test green. The handler reads `Anthropic` off the module
-// when it runs, so a getter can hand it either class; the wire block hands it the real one.
+// The one runtime dependency `parseRosterPDF` lazy-requires. An unstubbed SDK would REFUSE the request for want of a
+// real key, so the refusal tests below would pass on the wrong 4xx and the positive control could not exist.
+// THE REAL SDK IS KEPT TOO (v25.35), loaded before the fake takes its place in the cache. The fake answers in the
+// shape this code EXPECTS, so it can never see the SDK change underneath it: a release that sent another API version,
+// altered the request or read a reply differently would leave every fake-backed test green. The handler reads
+// `Anthropic` off the module when it runs, so a getter can hand it either class; the wire block hands it the real
+// one.
 const SDK_PATH = require.resolve('@anthropic-ai/sdk', { paths: [fnDir] });
 const { Anthropic: RealAnthropic } = require(SDK_PATH);
 class FakeAnthropic {
@@ -101,12 +89,9 @@ class FakeAnthropic {
     get messages() {
         return {
             create: async (body) => {
-                // The content blocks are recorded, not discarded — "a harness that discards is
-                // a harness that cannot see" (CLAUDE.md). Without this nothing could assert
-                // WHICH input the model was handed, and the geometry path's whole guarantee is
-                // that it is handed cells rather than the PDF. The base64 document body is
-                // dropped on the way in: its TYPE is the fact worth keeping, and storing a few
-                // hundred KB per call is not.
+                // The content blocks are recorded, not discarded — "a harness that discards is a harness that cannot
+                // see" (CLAUDE.md): the geometry path's whole guarantee is that the model is handed cells rather than
+                // the PDF. The base64 document body is dropped on the way in: its TYPE is the fact worth keeping.
                 const blocks = ((body && body.messages && body.messages[0] || {}).content || [])
                     .map(b => ({ type: b.type, text: b.type === 'text' ? b.text : undefined }));
                 // The request's settings are recorded too (v25.28): a model rejects a request
@@ -128,16 +113,14 @@ stub(SDK_PATH, {
 });
 
 // ── FORCING THE GEOMETRY PATH (v24.12) ─────────────────────────────────────────────────────────
-//
-// `parseRosterPDF` has TWO paths and only one of them was ever executed here. The fixture PDF below
-// is deliberately unopenable, so the geometry read fails OPEN and every existing case runs the
-// legacy path — which is why v24.04 could ship a coordinator that rejected every geometry-path
-// upload with "The AI returned an unexpected format" and leave all ~3,000 tests green.
-//
-// Taking the real path needs a real roster PDF, and those are staff data that must never enter this
-// repository. So the one input that decides the path — `buildCellTable`'s answer — is stubbed, and
-// NOTHING else is: the handler, its validation, `buildSafeEntries`, the cross-checks and the witness
-// all run for real. `GEO.usable` is flipped per test and restored in a `finally`.
+// `parseRosterPDF` has TWO paths and only one was ever executed here. The fixture PDF below is deliberately
+// unopenable, so the geometry read fails OPEN and every existing case runs the legacy path — which is why v24.04
+// could ship a coordinator that rejected every geometry-path upload with "The AI returned an unexpected format" and
+// leave all ~3,000 tests green.
+// Taking the real path needs a real roster PDF, and those are staff data that must never enter this repository. So
+// the one input that decides the path — `buildCellTable`'s answer — is stubbed, and NOTHING else: the handler, its
+// validation, `buildSafeEntries`, the cross-checks and the witness all run for real. `GEO.usable` is flipped per test
+// and restored in a `finally`.
 const REAL_ROSTER_PROMPT = require('./functions/roster-prompt.js');
 const REAL_GRID_READ = require('./functions/roster-grid-read.js');
 const GEO = { usable: false, real: false, /** @type {any} */ row: null };
@@ -147,10 +130,9 @@ const GEO_ROW = {
 };
 stub(require.resolve('./roster-grid-read', { paths: [fnDir] }), {
     ...REAL_GRID_READ,
-    // `GEO.real` hands the call straight back to the REAL implementation, which is what the
-    // full-path test below uses: with a genuinely openable PDF in the request, `extractRosterGeometry`,
-    // `awaitGeometryWithin` and `buildCellTable` then ALL run for real, and the stub's shape stops
-    // being something this file asserts about itself. See the "end to end" block at the bottom.
+    // `GEO.real` hands the call back to the REAL implementation, for the full-path test: with a genuinely openable
+    // PDF in the request, `extractRosterGeometry`, `awaitGeometryWithin` and `buildCellTable` ALL run for real. See
+    // the "end to end" block at the bottom.
     buildCellTable: (geometry, memberNames) => (GEO.real
         ? REAL_GRID_READ.buildCellTable(geometry, memberNames)
         : GEO.usable
@@ -159,7 +141,6 @@ stub(require.resolve('./roster-grid-read', { paths: [fnDir] }), {
 });
 
 // ── AN EARLY WAIT THAT GAVE UP (import-server-2) ────────────────────────────────────────────────
-//
 // `SLOW.early` makes the handler's first wait on the grid read answer `wait-timeout` at once, as the
 // real one does after its budget, while the extraction it started runs on for real. Everything after
 // it is real, including `settledGeometry`, which waits on that same extraction a second time.
@@ -293,16 +274,13 @@ const rosterRequest = ({ auth = 'Bearer tok' } = {}) => withHelpers({
 const modelCalls = () => AI.calls.filter((c) => c.kind === 'create');
 
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // parseRosterPDF — the cost is somebody else's API key, and the model's reading of their document
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 describe('parseRosterPDF: only an admin may spend the AI key', () => {
-    // The guard is one line and had no test of any kind. What it holds back is not a write — this
-    // endpoint writes nothing — but an unbounded spend on a secret key, and a general-purpose
-    // document reader answering to anyone the project will issue a token to. Every refusal below
-    // therefore asserts on the MODEL CALLS, not only on the status: returning 403 after asking
-    // Claude would satisfy any status-code assertion ever written about this handler.
+    // The guard is one line and had no test. What it holds back is not a write — this endpoint writes nothing — but
+    // an unbounded spend on a secret key, and a general-purpose document reader answering to anyone the project will
+    // issue a token to. So every refusal below asserts on the MODEL CALLS, not only the status: returning 403 after
+    // asking Claude would satisfy any status-code assertion.
 
     test('an admin\'s upload really is accepted — the control every refusal below leans on', async () => {
         const { ops } = build();
@@ -436,14 +414,13 @@ describe('parseRosterPDF: the request is one the model accepts, and its answer i
 });
 
 describe('parseRosterPDF through the real SDK: what crosses the wire (v25.35)', () => {
-    // Every other parse test hands the handler the fake above, which answers in the shape this code
-    // expects and so cannot see the SDK change. These hand it the release functions/package.json
-    // pins, aimed at a server on 127.0.0.1 that records what arrives and answers as the API would.
-    // Nothing leaves the machine and no key is spent: that server is the API.
-    //
-    // What they catch that nothing else here can is an SDK release that sends another API version,
-    // alters the request on its way out, or hands back a reply the handler then reads differently.
-    // Dependabot proposes those releases, and this is what their CI runs.
+    // Every other parse test hands the handler the fake above, which answers in the shape this code expects and so
+    // cannot see the SDK change. These hand it the release functions/package.json pins, aimed at a server on
+    // 127.0.0.1 that records what arrives and answers as the API would: nothing leaves the machine and no key is
+    // spent.
+    // What they alone catch is an SDK release that sends another API version, alters the request on its way out, or
+    // hands back a reply the handler then reads differently. Dependabot proposes those releases, and this is what
+    // their CI runs.
     const MODEL_REQUEST = REAL_ROSTER_PROMPT.MODEL_REQUEST;
     const wire = { server: null, url: '', requests: [], answer: null };
 
@@ -562,7 +539,6 @@ describe('parseRosterPDF: a model that never answers gets the handler\'s answer,
     // platform killed the request first and the admin saw the page's "Unexpected error" fallback,
     // never the handler's own answer. The handler now holds the whole call (attempts and the SDK's
     // waits between them) to one deadline measured from the request's arrival.
-    //
     // A REAL SDK against a server that accepts the request and never answers. `AbortSignal.timeout`
     // is wrapped to record the deadline the handler asks for and to make it fire in 150 ms, so the
     // test exercises the real arithmetic and the real SDK's abort without waiting a minute and a half.
@@ -609,7 +585,6 @@ describe('parseRosterPDF: a model that never answers gets the handler\'s answer,
 });
 
 // ── THE PDF PATH: a pick goes where its question goes (whole-app review, Nov 2026) ─────────────
-//
 // The column cross-check files each two-way pick under the day it flagged, and the Sunday repair
 // runs after it and can move the whole row a day right. The reply below is the "lazy copy" shape the
 // pipeline's comments describe: a left-shifted row read, a column scan copied from it everywhere but
@@ -637,7 +612,6 @@ describe('parseRosterPDF — the PDF path keeps a moved question answerable', ()
 });
 
 // ── A CORRECTLY READ WEEK STAYS ON ITS OWN DAYS (import-server-1, whole-app fix, Nov 2026) ───────
-//
 // The Sunday repair moved a correctly read week a day right when the Sunday slot held something the
 // row read never claimed: the cross-check's question about a column scan that misread the empty
 // Sunday, or an empty Sunday the row read wrote as "-". roster-parse-helpers.test.mjs drives the
@@ -672,12 +646,10 @@ describe('parseRosterPDF — a correctly read week comes back on its own days', 
 });
 
 // ── A NAME GIVEN TWICE, THE EMPTY ROW FIRST (import-server-5, whole-app fix, Nov 2026) ──────────
-//
 // A real Dispatch sheet prints an EMPTY placeholder row above the same member's real row. A model
 // matching both to the one name returned the placeholder first, and the response carried six "no
 // cell was read" questions for a member whose week was on the page. The name comes from the
 // generated roster, so the case tracks the roster rather than going stale with one person.
-//
 // …AND THE REVIEW IS TOLD (import-dup, whole-app fix, Nov 2026). The other row's only trace was a log line, so the
 // admin had no reason to check that person against the PDF. `duplicateMembers` names each member the model
 // listed more than once, judged against the same roster list as `missingMembers`.
@@ -736,7 +708,6 @@ describe('parseRosterPDF — a member the model listed twice: the real row stand
 });
 
 // ── THE SHEET'S OWN WEEK, THROUGH THE HANDLER (import-server-2; the owner supplied a sheet, 10 Nov 2026) ──
-//
 // A whole week out is the one misplacement the day-drift layers cannot see, and the sheet prints its
 // own week ("Week Ending:" and a DD/MM/YYYY date, above the grid). These send a REAL openable PDF —
 // synthetic: the shared fixture plus that heading — so the real extractor reads it, and the handler
@@ -817,7 +788,6 @@ describe('parseRosterPDF — a sheet printed for another week is refused before 
 
 
 // ── A MEETING, AND "NOT AVAILABLE", THROUGH THE WHOLE HANDLER (v25.38) ──────────────────────────
-//
 // The owner's two rulings of 6 Nov 2026 — "MTG should always be other (with the meeting flavour)"
 // and "NA and NS should be treated as rest days" — tested where the review meets them: the RESPONSE,
 // on both paths. Each was wrong in a different place. A meeting broke in `normaliseShift`, which
@@ -911,11 +881,9 @@ describe('parseRosterPDF — where the grid places everyone, the cells are read 
 });
 
 // ── END TO END: A REAL PDF, THE REAL EXTRACTOR, THE REAL HANDLER (v24.15) ───────────────────────
-//
 // The blocks above stub `buildCellTable`; `roster-geometry.test.mjs` proves the extractor alone. Neither
 // asks whether the two AGREE, and once they did not: every sheet the grid placed was rejected with every
 // test green. So here nothing between the HTTP boundary and the model is stubbed.
-//
 // THE PDF CARRIES THE WHOLE CEA ROSTER. `buildCellTable` is all or nothing: a member PRINTED but not placed (a wrong
 // initial here) sends the read to the AI, which is how the second half reaches that path with a real grid to be judged by.
 describe('end to end: a real PDF through the real extractor and the real handler', () => {
@@ -1012,7 +980,6 @@ describe('end to end: a real PDF through the real extractor and the real handler
 });
 
 // ── The Sunday repair, through the handler (v24.28 review) ─────────────────────────────────────
-//
 // `settleDisputedSundays` is a SECOND call placed after the witness, so the helper tests cannot see
 // the wiring: delete the call and every one of them stays green. These drive the legacy path (the
 // fake PDF fails the grid open, so the witness does not run) and assert on the days RETURNED.
@@ -1059,7 +1026,6 @@ describe('parseRosterPDF: a left-shifted row is repaired or sent to review, neve
 });
 
 // ── EVERY ENDPOINT A BROWSER CALLS ANSWERS ONLY THE APP'S OWN ORIGINS (test audit, 7 Nov 2026) ─────
-//
 // `cors: ADMIN_FUNCTION_ORIGINS` is defence in depth — each endpoint's own token and claim checks
 // are the real control — but it is the line that stops another site's page reading these answers in
 // a signed-in member's browser, and nothing tested it: `cors: true` on the public reset request (or on

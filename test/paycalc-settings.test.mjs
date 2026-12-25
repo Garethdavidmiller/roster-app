@@ -88,10 +88,9 @@ const {
 const { gradeForRole } = await import('../roster-data.js');
 const { gradeToOffer } = await import('../paycalc-grade-setting.js');
 const { awardRatesFor, getPensionForPeriod, GRADES, computeGross, getRateForPeriod, getLondonAllowanceForPeriod, pricePayslip, getThresholds } = await import('../paycalc-calc.js');
-// The REAL period grid and the REAL year engine, both running against the REAL settings module
-// above. Nothing about the pro-rate is mocked in the joining-period blocks at the foot of this file
-// — that is the whole point of them, and it is only possible because this file mocks the LEAF
-// modules (Firebase, session, storage, the roster) rather than paycalc-settings itself.
+// The REAL period grid and the REAL year engine, against the REAL settings module above. Nothing about
+// the pro-rate is mocked in the joining-period blocks at the foot of this file: this file mocks the
+// LEAF modules (Firebase, session, storage, the roster), never paycalc-settings itself.
 const { getPeriods, CONFIG: PERIOD_CONFIG } = await import('../paycalc-periods.js');
 const { computeYearSoFar } = await import('../paycalc-year-summary.js');
 // The REAL roster people table, NOT the `./roster-data.js` stub above — this file mocks that
@@ -151,7 +150,6 @@ describe('saveSettings stores no member-level pension', () => {
 });
 
 // ── periodRate — the rate a payslip was paid at, one answer for the rate field and the summary ───
-// The Settings summary worked this out for itself beside updateRateForPeriod until both asked here.
 // Paydays from the real grid: 24 Oct 2025 and 28 Aug 2026 are the two award payslips.
 describe('periodRate — the rate a payslip was PAID at', () => {
     const TY = (/** @type {string} */ l) => /** @type {any} */ (PERIOD_CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === l));
@@ -256,24 +254,19 @@ describe('getPensionDefault — delegates to getPensionForPeriod for a dated per
 });
 
 // ── OUT OF THE PENSION SCHEME (v21.64) ───────────────────────────────────────────────────────────
+// Both directions are money, and only one is visible: answering "the scheme rate" for somebody who
+// has withdrawn understates her take-home by the whole contribution on every payslip she has not
+// hand-edited, silently — the figure looks like everyone else's. Answering "£0" for somebody still
+// IN the scheme would be spotted the same day, because the take-home would be too high.
 //
-// Organised by what a wrong answer COSTS, not by function. Both directions are money, and only one
-// of them is visible: answering "the scheme rate" for somebody who has withdrawn understates her
-// take-home by the whole contribution on every payslip she has not hand-edited, and it does so
-// silently — the figure looks exactly like everyone else's. Answering "£0" for somebody still IN
-// the scheme is the opposite error and would be spotted the same day, because the take-home would
-// be too high by the same contribution.
-//
-// These assert through `getPensionDefault` deliberately. It is the one function the field default,
-// calculate()'s fallback, the HPP estimate and the year summary all consult, so a case that passes
-// here is a case those four cannot disagree about.
+// These assert through `getPensionDefault` deliberately: it is the one function the field default,
+// calculate()'s fallback, the HPP estimate and the year summary all consult.
 describe('getPensionDefault — a member who is not in the pension scheme', () => {
     // ⚠️ THIS BLOCK USED TO ASSERT THE DEFECT. Until v21.78 its first case read "opted out → £0 for
-    // EVERY period, including a historic pension era", which is precisely what external review
-    // found and what was then reproduced in a browser: a 2025/26 payslip's deduction went
-    // £160.78 → £0.00 and its take-home rose £115.92 because the member ticked a box in August
-    // 2026. The test passed throughout, because it had encoded the behaviour rather than the
-    // requirement. Left recorded here: a test can only defend the question it was asked.
+    // EVERY period, including a historic pension era" — what external review found and a browser
+    // reproduced: a 2025/26 payslip's deduction went £160.78 → £0.00 and its take-home rose £115.92
+    // because the member ticked a box in August 2026. The test had encoded the behaviour, not the
+    // requirement: a test can only defend the question it was asked.
     const OUT_FROM = 56;
     const optedOutFrom = (/** @type {number} */ p) =>
         _ls.set(SK.pensionTimeline, JSON.stringify([{ from: p, out: true }]));
@@ -376,22 +369,18 @@ describe('gradeToOffer — when the page asks whether to use the roster\'s grade
 });
 
 // ── WHICH PAY GRADE A ROLE IS (v21.78) ───────────────────────────────────────────────────────────
+// `gradeForRole` is the function every figure on the page hangs off: `loadSettings` calls it to
+// auto-detect a member's grade, and the grade picks the hourly rate, every premium bucket, the
+// Holiday Pay Premium base and the back-pay accrual.
 //
-// `gradeForRole` had no test anywhere in the repo, and it is the function every figure on the page
-// eventually hangs off: `loadSettings` calls it to auto-detect a member's grade, and the grade
-// picks the hourly rate, every premium bucket, the Holiday Pay Premium base and the back-pay
-// accrual. Organised by what a wrong answer COSTS, and the two directions are not remotely equal:
+//   · SOMEBODY ELSE'S RATE is the expensive error, and SILENT. Map 'CES' to 'cea' and every
+//     supervisor is computed at the CEA rate — complete, formatted, plausible, and wrong by the gap
+//     asserted below on contracted basic alone, before a single premium hour.
+//   · A REFUSAL the app did not mean costs a CEA or a CES the calculator entirely — loud, reported
+//     the same day, and still a bug, which is why the positive cases are here.
 //
-//   · SOMEBODY ELSE'S RATE is the expensive one and it is SILENT. Map 'CES' to 'cea' and every
-//     supervisor is computed at the CEA rate — the figure is complete, formatted, plausible, and
-//     wrong by the gap asserted below on contracted basic alone, before a single premium hour.
-//     Nothing on screen says so, because nothing knows.
-//   · A REFUSAL the app did not mean costs a CEA or a CES the calculator entirely — loud, and the
-//     member reports it the same day. It is still a bug, which is why the positive cases are here.
-//
-// The third case is the one `.claude/rules/paycalc.md` invariant 13 names: a role with no confirmed
-// rates gets NO figure, not a caption over somebody else's. `null` is what makes that possible, so
-// it is a return value with a job, not an absence.
+// The third case is `.claude/rules/paycalc.md` invariant 13: a role with no confirmed rates gets NO
+// figure, not a caption over somebody else's. `null` is a return value with a job, not an absence.
 describe('gradeForRole — the role → pay-grade map every figure hangs off', () => {
     test('a CES is a CES and a CEA a CEA, and the gap is the reason that matters', () => {
         assert.equal(gradeForRole('CES'), 'ces');
@@ -428,24 +417,18 @@ describe('gradeForRole — the role → pay-grade map every figure hangs off', (
 });
 
 // ── THE JOINING PERIOD'S PENSION (seams 1 and 2 of the v23.63 mutation sweep) ─────────────────────
-//
 // `periodDefaultPension(p)` is `getPensionDefault(p) × getProRateFactor(p)`, rounded to the penny,
 // and DELETING THE PRO-RATE FACTOR LEFT EVERY SUITE IN THIS REPO GREEN. So did deleting the same
-// multiplication from `computeYearSoFar`. Two copies of one rule, neither protected.
-//
-// What a wrong answer COSTS, and the directions are not symmetrical:
+// multiplication from `computeYearSoFar`.
 //
 //   · NOT PRO-RATING is the silent one. A member who joined ten days before the cut-off is shown a
-//     full period's pension deduction. It comes off gross BEFORE tax and NI, so the error is not
-//     confined to one line — it moves the tax, the National Insurance and the take-home together,
-//     and every figure stays perfectly plausible. Nothing is out of range, nothing says "this was
-//     built for a whole period", and the one member it happens to is a new starter with no earlier
-//     payslip from this employer to compare against. It is their FIRST payslip that is wrong.
-//   · PRO-RATING SOMEBODY WHO SHOULD NOT BE is the other direction and has a real population: a
-//     secondment return carries `startDate` (to suppress the shifts before they came back) with
-//     `noProRate: true`, because their pay and leave are full-year. Scaling their pension
-//     understates the deduction and OVERSTATES take-home, which is the direction a member does not
-//     query.
+//     full period's pension deduction. It comes off gross BEFORE tax and NI, so it moves the tax, the
+//     National Insurance and the take-home together, and every figure stays plausible — on a new
+//     starter's FIRST payslip, with no earlier one from this employer to compare against.
+//   · PRO-RATING SOMEBODY WHO SHOULD NOT BE has a real population: a secondment return carries
+//     `startDate` (to suppress the shifts before they came back) with `noProRate: true`, because
+//     their pay and leave are full-year. Scaling their pension understates the deduction and
+//     OVERSTATES take-home, the direction a member does not query.
 //
 // Every figure is derived from the real period grid and the real pension table, so an award or a
 // pension step moves these cases rather than breaking them.
@@ -565,7 +548,6 @@ describe('the joining period’s pension is pro-rated — and only for somebody 
 });
 
 // ── AND THE YEAR CARD MUST NOT DISAGREE WITH THE FIELD ───────────────────────────────────────────
-//
 // `computeYearSoFar` re-runs the calculator headlessly over every entered payslip and multiplies the
 // SAME two things by hand: `getPensionDefault(p) * proRate`. Two copies of one rule in two modules,
 // which is the exact shape of the v18.84 year-summary defect — the card and the calculator reporting
@@ -576,10 +558,8 @@ describe('the joining period’s pension is pro-rated — and only for somebody 
 // engine's own output (taxable = gross − pension) rather than read out of it, which is what makes
 // this a test of the assembly and not of the expression.
 //
-// The year engine once priced the UNROUNDED default while the field rounded to the penny: under half a
-// penny of pension, but enough to move the tax (the sweep below). Both are the one rounded figure now.
-// A dropped pro-rate at either end moves the same comparison by ninety pounds, which is the distance
-// the first case is watching.
+// A dropped pro-rate at either end moves the same comparison by ninety pounds, the distance the first
+// case is watching. (The penny, and the tax it moves, is the sweep's below.)
 describe('the pay field and the year card agree about a joiner’s pension', () => {
     /** Run the real year engine over one entered payslip and hand back what it and the field say. */
     function priceOnePayslip(/** @type {any} */ p, { london = 1 } = {}) {
@@ -645,7 +625,6 @@ describe('the pay field and the year card agree about a joiner’s pension', () 
 });
 
 // ── THE SETTINGS SAVE PATCHES THE ON-SCREEN PAYSLIP'S PENSION (72-hour review) ──────────────────────
-//
 // `confirmSettings` writes the pension field into the saved period it is showing. It did so with
 // `parseFloat(raw) || 0`, which broke both halves of the round trip `readFormData` keeps:
 //   · a value EQUAL to the period default was stored as a number, not null — freezing that payslip
@@ -884,7 +863,6 @@ describe('confirmSettings — the pension it writes into the viewed payslip obey
 });
 
 // ── A FAKE SETTINGS CARD, FOR THE BLOCKS BELOW THAT DRIVE loadSettings / saveSettings ─────────────
-//
 // A <select> with the two HTML rules these depend on: setting `.value` to a value no option carries
 // selects NOTHING (value '' and selectedIndex -1), and a dropdown that gains options while nothing
 // has been chosen shows its first one. Everything else is the plain input the module reads.
@@ -976,7 +954,6 @@ async function settingsCard(/** @type {number} */ viewing) {
 const chosenText = (/** @type {any} */ sel) => String(sel.options[sel.selectedIndex]?.textContent ?? '');
 
 // ── A PAYSLIP ON RECORD THAT THE LIST NO LONGER OFFERS (paycalc-3-8) ─────────────────────────────
-//
 // The pension opt-out start and the student-loan stop each name ONE payslip, picked from a list of
 // the payslips the member can see. A select set to a value none of its options carries selects
 // NOTHING, and that blank used to be read and saved as an answer: `calculate()` read the loan stop
@@ -1126,7 +1103,6 @@ describe('the one-time legacy migrations run for legacy data only (paycalc-3-16)
 });
 
 // ── WHAT A SAVE WRITES, AND WHAT A LOAD SHOWS AGAIN (test audit, 22 Dec 2026) ───────────────────
-//
 // Every test above saves through `saveSettings` and reads back ONE key: the tax code, the grade, the
 // pension timeline or the loan stop. The student loan plan, the Postgraduate Loan tick and the Year to
 // Date pair were written by the same save and read by nothing — the loan plan's write could be
@@ -1268,7 +1244,6 @@ describe('the retired opt-out flag is not converted a second time', () => {
 });
 
 // ── THE PENSION CONTROLS NEVER WIPE A PAYSLIP'S OWN FIGURE (paycalc-3-3) ─────────────────────────
-//
 // A member whose contribution differs from the scheme's has typed their own figure on the payslip on
 // screen. Ticking "not in the pension scheme" by mistake and unticking it, or correcting the opt-out
 // date while looking at an earlier payslip she was still paying into, used to replace that figure

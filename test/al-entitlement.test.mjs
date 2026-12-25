@@ -3,13 +3,12 @@
 /**
  * Tests for al-entitlement.js — which AL days consume entitlement, and where a member stands.
  *
- * ORGANISED BY WHAT A WRONG FIGURE COSTS, not by function. The two directions are not symmetric and
- * a per-function suite would miss why the module exists:
+ * ORGANISED BY WHAT A WRONG FIGURE COSTS, not by function, and the two directions are not symmetric:
  *
  *   · **counting too MANY** is the shipped defect. The banner told a manager a member had fewer days
- *     left than the save path believed, and the week-grid save could refuse a booking that was
- *     comfortably inside the entitlement. Nothing errors; the number is simply wrong, and it is the
- *     number somebody plans leave against.
+ *     left than the save path believed, and the week-grid save could refuse a booking comfortably
+ *     inside the entitlement. Nothing errors; the number is simply wrong, and it is the number
+ *     somebody plans leave against.
  *   · **counting too FEW** is what a careless fix produces — exclude a shade too much and the app
  *     lets a member book past their entitlement with no confirm bar at all.
  *
@@ -29,7 +28,7 @@ import { setAllowanceFigures } from '../al-allowance-figures.js';
 import { isRestShift, nextReplacedType, nextLeaveYear, buildOverrideCacheRecord } from '../override-utils.js';
 import { rangeWriteDates, swapDecisionDates } from '../al-swapped-days.js';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 /** A CEA on the main rotation — a real member, so the base roster under each date is real too. */
@@ -202,22 +201,20 @@ describe('the position a manager reads', () => {
  * ── THE SWAPPED DAY (v21.55) ────────────────────────────────────────────────────────────────────
  *
  * A swap moves a member's CONTRACTED day onto a date the rotating roster calls a rest day. The two
- * halves of the app used to answer that differently — `isWorkingDate` (which decides what gets
- * WRITTEN) reads the override, `consumesEntitlement` (which decides what it COSTS) read only the
- * base roster — so booking leave on a swapped-in day wrote the AL and charged nothing. Free leave,
- * silently, with the banner and the save path agreeing on the wrong figure because both asked the
- * base roster.
+ * halves of the app answered that differently — `isWorkingDate` (what gets WRITTEN) reads the
+ * override, `consumesEntitlement` (what it COSTS) read only the base roster — so booking leave on a
+ * swapped-in day wrote the AL and charged nothing. Free leave, silently, with the banner and the
+ * save path agreeing on the wrong figure.
  *
  * Two of these cases pull in OPPOSITE directions and that is the whole design: `shift` and `rdw`
  * are indistinguishable to "is somebody at work?" and are opposites to "did this cost a day?".
  * A fix that reused `WORKED_OVERRIDE_TYPES` would pass every test above and charge a member a day
  * of annual leave for declining overtime.
  *
- * CONFIRMED BY THE OWNER, 26 Aug 2026 (VAL-AL-001 — an inference until then, and the reason this
- * block existed on reasoning rather than policy). The operational answer is NARROWER than the rule
- * these tests pin: leave reaches a rest day only where a member SWAPPED working days and then books
- * the swapped-in day off. The `rdw` case below therefore guards a path the roster office does not
- * use — and is kept anyway, because without it the day falls through to the base roster, which
+ * CONFIRMED BY THE OWNER, 26 Aug 2026 (VAL-AL-001). The operational answer is NARROWER than the
+ * rule these tests pin: leave reaches a rest day only where a member SWAPPED working days and then
+ * books the swapped-in day off. The `rdw` case below therefore guards a path the roster office does
+ * not use — and is kept anyway, because without it the day falls through to the base roster, which
  * calls it rest and would charge for declining overtime.
  */
 describe('the swapped day — a day the base roster gets wrong', () => {
@@ -310,10 +307,9 @@ describe('leave about to replace an ABSENCE reads through it', () => {
 
 describe('one winner per date', () => {
     test('an orphan AL beside a NEWER non-AL winner does not count', () => {
-        // Two-device / offline-retry duplicates are a real population (the v16.23 lightbox fix
-        // names them). The date's WINNER is the correction, so the day is not leave at all —
-        // counting the orphan made the banner disagree with the calendar lightbox, which resolves
-        // winners first.
+        // Two-device / offline-retry duplicates are a real population (the v16.23 lightbox fix names
+        // them). The date's WINNER is the correction, so the day is not leave at all — counting the orphan
+        // made the banner disagree with the calendar lightbox, which resolves winners first.
         const got = countedAlDates({
             overrides: [
                 { memberName: MEMBER.name, type: 'annual_leave', value: 'AL', date: WORKED[0],
@@ -339,17 +335,14 @@ describe('one winner per date', () => {
 });
 
 // ── THE CALL SITES (v21.83) ─────────────────────────────────────────────────────────────────────
-//
 // Everything above tests the RULE. The wiring audit of 26 Aug 2026 found the rule can be perfect
 // and the answer still wrong: changing `admin-al.js` to hand `countedAlDates` an EMPTY override map
 // left 57 unit tests and 8 admin e2es green, and silently restores the v21.55 defect — a member who
 // swapped in a working day and then books it off gets the leave free, because with no overrides in
 // hand the day reads as a rest day.
-//
-// THE OVERRIDES IN HAND, ASKED OF THE REAL CODE (test audit, 24 Nov 2026). This block used to read admin-al.js,
-// admin-app.js and calendar-al-lightbox.js as text, for `overrides: getAllOverrides()` at every entitlement reader's
-// call and for the leave panel's read bounds. Each is now held by a test that runs the code and reads what a member
-// sees, and each was mutation-checked (the argument emptied, the bound moved) through `scripts/mutate.mjs`:
+// THE OVERRIDES IN HAND, ASKED OF THE REAL CODE (test audit, 24 Nov 2026). Each reader is held by a
+// test that runs the code and reads what a member sees, mutation-checked (the argument emptied, the
+// bound moved) through `scripts/mutate.mjs`:
 //   - admin-al.js `projectAlOverage` — admin-range-booking.test.mjs → "a booking inside one year never raises the bar
 //     about another year that is already over";
 //   - admin-al-banner.js `alPosition` (the banner) and `entitlementNote` (its breakdown), and admin-week-save-flow.js
@@ -362,18 +355,14 @@ describe('one winner per date', () => {
 
 
 // ── A ROLE WITH NO ENTITLEMENT ON RECORD (v22.45) ───────────────────────────────────────────────
-//
-// This is a guard, not a fix, and the distinction is worth stating: `getALEntitlement` used to fall
-// through to `return 32` for any role that was not Dispatcher or CES, but **no surface could reach
-// that branch** — all seven Management rows carry `hidden: true`, so they appear in neither the
-// admin picker nor the calendar's. The reason to close it anyway is the SHAPE: a fall-through
-// default hands out a complete, plausible figure belonging to somebody else, which is precisely the
-// paycalc defect that was live until v21.78, and here it is one un-set flag away.
-//
-// Organised by what each wrong answer would cost, and they are not symmetrical.
-//
+// This is a guard, not a fix: `getALEntitlement` used to fall through to `return 32` for any role
+// that was not Dispatcher or CES, but **no surface could reach that branch** — all seven Management
+// rows carry `hidden: true`, so they appear in neither the admin picker nor the calendar's. The
+// reason to close it anyway is the SHAPE: a fall-through default hands out a complete, plausible
+// figure belonging to somebody else, which is the paycalc defect that was live until v21.78, and
+// here it is one un-set flag away.
+// What each wrong answer would cost, and they are not symmetrical:
 //   INVENTING A FIGURE is silent — a manager reads "32 remaining" and books against it.
-//
 //   REFUSING TOO WIDELY would take the entitlement away from real staff, which is loud and would be
 //   noticed in a day — but it is worth pinning, because the tempting fix (an allowlist) is one typo
 //   away from doing it.
@@ -405,8 +394,7 @@ describe('a role with no entitlement on record', () => {
     test('proRatedAL still wins for a real grade, and does NOT rescue an unknown one', () => {
         assert.equal(getALEntitlement(mk('CEA', { proRatedAL: { 2026: 19 } }), 2026, []), 19);
         // A pro-rated figure is an override of a known entitlement, not a substitute for having one
-        // (admin audit, 16 Dec 2026, owner's call O1 as recommended: the role is asked FIRST). This line
-        // pinned the opposite, 19, under a title that said what it now asserts.
+        // (admin audit, 16 Dec 2026, owner's call O1 as recommended: the role is asked FIRST).
         assert.equal(getALEntitlement(mk('Management', { proRatedAL: { 2026: 19 } }), 2026, []), null);
         assert.equal(getALEntitlement(mk('Other', { proRatedAL: { 2026: 19 } }), 2026, []), null);
         assert.equal(getALEntitlement(mk('CES', { proRatedAL: { 2026: 20 } }), 2026, []), 20, 'CONTROL: a real grade');
@@ -444,7 +432,6 @@ describe('a role with no entitlement on record', () => {
 });
 
 // ── THE DISPATCHER CAPTION IS A CALCULATION, AND NOTHING WAS CHECKING IT ────────────────────────
-//
 // The Admin AL banner recovered the lieu count as `entitlement - 22`, which is right only while the
 // base IS 22. For a mid-year joiner the base is their pro-rated figure, so the subtraction went
 // negative: `22 base + -8 BH lieu`, on the card a manager reads to decide whether somebody can take
@@ -462,14 +449,13 @@ describe('a Dispatcher entitlement splits into the two things it is made of', ()
     });
 
     test('base + lieu + Boxing Day is ALWAYS the entitlement — the parts cannot drift', () => {
-        // This is the contract that keeps one formula. The split derives the base and infers the
-        // lieu; if the allowance ever changes how its parts combine, this fails rather than the
-        // caption quietly disagreeing with the number printed beside it. Asked with and without a
-        // worked Boxing Day (v25.37), whose day in lieu is a third part and never "BH lieu". Both
-        // Boxing Days a year can see are worked: the one before it, whose day is in this year's
-        // allowance (15 Nov 2026), and its own. Week 2 of the Dispatcher link is due at work on
-        // Boxing Day 2026; week 1 is not, and until 15 Nov 2026 this test only ever asked week 1,
-        // so the third part was never once anything but 0 here.
+        // This is the contract that keeps one formula. The split derives the base and infers the lieu; if
+        // the allowance ever changes how its parts combine, this fails rather than the caption quietly
+        // disagreeing with the number printed beside it. Asked with and without a worked Boxing Day
+        // (v25.37), whose day in lieu is a third part and never "BH lieu". Both Boxing Days a year can see
+        // are worked: the one before it, whose day is in this year's allowance (15 Nov 2026), and its own.
+        // Week 2 of the Dispatcher link is due at work on Boxing Day 2026; week 1 is not, and a test that
+        // asks only week 1 never sees the third part as anything but 0.
         let sawBoxingDay = 0;
         for (const m of [
             disp(),
@@ -551,7 +537,6 @@ describe('isWorkingDate without an override map', () => {
 });
 
 // ── NO ALLOWANCE FOR A YEAR BEFORE THE MEMBER JOINED (whole-app review, 10 Nov 2026) ────────────
-//
 // Every year before the joining year read the full contract figure with all of it remaining — on the
 // Calendar's leave panel, whose year arrows reach back to MIN_YEAR, and in the January carry-back,
 // which offered a January starter the year before they arrived as somewhere to take leave from. A
@@ -626,7 +611,6 @@ describe('a year before the member joined has no allowance on record', () => {
 });
 
 // ── winningEntriesOfType — the list must agree with the balance ──────────────────────────────────
-//
 // The Recorded-dates list used to filter the raw override collection for `type === 'annual_leave'`,
 // which finds documents that are no longer the day's override at all. Duplicate/orphan docs are a
 // real population here, so this is not hypothetical. (External review of v23.78.)
@@ -685,7 +669,6 @@ describe('winningEntriesOfType', () => {
 
 
 // ── WHICH YEAR'S ALLOWANCE (v25.18) ─────────────────────────────────────────────────────────────
-//
 // A January leave day may come out of the PREVIOUS year's allowance (owner, 3 Nov 2026 — leave-year.js
 // has the decisions). Two costs again, and again not symmetric: a moved day counted in BOTH years
 // tells the member they have a day fewer than they do, and a moved day counted in NEITHER lets them
@@ -882,7 +865,6 @@ describe('the January days the Admin card offers to move', () => {
 });
 
 // ── LEAVE OVER REST-DAY WORKING IS FREE, WHATEVER KIND (owner, 10 Nov 2026) ──────────────────────
-//
 // The whole-app review asked: leave booked across a base rest day holding an Other day ("TRG RDW") or
 // a Spare turn was written and CHARGED, while the same booking across a plain RDW was free. The owner:
 // "Free, like plain RDW." Driven through the helpers the range writer (recordRangeOverrides in
@@ -949,7 +931,6 @@ describe('a Mon–Sat booking across a rest day that holds rest-day working', ()
 });
 
 // ── THE GRADE AT THE TIME (owner, 16 Nov 2026) ──────────────────────────────────────────────────
-//
 // A year's allowance is judged by the grade on 31 December; where that grade has no leave figure, by
 // the most recent grade held DURING the year that has one (al-contract.js → `allowanceRole`). Every
 // person here is INVENTED. `fixedRoster[2]` works every weekday bank holiday, so a Dispatcher on it

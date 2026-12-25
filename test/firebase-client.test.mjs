@@ -792,14 +792,12 @@ describe('fire-and-forget writers never throw into the page', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // THE ADMIN SCREENS' READS (26 Sep 2026) — the gap KNOWN_LIMITATIONS recorded after the first pass.
 // Each of the three is the only thing between the admin and a wrong picture: the Error Log is where
 // problems are SEEN, and the two cards are how the app's own health and adoption are judged. The
 // arithmetic under them is unit-tested in client-errors / usage-stats / perf-stats; what is tested
 // here is the Firestore I/O around it — which documents, which query, and that housekeeping never
 // takes the read down with it.
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Seed one clientErrors record. */
@@ -965,14 +963,12 @@ describe('the Usage read', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // A READ THE OFFLINE CACHE ANSWERED IS A FAILED LOAD (settings-ops-1, Nov 2026). Offline, the SDK does
 // not fail these reads: it answers from this device's cache, as of whenever it last heard — an empty
 // reset queue included. Operations painted that as the server's answer: "✓ No outstanding requests"
 // beside a member who was locked out, and "0/51" on a device that had never held the table. Each read
 // now rejects with `unavailable`, the SDK's own offline code, so every card's "Couldn't load … Try
 // again" path answers instead. The cards themselves are driven in e2e/operations.spec.js.
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 /** The SDK's own code for "the client is offline" — what an uncached read already rejects with. */
 const offline = (/** @type {any} */ e) => e?.code === 'unavailable';

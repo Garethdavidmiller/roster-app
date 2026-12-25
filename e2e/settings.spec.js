@@ -1,24 +1,16 @@
 /**
  * settings.spec.js — Settings (settings.html): the status page, cards, password and work email.
- *
- * Split out of pages.spec.js on 3 Nov 2026, test for test and unchanged: the tests that span
- * pages, and the shared drawer, dialogs and sheets, stay there.
  */
 import { createHash } from 'node:crypto';
 import { test, expect, forcePasswordSet, withOtherStaff, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMemberSession, signInThroughOverlay, isTouchProject } from './helpers.js';
 import { teamMembers, CONFIG } from '../roster-data.js';
 
-// ── SETTINGS (settings.html) ──────────────────────────────────────────────
-
 // ── SETTINGS AS A STATUS PAGE (v22.37, owner review) ────────────────────────────────────────────
-//
-// The RULES are unit-tested in settings-status.test.mjs and they are the easy half: `summarise` is
-// trivially right about every state it is handed. What only a browser can answer is whether the
-// four cards actually REPORT — a card that reads its data and forgets to say so leaves a summary
-// that is permanently "Checking…", or worse, leaves a tick on a card nobody looked at.
-//
-// So these drive the real page in the states staff are actually in, and assert what is on screen.
+// The RULES are unit-tested in settings-status.test.mjs and they are the easy half. What only a
+// browser can answer is whether the four cards actually REPORT — a card that reads its data and
+// forgets to say so leaves a summary that is permanently "Checking…", or worse, leaves a tick on a
+// card nobody looked at. So these drive the real page in the states staff are actually in.
 
 /** Put Settings in a chosen state. The single-doc read serves both the work email and the password
  *  status, so one seed decides both — which is why `configured` is one flag, not two. */
@@ -37,11 +29,10 @@ async function openSettings(page, { configured = false, payKeys = 0, noPush = fa
             Object.defineProperty(window, 'Notification', { value: undefined, configurable: true });
         }
         // THE PLATFORM IS PINNED, ALWAYS — never inherited from whichever project is running.
-        // `isIOS()` reads the UA string, and Settings now behaves differently on an iPhone (where
+        // `isIOS()` reads the UA string, and Settings behaves differently on an iPhone (where
         // installing is the prerequisite for notifications, so it becomes a thing to finish). Left
         // to the runner, the same test asserted "nothing to finish" under chromium and met a real
-        // to-do under mobile-safari — which is the app being RIGHT and the test being unspecified.
-        // Found by the WebKit lane, which is exactly what that lane is for.
+        // to-do under mobile-safari — the app being RIGHT and the test being unspecified.
         Object.defineProperty(navigator, 'userAgent', {
             value: iphone
                 ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15'
@@ -57,9 +48,8 @@ async function openSettings(page, { configured = false, payKeys = 0, noPush = fa
         if (forcePush) {
             // PUSH IS INSTALLED, NOT ASSUMED. `notifSupported()` wants Notification, PushManager
             // and serviceWorker all present; WebKit has no PushManager, so a test that needs the
-            // card to get PAST the support check and reach the code under test cannot rely on the
-            // engine providing one. Same lesson as the iPhone UA above — pin the environment
-            // rather than inherit it, or the test quietly stops testing anything on one engine.
+            // card to get PAST the support check cannot rely on the engine providing one — or it
+            // quietly stops testing anything on one engine.
             if (!('PushManager' in window)) {
                 Object.defineProperty(window, 'PushManager', { value: function () {}, configurable: true });
             }
@@ -112,9 +102,9 @@ test('settings: an iPhone in a browser is told to install, not that it is all se
     await expect(page.locator('#installSteps')).toContainText('Add to Home Screen');
     await expect(page.locator('#installBtn')).toBeHidden();
 
-    // Notifications are not available HERE, and will be once installed (22 Nov 2026: "After install", "Home Screen first" from 28 Nov 2026 —
-    // not "Not available", which is kept for a device that truly cannot). The list it shows is the
-    // installed app's, so the card promises nothing this browser tab can receive.
+    // Notifications are not available HERE, and will be once installed ("Home Screen first" from 28 Nov
+    // 2026 — not "Not available", which is kept for a device that truly cannot). The list it shows is
+    // the installed app's, so the card promises nothing this browser tab can receive.
     await expect(page.locator('#notifStatusChip')).toHaveText('Home Screen first');
     await expect(page.locator('#notifKindsLead')).toHaveText('In the Home Screen app, you’ll get:');
 
@@ -240,11 +230,10 @@ for (const [label, missingId, chipId, noPush, forcePush, bodyId] of [
 ]) {
     test(`settings: a broken ${label} card must not freeze the whole summary`, async ({ page }) => {
         // Each card bails when its markup is missing. Bailing SILENTLY leaves that card `unknown`,
-        // and `unknown` outranks every other state — so one missing element does not cost one chip,
-        // it holds the summary on "Checking your settings…" for the life of the page and hides a
-        // genuine to-do on a card that is perfectly fine. The rule was always right in
-        // settings-status.js; the wiring could produce a permanent unknown, which is this repo's
-        // named blind spot ("the rule tested, the wiring not").
+        // and `unknown` outranks every other state — so one missing element holds the summary on
+        // "Checking your settings…" for the life of the page and hides a genuine to-do on a card
+        // that is perfectly fine. The rule was always right in settings-status.js; the wiring could
+        // produce a permanent unknown ("the rule tested, the wiring not").
         await page.addInitScript((id) => {
             const real = document.getElementById.bind(document);
             document.getElementById = (x) => (x === id ? null : real(x));
@@ -269,10 +258,9 @@ test('settings: an install OFFER on Android is not a thing to finish', async ({ 
 });
 
 test('settings: the work email field holds the local part, not the whole address', async ({ page }) => {
-    // The v22.37 redesign put `@chilternrailways.co.uk` beside the field but kept loading the
-    // COMPLETE address into it, so a member with a saved email opened the card and read
-    // `g.miller@chilternrailways.co.uk @chilternrailways.co.uk`. The existing test above passed
-    // throughout, because it only ever read the COLLAPSED hint — the defect is one tap further in.
+    // The v22.37 redesign put `@chilternrailways.co.uk` beside the field but kept loading the COMPLETE
+    // address into it, so a saved email read `g.miller@chilternrailways.co.uk @chilternrailways.co.uk`.
+    // The test above passed throughout: it only ever read the COLLAPSED hint, and the defect is one tap in.
     await openSettings(page, { configured: true, noPush: true });
     await page.locator('#contactToggleHeader').click();
     expect(await cardOpen(page, 'contactBody')).toBe(true);
@@ -346,7 +334,7 @@ test('settings: a correction typed while a save is out stays in the box, and the
     await expect(page.locator('#workEmailInput'), 'the correction is still in the box').toHaveValue('g.miller');
     await expect(page.locator('#contactHint'), 'the collapsed card names what IS saved').toHaveText('g.millr@chilternrailways.co.uk');
     // …AND "NOT SAVED YET" GOES WHEN IT STOPS BEING TRUE (15 Dec 2026): typed back to the saved address, the box holds what
-    // is saved, and the line stayed saying it did not. (Its own test until the test audit, 21 Dec 2026, on the same setup.)
+    // is saved, and the line stayed saying it did not.
     await page.locator('#workEmailInput').fill('g.millr');
     await expect(page.locator('#contactFeedback')).toHaveText('');
     await page.locator('#workEmailInput').fill('g.miller');
@@ -482,10 +470,9 @@ for (const [label, configured, stripTone, chipTone, chips] of [
 
 test('settings: notifications switched off on purpose are not coloured as good news', async ({ page }) => {
     // The one `ok` chip whose words are not good news (v25.14). Switched off HERE is `ok` to the
-    // summary — nothing to do, the member decided — but a green "Off" would have the colour and
-    // the word disagree. notif-card-core.js says so at the source ('plain'); this pins that it arrives.
-    // Permission is pinned to 'default' for the same reason openSettings pins the platform: a
-    // headless engine's own answer is not the state under test.
+    // summary — nothing to do, the member decided — but a green "Off" would have the colour and the
+    // word disagree. notif-card-core.js says so at the source ('plain'); this pins that it arrives.
+    // Permission is pinned to 'default' because a headless engine's own answer is not the state under test.
     await page.addInitScript(() => {
         localStorage.setItem('myb_notif_user_off', '1');
         Object.defineProperty(window, 'Notification', { value: { permission: 'default' }, configurable: true });
@@ -727,7 +714,7 @@ test('settings: the password boxes cannot change while a password change is on i
 // THE STAGE A FAILURE CAME FROM (sign-in check, 11 Nov 2026). Both surfaces read one ladder, and it asks
 // whether the current password had already been accepted: a write refused after that is never "Current
 // password incorrect", which sent members to an admin reset over a server blip. And a refusal lets go of the
-// boxes, so the member can correct what was refused. (Two tests on one setup until the test audit, 21 Dec 2026.)
+// boxes, so the member can correct what was refused.
 test('settings: a change refused AFTER the current password was accepted is not blamed on it, and gives the boxes back', async ({ page }) => {
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
         authUser: true, authUserEmail: 'g.miller@myb-roster.local', updateFailCode: 'auth/internal-error' }; });
@@ -1010,18 +997,15 @@ test('settings: Show passwords reveals all THREE fields, not two', async ({ page
 });
 
 test('settings: a saved email does not push the card\'s own chevron off it (v23.35)', async ({ page }) => {
-    // A flex item's automatic minimum is its MIN-CONTENT, so the hint's 31-character address —
-    // one unbreakable token — pinned the header's left block at that width and pushed
-    // `.card-header-actions` (which is `flex-shrink: 0`) past the card's right edge, where
-    // `.card { overflow: hidden }` deleted it. Measured at 320px: the chevron sat at x=317
-    // against a card ending at 310, `elementFromPoint` returned `<body>`, and the Work Email card
-    // rendered with NO chevron while its three neighbours kept theirs.
-    //
+    // A flex item's automatic minimum is its MIN-CONTENT, so the hint's 31-character address — one
+    // unbreakable token — pinned the header's left block at that width and pushed
+    // `.card-header-actions` (`flex-shrink: 0`) past the card's right edge, where
+    // `.card { overflow: hidden }` deleted it. Measured at 320px: the chevron sat at x=317 against a
+    // card ending at 310, and the Work Email card rendered with NO chevron.
     // Nothing else could see it. The card still opens — the whole header is the click target — so
     // every behavioural assertion passed; the visual baselines run at one desktop width; and the
     // tap-target sweep skips a control it cannot probe outward from. Only geometry at a narrow
     // width, in the state where an address IS saved, shows it.
-    //
     // 320px is a device state rather than a museum piece: Android's Display-size setting narrows
     // the CSS viewport, which is why the v23.32 containment fix was measured at 1.6x.
     await page.setViewportSize({ width: 320, height: 844 });
@@ -1260,19 +1244,14 @@ test('settings: a stale token refused on each account read is refreshed once, an
 // `select, input {}` rule, which settings.css doesn't have — fixed by styling `.login-field`
 // fields in shared.css (v14.43). A raw control renders at its tiny intrinsic width (~120px);
 // the styled one fills the card (~280px).
-//
-// IT MEASURES WHICHEVER ELEMENT IS ACTUALLY THE CONTROL, and that is the point (v23.50). This
-// test read `#loginGrade` directly until v23.49 put the sign-in pair through `enhanceSelect`,
-// which leaves the native `<select>` in place as a 1px `aria-hidden` VALUE HOLDER and moves every
-// visible pixel to a `#loginGradeTrigger` button. The measurement then read 1 and the test failed
-// — on a page whose sign-in card was rendering perfectly, the trigger filling its field exactly.
-//
-// That is the failure mode `select-sheet-parity.test.mjs` exists to name: an enhancement changes
-// what an untouched call site is looking at. Retargeting this at `#loginGradeTrigger` would fix
-// today and re-create the same trap in reverse the day the enhancement is removed, so it resolves
-// the control instead. The assertion also got STRICTER on the way past: the defect was a field
-// falling back to its intrinsic width, so "fills its own field" states it, where `> 200` was a
-// threshold that happened to sit between the two.
+// IT MEASURES WHICHEVER ELEMENT IS ACTUALLY THE CONTROL, and that is the point (v23.50). v23.49 put
+// the sign-in pair through `enhanceSelect`, which leaves the native `<select>` in place as a 1px
+// `aria-hidden` VALUE HOLDER and moves every visible pixel to a `#loginGradeTrigger` button, so a
+// test reading `#loginGrade` measured 1 and failed on a card that was rendering perfectly.
+// Retargeting this at `#loginGradeTrigger` would re-create the same trap in reverse the day the
+// enhancement is removed, so it resolves the control instead. The assertion is also STRICTER: the
+// defect was a field falling back to its intrinsic width, so "fills its own field" states it, where
+// `> 200` was a threshold that happened to sit between the two.
 test('settings login fields are styled full-width, not raw browser defaults', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/settings.html');
@@ -1281,7 +1260,6 @@ test('settings login fields are styled full-width, not raw browser defaults', as
 
     const m = await page.evaluate(() => {
         const sel = document.getElementById('loginGrade');
-        // The enhanced trigger if there is one, else the select itself.
         const control = document.getElementById('loginGradeTrigger') || sel;
         const field = sel.closest('.login-field') || sel.parentElement;
         return {
@@ -1300,11 +1278,10 @@ test('settings login fields are styled full-width, not raw browser defaults', as
 });
 
 test('settings (signed in): card "?" button opens the Tips lightbox, not the card', async ({ page }) => {
-    // Regression guard for the per-card Tips wiring. The logged-out tests above
-    // never run initApp(), so a break in the signed-in path (e.g. a throw before
-    // initCardCollapse wires the Work Email header) would ship unnoticed —
-    // clicking "?" would then fall through to the header and toggle the card
-    // collapse instead of opening the tips. This test exercises that path.
+    // Regression guard for the per-card Tips wiring. The logged-out tests above never run initApp(), so
+    // a break in the signed-in path (e.g. a throw before initCardCollapse wires the Work Email header)
+    // would ship unnoticed — clicking "?" would then fall through to the header and toggle the card
+    // collapse instead of opening the tips.
     const errors = collectFatalErrors(page);
 
     // Seed a valid session so the page runs initApp() instead of the login overlay.
@@ -1320,7 +1297,6 @@ test('settings (signed in): card "?" button opens the Tips lightbox, not the car
     // the "?" handler is in place and the click below cannot race the wiring.
     await expect(page.locator('#contactChevron')).toHaveAttribute('aria-expanded', 'true');
 
-    // The Work Email card is open (above) and the tips overlay starts hidden.
     await expect(page.locator('#tipsLightbox')).toBeHidden();
     await expect(page.locator('#contactBody')).toHaveClass(/\bopen\b/);
     // …and the summary strip above it has its final size, so the ? is not moved under the press (the
@@ -1329,7 +1305,6 @@ test('settings (signed in): card "?" button opens the Tips lightbox, not the car
 
     await page.locator('.btn-card-tips[data-card="work-email"]').click();
 
-    // The Tips lightbox must open with the right content …
     await expect(page.locator('#tipsLightbox')).toBeVisible();
     await expect(page.locator('#tipsLbTitle')).toHaveText('Work Email');
     // … and the "?" click MUST NOT have toggled the card (the reported bug symptom:
@@ -1440,17 +1415,7 @@ test('settings: the Tips panel\'s ✕ clears the text contrast floor on its pane
 // ── SETTINGS: Password card reveal toggle (v18.95) ─────────────────────────────────────────────
 // The login overlay and the forced overlay both offer a reveal; this card asked for an 8+ character
 // password TWICE with no way to see either, which is where a mistyped password comes from.
-// REMOVED at v22.37: 'Show reveals BOTH new and confirm'. It pinned the OLD control — a `Show`
-// button beside New that silently also governed Confirm — and its successor covers strictly more:
-// 'Show passwords reveals all THREE fields, not two' asserts Current as well, which is where a
-// mistyped password most often comes from and which the old control never reached.
 
-// (A member migrated on ANOTHER device — the server's record read on a device never told — is "a configured account
-// collapses its cards" above, whose record is exactly that; the UN-migrated chip is the "a thing to finish" chip test.
-// Both had a test of their own here until the test audit, 21 Dec 2026.)
-
-// ("The forced overlay's success updates the chip" left in the test audit, 22 Dec 2026: it sent the overlay's signal by
-// hand. "A CONFIRMED save", above, has the overlay send it and reads the same chip.)
 // A LATE FIRST READ CANNOT UNDO A CHANGE (settings review, Nov 2026). The page's first passwordStatus
 // read can be the slow one, and the read after a successful change is answered at once. Painted as they
 // landed, the first — arriving last, and still saying "surname" — took "✓ Password set" away again.

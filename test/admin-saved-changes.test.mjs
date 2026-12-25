@@ -330,7 +330,6 @@ let _clock = 0;
 beforeEach(() => { mock.timers.enable({ apis: ['setTimeout'] }); mock.method(performance, 'now', () => (_clock += TWO_TAP_MIN_MS)); });
 afterEach(() => { mock.timers.reset(); mock.restoreAll(); });
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('0. signed out (v24.38)', () => {
     test('a bulk delete with nobody signed in says so, sends nothing, and leaves the button usable', async () => {
@@ -516,7 +515,6 @@ describe('3. the restore must not overreach', () => {
     });
 });
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // WHO MAY SEE WHOSE RECORD, AND WHAT THE LIST IS ENTITLED TO CLAIM.
 //
 // Both blocks below drive the REAL listeners and the REAL render, because both defects are wiring:
@@ -808,11 +806,9 @@ describe('8b. both controls hand the store the rows as they were SHOWN', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // THE WHOLE-APP CHECK (10 Nov 2026): what the list may say about an unread member, the order it is
 // in, the toolbar after a render, a refusal's wording, the month default, the fade, and a stored date
 // printed into markup. Each case below fails on the code before the fix.
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 /** Arm and then press a row's ✕, as two taps reach the delegated listener. @param {string} id */
 async function rowDelete(id) {

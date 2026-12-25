@@ -186,9 +186,7 @@ beforeEach(() => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // A. THE CONTROL THAT FIXES THE EMPTINESS DISAPPEARS
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 /** A ⚠️ a screen reader would read out: the words beside it say it already, as every other card's do. */
 const SPOKEN_GLYPH = /(?<!aria-hidden="true">)⚠️/;
@@ -289,9 +287,7 @@ describe('the control that fixes the emptiness', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // B. A CONTROL THAT NEVER COMES BACK
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 describe('a control that never comes back', () => {
     test('a successful fill hands the coordinator a receipt and re-renders the block', async () => {
@@ -442,9 +438,7 @@ describe('a fill while the page is unread', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // C. A RECEIPT THAT SPEAKS FOR THE WRONG YEAR
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 describe('a receipt that speaks for the wrong year', () => {
     test('the receipt DISAPPEARS when the member switches tax year', async () => {
@@ -474,9 +468,7 @@ describe('a receipt that speaks for the wrong year', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // D. THE POST-FILL ORDER
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 describe('the post-fill order', () => {
     test('the ON-SCREEN period\'s overrides are restored BEFORE anything repaints', async () => {
@@ -549,9 +541,7 @@ describe('the post-fill order', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // E. WHERE FOCUS GOES WHEN A FILL ENDS (paycalc-2-18)
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 //
 // The rebuild that drops focus is a browser matter, proved in e2e/paycalc-cards.spec.js. What runs
 // here is the DECISION at the end of a fill: the receipt takes focus only when focus has nowhere else
@@ -605,9 +595,7 @@ describe('where focus goes when a fill ends', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // F. THE FILL KEEPS TO THE PAYSLIPS THE PAGE CAN PRICE (17 Nov 2026)
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 //
 // "Not entered yet" leaves out a payslip worked under a role with no rates, and the fill wrote it
 // anyway: a member moved into management had the payslips from the move filled and named in the
@@ -647,9 +635,7 @@ describe('the fill keeps to the payslips the page can price', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // G. THE PREMIUM IN THE YEAR IT IS PAID — THE PRIOR YEAR'S, NEVER THE YEAR ON SCREEN'S
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 /** Every `≈ £` row of a rendered block, in order, as numbers. @param {string} html */
 const rowsOf = (html) => [...html.matchAll(/data-row="yso-\w+"><span class="lbl">[^<]*<\/span><span class="val">≈ £([\d,]+\.\d\d)/g)]

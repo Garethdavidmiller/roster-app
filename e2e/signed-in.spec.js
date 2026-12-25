@@ -22,13 +22,11 @@
  *                         PIN's cleanup release (27 Nov 2026). The number is kept so the others keep theirs.
  *   7. signing out      — Back loads the page again with nobody signed in: not in the app, and not
  *                         in the SDK's own stored sign-in, which a stub does not have.
- *   8. back online      — a delete made while a save from before the signal returned is still in
- *                         this device's queue waits for it, then deletes the member's own record
- *                         and it stays deleted. The SDK's write stream is held to keep that
- *                         second open; this is the race v25.95 closed, and the false "someone else
- *                         has changed this" v25.96 closed, neither of which a stub can order. The
- *                         same reload proves the draft kept mid-save is not offered back once its
- *                         save is in the queue (v25.97).
+ *   8. back online      — a delete made while a save from before the signal returned is still in this device's queue
+ *                         waits for it, then deletes the member's own record and it stays deleted. The SDK's write
+ *                         stream is held to keep that second open: the race v25.95 closed, and the false "someone
+ *                         else has changed this" v25.96 closed, neither of which a stub can order. The same reload
+ *                         proves the draft kept mid-save is not offered back once its save is in the queue (v25.97).
  *   9. an admin reset    — the admin presses Reset in Operations on their own phone, through the real
  *                         `resetMemberPassword`. The member's phone, opened again, is refused its silent
  *                         surname sign-in BEFORE it signs in, ends its 60-day session and offers the
@@ -51,8 +49,7 @@
  *  15. two tabs          — a sign-out in one tab sends the other to its sign-in, with nobody's week
  *                         behind it, and neither tab writes as nobody (9, 21).
  *  16. a browser restart — a new browser from the old one's disk (local storage and IndexedDB, not
- *                         session storage): a member's sign-in survives it (CALENDAR_DATA.md 12). Its
- *                         other half, the staff PIN dying with the browser, went with the PIN.
+ *                         session storage): a member's sign-in survives it (CALENDAR_DATA.md 12).
  *  17. the leave sheet's Save — the admin checks a leave file on Operations, answers a rest day,
  *                         confirms a person and saves: each day lands at its fixed id as Admin writes
  *                         it, the upload log passes the `alUploads` rules (written last, in a
@@ -60,14 +57,12 @@
  *                         carries the log's id (`uploadId`), and the Undo takes both days back and
  *                         marks the log once — every write through the real rules, where the stub
  *                         would accept a field the rules refuse.
- *  18. another account's leftover — one member's save, made offline, is left in this browser's queue
- *                         when they sign out; a second member, whose account id sorts ABOVE theirs,
- *                         signs in online. The SDK's whole-queue wait then never drains (its
- *                         `getHighestUnacknowledgedBatchId` is not bounded to the signed-in account),
- *                         so before 24 Nov 2026 every checked save took eight seconds and a checked
- *                         delete was refused as offline. Online, the records the save touches are now
- *                         asked FIRST (`ownWritesSentFor`, 27 Nov 2026): the very first save and delete
- *                         go straight through, with no eight seconds and no wait at all.
+ *  18. another account's leftover — one member's save, made offline, is left in this browser's queue when they sign
+ *                         out; a second member, whose account id sorts ABOVE theirs, signs in online. The SDK's
+ *                         whole-queue wait then never drains (its `getHighestUnacknowledgedBatchId` is not bounded to
+ *                         the signed-in account), so before 24 Nov 2026 every checked save took eight seconds and a
+ *                         checked delete was refused as offline. Online, the records the save touches are asked FIRST
+ *                         (`ownWritesSentFor`, 27 Nov 2026): the very first save and delete go straight through.
  *
  * What journey 7 does NOT reach is the back/forward cache, a browser restoring the page exactly as
  * it was left. Playwright launches Chrome with that cache turned off, and WebKit reloaded here too
@@ -209,7 +204,6 @@ async function localSession(page) {
 
 /**
  * Record every database write this page sends with NO account behind it, from now on.
- *
  * The SDK writes on a stream, or with a one-off commit. A stream carries its account once, in the
  * body of the request that OPENS it (`Authorization:Bearer …` among its headers), and the SDK opens a
  * fresh one whenever the signed-in account changes — so every write on a stream goes as whoever
@@ -336,7 +330,6 @@ test('first sign-in: the surname opens the door once, the member must choose the
     // write. It is a background write (firebase-client.js → writeWithClaimRetry), so it is waited for.
     await ownPasswordRecorded(MEMBER);
 
-    // Sign out, then the surname no longer works and the chosen password does.
     await signOutThroughDrawer(page);
     await signInThroughOverlay(page, MEMBER);
     await expect(page.locator('#loginError'), 'the surname must be refused once a password of their own is set').toBeVisible();
@@ -414,7 +407,6 @@ test('on behalf: a manager records a colleague\'s absence, and the colleague see
     expect(saved[0], 'the record says who made it, and it was not the colleague').toMatchObject({ type: 'sick', changedBy: MANAGER });
     expectNothingLeftForGoogle(page);
 
-    // The colleague's own phone: a separate browser, their own first sign-in.
     const { context: theirs, page: phone } = await anotherPhone(browser, testInfo);
     await phone.goto('/');
     await signInFirstTime(phone, COLLEAGUE);
@@ -847,14 +839,12 @@ test('a new password from Settings: a wrong current one is refused for what it i
     await page.locator('#passwordChevron').click();
     await page.locator('#pwChangeBtn').click();
 
-    // The wrong current password: re-authentication refuses it, and it is named as the cause.
     await page.locator('#pwCurrent').fill('not my password');
     await page.locator('#pwNew').fill(NEW_PASSWORD);
     await page.locator('#pwConfirm').fill(NEW_PASSWORD);
     await page.locator('#pwSaveBtn').click();
     await expect(page.locator('#pwFeedback')).toHaveText('Current password incorrect — try again, or ask the admin to reset it.');
 
-    // The right one: re-authenticated, then changed, and the change recorded.
     await page.locator('#pwCurrent').fill(OWN_PASSWORD);
     await page.locator('#pwSaveBtn').click();
     await expect(page.locator('#pwFeedback')).toContainText('✓ Password updated');

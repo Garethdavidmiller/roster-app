@@ -3,19 +3,13 @@
  * calendar-access.test.mjs — the Calendar's access gate: the decision, the cards, the grant and the loss.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-access.test.mjs
  *
- * `calendar-access-core.test.mjs` covers the pure decisions. This file covers the part that talks to
- * Firebase and draws the cards, because that is where the failure modes are STATEFUL — a restore that
- * lands late, a sign-in in flight, an access lost mid-read — and none of those is visible from a pure
- * function. Everything asserts on ORDER as much as on outcome.
- *
- * THE STAFF PIN IS RETIRED FROM THE CLIENT (owner decision). Its unlock exchange, its card, its
- * Lock and its late grant went, and their tests with them; the tests of a leftover PIN session's
- * teardown went in the cleanup release, with the account. What stays: the boot asks the
- * teardown with no argument, the front door has no alternative, and a fallback that is not a PIN card
- * when its form cannot load.
- *
- * The fake DOM is deliberately minimal: this file tests the module's decisions, not its markup. The
- * card's appearance and behaviour under a real browser are e2e's job (`e2e/calendar-access.spec.js`).
+ * `calendar-access-core.test.mjs` covers the pure decisions. This file covers the part that talks to Firebase and
+ * draws the cards, where the failure modes are STATEFUL — a restore that lands late, a sign-in in flight, an access
+ * lost mid-read. Everything asserts on ORDER as much as on outcome.
+ * THE STAFF PIN IS RETIRED FROM THE CLIENT (owner decision). What stays: the boot asks the teardown with no argument,
+ * the front door has no alternative, and a fallback that is not a PIN card when its form cannot load.
+ * The fake DOM is deliberately minimal: this file tests the module's decisions, not its markup. The card's appearance
+ * and behaviour under a real browser are e2e's job (`e2e/calendar-access.spec.js`).
  */
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,28 +32,26 @@ const auth = { get currentUser() { return currentUser; } };
 mock.module('../firebase-client.js', {
     namedExports: {
         auth,
-        // A RECORDER, not a feature. The Calendar no longer signs anybody in anonymously (the
-        // `CALENDAR_PIN_ACCESS` switch that did was retired v24.34), so nothing should call this.
-        // It stays in the fake so that re-introducing the call is SEEN by the "no session at all"
-        // assertions below rather than failing as an unrelated import error.
+        // A RECORDER, not a feature. The Calendar signs nobody in anonymously (the `CALENDAR_PIN_ACCESS` switch that
+        // did was retired v24.34), so nothing should call this. It stays so that re-introducing the call is SEEN by
+        // the "no session at all" assertions below rather than failing as an unrelated import error.
         signInAnonymously: async () => {
             ops.push('signInAnonymously');
             currentUser = { uid: 'anon-1', isAnonymous: true };
             return { user: currentUser };
         },
-        // Subscribers are RETAINED, not just called once. The late-restore watcher exists
-        // precisely because a second emission can arrive after the boot decision, and a fake that
-        // fired once and forgot could never produce one — the watcher would look correct whether or
-        // not it worked. `emitAuth` below is how a test delivers that later emission.
+        // Subscribers are RETAINED, not called once: the late-restore watcher exists because a second emission can
+        // arrive after the boot decision, and a fake that fired once and forgot could never produce one — the watcher
+        // would look correct whether or not it worked. `emitAuth` below delivers that later emission.
         onAuthStateChanged: (_a, cb) => {
             authSubs.add(cb);
             cb(currentUser);
             return () => authSubs.delete(cb);
         },
-        // The shared boot authority. The Calendar's access decision used to open its OWN
-        // subscription here with its OWN 6s ceiling, stacked BEHIND the reconcile's 6.5s one — so a
-        // wedged auth layer held the decision for ~12.5s. It now waits on the one boot restore and
-        // reads ground truth, which is what this fake models: `bootRestoreHangs` is the wedged case.
+        // The shared boot authority. The access decision once opened its OWN subscription with its OWN 6s ceiling,
+        // stacked BEHIND the reconcile's 6.5s one, so a wedged auth layer held the decision for ~12.5s. It now waits
+        // on the one boot restore and reads ground truth, which this fake models: `bootRestoreHangs` is the wedged
+        // case.
         currentUserAfterBoot: async (timeoutMs = 8000) => {
             if (currentUser) return currentUser;
             if (bootRestoreHangs) {
@@ -127,11 +119,10 @@ mock.module('../session.js', {
             const { dispatchAuth } = await import('../auth-state.js');
             dispatchAuth({ type: 'RESOLVE_START', member: name });
             if (silentGate) await silentGate;
-            // The RESULT and the resulting IDENTITY are set separately, because the real function
-            // once could report success on an ANONYMOUS fallback (the `ENFORCE_NAMED_SESSION` switch,
-            // retired v24.34), and ground truth is what the module must read either way. A fake that
-            // tied the two together would make "trust the boolean" indistinguishable
-            // from "re-read ground truth", which is the one thing worth checking here.
+            // The RESULT and the resulting IDENTITY are set separately: the real function once could report success
+            // on an ANONYMOUS fallback (the `ENFORCE_NAMED_SESSION` switch, retired v24.34), and ground truth is what
+            // the module must read either way. A fake that tied the two together would make "trust the boolean"
+            // indistinguishable from "re-read ground truth", the one thing worth checking here.
             if (silentReauthUser !== undefined) currentUser = silentReauthUser;
             else if (silentReauthSucceeds) currentUser = { uid: 'member-1', isAnonymous: false, email: MILLER_EMAIL };
             dispatchAuth(silentReauthSucceeds ? { type: 'NAMED', member: name }
@@ -264,9 +255,8 @@ function fakeDom() {
         location: { hash: '', replace(url) { ops.push('replace:' + url); }, reload() { ops.push('reload'); } },
     };
     globalThis.history = { state: null, replaceState(_s, _t, url) { ops.push('replaceState:' + url); } };
-    // Node 22 defines `navigator` as a getter-only global, so a plain assignment throws. The
-    // module only reads `navigator.onLine`, so redefining the property is both sufficient and the
-    // only thing that works here.
+    // Node 22 defines `navigator` as a getter-only global, so a plain assignment throws; the module only reads
+    // `navigator.onLine`, so redefining the property is enough.
     setOnline(true);
     return { el, nodes };
 }
@@ -298,29 +288,20 @@ function lastPanel() {
 function _panelIsDown() { return !!lastPanel()?._removed; }
 
 // ── WAITING FOR THE LAZY OVERLAY, WITHOUT GUESSING A DURATION ──────────────────────────────────
-//
-// `calendar-access.js` imports `login-overlay.js` LAZILY, so every path that raises a sign-in card
-// completes one or more `await`s after the call that triggered it. Four places here used to wait a
-// flat 20ms for that. It is the wrong shape of wait twice over: on an idle machine it is ~20ms of
-// dead time per site, and on a loaded one — an external reviewer hit exactly this on 19 Sep 2026,
-// running the estate in parallel — 20ms is simply not enough and the suite reports a Calendar
-// regression that is not there. A timing guess cannot tell "slow" from "broken", and a test that
-// fails under load teaches people to re-run rather than to read.
-//
-// Both helpers below wait on the NUMBER OF AWAIT POINTS rather than on the clock, which is the
-// property that actually settles this: a dynamic import of an already-mocked module resolves in a
-// task, not after an interval, so draining tasks is deterministic no matter how contended the CPU
-// is. `waitFor` additionally stops the moment its condition holds, so the common case is faster
-// than the old sleep as well as steadier.
-//
-// …BUT SOME WAITS ARE FOR THE MODULE'S OWN REAL TIMERS, and a turn count alone is the
-// wrong bound for those: the come-back card comes after `SILENT_BEFORE_CARD_MS` (4 s), and 4000 turns
-// is barely 4 s on an idle machine. So `waitFor` never gives up before `minMs` has passed as well — a
-// failing wait reports later; a passing one still returns the moment its condition holds. And a test
-// never SLEEPS past a module timer and then asserts on what that timer drew: the skeleton's 400 ms timer
-// and a test's 450 ms sleep fire back to back on a stalled machine, so the test read the skeleton before
-// its spoken line was written a turn later (`speakAfterMount`). That was the "SLOW decision" flake,
-// reproduced by stalling the event loop for 500 ms. It now waits for what it checks.
+// `calendar-access.js` imports `login-overlay.js` LAZILY, so every path that raises a sign-in card completes one or
+// more `await`s after the call that triggered it. A flat 20ms wait was dead time on an idle machine and not enough on
+// a loaded one — an external reviewer hit this on 19 Sep 2026, running the estate in parallel, and the suite reported
+// a Calendar regression that was not there. A timing guess cannot tell "slow" from "broken".
+// Both helpers below wait on the NUMBER OF AWAIT POINTS rather than the clock: a dynamic import of an already-mocked
+// module resolves in a task, not after an interval, so draining tasks is deterministic however contended the CPU is.
+// `waitFor` also stops the moment its condition holds.
+// …BUT SOME WAITS ARE FOR THE MODULE'S OWN REAL TIMERS, and a turn count alone is the wrong bound for those: the
+// come-back card comes after `SILENT_BEFORE_CARD_MS` (4 s), and 4000 turns is barely 4 s on an idle machine. So
+// `waitFor` never gives up before `minMs` has passed as well — a failing wait reports later; a passing one still
+// returns the moment its condition holds. And a test never SLEEPS past a module timer and then asserts on what that
+// timer drew: the skeleton's 400 ms timer and a test's 450 ms sleep fire back to back on a stalled machine, so the
+// test read the skeleton before its spoken line was written a turn later (`speakAfterMount`) — the "SLOW decision"
+// flake, reproduced by stalling the event loop for 500 ms.
 
 /** One macrotask turn — drains the microtask queue behind it too. */
 const turn = () => new Promise(r => setTimeout(r, 0));
@@ -352,14 +333,13 @@ async function waitFor(predicate, what, maxTurns = 400, minMs = 10_000) {
 }
 
 beforeEach(async () => {
-    // EMPTY THE GROUND TRUTH BEFORE ANYTHING ELSE (F1, 21 Nov 2026). A wait a test armed and did not
-    // see out — `afterSignInSettles` polls a sign-in on a real 200 ms timer — re-reads the session
-    // and the identity when it fires. It fired here, in the drain below, under the LAST test's
-    // member session, and granted `named` into the next test: "a STAFF-PIN session that restores
-    // late" read `named` about 1 run in 6 on a busy machine. With nothing held here it decides
-    // nothing; and the fresh page below moves the module's access epoch, so it cannot grant in the
-    // next test either (calendar-access.js → `_accessEpoch`) — nor can a late silent sign-in.
-    // Each test is a fresh PAGE, too: a grant in one would otherwise make the next one's sign-in reload.
+    // EMPTY THE GROUND TRUTH BEFORE ANYTHING ELSE (F1, 21 Nov 2026). A wait a test armed and did not see out —
+    // `afterSignInSettles` polls a sign-in on a real 200 ms timer — re-reads the session and the identity when it
+    // fires. It fired in the drain below, under the LAST test's member session, and granted `named` into the next
+    // test: "a STAFF-PIN session that restores late" read `named` about 1 run in 6 on a busy machine. With nothing
+    // held here it decides nothing; and the fresh page below moves the module's access epoch (calendar-access.js →
+    // `_accessEpoch`), so neither it nor a late silent sign-in can grant in the next test. Each test is a fresh PAGE,
+    // too: a grant in one would otherwise make the next one's sign-in reload.
     _resetPageForTest();
     sessionValue = null;
     currentUser = null;
@@ -403,7 +383,6 @@ beforeEach(async () => {
 });
 
 // ── MUST BE THE FIRST TEST IN THIS FILE ─────────────────────────────────────────────────────────
-//
 // `calendarAccessReady` and `calendarAuthReady` are module-level promises that resolve ONCE, for the
 // lifetime of the import. `beforeEach` can reset `_grantedAs`, but nothing can un-resolve a
 // promise — so any test that grants access ahead of this one leaves both already settled and the
@@ -411,11 +390,10 @@ beforeEach(async () => {
 // loudly rather than passing vacuously if this ever stops being first.
 describe('the render gate and the WRITE gate open at the same instant', () => {
     test('a granted member resolves BOTH promises — no sign-in is left in flight', async () => {
-        // The two promises were split at v20.18 for an anonymous `open` mode that painted before
-        // its sign-in landed. That mode was retired at v24.34 (the `CALENDAR_PIN_ACCESS` switch),
-        // so every grant now holds a real user — but the WRITERS (error reporter, usage counters,
-        // push renewal) still await `calendarAuthReady`, and a grant that forgot to release it
-        // would silence all of them while the Calendar looked perfectly healthy.
+        // The two promises were split at v20.18 for an anonymous `open` mode, retired at v24.34 (the
+        // `CALENDAR_PIN_ACCESS` switch), so every grant now holds a real user — but the WRITERS (error reporter,
+        // usage counters, push renewal) still await `calendarAuthReady`, and a grant that forgot to release it would
+        // silence all of them while the Calendar looked perfectly healthy.
         sessionValue = { name: 'G. Miller' };
         currentUser = { uid: 'member-1', isAnonymous: false, email: MILLER_EMAIL };
         let accessResolved = false, authResolved = false;
@@ -471,9 +449,8 @@ describe('initCalendarAccess', () => {
     });
 
     // ── THE FRONT DOOR IS SIGN-IN FIRST (v23.19, owner decision) ────────────────────────────────
-    //
-    // A browser holding NOTHING gets the member sign-in card. From v20.12 to v23.18 it got the staff
-    // PIN's card first; since the PIN's retirement the sign-in is the only way in.
+    // A browser holding NOTHING gets the member sign-in card: since the staff PIN's retirement the sign-in is the
+    // only way in.
 
     test('nothing at all → the SIGN-IN card, mounted inline, with no other way in', async () => {
         await initCalendarAccess({ onGranted: () => {} });
@@ -548,21 +525,20 @@ describe('initCalendarAccess', () => {
         assert.ok(!/staff PIN/i.test(html), 'the member card still offers the staff PIN');
         assert.ok(ops.some(o => o === 'ensureNamedSession:G. Miller'),
             `the silent re-establishment was never attempted: ${JSON.stringify(ops)}`);
-        // v21.62: by the time the card exists, silence has already failed — so it renders in its
-        // final, ACTIONABLE state. The old two-state card held a disabled "Signing you in…" button
-        // for the length of a round trip that, for a migrated member, could only fail.
+        // v21.62: by the time the card exists, silence has already failed — so it renders in its final, ACTIONABLE
+        // state, never a disabled "Signing you in…" button for a round trip that, for a migrated member, could only
+        // fail.
         assert.ok(html.includes('Sign in →'), 'the card is not immediately actionable');
         assert.ok(!html.includes('Signing you in'), 'the disabled limbo state is back');
         assert.ok(!html.includes('disabled'), 'the sign-in button is disabled on arrival');
     });
 
     test("the member card's Sign in hands the overlay the name the card already shows", async () => {
-        // The heading says "Calendar · G. Miller". Until v23.58 the button under it opened a form
-        // that asked them to pick their grade and then their own name from the whole roster — on
-        // the routine way back in for every migrated iPhone member. The overlay's own behaviour
-        // (pre-selecting, dispatching `input`, focusing the password) is a browser matter and is
-        // pinned in e2e/calendar-access.spec.js; THIS pins the wiring, which is the half a unit test
-        // can see and the half that silently regresses if somebody rebuilds the call.
+        // The heading says "Calendar · G. Miller". Until v23.58 the button under it opened a form that asked them to
+        // pick their grade and then their own name from the whole roster — on the routine way back in for every
+        // migrated iPhone member. The overlay's own behaviour (pre-selecting, dispatching `input`, focusing the
+        // password) is pinned in e2e/calendar-access.spec.js; THIS pins the wiring, the half that silently regresses
+        // if somebody rebuilds the call.
         sessionValue = { name: 'G. Miller' };
         await initCalendarAccess({ onGranted: () => {} });
         await new Promise(r => setTimeout(r, 0));   // let the silent attempt settle
@@ -656,15 +632,12 @@ describe('initCalendarAccess', () => {
     });
 
     test('the silent re-establishment GRANTS when it works — and NO sign-in surface is ever shown', async () => {
-        // `ensureNamedSession` with no password tries only the surname default, so for anyone who has
-        // not chosen their own password this is a complete recovery with no interaction at all.
-        //
-        // ── AND SINCE v21.62, WITH NOTHING SHOWN AT ALL ─────────────────────────────────────────
-        // The attempt used to run behind the member card's disabled "Signing you in…" state, so
-        // every recovering member SAW a sign-in screen flash — which, with the start ladder showing
-        // 56% of restores over a second, was a routine experience and the substance of the "keeps
-        // asking for my password" complaints. It now runs behind the boot skeleton: the card is
-        // built only when silence fails, so a recovery shows a skeleton that fills in, nothing more.
+        // `ensureNamedSession` with no password tries only the surname default, so for anyone who has not chosen
+        // their own password this is a complete recovery with no interaction at all.
+        // SINCE v21.62, WITH NOTHING SHOWN AT ALL. The attempt once ran behind the member card's disabled "Signing
+        // you in…" state, so every recovering member SAW a sign-in screen flash — routine, with the start ladder
+        // showing 56% of restores over a second, and the substance of the "keeps asking for my password" complaints.
+        // It now runs behind the boot skeleton: the card is built only when silence fails.
         sessionValue = { name: 'G. Miller' };
         silentReauthSucceeds = true;
         let started = 0;
@@ -767,14 +740,11 @@ describe('initCalendarAccess', () => {
     });
 
     test('a SLOW decision puts a skeleton up, it carries no roster data, and the decision clears it', async () => {
-        // ── THE HOLE IT FILLS ───────────────────────────────────────────────────────────────────
-        // `calendar-app.js` dismisses the splash at module-execution time, so between that and the
-        // decision the page is a navy field with a header on it. MEASURED with the restore held at
-        // 3s: splash down ~700ms, a card at ~3.6s, 2.9s of blank in between — which reads as a
-        // broken app rather than a loading one.
-        //
-        // The third and fourth assertions are the security ones: this is drawn BEFORE anyone knows
-        // whether the browser may see the roster at all, so it has to be a shape and nothing else.
+        // THE HOLE IT FILLS: `calendar-app.js` dismisses the splash at module-execution time, so between that and the
+        // decision the page is a navy field with a header on it. MEASURED with the restore held at 3s: splash down
+        // ~700ms, a card at ~3.6s, 2.9s of blank in between — which reads as a broken app rather than a loading one.
+        // The third and fourth assertions are the security ones: this is drawn BEFORE anyone knows whether the
+        // browser may see the roster at all, so it has to be a shape and nothing else.
         let release = () => {};
         reconcileGate = new Promise(r => { release = r; });
         const p = initCalendarAccess({ onGranted: () => {} });
@@ -810,11 +780,10 @@ describe('initCalendarAccess', () => {
     });
 
     test('a decision that lands INSIDE the delay never flashes the skeleton — then or later', async () => {
-        // The other half, and the one that decides whether the threshold is a real number or a
-        // decoration. A boot that answers in 120ms must show nothing at all — and it must still show
-        // nothing at 600ms, because the timer is armed BEFORE the await and a decision that beats it
-        // has to disarm it. Without that clearing, a skeleton lands on top of a finished page half a
-        // second after it was ready, which is a worse artefact than the blank it was built to fix.
+        // The other half, which decides whether the threshold is a real number. A boot that answers in 120ms must
+        // show nothing at all — and still nothing at 600ms, because the timer is armed BEFORE the await and a
+        // decision that beats it has to disarm it. Otherwise a skeleton lands on top of a finished page half a second
+        // after it was ready, a worse artefact than the blank it was built to fix.
         let release = () => {};
         reconcileGate = new Promise(r => { release = r; });
         const p = initCalendarAccess({ onGranted: () => {} });
@@ -958,7 +927,6 @@ describe('a visitor with nothing is locked — there is no open, anonymous Calen
 });
 
 // ── ONE GRANT, AFTER THE CONFIRMATION (the provisional paint, retired 26 Sep 2026) ─────────────
-//
 // From v22.97 a returning member's boot granted TWICE: a member-scoped "provisional" paint before
 // Firebase confirmed the stored identity, then the real grant. It was retired by owner decision
 // (DECISIONS.md → "The provisional paint") — its cache read queued behind the same Auth start-up it
@@ -992,7 +960,6 @@ describe('a returning named member is granted ONCE, and only after the identity 
 });
 
 // ── The cards' own rules ─────────────────────────────────────────────────────────────────────────
-//
 // Found by mutation when `calendar-lock-cards.js` was split out at v23.54 and its header wrote the
 // rules down: deleting the post-import access re-check left this whole file green. Writing an
 // invariant in a header is not protecting it. One-card-at-a-time is the SLOT's guarantee
@@ -1049,7 +1016,6 @@ describe('the cards themselves', () => {
 });
 
 // ── WHETHER ACCESS IS HELD LIVES IN ONE PLACE, AND THIS MODULE WRITES IT (Calendar step 2, v25.74) ──
-//
 // Until v25.74 this module kept its own answer (`named`, then also `viewer`, or `none`) while the roster reads
 // and the documents each kept a flag, set by hand from the coordinator's hooks. Now there is one
 // copy, calendar-access-state.js: `grant` writes it, `handleAccessLost` shuts it, and both gates read
@@ -1177,7 +1143,6 @@ describe('the one access state: a grant writes it, a loss shuts it first', () =>
 });
 
 // ── A SIGN-IN ON A CARD GRANTS IN PLACE (calendar.md → "grants IN PLACE") ──
-//
 // Until v26.40 both cards' sign-ins reloaded the page, and the reload did three jobs: it rebuilt what
 // the page had built at load for nobody, it ran the forced set-password step, and it carried a document
 // tap the lock held. `finishSignIn` now grants in place on a page that has never been granted, which

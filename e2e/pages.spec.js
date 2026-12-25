@@ -3,10 +3,6 @@
  * fields, tap targets, select options, boot placeholder, deep-linked headings, the usable mark,
  * service workers), the shared drawer and dialogs, the select sheet, the Huddle table,
  * and the large-text family that holds three pages to one layout rule.
- *
- * Until 3 Nov 2026 it also held every Admin, Link Designer, Operations, Settings and guide test, in one
- * file of 10,599 lines. Those now live in the admin-*.spec.js files (split by feature on 25 Nov 2026), 
- * the operations specs, settings.spec.js and guides.spec.js, moved test for test and unchanged.
  */
 import { test, expect, freshBrowser, withInventedMember } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, seedCalendarMember, isTouchProject, scaleText, tooWide, clippedText, waitForPageSettled, panelAtRest,
@@ -15,13 +11,11 @@ import { openAbout } from './calendar-helpers.js';
 import { APP_PAGES as APP_PAGES_LIST, GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { RAIL_MIN_WIDTH } from '../page-shell.js';
 
-// A CARD PAGE TO HOST A SHARED PART (the drawer, About, App Notices, a picker sheet): Admin, in Satin since its move (2.9),
-// as every card page is. (Until then it was TODAYS_HOST, the last card page on today's design.)
+// A CARD PAGE TO HOST A SHARED PART (the drawer, About, App Notices, a picker sheet): Admin.
 const CARD_HOST = '/admin.html';
 /**
- * THE SHARED LAYER — the drawer, About, App Notices, the sign-in card's picker — on the Calendar, signed in, as staff see
- * it: Satin. Until the shared layer's own move to Satin only (step 10) this opened today's, which the suite's legacy
- * Calendar alone still drew; that layer is gone, so these tests hold Satin's.
+ * THE SHARED LAYER — the drawer, About, App Notices, the sign-in card's picker — on the Calendar, signed in, as staff
+ * see it.
  * @param {import('@playwright/test').Page} page
  */
 async function openSharedLayer(page) {
@@ -56,15 +50,11 @@ for (const [label, url, appJs] of [
     ['operations', '/operations.html', 'operations'],
 ]) {
     test(`${label}: a boot placeholder stands in for the blank page, and goes when the page is ready`, async ({ page }) => {
-        // These two hide `.container` until `body.auth-ready`, and their HEADER with it — so
-        // until the module graph has loaded and run there is nothing on the page at all, not even a
-        // burger. Measured at 622ms locally on a fast disk with no network; on a phone it is seconds.
-        // The header is <main>'s sibling since the whole-app check (Nov 2026, the banner landmark),
-        // so its hide is a rule of its own now, and asserted on its own.
-        //
-        // Aborting the coordinator is how the window is held open: the placeholder's whole contract
-        // is that it survives a page whose JS never arrives, which is exactly the case that has no
-        // other way to say anything.
+        // These two hide `.container` until `body.auth-ready`, and their HEADER with it — so until the
+        // module graph has run there is nothing on the page at all (622ms measured locally; seconds on a
+        // phone). The header is <main>'s sibling, so its hide is a rule of its own, asserted on its own.
+        // Aborting the coordinator holds the window open: the placeholder's whole contract is that it
+        // survives a page whose JS never arrives.
         await page.route(`**/${appJs}-app.js`, r => r.abort());
         await page.route(`**/${appJs}-boot.js`, r => r.abort());
         await page.goto(url, { waitUntil: 'domcontentloaded' }).catch(() => {});
@@ -125,7 +115,6 @@ test('confirmDialog: renders an in-app dialog and resolves true/false (not nativ
         // The node is removed AFTER the close transition (~500ms), not synchronously — poll for it.
         const gone = async () => { for (let i = 0; i < 40 && document.querySelector('.dialog-overlay'); i++) await new Promise(r => setTimeout(r, 40)); return !document.querySelector('.dialog-overlay'); };
 
-        // Confirm path
         const pYes = confirmDialog({ title: 'T', message: 'M', confirmLabel: 'Yes' });
         await raf();
         const overlay = document.querySelector('.dialog-overlay');
@@ -135,7 +124,7 @@ test('confirmDialog: renders an in-app dialog and resolves true/false (not nativ
         const yes = await pYes;
         const removedAfterConfirm = await gone();   // eventually cleaned out of the DOM
 
-        // Cancel path — only after the first overlay is fully gone (removal is async now)
+        // Only after the first overlay is fully gone: removal is async.
         const pNo = confirmDialog({ message: 'M2' });
         await raf();
         document.querySelector('.dialog-overlay .dialog-btn-cancel')?.click();
@@ -159,7 +148,6 @@ test('promptDialog: resolves the typed value on confirm, null on cancel (not nat
         const raf = () => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
         const gone = async () => { for (let i = 0; i < 40 && document.querySelector('.dialog-overlay'); i++) await new Promise(r => setTimeout(r, 40)); };
 
-        // Typed + confirm
         const pVal = promptDialog({ title: 'Name', message: 'Name?', defaultValue: 'seed' });
         await raf();
         const input = document.querySelector('.dialog-overlay .dialog-input');
@@ -169,7 +157,6 @@ test('promptDialog: resolves the typed value on confirm, null on cancel (not nat
         const val = await pVal;
         await gone();   // wait out the async removal before opening the next dialog
 
-        // Cancel → null
         const pNull = promptDialog({ message: 'Again?' });
         await raf();
         document.querySelector('.dialog-overlay .dialog-btn-cancel')?.click();
@@ -183,10 +170,9 @@ test('promptDialog: resolves the typed value on confirm, null on cancel (not nat
 });
 
 // ── A DIALOG OPENED FROM ANOTHER DIALOG'S ANSWER STILL OWNS A BACK ENTRY ─────────────────────────
-// A caller may chain them (`if (!await confirmDialog(…)) return; await promptDialog(…)`). The confirm's close issues `history.back()`, whose popstate lands LATER; the prompt
-// opened in between pushed its entry on top, so the traversal popped the PROMPT's entry and its
-// echo was absorbed. The prompt stayed on screen with no entry, and Android Back left the page.
-// Only a browser can show this — the race is between a microtask and a history traversal.
+// A caller may chain them. The confirm's close issues `history.back()`, whose popstate lands LATER; the prompt
+// opened in between pushed its entry on top, so the traversal popped the PROMPT's entry: it stayed on screen with
+// none, and Android Back left the page. Only a browser shows this: a microtask racing a history traversal.
 test('confirmDialog → promptDialog: Back closes the prompt and stays on the page', async ({ page }) => {
     await page.goto('/operations.html');
     await page.evaluate(async () => {
@@ -232,9 +218,8 @@ test('promptDialog: a text selection dragged out onto the backdrop does not clos
     const card = /** @type {{ x: number, y: number, width: number, height: number }} */ (
         await page.locator('.dialog-overlay.open .dialog-lb-content').boundingBox());
     const y = field.y + field.height / 2;
-    // Halfway from the screen's edge to the card's: on the backdrop at every width. A fixed 24px out was
-    // off the screen on a phone, where the card is 90vw and leaves 20px a side — the drag then ended on
-    // nothing and passed without testing anything, and the tap closed nothing.
+    // Halfway from the screen's edge to the card's: on the backdrop at every width. A fixed 24px out was off
+    // the screen on a phone (the card is 90vw), so the drag ended on nothing and passed without testing anything.
     const x = card.x / 2;
     expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.matches('.dialog-overlay.open') ?? false, [x, y]),
         'premise: the point the drag ends on, and the tap lands on, is the backdrop').toBe(true);
@@ -259,11 +244,10 @@ test('promptDialog: a text selection dragged out onto the backdrop does not clos
     expect(await page.evaluate(() => /** @type {any} */ (window).__answer), 'a backdrop tap is still a Cancel').toBe(null);
 });
 
-// A DIALOG OPENS ON TOP OF WHATEVER IS SHOWING (routed from the pwa audit, 10 Nov 2026). Its layer was
-// the lightbox base, but a notification tapped while a page holds unsaved work asks its question over
-// whatever is up (sw-register.js) — the sign-in card a lost session mounted, or the picker sheet open on
-// that card, both higher. The question painted BENEATH them while holding the keyboard: focus on "Open
-// it", Tab trapped inside, Escape its own — so Enter answered a question nobody could see.
+// A DIALOG OPENS ON TOP OF WHATEVER IS SHOWING (routed from the pwa audit, 10 Nov 2026). A notification tapped
+// while a page holds unsaved work asks its question over whatever is up (sw-register.js) — the sign-in card a
+// lost session mounted, or the picker sheet open on that card, both above the lightbox base. The question painted
+// BENEATH them while holding the keyboard: Tab trapped inside, so Enter answered a question nobody could see.
 test.describe('confirmDialog: asked over a higher layer, it paints on top of it', () => {
     /** Ask the question a notification tap asks; true when its confirm button is what is painted at its
      *  own centre. @param {import('@playwright/test').Page} page */
@@ -314,11 +298,10 @@ test.describe('confirmDialog: asked over a higher layer, it paints on top of it'
     });
 });
 
-// Same race, from the drawer: the brand button closes the drawer (a `history.back()`) and opens
-// About. About must open only once that traversal has landed, or it has no entry of its own.
-// This pins the OUTCOME, not the mechanism: Chromium and WebKit here both land a same-document
-// back() before a `setTimeout(0)`, so the old timer passes it too (measured with the mutation).
-// The fix is `whenHistorySettled` because a timer only assumes that ordering.
+// Same race, from the drawer: the brand button closes the drawer (a `history.back()`) and opens About,
+// which must open only once that traversal has landed, or it has no entry of its own. This pins the
+// OUTCOME, not the mechanism: Chromium and WebKit both land a same-document back() before a
+// `setTimeout(0)`, so the old timer passes it too. The fix is `whenHistorySettled`: a timer only assumes.
 test('drawer brand → About: Back closes About and stays on the page', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
@@ -382,11 +365,10 @@ test('drawer: a dialog over App Notices answers its own Cancel and Back, and App
 });
 
 // ── THE DRAWER SAYS THERE IS MORE BELOW (desktop audit, Nov 2026) ───────────────────────────────
-// On a laptop window (1366×625) an admin's drawer ended at "Marylebone Newsletter", with Reference —
-// the guides, their search and App Notices — below the fold and nothing to say it was there. The body
-// now wears the fade every scrolling lightbox wears, from the same watcher: there while more is below,
-// gone at the end, gone when it all fits — and re-measured when the Reference fold opens or closes,
-// which changes the content's height with no node added or removed.
+// On a laptop window (1366×625) an admin's drawer ended at "Marylebone Newsletter", with Reference below the
+// fold and nothing to say so. The body now wears the fade every scrolling lightbox wears: there while more is
+// below, gone at the end or when it all fits — and re-measured when the Reference fold opens or closes, which
+// changes the content's height with no node added or removed.
 test('drawer: the body fades at the fold only while there is more below it', async ({ page }) => {
     // Satin's drawer, a dialog: under the rail's width (from RAIL_MIN_WIDTH a computer stands it beside the page).
     const W = RAIL_MIN_WIDTH - 80;
@@ -426,19 +408,18 @@ test('drawer: the body fades at the fold only while there is more below it', asy
         'a drawer that fits wears no fade').toEqual({ fits: true, fade: false });
 });
 
-// …and with a mouse, on a short laptop window, a section heading is on screen above the fold, not empty navy (laptop
-// polish, 13 Nov 2026): an admin's pills put Reference under the fold at 650px, so the fade fell across nothing and the
-// guides gave no sign of being there. A short window with a fine pointer draws the drawer a step denser. Since the Travel
-// links (20 Dec 2026) sit under Latest — the owner's order — Reference is a scroll away on these windows, so the test
-// holds what the polish was for: the Travel heading on screen, and the fade saying there is more below it.
+// …and with a mouse, on a short laptop window, a section heading is on screen above the fold, not empty navy
+// (laptop polish, 13 Nov 2026): an admin's pills put Reference under the fold at 650px, so the fade fell across
+// nothing. A short window with a fine pointer draws the drawer a step denser. Since the Travel links (20 Dec
+// 2026) sit under Latest — the owner's order — Reference is a scroll away here, so the test holds what the
+// polish was for: the Travel heading on screen, and the fade saying there is more below it.
 for (const [width, height] of [[1366, 650], [1280, 593]]) {
     test(`drawer: an admin's Travel heading is on screen in a ${width}×${height} window, and the fade says more is below`, async ({ page }, info) => {
         test.skip(isTouchProject(info), 'the denser drawer is for a mouse');
         await page.setViewportSize({ width, height });
         await openSharedLayer(page);
-        // Satin's rail at these widths (from RAIL_MIN_WIDTH): the menu stands beside the page, always open.
+        // The rail at these widths (from RAIL_MIN_WIDTH): the menu stands beside the page, always open.
         await expect(page.locator('body')).toHaveClass(/\bsp-rail\b/);
-        // Seven since the Link Designer's went with its page (23 Dec 2026); Trains' went on 20 Dec 2026.
         expect(await page.locator('.nav-panel-pill').count(), 'premise: the owner\'s seven pages').toBe(7);
         const at = await page.evaluate(() => ({
             travel: Math.round(/** @type {Element} */ (document.querySelector('#navTravelSites .nav-panel-section-heading')).getBoundingClientRect().bottom),
@@ -462,11 +443,11 @@ for (const [width, height] of [[1280, 593], [1366, 650]]) {
             w.__E2E = Object.assign(w.__E2E || {}, { authUser: true });
         });
         await page.setViewportSize({ width, height });
-        // A card page's drawer: Admin's (CARD_HOST). On a computer a Satin page's menu is the rail, About its head's.
+        // A card page's drawer: Admin's (CARD_HOST). On a computer the menu is the rail, About its head's.
         for (const url of ['/', CARD_HOST]) {
             await page.goto(url);
             await waitForPageSettled(page);
-            // The Calendar's logo, which on a computer is the rail's brand (its only design since 2.11).
+            // The Calendar's logo, which on a computer is the rail's brand.
             if (url === '/') await openAbout(page);
             else { await openMenu(page); await page.locator('#navPanelBrand').click(); }
             const panel = page.locator('#iconLightboxContent');
@@ -480,14 +461,14 @@ for (const [width, height] of [[1280, 593], [1366, 650]]) {
 }
 
 // ── THE ✕ STAYS WHILE A LONG PANEL SCROLLS (lightbox review R1-5, 22 Nov 2026) ────────────────────────
-// The ✕ was placed absolutely inside the panel that scrolls, so it scrolled away with the words: on a small phone a
-// member reading down About lost the only close control, and iOS has no system Back. It is pinned now (`pinCloseButton`,
-// overlay.js), placed from MEASURED lengths so that at rest nothing moves. Both halves are asserted: the content sits
-// exactly where it sat unpinned, and scrolled to the bottom the ✕ is on the same spot and is what a tap there reaches.
+// The ✕ was placed absolutely inside the panel that scrolls, so it scrolled away with the words: on a small phone
+// a member reading down About lost the only close control, and iOS has no system Back. It is pinned now
+// (`pinCloseButton`, overlay.js), placed from MEASURED lengths so that at rest nothing moves. Both halves are
+// asserted: nothing moved at rest, and scrolled to the bottom the ✕ is on the same spot and takes the tap.
 test('a long panel keeps its ✕ in reach as it scrolls, and pinning it moves nothing at rest', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await seedMember(page, 'G. Miller');
-    // Short enough that About scrolls inside itself: Satin's About fits 560px (today's did not), so 420 (measured, 15 Dec 2026).
+    // Short enough that About scrolls inside itself: it fits 560px, so 420 (measured, 15 Dec 2026).
     await page.setViewportSize({ width: 375, height: 420 });
     await page.goto('/');
     await waitForPageSettled(page);
@@ -524,9 +505,8 @@ test('a long panel keeps its ✕ in reach as it scrolls, and pinning it moves no
 });
 
 // ── NO ✕ IS LEFT TO THE BROWSER'S OWN COLOUR (lightbox review R1-3) ───────────────────────────────────────
-// The sign-in card's picker sheet set no colour on its ✕, so it was the browser's button text: black here, the system
-// blue in WebKit — where every other ✕ on white is grey. `.lb-close` now has one, from the surface's token.
-// IN SATIN (every door's since the Calendar's move, 2.11) a sheet's ✕ is navy by design, as on Admin's door since 2.9.
+// The sign-in card's picker sheet set no colour on its ✕, so it was the browser's button text: black here, the
+// system blue in WebKit. `.lb-close` now has one, from the surface's token: in Satin a sheet's ✕ is navy by design.
 test('the picker sheet\'s ✕ wears Satin\'s navy ✕, not the browser\'s colour', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
@@ -601,11 +581,9 @@ test('no card\'s chip covers its title in larger text, on any card page', async 
     // title block shrank beneath it: Settings' "🔑 Password" read "Pas" under "Using surname" at 320px
     // from 1.15 times, and Admin's "2026: 32 left" sat on "Record Annual Leave" at 1.5 times. Satin's
     // header grid now gives a chip the hint's row, or the title's when it fits (page-shell.js →
-    // chipsBesideTitles); the shared sheet's 18em container query went at the whole-app check (18 Dec
-    // 2026), when no chip was left where it looked. Text is SCALED, not the viewport
-    // narrowed — Android enlarges fonts and leaves the screen alone (the `@layout` tests below say why).
-    // Each title's own LINE BOXES are measured, not its h2's box: a clipped word overflows the box it
-    // was squeezed into, so the box alone can look clear of a chip the words run under.
+    // chipsBesideTitles). Text is SCALED, not the viewport narrowed — Android enlarges fonts and leaves
+    // the screen alone (the `@layout` tests below say why). Each title's own LINE BOXES are measured, not
+    // its h2's box: a clipped word overflows it, so the box alone can look clear of a chip.
     test.setTimeout(150_000);
     await seedSession(page, 'G. Miller');
     for (const [width, k] of [[320, 1.3], [375, 1.5]]) {
@@ -637,24 +615,22 @@ test('no card\'s chip covers its title in larger text, on any card page', async 
             const bad = found.filter(f => f && (f.under || f.clipped));
             expect(bad, `${p.url} at ${width}px in ${k}× text → ${bad.map(b => b && `"${b.title}" ${b.under ? 'runs under' : 'is clipped beside'} "${b.chip}"`).join(' · ')}`).toEqual([]);
         }
-        // Settings, the Pay Calculator and Admin each show a chip in this state; a walk that
-        // found none measured nothing.
+        // Settings, the Pay Calculator and Admin each show a chip here; a walk that found none measured nothing.
         expect(chips, `at ${width}px no card header with a chip was measured — this proves nothing`).toBeGreaterThanOrEqual(8);
     }
 });
 
 // ── A PAGE'S FIELD RULES STAY ON THE PAGE (css-admin-ops-1 and -5, Nov 2026) ────────────────────────
-// Admin and Operations style their fields BY ELEMENT, and those rules were unscoped, so they reached
-// the shared surfaces every page hosts and out-ranked those surfaces' own rules. Focused, the drawer's
-// guide search turned white under its white text — a search typed blind — and the drawer search had
-// only ever been driven on the Calendar. Both rules are scoped to `.container` now; these two tests
-// hold every card page to one drawer box and one sign-in screen.
+// Admin and Operations style their fields BY ELEMENT, and those rules were unscoped, so they reached the
+// shared surfaces every page hosts and out-ranked those surfaces' own rules. Focused, the drawer's guide
+// search turned white under its white text — a search typed blind. Both rules are scoped to `.container`
+// now; these two tests hold every card page to one drawer box and one sign-in screen.
 test('drawer: the guide search box looks the same on every card page while it is typed in', async ({ page }) => {
     test.setTimeout(90_000);
     await seedSession(page, 'G. Miller');
     /** @type {Record<string, string>} */
     const looks = {};
-    // Every card page, in Satin since Admin's move (2.9): the drawer's box is one box wherever it is opened.
+    // Every card page: the drawer's box is one box wherever it is opened.
     for (const p of APP_PAGES_LIST.filter(x => x.cards)) {
         await page.goto(p.url);
         await waitForPageSettled(page);
@@ -732,8 +708,7 @@ test('About panel: one order, one corner, and the tips line up with the keyboard
     // Admin's About offers no Print (its page prints a note), and two links (its guide and the Calendar): the
     // Calendar's order without Print — the links, then Report a bug last.
     expect(card.map(r => r.kind), 'a card page: the same order as the Calendar').toEqual(['link', 'link', 'bug']);
-    // One corner for every action in the panel, and the same on both pages: both Abouts are Satin's since the shared
-    // layer's move (2.10; today's rows were 12px, Satin's are its row corner).
+    // One corner for every action in the panel, and the same on both pages.
     expect(new Set(card.map(r => r.radius)), 'the Calendar\'s corner, on a card page\'s About too').toEqual(new Set(cal.map(r => r.radius)));
     await expect(page.locator('#iconLightbox .lightbox-badge'), 'the drawer pill\'s emoji and name').toHaveText('📝 Admin');
 });
@@ -768,11 +743,10 @@ test('on a touch screen About\'s rows and the sign-in card\'s way back are each 
 });
 
 // ── THE DRAWER'S PANELS SET THEIR LINES LEFT (Satin) ─────────────────────────────────────────
-// Today's design centred the short text of the drawer's two panels — App Notices' empty "…appear / here." and a refused
-// Circular's "…Weekly Retail / Circular." — and balanced it, so no word sat alone on a last line (polish pass, 29 Nov
-// 2026). Satin sets them LEFT, under a left title, and a left-aligned line wraps plainly (SATIN_DESIGN_LANGUAGE.md §5:
-// balanced, it left a blank strip down the right). Read off the rendered lines at 320px, where the measure is tightest:
-// each starts at the panel's left edge, and wraps.
+// The drawer's two panels hold short text — App Notices' empty "…appear / here." and a refused Circular's
+// "…Weekly Retail / Circular.". Satin sets them LEFT, under a left title, and a left-aligned line wraps plainly
+// (SATIN_DESIGN_LANGUAGE.md §5: balanced, it left a blank strip down the right). Read off the rendered lines at
+// 320px, where the measure is tightest: each starts at the panel's left edge, and wraps.
 test('the drawer\'s panels set their lines left, and wrap them plainly', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     /** Each rendered line's left edge, from the text's own box. @param {string} sel */
@@ -816,12 +790,12 @@ test('the drawer\'s panels set their lines left, and wrap them plainly', async (
 test('header: the burger and the sub-page logo answer a mouse', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a hover is a fine pointer\'s');
     await seedSession(page, 'G. Miller');
-    // Under the rail's width: beside Satin's rail (every card page's since Admin's move, 2.9) a computer draws no header.
+    // Under the rail's width: beside the rail a computer draws no header.
     await page.setViewportSize({ width: RAIL_MIN_WIDTH - 100, height: 768 });
     await page.goto(CARD_HOST);
     const burger = page.locator('#navMenuBtn');
     await expect(burger).toBeVisible();
-    // Satin's masthead (every card page's since Admin's move, 2.9) raises its glass circle a step further under the mouse.
+    // The masthead raises its glass circle a step further under the mouse.
     const raised = await page.evaluate(() => {
         const probe = document.createElement('div');
         probe.style.backgroundColor = 'var(--on-navy-raised-strong)';
@@ -846,7 +820,7 @@ test('header and cards: with reduced motion on, the logo does not grow and the a
     test.skip(isTouchProject(info), 'a hover is a fine pointer\'s');
     await seedSession(page, 'G. Miller');
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    // Under the rail's width: beside Satin's rail (every card page's since Admin's move, 2.9) a computer draws no header.
+    // Under the rail's width: beside the rail a computer draws no header.
     await page.setViewportSize({ width: RAIL_MIN_WIDTH - 100, height: 768 });
     await page.goto(CARD_HOST);
     const logo = page.locator('#appIcon');
@@ -863,12 +837,11 @@ test('header and cards: with reduced motion on, the logo does not grow and the a
 });
 
 // ── KEYBOARD FOCUS ON THE NAVY SURFACES THE SHARED CODE DRAWS (desktop audit, Nov 2026) ──────────
-// A ring is drawn only while a keyboard user is on the element, so no screenshot and no axe rule sees
-// one. These had no focus rule of their own, so each fell to the app-wide fallback — the NAVY ring —
-// on navy: the sub-page header logo, and on the solid navy sheet the About panel's ✕, Print, guide and
-// bug rows, a notice's ✕ and call to action, and App Notices' ✕. Each is reached with a
-// real Tab (so `:focus-visible` is the keyboard's) and its computed ring compared with the colour the
-// token resolves to on the same page.
+// A ring is drawn only while a keyboard user is on the element, so no screenshot and no axe rule sees one.
+// These had no focus rule of their own, so each fell to the app-wide fallback — the NAVY ring — on navy: the
+// sub-page header logo, the About panel's ✕, Print, guide and bug rows, a notice's ✕ and call to action, and
+// App Notices' ✕. Each is reached with a real Tab (so `:focus-visible` is the keyboard's) and its computed
+// ring compared with the colour the token resolves to on the same page.
 
 /** The colour a focus token resolves to on this page, read off a probe element.
  *  @param {import('@playwright/test').Page} page @param {string} token */
@@ -897,19 +870,17 @@ async function tabToRing(page, selector, presses = 10) {
     throw new Error(`Tab never reached ${selector}`);
 }
 
-// SATIN'S SHEETS ARE PAPER: App Notices, the one-time notices and About were the opaque navy
-// sheet in today's design, ringed in gold; in Satin they are paper, ringed in navy — the ring each surface's own.
+// SATIN'S SHEETS ARE PAPER, ringed in navy: App Notices, the one-time notices and About.
 test('keyboard focus is visible on the shared pop-ups: Satin\'s paper, ringed in navy', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     // Inside the Team View notice's run, past the retired timetable notice's end, so on a desk it waits for no other
-    // notice and the Calendar puts one up to Tab through (the timetable notice's final week until that was retired).
+    // notice and the Calendar puts one up to Tab through.
     await page.clock.setFixedTime(new Date('2026-12-14T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => localStorage.setItem('myb_app_notices', JSON.stringify([
         { id: 'timetable-2026', title: 'A new timetable starts on 13 December', section: 'Trains', date: '21 Oct 2026', body: 'Some trains leave Marylebone at different times.', archivedAt: new Date().toISOString() },   // stamped now: a fixed date ages out of the 180-day archive and the list comes up empty (App Notices review)
     ])));
 
-    // App Notices and About: the Calendar's, as staff see it.
     await openSharedLayer(page);
     const light = await ringColourOf(page, '--focus-outline-light');
     const gold = await ringColourOf(page, '--focus-outline-gold');
@@ -949,11 +920,10 @@ test('keyboard focus is visible on the shared pop-ups: Satin\'s paper, ringed in
 
 // A LONG APP NOTICES ARCHIVE SCROLLS, AND THE KEYBOARD CAN SCROLL IT (v25.61). The list moves beneath a still
 // ✕ and heading, and its only Tab stop was the ✕ — so a keyboard could not reach the list to scroll it, which axe
-// names scrollable-region-focusable. It surfaced when the New link notice made the archive scan's eighth entry and
-// the list outgrew the panel; a member's archive holds up to 50, and on a phone far fewer scroll. The static floor
-// (focus-ring-parity) names the ring rule; this proves the keys reach the list, the ring is drawn, and it scrolls.
-// It does NOT guard the list's tabindex: Chromium makes a scroller focusable by itself, so this passes here without
-// one (measured) — WebKit does not. The tabindex's guard is axe.spec.js → "App Notices open over a light page".
+// names scrollable-region-focusable. A member's archive holds up to 50, and on a phone far fewer scroll. The static
+// floor (focus-ring-parity) names the ring rule; this proves the keys reach the list, the ring is drawn, and it
+// scrolls. It does NOT guard the list's tabindex: Chromium makes a scroller focusable by itself, so this passes
+// here without one (measured) — WebKit does not. That guard is axe.spec.js → "App Notices open over a light page".
 test('App Notices: a long archive is reached and scrolled from the keyboard, with a ring you can see', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 900 });
     await seedSession(page);
@@ -971,15 +941,13 @@ test('App Notices: a long archive is reached and scrolled from the keyboard, wit
     await expect(page.locator('#navNoticesClose'), 'it opens with the ✕ focused').toBeFocused();
     const list = page.locator('#navNoticesList');
     expect(await list.evaluate(el => el.scrollHeight > el.clientHeight), 'premise: fourteen notices overflow the panel').toBe(true);
-    // Satin's paper takes the navy ring (today's navy sheet took gold), since the shared layer's move.
     const navy = await ringColourOf(page, '--focus-outline');
     expect(await tabToRing(page, '#navNoticesList'), 'Tab reaches the list, ringed in navy on the paper')
         .toEqual({ style: 'solid', width: '2px', colour: navy });
-    // …and PAINTED (review of v26.67): the scroll fade is a mask, which clips everything outside the border box — the
-    // whole ring. The computed outline above was right all along; the list wears no mask while it holds the ring.
-    // POLLED, as every other fade read is: the list is filled BEFORE its watcher starts, so its first measure is the
-    // watcher's two-frame wait, and headless WebKit throttles frames — read once, it saw `has-more` not yet set and
-    // failed a run that passed on retry (19 Dec 2026). A person's browser draws those frames at once.
+    // …and PAINTED (review of v26.67): the scroll fade is a mask, which clips everything outside the border box —
+    // the whole ring — so the list wears no mask while it holds the ring. POLLED, as every other fade read is: the
+    // list is filled BEFORE its watcher starts, so its first measure is the watcher's two-frame wait, and headless
+    // WebKit throttles frames — read once, it saw `has-more` not yet set and failed a run (19 Dec 2026).
     await expect.poll(() => list.evaluate(el => [el.classList.contains('has-more'), getComputedStyle(el).maskImage]),
         { message: 'a long list keeps its fade off while it holds the focus ring' }).toEqual([true, 'none']);
     await page.keyboard.press('End');
@@ -1072,10 +1040,9 @@ test('App Notices: a stored record is shown as text, never run, and its date in 
 
 // A TIPS TITLE STAYS CLEAR OF ITS ✕ (whole-app review, Nov 2026). The picker sheet's head reserves room for its ✕ and
 // the Tips panel's title did not: "🙋 Password Reset Requests" ran 8px under the glyph at 360px. Every line of the
-// title is measured, because the ✕ sits beside the first and a wrapped second line still reaches its target.
-// That title lost its emoji on 17 Nov 2026 (no other Operations panel's title wears one), and the shorter text no
-// longer reaches the ✕ at 360px, so it could not see the reserved room go. The room itself is measured as well: the
-// box a title wraps inside must end clear of the ✕, which holds for a title of any length.
+// title is measured, because a wrapped second line still reaches the ✕'s target. The title has since lost its emoji
+// and no longer reaches the ✕ at 360px, so the room itself is measured as well: the box a title wraps inside must
+// end clear of the ✕, which holds for a title of any length.
 test('Tips: a long panel title stays clear of the panel\'s ✕ on a small phone', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     await seedSession(page, 'G. Miller');   // admin — Operations lets them in
@@ -1121,9 +1088,6 @@ test.describe('touch-only on a touch screen', () => {
     });
 });
 
-// ("A link in a Tips panel or a card explainer wears the app's navy" went with the Trains page, 20 Dec 2026: its two
-// journey-planner links were the only ones it read.)
-
 // A SIGNED-OUT VISIT STILL TAKES AN UPDATE (whole-app review, Oct 2026). Pay, Trains and Overtime
 // registered the service worker only after their sign-in gate, so a release landing while somebody
 // sat on the sign-in screen left them working on the old release under the new worker. This asks it of
@@ -1142,11 +1106,10 @@ test('every app page registers its service worker on a signed-out visit', async 
     }
 });
 
-// A JUMP TO A HEADING LANDS CLEAR OF THE WHOLE STICKY STACK — the header AND the chip bar under it — at 375px and at
-// 320px, where the subtitle wraps the header taller. Written when the document guides had no chip bar and no script to
-// measure the stack; guide-chips.js now writes each heading's scroll margin on all five guides. Rewritten in the test
-// audit, 22 Dec 2026: with the chip bar left out of that measure all four passed, the heading under the bar. This is
-// the jump AFTER load; a link opened cold is guides.spec.js → "a deep link … lands below the header and chip bar".
+// A JUMP TO A HEADING LANDS CLEAR OF THE WHOLE STICKY STACK — the header AND the chip bar under it — also at 320px,
+// where the subtitle wraps the header taller. guide-chips.js writes each heading's scroll margin. Rewritten in the
+// test audit, 22 Dec 2026: with the chip bar left out of the measure all four passed, the heading under the bar.
+// This is the jump AFTER load; opened cold it is guides.spec.js → "a deep link … lands below the header and chip bar".
 for (const [guide, id] of [['staff-guide', 'sg-sundays'], ['paycalc-guide', 'pg-pay-types']]) {
     for (const width of [320, 375]) {
         test(`${guide} @${width}px: a jump to a heading lands below the sticky header and chip bar`, async ({ page }) => {
@@ -1175,13 +1138,11 @@ for (const [guide, id] of [['staff-guide', 'sg-sundays'], ['paycalc-guide', 'pg-
 }
 
 // ── THE DRAWER NAMES THE RIGHT CAUSE (v23.41) ──────────────────────────────────────────────────
-// `isAccessFailure` is unit-tested next door; this is the WIRING, and the wiring is where it was
-// wrong. Every rejection used to become "check your signal" — true enough while the three document
-// collections were open, and false from v23.18, when reading one began to require a claim.
-//
-// Both directions run, because a classifier that says "signed out" to somebody genuinely offline
-// has only moved the wrong sentence. Measured on Settings, which has no `canReadDocuments` gate —
-// the Calendar answers earlier and better, and is covered in calendar-access.spec.js.
+// `isAccessFailure` is unit-tested next door; this is the WIRING, and the wiring is where it was wrong.
+// Every rejection used to become "check your signal" — false from v23.18, when reading a document
+// collection began to require a claim. Both directions run, because a classifier that says "signed out"
+// to somebody genuinely offline has only moved the wrong sentence. Measured on Settings, which has no
+// `canReadDocuments` gate — the Calendar answers earlier and better (calendar-access.spec.js).
 test('drawer: a REFUSED document read blames the session, not the signal', async ({ page }) => {
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = { authUser: true, docs: [], failGetDocs: 'permission-denied' };
@@ -1205,38 +1166,30 @@ test('drawer: a NETWORK failure still blames the network', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.goto(CARD_HOST);
     await page.evaluate(() => document.getElementById('navMenuBtn')?.click());
-    // Clicked through `evaluate`, not `locator.click`: on a phone viewport the drawer's document
-    // links sit below the fold inside a scroll container, and even `force: true` refuses an element
-    // outside the viewport. What is under test is the handler's CHOICE OF WORDS, not the tap.
+    // Clicked through `evaluate`, for the reason given in the test above.
     await page.locator('.nav-panel-link--circular').waitFor();
     await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.nav-panel-link--circular'))?.click());
     await expect(page.locator('#navComingSoonBody')).toHaveText(/check your connection/i, { timeout: 12_000 });
 });
 
 /**
- * Every served app page, for the two COMPUTED-STYLE sweeps below.
- *
- * Shared because both are cascade checks that a static test cannot make, and because this exact
- * list — written out twice, by hand — is what let `overtime.html` escape the 16px scan entirely.
- * It is now READ from scripts/app-pages.mjs (v25.21): the hand-written seven had gone on to miss
- * `trains.html` and `newlink.html` the same way, which no suite could see.
+ * Every served app page, for the two COMPUTED-STYLE sweeps below. READ from scripts/app-pages.mjs (v25.21): a
+ * hand-written list let `overtime.html` escape the 16px scan entirely, and went on to miss two more pages.
  */
 const APP_URLS = APP_PAGES_LIST.map(p => p.url);
 
 /**
- * THE PER-PAGE FLOOR for the computed-style sweeps below (test audit, 7 Nov 2026).
- *
- * Each sweep skips an element with no box. That is right for a field inside a closed dialog and wrong
- * for a page measured before it was laid out — and from inside the sweep the two look the same, so a
- * page could pass having measured nothing. Each page therefore also counts the elements of the kind
- * it HOLDS, and how many of them had a box: a page that holds some and measured none fails.
- *
- * The drawer and the header are left out of both counts because they are on every page — the
- * drawer's guide-search box alone would otherwise meet the floor on a page that had drawn nothing of
- * its own. So is anything the page hides ON PURPOSE, which has no box by design: a closed dialog's
- * contents, a `[hidden]` block, and anything under a `display: none` of the page's own. The one `display: none` that is NOT on
- * purpose is `.container`'s: Admin and Operations hide the whole page under it until
- * `body.auth-ready` (shared.css), and a page in that state is exactly the one that was not laid out.
+ * THE PER-PAGE FLOOR for the computed-style sweeps below (test audit, 7 Nov 2026). Each sweep skips an
+ * element with no box: right for a field inside a closed dialog, wrong for a page measured before it was
+ * laid out — and from inside the sweep the two look the same, so a page could pass having measured nothing.
+ * So each page also counts the elements of the kind it HOLDS, and how many had a box: a page that holds
+ * some and measured none fails.
+ * The drawer and the header are left out of both counts because they are on every page — the drawer's
+ * guide-search box alone would otherwise meet the floor on a page that had drawn nothing of its own. So is
+ * anything the page hides ON PURPOSE: a closed dialog's contents, a `[hidden]` block, and anything under a
+ * `display: none` of the page's own. The one `display: none` that is NOT on purpose is `.container`'s: Admin
+ * and Operations hide the whole page under it until `body.auth-ready` (shared.css), and a page in that
+ * state is exactly the one that was not laid out.
  * @param {import('@playwright/test').Page} page @param {string} selector
  * @returns {Promise<{ held: number, withBox: number }>}
  */
@@ -1260,16 +1213,12 @@ const ownElements = (page, selector) => page.evaluate((sel) => {
 const TEXT_FIELDS = 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]), select, textarea';
 
 // ── Every page renders in the app's typeface (v20.63) ────────────────────────────────────────────
-//
-// `shared.css` declares the `@font-face` and the `--font-sans` token but applies neither: each
-// page's own stylesheet sets its `body` font-family. `overtime.css` had no `body` rule at all, so
-// that page rendered in Times New Roman — the content, the shared header, the badge and the nav
-// drawer alike, since they all live in that document's body. It was reported as "the whole app has
-// changed font", which from that page is exactly what it looks like.
-//
-// Nothing could have caught it. The typeface is not a token violation (no wrong value was used),
-// not an accessibility failure, and not a behavioural one; it is an absence, and absence is what
-// static CSS tests are worst at. So it is measured, in a browser, on every page.
+// `shared.css` declares the `@font-face` and the `--font-sans` token but applies neither: each page's
+// own stylesheet sets its `body` font-family. `overtime.css` had no `body` rule at all, so that page
+// rendered in Times New Roman — content, shared header, badge and nav drawer alike. It was reported as
+// "the whole app has changed font", which from that page is exactly what it looks like.
+// No static test could catch it: not a token violation, not an accessibility or behavioural failure,
+// but an absence. So it is measured, in a browser, on every page.
 test('every page renders in Inter, not a browser default', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     /** @type {string[]} */
@@ -1278,16 +1227,13 @@ test('every page renders in Inter, not a browser default', async ({ page }) => {
         await page.goto(url);
         // `body` carries it for the page; `h1` is checked too because the header is shared chrome —
         // if it ever stopped inheriting, every page's masthead would go serif at once.
-        //
         // A FRESH COMPUTATION, NEVER A CACHED ONE (3 Nov 2026, the Playwright 1.63 upgrade). WebKit
         // 2359 under the iPhone profile hands back a STALE computed style for the Pay Calculator's
-        // body: the browser's defaults (`-webkit-standard`, no background, 16px), on every load, while
-        // the page on screen is navy and in Inter — a screenshot taken at that instant shows it, with
-        // JavaScript off the reading is right, and it comes right by itself ~1.8s later, the moment
-        // the sticky bar first writes a class to body. Nothing in the app reads that value. A
-        // throwaway custom property set inline forces WebKit to compute body afresh (four loads out
-        // of four; a made-up CLASS does not, because no rule names it). It cannot supply a typeface
-        // the stylesheet does not, so a page with no body font still fails here — mutation-checked.
+        // body — the browser's defaults, on every load, while the page on screen is navy and in Inter
+        // — and comes right ~1.8s later, when the sticky bar first writes a class to body. A throwaway
+        // custom property set inline forces WebKit to compute body afresh (four loads out of four; a
+        // made-up CLASS does not, because no rule names it). It cannot supply a typeface the
+        // stylesheet does not, so a page with no body font still fails here — mutation-checked.
         const seen = await page.evaluate(() => {
             document.body.style.setProperty('--e2e-restyle', '1');
             const found = {
@@ -1359,23 +1305,15 @@ test('every control on every page and guide is set in Inter, not the browser\'s 
 });
 
 // ── No focusable field may sit under 16px on a touch device (v19.61) ─────────────────────────────
-// iOS force-zooms the page when you focus a field smaller than 16px, and the app has said "never go
-// below 16px on a focusable field" in css-tokens.md since v11.77 — with NOTHING enforcing it.
-//
-// It had already failed twice. `link-designer.css` carried a `@media (pointer: coarse)` block setting the
-// generator's inputs to 16px, with the right comment about iOS, and it did nothing: the base rule is
-// declared ~230 lines LATER at equal specificity, so source order handed the win to 13px. Its
-// neighbour in that same block worked, purely because ITS base rule happened to sit earlier — and
-// nothing in the code said so. `paycalc.css`'s paste textarea was 12px with no guard at all.
-//
-// A static CSS test could not catch either: both are cascade outcomes, not text. This measures the
-// COMPUTED size on a real coarse-pointer device, which is the only thing that answers the question.
-//
-// IT RUNS ON WEBKIT TOO (v22.12). The rule exists because of iOS, and it was gated to mobile-chrome
-// alone — so the guard for an iOS behaviour never once ran on the iOS engine, while mobile-safari sat
-// in CI as a full job. Verified passing on both BEFORE the gate was widened, so this records a
-// coverage gap rather than fixing a defect. The 24px tap-target test below stays mobile-chrome-only:
-// it is WCAG 2.2 and engine-neutral, so it has no equivalent reason to cross.
+// iOS force-zooms the page when you focus a field smaller than 16px, and css-tokens.md has said "never go
+// below 16px on a focusable field" since v11.77 — with NOTHING enforcing it. It had already failed twice:
+// a `@media (pointer: coarse)` block set the Link Designer's inputs to 16px and did nothing, because the
+// base rule is declared ~230 lines LATER at equal specificity, so source order handed the win to 13px; and
+// `paycalc.css`'s paste textarea was 12px with no guard at all. Both are cascade outcomes, not text, so a
+// static CSS test could not catch either: this measures the COMPUTED size on a real coarse-pointer device.
+// IT RUNS ON WEBKIT TOO (v22.12): the rule exists because of iOS, and gated to mobile-chrome alone it never
+// once ran on the iOS engine. The 24px tap-target test below stays mobile-chrome-only: it is WCAG 2.2 and
+// engine-neutral, so it has no equivalent reason to cross.
 test('no focusable field falls below 16px on a touch device @a11y', async ({ page }, info) => {
     test.skip(!isTouchProject(info), 'needs a real coarse pointer');
     await page.setViewportSize({ width: 390, height: 900 });
@@ -1383,7 +1321,6 @@ test('no focusable field falls below 16px on a touch device @a11y', async ({ pag
 
     for (const url of APP_URLS) {
         await page.goto(url);
-        // SETTLED, not slept (test audit, 7 Nov 2026) — see waitForPageSettled.
         await waitForPageSettled(page);
         // Open every collapsible, or the fields inside a closed card are never measured. No wait
         // after it: `.open` is `display: block` (shared.css), so the fields have their boxes the
@@ -1394,14 +1331,12 @@ test('no focusable field falls below 16px on a touch device @a11y', async ({ pag
         expect(own.held === 0 || own.withBox > 0,
             `${url} holds ${own.held} fields of its own and none had a box — the page was not laid out, so this proves nothing`).toBe(true);
         const bad = await page.evaluate(() => {
-            // AND THE DISCLOSURES THAT ARE NOT CARDS (the iPhone audit, 7 Nov 2026). The Pay
-            // Calculator's "Unusual deductions or corrections" (`.hours-extra`, `display: none` until
-            // `.open`) and its payslip check (`#checkActualWrap`, `#actualMoreWrap`, `[hidden]` until
-            // the payslip is in hand and the disclosure is pressed) hold fields this sweep never
-            // measured, because a field with no box is skipped — and `#otherAdj` sat in one at
-            // 13.33px, zooming the page on every iPhone that focused it. Revealed HERE, in the same
-            // task as the measuring: calculate() re-hides the payslip check on every run, and an await
-            // between the two would give it the chance.
+            // AND THE DISCLOSURES THAT ARE NOT CARDS (the iPhone audit, 7 Nov 2026). The Pay Calculator's
+            // "Unusual deductions or corrections" (`.hours-extra`) and its payslip check
+            // (`#checkActualWrap`, `#actualMoreWrap`) hold fields this sweep never measured, because a
+            // field with no box is skipped — and `#otherAdj` sat in one at 13.33px, zooming the page on
+            // every iPhone that focused it. Revealed HERE, in the same task as the measuring: calculate()
+            // re-hides the payslip check on every run, and an await between the two would give it the chance.
             document.querySelectorAll('details').forEach(el => { el.open = true; });
             document.querySelectorAll('.hours-extra').forEach(el => el.classList.add('open'));
             for (const id of ['checkActualWrap', 'actualMoreWrap']) {
@@ -1433,10 +1368,7 @@ test('no focusable field falls below 16px on a touch device @a11y', async ({ pag
 // ring on every page"). A static reading cannot answer it — a page rule that sets only the outline
 // correctly leaves the glow to a wider one — so the focused field's COMPUTED shadow is read, on every
 // page, with every card opened as a reader opens it.
-// One field is left out by name, the drawer's guide search. The drawer stays shut through the sweep, so
-// the box cannot take focus (a shut drawer is `visibility: hidden`, and the sweep reports a field it
-// could not focus); opened, it is the one field that does not wear the ring, by decision — on the navy
-// drawer it wears the gold outline drawn for a dark surface (shared.css).
+// One field is left out by name, the drawer's guide search: RING_EXEMPT says why.
 const RING_EXEMPT = { '.nav-gs-input': 'shut, it cannot take focus; open, it wears the gold outline drawn for the navy drawer, not the light-surface glow' };
 test('every focusable field wears the field ring when focused @a11y', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a keyboard');
@@ -1498,14 +1430,13 @@ test('every focusable field wears the field ring when focused @a11y', async ({ p
                 const name = `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : '.' + String(el.className).split(' ')[0]}`;
                 if (document.activeElement !== el) { bad.push(`${name}: could not be focused, so it was not measured`); continue; }
                 await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {})));
-                // A picker in a labelled ROW (the Links Selector's, Satin only since v29.19) has the row wear the ring, as an
-                // outline (links-selector.css → `.sp-choice > .control-group--stacked:has(.fieldpick:focus-visible)`).
-                // And a picker drawn as a HEADING, not a field — Pay's payslip between its arrows (Satin only since 2.8,
-                // paycalc-satin.css → `#periodSelectTrigger:focus-visible`) — wears the focus outline on itself.
-                // Settings' work email, side by side, is ONE field, the row with its "@chilternrailways.co.uk" (settings.css →
-                // "THE JOINED FIELD IS FOCUSED AS ONE"), so the row wears the outline, and the ring beside it. Whether it is
-                // side by side is the row's own container query (settings.css → "THE ROW STACKS WHEN ITS TEXT NEEDS IT"), so
-                // it is read from the row, not from the viewport.
+                // A picker in a labelled ROW (the Links Selector's) has the row wear the ring, as an outline
+                // (links-selector.css → `.sp-choice > .control-group--stacked:has(.fieldpick:focus-visible)`).
+                // A picker drawn as a HEADING — Pay's payslip between its arrows (paycalc-satin.css →
+                // `#periodSelectTrigger:focus-visible`) — wears the outline on itself. Settings' work email,
+                // side by side, is ONE field with its "@chilternrailways.co.uk" (settings.css → "THE JOINED
+                // FIELD IS FOCUSED AS ONE"), so the row wears the outline, and the ring beside it. Side by
+                // side is the row's own container query, so it is read from the row, not from the viewport.
                 const emailRow = el.closest('.contact-email-row');
                 const joined = emailRow && getComputedStyle(emailRow).flexDirection === 'row' && emailRow;
                 const row = el.id === 'periodSelectTrigger' ? el : joined || el.closest('.sp-choice > .control-group--stacked');
@@ -1529,20 +1460,11 @@ test('every focusable field wears the field ring when focused @a11y', async ({ p
 
 /**
  * THE PRE-EXISTING FAILURES THE v23.35 WIDENING FOUND, RECORDED RATHER THAN HIDDEN.
- *
- * Widening a guard finds things. Two of the eight were on Settings and are fixed in the same
- * commit; the other six are on three pages this pass did not review, and guessing at a CSS fix for
- * a control whose layout nobody has looked at is how a regression ships. So they are a BASELINE,
- * in the shape `coordinator-ratchet.test.mjs` already uses: a debt that is visible in code, that
- * cannot grow, and that has to be deleted the moment it is paid.
- *
+ * Guessing at a CSS fix for a control whose layout nobody has reviewed is how a regression ships, so
+ * they are a BASELINE, in the shape `coordinator-ratchet.test.mjs` uses: a debt that is visible in
+ * code, that cannot grow, and that has to be deleted the moment it is paid.
  * It is NOT an exemption list. The list may not gain an entry — anything new fails — and an entry
- * that stops firing fails too, so a fix cannot be made and left unrecorded. The two this comment
- * named as the ones to pay first are PAID (the Pay Calculator polish pass): `#clearBtn` — "Clear all
- * entries", destructive, 16px tall — and the two paycalc checkboxes that decide money (pension
- * membership, a postgraduate loan). The ticks are now wrapped by their row's `<label>`, and the small
- * text controls carry the `.btn-card-tips` invisible hit area under a coarse pointer; five paycalc entries
- * came off this list in the same commit, as the ratchet requires.
+ * that stops firing fails too, so a fix cannot be made and left unrecorded.
  *
  * `.disclaimer-toggle` is the one that may turn out not to be a defect at all: "More ▼" sits
  * INLINE at the end of a sentence, which is the case WCAG 2.2 SC 2.5.8 exempts. That is a judgement
@@ -1557,47 +1479,31 @@ const KNOWN_SMALL = {
 };
 
 // ── Every control has a tap target, and the DRAWN box is not it (v21.53) ────────────────────────
-// The sibling of the sweep above, and found the same way: by measuring rather than reading.
-//
 // The app's collapse chevron — the way you open and close every card on five pages — had a real tap
-// region of 6×15px. Its neighbour 5px away, the Tips `?`, has carried a 44px `::before` since it was
-// written, so the pattern existed and one control simply never got it.
-//
+// region of 6×15px, while the Tips `?` 5px away has always carried a 44px `::before`.
 // This must probe with `elementFromPoint`, NOT `getBoundingClientRect`. A box measurement calls the
-// `?` a 20px failure (it is not — the pseudo-element makes it 44) and would have sent someone off to
-// "fix" a control that was already right, while an invisible expander is exactly what it cannot see.
+// `?` a 20px failure (it is not — the pseudo-element makes it 44) and would send someone off to "fix"
+// a control that was already right, while an invisible expander is exactly what it cannot see.
 // Probing outward from the centre reports what a thumb actually finds.
-//
 // 24px is WCAG 2.2 SC 2.5.8 (Target Size Minimum, AA). Genuinely inline links inside a sentence are
 // exempt under that rule and are excluded here; a standalone control in an empty state is not one.
-//
-// ── WIDENED THREE WAYS AT v23.35, AFTER IT MISSED TWO CONTROLS ON SETTINGS ─────────────────────
-//
-// Each miss had its own cause, and none of them was the rule being wrong:
-//
-//   1. IT ONLY EVER SAW THE FIRST SCREENFUL. The probe skips anything outside the viewport, for a
-//      good reason (the outward walk stops at the screen edge and reports a false 1x1) — but the
-//      sweep never SCROLLED, so on a page taller than 900px everything below the fold was simply
-//      unmeasured. Settings is 1,672px with its cards open and the "Show passwords" checkbox sits
-//      at y=990. Half of most pages in this list was outside this guard.
-//   2. IT NEVER LOOKED AT A CHECKBOX. The selector was `button, select, [role=button]`. A checkbox
-//      is a control with a tap target like any other, and the app has several.
-//   3. IT WALKED A PAGE STATE WHERE ONE OF THE CONTROLS DOES NOT EXIST. "Remove saved email"
-//      renders only once an email IS saved, and this seeded no `getDocData` — so the button was
-//      `display: none` every time. Exactly the Link Designer empty-state lesson of v22.61, arriving on a
-//      different page: a guard that walks every page has to reach each page's real working state.
-//
-// A CHECKBOX IS MEASURED AT ITS LABEL, when a label wraps it. That is not a softening — it is what
-// the app has already decided, in `link-designer.css`: the `.gen-obj` boxes are 20px "because the ROW is
-// the touch target: clicking a label toggles it, and the row clears 44px". Measuring the 20px box
-// would fail a control that is comfortably operable. What that bargain requires is that the row
-// ACTUALLY clears 44px, which is the half Settings was missing — its `.pw-show-row` had no height
-// of its own, so the label rescued nothing.
-//
+// WIDENED THREE WAYS AT v23.35, AFTER IT MISSED TWO CONTROLS ON SETTINGS. None was the rule being wrong:
+//   1. IT ONLY EVER SAW THE FIRST SCREENFUL. The probe skips anything outside the viewport (the outward
+//      walk stops at the screen edge and reports a false 1x1) — but the sweep never SCROLLED, so on a
+//      page taller than 900px everything below the fold was unmeasured.
+//   2. IT NEVER LOOKED AT A CHECKBOX. The selector was `button, select, [role=button]`.
+//   3. IT WALKED A PAGE STATE WHERE ONE OF THE CONTROLS DOES NOT EXIST. "Remove saved email" renders
+//      only once an email IS saved, and this seeded no `getDocData`: a guard that walks every page has
+//      to reach each page's real working state.
+// A CHECKBOX IS MEASURED AT ITS LABEL, when a label wraps it. That is not a softening: the app has
+// decided the ROW is the touch target (clicking a label toggles the box, and the row clears 44px), so
+// measuring a 20px box would fail a control that is comfortably operable. What that bargain requires
+// is that the row ACTUALLY clears 44px — the half Settings was missing: its `.pw-show-row` had no
+// height of its own, so the label rescued nothing.
 // A `<summary>` IS A CONTROL TOO (whole-app check, 10 Nov 2026): it is the button that opens its
 // `<details>`, and the selector never named it, so no fold in the app was measured. No page opens with
-// one now: Admin's save receipt, and Operations' error details and leave-sheet folds, appear only after a
-// save, an error or an upload that this walk does not make. It holds the next one that is there from the start.
+// one now (they appear only after a save, an error or an upload this walk does not make); it holds the
+// next one that is there from the start.
 test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile-chrome', 'a thumb, not a mouse');
     // It walks every control on several pages, so it needs ~32s on an idle runner — right on the
@@ -1619,15 +1525,14 @@ test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
 
     for (const url of APP_URLS) {
         await page.goto(url);
-        // SETTLED, not slept (test audit, 7 Nov 2026).
         await waitForPageSettled(page);
         // …AND NOTHING STILL LOADING (13 Nov 2026). "Settled" is the page-ready mark, and Operations
         // stamps it with five cards still `aria-busy` — Account status alone is 4,700px once its
         // member list lands, about 50ms later. The walk below read the page's height ONCE, so on a
         // loaded runner it read 2,291px of 8,538, stopped there, and never reached the Retry under
-        // the list; the ratchet then reported that unmeasured button as fixed. Same on main, timed
-        // on both. `aria-busy` is the page's own word for "not finished", and every card clears it on
-        // a failed load as on a good one, so this ends; no other page is busy at this point.
+        // the list; the ratchet then reported that unmeasured button as fixed. `aria-busy` is the
+        // page's own word for "not finished", and every card clears it on a failed load as on a good
+        // one, so this ends; no other page is busy at this point.
         await expect.poll(() => page.evaluate(() => document.querySelectorAll('[aria-busy="true"]').length),
             { message: `${url} still says it is loading`, timeout: 15_000 }).toBe(0);
         // No wait after opening: `.open` is `display: block`, nothing animates (the 16px sweep above).
@@ -1676,10 +1581,8 @@ test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
                 return false;
             };
             const out = [];
-            // A checkbox/radio wrapped in a LABEL is measured at the label: clicking the label
-            // toggles the box, so the label IS the target. `.gen-obj` on link-designer.html is the app's
-            // decided case (20px boxes in a 44px row) and this is what makes that bargain legible
-            // to the guard rather than an exemption from it. An UNWRAPPED box is measured itself.
+            // A checkbox/radio wrapped in a LABEL is measured at the label (the header says why); an
+            // UNWRAPPED box is measured itself.
             const target = (el) => (/^(checkbox|radio)$/.test(el.type)
                 && el.closest('label')) || el;
             document.querySelectorAll(
@@ -1689,57 +1592,46 @@ test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
                 const r = el.getBoundingClientRect();
                 if (!r.width || !r.height) return;
                 if (getComputedStyle(el).visibility === 'hidden') return;
-                // A CONTROL THAT CANNOT RECEIVE A POINTER IS NOT A TAP TARGET (v23.36). The
-                // enhanced selects behind `select-sheet.js` are 1x1, `opacity: 0`,
-                // `pointer-events: none` value holders sitting under a real trigger — the reader
-                // taps the trigger, which IS measured here. They are not `visibility: hidden`
-                // (Playwright's `selectOption` needs a rendered box), so the check above cannot
-                // see them, and the guard reported `select#fieldMember = 1x1` on admin.html.
-                //
-                // Tested by `pointer-events` rather than by the class, deliberately: the property
-                // IS the definition of "cannot be tapped", so this skips exactly the elements the
-                // guard has nothing to say about, and a control that acquires
-                // `pointer-events: none` by accident is a different and worse bug than a small
-                // one — this guard was never the thing that would catch it.
+                // A CONTROL THAT CANNOT RECEIVE A POINTER IS NOT A TAP TARGET (v23.36). The enhanced
+                // selects behind `select-sheet.js` are 1x1, `opacity: 0`, `pointer-events: none` value
+                // holders under a real trigger, which IS measured here. They are not
+                // `visibility: hidden` (Playwright's `selectOption` needs a rendered box), so the
+                // check above cannot see them, and the guard reported `select#fieldMember = 1x1`.
+                // Tested by `pointer-events` rather than by the class, deliberately: the property IS
+                // the definition of "cannot be tapped", so this skips exactly the elements the guard
+                // has nothing to say about. A control given `pointer-events: none` by accident is a
+                // different and worse bug, which this guard was never going to catch.
                 if (getComputedStyle(el).pointerEvents === 'none') return;
                 // Must be fully on screen to probe outward from, or the walk stops at the edge and
                 // reports a false failure for a control that is merely scrolled out of view.
                 if (r.top < 26 || r.top > innerHeight - 26) return;
-                // …and the same for a control its own SCROLL CONTAINER has clipped, which the
-                // viewport test above cannot see (v22.37). The generator's slot table is wider
-                // than the card at 390px and scrolls inside its wrapper, so the ✕ that removes a
-                // shift row sat at left 371 of a 390 viewport: `elementFromPoint` at its centre
-                // returns the page behind it and the probe reports 1x1, for a control that
-                // measures 30x44 and reaches a full 30x44 the moment its table is scrolled across
-                // — measured both ways. Nothing about that button had changed; shortening the
-                // prose above the table moved it up into the vertical band this guard does check.
-                //
-                // Tested by CLIPPING and not by nearness to the screen edge, which was the first
-                // fix and was too blunt: at 390px a left-aligned control sits at about x=24, so
-                // `r.left < 26` skipped it, and a deliberately shrunken "+ Add another shift"
-                // then sailed through this test. A guard that hides the failure it was widened
-                // for is worse than the false positive it was meant to remove.
+                // …and the same for a control its own SCROLL CONTAINER has clipped, which the viewport
+                // test above cannot see (v22.37). A ✕ in a table wider than the card sat at left 371 of
+                // a 390 viewport: `elementFromPoint` at its centre returns the page behind it and the
+                // probe reports 1x1, for a control that reaches a full 30x44 once its table is scrolled
+                // across — measured both ways.
+                // Tested by CLIPPING and not by nearness to the screen edge, which was the first fix
+                // and was too blunt: at 390px a left-aligned control sits at about x=24, so
+                // `r.left < 26` skipped it, and a deliberately shrunken "+ Add another shift" then
+                // sailed through. A guard that hides the failure it was widened for is worse than the
+                // false positive it was meant to remove.
                 if (clippedByScroller(el)) return;
-                // …and the same for a control a STICKY overlay is sitting on top of right now
-                // (v22.61). link-designer.html's Save row is `position: sticky; bottom: 0` INSIDE the grid
-                // card, so while the card is mid-viewport it covers whichever grid rows happen to
-                // be at the bottom — 25 of 168 on the first paint. Those cells are 61x43 and fully
-                // tappable; scroll on and the bar moves off them, and at the card's end it settles
-                // into flow BELOW the grid, so no cell is permanently under it. Measuring them
-                // where the bar happens to be is measuring the scroll position, not the control.
-                //
+                // …and the same for a control a STICKY overlay is sitting on top of right now (v22.61).
+                // A Save row that is `position: sticky; bottom: 0` inside a card covers whichever rows
+                // happen to be at the bottom while the card is mid-viewport; scroll on and the bar moves
+                // off them. Measuring them where the bar happens to be is measuring the scroll
+                // position, not the control.
                 // Deliberately NARROW: it skips only when the covering element is itself sticky or
-                // fixed. A control genuinely buried under a static element still fails, which is
-                // the failure this guard exists for — and a control permanently under a sticky bar
-                // would be missed, so if that is ever the bug, this is the line that hid it.
+                // fixed. A control genuinely buried under a static element still fails, which is the
+                // failure this guard exists for — and a control permanently under a sticky bar would
+                // be missed, so if that is ever the bug, this is the line that hid it.
                 if (coveredBySticky(el)) return;
                 const w = reach(el, -1, 0) + reach(el, 1, 0) + 1;
                 const h = reach(el, 0, -1) + reach(el, 0, 1) + 1;
                 // EVERY reading, not only the small ones (v24.48, external audit T2). The sweep below
-                // keeps each control's BEST reading across scroll positions, and that only works if
-                // a good reading reaches it: filtering here meant a control measured 1x1 once (a
-                // transient overlap) and 53x53 later could never recover. The threshold is applied
-                // to the best reading, below.
+                // keeps each control's BEST reading across scroll positions, and that only works if a
+                // good reading reaches it: filtering here meant a control measured 1x1 once (a transient
+                // overlap) and 53x53 later could never recover. The threshold is applied below.
                 // A date inside an id is normalised, so one exemption covers every day's control.
                 const id = el.id ? '#' + el.id.replace(/\d{4}-\d{2}-\d{2}/, '<date>') : '';
                 out.push(`${el.tagName.toLowerCase()}${id}${el.className ? '.' + String(el.className).split(' ')[0] : ''}[${(el.textContent||'').trim().slice(0,12)}] = ${w}x${h}`);
@@ -1747,22 +1639,17 @@ test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
             return [...new Set(out)];
         });
 
-        // WALK THE WHOLE PAGE, not the first screenful. A control is only measurable while it is
-        // on screen — the outward probe stops at the viewport edge — so the sweep has to bring
-        // each one into view rather than skip it. Everything under y=900 was unmeasured before
-        // this, which on Settings is more than half the page.
-        //
-        // A control seen at several scroll positions keeps its BEST reading: near a screen edge
-        // the walk is cut short by the edge itself, and reporting that as the target would be
-        // measuring the scroll position rather than the control — the same mistake the sticky-bar
-        // exemption above exists to avoid.
+        // WALK THE WHOLE PAGE, not the first screenful (the header's point 1): a control is only
+        // measurable while it is on screen, so the sweep brings each one into view.
+        // A control seen at several scroll positions keeps its BEST reading: near a screen edge the
+        // walk is cut short by the edge itself, and reporting that would be measuring the scroll
+        // position rather than the control.
         const best = new Map();
         let height = await page.evaluate(() => document.documentElement.scrollHeight);
         for (let y = 0; y < height; y += 400) {
-            // The height is read again at every step, so a page that grows while it is walked is
-            // walked to its new end rather than to the one it had when the walk began (see above).
-            // TWO FRAMES, not 120ms (test audit, 22 Dec 2026): the page's own scroll listeners run in the next frame, and
-            // anything they put off to a frame of their own by the second — each position is read once the page has answered.
+            // The height is read again at every step, so a page that grows while it is walked is walked
+            // to its new end (see above). TWO FRAMES, not 120ms (test audit, 22 Dec 2026): the page's
+            // own scroll listeners run in the next frame, and anything they put off by the second.
             height = await page.evaluate((y) => new Promise(done => {
                 window.scrollTo(0, y);
                 requestAnimationFrame(() => requestAnimationFrame(() => done(document.documentElement.scrollHeight)));
@@ -1789,13 +1676,10 @@ test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
 });
 
 // ── THE "USABLE" MILESTONE ACTUALLY FIRES (v21.71) ───────────────────────────────────────────────
-//
-// page-contract-parity asserts every coordinator CALLS markPageReady and imports it. That is a
-// static check, and a call sitting in a branch nothing reaches would satisfy it while recording
-// nothing — which is precisely the state paycalc and settings were in before v21.71 (no call at
-// all), and the reason the App Speed card's "usable" figure covered five pages while reading as
-// though it covered seven.
-//
+// page-contract-parity asserts every coordinator CALLS markPageReady and imports it. That is a static
+// check, and a call sitting in a branch nothing reaches would satisfy it while recording nothing —
+// paycalc and settings had no call at all before v21.71, so the App Speed card's "usable" figure
+// covered five pages while reading as though it covered seven.
 // NOTE for anyone extending this: do NOT add `page.clock.setFixedTime` here. Playwright's clock
 // stub suppresses `performance.mark`, so the marks list comes back empty and this test fails on a
 // perfectly working app — measured while writing it.
@@ -1833,17 +1717,12 @@ test('no page draws a native select, whose option text would be cut off unseen, 
 });
 
 // ── A ROWSPAN MAKES `td:first-child` THE WRONG COLUMN (v22.31; pinned properly v22.33) ─────────
-//
 // Reported from a phone: in the Gate line block the reminder note had C17 and C18 drawn on top of
 // it. The job cell there spans three rows, so those rows have no cell of their own in column 1 and
 // `td:first-child` — the selector that pinned the job column — resolved to the CALL SIGN instead.
-// Two cells, one place.
-//
-// v22.31 met that by refusing to pin any table containing a rowspan. v22.33 computes the real grid
-// (`firstColumnMask`) and marks only true column-1 cells, so the feature works on the shape it was
-// written for. The unit suite proves the WALK; only a browser can prove the marking reaches the
-// right cells and that they do not overlap once scrolled — which is the failure that was reported.
-//
+// v22.33 computes the real grid (`firstColumnMask`) and marks only true column-1 cells. The unit
+// suite proves the WALK; only a browser can prove the marking reaches the right cells and that they
+// do not overlap once scrolled — which is the failure that was reported.
 // The fixture is the reported table, merged cell and all. A rectangular one cannot fail this test:
 // it is the single shape where "first cell written" and "column 1" agree, which is exactly why the
 // original synthetic fixture missed the defect.
@@ -1899,14 +1778,12 @@ test('huddle: a rowspan pins the job cell only, and the call signs stay in their
     // defect in the other direction.
     expect(r.classed, 'only cells genuinely in column 1 may be marked').toEqual(['Shift', 'Gate line']);
     expect(r.sticky, 'and only those may be sticky once scrolled').toEqual(['Shift', 'Gate line']);
-    // The geometry, stated as the thing that actually distinguishes correct from the screenshot.
-    // A pinned cell is one that does NOT move when the table scrolls — that is the whole mechanism,
-    // and in the defect C17 and C18 were pinned, so they stayed at the left edge on top of the job
-    // cell. Asserting they sit to the right of it would be asking for the impossible instead: a
-    // sticky column is opaque and everything behind it slides underneath, which is correct.
-    // Within a pixel, not exactly: `left: 0` is measured against the wrapper's padding box and the
-    // collapsed 1px table border lands the pinned cell one pixel off its unscrolled position. The
-    // scale is what carries the meaning — the job cell moves ~1px, the call signs move tens.
+    // The geometry. A pinned cell is one that does NOT move when the table scrolls, and in the defect
+    // C17 and C18 were pinned, so they stayed at the left edge on top of the job cell. Asserting they
+    // sit to the right of it would ask the impossible: a sticky column is opaque and everything behind
+    // it slides underneath, which is correct. Within a pixel, not exactly: `left: 0` is measured
+    // against the wrapper's padding box and the collapsed 1px table border lands the pinned cell one
+    // pixel off. The scale carries the meaning — the job cell moves ~1px, the call signs move tens.
     expect(Math.abs(r.atEnd.gate - r.at0.gate),
         'the job cell is pinned, so scrolling must not move it').toBeLessThanOrEqual(2);
     expect(r.atEnd.c17, 'C17 must SCROLL — it was pinned over the job cell, which is the defect')
@@ -1941,14 +1818,10 @@ test('huddle: a plain table still pins its job column', async ({ page }) => {
 });
 
 // ── THE HUDDLE TABLE MUST NOT DRAG THE WHOLE PAGE SIDEWAYS (v22.27) ────────────────────────────
-//
-// Reported from two staff screenshots on a 412px phone. The Huddle gained a fifth column
-// (Shift · Call Sign · Early · Middle · Late) and stopped fitting. `#huddleViewerBody` was the only
-// scroll container, so reading the Late column scrolled the entire document: the date heading slid
-// off ("Wednesday 2nd September 2026" showing as "nd September 2026") and the Shift and Call Sign
-// columns — the ones that say whose row you are on — went with it. Nothing errored. It was simply
-// unusable, which is the hardest kind of fault to be told about.
-//
+// Reported from two staff screenshots on a 412px phone. The Huddle gained a fifth column and stopped
+// fitting. `#huddleViewerBody` was the only scroll container, so reading the Late column scrolled the
+// entire document: the date heading slid off and the Shift and Call Sign columns — the ones that say
+// whose row you are on — went with it. Nothing errored.
 // This drives the REAL `wrapTables` against the REAL index.css. A unit test of the wrapper would
 // pass on markup that still scrolled the page, because the fix is mostly CSS; and a visual baseline
 // cannot see it, because the defect only appears once a finger has scrolled.
@@ -1957,16 +1830,13 @@ test('huddle: a table too wide to fit scrolls itself, not the page', async ({ pa
     // so on the desktop project this would pass while testing nothing. 412 is the reported device.
     await page.setViewportSize({ width: 412, height: 915 });
     await page.goto('/index.html');
-    // ── NO addStyleTag HERE, AND THAT IS THE POINT (v22.29) ────────────────────────────────────
-    // This test used to inject `white-space: nowrap; overflow-wrap: normal` before measuring, to
-    // force the table wide enough to have something to scroll. That override cancelled
-    // `overflow-wrap: anywhere` — the shipped rule that WAS the defect — so the harness measured a
-    // page whose broken CSS it had just disabled, and every assertion below passed while the real
-    // Huddle crushed "Call Sign" into four stacked letters on a phone.
-    //
+    // NO addStyleTag HERE, AND THAT IS THE POINT (v22.29). This test used to inject
+    // `white-space: nowrap; overflow-wrap: normal` to force the table wide enough to scroll. That
+    // cancelled `overflow-wrap: anywhere` — the shipped rule that WAS the defect — so every assertion
+    // below passed while the real Huddle crushed "Call Sign" into four stacked letters on a phone.
     // A test may not switch off the rule it is testing. The fixture is a real Huddle's shape instead
-    // (its names invented, each the length of the one it replaces), and it is wide enough on its own: five columns of times and names come to ~429px against a ~380px
-    // panel at this width, so the scroll it asserts is the scroll a member actually gets.
+    // (its names invented, each the length of the one it replaces), wide enough by itself: five
+    // columns of times and names come to ~429px against a ~380px panel at this width.
 
     const geom = await page.evaluate(async () => {
         const { wrapTables } = await import('./calendar-huddle-viewer.js');
@@ -2025,13 +1895,11 @@ test('huddle: a table too wide to fit scrolls itself, not the page', async ({ pa
         'the first column is sticky — a scrolled row without it is times belonging to nobody')
         .toBeGreaterThanOrEqual(0);
 
-    // AND THAT PRODUCTION ACTUALLY CALLS IT. Everything above drives `wrapTables` directly, so it
-    // proves the function and the CSS and says nothing about the wiring — teeth-verification found
-    // exactly that: deleting the call from `showInlineHuddle` left every assertion above green.
-    // The render path cannot be driven from here (it is a closure inside `initHuddleViewer`, fed by
-    // a Firestore snapshot), so this is a source check, which is the honest thing to admit rather
-    // than to dress up. Anchored on the ASSIGNMENT and the very next statement — matching mere
-    // proximity is how the paycalc notice-order guard first let a regression through.
+    // AND THAT PRODUCTION ACTUALLY CALLS IT. Everything above drives `wrapTables` directly, so it says
+    // nothing about the wiring: deleting the call from `showInlineHuddle` left every assertion above
+    // green. The render path cannot be driven from here (a closure inside `initHuddleViewer`, fed by a
+    // Firestore snapshot), so this is a source check. Anchored on the ASSIGNMENT and the very next
+    // statement — matching mere proximity is how the paycalc notice-order guard let a regression through.
     const wired = await page.evaluate(async () => {
         const src = await (await fetch('./calendar-huddle-viewer.js')).text();
         return /body\.innerHTML = _sanitisedHtml;\s*\n\s*wrapTables\(body\);/.test(src);
@@ -2042,46 +1910,36 @@ test('huddle: a table too wide to fit scrolls itself, not the page', async ({ pa
 });
 
 // ── THE PAGE MAY NOT BE SHAVED DOWN ITS RIGHT EDGE (v23.28, owner report) ───────────────────────
-//
 // Reported as: switch staff member on Admin and the whole screen loses its right edge — the ADMIN
-// badge, the week-nav ›, the "All 7" button, the Base roster column. Correct on the first name you
-// arrive with; only managers and admin can see it, because only they can change the select.
-//
+// badge, the week-nav ›, the "All 7" button, the Base roster column. Only managers and admin can see
+// it, because only they can change the select.
 // The cause is one level above where it looks. `.container` is a grid, and a track with no declared
 // size takes an automatic minimum of MIN-CONTENT — so one child that refuses to shrink widens the
-// TRACK, every sibling in it (header, member bar, every card) stretches to that width, and
-// `overflow-x: clip` on the container then cuts them all off at the viewport. The page never
-// scrolls, which is why it reads as a shave rather than as overflow.
-//
+// TRACK, every sibling in it stretches to that width, and `overflow-x: clip` on the container then
+// cuts them all off at the viewport. The page never scrolls, so it reads as a shave, not overflow.
 // TWO THINGS MADE IT INVISIBLE HERE for as long as it shipped:
 //   · At the default text size everything fits, so the track's minimum never bites.
 //   · Android's font/display scaling multiplies the USED font-size of every element and leaves the
-//     viewport ALONE — so no width query, and no narrower Playwright viewport, can reach the state.
-//     So this test has to create the condition itself. Shrinking the viewport instead
-//     would be a different layout, because media queries would fire that do not fire on the phone.
+//     viewport ALONE — so no width query, and no narrower Playwright viewport, can reach the state
+//     (a narrower viewport is a different layout: media queries fire that do not fire on the phone).
 // `scaleText` therefore does what the platform does: freeze each element's computed size and
 // multiply it. 1.3 is one notch above the ~1.11 measured off the owner's screenshot.
-//
 // It only appears AFTER a member is picked because that is when the week grid first paints real
 // shifts, and "14:30-23:25" at scaled text is the child that will not shrink.
 // (`scaleText` and `tooWide` live in e2e/helpers.js: Admin's own tests use them too.)
 
 
 // ── AND THE SAME GRID SITS UNDER ONE MORE PAGE (v23.31) ───────────────────────────────────────
-// `operations.css` declared `.container` exactly as `admin.css` did before the fix:
-// a grid with no `grid-template-columns` and no `min-width: 0` on its children, plus the same
-// `overflow-x: clip`. The mechanism is a property of THAT CSS, not of Admin — so both pages carry
-// the same fix, and these two tests are what established they needed it.
-//
-// THE SCALE IS 1.6, NOT THE 1.3 ABOVE, AND THAT IS THE MEASUREMENT. Both pages fit at 1.3 — which
-// is why the shipped Admin report did not obviously extend to them, and why a test written at 1.3
-// would pass with the fix reverted and guard nothing. At 1.6 both go, header and every card shaved
-// by an identical amount: the track-widening signature, not a single wide child.
-//
+// `operations.css` declared `.container` exactly as `admin.css` did before the fix: a grid with no
+// `grid-template-columns` and no `min-width: 0` on its children, plus the same `overflow-x: clip`.
+// The mechanism is a property of THAT CSS, not of Admin — so both pages carry the same fix.
+// THE SCALE IS 1.6, NOT THE 1.3 ABOVE, AND THAT IS THE MEASUREMENT. Both pages fit at 1.3, so a test
+// written at 1.3 would pass with the fix reverted and guard nothing. At 1.6 both go, header and every
+// card shaved by an identical amount: the track-widening signature, not a single wide child.
 // 1.6 is a device state, not a stress test. Android's **Font size** and **Display size** are two
-// separate settings and they MULTIPLY — 1.3 × 1.3 = 1.69 — so a phone set large on both is past
-// this. Admin needs less because its week grid holds a chip that cannot shrink at all; these two
-// pages are dense tables that can, so they take a harder push to reach the same state.
+// separate settings and they MULTIPLY — 1.3 × 1.3 = 1.69 — so a phone set large on both is past this.
+// Admin needs less because its week grid holds a chip that cannot shrink at all; these two pages are
+// dense tables that can, so they take a harder push to reach the same state.
 test('operations: large text does not shave the page @layout', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.setViewportSize({ width: 390, height: 844 });
@@ -2158,7 +2016,6 @@ test('select-sheet: a hidden select gets a hidden trigger, and revealing it reve
 // "Marylebone Ro…" beside "NEW CEA LINK" on an Android phone with larger text. The badge is gone (one tile per page,
 // owner, 10 Dec 2026) and the name wraps between its words rather than being cut; the narrow widths stand in for
 // larger text (the suite's `scaleText` sets every size inline, which a stylesheet rule cannot answer).
-//
 // THE NAME IS PUT UNDER PRESSURE (test audit, 22 Dec 2026). With the badge gone it has room to spare at each of these
 // widths, so the test passed with the wrap rule turned back into the cut it replaced. Each name is now also given room
 // for its longer word and no more — it must wrap, whole — and a page with no header is named, not passed over.
@@ -2189,12 +2046,9 @@ for (const width of [320, 360, 430]) {
     });
 }
 
-// NEW CEA LINK'S NAME ON A PHONE (owner, 28 Nov 2026: "Can you just call it Links on smaller devices rather than just the
-// emoji. Larger devices can have the full name"). Satin only since 2.3: the masthead carries the
-// page's tile alone, so the page's whole name is its head's title, at every width.
-// (Trains joined at 2.4, and left with its page, 20 Dec 2026.)
-// ("…and the app's name stays whole" left these ten in the test audit, 22 Dec 2026: the name has room to spare at every
-// one of these widths, so the line could not fail. The sweep above holds it, with the name given room for one word.)
+// NEW CEA LINK'S NAME ON A PHONE (owner, 28 Nov 2026: "Can you just call it Links on smaller devices rather than
+// just the emoji. Larger devices can have the full name"). In Satin the masthead carries the page's tile alone,
+// so the page's whole name is its head's title, at every width. The app's name staying whole is the sweep above's.
 for (const [file, key, title] of [['newlink.html', 'newlink', 'New CEA Link'], ['operations.html', 'ops', 'Operations']])
 for (const width of [320, 340, 360, 390, 800]) {
     test(`${title} is named in full by its head at ${width}px @layout`, async ({ page }) => {

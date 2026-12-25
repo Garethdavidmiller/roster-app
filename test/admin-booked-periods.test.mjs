@@ -274,9 +274,7 @@ describe('the Christmas row — every year already on screen, and a stored recor
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // WHAT A ROW'S ✕ DELETES, WHAT A ROW SAYS, AND WHERE FOCUS GOES (whole-app check, 10 Nov 2026)
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 /**
  * Render one list with stand-in rules and return what a test needs: the body, the rows' ✕ in

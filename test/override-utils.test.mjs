@@ -18,7 +18,7 @@ import { collectWeekRows } from '../admin-week-collect.js';
 import { composeTimedValue } from '../clock-input.js';
 import { publicNames } from './lib/source-scan.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 /** Build a fake Firestore QuerySnapshot from an array of {id, ...data} rows. */
@@ -29,7 +29,6 @@ function fakeSnapshot(rows) {
 // ── collectOverrideRecords (shared cache-feeder collector) ─────────────────────
 
 // ── THE CACHE'S SHAPE IS A CONTRACT WITH ITS CONSUMERS ─────────────────────────────────
-//
 // `toOverrideRecord` fixes which fields survive into the calendar's cache. The day panel names who
 // changed a shift, and it read `source` (carried) and `changedBy` (NOT carried) — so the
 // roster-upload case worked perfectly and the person's name silently never appeared. A shape that
@@ -322,15 +321,12 @@ describe('reconcileRangeIntoCache', () => {
         assert.equal(changed, true);
     });
 
-    // THIS TEST CHANGED ITS ANSWER AT v22.71, AND THE REASON IS THE POINT. It asserted `false` on
-    // the reasoning that "the visible shift is identical" — true when it was written, because the
-    // shift was the only thing on screen that came from an override. v22.69 put a PROVENANCE line on
-    // the day panel, and `roster_import` → manual is precisely the swap that changes it: "From the
-    // weekly roster" becomes "Last saved by …", or nothing. So the same input is now a display change,
-    // and the old expectation was not a rule this function owes anybody — it was a description of
-    // what the app happened to render at the time. It went on passing because the comparison had not
-    // been updated either; the test and the code were out of date together, which is the shape that
-    // makes a suite quietly stop guarding a thing.
+    // THIS TEST CHANGED ITS ANSWER AT v22.71, AND THE REASON IS THE POINT. It asserted `false` because
+    // "the visible shift is identical" — true while the shift was the only thing on screen that came
+    // from an override. v22.69 put a PROVENANCE line on the day panel, and `roster_import` → manual is
+    // the swap that changes it: "From the weekly roster" becomes "Last saved by …", or nothing. So the
+    // same input is now a display change. The old expectation went on passing because the comparison
+    // had not been updated either: the test and the code were out of date together.
     it('a same-VALUE winner whose PROVENANCE differs is a display change (the panel renders it)', () => {
         const cache = new Map([['G. Miller|2026-08-13', rec('06:00-14:00', 'roster_import', 100)]]);
         const manual = rec('06:00-14:00', '', 50);
@@ -360,17 +356,14 @@ describe('reconcileRangeIntoCache', () => {
     });
 
     // ── WHAT COUNTS AS A DISPLAY CHANGE MUST TRACK WHAT IS DISPLAYED ────────────────
+    // The return value is the caller's ONLY signal to repaint. Reporting `false` when something
+    // visible moved is SILENT: the cache is already correct (step 3 stores unconditionally), so the
+    // screen simply keeps the old text until an unrelated render replaces it. Reporting `true` when
+    // nothing moved costs one wasted repaint.
     //
-    // The return value is the caller's ONLY signal to repaint, and the cost of the two wrong
-    // answers is not symmetrical. Reporting `false` when something visible moved is SILENT: the
-    // cache is already correct (step 3 stores unconditionally), so nothing is inconsistent to find
-    // — the screen simply keeps the old text until an unrelated render happens to replace it.
-    // Reporting `true` when nothing moved costs one wasted repaint.
-    //
-    // This shipped wrong at v22.69. The comparison was type/value/note, written when a note was the
-    // only metadata on screen; that release removed the note's display paths and put a provenance
-    // line built from `source` and `changedBy` on the day panel — leaving the check tracking the one
-    // field nothing renders and missing the two that now do.
+    // This shipped wrong at v22.69: the comparison was type/value/note, and that release removed the
+    // note's display paths and put a provenance line built from `source` and `changedBy` on the day
+    // panel — leaving the check tracking the one field nothing renders and missing the two that do.
     describe('the provenance the day panel renders', () => {
         const at = (date) => `G. Miller|${date}`;
         const seed = (r) => new Map([[at('2026-08-14'), r]]);
@@ -762,7 +755,6 @@ describe('resolveOtherPay — the pay mapping (single source)', () => {
     };
     const RDW8 = { mode: 'rdw', mins: OTHER_RDW_DEFAULT_MINS };
 
-    // [value, base, expected, label]
     for (const [value, base, expected, label] of /** @type {Array<[string, string, any, string]>} */ ([
         // A rostered day with no times pays exactly as the base shift, never less — a union course included, as every
         // Other flavour does.
@@ -998,9 +990,8 @@ describe('buildOverrideCacheRecord', () => {
 });
 
 // ── composeOtherValue — the WRITER half of the grammar ────────────────────────────────
-// Extracted from admin-app.js's save handler, where it was inline and untested: the parser was
-// single-sourced and pinned here while the composer that PRODUCES the stored strings was not — the
-// wrong way round for a format persisted to Firestore (a compose bug writes bad data permanently).
+// The composer PRODUCES the strings stored in Firestore, so a compose bug writes bad data permanently:
+// it is pinned here, beside the parser that reads them.
 
 describe('composeOtherValue', () => {
     it('composes a bare flavour when nothing else is set', () => {
@@ -1093,7 +1084,6 @@ describe('composeOtherValue', () => {
 });
 
 // ── The Sunday policy ──────────────────────────────────────────────────────────────────────────
-//
 // Enforced at several points on purpose, and that stays — the failure it prevents is annual leave
 // written against a day nobody was contracted to work. What is new is that the policy is DECLARED
 // once instead of restated in each site's own vocabulary. These tests pin the declaration; the
@@ -1147,15 +1137,10 @@ describe('what may not be recorded on a Sunday', () => {
     });
 
     // ── LAYER 6, EXECUTED: what the save actually WRITES on a Sunday ───────────────────────────
-    //
-    // For `shift` the answer is the interesting part: the row is not refused, it is PROMOTED to `rdw`.
-    // Without that a worked Sunday is stored as an ordinary shift, and the pay calculator's
-    // Sunday-overtime pre-fill does not see it, so the member is paid 1.5× only if they notice and
-    // type it in themselves.
-    //
-    // The collector was a click handler inside admin-app.js's `init()`, so this used to SLICE it out of
-    // the source and evaluate it. Since 21 Nov 2026 it is its own module, `admin-week-collect.js`, and
-    // these tests import the real thing.
+    // For `shift` the row is not refused, it is PROMOTED to `rdw`. Without that a worked Sunday is
+    // stored as an ordinary shift, and the pay calculator's Sunday-overtime pre-fill does not see it,
+    // so the member is paid 1.5× only if they notice and type it in themselves. These tests import
+    // the real collector, `admin-week-collect.js`.
     describe('LAYER 6 EXECUTED — the single-row save on a Sunday', () => {
         /** A week-grid row as the editor stages it — only the fields the collector reads. */
         function makeRow({ date, type, start = '', end = '', flavour = null, rdwTicked = false,
@@ -1195,7 +1180,7 @@ describe('what may not be recorded on a Sunday', () => {
         // EVERY FORBIDDEN TYPE, EXECUTED. The four types get three different answers — `shift` is promoted to `rdw`,
         // `other` is refused unless it is Spare, leave and absence are refused — so what holds for all of them is
         // the outcome: none is ever SAVED as itself on a Sunday. Read from the list, so a fifth type is tried the
-        // day it is added (this replaced a test that searched admin-week-collect.js's source for each type).
+        // day it is added.
         it('no type the list forbids on a Sunday is ever saved as that type, nor vanishes, by the single-row save', () => {
             assert.ok(SUNDAY_FORBIDDEN_TYPES.length >= 4, 'premise: the forbidden list is read');
             for (const type of SUNDAY_FORBIDDEN_TYPES) {
@@ -1208,7 +1193,7 @@ describe('what may not be recorded on a Sunday', () => {
             }
         });
 
-        // The rest of the collector, now that it can be imported.
+        // The rest of the collector.
         it('a timed day: both times needed, a real clock, never equal — the same rule as an Other day\'s', () => {
             const one = (/** @type {string} */ start, /** @type {string} */ end) =>
                 save([makeRow({ date: MONDAY, type: 'shift', start, end })]).errors[0] ?? null;
@@ -1426,14 +1411,10 @@ describe('nextReplacedType — what a write must remember about the doc it delet
 });
 
 // ── manualCellValue — the roster review's in-place answer to an unreadable cell ────────
-//
-// ORGANISED BY WHAT A WRONG ANSWER COSTS. This function turns a pill press into a value that goes
-// straight into an override write, so the two directions are:
-//
+// This function turns a pill press into a value that goes straight into an override write.
 //   PRODUCING A VALUE FROM AN INCOMPLETE ENTRY writes a shift the admin never finished typing —
 //     silently, because a half-entered time still looks like a time. That is the dangerous one.
-//   REFUSING A COMPLETE ENTRY is a control that appears to do nothing, which is visible and
-//     annoying but corrects itself the moment somebody reports it.
+//   REFUSING A COMPLETE ENTRY is a control that appears to do nothing: visible, and soon reported.
 
 describe('manualCellValue', () => {
     it('maps each fixed type to the value the parsed path uses', () => {
@@ -1489,11 +1470,10 @@ describe('manualCellValue', () => {
 });
 describe('manualCellValue — a real clock time, not the shape of one', () => {
     // The entry boxes are TEXT (roster-entry-control.js's header measures why), so nothing in the
-    // browser rejects an impossible time. The first cut tested only `\d{2}:\d{2}`, which let
-    // `29:00` and `99:99` compose a shift that every duration and classification helper downstream
-    // reads as nonsense — silently, because a shift-shaped string is what they all expect.
-    // Organised by cost: ACCEPTING an impossible time writes bad roster data; REFUSING a real one
-    // makes a legitimate entry impossible to record.
+    // browser rejects an impossible time. Checking only `\d{2}:\d{2}` let `29:00` and `99:99` compose
+    // a shift that every duration and classification helper downstream reads as nonsense, silently.
+    // ACCEPTING an impossible time writes bad roster data; REFUSING a real one makes a legitimate
+    // entry impossible to record.
 
     it('an impossible hour or minute produces no entry at all', () => {
         for (const [f, t] of [['99:99', '06:00'], ['25:00', '26:00'], ['24:00', '06:00'],

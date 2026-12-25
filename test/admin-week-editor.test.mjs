@@ -167,9 +167,7 @@ beforeEach(() => {
     _changed.length   = 0;
 });
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 // THROWING AWAY STAGED WORK
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('staged work is noticed in BOTH directions', () => {
     test('a prefilled row that has been UN-TICKED is staged — the half that shipped wrong', () => {
@@ -307,9 +305,7 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
     });
 });
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 // AN UNREAD WEEK IS NOT AN EMPTY WEEK
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('a member whose saved changes have not arrived', () => {
     function renderFor(name, dateStr = '2026-09-07') {
@@ -417,9 +413,7 @@ describe('a member whose saved changes have not arrived', () => {
     });
 });
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 // THE BASE COLUMN STATES THE TIME
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('the "Base roster" column says what the day WAS', () => {
     /** Builds the real grid for the week containing `dateStr` and returns its seven rows. */
@@ -632,9 +626,7 @@ describe('the "Base roster" column says what the day WAS', () => {
     });
 });
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 // THE ROW'S OWN STATE — every path that turns a row on or off (review A6, A18, A9)
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 
 const { _activateRow, _deactivateRow } = await import('../admin-week-row-state.js');
 const { setSaveInFlight, sendingDays } = await import('../admin-week-editor.js');
@@ -745,9 +737,7 @@ test('what the week\'s own save sends is held while it is in flight, and only th
     setSaveInFlight(false);
 });
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 // A WEEK'S STAGED ROWS AS A KEPT DRAFT (iPhone audit, Nov 2026)
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 // iOS discards a hidden page and a swipe back asks nothing, so Admin keeps the staged rows when the
 // page is hidden and offers them on the next load (unsaved-draft.js). What can go wrong silently is
 // the round trip: a control the save reads that the draft drops, a row put back over a record that

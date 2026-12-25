@@ -2,10 +2,8 @@
  * calendar-day-detail.spec.js — the Calendar (index.html): the day-detail panel — what it says a day
  * is, what it changed from, its personal actions, and one Back out of it.
  *
- * Split by feature out of calendar.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one calendar-*.spec.js file needs is in calendar-helpers.js. Every file keeps the old file's
- * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
- * calendar-access.spec.js.
+ * What more than one calendar-*.spec.js file needs is in calendar-helpers.js. Each test starts signed
+ * in as a member (`beforeEach`). The Calendar's access gate is calendar-access.spec.js.
  */
 import { test, expect, withInventedMember, withManagers } from './fixtures.js';
 import { teamMembers, getPatternShift, getBaseShift, getWeekNumberForDate, isWorkedShift, shiftBadgeParts, paydayForCutoff, SHIFT_TIME_REGEX } from '../roster-data.js';
@@ -13,34 +11,25 @@ import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { collectFatalErrors, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, scaleText } from './helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
-// The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
-// v20.12 the PIN opened it too), so a spec that simply loads index.html gets the sign-in card and none
-// of the roster. Every test in this file is about what the Calendar DOES once it is open, not about
-// the gate, so each page starts signed in as a member with no calendar picked on this device
-// (`seedCalendarMember`) — the member's own calendar. Until the PIN went it started on a PIN viewer,
-// whose `getSession()` was null; the tests that existed only for that state (the first-run prompt,
-// the station PC's Team View and bug report) went with it. The gate itself is calendar-access.spec.js.
+// The Calendar opens only for a signed-in member (the staff PIN was retired, 23 Nov 2026), so a spec
+// that simply loads index.html gets the sign-in card and none of the roster. Every test here is about
+// what the Calendar DOES once it is open, so each page starts signed in as a member with no calendar
+// picked on this device (`seedCalendarMember`) — the member's own calendar.
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
 // ── THE DAY PANEL SAYS WHAT THE ROSTER WAS CHANGED FROM (v22.64) ────────────────────────────────
-//
 // Reported from a phone: the panel read "Early shift 07:00-16:00" on a day whose base roster was a
 // SPARE week, and nothing on it said so. The renderer's decision is unit-tested; only a browser
-// proves the WIRING — that the dataset the renderer writes actually reaches the panel, which is a
-// separate pass over the same state and the shape three defects took this month.
-//
+// proves the WIRING — that the dataset the renderer writes actually reaches the panel.
 // It also pins the ENTRY ANIMATION, because the same panel was found frozen at 85%: an id-level
 // `transform` out-specified `.lb-overlay.open .lb-content { scale(1) }`, so it never grew to full
-// size. Nothing could see that — every element was present and readable, so no behavioural
-// assertion and no axe rule fired, and the visual baselines had been generated with it.
+// size. Every element was present and readable, so no behavioural assertion and no axe rule fired,
+// and the visual baselines had been generated with it.
 test('day detail: names the roster it was changed from, and opens at full size', async ({ page }) => {
-    // UNGATED SINCE v23.59, and the note is kept because the reason it WAS gated is instructive: the
-    // panel used to be the touch affordance alone, a desktop click opened nothing, and the first cut
-    // of this test ran on both projects and failed on chromium for exactly that reason. The click
-    // now opens the panel on every pointer type, so the gate would skip real coverage on two engines.
-    // PINNED TO SEPTEMBER 2026 (1 Oct 2026): this fixture is written against September's base roster and a weekday 4th,
-    // and it read the real clock — it went red on 1 Oct, when the month on screen became October (the 4th a Sunday,
-    // where leave is never shown, and G. Miller's 3rd–6th no longer a cover week). A fixed mid-month day keeps it honest.
+    // UNGATED (v23.59): a click opens the panel on every pointer type, so a touch-only gate would skip
+    // real coverage on two engines.
+    // PINNED TO SEPTEMBER 2026 (1 Oct 2026): this fixture is written against September's base roster and a weekday
+    // 4th, and it read the real clock — it went red on 1 Oct, when the month on screen became October.
     await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
     await seedMember(page);
     await page.addInitScript(() => {
@@ -86,17 +75,12 @@ test('day detail: names the roster it was changed from, and opens at full size',
 
     // Full size, not the 85% fossil. The transform is the only observable: the text renders either
     // way, which is exactly why this went unnoticed.
-    //
     // POLLED, NEVER A FIXED SLEEP (v22.93). `createLightbox` adds `.open` inside a
     // `requestAnimationFrame`, and WebKit throttles rAF hard on a page it is not painting — so on a
     // loaded CI shard the frame can arrive well after any sleep you pick, leaving the panel at its
-    // resting `scale(0.88)` with nothing wrong. That is what a 600ms `waitForTimeout` here did:
-    // mobile-safari failed on the first attempt AND the retry, and passed outright on the next run.
-    // This file already carries the lesson further down — a fixed wait fails on a different line
-    // each run — and this assertion was the one place still ignoring it.
-    //
-    // It keeps every tooth. A panel genuinely pinned by an id-level `transform` never reaches 1, so
-    // this still fails, just at the end of the timeout instead of at 600ms.
+    // resting `scale(0.88)` with nothing wrong: a 600ms `waitForTimeout` here failed on mobile-safari
+    // twice and passed on the next run. It keeps every tooth: a panel genuinely pinned by an id-level
+    // `transform` never reaches 1, so this still fails, at the end of the timeout.
     await expect(page.locator('#dayDetailContent'),
         'the panel never scaled up — an id-level transform is beating the shared .open rule')
         .toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
@@ -198,15 +182,11 @@ test('day detail: a same-KIND change still reads as a change', async ({ page }) 
 });
 
 // ── THE PANEL'S GEOMETRY AND ITS MARKER VOCABULARY (v22.70) ──────────────────────────────────────
-//
-// Both of these are things a behavioural assertion provably cannot see, and both had shipped wrong.
-//
-// The CLOSE BUTTON is a 44x44 touch target at `top/right: 14px`, so it occupies 14-58px down the
-// panel's right edge — and the date line sits at the panel's own 30px top padding, squarely inside
-// that band. With 18px of side padding "Friday 18 December 2026" ran under the ✕. Every element was
-// present, visible, labelled and readable; nothing threw, no axe rule fires on two overlapping
-// boxes, and the panel had no pixel baseline. So the guard has to be the MEASUREMENT.
-//
+// Both of these are things a behavioural assertion cannot see, and both had shipped wrong.
+// The CLOSE BUTTON is a 44x44 touch target at `top/right: 14px`, and the date line sits at the
+// panel's own 30px top padding, inside that band: with 18px of side padding "Friday 18 December 2026"
+// ran under the ✕. Nothing threw, no axe rule fires on two overlapping boxes, and the panel had no
+// pixel baseline. So the guard has to be the MEASUREMENT.
 // The DAY MARKERS are the second: the panel is where a member goes to ask what the ⭐ on a cell
 // means, and it answered in a comma-joined sentence with no ⭐ in it. Asserted against the ICONS,
 // because the labels were always right — it is the vocabulary that was missing.
@@ -231,11 +211,9 @@ test('day detail: the date clears the close button at every phone width', async 
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     await page.locator('.calendar-day:not(.other-month)').nth(29).click();
     await expect(page.locator('#dayDetailContent')).toBeVisible();
-    // Wait for the panel to have finished GROWING before measuring anything in it, and wait for it
-    // by asking rather than by sleeping — same reason as the assertion above. It matters more here
-    // than it looks: a panel still at `scale(0.88)` is measurably SMALLER, so an overlap check run
-    // against it passes for the wrong reason. A wrong-way-round pass is worse than a flake, because
-    // nothing reports it.
+    // Wait for the panel to have finished GROWING before measuring, by asking rather than sleeping (as
+    // above): a panel still at `scale(0.88)` is measurably SMALLER, so an overlap check run against it
+    // passes for the wrong reason, and nothing reports that.
     await expect(page.locator('#dayDetailContent'))
         .toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
 
@@ -280,10 +258,8 @@ test('day detail: the day markers carry the calendar\'s own icons', async ({ pag
     await page.locator('.calendar-day:not(.other-month)').nth(24).click();
     await expect(page.locator('#dayDetailContent')).toBeVisible();
 
-    // THE CALENDAR'S OWN MARKERS, not a second vocabulary invented for the panel. index.css
-    // declares these as cell `::before`/`::after` content, and this panel is where a member goes
-    // to ask what the ⭐ on a cell means — it used to answer in a sentence with no ⭐ in it.
-    // Asserted on the ICONS: the labels were always right, the vocabulary was what was missing.
+    // THE CALENDAR'S OWN MARKERS, not a second vocabulary invented for the panel: index.css declares
+    // these as cell `::before`/`::after` content. Asserted on the ICONS, as the section header says.
     await expect(page.locator('#dayDetailExtras .ddm-chip')).toHaveCount(2);
     const icons = await page.locator('#dayDetailExtras .ddm-icon').allTextContents();
     expect(icons, 'the chips lost the cell icons they exist to explain').toEqual(['🎄', '⭐']);
@@ -394,7 +370,6 @@ test('day detail: an UNCHANGED day still leads with its own kind glyph', async (
 });
 
 // ─── THE DAY PANEL'S TWO NEW LINES, AND THE NARROW-PHONE ACTION ROW (v22.89) ─────────────────────
-//
 // Both from an external review. The unit suites own the RULES — which members have a roster week,
 // which knowledge state may confirm a day — and these own the WIRING, which is the half this repo
 // has recorded losing: a perfect rule whose result is never written, or written into an element
@@ -483,14 +458,11 @@ test('day detail: an unchanged day says so, a changed one shows the change inste
 test('day detail: a month before the member joined confirms nothing', async ({ page }) => {
     await withInventedMember(page, { name: 'J. Daexample', currentWeek: 5, startDate: new Date(2026, 4, 5) });
     // THE FOURTH WAY "As rostered" CAN BE UNEARNED, and the only one that is not about knowledge
-    // (v22.93). J. Daexample starts 5 May 2026, so April 2026 is entirely before their roster begins:
-    // `getBaseShift` suppresses every shift to a rest day, base and effective therefore match, and
-    // the day lands in the unchanged branch on a month whose read has settled — the one state
-    // allowed to speak. The panel confirmed a rest day nobody was ever rostered for.
-    //
-    // Reachable by pressing Prev, which is exactly what a new starter does. Driven through the REAL
-    // roster table rather than a fixture, because the rule is about a member's own `startDate` and a
-    // fixture would only prove the branch, not that any member reaches it.
+    // (v22.93). J. Daexample starts 5 May 2026, so April 2026 is before their roster begins:
+    // `getBaseShift` suppresses every shift to a rest day, base and effective match, and the day lands
+    // in the unchanged branch on a settled month. The panel confirmed a rest day nobody was ever
+    // rostered for. Reachable by pressing Prev, as a new starter does. Driven through the REAL roster
+    // table, because a fixture would only prove the branch, not that any member reaches it.
     await seedMember(page, 'J. Daexample');
     await seedMemberSession(page, 'J. Daexample');
     await page.goto('/?date=2026-04-01');   // a link that names the date opens its month
@@ -592,15 +564,12 @@ test('day detail: a January leave day moved to last year\'s allowance says so, a
 });
 
 test('day detail: an annual-leave day offers the leave dates, and no other day does', async ({ page }) => {
-    // SIGNED IN, ON THEIR OWN CALENDAR — the only state the action is offered in since v23.04, and
-    // it is seeded here, on the member's own calendar. This test is about the AL rule,
-    // so it needs the identity rule satisfied to reach it; the identity rule has its own test below.
+    // SIGNED IN, ON THEIR OWN CALENDAR — the only state the action is offered in (v23.04). This test is
+    // about the AL rule; the identity rule has its own test below.
     // `seedMemberSession`, not `seedSession` — `decideAccess` rule 1 wants a restored FIREBASE USER
     // as well as a local session, so a session alone leaves the access type `none` and the Calendar
     // never paints at all (measured, not assumed).
-    // PINNED TO SEPTEMBER 2026 (1 Oct 2026): this fixture is written against September's base roster and a weekday 4th,
-    // and it read the real clock — it went red on 1 Oct, when the month on screen became October (the 4th a Sunday,
-    // where leave is never shown, and G. Miller's 3rd–6th no longer a cover week). A fixed mid-month day keeps it honest.
+    // PINNED TO SEPTEMBER 2026 (1 Oct 2026): the fixture is September's roster, and it once read the real clock.
     await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => {
@@ -652,11 +621,9 @@ test('day detail: an annual-leave day offers the leave dates, and no other day d
 });
 
 // ─── A PERSONAL ACTION MUST BELONG TO SOMEBODY (v23.04) ─────────────────────────────────────────
-//
 // Reported by the owner, 6 Sep 2026. "Leave dates" opens Admin's record of YOUR leave and "Pay
 // estimate" opens YOUR calculator, so on a colleague's calendar both silently change subject (and on
 // the retired staff PIN's shared session neither had a subject at all).
-//
 // THE RULE IS UNIT-TESTED NEXT DOOR; THIS IS THE WIRING, which is the half that fails in practice —
 // `personalActionsAllowed` is trivially right about every input it is HANDED, and the ways to get
 // this wrong are not asking it, asking it once at init (the member selector changes under a page
@@ -664,13 +631,10 @@ test('day detail: an annual-leave day offers the leave dates, and no other day d
 // tautologically true. Each of those leaves the unit suite green.
 
 test('day detail: YOUR OWN pay-marked day still offers the pay estimate', async ({ page }) => {
-    // THE DIRECTION THE GATE CAN BREAK SILENTLY, and until now the only one nothing watched. Every
-    // other assertion on this button in this file expects it HIDDEN, so `personal` returning false
-    // in the ordinary signed-in case — one wrong argument, one stale read of the member selector —
-    // would take the pay route away from every member on every payday and leave the suite green.
-    // Measured, not assumed: hardcoding the panel's pay branch to refuse passed all twelve
-    // day-detail tests. A refusal test can only ever prove the gate CLOSES.
-    //
+    // THE DIRECTION THE GATE CAN BREAK SILENTLY. Every other assertion on this button in this file
+    // expects it HIDDEN, so `personal` returning false in the ordinary signed-in case would take the
+    // pay route away from every member on every payday and leave the suite green. Measured: hardcoding
+    // the panel's pay branch to refuse passed every other test. A refusal test only proves the gate CLOSES.
     // …AND ON THE PAYSLIP THAT DAY BELONGS TO (test audit, 22 Dec 2026). This asked only that the address carried SOME
     // date, and took the month's first pay-marked day — the cut-off, which comes first. A cut-off day's button that
     // opened the calculator on the cut-off's own date, which is no payday, passed here and in every other test. So
@@ -708,16 +672,13 @@ test('day detail: a COLLEAGUE’s day offers neither personal action', async ({ 
     // Signed in as one member, looking at another — what the member selector is FOR, and the
     // reported case. The leave day is seeded against the member on SCREEN, so the panel has every
     // reason to offer the button except the one that matters.
-    //
     // FULL `named` ACCESS FIRST, then the selection moved. The first cut seeded a bare session and
     // a different member, and PASSED — for the wrong reason: a session with no Firebase user leaves
     // the access type `none`, so the buttons were hidden by having no identity at all and the
     // colleague rule was never reached. Proven by mutation: comparing the session name with ITSELF
     // (a tautology that can never refuse) left that version green. A later `addInitScript` wins, so
     // this is a signed-in G. Miller genuinely looking at S. Siexample.
-    // PINNED TO SEPTEMBER 2026 (1 Oct 2026): this fixture is written against September's base roster and a weekday 4th,
-    // and it read the real clock — it went red on 1 Oct, when the month on screen became October (the 4th a Sunday,
-    // where leave is never shown, and G. Miller's 3rd–6th no longer a cover week). A fixed mid-month day keeps it honest.
+    // PINNED TO SEPTEMBER 2026 (1 Oct 2026): the fixture is September's roster, and it once read the real clock.
     await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => localStorage.setItem('myb_roster_selected_member', 'S. Siexample'));
@@ -759,7 +720,6 @@ test('day detail: a COLLEAGUE’s day offers neither personal action', async ({ 
 });
 
 // ─── "ABSENCE DATES" — THE LEAVE BUTTON'S TWIN (owner, 19 Dec 2026) ─────────────────────────────
-//
 // An Absent day (🪑) offers Admin's Recorded Absence dates list for the year of the day tapped, exactly as an
 // annual-leave day offers its leave list. The same two rules, and the first matters MORE here: only on the reader's
 // own calendar (another member's absence is nobody else's business), and keyed on the EFFECTIVE value, so an absence
@@ -895,24 +855,16 @@ for (const who of /** @type {const} */ (['member', 'manager'])) {
     });
 }
 
-// ─── AND THE OTHER TWO ROUTES TO THE CALCULATOR (v23.07) ────────────────────────────────────────
-//
 // ─── THE PAY ROUTE, WHICH IS NOW ONE ROUTE ───────────────────────────────────────────────────────
-//
-// v23.04 gated the day panel's two buttons and left the routes AROUND the panel ungated: a desktop
-// CLICK on a pay-marked cell and keyboard ENTER on one both called `navigateToPaycalc` directly, so
-// the panel was tidy and a colleague's calendar — or the staff PIN's shared session, then — still jumped.
-//
-// v23.59 removed the first of those two. A click now opens the panel on every pointer type, so the
-// only way a pointer reaches the calculator is `#dayDetailPayBtn`, which `personalActionsAllowed`
-// already governs. These tests are therefore no longer about a desktop-only route and are no longer
-// gated to one — they run wherever a click does, which is everywhere. What they still watch is the
-// thing that has broken before: the button appearing, or not appearing, for the wrong person.
-//
-// ONE MUTATION IN THE KEYBOARD TEST PROVABLY CANNOT FAIL, and saying so is better than a test that
-// pretends otherwise: making `navigateToPaycalc` return `true` after a REFUSAL is caught, but making
-// it return `false` after a SUCCESSFUL jump changes nothing observable — `window.location` is
-// already leaving the page, so the panel it would then open is torn down before it can be seen.
+// A desktop CLICK on a pay-marked cell and keyboard ENTER on one once called `navigateToPaycalc`
+// directly, round the panel's gate, so a colleague's calendar still jumped. A click now opens the
+// panel on every pointer type (v23.59), so the only way a pointer reaches the calculator is
+// `#dayDetailPayBtn`, which `personalActionsAllowed` governs. What these tests watch is the thing
+// that has broken before: the button appearing, or not appearing, for the wrong person.
+// ONE MUTATION IN THE KEYBOARD TEST PROVABLY CANNOT FAIL: making `navigateToPaycalc` return `true`
+// after a REFUSAL is caught, but making it return `false` after a SUCCESSFUL jump changes nothing
+// observable — `window.location` is already leaving the page, so the panel it would then open is
+// torn down before it can be seen.
 
 test('calendar: a click on a pay day opens the panel and offers no jump from a colleague’s month', async ({ page }) => {
     await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
@@ -946,12 +898,10 @@ test('calendar: a refused Enter opens the day panel rather than doing nothing', 
     // the keyboard still jumps straight to the calculator from a pay cell, because it has neither a
     // hover tooltip nor a visible button to aim at. Refusing the jump is right; refusing it and
     // returning would leave Enter dead on exactly those days. So the refusal has to HAND OVER.
-    //
-    // BOTH BRANCHES, SEPARATELY SELECTED, and that is not thoroughness for its own sake. The Enter
-    // handler treats a PAYDAY and a CUT-OFF differently (a cut-off resolves to its own payday
-    // first), so they are two code paths. The first cut of this test picked "the first pay-marked
-    // day in the month" — which is the CUT-OFF, since it falls earlier in the period — so a
-    // mutation that broke the payday branch outright sailed through it. Measured, not reasoned.
+    // BOTH BRANCHES, SEPARATELY SELECTED: the Enter handler treats a PAYDAY and a CUT-OFF differently
+    // (a cut-off resolves to its own payday first). The first cut of this test picked "the first
+    // pay-marked day in the month" — the CUT-OFF — so a mutation that broke the payday branch outright
+    // sailed through it. Measured, not reasoned.
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => localStorage.setItem('myb_roster_selected_member', 'S. Siexample'));
     await page.goto('/');
@@ -1080,13 +1030,11 @@ test('calendar: the day panel\'s Pay estimate — one Back returns to the Calend
 });
 
 // ── A TALL PANEL ON A PHONE ON ITS SIDE (7 Nov 2026, iPhone audit) ──────────────────────────────
-//
 // The day panel and the leave panel had no height cap, and `.lb-content` scrolls only once
 // something caps it. The overlay centres its panel, so on a phone in landscape — 375 to 402px of
 // height — a tall panel ran off the top and the bottom together, the ✕ that closes it with it.
 // MEASURED, because every element is present and readable either way: nothing behavioural fails,
 // and the visual baselines are portrait.
-//
 // Each case is one that CAN fail. The leave panel with a Christmas line (measured 426px of content)
 // is taller than either screen at the default text size. The tallest day panel at the default size
 // is Christmas Day's, and at 318px it FITS a 375px screen — so it is also read under 1.3× text, the
@@ -1174,7 +1122,6 @@ for (const [width, height] of [[667, 375], [874, 402]]) {
 }
 
 // ── ON A PHONE THE DAY PANEL IS A BOTTOM SHEET (owner, 29 Nov 2026: "Do the day panel only for now") ─────
-//
 // 600px and narrower it rises from the bottom edge, full width, under a grab handle that closes it by a press or
 // a drag down; wider it is centred, as before. The shape is index.css's, the drag sheet-drag.js's, and the lift that
 // keeps the tapped day above the sheet calendar-day-sheet.js's, whose decisions calendar-day-sheet.test.mjs pins. What

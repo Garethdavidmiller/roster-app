@@ -6,66 +6,22 @@
  * `buildLeaveFile`) and the command line (`main`, run as the real CLI in a child process).
  * Run: node scripts/run-tests.mjs test/leave-file-script.test.mjs   (part of `npm run test:hygiene`)
  *
- * ── EVERY PERSON, DATE AND FIGURE HERE IS INVENTED ─────────────────────────────────────────────
+ * EVERY PERSON, DATE AND FIGURE HERE IS INVENTED. The real workbook names every colleague against their
+ * leave and can never be a fixture (docs/AL_WORKBOOK.md, .gitignore). So `test-fixtures/xlsx-write.mjs`
+ * builds one: a full 2026 grid that runs into next January, a totals sheet whose Used figures are real
+ * COUNTIF formulas with cached values, threaded comments with replies, a legacy note, and decoys. The
+ * members are invented too ("A. Example" …) and passed in, so the method never sees the real roster;
+ * they borrow the real roster PATTERNS, which are rota data, not people. The command-line tests do run
+ * against the real roster, because `main` imports it — they assert shapes and counts only, and write
+ * outside the repository into a temporary folder they delete.
  *
- * The real workbook names every colleague against their leave and can never be a fixture
- * (docs/AL_WORKBOOK.md, .gitignore). So `test-fixtures/xlsx-write.mjs` builds one: a full 2026 grid
- * that runs into next January, a totals sheet whose Used figures are real COUNTIF formulas with
- * cached values, threaded comments with replies, a legacy note, and decoys. The members are invented
- * too ("A. Example" …) and passed in, so the method never sees the real roster; they borrow the real
- * roster PATTERNS, which are rota data, not people. The command-line tests do run against the real
- * roster, because `main` imports it — they assert shapes and counts only, and write outside the
- * repository into a temporary folder they delete.
- *
- * ── WHAT IT PROVES ─────────────────────────────────────────────────────────────────────────────
- *
- * Each defect AL_WORKBOOK.md records is a case in the one workbook, and the expected file is written
- * out BY HAND below — not derived from the fixture — so a reading that drops, gains or moves a day
- * fails here, and so does one that files a day under the wrong place:
- *
- *   · the calendar is chosen by its first date and a Marylebone name; a 2021 decoy and another
- *     depot's 2026 calendar, both holding the same names, are ignored (§2);
- *   · Used is the formula's COUNTIF, counted case-insensitively and untrimmed as Excel does, and the
- *     reader's own count must equal the cached figure or nothing is written (§3);
- *   · a "Vacancy" row still counts its leaver's days; a vacancy row whose criterion was overtyped
- *     counts nothing and is left out with a note (measured on the 6 Nov copy);
- *   · column E: a thread with replies and a `.` separator whose dates fall one short of its count
- *     (the rest unexplained), Excel's legacy copy beside every thread and never read in its place, a
- *     joiner's START entry dropped and its replies kept, words with no dates as a lump, a value with
- *     no comment unexplained, a legacy note read where there is no thread, a dated comment with a
- *     blank count as uncounted leave, a date the grid also holds counted once, `02/01 03/01` settled
- *     by its sibling and a lone `02/01` asked (§5, §8 defects 5, 7, 11);
- *   · Sunday tags never leave, read in three shapes; one that cannot be read is ASKED, with its slot
- *     column offered as evidence and never used to answer (§7);
- *   · a misspelt grid name is that person's leave, uncounted by the sheet (§8 defect 9); a person
- *     with no totals row (defect 10); three kinds of duplicate row, one only a person can settle,
- *     and a blank-E duplicate that is asked about once it carries a comment (defect 1); a manager and
- *     a leaver left out; a recordable member absent from the workbook;
- *   · and where the method once guessed, it now asks or refuses (review of Stage 1, 14 Nov 2026): a
- *     person's row whose Used is not one COUNTIF of the calendar, an early-January date with no date
- *     beside it, `1.5 DAYS` read as a date, a START entry with another date in it, a thread kept only
- *     as Excel's legacy copy, two rows with the same figures and different comments, a one-word
- *     Sunday tag outside its own grade, and an order that changed with the session's locale. The
- *     reader refuses an XML part it cannot read where it stands, an entry that inflates past its cap
- *     and two entries with one name; the command line, an output that names an input;
- *   · and what the second review found (15 Nov 2026), each of which made a file without a word or
- *     stopped one with nothing to answer: a person's row with a BLANK Used (stops the file; a grade
- *     alone is a placeholder, noted); a carried "not in the app" for a trainee the app now holds, and a
- *     carried name the roster now contradicts (asked again — an unchanged roster still asks nothing);
- *     a stale duplicate whose column-E dates the live row lacks, and one spelling in two grades'
- *     blocks (asked); words beside a blank count, a date in a shape the method does not read,
- *     "start" in a phrase about leave, a mistyped year, an over-quota Sunday (asked, with an answer
- *     route each); an answer that is not one the question allows (asked again); a one-word Sunday tag
- *     (never matched — it may be a first name); a surname with an accent or a curly apostrophe (a
- *     name); a commented row that counts no name (asked); what is discarded anyway — a no-row name on
- *     a Sunday, a leaver's comment — (noted, never refused); a save time with an offset (converted);
- *     and, on the command line, a hard-linked output and a previous file with a byte-order mark;
- *   · and the owner's rulings (3 Dec 2026): a Used typed over its COUNTIF and one name in two slots
- *     of a block (§8 defects 10, 13) are ASKED, answered, recorded on the person in the file, carried
- *     by `--previous` while the situation holds and asked again when it changes; and an early-January
- *     date settled by when its comment entry was written (`dT`, §5), with the date beside it still
- *     settling it and a disagreement between the two asked. Threads here have no `dT` unless a test
- *     gives one (`written`), so every older case reads as it did.
+ * WHAT IT PROVES. Each defect AL_WORKBOOK.md records (§2, §3, §5, §7, §8) is a case in the one workbook,
+ * and the expected file is written out BY HAND below — not derived from the fixture — so a reading that
+ * drops, gains or moves a day fails here, and so does one that files a day under the wrong place. Where
+ * the method once guessed, it now asks or refuses (the reviews of 14 and 15 Nov 2026), and the owner's
+ * rulings of 3 Dec 2026 are asked, answered, recorded and carried by `--previous`; each case is named
+ * by its test below. Threads here have no `dT` unless a test gives one (`written`), so every older case
+ * reads as it did.
  */
 import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -81,7 +37,7 @@ import { getBaseShift } from '../roster-data.js';
 import { parseISODate } from '../date-format.js';
 import { validateLeaveFile, sealLeaveFile, readLeaveFile, canonicalJson, isSundayIso } from '../al-leave-file.js';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const ROOT = fileURLToPath(REPO_ROOT_URL);
@@ -821,7 +777,6 @@ describe('the method: where it once guessed, it now asks or refuses', () => {
 });
 
 // ── The second review of Stage 1 (15 Nov 2026) ──────────────────────────────────────────────────
-//
 // Each of these made a file without a word, or stopped one with nothing a person could answer, on
 // the code before it; each test failed there.
 
@@ -1110,7 +1065,6 @@ describe('the method: a name it could not read, and what is discarded anyway', (
 });
 
 // ── What the third test audit found nothing held (22 Dec 2026) ──────────────────────────────────
-//
 // Each refusal below had no test at all: deleted, the method made a file — or was stopped only by the
 // app's validator, two steps later and for another reason. Each reading had none either.
 

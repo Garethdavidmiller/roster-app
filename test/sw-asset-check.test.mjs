@@ -603,14 +603,12 @@ test('Firestore collections in firebase-client.js all have firestore.rules entri
     );
 });
 
-// ──────────────────────────────────────────────────────────────────────────────
 // The <link rel="modulepreload"> hints are GENERATED (25 Nov 2026): `npm run generate:copies`
 // writes each app page's SDK tags and, for the deepest graphs, the whole local static graph
 // (scripts/generate-copies.mjs → module-preloads; which pages: `preloads` in scripts/app-pages.mjs),
 // and generated-copies.test.mjs fails a page that is not what it would write. Until then the lists
 // were kept by hand and this file held each one to the real graph, which is now how they are made.
 // What stays here is checked WITHOUT the generator, so a bug in it cannot pass for a current page.
-// ──────────────────────────────────────────────────────────────────────────────
 
 /** The gstatic Firebase SDK modules firebase-client.js imports STATICALLY (excludes dynamic
  *  import() like firebase-storage, which is intentionally lazy and must NOT be preloaded). These
@@ -691,12 +689,10 @@ for (const page of APP_PAGES) {
   });
 }
 
-// ──────────────────────────────────────────────────────────────────────────────
 // Privacy guard: real payslip figures (the payslip actuals must live ONLY in the test
 // fixture (the gitignored test-fixtures/payslip-actuals.local.js), never
 // exported from served production JS. Moved out of roster-data.js at v14.68; this
 // asserts it can't creep back in.
-// ──────────────────────────────────────────────────────────────────────────────
 test('roster-data.js does not export the payslip actuals (they stay in the test fixture)', () => {
     const src = readFileSync(join(ROOT, 'roster-data.js'), 'utf8');
     // ANY `*_ACTUALS` EXPORT, not one spelling (v23.96). What this guard defends against is a

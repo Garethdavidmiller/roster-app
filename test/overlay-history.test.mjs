@@ -192,7 +192,6 @@ describe('overlay history stack — _pushOverlayState / _clearOverlayHistory / p
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Only the TOPMOST overlay reacts to Escape (v19.53).
 //
 // Every open overlay attaches its own document-level keydown listener, so one Escape fired all of
@@ -200,7 +199,6 @@ describe('overlay history stack — _pushOverlayState / _clearOverlayHistory / p
 // to one overlay) — Escape was the outlier, and the dangerous one: two one-time NOTICES open meant
 // one keypress ran both onClose callbacks, archiving and permanently flagging the notice buried
 // underneath for someone who never saw it. Proven in a browser before this was written.
-// ─────────────────────────────────────────────────────────────────────────────
 describe('_isTopOverlay — which overlay owns the keyboard', () => {
     test('with one overlay open, it is the top', async () => {
         const { _pushOverlayState, _isTopOverlay } = await freshOverlay();

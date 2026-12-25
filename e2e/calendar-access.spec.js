@@ -1,20 +1,14 @@
 /**
  * calendar-access.spec.js — the Calendar's access gate, in a real browser.
  *
- * Only a member's own sign-in opens the Calendar. Until 23 Nov 2026 the shared staff PIN opened it
- * too, and this file was calendar-pin.spec.js; the PIN's card, unlock, Lock and `#staff-pin` went
- * with it (owner decision), and the tests of a leftover PIN session's sign-out went with the account
- * in the PIN's cleanup release (27 Nov 2026).
+ * Only a member's own sign-in opens the Calendar (the shared staff PIN was retired 23 Nov 2026, owner decision).
  *
- * The unit tests own the RULES; this owns the things only a browser can answer. Two of them
- * genuinely cannot be checked anywhere else:
+ * The unit tests own the RULES; this owns what only a browser can answer. Two things cannot be checked anywhere else:
  *
- *   · **that no roster data is in the DOM while locked.** Every unit test can prove a function
- *     returned nothing; only a rendered page can prove the member dropdown is empty, the grid is
- *     empty and no shift text exists anywhere on it.
- *   · **that the splash comes down on the locked path.** The dismissal moved out of the deferred
- *     workspace precisely so a locked visitor is not left staring at a loading screen, and nothing
- *     short of a real page load exercises that ordering.
+ *   · **that no roster data is in the DOM while locked.** A unit test can prove a function returned nothing; only a
+ *     rendered page can prove the member dropdown is empty, the grid is empty and no shift text exists on it.
+ *   · **that the splash comes down on the locked path.** The dismissal moved out of the deferred workspace so a locked
+ *     visitor is not left staring at a loading screen, and only a real page load exercises that ordering.
  */
 import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter, withInventedMember } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
@@ -23,28 +17,19 @@ import { forcePasswordSet } from './fixtures.js';
 import { NOTICE_FLAGS } from './notice-flags.js';
 import { openMenu, drawerAsDialog } from './admin-helpers.js';
 
-// (Until v24.34 every test here pinned `CONFIG.CALENDAR_PIN_ACCESS` on, and four more proved the
-// "switched OFF" Calendar. The switch was retired — the rules had long since stopped letting its
-// anonymous session read anything — so the gate is the only Calendar there is.)
-
-// ── Locked ──────────────────────────────────────────────────────────────────────────────────────
+// Locked
 
 test('a fresh browser gets the SIGN-IN card first, and NO roster data', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await seedMember(page);              // a member was chosen on this machine before — still locked
     await page.goto('/index.html');
 
-    // ── THE FRONT DOOR IS A SIGN-IN, AND NOTHING ELSE (v23.19; the PIN retired 23 Nov 2026) ──────
-    // From v20.12 to v23.18 this asserted the PIN field here, and until the PIN was retired a link to
-    // it sat under the form. There is no other way in now.
+    // THE FRONT DOOR IS A SIGN-IN, AND NOTHING ELSE (the PIN retired 23 Nov 2026): there is no other way in.
     await expect(page.locator('#calendarLock')).toBeVisible();
     await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
-    // THE TRIGGER, NOT THE SELECT (v23.50). This read `#loginName` until v23.49 put the sign-in
-    // pair through `enhanceSelect`, which leaves the native `<select>` as a 1px `aria-hidden`
-    // value holder. Playwright still calls that VISIBLE — a non-empty box and no `visibility:
-    // hidden` — so the assertion went on passing while proving nothing: the front door's name
-    // control could have been entirely absent and this line would not have noticed. Every visible
-    // pixel is the trigger, so that is what the reader sees and what this asserts.
+    // THE TRIGGER, NOT THE SELECT (v23.50). `enhanceSelect` leaves the native `<select>` as a 1px `aria-hidden` value
+    // holder, which Playwright still calls VISIBLE — so asserting `#loginName` passed while proving nothing: the name
+    // control could have been absent. Every visible pixel is the trigger, so that is what this asserts.
     await expect(page.locator('#loginNameTrigger')).toBeVisible();
     await expect(page.locator('#calLockPin')).toHaveCount(0);
     await expect(page.locator('#loginAlternative')).toHaveCount(0);
@@ -63,9 +48,8 @@ test('a fresh browser gets the SIGN-IN card first, and NO roster data', async ({
     expect(await page.locator('#teamMemberSelect option').count()).toBe(0);
     await expect(page.locator('#calendarControls')).toBeHidden();
     await expect(page.locator('#calendarLegend')).toBeHidden();
-    // No calendar cell anywhere in the document — the belt to the braces above. Asserted as a
-    // COUNT of the elements the renderer creates, not as page text: the colour legend is static
-    // markup in index.html, so a text search for "Rest" matches a page with no roster on it at all.
+    // No calendar cell anywhere in the document. A COUNT of the elements the renderer creates, not page text: the
+    // colour legend is static markup in index.html, so a search for "Rest" matches a page with no roster on it at all.
     expect(await page.locator('.day-cell, .calendar-day, .calendar-grid').count()).toBe(0);
     expect(errors).toEqual([]);
 });
@@ -102,10 +86,9 @@ async function markThisPage(page) { await page.evaluate(() => { /** @type {any} 
 async function stillThisPage(page) { return page.evaluate(() => /** @type {any} */ (window).__samePage === true); }
 
 test('signing in from the front door SAVES the session and lands on the roster — in place, with the member\'s menu', async ({ page }) => {
-    // The whole point of the reorder: a member with a password gets in from the first screen, with
-    // nothing to find. The real shared form, the real sign-in core, the stub's happy path; success
-    // GRANTS IN PLACE (calendar-access.js → `finishSignIn`) through the boot's own grant — no second
-    // code path, and since v26.40 no reload: the page the member typed on is the page they read.
+    // A member with a password gets in from the first screen. The real shared form, the real sign-in core, the stub's
+    // happy path; success GRANTS IN PLACE (calendar-access.js → `finishSignIn`) through the boot's own grant — no
+    // second code path and no reload: the page the member typed on is the page they read.
     const errors = collectFatalErrors(page);
     await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { signInEstablishes: true }); });
     await suppressCalendarNotices(page);   // nothing seeds a session here, so nothing else keeps a notice off the menu
@@ -174,8 +157,8 @@ test('no connection: a held session is told the connection is the problem, never
 });
 
 // …AND IN THE NEW DESIGN IT IS NEVER HEADED "SIGN IN" (owner, 12 Dec 2026: "highly designed and highly polished cohesive
-// satin design"). Satin draws every card in this slot with a door head (the Calendar's only design since 2.11), and drew the
-// "sign in again" card's way by default: the no-connection card must carry its own state as the title, in the family's spacing and act.
+// satin design"). Satin draws every card in this slot with a door head, and drew the "sign in again" card's by default:
+// the no-connection card must carry its own state as the title, in the family's spacing and act.
 test('no connection, in the new design: the door head names the state, never "Sign in", and the card keeps the family\'s rhythm', async ({ page }) => {
     test.setTimeout(60_000);
     await seedSession(page, 'G. Miller');
@@ -241,9 +224,8 @@ test('the member\'s come-back card signs them in in place too, and the full-scre
 });
 
 test('a member whose access lapsed, then signs in, still RELOADS — the Calendar was built for the first grant', async ({ page }) => {
-    // The fallback, kept on purpose (`finishSignIn`): a page granted once holds a Calendar built for that
-    // grant, and the sign-in hands the member a fresh one rather than repainting the old. (Until the
-    // staff PIN was retired this was a PIN viewer's lapse; a member's is the only one left.)
+    // The fallback, kept on purpose (`finishSignIn`): a page granted once holds a Calendar built for that grant, and
+    // the sign-in hands the member a fresh one rather than repainting the old.
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { signInEstablishes: true }); });
     await page.goto('/index.html');
@@ -259,9 +241,8 @@ test('a member whose access lapsed, then signs in, still RELOADS — the Calenda
     await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 20_000 });
 });
 test('`#staff-pin` is an ordinary address now: the sign-in card, and nothing else', async ({ page }) => {
-    // It was the PIN card's own route — a station PC's bookmark, and the way back from a page that
-    // ended the PIN. Retired with the PIN (23 Nov 2026): a bookmark still carrying it must open the
-    // front door like any other visit, with no PIN box, no link to one, and no line about it.
+    // The PIN card's own route, retired with the PIN (23 Nov 2026): a station PC's bookmark still carrying it must open
+    // the front door like any other visit, with no PIN box, no link to one, and no line about it.
     const errors = collectFatalErrors(page);
     await page.goto('/index.html#staff-pin');
     await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
@@ -305,12 +286,10 @@ test('locked: App Notices lists this device\'s records but offers no "Read in fu
     await expect(page.locator('#navNoticesList .notices-item-more')).toHaveCount(0);
 });
 
-// ── THE DOCUMENTS ARE BEHIND THE GATE TOO (v23.17, owner decision 7 Sep 2026) ───────────────────
-//
-// The rules close the reads on the server; these prove the CLIENT refuses them at source, which is
-// the half a rules test cannot see — the local Firestore cache answers without consulting a rule.
-// `__E2E.docReads` counts every collection read the fixture receives, so "no read" is asserted,
-// not inferred from a blank screen.
+// THE DOCUMENTS ARE BEHIND THE GATE TOO (v23.17, owner decision 7 Sep 2026). The rules close the reads on the server;
+// these prove the CLIENT refuses them at source, the half a rules test cannot see — the local Firestore cache answers
+// without consulting a rule. `__E2E.docReads` counts every collection read the fixture receives, so "no read" is
+// asserted, not inferred from a blank screen.
 
 const docReads = (/** @type {import('@playwright/test').Page} */ page) =>
     page.evaluate(() => { const e = /** @type {any} */ (window).__E2E || {}; return (e.docReads || 0) + (e.snapshotSubs || 0); });
@@ -385,12 +364,10 @@ test('no connection: a cold Circular link is not told to sign in, and opens when
         .toContainText('No Weekly Retail Circular has been uploaded yet', { timeout: 20_000 });
 });
 
-// ── …AND BY A SIGN-IN (whole-app review, 10 Nov 2026) ───────────────────────────────────────────
-// Both sign-ins on the locked Calendar used to end in a reload, and the tap had been consumed long
-// before, so "Sign in to read it" was not true of a sign-in. Since v26.40 a sign-in on a
-// never-granted page grants IN PLACE, and the grant opens the held tap; a sign-in that
-// still reloads (`finishSignIn`'s fallback) carries it across (`pagehide`, calendar-doc-viewer.js and
-// calendar-huddle-viewer.js). These two are the in-place half, and say so.
+// …AND BY A SIGN-IN (whole-app review, 10 Nov 2026). The sign-in once ended in a reload after the tap had been spent,
+// so "Sign in to read it" was not true. A sign-in on a never-granted page now grants IN PLACE, and the grant opens the
+// held tap; one that still reloads (`finishSignIn`'s fallback) carries it across (`pagehide`, calendar-doc-viewer.js
+// and calendar-huddle-viewer.js). These two are the in-place half, and say so.
 test('locked: a Circular deep link is FINISHED by a sign-in — in place', async ({ page }) => {
     await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { signInEstablishes: true }); });
     await page.goto('/index.html#circular');
@@ -469,11 +446,10 @@ test('a public guide loads with no member sign-in', async ({ page }) => {
     await expect(page.locator('#calendarLock')).toHaveCount(0);
 });
 
-// ── THE MENU CAN BE REBUILT FOR WHOEVER SIGNS IN ("sign-in without the reload", step 1) ───────────
-// A sign-in on the locked Calendar now grants in place, so nothing reloads to rebuild the menu: without
-// calendar-drawer.js's rebuild the member would get the locked visitor's — no name, no Sign out, no
-// admin pills. The front-door test above proves the whole sign-in; this drives the rebuild on its own,
-// through the page's OWN copy of the module (the import resolves to the instance the page wired).
+// THE MENU CAN BE REBUILT FOR WHOEVER SIGNS IN. A sign-in on the locked Calendar grants in place, so nothing reloads to
+// rebuild the menu: without calendar-drawer.js's rebuild the member would get the locked visitor's — no name, no Sign
+// out, no admin pills. The front-door test above proves the whole sign-in; this drives the rebuild on its own, through
+// the page's OWN copy of the module (the import resolves to the instance the page wired).
 
 test('the locked Calendar\'s menu, rebuilt in place after a sign-in, is the member\'s — once, and it still works', async ({ page }) => {
     const errors = collectFatalErrors(page);
@@ -510,12 +486,11 @@ test('the locked Calendar\'s menu, rebuilt in place after a sign-in, is the memb
     expect(errors, errors.join('\n')).toEqual([]);
 });
 
-// ── Access lost mid-session ─────────────────────────────────────────────────────────────────────
+// Access lost mid-session
 
 test('access lost mid-session: re-lock says why, on the member\'s own card, with the grid off screen', async ({ page }) => {
-    // Revoked tokens look like this: every FRESH read comes back permission-denied. Until the staff PIN
-    // was retired (23 Nov 2026) the PIN rotation sent every open station here and the same PIN card
-    // re-unlocked in place; a member's way back is their own sign-in, which reloads (the test above).
+    // Revoked tokens look like this: every FRESH read comes back permission-denied. A member's way back is their own
+    // sign-in, which reloads (the test above).
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/index.html');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
@@ -533,13 +508,12 @@ test('access lost mid-session: re-lock says why, on the member\'s own card, with
     await expect(page.locator('#calendarDisplay')).toBeHidden();
     await expect(page.locator('#calLockPin')).toHaveCount(0);
 });
-// A RE-LOCK TAKES THE GRID OFF THE PAGE, NOT ONLY OUT OF SIGHT (18 Nov 2026). Before the first grant
-// nothing is built; after one, a re-lock hid the workspace and left what the grant drew in
-// #calendarDisplay — every day of the month, or every row of the Team View week, in the page behind
-// the card, for a screen reader, a devtools pane or one CSS rule going missing. Emptied on the loss.
-// Both surfaces, because Team View draws into the same element.
-// ONE-SHOT, read as the card arrives: the loss empties the grid before the card goes up, and nothing
-// redraws it while locked, so an auto-retrying assertion would add nothing but a way to pass late.
+// A RE-LOCK TAKES THE GRID OFF THE PAGE, NOT ONLY OUT OF SIGHT (18 Nov 2026). After a grant, a re-lock hid the
+// workspace and left what the grant drew in #calendarDisplay — every day of the month, or every row of the Team View
+// week, behind the card, for a screen reader, a devtools pane or one CSS rule going missing. Emptied on the loss; both
+// surfaces, because Team View draws into the same element. ONE-SHOT, read as the card arrives: the loss empties the
+// grid before the card goes up, and nothing redraws it while locked, so a retrying assertion would add only a way to
+// pass late.
 for (const surface of /** @type {const} */ (['month', 'Team View'])) {
     test(`a re-lock empties the ${surface} grid behind the card`, async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));   // the first read: Aug–Oct
@@ -607,12 +581,10 @@ test('the month picker open when access is lost closes with it, and cannot move 
     expect(await stored(), 'a month was moved and kept behind the lock card').toBe(before);
 });
 
-// ── ONE LOSS SHUTS BOTH GATES, BY EITHER ROUTE (Calendar step 2, v25.74) ─────────────────────────
-// Whether access is held is kept once (calendar-access-state.js), and the roster reads and the three
-// documents both ask it. Until v25.74 each kept a flag of its own and the page shut them one after
-// the other, separately on each of the two routes that notice a loss. Walked on a real page, one
-// route each, because only a page shows the coordinator handing BOTH routes to the one call — and
-// the documents are how a browser can see a gate left open behind the card.
+// ONE LOSS SHUTS BOTH GATES, BY EITHER ROUTE (v25.74). Whether access is held is kept once (calendar-access-state.js),
+// and the roster reads and the three documents both ask it. Walked on a real page, one route each, because only a page
+// shows the coordinator handing BOTH routes to the one call — and the documents are how a browser can see a gate left
+// open behind the card.
 test('a re-lock by a MONTH read shuts the documents too — a Huddle tap behind the card reads nothing', async ({ page }) => {
     const stored = 'https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/huddles%2F2026-09-25.pdf?alt=media&token=e2e';
     await page.addInitScript((s) => {
@@ -638,16 +610,11 @@ test('a re-lock by a MONTH read shuts the documents too — a Huddle tap behind 
     expect(await docReads(page), 'a re-locked Calendar read or listened for a document').toBe(before);
     expect(await listeners(), 'a re-locked Calendar attached a second Huddle listener').toBe(1);
 });
-// The other route: the FIRST LOAD's own read. A sign-in that was good a moment ago and a first read that
-// is refused all the same — the tokens were revoked between the two — so the grant is
-// lost before anything was drawn. This route calls the access layer DIRECTLY: nothing has shut the
-// state for it, as calendar-overrides.js has for a month read, so it is the one that shows
-// `handleAccessLost` shutting the state itself before its card goes up.
-//
-// (Until the staff PIN was retired this ran a second time ON A FIRST VISIT, no name chosen, where the
-// first load is the only read — the case that could tell this route's wiring from its absence. A
-// signed-in member always has a calendar to draw (their own), so that state is gone here; the route's
-// wiring is held by calendar-access.test.mjs.)
+// The other route: the FIRST LOAD's own read. A sign-in that was good a moment ago and a first read that is refused all
+// the same — the tokens were revoked between the two — so the grant is lost before anything was drawn. This route calls
+// the access layer DIRECTLY: nothing has shut the state for it, as calendar-overrides.js has for a month read, so it is
+// the one that shows `handleAccessLost` shutting the state itself before its card goes up. (The route's wiring is held
+// by calendar-access.test.mjs.)
 test('the FIRST load\'s read refused: the Calendar re-locks, and the documents shut with it', async ({ page }) => {
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { failGetDocs: 'permission-denied' }); });
@@ -684,11 +651,10 @@ test('re-locked mid-session: the keyboard does not move the month behind the car
     expect(await viewed()).toEqual(before);
 });
 
-// A re-lock takes down what the grant put up (whole-app review, Nov 2026). The two offer strips and
-// the swipe hint are shown with an INLINE `display`, which beats the browser's own `[hidden]`, so the
-// `hidden` the gate sets (calendar-access.js) needs index.css's `!important` id rule to win: without
-// it a strip stayed on screen above the sign-in card. Put up here exactly as their modules do, at a
-// phone's width (from 1024px the strips do not show at all).
+// A re-lock takes down what the grant put up (whole-app review, Nov 2026). The two offer strips and the swipe hint are
+// shown with an INLINE `display`, which beats the browser's own `[hidden]`, so the `hidden` the gate sets
+// (calendar-access.js) needs index.css's `!important` id rule to win: without it a strip stayed on screen above the
+// sign-in card. Put up here as their modules do, at a phone's width (from 1024px the strips do not show).
 test('a re-lock takes the offer strips and the swipe hint down with the rest of the workspace', async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 800 });
     await seedMemberSession(page, 'G. Miller');
@@ -729,7 +695,7 @@ test('a first visit that begins locked does not use up the swipe hint', async ({
     expect(await page.evaluate(() => localStorage.getItem('myb_swipe_hint_seen'))).toBeNull();
 });
 
-// ── A member is not interrupted ─────────────────────────────────────────────────────────────────
+// A member is not interrupted
 
 /**
  * Watch, from the first frame of every load, for an element that must never appear even for a frame — read back with
@@ -775,8 +741,6 @@ const timeFirstSeen = (page, selector, how = 'present') => page.addInitScript(([
 const firstSeenAt = (page, selector, how = 'present') =>
     page.evaluate((key) => (/** @type {any} */ (window).__firstSeenAt || {})[key] ?? null, `${how}:${selector}`);
 
-// (A test that only asked "no lock card once the grid is up" stood here; this one asks it of every frame, and
-// every-page.spec.js holds the signed-in Calendar to opening with nothing thrown.)
 test('a member does not even FLASH a lock card', async ({ page }) => {
     // The workspace is hidden synchronously and the decision is asynchronous, so the risk is the
     // other way round: the lock card appearing for a frame before the decision lands. Sampling from
@@ -791,26 +755,19 @@ test('a member does not even FLASH a lock card', async ({ page }) => {
     expect(errors).toEqual([]);
 });
 
-// ── A member is never left at a sign-in they do not need (v20.79) ───────────────────────────────
-//
-// The reported symptom was "the PIN occasionally comes up for people who are already signed in", and
-// it is TWO faults sharing one screen. `decideAccess` needs a local session AND a restored Firebase
-// identity; a member can be missing the second for two quite different reasons:
-//
-//   · the restore is merely SLOW and lands after `resolveAccess`'s bound (rare, and it was a cliff —
-//     the decision was made once and never revisited, so a reload was the only way out); or
-//   · the identity is GONE while the local session (60 days) is not — an IndexedDB read that fails
-//     on iOS is the likelier route (KNOWN_LIMITATIONS → "One interaction to expect on iOS"; it is
-//     not Safari's seven-day rule, which deletes both together). That one is not a race at all: it
-//     fails every single load.
-//
-// Neither was reachable by a test until `authRestoreDelayMs` existed, because the Firebase stub
-// handed every caller a user synchronously — no restore budget in the app had ever been exercised.
+// A member is never left at a sign-in they do not need (v20.79). The reported symptom, "the PIN occasionally comes up
+// for people who are already signed in", was TWO faults sharing one screen. `decideAccess` needs a local session AND a
+// restored Firebase identity; a member can be missing the second for two different reasons:
+//   · the restore is merely SLOW and lands after `resolveAccess`'s bound (rare, and it was a cliff — the decision was
+//     made once and never revisited, so a reload was the only way out); or
+//   · the identity is GONE while the local session (60 days) is not — an IndexedDB read that fails on iOS is the
+//     likelier route (KNOWN_LIMITATIONS → "One interaction to expect on iOS"; not Safari's seven-day rule, which
+//     deletes both together). That one is no race: it fails every load.
+// `authRestoreDelayMs` makes both reachable: the Firebase stub otherwise hands every caller a user synchronously.
 
 test('a member whose identity restores LATE is let in', async ({ page }) => {
-    // 15s is past every bound on the path (one 6.5s budget for the whole decision, calendar-access.js),
-    // so the boot decision genuinely resolves `none` with a valid member session held.
-    // Before v20.79 that was terminal for the page load.
+    // 15s is past every bound on the path (one 6.5s budget for the whole decision, calendar-access.js), so the boot
+    // decision resolves `none` with a valid member session held. Before v20.79 that was terminal for the page load.
     test.setTimeout(60_000);
     await seedSession(page, 'G. Miller');
     await seedMember(page, 'G. Miller');
@@ -824,9 +781,8 @@ test('a member whose identity restores LATE is let in', async ({ page }) => {
 });
 
 test('an EVICTED identity signs the member back in silently, with no sign-in card', async ({ page }) => {
-    // The deterministic case: session intact, Firebase identity gone. For anyone still on the surname
-    // default `ensureNamedSession` re-establishes it with nothing typed, which is what makes this
-    // recoverable without asking them for anything at all.
+    // The deterministic case: session intact, Firebase identity gone. For anyone still on the surname default
+    // `ensureNamedSession` re-establishes it with nothing typed, so it is recoverable without asking them anything.
     await seedSession(page, 'G. Miller');
     await seedMember(page, 'G. Miller');
     await page.addInitScript(() => {
@@ -839,9 +795,8 @@ test('an EVICTED identity signs the member back in silently, with no sign-in car
 });
 
 test('a MIGRATED member whose identity is gone is offered their own sign-in', async ({ page }) => {
-    // The silent route only tries the surname, so a member who has chosen their own password cannot
-    // be recovered without them. They get their OWN sign-in. (Until 23 Nov 2026 the staff PIN sat
-    // under it, as a way out for the next person at a shared PC; it went with the PIN.)
+    // The silent route only tries the surname, so a member who has chosen their own password cannot be recovered
+    // without them. They get their OWN sign-in.
     await seedSession(page, 'G. Miller');
     await seedMember(page, 'G. Miller');
     await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { failSignIn: true }); });
@@ -859,33 +814,28 @@ test('a MIGRATED member whose identity is gone is offered their own sign-in', as
     await signIn.click();
     await expect(page.locator('#loginOverlay')).toBeVisible();
 
-    // ── AND IT ALREADY KNOWS WHO THEY ARE (v23.58) ──────────────────────────────────────────────
-    // The card's heading just said "Calendar · G. Miller". The form must not ask again: grade and
-    // name pre-selected, and focus on the one field only they can fill. Asserted on the PICKER
-    // FACES, not the hidden selects — a value set in code repaints nothing unless `input` is
-    // dispatched (the v23.42 rule), and the face is what a member sees.
+    // AND IT ALREADY KNOWS WHO THEY ARE (v23.58). The card's heading just said "Calendar · G. Miller", so the form must
+    // not ask again: grade and name pre-selected, focus on the one field only they can fill. Asserted on the PICKER
+    // FACES, not the hidden selects — a value set in code repaints nothing unless `input` is dispatched (the v23.42
+    // rule), and the face is what a member sees.
     await expect(page.locator('#loginName')).toHaveValue('G. Miller');
     await expect(page.locator('#loginNameTrigger')).toContainText('G. Miller');
-    // The grade is read from the SELECT, not the trigger's text: the trigger also carries a hidden
-    // width-sizer holding the widest option label, so its textContent reads "CEA— Select grade —".
-    // The name trigger above already proves the right grade's list was populated; this pins that
-    // the grade control itself holds a value rather than the placeholder.
+    // The grade is read from the SELECT, not the trigger's text: the trigger also carries a hidden width-sizer holding
+    // the widest option label, so its textContent reads "CEA— Select grade —". The name trigger above already proves
+    // the right grade's list was populated; this pins that the grade control holds a value, not the placeholder.
     await expect(page.locator('#loginGrade')).not.toHaveValue('');
     await expect(page.locator('#loginGradeTrigger')).toHaveAttribute('aria-label', /Choose your grade\. \S/);
     await expect(page.locator('#loginPassword')).toBeFocused();
 });
 
 test('a preset name NO grade lists falls through to the ordinary form — a convenience, never a gate', async ({ page }) => {
-    // The preset finds the grade by asking each grade's own list whether it holds the name, so a
-    // leaver, a hidden row or a misspelling cannot land the form in a state a member could not have
-    // reached by hand. Driven directly, because no shipped card passes a name that is not on the
-    // roster — which is exactly why this path would otherwise go unexercised.
+    // The preset finds the grade by asking each grade's own list whether it holds the name, so a leaver, a hidden row
+    // or a misspelling cannot land the form in a state a member could not have reached by hand. Driven directly: no
+    // shipped card passes a name that is not on the roster, so this path would otherwise go unexercised.
     await seedMemberSession(page, 'G. Miller');   // a GRANTED calendar: nothing else is mounted in the slot
-    // A LAST-USED GRADE is on record, deliberately. "Falls through to the ordinary form" has to
-    // mean the whole ordinary form — including the grade the form remembers between sign-ins. The
-    // first cut of this test had no saved grade, and a mutation that inverted the guard passed it:
-    // a bad preset still produced an empty, disabled form, but it had silently thrown the saved
-    // grade away on the way, and nothing here could see that.
+    // A LAST-USED GRADE is on record, deliberately. "Falls through to the ordinary form" has to mean the whole ordinary
+    // form — including the grade the form remembers between sign-ins. With no saved grade, a mutation that inverted the
+    // guard passed: a bad preset still produced an empty, disabled form, but had silently thrown the saved grade away.
     await page.addInitScript(() => { try { localStorage.setItem('myb_login_grade', 'CES'); } catch {} });
     await page.goto('/index.html');
     await expect(page.locator('#calendarDisplay')).toBeVisible();
@@ -902,12 +852,11 @@ test('a preset name NO grade lists falls through to the ordinary form — a conv
     await expect(page.locator('#loginNameTrigger'), 'the title and the placeholder are the same words: said once').toHaveAccessibleName('Choose your name');
 });
 
-// ── The page says something while it decides (v20.80) ───────────────────────────────────────────
+// The page says something while it decides (v20.80)
 
 test('a slow decision shows a SKELETON, not a blank page — and no roster data in it', async ({ page }) => {
-    // What only a browser can answer: that the splash really has gone by then, and that the thing
-    // standing in its place is on screen rather than merely in the DOM. The unit test owns the
-    // timing rules; this owns "is the member looking at something".
+    // What only a browser can answer: that the splash has gone by then, and that what stands in its place is on screen
+    // rather than merely in the DOM. The unit test owns the timing rules.
     await seedMember(page);
     await page.addInitScript(() => {
         window.__E2E = Object.assign(window.__E2E || {}, { authRestoreDelayMs: 4000 });
@@ -969,9 +918,7 @@ test('a normal boot never shows the skeleton at all', async ({ page }) => {
     expect(await everSeen(page, '#calendarBooting')).toBe(false);
 });
 
-// The line a leftover staff-PIN session's sign-out used to put on this card went with the PIN's cleanup
-// release (27 Nov 2026), and the tests of it with the account. What stays: a card nobody gave a reason
-// to says nothing.
+// A card nobody gave a reason to says nothing.
 test('a signed-out visitor is told nothing on the card, and the way back is the roster', async ({ page }) => {
     await page.goto('/admin.html');
     await expect(page.locator('#loginOverlay')).toBeVisible();
@@ -982,7 +929,7 @@ test('a signed-out visitor is told nothing on the card, and the way back is the 
 
 // (Admin's card in Pay's words is held with every page's card, in auth.spec.js → "every page's sign-in card says what
 // the page is".)
-// ── Accessibility + layout ──────────────────────────────────────────────────────────────────────
+// Accessibility + layout
 
 test('the card does not overflow at 360px, nor sprawl at 1440px', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
@@ -998,13 +945,12 @@ test('the card does not overflow at 360px, nor sprawl at 1440px', async ({ page 
     expect(w).toBeLessThanOrEqual(440);
 });
 
-// ── Regressions found by the v20.15 bug sweep ───────────────────────────────────────────────────
+// Regressions found by the v20.15 bug sweep
 
 test('the nav drawer shows NO footer while the Calendar is locked', async ({ page }) => {
-    // v20.12 widened the footer condition so the staff PIN's End button had somewhere to live, and a
-    // locked visitor got an empty footer bar with a blank member name, and a NOTIFICATION BELL — a
-    // control the push rules would refuse, offered. The PIN's button went with the PIN (23 Nov 2026);
-    // the footer stays a signed-in member's.
+    // v20.12 widened the footer condition for the staff PIN's End button, and a locked visitor got an empty footer bar
+    // with a blank member name and a NOTIFICATION BELL — a control the push rules would refuse, offered. The footer
+    // stays a signed-in member's.
     await page.goto('/index.html');
     await expect(page.locator('#calendarLock')).toBeVisible();
     await openMenu(page);
@@ -1077,7 +1023,7 @@ for (const pageUrl of ['/index.html', '/paycalc.html']) {
         // stood here: it could not tell a bell that was hidden and came back from one never hidden at all.)
         await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__bellHidden), { timeout: 20_000,
             message: 'drawn, hidden while the restore ran, and back when it landed' }).toEqual([false, true, false]);
-        // (On a computer the menu is Satin's rail, always open: Satin only since 2.8.)
+        // (On a computer the menu is Satin's rail, always open.)
         if (await page.locator('#navMenuBtn').isVisible()) await openMenu(page);
         await expect(page.locator('#navNotifBell')).toBeVisible();
     });
@@ -1094,15 +1040,10 @@ test('a signed-in member keeps the full footer — name, bell and sign out', asy
     await expect(page.locator('#navPanelMember')).toHaveText('G. Miller');
     await expect(page.locator('#navSignOutBtn')).toBeVisible();
 
-    // ── THE BELL FOLLOWS THE BROWSER'S CAPABILITY, NOT THIS TEST'S EXPECTATIONS (v21.28) ────────
-    //
-    // This asserted `toHaveCount(1)` unconditionally, which is a CHROMIUM assumption: `notifSupported`
-    // hides the bell where Web Push does not exist, and Safari is exactly that case. Adding WebKit
-    // coverage found it on the first run — the app was right and the test was provincial.
-    //
-    // Asked of the PAGE rather than branched on the project name, because the question is what this
-    // browser can actually do. A per-browser branch would go stale the day Safari ships Web Push in
-    // this context, and would go stale silently.
+    // THE BELL FOLLOWS THE BROWSER'S CAPABILITY (v21.28): `notifSupported` hides the bell where Web Push does not
+    // exist, and Safari is that case — an unconditional `toHaveCount(1)` was a Chromium assumption. Asked of the PAGE
+    // rather than branched on the project name: a per-browser branch would go stale, silently, the day Safari ships
+    // Web Push in this context.
     const pushCapable = await page.evaluate(() =>
         'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window);
     await expect(page.locator('#navNotifBell')).toHaveCount(pushCapable ? 1 : 0);
@@ -1112,17 +1053,11 @@ test('a signed-in member keeps the full footer — name, bell and sign out', asy
     await expect(page.locator('.nav-panel-footer')).toBeVisible();
 });
 
-// ── WHO THE NOTICES ARE ADDRESSED TO (v21.81) ───────────────────────────────────────────────────
-//
-// The one-time notices are members-only (calendar-access-core.js → `noticeAudienceAllows`, unit-tested
-// there). Until the staff PIN was retired (23 Nov 2026) this block also proved a PIN-unlocked station
-// was REFUSED a members' notice — the reported bug that made the audience gate. No unlock but a
-// member's is left, so that half has no subject and went with the PIN; this is the wiring half: a
-// member's real page does open one.
+// WHO THE NOTICES ARE ADDRESSED TO (v21.81). The one-time notices are members-only (calendar-access-core.js →
+// `noticeAudienceAllows`, unit-tested there). This is the wiring half: a member's real page does open one.
 test.describe('one-time notices reach a signed-in member', () => {
     // Inside the Team View notice's run (27 Nov 2026 – 24 Feb 2027), past the retired timetable notice's end, so nothing
-    // it waits for is left on a desk — or it silently retires and this would pass by testing nothing. (It ran on the
-    // timetable notice's final week until that notice was retired, 20 Dec 2026.)
+    // it waits for is left on a desk — or it silently retires and this would pass by testing nothing.
     const IN_ITS_RUN = new Date('2026-12-14T09:00:00Z');
 
     test('a signed-in member gets a members\' notice', async ({ page }) => {
@@ -1139,18 +1074,14 @@ test.describe('one-time notices reach a signed-in member', () => {
     });
 });
 
-// ── A SLOW IDENTITY RESTORE: NOTHING BEFORE IT, EVERYTHING AFTER IT ──────────────────────────────
-//
-// From v22.97 a returning member's own cached roster was painted WHILE their stored identity was
-// revalidated (the "provisional paint"). It was retired on 26 Sep 2026 by owner decision —
-// DECISIONS.md → "The provisional paint": the cache read it needed queues behind the same Auth
-// start-up it was meant to overtake. What these pin now is the plain shape that replaced it, on a
-// rendered page, because that is where its two defects would show: nothing roster-shaped before the
+// A SLOW IDENTITY RESTORE: NOTHING BEFORE IT, EVERYTHING AFTER IT. The "provisional paint" (a member's cached roster
+// painted WHILE their identity was revalidated) was retired on 26 Sep 2026 by owner decision — DECISIONS.md → "The
+// provisional paint". These pin the plain shape that replaced it, on a rendered page: nothing roster-shaped before the
 // confirmation, and after it a Calendar with every control live and the member-only steps run.
 //
-// `authRestoreDelayMs` is the lever: it holds the persisted-user restore open, which is the
-// `accounts:lookup` wait. 5s is load-bearing — long enough to observe the wait, and inside
-// `resolveAccess`'s own bound, so this exercises "slow" and not "timed out, then watcher".
+// `authRestoreDelayMs` is the lever: it holds the persisted-user restore open, which is the `accounts:lookup` wait. 5s
+// is load-bearing — long enough to observe the wait, and inside `resolveAccess`'s own bound, so this exercises "slow"
+// and not "timed out, then watcher".
 
 const RESTORE_MS = 5000;
 const ROSTER_SHAPED = '.calendar-day, .team-week-text';
@@ -1176,12 +1107,10 @@ test('a returning member sees NO roster while the identity is confirmed — then
     await expect(page.locator('#teamMemberSelect')).toBeEnabled();
 });
 
-// ── THE MEMBER'S OWN STORED ROSTER, WHILE THE IDENTITY IS CONFIRMED (v24.59) ──────────────────────
-//
-// The app-owned copy DECISIONS.md named as the only shape that can beat the sign-in round trip
-// (calendar-snapshot.js). Pinned on a rendered page because every rule that matters is about what is
-// ON SCREEN, and for whom: shown at once and labelled, for the signed-in member only, never to a locked visitor,
-// replaced by the live grid on the grant, and written by a settled live read.
+// THE MEMBER'S OWN STORED ROSTER, WHILE THE IDENTITY IS CONFIRMED (v24.59). The app-owned copy DECISIONS.md named as
+// the only shape that can beat the sign-in round trip (calendar-snapshot.js). Pinned on a rendered page because every
+// rule that matters is about what is ON SCREEN, and for whom: shown at once and labelled, for the signed-in member
+// only, never to a locked visitor, replaced by the live grid on the grant, and written by a settled live read.
 const SNAPSHOT_KEY = 'myb_cal_snapshot';
 // THE REAL MONTH, NOT A PINNED CLOCK: `authRestoreDelayMs` waits on Date.now() advancing, so a fixed
 // clock never lets the identity restore. A weekday is chosen because leave is never shown on a Sunday.
@@ -1335,8 +1264,7 @@ test('no connection keeps the member\'s stored copy under the card; a refusal th
 });
 
 test('a browser with no member session never shows a stored copy — the front door, and nothing roster-shaped', async ({ page }) => {
-    // Until 23 Nov 2026 this was the staff PIN's half (a PIN unlock deleted a member's copy). A copy left
-    // on a shared machine by somebody signed out is for nobody now: the front door does not paint it.
+    // A copy left on a shared machine by somebody signed out is for nobody: the front door does not paint it.
     test.setTimeout(60_000);
     await seedSnapshot(page, 'G. Miller', { [SNAP_DATE]: { type: 'annual_leave', value: 'AL' } });
     // Watched from the first frame: the sign-in card replaces whatever stood in the lock slot, so a copy painted
@@ -1353,9 +1281,8 @@ test('a browser with no member session never shows a stored copy — the front d
     // is no (CALENDAR_DATA.md 17 — deleted on a refused grant). The card is mounted after the page is told.
     expect(await readSnapshotKey(page), 'somebody\'s roster was left in this browser\'s storage').toBeNull();
 });
-// A Calendar that has LOST access keeps no copy (v24.59). Since v25.74 that is not a line in each of
-// the two access-lost handlers: the page listens for the one access state shutting, so the copy goes
-// by whichever route the loss was noticed (calendar-app.js → ACCESS LOST, BY WHICHEVER ROUTE).
+// A Calendar that has LOST access keeps no copy (v24.59): the page listens for the one access state shutting, so the
+// copy goes by whichever route the loss was noticed (calendar-app.js → ACCESS LOST, BY WHICHEVER ROUTE).
 test('a member who loses access mid-session keeps NO stored copy — and is offered their own sign-in', async ({ page }) => {
     test.setTimeout(60_000);
     await seedSession(page, 'G. Miller');
@@ -1378,12 +1305,11 @@ test('a member who loses access mid-session keeps NO stored copy — and is offe
     expect(await readSnapshotKey(page), 'the copy outlived the access it was saved under').toBeNull();
 });
 
-// …AND WHEN THE SESSION ITSELF HAS GONE, THE FRONT DOOR SAYS WHY — ALOUD (17 Nov 2026). With no session
-// left to name, the way back in is the sign-in card, carrying the reason (`handleAccessLost` →
-// `showSignInPanel(why)`). That line was written on the line after the card was mounted: the same task,
-// so the live region arrived with its words already in it and a screen reader said nothing. It now waits
-// for the card to be drawn (`speakAfterMount`, status-text.js); `toHaveText` alone cannot see the
-// difference, which is why the first frame is read.
+// …AND WHEN THE SESSION ITSELF HAS GONE, THE FRONT DOOR SAYS WHY — ALOUD (17 Nov 2026). With no session left to name,
+// the way back in is the sign-in card, carrying the reason (`handleAccessLost` → `showSignInPanel(why)`). That line
+// was written in the same task as the card's mount, so the live region arrived with its words already in it and a
+// screen reader said nothing. It now waits for the card to be drawn (`speakAfterMount`, status-text.js); `toHaveText`
+// alone cannot see the difference, which is why the first frame is read.
 test('a member whose session has gone when access lapses gets the sign-in card with the reason — announced, not only shown', async ({ page }) => {
     test.setTimeout(60_000);
     await seedSession(page, 'G. Miller');
@@ -1409,10 +1335,9 @@ test('a member whose session has gone when access lapses gets the sign-in card w
     expect(atFirstFrame.filter(Boolean), 'the reason was already in the card at its first frame, so it was never announced').toEqual([]);
 });
 
-// THE SET-PASSWORD STEP RUNS ON THE ONE GRANT. It hangs off the one-shot `onGranted`, which now
-// fires once, with `named` already readable — under the provisional paint that hook was spent while
-// access was still `none`, and after a Calendar sign-in the step never ran. Only a page shows the
-// coordinator actually reaching it after a slow restore.
+// THE SET-PASSWORD STEP RUNS ON THE ONE GRANT. It hangs off the one-shot `onGranted`, which fires once, with `named`
+// already readable — under the provisional paint that hook was spent while access was still `none`, and after a
+// Calendar sign-in the step never ran. Only a page shows the coordinator reaching it after a slow restore.
 test('the forced set-password step runs after a slow identity restore', async ({ page }) => {
     test.setTimeout(60_000);
     await forcePasswordSet(page);
@@ -1562,11 +1487,10 @@ test('a TEAM VIEW member waits for the confirmation too, and their team grid sti
     await expect(page.locator('#teamViewBtn')).toBeEnabled();
 });
 
-// ── A LOST PHONE STAYS OUT AFTER AN ADMIN RESET (Oct 2026 bug check) ────────────────────────────
-// v24.65 refused the silent surname sign-in AFTER signing in, by which time the SDK had announced the
-// user and the late-identity watcher here had already granted the Calendar. The reset is now asked
-// about BEFORE any sign-in (probeResetAtMs). These drive the real page: a held session whose Firebase
-// identity is gone, the stub ready to sign in, and the server's answer about the last reset.
+// A LOST PHONE STAYS OUT AFTER AN ADMIN RESET (Oct 2026 bug check). v24.65 refused the silent surname sign-in AFTER
+// signing in, by which time the SDK had announced the user and the late-identity watcher had granted the Calendar. The
+// reset is now asked about BEFORE any sign-in (probeResetAtMs). These drive the real page: a held session whose
+// Firebase identity is gone, the stub ready to sign in, and the server's answer about the last reset.
 /** @param {import('@playwright/test').Page} page @param {number} resetAgoMs  0 = never reset */
 async function heldSessionWithReset(page, resetAgoMs) {
     await page.addInitScript((flags) => {
