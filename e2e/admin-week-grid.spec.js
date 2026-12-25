@@ -1240,6 +1240,23 @@ test('admin: the week label follows the swipe, so the grid and its heading agree
     expect(weekLabelText(await label.textContent()), 'the heading names the week the date is in').toBe('15–21 Nov 2026');
 });
 
+test('admin: a row’s hover finishing under the mouse does not cut the week’s slide short', async ({ page }) => {
+    await page.clock.setFixedTime(ORDINARY_WEEK);
+    await seedSession(page, 'G. Miller');
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    // As the slide starts, a row inside the arriving week ends a transition of its own, as one under a moving mouse does.
+    await page.evaluate(() => document.addEventListener('pointerup', () => setTimeout(() => {
+        const panel = /** @type {HTMLElement} */ ([...document.querySelectorAll('.week-carousel-panel')].pop());
+        const ends = (/** @type {Element} */ el) => { el.dispatchEvent(new TransitionEvent('transitionend', { bubbles: true })); return panel.classList.contains('week-carousel-panel'); };
+        /** @type {any} */ (window).__sliding = [ends(/** @type {Element} */ (panel.querySelector('.day-row'))), ends(panel)];
+    }), { once: true }));
+    await dragWeek(page, 'next');
+    // The panel's own end is the control: it does settle the week.
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__sliding)).toEqual([true, false]);
+    await expect(page.locator('#weekGrid .week-panel')).toHaveCount(1);
+});
+
 /** The week label as it reads: its no-break spaces as spaces, and without the invisible joiners that keep the
  *  range on one line (`shortWeekLabel`, admin-week-editor.js). @param {string|null} text */
 const weekLabelText = (text) => String(text).replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
