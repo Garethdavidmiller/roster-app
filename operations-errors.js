@@ -258,14 +258,19 @@ async function initErrorLog(opts = {}) {
             allBtn.type = 'button';
             allBtn.className = 'btn-action btn-secondary error-resolve-all-btn';
             allBtn.textContent = `✓ Resolve all shown (${unresolvedShown.length})`;
+            // From its press to its answer, and after one nobody knows, the button is this handler's alone: a row's
+            // own Resolve landing meanwhile must not hand it back, or a second press re-stamps every entry.
+            let held = false;
             _syncResolveAllBtn = () => {
+                _setCountChip();
+                if (held) return;
                 allBtn.textContent = unresolvedShown.length
                     ? `✓ Resolve all shown (${unresolvedShown.length})`
                     : '✓ All shown resolved';
                 allBtn.disabled = unresolvedShown.length === 0;
-                _setCountChip();
             };
             allBtn.addEventListener('click', async () => {
+                held = true;
                 allBtn.disabled = true;
                 allBtn.textContent = 'Resolving…';
                 bar.querySelector('.email-set-error')?.remove();
@@ -289,7 +294,8 @@ async function initErrorLog(opts = {}) {
                     // This path sets its own button text, so it bypasses `_syncResolveAllBtn` and must set the chip
                     // itself.
                     _setCountChip();
-                    allBtn.disabled = !!unknown;
+                    held = !!unknown;
+                    allBtn.disabled = held;
                     allBtn.textContent = unknown ? `${failedItems.length} not confirmed` : `✗ ${failedItems.length} didn’t resolve — try again`;
                     if (unknown) bar.append(writeLine(unknown));
                     errStatus.textContent = `${succeeded} resolved, ${failedItems.length} ${unknown ? 'not confirmed' : 'failed'}`;
