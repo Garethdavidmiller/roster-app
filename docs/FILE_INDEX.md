@@ -1423,8 +1423,8 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `storage-utils.js` — `isSafeStorageUrl` · `isDocxUpload` · `officeViewerUrl` · `SIGNED_URL_MARGIN_MS` · `resolveDocumentOpenUrl` · `sixMonthCutoffISO` · `legacyDocPath` · `versionedDocPath` · `uploadMimeType`
 - `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `loadStartEpoch` · `updateCausedLoad` · `registerServiceWorker`
 - `team-overlap.js` — `DAY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`
-- `tips-lightbox.js` — `GLOSSARY_KEY` · `openGlossary` · `initTipsLightbox`
-- `travel-sheet.js` — `TRAVEL_SHEET_OPEN_ID` · `TRAVEL_SHEET_HTML` · `travelRow` · `openTravelSheet` · `initTravelSheet` · `_resetTravelSheetForTest`
+- `tips-lightbox.js` — `openGlossary` · `initTipsLightbox`
+- `travel-sheet.js` — `TRAVEL_SHEET_OPEN_ID` · `openTravelSheet` · `initTravelSheet` · `_resetTravelSheetForTest`
 - `two-tap.js` — `whenLeft` · `sayArmed` · `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm` · `focusStillWith`
 - `typed-since.js` — `watchTyping`
 - `unsaved-draft.js` — `DRAFT_PREFIX` · `DRAFT_MAX_AGE_MS` · `draftKey` · `encodeDraft` · `decodeDraft` · `restoreQuestion` · `weekRestoredLine` · `createDraftSlot`

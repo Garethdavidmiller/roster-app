@@ -667,6 +667,10 @@ test.describe('new link', () => {
         await expect.poll(() => pages.first().locator('canvas').evaluate((/** @type {HTMLCanvasElement} */ c) => c.width), { timeout: 15_000 })
             .toBeGreaterThanOrEqual(Math.floor(before * 1.5));
         await expect(page.locator('#pdfViewerZoomOut')).toBeEnabled();
+        // From the keyboard, back to the end of the range: the button goes grey under the focus it holds.
+        await page.locator('#pdfViewerZoomOut').press('Enter');
+        await expect(page.locator('#pdfViewerZoomLevel')).toHaveText('100%');
+        await expect(page.locator('#pdfViewerPages'), 'focus fell out of the viewer').toBeFocused();
 
         // THE ✕ comes back to the page, with focus where it was.
         await page.locator('#pdfViewerClose').click();

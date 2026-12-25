@@ -12,7 +12,7 @@
  * cannot tell a slow network from a broken app. The deadline covers the body read too.
  *
  * ── CHOOSING A BUDGET: ABOVE THE SERVER'S OWN TIMEOUT, NEVER BELOW ──
- * Each function declares `timeoutSeconds` (functions/index.js). A client that gives up FIRST reports a slow success
+ * Each function declares `timeoutSeconds` (functions/*.js). A client that gives up FIRST reports a slow success
  * as a failure — telling an admin a change did not happen while the server is still making it. So: the server's
  * ceiling plus headroom.
  *
