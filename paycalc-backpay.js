@@ -176,9 +176,6 @@ export function prefillBackPay() {
     applyBpMode(_defaultBpMode(ty));
     _lastAwardYear = ty.label;
   }
-  const modeRow = document.getElementById('bpModeRow');
-  if (modeRow) modeRow.hidden = false;
-
   // Rebuild the paid-in options for THIS award's tax year, keeping a still-valid selection. One from another award
   // year falls through to the default below, or a historic lump would land in a live period's take-home.
   const paidSel = /** @type {HTMLSelectElement} */ (document.getElementById('backPayPeriod'));
@@ -524,6 +521,17 @@ function _landOnItsPayslip(sel, from) {
   const target = resolvePaidInPeriod({ awardDecided: true, derivedPNum: paidInPeriodNum(getPeriods(), from), savedPNum: null, fallbackPNum: null });
   if (target && +sel.value !== target) _setSelectPeriod(sel, target);
 }
+/**
+ * "Where should this figure come from?" and the chosen way's boxes — or none of them, for a year the card refuses: a
+ * figure typed there would reach nothing. @param {boolean} on
+ */
+function _offerSources(on) {
+  const row = document.getElementById('bpModeRow'), typed = document.getElementById('bpManualWrap');
+  if (row) row.hidden = !on;
+  if (on) { applyBpMode(); return; }
+  _display('bpComputeFields', 'none');
+  if (typed) typed.hidden = true;
+}
 /** The "which payslip?" selector, shown only for an undecided award. @param {BpPass} pass */
 const _offerPaidIn = pass => _display('backPayPeriodWrap', pass.from ? 'none' : 'block');
 
@@ -712,6 +720,7 @@ function _calcBackPay() {
 
   // The award's months worked under a role with no rates: no lump, and no rate either, as awardRatesFor would hand back
   // CEA's, a guess (invariant 13). Every surface that states a rate or an estimate is hidden, not only the total.
+  _offerSources(!!grade);
   if (!grade) {
     for (const id of ['bpRatesLine', 'bpEstimateNote', 'bpRateField', 'bpLondonField', 'bpRisePctField', 'bpOrderWarn']) _display(id, 'none');
     const none = _noLump(pass, 'no-figures', `ℹ️ No back pay estimate: in the months the ${ty.label} award covers, the roster lists you in a grade this calculator has no rates for.`);

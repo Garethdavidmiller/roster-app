@@ -180,7 +180,7 @@ const IDS = [
     'bpIncludeTick', 'bpManualAmt', 'bpModeManual', 'bpModeCompute', 'bpAwardScope',
     'backPayTotalLabel', 'backPayPeriodWrap', 'bpEstimateNote', 'bpOrderWarn', 'bpRatesLine',
     'bpRateField', 'bpLondonField', 'bpRisePctField', 'bpModeManualWhy', 'bpComputeFields',
-    'bpManualWrap', 'periodSelect', 'bpRisePct',
+    'bpManualWrap', 'bpModeRow', 'periodSelect', 'bpRisePct',
     // Part 4 (Release 2): the box's hint, and the estimate kept beside the typed figure.
     'backPayTotalQ', 'bpManualHint', 'bpLedger', 'bpLedgerEst', 'bpLedgerPayslip', 'bpLedgerDiff', 'bpLedgerHint',
 ];
@@ -1081,6 +1081,17 @@ describe('an award whose months were all under a role with no rates is refused, 
         for (const id of ['bpRatesLine', 'bpEstimateNote', 'bpRateField', 'bpLondonField', 'bpRisePctField', 'bpOrderWarn']) {
             assert.equal(els[id].style.display, 'none', `#${id} still showed another grade’s rate or estimate`);
         }
+    });
+
+    test('…and no choice of where the figure comes from, nor a box for it: a figure typed there would reach nothing', () => {
+        openCard({ mode: 'manual' });
+        _members.push({ name: 'Z. Member', role: 'Management' });
+        calcBackPay();
+        const shown = () => ({ choice: !els.bpModeRow.hidden, box: !els.bpManualWrap.hidden, rates: els.bpComputeFields.style.display !== 'none' });
+        assert.deepEqual(shown(), { choice: false, box: false, rates: false });
+        _members[0].role = 'CEA';                                 // a year of theirs the card can price
+        calcBackPay();
+        assert.deepEqual(shown(), { choice: true, box: true, rates: false }, 'back, in the mode they were in');
     });
 });
 
