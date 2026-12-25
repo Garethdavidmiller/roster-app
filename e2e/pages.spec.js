@@ -1532,7 +1532,7 @@ test('every focusable field wears the field ring when focused @a11y', async ({ p
                 // A picker in a labelled ROW (the Links Selector's, Satin only since v29.19) has the row wear the ring, as an
                 // outline (links-selector.css → `.sp-choice > .control-group--stacked:has(.fieldpick:focus-visible)`).
                 // And a picker drawn as a HEADING, not a field — Pay's payslip between its arrows (Satin only since 2.8,
-                // paycalc-satin.css → `#periodSelectTrigger:focus-visible`) — wears the focus outline on itself.
+                // paycalc.css → `#periodSelectTrigger:focus-visible`) — wears the focus outline on itself.
                 // Settings' work email, side by side, is ONE field, the row with its "@chilternrailways.co.uk" (settings.css →
                 // "THE JOINED FIELD IS FOCUSED AS ONE"), so the row wears the outline, and the ring beside it. Whether it is
                 // side by side is the row's own container query (settings.css → "THE ROW STACKS WHEN ITS TEXT NEEDS IT"), so
