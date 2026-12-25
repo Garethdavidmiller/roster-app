@@ -745,6 +745,11 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     .two-up .card p, .section-intro { font-size: var(--type-body); color: var(--text); }
     .cp-label, .cp-small, .cp-box { font-size: var(--type-small); }
     .cp-company { font-size: var(--type-body); }
+    /* On screen the coupon's edges are Satin's hairlines, as every box on the page; box 1's navy ring is the mark. Paper
+       keeps the real borders above, and High Contrast gets them back (guide-shell.css, the last block). */
+    .coupon-peek, .cp-box { border: 0; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+    .coupon-peek { background: var(--sg-sunken); }
+    .cp-box--dated { border: 0; box-shadow: inset 0 0 0 1.5px var(--navy); }
     /* Reading text in the text colour, as the shell says. */
     .steps li span, .not-fip-desc { color: var(--text); }
     /* A step's number is a quiet chip, as Settings' are: a solid circle is a control (Satin §4). Paper keeps the circle. */

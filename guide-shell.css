@@ -650,7 +650,7 @@ input, textarea, select { caret-color: var(--navy); }
     :is(.chip, .sp-gdoor .btn-pdf, .btn-back, .cf-popular a, .country-jump a, .btn-print-country) {
         border: 1px solid ButtonText;
     }
-    :is(.card, .rc, .qc-group, .rr-card, .rr-no-item, .gotcha--wide, .box, .weekend-note, .rc-chiltern, .quick, .rr-chiltern, .gotcha:has(> .gotcha-title), .info, .rc-correction, .rc-unsourced, .fip-unresolved, .feature-card, .install-card, .nav-tip, .photo-note, .photo-table, .split-half, .rc-layers, .badge-item, .marker, .myb-panel, .cf-nomatch, .pay-item, .source-banner, .pill, .tag, .tl-tag, .sb, .admins-only, .check-steps, .rr-notes) {
+    :is(.card, .rc, .qc-group, .rr-card, .rr-no-item, .gotcha--wide, .box, .weekend-note, .rc-chiltern, .quick, .rr-chiltern, .gotcha:has(> .gotcha-title), .info, .rc-correction, .rc-unsourced, .fip-unresolved, .feature-card, .install-card, .nav-tip, .photo-note, .photo-table, .split-half, .rc-layers, .badge-item, .marker, .myb-panel, .cf-nomatch, .pay-item, .source-banner, .pill, .tag, .tl-tag, .sb, .admins-only, .check-steps, .rr-notes, .coupon-peek, .cp-box) {
         border: 1px solid CanvasText;
     }
 }
