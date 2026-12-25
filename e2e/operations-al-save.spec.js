@@ -2,7 +2,7 @@
  * operations-al-save.spec.js — Operations: the Annual Leave sheet card's Save and Undo.
  */
 import { test, expect } from './fixtures.js';
-import { collectFatalErrors } from './helpers.js';
+import { collectFatalErrors, wearsQuietTint } from './helpers.js';
 import { alSheetFixture, findDay, isTimed } from './al-sheet-fixture.js';
 import { manualOverrideId } from '../override-id.js';
 import { dayLabel, CARD_WORDS, checkedWords, SAVE_WORDS, questionWords, confirmWords, saveButtonWords, receiptWords,
@@ -60,6 +60,7 @@ test('operations annual leave sheet: the Save adds a confirmed person’s missin
     await page.locator('#alSheetCheckBtn').click();
     const save = page.locator('#alSheetSaveBtn');
     await expect(save, 'nothing is saved for a person nobody confirmed').toHaveText(SAVE_WORDS.confirmFirst);
+    await expect.poll(() => wearsQuietTint(page.locator('#alSheetCheckBtn')), 'the check has answered, so the Save is the card’s one navy act').toBe(true);
     await expect(save).toBeDisabled();
     const a = personRow(page, fx.A.name);
     await a.locator('.al-sheet-person-head').click();

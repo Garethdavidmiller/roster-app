@@ -1005,7 +1005,7 @@ close `operations-reports.css`.
 | each section's emoji | **Settings' status tile** (§3.4 rule 7): Password Reset Requests, Staff Login Accounts and the Error Log green when they have looked and found nothing, orange when something waits, sunken grey when they could not look; the rest a breath of navy |
 | the folded rows | a chip each: an upload's latest date, Usage this month's member-devices, App Speed this month's Usable quick share in its verdict's tone — none when the month has no Usable timings |
 | an upload (Huddle, Circular, Newsletter, Weekly Roster) | **one small form**: the day (and grade) and the file side by side on the sunken well, Choose file a paper row with its 📎 tile, the chosen file's row under them, the navy act across the foot |
-| Upload, Read roster, Check against the app, Save | the navy act; waiting for a file, the resting act (a breath of navy, mid words), as Admin's Save |
+| Upload, Read roster, Check against the app, Save | the navy act; waiting for a file, the resting act (Admin's Save); its answer shown, the quiet tint |
 | Choose file, Try again, Upload a different file | the quiet act |
 | Reset, Set email, Clear, Skip all, Copy details, Resolve | the row's small quiet act — a rounded square's corner (a word, not a circle), reaching 44 |
 | Account status | one list, a member a row under a hairline; Default the warning's pill, their own password the green one. On a phone, or a card under 540px, two lines a member, 73px: the name and the pill, then the email with Reset beside Set email |

@@ -2076,12 +2076,12 @@ test('satin pages: every card page opens the same way — its name in one place,
             // drawn chevron, its ▾ glyph hidden (font-size 0), never today's bare caret.
             const ringed = /inset/.test(cs.boxShadow) || parseFloat(cs.borderTopWidth) > 0;
             const glyph = b.classList.contains('collapse-chevron') ? (cs.fontSize === '0px' && getComputedStyle(b, '::before').borderRightStyle === 'solid' ? ' drawn' : ' glyph') : '';
-            return `${Math.round(box.width)}x${Math.round(box.height)} ${cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'empty' : 'filled'}${ringed ? ' ringed' : ''}${glyph} reach ${box.width - 2 * parseFloat(reach.top)}`;
+            return `${Math.round(box.width)}x${Math.round(box.height)} ${cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'empty' : 'filled'}${ringed ? ' ringed' : ''}${glyph} reach ${box.width - parseFloat(reach.left) - parseFloat(reach.right)}x${box.height - parseFloat(reach.top) - parseFloat(reach.bottom)}`;   // edge by edge: Change a Shift's ? reaches all upwards
         }))].sort());
         // An open section's keys; a folded one is a row, its chevron bare and its ? away ("a folded section keeps its line").
         await page.evaluate(() => { for (const c of document.querySelectorAll('.collapse-chevron:not(.open)')) if (c.checkVisibility()) /** @type {HTMLElement} */ (c).click(); });
         // Polled: a fill settles over a transition.
-        await expect.poll(helpers, { message: `${url}: every ? and open/close` }).toEqual(['28x28 filled drawn reach 44', '28x28 filled reach 44']);
+        await expect.poll(helpers, { message: `${url}: every ? and open/close` }).toEqual(['28x28 filled drawn reach 44x44', '28x28 filled reach 44x44']);
     }
     // The Links Selector opens on its name too (owner, 9 Dec 2026: "Selector doesn't even have a heading"), in the same
     // place; its ? is the same helper, at the head's end.

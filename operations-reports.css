@@ -316,6 +316,9 @@
     #attentionStrip[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
     .huddle-upload-btn, body[data-app-page="operations"] .btn-action.btn-primary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; opacity: 1; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
     .huddle-file-label, .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
+    /* Once its answer is on screen, the button that read the file steps back, so the one navy act is the next step
+       (as Booked leave's "Check again" does). */
+    #rosterUploadCard:has(#rosterReviewSection.visible) #rosterParseBtn:not(:disabled), #alSheetCard:has(#alSheetResult:not([hidden])) #alSheetCheckBtn:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
     .huddle-row .huddle-file-label { font-size: var(--type-body); flex: 1 1 auto; justify-content: flex-start; gap: 6px; min-height: 44px; padding: 0 6px; background: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); color: var(--primary-blue); }
     .huddle-file-label:has(+ .visually-hidden-file:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
     /* A CHOSEN FILE IS A ROW: the 📄 tile, the name, and "Choose again to change it" under it. The hint is the markup's
@@ -615,6 +618,7 @@
     @media (hover: hover) and (pointer: fine) {
         :is(.huddle-upload-btn, .btn-action.btn-primary, .email-set-save, .roster-cancel-btn--primary):hover:not(:disabled) { background: var(--primary-blue-dark); }
         :is(.huddle-file-label, .btn-action.btn-secondary, .btn-acct-reset, .email-set-btn:not(.email-set-btn--remove), .btn-rr-clear, .roster-cancel-btn:not(.roster-cancel-btn--primary)):hover:not(:disabled), .roster-skip-all-btn:not([aria-pressed="true"]):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        #rosterUploadCard:has(#rosterReviewSection.visible) #rosterParseBtn:hover:not(:disabled), #alSheetCard:has(#alSheetResult:not([hidden])) #alSheetCheckBtn:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         .email-set-btn--remove:hover:not(:disabled) { background: color-mix(in oklab, var(--error-red) 12%, white); }
         :is(.huddle-row .huddle-file-label, .huddle-row .date-trigger, #rosterUploadForm > .huddle-row > .fieldpick, .rr-row .btn-rr-clear, .error-actions .btn-action.btn-secondary, .roster-download-pdf):hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 4%, white); }
         .speed-toggle-btn:not(.speed-toggle-btn--on):hover { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); color: var(--primary-blue); }

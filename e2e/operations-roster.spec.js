@@ -2,7 +2,7 @@
  * operations-roster.spec.js — Operations: the weekly roster upload — the read, the review, and its Save.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { seedSession, openRosterReview, ROSTER_REVIEW_DATES, ROSTER_REVIEW_PARSE } from './helpers.js';
+import { seedSession, openRosterReview, ROSTER_REVIEW_DATES, ROSTER_REVIEW_PARSE, wearsQuietTint } from './helpers.js';
 import { teamMembers, getBaseShift } from '../roster-data.js';
 
 /** Every record a Save wrote, as [member, date, type, value], in date order: a right value on the wrong person, day or
@@ -637,6 +637,17 @@ test('operations: the roster review starts a clear step under the Read roster bu
         /** @type {HTMLElement} */ (document.getElementById('rosterReviewLabel')).getBoundingClientRect().top
         - /** @type {HTMLElement} */ (document.getElementById('rosterParseBtn')).getBoundingClientRect().bottom));
     expect(gap, 'the gap between Read roster and the review heading').toBeGreaterThanOrEqual(14);
+});
+
+// ONE NAVY ACT (design review, Dec 2026): with the review on screen the next step is its Save, so the button that read
+// the file steps back. "Booked leave" always did; the leave sheet's half is in operations-al-save.spec.js.
+test('operations: with the review on screen, Read roster is a quiet button', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    await openRosterReview(page);
+    const read = page.locator('#rosterParseBtn');
+    await expect.poll(() => wearsQuietTint(read)).toBe(true);
+    await page.locator('#rosterReviewSection').evaluate(el => el.classList.remove('visible'));
+    await expect.poll(() => wearsQuietTint(read), 'and loud again with none').toBe(false);
 });
 
 // Skip means "write nothing", so it must never wear the colour that means "this will be saved".

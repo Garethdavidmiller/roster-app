@@ -566,11 +566,11 @@
         /* The affordance that the week label opens a picker: the CHEVRON every picker trigger wears,
            as Team View's identical week label does (`--caret-chevron`, shared.css). */
         .week-nav-label::after {
-            opacity: 1;
-            width: 0.62em;
-            height: 0.62em;
-            margin-left: 6px;
-            vertical-align: 0.02em;
+            opacity: 0.6;
+            width: 0.7em;
+            height: 0.7em;
+            margin-left: 5px;
+            vertical-align: -0.02em;
             content: '';
             display: inline-block;
             background-image: var(--caret-chevron);
