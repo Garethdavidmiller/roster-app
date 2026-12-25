@@ -123,9 +123,9 @@ describe('a symbol with no explanation', () => {
     // Dispatch left the key wrong for every month after the move.
     test('a scheduled roster move decides the Night key month by month, through the REAL resolver', () => {
         const mover = { name: 'Fixture', rosterType: 'main', currentWeek: 1,
-            rosterChanges: [{ from: new Date(2026, 6, 15), rosterType: 'dispatcher', currentWeek: 1 }] };
+            rosterChanges: [{ from: new Date(2026, 6, 31), rosterType: 'dispatcher', currentWeek: 1 }] };
         assert.equal(onDispatcherRosterIn(mover, 2026, 5, resolveMemberRoster), false, 'June: still on main');
-        assert.equal(onDispatcherRosterIn(mover, 2026, 6, resolveMemberRoster), true, 'July: moves mid-month');
+        assert.equal(onDispatcherRosterIn(mover, 2026, 6, resolveMemberRoster), true, 'July: moves on its last day');
         assert.equal(onDispatcherRosterIn(mover, 2026, 7, resolveMemberRoster), true, 'August: on Dispatch');
         const leaver = { name: 'Fixture', rosterType: 'dispatcher', currentWeek: 1,
             rosterChanges: [{ from: new Date(2026, 0, 1), rosterType: 'main', currentWeek: 1 }] };

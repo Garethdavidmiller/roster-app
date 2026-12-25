@@ -72,9 +72,11 @@ describe('writing the copy', () => {
         assert.deepEqual(stored().months['2026-10'].days, {});
     });
 
-    test('months outside the window are never written', () => {
-        snap.saveSnapshotMonths('G. Miller', { '2026-01': [rec('G. Miller', '2026-01-06')], '2027-06': [] }, NOW);
+    test('last month and the three ahead are written; the month either side of them never is', () => {
+        snap.saveSnapshotMonths('G. Miller', { '2026-08': [rec('G. Miller', '2026-08-06')], '2027-02': [] }, NOW);
         assert.equal(store.has(CALENDAR_SNAPSHOT), false);
+        snap.saveSnapshotMonths('G. Miller', { '2026-08': [], '2026-09': [], '2027-01': [], '2027-02': [] }, NOW);
+        assert.deepEqual(Object.keys(stored().months), ['2026-09', '2027-01']);
     });
 
     test('a write for a different member REPLACES the copy rather than merging into it', () => {

@@ -65,17 +65,13 @@ export function guidePersonas(personas, columns, design = GUIDE_FOR) {
 }
 
 /**
- * The shift times a proposal has and today's link has not, earliest first, each with the days it is worked.
+ * The shift times a proposal has and today's link has not, earliest first.
  * @param {{ patterns: Record<string, Record<string, string>> }} proposal @param {ReadonlyArray<string>} today
- * @returns {{ time: string, days: string[] }[]}
+ * @returns {string[]}
  */
 export function newShiftTimes(proposal, today) {
-    /** @type {Map<string, Set<string>>} */
-    const seen = new Map();
-    for (const week of Object.values(proposal.patterns)) for (const [day, s] of Object.entries(week)) {
-        if (/^\d\d:\d\d-\d\d:\d\d$/.test(s) && !today.includes(s)) seen.set(s, (seen.get(s) ?? new Set()).add(day));
-    }
-    return [...seen].sort(([a], [b]) => a.localeCompare(b)).map(([time, days]) => ({ time, days: [...days] }));
+    const times = Object.values(proposal.patterns).flatMap(week => Object.values(week)).filter(s => /^\d\d:\d\d-\d\d:\d\d$/.test(s));
+    return [...new Set(times)].filter(s => !today.includes(s)).sort();
 }
 
 /** Today's 18 shift times, as they stood at the vote (docs/links-26/tooling/frozen-inputs.json, held by the test). */

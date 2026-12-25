@@ -15,7 +15,7 @@
  * Tests: `calendar-access.test.mjs` (via `initCalendarAccess`), `e2e/calendar-access.spec.js`.
  */
 
-import { mountLockCard, unmountLockCard } from './calendar-lock-slot.js';
+import { mountLockCard } from './calendar-lock-slot.js';
 import { speakAfterMount } from './status-text.js';
 import { lazyImport } from './sw-register.js';
 
@@ -37,11 +37,6 @@ let _deps = null;
 /** The sign-in form's module once prefetched, so "Sign in →" can open the form inside the tap (`showMemberPanel`).
  *  @type {typeof import('./login-overlay.js')|null} */
 let _signInForm = null;
-
-/** Take whatever card is up off the page. */
-export function hideLockPanel() {
-    unmountLockCard();
-}
 
 /**
  * Is a sign-in form's OWN attempt in flight? The form marks its Back link busy for exactly that window
@@ -275,8 +270,6 @@ export function showNoConnectionPanel(name, retry, signIn, kind = () => 'offline
  * @param {string} [why]  The explanation line; defaults to the evicted-identity case.
  */
 export function showMemberPanel(name, why = 'This device needs to sign you in again before it can show your roster. You’ll only need your password.') {
-    // REPLACE, never early-return (rule 1).
-    hideLockPanel();
     document.body.classList.add('calendar-locked');
     _deps.setWorkspaceHidden(true);
     _deps.onAwaitingInput?.();   // the page now waits for the member
