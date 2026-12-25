@@ -25,6 +25,16 @@
 //   · ONE RUN AT A TIME ON A MACHINE. A test run that outlasts ten times its honest length is taken for a fault that
 //     never ends, and on a machine busy with a second run an honest one can take that long.
 //
+// WHAT "CAUGHT BY NOTHING" DOES NOT MEAN — it is a lead, never a finding (the first eight rule files read, 25 Dec 2026)
+//
+//   · `--elsewhere` ASKS ONLY THE TEST FILES THAT NAME THE SCRIPT. A rule reached through another module is tested
+//     where that module is: the Sunday line of `isWorkingDate` (al-entitlement.js) read as unguarded, and deleting it
+//     fails a dozen tests in test/admin-overrides.test.mjs, which never names that file.
+//   · IT RUNS IN THE MACHINE'S TIME ZONE. A fault only a clock change shows (the week rotation counted with `floor`
+//     for `round`) passes in UTC and fails in London.
+//   · MANY CHANGE NOTHING A PERSON COULD SEE: a guard no caller reaches, a bound no navigable year meets.
+//   So try each one with scripts/mutate.mjs against the tests of the pages that USE the rule before writing a test.
+//
 // USE
 //
 //   npm run test:break -- paycalc-calc.js                    # its own tests: test/paycalc-calc.test.mjs
