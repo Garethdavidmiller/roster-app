@@ -1086,6 +1086,7 @@ describe('prefillRow draws a row as its saved record', () => {
         assert.deepEqual(chips(x), ['IND']);
         assert.equal(x.rdwCb.checked, true);
         assert.deepEqual([x.startEl.value, x.endEl.value], ['08:00', '16:00'], 'not shredded on its first hyphen');
+        assert.equal(x.r.classList.contains('other-spare'), false, 'only the Spare chip hides the times and the RDW tick');
     });
 
     test('a Spare record shows under Other, with the Spare chip and no times', () => {
