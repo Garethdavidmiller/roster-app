@@ -298,6 +298,16 @@ export function nextReplacedType(existing, newType) {
  */
 
 /**
+ * The `source` of a record a weekly roster upload wrote; every other record was made by hand, one with no source
+ * included. THE ONE SPELLING: a mistyped copy reads an upload's record as hand-made, and the source decides what a Save
+ * may delete. (firestore.rules holds the word a second time, as it must.)
+ */
+export const ROSTER_IMPORT = 'roster_import';
+
+/** Did a weekly roster upload write this record? @param {{ source?: unknown }|null|undefined} record @returns {boolean} */
+export const isRosterImport = (record) => record?.source === ROSTER_IMPORT;
+
+/**
  * Should `incoming` replace `existing` in the cache? (1) A manual override always beats roster_import, so a human
  * correction survives a re-upload; (2) within a source class, the newer createdAt wins.
  * @param {OverrideRanking|null|undefined} existing
@@ -306,8 +316,7 @@ export function nextReplacedType(existing, newType) {
  */
 export function shouldReplaceOverride(existing, incoming) {
     if (!existing) return true;
-    const existingIsImport = (existing.source || '') === 'roster_import';
-    const incomingIsImport = (incoming.source || '') === 'roster_import';
+    const existingIsImport = isRosterImport(existing), incomingIsImport = isRosterImport(incoming);
     if (existingIsImport && !incomingIsImport) return true;
     if (!existingIsImport && incomingIsImport) return false;
     return tsToMillis(incoming.createdAt) >= tsToMillis(existing.createdAt);
@@ -337,17 +346,28 @@ export function winnersByDate(records, name) {
  * @returns {Set<string>} `ids` and every copy they outrank
  */
 export function withOutrankedManualCopies(rows, ids) {
-    const manual = (/** @type {OverrideRanking} */ o) => (o.source || '') !== 'roster_import';
     const outranks = (/** @type {OverrideRanking & { id?: unknown }} */ r, /** @type {OverrideRanking & { id?: unknown }} */ o) =>
         shouldReplaceOverride(o, r) && (!shouldReplaceOverride(r, o) || String(r.id) > String(o.id));
     const out = new Set(ids);
     for (const id of [...out]) {
         const r = rows.find(o => o.id === id);
-        if (!r || !manual(r)) continue;
-        rows.filter(o => o.id !== r.id && o.memberName === r.memberName && o.date === r.date && manual(o) && outranks(r, o))
+        if (!r || isRosterImport(r)) continue;
+        rows.filter(o => o.id !== r.id && o.memberName === r.memberName && o.date === r.date && !isRosterImport(o) && outranks(r, o))
             .forEach(o => out.add(o.id));
     }
     return out;
+}
+
+/**
+ * The records IN FORCE on a list: a roster PDF's entry standing under somebody's hand-made change of the same day
+ * decides nothing until that change is deleted (`shouldReplaceOverride`), so it is left out.
+ * @template {{ source?: unknown, memberName?: string, date?: string }} T
+ * @param {T[]} rows every record held for the days listed @returns {T[]}
+ */
+export function withoutOutrankedImports(rows) {
+    const day = (/** @type {T} */ r) => `${r.memberName}|${r.date}`;
+    const byHand = new Set(rows.filter(r => !isRosterImport(r)).map(day));
+    return rows.filter(r => !isRosterImport(r) || !byHand.has(day(r)));
 }
 
 /**

@@ -14,7 +14,7 @@
 
 import { projectAnnualLeaveOverage, getBaseShift } from './roster-data.js';
 import { parseISODate, isSunday } from './date-format.js';
-import { isRestShift, isBeforeMemberStart, nextLeaveYear, winnersByDate, christmasDayName } from './override-utils.js';
+import { isRestShift, isBeforeMemberStart, nextLeaveYear, winnersByDate, christmasDayName, isRosterImport } from './override-utils.js';
 import { WORKED_OVERRIDE_TYPES } from './admin-shift-types.js';
 import { swapDecisionDates, restDayLeaveDates, rangeWriteDates, absenceHiddenDates, replacedTypeOnWrite } from './al-swapped-days.js';
 import { consumesEntitlement, countedAlDates, entitlementFor, isWorkingDate, winningEntriesOfType, lowersAllowance,
@@ -236,7 +236,7 @@ export function replacedWords({ writing, ovByDate = null, type }) {
     for (const d of writing) {
         const ov = ovByDate?.get?.(d);
         const turn = ov?.type === 'shift' || ov?.type === 'spare_shift';
-        if (!ov || ov.type === type || (turn && ov.source === 'roster_import')) continue;
+        if (!ov || ov.type === type || (turn && isRosterImport(ov))) continue;
         const kind = turn ? 'Changed shift' : dayWords(String(ov.value ?? ''));
         byKind.set(kind, [...(byKind.get(kind) ?? []), d]);
     }

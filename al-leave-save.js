@@ -398,11 +398,13 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
     /** @type {string[]} */ const removed = [];
     /** @type {string[]} */ const kept = [...plan.kept];
     const sendParts = partsSender(kept, { commitChecked, DELETE_REFUSED });
-    removed.push(...await sendParts(plan.remove, {
+    const uncovered = new Set(plan.uncover.map(r => dayKey(r.memberName, r.date)));
+    const taken = await sendParts([...plan.remove, ...plan.uncover], {
         nameOf: r => r.memberName,
         fill: (w, these) => { for (const r of these) w.delete(doc(db, COLLECTIONS.overrides, r.id)); },
         check: these => ({ shownFor: () => null, removed: these }),
-    }));
+    });
+    removed.push(...taken.filter(key => !uncovered.has(key)));
     // The days the Save removed, put back (al-leave-log.js → `planUndo`), carrying the log's mark.
     /** @type {string[]} */ const restored = [...plan.already];
     /**
@@ -424,7 +426,7 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
     // there, unchanged. No mark: the rules take one on leave alone.
     /** @type {string[]} */ const reabsent = [...plan.alreadyAbsent, ...await sendWrites(plan.reabsence, null)];
     // …and over a shift, back to the shift, the same way.
-    /** @type {string[]} */ const reshifted = [...plan.alreadyShift, ...await sendWrites(plan.reshift, null)];
+    /** @type {string[]} */ const reshifted = [...plan.alreadyShift, ...taken.filter(key => uncovered.has(key)), ...await sendWrites(plan.reshift, null)];
     // …and each allowance it set goes back to what it was.
     const { back: allowancesBack, kept: allowancesKept } = await putAllowancesBack(log, undoneBy);
     // Every day was changed by somebody since, so the log claims no undo that never happened. Anything else is

@@ -978,7 +978,7 @@ describe('removing leave the sheet lacks (owner, 29 Nov 2026: the workbook is th
 });
 
 describe('leave over a shift (owner, 29 Nov 2026): the Save writes it, the log names it with the shift, the Undo puts the shift back', () => {
-    test('a roster upload’s shift answered "leave": written over at the fixed id with the Save’s id, logged in fromShift, and its Undo writes the shift back, manual', async () => {
+    test('a roster upload’s shift answered "leave": written over at the fixed id with the Save’s id, logged in fromShift, and its Undo shows that same shift again', async () => {
         seed(CEA, WORK, 'upload-shift', { type: 'shift', value: '06:20-14:20', source: 'roster_import' });
         const unanswered = await planFor(CEA, [WORK, WORK2], { clerksLastSaved: LATER_COPY });
         assert.deepEqual([unanswered.writes.map(w => w.kind), unanswered.unanswered], [['add'], [WORK]], 'premise: asked, and unanswered writes nothing');
@@ -987,7 +987,7 @@ describe('leave over a shift (owner, 29 Nov 2026): the Save writes it, the log n
         const id = newUploadLogId();
         const out = await saveLeavePlans([a], { uploadId: id });
         assert.equal(out.stopped, null);
-        assert.equal(server.has('overrides/upload-shift'), false, 'the upload’s shift goes with the write');
+        assert.equal(server.has('overrides/upload-shift'), true, 'the upload’s shift stands under the leave');
         assert.deepEqual({ ...atFixed(CEA, WORK), createdAt: undefined }, { memberName: CEA.name, date: WORK, type: 'annual_leave', value: 'AL', note: '',
             source: 'manual', changedBy: ADMIN, replacedType: 'shift', uploadId: id, createdAt: undefined });
         const reread = await readMemberRecords([CEA.name]);
@@ -999,9 +999,9 @@ describe('leave over a shift (owner, 29 Nov 2026): the Save writes it, the log n
             [[dayKey(CEA.name, WORK), dayKey(CEA.name, WORK2)].sort(), [`${dayKey(CEA.name, WORK)}|06:20-14:20`], []]);
         const [log] = await readUploadLogs(YEAR);
         const res = await undoUpload(log, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: 'F. Example' });
-        assert.deepEqual([res.removed, res.reshifted, res.kept], [[dayKey(CEA.name, WORK2)], [dayKey(CEA.name, WORK)], []]);
-        assert.deepEqual({ ...atFixed(CEA, WORK), createdAt: undefined }, { memberName: CEA.name, date: WORK, type: 'shift', value: '06:20-14:20', note: '',
-            source: 'manual', changedBy: 'F. Example', createdAt: undefined }, 'the shift back, as a MANUAL one, with no mark and nothing it replaced');
+        assert.deepEqual([res.removed, res.reshifted, res.kept], [[dayKey(CEA.name, WORK2)], [dayKey(CEA.name, WORK)], []], 'said as a shift put back');
+        assert.deepEqual([atFixed(CEA, WORK), server.get('overrides/upload-shift')?.value], [undefined, '06:20-14:20'],
+            'the leave goes and the upload’s own shift is the day again — not a hand-made copy of it, which the next upload would ask about');
         assert.equal(atFixed(CEA, WORK2), undefined, 'the plain add is taken back');
         assert.deepEqual(server.get(`alUploads/${id}`).undone, [dayKey(CEA.name, WORK), dayKey(CEA.name, WORK2)].sort());
     });

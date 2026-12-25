@@ -18,6 +18,7 @@
  * sheet could not be checked, and are asked again when they arrive (`recheck`, admin-confirm-bar.js).
  */
 
+import { withoutOutrankedImports } from './override-utils.js';
 import { teamMembers } from './roster-data.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
 import { planAlDelete } from './admin-al-week-save.js';
@@ -184,7 +185,8 @@ export function renderTable() {
     // everyone's.
     const memberFilter = showAll ? '' : (selectedMember || '');
     if (memberFilter) tableBody?.classList.add('oc-single-member'); else tableBody?.classList.remove('oc-single-member');
-    const memberRows   = getAllOverrides().filter(o => !memberFilter || o.memberName === memberFilter).sort(_newestFirst);
+    // One row a day: a PDF entry under a hand change is not in force, and comes back to the list when that change goes.
+    const memberRows   = withoutOutrankedImports(getAllOverrides().filter(o => !memberFilter || o.memberName === memberFilter)).sort(_newestFirst);
 
     _drawAllStaffButton(selectedMember, showAll);
 

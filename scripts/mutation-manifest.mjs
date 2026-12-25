@@ -466,7 +466,7 @@ const ENTRIES = [
     {
         id: 'import-write-source',
         file: 'roster-import-save.js',
-        find: "note: '', source: 'roster_import', changedBy: currentUser,",
+        find: "note: '', source: ROSTER_IMPORT, changedBy: currentUser,",
         replace: "note: '', source: 'manual', changedBy: currentUser,",
         breaks: 'an imported week is filed as a manager\'s hand edit, so the next import can never correct it',
     },

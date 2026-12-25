@@ -43,7 +43,7 @@
  */
 
 import { db, collection, doc, writeBatch, runTransaction, serverTimestamp, writeWithClaimRetry, whenOwnWritesSentFor, COLLECTIONS } from './firebase-client.js';
-import { buildOverrideWrite, nextLeaveYear, chunkByWrites, isRestShift, isContractedWorkOverride, contractEvidence } from './override-utils.js';
+import { ROSTER_IMPORT, isRosterImport, buildOverrideWrite, nextLeaveYear, chunkByWrites, isRestShift, isContractedWorkOverride, contractEvidence } from './override-utils.js';
 import { sameOverrideRecord } from './override-compare.js';
 import { replacedTypeOnWrite, replacedTypeForSwap } from './al-swapped-days.js';
 import { shiftValueToOverrideType, isZeroLengthRange } from './roster-cell-rules.js';
@@ -87,7 +87,7 @@ export const UNSENT_SAVES_DETAIL = 'this device has earlier changes it hasn’t 
  * @returns {string|null}
  */
 export function importReplacedType({ replacedFrom, type, swapped = false, baseShift }) {
-    const superseded = replacedFrom?.source === 'roster_import';
+    const superseded = isRosterImport(replacedFrom);
     const evidence = superseded ? null : (replacedFrom ?? null);
     const handEvidence = !!evidence && isContractedWorkOverride(contractEvidence(evidence), baseShift) !== null;
     if (type === 'annual_leave' && !handEvidence && (isRestShift(baseShift) || superseded)) return replacedTypeForSwap(evidence, type);
@@ -112,7 +112,7 @@ function daysOf(records) {
  */
 export async function refuseIfUploadedSince(reviewed, shown, readWeek) {
     const now = globalThis.navigator?.onLine === false ? [] : await readWeek().catch(() => []);
-    const days = daysOf(now.filter(r => r.source === 'roster_import' && !shown.has(r.id) && reviewed.has(`${r.memberName}|${r.date}`)));
+    const days = daysOf(now.filter(r => isRosterImport(r) && !shown.has(r.id) && reviewed.has(`${r.memberName}|${r.date}`)));
     if (days.length) throw Object.assign(new Error('the week was uploaded again after the read'), { code: IMPORT_CHANGED_CODE, days });
 }
 
@@ -149,7 +149,7 @@ function planChunk(chunk, currentUser) {
         // over a moved January leave day which year's allowance it comes out of (`importReplacedType` has the import's
         // own rules).
         sets.push({ ref: doc(collection(db, COLLECTIONS.overrides)), data: buildOverrideWrite(
-            { memberName, date, type, value: savedValue, note: '', source: 'roster_import', changedBy: currentUser,
+            { memberName, date, type, value: savedValue, note: '', source: ROSTER_IMPORT, changedBy: currentUser,
               replacedType: importReplacedType({ replacedFrom, type, swapped, baseShift }),
               leaveYear: nextLeaveYear(replacedFrom, type, date) },
             stamp) });

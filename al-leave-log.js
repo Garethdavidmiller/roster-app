@@ -29,7 +29,7 @@
  */
 
 import { manualOverrideId } from './override-id.js';
-import { tsToMillis } from './override-utils.js';
+import { isRosterImport, tsToMillis } from './override-utils.js';
 import { isValidLeaveYear } from './leave-year.js';
 import { TIMED_SHIFT } from './al-leave-compare.js';
 import { allowanceEntry } from './al-allowance-figures.js';
@@ -353,6 +353,8 @@ function undoAdded(undoing, day) {
         // `shown` is the leave row, which the checked commit requires to be there still, unchanged.
         if (fromAbsence.has(key)) return ['reabsence', putBack('reabsence', day, r, undoneBy,
             { type: ABSENCE, value: 'SICK', replacedType: r.replacedType && r.replacedType !== ABSENCE ? r.replacedType : null, leaveYear: null })];
+        // Still standing under the leave: a hand-made copy over it would be asked about at the next upload.
+        if (shift !== undefined && onDay.some(x => isRosterImport(x) && x.type === SHIFT && x.value === shift)) return ['uncover', r];
         if (shift !== undefined) return ['reshift', putBack('reshift', day, r, undoneBy, { type: SHIFT, value: shift, replacedType: null, leaveYear: null })];
         return ['remove', r];
     }
@@ -383,17 +385,18 @@ function undoAdded(undoing, day) {
  * `uploadId` on AL alone), keeping the leave's `replacedType` so a swapped shift underneath survives. With no mark, a
  * repeat press knows its own rewrite by SHAPE (`alreadyAbsent`); somebody else's absence there is kept.
  * LEAVE WRITTEN OVER A SHIFT GOES BACK TO THE SHIFT (owner decision), the same way, from `fromShift`, with no
- * `replacedType` (`alreadyShift` on a repeat press). A ROSTER-UPLOAD SHIFT COMES BACK AS A MANUAL ONE, so it now
- * outranks the next upload of its week. An entry that is not a timed shift is as none (the day is deleted).
+ * `replacedType` (`alreadyShift` on a repeat press). A ROSTER UPLOAD'S SHIFT STILL STANDS UNDER THE LEAVE, so taking
+ * the leave back is what shows it again (`uncover`); one from a Save before v31.05, which deleted the upload's record,
+ * comes back as a manual one. An entry that is not a timed shift is as none (the day is deleted).
  * @param {{ log: UploadLog, recordsByName: Map<string, any[]>, undoneBy?: string }} a
- * @returns {{ remove: any[], kept: string[], gone: string[], restore: PlannedWrite[], already: string[],
+ * @returns {{ remove: any[], uncover: any[], kept: string[], gone: string[], restore: PlannedWrite[], already: string[],
  *             reabsence: PlannedWrite[], alreadyAbsent: string[], reshift: PlannedWrite[], alreadyShift: string[] }}
- *   `remove`: the rows to delete, as read; `restore`: the removed days to write back; `reabsence` and `reshift`: the
+ *   `remove` and `uncover`: the rows to delete, as read (an uncovered day shows the upload's shift); `restore`: the removed days to write back; `reabsence` and `reshift`: the
  *   added days to rewrite as what they replaced; each `already…`: those an earlier press of this Undo did
  */
 export function planUndo({ log, recordsByName, undoneBy = '' }) {
     /** @type {ReturnType<typeof planUndo>} */
-    const plan = { remove: [], kept: [], gone: [], restore: [], already: [], reabsence: [], alreadyAbsent: [], reshift: [], alreadyShift: [] };
+    const plan = { remove: [], uncover: [], kept: [], gone: [], restore: [], already: [], reabsence: [], alreadyAbsent: [], reshift: [], alreadyShift: [] };
     const undoing = readForUndo(log, undoneBy);
     /** @param {string[]|undefined} keys @param {typeof undoAdded} judge @param {(date: string) => boolean} [may] */
     const each = (keys, judge, may = () => true) => {

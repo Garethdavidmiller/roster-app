@@ -1017,6 +1017,41 @@ test('admin: a rest-day answer the record has since settled is not applied, and 
     expect(await writtenDays(page), 'an acceptance given about a rest day is not applied over the shift').toEqual([]);
 });
 
+// A ROSTER PDF'S TURN COMES BACK WHEN THE CHANGE MADE OVER IT IS DELETED (whole-app check, 25 Dec 2026). The save used to
+// delete the PDF's entry, so a change made by mistake and deleted left the base pattern on the Calendar: a turn nobody
+// was rostered for, until that week was uploaded again. The whole journey, on the writes the page really sends.
+test('admin: deleting a change made over a roster PDF day shows the PDF\'s shift again, not the usual pattern', async ({ page }) => {
+    const who = await withInventedMember(page, { name: 'S. Siexample', currentWeek: 1 });
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(n => {
+        localStorage.setItem('myb_roster_selected_member', n);
+        const w = /** @type {any} */ (window);
+        w.__E2E = { ...(w.__E2E || {}), authUser: true, writesLand: true, docsByQuery: { overrides: [{ id: 'pdf-day', memberName: n, date: '2027-01-12',
+            type: 'shift', value: '10:35-19:05', note: '', source: 'roster_import', createdAt: 1_770_000_000_000 }] } };
+    }, who);
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await page.locator('#fieldDate').evaluate((el) => {
+        /** @type {HTMLInputElement} */ (el).value = '2027-01-11';
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const row = page.locator('.day-row[data-date="2027-01-12"]');
+    await expect(row.locator('.type-pill-btn[data-type="shift"]'), 'premise: the PDF\'s shift is on the day').toHaveAttribute('aria-pressed', 'true');
+    await chooseType(row, 'sick');
+    await clickInView(page.locator('#saveBtn'));
+    await expect(page.locator('#formFeedback')).toContainText('1 change saved', { timeout: 10000 });
+    await page.locator('#overridesToggleHeader').click();
+    const cards = page.locator('#overrideTableBody .btn-delete');
+    await expect(cards, 'one row for the day: the change in force').toHaveCount(1);
+    await clickInView(cards.first());
+    await pastDoubleTap(page);
+    await clickInView(cards.first());
+    await expect(page.locator('#listFeedback')).toContainText('Deleted', { timeout: 10000 });
+    await expect(row.locator('.type-pill-btn[data-type="shift"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(row.locator('.day-start'), 'its own times, not the pattern\'s').toHaveValue('10:35');
+    await expect(page.locator('#overrideTableBody .source-pill'), 'and the PDF\'s entry is what the list holds').toHaveText('PDF upload');
+});
+
 // …AND A CLEARED CHANGE TAKES THE OVER-ALLOWANCE QUESTION WITH IT. "Save anyway" writes the batch captured
 // when Save asked, and a change cleared since is still in it: answering would write what the page has just
 // said it cleared. Clearing is a change to the staged rows, so the question goes, as it does after a tap.

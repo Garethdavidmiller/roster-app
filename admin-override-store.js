@@ -29,7 +29,7 @@
 import { db, collection, query, where, orderBy, limit, getDocs, getDoc, doc, runTransaction, writeBatch, whenOwnWritesSentFor, COLLECTIONS } from './firebase-client.js';
 import { sessionReady } from './session.js';
 import { manualOverrideId } from './override-id.js';
-import { withOutrankedManualCopies } from './override-utils.js';
+import { isRosterImport, withOutrankedManualCopies } from './override-utils.js';
 import { sameOverrideRecord, overrideFromSnapshot } from './override-compare.js';
 import { unconfirmedWriteLine, failureAdvice, NO_SERVER_CODES as NO_SERVER } from './claim-retry.js';
 import { emptyCoverage, withMember, withAll, hasAuthorityFor, coversEveryone, replaceMemberSlice, mergeCappedRead } from './admin-override-coverage.js';
@@ -150,17 +150,19 @@ export function setAllOverrides(arr) {
 }
 
 /** Is this cached row a MANUAL record of this member's date? @param {any} o @param {string} m @param {string} d */
-const _isManualOn = (o, m, d) => o.memberName === m && o.date === d && (o.source || '') !== 'roster_import';
+const _isManualOn = (o, m, d) => o.memberName === m && o.date === d && !isRosterImport(o);
 
 /**
- * The documents a MANUAL write of this member's date replaces: whatever won the day and every manual record of it,
- * older duplicates included — never the fixed id the write lands on, which it overwrites.
- * @param {string} memberName @param {string} date @param {string|null|undefined} winnerId @returns {string[]}
+ * The documents a MANUAL write of this member's date replaces: every hand-made record of it, older duplicates
+ * included — never the fixed id the write lands on, which it overwrites.
+ * A ROSTER PDF'S ENTRY IS NEVER ONE OF THEM: it STANDS UNDER the change, which outranks it (`shouldReplaceOverride`),
+ * so deleting the change brings back the turn the roster printed. Deleted with it, as it was until v31.05, the day fell
+ * back to the base pattern: a turn nobody was rostered for, until that week was uploaded again.
+ * @param {string} memberName @param {string} date @returns {string[]}
  */
-export function idsReplacedBy(memberName, date, winnerId) {
-    const ids = new Set([winnerId, ..._allOverrides.filter(o => _isManualOn(o, memberName, date)).map(o => o.id)]);
-    ids.delete(manualOverrideId(memberName, date));
-    return [...ids].filter(Boolean);
+export function idsReplacedBy(memberName, date) {
+    const fixed = manualOverrideId(memberName, date);
+    return _allOverrides.filter(o => _isManualOn(o, memberName, date) && o.id && o.id !== fixed).map(o => o.id);
 }
 
 /**

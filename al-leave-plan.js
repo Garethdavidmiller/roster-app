@@ -60,7 +60,7 @@
  */
 
 import { manualOverrideId } from './override-id.js';
-import { nextReplacedType, isContractedWorkOverride, isForbiddenOnSunday, isChristmasOrBoxingDay, chunkByWrites, winnersByDate } from './override-utils.js';
+import { nextReplacedType, isContractedWorkOverride, isForbiddenOnSunday, isChristmasOrBoxingDay, isRosterImport, chunkByWrites, winnersByDate } from './override-utils.js';
 import { replacedTypeForSwap } from './al-swapped-days.js';
 import { nextLeaveYear, isValidLeaveYear, canChooseLeaveYear, leaveYearChoiceEnabled } from './leave-year.js';
 import { alPosition } from './al-entitlement.js';
@@ -303,11 +303,11 @@ export function writeFor({ kind, name, date, pattern, mine, leaveYear, changedBy
     const onDay = mine.filter(r => r.date === date);
     const winner = winnersByDate(onDay, name).get(date) ?? null;
     const atFixed = onDay.find(r => r.id === fixedId) ?? null;
-    // Whatever won the day, and every manual copy of it, except the fixed id, which is overwritten.
+    // Every hand-made record of the day except the fixed id, which is overwritten. A roster PDF's entry stands under it.
     /** @type {Map<string, any>} */ const replaces = new Map();
     for (const r of onDay) {
         if (r.id === fixedId) continue;
-        if (r === winner || (r.source ?? '') !== 'roster_import') replaces.set(r.id, r);
+        if (!isRosterImport(r)) replaces.set(r.id, r);
     }
     const swap = kind === 'add-swapped' || kind === 'swap', carried = nextReplacedType(winner, LEAVE_TYPE);
     const free = kind === 'add-over-absence' && isContractedWorkOverride(carried ? { type: carried } : null, pattern) === false;

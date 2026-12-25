@@ -395,7 +395,7 @@ test('operations annual leave sheet: leave over an absence is asked about, saved
 // SHEET LEAVE OVER A SHIFT IS ASKED TOO (owner, 29 Nov 2026: "the app shows a shift instead should be able to be
 // changed to AL"): "was it leave?" under the day. "Yes" writes leave over it at the fixed id, as Admin's leave card
 // would (replacedType 'shift', so it costs a day); the log names it in `fromShift` with the shift's value; the Undo
-// rewrites it as that shift — a roster upload's shift comes back as a manual one. The unit lanes own every case
+// shows that shift again (a roster upload's still stands under the leave). The unit lanes own every case
 // (al-leave-plan.test.mjs); this is the wiring. Member and dates by rule (al-sheet-fixture.js).
 test('operations annual leave sheet: leave over a shift is asked about, saved when answered Yes, and its Undo puts the shift back', async ({ page }) => {
     const errors = collectFatalErrors(page);
@@ -436,8 +436,8 @@ test('operations annual leave sheet: leave over a shift is asked about, saved wh
     expect(leave, 'leave written once, over the shift, at the fixed id').toHaveLength(1);
     expect(leave[0].data).toMatchObject({ memberName: fx.A.name, date: day, type: 'annual_leave', value: 'AL', source: 'manual',
         changedBy: 'G. Miller', replacedType: 'shift', uploadId: logId });
-    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || []), 'the upload’s shift goes with it')
-        .toContain(`overrides/${uploaded.id}`);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || []), 'the upload’s shift stands under it')
+        .not.toContain(`overrides/${uploaded.id}`);
     await expect(a.getByRole('radiogroup', { name: shiftQuestionWords(day) })).toHaveCount(0);
 
     await page.locator('.al-sheet-undo').click();
@@ -445,22 +445,18 @@ test('operations annual leave sheet: leave over a shift is asked about, saved wh
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
     await expect(feedback).toContainText(undoneWords({ removed: [], kept: [], gone: [], reshifted: [key] })[0]);
     const writes = (await writtenTo(page, 'overrides')).filter(w => w.path === `overrides/${fixedId}`);
-    expect(writes, 'the Undo rewrites the day — it does not delete it').toHaveLength(2);
-    expect(writes[1].data).toMatchObject({ memberName: fx.A.name, date: day, type: 'shift', value: '06:20-14:20', note: '', source: 'manual',
-        changedBy: 'G. Miller' });
-    expect(writes[1].data.uploadId, 'a shift carries no Save’s mark: the rules take one on leave alone').toBeUndefined();
-    expect(writes[1].data.replacedType).toBeUndefined();
+    expect(writes, 'the Undo takes the leave away — the upload’s own shift is the day again, with no hand-made copy over it').toHaveLength(1);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || [])).toEqual([`overrides/${fixedId}`]);
     const marks = await page.evaluate(() => /** @type {any} */ (window).__E2E.updateWrites || []);
     expect(marks).toHaveLength(1);
     expect(marks[0].data).toMatchObject({ undoneBy: 'G. Miller', undone: [key] });
-    // And the day is a shift again — a manual one now, written after the clerks' copy, so not asked about (above).
-    const again = a.locator('.al-sheet-day--differs', { hasText: dayLabel(day) });
-    await expect(again.locator('.al-sheet-answer')).toHaveCount(0);
-    await expect(again.locator('.al-sheet-removal')).toHaveText(NEWER_NOT_ASKED);
+    // And the day is the upload's shift again, exactly as before the Save — so it is asked about again.
+    await expect(a.locator('.al-sheet-day--differs', { hasText: dayLabel(day) }).locator('.al-sheet-app'))
+        .toHaveText('The app shows a shift, 06:20–14:20 instead. Was it leave?');
     expect(errors).toEqual([]);
 });
 
-test('operations annual leave sheet: a shift answered "No, keep the shift" is named on the receipt, written nowhere, and leaves nothing unsaved', async ({ page }) => {
+test('operations annual leave sheet: a shift answered "No", keep the shift" is named on the receipt, written nowhere, and leaves nothing unsaved', async ({ page }) => {
     const errors = collectFatalErrors(page);
     const fx = await alSheetFixture();
     const day = fx.dates.missing;

@@ -64,7 +64,7 @@ export async function setLeaveYear({ memberName, date, leaveYear, changedBy }) {
     }
 
     const fixedId = manualOverrideId(memberName, date);
-    const dropped = new Set(idsReplacedBy(memberName, date, shown.id));
+    const dropped = new Set(idsReplacedBy(memberName, date));
     // AND EVERY OTHER JANUARY LEAVE DAY OF THE YEAR. The cap is a count across them, so two editors moving DIFFERENT
     // days could each see the last day free and take the year over. Checked in the same transaction, the second save
     // is refused.

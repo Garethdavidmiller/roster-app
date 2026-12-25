@@ -1068,6 +1068,22 @@ describe('15. a stored date is escaped where the row prints it', () => {
     });
 });
 
+describe('15a. one row a day: what is in force', () => {
+    test('a roster PDF’s entry under a hand change is not listed until that change goes; another day’s, or another person’s, is', () => {
+        setup({ isAdmin: true, isManager: false });
+        selectMember('G. Miller');
+        const pdf = (/** @type {string} */ date, name = 'G. Miller') => ({ id: `pdf-${name}-${date}`, memberName: name, date, type: 'shift', value: '06:20-14:20', source: 'roster_import' });
+        const hand = { id: 'hand', memberName: 'G. Miller', date: '2026-09-01', type: 'annual_leave', value: 'AL', source: 'manual' };
+        const listed = () => el('overrideTableBody')._kids.map((/** @type {any} */ c) => /data-id="([^"]*)"/.exec(c.innerHTML)?.[1]);
+        _rows = [pdf('2026-09-01'), hand, pdf('2026-09-02'), pdf('2026-09-01', 'Q. Example')];
+        renderTable();
+        assert.deepEqual(listed(), ['pdf-G. Miller-2026-09-02', 'hand']);
+        _rows = _rows.filter(r => r !== hand);
+        renderTable();
+        assert.deepEqual(listed(), ['pdf-G. Miller-2026-09-02', 'pdf-G. Miller-2026-09-01'], 'the change deleted, the PDF’s entry is the day again');
+    });
+});
+
 describe('15b. an Other day is listed by its word, as the save receipt names it', () => {
     test('"Training RDW 09:00-17:00" and "Meeting 10:00-14:00", never TRG or MEET', () => {
         setup({ isAdmin: false, isManager: false });

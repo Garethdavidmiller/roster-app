@@ -65,7 +65,7 @@
 
 import { getBaseShift, isOtherStaff } from './roster-data.js';
 import { parseISODate, isSunday, sundayOf } from './date-format.js';
-import { isBeforeMemberStart, isOverrideDisplaySuppressed, isChristmasOrBoxingDay, tsToMillis, winnersByDate } from './override-utils.js';
+import { isBeforeMemberStart, isOverrideDisplaySuppressed, isChristmasOrBoxingDay, isRosterImport, tsToMillis, winnersByDate } from './override-utils.js';
 import { consumesEntitlement, costsWithoutSpareCap, alPosition, entitlementFor, entitlementNote, countedAlDates, boxingDayLieuIn } from './al-entitlement.js';
 import { allowanceRole, gradeAllowance } from './al-contract.js';
 import { storedAllowance, ALLOWANCE_YEARS, ALLOWANCE_MAX } from './al-allowance-figures.js';
@@ -178,7 +178,7 @@ export function removalVerdict({ rows, date, year, clerksMs, undated, weekStart,
     if (noTotals) return 'no-totals';
     if (undated > 0) return 'undated';
     // After every reason that keeps a day for good (header).
-    if (date >= weekStart && rows.some(r => (r.source ?? '') === 'roster_import')) return 'roster-week';
+    if (date >= weekStart && rows.some(isRosterImport)) return 'roster-week';
     // LAST of the reasons, because it is the only one an answer can override: any earlier, it would offer to remove
     // leave the sheet could never have held.
     if (rows.some(r => r.replacedType != null)) return 'replaced';
@@ -203,7 +203,7 @@ function compareSheetDay({ d, member, winners, year, weekStart, clerksMs }) {
     // worked (header). No display check, unlike an absence's: the display rule never hides a shift, and a day before
     // the start date is `before-start`.
     const overShift = s.state === 'differs' && ov?.type === 'shift' && TIMED_SHIFT.test(String(ov.value ?? ''))
-        && !(date >= weekStart && (ov.source ?? '') === 'roster_import');
+        && !(date >= weekStart && isRosterImport(ov));
     // Asked only of a record the sheet could have known of (header): the mirror of `removalVerdict`'s `newer`.
     const atMs = tsToMillis(ov?.createdAt);
     const older = clerksMs > 0 && atMs > 0 && atMs < clerksMs;

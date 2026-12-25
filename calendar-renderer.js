@@ -11,7 +11,7 @@
 import { DAY_NAMES, MONTH_NAMES, isBankHoliday, isChristmasDay, isEasterSunday, isPayday, isCutoffDate, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, isWorkedShift, getPatternShift, SWIPE_THRESHOLD, SWIPE_VELOCITY } from './roster-data.js';
 import { escapeHtml } from './html-utils.js';
 import { isSameDay, formatISO, DAY_NAMES_FULL } from './date-format.js';
-import { isBeforeMemberStart, isOtherValue, christmasDayName, isRestShift, hoursSlotTime } from './override-utils.js';
+import { isBeforeMemberStart, isOtherValue, christmasDayName, isRestShift, hoursSlotTime, ROSTER_IMPORT } from './override-utils.js';
 import { isChristmasLeaveDay, dayShown, isUncountedChristmasLeave } from './christmas-leave.js';
 import { carriedFrom } from './leave-year.js';
 import { workedTimes } from './team-overlap.js';
@@ -31,7 +31,7 @@ import { knowledgeOf, decideDisplay } from './calendar-data-state.js';
  * @returns {string}
  */
 function changeProvenance(source, changedBy) {
-    if (source === 'roster_import') return 'From the weekly roster';
+    if (source === ROSTER_IMPORT) return 'From the weekly roster';
     return changedBy ? `Last saved by ${changedBy}` : '';
 }
 

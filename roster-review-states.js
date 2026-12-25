@@ -25,7 +25,7 @@
 
 import { getBaseShift } from './roster-data.js';
 import { isSunday, parseISODate } from './date-format.js';
-import { shouldReplaceOverride, isContractedWorkOverride, contractEvidence, isBeforeMemberStart, isRestShift } from './override-utils.js';
+import { ROSTER_IMPORT, isRosterImport, shouldReplaceOverride, isContractedWorkOverride, contractEvidence, isBeforeMemberStart, isRestShift } from './override-utils.js';
 import { normaliseCellValue, RDW_PREFIX, isRdwEncoded, stripRdw, UNKNOWN_PREFIX, isUnknownEncoded, stripUnknown,
     normRest, isTimeRange, findTimeRange } from './roster-cell-rules.js';
 import { assessRosterAlignment, memberOnReview } from './roster-alignment.js';
@@ -256,7 +256,7 @@ function stateOverImport({ existing, printed, normParsed, guarded, christmas, rd
 function readDayState(printed, baseShift, date, christmas, existing) {
     const { value: normParsed, display: displayShift, guarded } = normaliseCellValue(printed, baseShift, date);
     const normBase = normRest(baseShift), isSun = isSunday(date);
-    const byHand = existing && existing.source !== 'roster_import' ? existing : null;   // no source field → treat as manual
+    const byHand = existing && !isRosterImport(existing) ? existing : null;   // no source field → treat as manual
 
     // A TRAINING OR MEETING DAY CANNOT BE ON A SUNDAY (owner decision), so a roster saying one is not a change to make,
     // whatever the day holds. NOR CAN 25 OR 26 DECEMBER BE A SPARE OR OTHER DAY (owner decision): over nothing or a
@@ -461,13 +461,13 @@ export function replacedFromState(s) {
     if (!s?.savedId) return null;
     return { type: s.savedType, replacedType: s.savedReplacedType,
              ...(Number.isInteger(s.savedLeaveYear) ? { leaveYear: /** @type {number} */ (s.savedLeaveYear) } : {}),
-             ...(s.savedSource === 'roster_import' ? { source: 'roster_import' } : {}) };
+             ...(s.savedSource === ROSTER_IMPORT ? { source: ROSTER_IMPORT } : {}) };
 }
 
 /** Does this row's day hold a record somebody made by hand, rather than an earlier upload's?
  *  @param {CellState} s @returns {boolean} */
 export function heldByHand(s) {
-    return !!s.savedId && s.savedSource !== 'roster_import';
+    return !!s.savedId && s.savedSource !== ROSTER_IMPORT;
 }
 
 /**

@@ -207,7 +207,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
                 const replacedType = replacedTypeOnWrite(_under, entry.type, entry.swapped);
                 // ONE id per member and date: a colleague's save lands on the same document.
                 const fixedId = manualOverrideId(entry.memberName, entry.date);
-                for (const id of idsReplacedBy(entry.memberName, entry.date, entry.existingId)) {
+                for (const id of idsReplacedBy(entry.memberName, entry.date)) {
                     if (!gone.has(id)) { w.delete(doc(db, COLLECTIONS.overrides, id)); gone.add(id); dropped.add(id); }
                 }
                 // Both are instructions to this function, not fields of the record.
@@ -352,7 +352,7 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
         ...workingDates.map(date => ({ date, type, value })),
         ...sundayCorrections.map(date => ({ date, type: 'correction', value: 'RD' })),
     ].sort((a, b) => a.date.localeCompare(b.date));
-    const chunks = chunkByWrites(ops, op => 1 + idsReplacedBy(memberName, op.date, ovByDate.get(op.date)?.id).length,
+    const chunks = chunkByWrites(ops, op => 1 + idsReplacedBy(memberName, op.date).length,
         { keepWithPrevious: op => op.type === 'correction' });
     /** @type {any[]} */
     const newDocs = [];
@@ -372,7 +372,7 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
                     // Read BEFORE the delete destroys it, as in executeSave.
                     const replacedType = replacedTypeOnWrite(existing, op.type, false);
                     const fixedId = manualOverrideId(memberName, op.date);
-                    for (const id of idsReplacedBy(memberName, op.date, existing?.id)) {
+                    for (const id of idsReplacedBy(memberName, op.date)) {
                         if (!delIds.has(id)) { w.delete(doc(db, COLLECTIONS.overrides, id)); delIds.add(id); }
                     }
                     const fields = { memberName, date: op.date, type: op.type, value: op.value, note: '', source: 'manual', changedBy, replacedType, leaveYear: nextLeaveYear(existing, op.type, op.date) };
