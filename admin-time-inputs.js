@@ -23,9 +23,27 @@
  */
 
 import { shapeClockBoxInPlace, readClockBox, noteClockBoxBefore, isClockTime } from './clock-input.js';
+import { scrollMotion } from './card-collapse.js';
 
 let _formatting = false;
 let _wired = false;
+
+/** How long after a box is left its message is looked for: past the press that left it, so nothing moves under a finger or
+ *  a mouse button still down, and past a phone's keyboard closing. */
+const REVEAL_AFTER_MS = 300;
+
+/**
+ * Bring "That isn’t a time" into view. It opens BELOW the box, so low on a phone it opened under the Unsaved bar: a red
+ * box, and the reason hidden until Save. `nearest` moves the page no further than it must, and the root's scroll padding
+ * (admin-staged.css) clears the bar.
+ * @param {HTMLInputElement} box  the one just left, still wrong
+ */
+function revealTimeError(box) {
+    setTimeout(() => {
+        const msg = box.isConnected && box.classList.contains('input-error') ? box.closest('.day-row')?.querySelector('.time-error-msg') : null;
+        msg?.scrollIntoView({ block: 'nearest', behavior: scrollMotion() });
+    }, REVEAL_AFTER_MS);
+}
 
 /** Attach the three delegated listeners, once per page life. @returns {void} */
 export function initTimeInputs() {
@@ -71,7 +89,7 @@ export function initTimeInputs() {
         const invalid = read.status !== 'time';
         timeInput.classList.toggle('input-error', invalid);
         // For assistive tech too; the input already points at its error span through aria-describedby.
-        if (invalid) timeInput.setAttribute('aria-invalid', 'true');
+        if (invalid) { timeInput.setAttribute('aria-invalid', 'true'); revealTimeError(timeInput); }
         else timeInput.removeAttribute('aria-invalid');
     });
 }

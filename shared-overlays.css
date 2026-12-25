@@ -77,20 +77,22 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    A panel caps at `--modal-max-h` and scrolls, and a heading clipped exactly on the edge reads as a
    rendering fault, not as "there is more".
 
-   A mask rather than an overlaid gradient: on a scroll container the mask is applied to the border
-   box, so it stays pinned at the bottom edge instead of scrolling away with the content. `has-more`
-   is toggled by overlay.js, so a panel that fits is never faded. The drawer's body and Admin's side column too.
+   A list INSIDE a surface fades out by a mask: on a scroll container it is applied to the border box, so it stays at
+   the bottom edge instead of scrolling away. `has-more` is toggled by overlay-panel-scroll.js, so a panel that fits is
+   never faded. The seasonal cards (a photograph for a ground), the drawer's body and Admin's side column wear it.
    Never over a FOCUS RING: a mask clips all outside the border box, and the App Notices list is a Tab stop. */
-.lb-content.has-more,
+.notice-lb-content--christmas.has-more, .notice-lb-content--newyear.has-more,
 .nav-panel-body.has-more, .col-side.has-more, .nav-notices-list.has-more:not(:focus-visible) {
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
             mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
 }
-/* …but an OPAQUE panel fades into its OWN ground, or the page shows through its foot. `:where`: a phone's sheet wins. */
-.lb-content.has-more:where(#tipsLightboxContent, .dialog-lb-content, .picker-sheet) { -webkit-mask-image: none; mask-image: none; }
-.lb-content.has-more:where(#tipsLightboxContent, .dialog-lb-content, .picker-sheet)::after {
-    content: ""; display: block; position: sticky; bottom: 0; height: 32px; margin-top: -32px; pointer-events: none;
-    align-self: stretch; background: linear-gradient(to bottom, transparent, var(--fade-ground, white));
+/* …but a PANEL fades into its OWN ground: masked, the page and its bottom bar showed through its foot on any short screen.
+   `--panel-foot` is its bottom padding, measured: a sticky box stops at the padding, and words scroll on through it. */
+.lb-content.has-more:not(.notice-lb-content--christmas, .notice-lb-content--newyear)::after {
+    content: ""; display: block; flex: none; align-self: stretch; grid-column: 1 / -1; pointer-events: none;   /* a centred column drew it 0px wide, a grid as wide as its icons */
+    --fade: max(32px, calc(8px + var(--panel-foot, 0px)));
+    position: sticky; bottom: calc(-1 * var(--panel-foot, 0px)); height: var(--fade); margin-top: calc(-1 * var(--fade));
+    background: linear-gradient(to bottom, transparent, var(--surface));
 }
 /* The panel receives a `tabindex="-1"` so createLightbox can move focus into the dialog on open
    (WAI-ARIA) without landing a keyboard-focus ring on the ✕ (see overlay.js). It is never a Tab
@@ -204,14 +206,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     .lb-sheet .picker-top > .lb-close { top: 23px; }
     .lb-sheet .picker-head { padding-top: 6px; }
     .lb-sheet .dp-title { margin-top: 6px; }
-    /* "More below" fades into the sheet's own ground, not to transparent: the mask above would show the page
-       through the bottom edge of a sheet that stands on it (a long list, measured at 320px). */
-    .lb-sheet .lb-content.has-more { -webkit-mask-image: none; mask-image: none; }
-    .lb-sheet .lb-content.has-more::after {
-        content: ""; display: block; position: sticky; bottom: 0; height: 32px; margin-top: -32px; pointer-events: none;
-        align-self: stretch;   /* a centred flex column (the Calendar's day and leave panels) drew it 0px wide */
-        background: linear-gradient(to bottom, transparent, var(--sheet-ground));
-    }
     /* A list with a search box keeps one height while it filters, so the box never slides towards the keyboard. */
     .lb-sheet.picker-sheet-overlay--search .picker-sheet { height: 85vh; height: 85svh; }
 }

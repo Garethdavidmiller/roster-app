@@ -1110,6 +1110,33 @@ test('admin: picking Other on a low row on a phone brings its choices into view,
     await expect.poll(where, { message: 'the chips are brought on screen, clear of the Unsaved bar' }).toEqual({ onScreen: true, clearOfBar: true });
 });
 
+// A TIME THAT CANNOT BE READ SAYS SO WHERE IT CAN BE SEEN (design review, Dec 2026): the message opens below the box, and
+// on a small phone that was under the Unsaved bar — a red box, and the reason hidden until Save was pressed.
+for (const [width, height] of [[320, 568], [375, 667], [667, 375]]) {
+    test(`admin: at ${width}×${height} "That isn’t a time" is brought clear of the Unsaved bar and the week’s own`, async ({ page }, info) => {
+        test.skip(!isTouchProject(info), 'a phone');
+        await page.setViewportSize({ width, height });
+        await seedSession(page);
+        await page.goto('/admin.html');
+        const row = page.locator('.week-panel .day-row').last();
+        await row.locator('.day-cb').check();
+        await row.locator('.pill-shift').click();
+        const start = row.locator('.day-start'), msg = row.locator('.time-error-msg');
+        // The box just above the bar, as working down the week leaves it.
+        await start.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().bottom - (/** @type {HTMLElement} */ (document.getElementById('stagedBar')).getBoundingClientRect().top - 8)));
+        await start.fill('25:00');
+        await start.press('Tab');
+        await expect(msg).toBeVisible();
+        const seen = () => msg.evaluate(el => {
+            const m = el.getBoundingClientRect(), bar = /** @type {HTMLElement} */ (document.getElementById('stagedBar')).getBoundingClientRect(), head = /** @type {HTMLElement} */ (document.querySelector('.selectors')).getBoundingClientRect();
+            return { clearOfBar: m.bottom <= bar.top, belowTheWeek: m.top >= head.bottom };
+        });
+        expect((await seen()).clearOfBar, 'premise: where it opens, the bar covers it').toBe(false);
+        await expect.poll(seen).toEqual({ clearOfBar: true, belowTheWeek: true });
+        await expect(row.locator('.day-end'), 'and the box the reader moved to keeps the focus').toBeFocused();
+    });
+}
+
 // THE BULK BAR NEVER LEAVES ONE TYPE PILL ALONE ON A LINE (device audit, Dec 2026). At 375 and 390px they wrapped four
 // and one, "Rest Day" alone. Now all five share a line down to 360px, and at 320px they wrap three and two on purpose;
 // a thumb's 44px is kept throughout.

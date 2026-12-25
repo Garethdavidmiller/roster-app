@@ -663,8 +663,6 @@
     #alLightboxContent > .al-lb-title { grid-column: 2; grid-row: 2; }
     #alLightboxContent > .al-lb-who { grid-column: 2; grid-row: 3; margin-top: -4px; }
     #alLightboxContent > .lb-sheet-grab { grid-row: 1; }
-    /* …and on this grid the fade spans both columns, as every row does, not the icon's 40px column. */
-    #alLightboxContent.has-more::after { grid-column: 1 / -1; }
     @media not screen and (max-width: 600px) {
         #alLightboxContent > .al-lb-icon { grid-row: 1 / span 2; }
         #alLightboxContent > .al-lb-title { grid-row: 1; }

@@ -89,7 +89,7 @@ export function usedTokens(text) {
 export function jsDeclaredTokens() {
     const out = new Set();
     for (const f of rootFiles('.js')) {
-        for (const m of read(f).matchAll(/setProperty\(\s*['"`](--[\w-]+)/g)) out.add(m[1]);
+        for (const m of read(f).matchAll(/setProperty(?:\?\.)?\(\s*['"`](--[\w-]+)/g)) out.add(m[1]);
     }
     return out;
 }
