@@ -29,7 +29,8 @@
  *              2026; huddle.js was a second, held to it by dependency-pin-parity.test.mjs). A version moved
  *              in one place alone was refused by the browser, and the Word Huddle uploaded download-only.
  *              Runs before csp-meta, so every page's <meta> follows the header it writes. After a move, run
- *              `node scripts/generate-sri.mjs --apply` for the new file's integrity (it needs the network).
+ *              `node scripts/generate-sri.mjs --apply` for the new file's integrity (it needs the network);
+ *              functions-surface.test.mjs fails until it has been.
  *
  *   csp-meta   every served page's <meta http-equiv="Content-Security-Policy">, from the
  *              Content-Security-Policy HEADER in firebase.json, minus the directives a <meta> CSP
@@ -294,12 +295,26 @@ export function firebaseSdk(read) {
 }
 
 /**
- * THE ONE IMPORT WALKER: the transitive set of LOCAL (`./…js`/`.mjs`) modules reachable from
- * `entries`, the entries included. Static `import … from` / `export … from` (multi-line too) and
- * side-effect imports always; `import('./…')` calls only when `dynamic` is set. Comments are stripped
- * first: a path written in a JSDoc ("re-exported from './foo.js'") would otherwise add a phantom
- * module. `://` is kept so a URL is not mangled. A file that cannot be read is a module that does not
- * exist, so it is left out, and the page's own import of it fails louder than this would.
+ * The LOCAL (`./…js`/`.mjs`) modules one file asks for: static `import … from` / `export … from`
+ * (multi-line too) and side-effect imports always; `import('./…')` calls only when `dynamic` is set.
+ * Comments are stripped first: a path written in a JSDoc ("re-exported from './foo.js'") would
+ * otherwise add a phantom module. `://` is kept so a URL is not mangled. Patterns, not a parser, because
+ * this runs with nothing installed; generated-copies.test.mjs holds it to a real parser over every file.
+ * @param {string} src @param {boolean} [dynamic] @returns {string[]}
+ */
+export function localImports(src, dynamic = false) {
+    const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+    return [
+        ...[...code.matchAll(/\bfrom\s*["']([^"']+)["']/g)].map(m => m[1]),
+        ...[...code.matchAll(/^\s*import\s*["']([^"']+)["']/gm)].map(m => m[1]),
+        ...(dynamic ? [...code.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)].map(m => m[1]) : []),
+    ].filter(p => p.startsWith('./') && /\.m?js$/.test(p)).map(p => p.slice(2));
+}
+
+/**
+ * THE ONE IMPORT WALKER: every local module reachable from `entries` (`localImports`), the entries
+ * included. A file that cannot be read is a module that does not exist, so it is left out, and the
+ * page's own import of it fails louder than this would.
  * @param {Reader} read @param {string[]} entries @param {{ dynamic?: boolean, skip?: Set<string> }} [opts] @returns {Set<string>}
  */
 function localModuleGraph(read, entries, { dynamic = false, skip = new Set() } = {}) {
@@ -310,13 +325,7 @@ function localModuleGraph(read, entries, { dynamic = false, skip = new Set() } =
         let src;
         try { src = read(file); } catch { return; }
         seen.add(file);
-        src = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
-        const deps = [
-            ...[...src.matchAll(/\bfrom\s*["']([^"']+)["']/g)].map(m => m[1]),
-            ...[...src.matchAll(/^\s*import\s*["']([^"']+)["']/gm)].map(m => m[1]),
-            ...(dynamic ? [...src.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)].map(m => m[1]) : []),
-        ];
-        for (const p of deps) if (p.startsWith('./') && /\.m?js$/.test(p)) walk(p.slice(2));
+        for (const dep of localImports(src, dynamic)) walk(dep);
     };
     for (const entry of entries) walk(entry);
     return seen;

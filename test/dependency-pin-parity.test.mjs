@@ -57,7 +57,8 @@ describe('mammoth — one converter version on both sides of the network', () =>
 
     // huddle.js's URL and the CSP's `script-src` folder (`…/npm/mammoth@<version>/`) are WRITTEN from this pin by
     // `npm run generate:copies` (scripts/generate-copies.mjs → mammoth-version) and held current by
-    // generated-copies.test.mjs. A move then needs `node scripts/generate-sri.mjs --apply` for the new integrity.
+    // generated-copies.test.mjs. A move then needs `node scripts/generate-sri.mjs --apply` for the new integrity, and
+    // functions-surface.test.mjs fails until it has it.
 });
 
 describe('pdfjs-dist — the geometry reader is tested on the version it runs on', () => {

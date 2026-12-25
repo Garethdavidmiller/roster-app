@@ -18,6 +18,8 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -122,7 +124,6 @@ test('each function is started, and limited, as it was designed to be', () => {
 // A helper is followed by its bare name, as every one of them is called; two helpers sharing a name in
 // different files would only make this check ask for the secret once too often, never once too seldom.
 test('every handler that reaches setupWebPush declares the VAPID_PRIVATE_KEY secret', async () => {
-    const { readFileSync, readdirSync } = await import('node:fs');
     process.env.FUNCTIONS_EMULATOR = 'true';
     const index = require('./functions/index.js');
     // A definition starts at the head of a line indented 0 or 4 (a builder's handlers sit at 4), and
@@ -170,7 +171,6 @@ test('every handler that reaches setupWebPush declares the VAPID_PRIVATE_KEY sec
 // every name is found statically: each `functionUrl('…')` literal in the app's own modules. A non-literal
 // call fails, because a name this scan cannot see is a name it cannot check.
 test('function-url-parity: every function the browser calls by name is in the deploy surface', async () => {
-    const { readFileSync, readdirSync } = await import('node:fs');
     const strip = (/** @type {string} */ s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
     /** @type {Map<string, string[]>} name → the files that call it */
     const called = new Map();
@@ -203,7 +203,6 @@ test('function-url-parity: every function the browser calls by name is in the de
 });
 
 test('function-url-parity: the address is written once, and names the region the functions deploy to', async () => {
-    const { readFileSync, readdirSync } = await import('node:fs');
     // Every app module, comments included — a second copy anywhere is the drift this module exists to end.
     const copies = readdirSync(new URL('./', REPO_ROOT_URL))
         .filter(f => f.endsWith('.js') && f !== 'function-url.js')
@@ -220,4 +219,20 @@ test('function-url-parity: the address is written once, and names the region the
     for (const name of DEPLOY_SURFACE) {
         assert.deepEqual(index[name].__endpoint.region, [REGION], `${name} is not deployed to REGION`);
     }
+});
+
+// ── THE BROWSER'S MAMMOTH IS THE FILE ITS FINGERPRINT NAMES (25 Dec 2026) ────────────────────────
+// `npm run generate:copies` moves huddle.js's URL to a new Mammoth, and cannot move the `integrity` beside it. Left behind,
+// the browser refuses the script and every Word Huddle is offered as a download, with every check green: no lane here
+// reaches the CDN. It serves the npm package's own file, which this install holds, so the two are compared without it.
+test('huddle.js\'s fingerprint is that of the Mammoth functions/package.json pins', () => {
+    const { mammoth: pinned } = JSON.parse(readFileSync(new URL('functions/package.json', REPO_ROOT_URL), 'utf8')).dependencies;
+    const at = new URL('functions/node_modules/mammoth/', REPO_ROOT_URL);
+    assert.equal(JSON.parse(readFileSync(new URL('package.json', at), 'utf8')).version, pinned,
+        'functions/node_modules holds another Mammoth than functions/package.json pins — run: npm ci --prefix functions');
+    const integrity = `sha384-${createHash('sha384').update(readFileSync(new URL('mammoth.browser.min.js', at))).digest('base64')}`;
+    const loader = readFileSync(new URL('huddle.js', REPO_ROOT_URL), 'utf8');
+    assert.ok(loader.includes(`/npm/mammoth@${pinned}/mammoth.browser.min.js'`), 'premise: this is the file huddle.js loads');
+    assert.ok(loader.includes(`sc.integrity   = '${integrity}';`),
+        `huddle.js carries the fingerprint of another Mammoth than ${pinned}, so the browser will refuse it — run: node scripts/generate-sri.mjs --apply`);
 });
