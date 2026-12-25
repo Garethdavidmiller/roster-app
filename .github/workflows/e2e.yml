@@ -863,6 +863,11 @@ jobs:
   # stop believing it. The committed baselines are THIS workflow's render, taken from a pull request's
   # artifact; never redraw them on another machine (README.md → "The test lanes").
   #
+  # OWNER DECISION (25 Dec 2026): asked whether a changed picture should stop a merge until the new picture
+  # is accepted, the owner said no: "leave pictures reported but not blocking". ASK GARETH before making
+  # either lane block (`owner-decisions.test.mjs`). What blocks a design fault is the design-RULE checks
+  # (`e2e/satin-pages.spec.js`); they are not to be swapped for pictures.
+  #
   # They run on every branch because a stale baseline is worse than none: the next real fault lands inside a
   # diff that is already large. Below, Safari's engine first, on a small set (iOS BEHAVIOUR is the `webkit`
   # job's), then Chromium.

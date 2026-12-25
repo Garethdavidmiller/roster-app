@@ -468,6 +468,14 @@ page, and one app change in six had to edit it.
 Batching releases, because each one updates every device, was advised twice. **Declined; do not re-propose.** What softens a
 release stays: the reload waits until the page is hidden, and "After a release" on App Speed times it.
 
+## The test audit: what it measured, and pictures stay report-only (owner, 25 Dec 2026)
+
+The tests are about twice the app's lines. Of 7,010 deliberate faults made in sixteen rule files (`npm run test:break`), 78%
+were caught, and the rule tests that look alike each make a different claim: **none was safe to delete; do not re-propose
+deleting them in bulk.** Asked whether a changed reference picture should stop a merge, the owner said **no: reported, never
+blocking** (`e2e.yml` says why; `owner-decisions.test.mjs` holds it). The design-rule checks in `e2e/satin-pages.spec.js`
+are what block a design fault, and are not to be swapped for pictures.
+
 ## "Fill from calendar": five behaviours that stay (owner, 22 Dec 2026)
 
 The owner's answer to all five was "stay as is". Do not re-raise them as faults.
