@@ -235,8 +235,8 @@ export function summarisePerfBy(samples, { page, metric = 'domReady', dimension,
  */
 function _bucketVersions(groups, minSamples, splitAt = '') {
     const versions = Object.keys(groups).sort(_compareVersionsDesc);
-    const floor = splitAt ? _versionNum(splitAt) : 0;
-    const after = (/** @type {string} */ ver) => floor > 0 && _versionNum(ver) >= floor;
+    const floor = splitAt ? versionNumber(splitAt) : 0;
+    const after = (/** @type {string} */ ver) => floor > 0 && versionNumber(ver) >= floor;
     /** @type {Array<{ newest: string, oldest: string, quick: number, ok: number, slow: number }>} */
     const buckets = [];
     /** @type {{ newest: string, oldest: string, quick: number, ok: number, slow: number }|null} */
@@ -279,12 +279,9 @@ function _versionLabel(value, dimension) {
     return dimension === 'version' ? _versionText(value) : String(value);
 }
 
-/** Newest version first. Numeric per segment, so `20_9` sorts below `20_18`. @param {string} a @param {string} b */
+/** Newest version first. @param {string} a @param {string} b */
 function _compareVersionsDesc(a, b) {
-    const parts = (/** @type {string} */ v) => String(v).split('_').map(Number);
-    const [aMaj = 0, aMin = 0] = parts(a);
-    const [bMaj = 0, bMin = 0] = parts(b);
-    return (bMaj - aMaj) || (bMin - aMin) || String(b).localeCompare(String(a));
+    return versionNumber(b) - versionNumber(a) || String(b).localeCompare(String(a));
 }
 
 /**
@@ -305,11 +302,11 @@ export function summariseEarlyRoster(samples, { page }) {
 export const EARLY_ROSTER_FROM = '24.85';
 
 /**
- * A stored version as one comparable number: '24_85', 'v24.85' and '24.85' all read 2485; an unreadable one reads 0,
- * below every release.
+ * A version as one comparable number, THE PAGES' ONE ORDER OF THEM (the worker cannot import it: `isOlderVersion`,
+ * service-worker.js): '24_85', 'v24.85' and '24.85' all read 2485; an unreadable one reads 0, below every release.
  * @param {string|undefined} v
  */
-function _versionNum(v) {
+export function versionNumber(v) {
     const m = /^v?(\d+)[._](\d+)/i.exec(String(v ?? ''));
     return m ? Number(m[1]) * 100 + Number(m[2]) : 0;
 }
@@ -319,8 +316,8 @@ function _versionNum(v) {
  * @param {Record<string, number>} samples @param {string} from @returns {Record<string, number>}
  */
 function _fromVersion(samples, from) {
-    const floor = _versionNum(from);
-    return Object.fromEntries(Object.entries(samples || {}).filter(([k]) => _versionNum(parsePerfSampleKey(k).version) >= floor));
+    const floor = versionNumber(from);
+    return Object.fromEntries(Object.entries(samples || {}).filter(([k]) => versionNumber(parsePerfSampleKey(k).version) >= floor));
 }
 
 /**
@@ -561,7 +558,7 @@ export function perfVerdict(overall, kind = 'pages') {
     if (overall.pctQuick >= 80 && overall.pctSlow < 10) return { tone: 'good', text: text.good };
     if (overall.quick > overall.ok && overall.quick * 2 >= overall.total) return { tone: 'ok', text: text.ok };
     if (overall.quick > overall.ok) return { tone: 'ok', text: text.mixed };
-    return { tone: 'ok', text: overall.pctSlow ? text.momentSlow : text.moment };
+    return { tone: 'ok', text: overall.slow ? text.momentSlow : text.moment };
 }
 
 /** A login-to-usable span older than this is an abandoned marker and is ignored. */

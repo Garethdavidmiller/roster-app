@@ -16,6 +16,7 @@ import { SW_UPDATE_RELOAD as SW_RELOAD_KEY } from './storage-keys.js';
 import { backgroundWritesInFlight } from './claim-retry.js';
 import { signInUnderWay } from './unsaved-work.js';   // imports nothing
 import { APP_VERSION } from './roster-data.js';
+import { versionNumber } from './perf-stats.js';   // pure
 // Christmas 2026's background pattern, until 31 December (festive.js): every app page loads this module at start-up.
 import './festive.js';
 
@@ -162,7 +163,7 @@ export function reloadWhenNotBusy(isBusy, reload = () => window.location.reload(
     };
     document.addEventListener('visibilitychange', onHidden);
 }
-/** Whether a busy-page reload is already waiting for an idle hide (same latch as `_hiddenReloadArmed`). */
+/** Whether a busy-page reload is already waiting for an idle hide: a latch of its own, apart from `_hiddenReloadArmed`. */
 let _busyReloadArmed = false;
 
 /** Note that the reload about to happen was caused by an update. Best-effort; never throws. */
@@ -217,8 +218,7 @@ function askWorkerRelease(onNewer) {
         worker.postMessage({ type: 'myb-version?' }, [channel.port2]);   // an older worker gives no answer
         channel.port1.onmessage = (e) => {
             channel.port1.close();
-            // "X.YY", always two decimals (scripts/bump-version.mjs), so they compare as numbers.
-            if (Number(e.data?.version) > Number(APP_VERSION)) onNewer();
+            if (versionNumber(e.data?.version) > versionNumber(APP_VERSION)) onNewer();
         };
     } catch { /* no MessageChannel: the next release's claim still comes */ }
 }

@@ -27,7 +27,6 @@ import { runNamedSignIn, isAboutLinkAllowed, resetRequestFailureLine, signInAbou
 export { runNamedSignIn, isAboutLinkAllowed, resetRequestFailureLine };
 import { lsGet, lsSet } from './ls.js';
 import { overlayHtml, RESET_BTN_LABEL } from './login-markup.js';   // the card's markup: drawn by the unit suites too
-import { PW_FORCE_PENDING_PREFIX } from './storage-keys.js';
 import { lockBodyScroll, unlockBodyScroll, trapFocus, createLightbox } from './overlay.js';
 import { enhanceSelect } from './select-sheet.js';
 import { markLoginStart, clearLoginStart, markAwaitingInput, whenPageDrawn } from './perf-reporter.js';
@@ -188,9 +187,9 @@ const hasKeyboard = () => !!window.matchMedia && window.matchMedia('(pointer: fi
  *   local session saved. Typically the page's in-place start.
  * @param {HTMLElement|null} [opts.host]  Mount INLINE inside this element (module header).
  * @param {{ label: string, hint?: string, lead?: boolean, onSelect: () => void }|null} [opts.alternative]  Replaces
- *   the "← Back to calendar" link with a button. Ignored while a sign-in is in flight. `lead`: the notice asks for
- *   THIS button, not a password, so it stands under the notice and takes the focus (the password box would raise a
- *   phone's keyboard over it), and the link stays.
+ *   the "← Back to calendar" link with a button, and Escape goes there too. Ignored while a sign-in is in flight.
+ *   `lead`: the notice asks for THIS button, not a password, so it stands under the notice and takes the focus (the
+ *   password box would raise a phone's keyboard over it), and the link stays.
  * @param {boolean} [opts.showBackLink]  false hides the "← Back to calendar" link: on the Calendar's own front door
  *   it would only reload the card. Default true.
  * @param {string} [opts.notice]  One line saying why the card is up, when it is not obvious — an expired session,
@@ -261,7 +260,13 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     if (!inline) overlay.addEventListener('keydown', e => {
         // Not while a sign-in is in progress: leaving mid-submit strands the user half signed-in. Keyed on
         // _signingIn, NOT submitBtn.disabled: the button is also disabled for the 30s lockout, when Escape must work.
-        if (e.key === 'Escape') { if (!_signingIn) window.location.href = backLink.getAttribute('href') || './'; return; }
+        if (e.key === 'Escape') {
+            if (_signingIn) return;
+            // It goes where the back control goes, and is spent there: the page beneath must not answer it too.
+            if (alternative && !leadBtn) { e.stopPropagation(); alternative.onSelect(); }
+            else window.location.href = backLink.getAttribute('href') || './';
+            return;
+        }
         trapFocus(overlay, e);
     });
 
@@ -326,8 +331,8 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     const start = startingChoice(presetName, offeredGrades);
     if (start.grade) {
         gradeSelect.value = start.grade;
-        // A value set in CODE fires no event, so the trigger would keep saying "Select grade". The sheet listens for
-        // `input`.
+        // A value set in CODE fires no event, so the trigger would keep saying "Choose your grade". The sheet listens
+        // for `input`.
         gradeSelect.dispatchEvent(new Event('input', { bubbles: false }));
     }
     populateNames(start.grade);
@@ -380,10 +385,8 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
 
     let _failCount   = 0;       // credential failures in a row by `_failFor`, the person they are counted for
     let _failFor     = '';
-    let _lockedUntil = 0;       // the 30-second lock after a third failure…
-    let _lockedFor   = '';      // …and the person who earned it: the lock is theirs, and nobody else's
-    /** @type {ReturnType<typeof setTimeout>|undefined} */
-    let _lockTimer;
+    /** The 30-second locks after a third failure, by the person who earned each: when it ends. @type {Map<string, number>} */
+    const _locks = new Map();
     let _attempting  = false;   // true while an attempt runs, and only then — the lock is `lockHolds`'s
     /** A late answer that signed them in during their retry, held for it (`awaitLateSignIn`). @type {{ name: string, typedPw: string }|null} */
     let _heldLateSignIn = null;
@@ -392,14 +395,17 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     // The lockout is a UX measure only: Firebase Auth does the real rate limiting.
 
     /** Is the person in the card the one locked out, inside the lock's 30 seconds? */
-    function lockHolds() { return Date.now() < _lockedUntil && nameSelect.value === _lockedFor; }
+    function lockHolds() { return Date.now() < (_locks.get(nameSelect.value) ?? 0); }
 
     /**
      * The button as the person now in the card stands: "Try again in 30 seconds" for the lock's holder alone. An
      * attempt in flight owns the button until it settles.
      */
     function showLockFor() {
-        if (_signingIn || !_lockedUntil) return;
+        if (_signingIn || !_locks.size) return;
+        paintLock();
+    }
+    function paintLock() {
         const held = lockHolds();
         submitBtn.disabled = held;
         submitBtn.textContent = held ? 'Try again in 30 seconds' : 'Sign in →';
@@ -512,17 +518,11 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         if (_failFor !== who) { _failFor = who; _failCount = 0; }
         _failCount++;
         if (_failCount < 3) return;
-        _lockedUntil = Date.now() + 30_000;
-        _lockedFor = who;
-        clearTimeout(_lockTimer);
-        _lockTimer = setTimeout(() => {
-            if (_failFor === _lockedFor) _failCount = 0;   // a newcomer keeps their own streak
-            _lockedUntil = 0;
-            _lockedFor = '';
-            if (!_signingIn) {                             // somebody else's attempt owns the button
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Sign in →';
-            }
+        _locks.set(who, Date.now() + 30_000);   // nobody locked can fail again, so each lock has the one timer
+        setTimeout(() => {
+            _locks.delete(who);
+            if (_failFor === who) _failCount = 0;   // a newcomer keeps their own streak
+            if (!_signingIn) paintLock();           // somebody else's attempt owns the button
         }, 30_000);
     }
 
@@ -534,10 +534,6 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         _failCount = 0;
         // For a card that stays up after a success (`onSuccess` failing, below).
         resetResetRequest();
-        // "A real sign-in just happened", for the forced set-password overlay (AUTH_AND_SESSIONS.md → "The forced
-        // password overlay"), in the one place every page's sign-in passes through. BEFORE onSuccess, which on the
-        // reload path never returns — and held since the attempt began.
-        lsSet(PW_FORCE_PENDING_PREFIX + name, '1');
         // Confirm success before the page opens, so there is no silent gap.
         clearStatusProgress();
         submitBtn.textContent = `Signed in — opening ${pageLabel}…`;
@@ -584,13 +580,14 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
 
     /**
      * A retry for `name` FAILED: open the page on a held late answer — only while the card still shows them and
-     * Firebase still holds their account. Taken either way. @param {string} name @returns {Promise<boolean>} whether
-     * it opened the page
+     * Firebase still holds their account. Where this device held no session of theirs, that failure has just signed
+     * Firebase out (`keepsLocalSession`), and `currentUser` may not say so yet, so the session is asked about as well.
+     * Taken either way. @param {string} name @returns {Promise<boolean>} whether it opened the page
      */
     async function openOnHeldLateSignIn(name) {
         const held = _heldLateSignIn;
         _heldLateSignIn = null;
-        if (!held || held.name !== name || nameSelect.value !== name || !overlay.isConnected || !signedInAs(name)) return false;
+        if (!held || held.name !== name || nameSelect.value !== name || !overlay.isConnected || getSession()?.name !== name || !signedInAs(name)) return false;
         await openOnLateSignIn(name, held.typedPw);
         return true;
     }

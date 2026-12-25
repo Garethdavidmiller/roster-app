@@ -1392,9 +1392,9 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `pdf-viewer-core.js` — `ZOOM_STEPS` · `MAX_DEVICE_PIXEL_RATIO` · `MAX_CANVAS_PIXELS` · `MAX_FIT_WIDTH` · `zoomAfter` · `zoomLabel` · `pageLayout` · `canOpenOutside` · `isPlainClick` · `classifyFailure` · `FAILURE_TEXT` · `failureAction` · `libraryCanRun` · `unsupportedText` · `PAGE_FAILURE_TEXT` · `pageLabel` · `pagesLabel`
 - `pdf-viewer.js` — `initPdfViewer`
 - `perf-reporter.js` — `markLoginStart` · `clearLoginStart` · `loadFollowedRelease` · `markAwaitingInput` · `markMilestone` · `markPageDrawn` · `PAGE_DRAWN_EVENT` · `whenPageDrawn` · `markPageReady` · `recordPageLatency` · `NO_DOC_TIMING` · `startDocTiming`
-- `perf-stats.js` — `bucketDuration` · `perfSampleKey` · `parsePerfSampleKey` · `deviceClass` · `SPEED_GROUPS` · `summarisePerf` · `PERF_DIMENSIONS` · `summarisePerfBy` · `EARLY_ROSTER` · `summariseEarlyRoster` · `EARLY_ROSTER_FROM` · `shareLabel` · `compactPct` · `earlyRosterShareLabel` · `UPDATE_OPENS` · `UPDATE_OPENS_FROM` · `summariseUpdateOpens` · `summariseLeftBeforeReady` · `DOC_KINDS` · `summariseDocOpens` · `CLEAN_TIMINGS_FROM` · `perfRecordFullness` · `THIN_SAMPLE` · `perfVerdict` · `LOGIN_MAX_MS` · `loginDurationBucket` · `createPerfBatcher`
+- `perf-stats.js` — `bucketDuration` · `perfSampleKey` · `parsePerfSampleKey` · `deviceClass` · `SPEED_GROUPS` · `summarisePerf` · `PERF_DIMENSIONS` · `summarisePerfBy` · `EARLY_ROSTER` · `summariseEarlyRoster` · `EARLY_ROSTER_FROM` · `versionNumber` · `shareLabel` · `compactPct` · `earlyRosterShareLabel` · `UPDATE_OPENS` · `UPDATE_OPENS_FROM` · `summariseUpdateOpens` · `summariseLeftBeforeReady` · `DOC_KINDS` · `summariseDocOpens` · `CLEAN_TIMINGS_FROM` · `perfRecordFullness` · `THIN_SAMPLE` · `perfVerdict` · `LOGIN_MAX_MS` · `loginDurationBucket` · `createPerfBatcher`
 - `print-guard.js` — `PRINT_UNAVAILABLE_TEXT` · `OPEN_IN_SAFARI_LABEL` · `printIsBlocked` · `openInSafari` · `printOrExplain` · `explainNoPrint`
-- `print-masthead.js` — `refreshPrintMasthead` · `startPrintMasthead`
+- `print-masthead.js` — `words` · `refreshPrintMasthead` · `startPrintMasthead`
 - `print-notice.js` — `isPrintKey` · `noticeWords` · `refusePrintKey`
 - `role-card.js` — `roleCard`
 - `roster-alignment.js` — `memberOnReview` · `defaultWeekEnding` · `detectShiftedRow` · `ALIGNMENT_BLOCK_THRESHOLD` · `assessRosterAlignment` · `geometryCopy` · `driftCopy` · `stopCopy`
@@ -1417,12 +1417,12 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `settings-password-card.js` — `passwordSaving` · `passwordTyped` · `initPasswordCard`
 - `settings-status.js` — `CARD_ORDER` · `shouldOpen` · `installNeed` · `summarise`
 - `settings-tips.js` — `CARD_TIPS` · `cardTipsFor`
-- `sheet-drag.js` — `SHEET_CLOSE_FRACTION` · `FLICK_PX_PER_MS` · `FLICK_MIN_PX` · `isSheet` · `dragOutcome` · `wireSheetDrag`
+- `sheet-drag.js` — `SHEET_CLOSE_FRACTION` · `FLICK_PX_PER_MS` · `FLICK_MIN_PX` · `isSheet` · `dragOutcome` · `dragTrail` · `wireSheetDrag`
 - `shift-words.js` — `shiftWords` · `shiftExplanation` · `splitShiftLine` · `COVER_WEEK_WORDS` · `SUNDAY_OVERTIME_WORDS` · `CHRISTMAS_LEAVE_WORDS`
-- `silent-sign-in.js` — `AUTH_RESTORE_TIMEOUT_MS` · `noDefaultKey` · `RESET_RECHECK_MS` · `planSilentAttempt` · `afterRecheck` · `remembersRefusal` · `SIGN_IN_CLOCK_SKEW_MS` · `sessionStartMs` · `RENEW_STEP_MS` · `renewedExpiry`
+- `silent-sign-in.js` — `AUTH_RESTORE_TIMEOUT_MS` · `noDefaultKey` · `RESET_RECHECK_MS` · `THROTTLE_HOLD_MS` · `throttledNote` · `planSilentAttempt` · `afterRecheck` · `remembersRefusal` · `SIGN_IN_CLOCK_SKEW_MS` · `sessionStartMs` · `RENEW_STEP_MS` · `renewedExpiry`
 - `slow-save.js` — `SLOW_SAVE_MS` · `SLOW_SAVE_TEXT` · `SLOW_SAVE_TEXT_BATCHED` · `SLOW_SAVE_TEXT_ONLINE` · `SLOW_SAVE_TEXT_BATCHED_ONLINE` · `SLOW_SAVE_TEXT_UNHELD` · `SLOW_SAVE_TEXT_UNHELD_ONLINE` · `slowSaveText` · `SLOW_SAVE_EVENT` · `watchSlowCommit` · `trackHiddenTime` · `trackOwnWritesWaits` · `writesInFlight` · `redrawSlowSaveNotice` · `withSlowSaveNotice`
 - `splash-watchdog.js` — none
-- `status-text.js` — `STATUS_GLYPHS` · `splitStatusGlyph` · `setStatus` · `offerReload` · `speakAfterMount` · `markFault`
+- `status-text.js` — `STATUS_GLYPHS` · `splitStatusGlyph` · `setStatus` · `asksReload` · `offerReload` · `speakAfterMount` · `markFault`
 - `storage-keys.js` — `SELECTED_MEMBER` · `TEAM_VIEW` · `CALENDAR_SNAPSHOT` · `NOTIF_PROMPT_DONE` · `PW_FORCE_PENDING_PREFIX` · `SW_UPDATE_RELOAD` · `SELECTOR_CHOICE` · `SELECTOR_WELCOME_SEEN` · `OLD_PAY_SAVED`
 - `storage-utils.js` — `isSafeStorageUrl` · `isDocxUpload` · `officeViewerUrl` · `SIGNED_URL_MARGIN_MS` · `resolveDocumentOpenUrl` · `sixMonthCutoffISO` · `legacyDocPath` · `versionedDocPath` · `uploadMimeType`
 - `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `loadStartEpoch` · `updateCausedLoad` · `registerServiceWorker`

@@ -8,6 +8,7 @@
  */
 
 import { CONFIG } from './roster-data.js';
+import { formatISO } from './date-format.js';
 
 /**
  * Is this load left out of every count? The master admin's always: they test the app. Another admin's on Operations alone:
@@ -52,10 +53,8 @@ export function prevMonthKey(d) {
     return monthKey(new Date(d.getFullYear(), d.getMonth() - 1, 1));
 }
 
-/** "YYYY-MM-DD" for a Date (local time). @param {Date} d */
-export function dayKey(d) {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+/** A daily counter's key: the app's one ISO day. */
+export const dayKey = formatISO;
 
 /**
  * Should this account be counted toward the current calendar month yet?

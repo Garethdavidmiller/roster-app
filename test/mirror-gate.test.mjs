@@ -184,6 +184,9 @@ test('moved.html points its button at the same page at the main address, and sho
     assert.equal(pay.payShown, true);
     assert.deepEqual(pay.pay, { first: true, ask: true, done: false }, 'figures only here: saving them is the main button');
     assert.equal(run({ path: '/roster-app/moved.html' }).go, 'https://myb-roster.web.app/?from=old');
+    // A guide bookmarked after the menu opened it already says `from`: both go on, and guide-back.js reads each.
+    assert.equal(run({ path: '/roster-app/moved.html', search: '?p=railcard-guide.html&q=from%3Dadmin.html' }).go,
+        'https://myb-roster.web.app/railcard-guide.html?from=admin.html&from=old');
     // A copy made there: it says where to restore it, the way on is the main button again, and the app is not told.
     const saved = run({ path: '/roster-app/moved.html', keys: ['myb_pc_x'], paySaved: true });
     assert.equal(saved.go, 'https://myb-roster.web.app/?from=old');

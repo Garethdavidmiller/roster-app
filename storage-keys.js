@@ -31,8 +31,8 @@ export const NOTIF_PROMPT_DONE = 'myb_notif_prompt_done';
 
 /**
  * Prefix (+ member name) of the one-shot "a real sign-in just happened" marker for the forced set-password overlay
- * (AUTH_AND_SESSIONS.md → "The forced password overlay"). WRITTEN by login-core.js (`holdPasswordMarker`) and
- * login-overlay.js, CONSUMED by password-force.js.
+ * (AUTH_AND_SESSIONS.md → "The forced password overlay"). WRITTEN by login-core.js (`holdPasswordMarker`),
+ * CONSUMED by password-force.js.
  */
 export const PW_FORCE_PENDING_PREFIX = 'myb_pw_force_pending_';
 

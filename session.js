@@ -11,7 +11,7 @@
 
 import { auth, authReady, currentUserAfterBoot, nameToEmail, signInWithEmailAndPassword, signOut as firebaseSignOut, probeResetAtMs } from './firebase-client.js';
 import { surnamePassword, credentialCandidatesFor, isCredentialRejection, sessionPredatesReset } from './auth-identity.js';
-import { noDefaultKey, planSilentAttempt, afterRecheck, remembersRefusal, sessionStartMs, renewedExpiry, AUTH_RESTORE_TIMEOUT_MS } from './silent-sign-in.js';
+import { noDefaultKey, planSilentAttempt, afterRecheck, throttledNote, remembersRefusal, sessionStartMs, renewedExpiry, AUTH_RESTORE_TIMEOUT_MS } from './silent-sign-in.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
 import { CALENDAR_SNAPSHOT, SELECTED_MEMBER, TEAM_VIEW } from './storage-keys.js';
 import { CONFIG } from './roster-data.js';
@@ -194,7 +194,8 @@ function passwordPlan(name, password, gen) {
  * the last admin reset is exactly the lost phone the reset meant to sign out. So the silent path probes for the reset
  * BEFORE signing in (the sign-in announces the user, and the Calendar would grant first). The probe's answer:
  *   · predates the reset → `end`: refuse, end the local session, make the holder type a password
- *   · could not be confirmed → `end`: no silent sign-in, but DESTROY NOTHING (treated as unreachable)
+ *   · could not be confirmed → `end`: no silent sign-in, but DESTROY NOTHING (treated as unreachable); a rate limit
+ *     is remembered, so the next loads do not add to it (silent-sign-in.js)
  *   · the probe says the password is wrong → `stop`: remembered, and never re-sent
  *   · otherwise → `sign-in`.
  * A TYPED sign-in never comes here.
@@ -207,7 +208,7 @@ function weighResetProbe(resetAt, name, recheck, gen) {
         const after = afterRecheck(resetAt);
         if (after.note) lsSet(noDefaultKey(name), String(Date.now()));
         if (after.unanswered) _recheckUnansweredGen = gen;
-    }
+    } else if (resetAt === 'throttled') lsSet(noDefaultKey(name), throttledNote(Date.now()));
     // THE PROBE IS A SIGN-IN, SO ITS REFUSAL IS ONE: going on would send two wrong-password requests from the
     // station's one address and its shared throttle.
     if (resetAt === 'credential') {

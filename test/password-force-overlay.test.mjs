@@ -155,6 +155,25 @@ test('"Continue for now" closes it once: the card behind is given back, the scro
     assert.equal(store.get(KNOWN), undefined, 'leaving stamped the member as having their own password');
 });
 
+// TWO SHOWINGS ON ONE PAGE (31.04 check). The second reused the first's box, listeners and all: one press of Save sent
+// the change twice, and the words typed the first time were still in it. No caller asks twice today.
+test('a second showing starts clean and saves once; an ask while it is up changes nothing', async () => {
+    const first = await open();
+    typed.add('typed-the-first-time');
+    $('pwfNew').value = 'typed-the-first-time';
+    assert.equal(await initPasswordForce(MEMBER), false, 'a second ask built over the one that is up');
+    assert.equal($('pwfNew').value, 'typed-the-first-time', 'and took what they had typed');
+    assert.equal(locks, 1);
+    $('pwfEscape').dispatchEvent(new Event('click'));
+    assert.equal(await first.done, true);
+    const second = await open();
+    assert.equal(doc.querySelectorAll('#pwForceOverlay').length, 1);
+    assert.equal($('pwfNew').value, '', 'the last showing\'s words were still in the box');
+    await save();
+    assert.equal(await second.done, true);
+    assert.deepEqual([changes.length, filed.length, locks, unlocks], [1, 1, 2, 2], 'one press of Save ran more than once');
+});
+
 test('a password the rules refuse is said, the caret goes to the box it is about, and nothing is sent', async () => {
     await open();
     $('pwfNew').value = 'short'; $('pwfConfirm').value = 'short';
@@ -424,9 +443,7 @@ test('a barrier that never settles, or a status read that never answers, gives u
 });
 
 test('an overlay that cannot be drawn fails open, rather than throwing into the page', async () => {
-    const stale = doc.createElement('div');
-    stale.id = 'pwForceOverlay';   // a broken half-built overlay: none of its fields are there
-    doc.body.appendChild(stale);
+    mock.method(doc.body, 'appendChild', () => { throw new Error('nowhere to draw it'); });
     const warn = mock.method(console, 'warn', () => {});
     try {
         assert.equal(await initPasswordForce(MEMBER), false);

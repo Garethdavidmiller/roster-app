@@ -412,6 +412,8 @@ describe('perfVerdict', () => {
         assert.doesNotMatch(real.text, /quick/);
         // No tail about slower ones when none were slow.
         assert.equal(login(6, 14, 0).text, 'Sign-ins most often take a moment.');
+        // One slow in a thousand rounds to 0%, and is still one that took longer: the count decides, not the percentage.
+        assert.equal(login(300, 699, 1).text, real.text);
         // Quick a MAJORITY (v24.96 — a tie is not one): the sentence it always had.
         assert.equal(login(12, 8, 0).text, 'Signing in mostly feels quick, with some slower sign-ins.');
         assert.equal(login(10, 10, 0).text, 'Sign-ins most often take a moment.');

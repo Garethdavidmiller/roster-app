@@ -35,6 +35,7 @@ import { unconfirmedWriteLine, failureAdvice, NO_SERVER_CODES as NO_SERVER } fro
 import { emptyCoverage, withMember, withAll, hasAuthorityFor, coversEveryone, replaceMemberSlice, mergeCappedRead } from './admin-override-coverage.js';
 import { ADMIN_YEARS } from './al-allowance-read.js';
 import { unreadListHtml } from './admin-saved-changes-render.js';
+import { asksReload } from './status-text.js';
 import { readAllowances, allowanceState, allowanceHeld, whenAllowanceKnown, onAllowanceSettled, scopeKey } from './al-allowance-state.js';
 
 /** @type {any[]} The cache itself. */
@@ -285,7 +286,7 @@ function refuseCachedRead(snap) {
 
 /** A refused delete's words. TRUE only of one transaction: a bulk delete refused after some of its chunks has its own
  *  words (admin-saved-changes.js). */
-export const CHANGED_ELSEWHERE_LINE = 'Someone else has changed this since your list loaded, so nothing was deleted. Reload the page to see the latest, then try again.';
+export const CHANGED_ELSEWHERE_LINE = asksReload('Someone else has changed this since your list loaded, so nothing was deleted. Reload the page to see the latest, then try again.');
 /** The words when the check could not reach the server. */
 export const UNCHECKED_DELETE_LINE = "Couldn’t check for newer changes, so nothing was deleted. Reconnect and try again.";
 
@@ -527,7 +528,7 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
 // ── MOVING A DAY BETWEEN ALLOWANCES REWRITES IT AS LEAVE ── so it goes through `commitIfUnchanged` too
 // (admin-leave-year-save.js), or a stale page could RESURRECT cancelled leave or overwrite a new shift.
 
-export const LEAVE_YEAR_CHANGED_LINE = 'This day has changed since the page loaded, so nothing was saved. Reload the page to see the latest, then try again.';
+export const LEAVE_YEAR_CHANGED_LINE = asksReload('This day has changed since the page loaded, so nothing was saved. Reload the page to see the latest, then try again.');
 
 /** The list's loading skeleton for a member not yet read — never over ticked rows of a list already read:
  *  `renderTable` ticks them again only if it can still see them.

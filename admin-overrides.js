@@ -25,6 +25,7 @@ import { formatDisplay, namedDays, addDays } from './admin-period-dates.js';
 import { initOwnWrite, syncWeekAfterOwnWrite } from './admin-own-write.js';
 import { TYPES, PILL_TYPES, rowValueText } from './admin-shift-types.js';
 import { unreadLine } from './admin-override-coverage.js';
+import { asksReload } from './status-text.js';
 import { initSavedChanges, renderTable, resetTableMemberFilter } from './admin-saved-changes.js';
 import { initWeekEditor, renderWeekGrid, buildWeekGridInto, updateWeekNavLabel, updateSaveBtn,
          resetStagedRows, _hasStagedEdits, setSaveInFlight, isSaveInFlight, sendingDays } from './admin-week-editor.js';
@@ -140,7 +141,7 @@ function commitDays(commit, { batched = false } = {}) {
 
 /** A save refused because a day it touches has changed. ONE commit, so nothing in it was saved. Exported for the week
  *  grid's own refusal before the commit (admin-week-save-flow.js). */
-export const refusedLine = (/** @type {string[]} */ dates) => `Someone else has changed ${namedDays(dates)} since the page loaded, so nothing was saved. Reload the page to see the latest, then try again.`;
+export const refusedLine = (/** @type {string[]} */ dates) => asksReload(`Someone else has changed ${namedDays(dates)} since the page loaded, so nothing was saved. Reload the page to see the latest, then try again.`);
 /**
  * Writes a batch of override changes to Firestore and updates the cache, with Save disabled while it runs.
  * @param {Array<{memberName:string, date:string, type:string, value:string, note?:string, existingId?:string,

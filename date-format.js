@@ -111,10 +111,11 @@ const _isoCacheMax = 64;
  * YYYY-MM-DD from local time components. Never toISOString().slice(0,10), which can give the previous day behind UTC
  * near midnight. Cached (FIFO), because it runs per cell and in the payday/bank-holiday loops.
  * @param {Date} d
- * @returns {string}  e.g. "2026-03-18"
+ * @returns {string}  e.g. "2026-03-18"; '' for an unusable date, which is no day's key
  */
 export function formatISO(d) {
     const k = d.getTime();
+    if (Number.isNaN(k)) return '';
     const cached = _isoCache.get(k);
     if (cached) return cached;
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -134,12 +135,14 @@ export function parseISODate(dateStr) {
 }
 
 /**
- * True on a Sunday: uncontracted for all staff, so never AL or an absence.
+ * True on a Sunday: uncontracted for all staff, so never AL or an absence. A day that cannot be read counts as one, so
+ * neither is ever recorded on it.
  * @param {string} dateStr  YYYY-MM-DD
  * @returns {boolean}
  */
 export function isSunday(dateStr) {
-    return parseISODate(dateStr).getDay() === 0;
+    const day = parseISODate(dateStr).getDay();
+    return day === 0 || Number.isNaN(day);
 }
 
 /** The Sunday that starts a day's Sunday-to-Saturday week: the roster's own week, wherever one is drawn.

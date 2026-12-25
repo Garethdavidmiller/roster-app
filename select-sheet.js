@@ -22,7 +22,7 @@
  * dialog.
  *
  * `createLightbox` is INJECTED: `overlay.js` touches `window` at import, and this must load in Node for its tests. The
- * first caller's is remembered.
+ * latest one handed in builds the sheet, on its first opening.
  */
 
 import { wireSheetDrag } from './sheet-drag.js';
@@ -51,7 +51,7 @@ export function readGroups(select) {
         meta: String(o.dataset?.meta ?? ''),
         disabled: !!o.disabled,
     });
-    // A `hidden` option is one the native list never shows (Admin's "— Select member —"). A merely DISABLED one is
+    // A `hidden` option is one the native list never shows (Admin’s “Choose a name”). A merely DISABLED one is
     // still drawn: the Calendar’s first-run placeholder relies on it.
     const shown = (/** @type {HTMLElement} */ o) => !o.hidden;
     for (const child of Array.from(select.children || [])) {

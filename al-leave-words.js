@@ -23,6 +23,7 @@ import { formatWeekdayDate, formatDayMonthYear, NO_DATE, parseISODate } from './
 import { londonDayOf, paidByYearBefore } from './al-leave-file.js';
 import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 import { USE_A_LEAVE_DAY } from './admin-week-collect.js';
+import { asksReload } from './status-text.js';
 
 /** "Tue 24 February 2026": always with the year, because the sheet runs into the next. @param {string} iso */
 export const dayLabel = iso => formatWeekdayDate(parseISODate(iso), true);
@@ -456,8 +457,8 @@ export const SAVE_WORDS = Object.freeze({
     undoAllGone: 'There was nothing left to take back: every day it added is already gone.',
     undoNothingLeft: 'Nothing was taken back: each day it added has changed since, or is already gone.',
     undoNothingLeftBoth: 'Nothing was undone: each day it added or removed has changed since, or is already gone.',
-    notStarted: 'The Save couldn’t start, so nothing was saved. Reload the page, then check again and save.',
-    undoNotStarted: 'The Undo couldn’t start, so nothing was taken back. Reload the page and select Undo again.',
+    notStarted: asksReload('The Save couldn’t start, so nothing was saved. Reload the page, then check again and save.'),
+    undoNotStarted: asksReload('The Undo couldn’t start, so nothing was taken back. Reload the page and select Undo again.'),
     undoOffline: 'You’re offline, so nothing was taken back. Select Undo again with a connection.',
     undoUnread: 'The app’s records couldn’t be read, so nothing was taken back. Check your connection and select Undo again.',
     recheckFailed: 'The check after it stopped part way. Check again to see what the app now holds.',

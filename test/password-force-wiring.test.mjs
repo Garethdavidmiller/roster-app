@@ -71,7 +71,7 @@ function el(/** @type {string} */ id) {
     const on = {};
     /** @type {any} */
     const e = {
-        id, hidden: false, value: '', type: 'password', textContent: '', disabled: false, isConnected: true, offsetParent: {},
+        id, hidden: false, remove() {}, value: '', type: 'password', textContent: '', disabled: false, isConnected: true, offsetParent: {},
         classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
         addEventListener(/** @type {string} */ t, /** @type {Function} */ f) { (on[t] ||= []).push(f); },
         fire(/** @type {string} */ t, /** @type {any} */ ev) { for (const f of on[t] || []) f(ev); },
@@ -87,12 +87,7 @@ function el(/** @type {string} */ id) {
     };
     return e;
 }
-/**
- * A FRESH set of elements for every test. The overlay mounts once and is reused (`_mount`), and each
- * open adds its listeners to whatever it finds — so with one shared set, an earlier test's overlay
- * went on answering this test's keys: one Enter ran two saves. The app never opens it twice in a page
- * (sign-out and every second sign-in reload the page), so this is the harness's problem, not the app's.
- */
+/** A FRESH set of elements for every test, as each showing builds its own (`_mount`). */
 function freshDom() {
     for (const id of ['pwForceOverlay', 'pwfNew', 'pwfConfirm', 'pwfCurrentWrap', 'pwfCurrent', 'pwfToggle', 'pwfError', 'pwfSave', 'pwfEscape']) ids[id] = el(id);
     ids.pwfCurrentWrap.hidden = true;                          // as mounted: the box appears only when asked for
@@ -101,6 +96,8 @@ function freshDom() {
 }
 freshDom();
 doc.getElementById = (/** @type {string} */ id) => ids[id] ?? null;
+doc.createElement = () => ids.pwForceOverlay;
+doc.body = { appendChild() {} };
 globalThis.document = /** @type {any} */ (doc);
 /** @type {any} */ (globalThis).CustomEvent = class { constructor(/** @type {string} */ t) { /** @type {any} */ (this).type = t; } };
 

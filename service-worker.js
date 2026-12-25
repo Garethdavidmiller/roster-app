@@ -31,19 +31,26 @@ function unredirect(res) {
         : res;
 }
 
+// THE WORKER'S ONE ORDER OF VERSIONS; the pages' is perf-stats.js → `versionNumber` (sw-internals.test.mjs holds the
+// two equal).
+/** Dotted numeric versions ('25.06', '12.19.0'): is `a` older than `b`? Unparseable → false (keep it). @param {string} a @param {string} b */
+function isOlderVersion(a, b) {
+    const x = a.split('.').map(Number), y = b.split('.').map(Number);
+    if ([...x, ...y].some(Number.isNaN)) return false;
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+        const d = (x[i] || 0) - (y[i] || 0);
+        if (d) return d < 0;
+    }
+    return false;
+}
+
 // The fallback for an asset this version's cache misses and the network cannot give: the NEWEST older app cache,
 // never `caches.match()`, which returns the OLDEST copy (pwa.md), so HTML and JS/CSS fall back to the same release.
 // Any error → null.
-/** Parse 'myb-roster-v16.85' → [16, 85]; newest-first comparator for App caches. @param {string} name */
-function _appCacheVersion(name) {
-    const parts = name.slice('myb-roster-v'.length).split('.');
-    return [parseInt(parts[0], 10) || 0, parseInt(parts[1], 10) || 0];
-}
-/** @param {string} a @param {string} b */
+/** Newest first, for app cache names ('myb-roster-v16.85'). @param {string} a @param {string} b */
 function compareAppCacheDesc(a, b) {
-    const [aMajor, aMinor] = _appCacheVersion(a);
-    const [bMajor, bMinor] = _appCacheVersion(b);
-    return (bMajor - aMajor) || (bMinor - aMinor);
+    const x = a.slice('myb-roster-v'.length), y = b.slice('myb-roster-v'.length);
+    return isOlderVersion(x, y) ? 1 : isOlderVersion(y, x) ? -1 : 0;
 }
 /** @param {RequestInfo} request @param {CacheQueryOptions} [opts] @returns {Promise<Response|null>} */
 async function matchNewestManagedCache(request, opts) {
@@ -63,8 +70,7 @@ async function matchNewestManagedCache(request, opts) {
     return null;
 }
 
-// The Firebase SDK's own cache (pwa.md): NOT the app cache, so an app bump never refetches it. The
-// constant is WRITTEN from firebase-client.js's imports: move the SDK there, then npm run generate:copies.
+// The Firebase SDK's own cache (pwa.md): NOT the app cache, so an app bump never refetches it.
 const FIREBASE_SDK_VERSION = '13.5.1'; // GENERATED from package.json's firebase pin by npm run generate:copies
 const SDK_CACHE_NAME = `myb-roster-sdk-v${FIREBASE_SDK_VERSION}`;
 const SDK_URL_PREFIX = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}/`;
@@ -600,7 +606,6 @@ function ctSafe(assetPath, res) {
  * abort rejects the put, which records a miss.
  */
 async function fetchAndStore(/** @type {RequestInfo} */ req, /** @type {(res: Response) => any} */ store, ms = 30000) {
-    if (typeof AbortController === 'undefined') return store(await fetch(req));
     const c = new AbortController();
     const t = setTimeout(() => c.abort(), ms);
     try { return await store(await fetch(new Request(req, { signal: c.signal }))); } finally { clearTimeout(t); }
@@ -660,9 +665,6 @@ async function warmCacheAndSweepOld() {
     console.log(`[SW ${APP_VERSION}] Pre-cached (complete)`);
 }
 
-/** Dotted numeric versions ('25.06', '12.19.0'): is `a` older than `b`? Unparseable → false (keep it). @param {string} a @param {string} b */
-function isOlderVersion(a, b) { const x = a.split('.').map(Number), y = b.split('.').map(Number); if ([...x, ...y].some(Number.isNaN)) return false; for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0; } return false; }
-
 // Runs on every wake, so a warm-up killed mid-run resumes. One cache.match when complete.
 (async () => {
     try {
@@ -693,7 +695,7 @@ self.addEventListener("activate", event => {
 // deletes that record as any dead one (functions/push.js). A mirror device that never opens the mirror again still
 // gets this worker, because a push is itself an occasion to check for an update; at most one more notification
 // arrives there. Remove this, and the guard in `pushsubscriptionchange`, once Pages is off.
-const ON_PAGES_MIRROR = /(^|\.)github\.io$/i.test(new URL(self.registration.scope).hostname);
+const ON_PAGES_MIRROR = /github\.io$/i.test(new URL(self.registration.scope).hostname);
 
 /** On the Pages mirror, give up this worker's push subscription. Never rejects. */
 function retireMirrorPush() {
@@ -754,14 +756,14 @@ self.addEventListener("fetch", event => {
 
     if (isDoc) {
         // A miss is network-first: 'no-cache' (a 304 when unchanged), stored, and a cached copy if the network fails
-        // or passes 2 s. AbortController is feature-detected (it throws in an iOS < 15.1 SW).
-        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        // or passes 2 s.
+        const controller = new AbortController();
         const freshReq   = new Request(event.request.url, {
             method:  event.request.method,
             headers: event.request.headers,
             mode:    event.request.mode === 'navigate' ? 'same-origin' : event.request.mode,
             cache:   'no-cache',
-            ...(controller ? { signal: controller.signal } : {}),
+            signal:  controller.signal,
         });
         // A NAVIGATION, not just a page path (`isDoc`): a page fetched by a script gets no offline page.
         const isNavigation = event.request.destination === 'document';
@@ -846,7 +848,7 @@ self.addEventListener("fetch", event => {
 
             // GUARDED on networkSettled: aborting after the response resolved would kill the body mid-stream.
             const timeout = new Promise(resolve => setTimeout(() => {
-                if (!networkSettled && controller) controller.abort();
+                if (!networkSettled) controller.abort();
                 resolve('timeout');
             }, 2000));
 
@@ -890,14 +892,15 @@ self.addEventListener("fetch", event => {
                 credentials: event.request.credentials,
                 mode:        event.request.mode === 'navigate' ? 'same-origin' : event.request.mode,
             })).catch(() => null);
-            // ctSafe: never cache a proxy interstitial under a JS/CSS path.
-            if (net && net.status === 200 && ctSafe(relPath, net)) {
-                cache.put(event.request, net.clone())
+            // A GOOD answer is a 2xx of the right type. Anything else — a 4xx/5xx (a transient 502 mid-deploy), or a
+            // proxy's or Wi-Fi sign-in page under a 200 — is neither kept nor served: the browser would refuse it as
+            // this file and stick the splash, so the NEWEST older copy answers instead.
+            const good = net && net.ok && ctSafe(relPath, net) ? net : null;
+            if (good && good.status === 200) {
+                cache.put(event.request, good.clone())
                     .catch(err => console.warn(`[SW ${APP_VERSION}] cache.put failed (quota?):`, err));
             }
-            // Prefer a GOOD (2xx) network response; on a 4xx/5xx (a transient 502 mid-deploy) fall back to the NEWEST
-            // older cached copy: a bad response to a <script type=module> would stick the splash.
-            return (net && net.ok ? net : null) || (await matchNewestManagedCache(event.request)) || Response.error();
+            return good || (await matchNewestManagedCache(event.request)) || Response.error();
         })().catch(() => matchNewestManagedCache(event.request)
             .then(r => r || fetch(event.request).catch(() => Response.error()))));
         // A rejected respondWith for a <script type=module> breaks the module graph and sticks the splash, so broken

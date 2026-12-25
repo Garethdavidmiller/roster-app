@@ -525,14 +525,25 @@ describe('service worker — a JS module (Oct 2026 production review)', () => {
     // A bare caches.match() searches the caches in the order they were made, so it answers the OLDEST
     // release's module — under a page of a newer one. With ONE older cache the oldest IS the newest, so
     // these hold two, and a revert of the fallback to caches.match() serves the wrong one.
-    test('a MISS the network answers 502 → the NEWEST older release\'s copy, not the oldest', async () => {
-        const { body } = await navigate({
-            path: '/calendar-app.js', destination: 'script', mode: 'cors',
-            older: { './calendar-app.js': 'export const v = "oldest release";' },
-            recent: { './calendar-app.js': 'export const v = "recent release";' },
-            network: async () => new Response('Bad Gateway', { status: 502 }),
-        });
-        assert.match(body, /recent release/, 'a 502 mid-deploy must fall back to the newest older copy');
+    // A Wi-Fi sign-in page under a 200 was SERVED in the older copy's place, though never kept: the browser refuses it
+    // as a script or a stylesheet, and the page stays dead (31.04 check).
+    for (const [what, answer] of /** @type {[string, () => Response][]} */ ([
+        ['502', () => new Response('Bad Gateway', { status: 502 })],
+        ['with a Wi-Fi sign-in page under a 200', () => ok('<h1>Sign in to the Wi-Fi</h1>')],
+    ])) test(`a MISS the network answers ${what} → the NEWEST older release’s copy, not the oldest`, async () => {
+        for (const [path, destination] of [['/calendar-app.js', 'script'], ['/index.css', 'style']]) {
+            const { body, stores, settle } = await navigate({
+                path, destination, mode: 'cors',
+                older: { [`.${path}`]: 'oldest release' },
+                recent: { [`.${path}`]: 'recent release' },
+                network: async () => answer(),
+            });
+            assert.equal(body, 'recent release', `${path} must fall back to the newest older copy`);
+            await settle(); await after(20, () => {});
+            assert.ok(![.../** @type {Map<string, Response>} */ (stores.get(CACHE)).keys()].some(k => k.endsWith(path)), `${path}: the bad answer was kept`);
+            assert.equal((await navigate({ path, destination, mode: 'cors', network: async () => answer() })).res.type, 'error',
+                `${path}: with nothing older, a failed load, never a page under a script’s name`);
+        }
     });
 
     test('this release\'s cache will not open → the network, never the OLDEST release\'s copy', async () => {
