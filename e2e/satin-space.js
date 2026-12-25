@@ -12,7 +12,8 @@
  * control, a picture, an inner box — and every band inside it that is empty from side to side.
  *
  * It reports; the caller decides. `e2e/satin-pages.spec.js` → "no paper with nothing on it" holds every Satin page to
- * the limits below, and `experiments/livery/states.spec.mjs` prints the whole survey for every state of every page.
+ * the limits below, `e2e/guides.spec.js` → the test of the same name holds every guide to them, and
+ * `experiments/livery/states.spec.mjs` prints the whole survey for every state of every page.
  *
  *   · UNBALANCED — a box whose space above its content and below it differ by more than 6px. Words in a box sit in its
  *     middle; the "3 things to finish" box had 12 above and 26 below. (Not a box whose content touches one edge: that
@@ -21,6 +22,13 @@
  *     (SATIN_DESIGN_LANGUAGE.md §7.3); 18 is the most any of them needs with its words' own line-height.
  *   · EMPTY BAND — a band more than 30px tall, inside a box, with nothing drawn across it (§7.3: "a gap over 30px
  *     inside a section is a defect until it is explained").
+ *   · SECTION BREAK — only where the caller names the section headings (`sections`): more than 36px of nothing from
+ *     the last thing drawn to a section title's words, or more than 16px from the title's hairline down to them. §7.3:
+ *     "one section and the next: a hairline, the title 12px under it"; 36 is 16 over the hairline, 12 under it, the
+ *     hairline, and the leading of the two lines either side. THE THREE MEASURES ABOVE LOOK ONLY INSIDE A BOX, and a
+ *     section break is BETWEEN boxes, on the page's own ground: the five guides stood about 50px of blank page at every
+ *     heading and this survey found nothing (owner, 25 Dec 2026: "There seems to be a lot of white padding on guides
+ *     now", then "Why didn't the style guide help you catch this?").
  *
  * What it does not count: a control (button, field) — its height is its 44px reach, not padding; a grid's cell (a
  * Calendar day, a table cell), whose words sit at its top by design and whose height is its row's; anything off the
@@ -32,14 +40,16 @@
 /**
  * Survey the screen as it stands.
  * @param {import('@playwright/test').Page} page
- * @param {{ root?: string }} [opts] only boxes inside this element
- * @returns {Promise<Array<{ box: string, kind: 'unbalanced'|'padded'|'empty band', detail: string, above: number, below: number }> & { surveyed: number }>}
- *   the faults found — and, on the list itself, `surveyed`: how many painted boxes had their content MEASURED. An empty
- *   list from a screen with no box on it (not drawn yet, or a `root` that is not there) reads the same as a clean one
- *   (test audit, 22 Dec 2026), so a caller that expects none says how many it expects to have been measured.
+ * @param {{ root?: string, sections?: string }} [opts] `root`: only boxes inside this element. `sections`: a selector for
+ *   the page's section headings, whose breaks are then measured too.
+ * @returns {Promise<Array<{ box: string, kind: 'unbalanced'|'padded'|'empty band'|'section break', detail: string, above: number, below: number }> & { surveyed: number, breaks: number }>}
+ *   the faults found — and, on the list itself, `surveyed`: how many painted boxes had their content MEASURED, and
+ *   `breaks`: how many section breaks. An empty list from a screen with no box on it (not drawn yet, or a `root` that is
+ *   not there) reads the same as a clean one (test audit, 22 Dec 2026), so a caller that expects none says how many it
+ *   expects to have been measured.
  */
 export async function deadSpace(page, opts = {}) {
-    const { found, surveyed } = await page.evaluate(({ root }) => {
+    const { found, surveyed, breaks } = await page.evaluate(({ root, sections }) => {
         const vw = innerWidth;
         /** @param {Element} el */
         const shown = el => {
@@ -135,8 +145,8 @@ export async function deadSpace(page, opts = {}) {
             return out;
         };
         const scope = root ? document.querySelector(root) : document.body;
-        if (!scope) return { found: [], surveyed: 0 };
-        /** @type {Array<{ box: string, kind: 'unbalanced'|'padded'|'empty band', detail: string, above: number, below: number }>} */
+        if (!scope) return { found: [], surveyed: 0, breaks: 0 };
+        /** @type {Array<{ box: string, kind: 'unbalanced'|'padded'|'empty band'|'section break', detail: string, above: number, below: number }>} */
         const found = [];
         let surveyed = 0;
         for (const box of [scope, ...scope.querySelectorAll('*')]) {
@@ -171,7 +181,29 @@ export async function deadSpace(page, opts = {}) {
                 if (r.bottom >= reach) { reach = r.bottom; last = r.of; }
             }
         }
-        return { found, surveyed };
-    }, { root: opts.root ?? null });
-    return Object.assign(found, { surveyed });
+        // SECTION BREAKS: from the last thing drawn above a section's title down to the title's own words. Read off
+        // everything drawn in the scope, so a break on the page's ground is seen as one inside a box is. Whatever starts
+        // above the words is drawn as far as it reaches (a picture BESIDE the title fills the band, so there is none);
+        // a painted box the title is INSIDE (a banner, which may be a gradient) is drawn at its top edge.
+        let breaks = 0;
+        const all = sections ? drawn(scope) : [];
+        for (const title of sections ? scope.querySelectorAll(sections) : []) {
+            if (!shown(title)) continue;
+            const range = document.createRange();
+            range.selectNodeContents(title);
+            const words = [...range.getClientRects()].filter(r => r.width > 0 && r.height > 0);
+            if (!words.length) continue;
+            const t = title.getBoundingClientRect(), cs = getComputedStyle(title), wordsTop = Math.min(...words.map(r => r.top));
+            const edges = all.filter(r => !r.of.contains(title) && r.top < wordsTop - 1).map(r => Math.min(r.bottom, wordsTop));
+            for (let a = title.parentElement; a && scope.contains(a); a = a.parentElement) if (isBox(a) || getComputedStyle(a).backgroundImage !== 'none') edges.push(a.getBoundingClientRect().top);
+            if (!edges.length) continue;
+            breaks++;
+            const rule = parseFloat(cs.borderTopWidth);
+            const ruled = rule > 0 && cs.borderTopStyle !== 'none' && !transparent(cs.borderTopColor);
+            const whole = Math.round(wordsTop - Math.max(...edges)), under = ruled ? Math.round(wordsTop - t.top - rule) : 0;
+            if (whole > 36 || under > 16) found.push({ box: name(title), kind: 'section break', detail: `${whole}px of nothing over “${(title.textContent ?? '').trim().slice(0, 28)}”${ruled ? `, ${under}px of it under the hairline` : ''} (y=${Math.round(t.top + scrollY)})`, above: whole - under, below: under });
+        }
+        return { found, surveyed, breaks };
+    }, { root: opts.root ?? null, sections: opts.sections ?? null });
+    return Object.assign(found, { surveyed, breaks });
 }

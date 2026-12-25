@@ -54,8 +54,9 @@ paths:
   (`.check-item > .check-num` in `guide-shell.css`; two classes, because each page's own `.check-num` loads after the
   shell). Paper keeps the circle. **A step or box with several things to say says them in short labelled parts**
   (FIP's `.step-part` and `.box-more`), never across a `<br><br>` gap: one step ran to seventeen lines on a phone.
-  **Tiles that hold a sentence are one column on screen** (the Staff Guide's `.nav-rows`): paired on the 412px
-  reference phone, one ran to ten lines of about 140px.
+  **A list of sentences is a LIST on screen, not a stack of boxes** (owner, 25 Dec 2026: "a lot of white padding on
+  guides"): the Staff Guide's menu parts, Travel links (`.nav-rows`) and five buttons are lines on the page's ground. A
+  box is for what is set apart (a note, a card). Paper keeps its tiles.
 - Guide pages do **not** import the app's `shared.css` (nav panel / lightbox / login chrome they don't
   use). All five share `guide-shell.css`; the two **document-style** guides (`staff-guide.html`,
   `paycalc-guide.html`) additionally load `guide-doc.css` (the shared two-column print layout + 760px
@@ -159,7 +160,10 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
   by `native-surface-parity.test.mjs` contract 14 (system colours only) and `e2e/forced-colors.spec.js`
   → "a guide keeps its edges".
 - **One section heading on all five guides** (the owner's "must be consistent with the rest of the
-  app"): ONE rule on `h2`, and a page sets only its margins. The element is the selector because every
+  app"): ONE rule on `h2`, and a page sets only the margin UNDER it. **One section break too** (owner, 25 Dec 2026):
+  16px over the hairline, the title 12px under it, in the shell at a weight no page's own margin reaches; it was
+  20–24px and 18px, about 50px of blank page a heading. `e2e/guides.spec.js` → "no paper with nothing on it" surveys
+  every guide's boxes AND section breaks (`e2e/satin-space.js`). The element is the selector because every
   guide `<h2>` is a section heading (`scripts/guide-index-lib.mjs` refuses one with no id). **On screen
   (Satin)** navy words at 18px under a hairline ABOVE every heading after the first; **on paper** navy
   words with a navy dash before them and a hairline after, kept to 24px when a heading wraps — BORDERS,
