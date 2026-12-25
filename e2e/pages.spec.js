@@ -1141,8 +1141,8 @@ for (const [guide, id] of [['staff-guide', 'sg-sundays'], ['paycalc-guide', 'pg-
 // `isAccessFailure` is unit-tested next door; this is the WIRING, and the wiring is where it was wrong.
 // Every rejection used to become "check your signal" — false from v23.18, when reading a document
 // collection began to require a claim. Both directions run, because a classifier that says "signed out"
-// to somebody genuinely offline has only moved the wrong sentence. Measured on Settings, which has no
-// `canReadDocuments` gate — the Calendar answers earlier and better (calendar-access.spec.js).
+// to somebody genuinely offline has only moved the wrong sentence. Measured on Admin, which has no
+// `canReadDocuments` gate of its own — the Calendar answers earlier and better (calendar-access.spec.js).
 test('drawer: a REFUSED document read blames the session, not the signal', async ({ page }) => {
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = { authUser: true, docs: [], failGetDocs: 'permission-denied' };
@@ -1465,10 +1465,6 @@ test('every focusable field wears the field ring when focused @a11y', async ({ p
  * code, that cannot grow, and that has to be deleted the moment it is paid.
  * It is NOT an exemption list. The list may not gain an entry — anything new fails — and an entry
  * that stops firing fails too, so a fix cannot be made and left unrecorded.
- *
- * `.disclaimer-toggle` is the one that may turn out not to be a defect at all: "More ▼" sits
- * INLINE at the end of a sentence, which is the case WCAG 2.2 SC 2.5.8 exempts. That is a judgement
- * about its context rather than its size, and it belongs with whoever reviews that card.
  *
  * @type {Record<string, Record<string, string>>}
  */

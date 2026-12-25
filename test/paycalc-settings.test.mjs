@@ -548,10 +548,10 @@ describe('the joining period’s pension is pro-rated — and only for somebody 
 });
 
 // ── AND THE YEAR CARD MUST NOT DISAGREE WITH THE FIELD ───────────────────────────────────────────
-// `computeYearSoFar` re-runs the calculator headlessly over every entered payslip and multiplies the
-// SAME two things by hand: `getPensionDefault(p) * proRate`. Two copies of one rule in two modules,
+// `computeYearSoFar` re-runs the calculator headlessly over every entered payslip, and until 28 Nov 2026 it multiplied
+// the SAME two things by hand: `getPensionDefault(p) * proRate`. Two copies of one rule in two modules,
 // which is the exact shape of the v18.84 year-summary defect — the card and the calculator reporting
-// different money for the same payslip, both plausible, neither flagged.
+// different money for the same payslip, both plausible, neither flagged. Both now ask `joinerDefaultPension`.
 //
 // So the property is asserted rather than each copy separately: for a joiner, the pension the YEAR
 // ENGINE actually used must be the pension the FIELD would have shown. It is recovered from the

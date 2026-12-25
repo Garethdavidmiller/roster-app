@@ -264,8 +264,8 @@ test('the Calendar\'s own sign-in card offers no "Back to calendar": the roster 
     await expect(page.getByText('Back to calendar')).toBeHidden();
 });
 test('the nav drawer and the guides stay reachable while locked', async ({ page }) => {
-    // Locking the building to reach the noticeboard would be absurd: the guides, the Huddle and the
-    // documents are deliberately outside the gate.
+    // Locking the building to reach the noticeboard would be absurd: the menu and the guides are deliberately
+    // outside the gate. The Huddle and the documents are behind it (v23.17, the block below).
     await page.goto('/index.html');
     await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
     await openMenu(page);
