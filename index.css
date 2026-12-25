@@ -37,12 +37,6 @@
         }
 
         body {
-            font-family: var(--font-sans);
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-            min-height: 100vh;  /* Fallback for browsers without dvh support */
-            min-height: 100svh;
-            min-height: 100dvh; /* dvh avoids mobile browser chrome layout jump; overrides vh in modern browsers */
             display: flex;
             flex-direction: column;
             /* Safe area insets through max(), so a notch or home bar never covers content; env() is 0 on
@@ -50,9 +44,6 @@
             padding-top:    max(20px, env(safe-area-inset-top));
             padding-left:   max(20px, env(safe-area-inset-left));
             padding-right:  max(20px, env(safe-area-inset-right));
-            overflow-x: hidden; /* iOS 15 fallback */
-            overflow-x: clip;   /* does not create a scroll container — prevents iOS rubber-band */
-            overscroll-behavior: none;
         }
 
         .container {

@@ -8,18 +8,7 @@
    row a reader can press ends in a ›.
    ========================================================================= */
 
-body {
-    font-family: var(--font-sans);
-    font-size: var(--type-body);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    min-height: 100vh;
-    min-height: 100dvh;
-    /* The page gutter, with the safe-area insets, is shared.css's: the same on every card page. */
-    overflow-x: hidden; overflow-x: clip;
-    overscroll-behavior: none;
-    color: var(--text-dark);
-}
+body { font-size: var(--type-body); color: var(--text-dark); }
 
 .app { max-width: var(--sub-page-max-width); }   /* the sub-pages' one column (shared.css) */
 @media print { .app { margin: 0 auto; padding: 0 !important; } }

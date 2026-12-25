@@ -270,19 +270,7 @@
     .al-banner[hidden], .al-banner .stat-breakdown[hidden], .al-banner-warning-msg[hidden] { display: none; }
 }
 
-        body {
-            font-family: var(--font-sans);
-            font-size: var(--type-body);
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-            background: var(--primary-blue);
-            min-height: 100vh;  /* Fallback for browsers without dvh support */
-            min-height: 100dvh; /* dvh avoids mobile browser chrome layout jump; overrides vh in modern browsers */
-            /* The page gutter, with the safe-area insets, is shared.css's: the same on every card page. */
-            overflow-x: hidden; overflow-x: clip; /* hidden = iOS ≤15 fallback; clip avoids scroll container that breaks sticky */
-            overscroll-behavior: none;
-            color: var(--text-dark);
-        }
+        body { font-size: var(--type-body); color: var(--text-dark); }
 
         /* Hidden until JS confirms authentication — prevents flash of admin UI if module fails.
            overflow-x: clip keeps overflow out of the body's padding without creating a scroll
@@ -388,48 +376,6 @@
         .al-banner[hidden] { display: none !important; }
         /* Each of the four; the row they share, and when it folds two by two, are above (`.al-banner-numbers`). */
         .al-banner-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 2px; min-width: 0; }
-        /* `.fieldpick` is select-sheet.js's trigger button: a class cannot inherit an element selector,
-           so every rule a <select> relies on names it too. THE PAGE'S OWN FIELDS ONLY (Nov 2026): bare,
-           these five rules out-ranked fields the page hosts but does not own — the drawer's search went
-           white under its white text, the sign-in card's hidden username scrolled the screen sideways.
-           `:where()` adds no weight; one per selector, because `:is()` takes its heaviest argument's. */
-        :where(.container) select, :where(.container) .fieldpick, :where(.container) input[type="text"], :where(.container) input[type="date"] {
-            width: 100%;
-            padding: 8px 10px;
-            border: var(--field-border);
-            border-radius: var(--radius-field);
-            /* 16px prevents iOS Safari from zooming the page on focus */
-            font-size: var(--type-medium);
-            color: var(--text-dark);
-            background-color: var(--field-bg);
-            -webkit-appearance: none;
-            appearance: none;
-            font-family: inherit;
-            transition: border-color var(--dur-fast), background-color var(--dur-fast);
-        }
-
-        /* iOS Safari collapses date inputs when -webkit-appearance:none removes native chrome */
-        :where(.container) input[type="date"] {
-            min-height: 44px;
-        }
-
-        /* Restore dropdown arrow removed by appearance: none */
-        :where(.container) select, :where(.container) .fieldpick {
-            background-image: var(--caret-chevron-small);
-            background-repeat: no-repeat;
-            background-size: 0.75em auto;   /* its own 12px on a 16px field: `.fieldpick`'s 1em is for the large chevron, and drew this one at 16px (polish review, 26 Nov 2026) */
-            background-position: right 10px center;
-            padding-right: 30px;
-        }
-        :where(.container) select:focus-visible, :where(.container) .fieldpick:focus-visible, :where(.container) input:not([type="checkbox"]):not([type="radio"]):focus-visible {
-            border-color: var(--primary-blue);
-            outline: var(--focus-outline);
-            outline-offset: 2px;
-            box-shadow: var(--focus-ring);
-            /* Brighten to white when active — the field 'fills in' on focus */
-            background-color: white;
-        }
-
         :where(.container) select:disabled, :where(.container) .fieldpick:disabled, :where(.container) input:not([type="checkbox"]):not([type="radio"]):disabled {
             /* Flatter, darker neutral grey — distinct from the cool enabled
                tint so a disabled control still reads as inert. */

@@ -718,7 +718,8 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    A page's one-line answer at the top to "is anything outstanding here?" — Settings' summary and
    Operations' "Needs attention" strip, which grew apart: one a green band, the other bare text on the
    navy. One shell, one line, two tones set by `data-tone` (the JS sets one value, so it cannot leave two
-   tones on): `all-set` green, `todo` amber; with no tone, a neutral band (still checking). Each page keeps
+   tones on): `all-set` green, `todo` orange; with neither, the sunken grey: still checking, or a check that failed
+   (nothing was learnt, so nothing is coloured as a finding; owner). Each page keeps
    what goes UNDER the line — Settings its to-do links, Operations its card pills.
    `display: flex` out-specifies the UA's `[hidden] { display: none }`, so the companion below keeps a
    hidden strip hidden (page-visibility-parity.test.mjs). */
@@ -726,34 +727,21 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 .status-strip {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    margin: 0 0 14px;
-    padding: 11px 14px;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--border-light);
-    background: var(--bg-faint);
-    font-size: var(--type-small);
+    gap: 4px;
+    margin: 12px 16px 4px;   /* 12px under the page's head, as every section's first words stand */
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--border-light);
     line-height: 1.45;
 }
-.status-strip-line { margin: 0; font-size: inherit; font-weight: 700; color: var(--text-dark); }
-/* Settings' card-header chips ("✓ Saved", "Not saved") are coloured by the SAME declarations as the
-   strip, never a copy, so the strip and a chip cannot say one thing in two colours: `ok` is "all set"
-   green; `action` and `blocked` are "to finish" amber; `error`, `unknown` and `n/a` stay neutral —
-   nothing was learnt, so nothing is coloured as a finding. */
-.status-strip[data-tone="all-set"],
-.card-year-chip[data-tone="ok"] {
-    border-color: var(--success-green-border);
-}
-.status-strip[data-tone="all-set"] .status-strip-line,
-.card-year-chip[data-tone="ok"] { color: var(--success-text); }
-.status-strip[data-tone="todo"],
-.card-year-chip[data-tone="action"],
-.card-year-chip[data-tone="blocked"] {
-    border-color: var(--gold-wash-border);
-}
-.status-strip[data-tone="todo"] .status-strip-line,
-.card-year-chip[data-tone="action"],
-.card-year-chip[data-tone="blocked"] { color: var(--warning-amber); }
+/* A section's 14px: larger, it out-sizes every section under it (owner). */
+.status-strip-line { margin: 0; font-size: var(--type-body); font-weight: 700; color: var(--text-dark); }
+.status-strip[data-tone="todo"] { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+.status-strip[data-tone="todo"] .status-strip-line { color: var(--orange-text); }
+/* ALL SET IS ONE SLIM LINE (owner): with nothing to list it is a band, 7px above and below. */
+.status-strip[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
+.status-strip[data-tone="all-set"] .status-strip-line { color: var(--success-text); font-size: var(--type-label); line-height: 1.4; }
 
 /* ONE EDGE AND ONE ✕ for the panels that open over a page — notices, About, App Notices, coming-soon and the
    leave panel. One rule, so they cannot drift; a panel joins this list. Their white ground, and the ✕'s

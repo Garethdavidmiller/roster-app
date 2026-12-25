@@ -296,9 +296,7 @@
 .speed-dual-label { text-align: center; color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; }
 
 /* The attention strip spans both desktop columns — it indexes cards on each side, so it must not
-   sit inside either. (Same breakpoint as the column grid above.) The grid's 12px gap spaces it from the
-   cards, so the shared strip's own 14px under it goes: with both it sat 26px above the first card. */
-.container > .attn-strip { margin-bottom: 0; }
+   sit inside either. (Same breakpoint as the column grid above.) */
 @media (min-width: 1024px) {
     body.auth-ready .container > .attn-strip { grid-column: 1 / -1; }
 }
@@ -308,12 +306,7 @@
  * Operations prints a note, under the shared masthead (print-masthead.js).
  */
 @media screen {
-    .group-label { margin: 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light); color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none; }
-    .group-label + .card { border-top: 0; }
-    .group-label + .card .card-header-toggle { padding-top: 12px; }
-    #attentionStrip:not([hidden]) { margin: 12px 16px; padding: 12px 14px; border: 0; border-radius: 14px; gap: 4px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-dark); font-size: var(--type-body); font-weight: 700; }
-    #attentionStrip[data-tone="todo"] { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
-    #attentionStrip[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
+    #attentionStrip { margin-bottom: 12px; }   /* its look is the shared status strip (shared-overlays.css) */
     .huddle-upload-btn, body[data-app-page="operations"] .btn-action.btn-primary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; opacity: 1; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
     .huddle-file-label, .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
     .huddle-row .huddle-file-label { font-size: var(--type-body); flex: 1 1 auto; justify-content: flex-start; gap: 6px; min-height: 44px; padding: 0 6px; background: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); color: var(--primary-blue); }
@@ -347,7 +340,6 @@
     #attentionStrip .attn-item::after { content: '›'; color: var(--orange-text); font-size: var(--type-title); font-weight: 600; line-height: 1; }
     #attentionStrip .attn-count { margin: 0 0 0 auto; padding: 0 7px; line-height: var(--ops-pill-lh); border: 0; border-radius: var(--radius-pill); box-shadow: none; background: color-mix(in oklab, var(--orange) 16%, white); color: var(--orange-text); font-size: var(--type-small); font-weight: 700; }
     #attentionStrip .attn-count--unchecked { background: var(--surface-sunken); color: var(--text-mid); }
-    #attentionStrip .status-strip-line { margin: 0; font-size: var(--type-body); font-weight: 700; }
     .btn-rr-clear, .roster-skip-all-btn { position: relative; min-height: 30px; padding: 0 12px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; line-height: max(30px, 1.3em); }
     .btn-rr-clear::before, .roster-skip-all-btn::before { content: ''; position: absolute; inset: -7px -3px; }
     .rr-row .btn-rr-clear { background: white; }
@@ -454,9 +446,8 @@
     .roster-change-row .shift-badge:not(.badge-rest) { background: white; }
     .roster-change-diff .roster-day-abbr { color: var(--primary-blue); }
     .roster-change-diff:not(.is-skipped) .roster-act.act-update { background: white; }
-    .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); display: inline-grid; place-items: center; width: 28px; height: 28px; margin-block: -6px; border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
-    #resetRequestsCard:has(.email-count-done) .card-header h2 > span[aria-hidden="true"], #errorLogCard:has(.email-count-done) .card-header h2 > span[aria-hidden="true"], #authSetupCard:has(.auth-gap-ok) .card-header h2 > span[aria-hidden="true"], #lineMoveCard[data-found="done"] .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    #resetRequestsCard:has(#resetRequestsCountChip:not(:empty)) .card-header h2 > span[aria-hidden="true"], #errorLogCard:has(#errorLogCountChip:not(:empty)) .card-header h2 > span[aria-hidden="true"], #authSetupCard:has(.auth-gap-fix) .card-header h2 > span[aria-hidden="true"], #lineMoveCard[data-found="todo"] .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    #resetRequestsCard:has(.email-count-done) .card-header h2 > span[aria-hidden="true"], #errorLogCard:has(.email-count-done) .card-header h2 > span[aria-hidden="true"], #authSetupCard:has(.auth-gap-ok) .card-header h2 > span[aria-hidden="true"], #lineMoveCard[data-found="done"] .card-header h2 > span[aria-hidden="true"] { --k: var(--green); --fill: 16%; --edge: 46%; }
+    #resetRequestsCard:has(#resetRequestsCountChip:not(:empty)) .card-header h2 > span[aria-hidden="true"], #errorLogCard:has(#errorLogCountChip:not(:empty)) .card-header h2 > span[aria-hidden="true"], #authSetupCard:has(.auth-gap-fix) .card-header h2 > span[aria-hidden="true"], #lineMoveCard[data-found="todo"] .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); --fill: 16%; --edge: 46%; }
     body:has(.attn-item[href="#reset-requests"] .attn-count--unchecked) #resetRequestsCard .card-header h2 > span[aria-hidden="true"], body:has(.attn-item[href="#error-log"] .attn-count--unchecked) #errorLogCard .card-header h2 > span[aria-hidden="true"], #authSetupCard:has(.auth-gap-unknown) .card-header h2 > span[aria-hidden="true"] { --k: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     /* ONE PAGE-COLOUR MAP for the Error Log's page tiles and Page popularity's bars: each page's menu colour (§3.4,
        "A page"), keyed by its NAV_PAGES id; a document, a guide or a page nobody knows keeps the row's navy. */
@@ -469,7 +460,6 @@
     :is(.error-row, .usage-bar-row)[data-page="settings"] { --k: var(--indigo); }
     :is(.error-row, .usage-bar-row)[data-page="other"] { --k: var(--text-mid); }
     .usage-bar-row .usage-bar-fill { background: var(--k); }
-    #attentionStrip[data-tone="todo"] .status-strip-line { color: var(--orange-text); }
     .review-shift-unreadable, .ro-read .ro-k { color: var(--orange-text); }
     body .card-year-chip.ops-status-chip { color: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     .card-year-chip.ops-status-chip.ops-chip--ok { color: var(--success-text); background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); }
@@ -480,7 +470,6 @@
        still its words' own wherever they fit on a line, so the normal size is not changed. */
     .sp-hintline > .card-year-chip.ops-status-chip { white-space: normal; text-wrap: balance; }
     body .card-year-chip.errorlog-count-chip { color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
-    #attentionStrip[data-tone="all-set"] .status-strip-line { font-size: var(--type-label); line-height: 1.4; }
     .roster-outcome[hidden] { display: none; }
     .roster-outcome .ro-h { margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
     .roster-outcome .ro-line { --k: var(--green); --ink-k: var(--success-text); display: grid; grid-template-columns: 1.4em minmax(0, 1fr); column-gap: 8px; align-items: baseline; margin: 0; padding: 9px 12px; border-radius: 10px; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }

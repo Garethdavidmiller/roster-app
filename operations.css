@@ -9,19 +9,7 @@
    the link order IS the cascade, as the one file's line order was, so never reorder them, and move rules
    between them only as whole blocks. Not `@import`: that fetches the parts one after another. */
 
-body {
-    font-family: var(--font-sans);
-    font-size: var(--type-body);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    background: var(--primary-blue);
-    min-height: 100vh;
-    min-height: 100dvh;
-    /* The page gutter, with the safe-area insets, is shared.css's: the same on every card page. */
-    overflow-x: hidden; overflow-x: clip;
-    overscroll-behavior: none;
-    color: var(--text-dark);
-}
+body { font-size: var(--type-body); color: var(--text-dark); }
 
 .container {
     max-width: var(--sub-page-max-width);   /* the sub-pages' one column (shared.css) */

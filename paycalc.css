@@ -27,17 +27,7 @@
       --page-accent-text: var(--green);
     }
 
-    body {
-      font-family: var(--font-sans);
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-      background: var(--primary-blue);
-      min-height: 100vh;
-      min-height: 100dvh;
-      /* The page gutter is shared.css's (the card pages' one home for it). */
-      overflow-x: hidden; overflow-x: clip; overscroll-behavior: none; /* clip avoids creating a scroll container that breaks position:sticky on iOS */
-      font-size: var(--type-body); color: var(--text-dark);
-    }
+    body { font-size: var(--type-body); color: var(--text-dark); }
 
     /* The sub-pages' one column (shared.css, --sub-page-max-width): the tablet column, then the band. */
     .app { max-width: var(--sub-page-max-width); margin: 0 auto; }
