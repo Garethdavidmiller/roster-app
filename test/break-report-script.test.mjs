@@ -119,6 +119,7 @@ describe('the report, run from the command line on a made-up repository', { skip
         });
         assert.deepEqual(report().faults[0].whole, ['test/rule.test.mjs']);
         assert.deepEqual(caught('elsewhere'), { '3:13 logic <→<=': [] }, 'only the other file asks about sixteen itself');
+        assert.deepEqual(report().faults[3].elsewhere, ['test/edge.test.mjs:5 sixteen pays'], 'and the report names the test that does');
         assert.deepEqual(Object.keys(caught('missed')), ['4:16 logic >=→>', '4:19 logic 65→66'], 'nothing asks about 65 itself');
         assert.match(r.stdout, /faults made 11 · caught by its own tests 8 \(1 only by a whole file failing\) · only by another test file 1 · caught by nothing 2/);
         assert.match(r.stdout, /tests 3 · caught at least one fault 3 · enough to catch all of those 3/);
@@ -128,9 +129,10 @@ describe('the report, run from the command line on a made-up repository', { skip
     });
 
     test('--compare passes on the same tests, and names each fault a removed test was the only one to catch', () => {
-        const kept = run('again', '--compare', join(box, 'out'));
+        const kept = run('again', '--compare', join(box, 'out'), '--others', 'test/edge.test.mjs');
         assert.equal(kept.status, 0, kept.stdout + kept.stderr);
         assert.match(kept.stdout, /every fault its own tests caught before is still caught/);
+        assert.match(kept.stdout, /only by another test file 1 · caught by nothing 2/, 'the other files, named and not searched for');
         put('test/rule.test.mjs', OWN);
         const cut = run('again', '--compare', join(box, 'out'));
         assert.equal(cut.status, 1);

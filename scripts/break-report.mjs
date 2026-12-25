@@ -29,6 +29,7 @@
 //
 //   npm run test:break -- paycalc-calc.js                    # its own tests: test/paycalc-calc.test.mjs
 //   npm run test:break -- override-utils.js --elsewhere      # and, for what those miss, every other file naming it
+//   npm run test:break -- override-utils.js --others test/a.test.mjs,test/b.test.mjs   # …or only the files named
 //   npm run test:break -- al-contract.js --tests test/al-contract.test.mjs,test/al-entitlement.test.mjs
 //   npm run test:break -- paycalc-calc.js --compare <a folder of earlier results>
 //   … --out <folder> (default test-results/break-report) · --jobs 4 · --classes logic,guard · --max 100
@@ -49,18 +50,20 @@ import { laneTags, testFiles } from './test-lanes.mjs';
 
 /** @typedef {import('./break-mutants.mjs').Fault} Fault */
 /** @typedef {{ id: string, file: string, line: number, name: string }} Case one test, by where it is written */
-/** @typedef {Fault & { status: 'own' | 'elsewhere' | 'missed', by: string[], whole: string[], elsewhere?: string }} Verdict */
+/** @typedef {Fault & { status: 'own' | 'elsewhere' | 'missed', by: string[], whole: string[], elsewhere: string[] }} Verdict
+ *  `by`: its own tests that failed; `whole`: its own test files that failed with no test to name; `elsewhere`: asked only
+ *  of a fault its own tests missed — the tests of other files that failed (a file's name, where it failed as a whole). */
 /** @typedef {{ script: string, sha: string, tests: string[], cases: Case[], faults: Verdict[] }} Report `sha`: the script's text, hashed */
 
 const argv = process.argv.slice(2);
-const VALUED = ['--tests', '--out', '--compare', '--jobs', '--classes', '--max', '--root'];
+const VALUED = ['--tests', '--others', '--out', '--compare', '--jobs', '--classes', '--max', '--root'];
 const FLAGS = ['--elsewhere', '--list', '--missed'];
 const scripts = argv.filter((a, i) => !a.startsWith('--') && !VALUED.includes(argv[i - 1]));
 const unknown = argv.filter(a => a.startsWith('--') && !VALUED.includes(a) && !FLAGS.includes(a));
 const value = (/** @type {string} */ name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
 if (unknown.length || !scripts.length) {
     console.error(unknown.length ? `break-report: unknown argument ${unknown.join(' ')}` : 'break-report: name at least one script, e.g. paycalc-calc.js');
-    console.error('  use: <script.js …> [--tests a,b] [--elsewhere] [--compare folder] [--out folder] [--jobs n] [--classes logic,guard,statement,text] [--max n] [--list] [--missed]');
+    console.error('  use: <script.js …> [--tests a,b] [--elsewhere | --others a,b] [--compare folder] [--out folder] [--jobs n] [--classes logic,guard,statement,text] [--max n] [--list] [--missed]');
     process.exit(2);
 }
 
@@ -70,6 +73,7 @@ const OUT = resolve(ROOT, value('--out') ?? 'test-results/break-report');
 const JOBS = Math.max(1, Number(value('--jobs')) || Math.min(4, availableParallelism()));
 const CLASSES = (value('--classes') ?? FAULT_CLASSES.join(',')).split(',');
 const MAX = Number(value('--max')) || 0;
+const ELSEWHERE = argv.includes('--elsewhere') || Boolean(value('--others'));
 const badClass = CLASSES.filter(c => !FAULT_CLASSES.includes(/** @type {any} */ (c)));
 if (badClass.length) { console.error(`break-report: no fault class "${badClass.join(', ')}" — the classes are ${FAULT_CLASSES.join(', ')}`); process.exit(2); }
 if (value('--compare') && resolve(ROOT, /** @type {string} */ (value('--compare'))) === OUT) { console.error('break-report: --compare names the folder this run writes to — it would be compared with itself; give --out another folder'); process.exit(2); }
@@ -197,9 +201,10 @@ async function reportOn(script, base, copies, reporter) {
         limit[f] = Math.max(30_000, r.ms * 10);
         cases.push(...r.cases.map(({ id, file, line, name }) => ({ id, file, line, name })));
     }
-    /** @type {string[]} */ let others = [];
-    if (argv.includes('--elsewhere')) {
-        for (const f of otherFilesNaming(script, own)) {
+    /** @type {string[]} */ const others = [];
+    if (ELSEWHERE) {
+        for (const f of value('--others')?.split(',').filter(x => !own.includes(x)) ?? otherFilesNaming(script, own)) {
+            if (!existsSync(join(ROOT, f))) throw new Error(`${script}: no test file ${f}`);
             const r = await runFile(copies[0], f, reporter, 120_000);
             if (r.code === 0 && r.cases.length && r.cases.every(c => c.ok)) { others.push(f); limit[f] = Math.max(30_000, r.ms * 10); }
             else console.log(`  left out, it fails unchanged: ${f}`);
@@ -214,7 +219,7 @@ async function reportOn(script, base, copies, reporter) {
         for (;;) {
             const fault = faults[next++];
             if (!fault) return;
-            /** @type {Verdict} */ const v = { ...fault, status: 'missed', by: [], whole: [] };
+            /** @type {Verdict} */ const v = { ...fault, status: 'missed', by: [], whole: [], elsewhere: [] };
             writeFileSync(join(dir, script), applyFault(source, fault));
             try {
                 for (const f of own) {
@@ -224,10 +229,12 @@ async function reportOn(script, base, copies, reporter) {
                     if (!failed.length && (r.timedOut || r.code !== 0)) v.whole.push(f);
                 }
                 if (v.by.length || v.whole.length) v.status = 'own';
-                else for (const f of others) {
+                else for (const f of others) {   // every one of them, not the first to fail: WHICH tests is the answer
                     const r = await runFile(dir, f, reporter, limit[f]);
-                    if (r.timedOut || r.code !== 0 || r.cases.some(c => !c.ok)) { v.status = 'elsewhere'; v.elsewhere = f; break; }
+                    const failed = r.cases.filter(c => !c.ok).map(c => c.id);
+                    v.elsewhere.push(...(failed.length || !(r.timedOut || r.code !== 0) ? failed : [f]));
                 }
+                if (v.elsewhere.length) v.status = 'elsewhere';
             } finally {
                 writeFileSync(join(dir, script), source);
             }
@@ -262,7 +269,7 @@ try {
         writeFileSync(file, JSON.stringify(report, null, 1));
         const s = summarise(report.faults, report.cases);
         console.log(`  faults made ${s.made} · caught by its own tests ${s.own} (${s.whole} only by a whole file failing)`
-            + `${argv.includes('--elsewhere') ? ` · only by another test file ${s.elsewhere}` : ''} · caught by ${argv.includes('--elsewhere') ? 'nothing' : 'none of its own'} ${s.missed}`);
+            + `${ELSEWHERE ? ` · only by another test file ${s.elsewhere}` : ''} · caught by ${ELSEWHERE ? 'nothing' : 'none of its own'} ${s.missed}`);
         console.log(`  tests ${s.tests} · caught at least one fault ${s.reacting} · enough to catch all of those ${s.enough}`);
         for (const cls of FAULT_CLASSES) {
             const of = report.faults.filter(f => f.cls === cls);
