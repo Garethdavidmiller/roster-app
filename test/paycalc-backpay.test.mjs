@@ -711,6 +711,9 @@ describe('a damaged saved card state is reset ALOUD, until the member re-checks 
         assert.ok(kept == null || typeof JSON.parse(kept) === 'object', 'the damaged text was left in storage');
         calcBackPay();                                        // opening the card renders again
         assert.match(els.backPayNotice.innerHTML, /couldn’t be read and were reset/);
+        // "The tick above" is on the lump's own payslip alone; this card is read from any payslip of the year.
+        assert.notEqual(els.periodSelect.value, String(PAID_IN), 'premise: another payslip is on screen');
+        assert.match(els.backPayNotice.innerHTML, /tick it again on the payslip it’s paid on\./);
 
         cardEvent('change', true);                            // the member re-checks a figure
         calcBackPay();

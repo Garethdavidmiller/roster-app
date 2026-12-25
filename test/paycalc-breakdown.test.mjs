@@ -333,7 +333,7 @@ describe('buildLoanLines', () => {
 
     test('Plan 5 before 2026/27 is named as not repayable yet — the table, not the label, decides', () => {
         const y25 = { ...LOAN, plan: 'plan5', planLabel: 'Plan 5', sl: getThresholds('2025/26').sl, tyLabel: '2025/26' };
-        assert.equal(buildLoanLines(y25), zeroRow('Student Loan — Plan 5 is not repayable in 2025/26 (repayments begin April 2026)'));
+        assert.equal(buildLoanLines(y25), zeroRow('Student Loan — Plan 5 is not repayable in 2025/26 (repayments began in April 2026)'));
         assert.match(buildLoanLines({ ...y25, sl: SL, tyLabel: '2026/27', sacGross: 1500 }), /under the Plan 5 threshold \(£1,923\.07 per period\)/,
             'from 2026/27 it is an ordinary plan');
     });

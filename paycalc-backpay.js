@@ -110,7 +110,7 @@ let _bpUnreadYear = null;
 function _surfaceCorruptReset(noticeEl, label) {
   if (!label || _bpCorruptYear !== label) return;
   noticeEl.hidden = false;
-  noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Your saved back-pay entries couldn’t be read and were reset — re-check the figures and the tick above.</span>`;
+  noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Your saved back-pay entries couldn’t be read and were reset. Check the figures above again — and if you had added the lump sum to your take-home, tick it again on the payslip it’s paid on.</span>`;
 }
 
 /**
