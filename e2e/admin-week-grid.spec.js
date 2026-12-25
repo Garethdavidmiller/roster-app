@@ -1137,6 +1137,32 @@ for (const [width, height] of [[320, 568], [375, 667], [667, 375]]) {
     });
 }
 
+// …AND WHEN THE BOX IS LEFT BEFORE THE BAR HAS BEEN MEASURED (v31.03; seen once in WebKit on a slow machine): the bar's height
+// reaches the scroll padding at a frame's layout. Here the bar rises and the box is left in ONE task, the wait run at once.
+test('admin: "That isn’t a time" clears the Unsaved bar even when the box is left before a frame has measured the bar', async ({ page }, info) => {
+    test.skip(!isTouchProject(info), 'a phone');
+    await page.setViewportSize({ width: 375, height: 667 });
+    await seedSession(page);
+    await page.goto('/admin.html');
+    const row = page.locator('.week-panel .day-row').last();
+    await row.locator('.day-cb').check();
+    await expect(page.locator('#stagedBar'), 'premise: nothing is staged yet, so the bar is down and unmeasured').toBeHidden();
+    const opened = await row.evaluate(r => {
+        const start = /** @type {HTMLInputElement} */ (r.querySelector('.day-start')), bar = /** @type {HTMLElement} */ (document.getElementById('stagedBar')), real = window.setTimeout;
+        window.setTimeout = /** @type {any} */ ((/** @type {Function} */ fn, /** @type {number} */ ms, /** @type {any[]} */ ...a) => ms === 300 ? (fn(...a), 0) : real(/** @type {any} */ (fn), ms, ...a));
+        try {
+            /** @type {HTMLElement} */ (r.querySelector('.pill-shift')).click();   // the bar rises…
+            window.scrollBy(0, start.getBoundingClientRect().bottom - (bar.getBoundingClientRect().top - 8));
+            start.value = '25:00';
+            start.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));     // …and the box is left, in the same task
+        } finally { window.setTimeout = real; }
+        return { msgBottom: /** @type {HTMLElement} */ (r.querySelector('.time-error-msg')).getBoundingClientRect().bottom, barTop: bar.getBoundingClientRect().top, measured: getComputedStyle(document.documentElement).getPropertyValue('--staged-bar-h').trim() };
+    });
+    expect(opened.measured, 'premise: the bar is up but its height has not reached the page yet').toBe('0px');
+    expect(opened.msgBottom, 'premise: where it opens, the bar covers it').toBeGreaterThan(opened.barTop);
+    await expect.poll(() => row.locator('.time-error-msg').evaluate(el => el.getBoundingClientRect().bottom <= /** @type {HTMLElement} */ (document.getElementById('stagedBar')).getBoundingClientRect().top)).toBe(true);
+});
+
 // THE BULK BAR NEVER LEAVES ONE TYPE PILL ALONE ON A LINE (device audit, Dec 2026). At 375 and 390px they wrapped four
 // and one, "Rest Day" alone. Now all five share a line down to 360px, and at 320px they wrap three and two on purpose;
 // a thumb's 44px is kept throughout.
