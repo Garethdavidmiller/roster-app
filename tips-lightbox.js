@@ -21,7 +21,7 @@ import { createLightbox } from './overlay.js';
 import { GLOSSARY, GLOSSARY_GROUPS, GLOSSARY_TITLE, glossaryLabel, mentionsGlossaryTerm } from './glossary.js';
 
 /** The glossary's key among a page's tips. Not a `data-card` value any page uses. */
-export const GLOSSARY_KEY = 'glossary';
+const GLOSSARY_KEY = 'glossary';
 
 /** The glossary in the tips shape. */
 const GLOSSARY_TIPS = Object.freeze({

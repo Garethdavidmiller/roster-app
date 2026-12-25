@@ -10,7 +10,7 @@
 //      page content show through the gap;
 //   4. the DEEP-LINK LANDING — a search result opened at a #fragment lands below that stack.
 //
-// ONE COPY, for every guide. Opening a country's <details> is fip-guide.js's, the ⤓ guide-print.js's, the ←
+// ONE COPY, for every guide. Opening a country's <details> is fip-guide.js's, the ⤓ guide-print.js's, the ‹
 // guide-back.js's.
 
 (function () {

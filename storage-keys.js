@@ -54,9 +54,6 @@ export const SW_UPDATE_RELOAD = 'myb_perf_sw_reload';
 export const SELECTOR_CHOICE = 'myb_links_selector_choice';
 export const SELECTOR_WELCOME_SEEN = 'myb_links_selector_welcome_seen';
 
-// `NOTICE_PW_OWN_DONE` is gone on purpose. Devices still hold the old `myb_notice_pw_own_2026_done` string: an inert
-// orphan nothing reads.
-
 /**
  * A copy of the Pay Calculator's figures was kept ('1'), or only begun ('started': a download, or text copied), AT THE
  * OLD ADDRESS: written there by old-address.js, read there by mirror-gate.js (a classic script, its copy held equal by
