@@ -313,7 +313,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     position: sticky;
     top: 54px;   /* refined by the page's JS to the measured header height */
     z-index: 9;
-    padding: 7px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+    padding: 7px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
     display: flex;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
@@ -331,13 +331,13 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
    the first chip sat at x=12 and the first line of text at x=276 — the quick-nav read as belonging
    to the window edge rather than to the page it navigates. From 800px the bar's inline padding is
    the column's own left edge, `(bar width − 760) / 2 + 16`, which is where `.content`/`main` put
-   their text. `max()` keeps the 12px floor, so nothing moves at phone width. The 760/16 pair is
+   their text; below it, the page's own 16px. The 760/16 pair is
    restated from the four column rules (`railcard-guide.css`, `fip-guide.css`, `rangers-guide.css`,
    and guide-doc.css's `.page`) — change it there and it changes here. */
 @media (min-width: 800px) {
     .chip-bar {
-        padding-left:  max(12px, env(safe-area-inset-left),  calc((100% - 760px) / 2 + 16px));
-        padding-right: max(12px, env(safe-area-inset-right), calc((100% - 760px) / 2 + 16px));
+        padding-left:  max(16px, env(safe-area-inset-left),  calc((100% - 760px) / 2 + 16px));
+        padding-right: max(16px, env(safe-area-inset-right), calc((100% - 760px) / 2 + 16px));
     }
     /* …and so does the header above it, so the ‹ reads as the page's and not the browser's. The navy band stays full-bleed; only its contents move in, to the same column edge as the chips
        and the text. Phones are untouched (`max()` keeps 16px). The two document guides' `.page`

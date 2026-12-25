@@ -203,7 +203,7 @@ body {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: var(--type-small);
+    font-size: var(--type-label);
     color: var(--text-mid);
     cursor: pointer;
 }

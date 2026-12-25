@@ -400,7 +400,7 @@
     body.roster-page .sp-bar { padding-top: 8px; }
     body.roster-page .sp-bar button { --k: var(--blue-sky); gap: 5px; }
     body .sp-bar button.al-btn { --k: var(--al); }
-    body .sp-bar button.admin-btn { --k: var(--border-mid); }
+    body .sp-bar button.admin-btn { --k: var(--primary-blue); }
     body .sp-bar button.pay-btn { --k: var(--green); }
     .sp-bar .btn-ico { width: 36px; height: 30px; display: grid; place-items: center; font-size: 17px; line-height: 1; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); border-radius: 10px; flex: none; }
     .calendar-day { border-radius: 10px; }
