@@ -206,7 +206,7 @@ the strict rules deny. Rollback is reverting a release.
 
 - **Firebase restores its own session** (the common case) — no password is needed.
 - **Evicted, un-migrated** — the automatic surname attempt runs, except: REFUSED when this device's session began before the
-  account's last `resetAt` (invariant 23), HELD when that time cannot be confirmed — and for an hour after Google rate-limits
+  account's last `resetAt` (invariant 23), HELD when that time cannot be confirmed — and for 15 minutes after Google rate-limits
   the question, so a throttled station address is left alone — and SKIPPED after a definitive rejection on this device. A
   skipped device still asks the reset check (`probeResetAtMs`) every six hours (`RESET_RECHECK_MS`,
   `silent-sign-in.js`).

@@ -955,12 +955,12 @@ describe('silent-sign-in.js — what the sign-in nobody typed may try', () => {
         assert.deepEqual(plan(null, true), { candidates: ['miller'], recheck: false, held: null }, 'nothing remembered is not a recheck');
     });
 
-    test('a throttle with no refusal behind it holds for an hour, then asks as if nothing were remembered', () => {
-        const HOUR = 60 * 60 * 1000;
+    test('a throttle with no refusal behind it holds for 15 minutes, then asks as if nothing were remembered', () => {
+        const HOLD = 15 * 60 * 1000;
         const held = { candidates: [], recheck: false, held: 'auth/too-many-requests' };
-        for (const ago of [0, HOUR - 1]) assert.deepEqual(plan(throttledNote(NOW - ago)), held, `${ago} ms after`);
+        for (const ago of [0, HOLD - 1]) assert.deepEqual(plan(throttledNote(NOW - ago)), held, `${ago} ms after`);
         // Due, or written by a clock that ran ahead: the surname was never refused here, so this is no recheck.
-        for (const at of [NOW - HOUR, NOW + 1]) assert.deepEqual(plan(throttledNote(at)), plan(null), `noted at ${at - NOW}`);
+        for (const at of [NOW - HOLD, NOW + 1]) assert.deepEqual(plan(throttledNote(at)), plan(null), `noted at ${at - NOW}`);
     });
 
     test('a name with no surname to try tries nothing', () => {

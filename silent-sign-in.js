@@ -52,8 +52,9 @@ export const noDefaultKey = (name) => 'myb_auth_nodefault_' + name;
 /** How often a FLAGGED device still asks whether an admin reset ended its session (invariant 23). */
 export const RESET_RECHECK_MS = 6 * 3_600_000;
 
-/** How long an UNFLAGGED device asks nothing after Google rate-limited it. */
-export const THROTTLE_HOLD_MS = 3_600_000;
+/** How long an UNFLAGGED device asks nothing after Google rate-limited it: long enough that a shared address is not kept
+ *  locked out by its own page loads, short enough that a cleared limit is soon found cleared. */
+export const THROTTLE_HOLD_MS = 15 * 60_000;
 
 /** The memory of a throttle met with no refusal behind it. @param {number} now @returns {string} */
 export const throttledNote = (now) => 'throttled:' + now;
