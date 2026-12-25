@@ -937,6 +937,27 @@ test('team view: "Who’s on with me" opens the week on that date with the overl
     await expect(page, 'one more Back leaves the Calendar').toHaveURL(/\/railcard-guide\.html$/);
 });
 
+// MONTH AND TEAM INSIDE ONE BACK. Month's own Back lands a moment later, on the entry it was aimed at. Team View's new entry,
+// pushed before it landed, was passed over: the week stood on the page's own entry, and the next Month left the Calendar. A
+// quick double tap reached it on a slow phone.
+test('team view: pressed off and on inside one Back, it still has an entry of its own, and Month stays on the Calendar', async ({ page }) => {
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/railcard-guide.html');              // where a Back too many would land
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    const toggle = page.locator('#teamViewBtn');
+    await toggle.click();
+    await expect(page.locator('.team-table')).toBeVisible();
+    await toggle.evaluate(b => { /** @type {HTMLElement} */ (b).click(); /** @type {HTMLElement} */ (b).click(); });
+    await waitForPageAtRest(page);
+    await expect(page.locator('body')).toHaveClass(/\bteam-view-active\b/);
+    expect(await page.evaluate(() => history.state?.mybOverlay ?? null), 'Team View stands on the page\'s own entry').toBe(true);
+    await toggle.click();
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBeNull();
+    await expect(page).toHaveURL(/\/$/);
+});
+
 test('team view: Hide puts the plain week back, and another week drops the card', async ({ page }) => {
     await seedOnWithDay(page);
     await page.goto('/');
